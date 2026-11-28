@@ -123,7 +123,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         sets,
         out: Vec::new(),
     };
-    spec::walk_prose(&manifests, "prose-enum-exempt:", &mut sink).map_err(Fault::input)?;
+    spec::walk_prose(&manifests, &["prose-enum-exempt:"], spec::ProseReader { tilde: true, front_matter: false }, &mut sink).map_err(Fault::input)?;
 
     if !sink.out.is_empty() {
         println!("check-prose-enum: incomplete prose enumeration of a governed set — naming a subset drifts silently when the set grows:");

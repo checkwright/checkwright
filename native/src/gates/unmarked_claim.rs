@@ -109,7 +109,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         out: Vec::new(),
         paras: 0,
     };
-    spec::walk_prose(&files, EXEMPT, &mut sink).map_err(Fault::input)?;
+    spec::walk_prose(&files, &[EXEMPT], spec::ProseReader { tilde: true, front_matter: false }, &mut sink).map_err(Fault::input)?;
     let out = sink.out;
 
     if !out.is_empty() {

@@ -14,3 +14,9 @@ A partitive names a selection, not the set: any of alpha, beta may fire first.
 
 <!-- prose-enum-exempt: alpha and beta are the fast pair; gamma is the slow fallback, not a dropped member -->
 The fast pair alpha/beta short-circuits before gamma is ever consulted.
+
+A tilde fence holds a shown list:
+
+~~~
+The signals alpha, beta are the pair.
+~~~

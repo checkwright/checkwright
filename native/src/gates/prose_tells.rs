@@ -444,7 +444,7 @@ fn g_absence(file: &str, text: &str, vocab: &Absence) -> Vec<String> {
         }
     };
     let body = spec::front_matter_span(&raw);
-    let mut fence = spec::Fence::default();
+    let mut fence = spec::Fence::with_tilde();
     let (mut gen, mut comment) = (false, false);
     let mut cur: Option<AbsenceSection> = None;
     for (i, line) in raw.iter().enumerate() {
@@ -587,7 +587,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             file_buf: String::new(),
             in_gen: false,
         };
-        spec::walk_prose(std::slice::from_ref(f), EXEMPT, &mut sink).map_err(Fault::input)?;
+        spec::walk_prose(std::slice::from_ref(f), &[EXEMPT], spec::ProseReader { tilde: true, front_matter: true }, &mut sink).map_err(Fault::input)?;
         sink.flush_section(f);
         sink.flush_file(f);
         findings.extend(sink.out);

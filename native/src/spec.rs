@@ -738,34 +738,18 @@ pub trait ProseSink {
     fn on_pflush(&mut self, _file: &str, _para: &Para) {}
 }
 
-pub fn walk_prose(
-    files: &[String],
-    exempt: &str,
-    sink: &mut dyn ProseSink,
-) -> Result<(), String> {
-    walk_prose_multi(files, &[exempt], sink)
-}
-
-// spec: canon-kit/SPEC.md §check-manifest-count — the same walk over more than one per-site
-// marker, so a member whose ban has a second sanctioned discharge names both windows rather
-// than carrying a second walk of its own
-pub fn walk_prose_multi(
-    files: &[String],
-    exempts: &[&str],
-    sink: &mut dyn ProseSink,
-) -> Result<(), String> {
-    walk_prose_read(files, exempts, ProseReader::default(), sink)
-}
-
 // spec: canon-kit/SPEC.md §The shared spec adapters — a member's reader choices for the walk: tilde
-// fences admitted, and the front-matter span kept from the fence reader as well as the sink
-#[derive(Clone, Copy, Default)]
+// fences admitted, and the front-matter span kept from the sink
+#[derive(Clone, Copy)]
 pub struct ProseReader {
     pub tilde: bool,
     pub front_matter: bool,
 }
 
-pub fn walk_prose_read(
+// spec: canon-kit/SPEC.md §check-manifest-count — every marker in `exempts` opens the per-site
+// window, so a member whose ban has a second sanctioned discharge names both rather than
+// carrying a second walk of its own
+pub fn walk_prose(
     files: &[String],
     exempts: &[&str],
     reader: ProseReader,
@@ -777,7 +761,10 @@ pub fn walk_prose_read(
     for f in files {
         let text = read_text(Path::new(f))?;
         let lines: Vec<&str> = text.lines().collect();
-        let body = if reader.front_matter { front_matter_span(&lines) } else { 0 };
+        // spec: canon-kit/SPEC.md §The shared spec adapters — the front-matter span never steps the
+        // fence reader, read or not, since no renderer reads a fence in it
+        let meta = front_matter_span(&lines);
+        let body = if reader.front_matter { meta } else { 0 };
         let mut fence = if reader.tilde { Fence::with_tilde() } else { Fence::default() };
         let mut prev = String::new();
         let mut first = true;
@@ -797,7 +784,7 @@ pub fn walk_prose_read(
                 prev = raw.to_string();
                 continue;
             }
-            if fence.delimits(raw) {
+            if fnr > meta && fence.delimits(raw) {
                 sink.on_pflush(&curfile, &para);
                 para.reset();
                 prev = raw.to_string();
@@ -2106,6 +2093,34 @@ mod tests {
         assert_eq!(front_matter_span(&["---", "title: x", "...  ", "body"]), 3);
         assert_eq!(front_matter_span(&["...", "title: x", "...", "body"]), 0);
         assert_eq!(front_matter_span(&[]), 0);
+    }
+
+    // spec: canon-kit/SPEC.md §The shared spec adapters — a fence line in the front-matter span hides
+    // no body under either option, the span reaches the sink only when the member reads it, and a
+    // tilde fence holds its body out only for a member admitting tildes
+    #[test]
+    fn the_front_matter_span_steps_no_fence_and_reaches_the_sink_on_its_option() {
+        #[derive(Default)]
+        struct Lines(Vec<usize>);
+        impl ProseSink for Lines {
+            fn on_line(&mut self, _file: &str, fnr: usize, _raw: &str) {
+                self.0.push(fnr);
+            }
+        }
+        let d = std::env::temp_dir().join(format!("checkwright-walk-reader.{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let f = d.join("page.md");
+        std::fs::write(&f, "---\ntags:\n  - ```shown```\n---\n\nbody\n\n~~~\nshown\n~~~\n\nafter\n").unwrap();
+        let files = [f.display().to_string()];
+        let walk = |tilde: bool, front_matter: bool| {
+            let mut sink = Lines::default();
+            walk_prose(&files, &[], ProseReader { tilde, front_matter }, &mut sink).unwrap();
+            sink.0
+        };
+        assert_eq!(walk(true, true), vec![6, 12]);
+        assert_eq!(walk(true, false), vec![1, 2, 3, 4, 6, 12]);
+        assert_eq!(walk(false, true), vec![6, 8, 9, 10, 12]);
+        std::fs::remove_dir_all(&d).unwrap();
     }
 
     // spec: canon-kit/SPEC.md §check-md-refs — the three shapes a collapsing slug got wrong: an em

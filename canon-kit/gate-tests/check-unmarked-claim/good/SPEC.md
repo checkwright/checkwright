@@ -19,3 +19,9 @@ The engine is a small shell script.
 ```
 
 A fenced block is grammar being shown, never a claim being made.
+
+A tilde fence is a fenced block too:
+
+~~~
+The engine is a small shell script.
+~~~

@@ -1,3 +1,7 @@
+---
+description: It's worth noting that this front-matter value — metadata — never prose — stays clean.
+---
+
 # Guide Title
 
 ## Overview
@@ -31,3 +35,9 @@ A tell quoted in a list-item fence is a specimen:
 - ```
   It is worth noting that the pipeline runs green — every time — without fail — really.
   ```
+
+A tell in a tilde fence is a specimen too:
+
+~~~
+It is worth noting that the pipeline runs green — every time — without fail — really.
+~~~

@@ -76,3 +76,17 @@ Two of the three cases:
 - the first case
 - the second case
 - the third case
+
+A tilde fence holds a shown total:
+
+~~~
+This kit ships six gates today.
+~~~
+
+~~~
+The two arms:
+
+- the first arm
+- the second arm
+- a third arm
+~~~

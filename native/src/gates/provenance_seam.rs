@@ -119,7 +119,7 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
         surfaces: &surfaces,
         out: Vec::new(),
     };
-    spec::walk_prose_multi(&files, &[], &mut sink).map_err(Fault::input)?;
+    spec::walk_prose(&files, &[], spec::ProseReader { tilde: true, front_matter: false }, &mut sink).map_err(Fault::input)?;
 
     if !sink.out.is_empty() {
         println!("check-provenance-seam: provenance-seam finding(s) in a kit SPEC or seam surface — a published rule is stated undated and impersonally, a pointer that resolves only in the publisher's tree is dead in every vendored copy, and a roster one consumer configured is that tree's content:");

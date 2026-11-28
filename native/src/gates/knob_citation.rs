@@ -231,7 +231,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         span: span().map_err(Fault::refused)?,
         out: Vec::new(),
     };
-    spec::walk_prose(&manifests, "knob-citation-exempt:", &mut sink).map_err(Fault::input)?;
+    spec::walk_prose(&manifests, &["knob-citation-exempt:"], spec::ProseReader { tilde: true, front_matter: false }, &mut sink).map_err(Fault::input)?;
 
     if !sink.out.is_empty() {
         println!("check-knob-citation: kit knob(s) stated with a value in manifest prose outside the owning SPEC — a knob's value has one home, and a restated copy drifts silently:");

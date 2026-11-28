@@ -45,7 +45,7 @@ fn read_doc(full: &str, rel: &str) -> Result<Doc, Fault> {
         }
     }
     let reader = spec::ProseReader { tilde: true, front_matter: true };
-    spec::walk_prose_read(&[full.to_string()], &[], reader, &mut sink).map_err(Fault::input)?;
+    spec::walk_prose(&[full.to_string()], &[], reader, &mut sink).map_err(Fault::input)?;
     let units = sink
         .units
         .iter()

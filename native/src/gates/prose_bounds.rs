@@ -231,7 +231,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let mut per_file: Vec<(String, Vec<Finding>)> = Vec::new();
     for (full, rel) in &files {
         let mut sink = Sink::default();
-        spec::walk_prose(std::slice::from_ref(full), "prose-bound-exempt:", &mut sink).map_err(Fault::input)?;
+        spec::walk_prose(std::slice::from_ref(full), &["prose-bound-exempt:"], spec::ProseReader { tilde: true, front_matter: true }, &mut sink).map_err(Fault::input)?;
         per_file.push((rel.clone(), sink.judge(&b)));
     }
     let total: usize = per_file.iter().map(|f| f.1.len()).sum();

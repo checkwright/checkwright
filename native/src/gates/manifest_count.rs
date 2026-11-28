@@ -60,7 +60,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         prev: String::new(),
         out: Vec::new(),
     };
-    spec::walk_prose_multi(&manifests, EXEMPTS, &mut sink).map_err(Fault::input)?;
+    spec::walk_prose(&manifests, EXEMPTS, spec::ProseReader { tilde: true, front_matter: false }, &mut sink).map_err(Fault::input)?;
     let out = sink.out;
 
     // spec: canon-kit/SPEC.md §check-manifest-count — arm B's path test is the temporal path
@@ -121,10 +121,13 @@ fn indent(s: &str) -> usize {
 fn lead_ins(text: &str, read: &mut usize) -> Vec<(usize, String, usize)> {
     let lines: Vec<&str> = text.lines().collect();
     let n = lines.len();
-    let mut fence = spec::Fence::default();
+    // spec: canon-kit/SPEC.md §The shared spec adapters — arm B reads fences as arm A's walk does
+    let meta = spec::front_matter_span(&lines);
+    let mut fence = spec::Fence::with_tilde();
     let fenced: Vec<bool> = lines
         .iter()
-        .map(|l| fence.delimits(l) || fence.is_open())
+        .enumerate()
+        .map(|(i, l)| i >= meta && (fence.delimits(l) || fence.is_open()))
         .collect();
     let marked = |i: usize| EXEMPTS.iter().any(|e| lines[i].contains(e));
     let boundary = |i: usize| {

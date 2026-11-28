@@ -18,3 +18,7 @@ The counter saturates at 2147483646, and a defaced widget is rebuilt.
 ```text
 The cap landed in 4f2a9c1e.
 ```
+
+~~~text
+The operator ruled (2026-08-12, consult) that the cap landed in 4f2a9c1e.
+~~~

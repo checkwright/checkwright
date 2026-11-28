@@ -17,3 +17,9 @@ the registry lists 42 rows.
 
 <!-- knob-citation-exempt: a genuine local restatement rides the valve -->
 `GATE_SDK_STAGES_FILE` defaults to `stages.list` in this vendored snapshot.
+
+A tilde fence is a fenced block, so a restated value shown in one is a specimen:
+
+~~~sh
+GATE_SDK_STAGES_FILE=stages.list bash run.sh
+~~~

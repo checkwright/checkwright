@@ -1,1 +1,3 @@
 stated with a value in manifest prose
+README.md:3  GATE_SDK_QUEUE_FILE stated with an '=' value
+README.md:10  GATE_SDK_STAGES_FILE stated with an '=' value

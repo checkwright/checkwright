@@ -322,7 +322,7 @@ fn judge_doc(full: &str, rel: &str, tree: &Node, mode: Mode, on_path: &dyn Fn(&s
         }
     }
     let reader = spec::ProseReader { tilde: true, front_matter: true };
-    spec::walk_prose_read(&[full.to_string()], &[], reader, &mut sink).map_err(Fault::input)?;
+    spec::walk_prose(&[full.to_string()], &[], reader, &mut sink).map_err(Fault::input)?;
     for block in &sink.blocks {
         let mut joined = String::new();
         let mut starts: Vec<usize> = Vec::new();

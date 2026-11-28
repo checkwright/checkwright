@@ -1,3 +1,10 @@
+---
+title: widget-toolkit
+description: the cap landed in 4f2a9c1e
+tags:
+  - ```shown```
+---
+
 # widget-toolkit — a kit SPEC carrying its publisher's provenance
 
 The scan reads one file. The operator ruled (2026-08-12, consult) that it stays

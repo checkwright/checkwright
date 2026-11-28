@@ -1,3 +1,6 @@
 restated collection total
 lead-in count: 'three' over 4 item(s)
 lead-in count: 'Two' over 3 item(s)
+README.md:3  restated collection total: four gates
+README.md:10  restated collection total: five gates
+README.md:12  lead-in count: 'two' over 3 item(s)

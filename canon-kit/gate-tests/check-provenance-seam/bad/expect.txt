@@ -1,8 +1,9 @@
-widget-toolkit/SPEC.md:3  dated-attribution: 2026-08-12
-widget-toolkit/SPEC.md:6  agent-file-pointer: CLAUDE.md (section citation)
-widget-toolkit/SPEC.md:7  agent-file-pointer: CLAUDE.md (possessive)
-widget-toolkit/SPEC.md:9  private-surface: LEDGER.md
-widget-toolkit/SPEC.md:11  queue-slug: sprocket-rework-unit
-widget-toolkit/SPEC.md:13  consumer-roster: LIFECYCLE_KIT_PREDECESSOR `align=spec`, `spec=scope`
-widget-toolkit/SPEC.md:16  hex-reference: 4f2a9c1e
-widget-toolkit/SPEC.md:18  dated: 2026-08-30
+widget-toolkit/SPEC.md:3  hex-reference: 4f2a9c1e
+widget-toolkit/SPEC.md:10  dated-attribution: 2026-08-12
+widget-toolkit/SPEC.md:13  agent-file-pointer: CLAUDE.md (section citation)
+widget-toolkit/SPEC.md:14  agent-file-pointer: CLAUDE.md (possessive)
+widget-toolkit/SPEC.md:16  private-surface: LEDGER.md
+widget-toolkit/SPEC.md:18  queue-slug: sprocket-rework-unit
+widget-toolkit/SPEC.md:20  consumer-roster: LIFECYCLE_KIT_PREDECESSOR `align=spec`, `spec=scope`
+widget-toolkit/SPEC.md:23  hex-reference: 4f2a9c1e
+widget-toolkit/SPEC.md:25  dated: 2026-08-30

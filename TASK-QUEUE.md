@@ -16,14 +16,6 @@
 
 ## Technical Debt
 
-### walk-reader-options-siblings
-
-duplicate-text-reader-pass gave the manifest-prose walk two reader options, tilde fences admitted and the front-matter span held out of the walk, and only `check-duplicate-text` takes them, through `walk_prose_read`. The other members, `check-prose-bounds`, `check-prose-tells`, `check-knob-citation`, `check-unmarked-claim`, `check-prose-enum`, `check-manifest-count` and `check-provenance-seam`, still read through `walk_prose` / `walk_prose_multi` with neither. Inferred, not probed per gate: a `~~~` fence's body is graded as prose there, and a front-matter line opening a backtick fence hides the rest of the file from them.
-
-**Deliverable:** debt: decide per member whether each option is its reading, take it where it is, with a fixture case each, and state the choice per member in canon-kit/SPEC.md §The shared spec adapters, one line each (lead decision 2026-11-28, not a ruling).
-
-**Cost while deferred:** a governed doc with a tilde fence or fence-opening front matter is mis-graded by up to seven gates, a false red or a silent pass. About one build session, the per-member judgment the bulk. Filed 2026-11-28 by duplicate-text-reader-pass' close from its build's inbox bullet. Re-verified: `walk_prose_read` has one caller, `native/src/gates/duplicate_text.rs`, and the seven siblings call `walk_prose` or `walk_prose_multi`; the per-gate consequence stays inferred. Owner lookup: `walk_prose_read`, `tilde`, `front-matter` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The shared spec adapters, the manifest-prose walk.
-
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -981,4 +973,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - bounded-wait-error-unreaped
 - foreign-run-wall-start
 - duplicate-text-extension-cost
+- walk-reader-options-siblings
 
