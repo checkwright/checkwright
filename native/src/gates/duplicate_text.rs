@@ -31,21 +31,21 @@ struct Doc {
 }
 
 // spec: canon-kit/SPEC.md §check-duplicate-text — the phrase stream's units, the front-matter span
-// held out, and a reasoned valve holding out its line and the one below; a reasonless one holds nothing
+// out of the walk and tilde fences read, and a reasoned valve holding out its line and the one
+// below; a reasonless one holds nothing
 fn read_doc(full: &str, rel: &str) -> Result<Doc, Fault> {
     let text = spec::read_text(Path::new(full)).map_err(Fault::input)?;
-    let raw: Vec<&str> = text.lines().collect();
     let mut sink = spec::UnitSink::default();
-    sink.front_matter = spec::front_matter_span(&raw);
     let mut reasonless: HashSet<usize> = HashSet::new();
-    for (i, l) in raw.iter().enumerate() {
+    for (i, l) in text.lines().enumerate() {
         match super::task_path_claim::valve_reason(l, VALVE) {
             Some(r) if r.is_empty() => reasonless.extend([i + 1, i + 2]),
             Some(_) => sink.held.extend([i + 1, i + 2]),
             None => {}
         }
     }
-    spec::walk_prose_multi(&[full.to_string()], &[], &mut sink).map_err(Fault::input)?;
+    let reader = spec::ProseReader { tilde: true, front_matter: true };
+    spec::walk_prose_read(&[full.to_string()], &[], reader, &mut sink).map_err(Fault::input)?;
     let units = sink
         .units
         .iter()
@@ -71,9 +71,9 @@ fn window_hash(ids: &[u32]) -> u64 {
     h.finish()
 }
 
-// spec: canon-kit/SPEC.md §check-duplicate-text — a window's first occurrence is the earliest file's
-// earliest unit; a later window matching one in another unit (another file, unless within-file is on)
-// seeds a run, extended while both units agree and reported once at its full length
+// spec: canon-kit/SPEC.md §check-duplicate-text — a window is matched against every earlier unit
+// stating it (another file's, unless within-file is on), each extended while both units agree; the
+// longest is the run, the earliest of equal ones its first occurrence, reported once at that length
 fn find_runs(docs: &[Doc], n: usize, within_file: bool) -> Vec<Finding> {
     let mut intern: HashMap<&str, u32> = HashMap::new();
     type Interned<'a> = (usize, &'a [(String, usize)], Vec<u32>);
@@ -90,26 +90,36 @@ fn find_runs(docs: &[Doc], n: usize, within_file: bool) -> Vec<Finding> {
             units.push((d, u.as_slice(), ids));
         }
     }
-    let mut first: HashMap<u64, (usize, usize)> = HashMap::new();
+    let mut seen: HashMap<u64, Vec<(usize, usize)>> = HashMap::new();
     for (g, (_, _, ids)) in units.iter().enumerate() {
         for j in 0..(ids.len() + 1).saturating_sub(n) {
-            first.entry(window_hash(&ids[j..j + n])).or_insert((g, j));
+            seen.entry(window_hash(&ids[j..j + n])).or_default().push((g, j));
         }
     }
     let mut out = Vec::new();
     for (g, (d, words, ids)) in units.iter().enumerate() {
         let mut k = 0usize;
         while k + n <= ids.len() {
-            let (fg, fj) = first[&window_hash(&ids[k..k + n])];
-            let (fd, fwords, fids) = &units[fg];
-            if fg == g || (!within_file && fd == d) || fids[fj..fj + n] != ids[k..k + n] {
+            let window = &ids[k..k + n];
+            let mut best: Option<(usize, usize, usize)> = None;
+            for &(fg, fj) in seen[&window_hash(window)].iter().take_while(|(fg, _)| *fg < g) {
+                let (fd, _, fids) = &units[fg];
+                if (!within_file && fd == d) || &fids[fj..fj + n] != window {
+                    continue;
+                }
+                let mut len = n;
+                while k + len < ids.len() && fj + len < fids.len() && ids[k + len] == fids[fj + len] {
+                    len += 1;
+                }
+                if best.map_or(true, |(l, _, _)| len > l) {
+                    best = Some((len, fg, fj));
+                }
+            }
+            let Some((len, fg, fj)) = best else {
                 k += 1;
                 continue;
-            }
-            let mut len = n;
-            while k + len < ids.len() && fj + len < fids.len() && ids[k + len] == fids[fj + len] {
-                len += 1;
-            }
+            };
+            let (fd, fwords, _) = &units[fg];
             let lines = |ws: &[(String, usize)], doc: usize| ws.iter().any(|(_, l)| docs[doc].reasonless.contains(l));
             out.push(Finding {
                 doc: *d,
@@ -136,16 +146,20 @@ fn expand(root: &str, globs: &[String]) -> Result<Vec<(String, String)>, Fault> 
         .into_iter()
         .map(|p| {
             let full = p.display().to_string();
-            let rel = match walk::rel_under(root, &full) {
-                Some(r) => r.to_string(),
-                None => spec::strip_dot_slash(&full),
-            };
+            let rel = spec::strip_dot_slash(walk::rel_under(root, &full).unwrap_or(&full));
             (full, rel)
         })
         .collect();
     out.sort_by(|a, b| a.1.cmp(&b.1));
-    out.dedup_by(|a, b| a.1 == b.1);
+    let mut seen: HashSet<String> = HashSet::new();
+    out.retain(|(full, _)| seen.insert(identity(full)));
     Ok(out)
+}
+
+// spec: canon-kit/SPEC.md §check-duplicate-text — a file is its resolved path, so two spellings or
+// a symlink alias are one file; an unresolvable one keeps its spelling
+fn identity(full: &str) -> String {
+    walk::canonicalize(full).unwrap_or_else(|| full.to_string())
 }
 
 fn rule(args: &[String]) -> Result<i32, Fault> {
@@ -162,11 +176,11 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let within_file = walk::knob_scalar(WITHIN_KNOB).map_err(Fault::refused)? == "on";
     let excluded: HashSet<String> = expand(root, &walk::knob_array(EXCLUDE_KNOB).map_err(Fault::refused)?)?
         .into_iter()
-        .map(|f| f.1)
+        .map(|f| identity(&f.0))
         .collect();
     let files: Vec<(String, String)> = expand(root, &walk::knob_array(GLOBS_KNOB).map_err(Fault::refused)?)?
         .into_iter()
-        .filter(|f| !excluded.contains(&f.1))
+        .filter(|f| !excluded.contains(&identity(&f.0)))
         .collect();
     if files.is_empty() {
         println!("DUPLICATE-TEXT: clean (not applicable: 0 file(s); nothing compared)");
@@ -235,6 +249,21 @@ mod tests {
         assert_eq!((f[0].doc, f[0].line, f[0].first_doc, f[0].first_line, f[0].len), (1, 4, 0, 1, 5));
         assert_eq!(f[0].quote, "a b c");
         assert_eq!((f[1].doc, f[1].first_doc, f[1].len), (2, 0, 3));
+    }
+
+    // spec: canon-kit/SPEC.md §check-duplicate-text — an earlier unit sharing only the run's prefix
+    // never splits it: the longest earlier match is the run, and of equal ones the earliest
+    #[test]
+    fn a_repeated_prefix_is_one_run_against_the_unit_stating_all_of_it() {
+        let a1 = words("a b c x", 1);
+        let a2 = words("a b c d e", 3);
+        let b = words("a b c d e", 5);
+        let c = words("a b c d e", 7);
+        let docs = [doc("a.md", &[&a1, &a2]), doc("b.md", &[&b]), doc("c.md", &[&c])];
+        let f = find_runs(&docs, 3, false);
+        assert_eq!(f.len(), 2);
+        assert_eq!((f[0].doc, f[0].first_doc, f[0].first_line, f[0].len), (1, 0, 3, 5));
+        assert_eq!((f[1].doc, f[1].first_doc, f[1].first_line, f[1].len), (2, 0, 3, 5));
     }
 
     // spec: canon-kit/SPEC.md §check-duplicate-text — two units of one file pair only under

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Behavioral test of the arms the one-pair good/bad harness cannot hold: the
 # within-file switch turned on, the exclude knob dropping a file from the
-# comparison, and the exit-3 refusal of an unreadable declared file.
+# comparison, a symlink alias compared once, and the exit-3 refusal of an
+# unreadable declared file.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -12,6 +13,8 @@ SANDBOX="$(mktemp -d)"
 trap 'chmod -R u+rwx "$SANDBOX" 2>/dev/null; rm -rf "$SANDBOX"' EXIT
 
 fails=0
+covered=()
+skipped=()
 
 cat >"$SANDBOX/a.md" <<'EOF'
 # A
@@ -36,6 +39,7 @@ run() {  # $1..=extra env assignments; prints output, returns rc
 }
 
 check_case() {  # $1=label  $2=want-rc  $3=want-substring  $4=output  $5=rc
+    covered+=("$1")
     if [[ "$5" -ne "$2" ]]; then
         echo "  FAIL [$1]: want exit $2, got $5 -- $4"; fails=$((fails + 1)); return
     fi
@@ -59,11 +63,24 @@ printf '%s\n' 'CANON_KIT_DUPLICATE_TEXT_EXCLUDE[] = c.md' >>"$SANDBOX/gates.knob
 out="$(run)"; rc=$?
 check_case "exclude-drops-the-copy" 0 "DUPLICATE-TEXT: clean (2 file(s)" "$out" "$rc"
 
+# A host whose ln copies rather than links proves nothing, so the alias is
+# probed before it is asserted.
+ln -s a.md "$SANDBOX/link.md" 2>/dev/null
+if [[ ! -L "$SANDBOX/link.md" ]]; then
+    echo "  SKIP [symlink-alias-compared-once]: this host made no symlink"
+    skipped+=("symlink-alias-compared-once")
+else
+    out="$(run)"; rc=$?
+    check_case "symlink-alias-compared-once" 0 "DUPLICATE-TEXT: clean (2 file(s)" "$out" "$rc"
+fi
+rm -f "$SANDBOX/link.md"
+
 # A tree where the sandbox owner can read what it just made unreadable proves
 # nothing, so the refusal is probed before it is asserted.
 chmod 000 "$SANDBOX/b.md"
 if cat "$SANDBOX/b.md" >/dev/null 2>&1; then
     echo "  SKIP [unreadable-file-fails-closed]: this user reads a 0000 file"
+    skipped+=("unreadable-file-fails-closed")
 else
     out="$(run)"; rc=$?
     check_case "unreadable-file-fails-closed" 3 "b.md" "$out" "$rc"
@@ -73,5 +90,8 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-duplicate-text.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-duplicate-text.test.sh: clean (within-file off + on + a compared copy + the exclude knob + an unreadable file)"
+ran="$(printf ' + %s' "${covered[@]}")"
+skip=""
+[[ "${#skipped[@]}" -gt 0 ]] && skip="; skipped: $(printf '%s ' "${skipped[@]}")"
+echo "check-duplicate-text.test.sh: clean (${ran# + }${skip% })"
 exit 0

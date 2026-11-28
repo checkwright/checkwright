@@ -16,14 +16,6 @@
 
 ## Technical Debt
 
-### duplicate-text-reader-defects
-
-Close's second-vendor review found `check-duplicate-text` departing from canon-kit/SPEC.md §check-duplicate-text, each case probed on a scratch tree. One file named by two spellings, such as `a.md` and `./a.md`, or reached through a symlink alias, compares as two files and reds against itself, because the file set dedupes relative strings, not file identity. An earlier repeated prefix splits a shared six-word run into runs of 5 and 3, because the window index keeps only a window's first occurrence, against the full-length reporting sentence. A `~~~` fence counts as prose, because the reader's fence state starts with tilde fences off. A front-matter block scalar holding a line that opens a backtick fence leaves the walker inside the fence, so the body is never compared. Smaller: the unreadable-file test prints its full coverage claim after a SKIP, and the default's grounds cite runs of 8 to 11 words where the amendment sampled 8 to 10.
-
-**Deliverable:** a fix with a fixture case for each, the full-length search taking every earlier occurrence of a window.
-
-**Cost while deferred:** the gate is off until a consumer sets its globs; an armed one gets a false finding on an aliased file and on a tilde fence, a short report on a repeated prefix, and a miss behind such front matter. Filed 2026-11-28 by cross-file-duplicate-pass' close. Owner lookup: `duplicate-text` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-duplicate-text.
-
 ### marker-parent-swap-race
 
 The marker writers check a target's containment, then create or rename by path. A parent directory swapped for a link pointing outside the repository between the two lands the write outside it: the exclusive create holds the leaf only. gate-sdk/SPEC.md §lib/inject.sh says no write escapes the repository, without that limit. Close's second-vendor review found it by reading the code; it is a race, not reproduced.
@@ -995,4 +987,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 ## Done
 
 - drain-exempt-successor-shape
+- duplicate-text-reader-defects
 

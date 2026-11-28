@@ -9,6 +9,10 @@ Beta closes on quick brown foxes jumping over a wall.
 bash gate-sdk/bin/run-gates.sh --only check-duplicate-text runs this same fenced command
 ```
 
+~~~
+a tilde fence holds the same words in both of these pages
+~~~
+
 Read [it](https://example.com/one/two/three/four/five/six) before you start.
 
 <!-- roster:begin -->

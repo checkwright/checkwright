@@ -754,15 +754,34 @@ pub fn walk_prose_multi(
     exempts: &[&str],
     sink: &mut dyn ProseSink,
 ) -> Result<(), String> {
+    walk_prose_read(files, exempts, ProseReader::default(), sink)
+}
+
+// spec: canon-kit/SPEC.md §The shared spec adapters — a member's reader choices for the walk: tilde
+// fences admitted, and the front-matter span kept from the fence reader as well as the sink
+#[derive(Clone, Copy, Default)]
+pub struct ProseReader {
+    pub tilde: bool,
+    pub front_matter: bool,
+}
+
+pub fn walk_prose_read(
+    files: &[String],
+    exempts: &[&str],
+    reader: ProseReader,
+    sink: &mut dyn ProseSink,
+) -> Result<(), String> {
     let marked = |s: &str| exempts.iter().any(|e| s.contains(e));
     let mut para = Para::default();
     let mut curfile = String::new();
     for f in files {
         let text = read_text(Path::new(f))?;
-        let mut fence = Fence::default();
+        let lines: Vec<&str> = text.lines().collect();
+        let body = if reader.front_matter { front_matter_span(&lines) } else { 0 };
+        let mut fence = if reader.tilde { Fence::with_tilde() } else { Fence::default() };
         let mut prev = String::new();
         let mut first = true;
-        for (idx, raw) in text.lines().enumerate() {
+        for (idx, raw) in lines.iter().copied().enumerate() {
             let fnr = idx + 1;
             if first {
                 // spec: canon-kit/SPEC.md §The shared spec adapters — the FNR==1 flush closes the
@@ -774,6 +793,10 @@ pub fn walk_prose_multi(
                 first = false;
             }
             curfile = f.clone();
+            if fnr <= body {
+                prev = raw.to_string();
+                continue;
+            }
             if fence.delimits(raw) {
                 sink.on_pflush(&curfile, &para);
                 para.reset();
@@ -1054,13 +1077,12 @@ fn comment_only(s: &str) -> bool {
     t.starts_with("<!--") && t.ends_with("-->")
 }
 
-// spec: canon-kit/SPEC.md §The shared spec adapters — the unit-cutting sink; `front_matter` holds out
-// that many leading lines, `held` takes a member's own hold-outs before the walk
+// spec: canon-kit/SPEC.md §The shared spec adapters — the unit-cutting sink; `held` takes a member's
+// own hold-outs before the walk
 #[derive(Default)]
 pub struct UnitSink {
     pub held: HashSet<usize>,
     in_gen: bool,
-    pub front_matter: usize,
     pub headings: Vec<(usize, String)>,
     pub units: Vec<Unit>,
 }
@@ -1069,10 +1091,6 @@ impl ProseSink for UnitSink {
     // spec: canon-kit/SPEC.md §The shared spec adapters — headings, table rows, generated regions and
     // comment-only lines are held out; a heading also opens the next section
     fn on_line(&mut self, _file: &str, fnr: usize, raw: &str) {
-        if fnr <= self.front_matter {
-            self.held.insert(fnr);
-            return;
-        }
         if is_gen_marker(raw, ":begin") {
             self.in_gen = true;
             self.held.insert(fnr);

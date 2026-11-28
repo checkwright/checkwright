@@ -9,6 +9,10 @@ Alpha opens with quick brown foxes jumping over the fence.
 bash gate-sdk/bin/run-gates.sh --only check-duplicate-text runs this same fenced command
 ```
 
+~~~
+a tilde fence holds the same words in both of these pages
+~~~
+
 See [the owning section](https://example.com/one/two/three/four/five/six) first.
 
 <!-- roster:begin -->
