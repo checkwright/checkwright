@@ -1,14 +1,36 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: duplicate-text-reader-pass
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
+
+  **Set record**
+
+  **The unit set (2026-11-28, scope, lead decision under the operator's delegation, not a ruling, following the adopter's direction to fix the reader defects first and leave its second ask deferred):** debt only: `duplicate-text-reader-defects`, since the adopter measures that gate's hits before arming it, and `marker-parent-swap-race` as one honest-limit sentence. Kept deferred, to keep the set lean against last close's health readings: `verdict-key-knob-files`, `prose-command-liveness` and the rest of the gate-sdk surface. `drain-exempt-successor-shape` discarded at this scope.
+
+  **The release and pushes (2026-11-28, lead decision under the operator's delegation, not a ruling):** cut at this iteration's close, so the reader fixes reach a pinning adopter; close's release policy judges the bump, the front-matter fix making the gate stricter where the other fixes make it looser. Push need 2 against 2, inside the budget: the closing push, whose `gates` run is read before the tag, and the release tag push.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### duplicate-text-reader-defects
+
+Close's second-vendor review found `check-duplicate-text` departing from canon-kit/SPEC.md §check-duplicate-text, each case probed on a scratch tree. One file named by two spellings, such as `a.md` and `./a.md`, or reached through a symlink alias, compares as two files and reds against itself, because the file set dedupes relative strings, not file identity. An earlier repeated prefix splits a shared six-word run into runs of 5 and 3, because the window index keeps only a window's first occurrence, against the full-length reporting sentence. A `~~~` fence counts as prose, because the reader's fence state starts with tilde fences off. A front-matter block scalar holding a line that opens a backtick fence leaves the walker inside the fence, so the body is never compared. Smaller: the unreadable-file test prints its full coverage claim after a SKIP, and the default's grounds cite runs of 8 to 11 words where the amendment sampled 8 to 10.
+
+**Deliverable:** a fix with a fixture case for each, the full-length search taking every earlier occurrence of a window.
+
+**Cost while deferred:** the gate is off until a consumer sets its globs; an armed one gets a false finding on an aliased file and on a tilde fence, a short report on a repeated prefix, and a miss behind such front matter. Filed 2026-11-28 by cross-file-duplicate-pass' close. Owner lookup: `duplicate-text` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-duplicate-text.
+
+### marker-parent-swap-race
+
+The marker writers check a target's containment, then create or rename by path. A parent directory swapped for a link pointing outside the repository between the two lands the write outside it: the exclusive create holds the leaf only. gate-sdk/SPEC.md §lib/inject.sh says no write escapes the repository, without that limit. Close's second-vendor review found it by reading the code; it is a race, not reproduced.
+
+**Deliverable:** debt: the race stated as the section's honest limit, one sentence replacing the over-claim "so no write escapes it", no code change (lead decision 2026-11-28, not a ruling). The handle-relative route is discharged by that sentence, not filed.
+
+**Cost while deferred:** exploiting it needs a process already writing inside the repository to win a race against an install, in the ordinary case the installing user's own. Filed 2026-11-28 by cross-file-duplicate-pass' close. Owner lookup: `marker` races in this file and the disposed-findings record, none beyond the landed seed-write-link-race; owner gate-sdk/SPEC.md §lib/inject.sh.
 
 ## Deferred
 
@@ -225,36 +247,6 @@ An adopter finding, relayed by the lead from the orchestrator adopter and measur
 **Deliverable:** design-pending, a feature: either a key field digesting every knob file the run read, or a refusal to store or emit a keyed verdict while an untracked knob layer is read, with the verdict-key goldens moved and a fixture per arm.
 
 **Cost while deferred:** a verdict looked up or carried between hosts can be a pass one host's local overlay bought. About one iteration with a spec stage, the key's contract version and goldens moving with it. Filed 2026-11-28 by install-link-safety-pass' close from the lead's relay. Re-verified by reading §run-gates' verdict store's key paragraph and the `worktree` row. Owner lookup: `verdict key`, `local.knobs`, `treeId` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates' verdict store.
-
-### drain-exempt-successor-shape
-
-[cost: event/low] [surface: lifecycle-kit]
-
-A scope promoted an active entry carrying the drain-exempt tag whose remaining work was close's, not the drain stage's. `check-stage-entry` assertion B's backstop refused close's entry on it (lifecycle-kit/SPEC.md §check-stage-entry), and validate had to demote it after an escalation round trip. The filer's premise that the scope template offers the shape fell on re-verification: lifecycle-kit/templates/stages/scope.md already keeps later-stage work deferred with the obligation in the set record. What is missing is a refusal at scope, since the tag's reason is free text and no arm can tell drain-stage work from a later stage's.
-
-**Deliverable:** design-pending, a feature: a scope-time refusal over a decidable signal, or that honest limit stated at assertion B.
-
-**Cost while deferred:** a misplaced tag surfaces only at the drain stage's successor read, costing one escalation and a demotion. Filed 2026-11-28 by cross-file-duplicate-pass' close from the lead's relayed inbox bullet. Owner lookup: `drain-exempt` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §check-stage-entry.
-
-### duplicate-text-reader-defects
-
-[cost: event/low] [surface: canon-kit]
-
-Close's second-vendor review found `check-duplicate-text` departing from canon-kit/SPEC.md §check-duplicate-text, each case probed on a scratch tree. One file named by two spellings, such as `a.md` and `./a.md`, or reached through a symlink alias, compares as two files and reds against itself, because the file set dedupes relative strings, not file identity. An earlier repeated prefix splits a shared six-word run into runs of 5 and 3, because the window index keeps only a window's first occurrence, against the full-length reporting sentence. A `~~~` fence counts as prose, because the reader's fence state starts with tilde fences off. A front-matter block scalar holding a line that opens a backtick fence leaves the walker inside the fence, so the body is never compared. Smaller: the unreadable-file test prints its full coverage claim after a SKIP, and the default's grounds cite runs of 8 to 11 words where the amendment sampled 8 to 10.
-
-**Deliverable:** a fix with a fixture case for each, the full-length search taking every earlier occurrence of a window.
-
-**Cost while deferred:** the gate is off until a consumer sets its globs; an armed one gets a false finding on an aliased file and on a tilde fence, a short report on a repeated prefix, and a miss behind such front matter. Filed 2026-11-28 by cross-file-duplicate-pass' close. Owner lookup: `duplicate-text` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-duplicate-text.
-
-### marker-parent-swap-race
-
-[cost: event/low] [surface: gate-sdk]
-
-The marker writers check a target's containment, then create or rename by path. A parent directory swapped for a link pointing outside the repository between the two lands the write outside it: the exclusive create holds the leaf only. gate-sdk/SPEC.md §lib/inject.sh says no write escapes the repository, without that limit. Close's second-vendor review found it by reading the code; it is a race, not reproduced.
-
-**Deliverable:** design-pending, a decision: directory-handle-relative creates on unix with a stated Windows limit, or the race stated as the section's honest limit.
-
-**Cost while deferred:** exploiting it needs a process already writing inside the repository to win a race against an install, in the ordinary case the installing user's own. Filed 2026-11-28 by cross-file-duplicate-pass' close. Owner lookup: `marker` races in this file and the disposed-findings record, none beyond the landed seed-write-link-race; owner gate-sdk/SPEC.md §lib/inject.sh.
 
 ## Icebox
 
@@ -1001,4 +993,6 @@ Tree-bound hook arms have no docs/hooks page.
 The manual-install PowerShell attestation-verify block has not been run on a Windows host.
 
 ## Done
+
+- drain-exempt-successor-shape
 
