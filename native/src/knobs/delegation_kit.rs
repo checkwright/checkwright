@@ -85,6 +85,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("DELEGATION_KIT_FOREIGN_SESSION_MARKER", &[]),
         Row::indexed("DELEGATION_KIT_FOREIGN_USAGE", &[]),
         Row::indexed("DELEGATION_KIT_FOREIGN_USAGE_CMD", &[]),
+        Row::indexed("DELEGATION_KIT_FOREIGN_SPEND_CMD", &[]),
         Row::derived(
             "DELEGATION_KIT_FOREIGN_PAUSE_PCT",
             Shape::Scalar,
@@ -112,12 +113,12 @@ pub const KIT: Kit = Kit {
     env_only: &[],
 };
 
-fn digits(s: &str) -> bool {
+pub(crate) fn digits(s: &str) -> bool {
     !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())
 }
 
 // spec: delegation-kit/SPEC.md §Layout and configuration — `^[0-9]+(\.[0-9]+)?$`
-fn numeric(s: &str) -> bool {
+pub(crate) fn numeric(s: &str) -> bool {
     match s.split_once('.') {
         Some((i, f)) => digits(i) && digits(f),
         None => digits(s),
@@ -218,6 +219,7 @@ fn foreign_refusals(v: &Values) -> Vec<String> {
     let markers = table("DELEGATION_KIT_FOREIGN_SESSION_MARKER", "marker");
     let usage = table("DELEGATION_KIT_FOREIGN_USAGE", "path");
     let producers = table("DELEGATION_KIT_FOREIGN_USAGE_CMD", "word");
+    let extractors = table("DELEGATION_KIT_FOREIGN_SPEND_CMD", "word");
     let harness = table("DELEGATION_KIT_FOREIGN_HARNESS", "harness");
     let mut seen: Vec<&str> = Vec::new();
     for (a, _) in &resume {
@@ -261,6 +263,16 @@ fn foreign_refusals(v: &Values) -> Vec<String> {
         if !producers[..i].iter().any(|(p, _)| p == a) && !usage.iter().any(|(u, _)| u == a) {
             errs.push(format!(
                 "DELEGATION_KIT_FOREIGN_USAGE_CMD names adapter '{}', which DELEGATION_KIT_FOREIGN_USAGE gives no snapshot",
+                a
+            ));
+        }
+    }
+    // spec: delegation-kit/SPEC.md §Layout and configuration — a spend extractor names a configured
+    // adapter
+    for (i, (a, _)) in extractors.iter().enumerate() {
+        if !extractors[..i].iter().any(|(x, _)| x == a) && !adapters.iter().any(|(c, _)| c == a) {
+            errs.push(format!(
+                "DELEGATION_KIT_FOREIGN_SPEND_CMD names adapter '{}', which DELEGATION_KIT_FOREIGN_ADAPTERS does not configure",
                 a
             ));
         }
@@ -531,6 +543,33 @@ mod tests {
             let errs = run(usage, cmd, pct);
             assert_eq!(errs.len(), 1, "{:?} {:?}: {:?}", usage, cmd, errs);
             assert!(errs[0].contains(want), "{:?} {:?} did not refuse with '{}': {:?}", usage, cmd, want, errs);
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §Layout and configuration — the spend extractor table refuses a
+    // malformed element and an unconfigured adapter, each beside a passing table
+    #[test]
+    fn the_spend_extractor_table_refuses_its_broken_shapes() {
+        let run = |spend: &[&str]| {
+            let mut v: Values = Values::new();
+            let mut put = |k: &'static str, e: &[&str]| {
+                v.insert(k, (Value::Indexed(e.iter().map(|s| s.to_string()).collect()), Origin::Tracked));
+            };
+            put("DELEGATION_KIT_FOREIGN_ADAPTERS", &["ad=prog"]);
+            put("DELEGATION_KIT_FOREIGN_SPEND_CMD", spend);
+            validate(&v)
+        };
+        assert!(run(&[]).is_empty());
+        assert!(run(&["ad=prog", "ad=@RUN_DIR@/report.txt"]).is_empty());
+        let cases: &[(&str, &[&str])] = &[
+            ("is not '<adapter>=<word>'", &["ad="]),
+            ("is not '<adapter>=<word>'", &["noequals"]),
+            ("DELEGATION_KIT_FOREIGN_SPEND_CMD names adapter 'other', which DELEGATION_KIT_FOREIGN_ADAPTERS does not configure", &["other=prog", "other=x"]),
+        ];
+        for (want, spend) in cases {
+            let errs = run(spend);
+            assert_eq!(errs.len(), 1, "{:?}: {:?}", spend, errs);
+            assert!(errs[0].contains(want), "{:?} did not refuse with '{}': {:?}", spend, want, errs);
         }
     }
 

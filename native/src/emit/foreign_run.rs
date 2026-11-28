@@ -19,6 +19,7 @@ pub const KNOBS: &[&str] = &[
     "DELEGATION_KIT_FOREIGN_TIMEOUT",
     "DELEGATION_KIT_FOREIGN_USAGE",
     "DELEGATION_KIT_FOREIGN_USAGE_CMD",
+    "DELEGATION_KIT_FOREIGN_SPEND_CMD",
     "DELEGATION_KIT_FOREIGN_PAUSE_PCT",
     "DELEGATION_KIT_FOREIGN_PAUSE_PCT_LONG",
     "DELEGATION_KIT_STALE_AGE",
@@ -38,6 +39,12 @@ pub const MODEL_TOKEN: &str = "@MODEL@";
 const EFFORT_TOKEN: &str = "@EFFORT@";
 
 pub const SANDBOX_TOKEN: &str = "@SANDBOX@";
+
+const RUN_DIR_TOKEN: &str = "@RUN_DIR@";
+
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — the usage fields, in line order; the last
+// is the cost, every other a count
+const SPEND_FIELDS: [&str; 5] = ["tokens_in", "tokens_out", "tokens_cached", "tokens_cache_write", "cost"];
 
 // spec: delegation-kit/SPEC.md §Layout and configuration — the two tokens only a class-taking
 // adapter's forms may carry
@@ -322,6 +329,7 @@ pub struct Config {
     pub harness: Vec<String>,
     pub foreign_tiers: Vec<String>,
     pub classes: Vec<String>,
+    pub spend: Vec<String>,
     pub timeout: u64,
     pub repo: String,
     pub base: String,
@@ -342,6 +350,7 @@ struct Run<'a> {
     budget: &'static str,
     exit: String,
     wall: String,
+    spend: String,
     report: Option<PathBuf>,
     patch: Option<PathBuf>,
 }
@@ -362,7 +371,7 @@ impl Run<'_> {
     fn line(&self, verdict: &str, code: i32) -> Verdict {
         Verdict {
             line: format!(
-                "foreign-run: adapter={} mode={} class={} sandbox={} key={} budget={} exit={} wall_ms={} report={} patch={} -> {}",
+                "foreign-run: adapter={} mode={} class={} sandbox={} key={} budget={} exit={} wall_ms={} {} report={} patch={} -> {}",
                 self.args.adapter,
                 mode_name(self.args.sweep),
                 dash(&self.class),
@@ -371,6 +380,7 @@ impl Run<'_> {
                 self.budget,
                 self.exit,
                 self.wall,
+                self.spend,
                 show(&self.report),
                 show(&self.patch),
                 verdict
@@ -488,6 +498,66 @@ fn outcome(status: Option<i32>, timeout: u64) -> Result<(), String> {
         Some(c) if c != 0 => Err(format!("the adapter exited {}", c)),
         Some(_) => Ok(()),
     }
+}
+
+fn render_spend(values: &[&str; 5]) -> String {
+    SPEND_FIELDS.iter().zip(values).map(|(f, v)| format!("{}={}", f, v)).collect::<Vec<_>>().join(" ")
+}
+
+fn unspent() -> String {
+    render_spend(&["-"; 5])
+}
+
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — the extractor's output is trusted whole or
+// not at all: an unknown or repeated field or a malformed value refuses every field
+fn parse_spend(out: &[u8]) -> Result<String, String> {
+    let text = std::str::from_utf8(out).map_err(|_| "its output is not UTF-8".to_string())?;
+    let mut values = ["-"; 5];
+    let mut seen = [false; 5];
+    let cost = SPEND_FIELDS.len() - 1;
+    for token in text.split_whitespace() {
+        let (field, value) = token.split_once('=').ok_or_else(|| format!("'{}' is not <field>=<value>", token))?;
+        let at = SPEND_FIELDS.iter().position(|f| *f == field).ok_or_else(|| format!("unknown field '{}'", field))?;
+        if std::mem::replace(&mut seen[at], true) {
+            return Err(format!("field '{}' repeated", field));
+        }
+        let shaped = if at == cost {
+            crate::knobs::delegation_kit::numeric(value)
+        } else {
+            crate::knobs::delegation_kit::digits(value)
+        };
+        if value != "-" && !shaped {
+            return Err(format!("'{}' is not a {}", token, if at == cost { "cost" } else { "count" }));
+        }
+        values[at] = value;
+    }
+    Ok(render_spend(&values))
+}
+
+fn extract(cfg: &Config, argv: &[String], dir: &Path) -> Result<String, String> {
+    let run_dir = dir.display().to_string();
+    let mut words: Vec<String> = argv.iter().map(|w| w.replace(RUN_DIR_TOKEN, &run_dir)).collect();
+    let program = Program::consumer("DELEGATION_KIT_FOREIGN_SPEND_CMD", words.remove(0));
+    let args: Vec<&str> = words.iter().map(String::as_str).collect();
+    match proc::run_bounded_capture(&program, &args, cfg.timeout, &[], Some(Path::new(&cfg.repo)))? {
+        None => Err(format!("timeout after {}s", cfg.timeout)),
+        Some((0, out)) => parse_spend(&out),
+        Some((code, _)) => Err(format!("exited {}", code)),
+    }
+}
+
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — the spend extractor runs after a spawned
+// turn's shape check and before its clone is removed; a fault leaves every field `-` and the verdict
+// as it was, told by one notice on standard error
+fn spend(cfg: &Config, arm: &str, adapter: &str, dir: &Path) -> String {
+    let argv = argv_of(&cfg.spend, adapter);
+    if argv.is_empty() {
+        return unspent();
+    }
+    extract(cfg, &argv, dir).unwrap_or_else(|why| {
+        eprintln!("{}: spend: {}: {}", arm, adapter, why);
+        unspent()
+    })
 }
 
 // spec: delegation-kit/SPEC.md §Layout and configuration — every token substitutes inside a word,
@@ -609,7 +679,7 @@ fn after_failed_turn(cfg: &KeyedConfig, adapter: &str, dir: &Path, exit: &str) {
 fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
     let dir = PathBuf::from(&cfg.base).join("foreign").join(&a.key);
     let mut run =
-        Run { args: a, class: None, sandbox: None, dir, budget: "-", exit: "-".to_string(), wall: "-".to_string(), report: None, patch: None };
+        Run { args: a, class: None, sandbox: None, dir, budget: "-", exit: "-".to_string(), wall: "-".to_string(), spend: unspent(), report: None, patch: None };
     let argv = argv_of(&cfg.adapters, &a.adapter);
     if argv.is_empty() {
         return run.failed(&format!("no adapter '{}' is configured in DELEGATION_KIT_FOREIGN_ADAPTERS", a.adapter));
@@ -700,6 +770,7 @@ fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
     // spec: delegation-kit/SPEC.md §The foreign-vendor run — a refusal outranks a failure: the kept
     // clone is the evidence either way
     if let Err(why) = shape(&tree, &before, a.sweep) {
+        run.spend = spend(cfg, "foreign-run", &a.adapter, &run.dir);
         return run.line(&format!("REFUSED ({}) — clone kept at {}", why, tree.display()), 1);
     }
     let done = outcome(status, cfg.timeout).and_then(|()| {
@@ -708,6 +779,7 @@ fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
         }
         Ok(())
     });
+    run.spend = spend(cfg, "foreign-run", &a.adapter, &run.dir);
     if let Err(why) = done {
         let _ = std::fs::remove_dir_all(&tree);
         after_failed_turn(&cfg.budget, &a.adapter, &run.dir, &run.exit);
@@ -752,6 +824,7 @@ struct Turn<'a> {
     budget: &'static str,
     exit: String,
     wall: String,
+    spend: String,
     report: Option<PathBuf>,
     patch: Option<PathBuf>,
 }
@@ -760,7 +833,7 @@ impl Turn<'_> {
     fn line(&self, verdict: &str, code: i32) -> Verdict {
         Verdict {
             line: format!(
-                "foreign-resume: adapter={} mode={} class={} sandbox={} key={} turn={} budget={} exit={} wall_ms={} report={} patch={} -> {}",
+                "foreign-resume: adapter={} mode={} class={} sandbox={} key={} turn={} budget={} exit={} wall_ms={} {} report={} patch={} -> {}",
                 self.adapter,
                 self.mode,
                 self.class,
@@ -770,6 +843,7 @@ impl Turn<'_> {
                 self.budget,
                 self.exit,
                 self.wall,
+                self.spend,
                 show(&self.report),
                 show(&self.patch),
                 verdict
@@ -797,7 +871,7 @@ fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
         turn: "-".to_string(),
         budget: "-",
         exit: "-".to_string(),
-        wall: "-".to_string(),
+        wall: "-".to_string(), spend: unspent(),
         report: None,
         patch: None,
     };
@@ -906,6 +980,7 @@ fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
     t.report = Some(report.clone());
     t.exit = status.map_or("timeout".to_string(), |c| c.to_string());
     if let Err(why) = shape(&tree, &before, next.sweep) {
+        t.spend = spend(cfg, "foreign-resume", &t.adapter, &dir);
         let _ = std::fs::remove_file(&session_path);
         return t.line(&format!("REFUSED ({}) — session ended, clone kept at {}", why, tree.display()), 1);
     }
@@ -918,6 +993,7 @@ fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
     } else {
         Ok(())
     };
+    t.spend = spend(cfg, "foreign-resume", &t.adapter, &dir);
     if let Err(why) = outcome(status, cfg.timeout) {
         let why = match patched {
             Err(unread) => format!("{}; and {}", why, unread),
@@ -990,6 +1066,7 @@ fn config() -> Result<Config, Fault> {
         harness: walk::knob_array("DELEGATION_KIT_FOREIGN_HARNESS").map_err(Fault::refused)?,
         foreign_tiers: walk::knob_array("DELEGATION_KIT_FOREIGN_TIER_MODEL").map_err(Fault::refused)?,
         classes: walk::knob_array("DELEGATION_KIT_TIER_CLASSES").map_err(Fault::refused)?,
+        spend: walk::knob_array("DELEGATION_KIT_FOREIGN_SPEND_CMD").map_err(Fault::refused)?,
         timeout,
         repo,
         base,
@@ -1028,7 +1105,7 @@ pub fn run(argv: &[String]) -> i32 {
                 dir: PathBuf::new(),
                 budget: "-",
                 exit: "-".to_string(),
-                wall: "-".to_string(),
+                wall: "-".to_string(), spend: unspent(),
                 report: None,
                 patch: None,
             }
@@ -1149,6 +1226,7 @@ mod tests {
                 harness: Vec::new(),
                 foreign_tiers: Vec::new(),
                 classes: strings(crate::tier::DEFAULT_CLASSES),
+                spend: Vec::new(),
                 timeout,
                 repo: self.root.join("src").display().to_string(),
                 base: self.root.join("tmp").display().to_string(),
@@ -1266,7 +1344,7 @@ mod tests {
         let r = Repo::new("audit-ok");
         let v = foreign_run(&r.cfg(&["ro=git", "ro=hash-object", "ro=--stdin"], 60), &r.args("ro", false));
         assert_eq!(v.code, 0, "{}", v.line);
-        assert!(unwalled(&v.line).contains("mode=audit class=- sandbox=- key=prompt budget=OFF exit=0 wall_ms=N report="), "{}", v.line);
+        assert!(unwalled(&v.line).contains("mode=audit class=- sandbox=- key=prompt budget=OFF exit=0 wall_ms=N tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report="), "{}", v.line);
         assert!(v.line.ends_with("patch=none -> OK"), "{}", v.line);
         let report = std::fs::read(r.run_dir().join("report.txt")).expect("the report");
         assert_eq!(String::from_utf8_lossy(&report), hash_of(&r, b"audit the tree\n"), "stdin carries the prompt");
@@ -1410,14 +1488,14 @@ mod tests {
         let r = Repo::new("failed");
         let v = foreign_run(&r.cfg(&["ro=git"], 60), &r.args("nope", false));
         assert_eq!(v.code, 2, "{}", v.line);
-        assert!(v.line.contains("budget=- exit=- wall_ms=- report=none patch=none -> FAILED (no adapter 'nope'"), "{}", v.line);
+        assert!(v.line.contains("budget=- exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none patch=none -> FAILED (no adapter 'nope'"), "{}", v.line);
         let mut missing = r.args("ro", false);
         missing.prompt = "absent.md".to_string();
         let v = foreign_run(&r.cfg(&["ro=git"], 60), &missing);
         assert!(v.code == 2 && v.line.contains("budget=- ") && v.line.contains("cannot read the prompt file"), "{}", v.line);
         let v = foreign_run(&r.cfg(&["bad=git", "bad=rev-parse", "bad=--verify", "bad=no-such-ref"], 60), &r.args("bad", false));
         assert_eq!(v.code, 2, "{}", v.line);
-        assert!(unwalled(&v.line).contains("exit=128 wall_ms=N report=") && v.line.contains("FAILED (the adapter exited 128)"), "{}", v.line);
+        assert!(unwalled(&v.line).contains("exit=128 wall_ms=N tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=") && v.line.contains("FAILED (the adapter exited 128)"), "{}", v.line);
         assert!(r.run_dir().join("stderr.txt").is_file() && r.run_dir().join("report.txt").is_file(), "the report is kept");
         assert!(!r.tree_kept(), "the clone is removed on FAILED");
         let v = foreign_run(&r.cfg(&["slow=bash", "slow=-c", "slow=exec sleep 5"], 1), &r.args("slow", false));
@@ -1437,13 +1515,84 @@ mod tests {
         assert!(v.line.contains("exit=timeout wall_ms="), "{}", v.line);
         assert!(wall(&v.line).is_some_and(|ms| ms >= 1000), "a timed-out turn reads at or past the bound: {}", v.line);
         let v = foreign_run(&r.cfg(RO, 60), &r.args("nope", false));
-        assert!(v.line.contains(" exit=- wall_ms=- report=none "), "{}", v.line);
+        assert!(v.line.contains(" exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none "), "{}", v.line);
         let slow_open = ["s=bash", "s=-c", "s=sleep 1; echo 'session id: abc-1.x'"];
         let cfg = r.session_cfg(&slow_open, RESUME_ECHO, MARKER, 60);
         let open = foreign_run(&cfg, &r.args("s", false));
         assert!(wall(&open.line).is_some_and(|ms| ms >= 1000), "{}", open.line);
         let turn = foreign_resume(&cfg, "prompt", "answer.md");
         assert!(turn.code == 0 && wall(&turn.line).is_some_and(|ms| ms < 1000), "a resumed turn's is its own: {}", turn.line);
+    }
+
+    const UNSPENT: &str = " tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=";
+
+    fn extractor(adapter: &str, script: &str) -> Vec<String> {
+        strings(&[&format!("{}=bash", adapter), &format!("{}=-c", adapter), &format!("{}={}", adapter, script), &format!("{}=@RUN_DIR@", adapter)])
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — the spend extractor: filled on an open and a resume,
+    // partial, after every spawned turn and no pre-spawn failure, and every fault dashed
+    #[test]
+    fn the_spend_extractor_fills_the_usage_fields_or_leaves_them_dashed() {
+        let r = Repo::new("spend");
+        let calls = r.root.join("spend-calls.txt");
+        let counted = format!(
+            "echo x >> {}; n=$(wc -l < \"$0/report.txt\"); echo \"tokens_in=$n tokens_out=22\"; echo tokens_cached=3 tokens_cache_write=4 cost=0.0125",
+            calls.display()
+        );
+        let open = ["s=bash", "s=-c", "s=echo 'session id: abc-1.x'; echo second"];
+        let mut cfg = r.session_cfg(&open, RESUME_ECHO, MARKER, 60);
+        cfg.spend = extractor("s", &counted);
+        let v = foreign_run(&cfg, &r.args("s", false));
+        assert!(
+            v.code == 0 && v.line.contains(" tokens_in=2 tokens_out=22 tokens_cached=3 tokens_cache_write=4 cost=0.0125 report="),
+            "{}",
+            v.line
+        );
+        let turn = foreign_resume(&cfg, "prompt", "answer.md");
+        assert!(turn.code == 0 && turn.line.contains(" tokens_in=2 tokens_out=22 tokens_cached=3 "), "{}", turn.line);
+        let ran = || std::fs::read_to_string(&calls).map_or(0, |s| s.lines().count());
+        assert_eq!(ran(), 2);
+        let mut cfg = r.cfg(RO, 60);
+        cfg.spend = extractor("ro", "echo tokens_out=7 cost=-");
+        let v = foreign_run(&cfg, &Args { key: "partial".to_string(), ..r.args("ro", false) });
+        assert!(v.line.contains(" tokens_in=- tokens_out=7 tokens_cached=- tokens_cache_write=- cost=- report="), "{}", v.line);
+        let commit = ["c=git", "c=-c", "c=user.name=t", "c=-c", "c=user.email=t@example.invalid", "c=commit", "c=--allow-empty", "c=-q", "c=-m", "c=x"];
+        let slow = ["slow=bash", "slow=-c", "slow=exec sleep 5"];
+        for (adapter, form, timeout, code) in [("c", &commit[..], 60, 1), ("slow", &slow[..], 1, 2)] {
+            let mut cfg = r.cfg(form, timeout);
+            cfg.spend = extractor(adapter, &counted);
+            let before = ran();
+            let v = foreign_run(&cfg, &Args { key: adapter.to_string(), ..r.args(adapter, false) });
+            assert!(v.code == code && v.line.contains(" tokens_out=22 "), "{}", v.line);
+            assert_eq!(ran(), before + 1, "{}", v.line);
+        }
+        let mut cfg = r.cfg(RO, 60);
+        cfg.spend = extractor("ro", &counted);
+        let before = ran();
+        let v = foreign_run(&cfg, &Args { prompt: "absent.md".to_string(), ..r.args("ro", false) });
+        assert!(v.code == 2 && v.line.contains(&format!(" exit=- wall_ms=-{}none", UNSPENT)), "{}", v.line);
+        assert_eq!(ran(), before, "a pre-spawn failure spawns no extractor");
+        let faults: &[(&str, u64, &str)] = &[
+            ("echo tokens_in=1; exit 3", 60, "exited 3"),
+            ("exec sleep 5", 1, "timeout after 1s"),
+            ("echo tokens_in=1 bogus=2", 60, "unknown field 'bogus'"),
+            ("echo tokens_in=1 tokens_in=2", 60, "field 'tokens_in' repeated"),
+            ("echo tokens_in=many", 60, "'tokens_in=many' is not a count"),
+            ("echo cost=0.5.1", 60, "'cost=0.5.1' is not a cost"),
+            ("echo tokens_out", 60, "'tokens_out' is not <field>=<value>"),
+        ];
+        for (i, (script, timeout, why)) in faults.iter().enumerate() {
+            let mut cfg = r.cfg(RO, *timeout);
+            cfg.spend = extractor("ro", script);
+            let key = format!("fault{}", i);
+            let v = foreign_run(&cfg, &Args { key: key.clone(), ..r.args("ro", false) });
+            assert!(v.code == 0 && unwalled(&v.line).contains(&format!("exit=0 wall_ms=N{}", UNSPENT)) && v.line.ends_with("-> OK"), "{}", v.line);
+            let dir = PathBuf::from(&cfg.base).join("foreign").join(&key);
+            assert_eq!(extract(&cfg, &argv_of(&cfg.spend, "ro"), &dir), Err(why.to_string()), "{}", script);
+        }
+        let v = foreign_run(&r.cfg(RO, 60), &Args { key: "none".to_string(), ..r.args("ro", false) });
+        assert!(unwalled(&v.line).contains(&format!("wall_ms=N{}", UNSPENT)), "{}", v.line);
     }
 
     // spec: delegation-kit/SPEC.md §The foreign-vendor run — the clone cannot push back: its
@@ -1508,13 +1657,13 @@ mod tests {
         for age in [0, 6000] {
             let v = foreign_run(&r.budgeted(r.cfg(RO, 60), "ro", "90", age), &r.args("ro", false));
             assert_eq!(v.code, 2, "{}", v.line);
-            assert!(v.line.contains("key=prompt budget=PAUSE exit=- wall_ms=- report=none patch=none -> FAILED (budget: used=90% age="), "{}", v.line);
+            assert!(v.line.contains("key=prompt budget=PAUSE exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none patch=none -> FAILED (budget: used=90% age="), "{}", v.line);
             assert!(v.line.contains("-> PAUSE (short window; at or over 80% of a window that resets in "), "{}", v.line);
             assert!(!r.run_dir().exists(), "a paused run leaves no scratch and holds no key");
         }
         let v = foreign_run(&r.budgeted(r.cfg(RO, 60), "ro", "10", 6000), &r.args("ro", false));
         assert_eq!(v.code, 0, "{}", v.line);
-        assert!(unwalled(&v.line).contains("key=prompt budget=STALE exit=0 wall_ms=N report=") && v.line.ends_with("-> OK"), "{}", v.line);
+        assert!(unwalled(&v.line).contains("key=prompt budget=STALE exit=0 wall_ms=N tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=") && v.line.ends_with("-> OK"), "{}", v.line);
         let v = foreign_run(&r.budgeted(r.cfg(RO, 60), "ro", "10", 0), &r.args("ro", false));
         assert!(v.code == 0 && v.line.contains("budget=OK exit=0"), "{}", v.line);
         let v = foreign_run(&r.budgeted(r.cfg(RO, 60), "other", "90", 0), &r.args("ro", false));
@@ -1542,7 +1691,7 @@ mod tests {
         };
         let v = foreign_run(&dead_short(Some(("95", now + 9000))), &r.args("ro", false));
         assert_eq!(v.code, 2, "{}", v.line);
-        assert!(v.line.contains("budget=PAUSE exit=- wall_ms=- report=none"), "{}", v.line);
+        assert!(v.line.contains("budget=PAUSE exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none"), "{}", v.line);
         assert!(v.line.contains("-> PAUSE (long window; at or over 95% of a window that resets in "), "{}", v.line);
         assert!(v.line.contains("the short window rolled over "), "{}", v.line);
         assert!(!r.run_dir().exists(), "a paused run leaves no scratch and holds no key");
@@ -1619,7 +1768,7 @@ mod tests {
         assert_eq!(k.word, "PAUSE", "{}", k.line);
         let second = Args { key: "second".to_string(), ..r.args("w", false) };
         let v = foreign_run(&cfg, &second);
-        assert!(v.code == 2 && v.line.contains("key=second budget=PAUSE exit=- wall_ms=- report=none") && v.line.contains("FAILED (budget: used=100%"), "{}", v.line);
+        assert!(v.code == 2 && v.line.contains("key=second budget=PAUSE exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none") && v.line.contains("FAILED (budget: used=100%"), "{}", v.line);
         assert!(!r.root.join("tmp").join("foreign").join("second").exists(), "a paused open makes no run directory");
     }
 
@@ -1635,7 +1784,7 @@ mod tests {
         assert!(v.code == 2 && v.line.contains("turn=2 budget=OK exit=1"), "{}", v.line);
         assert_eq!(calls(&r), vec!["[]".to_string(), format!("[{}]", r.run_dir().display())]);
         let v = foreign_resume(&cfg, "prompt", "answer.md");
-        assert!(v.code == 2 && v.line.contains("turn=2 budget=PAUSE exit=- wall_ms=- report=none"), "{}", v.line);
+        assert!(v.code == 2 && v.line.contains("turn=2 budget=PAUSE exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none"), "{}", v.line);
         assert!(r.read("session.txt").contains(" turn=2 "), "{}", r.read("session.txt"));
     }
 
@@ -1690,7 +1839,7 @@ mod tests {
         let paused = r.budgeted(r.session_cfg(OPEN_STDOUT, RESUME_ECHO, MARKER, 60), "s", "90", 0);
         let v = foreign_resume(&paused, "prompt", "answer.md");
         assert_eq!(v.code, 2, "{}", v.line);
-        assert!(v.line.starts_with("foreign-resume: adapter=s mode=audit class=- sandbox=- key=prompt turn=1 budget=PAUSE exit=- wall_ms=- report=none patch=none -> FAILED (budget: used=90% "), "{}", v.line);
+        assert!(v.line.starts_with("foreign-resume: adapter=s mode=audit class=- sandbox=- key=prompt turn=1 budget=PAUSE exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none patch=none -> FAILED (budget: used=90% "), "{}", v.line);
         assert!(r.read("session.txt").contains(" turn=1 "), "{}", r.read("session.txt"));
         assert!(r.run_dir().join("report.txt").is_file() && !r.run_dir().join("report.1.txt").exists(), "nothing is rotated");
         let v = foreign_resume(&r.budgeted(r.session_cfg(OPEN_STDOUT, RESUME_ECHO, MARKER, 60), "s", "10", 0), "prompt", "answer.md");
@@ -1776,7 +1925,7 @@ mod tests {
         assert_eq!(foreign_run(&cfg, &r.args("s", false)).code, 0);
         let v = foreign_resume(&cfg, "prompt", "answer.md");
         assert_eq!(v.code, 0, "{}", v.line);
-        assert!(unwalled(&v.line).starts_with("foreign-resume: adapter=s mode=audit class=- sandbox=- key=prompt turn=2 budget=OFF exit=0 wall_ms=N report="), "{}", v.line);
+        assert!(unwalled(&v.line).starts_with("foreign-resume: adapter=s mode=audit class=- sandbox=- key=prompt turn=2 budget=OFF exit=0 wall_ms=N tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report="), "{}", v.line);
         assert!(v.line.ends_with("patch=none -> OK — resumable: --foreign-resume prompt <prompt-file>"), "{}", v.line);
         // comment-tier-exempt: a Windows bash stub prints the substituted path with forward slashes
         let answer = r.root.join("answer.md").display().to_string().replace('\\', "/");
@@ -1831,7 +1980,7 @@ mod tests {
         let v = foreign_resume(&cfg, "prompt", "answer.md");
         assert_eq!(v.code, 0, "{}", v.line);
         let patch = r.run_dir().join("change.patch");
-        assert!(unwalled(&v.line).contains(&format!("mode=sweep class=- sandbox=- key=prompt turn=2 budget=OFF exit=0 wall_ms=N report={} patch={} -> OK", r.run_dir().join("report.txt").display(), patch.display())), "{}", v.line);
+        assert!(unwalled(&v.line).contains(&format!("mode=sweep class=- sandbox=- key=prompt turn=2 budget=OFF exit=0 wall_ms=N tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report={} patch={} -> OK", r.run_dir().join("report.txt").display(), patch.display())), "{}", v.line);
         let body = String::from_utf8_lossy(&std::fs::read(&patch).expect("the patch")).into_owned();
         assert!(body.contains("tracked.cfg") && body.contains("new.cfg"), "{}", body);
         git(&r.root.join("src"), &["apply", "--check", patch.to_str().unwrap_or_default()]).expect("the patch applies cleanly");
@@ -1849,7 +1998,7 @@ mod tests {
         let v = foreign_resume(&cfg, "prompt", "answer.md");
         assert_eq!(v.code, 2, "{}", v.line);
         let patch = r.run_dir().join("change.patch");
-        assert!(unwalled(&v.line).contains(&format!("turn=2 budget=OFF exit=3 wall_ms=N report={} patch={} -> FAILED (the adapter exited 3)", r.run_dir().join("report.txt").display(), patch.display())), "{}", v.line);
+        assert!(unwalled(&v.line).contains(&format!("turn=2 budget=OFF exit=3 wall_ms=N tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report={} patch={} -> FAILED (the adapter exited 3)", r.run_dir().join("report.txt").display(), patch.display())), "{}", v.line);
         assert_eq!(foreign_close(&cfg, "prompt").code, 0);
         let body = String::from_utf8_lossy(&std::fs::read(&patch).expect("close keeps the patch")).into_owned();
         assert!(body.contains("tracked.cfg") && body.contains("new.cfg"), "{}", body);
@@ -1877,7 +2026,7 @@ mod tests {
         assert!(r.run_dir().join("report.2.txt").is_file(), "the failed turn's report was rotated");
         let v = foreign_resume(&cfg, "nope", "answer.md");
         assert_eq!(v.code, 2, "{}", v.line);
-        assert!(v.line.starts_with("foreign-resume: adapter=- mode=- class=- sandbox=- key=nope turn=- budget=- exit=- wall_ms=- report=none"), "{}", v.line);
+        assert!(v.line.starts_with("foreign-resume: adapter=- mode=- class=- sandbox=- key=nope turn=- budget=- exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none"), "{}", v.line);
         assert!(v.line.contains("FAILED (no open session under"), "{}", v.line);
     }
 
@@ -1928,7 +2077,7 @@ mod tests {
             let cfg = r.budgeted(r.class_cfg(rows), "c", "90", 0);
             let v = foreign_run(&cfg, &r.classed("c", "judgment"));
             assert_eq!(v.code, 2, "{}", v.line);
-            assert!(v.line.contains(&format!("class=- sandbox=- key=prompt budget=- exit=- wall_ms=- report=none patch=none -> FAILED (class: {})", why)), "{}", v.line);
+            assert!(v.line.contains(&format!("class=- sandbox=- key=prompt budget=- exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none patch=none -> FAILED (class: {})", why)), "{}", v.line);
             assert!(!r.run_dir().exists(), "nothing is cloned");
         }
         let cfg = r.class_cfg(&["vend/judgment=g,deep"]);
@@ -1962,7 +2111,7 @@ mod tests {
         let asking = ["s=bash", "s=-c", "s=echo \"$0\"", "s=@MODEL@"];
         let v = foreign_resume(&r.session_cfg(OPEN_STDOUT, &asking, MARKER, 60), "prompt", "answer.md");
         assert_eq!(v.code, 2, "{}", v.line);
-        assert!(v.line.contains("turn=1 budget=- exit=- wall_ms=- report=none") && v.line.contains("FAILED (class: the session recorded none for @MODEL@"), "{}", v.line);
+        assert!(v.line.contains("turn=1 budget=- exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none") && v.line.contains("FAILED (class: the session recorded none for @MODEL@"), "{}", v.line);
     }
 
     // spec: delegation-kit/SPEC.md §Resuming a session — the argv shape: a key and a prompt file, or a
@@ -2053,7 +2202,7 @@ mod tests {
             let cfg = r.budgeted(cfg, &args.adapter, "90", 0);
             let v = foreign_run(&cfg, &args);
             assert_eq!(v.code, 2, "{}", v.line);
-            assert!(v.line.contains(&format!("sandbox=- key=prompt budget=- exit=- wall_ms=- report=none patch=none -> FAILED (sandbox: {})", why)), "{}", v.line);
+            assert!(v.line.contains(&format!("sandbox=- key=prompt budget=- exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none patch=none -> FAILED (sandbox: {})", why)), "{}", v.line);
             assert!(!r.run_dir().exists(), "nothing is cloned");
         }
         let v = foreign_run(&r.cfg(RO, 60), &r.args("ro", false));
@@ -2069,7 +2218,7 @@ mod tests {
         let asking = ["s=bash", "s=-c", "s=echo \"$0\"", "s=@SANDBOX@"];
         let v = foreign_resume(&r.session_cfg(OPEN_STDOUT, &asking, MARKER, 60), "prompt", "answer.md");
         assert_eq!(v.code, 2, "{}", v.line);
-        assert!(v.line.contains("sandbox=- key=prompt turn=1 budget=- exit=- wall_ms=- report=none"), "{}", v.line);
+        assert!(v.line.contains("sandbox=- key=prompt turn=1 budget=- exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none"), "{}", v.line);
         assert!(v.line.contains("FAILED (sandbox: the session recorded no confinement word for @SANDBOX@"), "{}", v.line);
     }
 
@@ -2084,7 +2233,7 @@ mod tests {
         literal.resume = strings(&["p=bash", "p=-c", "p=echo \"$0\"", "p=mode=full-access/@SESSION_ID@"]);
         let v = foreign_resume(&literal, "prompt", "answer.md");
         assert_eq!(v.code, 2, "{}", v.line);
-        assert!(v.line.contains("sandbox=audit key=prompt turn=1 budget=- exit=- wall_ms=- report=none"), "{}", v.line);
+        assert!(v.line.contains("sandbox=audit key=prompt turn=1 budget=- exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none"), "{}", v.line);
         assert!(
             v.line.contains("FAILED (sandbox: the session recorded the policy 'audit', and adapter 'p' resumes with a form carrying no @SANDBOX@)"),
             "{}",

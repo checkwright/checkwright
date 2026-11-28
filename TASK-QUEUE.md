@@ -14,16 +14,6 @@
 
 ## New Features
 
-### foreign-run-usage-fields
-
-[spec: SPEC-foreign-run-usage-fields.md]
-
-An adopter request, relayed by the lead from the orchestrator adopter, its second of two, after `foreign-run-wall-time`: `tokens=` and `cost=` fields on the same `--foreign-run` / `--foreign-resume` verdict line, filled by a consumer-config per-adapter extractor knob that reads the run's `report.txt` and `stderr.txt`; each field reads `-` where the adapter's extractor is unset.
-
-**Deliverable:** design-pending, a feature: the extractor knob's shape (an indexed `<adapter>=<command>` table, say), the two fields on both arms' line, and a stub-adapter test row per field set and unset; the kit parses no vendor stream itself, so the extractor stays consumer config.
-
-**Cost while deferred:** a consumer reads a foreign run's spend off the vendor's own output by hand, and nothing on the line a commit message cites carries it. About one iteration with a spec stage, the knob's grammar the design question. Filed 2026-11-28 by duplicate-text-reader-pass' close from its inbox bullet. Re-verified: the verdict line carries no `tokens=` or `cost=` field, and delegation-kit/SPEC.md's honest limit states the kit parses no vendor stream. Owner lookup: `tokens=`, `extractor`, `usage field` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run, the verdict line.
-
 ## Technical Debt
 
 ### duplicate-text-overlap-count
@@ -1027,4 +1017,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 ## Done
 
 - foreign-run-wall-time
+- foreign-run-usage-fields
 

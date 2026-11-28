@@ -129,6 +129,9 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>]      run ev
           confinement and refuses a named policy, and the line's sandbox=
           says which. The adapter's budget is read before the
           spawn, and a paused window spawns nothing: FAILED (budget: ...).
+          An adapter DELEGATION_KIT_FOREIGN_SPEND_CMD gives an extractor
+          fills the line's tokens_in= tokens_out= tokens_cached=
+          tokens_cache_write= cost=.
           With --budget it prints that budget verdict alone and spawns no
           adapter: exit 0 OK / RESET-OK, 1 PAUSE, 2 STALE or OFF
           (budget-unknown, which never blocks a run). Unavailable is exit 3.
