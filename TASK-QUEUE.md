@@ -1,14 +1,8 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: duplicate-text-reader-pass
+## Iteration: —
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
-
-  **Set record**
-
-  **The unit set (2026-11-28, scope, lead decision under the operator's delegation, not a ruling, following the adopter's direction to fix the reader defects first and leave its second ask deferred):** debt only: `duplicate-text-reader-defects`, since the adopter measures that gate's hits before arming it, and `marker-parent-swap-race` as one honest-limit sentence. Kept deferred, to keep the set lean against last close's health readings: `verdict-key-knob-files`, `prose-command-liveness` and the rest of the gate-sdk surface. `drain-exempt-successor-shape` discarded at this scope.
-
-  **The release and pushes (2026-11-28, lead decision under the operator's delegation, not a ruling):** cut at this iteration's close, so the reader fixes reach a pinning adopter; close's release policy judges the bump, the front-matter fix making the gate stricter where the other fixes make it looser. Push need 2 against 2, inside the budget: the closing push, whose `gates` run is read before the tag, and the release tag push.
 
 ---
 
