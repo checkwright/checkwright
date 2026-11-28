@@ -16,14 +16,6 @@
 
 ## Technical Debt
 
-### marker-parent-swap-race
-
-The marker writers check a target's containment, then create or rename by path. A parent directory swapped for a link pointing outside the repository between the two lands the write outside it: the exclusive create holds the leaf only. gate-sdk/SPEC.md §lib/inject.sh says no write escapes the repository, without that limit. Close's second-vendor review found it by reading the code; it is a race, not reproduced.
-
-**Deliverable:** debt: the race stated as the section's honest limit, one sentence replacing the over-claim "so no write escapes it", no code change (lead decision 2026-11-28, not a ruling). The handle-relative route is discharged by that sentence, not filed.
-
-**Cost while deferred:** exploiting it needs a process already writing inside the repository to win a race against an install, in the ordinary case the installing user's own. Filed 2026-11-28 by cross-file-duplicate-pass' close. Owner lookup: `marker` races in this file and the disposed-findings record, none beyond the landed seed-write-link-race; owner gate-sdk/SPEC.md §lib/inject.sh.
-
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -988,4 +980,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 - drain-exempt-successor-shape
 - duplicate-text-reader-defects
+- marker-parent-swap-race
 
