@@ -1008,7 +1008,3 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 ## Done
 
-- drain-exempt-successor-shape
-- duplicate-text-reader-defects
-- marker-parent-swap-race
-
