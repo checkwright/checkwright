@@ -1,16 +1,8 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: cross-file-duplicate-pass
+## Iteration: —
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
-
-  **Set record**
-
-  **The unit set (2026-11-28, scope, lead-delegated, not a ruling, following the adopter's ranked asks):** feature for spec to author: `cross-file-duplicate-text`, the adopter's first ask. Debt: `gates-dir-knob-resolution` as docs only, its third; the four second-vendor link-safety fixes; and `npm-trusted-publishing-observe`, its read done, riding to close, where the operator directed the secret's deletion (2026-11-28, lead-relayed). Kept deferred: `verdict-key-knob-files`, the adopter's second, which the adopter covers in its own CI step and whose key change shares no design with the feature; and `prose-command-liveness`, its last, a second feature design. Both are left to keep the set lean against last close's health readings.
-
-  **The release and pushes (2026-11-28, lead grant under the operator's delegation, not a ruling):** cut v0.47.0, a minor for the new gate, at this iteration's close. Push need 2 against 2, inside the budget: the closing push, and the release tag push.
-
-  **The npm entry's demotion (2026-11-28, validate, lead decision under the operator's delegation, not a ruling):** the npm entry is demoted to Deferred so close's entry proceeds; close deletes `NPM_TOKEN` per the operator direction and discharges the entry at its drain.
 
 ---
 
