@@ -1,14 +1,55 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: foreign-run-workspace-pass
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
+
+  **Set record**
+
+  **The unit set (2026-11-29, scope, lead decision under the operator's delegation, not a ruling, following the orchestrator adopter's ranking):** the feature `foreign-run-workspace`, a delegation-kit amendment through spec, and the debt `bounded-deadline-overflow`, `command-liveness-reader-shapes` and `exclusion-fixtures-unexercised`. The 2026-12-13 time box and its dependent trial outrank a same-surface fill. Kept deferred: `brief-payload-reader`, event/high with no adopter demand stated; `scheduled-judged-audits`, whose adopter side is queued after the trial; and the gate-sdk surface. Filed deferred: `foreign-clone-alternates`.
+
+  **The release and pushes (2026-11-29, lead decision under the operator's delegation, not a ruling):** cut v0.51.0, a minor, at this iteration's close, so the workspace mode reaches the trial; the flag is additive and the debt makes gates stricter. Push need 2 against 2, inside the budget: the closing push and the release tag push.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### bounded-deadline-overflow
+
+The three bounded spawns in `native/src/proc.rs` (`run_bounded_in`, `run_bounded_capture`, `run_bounded_redirected`) each form their deadline as `Instant::now() + Duration::from_secs(secs)`, which panics on a seconds value the knob tables accept as positive, such as `18446744073709551615`. The panic comes after the spawn, so the unwind drops the child without kill or reap.
+
+**Deliverable:** debt: a checked deadline (`checked_add`, with a far-future fallback) in each of the three, or an upper bound in the shared positive validator. Either one lands with a unit test that drives the largest accepted value.
+
+**Cost while deferred:** a consumer setting an absurd seconds knob gets a panic and an orphaned child in place of a bounded run. Every seconds knob reaches it, and it costs nothing at a sane value. Filed 2026-11-29 by prose-command-liveness-pass' close from its second-vendor review. Re-verified by reading the three deadline lines and the validators. Owner lookup: `checked_add`, `from_secs` in this file and the disposed-findings record, none. Owner installer/SPEC.md §The update notice, whose bound the three share, cited from `native/src/proc.rs`.
+
+### command-liveness-reader-shapes
+
+`check-command-liveness` reads three shapes its SPEC section does not state:
+
+- The multi-line span join keeps a blockquote's `>` and a `1)` ordered-list marker. So a span wrapped inside a blockquote, or backticks pairing across two `1)` items, stops the tree walk at the marker and passes a misspelt verb. Probed: a span wrapped across two `> ` lines with `clsoe` on the second line is clean, and the one-line spelling reds.
+- `load_verbs` drops every empty argv element of `CANON_KIT_COMMAND_LIVENESS_VERBS_CMD`, and no other command knob does.
+- The section's "killed with every process it started" is unconditional, while Windows falls back to the child-only kill when the job cannot be made or joined. installer/SPEC.md §The update notice owns that fallback.
+
+**Deliverable:** debt:
+
+- strip the container markers before the join, and recognise `1)` as an item opener, each shown by a bad fixture;
+- keep the empty argv elements, or state the drop;
+- qualify the kill promise with the Windows fallback.
+
+**Cost while deferred:** a misspelt verb in a wrapped blockquote span or in a `)`-numbered list passes, and a reader of the kill promise trusts more than Windows gives. Filed 2026-11-29 by prose-command-liveness-pass' close from its second-vendor review. Re-verified by a scratch-repo run of the gate. Owner lookup: `blockquote`, `ordered-list` in this file and the disposed-findings record, none. Owner canon-kit/SPEC.md §check-command-liveness.
+
+### exclusion-fixtures-unexercised
+
+Two good fixtures claim an exclusion they do not exercise:
+
+- `check-command-liveness` good/docs/b.md has a tilde fence holding a bare `tool jbo` with no backticks. It yields no span whether or not the gate excludes tilde fences.
+- `check-prose-bounds` good/CLAUDE.md has a front-matter sentence of 42 words, and good/SPEC.md has a tilde-fenced sentence of 41. Both sit under the 45-word `CANON_KIT_PROSE_BOUND_SENTENCE_MAX`, so neither would red if the gate read it.
+
+**Deliverable:** debt: give each a payload that reds once the exclusion is removed, shown by a mutation run.
+
+**Cost while deferred:** a regression that drops either exclusion passes the fixture suite. Filed 2026-11-29 by prose-command-liveness-pass' close from its second-vendor review. Re-verified by a word count and a read of the fence. Owner lookup: in this file and the disposed-findings record, none. Owner canon-kit/SPEC.md §check-command-liveness and §check-prose-bounds.
 
 ## Deferred
 
@@ -236,46 +277,29 @@ A generic adopter ask, two adopters: run the audit roster's classes as scheduled
 
 **Cost while deferred:** each adopter's scheduler restates a class's scope in its own prompt, parses a judged sweep's prose for its verdict, and decides due-ness by hand; paid at every scheduled audit. About one iteration with a spec stage, inferred. Horizon `next` until a scope promotes it. Filed 2026-11-29 by prose-command-liveness-pass' close from the lead's inbox bullet. Owner lookup: `audit roster`, `due query`, `judged` in this file and the disposed-findings record, none (a lexical match on the 2026-10-04 `--foreign-run` patch record is another finding); owner lifecycle-kit/SPEC.md §The audit roster and delegation-kit/SPEC.md §The foreign-vendor run.
 
-### bounded-deadline-overflow
+### foreign-run-workspace
 
-[cost: once/low] [surface: gate-sdk]
+[cost: event/high] [surface: delegation-kit]
 
-The three bounded spawns in `native/src/proc.rs` (`run_bounded_in`, `run_bounded_capture`, `run_bounded_redirected`) each form their deadline as `Instant::now() + Duration::from_secs(secs)`, which panics on a seconds value the knob tables accept as positive, such as `18446744073709551615`. The panic comes after the spawn, so the unwind drops the child without kill or reap.
+A generic adopter ask, relayed by the lead from the orchestrator adopter: `--foreign-run` takes a caller-given workspace directory in place of its scratch clone of `HEAD`, uses it read-only and as is, and its verdict record lists exactly the files the run sent. The adopter's outbound gate builds that directory from a pinned commit plus named files, each checked, so it needs the run to send nothing else. A five-model trial waits on it, time-boxed to 2026-12-13.
 
-**Deliverable:** debt: a checked deadline (`checked_add`, with a far-future fallback) in each of the three, or an upper bound in the shared positive validator. Either one lands with a unit test that drives the largest accepted value.
+**Deliverable:** design-pending, a feature: the workspace operand, the sent-file record and its place on the verdict line, and a shape check over a directory that is no clone, each with fixtures. Open for spec: what "sent" means when the vendor CLI reads its own working directory, an honest limit since the kit cannot see what a vendor reads or uploads; and how the mode composes with sweep mode's patch and a resumable session's kept clone.
 
-**Cost while deferred:** a consumer setting an absurd seconds knob gets a panic and an orphaned child in place of a bounded run. Every seconds knob reaches it, and it costs nothing at a sane value. Filed 2026-11-29 by prose-command-liveness-pass' close from its second-vendor review. Re-verified by reading the three deadline lines and the validators. Owner lookup: `checked_add`, `from_secs` in this file and the disposed-findings record, none. Owner installer/SPEC.md §The update notice, whose bound the three share, cited from `native/src/proc.rs`.
+**Carried to spec (lead decision 2026-11-29, not a ruling):** a caller-only mode. lifecycle-kit's host protocol and consult frames keep the clone, so the amendment stays in delegation-kit. Its invariant: a workspace run reaches no object store of this repository. The clone's own pointer to it is [foreign-clone-alternates](#foreign-clone-alternates).
 
-### command-liveness-reader-shapes
+**Push need (2026-11-29, inside the budget):** the v0.51.0 tag push beside the closing push, since the trial pins a published release.
 
-[cost: event/low] [surface: canon-kit]
+**Cost while deferred:** the adopter's outbound gate cannot use `--foreign-run`, so its trial wraps each vendor CLI itself or waits; paid at every trial run. About one iteration with a spec stage. Filed 2026-11-29 at foreign-run-workspace-pass' scope from the lead's relay. Owner lookup: `workspace`, `caller-given`, `alternates` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
 
-`check-command-liveness` reads three shapes its SPEC section does not state:
+### foreign-clone-alternates
 
-- The multi-line span join keeps a blockquote's `>` and a `1)` ordered-list marker. So a span wrapped inside a blockquote, or backticks pairing across two `1)` items, stops the tree walk at the marker and passes a misspelt verb. Probed: a span wrapped across two `> ` lines with `clsoe` on the second line is clean, and the one-line spelling reds.
-- `load_verbs` drops every empty argv element of `CANON_KIT_COMMAND_LIVENESS_VERBS_CMD`, and no other command knob does.
-- The section's "killed with every process it started" is unconditional, while Windows falls back to the child-only kill when the job cannot be made or joined. installer/SPEC.md §The update notice owns that fallback.
+[cost: event/low] [surface: delegation-kit]
 
-**Deliverable:** debt:
+`--foreign-run`'s tree is `git clone --shared --no-checkout` (`native/src/emit/foreign_run.rs`), so the clone's `.git/objects/info/alternates` names this repository's object store by absolute path. With `origin` removed, every object in history stays readable from the clone, and the path points the foreign agent at the dispatching checkout, ignored files included. delegation-kit/SPEC.md §The foreign-vendor run says the agent sees committed state only, and lifecycle-kit/SPEC.md's host protocol and consult rely on the clone withholding ignored content; neither names the pointer.
 
-- strip the container markers before the join, and recognise `1)` as an item opener, each shown by a bad fixture;
-- keep the empty argv elements, or state the drop;
-- qualify the kill promise with the Windows fallback.
+**Deliverable:** debt: a clone carrying no alternates (a local clone that copies or hard-links its objects), or the pointer stated beside the confinement honest limit, with a crate case reading the clone for an alternates file.
 
-**Cost while deferred:** a misspelt verb in a wrapped blockquote span or in a `)`-numbered list passes, and a reader of the kill promise trusts more than Windows gives. Filed 2026-11-29 by prose-command-liveness-pass' close from its second-vendor review. Re-verified by a scratch-repo run of the gate. Owner lookup: `blockquote`, `ordered-list` in this file and the disposed-findings record, none. Owner canon-kit/SPEC.md §check-command-liveness.
-
-### exclusion-fixtures-unexercised
-
-[cost: once/low] [surface: canon-kit]
-
-Two good fixtures claim an exclusion they do not exercise:
-
-- `check-command-liveness` good/docs/b.md has a tilde fence holding a bare `tool jbo` with no backticks. It yields no span whether or not the gate excludes tilde fences.
-- `check-prose-bounds` good/CLAUDE.md has a front-matter sentence of 42 words, and good/SPEC.md has a tilde-fenced sentence of 41. Both sit under the 45-word `CANON_KIT_PROSE_BOUND_SENTENCE_MAX`, so neither would red if the gate read it.
-
-**Deliverable:** debt: give each a payload that reds once the exclusion is removed, shown by a mutation run.
-
-**Cost while deferred:** a regression that drops either exclusion passes the fixture suite. Filed 2026-11-29 by prose-command-liveness-pass' close from its second-vendor review. Re-verified by a word count and a read of the fence. Owner lookup: in this file and the disposed-findings record, none. Owner canon-kit/SPEC.md §check-command-liveness and §check-prose-bounds.
+**Cost while deferred:** a foreign agent whose sandbox reads outside its working directory is told where the dispatching checkout is, and can read its history and its ignored files there; confinement stays the sandbox's alone. Filed 2026-11-29 at foreign-run-workspace-pass' scope from a scratch-clone probe (lead decision, not a ruling). Owner lookup: `alternates`, `--shared` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
 
 ## Icebox
 

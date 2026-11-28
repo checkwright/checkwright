@@ -4,4 +4,4 @@
 
 ---
 
-— scope a3e15bcb 2026-11-29 8742ea4de
+foreign-run-workspace-pass scope a3e15bcb 2026-11-29 8742ea4de
