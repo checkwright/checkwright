@@ -242,6 +242,36 @@ The shared glob walk skips an entry whose name is not UTF-8 without a word: `ent
 
 **Cost while deferred:** every glob-armed gate passes a file it never read where the name is not UTF-8. About one build session, the fan-out the cost: the walk sits under every glob gate, so every kit's fixture suite reruns, and a tree holding such a name goes from clean to exit 3. Filed 2026-11-28 at foreign-run-metrics-pass' scope, split from `duplicate-text-lossy-identity`, a bullet duplicate-text-reader-pass' close filed. Owner lookup: `non-UTF-8`, `glob` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The crate's crosser.
 
+### duplicate-text-extension-cost
+
+[cost: event/low] [surface: canon-kit]
+
+`check-duplicate-text`'s overlap fix extends every start's match before the covered-span test drops it, so a run of L shared words inside one unit costs about L²/2 word comparisons where the old skip cost about L: `find_runs` in `native/src/gates/duplicate_text.rs`, the extension loop ahead of the `covered` filter. A start on the covering run's own diagonal, the same earlier unit at an offset advanced by the same step, cannot exceed that run and could skip its extension, which keeps the other-unit starts the fix exists for. canon-kit/SPEC.md §check-duplicate-text states no cost bound either way.
+
+**Deliverable:** debt: the diagonal start skips its extension, the findings unchanged on every fixture, with a crate case over one long shared run.
+
+**Cost while deferred:** a unit is one paragraph, so the extra work is milliseconds on today's corpora; a pasted multi-thousand-word unit costs millions of comparisons (the review modelled 1,000, 2,000 and 4,000 words at about 0.49M, 1.98M and 7.95M). About one build session inside one module. Filed 2026-11-28 by foreign-run-metrics-pass' close from its second-vendor review, re-verified by reading the loop. Owner lookup: `quadratic`, `extension` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-duplicate-text.
+
+### foreign-run-wall-start
+
+[cost: event/low] [surface: delegation-kit]
+
+`--foreign-run` and `--foreign-resume` start `wall_ms`'s clock before `proc::run_bounded_redirected` opens the prompt, report and stderr files and resolves the program (`spawn` in `native/src/emit/foreign_run.rs`), while delegation-kit/SPEC.md §The foreign-vendor run says the interval runs from the spawn and names only the poll interval as its overstatement.
+
+**Deliverable:** debt: the clock starts at the child's spawn inside `proc`, or the SPEC names the pre-spawn setup beside the poll interval.
+
+**Cost while deferred:** three local opens and a PATH lookup, under the field's whole-millisecond resolution on a local filesystem, so the field reads within the stated interval in practice; a slow filesystem would show up in it. Under one build session. Filed 2026-11-28 by foreign-run-metrics-pass' close from its second-vendor review, re-verified by reading both functions. Owner lookup: `wall_ms`, `Instant` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
+
+### bounded-wait-error-unreaped
+
+[cost: event/low] [surface: gate-sdk]
+
+`proc::run_bounded_redirected` returns an error on a `try_wait` failure after the child spawned, without killing or reaping it (`native/src/proc.rs`, the `try_wait` error arm). `--foreign-run` and `--foreign-resume` then print `exit=-` `wall_ms=-` and skip the spend extractor, where delegation-kit/SPEC.md §The foreign-vendor run says the extractor runs after every spawned turn and `-` means nothing was spawned. Inferred, not run: `waitpid` fails with `ECHILD` in a process that inherits `SIGCHLD` ignored, which a harness can set.
+
+**Deliverable:** debt: the wait error kills and reaps the child and reports it as spawned, with its elapsed time and the extractor run, or the SPEC states the exception; a crate case where the platform can force the failure.
+
+**Cost while deferred:** an unreachable path on ordinary hosts; where it fires, a turn's time and spend go unrecorded and a child may outlive the run. About one build session, `proc`'s callers re-read. Filed 2026-11-28 by foreign-run-metrics-pass' close from its second-vendor review, the path re-verified by reading it. Owner lookup: `try_wait`, `cannot wait`, `SIGCHLD` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md and delegation-kit/SPEC.md §The foreign-vendor run.
+
 ### walk-reader-options-siblings
 
 [cost: event/low] [surface: canon-kit]
