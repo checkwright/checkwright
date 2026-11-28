@@ -1,14 +1,8 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: foreign-run-metrics-pass
+## Iteration: —
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
-
-  **Set record**
-
-  **The unit set (2026-11-28, scope, lead decision under the operator's delegation, not a ruling, following the adopter's direction to take the wall-clock field first and the usage fields right after, the duplicate-text edge cases behind them):** features `foreign-run-wall-time` then `foreign-run-usage-fields`, one delegation-kit set through spec, the extractor's shape spec's to settle and its `cost=` vocabulary checked against the stage-economics meter's. Debt: `duplicate-text-overlap-count` and `duplicate-text-lossy-identity`'s identity half; its glob-walk half filed deferred as `glob-walk-non-utf8-names`. Kept deferred: `brief-payload-reader` and the gate-sdk surface.
-
-  **The release and pushes (2026-11-28, lead decision under the operator's delegation, not a ruling):** cut v0.49.0, a minor, at this iteration's close, so the fields reach a pinning adopter; the line and knob additions are additive and the duplicate-text fixes make a gate stricter. Push need 2 against 2, inside the budget: the closing push and the release tag push.
 
 ---
 
