@@ -329,3 +329,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | install-link-safety-pass | sc · · b v c | 0f/5d | 0 | 21s clean | 168 |
 | cross-file-duplicate-pass | sc sp · b v c | 2f/4d | 1 · ≤0d | 21s clean | 169 |
 | duplicate-text-reader-pass | sc · · b v c | 0f/1d | 0 | 21s clean | 169 |
+| foreign-run-metrics-pass | sc sp a b v c | 4f/2d | 2 · ≤0d | 21s clean | 169 |

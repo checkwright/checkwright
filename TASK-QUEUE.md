@@ -998,8 +998,3 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 ## Done
 
-- foreign-run-wall-time
-- foreign-run-usage-fields
-- duplicate-text-overlap-count
-- duplicate-text-lossy-identity
-
