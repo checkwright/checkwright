@@ -9,3 +9,4 @@ foreign-run-metrics-pass spec ae00f498 2026-11-28 80f03131a
 foreign-run-metrics-pass align a0663941 2026-11-28 611d69c6d
 foreign-run-metrics-pass build a74900fc 2026-11-28 ff5fa4845
 foreign-run-metrics-pass validate a955d059 2026-11-28 3b3b16bee
+foreign-run-metrics-pass close aac104f5 2026-11-28 90ea3fdff
