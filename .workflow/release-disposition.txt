@@ -1,3 +1,4 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
+duplicate-text-reader-pass release v0.48.0 — minor on one tightened gate, check-duplicate-text now reading prose behind front matter and after a tilde block, cut under the operator's delegation relayed by the lead, recorded in the set record
