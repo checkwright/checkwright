@@ -341,6 +341,7 @@ struct Run<'a> {
     dir: PathBuf,
     budget: &'static str,
     exit: String,
+    wall: String,
     report: Option<PathBuf>,
     patch: Option<PathBuf>,
 }
@@ -361,7 +362,7 @@ impl Run<'_> {
     fn line(&self, verdict: &str, code: i32) -> Verdict {
         Verdict {
             line: format!(
-                "foreign-run: adapter={} mode={} class={} sandbox={} key={} budget={} exit={} report={} patch={} -> {}",
+                "foreign-run: adapter={} mode={} class={} sandbox={} key={} budget={} exit={} wall_ms={} report={} patch={} -> {}",
                 self.args.adapter,
                 mode_name(self.args.sweep),
                 dash(&self.class),
@@ -369,6 +370,7 @@ impl Run<'_> {
                 self.args.key,
                 self.budget,
                 self.exit,
+                self.wall,
                 show(&self.report),
                 show(&self.patch),
                 verdict
@@ -467,11 +469,15 @@ struct Spawn<'a> {
     timeout: u64,
 }
 
-fn spawn(s: &Spawn) -> Result<Option<i32>, String> {
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — `wall_ms` times the bounded spawn alone, on
+// a monotonic clock, through the reap after a kill
+fn spawn(s: &Spawn) -> Result<(Option<i32>, String), String> {
     let args: Vec<&str> = s.words.iter().map(String::as_str).collect();
     let unset = git_env();
     let io = Redirect { cwd: s.tree, stdin: s.prompt, stdout: s.report, stderr: s.stderr, unset: &unset };
-    proc::run_bounded_redirected(&s.program, &args, &io, s.timeout)
+    let started = std::time::Instant::now();
+    let status = proc::run_bounded_redirected(&s.program, &args, &io, s.timeout)?;
+    Ok((status, started.elapsed().as_millis().to_string()))
 }
 
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — the turn's outcome once the shape held:
@@ -603,7 +609,7 @@ fn after_failed_turn(cfg: &KeyedConfig, adapter: &str, dir: &Path, exit: &str) {
 fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
     let dir = PathBuf::from(&cfg.base).join("foreign").join(&a.key);
     let mut run =
-        Run { args: a, class: None, sandbox: None, dir, budget: "-", exit: "-".to_string(), report: None, patch: None };
+        Run { args: a, class: None, sandbox: None, dir, budget: "-", exit: "-".to_string(), wall: "-".to_string(), report: None, patch: None };
     let argv = argv_of(&cfg.adapters, &a.adapter);
     if argv.is_empty() {
         return run.failed(&format!("no adapter '{}' is configured in DELEGATION_KIT_FOREIGN_ADAPTERS", a.adapter));
@@ -680,7 +686,10 @@ fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
         timeout: cfg.timeout,
     };
     let status = match spawn(&s) {
-        Ok(s) => s,
+        Ok((st, wall)) => {
+            run.wall = wall;
+            st
+        }
         Err(e) => {
             let _ = std::fs::remove_dir_all(&tree);
             return run.failed(&format!("spawn: {}", e));
@@ -742,6 +751,7 @@ struct Turn<'a> {
     turn: String,
     budget: &'static str,
     exit: String,
+    wall: String,
     report: Option<PathBuf>,
     patch: Option<PathBuf>,
 }
@@ -750,7 +760,7 @@ impl Turn<'_> {
     fn line(&self, verdict: &str, code: i32) -> Verdict {
         Verdict {
             line: format!(
-                "foreign-resume: adapter={} mode={} class={} sandbox={} key={} turn={} budget={} exit={} report={} patch={} -> {}",
+                "foreign-resume: adapter={} mode={} class={} sandbox={} key={} turn={} budget={} exit={} wall_ms={} report={} patch={} -> {}",
                 self.adapter,
                 self.mode,
                 self.class,
@@ -759,6 +769,7 @@ impl Turn<'_> {
                 self.turn,
                 self.budget,
                 self.exit,
+                self.wall,
                 show(&self.report),
                 show(&self.patch),
                 verdict
@@ -786,6 +797,7 @@ fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
         turn: "-".to_string(),
         budget: "-",
         exit: "-".to_string(),
+        wall: "-".to_string(),
         report: None,
         patch: None,
     };
@@ -885,7 +897,10 @@ fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
         timeout: cfg.timeout,
     };
     let status = match spawn(&sp) {
-        Ok(st) => st,
+        Ok((st, wall)) => {
+            t.wall = wall;
+            st
+        }
         Err(e) => return advance(&t, &format!("spawn: {}", e)),
     };
     t.report = Some(report.clone());
@@ -1013,6 +1028,7 @@ pub fn run(argv: &[String]) -> i32 {
                 dir: PathBuf::new(),
                 budget: "-",
                 exit: "-".to_string(),
+                wall: "-".to_string(),
                 report: None,
                 patch: None,
             }
@@ -1079,6 +1095,20 @@ mod tests {
 
     fn strings(v: &[&str]) -> Vec<String> {
         v.iter().map(|s| s.to_string()).collect()
+    }
+
+    fn wall(line: &str) -> Option<u128> {
+        line.split_whitespace().find_map(|f| f.strip_prefix("wall_ms=")).and_then(|v| v.parse().ok())
+    }
+
+    fn unwalled(line: &str) -> String {
+        line.split(' ')
+            .map(|f| match f.strip_prefix("wall_ms=") {
+                Some(v) if !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit()) => "wall_ms=N",
+                _ => f,
+            })
+            .collect::<Vec<_>>()
+            .join(" ")
     }
 
     // spec: delegation-kit/SPEC.md §Testing — a throwaway source repository with one tracked config-
@@ -1236,7 +1266,7 @@ mod tests {
         let r = Repo::new("audit-ok");
         let v = foreign_run(&r.cfg(&["ro=git", "ro=hash-object", "ro=--stdin"], 60), &r.args("ro", false));
         assert_eq!(v.code, 0, "{}", v.line);
-        assert!(v.line.contains("mode=audit class=- sandbox=- key=prompt budget=OFF exit=0 report="), "{}", v.line);
+        assert!(unwalled(&v.line).contains("mode=audit class=- sandbox=- key=prompt budget=OFF exit=0 wall_ms=N report="), "{}", v.line);
         assert!(v.line.ends_with("patch=none -> OK"), "{}", v.line);
         let report = std::fs::read(r.run_dir().join("report.txt")).expect("the report");
         assert_eq!(String::from_utf8_lossy(&report), hash_of(&r, b"audit the tree\n"), "stdin carries the prompt");
@@ -1380,19 +1410,40 @@ mod tests {
         let r = Repo::new("failed");
         let v = foreign_run(&r.cfg(&["ro=git"], 60), &r.args("nope", false));
         assert_eq!(v.code, 2, "{}", v.line);
-        assert!(v.line.contains("budget=- exit=- report=none patch=none -> FAILED (no adapter 'nope'"), "{}", v.line);
+        assert!(v.line.contains("budget=- exit=- wall_ms=- report=none patch=none -> FAILED (no adapter 'nope'"), "{}", v.line);
         let mut missing = r.args("ro", false);
         missing.prompt = "absent.md".to_string();
         let v = foreign_run(&r.cfg(&["ro=git"], 60), &missing);
         assert!(v.code == 2 && v.line.contains("budget=- ") && v.line.contains("cannot read the prompt file"), "{}", v.line);
         let v = foreign_run(&r.cfg(&["bad=git", "bad=rev-parse", "bad=--verify", "bad=no-such-ref"], 60), &r.args("bad", false));
         assert_eq!(v.code, 2, "{}", v.line);
-        assert!(v.line.contains("exit=128 report=") && v.line.contains("FAILED (the adapter exited 128)"), "{}", v.line);
+        assert!(unwalled(&v.line).contains("exit=128 wall_ms=N report=") && v.line.contains("FAILED (the adapter exited 128)"), "{}", v.line);
         assert!(r.run_dir().join("stderr.txt").is_file() && r.run_dir().join("report.txt").is_file(), "the report is kept");
         assert!(!r.tree_kept(), "the clone is removed on FAILED");
         let v = foreign_run(&r.cfg(&["slow=bash", "slow=-c", "slow=exec sleep 5"], 1), &r.args("slow", false));
         assert_eq!(v.code, 2, "{}", v.line);
         assert!(v.line.contains("exit=timeout") && v.line.contains("FAILED (timeout after 1s)"), "{}", v.line);
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — the wall-clock: an `OK` line's `wall_ms` an integer,
+    // the one-second timeout row's at least 1000 beside `exit=timeout`, a pre-spawn failure's `-`
+    // beside `exit=-`, and a resumed turn's its own
+    #[test]
+    fn the_wall_clock_times_each_spawned_turn_alone() {
+        let r = Repo::new("wall");
+        let v = foreign_run(&r.cfg(RO, 60), &r.args("ro", false));
+        assert!(v.code == 0 && wall(&v.line).is_some(), "{}", v.line);
+        let v = foreign_run(&r.cfg(&["slow=bash", "slow=-c", "slow=exec sleep 5"], 1), &r.args("slow", false));
+        assert!(v.line.contains("exit=timeout wall_ms="), "{}", v.line);
+        assert!(wall(&v.line).is_some_and(|ms| ms >= 1000), "a timed-out turn reads at or past the bound: {}", v.line);
+        let v = foreign_run(&r.cfg(RO, 60), &r.args("nope", false));
+        assert!(v.line.contains(" exit=- wall_ms=- report=none "), "{}", v.line);
+        let slow_open = ["s=bash", "s=-c", "s=sleep 1; echo 'session id: abc-1.x'"];
+        let cfg = r.session_cfg(&slow_open, RESUME_ECHO, MARKER, 60);
+        let open = foreign_run(&cfg, &r.args("s", false));
+        assert!(wall(&open.line).is_some_and(|ms| ms >= 1000), "{}", open.line);
+        let turn = foreign_resume(&cfg, "prompt", "answer.md");
+        assert!(turn.code == 0 && wall(&turn.line).is_some_and(|ms| ms < 1000), "a resumed turn's is its own: {}", turn.line);
     }
 
     // spec: delegation-kit/SPEC.md §The foreign-vendor run — the clone cannot push back: its
@@ -1457,13 +1508,13 @@ mod tests {
         for age in [0, 6000] {
             let v = foreign_run(&r.budgeted(r.cfg(RO, 60), "ro", "90", age), &r.args("ro", false));
             assert_eq!(v.code, 2, "{}", v.line);
-            assert!(v.line.contains("key=prompt budget=PAUSE exit=- report=none patch=none -> FAILED (budget: used=90% age="), "{}", v.line);
+            assert!(v.line.contains("key=prompt budget=PAUSE exit=- wall_ms=- report=none patch=none -> FAILED (budget: used=90% age="), "{}", v.line);
             assert!(v.line.contains("-> PAUSE (short window; at or over 80% of a window that resets in "), "{}", v.line);
             assert!(!r.run_dir().exists(), "a paused run leaves no scratch and holds no key");
         }
         let v = foreign_run(&r.budgeted(r.cfg(RO, 60), "ro", "10", 6000), &r.args("ro", false));
         assert_eq!(v.code, 0, "{}", v.line);
-        assert!(v.line.contains("key=prompt budget=STALE exit=0 report=") && v.line.ends_with("-> OK"), "{}", v.line);
+        assert!(unwalled(&v.line).contains("key=prompt budget=STALE exit=0 wall_ms=N report=") && v.line.ends_with("-> OK"), "{}", v.line);
         let v = foreign_run(&r.budgeted(r.cfg(RO, 60), "ro", "10", 0), &r.args("ro", false));
         assert!(v.code == 0 && v.line.contains("budget=OK exit=0"), "{}", v.line);
         let v = foreign_run(&r.budgeted(r.cfg(RO, 60), "other", "90", 0), &r.args("ro", false));
@@ -1491,7 +1542,7 @@ mod tests {
         };
         let v = foreign_run(&dead_short(Some(("95", now + 9000))), &r.args("ro", false));
         assert_eq!(v.code, 2, "{}", v.line);
-        assert!(v.line.contains("budget=PAUSE exit=- report=none"), "{}", v.line);
+        assert!(v.line.contains("budget=PAUSE exit=- wall_ms=- report=none"), "{}", v.line);
         assert!(v.line.contains("-> PAUSE (long window; at or over 95% of a window that resets in "), "{}", v.line);
         assert!(v.line.contains("the short window rolled over "), "{}", v.line);
         assert!(!r.run_dir().exists(), "a paused run leaves no scratch and holds no key");
@@ -1568,7 +1619,7 @@ mod tests {
         assert_eq!(k.word, "PAUSE", "{}", k.line);
         let second = Args { key: "second".to_string(), ..r.args("w", false) };
         let v = foreign_run(&cfg, &second);
-        assert!(v.code == 2 && v.line.contains("key=second budget=PAUSE exit=- report=none") && v.line.contains("FAILED (budget: used=100%"), "{}", v.line);
+        assert!(v.code == 2 && v.line.contains("key=second budget=PAUSE exit=- wall_ms=- report=none") && v.line.contains("FAILED (budget: used=100%"), "{}", v.line);
         assert!(!r.root.join("tmp").join("foreign").join("second").exists(), "a paused open makes no run directory");
     }
 
@@ -1584,7 +1635,7 @@ mod tests {
         assert!(v.code == 2 && v.line.contains("turn=2 budget=OK exit=1"), "{}", v.line);
         assert_eq!(calls(&r), vec!["[]".to_string(), format!("[{}]", r.run_dir().display())]);
         let v = foreign_resume(&cfg, "prompt", "answer.md");
-        assert!(v.code == 2 && v.line.contains("turn=2 budget=PAUSE exit=- report=none"), "{}", v.line);
+        assert!(v.code == 2 && v.line.contains("turn=2 budget=PAUSE exit=- wall_ms=- report=none"), "{}", v.line);
         assert!(r.read("session.txt").contains(" turn=2 "), "{}", r.read("session.txt"));
     }
 
@@ -1639,7 +1690,7 @@ mod tests {
         let paused = r.budgeted(r.session_cfg(OPEN_STDOUT, RESUME_ECHO, MARKER, 60), "s", "90", 0);
         let v = foreign_resume(&paused, "prompt", "answer.md");
         assert_eq!(v.code, 2, "{}", v.line);
-        assert!(v.line.starts_with("foreign-resume: adapter=s mode=audit class=- sandbox=- key=prompt turn=1 budget=PAUSE exit=- report=none patch=none -> FAILED (budget: used=90% "), "{}", v.line);
+        assert!(v.line.starts_with("foreign-resume: adapter=s mode=audit class=- sandbox=- key=prompt turn=1 budget=PAUSE exit=- wall_ms=- report=none patch=none -> FAILED (budget: used=90% "), "{}", v.line);
         assert!(r.read("session.txt").contains(" turn=1 "), "{}", r.read("session.txt"));
         assert!(r.run_dir().join("report.txt").is_file() && !r.run_dir().join("report.1.txt").exists(), "nothing is rotated");
         let v = foreign_resume(&r.budgeted(r.session_cfg(OPEN_STDOUT, RESUME_ECHO, MARKER, 60), "s", "10", 0), "prompt", "answer.md");
@@ -1725,7 +1776,7 @@ mod tests {
         assert_eq!(foreign_run(&cfg, &r.args("s", false)).code, 0);
         let v = foreign_resume(&cfg, "prompt", "answer.md");
         assert_eq!(v.code, 0, "{}", v.line);
-        assert!(v.line.starts_with("foreign-resume: adapter=s mode=audit class=- sandbox=- key=prompt turn=2 budget=OFF exit=0 report="), "{}", v.line);
+        assert!(unwalled(&v.line).starts_with("foreign-resume: adapter=s mode=audit class=- sandbox=- key=prompt turn=2 budget=OFF exit=0 wall_ms=N report="), "{}", v.line);
         assert!(v.line.ends_with("patch=none -> OK — resumable: --foreign-resume prompt <prompt-file>"), "{}", v.line);
         // comment-tier-exempt: a Windows bash stub prints the substituted path with forward slashes
         let answer = r.root.join("answer.md").display().to_string().replace('\\', "/");
@@ -1780,7 +1831,7 @@ mod tests {
         let v = foreign_resume(&cfg, "prompt", "answer.md");
         assert_eq!(v.code, 0, "{}", v.line);
         let patch = r.run_dir().join("change.patch");
-        assert!(v.line.contains(&format!("mode=sweep class=- sandbox=- key=prompt turn=2 budget=OFF exit=0 report={} patch={} -> OK", r.run_dir().join("report.txt").display(), patch.display())), "{}", v.line);
+        assert!(unwalled(&v.line).contains(&format!("mode=sweep class=- sandbox=- key=prompt turn=2 budget=OFF exit=0 wall_ms=N report={} patch={} -> OK", r.run_dir().join("report.txt").display(), patch.display())), "{}", v.line);
         let body = String::from_utf8_lossy(&std::fs::read(&patch).expect("the patch")).into_owned();
         assert!(body.contains("tracked.cfg") && body.contains("new.cfg"), "{}", body);
         git(&r.root.join("src"), &["apply", "--check", patch.to_str().unwrap_or_default()]).expect("the patch applies cleanly");
@@ -1798,7 +1849,7 @@ mod tests {
         let v = foreign_resume(&cfg, "prompt", "answer.md");
         assert_eq!(v.code, 2, "{}", v.line);
         let patch = r.run_dir().join("change.patch");
-        assert!(v.line.contains(&format!("turn=2 budget=OFF exit=3 report={} patch={} -> FAILED (the adapter exited 3)", r.run_dir().join("report.txt").display(), patch.display())), "{}", v.line);
+        assert!(unwalled(&v.line).contains(&format!("turn=2 budget=OFF exit=3 wall_ms=N report={} patch={} -> FAILED (the adapter exited 3)", r.run_dir().join("report.txt").display(), patch.display())), "{}", v.line);
         assert_eq!(foreign_close(&cfg, "prompt").code, 0);
         let body = String::from_utf8_lossy(&std::fs::read(&patch).expect("close keeps the patch")).into_owned();
         assert!(body.contains("tracked.cfg") && body.contains("new.cfg"), "{}", body);
@@ -1826,7 +1877,7 @@ mod tests {
         assert!(r.run_dir().join("report.2.txt").is_file(), "the failed turn's report was rotated");
         let v = foreign_resume(&cfg, "nope", "answer.md");
         assert_eq!(v.code, 2, "{}", v.line);
-        assert!(v.line.starts_with("foreign-resume: adapter=- mode=- class=- sandbox=- key=nope turn=- budget=- exit=- report=none"), "{}", v.line);
+        assert!(v.line.starts_with("foreign-resume: adapter=- mode=- class=- sandbox=- key=nope turn=- budget=- exit=- wall_ms=- report=none"), "{}", v.line);
         assert!(v.line.contains("FAILED (no open session under"), "{}", v.line);
     }
 
@@ -1877,7 +1928,7 @@ mod tests {
             let cfg = r.budgeted(r.class_cfg(rows), "c", "90", 0);
             let v = foreign_run(&cfg, &r.classed("c", "judgment"));
             assert_eq!(v.code, 2, "{}", v.line);
-            assert!(v.line.contains(&format!("class=- sandbox=- key=prompt budget=- exit=- report=none patch=none -> FAILED (class: {})", why)), "{}", v.line);
+            assert!(v.line.contains(&format!("class=- sandbox=- key=prompt budget=- exit=- wall_ms=- report=none patch=none -> FAILED (class: {})", why)), "{}", v.line);
             assert!(!r.run_dir().exists(), "nothing is cloned");
         }
         let cfg = r.class_cfg(&["vend/judgment=g,deep"]);
@@ -1911,7 +1962,7 @@ mod tests {
         let asking = ["s=bash", "s=-c", "s=echo \"$0\"", "s=@MODEL@"];
         let v = foreign_resume(&r.session_cfg(OPEN_STDOUT, &asking, MARKER, 60), "prompt", "answer.md");
         assert_eq!(v.code, 2, "{}", v.line);
-        assert!(v.line.contains("turn=1 budget=- exit=- report=none") && v.line.contains("FAILED (class: the session recorded none for @MODEL@"), "{}", v.line);
+        assert!(v.line.contains("turn=1 budget=- exit=- wall_ms=- report=none") && v.line.contains("FAILED (class: the session recorded none for @MODEL@"), "{}", v.line);
     }
 
     // spec: delegation-kit/SPEC.md §Resuming a session — the argv shape: a key and a prompt file, or a
@@ -2002,7 +2053,7 @@ mod tests {
             let cfg = r.budgeted(cfg, &args.adapter, "90", 0);
             let v = foreign_run(&cfg, &args);
             assert_eq!(v.code, 2, "{}", v.line);
-            assert!(v.line.contains(&format!("sandbox=- key=prompt budget=- exit=- report=none patch=none -> FAILED (sandbox: {})", why)), "{}", v.line);
+            assert!(v.line.contains(&format!("sandbox=- key=prompt budget=- exit=- wall_ms=- report=none patch=none -> FAILED (sandbox: {})", why)), "{}", v.line);
             assert!(!r.run_dir().exists(), "nothing is cloned");
         }
         let v = foreign_run(&r.cfg(RO, 60), &r.args("ro", false));
@@ -2018,7 +2069,7 @@ mod tests {
         let asking = ["s=bash", "s=-c", "s=echo \"$0\"", "s=@SANDBOX@"];
         let v = foreign_resume(&r.session_cfg(OPEN_STDOUT, &asking, MARKER, 60), "prompt", "answer.md");
         assert_eq!(v.code, 2, "{}", v.line);
-        assert!(v.line.contains("sandbox=- key=prompt turn=1 budget=- exit=- report=none"), "{}", v.line);
+        assert!(v.line.contains("sandbox=- key=prompt turn=1 budget=- exit=- wall_ms=- report=none"), "{}", v.line);
         assert!(v.line.contains("FAILED (sandbox: the session recorded no confinement word for @SANDBOX@"), "{}", v.line);
     }
 
@@ -2033,7 +2084,7 @@ mod tests {
         literal.resume = strings(&["p=bash", "p=-c", "p=echo \"$0\"", "p=mode=full-access/@SESSION_ID@"]);
         let v = foreign_resume(&literal, "prompt", "answer.md");
         assert_eq!(v.code, 2, "{}", v.line);
-        assert!(v.line.contains("sandbox=audit key=prompt turn=1 budget=- exit=- report=none"), "{}", v.line);
+        assert!(v.line.contains("sandbox=audit key=prompt turn=1 budget=- exit=- wall_ms=- report=none"), "{}", v.line);
         assert!(
             v.line.contains("FAILED (sandbox: the session recorded the policy 'audit', and adapter 'p' resumes with a form carrying no @SANDBOX@)"),
             "{}",

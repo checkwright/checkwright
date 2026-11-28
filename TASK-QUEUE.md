@@ -14,21 +14,11 @@
 
 ## New Features
 
-### foreign-run-wall-time
-
-[spec: SPEC-foreign-run-wall-time.md]
-
-An adopter request, relayed by the lead from the orchestrator adopter, its first of two in priority order ([foreign-run-usage-fields](#foreign-run-usage-fields) is second): a `wall_ms=` field on the `--foreign-run` and `--foreign-resume` verdict line, measured by the executor around the adapter run, so a consumer reads an adapter's wall-clock without timing it itself. The adopter confirmed `--foreign-run` needs no registry in the cwd repo, the indexed knobs through `DELEGATION_KIT_KNOB_FILE` sufficing, so no workspace-dir option is asked.
-
-**Deliverable:** a feature: the field on both arms' verdict line, `-` where nothing was spawned, with the SPEC's verdict-line grammar and the foreign-run test rows moved together.
-
-**Cost while deferred:** an adopter comparing adapters times each run outside the executor, a wrapper that drifts from the bound the executor applies. About one build session, the verdict-line grammar the one contract moving. Filed 2026-11-28 by duplicate-text-reader-pass' close from its inbox bullet. Re-verified: the verdict line delegation-kit/SPEC.md §The foreign-vendor run states carries no wall-clock field, and `native/src` holds no `wall_ms`. Owner lookup: `wall_ms`, `wall-clock`, `verdict line` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run, the verdict line.
-
 ### foreign-run-usage-fields
 
 [spec: SPEC-foreign-run-usage-fields.md]
 
-An adopter request, relayed by the lead from the orchestrator adopter, its second of two, after [foreign-run-wall-time](#foreign-run-wall-time): `tokens=` and `cost=` fields on the same `--foreign-run` / `--foreign-resume` verdict line, filled by a consumer-config per-adapter extractor knob that reads the run's `report.txt` and `stderr.txt`; each field reads `-` where the adapter's extractor is unset.
+An adopter request, relayed by the lead from the orchestrator adopter, its second of two, after `foreign-run-wall-time`: `tokens=` and `cost=` fields on the same `--foreign-run` / `--foreign-resume` verdict line, filled by a consumer-config per-adapter extractor knob that reads the run's `report.txt` and `stderr.txt`; each field reads `-` where the adapter's extractor is unset.
 
 **Deliverable:** design-pending, a feature: the extractor knob's shape (an indexed `<adapter>=<command>` table, say), the two fields on both arms' line, and a stub-adapter test row per field set and unset; the kit parses no vendor stream itself, so the extractor stays consumer config.
 
@@ -1035,4 +1025,6 @@ Tree-bound hook arms have no docs/hooks page.
 The manual-install PowerShell attestation-verify block has not been run on a Windows host.
 
 ## Done
+
+- foreign-run-wall-time
 
