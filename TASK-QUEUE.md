@@ -242,6 +242,47 @@ A generic adopter ask, two adopters: run the audit roster's classes as scheduled
 
 **Cost while deferred:** each adopter's scheduler restates a class's scope in its own prompt, parses a judged sweep's prose for its verdict, and decides due-ness by hand; paid at every scheduled audit. About one iteration with a spec stage, inferred. Horizon `next` until a scope promotes it. Filed 2026-11-29 by prose-command-liveness-pass' close from the lead's inbox bullet. Owner lookup: `audit roster`, `due query`, `judged` in this file and the disposed-findings record, none (a lexical match on the 2026-10-04 `--foreign-run` patch record is another finding); owner lifecycle-kit/SPEC.md §The audit roster and delegation-kit/SPEC.md §The foreign-vendor run.
 
+### bounded-deadline-overflow
+
+[cost: once/low] [surface: gate-sdk]
+
+The three bounded spawns in `native/src/proc.rs` (`run_bounded_in`, `run_bounded_capture`, `run_bounded_redirected`) each form their deadline as `Instant::now() + Duration::from_secs(secs)`, which panics on a seconds value the knob tables accept as positive, such as `18446744073709551615`. The panic comes after the spawn, so the unwind drops the child without kill or reap.
+
+**Deliverable:** debt: a checked deadline (`checked_add`, with a far-future fallback) in each of the three, or an upper bound in the shared positive validator. Either one lands with a unit test that drives the largest accepted value.
+
+**Cost while deferred:** a consumer setting an absurd seconds knob gets a panic and an orphaned child in place of a bounded run. Every seconds knob reaches it, and it costs nothing at a sane value. Filed 2026-11-29 by prose-command-liveness-pass' close from its second-vendor review. Re-verified by reading the three deadline lines and the validators. Owner lookup: `checked_add`, `from_secs` in this file and the disposed-findings record, none. Owner installer/SPEC.md §The update notice, whose bound the three share, cited from `native/src/proc.rs`.
+
+### command-liveness-reader-shapes
+
+[cost: event/low] [surface: canon-kit]
+
+`check-command-liveness` reads three shapes its SPEC section does not state:
+
+- The multi-line span join keeps a blockquote's `>` and a `1)` ordered-list marker. So a span wrapped inside a blockquote, or backticks pairing across two `1)` items, stops the tree walk at the marker and passes a misspelt verb. Probed: a span wrapped across two `> ` lines with `clsoe` on the second line is clean, and the one-line spelling reds.
+- `load_verbs` drops every empty argv element of `CANON_KIT_COMMAND_LIVENESS_VERBS_CMD`, and no other command knob does.
+- The section's "killed with every process it started" is unconditional, while Windows falls back to the child-only kill when the job cannot be made or joined. installer/SPEC.md §The update notice owns that fallback.
+
+**Deliverable:** debt:
+
+- strip the container markers before the join, and recognise `1)` as an item opener, each shown by a bad fixture;
+- keep the empty argv elements, or state the drop;
+- qualify the kill promise with the Windows fallback.
+
+**Cost while deferred:** a misspelt verb in a wrapped blockquote span or in a `)`-numbered list passes, and a reader of the kill promise trusts more than Windows gives. Filed 2026-11-29 by prose-command-liveness-pass' close from its second-vendor review. Re-verified by a scratch-repo run of the gate. Owner lookup: `blockquote`, `ordered-list` in this file and the disposed-findings record, none. Owner canon-kit/SPEC.md §check-command-liveness.
+
+### exclusion-fixtures-unexercised
+
+[cost: once/low] [surface: canon-kit]
+
+Two good fixtures claim an exclusion they do not exercise:
+
+- `check-command-liveness` good/docs/b.md has a tilde fence holding a bare `tool jbo` with no backticks. It yields no span whether or not the gate excludes tilde fences.
+- `check-prose-bounds` good/CLAUDE.md has a front-matter sentence of 42 words, and good/SPEC.md has a tilde-fenced sentence of 41. Both sit under the 45-word `CANON_KIT_PROSE_BOUND_SENTENCE_MAX`, so neither would red if the gate read it.
+
+**Deliverable:** debt: give each a payload that reds once the exclusion is removed, shown by a mutation run.
+
+**Cost while deferred:** a regression that drops either exclusion passes the fixture suite. Filed 2026-11-29 by prose-command-liveness-pass' close from its second-vendor review. Re-verified by a word count and a read of the fence. Owner lookup: in this file and the disposed-findings record, none. Owner canon-kit/SPEC.md §check-command-liveness and §check-prose-bounds.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
