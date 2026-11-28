@@ -3,6 +3,7 @@
 ## New and tightened gates
 
 - `check-command-liveness` — a new canon-kit gate, off until a consumer declares its corpus and a resolver: a command named in an inline code span of the declared prose still resolves, against a verb tree read from a list file or a bounded command, and a `PATH` arm whose span shape the consumer selects. Nothing to do unless you register it and arm it with `CANON_KIT_COMMAND_LIVENESS_GLOBS`.
+- `check-gate-substrate-parity` — reds after upgrading through assertion I, which holds every gate the binary carries for a kit you vendor to be registered in your `gates.list` or declared `# unregistered:` there. If you vendor canon-kit, the new `check-command-liveness` is such a gate: register it, since its battery run is a clean skip until you name a corpus, or declare `# unregistered: check-command-liveness — <reason>`.
 
 ## Knob changes
 
