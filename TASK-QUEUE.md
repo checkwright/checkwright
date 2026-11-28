@@ -24,6 +24,16 @@ An adopter request, relayed by the lead from the orchestrator adopter, its first
 
 **Cost while deferred:** an adopter comparing adapters times each run outside the executor, a wrapper that drifts from the bound the executor applies. About one build session, the verdict-line grammar the one contract moving. Filed 2026-11-28 by duplicate-text-reader-pass' close from its inbox bullet. Re-verified: the verdict line delegation-kit/SPEC.md §The foreign-vendor run states carries no wall-clock field, and `native/src` holds no `wall_ms`. Owner lookup: `wall_ms`, `wall-clock`, `verdict line` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run, the verdict line.
 
+### foreign-run-usage-fields
+
+[spec: SPEC-foreign-run-usage-fields.md]
+
+An adopter request, relayed by the lead from the orchestrator adopter, its second of two, after [foreign-run-wall-time](#foreign-run-wall-time): `tokens=` and `cost=` fields on the same `--foreign-run` / `--foreign-resume` verdict line, filled by a consumer-config per-adapter extractor knob that reads the run's `report.txt` and `stderr.txt`; each field reads `-` where the adapter's extractor is unset.
+
+**Deliverable:** design-pending, a feature: the extractor knob's shape (an indexed `<adapter>=<command>` table, say), the two fields on both arms' line, and a stub-adapter test row per field set and unset; the kit parses no vendor stream itself, so the extractor stays consumer config.
+
+**Cost while deferred:** a consumer reads a foreign run's spend off the vendor's own output by hand, and nothing on the line a commit message cites carries it. About one iteration with a spec stage, the knob's grammar the design question. Filed 2026-11-28 by duplicate-text-reader-pass' close from its inbox bullet. Re-verified: the verdict line carries no `tokens=` or `cost=` field, and delegation-kit/SPEC.md's honest limit states the kit parses no vendor stream. Owner lookup: `tokens=`, `extractor`, `usage field` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run, the verdict line.
+
 ## Technical Debt
 
 ### duplicate-text-overlap-count
@@ -259,16 +269,6 @@ An adopter finding, relayed by the lead from the orchestrator adopter and measur
 **Deliverable:** design-pending, a feature: either a key field digesting every knob file the run read, or a refusal to store or emit a keyed verdict while an untracked knob layer is read, with the verdict-key goldens moved and a fixture per arm.
 
 **Cost while deferred:** a verdict looked up or carried between hosts can be a pass one host's local overlay bought. About one iteration with a spec stage, the key's contract version and goldens moving with it. Filed 2026-11-28 by install-link-safety-pass' close from the lead's relay. Re-verified by reading §run-gates' verdict store's key paragraph and the `worktree` row. Owner lookup: `verdict key`, `local.knobs`, `treeId` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates' verdict store.
-
-### foreign-run-usage-fields
-
-[cost: event/low] [surface: delegation-kit]
-
-An adopter request, relayed by the lead from the orchestrator adopter, its second of two, after [foreign-run-wall-time](#foreign-run-wall-time): `tokens=` and `cost=` fields on the same `--foreign-run` / `--foreign-resume` verdict line, filled by a consumer-config per-adapter extractor knob that reads the run's `report.txt` and `stderr.txt`; each field reads `-` where the adapter's extractor is unset.
-
-**Deliverable:** design-pending, a feature: the extractor knob's shape (an indexed `<adapter>=<command>` table, say), the two fields on both arms' line, and a stub-adapter test row per field set and unset; the kit parses no vendor stream itself, so the extractor stays consumer config.
-
-**Cost while deferred:** a consumer reads a foreign run's spend off the vendor's own output by hand, and nothing on the line a commit message cites carries it. About one iteration with a spec stage, the knob's grammar the design question. Filed 2026-11-28 by duplicate-text-reader-pass' close from its inbox bullet. Re-verified: the verdict line carries no `tokens=` or `cost=` field, and delegation-kit/SPEC.md's honest limit states the kit parses no vendor stream. Owner lookup: `tokens=`, `extractor`, `usage field` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run, the verdict line.
 
 ### glob-walk-non-utf8-names
 
