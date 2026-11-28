@@ -1,14 +1,38 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: foreign-run-metrics-pass
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
+
+  **Set record**
+
+  **The unit set (2026-11-28, scope, lead decision under the operator's delegation, not a ruling, following the adopter's direction to take the wall-clock field first and the usage fields right after, the duplicate-text edge cases behind them):** features `foreign-run-wall-time` then `foreign-run-usage-fields`, one delegation-kit set through spec, the extractor's shape spec's to settle and its `cost=` vocabulary checked against the stage-economics meter's. Debt: `duplicate-text-overlap-count` and `duplicate-text-lossy-identity`'s identity half; its glob-walk half filed deferred as `glob-walk-non-utf8-names`. Kept deferred: `brief-payload-reader` and the gate-sdk surface.
+
+  **The release and pushes (2026-11-28, lead decision under the operator's delegation, not a ruling):** cut v0.49.0, a minor, at this iteration's close, so the fields reach a pinning adopter; the line and knob additions are additive and the duplicate-text fixes make a gate stricter. Push need 2 against 2, inside the budget: the closing push and the release tag push.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### duplicate-text-overlap-count
+
+[recurrence: 2026-11-28]
+
+`check-duplicate-text`'s `find_runs` advances past a match by `len - n + 1` (`native/src/gates/duplicate_text.rs`), so a start inside the matched span that a different earlier unit extends further is never tried. Probed at `MIN_WORDS=3`: `a.md` holding `alpha bravo charlie delta echo xray` and `charlie delta echo foxtrot golf hotel india` as two paragraphs, `b.md` holding `alpha bravo charlie delta echo foxtrot golf hotel india`, reds with runs of 5 and 6 where the 7-word run from `charlie` is owed. The gate still reds; the count and the start are wrong, against canon-kit/SPEC.md §check-duplicate-text's full-length report.
+
+**Deliverable:** debt: try every start inside a reported span against the other units, reporting a run only where it reaches past the span already reported, with a `bad/` case for the probe.
+
+**Cost while deferred:** a later occurrence is reported short and at the wrong start, so a reader deletes part of a restatement. Surfaced 2026-11-28 by duplicate-text-reader-pass' close, its second-vendor review; promoted at the next scope. Re-verified: the advance at `duplicate_text.rs` line 133. Owner lookup: `find_runs`, `overlap` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-duplicate-text.
+
+### duplicate-text-lossy-identity
+
+`check-duplicate-text`'s `identity()` keys a file on `walk::canonicalize`, whose string spells a name that is not UTF-8 lossily, so two UTF-8 symlink names aimed at distinct non-UTF-8 targets collapse to one file and identical prose passes. Probed on a scratch tree: `1 file(s), clean` where a red is owed; with one target renamed to UTF-8 it reds.
+
+**Deliverable:** debt: key identity on `walk::canonical_path`, which keeps the resolved `PathBuf` (gate-sdk/SPEC.md §The crate's crosser), with a unix-only case in `check-duplicate-text.test.sh`. The glob walk's silent drop of such names is [glob-walk-non-utf8-names](#glob-walk-non-utf8-names) (lead decision 2026-11-28, not a ruling).
+
+**Cost while deferred:** low reach, a markdown corpus behind non-UTF-8 targets; such a pair passes unread. Surfaced 2026-11-28 by duplicate-text-reader-pass' close, its second-vendor review; split and promoted at the next scope. Owner lookup: `identity`, `canonicalize` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-duplicate-text.
 
 ## Deferred
 
@@ -245,6 +269,16 @@ An adopter request, relayed by the lead from the orchestrator adopter, its secon
 **Deliverable:** design-pending, a feature: the extractor knob's shape (an indexed `<adapter>=<command>` table, say), the two fields on both arms' line, and a stub-adapter test row per field set and unset; the kit parses no vendor stream itself, so the extractor stays consumer config.
 
 **Cost while deferred:** a consumer reads a foreign run's spend off the vendor's own output by hand, and nothing on the line a commit message cites carries it. About one iteration with a spec stage, the knob's grammar the design question. Filed 2026-11-28 by duplicate-text-reader-pass' close from its inbox bullet. Re-verified: the verdict line carries no `tokens=` or `cost=` field, and delegation-kit/SPEC.md's honest limit states the kit parses no vendor stream. Owner lookup: `tokens=`, `extractor`, `usage field` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run, the verdict line.
+
+### glob-walk-non-utf8-names
+
+[cost: event/low] [surface: gate-sdk]
+
+The shared glob walk skips an entry whose name is not UTF-8 without a word: `entry_path` and `expand` in `native/src/walk.rs` drop it, so a file matched by a glob is absent from the corpus. gate-sdk/SPEC.md §The crate's crosser says a path read from the working directory with no UTF-8 spelling is refused by name at exit 3, and the directory lister already refuses one.
+
+**Deliverable:** debt: the glob walk refuses such a name as the crosser rule states, or the rule states the walk's exception and why, with a unix-only crate case.
+
+**Cost while deferred:** every glob-armed gate passes a file it never read where the name is not UTF-8. About one build session, the fan-out the cost: the walk sits under every glob gate, so every kit's fixture suite reruns, and a tree holding such a name goes from clean to exit 3. Filed 2026-11-28 at foreign-run-metrics-pass' scope, split from [duplicate-text-lossy-identity](#duplicate-text-lossy-identity), a bullet duplicate-text-reader-pass' close filed. Owner lookup: `non-UTF-8`, `glob` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The crate's crosser.
 
 ### walk-reader-options-siblings
 

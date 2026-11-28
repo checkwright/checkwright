@@ -4,4 +4,4 @@
 
 ---
 
-— scope a90454a8 2026-11-28 4fe4117c2
+foreign-run-metrics-pass scope a90454a8 2026-11-28 4fe4117c2
