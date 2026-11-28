@@ -1537,8 +1537,8 @@ mod tests {
         let r = Repo::new("spend");
         let calls = r.root.join("spend-calls.txt");
         let counted = format!(
-            "echo x >> {}; n=$(wc -l < \"$0/report.txt\"); echo \"tokens_in=$n tokens_out=22\"; echo tokens_cached=3 tokens_cache_write=4 cost=0.0125",
-            calls.display()
+            "echo x >> '{}'; n=$(wc -l < \"$0/report.txt\"); echo \"tokens_in=$n tokens_out=22\"; echo tokens_cached=3 tokens_cache_write=4 cost=0.0125",
+            calls.to_string_lossy().replace('\\', "/")
         );
         let open = ["s=bash", "s=-c", "s=echo 'session id: abc-1.x'; echo second"];
         let mut cfg = r.session_cfg(&open, RESUME_ECHO, MARKER, 60);
