@@ -4,3 +4,5 @@ docs/b.md:8: a run of 13 words first stated at docs/a.md:11: "each stage session
 docs/c.md:3: a run of 11 words first stated at docs/a.md:3: "every commit runs the full battery …"
 docs/c.md:6: a run of 11 words first stated at docs/a.md:7: "a reasonless valve never exempts the …" (its duplicate-text-exempt valve carries no reason)
 docs/d.md:7: a run of 11 words first stated at docs/a.md:3: "every commit runs the full battery …"
+docs/f.md:3: a run of 8 words first stated at docs/e.md:3: "alpha bravo charlie delta echo foxtrot …"
+docs/f.md:3: a run of 10 words first stated at docs/e.md:5: "charlie delta echo foxtrot golf hotel …"

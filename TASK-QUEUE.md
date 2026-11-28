@@ -16,16 +16,6 @@
 
 ## Technical Debt
 
-### duplicate-text-overlap-count
-
-[recurrence: 2026-11-28]
-
-`check-duplicate-text`'s `find_runs` advances past a match by `len - n + 1` (`native/src/gates/duplicate_text.rs`), so a start inside the matched span that a different earlier unit extends further is never tried. Probed at `MIN_WORDS=3`: `a.md` holding `alpha bravo charlie delta echo xray` and `charlie delta echo foxtrot golf hotel india` as two paragraphs, `b.md` holding `alpha bravo charlie delta echo foxtrot golf hotel india`, reds with runs of 5 and 6 where the 7-word run from `charlie` is owed. The gate still reds; the count and the start are wrong, against canon-kit/SPEC.md §check-duplicate-text's full-length report.
-
-**Deliverable:** debt: try every start inside a reported span against the other units, reporting a run only where it reaches past the span already reported, with a `bad/` case for the probe.
-
-**Cost while deferred:** a later occurrence is reported short and at the wrong start, so a reader deletes part of a restatement. Surfaced 2026-11-28 by duplicate-text-reader-pass' close, its second-vendor review; promoted at the next scope. Re-verified: the advance at `duplicate_text.rs` line 133. Owner lookup: `find_runs`, `overlap` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-duplicate-text.
-
 ### duplicate-text-lossy-identity
 
 `check-duplicate-text`'s `identity()` keys a file on `walk::canonicalize`, whose string spells a name that is not UTF-8 lossily, so two UTF-8 symlink names aimed at distinct non-UTF-8 targets collapse to one file and identical prose passes. Probed on a scratch tree: `1 file(s), clean` where a red is owed; with one target renamed to UTF-8 it reds.
@@ -1018,4 +1008,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 - foreign-run-wall-time
 - foreign-run-usage-fields
+- duplicate-text-overlap-count
 

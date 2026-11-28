@@ -1,5 +1,9 @@
 # contract: gate-sdk/SPEC.md §upgrade-smoke — the accumulating release declaration surface; the note's declaration-bearing sections in the note's grammar, Platforms excepted since composition derives it, appended by the session landing a kit-shipped change or the one discovering its omission, composed into the release note and drained to this header at the tag.
 
+## New and tightened gates
+
+- `check-duplicate-text` — a run starting inside a span already reported, which a different earlier unit carries further, is now reported at its own start and full length, where it was reported short from a later word. A tree that red before still reds, possibly with one more finding; nothing to do beyond collapsing the copies it names.
+
 ## Knob changes
 
 - `DELEGATION_KIT_FOREIGN_SPEND_CMD` — new: each foreign adapter's spend extractor, indexed `<adapter>=<word>` elements with `@RUN_DIR@` the turn's run directory, run after every spawned turn of `--foreign-run` and `--foreign-resume` and printing the turn's `tokens_in=` `tokens_out=` `tokens_cached=` `tokens_cache_write=` `cost=`. Default empty, which leaves every usage field `-`; the kit ships no extractor.

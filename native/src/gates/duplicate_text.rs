@@ -72,8 +72,8 @@ fn window_hash(ids: &[u32]) -> u64 {
 }
 
 // spec: canon-kit/SPEC.md §check-duplicate-text — a window is matched against every earlier unit
-// stating it (another file's, unless within-file is on), each extended while both units agree; the
-// longest is the run, the earliest of equal ones its first occurrence, reported once at that length
+// stating it (another file's, unless within-file is on), extended while both agree; the longest is
+// the run, the earliest of equal ones its first occurrence, reported where it passes the span so far
 fn find_runs(docs: &[Doc], n: usize, within_file: bool) -> Vec<Finding> {
     let mut intern: HashMap<&str, u32> = HashMap::new();
     type Interned<'a> = (usize, &'a [(String, usize)], Vec<u32>);
@@ -98,8 +98,8 @@ fn find_runs(docs: &[Doc], n: usize, within_file: bool) -> Vec<Finding> {
     }
     let mut out = Vec::new();
     for (g, (d, words, ids)) in units.iter().enumerate() {
-        let mut k = 0usize;
-        while k + n <= ids.len() {
+        let mut covered = 0usize;
+        for k in 0..(ids.len() + 1).saturating_sub(n) {
             let window = &ids[k..k + n];
             let mut best: Option<(usize, usize, usize)> = None;
             for &(fg, fj) in seen[&window_hash(window)].iter().take_while(|(fg, _)| *fg < g) {
@@ -115,10 +115,10 @@ fn find_runs(docs: &[Doc], n: usize, within_file: bool) -> Vec<Finding> {
                     best = Some((len, fg, fj));
                 }
             }
-            let Some((len, fg, fj)) = best else {
-                k += 1;
+            let Some((len, fg, fj)) = best.filter(|(len, _, _)| k + len > covered) else {
                 continue;
             };
+            covered = k + len;
             let (fd, fwords, _) = &units[fg];
             let lines = |ws: &[(String, usize)], doc: usize| ws.iter().any(|(_, l)| docs[doc].reasonless.contains(l));
             out.push(Finding {
@@ -130,7 +130,6 @@ fn find_runs(docs: &[Doc], n: usize, within_file: bool) -> Vec<Finding> {
                 quote: words[k..k + n].iter().map(|w| w.0.as_str()).collect::<Vec<_>>().join(" "),
                 reasonless: lines(&words[k..k + len], *d) || lines(&fwords[fj..fj + len], *fd),
             });
-            k += len - n + 1;
         }
     }
     out
@@ -277,6 +276,20 @@ mod tests {
         assert!(find_runs(&docs[..1], 3, false).is_empty());
         assert_eq!(find_runs(&docs[..1], 3, true).len(), 1);
         assert!(find_runs(&docs[1..], 3, true).is_empty());
+    }
+
+    // spec: canon-kit/SPEC.md §check-duplicate-text — a start inside a reported span that another
+    // earlier unit carries further is its own run, at its full length
+    #[test]
+    fn a_start_inside_a_reported_span_reaching_past_it_is_its_own_run() {
+        let a1 = words("alpha bravo charlie delta echo xray", 1);
+        let a2 = words("charlie delta echo foxtrot golf hotel india", 3);
+        let b = words("alpha bravo charlie delta echo foxtrot golf hotel india", 5);
+        let docs = [doc("a.md", &[&a1, &a2]), doc("b.md", &[&b])];
+        let f = find_runs(&docs, 3, false);
+        assert_eq!(f.len(), 2);
+        assert_eq!((f[0].first_line, f[0].len, f[0].quote.as_str()), (1, 5, "alpha bravo charlie"));
+        assert_eq!((f[1].first_line, f[1].len, f[1].quote.as_str()), (3, 7, "charlie delta echo"));
     }
 
     // spec: canon-kit/SPEC.md §check-duplicate-text — a window never crosses a unit boundary
