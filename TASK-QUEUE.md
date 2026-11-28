@@ -1,14 +1,8 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: prose-command-liveness-pass
+## Iteration: —
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
-
-  **Set record**
-
-  **The unit set (2026-11-28, scope, lead decision under the operator's delegation, not a ruling, on the adopter's direction to pick from the deferred queue):** feature `prose-command-liveness`, the adopter's open ask, which spec promotes with its amendment; debt on its canon-kit surface, `duplicate-text-extension-cost` and `walk-reader-options-siblings`; and `bounded-wait-error-unreaped` with `foreign-run-wall-start`, one batch landing as one change. Kept deferred: `verdict-key-knob-files` (the adopter's carry key suffices) and `glob-walk-non-utf8-names`.
-
-  **The release and pushes (2026-11-28, lead decision under the operator's delegation, not a ruling):** close decides the cut and the bump. Push need 1 against 2, inside the budget: the closing push. It becomes 2 only if spec gives the PATH resolver code no local run reaches (Windows' PATHEXT or `;` separator), then one push after that build batch.
 
 ---
 

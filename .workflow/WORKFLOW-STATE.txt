@@ -4,9 +4,4 @@
 
 ---
 
-prose-command-liveness-pass scope ab970a80 2026-11-28 da240fd76
-prose-command-liveness-pass spec a83dac94 2026-11-28 fe5446e77
-prose-command-liveness-pass align a79b56a4 2026-11-28 740b952f9
-prose-command-liveness-pass build adb8d383 2026-11-28 209e3b8f0
-prose-command-liveness-pass validate a373ee57 2026-11-28 29bea6487
-prose-command-liveness-pass close a9cf5109 2026-11-29 324f468f5
+— scope a3e15bcb 2026-11-29 8742ea4de
