@@ -232,6 +232,36 @@ An adopter finding, relayed by the lead from the orchestrator adopter and measur
 
 **Cost while deferred:** a verdict looked up or carried between hosts can be a pass one host's local overlay bought. About one iteration with a spec stage, the key's contract version and goldens moving with it. Filed 2026-11-28 by install-link-safety-pass' close from the lead's relay. Re-verified by reading §run-gates' verdict store's key paragraph and the `worktree` row. Owner lookup: `verdict key`, `local.knobs`, `treeId` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates' verdict store.
 
+### foreign-run-wall-time
+
+[cost: event/low] [surface: delegation-kit]
+
+An adopter request, relayed by the lead from the orchestrator adopter, its first of two in priority order ([foreign-run-usage-fields](#foreign-run-usage-fields) is second): a `wall_ms=` field on the `--foreign-run` and `--foreign-resume` verdict line, measured by the executor around the adapter run, so a consumer reads an adapter's wall-clock without timing it itself. The adopter confirmed `--foreign-run` needs no registry in the cwd repo, the indexed knobs through `DELEGATION_KIT_KNOB_FILE` sufficing, so no workspace-dir option is asked.
+
+**Deliverable:** a feature: the field on both arms' verdict line, `-` where nothing was spawned, with the SPEC's verdict-line grammar and the foreign-run test rows moved together.
+
+**Cost while deferred:** an adopter comparing adapters times each run outside the executor, a wrapper that drifts from the bound the executor applies. About one build session, the verdict-line grammar the one contract moving. Filed 2026-11-28 by duplicate-text-reader-pass' close from its inbox bullet. Re-verified: the verdict line delegation-kit/SPEC.md §The foreign-vendor run states carries no wall-clock field, and `native/src` holds no `wall_ms`. Owner lookup: `wall_ms`, `wall-clock`, `verdict line` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run, the verdict line.
+
+### foreign-run-usage-fields
+
+[cost: event/low] [surface: delegation-kit]
+
+An adopter request, relayed by the lead from the orchestrator adopter, its second of two, after [foreign-run-wall-time](#foreign-run-wall-time): `tokens=` and `cost=` fields on the same `--foreign-run` / `--foreign-resume` verdict line, filled by a consumer-config per-adapter extractor knob that reads the run's `report.txt` and `stderr.txt`; each field reads `-` where the adapter's extractor is unset.
+
+**Deliverable:** design-pending, a feature: the extractor knob's shape (an indexed `<adapter>=<command>` table, say), the two fields on both arms' line, and a stub-adapter test row per field set and unset; the kit parses no vendor stream itself, so the extractor stays consumer config.
+
+**Cost while deferred:** a consumer reads a foreign run's spend off the vendor's own output by hand, and nothing on the line a commit message cites carries it. About one iteration with a spec stage, the knob's grammar the design question. Filed 2026-11-28 by duplicate-text-reader-pass' close from its inbox bullet. Re-verified: the verdict line carries no `tokens=` or `cost=` field, and delegation-kit/SPEC.md's honest limit states the kit parses no vendor stream. Owner lookup: `tokens=`, `extractor`, `usage field` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run, the verdict line.
+
+### walk-reader-options-siblings
+
+[cost: event/low] [surface: canon-kit]
+
+duplicate-text-reader-pass gave the manifest-prose walk two reader options, tilde fences admitted and the front-matter span held out of the walk, and only `check-duplicate-text` takes them, through `walk_prose_read`. The other members, `check-prose-bounds`, `check-prose-tells`, `check-knob-citation`, `check-unmarked-claim`, `check-prose-enum`, `check-manifest-count` and `check-provenance-seam`, still read through `walk_prose` / `walk_prose_multi` with neither. Inferred, not probed per gate: a `~~~` fence's body is graded as prose there, and a front-matter line opening a backtick fence hides the rest of the file from them.
+
+**Deliverable:** debt: decide per member whether each option is its reading, take it where it is, with a fixture case each, and state the choice per member in canon-kit/SPEC.md §The shared spec adapters.
+
+**Cost while deferred:** a governed doc with a tilde fence or fence-opening front matter is mis-graded by up to seven gates, a false red or a silent pass. About one build session, the per-member judgment the bulk. Filed 2026-11-28 by duplicate-text-reader-pass' close from its build's inbox bullet. Re-verified: `walk_prose_read` has one caller, `native/src/gates/duplicate_text.rs`, and the seven siblings call `walk_prose` or `walk_prose_multi`; the per-gate consequence stays inferred. Owner lookup: `walk_prose_read`, `tilde`, `front-matter` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The shared spec adapters, the manifest-prose walk.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
