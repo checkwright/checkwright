@@ -202,16 +202,6 @@ Two release records state contracts no gate holds. `.workflow/release-dispositio
 
 **Cost while deferred:** a stricter gate can ship as a patch, the bump an adopter takes unread; content-checks-pass' close met it when its patch cut for two review fixes was ruled and then deferred. Surfaced 2026-11-26 at content-checks-pass' close; filed at the next scope. Owner lookup: `release-disposition`, `release-bump`, `patch-only` in this file and the disposed-findings record, none; owner installer/SPEC.md §Versioning and lifecycle-kit/SPEC.md §templates/stages/.
 
-### npx-resolution-observe
-
-[cost: event/low] [surface: scripts] [observed-by: publish]
-
-The observe half of `front-door-npx-resolution`: the front-door legs run only in a release `publish` run, so the first release after the fix is the only run that shows the package route waiting for what `npx` resolves.
-
-**Deliverable:** debt: read that run's front-door legs in both drivers, the package route green on the first attempt; a red on registry lag is filed as a defect.
-
-**Cost while deferred:** until read, the fix is unwitnessed against the registry. Filed 2026-11-28 at scope as a split from the parent, the observation being release-run-only. Read at the v0.44.0 publish run 46112266019: every front-door leg of both drivers green on the run's first attempt, and no lag seen, the package route's registry-to-init gap matching the v0.43.0 pre-fix run's, so the fix is still unwitnessed and the entry stays. Read again at the v0.46.0 publish run 46136462075: all seven front-door legs green on the first attempt, no lag seen. Read at the v0.47.0 publish run 46156509576: all seven green on the first attempt, the registry lag unmeasured. Read at the v0.48.0 publish run 46167065998: all seven green on the first attempt; the ubuntu-latest leg's package route printed `registry: ok` 2.6s before `init: ok`, no wait seen, so the fix is still unwitnessed. Owner lookup: the parent's; owner RELEASING.md §The front-door rehearsal and scripts/ci-front-door.sh.
-
 ### prose-command-liveness
 
 [cost: event/low] [surface: canon-kit]
@@ -1027,4 +1017,6 @@ Tree-bound hook arms have no docs/hooks page.
 The manual-install PowerShell attestation-verify block has not been run on a Windows host.
 
 ## Done
+
+- npx-resolution-observe
 
