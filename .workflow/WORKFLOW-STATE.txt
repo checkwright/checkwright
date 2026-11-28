@@ -7,3 +7,4 @@
 foreign-run-metrics-pass scope a90454a8 2026-11-28 4fe4117c2
 foreign-run-metrics-pass spec ae00f498 2026-11-28 80f03131a
 foreign-run-metrics-pass align a0663941 2026-11-28 611d69c6d
+foreign-run-metrics-pass build a74900fc 2026-11-28 ff5fa4845
