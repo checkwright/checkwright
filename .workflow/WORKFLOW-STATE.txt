@@ -4,4 +4,4 @@
 
 ---
 
-— scope ab970a80 2026-11-28 da240fd76
+prose-command-liveness-pass scope ab970a80 2026-11-28 da240fd76

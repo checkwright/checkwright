@@ -1,14 +1,52 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: prose-command-liveness-pass
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
+
+  **Set record**
+
+  **The unit set (2026-11-28, scope, lead decision under the operator's delegation, not a ruling, on the adopter's direction to pick from the deferred queue):** feature `prose-command-liveness`, the adopter's open ask, which spec promotes with its amendment; debt on its canon-kit surface, `duplicate-text-extension-cost` and `walk-reader-options-siblings`; and `bounded-wait-error-unreaped` with `foreign-run-wall-start`, one batch landing as one change. Kept deferred: `verdict-key-knob-files` (the adopter's carry key suffices) and `glob-walk-non-utf8-names`.
+
+  **The release and pushes (2026-11-28, lead decision under the operator's delegation, not a ruling):** close decides the cut and the bump. Push need 1 against 2, inside the budget: the closing push. It becomes 2 only if spec gives the PATH resolver code no local run reaches (Windows' PATHEXT or `;` separator), then one push after that build batch.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### bounded-wait-error-unreaped
+
+`proc::run_bounded_redirected` returns an error on a `try_wait` failure after the child spawned, without killing or reaping it (`native/src/proc.rs`, the `try_wait` error arm). `--foreign-run` and `--foreign-resume` then print `exit=-` `wall_ms=-` and skip the spend extractor, where delegation-kit/SPEC.md §The foreign-vendor run says the extractor runs after every spawned turn and `-` means nothing was spawned. Probed 2026-11-28 at this scope: a std `Command` child polled by `try_wait` in a process whose `SIGCHLD` is ignored, which a harness can set, gets `ECHILD` once it exits, the kernel having reaped it, so the arm loses a finished turn's status rather than leaving a child running.
+
+**Deliverable:** debt, one change with [foreign-run-wall-start](#foreign-run-wall-start) (lead decision 2026-11-28, not a ruling): the wait error reports the turn as spawned, with its elapsed time and the extractor run, killing and reaping any child left, or the SPEC states the exception; a unix crate case forcing it with `SIGCHLD` ignored.
+
+**Cost while deferred:** a path ordinary hosts never take; where it fires, a turn's time and spend go unrecorded. About one build session, `proc`'s callers re-read. Filed 2026-11-28 by foreign-run-metrics-pass' close from its second-vendor review, the path re-verified by reading it. Owner lookup: `try_wait`, `cannot wait`, `SIGCHLD` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md and delegation-kit/SPEC.md §The foreign-vendor run.
+
+### foreign-run-wall-start
+
+`--foreign-run` and `--foreign-resume` start `wall_ms`'s clock before `proc::run_bounded_redirected` opens the prompt, report and stderr files and resolves the program (`spawn` in `native/src/emit/foreign_run.rs`), while delegation-kit/SPEC.md §The foreign-vendor run says the interval runs from the spawn and names only the poll interval as its overstatement.
+
+**Deliverable:** debt, one change with [bounded-wait-error-unreaped](#bounded-wait-error-unreaped) (lead decision 2026-11-28, not a ruling): the clock starts at the child's spawn inside `proc`, which returns the elapsed time.
+
+**Cost while deferred:** three local opens and a PATH lookup, under the field's whole-millisecond resolution on a local filesystem, so the field reads within the stated interval in practice; a slow filesystem would show up in it. Under one build session. Filed 2026-11-28 by foreign-run-metrics-pass' close from its second-vendor review, re-verified by reading both functions. Owner lookup: `wall_ms`, `Instant` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
+
+### duplicate-text-extension-cost
+
+`check-duplicate-text`'s overlap fix extends every start's match before the covered-span test drops it, so a run of L shared words inside one unit costs about L²/2 word comparisons where the old skip cost about L: `find_runs` in `native/src/gates/duplicate_text.rs`, the extension loop ahead of the `covered` filter. A start on the covering run's own diagonal, the same earlier unit at an offset advanced by the same step, cannot exceed that run and could skip its extension, which keeps the other-unit starts the fix exists for. canon-kit/SPEC.md §check-duplicate-text states no cost bound either way.
+
+**Deliverable:** debt: the diagonal start skips its extension, the findings unchanged on every fixture, with a crate case over one long shared run.
+
+**Cost while deferred:** a unit is one paragraph, so the extra work is milliseconds on today's corpora; a pasted multi-thousand-word unit costs millions of comparisons (the review modelled 1,000, 2,000 and 4,000 words at about 0.49M, 1.98M and 7.95M). About one build session inside one module. Filed 2026-11-28 by foreign-run-metrics-pass' close from its second-vendor review, re-verified by reading the loop. Owner lookup: `quadratic`, `extension` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-duplicate-text.
+
+### walk-reader-options-siblings
+
+duplicate-text-reader-pass gave the manifest-prose walk two reader options, tilde fences admitted and the front-matter span held out of the walk, and only `check-duplicate-text` takes them, through `walk_prose_read`. The other members, `check-prose-bounds`, `check-prose-tells`, `check-knob-citation`, `check-unmarked-claim`, `check-prose-enum`, `check-manifest-count` and `check-provenance-seam`, still read through `walk_prose` / `walk_prose_multi` with neither. Inferred, not probed per gate: a `~~~` fence's body is graded as prose there, and a front-matter line opening a backtick fence hides the rest of the file from them.
+
+**Deliverable:** debt: decide per member whether each option is its reading, take it where it is, with a fixture case each, and state the choice per member in canon-kit/SPEC.md §The shared spec adapters, one line each (lead decision 2026-11-28, not a ruling).
+
+**Cost while deferred:** a governed doc with a tilde fence or fence-opening front matter is mis-graded by up to seven gates, a false red or a silent pass. About one build session, the per-member judgment the bulk. Filed 2026-11-28 by duplicate-text-reader-pass' close from its build's inbox bullet. Re-verified: `walk_prose_read` has one caller, `native/src/gates/duplicate_text.rs`, and the seven siblings call `walk_prose` or `walk_prose_multi`; the per-gate consequence stays inferred. Owner lookup: `walk_prose_read`, `tilde`, `front-matter` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The shared spec adapters, the manifest-prose walk.
 
 ## Deferred
 
@@ -225,46 +263,6 @@ The shared glob walk skips an entry whose name is not UTF-8 without a word: `ent
 **Deliverable:** debt: the glob walk refuses such a name as the crosser rule states, or the rule states the walk's exception and why, with a unix-only crate case.
 
 **Cost while deferred:** every glob-armed gate passes a file it never read where the name is not UTF-8. About one build session, the fan-out the cost: the walk sits under every glob gate, so every kit's fixture suite reruns, and a tree holding such a name goes from clean to exit 3. Filed 2026-11-28 at foreign-run-metrics-pass' scope, split from `duplicate-text-lossy-identity`, a bullet duplicate-text-reader-pass' close filed. Owner lookup: `non-UTF-8`, `glob` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The crate's crosser.
-
-### duplicate-text-extension-cost
-
-[cost: event/low] [surface: canon-kit]
-
-`check-duplicate-text`'s overlap fix extends every start's match before the covered-span test drops it, so a run of L shared words inside one unit costs about L²/2 word comparisons where the old skip cost about L: `find_runs` in `native/src/gates/duplicate_text.rs`, the extension loop ahead of the `covered` filter. A start on the covering run's own diagonal, the same earlier unit at an offset advanced by the same step, cannot exceed that run and could skip its extension, which keeps the other-unit starts the fix exists for. canon-kit/SPEC.md §check-duplicate-text states no cost bound either way.
-
-**Deliverable:** debt: the diagonal start skips its extension, the findings unchanged on every fixture, with a crate case over one long shared run.
-
-**Cost while deferred:** a unit is one paragraph, so the extra work is milliseconds on today's corpora; a pasted multi-thousand-word unit costs millions of comparisons (the review modelled 1,000, 2,000 and 4,000 words at about 0.49M, 1.98M and 7.95M). About one build session inside one module. Filed 2026-11-28 by foreign-run-metrics-pass' close from its second-vendor review, re-verified by reading the loop. Owner lookup: `quadratic`, `extension` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-duplicate-text.
-
-### foreign-run-wall-start
-
-[cost: event/low] [surface: delegation-kit]
-
-`--foreign-run` and `--foreign-resume` start `wall_ms`'s clock before `proc::run_bounded_redirected` opens the prompt, report and stderr files and resolves the program (`spawn` in `native/src/emit/foreign_run.rs`), while delegation-kit/SPEC.md §The foreign-vendor run says the interval runs from the spawn and names only the poll interval as its overstatement.
-
-**Deliverable:** debt: the clock starts at the child's spawn inside `proc`, or the SPEC names the pre-spawn setup beside the poll interval.
-
-**Cost while deferred:** three local opens and a PATH lookup, under the field's whole-millisecond resolution on a local filesystem, so the field reads within the stated interval in practice; a slow filesystem would show up in it. Under one build session. Filed 2026-11-28 by foreign-run-metrics-pass' close from its second-vendor review, re-verified by reading both functions. Owner lookup: `wall_ms`, `Instant` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
-
-### bounded-wait-error-unreaped
-
-[cost: event/low] [surface: gate-sdk]
-
-`proc::run_bounded_redirected` returns an error on a `try_wait` failure after the child spawned, without killing or reaping it (`native/src/proc.rs`, the `try_wait` error arm). `--foreign-run` and `--foreign-resume` then print `exit=-` `wall_ms=-` and skip the spend extractor, where delegation-kit/SPEC.md §The foreign-vendor run says the extractor runs after every spawned turn and `-` means nothing was spawned. Inferred, not run: `waitpid` fails with `ECHILD` in a process that inherits `SIGCHLD` ignored, which a harness can set.
-
-**Deliverable:** debt: the wait error kills and reaps the child and reports it as spawned, with its elapsed time and the extractor run, or the SPEC states the exception; a crate case where the platform can force the failure.
-
-**Cost while deferred:** an unreachable path on ordinary hosts; where it fires, a turn's time and spend go unrecorded and a child may outlive the run. About one build session, `proc`'s callers re-read. Filed 2026-11-28 by foreign-run-metrics-pass' close from its second-vendor review, the path re-verified by reading it. Owner lookup: `try_wait`, `cannot wait`, `SIGCHLD` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md and delegation-kit/SPEC.md §The foreign-vendor run.
-
-### walk-reader-options-siblings
-
-[cost: event/low] [surface: canon-kit]
-
-duplicate-text-reader-pass gave the manifest-prose walk two reader options, tilde fences admitted and the front-matter span held out of the walk, and only `check-duplicate-text` takes them, through `walk_prose_read`. The other members, `check-prose-bounds`, `check-prose-tells`, `check-knob-citation`, `check-unmarked-claim`, `check-prose-enum`, `check-manifest-count` and `check-provenance-seam`, still read through `walk_prose` / `walk_prose_multi` with neither. Inferred, not probed per gate: a `~~~` fence's body is graded as prose there, and a front-matter line opening a backtick fence hides the rest of the file from them.
-
-**Deliverable:** debt: decide per member whether each option is its reading, take it where it is, with a fixture case each, and state the choice per member in canon-kit/SPEC.md §The shared spec adapters.
-
-**Cost while deferred:** a governed doc with a tilde fence or fence-opening front matter is mis-graded by up to seven gates, a false red or a silent pass. About one build session, the per-member judgment the bulk. Filed 2026-11-28 by duplicate-text-reader-pass' close from its build's inbox bullet. Re-verified: `walk_prose_read` has one caller, `native/src/gates/duplicate_text.rs`, and the seven siblings call `walk_prose` or `walk_prose_multi`; the per-gate consequence stays inferred. Owner lookup: `walk_prose_read`, `tilde`, `front-matter` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The shared spec adapters, the manifest-prose walk.
 
 ## Icebox
 
