@@ -6,7 +6,7 @@ use crate::walk;
 use std::collections::hash_map::DefaultHasher;
 use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 const GLOBS_KNOB: &str = "CANON_KIT_DUPLICATE_TEXT_GLOBS";
 const EXCLUDE_KNOB: &str = "CANON_KIT_DUPLICATE_TEXT_EXCLUDE";
@@ -150,15 +150,15 @@ fn expand(root: &str, globs: &[String]) -> Result<Vec<(String, String)>, Fault> 
         })
         .collect();
     out.sort_by(|a, b| a.1.cmp(&b.1));
-    let mut seen: HashSet<String> = HashSet::new();
+    let mut seen: HashSet<PathBuf> = HashSet::new();
     out.retain(|(full, _)| seen.insert(identity(full)));
     Ok(out)
 }
 
 // spec: canon-kit/SPEC.md §check-duplicate-text — a file is its resolved path, so two spellings or
 // a symlink alias are one file; an unresolvable one keeps its spelling
-fn identity(full: &str) -> String {
-    walk::canonicalize(full).unwrap_or_else(|| full.to_string())
+fn identity(full: &str) -> PathBuf {
+    walk::canonical_path(full).unwrap_or_else(|| PathBuf::from(full))
 }
 
 fn rule(args: &[String]) -> Result<i32, Fault> {
@@ -173,7 +173,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         .parse()
         .map_err(|e| Fault::refused(format!("{} is '{}', not an integer despite table validation: {}", MIN_KNOB, raw_n, e)))?;
     let within_file = walk::knob_scalar(WITHIN_KNOB).map_err(Fault::refused)? == "on";
-    let excluded: HashSet<String> = expand(root, &walk::knob_array(EXCLUDE_KNOB).map_err(Fault::refused)?)?
+    let excluded: HashSet<PathBuf> = expand(root, &walk::knob_array(EXCLUDE_KNOB).map_err(Fault::refused)?)?
         .into_iter()
         .map(|f| identity(&f.0))
         .collect();

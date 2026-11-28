@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Behavioral test of the arms the one-pair good/bad harness cannot hold: the
 # within-file switch turned on, the exclude knob dropping a file from the
-# comparison, a symlink alias compared once, and the exit-3 refusal of an
-# unreadable declared file.
+# comparison, a symlink alias compared once, two links to distinct non-UTF-8
+# targets compared as two files, and the exit-3 refusal of an unreadable
+# declared file.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -74,6 +75,23 @@ else
     check_case "symlink-alias-compared-once" 0 "DUPLICATE-TEXT: clean (2 file(s)" "$out" "$rc"
 fi
 rm -f "$SANDBOX/link.md"
+
+# Two links aimed at distinct targets whose names are not UTF-8 are two files.
+# A host that refuses such a name, or makes no symlink, proves nothing, so both
+# are probed before the case is asserted.
+odd_a=$'\xff.txt' odd_b=$'\xfe.txt'
+printf '# Odd\n\nA target behind a name that is not text keeps its own identity.\n' \
+    >"$SANDBOX/$odd_a" 2>/dev/null && cp "$SANDBOX/$odd_a" "$SANDBOX/$odd_b" 2>/dev/null
+ln -s "$odd_a" "$SANDBOX/odd-a.md" 2>/dev/null
+ln -s "$odd_b" "$SANDBOX/odd-b.md" 2>/dev/null
+if [[ ! -f "$SANDBOX/$odd_b" || ! -L "$SANDBOX/odd-a.md" || ! -L "$SANDBOX/odd-b.md" ]]; then
+    echo "  SKIP [non-utf8-targets-are-two-files]: this host made no non-UTF-8 name or no symlink"
+    skipped+=("non-utf8-targets-are-two-files")
+else
+    out="$(run)"; rc=$?
+    check_case "non-utf8-targets-are-two-files" 1 "odd-b.md:3: a run of 13 words first stated at odd-a.md:3" "$out" "$rc"
+fi
+rm -f "$SANDBOX/odd-a.md" "$SANDBOX/odd-b.md" "$SANDBOX/$odd_a" "$SANDBOX/$odd_b"
 
 # A tree where the sandbox owner can read what it just made unreadable proves
 # nothing, so the refusal is probed before it is asserted.

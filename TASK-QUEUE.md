@@ -16,14 +16,6 @@
 
 ## Technical Debt
 
-### duplicate-text-lossy-identity
-
-`check-duplicate-text`'s `identity()` keys a file on `walk::canonicalize`, whose string spells a name that is not UTF-8 lossily, so two UTF-8 symlink names aimed at distinct non-UTF-8 targets collapse to one file and identical prose passes. Probed on a scratch tree: `1 file(s), clean` where a red is owed; with one target renamed to UTF-8 it reds.
-
-**Deliverable:** debt: key identity on `walk::canonical_path`, which keeps the resolved `PathBuf` (gate-sdk/SPEC.md §The crate's crosser), with a unix-only case in `check-duplicate-text.test.sh`. The glob walk's silent drop of such names is [glob-walk-non-utf8-names](#glob-walk-non-utf8-names) (lead decision 2026-11-28, not a ruling).
-
-**Cost while deferred:** low reach, a markdown corpus behind non-UTF-8 targets; such a pair passes unread. Surfaced 2026-11-28 by duplicate-text-reader-pass' close, its second-vendor review; split and promoted at the next scope. Owner lookup: `identity`, `canonicalize` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-duplicate-text.
-
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -248,7 +240,7 @@ The shared glob walk skips an entry whose name is not UTF-8 without a word: `ent
 
 **Deliverable:** debt: the glob walk refuses such a name as the crosser rule states, or the rule states the walk's exception and why, with a unix-only crate case.
 
-**Cost while deferred:** every glob-armed gate passes a file it never read where the name is not UTF-8. About one build session, the fan-out the cost: the walk sits under every glob gate, so every kit's fixture suite reruns, and a tree holding such a name goes from clean to exit 3. Filed 2026-11-28 at foreign-run-metrics-pass' scope, split from [duplicate-text-lossy-identity](#duplicate-text-lossy-identity), a bullet duplicate-text-reader-pass' close filed. Owner lookup: `non-UTF-8`, `glob` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The crate's crosser.
+**Cost while deferred:** every glob-armed gate passes a file it never read where the name is not UTF-8. About one build session, the fan-out the cost: the walk sits under every glob gate, so every kit's fixture suite reruns, and a tree holding such a name goes from clean to exit 3. Filed 2026-11-28 at foreign-run-metrics-pass' scope, split from `duplicate-text-lossy-identity`, a bullet duplicate-text-reader-pass' close filed. Owner lookup: `non-UTF-8`, `glob` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The crate's crosser.
 
 ### walk-reader-options-siblings
 
@@ -1009,4 +1001,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - foreign-run-wall-time
 - foreign-run-usage-fields
 - duplicate-text-overlap-count
+- duplicate-text-lossy-identity
 

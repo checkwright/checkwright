@@ -2,7 +2,7 @@
 
 ## New and tightened gates
 
-- `check-duplicate-text` — a run starting inside a span already reported, which a different earlier unit carries further, is now reported at its own start and full length, where it was reported short from a later word. A tree that red before still reds, possibly with one more finding; nothing to do beyond collapsing the copies it names.
+- `check-duplicate-text` — a run starting inside a span already reported, which a different earlier unit carries further, is now reported at its own start and full length, where it was reported short from a later word. Two files resolving to distinct targets whose names are not UTF-8 are now two files, where they could collapse into one and pass unread. A tree that red before still reds, possibly with one more finding; nothing to do beyond collapsing the copies it names.
 
 ## Knob changes
 
