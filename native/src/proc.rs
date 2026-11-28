@@ -697,7 +697,13 @@ pub fn run_bounded_in(
         match child.try_wait() {
             Ok(Some(status)) => return Ok(Some(exit_code(&status))),
             Ok(None) => {}
-            Err(_) => return Err(BoundedError::Wait),
+            Err(e) => {
+                if !reaped_already(&e) {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                }
+                return Err(BoundedError::Wait);
+            }
         }
         if std::time::Instant::now() >= deadline {
             let _ = child.kill();
@@ -857,6 +863,9 @@ pub fn run_bounded_capture(
             Ok(Some(status)) => break Some(exit_code(&status)),
             Ok(None) => {}
             Err(e) => {
+                if !reaped_already(&e) {
+                    tree.kill();
+                }
                 let _ = std::fs::remove_file(&capture);
                 return Err(format!("cannot wait for {}: {}", program, e));
             }
@@ -872,9 +881,24 @@ pub fn run_bounded_capture(
     Ok(outcome.map(|code| (code, bytes)))
 }
 
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — a wait error leaves no child of ours behind:
+// it is killed and reaped, unless the error is the kernel having reaped it already, whose pid may
+// then name another process
+fn reaped_already(e: &std::io::Error) -> bool {
+    #[cfg(unix)]
+    {
+        e.raw_os_error() == Some(libc::ECHILD)
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = e;
+        false
+    }
+}
+
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — `run_bounded` with a working directory, a
 // file as stdin and a file for each output stream: the run's files are its return value, so they are
-// written where the caller names them rather than captured. `Ok(None)` is the bound expiring.
+// written where the caller names them rather than captured
 pub struct Redirect<'a> {
     pub cwd: &'a std::path::Path,
     pub stdin: &'a std::path::Path,
@@ -883,12 +907,25 @@ pub struct Redirect<'a> {
     pub unset: &'a [String],
 }
 
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — how a spawned child ended, and how long it
+// ran from its spawn, through the reap after a kill: `Err` is only a child that never started
+pub enum Waited {
+    Exited(i32),
+    TimedOut,
+    Lost(String),
+}
+
+pub struct Ran {
+    pub waited: Waited,
+    pub elapsed: std::time::Duration,
+}
+
 pub fn run_bounded_redirected(
     program: &Program,
     args: &[&str],
     io: &Redirect,
     secs: u64,
-) -> Result<Option<i32>, String> {
+) -> Result<Ran, String> {
     #[cfg(test)]
     recorder::note(program.invocation());
     let spawn_err = |e: std::io::Error| {
@@ -906,21 +943,29 @@ pub fn run_bounded_redirected(
     for k in io.unset {
         cmd.env_remove(k);
     }
+    let started = std::time::Instant::now();
     let mut child = cmd.spawn().map_err(spawn_err)?;
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(secs);
-    loop {
+    let deadline = started + std::time::Duration::from_secs(secs);
+    let waited = loop {
         match child.try_wait() {
-            Ok(Some(status)) => return Ok(Some(exit_code(&status))),
+            Ok(Some(status)) => break Waited::Exited(exit_code(&status)),
             Ok(None) => {}
-            Err(e) => return Err(format!("cannot wait for {}: {}", program, e)),
+            Err(e) => {
+                if !reaped_already(&e) {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                }
+                break Waited::Lost(format!("cannot wait for {}: {}", program, e));
+            }
         }
         if std::time::Instant::now() >= deadline {
             let _ = child.kill();
             let _ = child.wait();
-            return Ok(None);
+            break Waited::TimedOut;
         }
         std::thread::sleep(std::time::Duration::from_millis(25));
-    }
+    };
+    Ok(Ran { waited, elapsed: started.elapsed() })
 }
 
 // spec: drift-kit/SPEC.md §The KPI plugin contract — `run` with additions to the *child's*
@@ -1669,6 +1714,65 @@ pub(crate) mod tests {
         assert!(expired.is_none(), "the bound did not expire");
         std::thread::sleep(std::time::Duration::from_secs(4));
         assert!(!dir.join("killed").exists(), "the grandchild outlived the bound and wrote");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    const SIGCHLD_MARKER: &str = "CHECKWRIGHT_SIGCHLD_IGNORED";
+
+    // spec: delegation-kit/SPEC.md §The foreign-vendor run — under an ignored `SIGCHLD` the kernel
+    // reaps a child itself, so every bounded spawn meets a wait error. The disposition is
+    // process-global, so the case runs as its own child process.
+    #[cfg(unix)]
+    #[test]
+    fn a_status_the_kernel_reaped_is_a_wait_error_on_every_bounded_spawn() {
+        let exe = self_image().expect("a running test has an executable").display().to_string();
+        let child = "proc::tests::the_bounded_spawns_under_an_ignored_sigchld";
+        let merged = run_merged_in(
+            &Program::consumer("test", exe),
+            &[child, "--exact", "--ignored", "--nocapture"],
+            &[(SIGCHLD_MARKER.to_string(), "1".to_string())],
+            None,
+        )
+        .expect("the test binary re-runs");
+        let output = String::from_utf8_lossy(merged.output());
+        assert!(merged.code() == Some(0) && output.contains("1 passed"), "the child case did not pass:\n{}", output);
+    }
+
+    // spec: delegation-kit/SPEC.md §The foreign-vendor run — the child: ignored so a plain run skips
+    // it, and refusing without the marker so a run including ignored cases leaves the test binary's
+    // own disposition alone
+    #[cfg(unix)]
+    #[test]
+    #[ignore = "a_status_the_kernel_reaped_is_a_wait_error_on_every_bounded_spawn's child"]
+    fn the_bounded_spawns_under_an_ignored_sigchld() {
+        assert!(std::env::var_os(SIGCHLD_MARKER).is_some(), "this case runs only as its parent's child");
+        // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — sound because
+        // the process is this case's alone, and nothing in it reads the prior disposition
+        unsafe {
+            libc::signal(libc::SIGCHLD, libc::SIG_IGN);
+        }
+        let dir = std::env::temp_dir().join(format!("cw-sigchld-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("scratch");
+        std::fs::write(dir.join("in"), b"").expect("scratch");
+        let io = Redirect {
+            cwd: &dir,
+            stdin: &dir.join("in"),
+            stdout: &dir.join("out"),
+            stderr: &dir.join("err"),
+            unset: &[],
+        };
+        let ran = run_bounded_redirected(&BASH, &["-c", "sleep 0.2"], &io, 30).expect("bash spawns");
+        match ran.waited {
+            Waited::Lost(why) => assert!(why.starts_with("cannot wait for "), "{}", why),
+            Waited::Exited(c) => panic!("the status survived the kernel's reap: exit {}", c),
+            Waited::TimedOut => panic!("the bound expired"),
+        }
+        assert!(ran.elapsed >= std::time::Duration::from_millis(200), "the clock missed the run: {:?}", ran.elapsed);
+        let captured = run_bounded_capture(&BASH, &["-c", "exit 0"], 30, &[], None);
+        assert!(matches!(&captured, Err(e) if e.starts_with("cannot wait for ")), "{:?}", captured.map(|o| o.map(|(c, _)| c)));
+        assert!(matches!(run_bounded_in(&BASH, &["-c", "exit 0"], None, 30), Err(BoundedError::Wait)));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

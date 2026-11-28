@@ -13,3 +13,7 @@
 - `CANON_KIT_COMMAND_LIVENESS_VERBS_CMD` — new: a command knob printing that list, spawned once under a bound, default empty; at most one of the two verb sources is set.
 - `CANON_KIT_COMMAND_LIVENESS_VERBS_TIMEOUT` — new: positive integer seconds bounding the command, default `10`.
 - `CANON_KIT_COMMAND_LIVENESS_PATH` — new: `off`, `multi` or `all`, the spans the `PATH` arm reads, default `off`.
+
+## Behavior changes
+
+- **`--foreign-run` and `--foreign-resume`** — a turn whose status a wait error lost, as when the kernel reaps the adapter under an ignored `SIGCHLD`, now reports as spawned: `exit=unknown`, its `wall_ms`, the spend extractor run and a `@FAILED_RUN@` producer called, failing as `cannot wait for <program>: <error>`; it read `exit=- wall_ms=-` before. `wall_ms` now starts at the adapter's spawn, after the prompt and output files are opened and the program resolved. A reader of the line that matches `exit=` values adds `unknown`.

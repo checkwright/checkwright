@@ -16,22 +16,6 @@
 
 ## Technical Debt
 
-### bounded-wait-error-unreaped
-
-`proc::run_bounded_redirected` returns an error on a `try_wait` failure after the child spawned, without killing or reaping it (`native/src/proc.rs`, the `try_wait` error arm). `--foreign-run` and `--foreign-resume` then print `exit=-` `wall_ms=-` and skip the spend extractor, where delegation-kit/SPEC.md §The foreign-vendor run says the extractor runs after every spawned turn and `-` means nothing was spawned. Probed 2026-11-28 at this scope: a std `Command` child polled by `try_wait` in a process whose `SIGCHLD` is ignored, which a harness can set, gets `ECHILD` once it exits, the kernel having reaped it, so the arm loses a finished turn's status rather than leaving a child running.
-
-**Deliverable:** debt, one change with [foreign-run-wall-start](#foreign-run-wall-start) (lead decision 2026-11-28, not a ruling): the wait error reports the turn as spawned, with its elapsed time and the extractor run, killing and reaping any child left, or the SPEC states the exception; a unix crate case forcing it with `SIGCHLD` ignored.
-
-**Cost while deferred:** a path ordinary hosts never take; where it fires, a turn's time and spend go unrecorded. About one build session, `proc`'s callers re-read. Filed 2026-11-28 by foreign-run-metrics-pass' close from its second-vendor review, the path re-verified by reading it. Owner lookup: `try_wait`, `cannot wait`, `SIGCHLD` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md and delegation-kit/SPEC.md §The foreign-vendor run.
-
-### foreign-run-wall-start
-
-`--foreign-run` and `--foreign-resume` start `wall_ms`'s clock before `proc::run_bounded_redirected` opens the prompt, report and stderr files and resolves the program (`spawn` in `native/src/emit/foreign_run.rs`), while delegation-kit/SPEC.md §The foreign-vendor run says the interval runs from the spawn and names only the poll interval as its overstatement.
-
-**Deliverable:** debt, one change with [bounded-wait-error-unreaped](#bounded-wait-error-unreaped) (lead decision 2026-11-28, not a ruling): the clock starts at the child's spawn inside `proc`, which returns the elapsed time.
-
-**Cost while deferred:** three local opens and a PATH lookup, under the field's whole-millisecond resolution on a local filesystem, so the field reads within the stated interval in practice; a slow filesystem would show up in it. Under one build session. Filed 2026-11-28 by foreign-run-metrics-pass' close from its second-vendor review, re-verified by reading both functions. Owner lookup: `wall_ms`, `Instant` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
-
 ### duplicate-text-extension-cost
 
 `check-duplicate-text`'s overlap fix extends every start's match before the covered-span test drops it, so a run of L shared words inside one unit costs about L²/2 word comparisons where the old skip cost about L: `find_runs` in `native/src/gates/duplicate_text.rs`, the extension loop ahead of the `covered` filter. A start on the covering run's own diagonal, the same earlier unit at an offset advanced by the same step, cannot exceed that run and could skip its extension, which keeps the other-unit starts the fix exists for. canon-kit/SPEC.md §check-duplicate-text states no cost bound either way.
@@ -1002,4 +986,6 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 - npx-resolution-observe
 - prose-command-liveness
+- bounded-wait-error-unreaped
+- foreign-run-wall-start
 

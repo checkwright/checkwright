@@ -3,7 +3,7 @@
 // a resumable adapter's `OK` opens a session `--foreign-resume` continues and closes.
 use crate::exit::{self, Fault};
 use crate::hook::verdict::{self, KeyedConfig};
-use crate::proc::{self, ChildEnv, Redirect};
+use crate::proc::{self, ChildEnv, Ran, Redirect, Waited};
 use crate::programs::{self, Program};
 use crate::walk;
 use std::path::{Path, PathBuf};
@@ -479,24 +479,33 @@ struct Spawn<'a> {
     timeout: u64,
 }
 
-// spec: delegation-kit/SPEC.md §The foreign-vendor run — `wall_ms` times the bounded spawn alone, on
-// a monotonic clock, through the reap after a kill
-fn spawn(s: &Spawn) -> Result<(Option<i32>, String), String> {
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — `wall_ms` is proc's clock, started at the
+// spawn, so the files it opens and the program it resolves stay outside it
+fn spawn(s: &Spawn) -> Result<Ran, String> {
     let args: Vec<&str> = s.words.iter().map(String::as_str).collect();
     let unset = git_env();
     let io = Redirect { cwd: s.tree, stdin: s.prompt, stdout: s.report, stderr: s.stderr, unset: &unset };
-    let started = std::time::Instant::now();
-    let status = proc::run_bounded_redirected(&s.program, &args, &io, s.timeout)?;
-    Ok((status, started.elapsed().as_millis().to_string()))
+    proc::run_bounded_redirected(&s.program, &args, &io, s.timeout)
+}
+
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — `exit` for a spawned turn: `unknown` where
+// its status was lost to a wait error
+fn exit_word(waited: &Waited) -> String {
+    match waited {
+        Waited::Exited(c) => c.to_string(),
+        Waited::TimedOut => "timeout".to_string(),
+        Waited::Lost(_) => "unknown".to_string(),
+    }
 }
 
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — the turn's outcome once the shape held:
-// a timeout or a non-zero exit fails
-fn outcome(status: Option<i32>, timeout: u64) -> Result<(), String> {
-    match status {
-        None => Err(format!("timeout after {}s", timeout)),
-        Some(c) if c != 0 => Err(format!("the adapter exited {}", c)),
-        Some(_) => Ok(()),
+// a timeout, a non-zero exit or a lost status fails
+fn outcome(waited: &Waited, timeout: u64) -> Result<(), String> {
+    match waited {
+        Waited::TimedOut => Err(format!("timeout after {}s", timeout)),
+        Waited::Exited(c) if *c != 0 => Err(format!("the adapter exited {}", c)),
+        Waited::Exited(_) => Ok(()),
+        Waited::Lost(why) => Err(why.clone()),
     }
 }
 
@@ -665,8 +674,8 @@ fn paused(keyed: &verdict::Keyed) -> String {
     format!("budget: {}", keyed.line.find("used=").map_or(keyed.line.as_str(), |at| &keyed.line[at..]))
 }
 
-// spec: delegation-kit/SPEC.md §The keyed verdict — a spawned turn ending FAILED on a non-zero exit
-// or the bound's expiry hands its run directory to a producer carrying `@FAILED_RUN@`
+// spec: delegation-kit/SPEC.md §The keyed verdict — a spawned turn ending FAILED on a non-zero exit,
+// the bound's expiry or a lost status hands its run directory to a producer carrying `@FAILED_RUN@`
 fn after_failed_turn(cfg: &KeyedConfig, adapter: &str, dir: &Path, exit: &str) {
     if exit == "-" || exit == "0" || !verdict::reads_failed_turns(cfg, adapter) {
         return;
@@ -756,9 +765,9 @@ fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
         timeout: cfg.timeout,
     };
     let status = match spawn(&s) {
-        Ok((st, wall)) => {
-            run.wall = wall;
-            st
+        Ok(ran) => {
+            run.wall = ran.elapsed.as_millis().to_string();
+            ran.waited
         }
         Err(e) => {
             let _ = std::fs::remove_dir_all(&tree);
@@ -766,14 +775,14 @@ fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
         }
     };
     run.report = Some(report.clone());
-    run.exit = status.map_or("timeout".to_string(), |c| c.to_string());
+    run.exit = exit_word(&status);
     // spec: delegation-kit/SPEC.md §The foreign-vendor run — a refusal outranks a failure: the kept
     // clone is the evidence either way
     if let Err(why) = shape(&tree, &before, a.sweep) {
         run.spend = spend(cfg, "foreign-run", &a.adapter, &run.dir);
         return run.line(&format!("REFUSED ({}) — clone kept at {}", why, tree.display()), 1);
     }
-    let done = outcome(status, cfg.timeout).and_then(|()| {
+    let done = outcome(&status, cfg.timeout).and_then(|()| {
         if a.sweep {
             run.patch = write_patch(&tree, &base, &patch).map_err(|e| format!("the sweep's change is unreadable: {}", e))?;
         }
@@ -971,14 +980,14 @@ fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
         timeout: cfg.timeout,
     };
     let status = match spawn(&sp) {
-        Ok((st, wall)) => {
-            t.wall = wall;
-            st
+        Ok(ran) => {
+            t.wall = ran.elapsed.as_millis().to_string();
+            ran.waited
         }
         Err(e) => return advance(&t, &format!("spawn: {}", e)),
     };
     t.report = Some(report.clone());
-    t.exit = status.map_or("timeout".to_string(), |c| c.to_string());
+    t.exit = exit_word(&status);
     if let Err(why) = shape(&tree, &before, next.sweep) {
         t.spend = spend(cfg, "foreign-resume", &t.adapter, &dir);
         let _ = std::fs::remove_file(&session_path);
@@ -994,7 +1003,7 @@ fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
         Ok(())
     };
     t.spend = spend(cfg, "foreign-resume", &t.adapter, &dir);
-    if let Err(why) = outcome(status, cfg.timeout) {
+    if let Err(why) = outcome(&status, cfg.timeout) {
         let why = match patched {
             Err(unread) => format!("{}; and {}", why, unread),
             Ok(()) => why,
@@ -1186,6 +1195,19 @@ mod tests {
             })
             .collect::<Vec<_>>()
             .join(" ")
+    }
+
+    // spec: delegation-kit/SPEC.md §The foreign-vendor run — a status lost to a wait error is a
+    // spawned turn: `exit=unknown`, never the unspawned `-`, failing with the wait's own reason
+    #[test]
+    fn a_lost_status_reads_as_a_spawned_failed_turn() {
+        let lost = Waited::Lost("cannot wait for stub: No child processes (os error 10)".to_string());
+        assert_eq!(exit_word(&lost), "unknown");
+        assert_eq!(outcome(&lost, 5), Err("cannot wait for stub: No child processes (os error 10)".to_string()));
+        assert_eq!(exit_word(&Waited::TimedOut), "timeout");
+        assert_eq!(outcome(&Waited::TimedOut, 5), Err("timeout after 5s".to_string()));
+        assert_eq!((exit_word(&Waited::Exited(3)), outcome(&Waited::Exited(3), 5)), ("3".to_string(), Err("the adapter exited 3".to_string())));
+        assert_eq!(outcome(&Waited::Exited(0), 5), Ok(()));
     }
 
     // spec: delegation-kit/SPEC.md §Testing — a throwaway source repository with one tracked config-
