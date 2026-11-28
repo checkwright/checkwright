@@ -14,6 +14,16 @@
 
 ## New Features
 
+### prose-command-liveness
+
+[spec: SPEC-command-liveness.md]
+
+An adopter request, relayed by the lead from the orchestrator adopter: a prose command-liveness gate, holding that each backticked command word in governed prose still resolves against a resolver the consumer selects: the PATH, the verbs a named binary's `--help` prints, or a list file. Today `check-md-refs`, `check-settings-paths` and `check-task-path-claim` read only paths and links, and `check-docs-cmd` and `check-fence-command-head` read fenced script paths and fence heads, never a command named in prose.
+
+**Deliverable:** design-pending, a feature: a canon-kit gate whose resolver is a consumer-selectable set with off among the options (Policy-as-choice), with a fixture pair per resolver; the spec stage settles what counts as a command word in a backtick span.
+
+**Cost while deferred:** a renamed or retired command stays cited in prose until a reader runs it. About one iteration with a spec stage, the `--help` resolver the costliest, since it runs a binary at gate time. Filed 2026-11-28 by install-link-safety-pass' close from the lead's relay. Owner lookup: `command word`, `--help`, `resolver` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md, beside §check-docs-cmd.
+
 ## Technical Debt
 
 ### bounded-wait-error-unreaped
@@ -233,16 +243,6 @@ Two release records state contracts no gate holds. `.workflow/release-dispositio
 **Deliverable:** design-pending, a feature: a check holding the disposition file to one line per iteration, and a declaration owed when a shipped gate's code changes, each with its fixture pair.
 
 **Cost while deferred:** a stricter gate can ship as a patch, the bump an adopter takes unread; content-checks-pass' close met it when its patch cut for two review fixes was ruled and then deferred. Surfaced 2026-11-26 at content-checks-pass' close; filed at the next scope. Owner lookup: `release-disposition`, `release-bump`, `patch-only` in this file and the disposed-findings record, none; owner installer/SPEC.md §Versioning and lifecycle-kit/SPEC.md §templates/stages/.
-
-### prose-command-liveness
-
-[cost: event/low] [surface: canon-kit]
-
-An adopter request, relayed by the lead from the orchestrator adopter: a prose command-liveness gate, holding that each backticked command word in governed prose still resolves against a resolver the consumer selects: the PATH, the verbs a named binary's `--help` prints, or a list file. Today `check-md-refs`, `check-settings-paths` and `check-task-path-claim` read only paths and links, and `check-docs-cmd` and `check-fence-command-head` read fenced script paths and fence heads, never a command named in prose.
-
-**Deliverable:** design-pending, a feature: a canon-kit gate whose resolver is a consumer-selectable set with off among the options (Policy-as-choice), with a fixture pair per resolver; the spec stage settles what counts as a command word in a backtick span.
-
-**Cost while deferred:** a renamed or retired command stays cited in prose until a reader runs it. About one iteration with a spec stage, the `--help` resolver the costliest, since it runs a binary at gate time. Filed 2026-11-28 by install-link-safety-pass' close from the lead's relay. Owner lookup: `command word`, `--help`, `resolver` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md, beside §check-docs-cmd.
 
 ### verdict-key-knob-files
 
