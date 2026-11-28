@@ -28,6 +28,8 @@ Adoption evidence, mostly. A rung promotes when someone hits the friction it des
 
 ### next
 
+- [scheduled-judged-audits](TASK-QUEUE.md#scheduled-judged-audits) *(adoption)* — Audit-roster classes an outside scheduler can run as model-judged audits, with a structured verdict record and a due query.
+
 ### later
 
 - [benchmark-ab-experiment](TASK-QUEUE.md#benchmark-ab-experiment) *(adoption)* — A controlled experiment measuring drift with and without governance.

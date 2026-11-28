@@ -330,3 +330,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | cross-file-duplicate-pass | sc sp · b v c | 2f/4d | 1 · ≤0d | 21s clean | 169 |
 | duplicate-text-reader-pass | sc · · b v c | 0f/1d | 0 | 21s clean | 169 |
 | foreign-run-metrics-pass | sc sp a b v c | 4f/2d | 2 · ≤0d | 21s clean | 169 |
+| prose-command-liveness-pass | sc sp a b v c | 2f/3d | 1 · ≤0d | 21s clean | 170 |

@@ -222,6 +222,26 @@ The shared glob walk skips an entry whose name is not UTF-8 without a word: `ent
 
 **Cost while deferred:** every glob-armed gate passes a file it never read where the name is not UTF-8. About one build session, the fan-out the cost: the walk sits under every glob gate, so every kit's fixture suite reruns, and a tree holding such a name goes from clean to exit 3. Filed 2026-11-28 at foreign-run-metrics-pass' scope, split from `duplicate-text-lossy-identity`, a bullet duplicate-text-reader-pass' close filed. Owner lookup: `non-UTF-8`, `glob` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The crate's crosser.
 
+### command-liveness-flags-fences
+
+[cost: event/low] [surface: canon-kit]
+
+`check-command-liveness` leaves two rounds unasserted, both named in canon-kit/SPEC.md §check-command-liveness's *Deliberately not asserted*: the flags after a verb, which need a per-verb flag grammar the verb list's lines do not carry (an adopter named this the next round), and a verb path inside a shell fence, whose head §check-fence-command-head reads and whose verbs no gate walks.
+
+**Deliverable:** design-pending, a feature: a list-grammar extension declaring each verb's flags, and a fence reader over the same verb tree, each with its fixture pair, or a refusal of either recorded in that section.
+
+**Cost while deferred:** a doc naming a dropped flag, or a dead verb inside a shell fence, passes; paid when the tool renames a flag or a verb a fence cites. About one iteration with a spec stage, inferred. Filed 2026-11-29 by prose-command-liveness-pass' close from an inbox bullet of its spec session. Re-verified by reading that section's *Deliberately not asserted* line. Owner lookup: `flag grammar`, `fence` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-command-liveness.
+
+### scheduled-judged-audits
+
+[roadmap: next/adoption] [cost: event/high] [surface: lifecycle-kit] [roadmap-summary: Audit-roster classes an outside scheduler can run as model-judged audits, with a structured verdict record and a due query.]
+
+A generic adopter ask, two adopters: run the audit roster's classes as scheduled, model-judged audits from outside a close session. Three parts, in the ask's priority order. (3, highest) A roster class names its prompt, so an external scheduler hands a due class to `--foreign-run --mode audit` with no scope restated. (2) A structured findings record of a judged sweep: file:line pairs and one verdict word from a per-class declared set (default `clear`, `findings`, `declined`; two listed words is no verdict), with a shape gate checking the record against the tree. (1) A pure due query, taking `--now` and event inputs, over `due:` in an event form or an interval-from-`last:` form (`48h`), printing one fixed-key typed JSON line per due class (`class`, `why`, `prompt`, `scope[]`) and exiting 0 when none is due. Worked example, consumer-owned: a cross-instruction-file contradiction audit, the same topic carrying different rules.
+
+**Deliverable:** design-pending, a feature: the class-to-prompt link, the findings record and its shape gate, and the due query's grammar and emitter arm, each with fixtures, across lifecycle-kit and delegation-kit.
+
+**Cost while deferred:** each adopter's scheduler restates a class's scope in its own prompt, parses a judged sweep's prose for its verdict, and decides due-ness by hand; paid at every scheduled audit. About one iteration with a spec stage, inferred. Horizon `next` until a scope promotes it. Filed 2026-11-29 by prose-command-liveness-pass' close from the lead's inbox bullet. Owner lookup: `audit roster`, `due query`, `judged` in this file and the disposed-findings record, none (a lexical match on the 2026-10-04 `--foreign-run` patch record is another finding); owner lifecycle-kit/SPEC.md §The audit roster and delegation-kit/SPEC.md §The foreign-vendor run.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
@@ -967,11 +987,4 @@ Tree-bound hook arms have no docs/hooks page.
 The manual-install PowerShell attestation-verify block has not been run on a Windows host.
 
 ## Done
-
-- npx-resolution-observe
-- prose-command-liveness
-- bounded-wait-error-unreaped
-- foreign-run-wall-start
-- duplicate-text-extension-cost
-- walk-reader-options-siblings
 
