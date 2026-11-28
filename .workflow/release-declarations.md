@@ -2,4 +2,4 @@
 
 ## New and tightened gates
 
-- `check-duplicate-text` — now reads the body behind front matter holding a line that opens a backtick fence, which it used to skip unread, so an armed tree can red on a run stated there. It also reads a `~~~` fence as a fence, compares one file named by two globs or reached through a symlink once, and reports a run whose opening words an earlier unit also states once at its full length, against the unit stating all of it. Nothing to do unless it reds: point the later copy at its home, as for any finding.
+- `check-duplicate-text` — now reads the body behind front matter holding a line that opens a backtick fence, which it used to skip unread, so an armed tree can red on a run stated there. It also reads a `~~~` fence as a fence, so its body no longer counts as prose, and prose after a tilde block holding a backtick fence line is no longer hidden. It compares one file named by two globs or reached through a symlink once, and reports a run whose opening words an earlier unit also states once at its full length, against the unit stating all of it. Nothing to do unless it reds: point the later copy at its home, as for any finding.
