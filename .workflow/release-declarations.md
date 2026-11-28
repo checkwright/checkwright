@@ -1,1 +1,14 @@
 # contract: gate-sdk/SPEC.md §upgrade-smoke — the accumulating release declaration surface; the note's declaration-bearing sections in the note's grammar, Platforms excepted since composition derives it, appended by the session landing a kit-shipped change or the one discovering its omission, composed into the release note and drained to this header at the tag.
+
+## New and tightened gates
+
+- `check-command-liveness` — a new canon-kit gate, off until a consumer declares its corpus and a resolver: a command named in an inline code span of the declared prose still resolves, against a verb tree read from a list file or a bounded command, and a `PATH` arm whose span shape the consumer selects. Nothing to do unless you register it and arm it with `CANON_KIT_COMMAND_LIVENESS_GLOBS`.
+
+## Knob changes
+
+- `CANON_KIT_COMMAND_LIVENESS_GLOBS` — new: an array of globs, default empty, naming the files `check-command-liveness` reads.
+- `CANON_KIT_COMMAND_LIVENESS_EXCLUDE` — new: an array of globs, default empty, dropping files from that corpus.
+- `CANON_KIT_COMMAND_LIVENESS_VERBS_FILE` — new: a repository-root-relative list file, one verb path per line, default empty.
+- `CANON_KIT_COMMAND_LIVENESS_VERBS_CMD` — new: a command knob printing that list, spawned once under a bound, default empty; at most one of the two verb sources is set.
+- `CANON_KIT_COMMAND_LIVENESS_VERBS_TIMEOUT` — new: positive integer seconds bounding the command, default `10`.
+- `CANON_KIT_COMMAND_LIVENESS_PATH` — new: `off`, `multi` or `all`, the spans the `PATH` arm reads, default `off`.

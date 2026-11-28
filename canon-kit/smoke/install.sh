@@ -15,6 +15,7 @@ check-spec-dod-singleton
 check-spec-derivable-section
 check-spec-embedded-source
 check-citation-link
+check-command-liveness
 check-comment-tier
 check-delta-agreement
 check-deprecation-task

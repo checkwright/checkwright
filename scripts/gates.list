@@ -113,6 +113,7 @@ check-docs-collapsible
 check-docs-liquid-parse
 check-docs-since
 check-docs-cmd
+check-command-liveness
 check-docs-restatement-parity
 check-docs-page-repeat
 check-duplicate-text

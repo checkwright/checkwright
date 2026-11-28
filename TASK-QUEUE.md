@@ -14,16 +14,6 @@
 
 ## New Features
 
-### prose-command-liveness
-
-[spec: SPEC-command-liveness.md]
-
-An adopter request, relayed by the lead from the orchestrator adopter: a prose command-liveness gate, holding that each backticked command word in governed prose still resolves against a resolver the consumer selects: the PATH, the verbs a named binary's `--help` prints, or a list file. Today `check-md-refs`, `check-settings-paths` and `check-task-path-claim` read only paths and links, and `check-docs-cmd` and `check-fence-command-head` read fenced script paths and fence heads, never a command named in prose.
-
-**Deliverable:** design-pending, a feature: a canon-kit gate whose resolver is a consumer-selectable set with off among the options (Policy-as-choice), with a fixture pair per resolver; the spec stage settles what counts as a command word in a backtick span.
-
-**Cost while deferred:** a renamed or retired command stays cited in prose until a reader runs it. About one iteration with a spec stage, the `--help` resolver the costliest, since it runs a binary at gate time. Filed 2026-11-28 by install-link-safety-pass' close from the lead's relay. Owner lookup: `command word`, `--help`, `resolver` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md, beside §check-docs-cmd.
-
 ## Technical Debt
 
 ### bounded-wait-error-unreaped
@@ -1011,4 +1001,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 ## Done
 
 - npx-resolution-observe
+- prose-command-liveness
 

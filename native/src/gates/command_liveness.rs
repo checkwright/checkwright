@@ -1,0 +1,539 @@
+// spec: canon-kit/SPEC.md §check-command-liveness — a command named in an inline code span of the
+// declared prose still resolves against the resolvers the consumer selects
+use crate::exit::Fault;
+use crate::programs::Program;
+use crate::spec;
+use crate::walk;
+use std::collections::{BTreeMap, HashSet};
+use std::path::{Path, PathBuf};
+
+const GLOBS_KNOB: &str = "CANON_KIT_COMMAND_LIVENESS_GLOBS";
+const EXCLUDE_KNOB: &str = "CANON_KIT_COMMAND_LIVENESS_EXCLUDE";
+const FILE_KNOB: &str = "CANON_KIT_COMMAND_LIVENESS_VERBS_FILE";
+const CMD_KNOB: &str = "CANON_KIT_COMMAND_LIVENESS_VERBS_CMD";
+const TIMEOUT_KNOB: &str = "CANON_KIT_COMMAND_LIVENESS_VERBS_TIMEOUT";
+const PATH_KNOB: &str = "CANON_KIT_COMMAND_LIVENESS_PATH";
+const VALVE: &str = "command-liveness-exempt:";
+
+pub fn run(args: &[String]) -> i32 {
+    match rule(args) {
+        Ok(rc) => rc,
+        Err(e) => {
+            eprintln!("check-command-liveness: {}", e);
+            e.status()
+        }
+    }
+}
+
+// spec: canon-kit/SPEC.md §check-command-liveness — the verb tree: every line a path, and every
+// prefix of a line a path too
+#[derive(Default)]
+struct Node {
+    children: BTreeMap<String, Node>,
+}
+
+fn parse_verbs(text: &str) -> Node {
+    let mut root = Node::default();
+    for line in text.lines() {
+        let t = line.trim();
+        if t.is_empty() || t.starts_with('#') {
+            continue;
+        }
+        let mut n = &mut root;
+        for tok in t.split_whitespace() {
+            n = n.children.entry(tok.to_string()).or_default();
+        }
+    }
+    root
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Mode {
+    Off,
+    Multi,
+    All,
+}
+
+impl Mode {
+    fn name(self) -> &'static str {
+        match self {
+            Mode::Off => "off",
+            Mode::Multi => "multi",
+            Mode::All => "all",
+        }
+    }
+}
+
+// spec: canon-kit/SPEC.md §check-command-liveness — one verb source or none; a source declaring no
+// path is a broken generator's silence, never an empty tree
+fn load_verbs(root: &str) -> Result<(Node, String), Fault> {
+    let file = walk::knob_scalar(FILE_KNOB).map_err(Fault::refused)?;
+    let argv: Vec<String> = spec::command(CMD_KNOB).map_err(Fault::refused)?.into_iter().filter(|e| !e.is_empty()).collect();
+    let (text, label) = if !file.is_empty() {
+        let bytes = std::fs::read(Path::new(root).join(&file))
+            .map_err(|e| Fault::input(format!("{} = '{}': cannot read the verb list: {}", FILE_KNOB, file, e)))?;
+        let text = String::from_utf8(bytes)
+            .map_err(|_| Fault::input(format!("{} = '{}': the verb list is not UTF-8", FILE_KNOB, file)))?;
+        (text, format!("list {}", file))
+    } else if let Some((program, rest)) = argv.split_first() {
+        let raw = walk::knob_scalar(TIMEOUT_KNOB).map_err(Fault::refused)?;
+        let secs: u64 = raw.parse().map_err(|e| {
+            Fault::refused(format!("{} is '{}', not an integer despite table validation: {}", TIMEOUT_KNOB, raw, e))
+        })?;
+        let args: Vec<&str> = rest.iter().map(String::as_str).collect();
+        let prog = Program::consumer("CANON_KIT_COMMAND_LIVENESS_VERBS_CMD", program.as_str());
+        let done = crate::proc::run_bounded_capture(&prog, &args, secs, &[], Some(Path::new(root)))
+            .map_err(|e| Fault::tool(format!("{}: {}", CMD_KNOB, e)))?;
+        let Some((code, bytes)) = done else {
+            return Err(Fault::tool(format!(
+                "{}: {} outlived its {}-second bound ({}) and was killed — treating as failure (not clean)",
+                CMD_KNOB, prog, secs, TIMEOUT_KNOB
+            )));
+        };
+        if code != 0 {
+            return Err(Fault::tool(format!(
+                "{}: {} exited {} — the verb tree could not be read; treating as failure (not clean)",
+                CMD_KNOB, prog, code
+            )));
+        }
+        let text = String::from_utf8(bytes)
+            .map_err(|_| Fault::input(format!("{}: {} printed output that is not UTF-8", CMD_KNOB, prog)))?;
+        (text, format!("command {}", program))
+    } else {
+        return Ok((Node::default(), "no verb source".to_string()));
+    };
+    let tree = parse_verbs(&text);
+    if tree.children.is_empty() {
+        return Err(Fault::input(format!(
+            "the {} declares no verb path — a generator that broke prints nothing; treating as failure (not clean)",
+            label
+        )));
+    }
+    Ok((tree, label))
+}
+
+// spec: canon-kit/SPEC.md §check-command-liveness — headings, table rows and list items each open
+// their own block, and generated regions are held out with the valve's lines
+#[derive(Default)]
+struct BlockSink {
+    held: HashSet<usize>,
+    in_gen: bool,
+    blocks: Vec<Vec<(usize, String)>>,
+}
+
+impl BlockSink {
+    fn close(&mut self, cur: &mut Vec<(usize, String)>) {
+        if !cur.is_empty() {
+            self.blocks.push(std::mem::take(cur));
+        }
+    }
+}
+
+impl spec::ProseSink for BlockSink {
+    fn on_line(&mut self, _file: &str, fnr: usize, raw: &str) {
+        if spec::is_gen_marker(raw, ":begin") {
+            self.in_gen = true;
+        }
+        if self.in_gen {
+            self.held.insert(fnr);
+        }
+        if spec::is_gen_marker(raw, ":end") {
+            self.in_gen = false;
+            self.held.insert(fnr);
+        }
+    }
+
+    fn on_pflush(&mut self, _file: &str, para: &spec::Para) {
+        let mut cur: Vec<(usize, String)> = Vec::new();
+        for (k, line) in para.line.iter().enumerate() {
+            let fnr = para.fnr[k];
+            if self.held.contains(&fnr) {
+                self.close(&mut cur);
+                continue;
+            }
+            let single = spec::prose_heading_level(line) > 0 || spec::is_table_row(line);
+            if single || spec::is_list_item(line) {
+                self.close(&mut cur);
+            }
+            cur.push((fnr, line.clone()));
+            if single {
+                self.close(&mut cur);
+            }
+        }
+        self.close(&mut cur);
+    }
+}
+
+fn run_len(b: &[u8], i: usize) -> usize {
+    b[i..].iter().take_while(|&&c| c == b'`').count()
+}
+
+fn find(b: &[u8], from: usize, pat: &[u8]) -> Option<usize> {
+    b.get(from..)?.windows(pat.len()).position(|w| w == pat).map(|o| from + o)
+}
+
+// spec: canon-kit/SPEC.md §check-command-liveness — CommonMark inline code spans: a backtick run
+// closed by the next run of its own length, an escaped backtick literal, and an inline HTML comment
+// unread; each span is its opening offset and its content
+fn spans(text: &str) -> Vec<(usize, &str)> {
+    let b = text.as_bytes();
+    let mut out = Vec::new();
+    let mut i = 0usize;
+    while i < b.len() {
+        match b[i] {
+            b'\\' => i += 2,
+            b'<' if b[i..].starts_with(b"<!--") => match find(b, i + 4, b"-->") {
+                Some(e) => i = e + 3,
+                None => i += 4,
+            },
+            b'`' => {
+                let n = run_len(b, i);
+                let mut j = i + n;
+                let mut close = None;
+                while j < b.len() {
+                    if b[j] == b'`' {
+                        let m = run_len(b, j);
+                        if m == n {
+                            close = Some(j);
+                            break;
+                        }
+                        j += m;
+                    } else {
+                        j += 1;
+                    }
+                }
+                match close {
+                    Some(j) => {
+                        out.push((i, &text[i + n..j]));
+                        i = j + n;
+                    }
+                    None => i += n,
+                }
+            }
+            _ => i += 1,
+        }
+    }
+    out
+}
+
+fn is_assignment(t: &str) -> bool {
+    let Some((name, _)) = t.split_once('=') else {
+        return false;
+    };
+    let b = name.as_bytes();
+    !b.is_empty() && (b[0].is_ascii_alphabetic() || b[0] == b'_') && b.iter().all(|c| c.is_ascii_alphanumeric() || *c == b'_')
+}
+
+// spec: canon-kit/SPEC.md §check-command-liveness — ASCII letters, digits, `_` and `-`, not opening
+// with `-`
+fn is_word(t: &str) -> bool {
+    !t.is_empty() && !t.starts_with('-') && t.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
+}
+
+// spec: canon-kit/SPEC.md §check-command-liveness — lowercase ASCII letters, digits, `+` and `-`,
+// opening with a letter or digit, then any dot-led digit runs
+fn program_shaped(t: &str) -> bool {
+    let (head, tail) = t.split_once('.').map_or((t, None), |(h, r)| (h, Some(r)));
+    let hb = head.as_bytes();
+    let head_ok = !hb.is_empty()
+        && (hb[0].is_ascii_lowercase() || hb[0].is_ascii_digit())
+        && hb.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'+' || *c == b'-');
+    head_ok && tail.map_or(true, |r| r.split('.').all(|d| !d.is_empty() && d.bytes().all(|c| c.is_ascii_digit())))
+}
+
+enum Read {
+    Unread,
+    Tree(Option<String>),
+    Path(Option<String>),
+}
+
+// spec: canon-kit/SPEC.md §check-command-liveness — the walk descends while a token names a child;
+// a word naming none reds, and any other token, a leaf or the span's end resolves
+fn walk_tree(tree: &Node, toks: &[&str]) -> Option<String> {
+    let mut node = tree.children.get(toks[0])?;
+    let mut path: Vec<&str> = vec![toks[0]];
+    for t in &toks[1..] {
+        if node.children.is_empty() {
+            return None;
+        }
+        if let Some(n) = node.children.get(*t) {
+            node = n;
+            path.push(t);
+            continue;
+        }
+        if !is_word(t) {
+            return None;
+        }
+        let verbs: Vec<&str> = node.children.keys().map(String::as_str).collect();
+        return Some(format!("`{}` has no verb `{}` (its verbs: {})", path.join(" "), t, verbs.join(", ")));
+    }
+    None
+}
+
+fn classify(content: &str, tree: &Node, mode: Mode, on_path: &dyn Fn(&str) -> bool) -> Read {
+    let toks: Vec<&str> = content.split_whitespace().skip_while(|t| is_assignment(t)).collect();
+    let Some(first) = toks.first() else {
+        return Read::Unread;
+    };
+    if tree.children.contains_key(*first) {
+        return Read::Tree(walk_tree(tree, &toks));
+    }
+    let admitted = match mode {
+        Mode::Off => false,
+        Mode::Multi => toks.len() >= 2,
+        Mode::All => true,
+    };
+    if !admitted || !program_shaped(first) {
+        return Read::Unread;
+    }
+    if super::fence_command_head::SHELL_WORDS.contains(first) || on_path(first) {
+        return Read::Path(None);
+    }
+    Read::Path(Some(format!("no PATH directory holds `{}`", first)))
+}
+
+struct Finding {
+    rel: String,
+    line: usize,
+    span: String,
+    why: String,
+    reasonless: bool,
+}
+
+#[derive(Default)]
+struct Tally {
+    tree: usize,
+    path: usize,
+    found: Vec<Finding>,
+}
+
+// spec: canon-kit/SPEC.md §check-command-liveness — both reader options, a reasoned valve holding
+// out its line and the one below, a reasonless one holding nothing; each span reported at the line
+// it opens on
+fn judge_doc(full: &str, rel: &str, tree: &Node, mode: Mode, on_path: &dyn Fn(&str) -> bool, tally: &mut Tally) -> Result<(), Fault> {
+    let text = spec::read_text(Path::new(full)).map_err(Fault::input)?;
+    let mut sink = BlockSink::default();
+    let mut reasonless: HashSet<usize> = HashSet::new();
+    for (i, l) in text.lines().enumerate() {
+        match super::task_path_claim::valve_reason(l, VALVE) {
+            Some(r) if r.is_empty() => reasonless.extend([i + 1, i + 2]),
+            Some(_) => sink.held.extend([i + 1, i + 2]),
+            None => {}
+        }
+    }
+    let reader = spec::ProseReader { tilde: true, front_matter: true };
+    spec::walk_prose_read(&[full.to_string()], &[], reader, &mut sink).map_err(Fault::input)?;
+    for block in &sink.blocks {
+        let mut joined = String::new();
+        let mut starts: Vec<usize> = Vec::new();
+        for (k, (_, l)) in block.iter().enumerate() {
+            if k > 0 {
+                joined.push('\n');
+            }
+            starts.push(joined.len());
+            joined.push_str(l);
+        }
+        for (at, content) in spans(&joined) {
+            let line = block[starts.partition_point(|s| *s <= at) - 1].0;
+            let why = match classify(content, tree, mode, on_path) {
+                Read::Unread => continue,
+                Read::Tree(w) => {
+                    tally.tree += 1;
+                    w
+                }
+                Read::Path(w) => {
+                    tally.path += 1;
+                    w
+                }
+            };
+            if let Some(why) = why {
+                tally.found.push(Finding {
+                    rel: rel.to_string(),
+                    line,
+                    span: content.split_whitespace().collect::<Vec<_>>().join(" "),
+                    why,
+                    reasonless: reasonless.contains(&line),
+                });
+            }
+        }
+    }
+    Ok(())
+}
+
+fn expand(root: &str, globs: &[String]) -> Result<Vec<(String, String)>, Fault> {
+    let globs: Vec<String> = globs.iter().filter(|g| !g.is_empty()).cloned().collect();
+    if globs.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut out: Vec<(String, String)> = walk::glob_corpus(Path::new(root), &globs)
+        .map_err(Fault::input)?
+        .into_iter()
+        .map(|p| {
+            let full = p.display().to_string();
+            let rel = spec::strip_dot_slash(walk::rel_under(root, &full).unwrap_or(&full));
+            (full, rel)
+        })
+        .collect();
+    out.sort_by(|a, b| a.1.cmp(&b.1));
+    let mut seen: HashSet<PathBuf> = HashSet::new();
+    out.retain(|(full, _)| seen.insert(identity(full)));
+    Ok(out)
+}
+
+fn identity(full: &str) -> PathBuf {
+    walk::canonical_path(full).unwrap_or_else(|| PathBuf::from(full))
+}
+
+fn rule(args: &[String]) -> Result<i32, Fault> {
+    let root = args.first().map(String::as_str).unwrap_or(".");
+    if !Path::new(root).is_dir() {
+        return Err(Fault::refused(format!("not a directory: {}", root)));
+    }
+    // spec: canon-kit/SPEC.md §Layout and configuration — the mode is validated by the kit's knob
+    // table before this gate reads it, so an unknown one here is a validator bug
+    let raw_mode = walk::knob_scalar(PATH_KNOB).map_err(Fault::refused)?;
+    let mode = match raw_mode.as_str() {
+        "off" => Mode::Off,
+        "multi" => Mode::Multi,
+        "all" => Mode::All,
+        m => return Err(Fault::refused(format!("{} is '{}', not off|multi|all despite table validation", PATH_KNOB, m))),
+    };
+    let excluded: HashSet<PathBuf> = expand(root, &walk::knob_array(EXCLUDE_KNOB).map_err(Fault::refused)?)?
+        .into_iter()
+        .map(|f| identity(&f.0))
+        .collect();
+    let files: Vec<(String, String)> = expand(root, &walk::knob_array(GLOBS_KNOB).map_err(Fault::refused)?)?
+        .into_iter()
+        .filter(|f| !excluded.contains(&identity(&f.0)))
+        .collect();
+    if files.is_empty() {
+        println!("COMMAND-LIVENESS: clean (not applicable: 0 file(s); nothing read)");
+        return Ok(0);
+    }
+    let (tree, source) = load_verbs(root)?;
+    let on_path = |p: &str| crate::proc::which(p).is_some();
+    let mut tally = Tally::default();
+    for (full, rel) in &files {
+        judge_doc(full, rel, &tree, mode, &on_path, &mut tally)?;
+    }
+    if tally.found.is_empty() {
+        println!(
+            "COMMAND-LIVENESS: clean ({} file(s); {} span(s) read by the verb tree ({}), {} by the PATH arm ({}))",
+            files.len(),
+            tally.tree,
+            source,
+            tally.path,
+            mode.name()
+        );
+        return Ok(0);
+    }
+    println!(
+        "check-command-liveness: {} span(s) naming a command that does not resolve, across {} file(s):",
+        tally.found.len(),
+        files.len()
+    );
+    for f in &tally.found {
+        let valve = if f.reasonless { " (its command-liveness-exempt valve carries no reason)" } else { "" };
+        println!("{}:{}: `{}`: {}{}", f.rel, f.line, f.span, f.why, valve);
+    }
+    println!("  help: correct the span to a command the tool carries, or regenerate the list; a span that is no command takes the valve '<!-- command-liveness-exempt: <reason> -->' on its line or the one above. The verb source is {} or {} (canon-kit/SPEC.md §check-command-liveness).", FILE_KNOB, CMD_KNOB);
+    Ok(1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tree() -> Node {
+        parse_verbs("# a comment\ntool job pool run\ntool item close\n\ntool --emit journal\nmake\n")
+    }
+
+    fn red(content: &str, mode: Mode) -> Option<String> {
+        let held = |p: &str| p == "git";
+        match classify(content, &tree(), mode, &held) {
+            Read::Unread => None,
+            Read::Tree(w) | Read::Path(w) => Some(w.unwrap_or_default()),
+        }
+    }
+
+    // spec: canon-kit/SPEC.md §check-command-liveness — every prefix of a line is a path, and a
+    // flag, placeholder, operand after a leaf or a list-spelled flag segment resolves
+    #[test]
+    fn the_tree_arm_walks_while_a_token_names_a_child() {
+        for ok in [
+            "tool job pool run",
+            "tool job",
+            "tool",
+            "tool job --dry-run",
+            "tool item close <id>",
+            "tool item close 42 extra",
+            "tool --emit journal",
+            "tool --emit=journal",
+            "make all install",
+            "FOO=1 BAR=x tool job pool",
+            "tool job | head",
+            "tool job \"quoted\"",
+        ] {
+            assert_eq!(red(ok, Mode::Off), Some(String::new()), "{}", ok);
+        }
+        assert_eq!(red("tool jbo run", Mode::Off).unwrap(), "`tool` has no verb `jbo` (its verbs: --emit, item, job)");
+        assert_eq!(red("tool job pol", Mode::Off).unwrap(), "`tool job` has no verb `pol` (its verbs: pool)");
+        assert_eq!(red("tool --emit jornal", Mode::Off).unwrap(), "`tool --emit` has no verb `jornal` (its verbs: journal)");
+    }
+
+    // spec: canon-kit/SPEC.md §check-command-liveness — the PATH arm's span selection by mode, its
+    // program shape, and the shell's own words
+    #[test]
+    fn the_path_arm_reads_the_spans_its_mode_selects() {
+        assert!(red("git status", Mode::Off).is_none());
+        assert_eq!(red("git status", Mode::Multi), Some(String::new()));
+        assert!(red("git", Mode::Multi).is_none());
+        assert_eq!(red("git", Mode::All), Some(String::new()));
+        assert_eq!(red("nosuchprog --x", Mode::Multi).unwrap(), "no PATH directory holds `nosuchprog`");
+        assert_eq!(red("cd somewhere", Mode::Multi), Some(String::new()));
+        assert_eq!(red("off", Mode::All).unwrap(), "no PATH directory holds `off`");
+        for never in [
+            "--emit file-gap",
+            "./tool job",
+            "docs/a.md x",
+            "CANON_KIT_SPEC_NAME y",
+            "$ tool job",
+            "spec::walk x",
+            "run_bounded x",
+            "fn() x",
+            "Program x",
+            "GIT_DIR=x",
+        ] {
+            assert!(red(never, Mode::All).is_none(), "{}", never);
+        }
+    }
+
+    #[test]
+    fn a_program_shape_takes_dot_led_digit_runs_only() {
+        for ok in ["python3.12", "g++", "x86-64", "7z", "python3.12.1"] {
+            assert!(program_shaped(ok), "{}", ok);
+        }
+        for bad in ["Make", "-x", "a.b", "a.", "a_b", "a/b", "", "+x"] {
+            assert!(!program_shaped(bad), "{}", bad);
+        }
+    }
+
+    // spec: canon-kit/SPEC.md §check-command-liveness — a span closes on a run of its own length,
+    // an escaped backtick and an inline HTML comment open none, and an unclosed run is literal
+    #[test]
+    fn spans_follow_the_commonmark_backtick_runs() {
+        let contents = |t: &str| spans(t).into_iter().map(|s| s.1.to_string()).collect::<Vec<_>>();
+        assert_eq!(contents("a `x y` b ``p ` q`` c"), vec!["x y", "p ` q"]);
+        assert_eq!(contents("`a\nb` c"), vec!["a\nb"]);
+        assert_eq!(contents("<!-- `hid` --> `z`"), vec!["z"]);
+        assert_eq!(contents("\\`no` `yes`"), vec![" "]);
+        assert_eq!(contents("<!-- unclosed `x`"), vec!["x"]);
+        assert_eq!(spans("ab ``a ` b`` x").into_iter().map(|s| s.0).collect::<Vec<_>>(), vec![3]);
+        assert!(contents("`unclosed").is_empty());
+    }
+
+    #[test]
+    fn an_empty_or_comment_only_list_declares_no_path() {
+        assert!(parse_verbs("# nothing\n\n   \n").children.is_empty());
+    }
+}

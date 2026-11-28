@@ -1,0 +1,6 @@
+# fixture verb list: a nested tool, a list-spelled flag segment and a one-token root
+tool job pool run
+tool item close
+
+tool --emit journal
+make

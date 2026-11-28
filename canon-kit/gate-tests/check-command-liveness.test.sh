@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# Behavioral test of the arms the one-pair good/bad harness cannot hold: the
+# PATH arm at all, the command knob as the verb source (good, non-zero,
+# timed out, non-UTF-8 output), a source declaring no path, an absent verb
+# file, both sources set, and a corpus with no resolver.
+#
+# Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
+set -uo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
+
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"   # canon-kit/
+SANDBOX="$(mktemp -d)"
+trap 'rm -rf "$SANDBOX"' EXIT
+
+fails=0
+covered=()
+
+cat >"$SANDBOX/a.md" <<'EOF'
+# A
+
+Run `tool job` here, and `git` alone.
+EOF
+printf 'tool job\n' >"$SANDBOX/verbs.txt"
+printf '%s\n' "printf 'tool job\\n'" >"$SANDBOX/gen-good.sh"
+printf '%s\n' "printf 'tool item\\n'" >"$SANDBOX/gen-other.sh"
+printf '%s\n' 'exit 4' >"$SANDBOX/gen-fail.sh"
+printf '%s\n' 'sleep 30' >"$SANDBOX/gen-slow.sh"
+printf '%s\n' "printf 'tool \\377\\n'" >"$SANDBOX/gen-bytes.sh"
+printf '%s\n' "printf '# nothing\\n'" >"$SANDBOX/gen-empty.sh"
+
+knobs() {  # $@ = knob-file lines after the corpus line
+    { printf '%s\n' 'CANON_KIT_COMMAND_LIVENESS_GLOBS[] = *.md'; printf '%s\n' "$@"; } >"$SANDBOX/gates.knobs"
+}
+
+cmd() {  # $1 = generator script; the knob lines spawning it through bash
+    printf '%s\n' 'CANON_KIT_COMMAND_LIVENESS_VERBS_CMD[] = bash' "CANON_KIT_COMMAND_LIVENESS_VERBS_CMD[] = $1"
+}
+
+run() {  # $1..=extra env assignments; prints output, returns rc
+    (cd "$SANDBOX" && gate_env CANON_KIT_KNOB_FILE="$SANDBOX/gates.knobs" "$@" \
+        && gate_run check-command-liveness "$DIR/checks" 2>&1)
+}
+
+check_case() {  # $1=label  $2=want-rc  $3=want-substring  $4=output  $5=rc
+    covered+=("$1")
+    if [[ "$5" -ne "$2" ]]; then
+        echo "  FAIL [$1]: want exit $2, got $5 -- $4"; fails=$((fails + 1)); return
+    fi
+    if [[ -n "$3" ]] && ! grep -qF -- "$3" <<<"$4"; then
+        echo "  FAIL [$1]: exit $5 OK but output lacks '$3':"; printf '    %s\n' "$4"
+        fails=$((fails + 1))
+    fi
+}
+
+knobs 'CANON_KIT_COMMAND_LIVENESS_VERBS_FILE = verbs.txt' 'CANON_KIT_COMMAND_LIVENESS_PATH = multi'
+out="$(run)"; rc=$?
+check_case "multi-skips-one-token" 0 "1 span(s) read by the verb tree (list verbs.txt), 0 by the PATH arm (multi)" "$out" "$rc"
+
+out="$(run CANON_KIT_COMMAND_LIVENESS_PATH=all)"; rc=$?
+check_case "all-reads-one-token" 0 "1 by the PATH arm (all)" "$out" "$rc"
+
+printf '\nA one-token `checkwright-no-such-program` names no installed program.\n' >>"$SANDBOX/a.md"
+out="$(run CANON_KIT_COMMAND_LIVENESS_PATH=all)"; rc=$?
+check_case "all-reds-one-token" 1 "a.md:5: \`checkwright-no-such-program\`: no PATH directory holds \`checkwright-no-such-program\`" "$out" "$rc"
+
+knobs "$(cmd gen-good.sh)"
+out="$(run)"; rc=$?
+check_case "command-source-good" 0 "1 span(s) read by the verb tree (command bash), 0 by the PATH arm (off)" "$out" "$rc"
+
+knobs "$(cmd gen-other.sh)"
+out="$(run)"; rc=$?
+check_case "command-source-judges" 1 "a.md:3: \`tool job\`: \`tool\` has no verb \`job\` (its verbs: item)" "$out" "$rc"
+
+knobs "$(cmd gen-fail.sh)"
+out="$(run)"; rc=$?
+check_case "command-non-zero" 3 "exited 4" "$out" "$rc"
+
+knobs "$(cmd gen-slow.sh)" 'CANON_KIT_COMMAND_LIVENESS_VERBS_TIMEOUT = 1'
+out="$(run)"; rc=$?
+check_case "command-timed-out" 3 "outlived its 1-second bound" "$out" "$rc"
+
+knobs "$(cmd gen-bytes.sh)"
+out="$(run)"; rc=$?
+check_case "command-non-utf8" 3 "printed output that is not UTF-8" "$out" "$rc"
+
+knobs "$(cmd gen-empty.sh)"
+out="$(run)"; rc=$?
+check_case "empty-verb-source" 3 "declares no verb path" "$out" "$rc"
+
+knobs 'CANON_KIT_COMMAND_LIVENESS_VERBS_FILE = missing.txt'
+out="$(run)"; rc=$?
+check_case "absent-verb-file" 3 "missing.txt" "$out" "$rc"
+
+knobs 'CANON_KIT_COMMAND_LIVENESS_VERBS_FILE = verbs.txt' "$(cmd gen-good.sh)"
+out="$(run)"; rc=$?
+check_case "both-sources-refused" 2 "both set" "$out" "$rc"
+
+knobs
+out="$(run)"; rc=$?
+check_case "no-resolver-refused" 2 "nothing would judge" "$out" "$rc"
+
+if [[ "$fails" -gt 0 ]]; then
+    echo "check-command-liveness.test.sh: $fails case(s) failed"
+    exit 1
+fi
+ran="$(printf ' + %s' "${covered[@]}")"
+echo "check-command-liveness.test.sh: clean (${ran# + })"
+exit 0

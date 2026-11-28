@@ -68,6 +68,12 @@ pub const KIT: Kit = Kit {
         Row::indexed("CANON_KIT_DUPLICATE_TEXT_EXCLUDE", &[]),
         Row::scalar("CANON_KIT_DUPLICATE_TEXT_MIN_WORDS", "12"),
         Row::scalar("CANON_KIT_DUPLICATE_TEXT_WITHIN_FILE", "off"),
+        Row::indexed("CANON_KIT_COMMAND_LIVENESS_GLOBS", &[]),
+        Row::indexed("CANON_KIT_COMMAND_LIVENESS_EXCLUDE", &[]),
+        Row::scalar("CANON_KIT_COMMAND_LIVENESS_VERBS_FILE", ""),
+        Row::indexed("CANON_KIT_COMMAND_LIVENESS_VERBS_CMD", &[]),
+        Row::scalar("CANON_KIT_COMMAND_LIVENESS_VERBS_TIMEOUT", "10"),
+        Row::scalar("CANON_KIT_COMMAND_LIVENESS_PATH", "off"),
         Row::indexed("CANON_KIT_CITATION_LINK_PAGES", &[]),
         Row::indexed("CANON_KIT_FENCE_PASTE_PAGES", &[]),
         Row::indexed("CANON_KIT_TASK_LIST_GLOBS", &[]),
@@ -435,6 +441,13 @@ fn validate(v: &Values) -> Vec<String> {
         scalar(v, "CANON_KIT_DUPLICATE_TEXT_MIN_WORDS"),
         scalar(v, "CANON_KIT_DUPLICATE_TEXT_WITHIN_FILE"),
     ));
+    errs.extend(command_liveness_refusals(&CommandLiveness {
+        globs: indexed(v, "CANON_KIT_COMMAND_LIVENESS_GLOBS").unwrap_or(&[]),
+        verbs_file: scalar(v, "CANON_KIT_COMMAND_LIVENESS_VERBS_FILE").unwrap_or(""),
+        verbs_cmd: indexed(v, "CANON_KIT_COMMAND_LIVENESS_VERBS_CMD").unwrap_or(&[]),
+        timeout: scalar(v, "CANON_KIT_COMMAND_LIVENESS_VERBS_TIMEOUT").unwrap_or("10"),
+        path: scalar(v, "CANON_KIT_COMMAND_LIVENESS_PATH").unwrap_or("off"),
+    }));
     errs.extend(task_label_refusals(
         keyed(v, "CANON_KIT_TASK_LABEL_CITES").unwrap_or(&[]),
         keyed(v, "CANON_KIT_TASK_LABEL_DEFINES").unwrap_or(&[]),
@@ -610,9 +623,94 @@ fn duplicate_text_refusals(min_words: Option<&str>, within_file: Option<&str>) -
     errs
 }
 
+struct CommandLiveness<'a> {
+    globs: &'a [String],
+    verbs_file: &'a str,
+    verbs_cmd: &'a [String],
+    timeout: &'a str,
+    path: &'a str,
+}
+
+// spec: canon-kit/SPEC.md §check-command-liveness — the mode is one of three, the bound a positive
+// integer, the verb source one owner, and a declared corpus has a resolver to judge it
+fn command_liveness_refusals(c: &CommandLiveness) -> Vec<String> {
+    let mut errs = Vec::new();
+    if !matches!(c.path, "off" | "multi" | "all") {
+        errs.push(format!("CANON_KIT_COMMAND_LIVENESS_PATH must be off|multi|all (got '{}')", c.path));
+    }
+    if !positive(c.timeout) {
+        errs.push(format!(
+            "CANON_KIT_COMMAND_LIVENESS_VERBS_TIMEOUT must be a positive integer (got '{}')",
+            c.timeout
+        ));
+    }
+    let has_file = !c.verbs_file.is_empty();
+    let has_cmd = c.verbs_cmd.iter().any(|e| !e.is_empty());
+    if has_file && has_cmd {
+        errs.push(
+            "CANON_KIT_COMMAND_LIVENESS_VERBS_FILE and CANON_KIT_COMMAND_LIVENESS_VERBS_CMD are both set: the verb tree has one source"
+                .to_string(),
+        );
+    }
+    if c.globs.iter().any(|g| !g.is_empty()) && !has_file && !has_cmd && c.path == "off" {
+        errs.push(
+            "CANON_KIT_COMMAND_LIVENESS_GLOBS is set with no verb source and CANON_KIT_COMMAND_LIVENESS_PATH off: nothing would judge the spans it reads"
+                .to_string(),
+        );
+    }
+    errs
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn liveness<'a>(globs: &'a [String], file: &'a str, cmd: &'a [String], timeout: &'a str, path: &'a str) -> Vec<String> {
+        command_liveness_refusals(&CommandLiveness { globs, verbs_file: file, verbs_cmd: cmd, timeout, path })
+    }
+
+    // spec: canon-kit/SPEC.md §check-command-liveness — the defaults and each single resolver pass
+    #[test]
+    fn a_command_liveness_config_with_one_resolver_passes() {
+        let globs = vec!["docs/*.md".to_string()];
+        let cmd = vec!["tool".to_string(), "--verbs".to_string()];
+        assert!(liveness(&[], "", &[], "10", "off").is_empty());
+        assert!(liveness(&globs, "verbs.txt", &[], "10", "off").is_empty());
+        assert!(liveness(&globs, "", &cmd, "3", "multi").is_empty());
+        assert!(liveness(&globs, "", &[], "10", "all").is_empty());
+    }
+
+    #[test]
+    fn a_command_liveness_mode_outside_the_three_is_refused() {
+        let e = liveness(&[], "", &[], "10", "some");
+        assert_eq!(e.len(), 1);
+        assert!(e[0].contains("CANON_KIT_COMMAND_LIVENESS_PATH"), "{:?}", e);
+    }
+
+    #[test]
+    fn a_command_liveness_bound_that_is_not_positive_is_refused() {
+        for bad in ["0", "", "-1", "1.5", "ten"] {
+            let e = liveness(&[], "", &[], bad, "off");
+            assert_eq!(e.len(), 1, "{}", bad);
+            assert!(e[0].contains("CANON_KIT_COMMAND_LIVENESS_VERBS_TIMEOUT"), "{:?}", e);
+        }
+    }
+
+    #[test]
+    fn both_command_liveness_verb_sources_set_is_refused() {
+        let cmd = vec!["tool".to_string()];
+        let e = liveness(&[], "verbs.txt", &cmd, "10", "off");
+        assert_eq!(e.len(), 1);
+        assert!(e[0].contains("both set"), "{:?}", e);
+    }
+
+    #[test]
+    fn a_command_liveness_corpus_with_no_resolver_is_refused() {
+        let globs = vec!["docs/*.md".to_string()];
+        let e = liveness(&globs, "", &[], "10", "off");
+        assert_eq!(e.len(), 1);
+        assert!(e[0].contains("nothing would judge"), "{:?}", e);
+    }
 
     #[test]
     fn the_embed_threshold_is_a_fraction_in_the_unit_interval() {

@@ -1,0 +1,6 @@
+docs/a.md:3: `tool jbo run`: `tool` has no verb `jbo` (its verbs: --emit, item, job)
+docs/a.md:4: `tool job pol`: `tool job` has no verb `pol` (its verbs: pool)
+docs/a.md:5: `tool --emit jornal`: `tool --emit` has no verb `jornal` (its verbs: journal)
+docs/a.md:6: `tool item clsoe <id>`: `tool item` has no verb `clsoe` (its verbs: close)
+docs/a.md:8: `checkwright-no-such-program --flag`: no PATH directory holds `checkwright-no-such-program`
+docs/a.md:11: `tool jbo`: `tool` has no verb `jbo` (its verbs: --emit, item, job) (its command-liveness-exempt valve carries no reason)

@@ -32,6 +32,7 @@ Vendor the kit beside [gate-sdk](https://github.com/checkwright/checkwright/tree
    check-spec-pointer           # resolves spec:/contract: pointer targets
    check-todo-task-liveness     # resolves TODO(task:) slugs against the queue
    check-docs-cmd               # invoked paths + kit knobs in docs resolve
+   check-command-liveness       # needs declared files and a resolver (a command a span names still resolves)
    check-docs-restatement-parity # needs restating pages (their code tokens held to the README beside each)
    check-docs-page-repeat       # needs declared pages (no link target or long sentence stated twice on one, or restated from the chrome)
    check-duplicate-text         # needs declared files (no long run of words stated in two of them)

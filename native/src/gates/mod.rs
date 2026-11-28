@@ -18,6 +18,7 @@ pub mod brevity;
 pub mod brief_authority;
 pub mod citation_link;
 pub mod close_surfaces;
+pub mod command_liveness;
 pub mod comment_tier;
 pub mod commit_subject;
 pub mod consumer_value_literal;
@@ -733,6 +734,24 @@ pub const REGISTRY: &[GateEntry] = &[
             "CANON_KIT_DUPLICATE_TEXT_EXCLUDE",
             "CANON_KIT_DUPLICATE_TEXT_MIN_WORDS",
             "CANON_KIT_DUPLICATE_TEXT_WITHIN_FILE",
+        ],
+        "canon-kit",
+        &[],
+    ),
+    // spec: canon-kit/SPEC.md §check-command-liveness — the read files are the knob's glob walk
+    (
+        "check-command-liveness",
+        command_liveness::run,
+        &[(".", "glob:knob:CANON_KIT_COMMAND_LIVENESS_GLOBS", "", "")],
+        &[
+            "GATE_SDK_PRUNE_DIRS",
+            "GATE_SDK_PRUNE_EXTRA_DIRS",
+            "CANON_KIT_COMMAND_LIVENESS_GLOBS",
+            "CANON_KIT_COMMAND_LIVENESS_EXCLUDE",
+            "CANON_KIT_COMMAND_LIVENESS_VERBS_FILE",
+            "CANON_KIT_COMMAND_LIVENESS_VERBS_CMD",
+            "CANON_KIT_COMMAND_LIVENESS_VERBS_TIMEOUT",
+            "CANON_KIT_COMMAND_LIVENESS_PATH",
         ],
         "canon-kit",
         &[],
