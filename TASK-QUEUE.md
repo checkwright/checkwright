@@ -16,14 +16,6 @@
 
 ## Technical Debt
 
-### duplicate-text-extension-cost
-
-`check-duplicate-text`'s overlap fix extends every start's match before the covered-span test drops it, so a run of L shared words inside one unit costs about L²/2 word comparisons where the old skip cost about L: `find_runs` in `native/src/gates/duplicate_text.rs`, the extension loop ahead of the `covered` filter. A start on the covering run's own diagonal, the same earlier unit at an offset advanced by the same step, cannot exceed that run and could skip its extension, which keeps the other-unit starts the fix exists for. canon-kit/SPEC.md §check-duplicate-text states no cost bound either way.
-
-**Deliverable:** debt: the diagonal start skips its extension, the findings unchanged on every fixture, with a crate case over one long shared run.
-
-**Cost while deferred:** a unit is one paragraph, so the extra work is milliseconds on today's corpora; a pasted multi-thousand-word unit costs millions of comparisons (the review modelled 1,000, 2,000 and 4,000 words at about 0.49M, 1.98M and 7.95M). About one build session inside one module. Filed 2026-11-28 by foreign-run-metrics-pass' close from its second-vendor review, re-verified by reading the loop. Owner lookup: `quadratic`, `extension` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-duplicate-text.
-
 ### walk-reader-options-siblings
 
 duplicate-text-reader-pass gave the manifest-prose walk two reader options, tilde fences admitted and the front-matter span held out of the walk, and only `check-duplicate-text` takes them, through `walk_prose_read`. The other members, `check-prose-bounds`, `check-prose-tells`, `check-knob-citation`, `check-unmarked-claim`, `check-prose-enum`, `check-manifest-count` and `check-provenance-seam`, still read through `walk_prose` / `walk_prose_multi` with neither. Inferred, not probed per gate: a `~~~` fence's body is graded as prose there, and a front-matter line opening a backtick fence hides the rest of the file from them.
@@ -988,4 +980,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - prose-command-liveness
 - bounded-wait-error-unreaped
 - foreign-run-wall-start
+- duplicate-text-extension-cost
 

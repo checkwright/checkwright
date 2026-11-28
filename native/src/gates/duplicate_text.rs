@@ -99,18 +99,40 @@ fn find_runs(docs: &[Doc], n: usize, within_file: bool) -> Vec<Finding> {
     let mut out = Vec::new();
     for (g, (d, words, ids)) in units.iter().enumerate() {
         let mut covered = 0usize;
+        // spec: canon-kit/SPEC.md §check-duplicate-text — a start inside a run already extended on its
+        // diagonal, the same earlier unit at the same offset, ends where that run ended, so its
+        // length is read rather than re-extended and a long shared run costs about its length
+        let mut reach: HashMap<(usize, isize), usize> = HashMap::new();
         for k in 0..(ids.len() + 1).saturating_sub(n) {
             let window = &ids[k..k + n];
             let mut best: Option<(usize, usize, usize)> = None;
             for &(fg, fj) in seen[&window_hash(window)].iter().take_while(|(fg, _)| *fg < g) {
                 let (fd, _, fids) = &units[fg];
-                if (!within_file && fd == d) || &fids[fj..fj + n] != window {
+                if !within_file && fd == d {
                     continue;
                 }
-                let mut len = n;
-                while k + len < ids.len() && fj + len < fids.len() && ids[k + len] == fids[fj + len] {
-                    len += 1;
-                }
+                let diagonal = (fg, fj as isize - k as isize);
+                let len = match reach.get(&diagonal) {
+                    Some(&end) if end > k => {
+                        if k + n > end {
+                            continue;
+                        }
+                        end - k
+                    }
+                    _ => {
+                        if &fids[fj..fj + n] != window {
+                            continue;
+                        }
+                        let mut len = n;
+                        while k + len < ids.len() && fj + len < fids.len() && ids[k + len] == fids[fj + len] {
+                            #[cfg(test)]
+                            tests::EXTENDED.with(|c| c.set(c.get() + 1));
+                            len += 1;
+                        }
+                        reach.insert(diagonal, k + len);
+                        len
+                    }
+                };
                 if best.map_or(true, |(l, _, _)| len > l) {
                     best = Some((len, fg, fj));
                 }
@@ -300,5 +322,76 @@ mod tests {
         let b2 = words("d e f", 4);
         let docs = [doc("a.md", &[&a]), doc("b.md", &[&b1, &b2])];
         assert!(find_runs(&docs, 4, false).is_empty());
+    }
+
+    thread_local! {
+        pub(super) static EXTENDED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
+
+    // spec: canon-kit/SPEC.md §check-duplicate-text — one long shared run is one finding at its full
+    // length, extended about once per word rather than once per start
+    #[test]
+    fn one_long_shared_run_is_extended_about_once_per_word() {
+        let long: Vec<String> = (0..3000).map(|i| format!("w{}", i)).collect();
+        let a: Vec<(&str, usize)> = long.iter().map(|w| (w.as_str(), 1)).collect();
+        let b = a.iter().map(|(w, _)| (*w, 2)).collect::<Vec<_>>();
+        let docs = [doc("a.md", &[&a]), doc("b.md", &[&b])];
+        EXTENDED.with(|c| c.set(0));
+        let f = find_runs(&docs, 12, false);
+        let extended = EXTENDED.with(|c| c.get());
+        assert_eq!((f.len(), f[0].len), (1, 3000));
+        assert!(extended < 2 * 3000, "a {}-word run took {} extension steps", 3000, extended);
+    }
+
+    // spec: canon-kit/SPEC.md §check-duplicate-text — reading a known diagonal's end finds what
+    // extending every start finds, over small-alphabet units dense in repeats and shifted copies
+    #[test]
+    fn the_diagonal_skip_finds_what_extending_every_start_finds() {
+        fn extended_everywhere(docs: &[Doc], n: usize) -> Vec<(usize, usize, usize, usize, usize)> {
+            let units: Vec<(usize, Vec<&str>)> =
+                docs.iter().enumerate().flat_map(|(d, doc)| doc.units.iter().map(move |u| (d, u.iter().map(|w| w.0.as_str()).collect()))).collect();
+            let mut out = Vec::new();
+            for (g, (d, ids)) in units.iter().enumerate() {
+                let mut covered = 0usize;
+                for k in 0..(ids.len() + 1).saturating_sub(n) {
+                    let mut best: Option<(usize, usize, usize)> = None;
+                    for (fg, (fd, fids)) in units.iter().enumerate().take(g) {
+                        for fj in 0..(fids.len() + 1).saturating_sub(n) {
+                            if fd == d || fids[fj..fj + n] != ids[k..k + n] {
+                                continue;
+                            }
+                            let mut len = n;
+                            while k + len < ids.len() && fj + len < fids.len() && ids[k + len] == fids[fj + len] {
+                                len += 1;
+                            }
+                            if best.map_or(true, |(l, _, _)| len > l) {
+                                best = Some((len, fg, fj));
+                            }
+                        }
+                    }
+                    if let Some((len, fg, fj)) = best.filter(|(len, _, _)| k + len > covered) {
+                        covered = k + len;
+                        out.push((*d, k, units[fg].0, fj, len));
+                    }
+                }
+            }
+            out
+        }
+        let mut seed = 7u32;
+        let mut next = || {
+            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            ["a", "b", "c"][(seed >> 16) as usize % 3]
+        };
+        let mut runs = 0usize;
+        for _ in 0..40 {
+            let texts: Vec<Vec<(&str, usize)>> = (0..4).map(|u| (0..30).map(|i| (next(), u * 100 + i)).collect()).collect();
+            let docs: Vec<Doc> = texts.iter().enumerate().map(|(i, t)| doc(&format!("{}.md", i), &[t])).collect();
+            let got: Vec<_> =
+                find_runs(&docs, 3, false).iter().map(|f| (f.doc, f.line % 100, f.first_doc, f.first_line % 100, f.len)).collect();
+            let want = extended_everywhere(&docs, 3);
+            assert_eq!(got, want);
+            runs += want.len();
+        }
+        assert!(runs > 40, "the corpus is too sparse in shared runs to compare anything: {}", runs);
     }
 }
