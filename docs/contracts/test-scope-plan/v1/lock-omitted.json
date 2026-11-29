@@ -1,0 +1,1 @@
+{"contract":"1.0.0","inputs":{"base":"1111111111111111111111111111111111111111","head":"2222222222222222222222222222222222222222","metadata":"481c198f2ab829221d11ec82cfad6dc7f2eeaaa7fdc54e5799bf87432b0244c9"},"stages":[{"kind":"scoped","omitted":["lock"],"units":[]},{"kind":"full"}],"unscoped":[{"path":"Cargo.lock","reason":"lock"}]}

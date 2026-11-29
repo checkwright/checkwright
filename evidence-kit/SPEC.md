@@ -473,6 +473,101 @@ Exit 0 means recorded. Exit 1 means a verify contradiction, with nothing written
 
 **The arm reads the baseline alone and declares no canon-kit knob**, so naming it in a canon-kit command knob cannot recurse (canon-kit/SPEC.md §The shared spec adapters). A new canon-kit gate reading this kit's file was refused: it would be a second mechanism for the class `check-measured-claim` and `check-unmarked-claim` already hold, and a canon-kit member reading another kit's knob.
 
+### The test-scope plan
+
+**`--emit test-scope-plan [--base <ref>] [--head <rev>] [--root <dir>] (<metadata> | -)`** is an `Arm::Emit` member (gate-sdk/SPEC.md §The non-gate arm), dispatched to `native/src/emit/test_scope_plan.rs`. It orders a Rust workspace's tests for a branch: first the packages the branch touches and those depending on them, then the full suite. It reads the output of `cargo metadata --format-version 1 --no-deps`, from the file `<metadata>` or from stdin for `-`. The caller runs that command at plan time against the head checkout, under its own pinning flags (`--locked --offline`, say). The arm runs no cargo, since the toolchain, the lockfile and the network are the caller's to pin.
+
+**The document is read strictly.** Each rule below that the document breaks is an `input` error at exit 3 naming the rule, never a plan that scopes everything:
+
+- It is one JSON object whose `version` is `1`, with a `workspace_root` string, a `workspace_members` array of strings and a `packages` array. A field the arm does not name is ignored.
+- `workspace_members` is non-empty, and each member is the `id` of exactly one package.
+- Every package is a member, and no two members share a `name`. A document made without `--no-deps` is therefore refused, never read as a larger workspace.
+- Each member's `manifest_path` names a `Cargo.toml` inside `workspace_root`. Its **directory** is the manifest's parent relative to `workspace_root`, with `\` read as `/`, and is the empty path for a package at the root itself.
+- Each member's directory, placed under `--root`, holds a `Cargo.toml` in the head commit's tree. A document taken from another checkout is therefore refused, never mapped by accident.
+- Each entry of a package's `dependencies` is an object with a `name` string, a `kind` of `null`, `"dev"` or `"build"`, and, where present, a `path` string. A `path` equal to a member's directory under `workspace_root` is an **internal edge** of that kind. Any other path, or none, is external and read no further.
+
+`--root <dir>` places `workspace_root` in the repository, relative to its top; the default is `.`. An absolute root, or one holding `..`, refuses at exit 2, as does a second positional or an unknown flag. `--base` and `--head` are gate-sdk/SPEC.md §The since-base corpus's. The head defaults to `HEAD`, and the corpus is always read in its head-commit mode, so the arm reads no working tree. The arm declares `GATE_SDK_BASE_REF`.
+
+- **Why a fed document and not the manifests.** How a workspace resolves (globbed members, exclusions, inherited fields, renamed dependencies) is cargo's own rule, and a second reader of it would drift from the toolchain the caller pins. The document is that toolchain's answer.
+- **Why `--no-deps`.** It needs no registry and no lockfile resolution, so it runs offline in the caller's image. The workspace's internal edges are all the plan reads, and a path dependency on a member is one.
+
+**The changed paths** are the corpus's, which lists a rename as a delete and an add, so both spellings count, and a path deleted from a member the head still has counts toward it. Each path falls in the first class below that holds it:
+
+1. A **trigger**, a path that can change how every member builds. Its reason is `lock` for `<root>/Cargo.lock`, `workspace-manifest` for `<root>/Cargo.toml`, and `toolchain` for a file named `rust-toolchain` or `rust-toolchain.toml`, or any file under a `.cargo/` directory, held directly in `<root>` or in a directory above it up to the repository's top, `<root>` being `--root`. Cargo and rustup read those files from the directory they run in and every directory above it.
+2. A path under a member's directory. It maps to the member whose directory is its deepest prefix at a path-component boundary, so a path under two nested members belongs to the inner one alone. A member that only the merge base holds is no member here: its files map to none, and the manifests of its dependents that the same diff changes map to their own members.
+3. Any other path under `--root`, which maps to none and has the reason `no-member`.
+
+A path outside `--root`, bar the toolchain files of class 1, is not read. A trigger and a `no-member` path scope no unit; the plan records each in `unscoped`. The changed packages are the members class 2 names.
+
+**Where any trigger is among the changed paths the scoped stage is omitted**, and the plan records which triggers. The full stage always runs, so scoping every member in a trigger's place would only run the suite twice.
+
+**The dependents.** A member is a dependent when it reaches a changed package by following internal edges in reverse. Every edge of every kind is read, target-specific ones among them. A normal or build edge carries the reach on, since the depending member's library compiles against the dependency. A dev edge ends the reach: the depending member's tests build the dependency, but nothing depending on that member does. So a dev edge counts only as the last hop of a reach, never an earlier one.
+
+**The order.** The changed packages come first, by name. The dependents follow, by their fewest hops to a changed package and then by name. No package is listed twice.
+
+- **Honest limit.** A file a member reads from outside its own directory (an `include_str!` target, a build script's input) maps to whichever member's directory holds it, or to none, and the plan cannot tell the member that reads it. The full stage covers it.
+- **Honest limit.** A workspace root that is also a package reads an edit to its own manifest as a `workspace-manifest` change, and omits the scoped stage, since the arm reads no TOML to tell the package's tables from the workspace's.
+- **Honest limit.** A change the plan records as unscoped, and a path outside `--root`, scope nothing, and the full stage covers each.
+- **Honest limit.** A unit is named `-p <name>`. Cargo refuses that name as ambiguous where a package outside the workspace, somewhere in the build graph, shares it, and a document read with `--no-deps` cannot see such a package. The refusal is cargo's, at the caller's dispatch.
+
+**The plan** is one object on stdout, keys sorted and no insignificant whitespace, at contract `1.0.0` under gate-sdk/SPEC.md §run-gates' verdict-contract rule:
+
+| key | value |
+|---|---|
+| `contract` | the document's version |
+| `inputs` | `base`, the merge base the corpus was read from; `head`, the head commit (both full hex object names); and `metadata`, the SHA-256 in lowercase hex of the document's bytes as read |
+| `stages` | exactly two, in order: the scoped stage and `{"kind":"full"}`. The scoped stage is `{"kind":"scoped","omitted":[…],"units":[…]}` and always carries both arrays: `units` empty where a trigger omits the stage, `omitted` empty where none does, never both non-empty |
+| `unscoped` | one `{"path":…,"reason":…}` per changed path the classes above leave unscoped, in path byte order. `reason` is `lock`, `no-member`, `toolchain` or `workspace-manifest`. It is empty when every changed path under `--root` maps to a member |
+
+`omitted` holds the distinct trigger reasons among `unscoped`'s, sorted: `lock`, `toolchain`, `workspace-manifest`. Where it is non-empty `units` is empty, and the full stage still follows, so the caller's run is the full suite alone, with the omission recorded as its own step. Where nothing maps and no trigger is present, the scoped stage carries both arrays empty.
+
+Each unit is an object with three keys and one companion:
+
+- `package`, the member's name.
+- `args`, `["-p","<name>"]`, the arguments the test tool takes it by.
+- `reason`, which is `changed` or `dependent`. A `changed` unit's companion is `path`, the first changed path under the member in byte order. A `dependent` unit's is `of`, the first package by name that is one hop nearer a changed package and that this member has an edge to.
+
+**The scoped stage is an ordering and never a substitute.** A run passes only on its full stage. A caller runs the scoped stage first, to fail early, and records it as its own step; a scoped stage that passes proves nothing about the full one. The full stage carries no arguments, because the full suite is the caller's command.
+
+**`inputs.base` is the merge base, never the base ref's tip**, because the corpus is read from it. A tip carrying commits the head never had would name content the plan did not read.
+
+The exits are the `Arm::Emit` family's:
+
+- 0: a plan.
+- 2: a refusal. That covers a malformed argument vector, a refused `--root`, and a base or head that gate-sdk/SPEC.md §The since-base corpus refuses.
+- 3: an `input` fault or a `tool` fault. An `input` fault is a document that cannot be read or parsed, or that breaks a rule above. A `tool` fault is a failed git read, or a changed path that is not UTF-8.
+
+At exit 2 or 3 the arm prints the error document (gate-sdk/SPEC.md §The non-gate arm), the arm being minted for a machine caller alone and so printing it with no `--json` option. An `Arm::Emit` fault reaches stdout through `Fault::with_stdout`, which the front end prints before its diagnostic.
+
+- **Why a unit carries `args`.** The caller dispatches in the test tool's own spelling, and parses nothing out of a name.
+- **Why the full stage is in the document.** A plan holding only the scoped units would let a caller read the scope as the run. A plan that always ends on the full stage says the order is all the plan decides.
+
+**The published contract** is `docs/contracts/test-scope-plan/v1/`, served at `/contracts/test-scope-plan/v1/`:
+
+- `schema.json`, a JSON Schema (draft 2020-12) for the plan. `stages` is a two-item `prefixItems` closed by `items: false`, and the scoped stage requires both `units` and `omitted` and holds at most one of them non-empty. `reason` selects its one companion key, and `unscoped`'s `reason` is held to its four values. `base` and `head` are 40 or 64 lowercase hex digits, and `contract` is held to major `1`.
+- Six goldens, rendered from one fixed workspace document, a nested pair of members among its members, with fixed changed paths for each:
+  - `plan.json`, holding a changed unit, a dependent two hops away over normal edges, and a dependent over a dev edge whose own dependents are not listed.
+  - `empty.json`, no changed path: the scoped stage is empty and `unscoped` is empty.
+  - `outside-only.json`, changed paths under no member alone (a docs file and a CI script): the scoped stage is empty and `unscoped` lists each as `no-member`.
+  - `lock-omitted.json`, `Cargo.lock` changed beside a path under a member: the scoped stage is `omitted` with `["lock"]`, and `unscoped` lists the lockfile.
+  - `nested.json`, a path under the inner of two nested members: the inner member is the changed unit, and the outer one is listed only where it depends on the inner.
+  - `rename.json`, a file moved from one member's directory into another's: both members are changed units, each with its own side's path.
+- `error.json`, the error document for an unreadable document, at exit 3.
+- `malformed/`, plans a strict reader refuses. Each breaks the one rule its name says:
+  - `contract-major.json`, at `2.0.0`.
+  - `no-full-stage.json`.
+  - `full-first.json`.
+  - `dependent-without-of.json`.
+  - `metadata-digest.json`, whose digest is not 64 hex digits.
+  - `omitted-with-units.json`, a scoped stage holding both non-empty.
+  - `scoped-key-missing.json`, a scoped stage with no `omitted` key.
+  - `unscoped-reason.json`, a reason outside the four.
+  - `omitted-unexplained.json`, an `omitted` naming a reason no `unscoped` entry carries.
+
+A unit test in the arm's module byte-compares each golden against the renderer. It also holds the schema's property names and `required` sets equal to the fields the renderer writes, so neither file moves without the other. A sibling test reads the rules the schema states, and the one it cannot state (`omitted` is the sorted distinct trigger reasons of `unscoped`). It checks the goldens and every malformed plan against them: each malformed file breaks exactly its named rule, and the goldens break none. These are fixtures a test holds, never a regenerated projection. A byte change to a golden is judged against the verdict-contract rule and lands with its version.
+
+- **Why malformed plans are published.** A caller that pins `1.x` parses strictly. A strict parser is proved only by what it refuses, and a caller cannot build these refusals from the schema alone without reading it the same way the arm does.
+
 ### check-evidence-baseline
 
 Invariant: the held-constant baseline stays grammatical and honest. `checks/check-evidence-baseline.gate` declares it, with its rule in `native/src/gates/evidence_baseline.rs`. It asserts:
@@ -698,6 +793,12 @@ The validate stage records evidence on a commit later than the entry stamp (asse
 - **The blank definition** (gate-sdk/SPEC.md §run-gates) — applied by the block's producer and the schema's pattern; consumed by both arms' check 1 and by third-party schema validators.
 - **The schema and the golden** (`docs/contracts/gate-run/v1/`) — produced by the commit that changes the predicate; consumed by the renderer's golden test, and by outside producers and readers through the site.
 - **The `--verify-gate-run --json` document** — produced by the verify arm under `--json`; consumed by an orchestrator gating a merge or a dispatch on a Statement, which reads `verdict`, `ahead` and each suite's `tree` and `verdict`, and in tree by `gate-tests/verify-gate-run-strict.test.sh`. Its goldens (`docs/contracts/verify-gate-run/v1/`) are produced by the commit changing the renderer and consumed by the arm's golden test and by outside readers through the site.
+- **The test-scope plan** — produced by `--emit test-scope-plan` at a caller's plan step, fed a metadata document the caller made at the head checkout. Consumed by that caller's dispatcher, which reads `contract`'s major, then `stages` in order. It dispatches each unit's `args`, or logs the scoped stage's `omitted` reasons in their place, logs `reason` with `path` or `of`, and runs the full stage as the step that decides the run. It records the scoped stage as its own step and `unscoped` in its log. In tree, the arm's unit tests read every key.
+  - `inputs.base`, `inputs.head` and `inputs.metadata` are produced by the head-commit corpus's resolution (gate-sdk/SPEC.md §The since-base corpus) and the arm's digest of the bytes it read. The caller reads them to hold the plan to the commits and the document it fed.
+  - `--head` is produced by the caller, naming the commit its checkout holds, and consumed by the corpus's resolution, whose head commit feeds the changed paths, the manifest check and `inputs.head`. `--root` is produced by a caller whose workspace sits below the repository's top, and consumed by the member mapping, the path classes and the manifest check.
+  - `unscoped` and `omitted` are produced by the path classes over the corpus's changed paths, and consumed by the caller's log and its scoped step, and in tree by the unit tests and the rules test.
+  - The error document is produced at exit 2 or 3 and read by the caller after the status. A refused plan never scopes, so a fault cannot shorten a run: the caller's remaining step is the full suite.
+  - Its contract (`docs/contracts/test-scope-plan/v1/`) is produced by the commit that changes the renderer, landing the goldens with it. It is consumed by the module's golden and rules tests, and by outside callers through the site, who test a strict reader against `malformed/`.
 - **Suite roster** (`EVIDENCE_KIT_SUITES` + `EVIDENCE_KIT_RUN_<suite>`) — produced by consumer config, with the fixture suites and their run members derived by the kit's table. Consumed by `--run-validate` (what to run), by `check-evidence-manifest` (A's green block), by `check-battery-roster` (the doc-parity compare), and by gate-sdk's enforcement-map emitter, which drops its section on an empty roster so evidence-kit stays optional. Every one of them resolves it through the crate's knob table rather than parsing the file, so a derived suite is visible to all of them with no second parse to keep in step (gate-sdk/SPEC.md §The knob file).
 - **Producer-liveness lock** — produced by `--run-validate` at the claim point, which sits on the ordinary path: the validate stage runs it, and it is the only writer of the manifest. Its enabling config carries a default in the kit's table, so it resolves in every deployed configuration rather than only under a test harness. Consumed by `check-producer-liveness` through the entry-preflight hook and, with no extra wiring, by that hook's read-only simulate mode. Every field has named readers at named transitions:
   - `pid` at three: the gate at the stage-entry transition, `--run-validate` at run start on a failed claim (the refusal), and its destructor at release, compared against its own pid to answer *is this still ours*;

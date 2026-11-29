@@ -9,6 +9,7 @@ pub struct Base {
     pub top: String,
     pub commit: String,
     pub tip: String,
+    pub head: Option<String>,
 }
 
 // spec: gate-sdk/SPEC.md §The since-base corpus — one changed path's hunks: the merge base's line
@@ -39,11 +40,16 @@ fn commit_of(top: &str, rev: &str) -> Result<Option<String>, Fault> {
 }
 
 // spec: gate-sdk/SPEC.md §The since-base corpus — `--base` else the knob; a ref naming no commit or
-// sharing no history with `HEAD` is the caller's to fix, so both refuse
-pub fn resolve(flag: Option<&str>) -> Result<Base, Fault> {
+// sharing no history with the head is the caller's to fix, so both refuse. No head reads `HEAD`
+// against the working tree; a head commit is read alone.
+pub fn resolve(flag: Option<&str>, head: Option<&str>) -> Result<Base, Fault> {
     let top = walk::toplevel_opt()
         .map_err(Fault::tool)?
         .ok_or_else(|| Fault::refused("not a git repository — there is no merge base to compare the working tree against"))?;
+    resolve_at(top, flag, head)
+}
+
+pub fn resolve_at(top: String, flag: Option<&str>, head: Option<&str>) -> Result<Base, Fault> {
     let rev = match flag {
         Some(r) => r.to_string(),
         None => walk::knob_scalar(KNOB).map_err(Fault::refused)?,
@@ -53,13 +59,23 @@ pub fn resolve(flag: Option<&str>) -> Result<Base, Fault> {
     let Some(commit) = named else {
         return Err(refuse("names no commit"));
     };
-    let Some(head) = commit_of(&top, "HEAD")? else {
-        return Err(refuse("shares no merge base with HEAD, which names no commit"));
+    let against = head.unwrap_or("HEAD");
+    let head_commit = if against.is_empty() || against.starts_with('-') { None } else { commit_of(&top, against)? };
+    let Some(head_commit) = head_commit else {
+        return Err(match head {
+            Some(h) => Fault::refused(format!("head '{}' names no commit — pass --head <rev>", h)),
+            None => refuse("shares no merge base with HEAD, which names no commit"),
+        });
     };
-    let c = git(&top, &["merge-base", &commit, &head])?;
+    let c = git(&top, &["merge-base", &commit, &head_commit])?;
     match (c.stdout(), c.code()) {
-        (Some(o), _) => Ok(Base { commit: String::from_utf8_lossy(o).trim().to_string(), tip: commit, top }),
-        (None, Some(1)) => Err(refuse("shares no merge base with HEAD")),
+        (Some(o), _) => Ok(Base {
+            commit: String::from_utf8_lossy(o).trim().to_string(),
+            tip: commit,
+            top,
+            head: head.map(|_| head_commit),
+        }),
+        (None, Some(1)) => Err(refuse(&format!("shares no merge base with {}", against))),
         (None, _) => Err(failed(&c, "git merge-base failed")),
     }
 }
@@ -73,12 +89,24 @@ impl Base {
         listing::names(Some(&self.top), args).map_err(|e| Fault::tool(e.text_or(|code| crate::fresh::fail_closed("git", code))))
     }
 
-    // spec: gate-sdk/SPEC.md §The since-base corpus — the tracked paths whose working-tree content
-    // differs from the merge base's, a rename read as a delete and an add
+    // spec: gate-sdk/SPEC.md §The since-base corpus — the tracked paths whose working-tree content,
+    // or the head commit's where one is set, differs from the merge base's, a rename read as a
+    // delete and an add
     pub fn changed(&self, under: &[&str]) -> Result<Vec<String>, Fault> {
-        let mut args = vec!["diff", "--name-only", "-z", "--no-renames", "--no-ext-diff", &self.commit, "--"];
+        let mut args = vec!["diff", "--name-only", "-z", "--no-renames", "--no-ext-diff", &self.commit];
+        if let Some(h) = &self.head {
+            args.push(h);
+        }
+        args.push("--");
         args.extend(under);
         self.names(&args)
+    }
+
+    // spec: gate-sdk/SPEC.md §The since-base corpus — the head commit's files under a directory,
+    // `HEAD`'s where no head is set
+    pub fn files_at_head(&self, dir: &str) -> Result<Vec<String>, Fault> {
+        let rev = self.head.as_deref().unwrap_or("HEAD");
+        self.names(&["ls-tree", "-r", "-z", "--name-only", rev, "--", dir])
     }
 
     // spec: gate-sdk/SPEC.md §check-migration-guard — the merge base's files under a directory
@@ -160,5 +188,54 @@ mod tests {
         assert_eq!(h.added, [(3, 5), (19, 20)]);
         assert!(within(&h.added, 4) && !within(&h.added, 5));
         assert!(parse_hunks("@@ -x +1 @@\n").is_none());
+    }
+
+    fn git_in(dir: &std::path::Path, args: &[&str]) -> String {
+        let mut full = vec!["-C", dir.to_str().expect("a UTF-8 scratch path"), "-c", "user.name=t", "-c", "user.email=t@e.test", "-c", "commit.gpgsign=false"];
+        full.extend_from_slice(args);
+        let done = proc::run(&programs::GIT, &full).expect("git did not run");
+        let out = done.stdout().unwrap_or_else(|| panic!("git {:?}: {:?}", args, done.failure_report()));
+        String::from_utf8_lossy(out).trim().to_string()
+    }
+
+    // spec: gate-sdk/SPEC.md §The since-base corpus — a head commit's corpus is that commit's diff
+    // from the merge base, so an uncommitted edit is not read; with no head it is
+    #[test]
+    fn a_head_commit_reads_its_own_tree_and_not_the_working_tree() {
+        let _knobs = crate::knobenv::lock();
+        let dir = std::env::temp_dir().join(format!("since-base-head-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("cannot make the scratch repo");
+        git_in(&dir, &["init", "-q"]);
+        std::fs::write(dir.join("a.txt"), "a\n").unwrap();
+        std::fs::write(dir.join("b.txt"), "b\n").unwrap();
+        git_in(&dir, &["add", "-A"]);
+        git_in(&dir, &["commit", "-q", "-m", "base"]);
+        let base = git_in(&dir, &["rev-parse", "HEAD"]);
+        std::fs::write(dir.join("a.txt"), "a2\n").unwrap();
+        git_in(&dir, &["commit", "-q", "-am", "head"]);
+        let head = git_in(&dir, &["rev-parse", "HEAD"]);
+        std::fs::write(dir.join("b.txt"), "b2\n").unwrap();
+        let top = dir.display().to_string();
+
+        let b = resolve_at(top.clone(), Some(&base), Some("HEAD")).expect("resolves");
+        assert_eq!(b.head.as_deref(), Some(head.as_str()));
+        assert_eq!(b.commit, base);
+        assert_eq!(b.changed(&[]).unwrap(), ["a.txt"]);
+        assert!(b.files_at_head(".").unwrap().contains(&"b.txt".to_string()));
+
+        let w = resolve_at(top.clone(), Some(&base), None).expect("resolves");
+        assert_eq!(w.head, None);
+        assert_eq!(w.changed(&[]).unwrap(), ["a.txt", "b.txt"]);
+
+        let e = resolve_at(top.clone(), Some(&base), Some("no-such-rev")).err().expect("a refusal");
+        assert_eq!(e.kind, crate::exit::Kind::Refused);
+        assert!(e.contains("head 'no-such-rev' names no commit"), "{}", e.message);
+        git_in(&dir, &["checkout", "-q", "--orphan", "other"]);
+        git_in(&dir, &["commit", "-q", "-m", "unrelated"]);
+        let e = resolve_at(top, Some(&base), Some("other")).err().expect("a refusal");
+        assert_eq!(e.kind, crate::exit::Kind::Refused);
+        assert!(e.contains("shares no merge base with other"), "{}", e.message);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

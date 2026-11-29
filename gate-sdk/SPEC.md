@@ -1065,7 +1065,7 @@ A **non-gate arm** is specified by three properties:
 
 The document is one object on stdout, keys sorted and no insignificant whitespace, carrying a `contract` key versioned under §run-gates' verdict-contract rule, with goldens a unit test in the arm's module byte-compares. Where the arm itself refuses or fails, at exit 2 or 3, it prints the **error document**, `{"contract":"<its version>","error":"<kind>"}`, its kind one of `usage`, `refused`, `input` and `tool` (§Output contract), and the diagnostic goes to stderr as without the option. A caller reads the status, then the document. The kind names the class of the request's fault, and the message stays on stderr, outside every contract.
 
-An arm whose document carries a verdict of its own prints that document where it judged, whatever the status. `--run --json` at exit 3 for a run whose verdict is `error` prints the run document. The arm's own failures never print it, and a caller tells the two by the `error` key against the `verdict` key. The kind rides only the `--json` form: the adopter reads the status and the document, never stderr, so a kind on stderr or on a hook's envelope would be minted for no reader. The members are `--verify-gate-run` (evidence-kit/SPEC.md §verify-gate-run), `--run`, `--verdict-lookup` and `--verdict-key` (all §run-gates).
+An arm whose document carries a verdict of its own prints that document where it judged, whatever the status. `--run --json` at exit 3 for a run whose verdict is `error` prints the run document. The arm's own failures never print it, and a caller tells the two by the `error` key against the `verdict` key. The kind rides only the `--json` form: the adopter reads the status and the document, never stderr, so a kind on stderr or on a hook's envelope would be minted for no reader. The members are `--verify-gate-run` (evidence-kit/SPEC.md §verify-gate-run), `--run`, `--verdict-lookup` and `--verdict-key` (all §run-gates), and `--emit test-scope-plan` (evidence-kit/SPEC.md §The test-scope plan), the one `Arm::Emit` among them.
 
 A JSON form is a contract, and one with no reader can only drift, versioned and golden-held for nobody; the class already refuses an arm without a caller, and this rule applies it to an arm's output form. One version rule across the binary's machine outputs means a caller learns it once.
 
@@ -3768,6 +3768,10 @@ Test layout is a language and project convention, so the globs are a knob: its d
 
 - **Why the working tree.** A since-base reader runs before its caller commits, so the change under review is not yet a commit.
 - **Why a knob default.** A base branch's name is a consumer's convention; `main` is the common one, and a consumer whose base is another branch binds it.
+
+A reader may instead take a **head commit**, `--head <rev>`. Its merge base is then `git merge-base <ref> <rev>`, and a changed path is one whose content differs between the merge base and that commit, read by `git diff --name-only -z --no-renames --no-ext-diff <merge-base> <head>`. The working tree and the index are not read. A head that names no commit, or shares no merge base with the base ref, refuses at exit 2, as a base does. A reader takes this mode only where its output names the commit it was computed from. evidence-kit/SPEC.md §The test-scope plan does; `--emit stale-literals` and check-migration-guard keep the working tree.
+
+- **Why a commit for such a reader.** Its output records the head's sha so a caller can tell which tree it was computed from, and a working tree has no sha. An uncommitted edit would make the record name a commit the output was not computed from.
 
 **`--emit stale-literals [--base <ref>] [--tools <dir>]`**, an `Arm::Emit` member (§The non-gate arm), lists the test lines that may assert a string the branch removed. It judges nothing: it exits 0 whatever it lists, and 2 or 3 only on its own failures.
 

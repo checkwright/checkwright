@@ -8,3 +8,7 @@
 ## Knob changes
 
 - `GATE_SDK_RUST_ORPHAN_PATHS` — new: the pathspecs `check-rust-orphan-module` reads, default empty (the gate off).
+
+## Behavior changes
+
+- **`--emit test-scope-plan`** — new: orders a Rust workspace's tests for a branch. It reads a `cargo metadata --format-version 1 --no-deps` document you make at the head checkout, and prints a versioned JSON plan: the changed packages and their dependents as `-p` units, then the full suite, which alone decides the run. The contract, its schema and its malformed fixtures are `docs/contracts/test-scope-plan/v1/` (evidence-kit/SPEC.md §The test-scope plan). Nothing changes for a caller that does not run it.

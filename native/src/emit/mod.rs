@@ -81,6 +81,7 @@ pub mod stage_contract;
 pub mod stage_rules;
 pub mod statistics;
 pub mod support_table;
+pub mod test_scope_plan;
 pub mod roadmap;
 pub mod roadmap_lag;
 pub mod ruling_staleness;
@@ -827,6 +828,13 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         "--emit-baseline-claims",
         Arm::Emit(baseline_claims::emit, Grammar::Flags(&[])),
         baseline_claims::KNOBS,
+    ),
+    // spec: evidence-kit/SPEC.md §The test-scope plan — a branch's tests ordered for a caller's test
+    // step, the changed and dependent packages before the full suite
+    (
+        "--emit-test-scope-plan",
+        Arm::Emit(test_scope_plan::emit, Grammar::Parsed(test_scope_plan::USAGE)),
+        test_scope_plan::KNOBS,
     ),
     // spec: installer/SPEC.md §The update notice — read by doctor in process and by the
     // session-context hook's step 10

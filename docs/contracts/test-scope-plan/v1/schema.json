@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://checkwright.dev/contracts/test-scope-plan/v1/schema.json",
+  "title": "Checkwright test-scope plan v1",
+  "description": "A Rust workspace's tests ordered for a branch: a scoped stage of -p units, the changed packages and their dependents, then the full suite. The scoped stage is an ordering and never a substitute; a run passes only on its full stage. A reader refuses a contract major it does not know, and ignores fields it does not know.",
+  "type": "object",
+  "required": ["contract", "inputs", "stages", "unscoped"],
+  "properties": {
+    "contract": {
+      "description": "The document's version, a Semantic Versioning 2.0 string; this major is 1.",
+      "type": "string",
+      "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$"
+    },
+    "inputs": {
+      "description": "What the plan was computed from.",
+      "type": "object",
+      "required": ["base", "head", "metadata"],
+      "properties": {
+        "base": { "description": "The merge base the changed paths were read from, never the base ref's tip.", "$ref": "#/$defs/commit" },
+        "head": { "description": "The head commit the changed paths were read to.", "$ref": "#/$defs/commit" },
+        "metadata": { "description": "The SHA-256 of the cargo metadata document's bytes as read.", "$ref": "#/$defs/sha256" }
+      }
+    },
+    "stages": {
+      "description": "Exactly two, in order: the scoped stage, then the full suite.",
+      "type": "array",
+      "minItems": 2,
+      "prefixItems": [{ "$ref": "#/$defs/scoped" }, { "$ref": "#/$defs/full" }],
+      "items": false
+    },
+    "unscoped": {
+      "description": "Each changed path under the workspace that scopes no unit, in path byte order.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "reason"],
+        "properties": {
+          "path": { "type": "string" },
+          "reason": { "enum": ["lock", "no-member", "toolchain", "workspace-manifest"] }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "commit": { "type": "string", "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "scoped": {
+      "description": "The units to run first, to fail early. Both arrays are always present, and at most one is non-empty: omitted names the triggers that left the stage without units.",
+      "type": "object",
+      "required": ["kind", "omitted", "units"],
+      "properties": {
+        "kind": { "const": "scoped" },
+        "omitted": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "enum": ["lock", "toolchain", "workspace-manifest"] }
+        },
+        "units": { "type": "array", "items": { "$ref": "#/$defs/unit" } }
+      },
+      "if": { "required": ["omitted"], "properties": { "omitted": { "minItems": 1 } } },
+      "then": { "properties": { "units": { "maxItems": 0 } } }
+    },
+    "unit": {
+      "description": "One package's tests, dispatched with args. A changed unit names its first changed path; a dependent names the package one hop nearer a changed one.",
+      "type": "object",
+      "required": ["args", "package", "reason"],
+      "properties": {
+        "args": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "prefixItems": [{ "const": "-p" }, { "type": "string" }]
+        },
+        "package": { "type": "string" },
+        "reason": { "enum": ["changed", "dependent"] },
+        "path": { "type": "string" },
+        "of": { "type": "string" }
+      },
+      "if": { "properties": { "reason": { "const": "changed" } } },
+      "then": { "required": ["path"], "not": { "required": ["of"] } },
+      "else": { "required": ["of"], "not": { "required": ["path"] } }
+    },
+    "full": {
+      "description": "The full suite, the caller's own command; it decides the run.",
+      "type": "object",
+      "required": ["kind"],
+      "properties": { "kind": { "const": "full" } }
+    }
+  }
+}

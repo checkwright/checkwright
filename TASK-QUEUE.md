@@ -14,16 +14,6 @@
 
 ## New Features
 
-### test-scope-plan
-
-[spec: SPEC-test-scope-plan.md]
-
-An ask of the orchestrator adopter, ranked first of its three: run the tests of the units a diff touches before the full suite, so a red in the changed unit fails a run in a minute or two rather than after the whole suite. Measured on its runs: a test step of about 810 s, and one branch spending three full runs whose every failure sat in the crate it changed. The scheduling stays the caller's; the generic core is the plan.
-
-**Deliverable:** a feature, born native, designed in the amendment: `--emit test-scope-plan`, reading a base, a head commit (a head-commit mode of gate-sdk/SPEC.md §The since-base corpus) and a caller-fed `cargo metadata --no-deps` document, printing a versioned, typed plan: the scoped units first, each named as the test tool takes it (`-p <crate>`) with its reason, a changed path or a dependent over any edge kind, then the full suite, with the base, head and document digest as provenance. A document the arm cannot read or map is an exit-3 input error, never a silent scope-everything. A PASS still needs the full suite; the scoped stage is an ordering and is recorded as its own step. A published schema, goldens and malformed plans, so a caller can parse it strictly and pin its version. A non-Rust unit dialect is not designed.
-
-**Cost while deferred:** every red run of a caller's test step whose failure sits in the changed unit pays the whole suite first. About one build session, inferred. Surfaced 2026-11-29 by the orchestrator adopter, relayed by the lead at iteration open. Owner lookup: `scoped`, `shard`, `test plan`, `changed path` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md.
-
 ## Technical Debt
 
 ### release-gate-discharge-edges
@@ -288,7 +278,7 @@ An ask of the orchestrator adopter, ranked second: split a Rust workspace's test
 
 **Deliverable:** design-pending, a feature, born native: a split taking the suite's listed test names (`--list` output the caller feeds) and a shard count, assigning each name by a deterministic hash; and a merge taking the shards' result files and giving one verdict that proves every listed test ran exactly once, a missing, duplicated or failed shard failing it by name. Both formats versioned, with malformed-input fixtures. Open: the shard-result format (the kit's parsed scenario lines, `<scenario> <pass|fail|ignore>`, are a candidate) and test-name identity across a workspace's test binaries, where one name can recur. A stacked-head merge queue, the adopter's third ask, stays the caller's.
 
-**Cost while deferred:** a caller's every test run pays the suite serially on one host. About one iteration with a spec stage, the result format and the cross-binary name identity its larger half, inferred. Surfaced 2026-11-29 by the orchestrator adopter, relayed by the lead at iteration open. Owner lookup: as [test-scope-plan](#test-scope-plan)'s; owner evidence-kit/SPEC.md.
+**Cost while deferred:** a caller's every test run pays the suite serially on one host. About one iteration with a spec stage, the result format and the cross-binary name identity its larger half, inferred. Surfaced 2026-11-29 by the orchestrator adopter, relayed by the lead at iteration open. Owner lookup: as `test-scope-plan`'s; owner evidence-kit/SPEC.md.
 
 ## Icebox
 
@@ -1037,4 +1027,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 ## Done
 
 - rust-orphan-module
+- test-scope-plan
 

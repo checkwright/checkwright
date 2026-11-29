@@ -152,7 +152,7 @@ fn inner(args: &Args) -> Result<String, Fault> {
             return Err(Fault::refused(format!("--tools: '{}' is not a directory", t)));
         }
     }
-    let base = since_base::resolve(args.base.as_deref())?;
+    let base = since_base::resolve(args.base.as_deref(), None)?;
     let globs = walk::knob_words("GATE_SDK_TEST_GLOBS").map_err(Fault::refused)?;
     let floor = floor()?;
     let changed = base.changed(&[])?;

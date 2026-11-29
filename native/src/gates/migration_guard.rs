@@ -489,7 +489,7 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
 
     let (base, edited, drift, tip, refs, what, clash, skipped) = match against {
         Against::Base(flag) => {
-            let b = since_base::resolve(flag.as_deref())?;
+            let b = since_base::resolve(flag.as_deref(), None)?;
             let base = files(&dir, under(b.files_at_base(&dir_top)?, &dir_top))?;
             shared_width(&[(&dir, &base), (&dir, &work)])?;
             let (edited, drift) = checkout_edits(&b, &dir, &dir_top, &base, &work)?;
