@@ -50,9 +50,13 @@ fn parse(args: &[String]) -> Result<Mode, Fault> {
     }
 }
 
+// spec: installer/SPEC.md §The release body — only a settled absence exits 2; a path whose
+// presence cannot be read, under an unsearchable directory, is present-unreadable at 3
 fn read(path: &str, what: &str) -> Result<Vec<u8>, Fault> {
-    if !Path::new(path).exists() {
-        return Err(Fault::refused(format!("{} not found: {}", what, path)));
+    match Path::new(path).try_exists() {
+        Ok(true) => {}
+        Ok(false) => return Err(Fault::refused(format!("{} not found: {}", what, path))),
+        Err(e) => return Err(Fault::input(format!("cannot read {} {}: {}", what, path, e))),
     }
     if !Path::new(path).is_file() {
         return Err(Fault::input(format!("cannot read {} {}: it is not a file", what, path)));
@@ -240,5 +244,26 @@ mod tests {
         assert_eq!(bodies(vec![d.display().to_string()]).unwrap_err().status(), crate::exit::INPUT);
         assert_eq!(battery(vec![d.display().to_string()]).unwrap_err().status(), crate::exit::INPUT);
         let _ = fs::remove_dir_all(&d);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_body_under_an_unsearchable_directory_is_present_unreadable_at_3() {
+        use std::os::unix::fs::PermissionsExt;
+        let _knobs = crate::knobenv::lock();
+        let d = scratch("sealed");
+        let sealed = d.join("sealed");
+        fs::create_dir(&sealed).unwrap();
+        let body = sealed.join("body.txt");
+        fs::write(&body, "release-body: 1\n").unwrap();
+        fs::set_permissions(&sealed, fs::Permissions::from_mode(0o000)).unwrap();
+        let blind = body.try_exists().is_err();
+        let rc = (bodies(vec![body.display().to_string()]), battery(vec![body.display().to_string()]));
+        fs::set_permissions(&sealed, fs::Permissions::from_mode(0o755)).unwrap();
+        let _ = fs::remove_dir_all(&d);
+        if blind {
+            assert_eq!(rc.0.unwrap_err().status(), crate::exit::INPUT);
+            assert_eq!(rc.1.unwrap_err().status(), crate::exit::INPUT);
+        }
     }
 }

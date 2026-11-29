@@ -1757,7 +1757,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-release-bump",
         release_bump::run,
-        &[("?", "", "", "dynamic@src/gates/release_bump.rs:220")],
+        &[("?", "", "", "dynamic@src/gates/release_bump.rs:259")],
         &["GATE_LOCAL_RELEASE_POSTS_DIR", "GATE_SDK_RELEASE_SECTIONS", "GATE_SDK_RELEASE_SECTION_ALIASES"],
         "-",
         &[("git", "")],
@@ -1773,7 +1773,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-release-declaration-parity",
         release_declaration_parity::run,
-        &[("?", "", "", "dynamic@src/gates/release_bump.rs:428 via gates::release_bump::untagged_notes")],
+        &[("?", "", "", "dynamic@src/gates/release_bump.rs:457 via gates::release_bump::untagged_notes")],
         &["GATE_LOCAL_RELEASE_POSTS_DIR", "GATE_SDK_RELEASE_SECTIONS", "GATE_SDK_RELEASE_SECTION_ALIASES", "GATE_LOCAL_INSTALL_DOCS"],
         "-",
         &[("git", "")],
@@ -2633,7 +2633,7 @@ pub const REGISTRY: &[GateEntry] = &[
         docs_since::run,
         &[
             (".", "glob:knob:SITE_KIT_SINCE_PAGES", "", ""),
-            ("?", "", "", "dynamic@src/gates/release_bump.rs:428 via emit::docs_since::note"),
+            ("?", "", "", "dynamic@src/gates/release_bump.rs:457 via emit::docs_since::note"),
         ],
         &[
             "SITE_KIT_SINCE_PAGES",

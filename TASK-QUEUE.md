@@ -16,14 +16,6 @@
 
 ## Technical Debt
 
-### release-gate-discharge-edges
-
-Three edges of the release gates' reads. `check-release-bump` assumes every release tag is present locally: in a clone lacking them, each release line only history holds stops discharging, so every consumed deferral comes back and a patch bump reds. That fails closed, and no section states it as a limit. The gate also discharges a deferral on any release line at or above its version, whatever the order, because the lines are byte-sorted and deduped first. lifecycle-kit/SPEC.md §templates/stages/ says a **later** line discharges. The order can only bite a deferral stamped at or below an earlier release, which the deferral's own derivation never writes. And `check-release-body`'s `read` tests `Path::exists`, which reads a permission error as absence, so a body under an unsearchable directory exits 2 where installer/SPEC.md §The release body puts a present unreadable path at 3.
-
-**Deliverable:** debt: the tag assumption stated as an honest limit, or a refusal when no tag resolves; the section and the derivation agree on order; `read` takes `try_exists`, with a unix case under a mode-000 directory.
-
-**Cost while deferred:** a tagless clone reads a false red until it fetches its tags; an off-by-convention deferral passes silently; an engine retrying on 3 misses one retry. About one build session. Filed 2026-11-29 by workspace-release-edges-pass' close from its second-vendor review, re-verified by reading `discharges`, `collect_dispositions` and `release_body::read`. Owner lookup: `tagless`, `try_exists`, `chronolog`, `permission` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §templates/stages/ and installer/SPEC.md §The release body.
-
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -1028,4 +1020,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 - rust-orphan-module
 - test-scope-plan
+- release-gate-discharge-edges
 

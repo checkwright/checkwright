@@ -118,6 +118,45 @@ fn discharges(value: &str, live: bool) -> Result<bool, Fault> {
     Ok(proc::run(&programs::GIT, &["rev-parse", "-q", "--verify", &tag]).map_err(Fault::tool)?.code() == Some(0))
 }
 
+struct Outstanding {
+    floor: Option<(Version, String)>,
+    untagged: Vec<String>,
+}
+
+// spec: lifecycle-kit/SPEC.md §templates/stages/ — a deferral is outstanding until a release line
+// at or above its version discharges it, read in no order; nothing tracks discharge
+fn outstanding(
+    dispositions: Vec<(String, bool)>,
+    discharges: impl Fn(&str, bool) -> Result<bool, Fault>,
+) -> Result<Outstanding, Fault> {
+    let mut deferred: Vec<(Version, String)> = Vec::new();
+    let mut released: Vec<Version> = Vec::new();
+    let mut untagged: Vec<String> = Vec::new();
+    for (line, live) in dispositions {
+        let value = line.split_whitespace().nth(2).unwrap_or("");
+        if let Some(v) = value.strip_prefix("deferred:v") {
+            deferred.push((parse_version(v, &line).map_err(Fault::input)?, v.to_string()));
+        } else if let Some(v) = value.strip_prefix('v') {
+            let version = parse_version(v, &line).map_err(Fault::input)?;
+            if discharges(value, live)? {
+                released.push(version);
+            } else {
+                untagged.push(value.to_string());
+            }
+        }
+    }
+    let mut floor: Option<(Version, String)> = None;
+    for d in deferred {
+        if released.iter().any(|r| *r >= d.0) {
+            continue;
+        }
+        if floor.as_ref().map(|f| d.0 >= f.0).unwrap_or(true) {
+            floor = Some(d);
+        }
+    }
+    Ok(Outstanding { floor, untagged })
+}
+
 // spec: lifecycle-kit/SPEC.md §templates/stages/ — the release-disposition file's one derivation,
 // read by this gate and check-front-door-verbs
 pub(crate) fn disposition_file() -> Result<String, String> {
@@ -233,35 +272,21 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         }
     }
 
-    // spec: lifecycle-kit/SPEC.md §templates/stages/ — a deferral is outstanding until a
-    // disposition line releases at or above its version; nothing tracks discharge.
-    let mut deferred: Vec<(Version, String)> = Vec::new();
-    let mut released: Vec<Version> = Vec::new();
-    for (line, live) in collect_dispositions(disposition) {
-        let value = line.split_whitespace().nth(2).unwrap_or("");
-        if let Some(v) = value.strip_prefix("deferred:v") {
-            deferred.push((parse_version(v, &line).map_err(Fault::input)?, v.to_string()));
-        } else if let Some(v) = value.strip_prefix('v') {
-            let version = parse_version(v, &line).map_err(Fault::input)?;
-            if discharges(value, live)? {
-                released.push(version);
-            }
+    let outstanding = outstanding(collect_dispositions(disposition), discharges)?;
+    let floor = outstanding.floor.as_ref();
+    // spec: installer/SPEC.md §Versioning — the tag read's honest limit, named beside the red it
+    // can cause: a clone lacking its tags reads a shipped release as withdrawn
+    let tag_note = || {
+        if !outstanding.untagged.is_empty() {
+            println!("  note: release line(s) only history holds name no tag this clone resolves ({}), so they consume no deferral; if the clone lacks its tags, fetch them (git fetch --tags) before reading this as an owed bump.", outstanding.untagged.join(", "));
         }
-    }
-    let mut floor: Option<&(Version, String)> = None;
-    for d in &deferred {
-        if released.iter().any(|r| *r >= d.0) {
-            continue;
-        }
-        if floor.map(|f| d.0 >= f.0).unwrap_or(true) {
-            floor = Some(d);
-        }
-    }
+    };
 
     if rows.len() < 2 {
         if let Some(f) = floor {
             println!("check-release-bump: an outstanding deferred release (v{}, {}) floors the newest note, and a single-note tree cannot ride it out:", f.1, disposition);
             println!("  help: cut the note at v{} or above, or discharge the deferral with a disposition line releasing at or above it.", f.1);
+            tag_note();
             return Ok(1);
         }
         if red {
@@ -332,6 +357,9 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             println!("  {}: an outstanding deferred release (v{}) whose unconsumed criteria this note inherits", disposition, f.1);
         }
         println!("  help: bump the minor instead (re-key the note's 'release:' and re-tag the plan), or move the declared work out of this release's note.");
+        if floor.is_some() {
+            tag_note();
+        }
         return Ok(1);
     }
 
@@ -343,6 +371,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             if f.0 > newest.version {
                 println!("check-release-bump: v{} falls below an outstanding deferred release (v{}) recorded in {} — installer/SPEC.md §Versioning: a later note may not fall below that version:", newest.raw, f.1, disposition);
                 println!("  help: bump to v{} or above, or discharge the deferral with a disposition line releasing at or above it.", f.1);
+                tag_note();
                 return Ok(1);
             }
         }
@@ -496,5 +525,27 @@ mod tests {
         assert_eq!(duplicate_iterations(text), vec![("alpha".to_string(), vec![2, 4])]);
         assert!(duplicate_iterations("alpha release v0.1.0\nbeta release v0.2.0\n").is_empty());
         assert!(duplicate_iterations("# alpha release v0.1.0\nalpha release v0.1.0\n").is_empty());
+    }
+
+    fn lines(v: &[(&str, bool)]) -> Vec<(String, bool)> {
+        v.iter().map(|(l, live)| (l.to_string(), *live)).collect()
+    }
+
+    #[test]
+    fn a_history_only_release_discharges_only_where_its_tag_resolves_and_is_named_where_not() {
+        let set = lines(&[("a release deferred:v0.2.0 — held", false), ("a release v0.2.0 — shipped", false)]);
+        let tagged = outstanding(set.clone(), |_, _| Ok(true)).unwrap();
+        assert!(tagged.floor.is_none() && tagged.untagged.is_empty());
+        let tagless = outstanding(set, |_, live| Ok(live)).unwrap();
+        assert_eq!(tagless.floor.map(|f| f.1).as_deref(), Some("0.2.0"));
+        assert_eq!(tagless.untagged, vec!["v0.2.0".to_string()]);
+    }
+
+    #[test]
+    fn discharge_reads_no_order_and_the_highest_outstanding_deferral_floors() {
+        let earlier = lines(&[("b release v0.3.0 — shipped", true), ("c release deferred:v0.2.0 — held", true)]);
+        assert!(outstanding(earlier, |_, _| Ok(true)).unwrap().floor.is_none());
+        let two = lines(&[("a release deferred:v0.4.0 — held", true), ("b release deferred:v0.5.0 — held", true), ("c release v0.4.0 — shipped", true)]);
+        assert_eq!(outstanding(two, |_, _| Ok(true)).unwrap().floor.map(|f| f.1).as_deref(), Some("0.5.0"));
     }
 }
