@@ -270,7 +270,7 @@ An ask of the orchestrator adopter, ranked second: split a Rust workspace's test
 
 **Deliverable:** design-pending, a feature, born native: a split taking the suite's listed test names (`--list` output the caller feeds) and a shard count, assigning each name by a deterministic hash; and a merge taking the shards' result files and giving one verdict that proves every listed test ran exactly once, a missing, duplicated or failed shard failing it by name. Both formats versioned, with malformed-input fixtures. Open: the shard-result format (the kit's parsed scenario lines, `<scenario> <pass|fail|ignore>`, are a candidate) and test-name identity across a workspace's test binaries, where one name can recur. A stacked-head merge queue, the adopter's third ask, stays the caller's.
 
-**Cost while deferred:** a caller's every test run pays the suite serially on one host. About one iteration with a spec stage, the result format and the cross-binary name identity its larger half, inferred. Surfaced 2026-11-29 by the orchestrator adopter, relayed by the lead at iteration open. Owner lookup: as `test-scope-plan`'s; owner evidence-kit/SPEC.md.
+**Cost while deferred:** a caller's every test run pays the suite serially on one host. About one iteration with a spec stage, the result format and the cross-binary name identity its larger half, inferred. Surfaced 2026-11-29 by the orchestrator adopter, relayed by the lead at iteration open. Owner lookup: `shard` in this file, evidence-kit/SPEC.md and the disposed-findings record, none beside this entry; owner evidence-kit/SPEC.md, beside §The test-scope plan.
 
 ## Icebox
 
@@ -1017,8 +1017,4 @@ Tree-bound hook arms have no docs/hooks page.
 The manual-install PowerShell attestation-verify block has not been run on a Windows host.
 
 ## Done
-
-- rust-orphan-module
-- test-scope-plan
-- release-gate-discharge-edges
 
