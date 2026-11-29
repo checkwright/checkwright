@@ -1,14 +1,8 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: foreign-run-workspace-pass
+## Iteration: —
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
-
-  **Set record**
-
-  **The unit set (2026-11-29, scope, lead decision under the operator's delegation, not a ruling, following the orchestrator adopter's ranking):** the feature `foreign-run-workspace`, a delegation-kit amendment through spec, and the debt `bounded-deadline-overflow`, `command-liveness-reader-shapes` and `exclusion-fixtures-unexercised`. The 2026-12-13 time box and its dependent trial outrank a same-surface fill. Kept deferred: `brief-payload-reader`, event/high with no adopter demand stated; `scheduled-judged-audits`, whose adopter side is queued after the trial; and the gate-sdk surface. Filed deferred: `foreign-clone-alternates`.
-
-  **The release and pushes (2026-11-29, lead decision under the operator's delegation, not a ruling):** cut v0.51.0, a minor, at this iteration's close, so the workspace mode reaches the trial; the flag is additive and the debt makes gates stricter. Push need 2 against 2, inside the budget: the closing push and the release tag push.
 
 ---
 
