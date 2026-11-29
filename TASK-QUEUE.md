@@ -277,6 +277,16 @@ Two reads of the release records `release-record-gates` left short:
 
 **Cost while deferred:** a withdrawn release silently clears the bump floor of the deferral that replaced it, so the next note can under-bump; it needs a withdrawal, which no close has made. Filed 2026-11-29 by release-body-foreign-clone-pass' close from its second-vendor review, re-verified by reading `collect_dispositions` and the gate's manifest. Owner lookup: `withdrawn`, `collect_dispositions`, `kit:checks` in this file and the disposed-findings record, none. Owner lifecycle-kit/SPEC.md §templates/stages/ and gate-sdk/SPEC.md §check-release-change-declared.
 
+### rust-orphan-module
+
+[cost: event/high] [surface: gate-sdk]
+
+A generic gate an adopter proposed: refuse a Rust source file in a crate's module tree that no `mod` declaration reaches. Cargo compiles only what a crate root reaches, so such a file, and every test in it, is skipped without a word while CI passes; the adopter found two never-compiled test files on a branch.
+
+**Deliverable:** design-pending, a feature, born native: a reachability walk from each crate root (`src/lib.rs`, `src/main.rs`, `src/bin/*.rs`, and each top-level `tests/*.rs` as a root of its own) through the `mod` declarations of the code view (gate-sdk/SPEC.md §The Rust code reader), honouring `#[path]`, with a crate-root knob and a fixture pair. Open: `cfg`-gated and macro-built modules, `examples/`, `benches/` and `build.rs`.
+
+**Cost while deferred:** a file no `mod` reaches ships uncompiled and its tests never run, with every gate green: an unsupported done-claim of exactly the class the gates exist to catch, paid each time a declaration is dropped or never written. About one iteration with a spec stage, inferred. Surfaced 2026-11-29 by a second in-house adopter, relayed by the lead to the gap inbox after release-body-foreign-clone-pass' close; promoted at the next scope. Owner lookup: `orphan`, `mod declaration`, `lib.rs` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The Rust code reader.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
