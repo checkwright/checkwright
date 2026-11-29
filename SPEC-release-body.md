@@ -46,7 +46,7 @@ Pairs `machine-readable-release-body`. A consumer duty that watches this project
 > 1. Read the API's raw `body` field, never a rendered page, and strip one trailing CR from each line, since a body edited in the host's web editor may come back with CRLF line ends.
 > 2. A body whose first line does not open with the key `release-body` **carries no record**. That is not an error: a Release published before its project emitted the grammar carries prose.
 > 3. A schema integer the reader does not implement is refused, as is one malformed.
-> 4. A blank line is ignored wherever it sits.
+> 4. A blank line after the first line is ignored wherever it sits; a blank first line is rule 2's case.
 > 5. A line whose kind the reader does not know is ignored wherever it sits, and takes no part in the order rule.
 > 6. A line that is not a run of pairs is refused, a malformed escape and a decoded value that is not UTF-8 among them.
 > 7. On a known kind, the fixed pairs come first and in order. A missing, malformed or repeated fixed pair is refused. Pairs after the fixed ones whose keys the reader does not know are ignored.
