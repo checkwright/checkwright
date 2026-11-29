@@ -16,16 +16,6 @@
 
 ## Technical Debt
 
-### foreign-clone-alternates
-
-`--foreign-run`'s tree is `git clone --shared --no-checkout` (`native/src/emit/foreign_run.rs`), so the clone's `.git/objects/info/alternates` names this repository's object store by absolute path. With `origin` removed, every object in history stays readable from the clone, and the path points the foreign agent at the dispatching checkout, ignored files included. delegation-kit/SPEC.md §The foreign-vendor run says the agent sees committed state only, and lifecycle-kit/SPEC.md's host protocol and consult rely on the clone withholding ignored content; neither names the pointer.
-
-**Deliverable:** debt: a clone that copies its objects (`--no-hardlinks`), with a crate case reading the clone for an alternates file and for an object file sharing an inode with this repository's.
-
-**Premise corrected at scope (2026-11-29, lead decision, not a ruling):** a hard-linking clone is refused. Probed on this repo's 60M store: a plain local clone carries no alternates but hard-links 471 object files, so a write the sandbox admits in the clone reaches this repository's objects. `--no-hardlinks` took 138ms against `--shared`'s 37ms, with history kept.
-
-**Cost while deferred:** a foreign agent whose sandbox reads outside its working directory is told where the dispatching checkout is, and can read its history and its ignored files there; confinement stays the sandbox's alone. Filed 2026-11-29 at foreign-run-workspace-pass' scope from a scratch-clone probe (lead decision, not a ruling). Owner lookup: `alternates`, `--shared` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
-
 ### workspace-shape-gaps
 
 `--foreign-run --workspace` admits shapes delegation-kit/SPEC.md §A caller-given workspace says it refuses, and orders two caller-configured spawns so a write is charged to the wrong party:
@@ -1015,4 +1005,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 - machine-readable-release-body
 - release-record-gates
+- foreign-clone-alternates
 
