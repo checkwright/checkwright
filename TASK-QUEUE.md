@@ -24,6 +24,16 @@ A generic gate an adopter proposed: refuse a Rust source file in a crate's modul
 
 **Cost while deferred:** a file no `mod` reaches ships uncompiled and its tests never run, with every gate green: an unsupported done-claim of exactly the class the gates exist to catch, paid each time a declaration is dropped or never written. About one build session, inferred. Surfaced 2026-11-29 by a second in-house adopter, relayed by the lead to the gap inbox after release-body-foreign-clone-pass' close; promoted at the next scope. Owner lookup: `orphan`, `mod declaration`, `lib.rs` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The Rust code reader.
 
+### test-scope-plan
+
+[spec: SPEC-test-scope-plan.md]
+
+An ask of the orchestrator adopter, ranked first of its three: run the tests of the units a diff touches before the full suite, so a red in the changed unit fails a run in a minute or two rather than after the whole suite. Measured on its runs: a test step of about 810 s, and one branch spending three full runs whose every failure sat in the crate it changed. The scheduling stays the caller's; the generic core is the plan.
+
+**Deliverable:** a feature, born native, designed in the amendment: `--emit test-scope-plan`, reading a base, a head commit (a head-commit mode of gate-sdk/SPEC.md §The since-base corpus) and a caller-fed `cargo metadata --no-deps` document, printing a versioned, typed plan: the scoped units first, each named as the test tool takes it (`-p <crate>`) with its reason, a changed path or a dependent over any edge kind, then the full suite, with the base, head and document digest as provenance. A document the arm cannot read or map is an exit-3 input error, never a silent scope-everything. A PASS still needs the full suite; the scoped stage is an ordering and is recorded as its own step. A published schema, goldens and malformed plans, so a caller can parse it strictly and pin its version. A non-Rust unit dialect is not designed.
+
+**Cost while deferred:** every red run of a caller's test step whose failure sits in the changed unit pays the whole suite first. About one build session, inferred. Surfaced 2026-11-29 by the orchestrator adopter, relayed by the lead at iteration open. Owner lookup: `scoped`, `shard`, `test plan`, `changed path` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md.
+
 ## Technical Debt
 
 ### release-gate-discharge-edges
@@ -279,16 +289,6 @@ The release job's branch for a Release that already exists, the byte-exact compa
 **Deliverable:** the observe half: read that branch's log on the next natural re-run of a tag's release job and dispose what it shows. Never force it by re-running a published release's job, which re-uploads its assets.
 
 **Cost while deferred:** a defect in that branch surfaces only on a re-run, as a failed job or a stale body left in place. One log read when the run exists. Filed 2026-11-29 by workspace-release-edges-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `release-body`, `compare`, `existing Release` in this file and the disposed-findings record, none; owner installer/SPEC.md §The release body.
-
-### test-scope-plan
-
-[cost: event/high] [surface: evidence-kit]
-
-An ask of the orchestrator adopter, ranked first of its three: run the tests of the units a diff touches before the full suite, so a red in the changed unit fails a run in a minute or two rather than after the whole suite. Measured on its runs: a test step of about 810 s, and one branch spending three full runs whose every failure sat in the crate it changed. The scheduling stays the caller's; the generic core is the plan.
-
-**Deliverable:** design-pending, a feature, born native: an arm reading a base and the tree's changed paths (gate-sdk/SPEC.md §The since-base corpus) and a Rust workspace's manifest, printing a versioned, typed plan: the scoped units first, each named as the test tool takes it (`-p <crate>`) with its reason, a changed path or a dependent, then the full suite. A manifest the arm cannot read is a tool error, never a silent scope-everything. A PASS still needs the full suite; the scoped stage is an ordering and is recorded as its own step. Malformed-input fixtures for the format, so a caller can parse it strictly and pin its version. Open: the manifest input, a native read of the workspace's `Cargo.toml` files or a caller-fed `cargo metadata` document (scope leans to the fed document, the crate holding a JSON reader and a line-level `Cargo.toml` one; the lead has asked the adopter, and its answer is a spec input), a non-Rust unit dialect, and whether a head other than the working tree is taken.
-
-**Cost while deferred:** every red run of a caller's test step whose failure sits in the changed unit pays the whole suite first. About one iteration with a spec stage, inferred. Surfaced 2026-11-29 by the orchestrator adopter, relayed by the lead at iteration open. Owner lookup: `scoped`, `shard`, `test plan`, `changed path` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md.
 
 ### test-shard-merge
 
