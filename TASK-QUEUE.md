@@ -1,14 +1,45 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: release-body-foreign-clone-pass
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
+
+  **Set record**
+
+  **The unit set (2026-11-29, scope, lead decision under the operator's delegation, not a ruling, following the orchestrator adopter's ranking):** the features `machine-readable-release-body` and `release-record-gates`, installer amendments through spec, and the debt `foreign-clone-alternates` and `workspace-shape-gaps`, which share `native/src/emit/foreign_run.rs`. The set spans two or more components, so align follows spec. `machine-readable-release-body`'s completion stays a tree state: the emitter arm and its fixture pair, the wired `release` job, and a local emitter run; it carries no `[observed-by:]`. Kept deferred: `brief-payload-reader`, a third feature on an unshared delegation-kit component.
+
+  **The release and pushes (2026-11-29, lead decision under the operator's delegation, not a ruling):** cut a release at this iteration's close, so the machine-readable body reaches the adopter. Push need 2 against 2, inside the budget: the closing push, which carries the prior close's drain and serves the Windows and macOS crate legs of the foreign-run debt, a red there spending close's hotfix allowance; and the release tag push, the only run of the wired `release` job.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### foreign-clone-alternates
+
+`--foreign-run`'s tree is `git clone --shared --no-checkout` (`native/src/emit/foreign_run.rs`), so the clone's `.git/objects/info/alternates` names this repository's object store by absolute path. With `origin` removed, every object in history stays readable from the clone, and the path points the foreign agent at the dispatching checkout, ignored files included. delegation-kit/SPEC.md §The foreign-vendor run says the agent sees committed state only, and lifecycle-kit/SPEC.md's host protocol and consult rely on the clone withholding ignored content; neither names the pointer.
+
+**Deliverable:** debt: a clone that copies its objects (`--no-hardlinks`), with a crate case reading the clone for an alternates file and for an object file sharing an inode with this repository's.
+
+**Premise corrected at scope (2026-11-29, lead decision, not a ruling):** a hard-linking clone is refused. Probed on this repo's 60M store: a plain local clone carries no alternates but hard-links 471 object files, so a write the sandbox admits in the clone reaches this repository's objects. `--no-hardlinks` took 138ms against `--shared`'s 37ms, with history kept.
+
+**Cost while deferred:** a foreign agent whose sandbox reads outside its working directory is told where the dispatching checkout is, and can read its history and its ignored files there; confinement stays the sandbox's alone. Filed 2026-11-29 at foreign-run-workspace-pass' scope from a scratch-clone probe (lead decision, not a ruling). Owner lookup: `alternates`, `--shared` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
+
+### workspace-shape-gaps
+
+`--foreign-run --workspace` admits shapes delegation-kit/SPEC.md §A caller-given workspace says it refuses, and orders two caller-configured spawns so a write is charged to the wrong party:
+
+- **A workspace git discovers as a repository.** The `.git` test reads each entry's last path segment, and the root's is `.`, so `--workspace <repo>/.git` passes the shape. A bare repository passes too, since it holds no entry named `.git`. `GIT_CEILING_DIRECTORIES` bounds only the upward walk, and git takes a working directory that is itself a git directory as the repository: probed with a bare repository and with a `.git` directory as the working directory under a ceiling at each parent, and `rev-parse --absolute-git-dir` named each. That breaks the section's "a workspace run reaches no object store". The `.git` test is also case-sensitive where the filesystem is not.
+- **Writes before the shape.** `config()` creates the scratch dir and its `.gitignore` before `workspace_shape` runs, so a workspace holding a scratch dir not yet made is written before the run fails. The run's directory is joined lexically under the resolved base, so a link at `foreign` or `<key>` into the workspace evades the at-or-under test. The shape test calls `foreign_run` directly, past `config()`, so it cannot see the first.
+- **Unchecked operand and names.** An empty `--workspace` operand resolves to the invocation directory rather than failing. A name that is not UTF-8, or an unreadable entry's, enters the `FAILED` reason unescaped, where a line break in it breaks the one-line verdict.
+- **Two spawns between the walks.** On a failed turn the `@FAILED_RUN@` usage producer runs after the second walk and before the third, so its write reads as `extractor wrote`, and with no extractor it is never read. The keyed verdict's producer runs between the snapshot and the spawn, so its write reads as the agent's `REFUSED`. A prompt read failure is reported as `cannot write the record`.
+- **Honest limits the section does not state.** An agent that restores a directory's modification time, or creates and removes a file within one timestamp tick, leaves no difference the walk reads. A workspace parent carrying the host's path-list separator splits the ceiling.
+- **Test debt.** The workspace fixture sets file times with `File::set_modified`, stabilised in Rust 1.75, under the crate's 1.71 floor, which the same SPEC's credentials-time test spawns `touch` to hold; clippy's MSRV lint did not flag it. The create-and-remove case leaves the workspace directory's own time at its creation, so it relies on the clock moving within the test.
+
+**Deliverable:** debt: the root's own git-directory test (a `.git` name, case-folded where the host folds, and the bare-repository layout git accepts), the shape run ahead of the scratch dir's creation with the run's directory resolved physically, an empty operand refused, an escaped reason, the producers' writes charged to the caller and read by a walk, the prompt-read message split, the two limits stated, and the test moved to a `touch` spawn with the directory backdated. Each refusal lands with a unit test through `run()`.
+
+**Cost while deferred:** a caller who hands `--workspace` a git directory or bare repository sends the vendor a discoverable object store the record lists only as files. The other shapes need a caller's mistake or configuration, and a `cargo test` below 1.75 fails to build. Filed 2026-11-29 by foreign-run-workspace-pass' close from its second-vendor review, each claim re-verified by reading `snapshot`, `workspace_shape`, `in_workspace` and `config` and by the discovery probe. Owner lookup: `bare repo`, `gitdir`, `ceiling`, `set_modified` in this file and the disposed-findings record, none. Owner delegation-kit/SPEC.md §A caller-given workspace.
 
 ## Deferred
 
@@ -236,16 +267,6 @@ A generic adopter ask, two adopters: run the audit roster's classes as scheduled
 
 **Cost while deferred:** each adopter's scheduler restates a class's scope in its own prompt, parses a judged sweep's prose for its verdict, and decides due-ness by hand; paid at every scheduled audit. About one iteration with a spec stage, inferred. Horizon `next` until a scope promotes it. Filed 2026-11-29 by prose-command-liveness-pass' close from the lead's inbox bullet. Owner lookup: `audit roster`, `due query`, `judged` in this file and the disposed-findings record, none (a lexical match on the 2026-10-04 `--foreign-run` patch record is another finding); owner lifecycle-kit/SPEC.md §The audit roster and delegation-kit/SPEC.md §The foreign-vendor run.
 
-### foreign-clone-alternates
-
-[cost: event/low] [surface: delegation-kit]
-
-`--foreign-run`'s tree is `git clone --shared --no-checkout` (`native/src/emit/foreign_run.rs`), so the clone's `.git/objects/info/alternates` names this repository's object store by absolute path. With `origin` removed, every object in history stays readable from the clone, and the path points the foreign agent at the dispatching checkout, ignored files included. delegation-kit/SPEC.md §The foreign-vendor run says the agent sees committed state only, and lifecycle-kit/SPEC.md's host protocol and consult rely on the clone withholding ignored content; neither names the pointer.
-
-**Deliverable:** debt: a clone carrying no alternates (a local clone that copies or hard-links its objects), or the pointer stated beside the confinement honest limit, with a crate case reading the clone for an alternates file.
-
-**Cost while deferred:** a foreign agent whose sandbox reads outside its working directory is told where the dispatching checkout is, and can read its history and its ignored files there; confinement stays the sandbox's alone. Filed 2026-11-29 at foreign-run-workspace-pass' scope from a scratch-clone probe (lead decision, not a ruling). Owner lookup: `alternates`, `--shared` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
-
 ### machine-readable-release-body
 
 [roadmap: next/adoption] [cost: event/low] [surface: installer] [roadmap-summary: A GitHub Release body a consumer can parse from the unauthenticated API: version, commit, changed items and asset digests.]
@@ -269,23 +290,6 @@ note: <URL>
 **Deliverable:** a feature with a spec stage. The grammar as a contract in installer/SPEC.md beside §The upgrade contract, with the section-to-`change:` mapping and what `install:` points at. A native emitter arm that the `release` job calls instead of its `printf`, digests read from the sidecars it already attaches. A fixture pair for the body's shape. RELEASING.md's *Verify the GitHub Release body* and site-health's release-body arm kept true: the `note:` line carries the URL that arm asserts.
 
 **Cost while deferred:** each consumer reads the post by hand at every release, or scrapes prose no contract holds. Each adopter's duty waits, and nothing in the tree breaks. Size inferred: about one iteration with a spec stage. Filed 2026-11-29 by foreign-run-workspace-pass' close, relayed by the lead. Owner lookup: `release body`, `Release body`, `machine-readable` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract and RELEASING.md §The procedure.
-
-### workspace-shape-gaps
-
-[cost: event/low] [surface: delegation-kit]
-
-`--foreign-run --workspace` admits shapes delegation-kit/SPEC.md §A caller-given workspace says it refuses, and orders two caller-configured spawns so a write is charged to the wrong party:
-
-- **A workspace git discovers as a repository.** The `.git` test reads each entry's last path segment, and the root's is `.`, so `--workspace <repo>/.git` passes the shape. A bare repository passes too, since it holds no entry named `.git`. `GIT_CEILING_DIRECTORIES` bounds only the upward walk, and git takes a working directory that is itself a git directory as the repository: probed with a bare repository and with a `.git` directory as the working directory under a ceiling at each parent, and `rev-parse --absolute-git-dir` named each. That breaks the section's "a workspace run reaches no object store". The `.git` test is also case-sensitive where the filesystem is not.
-- **Writes before the shape.** `config()` creates the scratch dir and its `.gitignore` before `workspace_shape` runs, so a workspace holding a scratch dir not yet made is written before the run fails. The run's directory is joined lexically under the resolved base, so a link at `foreign` or `<key>` into the workspace evades the at-or-under test. The shape test calls `foreign_run` directly, past `config()`, so it cannot see the first.
-- **Unchecked operand and names.** An empty `--workspace` operand resolves to the invocation directory rather than failing. A name that is not UTF-8, or an unreadable entry's, enters the `FAILED` reason unescaped, where a line break in it breaks the one-line verdict.
-- **Two spawns between the walks.** On a failed turn the `@FAILED_RUN@` usage producer runs after the second walk and before the third, so its write reads as `extractor wrote`, and with no extractor it is never read. The keyed verdict's producer runs between the snapshot and the spawn, so its write reads as the agent's `REFUSED`. A prompt read failure is reported as `cannot write the record`.
-- **Honest limits the section does not state.** An agent that restores a directory's modification time, or creates and removes a file within one timestamp tick, leaves no difference the walk reads. A workspace parent carrying the host's path-list separator splits the ceiling.
-- **Test debt.** The workspace fixture sets file times with `File::set_modified`, stabilised in Rust 1.75, under the crate's 1.71 floor, which the same SPEC's credentials-time test spawns `touch` to hold; clippy's MSRV lint did not flag it. The create-and-remove case leaves the workspace directory's own time at its creation, so it relies on the clock moving within the test.
-
-**Deliverable:** debt: the root's own git-directory test (a `.git` name, case-folded where the host folds, and the bare-repository layout git accepts), the shape run ahead of the scratch dir's creation with the run's directory resolved physically, an empty operand refused, an escaped reason, the producers' writes charged to the caller and read by a walk, the prompt-read message split, the two limits stated, and the test moved to a `touch` spawn with the directory backdated. Each refusal lands with a unit test through `run()`.
-
-**Cost while deferred:** a caller who hands `--workspace` a git directory or bare repository sends the vendor a discoverable object store the record lists only as files. The other shapes need a caller's mistake or configuration, and a `cargo test` below 1.75 fails to build. Filed 2026-11-29 by foreign-run-workspace-pass' close from its second-vendor review, each claim re-verified by reading `snapshot`, `workspace_shape`, `in_workspace` and `config` and by the discovery probe. Owner lookup: `bare repo`, `gitdir`, `ceiling`, `set_modified` in this file and the disposed-findings record, none. Owner delegation-kit/SPEC.md §A caller-given workspace.
 
 ### command-liveness-quote-blocks
 

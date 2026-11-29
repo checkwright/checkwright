@@ -4,4 +4,4 @@
 
 ---
 
-— scope ac0a678c 2026-11-29 b97fa7d47
+release-body-foreign-clone-pass scope ac0a678c 2026-11-29 b97fa7d47
