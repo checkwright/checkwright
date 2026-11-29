@@ -14,30 +14,6 @@
 
 ## New Features
 
-### machine-readable-release-body
-
-[spec: SPEC-release-body.md] [roadmap: next/adoption] [roadmap-summary: A GitHub Release body a consumer can parse from the unauthenticated API: version, commit, changed items and asset digests.]
-
-A generic adopter ask, two adopters: a Release body a consumer duty reads through the unauthenticated Releases API. Today `.github/workflows/publish.yml`'s `release` job writes one prose sentence and the note's URL. The starting grammar, agreed with one adopter and not yet a contract:
-
-```text
-release-body: <schema-int>
-version: <tag token>
-commit: <40-hex>
-published: <UTC, Z>
-item: <id> install: <URL|repo-relative path> change: additive|migrate
-asset: <name> sha256: <64-hex> size: <bytes>
-note: <URL>
-```
-
-`release-body:` is the first line and readers key on it, never on the tag. `item:` and `asset:` repeat, `note:` appears at most once, and the order is header, scalars, items, assets, note. Every line is `key: value`. A reader ignores an unknown key or a blank line and refuses an unknown schema integer.
-
-**The item list derives from the release note, never from the Done set.** The note's declaration-bearing sections are composed from `.workflow/release-declarations.md` and held equal to it by `check-release-declaration-parity`, so each bullet's lead token is an item id, and its section is the input to `change:`. Done fails on three counts. It is cleared at close before the tag. A release batching deferred iterations would lose the earlier sets. And it carries internal slugs, not the gates, knobs and flags an adopter acts on.
-
-**Deliverable:** a feature with a spec stage. The grammar as a contract in installer/SPEC.md beside §The upgrade contract, with the section-to-`change:` mapping and what `install:` points at. A native emitter arm that the `release` job calls instead of its `printf`, digests read from the sidecars it already attaches. A fixture pair for the body's shape. RELEASING.md's *Verify the GitHub Release body* and site-health's release-body arm kept true: the `note:` line carries the URL that arm asserts.
-
-**Cost while deferred:** each consumer reads the post by hand at every release, or scrapes prose no contract holds. Each adopter's duty waits, and nothing in the tree breaks. Size inferred: about one iteration with a spec stage. Filed 2026-11-29 by foreign-run-workspace-pass' close, relayed by the lead. Owner lookup: `release body`, `Release body`, `machine-readable` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract and RELEASING.md §The procedure.
-
 ### release-record-gates
 
 [spec: SPEC-release-record-gates.md]
@@ -1046,4 +1022,6 @@ Tree-bound hook arms have no docs/hooks page.
 The manual-install PowerShell attestation-verify block has not been run on a Windows host.
 
 ## Done
+
+- machine-readable-release-body
 

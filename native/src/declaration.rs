@@ -141,6 +141,29 @@ fn rule_token(line: &str, rule: TokenRule) -> Option<&str> {
     }
 }
 
+// spec: gate-sdk/SPEC.md §lib/declaration.sh — one bullet's lead token under a section's rule, the
+// read `section_tokens` takes per bullet, for a caller that needs the token beside its own bullet
+pub fn bullet_token(line: &str, rule: TokenRule) -> Option<&str> {
+    rule_token(line, rule)
+}
+
+// spec: gate-sdk/SPEC.md §lib/declaration.sh — the first container heading that opens the section,
+// as the text spells the name it matched, alias or not
+pub fn section_heading<'a>(text: &'a str, section: &[&str]) -> Option<&'a str> {
+    split_lines(text)
+        .into_iter()
+        .find(|l| is_container_heading(l) && heading_names(l, section))
+        .map(|l| {
+            let named = skip_blanks(&l[2..]);
+            let b = named.as_bytes();
+            let mut e = b.len();
+            while e > 0 && is_blank(b[e - 1]) {
+                e -= 1;
+            }
+            &named[..e]
+        })
+}
+
 fn is_token(s: &str) -> bool {
     let b = s.as_bytes();
     if b.is_empty() || !b[0].is_ascii_alphabetic() {
@@ -384,6 +407,17 @@ None of the above reaches a vendored tree that shadows it.
         }
         assert!(section_bullets(text, &["Current"]).is_none());
         assert_eq!(section_lines(text, &["Other"]).expect("absent"), vec!["", "- `two`"]);
+        assert_eq!(section_heading(text, &["Current", "Former"]), Some("Former"));
+        assert_eq!(section_heading("##  Other \t\r\n", &["Other"]), Some("Other"));
+        assert_eq!(section_heading(text, &["Current"]), None);
+    }
+
+    #[test]
+    fn a_bullet_token_reads_one_bullet_under_its_rule() {
+        assert_eq!(bullet_token("- `check-x` — new.", TokenRule::GateName), Some("check-x"));
+        assert_eq!(bullet_token("- `KIT_A` → `KIT_B`", TokenRule::Backticked), Some("KIT_A"));
+        assert_eq!(bullet_token("- **`kit/bin/t.sh`** refuses", TokenRule::Bolded), Some("`kit/bin/t.sh`"));
+        assert_eq!(bullet_token("- **x** y", TokenRule::GateName), None);
     }
 
     // spec: gate-sdk/SPEC.md §lib/declaration.sh — a drained surface is its header line alone, so

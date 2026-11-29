@@ -300,9 +300,6 @@ jobs:
           slug="${matches[0]##*/}"; slug="${slug%.md}"
           url="https://$apex${RELEASE_NOTE_URL_PATH//\{slug\}/$slug}"
           body="$RUNNER_TEMP/release-body.md"
-          printf '%s\n\n%s\n' \
-            'Full release note, including the allowed-red set and every behavior change:' \
-            "$url" > "$body"
           echo "release note for $TAG: ${matches[0]} -> $url"
 
           tarballs=(dist/*.tgz)
@@ -334,6 +331,34 @@ jobs:
               --source-ref "refs/tags/$TAG"
           done
 
+          # spec: installer/SPEC.md §The release body — the record's published line reads the annotated tag object, never a lightweight ref in its place
+          git fetch --depth=1 --force origin "+refs/tags/$TAG:refs/tags/$TAG"
+
+          # spec: installer/SPEC.md §The release body — the first verified per-target archive, in name order, whose binary runs here; no platform is named
+          tools="$RUNNER_TEMP/release-body-binary"
+          bin=""
+          for f in dist/checkwright-gates-*.tar.gz; do
+            rm -rf "$tools"
+            mkdir -p "$tools"
+            tar -xzf "$f" -C "$tools"
+            for c in "$tools"/*/checkwright-gates; do
+              if [ -f "$c" ] && "$c" --list >/dev/null 2>&1; then bin="$c"; fi
+            done
+            if [ -n "$bin" ]; then
+              echo "release body written by the binary of ${f##*/}"
+              break
+            fi
+          done
+          if [ -z "$bin" ]; then
+            echo "no per-target archive in dist yields a checkwright-gates that runs on this runner" >&2
+            exit 1
+          fi
+
+          # spec: installer/SPEC.md §The release body — the body is the record, derived from the tag, the note and the attested assets
+          "$bin" --emit release-body --tag "$TAG" --note "${matches[0]}" --note-url "$url" --dist dist > "$body"
+          # spec: installer/SPEC.md §The release body — no Release carries a record its own reader refuses
+          "$bin" check-release-body --body "$body"
+
           # spec: RELEASING.md §The front-door rehearsal — the release before this one, read before this one is created or edited; empty where none is published
           previous="$(gh release list --exclude-drafts --limit 30 --json tagName,publishedAt \
             | jq -r --arg tag "$TAG" '[.[] | select(.tagName != $tag)] | sort_by(.publishedAt) | last | .tagName // empty')"
@@ -344,11 +369,13 @@ jobs:
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --title "$TAG" --prerelease --notes-file "$body"
           else
-            existing="$(gh release view "$TAG" --json body --jq '.body')"
-            case "$existing" in
-              *"$url"*) echo "Release $TAG body already carries $url" ;;
-              *)        gh release edit "$TAG" --notes-file "$body" ;;
-            esac
+            # spec: installer/SPEC.md §The release body — an existing body is rewritten unless it is the record, byte for byte after one trailing CR per line
+            existing="$(gh release view "$TAG" --json body --jq '.body' | sed 's/\r$//')"
+            if [ "$existing" = "$(< "$body")" ]; then
+              echo "Release $TAG body already is the record"
+            else
+              gh release edit "$TAG" --notes-file "$body"
+            fi
           fi
           gh release upload "$TAG" "${assets[@]}" --clobber
           echo "attached ${#assets[@]} asset(s) to $TAG: ${assets[*]##*/}"

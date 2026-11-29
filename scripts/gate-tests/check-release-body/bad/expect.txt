@@ -1,0 +1,4 @@
+body-order.txt:6: the item line is out of order (header, version, commit, published, items, assets, note)
+body-order.txt:7: a value carries a malformed '%' escape
+body-63.txt:3: 'commit' value '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde' is not 40 or 64 lowercase hexadecimal digits
+body-65.txt:3: 'commit' value '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0' is not 40 or 64 lowercase hexadecimal digits

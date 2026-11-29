@@ -56,6 +56,7 @@ mod programs;
 mod provenance;
 mod queue;
 mod registry;
+mod release_body;
 mod release_sections;
 mod rule_blocks;
 mod release_stamp;

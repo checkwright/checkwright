@@ -1,0 +1,3 @@
+# --body <file>...: the body half, one record per file, read by the reader the
+# emitter calls; the battery half over workflows is pinned by unit tests.
+--body body-40.txt --body body-64.txt

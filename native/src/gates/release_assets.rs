@@ -436,13 +436,16 @@ fn publish_half(
 
 // spec: gate-sdk/SPEC.md §check-release-assets — one line, the stem's in-process digest and its
 // bare name, the shape `sha256sum -c` reads beside the downloaded asset
-fn sidecar_fault(dir: &str, sidecar: &str, stem: &str, text: &str, digest: &str) -> Option<String> {
+pub(crate) fn sidecar_line(text: &str) -> Option<(&str, &str)> {
     let line = text.strip_suffix('\n').unwrap_or(text);
     let hex_led = line.len() > 66 && line.as_bytes()[..64].iter().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(b));
-    let shaped = (hex_led && !line.contains('\n'))
+    (hex_led && !line.contains('\n'))
         .then(|| line.split_at(64))
-        .and_then(|(hex, rest)| rest.strip_prefix("  ").or_else(|| rest.strip_prefix(" *")).map(|n| (hex, n)));
-    match shaped {
+        .and_then(|(hex, rest)| rest.strip_prefix("  ").or_else(|| rest.strip_prefix(" *")).map(|n| (hex, n)))
+}
+
+fn sidecar_fault(dir: &str, sidecar: &str, stem: &str, text: &str, digest: &str) -> Option<String> {
+    match sidecar_line(text) {
         None => Some(format!(
             "{}: sidecar '{}' is not one '<64 lowercase hex>  {}' line",
             dir, sidecar, stem

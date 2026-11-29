@@ -68,6 +68,7 @@ pub mod queue_index;
 pub mod queue_migrate;
 pub mod queue_verbs;
 pub mod reads_census;
+pub mod release_body;
 pub mod release_table;
 pub mod hook_knobs;
 pub mod docs_since;
@@ -357,6 +358,11 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
             crate::release_sections::SECTIONS_KNOB,
             crate::release_sections::ALIASES_KNOB,
         ],
+    ),
+    (
+        "--emit-release-body",
+        Arm::Emit(release_body::emit, Grammar::Parsed(release_body::USAGE)),
+        &[crate::release_sections::SECTIONS_KNOB, crate::release_sections::ALIASES_KNOB],
     ),
     // spec: gate-sdk/SPEC.md §check-hook-knobs-fresh — each row's default is the roster's, so the
     // pages dir is the one knob whose value it reads

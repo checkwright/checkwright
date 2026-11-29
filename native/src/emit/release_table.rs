@@ -69,16 +69,21 @@ fn count(text: &str, s: &Section) -> Option<usize> {
 
 // spec: installer/SPEC.md §The releases table — a gates bullet, or a knob bullet carrying the
 // arrow after its lead token: a rename or a removal, never an addition
+pub fn bullet_needs_action(role: Role, bullet: &str) -> bool {
+    match role {
+        Role::Gates => true,
+        Role::Knobs => declaration::after_lead_token(bullet).is_some_and(|rest| rest.contains(ARROW)),
+        _ => false,
+    }
+}
+
 fn needs_action(text: &str, roster: &[Section]) -> bool {
-    let bullets = |role: Role| -> Vec<&str> {
-        rs::find(roster, role)
-            .and_then(|s| declaration::section_bullets(text, &s.names()))
+    roster.iter().any(|s| {
+        declaration::section_bullets(text, &s.names())
             .unwrap_or_default()
-    };
-    !bullets(Role::Gates).is_empty()
-        || bullets(Role::Knobs)
             .iter()
-            .any(|b| declaration::after_lead_token(b).is_some_and(|rest| rest.contains(ARROW)))
+            .any(|b| bullet_needs_action(s.role, b))
+    })
 }
 
 fn table(notes: &[Note], roster: &[Section]) -> String {

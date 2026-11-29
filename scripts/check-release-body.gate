@@ -1,0 +1,2 @@
+# graph: couples=installer/SPEC.md,.github/workflows/publish.yml dir=one valve=none tier=precommit
+# spec: installer/SPEC.md §The release body — the publish workflow writes each Release body with the record's emitter and checks it with the record's reader before the Release exists, and a body file is held to the reader's rules

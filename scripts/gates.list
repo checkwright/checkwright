@@ -136,6 +136,7 @@ check-tightened-gates-grammar
 check-release-declaration-parity
 check-release-change-declared
 check-release-assets
+check-release-body
 check-consumer-value-literal
 check-npm-publish-spec
 check-manifest-temporal

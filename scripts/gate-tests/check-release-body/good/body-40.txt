@@ -1,0 +1,11 @@
+release-body: 1
+version: v0.1.0
+commit: 0123456789abcdef0123456789abcdef01234567
+published: 2026-01-01T00:00:00Z
+
+item: check-x install: https://example.test/posts/n#new-and-tightened-gates change: migrate
+item: check-x install: https://example.test/posts/n#knob-changes change: additive
+item: kit/bin/a%20tool.sh install: docs/n.md change: additive future-pair: x
+future-kind: anything at: all
+asset: app-0.1.0.tgz sha256: 62fe91092cbcd038538620b0b39e5d69e627e6906d94d27fcbd35056801a9da3 size: 1024
+note: https://example.test/posts/n

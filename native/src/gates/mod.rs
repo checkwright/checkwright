@@ -173,6 +173,7 @@ pub mod tightened_gates_grammar;
 pub mod release_declaration_parity;
 pub mod release_change_declared;
 pub mod release_assets;
+pub mod release_body;
 pub mod tracking_claim;
 pub mod tree_terms;
 pub mod unmarked_claim;
@@ -1791,6 +1792,14 @@ pub const REGISTRY: &[GateEntry] = &[
         &["GATE_SDK_NATIVE_PUBLISH_WORKFLOW", "GATE_SDK_NATIVE_TARGETS_FILE"],
         "-",
         &[("tar", "")],
+    ),
+    (
+        "check-release-body",
+        release_body::run,
+        &[],
+        &["GATE_SDK_NATIVE_PUBLISH_WORKFLOW"],
+        "-",
+        &[],
     ),
     // spec: gate-sdk/SPEC.md §check-reads-couples — no walk root: the members come from the
     // registry, the crate files from their derived cuts, and the tracked set from git

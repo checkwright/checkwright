@@ -1,1 +1,5 @@
 # contract: gate-sdk/SPEC.md §upgrade-smoke — the accumulating release declaration surface; the note's declaration-bearing sections in the note's grammar, Platforms excepted since composition derives it, appended by the session landing a kit-shipped change or the one discovering its omission, composed into the release note and drained to this header at the tag.
+
+## Behavior changes
+
+- **The GitHub Release body** is a machine-readable record from this release on: one `key: value` line per fact (the version, the tagged commit, the publish instant, one `item` per declaration-bearing bullet of the note with where to take it and whether it needs a migration, one `asset` per attached file with its digest and size, and the note's URL), its grammar and reader rules in installer/SPEC.md §The release body. The gate binary gains the `--emit release-body` arm that writes it and the `check-release-body` gate that checks it, which a consumer may register. Earlier Releases keep their prose body, which a reader reads as carrying no record. Nothing to reconcile unless you read Release bodies.
