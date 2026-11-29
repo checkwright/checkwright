@@ -1,16 +1,8 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: orphan-reader-fixes-pass
+## Iteration: —
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
-
-  **Set record**
-
-  **The unit set (2026-11-29, scope, on the lead's decision taking both carried gap bullets, not a ruling):** the debt `rust-orphan-reader-misreads` and `plan-provenance-overclaim`, both promoted from the prior close's inbox. Kept deferred on budget, under the lead's stated preference: `test-shard-merge`, leading the next iteration. No feature is promoted, so no spec stage runs and no amendment reaches two components.
-
-  **The pushes (2026-11-29, scope, inside the budget):** push need 2 against 2, both at close. The closing push carries the prior close's drain commit; the release tag push is close's cut, spent by `rust-orphan-reader-misreads`.
-
-  **The drain (2026-11-29, build, lead decision, not a ruling):** build's `include!` trailing-comma bullet is fixed at close's drain and rides the release tag, its declaration amended to cover it.
 
 ---
 
