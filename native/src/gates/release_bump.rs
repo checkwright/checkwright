@@ -124,6 +124,44 @@ fn is_disposition(line: &str) -> bool {
     line[i..].starts_with(" release ")
 }
 
+// spec: lifecycle-kit/SPEC.md §templates/stages/ — one disposition line per iteration in the live
+// file; committed history is not read, since a line rewritten in place stays there by design
+fn duplicate_iterations(text: &str) -> Vec<(String, Vec<usize>)> {
+    let mut seen: Vec<(String, Vec<usize>)> = Vec::new();
+    for (i, line) in text.lines().enumerate() {
+        if !is_disposition(line) {
+            continue;
+        }
+        let slug = line.split(' ').next().unwrap_or("");
+        match seen.iter_mut().find(|(s, _)| s == slug) {
+            Some((_, lines)) => lines.push(i + 1),
+            None => seen.push((slug.to_string(), vec![i + 1])),
+        }
+    }
+    seen.retain(|(_, lines)| lines.len() > 1);
+    seen
+}
+
+fn cardinality_findings(disposition: &str) -> Result<Vec<String>, Fault> {
+    if !Path::new(disposition).exists() {
+        return Ok(Vec::new());
+    }
+    let text = read_text(disposition).map_err(Fault::input)?;
+    Ok(duplicate_iterations(&text)
+        .into_iter()
+        .map(|(slug, lines)| {
+            let at: Vec<String> = lines.iter().map(|n| n.to_string()).collect();
+            format!(
+                "{}: lines {} are {} disposition lines for iteration '{}', and the file carries one line per iteration (lifecycle-kit/SPEC.md §templates/stages/)",
+                disposition,
+                at.join(", "),
+                lines.len(),
+                slug
+            )
+        })
+        .collect())
+}
+
 // spec: gate-sdk/SPEC.md §Fail-closed contract — an unreadable file is an error the caller
 // surfaces, never a silently smaller corpus; bytes that are not UTF-8 are read as the shell
 // holder's tools read them rather than refused
@@ -154,6 +192,15 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     if !Path::new(posts).is_dir() {
         return Err(Fault::refused(format!("posts dir not found: {}", posts)));
     }
+    let duplicates = cardinality_findings(disposition)?;
+    if !duplicates.is_empty() {
+        println!("check-release-bump: the live disposition file carries more than one line for an iteration:");
+        for f in &duplicates {
+            println!("  {}", f);
+        }
+        println!("  help: rewrite that iteration's line in place, keeping the current disposition, rather than appending a second.");
+    }
+    let red = !duplicates.is_empty();
 
     let mut rows: Vec<Row> = Vec::new();
     for f in walk::glob_files(Path::new(posts), &["*.md".to_string()]).map_err(Fault::input)? {
@@ -198,6 +245,9 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         if let Some(f) = floor {
             println!("check-release-bump: an outstanding deferred release (v{}, {}) floors the newest note, and a single-note tree cannot ride it out:", f.1, disposition);
             println!("  help: cut the note at v{} or above, or discharge the deferral with a disposition line releasing at or above it.", f.1);
+            return Ok(1);
+        }
+        if red {
             return Ok(1);
         }
         println!(
@@ -281,6 +331,9 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         }
     }
 
+    if red {
+        return Ok(1);
+    }
     let inheriting = match floor {
         Some(f) => format!(", inheriting outstanding deferral v{}", f.1),
         None => String::new(),
@@ -418,5 +471,13 @@ mod tests {
         assert!(!is_disposition("Some-iter release v0.1.0"));
         assert!(!is_disposition("some-iter released v0.1.0"));
         assert!(!is_disposition("# a comment line"));
+    }
+
+    #[test]
+    fn two_lines_for_one_iteration_are_one_finding_naming_both_lines() {
+        let text = "# header\nalpha release deferred:v0.2.0 — held\nbeta release v0.1.0 — shipped\nalpha release v0.2.0 — shipped\n";
+        assert_eq!(duplicate_iterations(text), vec![("alpha".to_string(), vec![2, 4])]);
+        assert!(duplicate_iterations("alpha release v0.1.0\nbeta release v0.2.0\n").is_empty());
+        assert!(duplicate_iterations("# alpha release v0.1.0\nalpha release v0.1.0\n").is_empty());
     }
 }

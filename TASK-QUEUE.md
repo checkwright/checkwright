@@ -14,16 +14,6 @@
 
 ## New Features
 
-### release-record-gates
-
-[spec: SPEC-release-record-gates.md]
-
-Two release records state contracts no gate holds. `.workflow/release-disposition.txt`'s header says one line per iteration, and a second line for one iteration passes. And `check-release-bump` passes a patch-only bump for a stricter gate whenever the note declares nothing, since nothing requires a declaration for a shipped gate's code change.
-
-**Deliverable:** design-pending, a feature: a check holding the disposition file to one line per iteration, and a declaration owed when a shipped gate's code changes, each with its fixture pair.
-
-**Cost while deferred:** a stricter gate can ship as a patch, the bump an adopter takes unread; content-checks-pass' close met it when its patch cut for two review fixes was ruled and then deferred. Surfaced 2026-11-26 at content-checks-pass' close; filed at the next scope. Owner lookup: `release-disposition`, `release-bump`, `patch-only` in this file and the disposed-findings record, none; owner installer/SPEC.md §Versioning and lifecycle-kit/SPEC.md §templates/stages/.
-
 ## Technical Debt
 
 ### foreign-clone-alternates
@@ -1024,4 +1014,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 ## Done
 
 - machine-readable-release-body
+- release-record-gates
 

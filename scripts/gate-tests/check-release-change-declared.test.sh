@@ -99,6 +99,29 @@ check_case "data-template-reds" "$f" 1 "alpha-kit/templates/alpha-config.knobs �
 check_case "dir-and-basename-covers" "$FIXTURES/bad" 1 "alpha-kit/bin/two.sh" "alpha-kit/bin/one.sh" \
     release-declarations.md changes.txt base
 
+# G' — class G against a real tag: a new kit gate, its bad/expect.txt absent at the
+# base, reds at its own pre-commit and a staged gates bullet naming it clears it.
+g="$tmp/newgate"
+mkrepo "$g"
+git -C "$g" tag -a v9.1.0 -m v9.1.0
+mkdir -p "$g/alpha-kit/checks" "$g/alpha-kit/gate-tests/check-new/bad"
+printf '# graph: couples=- dir=one valve=none tier=precommit\n' >"$g/alpha-kit/checks/check-new.gate"
+printf 'a finding\n' >"$g/alpha-kit/gate-tests/check-new/bad/expect.txt"
+git -C "$g" add -A
+check_case "new-gate-reds" "$g" 1 "alpha-kit/gate-tests/check-new/bad/expect.txt — class G" ""
+printf '\n## New and tightened gates\n\n- `check-new` — a new gate.\n' >>"$g/.workflow/release-declarations.md"
+git -C "$g" add .workflow/release-declarations.md
+check_case "new-gate-declared-clean" "$g" 0 "1 grown red fixture(s)" ""
+
+# G'' — a bad/expect.txt under a kit root with no matching descriptor is outside the class.
+n="$tmp/nodescriptor"
+mkrepo "$n"
+git -C "$n" tag -a v9.1.0 -m v9.1.0
+mkdir -p "$n/alpha-kit/gate-tests/check-orphan/bad"
+printf 'a finding\n' >"$n/alpha-kit/gate-tests/check-orphan/bad/expect.txt"
+git -C "$n" add -A
+check_case "no-descriptor-outside-class" "$n" 0 "0 grown red fixture(s)" ""
+
 # --- refusals: exit 2, never a pass ------------------------------------------
 h="$tmp/noheader"
 mkrepo "$h"
@@ -129,5 +152,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-release-change-declared.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "check-release-change-declared.test: ok (no reachable v* tag is dormant and says so; a staged deletion reds at its own pre-commit and a staged bullet clears it while an unstaged one does not; a rename reds its old path; a comment-only claimed-template edit passes and a data edit is class T; the dir-and-basename form covers only the basename it names; a headerless or absent surface, a dump with no base line or no base dir, and a tree outside a repository each fail closed)"
+echo "check-release-change-declared.test: ok (no reachable v* tag is dormant and says so; a staged deletion reds at its own pre-commit and a staged bullet clears it while an unstaged one does not; a rename reds its old path; a comment-only claimed-template edit passes and a data edit is class T; the dir-and-basename form covers only the basename it names; a new kit gate whose red fixture is absent at the tag reds at its own pre-commit and clears with a gates bullet naming it, while a red fixture with no descriptor beside it is outside class G; a headerless or absent surface, a dump with no base line or no base dir, and a tree outside a repository each fail closed)"
 exit 0

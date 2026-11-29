@@ -1,4 +1,5 @@
-3 kit-shipped change(s) since v1.0.0 are not named
+4 kit-shipped change(s) since v1.0.0 are not declared
 alpha-kit/bin/gone.sh — class R
 alpha-kit/bin/two.sh — class R
 alpha-kit/templates/alpha-config.knobs — class T
+alpha-kit/gate-tests/check-beta/bad/expect.txt — class G, a red case added to a shipped gate (1 non-blank line(s) at the base, 2 now)

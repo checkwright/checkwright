@@ -334,9 +334,42 @@ check_deferral "disposition-token-refused" "$o" \
     'alpha release deferred:v0.2 — a two-field token
 ' 3 "alpha release deferred:v0.2"
 
+# --- one disposition line per iteration ---------------------------------------
+# The arm reads the live file only. A line rewritten in place across two commits
+# leaves both values in committed history, which the deferral derivation reads,
+# and passes; two lines for two iterations pass; two for one red, naming both.
+p="$tmp/cardinality"
+write_note "$p/posts" "0.1.0" "None." "None."
+write_note "$p/posts" "0.2.0" "None." "None."
+git -C "$p" init -q 2>/dev/null
+git -C "$p" config user.email t@example.invalid
+git -C "$p" config user.name t
+git -C "$p" config commit.gpgsign false
+printf 'alpha release deferred:v0.2.0 — held back\n' > "$p/disposition.txt"
+git -C "$p" add -A
+git -C "$p" commit -qm deferred
+printf 'alpha release v0.2.0 — shipped\n' > "$p/disposition.txt"
+git -C "$p" commit -qam rewritten
+check_deferral "rewritten-in-place-clean" "$p" \
+    'alpha release v0.2.0 — shipped
+' 0 "RELEASE-BUMP: clean"
+check_deferral "two-iterations-clean" "$p" \
+    'alpha release v0.1.0 — shipped
+beta release v0.2.0 — shipped
+' 0 "RELEASE-BUMP: clean"
+check_deferral "two-lines-one-iteration-red" "$p" \
+    '# header
+alpha release deferred:v0.2.0 — held back
+alpha release v0.2.0 — shipped
+' 1 "lines 2, 3 are 2 disposition lines for iteration 'alpha'"
+check_deferral "two-lines-one-iteration-single-note-red" "$h" \
+    'alpha release none — nothing
+alpha release none — still nothing
+' 1 "disposition lines for iteration 'alpha'"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-release-bump.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "check-release-bump.test: ok (a note under composition missing any roster section, Platforms included, fails closed and a former heading does not stand in there; its summary table reds when absent, miscounted, misanchored or short a row, printing the rows it derives; an unknown roster role refuses at exit 2; a tagged note's former gates heading still counts toward the floor; the non-empty section floors a patch red and passes a minor; all-None patch stays clean; an outstanding deferral floors a patch red and a single-note tree too, discharges on a later release line, passes a minor that clears it, and reds a minor bump the numeric floor still sits above; the roster presence assertion arms on a note under composition, reds when the section is absent there, and reports itself dormant once the note's version is tagged; a version token outside the triple refuses at exit 3 naming the token, its source and the grammar, from a note key and from a disposition line alike)"
+echo "check-release-bump.test: ok (a note under composition missing any roster section, Platforms included, fails closed and a former heading does not stand in there; its summary table reds when absent, miscounted, misanchored or short a row, printing the rows it derives; an unknown roster role refuses at exit 2; a tagged note's former gates heading still counts toward the floor; the non-empty section floors a patch red and passes a minor; all-None patch stays clean; an outstanding deferral floors a patch red and a single-note tree too, discharges on a later release line, passes a minor that clears it, and reds a minor bump the numeric floor still sits above; the roster presence assertion arms on a note under composition, reds when the section is absent there, and reports itself dormant once the note's version is tagged; a version token outside the triple refuses at exit 3 naming the token, its source and the grammar, from a note key and from a disposition line alike; two live disposition lines for one iteration red naming both, while a line rewritten in place across commits and one line each for two iterations pass)"
 exit 0

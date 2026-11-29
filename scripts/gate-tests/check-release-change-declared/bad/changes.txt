@@ -1,7 +1,9 @@
 # One undeclared tool removal (class R), one named only outside its dir-and-basename bullet,
-# one covered by that bullet, and a data change to a claimed template (class T).
+# one covered by that bullet, a data change to a claimed template (class T), and a kit gate
+# whose red fixture grew a line with no gates bullet naming it (class G).
 base v1.0.0
 D	alpha-kit/bin/gone.sh
 D	alpha-kit/bin/one.sh
 D	alpha-kit/bin/two.sh
 M	alpha-kit/templates/alpha-config.knobs
+M	alpha-kit/gate-tests/check-beta/bad/expect.txt

@@ -1,6 +1,6 @@
-// spec: gate-sdk/SPEC.md §check-release-change-declared — every kit `bin/` path removed and every
-// template `init` claims changed since the nearest reachable `v*` tag is named on the release
-// declaration surface's behavior or gate-authoring section
+// spec: gate-sdk/SPEC.md §check-release-change-declared — every kit tool removed, claimed template
+// changed and kit gate's red fixture grown since the nearest reachable `v*` tag is named on the
+// release declaration surface
 use crate::exit::Fault;
 use crate::declaration;
 use crate::release_sections;
@@ -25,6 +25,7 @@ pub fn run(args: &[String]) -> i32 {
 enum Class {
     Removed,
     Template,
+    Gate,
 }
 
 // spec: gate-sdk/SPEC.md §check-release-change-declared — the two readings of the change set: the
@@ -201,6 +202,25 @@ fn declared(bullets: &[&str], path: &str) -> bool {
         .any(|b| b.contains(path) || (!dir.is_empty() && b.contains(&dir) && b.contains(base)))
 }
 
+// spec: gate-sdk/SPEC.md §check-release-change-declared — class G's path: a kit gate's red fixture
+// expectation, `<root>/gate-tests/<gate>/bad/expect.txt`, naming the gate it pins
+fn red_fixture_gate<'a>(roots: &[String], path: &'a str) -> Option<(&'a str, String)> {
+    roots.iter().find_map(|r| {
+        let rest = walk::rel_under(&format!("{}/gate-tests", r), path)?;
+        let [gate, "bad", "expect.txt"] = rest.split('/').collect::<Vec<_>>()[..] else {
+            return None;
+        };
+        if gate.is_empty() {
+            return None;
+        }
+        Some((gate, format!("{}/checks/{}.gate", r, gate)))
+    })
+}
+
+fn non_blank(text: Option<&str>) -> usize {
+    text.map(|t| t.lines().filter(|l| !l.trim().is_empty()).count()).unwrap_or(0)
+}
+
 fn rule(args: &[String]) -> Result<i32, Fault> {
     let decl_file = match args.first().filter(|a| !a.is_empty()) {
         Some(a) => a.clone(),
@@ -244,10 +264,27 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
 
     let claimed = claimed(&roots).map_err(Fault::input)?;
     let mut subjects: Vec<(String, Class)> = Vec::new();
+    let mut grown: Vec<(String, String, usize, usize)> = Vec::new();
     for (status, path) in source.changes(&base).map_err(src_err)? {
         let removed_tool = status == "D" && roots.iter().any(|r| walk::under(&format!("{}/bin", r), &path));
         if removed_tool {
             subjects.push((path, Class::Removed));
+            continue;
+        }
+        // spec: gate-sdk/SPEC.md §check-release-change-declared — class G: the gate's descriptor in
+        // the index, and more non-blank expectation lines there than at the base, absent counting zero
+        if let Some((gate, descriptor)) = red_fixture_gate(&roots, &path) {
+            let Some(now) = source.in_index(&path).map_err(src_err)? else {
+                continue;
+            };
+            if source.in_index(&descriptor).map_err(src_err)?.is_none() {
+                continue;
+            }
+            let (was, is) = (non_blank(source.at_base(&base, &path).map_err(src_err)?.as_deref()), non_blank(Some(&now)));
+            if is > was {
+                grown.push((path.clone(), gate.to_string(), was, is));
+                subjects.push((path, Class::Gate));
+            }
             continue;
         }
         if !claimed.iter().any(|c| c == &path) {
@@ -276,35 +313,62 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         .into_iter()
         .filter(|l| l.starts_with("- ") || l.starts_with("* "))
         .collect();
-    let missing: Vec<&(String, Class)> = subjects.iter().filter(|(p, _)| !declared(&bullets, p)).collect();
+    // spec: gate-sdk/SPEC.md §check-release-change-declared — a class G path is declared by a
+    // top-level gates bullet whose lead token, under that role's token rule, is its gate
+    let gate_tokens: Vec<&str> = match release_sections::find(&roster, release_sections::Role::Gates) {
+        Some(s) => {
+            let rule = s.role.token_rule().ok_or_else(|| Fault::refused("the gates role carries no token rule"))?;
+            declaration::section_bullets(&surface, &s.names())
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|l| l.starts_with("- ") || l.starts_with("* "))
+                .filter_map(|l| declaration::bullet_token(l, rule))
+                .collect()
+        }
+        None => Vec::new(),
+    };
+    let detail = |p: &str| grown.iter().find(|(path, ..)| path == p);
+    let missing: Vec<&(String, Class)> = subjects
+        .iter()
+        .filter(|(p, c)| match c {
+            Class::Gate => !detail(p).is_some_and(|(_, g, ..)| gate_tokens.contains(&g.as_str())),
+            _ => !declared(&bullets, p),
+        })
+        .collect();
 
     if !missing.is_empty() {
         println!(
-            "{}: {} kit-shipped change(s) since {} are not named in {}'s {} section:",
+            "{}: {} kit-shipped change(s) since {} are not declared on {}:",
             NAME,
             missing.len(),
             base,
-            decl_file,
-            label
+            decl_file
         );
         for (p, class) in &missing {
             match class {
                 Class::Removed => println!("  {} — class R, a removed kit tool: add a {} bullet naming this path and what replaced it", p, label),
                 Class::Template => println!("  {} — class T, a changed template `init` claims: add a {} bullet naming this path, and a '{}' bullet for each gate the change can red", p, label, gates),
+                Class::Gate => {
+                    if let Some((_, gate, was, is)) = detail(p) {
+                        println!("  {} — class G, a red case added to a shipped gate ({} non-blank line(s) at the base, {} now): add a '{}' bullet whose lead token is {}, naming what the new case pins", p, was, is, gates, gate);
+                    }
+                }
             }
         }
         println!("  help: append the bullet(s) to {} in this commit — the session that finds an undeclared kit-shipped change declares it (gate-sdk/SPEC.md §upgrade-smoke)", decl_file);
         return Ok(1);
     }
 
-    let removed = subjects.iter().filter(|(_, c)| *c == Class::Removed).count();
+    let count = |class: Class| subjects.iter().filter(|(_, c)| *c == class).count();
     println!(
-        "RELEASE-CHANGE-DECLARED: clean ({} removed kit tool path(s) and {} changed claimed template(s) since {}, each named in {}'s {} section)",
-        removed,
-        subjects.len() - removed,
+        "RELEASE-CHANGE-DECLARED: clean ({} removed kit tool path(s) and {} changed claimed template(s) since {}, each named in {}'s {} section, and {} grown red fixture(s), each under a '{}' bullet naming its gate)",
+        count(Class::Removed),
+        count(Class::Template),
         base,
         decl_file,
-        label
+        label,
+        count(Class::Gate),
+        gates
     );
     Ok(0)
 }
@@ -329,5 +393,21 @@ mod tests {
     fn a_comment_or_order_edit_is_no_data_change() {
         assert_eq!(data_lines("# a\nx\ny\n"), data_lines("y\n\n# b\nx\n"));
         assert_ne!(data_lines("x\n"), data_lines("x\nx\n"));
+    }
+
+    // spec: gate-sdk/SPEC.md §check-release-change-declared — class G's path names one gate directly
+    // under a resolved root's `gate-tests/`, and its expectation counts non-blank lines only
+    #[test]
+    fn a_red_fixture_path_names_its_gate_and_counts_non_blank_lines() {
+        let roots = ["a-kit".to_string()];
+        assert_eq!(
+            red_fixture_gate(&roots, "a-kit/gate-tests/check-x/bad/expect.txt"),
+            Some(("check-x", "a-kit/checks/check-x.gate".to_string()))
+        );
+        assert_eq!(red_fixture_gate(&roots, "a-kit/gate-tests/check-x/good/expect.txt"), None);
+        assert_eq!(red_fixture_gate(&roots, "a-kit/gate-tests/n/check-x/bad/expect.txt"), None);
+        assert_eq!(red_fixture_gate(&roots, "b-kit/gate-tests/check-x/bad/expect.txt"), None);
+        assert_eq!(non_blank(Some("a\n\n  \nb\n")), 2);
+        assert_eq!(non_blank(None), 0);
     }
 }
