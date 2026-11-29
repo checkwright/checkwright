@@ -109,6 +109,7 @@
 2548cp docs/posts/2026-11-28-checkwright-v0-48-0.md
 3902cp docs/posts/2026-11-28-checkwright-v0-49-0.md
 6284cp docs/posts/2026-11-29-checkwright-v0-50-0.md
+3218cp docs/posts/2026-11-29-checkwright-v0-51-0.md
 7064cp docs/projection-fan-outs.md
 1460cp docs/queue-kit/index.md
 8559cp docs/requirements.md
