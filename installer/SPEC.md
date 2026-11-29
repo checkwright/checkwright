@@ -1500,7 +1500,7 @@ An upgrade runs in two phases.
 
 Two shipped tools carry this contract. The upgrade smoke (gate-sdk/SPEC.md §upgrade-smoke) is its executable proof: it drives both phases against a scratch consumer and asserts the phase-A sync is deterministic. It also asserts the red set stays within `TO`'s gates-section declaration, the target note's when `TO` is a tag and the release declaration surface in `TO`'s own tree when it is not. The upgrade skill (lifecycle-kit/SPEC.md §templates/upgrade.md) is the phase-B disposition ritual a consumer runs to register the note's newly declared gates and disposition each red.
 
-Release notes are dated posts under `docs/posts/`. Each carries a `release: vX.Y.Z` key in its front matter, read as canon-kit/SPEC.md §The shared spec adapters' front-matter span, the key that resolves a version to its note, and the sections the roster names.
+Release notes are dated posts under `docs/posts/`. Each carries a `release: vX.Y.Z` key in its front matter, read as canon-kit/SPEC.md §The shared spec adapters' front-matter span, the key that resolves a version to its note, and the sections the roster names. §The release body is the machine-readable twin of the note's declaration-bearing sections, one `item` line per bullet.
 
 **The roster is the knob `GATE_SDK_RELEASE_SECTIONS`** (gate-sdk/SPEC.md §Layout and configuration). Each element is `<role>: <heading>`, and element order is note order. The roles are kit constants and the headings are the consumer's. The default holds six sections: In brief (`brief`), New and tightened gates (`gates`), Knob changes (`knobs`), Gate-authoring changes (`authoring`), Platforms (`platforms`) and Behavior changes (`behavior`). **In brief** is the human read, and every section after it is **declaration-bearing**, reconciled by a mechanical consumer. Prose elsewhere names those classes or a role rather than counting sections, so adding one does not silently falsify a sentence somewhere else. A consumer may omit a role, and every reader then treats that section as absent from the grammar.
 
@@ -1569,6 +1569,72 @@ Honest limit on Behavior changes: **its bullets are declared for the human upgra
 `check-release-table-fresh` (this repo's `scripts/`) compares the page's block with the arm's rendering in process. A stale block is one finding, and it prints the regen command. Its positional form is `check-release-table-fresh [posts-dir page]`, so a fixture tree stands in.
 
 The table is generated rather than maintained: the arm reads each note's sections through the declaration holder every release gate reads, so the table and the gates cannot disagree on what a section holds.
+
+### The release body
+
+A Release's body is a **record**: one line per fact, in a grammar a consumer parses from the Releases API without fetching anything else. The grammar names no host and no project, so any project can emit it and one reader serves every project that does. Schema `1` is fixed here; this repository's producer binding follows it.
+
+**Encoding.** The body is UTF-8 text with LF line ends and no byte-order mark; a final newline is optional. A line is one or more **pairs** joined by a single space (U+0020), with no leading or trailing space. A pair is a **key**, a colon, a single space and a **value**. A key matches `[a-z][a-z0-9-]*`. A value is a non-empty run of bytes 0x21 to 0x7E. Any other byte of the value's UTF-8 spelling, and `%` itself, is written `%XX`, two uppercase hexadecimal digits; an emitter escapes nothing else, so every value has one spelling. A reader decodes `%XX` in either case. The first pair's key names the line's **kind**.
+
+**Line kinds**, each with its fixed pairs in order:
+
+| Kind | Fixed pairs | Value grammar | Cardinality |
+| --- | --- | --- | --- |
+| `release-body` | `release-body:` | the schema integer, decimal without a leading zero; `1` | exactly once, the first line |
+| `version` | `version:` | the release's tag name, verbatim | exactly once |
+| `commit` | `commit:` | the commit the tag names, 40 or 64 lowercase hexadecimal digits | exactly once |
+| `published` | `published:` | the release instant in UTC, `YYYY-MM-DDTHH:MM:SSZ`, a valid calendar date and time | exactly once |
+| `item` | `item:` `install:` `change:` | the item's id; a URL or a repository-relative path at `commit`; `additive` or `migrate` | any number |
+| `asset` | `asset:` `sha256:` `size:` | the asset's file name as attached; 64 lowercase hexadecimal digits; its byte length in decimal without a leading zero | any number |
+| `note` | `note:` | a URL | at most once |
+
+The lines run **header, scalars, items, assets, note**: the `release-body` line, then `version`, `commit` and `published` in that order, then every `item`, then every `asset`, then the `note` line if any. A **URL** is a value opening `<scheme>://` with `<scheme>` matching `[A-Za-z][A-Za-z0-9+.-]*`, followed by at least one byte. A **repository-relative path** is any other value: it opens with no `/`, holds no `\`, and has no `..` segment. An asset name holds no `/`. Each value grammar applies to the decoded value. An item id may repeat across lines, since one change can be taken in two places; an asset name may not.
+
+**What each field means.** `version` names the tag a consumer fetches by and is never parsed as a version: a project's tag scheme is its own. **Identity is `commit`**: two records naming one commit describe one release, whatever their tags say. `published` is the instant the producer declares as the release's, not the moment the host created the Release. An `item` is one change a consumer reconciles: `install` is where it reads how to take it, and `change` says whether taking the release needs an act of its own (`migrate`) or none (`additive`). An `asset` is one file attached to the Release, with the digest and size a consumer checks after download. `note` is the human-readable release note.
+
+**The reader rules**, applied in this order:
+
+1. Read the API's raw `body` field, never a rendered page, and strip one trailing CR from each line, since a body edited in the host's web editor may come back with CRLF line ends.
+2. A body whose first line does not open with the key `release-body` **carries no record**. That is not an error: a Release published before its project emitted the grammar carries prose.
+3. A schema integer the reader does not implement is refused, as is one malformed.
+4. A blank line after the first line is ignored wherever it sits; a blank first line is rule 2's case.
+5. A line whose kind the reader does not know is ignored wherever it sits, and takes no part in the order rule.
+6. A line that is not a run of pairs is refused, a malformed escape and a decoded value that is not UTF-8 among them.
+7. On a known kind, the fixed pairs come first and in order. A missing, malformed or repeated fixed pair is refused. Pairs after the fixed ones whose keys the reader does not know are ignored.
+8. A known kind out of order or outside its cardinality is refused, and so is an `asset` line repeating an earlier asset name.
+9. A refusal refuses the whole record: a reader never acts on part of one.
+
+**Evolution.** Under one schema integer, a change is **additive** only: a new line kind, or a new trailing pair on a known kind, each of which rules 5 and 7 let an older reader ignore. A change to a fixed pair, a value grammar, the order or a field's meaning is a new schema integer, and a reader refusing an integer it does not know is what makes that safe.
+
+**This repository's producer.** `bash gate-sdk/bin/run-gates.sh --emit release-body --tag <tag> --note <file> --note-url <url> --dist <dir>` prints the record on stdout, and the `release` job of `.github/workflows/publish.yml` writes it as the body. The fields are derived, never authored:
+
+- **`version`** is `--tag`. The note's `release:` key must equal it.
+- **`commit`** is the object `<tag>^{commit}` names.
+- **`published`** is the tag's creation date in UTC: an annotated tag's tagger date.
+- **`item`** lines run in roster order over the declaration-bearing roles of `GATE_SDK_RELEASE_SECTIONS` (§The upgrade contract), then in bullet order within each section, one per bullet `declaration::section_bullets` returns. That is the reading the releases table's count cell and "Action on upgrade" rule take, so the record and the table cannot disagree on what a section holds. The id is the bullet's lead token as that role's token rule reads it, with any backtick dropped. `install` is `--note-url`, `#` and the section heading's fragment as the note spells the heading, alias or not. `change` is `migrate` where §The releases table's "Action on upgrade" rule holds for that bullet alone: a `gates` bullet, or a `knobs` bullet carrying `→` after its lead token. It is `additive` otherwise. So a record carries a `migrate` item exactly when the releases table's row reads `yes`. A section whose body is `None` and a roster section the note lacks carry no item, and the `brief` role carries none.
+- **`asset`** lines run one per file in `--dist` not ending `.sha256`, sorted by name byte order. The digest is copied from the file's `<name>.sha256` sidecar, which must hold one line of 64 lowercase hexadecimal digits, a separator and the file's bare name, and is never recomputed: the `pack` job is the digest's one producer (gate-sdk/SPEC.md §Consumer payload). `size` is the file's length.
+- **`note`** is `--note-url`.
+
+The record's writer and reader are one crate module the arm and `check-release-body` both call, so the emitter and the gate cannot hold two dialects. The arm writes no blank line and no pair outside the table, and runs its own output through the reader before printing: a record its own reader refuses is a defect the release must not publish. It exits 2 on a missing, repeated or unknown operand, on a `--tag` that resolves to no commit (gate-sdk/SPEC.md §Output contract puts an operand naming something absent at 2), and on a malformed or unset knob. It exits 3 on an unreadable note or directory, a note whose `release:` key differs from `--tag`, and a commit that is neither 40 nor 64 lowercase hexadecimal digits. It exits 3 too on a declaration-bearing section the holder cannot parse, a missing or malformed sidecar, a `--dist` holding no asset, and a record its own reader refuses.
+
+**The `release` job's wiring.** The job's sparse checkout carries what the arm reads at run time, since the roster resolves from the knob layers. It fetches the tag object itself, so `published` reads the annotated tag rather than a lightweight ref the checkout may write in its place. A `published` line carrying the release commit's committer date rather than its tagger date is the red that names a checkout which did.
+
+After every asset's attestation verifies, the job extracts the per-target archives in name order until one yields a `checkwright-gates` that runs `--list` on the runner; none doing so fails the job. So the job spells no platform (RELEASING.md §The front-door rehearsal) and runs a binary it has just verified. That binary writes the record and runs `check-release-body --body` on it, and a refusal of either fails the job before the Release exists.
+
+On a Release that already exists, the existing body, one trailing CR stripped from each line, is compared with the record. A body differing in any byte is rewritten: containment of the note URL does not suffice, since a body carrying the URL and a stale record would pass it.
+
+`check-release-body` (this repo's `scripts/`, at `tier=precommit`) holds the record at two points:
+
+- **Battery half**, the run without `--body`. The workflows `GATE_SDK_NATIVE_PUBLISH_WORKFLOW` names carry, pooled across the set as `check-release-assets` pools its wiring, a line invoking `--emit release-body` and a line invoking `check-release-body --body`, a `#`-led line counting for neither. Each call no workflow carries is a finding naming the set and the remedy.
+- **Body half**, the run with `--body`. `check-release-body --body <file>` reads the file through the record reader and reads no workflow, so the `release` job's sparse checkout runs it with no workflow present. Each violation is a finding naming the file, its line and the rule it breaks, and a body carrying no record is a finding here, since this repository's producer always writes one. The clean line counts the items and assets read. `--body` may repeat, each file read as its own record.
+
+It exits 2 on a malformed or unset knob, on an unknown operand, on a positional workflow given beside `--body` and on a named workflow or body file that is absent, and 3 on one present but unreadable.
+
+**Argument mode (fixture capability):** `check-release-body [<workflow>...]` runs the battery half, positional workflows replacing the knob's set; `check-release-body --body <file>...` runs the body half. The fixture pair runs the body half, whose grammar carries the cases. `good/` holds a body exercising every kind with a 40-digit commit, an escaped id, a repeated id, a trailing unknown pair and an unknown line kind, and a second body with a 64-digit commit. `bad/` holds a body with an asset line before an item line and a malformed escape, a body with a 63-digit commit and one with a 65-digit commit.
+
+The module's unit tests pin what a case cannot, since a case holds one verdict. They hold the battery half's wired and unwired workflows: the emitter call alone, a second call commented out, the two calls split across two workflows. They also hold the no-record body, a CRLF body, an unknown schema integer, a missing fixed pair and each exit-2 path. **Honest limit:** the battery half checks the workflow's text, not that the step runs; a step that runs and refuses fails the tag's `release` job before the Release exists.
+
+Consumer-declared, because the producer is this repository's release job; a project emitting the grammar from its own pipeline brings its own check, and the reader rules are the contract it checks against.
 
 ## Docs
 
