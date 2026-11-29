@@ -6,3 +6,4 @@
 
 foreign-run-workspace-pass scope a3e15bcb 2026-11-29 8742ea4de
 foreign-run-workspace-pass spec ad58404f 2026-11-29 d20f5de14
+foreign-run-workspace-pass build a3c99d54 2026-11-29 20c390a96
