@@ -252,6 +252,30 @@ A generic adopter ask, two adopters: run the audit roster's classes as scheduled
 
 **Cost while deferred:** a foreign agent whose sandbox reads outside its working directory is told where the dispatching checkout is, and can read its history and its ignored files there; confinement stays the sandbox's alone. Filed 2026-11-29 at foreign-run-workspace-pass' scope from a scratch-clone probe (lead decision, not a ruling). Owner lookup: `alternates`, `--shared` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
 
+### machine-readable-release-body
+
+[roadmap: next/adoption] [cost: event/low] [surface: installer] [roadmap-summary: A GitHub Release body a consumer can parse from the unauthenticated API: version, commit, changed items and asset digests.]
+
+A generic adopter ask, two adopters: a Release body a consumer duty reads through the unauthenticated Releases API. Today `.github/workflows/publish.yml`'s `release` job writes one prose sentence and the note's URL. The starting grammar, agreed with one adopter and not yet a contract:
+
+```text
+release-body: <schema-int>
+version: <tag token>
+commit: <40-hex>
+published: <UTC, Z>
+item: <id> install: <URL|repo-relative path> change: additive|migrate
+asset: <name> sha256: <64-hex> size: <bytes>
+note: <URL>
+```
+
+`release-body:` is the first line and readers key on it, never on the tag. `item:` and `asset:` repeat, `note:` appears at most once, and the order is header, scalars, items, assets, note. Every line is `key: value`. A reader ignores an unknown key or a blank line and refuses an unknown schema integer.
+
+**The item list derives from the release note, never from the Done set.** The note's declaration-bearing sections are composed from `.workflow/release-declarations.md` and held equal to it by `check-release-declaration-parity`, so each bullet's lead token is an item id, and its section is the input to `change:`. Done fails on three counts. It is cleared at close before the tag. A release batching deferred iterations would lose the earlier sets. And it carries internal slugs, not the gates, knobs and flags an adopter acts on.
+
+**Deliverable:** a feature with a spec stage. The grammar as a contract in installer/SPEC.md beside §The upgrade contract, with the section-to-`change:` mapping and what `install:` points at. A native emitter arm that the `release` job calls instead of its `printf`, digests read from the sidecars it already attaches. A fixture pair for the body's shape. RELEASING.md's *Verify the GitHub Release body* and site-health's release-body arm kept true: the `note:` line carries the URL that arm asserts.
+
+**Cost while deferred:** each consumer reads the post by hand at every release, or scrapes prose no contract holds. Each adopter's duty waits, and nothing in the tree breaks. Size inferred: about one iteration with a spec stage. Filed 2026-11-29 by foreign-run-workspace-pass' close, relayed by the lead. Owner lookup: `release body`, `Release body`, `machine-readable` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract and RELEASING.md §The procedure.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
@@ -997,9 +1021,4 @@ Tree-bound hook arms have no docs/hooks page.
 The manual-install PowerShell attestation-verify block has not been run on a Windows host.
 
 ## Done
-
-- bounded-deadline-overflow
-- command-liveness-reader-shapes
-- exclusion-fixtures-unexercised
-- foreign-run-workspace
 
