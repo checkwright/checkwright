@@ -14,6 +14,16 @@
 
 ## New Features
 
+### rust-orphan-module
+
+[spec: SPEC-rust-orphan-module.md]
+
+A generic gate an adopter proposed: refuse a Rust source file in a crate's module tree that no `mod` declaration reaches. Cargo compiles only what a crate root reaches, so such a file, and every test in it, is skipped without a word while CI passes; the adopter found two never-compiled test files on a branch.
+
+**Deliverable:** a feature, born native, designed in the amendment: check-rust-orphan-module, a reachability walk from every target root of each crate (the library, the binaries, `tests/`, `benches/`, `examples/` and the build script, the manifest's target tables and `auto*` keys read) through the `mod` declarations of the code view (gate-sdk/SPEC.md §The Rust code reader), honouring `#[path]`, `cfg_attr` paths and literal `include!`s, armed by a pathspec knob, with a fixture pair. A `cfg`-gated module counts as reached; a macro-built one is an honest limit.
+
+**Cost while deferred:** a file no `mod` reaches ships uncompiled and its tests never run, with every gate green: an unsupported done-claim of exactly the class the gates exist to catch, paid each time a declaration is dropped or never written. About one build session, inferred. Surfaced 2026-11-29 by a second in-house adopter, relayed by the lead to the gap inbox after release-body-foreign-clone-pass' close; promoted at the next scope. Owner lookup: `orphan`, `mod declaration`, `lib.rs` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The Rust code reader.
+
 ## Technical Debt
 
 ### release-gate-discharge-edges
@@ -249,16 +259,6 @@ A generic adopter ask, two adopters: run the audit roster's classes as scheduled
 **Deliverable:** debt: a block closed on a quoted blank line and on a quote-depth change, the strip bounded to three leading spaces, and a test for each beside one driving an all-empty argv.
 
 **Cost while deferred:** a span in a quoted paragraph that follows one with an unbalanced backtick is joined wrongly, which can hide a dead command or red a live one. It needs an unbalanced backtick inside a blockquote, and a consumer must have armed the gate. Filed 2026-11-29 by foreign-run-workspace-pass' close from its second-vendor review, re-verified by reading `BlockSink::on_pflush`, `unquoted` and the gate's suite. Owner lookup: `blockquote`, `quote depth` in this file and the disposed-findings record, none. Owner canon-kit/SPEC.md §check-command-liveness.
-
-### rust-orphan-module
-
-[cost: event/high] [surface: gate-sdk]
-
-A generic gate an adopter proposed: refuse a Rust source file in a crate's module tree that no `mod` declaration reaches. Cargo compiles only what a crate root reaches, so such a file, and every test in it, is skipped without a word while CI passes; the adopter found two never-compiled test files on a branch.
-
-**Deliverable:** design-pending, a feature, born native: a reachability walk from each crate root (`src/lib.rs`, `src/main.rs`, `src/bin/*.rs`, and each top-level `tests/*.rs` as a root of its own) through the `mod` declarations of the code view (gate-sdk/SPEC.md §The Rust code reader), honouring `#[path]`, with a crate-root knob and a fixture pair. Open: `cfg`-gated and macro-built modules, `examples/`, `benches/` and `build.rs`.
-
-**Cost while deferred:** a file no `mod` reaches ships uncompiled and its tests never run, with every gate green: an unsupported done-claim of exactly the class the gates exist to catch, paid each time a declaration is dropped or never written. About one iteration with a spec stage, inferred. Surfaced 2026-11-29 by a second in-house adopter, relayed by the lead to the gap inbox after release-body-foreign-clone-pass' close; promoted at the next scope. Owner lookup: `orphan`, `mod declaration`, `lib.rs` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The Rust code reader.
 
 ### foreign-run-reason-byte-order
 
