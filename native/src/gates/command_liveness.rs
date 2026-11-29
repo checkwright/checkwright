@@ -28,8 +28,8 @@ pub fn run(args: &[String]) -> i32 {
 // spec: canon-kit/SPEC.md §check-command-liveness — the verb tree: every line a path, and every
 // prefix of a line a path too
 #[derive(Default)]
-struct Node {
-    children: BTreeMap<String, Node>,
+pub(crate) struct Node {
+    pub(crate) children: BTreeMap<String, Node>,
 }
 
 fn parse_verbs(text: &str) -> Node {
@@ -66,7 +66,7 @@ impl Mode {
 
 // spec: canon-kit/SPEC.md §check-command-liveness — one verb source or none; a source declaring no
 // path is a broken generator's silence, never an empty tree
-fn load_verbs(root: &str) -> Result<(Node, String), Fault> {
+pub(crate) fn load_verbs(root: &str) -> Result<(Node, String), Fault> {
     let file = walk::knob_scalar(FILE_KNOB).map_err(Fault::refused)?;
     // spec: canon-kit/SPEC.md §check-command-liveness — an argv of empty elements only is no command,
     // as the knob table reads it; any other is spawned as it stands, an empty element included
@@ -245,7 +245,7 @@ fn spans(text: &str) -> Vec<(usize, &str)> {
     out
 }
 
-fn is_assignment(t: &str) -> bool {
+pub(crate) fn is_assignment(t: &str) -> bool {
     let Some((name, _)) = t.split_once('=') else {
         return false;
     };
@@ -278,7 +278,7 @@ enum Read {
 
 // spec: canon-kit/SPEC.md §check-command-liveness — the walk descends while a token names a child;
 // a word naming none reds, and any other token, a leaf or the span's end resolves
-fn walk_tree(tree: &Node, toks: &[&str]) -> Option<String> {
+pub(crate) fn walk_tree(tree: &Node, toks: &[&str]) -> Option<String> {
     let mut node = tree.children.get(toks[0])?;
     let mut path: Vec<&str> = vec![toks[0]];
     for t in &toks[1..] {

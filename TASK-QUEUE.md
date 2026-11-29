@@ -14,23 +14,13 @@
 
 ## New Features
 
-### procedure-declaration-gate
-
-[spec: SPEC-procedure-declaration.md]
-
-An adopter ask, its design agreed with the adopter: a README procedure section opens with `Procedure: <command>`, naming one command, or `Procedure: steps`. The gate reds a `steps` procedure of three or more steps, which wants a command, and an unmarked step list under a heading set the consumer configures (`CANON_KIT_PROCEDURE_*`). The slip it answers: a session copies a past run's commands out of old work directories or transcripts instead of running the documented procedure, two instances observed.
-
-**Deliverable:** design-pending, a feature, born native: the declaration grammar, the gate, its knobs and its fixture pair. The ask's second unit is [procedure-prior-art-advisory](#procedure-prior-art-advisory), ranked after this one.
-
-**Cost while deferred:** a procedure written as loose steps is re-derived from past evidence instead of run. The adopter reviews two KPIs on 2026-12-06: slip instances per week, which it measures, and undeclared step-list procedures trending to 0, which only this gate counts. About one spec and one build batch, inferred. Surfaced 2026-11-29 by a second in-house adopter, filed by the lead after orphan-reader-fixes-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `Procedure:`, `step list` in this file, the disposed-findings record and canon-kit/SPEC.md, none; owner canon-kit/SPEC.md.
-
 ### procedure-prior-art-advisory
 
 [spec: SPEC-procedure-prior-art.md]
 
 The second unit of the procedure-declaration ask: a guard-kit `PreToolUse` Bash advisory that answers a search of past evidence for a mapped verb with the section owning that verb's procedure. The verb map and the searched roots are consumer-bound (`GUARD_KIT_PRIOR_ART_MAP`, `GUARD_KIT_PRIOR_ART_ROOTS`), and the advisory never refuses.
 
-**Deliverable:** design-pending, a feature: the hook rule, its knobs and its cases, after [procedure-declaration-gate](#procedure-declaration-gate).
+**Deliverable:** design-pending, a feature: the hook rule, its knobs and its cases, after `procedure-declaration-gate`.
 
 **Cost while deferred:** a session searching old runs for a procedure's commands is not pointed at the documented procedure, so the slip is caught only after the fact, by the adopter's count. About one spec and one build batch, inferred. Surfaced 2026-11-29 with its sibling, filed beside it. Owner lookup: `prior-art`, `past evidence` in this file, the disposed-findings record and guard-kit/SPEC.md, none; owner guard-kit/SPEC.md.
 
@@ -1050,4 +1040,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 - test-shard-merge
 - release-lead-decision-trigger
+- procedure-declaration-gate
 

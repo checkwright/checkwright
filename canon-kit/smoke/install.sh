@@ -38,6 +38,7 @@ check-md-unwrapped
 check-measured-claim
 check-payload-claim
 check-pendency-contradiction
+check-procedure-declaration
 check-prose-bounds
 check-prose-enum
 check-prose-tells

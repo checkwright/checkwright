@@ -136,6 +136,7 @@ The rows below derive from the class registries — the gate registry, the KPI r
 | [canon-kit](canon-kit/index.md) | check-citation-link | precommit |
 | [canon-kit](canon-kit/index.md) | check-fence-command-head | precommit |
 | [canon-kit](canon-kit/index.md) | check-fence-paste-unit | precommit |
+| [canon-kit](canon-kit/index.md) | check-procedure-declaration | precommit |
 | (consumer) | check-install-toolchain | precommit |
 | (consumer) | check-install-platforms | precommit |
 | [canon-kit](canon-kit/index.md) | check-install-claim | precommit |

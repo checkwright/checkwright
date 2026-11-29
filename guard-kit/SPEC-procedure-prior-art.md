@@ -1,6 +1,6 @@
 # SPEC amendment: procedure-prior-art
 
-Pairs `procedure-prior-art-advisory`. canon-kit's procedure declaration says on the page which command runs a procedure (canon-kit/SPEC-procedure-declaration.md). The slip it answers happens in the session, though: a session searches a past run's evidence for the commands it ran, and nothing on the page reaches it there. This amendment adds an advisory to the shell guard. A bash call that reads a consumer-named past-evidence root for a consumer-mapped verb gets a note naming the section that owns that verb's procedure, quoting the section's declared command where it has one. The advisory never refuses, and with its knobs empty it is off.
+Pairs `procedure-prior-art-advisory`. canon-kit's procedure declaration says on the page which command runs a procedure (canon-kit/SPEC.md §check-procedure-declaration). The slip it answers happens in the session, though: a session searches a past run's evidence for the commands it ran, and nothing on the page reaches it there. This amendment adds an advisory to the shell guard. A bash call that reads a consumer-named past-evidence root for a consumer-mapped verb gets a note naming the section that owns that verb's procedure, quoting the section's declared command where it has one. The advisory never refuses, and with its knobs empty it is off.
 
 **What the tree does today**, each bullet with the probe that settled it:
 
@@ -59,9 +59,9 @@ The closing sentence on the logs reads *All three logs are per-iteration scratch
 
 ### (3) The shared reader's call {design-bearing}
 
-**Not yet applied**: the advisory lives in `native/src/guard/prior_art.rs` and calls canon-kit's section reader, `native/src/gates/procedure_declaration.rs`'s one function, with the mapped file's text, and takes the first section whose heading text equals the map's heading (canon-kit/SPEC-procedure-declaration.md delta 4). `native/src/hook/shell_guard.rs` computes the note once per call and threads it beside the fault to every verdict arm.
+**Not yet applied**: the advisory lives in `native/src/guard/prior_art.rs` and calls canon-kit's section reader, `native/src/gates/procedure_declaration.rs`'s one function, with the mapped file's text, and takes the first section whose heading text equals the map's heading (canon-kit/SPEC.md §check-procedure-declaration, *One reader*). `native/src/hook/shell_guard.rs` computes the note once per call and threads it beside the fault to every verdict arm.
 
-- **Why the guard calls a gate module.** The grammar has one home, and a second reader here could quote a command the gate never judged (canon-kit/SPEC-procedure-declaration.md).
+- **Why the guard calls a gate module.** The grammar has one home, and a second reader here could quote a command the gate never judged (canon-kit/SPEC.md §check-procedure-declaration).
 
 ### (4) This repo's binding {design-bearing}
 

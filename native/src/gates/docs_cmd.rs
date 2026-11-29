@@ -586,31 +586,40 @@ fn scan_a(line: &str, ln: usize, out: &mut Vec<Token>) {
 // spec: canon-kit/SPEC.md §check-docs-cmd — assertion (A)'s invocation predicate, the one holder
 // its second reader, gate-sdk's check-action-run-path, calls
 pub(crate) fn invoked_tokens(line: &str) -> Vec<String> {
+    invocations(line, false).iter().filter_map(|i| invoked_script(&i.words[0])).collect()
+}
+
+// spec: canon-kit/SPEC.md §check-docs-cmd — one segment's invocation: its text, and its words from
+// the program word on, never empty
+pub(crate) struct Invocation {
+    pub(crate) segment: String,
+    pub(crate) words: Vec<String>,
+}
+
+// spec: canon-kit/SPEC.md §check-docs-cmd — the invocation position: each segment's first word, or
+// for an interpreter head its first operand not opening with `-`; `assignments` passes over a leading
+// `NAME=value` run first, which check-procedure-declaration's arm D reads and (A) does not
+pub(crate) fn invocations(line: &str, assignments: bool) -> Vec<Invocation> {
     let mut out = Vec::new();
     for seg in split_commands(line) {
-        let cmd = seg.trim_start();
-        let cmd = strip_prompt(cmd);
-        let words: Vec<&str> = cmd.split_whitespace().collect();
-        let mut exe = match words.first() {
-            Some(w) => (*w).to_string(),
-            None => continue,
-        };
-        if matches!(exe.as_str(), "bash" | "sh" | "source" | ".") {
-            exe = String::new();
-            for w in words.iter().skip(1) {
-                if w.starts_with('-') {
-                    continue;
-                }
-                exe = (*w).to_string();
-                break;
-            }
+        let cmd = strip_prompt(seg.trim_start());
+        let mut words: Vec<&str> = cmd.split_whitespace().collect();
+        if assignments {
+            let lead = words.iter().take_while(|w| super::command_liveness::is_assignment(w)).count();
+            words.drain(..lead);
         }
-        if exe.is_empty() {
+        let Some(first) = words.first() else {
             continue;
-        }
-        if let Some(e) = invoked_script(&exe) {
-            out.push(e);
-        }
+        };
+        let at = if matches!(*first, "bash" | "sh" | "source" | ".") {
+            match words.iter().skip(1).position(|w| !w.starts_with('-')) {
+                Some(p) => p + 1,
+                None => continue,
+            }
+        } else {
+            0
+        };
+        out.push(Invocation { segment: cmd.trim().to_string(), words: words[at..].iter().map(|w| (*w).to_string()).collect() });
     }
     out
 }

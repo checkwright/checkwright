@@ -1,0 +1,12 @@
+site/page.md:3: 'Release': arm A: a steps procedure of 3 steps, past the bound of 2
+site/page.md:10: 'Empty': arm A: a steps procedure with no step
+site/page.md:15: 'Release undeclared': arm B: 2 step(s) under a selected heading, with no declaration
+site/page.md:20: 'Later': arm C: a `Procedure:` line at line 24, past the section's first line
+site/page.md:26: 'Blank': arm C: a command declaration with no command
+site/page.md:29: 'Missing': arm D: path: `bin/missing.sh --all`: `bin/missing.sh` names no file the index tracks
+site/page.md:32: 'Missing through bash': arm D: path: `bash -e bin/missing.sh`: `bin/missing.sh` names no file the index tracks
+site/page.md:35: 'Dropped verb': arm D: arm: `bin/tool.sh gone`: `bin/tool.sh` has no verb `gone` (its verbs: run)
+help: name the command that runs the steps: `Procedure: <command>`
+help: open the section with `Procedure: <command>`, or `Procedure: steps` for a short list
+help: move the declaration to the section's first line, with its command
+help: correct the declared command to one the tree carries, or restore what it names

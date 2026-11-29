@@ -1,0 +1,4 @@
+# spec: canon-kit/SPEC.md §check-procedure-declaration — fixture consumer config: every page under site/ is read, a Release heading is a procedure, and the verb list roots the tracked tool
+CANON_KIT_PROCEDURE_GLOBS[] = site/*.md
+CANON_KIT_PROCEDURE_HEADINGS[] = ^Release
+CANON_KIT_COMMAND_LIVENESS_VERBS_FILE = scripts/verbs.txt

@@ -1,0 +1,1 @@
+PROCEDURE-DECLARATION: clean (1 file(s); 4 command procedure(s), 1 steps procedure(s); 2 judged by the path check, 2 by the arm check (list scripts/verbs.txt))

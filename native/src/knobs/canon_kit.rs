@@ -76,6 +76,9 @@ pub const KIT: Kit = Kit {
         Row::scalar("CANON_KIT_COMMAND_LIVENESS_PATH", "off"),
         Row::indexed("CANON_KIT_CITATION_LINK_PAGES", &[]),
         Row::indexed("CANON_KIT_FENCE_PASTE_PAGES", &[]),
+        Row::indexed("CANON_KIT_PROCEDURE_GLOBS", &[]),
+        Row::indexed("CANON_KIT_PROCEDURE_HEADINGS", &[]),
+        Row::scalar("CANON_KIT_PROCEDURE_STEPS_MAX", "2"),
         Row::indexed("CANON_KIT_TASK_LIST_GLOBS", &[]),
         Row::keyed("CANON_KIT_TASK_LABEL_CITES", &[]),
         Row::keyed("CANON_KIT_TASK_LABEL_DEFINES", &[]),
@@ -437,6 +440,10 @@ fn validate(v: &Values) -> Vec<String> {
     if let Some(s) = scalar(v, "CANON_KIT_PROSE_BOUND_REPEAT_MIN").filter(|s| !at_least_or_off(s, 2) || *s == "off") {
         errs.push(format!("CANON_KIT_PROSE_BOUND_REPEAT_MIN must be an integer >= 2 (got '{}')", s));
     }
+    errs.extend(procedure_refusals(
+        scalar(v, "CANON_KIT_PROCEDURE_STEPS_MAX"),
+        indexed(v, "CANON_KIT_PROCEDURE_HEADINGS").unwrap_or(&[]),
+    ));
     errs.extend(duplicate_text_refusals(
         scalar(v, "CANON_KIT_DUPLICATE_TEXT_MIN_WORDS"),
         scalar(v, "CANON_KIT_DUPLICATE_TEXT_WITHIN_FILE"),
@@ -661,9 +668,40 @@ fn command_liveness_refusals(c: &CommandLiveness) -> Vec<String> {
     errs
 }
 
+// spec: canon-kit/SPEC.md §check-procedure-declaration — the bound is a non-negative integer or
+// `off`, and each heading member compiles through the crate's matcher
+fn procedure_refusals(steps_max: Option<&str>, headings: &[String]) -> Vec<String> {
+    let mut errs = Vec::new();
+    if let Some(s) = steps_max.filter(|s| *s != "off" && !digits(s)) {
+        errs.push(format!("CANON_KIT_PROCEDURE_STEPS_MAX must be a non-negative integer or off (got '{}')", s));
+    }
+    for (k, p) in headings.iter().enumerate() {
+        if let Err(e) = crate::ere::Ere::compile(p) {
+            errs.push(format!("CANON_KIT_PROCEDURE_HEADINGS[{}] = '{}' is not an ERE: {}", k, p, e));
+        }
+    }
+    errs
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_procedure_bound_or_heading_outside_its_grammar_is_refused() {
+        let ok = vec!["^Install".to_string(), "(Release|Publish)$".to_string()];
+        for s in ["0", "2", "40", "off"] {
+            assert!(procedure_refusals(Some(s), &ok).is_empty(), "{}", s);
+        }
+        for s in ["", "-1", "1.5", "two", "OFF"] {
+            let e = procedure_refusals(Some(s), &[]);
+            assert_eq!(e.len(), 1, "{}", s);
+            assert!(e[0].contains("CANON_KIT_PROCEDURE_STEPS_MAX"), "{:?}", e);
+        }
+        let e = procedure_refusals(None, &["^ok".to_string(), "(unclosed".to_string()]);
+        assert_eq!(e.len(), 1);
+        assert!(e[0].starts_with("CANON_KIT_PROCEDURE_HEADINGS[1] = '(unclosed'"), "{:?}", e);
+    }
 
     fn liveness<'a>(globs: &'a [String], file: &'a str, cmd: &'a [String], timeout: &'a str, path: &'a str) -> Vec<String> {
         command_liveness_refusals(&CommandLiveness { globs, verbs_file: file, verbs_cmd: cmd, timeout, path })

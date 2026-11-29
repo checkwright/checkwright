@@ -107,6 +107,7 @@ pub mod path_dialect;
 pub mod path_names;
 pub mod pipe_membership;
 pub mod pipefail_readers;
+pub mod procedure_declaration;
 pub mod script_preflight;
 pub mod site_count;
 pub mod migration_guard;
@@ -907,6 +908,25 @@ pub const REGISTRY: &[GateEntry] = &[
         ],
         "canon-kit",
         &[],
+    ),
+    // spec: canon-kit/SPEC.md §check-procedure-declaration — the corpus is the knob's glob walk, and
+    // `git` lists the tracked set only when a command declaration is read
+    (
+        "check-procedure-declaration",
+        procedure_declaration::run,
+        &[(".", "glob:knob:CANON_KIT_PROCEDURE_GLOBS", "", "")],
+        &[
+            "GATE_SDK_PRUNE_DIRS",
+            "GATE_SDK_PRUNE_EXTRA_DIRS",
+            "CANON_KIT_PROCEDURE_GLOBS",
+            "CANON_KIT_PROCEDURE_HEADINGS",
+            "CANON_KIT_PROCEDURE_STEPS_MAX",
+            "CANON_KIT_COMMAND_LIVENESS_VERBS_FILE",
+            "CANON_KIT_COMMAND_LIVENESS_VERBS_CMD",
+            "CANON_KIT_COMMAND_LIVENESS_VERBS_TIMEOUT",
+        ],
+        "canon-kit",
+        &[("git", "")],
     ),
     // spec: gate-sdk/SPEC.md §check-reads-couples — `?` for the reason spelled out at
     // check-spec-fence-balance below: the walk root does not bound the read set

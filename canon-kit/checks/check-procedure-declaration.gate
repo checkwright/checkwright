@@ -1,0 +1,4 @@
+# graph: couples=knob:CANON_KIT_PROCEDURE_GLOBS,knob:CANON_KIT_COMMAND_LIVENESS_VERBS_FILE,knob:GATE_SDK_GATES_DIR/*.sh,kit:*.sh dir=one valve=none tier=precommit
+# install: zero-config
+# armed-by: CANON_KIT_PROCEDURE_GLOBS
+# spec: canon-kit/SPEC.md §check-procedure-declaration — on a page CANON_KIT_PROCEDURE_GLOBS names, a procedure section opens with its declaration, a steps procedure stays within its bound, a selected heading's step list is declared, and a declared command still resolves where the tree decides it
