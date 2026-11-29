@@ -31,7 +31,7 @@ Pairs `machine-readable-release-body`. A consumer duty that watches this project
 > | --- | --- | --- | --- |
 > | `release-body` | `release-body:` | the schema integer, decimal without a leading zero; `1` | exactly once, the first line |
 > | `version` | `version:` | the release's tag name, verbatim | exactly once |
-> | `commit` | `commit:` | the commit the tag names, 40 lowercase hexadecimal digits | exactly once |
+> | `commit` | `commit:` | the commit the tag names, 40 or 64 lowercase hexadecimal digits | exactly once |
 > | `published` | `published:` | the release instant in UTC, `YYYY-MM-DDTHH:MM:SSZ`, a valid calendar date and time | exactly once |
 > | `item` | `item:` `install:` `change:` | the item's id; a URL or a repository-relative path at `commit`; `additive` or `migrate` | any number |
 > | `asset` | `asset:` `sha256:` `size:` | the asset's file name as attached; 64 lowercase hexadecimal digits; its byte length in decimal without a leading zero | any number |
@@ -53,7 +53,7 @@ Pairs `machine-readable-release-body`. A consumer duty that watches this project
 > 8. A known kind out of order or outside its cardinality is refused, and so is an `asset` line repeating an earlier asset name.
 > 9. A refusal refuses the whole record: a reader never acts on part of one.
 >
-> **Evolution.** Under one schema integer, a change is **additive** only: a new line kind, or a new trailing pair on a known kind, each of which rules 5 and 7 let an older reader ignore. A change to a fixed pair, a value grammar, the order or a field's meaning is a new schema integer, and a reader refusing an integer it does not know is what makes that safe. **Honest limit:** `commit` is 40 hexadecimal digits, so a repository in Git's SHA-256 object format cannot emit schema `1`.
+> **Evolution.** Under one schema integer, a change is **additive** only: a new line kind, or a new trailing pair on a known kind, each of which rules 5 and 7 let an older reader ignore. A change to a fixed pair, a value grammar, the order or a field's meaning is a new schema integer, and a reader refusing an integer it does not know is what makes that safe.
 >
 > **This repository's producer.** `bash gate-sdk/bin/run-gates.sh --emit release-body --tag <tag> --note <file> --note-url <url> --dist <dir>` prints the record on stdout, and the `release` job of `.github/workflows/publish.yml` writes it as the body. The fields are derived, never authored:
 >
@@ -64,11 +64,11 @@ Pairs `machine-readable-release-body`. A consumer duty that watches this project
 > - **`asset`** lines run one per file in `--dist` not ending `.sha256`, sorted by name byte order. The digest is copied from the file's `<name>.sha256` sidecar, which must hold one line of 64 lowercase hexadecimal digits, a separator and the file's bare name, and is never recomputed: the `pack` job is the digest's one producer (gate-sdk/SPEC.md §Consumer payload). `size` is the file's length.
 > - **`note`** is `--note-url`.
 >
-> The arm writes no blank line and no pair outside the table. It exits 2 on a missing, repeated or unknown operand, on a `--tag` that resolves to no commit (gate-sdk/SPEC.md §Output contract puts an operand naming something absent at 2), and on a malformed or unset knob. It exits 3 on an unreadable note or directory, a note whose `release:` key differs from `--tag`, a commit not 40 hexadecimal digits, a declaration-bearing section the holder cannot parse, a missing or malformed sidecar, and a `--dist` holding no asset.
+> The arm writes no blank line and no pair outside the table. It exits 2 on a missing, repeated or unknown operand, on a `--tag` that resolves to no commit (gate-sdk/SPEC.md §Output contract puts an operand naming something absent at 2), and on a malformed or unset knob. It exits 3 on an unreadable note or directory, a note whose `release:` key differs from `--tag`, a commit that is neither 40 nor 64 lowercase hexadecimal digits, a declaration-bearing section the holder cannot parse, a missing or malformed sidecar, and a `--dist` holding no asset.
 
 **Not yet applied** — installer/SPEC.md §The upgrade contract's closing paragraph, the one opening "Release notes are dated posts under `docs/posts/`", gains, as its last sentence: "§The release body is the machine-readable twin of the note's declaration-bearing sections, one `item` line per bullet."
 
-### (2) The emitter arm {design-bearing}
+### (2) The emitter arm {design-bearing} {user-facing: the same direction as delta 1; the shipped binary gains the `--emit release-body` arm}
 
 **Not yet applied** — `native/src/emit/release_body.rs`, registered in `native/src/emit/mod.rs`'s arm table as `--emit-release-body` with a parsed grammar carrying its `USAGE` and a knob list naming the roster's two knobs, `GATE_SDK_RELEASE_SECTIONS` and `GATE_SDK_RELEASE_SECTION_ALIASES`, implementing delta 1's producer. The record grammar's writer and reader live in one crate module, `native/src/release_body.rs`, which the arm and delta 4's gate both call, so the emitter and the gate cannot hold two dialects:
 
@@ -91,16 +91,16 @@ Pairs `machine-readable-release-body`. A consumer duty that watches this project
 
 The `RELEASE_NOTE_*` env and its keep-equal comment stand: the arm's `--note-url` is the URL the step already derives, and site-health derives the same one.
 
-### (4) `check-release-body`, the wiring and the grammar {design-bearing}
+### (4) `check-release-body`, the wiring and the grammar {design-bearing} {user-facing: the same direction as delta 1; the shipped binary gains the `check-release-body` gate, which a consumer may register}
 
 **Not yet applied** — installer/SPEC.md §The release body gains, after the producer's paragraph:
 
 > `check-release-body` (this repo's `scripts/`, at `tier=precommit`) holds the record at two points:
 >
-> - **Battery half.** A workflow `GATE_SDK_NATIVE_PUBLISH_WORKFLOW` names carries a line invoking `--emit release-body` and a line invoking `check-release-body --body`, a `#`-led line counting for neither. Each missing one is a finding naming the workflow and the remedy.
-> - **Body half.** `check-release-body --body <file>` reads the file through the record reader. Each violation is a finding naming its line and the rule it breaks, and a body carrying no record is a finding here, since this repository's producer always writes one. The clean line counts the items and assets read.
+> - **Battery half**, the run without `--body`. The workflows `GATE_SDK_NATIVE_PUBLISH_WORKFLOW` names carry, pooled across the set as `check-release-assets` pools its wiring, a line invoking `--emit release-body` and a line invoking `check-release-body --body`, a `#`-led line counting for neither. Each call no workflow carries is a finding naming the set and the remedy.
+> - **Body half**, the run with `--body`. `check-release-body --body <file>` reads the file through the record reader and reads no workflow, so the `release` job's sparse checkout runs it with no workflow present. Each violation is a finding naming the file, its line and the rule it breaks, and a body carrying no record is a finding here, since this repository's producer always writes one. The clean line counts the items and assets read. `--body` may repeat, each file read as its own record.
 >
-> It exits 2 on a malformed or unset knob and on an unknown operand, and 3 on an unreadable workflow or body file. **Argument mode (fixture capability):** `check-release-body [<workflow>...] [--body <file>]`; positional workflows replace the knob's set. `good/` holds a workflow carrying both calls and a body exercising every kind, an escaped id, a repeated id, a trailing unknown pair and an unknown line kind. `bad/` holds a workflow carrying the emitter call alone, a second commented out, and a body with an asset line before an item line, a commit of 39 digits and a malformed escape. The no-record body, a CRLF body, an unknown schema integer, a missing fixed pair and each exit-2 and exit-3 path are pinned by the module's unit tests, since a case can hold one verdict. **Honest limit:** the battery half checks the workflow's text, not that the step runs; a step that runs and refuses fails the tag's `release` job before the Release exists.
+> It exits 2 on a malformed or unset knob, on an unknown operand and on a positional workflow given beside `--body`, and 3 on an unreadable workflow or body file. **Argument mode (fixture capability):** `check-release-body [<workflow>...]` runs the battery half, positional workflows replacing the knob's set; `check-release-body --body <file>...` runs the body half. The fixture pair runs the body half, whose grammar carries the cases. `good/` holds a body exercising every kind with a 40-digit commit, an escaped id, a repeated id, a trailing unknown pair and an unknown line kind, and a second body with a 64-digit commit. `bad/` holds a body with an asset line before an item line and a malformed escape, a body with a 63-digit commit and one with a 65-digit commit. The battery half's wired and unwired workflows (the emitter call alone, a second call commented out, the two calls split across two workflows), the no-record body, a CRLF body, an unknown schema integer, a missing fixed pair and each exit-2 and exit-3 path are pinned by the module's unit tests, since a case can hold one verdict. **Honest limit:** the battery half checks the workflow's text, not that the step runs; a step that runs and refuses fails the tag's `release` job before the Release exists.
 >
 > Consumer-declared, because the producer is this repository's release job; a project emitting the grammar from its own pipeline brings its own check, and the reader rules are the contract it checks against.
 
@@ -111,7 +111,7 @@ The `RELEASE_NOTE_*` env and its keep-equal comment stand: the arm's `--note-url
 - `scripts/gate-tests/check-release-body/good/` and `bad/` — the cases delta 4 names, each with `args` and `expect.txt`.
 - `native/src/release_body.rs` unit tests — each reader rule, the writer's escape set (a space, a non-ASCII byte and `%` escaped; `:` and `#` not), and a writer-then-reader round trip.
 - `native/src/emit/release_body.rs` unit tests — over a temporary repository carrying an annotated tag, a note and a `dist` of two assets with sidecars: the record's lines and order, an alias heading's fragment, a `None` section, the `change` mapping per role, the sorted assets, and each exit-3 path.
-- **The local run**, the completion check's third leg: the arm run against the newest release tag, its note and a `dist` assembled from that Release's assets, its output accepted by `check-release-body --body`, and the arm run again from a sparse clone carrying only the job's sparse list, printing the same record.
+- **The local run**, the completion check's third leg: the arm run against the newest release tag, its note and a `dist` assembled from that Release's assets, its output accepted by `check-release-body --body`, and the arm and `check-release-body --body` run again from a sparse clone carrying only the job's sparse list, the arm printing the same record and the gate accepting it, so the job's sparse checkout is proven before the tag's run.
 
 ### (6) The prose surfaces {mechanical} {user-facing: the same direction as delta 1}
 

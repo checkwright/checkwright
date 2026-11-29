@@ -14,7 +14,7 @@ Pairs `release-record-gates`. Two release records state contracts no gate holds.
 
 ## What changes
 
-### (1) One disposition line per iteration {design-bearing}
+### (1) One disposition line per iteration {design-bearing} {user-facing: a lifecycle-kit adopter's close that dispositions an iteration a second time rewrites that iteration's line in place, never appending a second line for it}
 
 **Not yet applied** — lifecycle-kit/SPEC.md §templates/stages/, **The release-disposition step.** paragraph gains, after the grammar's parenthesis:
 
