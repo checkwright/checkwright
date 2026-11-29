@@ -988,8 +988,3 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 ## Done
 
-- machine-readable-release-body
-- release-record-gates
-- foreign-clone-alternates
-- workspace-shape-gaps
-
