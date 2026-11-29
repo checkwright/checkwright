@@ -3,6 +3,7 @@
 ## New and tightened gates
 
 - `check-procedure-declaration` — new in canon-kit: on the files `CANON_KIT_PROCEDURE_GLOBS` names, a procedure section opens with `Procedure: <command>` or `Procedure: steps`. It reds a steps procedure past `CANON_KIT_PROCEDURE_STEPS_MAX` steps or with none, an undeclared step list under a heading `CANON_KIT_PROCEDURE_HEADINGS` selects, a declaration off the section's first line or with no command, and a declared command whose repo-relative path the index does not track or whose verb the command-liveness verb source lacks. An empty glob set reads `0 file(s)`. Nothing to do; to hold a README's procedures, name it in the glob knob and register the gate (canon-kit/SPEC.md §check-procedure-declaration).
+- `check-gate-substrate-parity` — can red after upgrading through assertion I. That assertion requires every gate the binary carries for a kit you vendor to be registered in your `gates.list` or declared `# unregistered:` there. If you vendor canon-kit, the new `check-procedure-declaration` is such a gate. Register it, since its battery run is a clean `0 file(s)` until you name a corpus, or declare `# unregistered: check-procedure-declaration — <reason>`.
 
 ## Knob changes
 
