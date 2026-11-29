@@ -249,12 +249,14 @@ jobs:
     outputs:
       previous: ${{ steps.attach.outputs.previous }}
     steps:
+      # spec: installer/SPEC.md §The release body — the sparse checkout carries what the arm reads at run time, the tracked knob layers included
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /docs/posts/
             /docs/CNAME
+            /scripts/*.knobs
 
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
@@ -370,8 +372,9 @@ jobs:
             gh release create "$TAG" --title "$TAG" --prerelease --notes-file "$body"
           else
             # spec: installer/SPEC.md §The release body — an existing body is rewritten unless it is the record, byte for byte after one trailing CR per line
-            existing="$(gh release view "$TAG" --json body --jq '.body' | sed 's/\r$//')"
-            if [ "$existing" = "$(< "$body")" ]; then
+            existing="$RUNNER_TEMP/release-body-existing.md"
+            gh release view "$TAG" --json body | jq -j '.body' | sed 's/\r$//' > "$existing"
+            if cmp -s "$existing" "$body"; then
               echo "Release $TAG body already is the record"
             else
               gh release edit "$TAG" --notes-file "$body"

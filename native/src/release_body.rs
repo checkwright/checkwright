@@ -13,7 +13,7 @@ pub struct Item {
 pub struct Asset {
     pub name: String,
     pub sha256: String,
-    pub size: u64,
+    pub size: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -63,7 +63,7 @@ pub fn write(r: &Record) -> String {
         out.push(line(&[("item", &i.id), ("install", &i.install), ("change", &i.change)]));
     }
     for a in &r.assets {
-        out.push(line(&[("asset", &a.name), ("sha256", &a.sha256), ("size", &a.size.to_string())]));
+        out.push(line(&[("asset", &a.name), ("sha256", &a.sha256), ("size", &a.size)]));
     }
     if let Some(n) = &r.note {
         out.push(line(&[("note", n)]));
@@ -329,7 +329,7 @@ pub fn read(body: &[u8]) -> Reading {
                     bad.push((n, format!("asset '{}' repeats an earlier asset name", encode(&p[0].1))));
                     continue;
                 }
-                assets.push(Asset { name: v(0), sha256: v(1), size: p[2].1.parse().unwrap_or(u64::MAX) });
+                assets.push(Asset { name: v(0), sha256: v(1), size: v(2) });
             }
             _ => note = Some(v(0)),
         }
@@ -368,7 +368,7 @@ mod tests {
                 Item { id: "check-x".to_string(), install: "https://e.test/n#gates".to_string(), change: "migrate".to_string() },
                 Item { id: "a surface ü".to_string(), install: "docs/n.md".to_string(), change: "additive".to_string() },
             ],
-            assets: vec![Asset { name: "a-1.2.0.tgz".to_string(), sha256: "a".repeat(64), size: 0 }],
+            assets: vec![Asset { name: "a-1.2.0.tgz".to_string(), sha256: "a".repeat(64), size: "0".to_string() }],
             note: Some("https://e.test/n".to_string()),
         }
     }
@@ -446,6 +446,15 @@ mod tests {
         assert!(refused(&head("item: a install: x/../y change: additive\n"))[0].1.contains("repository-relative"));
         assert!(refused(&head("asset: a/b sha256: x size: 1\n")).len() >= 2);
         assert!(refused(&head("asset: a sha256: x size: 01\n")).len() == 2);
+    }
+
+    #[test]
+    fn a_size_past_any_integer_is_carried_as_written() {
+        let big = "184467440737095516160000";
+        match read(head(&format!("asset: a sha256: {} size: {}\n", "a".repeat(64), big)).as_bytes()) {
+            Reading::Record(r) => assert_eq!(r.assets[0].size, big),
+            other => panic!("{:?}", other),
+        }
     }
 
     #[test]

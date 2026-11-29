@@ -16,24 +16,6 @@
 
 ## Technical Debt
 
-### release-body-record-edges
-
-The release-body pair departs from installer/SPEC.md §The release body at five edges, none reached by this repository's producer:
-
-- **A size past the reader's integer.** The reader checks `size:` against the decimal grammar, then parses it with `unwrap_or(u64::MAX)`, so a record naming a byte count past 2^64 reads clean with a fabricated size rather than being refused or carried as written.
-- **The existing-body compare.** `publish.yml`'s `release` job compares the existing body and the record through command substitution, which drops every trailing newline from both, so a body differing only in trailing newlines is kept, against "a body differing in any byte is rewritten". The record reads the same either way, since its final newline is optional, so the SPEC's wording or the compare is the one to move.
-- **Exit codes.** `check-release-body --body <dir>` exits 2 as absent, and a unit test pins it, where the section puts a present unreadable file at 3. The arm also exits 2 on a tag with no parseable creation date, which its exit roster omits.
-- **The sparse checkout.** The `release` job checks out `docs/posts/` and `docs/CNAME` only, so a knob layer overriding `GATE_SDK_RELEASE_SECTIONS` would go unread at release time, against the wiring paragraph's "carries what the arm reads at run time". This repository sets no such override, and the arm run in a scratch tree holding only those two paths wrote and checked the v0.52.0 record clean.
-- **Schema `1` frozen (an adopter ask).** §Evolution lets an additive change, a new kind or a trailing pair, ride the same integer, while the adopter's reader is built against schema `1` as it stands.
-
-**Scope ruling (2026-11-29, lead decision under the operator's delegation, not a ruling):** the size is carried as written, since the grammar bounds no byte count and the record's readers take it as text; the compare moves to byte-exact, the SPEC sentence staying, since the API returns the v0.52.0 body with its final LF; the checkout widens to the knob layers, the sentence staying. §Evolution narrows so that any change takes a new integer; reader rules 5 and 7 stay as tolerance and the `good/` fixture is unchanged, since a frozen producer writes no unknown kind under `1`, so strict and lenient readers see the same records.
-
-**Deliverable:** debt: the size carried as written, the compare byte-exact, the directory case at 3 with its test moved, the date failure in the roster, the checkout carrying the knob layers, and §Evolution narrowed as ruled.
-
-**Push need (2026-11-29, inside the budget):** the release tag push at close's v0.53.0 cut, the only run of the `release` job, so the compare and the checkout run for real.
-
-**Cost while deferred:** a hand-written record with an absurd size reads clean, and a consumer overriding the section roster ships a record composed from the defaults; neither is reachable from this repository's release. Filed 2026-11-29 by release-body-foreign-clone-pass' close from its second-vendor review, re-verified by reading `release_body::read`, the gate's argv and path checks and the `release` job, and by running the arm in a sparse scratch tree. Owner lookup: `release-body`, `u64::MAX`, `sparse checkout` in this file and the disposed-findings record, none. Owner installer/SPEC.md §The release body.
-
 ### release-record-history-reads
 
 Two reads of the release records `release-record-gates` left short:
@@ -1028,4 +1010,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 ## Done
 
 - workspace-reason-escapes
+- release-body-record-edges
 

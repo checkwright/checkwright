@@ -51,8 +51,11 @@ fn parse(args: &[String]) -> Result<Mode, Fault> {
 }
 
 fn read(path: &str, what: &str) -> Result<Vec<u8>, Fault> {
-    if !Path::new(path).is_file() {
+    if !Path::new(path).exists() {
         return Err(Fault::refused(format!("{} not found: {}", what, path)));
+    }
+    if !Path::new(path).is_file() {
+        return Err(Fault::input(format!("cannot read {} {}: it is not a file", what, path)));
     }
     std::fs::read(path).map_err(|e| Fault::input(format!("cannot read {} {}: {}", what, path, e)))
 }
@@ -227,9 +230,15 @@ mod tests {
         assert_eq!(body_rc("prose", b"Full release note:\n\nhttps://e.test/\n"), 1);
         assert_eq!(body_rc("schema", good.replace("release-body: 1", "release-body: 2").as_bytes()), 1);
         assert_eq!(body_rc("missing", good.replace("version: v1\n", "").as_bytes()), 1);
+    }
+
+    #[test]
+    fn an_absent_file_exits_2_and_a_present_unreadable_one_3() {
+        let _knobs = crate::knobenv::lock();
         assert_eq!(bodies(s(&["/nonexistent-check-release-body.txt"])).unwrap_err().status(), crate::exit::REFUSED);
         let d = scratch("dir");
-        assert_eq!(bodies(vec![d.display().to_string()]).unwrap_err().status(), crate::exit::REFUSED);
+        assert_eq!(bodies(vec![d.display().to_string()]).unwrap_err().status(), crate::exit::INPUT);
+        assert_eq!(battery(vec![d.display().to_string()]).unwrap_err().status(), crate::exit::INPUT);
         let _ = fs::remove_dir_all(&d);
     }
 }

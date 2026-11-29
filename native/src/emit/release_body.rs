@@ -119,7 +119,8 @@ fn assets(dist: &str) -> Result<Vec<Asset>, Fault> {
         };
         let size = std::fs::metadata(&path)
             .map_err(|e| Fault::input(format!("cannot read {}: {}", path, e)))?
-            .len();
+            .len()
+            .to_string();
         out.push(Asset { name: name.clone(), sha256, size });
     }
     if out.is_empty() {
@@ -227,7 +228,7 @@ mod tests {
         let dist = d.display().to_string();
         let got = assets(&dist).expect("refused");
         assert_eq!(got.iter().map(|a| a.name.as_str()).collect::<Vec<_>>(), vec!["a.tar.gz", "z.tgz"]);
-        assert_eq!((got[0].sha256.as_str(), got[0].size), (hex.as_str(), 5));
+        assert_eq!((got[0].sha256.as_str(), got[0].size.as_str()), (hex.as_str(), "5"));
         fs::write(d.join("z.tgz.sha256"), format!("{}  other\n", hex)).unwrap();
         assert_eq!(assets(&dist).unwrap_err().status(), crate::exit::INPUT);
         fs::remove_file(d.join("z.tgz.sha256")).unwrap();
