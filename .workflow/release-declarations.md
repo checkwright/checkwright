@@ -3,6 +3,7 @@
 ## New and tightened gates
 
 - `check-rust-orphan-module` — new, opt-in: it asserts nothing until `GATE_SDK_RUST_ORPHAN_PATHS` names a pathspec. Then it reds a tracked `.rs` file in a crate that no target of the crate reaches through its `mod` declarations, `#[path]` and `cfg_attr` paths and literal `include!`s, and refuses at exit 3 a manifest target key written in a form its line reader cannot see (gate-sdk/SPEC.md §check-rust-orphan-module). Register it with `--with-gate` and bind the knob; exclude a directory of Rust data, such as compile-fail fixtures, with a `:!` pathspec.
+- `check-gate-substrate-parity` — reds after upgrading through assertion I, which holds every gate the binary carries for a kit you vendor to be registered in your `gates.list` or declared `# unregistered:` there. If you vendor gate-sdk, the new `check-rust-orphan-module` is such a gate: register it, since its battery run is a clean skip until you name a corpus, or declare `# unregistered: check-rust-orphan-module — <reason>`.
 
 ## Knob changes
 
