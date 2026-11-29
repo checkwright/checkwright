@@ -1,8 +1,14 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: shard-procedure-pass
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
+
+  **Set record**
+
+  **The unit set (2026-11-30, scope, lead decision under the operator's delegation, not a ruling):** the features `test-shard-merge`, `procedure-declaration-gate`, `procedure-prior-art-advisory` and `release-lead-decision-trigger`, which the spec stage authors and promotes. The adopter's order holds inside the set: the procedure gate is specced before its advisory, whose verb map may read the gate's markers where spec finds that natural. The advisory joins because the adopter's 2026-12-06 review reads its hit count, at one batch's cost. Kept deferred: `disposition-basis-class` with `ruling-claim-outside-ledger`, one later set after the trigger lands, and `scheduled-judged-audits`, next. Spec flags align where the trigger's amendment spans lifecycle-kit and the close binding.
+
+  **The release and pushes (2026-11-30, lead decision under the operator's delegation, not a ruling):** push need 2 against 2, inside the budget, both at close. The closing push carries the prior close's drain, re-baseline and gap commits; the release tag push is close's cut, which ships the adopter asks at a version a caller can pin.
 
 ---
 
