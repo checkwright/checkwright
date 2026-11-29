@@ -384,7 +384,7 @@ fn read_doc(arg: &str) -> Result<Vec<u8>, Fault> {
 }
 
 // spec: evidence-kit/SPEC.md §The test-scope plan — each member's directory under `--root` holds a
-// Cargo.toml in the head commit's tree, so a document from another checkout is refused
+// Cargo.toml in the head commit's tree, so a document whose member layout the head lacks is refused
 fn plan_from(base: &Base, root: &str, bytes: &[u8], members: &[Member]) -> Result<String, Fault> {
     let tree: BTreeSet<String> = base.files_at_head(if root.is_empty() { "." } else { root })?.into_iter().collect();
     for m in members {

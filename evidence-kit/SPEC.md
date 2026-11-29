@@ -483,7 +483,7 @@ Exit 0 means recorded. Exit 1 means a verify contradiction, with nothing written
 - `workspace_members` is non-empty, and each member is the `id` of exactly one package.
 - Every package is a member, and no two members share a `name`. A document made without `--no-deps` is therefore refused, never read as a larger workspace.
 - Each member's `manifest_path` names a `Cargo.toml` inside `workspace_root`. Its **directory** is the manifest's parent relative to `workspace_root`, with `\` read as `/`, and is the empty path for a package at the root itself.
-- Each member's directory, placed under `--root`, holds a `Cargo.toml` in the head commit's tree. A document taken from another checkout is therefore refused, never mapped by accident.
+- Each member's directory, placed under `--root`, holds a `Cargo.toml` in the head commit's tree. A document whose member layout the head tree does not hold is therefore refused, never mapped by accident.
 - Each entry of a package's `dependencies` is an object with a `name` string, a `kind` of `null`, `"dev"` or `"build"`, and, where present, a `path` string. A `path` equal to a member's directory under `workspace_root` is an **internal edge** of that kind. Any other path, or none, is external and read no further.
 
 `--root <dir>` places `workspace_root` in the repository, relative to its top; the default is `.`. An absolute root, or one holding `..`, refuses at exit 2, as does a second positional or an unknown flag. `--base` and `--head` are gate-sdk/SPEC.md §The since-base corpus's. The head defaults to `HEAD`, and the corpus is always read in its head-commit mode, so the arm reads no working tree. The arm declares `GATE_SDK_BASE_REF`.
@@ -508,6 +508,7 @@ A path outside `--root`, bar the toolchain files of class 1, is not read. A trig
 - **Honest limit.** A file a member reads from outside its own directory (an `include_str!` target, a build script's input) maps to whichever member's directory holds it, or to none, and the plan cannot tell the member that reads it. The full stage covers it.
 - **Honest limit.** A workspace root that is also a package reads an edit to its own manifest as a `workspace-manifest` change, and omits the scoped stage, since the arm reads no TOML to tell the package's tables from the workspace's.
 - **Honest limit.** A change the plan records as unscoped, and a path outside `--root`, scope nothing, and the full stage covers each.
+- **Honest limit.** The arm holds the document to the head tree's layout alone, never to the checkout it was made in. A stale or foreign document whose members sit where the head's do is read as fed, though its package names or internal edges differ, and a plan read from it can omit dependents. The caller makes the document at the head checkout and holds the plan to it through `inputs.metadata`.
 - **Honest limit.** A unit is named `-p <name>`. Cargo refuses that name as ambiguous where a package outside the workspace, somewhere in the build graph, shares it, and a document read with `--no-deps` cannot see such a package. The refusal is cargo's, at the caller's dispatch.
 
 **The plan** is one object on stdout, keys sorted and no insignificant whitespace, at contract `1.0.0` under gate-sdk/SPEC.md §run-gates' verdict-contract rule:

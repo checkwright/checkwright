@@ -16,14 +16,6 @@
 
 ## Technical Debt
 
-### plan-provenance-overclaim
-
-evidence-kit/SPEC.md §The test-scope plan says a document taken from another checkout is refused, but `plan_from` (`native/src/emit/test_scope_plan.rs`) refuses only a document placing a member where the head tree holds no `Cargo.toml`. A stale or foreign document with the same layout and different package names or dependency edges is accepted, and its plan can omit dependents.
-
-**Deliverable:** debt: narrow the bullet to what is refused, a document whose member layout the head tree does not hold, and state the caller's freshness obligation as an honest limit: make the document at the head checkout, and hold the plan to it through `inputs.metadata`. A member-name comparison was weighed and not bought: it refuses a foreign checkout's document but not a stale one from the same checkout, whose edges are the omission risk, so the limit is owed either way. Prose only: contract 1.0.0's schema does not move.
-
-**Cost while deferred:** a reader of the contract trusts a refusal the arm does not make; a caller already checking the document's digest is unaffected. Under an hour of build. Filed 2026-11-29 by rust-orphan-test-scope-pass' close from its second-vendor review, a gap bullet of that date, promoted at the next scope. Owner lookup: `provenance`, `another checkout`, `test-scope` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The test-scope plan.
-
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -1029,4 +1021,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 ## Done
 
 - rust-orphan-reader-misreads
+- plan-provenance-overclaim
 
