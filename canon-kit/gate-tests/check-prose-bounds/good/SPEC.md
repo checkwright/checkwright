@@ -15,7 +15,7 @@ Every knob is read by this gate alone, which the lead-in above says once for the
 <!-- prose-bound-exempt: the fixture's valved keep, one sentence deliberately left long to prove the valve suppresses it at the site -->
 This sentence is deliberately long, because it demonstrates that a valve on the line above suppresses the sentence-length finding at this one site, and so it keeps running well past the bound of forty-five words that the gate applies to every other sentence in the governed corpus, without any finding at all.
 
-| a table row may run as long as it likes, since tables are held out of every assertion the gate makes over its governed prose corpus, and this one proves it | x |
+| a table row may run as long as it likes, since tables are held out of every assertion the gate makes over its governed prose corpus, and this one proves it by running well past the bound of forty-five words that the gate applies to every other sentence, for a further dozen words to clear it | x |
 |---|---|
 
 ```text

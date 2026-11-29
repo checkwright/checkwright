@@ -276,6 +276,33 @@ note: <URL>
 
 **Cost while deferred:** each consumer reads the post by hand at every release, or scrapes prose no contract holds. Each adopter's duty waits, and nothing in the tree breaks. Size inferred: about one iteration with a spec stage. Filed 2026-11-29 by foreign-run-workspace-pass' close, relayed by the lead. Owner lookup: `release body`, `Release body`, `machine-readable` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract and RELEASING.md §The procedure.
 
+### workspace-shape-gaps
+
+[cost: event/low] [surface: delegation-kit]
+
+`--foreign-run --workspace` admits shapes delegation-kit/SPEC.md §A caller-given workspace says it refuses, and orders two caller-configured spawns so a write is charged to the wrong party:
+
+- **A workspace git discovers as a repository.** The `.git` test reads each entry's last path segment, and the root's is `.`, so `--workspace <repo>/.git` passes the shape. A bare repository passes too, since it holds no entry named `.git`. `GIT_CEILING_DIRECTORIES` bounds only the upward walk, and git takes a working directory that is itself a git directory as the repository: probed with a bare repository and with a `.git` directory as the working directory under a ceiling at each parent, and `rev-parse --absolute-git-dir` named each. That breaks the section's "a workspace run reaches no object store". The `.git` test is also case-sensitive where the filesystem is not.
+- **Writes before the shape.** `config()` creates the scratch dir and its `.gitignore` before `workspace_shape` runs, so a workspace holding a scratch dir not yet made is written before the run fails. The run's directory is joined lexically under the resolved base, so a link at `foreign` or `<key>` into the workspace evades the at-or-under test. The shape test calls `foreign_run` directly, past `config()`, so it cannot see the first.
+- **Unchecked operand and names.** An empty `--workspace` operand resolves to the invocation directory rather than failing. A name that is not UTF-8, or an unreadable entry's, enters the `FAILED` reason unescaped, where a line break in it breaks the one-line verdict.
+- **Two spawns between the walks.** On a failed turn the `@FAILED_RUN@` usage producer runs after the second walk and before the third, so its write reads as `extractor wrote`, and with no extractor it is never read. The keyed verdict's producer runs between the snapshot and the spawn, so its write reads as the agent's `REFUSED`. A prompt read failure is reported as `cannot write the record`.
+- **Honest limits the section does not state.** An agent that restores a directory's modification time, or creates and removes a file within one timestamp tick, leaves no difference the walk reads. A workspace parent carrying the host's path-list separator splits the ceiling.
+- **Test debt.** The workspace fixture sets file times with `File::set_modified`, stabilised in Rust 1.75, under the crate's 1.71 floor, which the same SPEC's credentials-time test spawns `touch` to hold; clippy's MSRV lint did not flag it. The create-and-remove case leaves the workspace directory's own time at its creation, so it relies on the clock moving within the test.
+
+**Deliverable:** debt: the root's own git-directory test (a `.git` name, case-folded where the host folds, and the bare-repository layout git accepts), the shape run ahead of the scratch dir's creation with the run's directory resolved physically, an empty operand refused, an escaped reason, the producers' writes charged to the caller and read by a walk, the prompt-read message split, the two limits stated, and the test moved to a `touch` spawn with the directory backdated. Each refusal lands with a unit test through `run()`.
+
+**Cost while deferred:** a caller who hands `--workspace` a git directory or bare repository sends the vendor a discoverable object store the record lists only as files. The other shapes need a caller's mistake or configuration, and a `cargo test` below 1.75 fails to build. Filed 2026-11-29 by foreign-run-workspace-pass' close from its second-vendor review, each claim re-verified by reading `snapshot`, `workspace_shape`, `in_workspace` and `config` and by the discovery probe. Owner lookup: `bare repo`, `gitdir`, `ceiling`, `set_modified` in this file and the disposed-findings record, none. Owner delegation-kit/SPEC.md §A caller-given workspace.
+
+### command-liveness-quote-blocks
+
+[cost: event/low] [surface: canon-kit]
+
+`check-command-liveness` strips a line's blockquote markers before it reads the line for a block opening, so a quoted blank line, `>` alone, reads as an empty line in the block rather than a paragraph break, and a change of quote depth opens no block. A backtick left open in one quoted paragraph therefore pairs with one in the next, against canon-kit/SPEC.md §check-command-liveness's rule that a span never crosses a block. The marker strip also runs after four or more leading spaces, where the line is indented code. The guard against a verbs-command argv of empty elements only has no test in the gate's suite or its unit tests. This is the reader-shape class `command-liveness-reader-shapes` closed this iteration, met again.
+
+**Deliverable:** debt: a block closed on a quoted blank line and on a quote-depth change, the strip bounded to three leading spaces, and a test for each beside one driving an all-empty argv.
+
+**Cost while deferred:** a span in a quoted paragraph that follows one with an unbalanced backtick is joined wrongly, which can hide a dead command or red a live one. It needs an unbalanced backtick inside a blockquote, and a consumer must have armed the gate. Filed 2026-11-29 by foreign-run-workspace-pass' close from its second-vendor review, re-verified by reading `BlockSink::on_pflush`, `unquoted` and the gate's suite. Owner lookup: `blockquote`, `quote depth` in this file and the disposed-findings record, none. Owner canon-kit/SPEC.md §check-command-liveness.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
