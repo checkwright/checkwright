@@ -16,21 +16,6 @@
 
 ## Technical Debt
 
-### workspace-shape-gaps
-
-`--foreign-run --workspace` admits shapes delegation-kit/SPEC.md §A caller-given workspace says it refuses, and orders two caller-configured spawns so a write is charged to the wrong party:
-
-- **A workspace git discovers as a repository.** The `.git` test reads each entry's last path segment, and the root's is `.`, so `--workspace <repo>/.git` passes the shape. A bare repository passes too, since it holds no entry named `.git`. `GIT_CEILING_DIRECTORIES` bounds only the upward walk, and git takes a working directory that is itself a git directory as the repository: probed with a bare repository and with a `.git` directory as the working directory under a ceiling at each parent, and `rev-parse --absolute-git-dir` named each. That breaks the section's "a workspace run reaches no object store". The `.git` test is also case-sensitive where the filesystem is not.
-- **Writes before the shape.** `config()` creates the scratch dir and its `.gitignore` before `workspace_shape` runs, so a workspace holding a scratch dir not yet made is written before the run fails. The run's directory is joined lexically under the resolved base, so a link at `foreign` or `<key>` into the workspace evades the at-or-under test. The shape test calls `foreign_run` directly, past `config()`, so it cannot see the first.
-- **Unchecked operand and names.** An empty `--workspace` operand resolves to the invocation directory rather than failing. A name that is not UTF-8, or an unreadable entry's, enters the `FAILED` reason unescaped, where a line break in it breaks the one-line verdict.
-- **Two spawns between the walks.** On a failed turn the `@FAILED_RUN@` usage producer runs after the second walk and before the third, so its write reads as `extractor wrote`, and with no extractor it is never read. The keyed verdict's producer runs between the snapshot and the spawn, so its write reads as the agent's `REFUSED`. A prompt read failure is reported as `cannot write the record`.
-- **Honest limits the section does not state.** An agent that restores a directory's modification time, or creates and removes a file within one timestamp tick, leaves no difference the walk reads. A workspace parent carrying the host's path-list separator splits the ceiling.
-- **Test debt.** The workspace fixture sets file times with `File::set_modified`, stabilised in Rust 1.75, under the crate's 1.71 floor, which the same SPEC's credentials-time test spawns `touch` to hold; clippy's MSRV lint did not flag it. The create-and-remove case leaves the workspace directory's own time at its creation, so it relies on the clock moving within the test.
-
-**Deliverable:** debt: the root's own git-directory test (a `.git` name, case-folded where the host folds, and the bare-repository layout git accepts), the shape run ahead of the scratch dir's creation with the run's directory resolved physically, an empty operand refused, an escaped reason, the producers' writes charged to the caller and read by a walk, the prompt-read message split, the two limits stated, and the test moved to a `touch` spawn with the directory backdated. Each refusal lands with a unit test through `run()`.
-
-**Cost while deferred:** a caller who hands `--workspace` a git directory or bare repository sends the vendor a discoverable object store the record lists only as files. The other shapes need a caller's mistake or configuration, and a `cargo test` below 1.75 fails to build. Filed 2026-11-29 by foreign-run-workspace-pass' close from its second-vendor review, each claim re-verified by reading `snapshot`, `workspace_shape`, `in_workspace` and `config` and by the discovery probe. Owner lookup: `bare repo`, `gitdir`, `ceiling`, `set_modified` in this file and the disposed-findings record, none. Owner delegation-kit/SPEC.md §A caller-given workspace.
-
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -1006,4 +991,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - machine-readable-release-body
 - release-record-gates
 - foreign-clone-alternates
+- workspace-shape-gaps
 
