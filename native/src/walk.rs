@@ -1120,9 +1120,9 @@ pub enum Met<'a> {
     NotUtf8,
 }
 
-// spec: delegation-kit/SPEC.md §A caller-given workspace — every entry under `root`, `root` itself
-// as `.`, by its `/`-joined relative path, never through a link; `see` answers for a directory
-// whether to descend it, and a directory whose listing fails is met again as unreadable
+// spec: delegation-kit/SPEC.md §A caller-given workspace — every entry under `root` (itself `.`) by
+// its `/`-joined relative path, never through a link, a non-UTF-8 name escaped; `see` answers whether
+// to descend a directory, and one whose listing fails is met again as unreadable
 pub fn walk_unfollowed(root: &Path, see: &mut dyn FnMut(&str, &Path, Met) -> bool) {
     #[cfg(test)]
     recorder::note(&root.display().to_string());
@@ -1158,7 +1158,7 @@ pub fn walk_unfollowed(root: &Path, see: &mut dyn FnMut(&str, &Path, Met) -> boo
             match name.to_str() {
                 Some(n) => stack.push((ent.path(), joined(n))),
                 None => {
-                    see(&joined(&name.to_string_lossy()), &ent.path(), Met::NotUtf8);
+                    see(&joined(&escaped_os(&name)), &ent.path(), Met::NotUtf8);
                 }
             }
         }

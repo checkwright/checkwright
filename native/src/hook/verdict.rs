@@ -625,6 +625,10 @@ pub fn snapshot_of(cfg: &KeyedConfig, adapter: &str) -> Option<String> {
         .map(|p| walk::abs_against(&cfg.root, &p))
 }
 
+pub fn produces(cfg: &KeyedConfig, adapter: &str) -> bool {
+    snapshot_of(cfg, adapter).is_some() && !crate::emit::foreign_run::argv_of(&cfg.producers, adapter).is_empty()
+}
+
 pub fn reads_failed_turns(cfg: &KeyedConfig, adapter: &str) -> bool {
     crate::emit::foreign_run::argv_of(&cfg.producers, adapter).iter().any(|w| w.contains(FAILED_TOKEN))
 }

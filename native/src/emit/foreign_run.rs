@@ -121,7 +121,7 @@ fn parse(args: &[String]) -> Result<Form, String> {
         } else if a == "--budget" {
             budget = true;
         } else if a == "--workspace" {
-            let w = args.get(i + 1).ok_or("foreign-run: --workspace needs a directory")?;
+            let w = args.get(i + 1).filter(|w| !w.is_empty()).ok_or("foreign-run: --workspace needs a directory")?;
             workspace = Some(w.clone());
             i += 1;
         } else if a == "--key" {
@@ -689,13 +689,13 @@ fn paused(keyed: &verdict::Keyed) -> String {
 
 // spec: delegation-kit/SPEC.md §The keyed verdict — a spawned turn ending FAILED on a non-zero exit,
 // the bound's expiry or a lost status hands its run directory to a producer carrying `@FAILED_RUN@`
-fn after_failed_turn(cfg: &KeyedConfig, adapter: &str, dir: &Path, exit: &str) {
+fn after_failed_turn(cfg: &KeyedConfig, adapter: &str, dir: &Path, exit: &str) -> bool {
     if exit == "-" || exit == "0" || !verdict::reads_failed_turns(cfg, adapter) {
-        return;
+        return false;
     }
-    if let Some(path) = verdict::snapshot_of(cfg, adapter) {
-        verdict::produce(cfg, adapter, &path, Some(&dir.display().to_string()));
-    }
+    let Some(path) = verdict::snapshot_of(cfg, adapter) else { return false };
+    verdict::produce(cfg, adapter, &path, Some(&dir.display().to_string()));
+    true
 }
 
 // spec: delegation-kit/SPEC.md §A caller-given workspace — one snapshot entry: the fields the
@@ -717,9 +717,27 @@ enum Kind {
     Refused(String),
 }
 
+// spec: delegation-kit/SPEC.md §A caller-given workspace — a refused entry's path is spelled on one
+// line, a control character escaped, so neither its reason nor a refusal naming it breaks the verdict
 fn refused(path: String, why: &str) -> Entry {
+    let path = one_line(&path);
     let why = format!("{}: {}", path, why);
     Entry { path, kind: Kind::Refused(why), size: 0, modified: None, perms: None }
+}
+
+fn one_line(s: &str) -> String {
+    s.chars().map(|c| if c.is_control() { c.escape_default().to_string() } else { c.to_string() }).collect()
+}
+
+// spec: delegation-kit/SPEC.md §A caller-given workspace — what git takes as a repository: an entry
+// named `.git`, case-folded where the filesystem resolves `.git` to it, or a directory holding `HEAD`
+// beside `objects` and `refs`, or beside `commondir`
+fn git_entry(at: &Path, name: &str, dir: bool) -> Option<&'static str> {
+    if name.eq_ignore_ascii_case(".git") && (name == ".git" || at.with_file_name(".git").symlink_metadata().is_ok()) {
+        return Some("named .git");
+    }
+    let has = |n: &str| at.join(n).symlink_metadata().is_ok();
+    (dir && has("HEAD") && ((has("objects") && has("refs")) || has("commondir"))).then_some("the layout of a git directory")
 }
 
 // spec: delegation-kit/SPEC.md §A caller-given workspace — the walk follows no link and descends no
@@ -740,19 +758,23 @@ fn snapshot(root: &Path) -> Vec<Entry> {
         };
         let kind = meta.file_type();
         let entry = Entry { path: rel.to_string(), kind: Kind::Dir, size: meta.len(), modified: meta.modified().ok(), perms: Some(meta.permissions()) };
+        let name = match rel {
+            "." => at.file_name().and_then(|n| n.to_str()).unwrap_or_default(),
+            _ => rel.rsplit('/').next().unwrap_or_default(),
+        };
         let refusal = if rel.contains(['\n', '\r']) {
-            Some((rel.escape_debug().to_string(), "a name carrying a line break"))
-        } else if rel.rsplit('/').next() == Some(".git") {
-            Some((entry.path.clone(), "named .git"))
+            Some("a name carrying a line break")
+        } else if let Some(why) = git_entry(at, name, kind.is_dir()) {
+            Some(why)
         } else if kind.is_symlink() {
-            Some((entry.path.clone(), "a link"))
+            Some("a link")
         } else if !kind.is_file() && !kind.is_dir() {
-            Some((entry.path.clone(), "neither a regular file nor a directory"))
+            Some("neither a regular file nor a directory")
         } else {
             None
         };
-        if let Some((path, why)) = refusal {
-            out.push(refused(path, why));
+        if let Some(why) = refusal {
+            out.push(refused(entry.path, why));
             return false;
         }
         if kind.is_dir() {
@@ -804,16 +826,21 @@ struct Workspace {
 }
 
 // spec: delegation-kit/SPEC.md §A caller-given workspace — the shape, checked before the budget
-// read: a readable plain directory holding the run's directory nowhere under it
+// read: a readable plain directory, itself no git directory, holding the run's directory resolved
+// physically nowhere under it
 fn workspace_shape(cfg: &Config, a: &Args, operand: &str) -> Result<Workspace, String> {
     let root = PathBuf::from(walk::physical_against(&cfg.here, operand));
-    let unreadable = || format!("{} is not a readable directory", root.display());
+    let shown = one_line(&root.display().to_string());
+    let unreadable = || format!("{} is not a readable directory", shown);
     if !root.is_dir() {
         return Err(unreadable());
     }
-    let run_dir = PathBuf::from(walk::physical_against(&cfg.here, &cfg.base)).join("foreign").join(&a.key);
+    if let Some(why) = git_entry(&root, root.file_name().and_then(|n| n.to_str()).unwrap_or_default(), true) {
+        return Err(format!("{}: {}", shown, why));
+    }
+    let run_dir = PathBuf::from(walk::physical_against(&cfg.here, &Path::new(&cfg.base).join("foreign").join(&a.key).display().to_string()));
     if run_dir.starts_with(&root) {
-        return Err(format!("the run's directory {} lies at or under it", run_dir.display()));
+        return Err(format!("the run's directory {} lies at or under it", one_line(&run_dir.display().to_string())));
     }
     let snapshot = snapshot(&root);
     if let Some(why) = snapshot.iter().find_map(|e| match &e.kind {
@@ -846,8 +873,11 @@ const NOT_RESUMABLE_IN_WORKSPACE: &str = "OK — not resumable (a workspace run 
 fn in_workspace(cfg: &Config, mut run: Run, w: &Workspace, argv: &[String], pair: &Pair, confine: &Confine, prompt: &Path) -> Verdict {
     let a = run.args;
     let sent = run.dir.join("sent.txt");
-    let written = std::fs::read(prompt).and_then(|p| std::fs::write(&sent, record(&p, &w.snapshot)));
-    if let Err(e) = written {
+    let bytes = match std::fs::read(prompt) {
+        Ok(b) => b,
+        Err(e) => return run.failed(&format!("cannot read the prompt file {}: {}", prompt.display(), e)),
+    };
+    if let Err(e) = std::fs::write(&sent, record(&bytes, &w.snapshot)) {
         let _ = std::fs::remove_file(&sent);
         return run.failed(&format!("workspace: cannot write the record {}: {}", sent.display(), e));
     }
@@ -883,14 +913,16 @@ fn in_workspace(cfg: &Config, mut run: Run, w: &Workspace, argv: &[String], pair
     }
     let done = outcome(&status, cfg.timeout);
     run.spend = spend(cfg, "foreign-run", &a.adapter, &run.dir);
-    if done.is_err() {
-        after_failed_turn(&cfg.budget, &a.adapter, &run.dir, &run.exit);
+    let walked = |ran: bool| ran.then(|| first_difference(&w.snapshot, &snapshot(&w.root))).flatten();
+    let mut wrote = walked(!argv_of(&cfg.spend, &a.adapter).is_empty()).map(|p| format!("extractor wrote {}", p));
+    let produced = done.is_err() && after_failed_turn(&cfg.budget, &a.adapter, &run.dir, &run.exit);
+    if wrote.is_none() {
+        wrote = walked(produced).map(|p| format!("usage producer wrote {}", p));
     }
-    let extracted = !argv_of(&cfg.spend, &a.adapter).is_empty();
-    let done = match (done, extracted.then(|| first_difference(&w.snapshot, &snapshot(&w.root))).flatten()) {
+    let done = match (done, wrote) {
         (done, None) => done,
-        (Ok(()), Some(path)) => Err(format!("workspace: extractor wrote {}", path)),
-        (Err(why), Some(path)) => Err(format!("{}; and workspace: extractor wrote {}", why, path)),
+        (Ok(()), Some(w)) => Err(format!("workspace: {}", w)),
+        (Err(why), Some(w)) => Err(format!("{}; and workspace: {}", why, w)),
     };
     if let Err(why) = done {
         return run.failed(&why);
@@ -949,8 +981,17 @@ fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
     // anything is written, so a paused run leaves no scratch and holds no key
     let keyed = verdict::keyed(&cfg.budget, &a.adapter);
     run.budget = keyed.word;
+    // spec: delegation-kit/SPEC.md §A caller-given workspace — the usage producer the read ran is the
+    // caller's, so a write of its into the workspace is read by a walk and fails the run unspawned
+    let produced = workspace.as_ref().filter(|_| verdict::produces(&cfg.budget, &a.adapter));
+    if let Some(path) = produced.and_then(|w| first_difference(&w.snapshot, &snapshot(&w.root))) {
+        return run.failed(&format!("workspace: usage producer wrote {}", path));
+    }
     if keyed.code == 1 {
         return run.failed(&paused(&keyed));
+    }
+    if let Err(e) = walk::make_scratch(&cfg.base) {
+        return run.failed(&format!("cannot create the scratch dir {}: {}", cfg.base, e));
     }
     if let Err(e) = std::fs::create_dir_all(&run.dir) {
         return run.failed(&format!("cannot create {}: {}", run.dir.display(), e));
@@ -1278,8 +1319,6 @@ fn config() -> Result<Config, Fault> {
     })?;
     let tmp = walk::knob_scalar("GATE_SDK_TMP_DIR").map_err(Fault::refused)?;
     let base = walk::abs_against(&here, &tmp);
-    walk::make_scratch(&base)
-        .map_err(|e| Fault::tool(format!("cannot create the scratch dir {}: {}", base, e)))?;
     let repo = walk::toplevel_opt()
         .map_err(Fault::tool)?
         .ok_or_else(|| Fault::refused("not inside a git work tree"))?;
@@ -1928,22 +1967,26 @@ mod tests {
         };
         assert_eq!(a.workspace.as_deref(), Some("w"));
         assert!(parse(&strings(&["ad", "p.md", "--workspace"])).is_err(), "--workspace needs a directory");
+        assert!(parse(&strings(&["ad", "p.md", "--workspace", ""])).is_err(), "an empty operand names no directory");
         let e = parse(&strings(&["ad", "p.md", "--workspace", "w", "--mode", "sweep"])).expect_err("a workspace sweep");
         assert!(e.contains("--workspace runs an audit"), "{}", e);
     }
 
     // spec: delegation-kit/SPEC.md §Testing — a built workspace inside the source repository: two
-    // files, one nested, each at a fixed past time
+    // files, one nested, each entry and both directories at a fixed past time, which `touch` sets
+    // since the crate's floor predates the standard library's setter
     fn workspace(r: &Repo, name: &str) -> PathBuf {
         let ws = r.root.join("src").join(name);
         std::fs::create_dir_all(ws.join("sub")).expect("the workspace");
         std::fs::write(ws.join("a.txt"), "one\n").expect("a file");
         std::fs::write(ws.join("sub").join("b.txt"), "two\n").expect("a nested file");
-        let past = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000);
-        for f in [ws.join("a.txt"), ws.join("sub").join("b.txt")] {
-            std::fs::File::options().write(true).open(&f).and_then(|h| h.set_modified(past)).expect("a past time");
-        }
+        backdate(&ws, &["a.txt", "sub/b.txt", "sub", "."]);
         ws
+    }
+
+    fn backdate(ws: &Path, paths: &[&str]) {
+        let ok = std::process::Command::new("touch").arg("-t").arg("200109090146.40").args(paths).current_dir(ws).status();
+        assert!(ok.is_ok_and(|s| s.success()), "touch could not set a past time under {}", ws.display());
     }
 
     fn in_ws(r: &Repo, adapter: &str, ws: &Path, key: &str) -> Args {
@@ -2020,6 +2063,23 @@ mod tests {
             assert!(v.line.contains(why.as_str()), "{}: {}", why, v.line);
             assert!(!sent_at(&r, &key).exists(), "{}", v.line);
         }
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — a prompt the record cannot read is named as unreadable,
+    // never as a record the executor cannot write, and nothing is recorded or spawned
+    #[test]
+    fn a_prompt_gone_before_the_record_is_named_unreadable() {
+        let r = Repo::new("ws-prompt");
+        let ws = workspace(&r, "ws");
+        let (cfg, a) = (r.cfg(RO, 60), in_ws(&r, "ro", &ws, "gone"));
+        let w = workspace_shape(&cfg, &a, &ws.display().to_string()).expect("the shape");
+        let dir = r.root.join("tmp").join("foreign").join("gone");
+        std::fs::create_dir_all(&dir).expect("the run's directory");
+        let run = Run { args: &a, class: None, sandbox: None, dir: dir.clone(), budget: "-", exit: "-".to_string(), wall: "-".to_string(), spend: unspent(), report: None, patch: None, sent: None };
+        let gone = r.root.join("gone.md");
+        let v = in_workspace(&cfg, run, &w, &strings(RO), &Pair::default(), &Confine::default(), &gone);
+        assert!(v.code == 2 && v.line.contains(&format!("sent=none -> FAILED (cannot read the prompt file {}: ", gone.display())), "{}", v.line);
+        assert!(!dir.join("sent.txt").exists() && !dir.join("report.txt").exists(), "{}", v.line);
     }
 
     // spec: delegation-kit/SPEC.md §Testing — every write under the workspace refuses with its path,
