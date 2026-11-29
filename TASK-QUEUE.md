@@ -268,6 +268,56 @@ An ask of the orchestrator adopter, ranked second: split a Rust workspace's test
 
 **Leads the next iteration's set** (scope 2026-11-29, on the lead's direction): held out of orphan-reader-fixes-pass, whose budget kept it to two debt units, since this entry walks a spec stage; the asking adopter has said nothing blocks on it.
 
+### procedure-declaration-gate
+
+[cost: event/high] [surface: canon-kit]
+
+An adopter ask, its design agreed with the adopter: a README procedure section opens with `Procedure: <command>`, naming one command, or `Procedure: steps`. The gate reds a `steps` procedure of three or more steps, which wants a command, and an unmarked step list under a heading set the consumer configures (`CANON_KIT_PROCEDURE_*`). The slip it answers: a session copies a past run's commands out of old work directories or transcripts instead of running the documented procedure, two instances observed.
+
+**Deliverable:** design-pending, a feature, born native: the declaration grammar, the gate, its knobs and its fixture pair. The ask's second unit is [procedure-prior-art-advisory](#procedure-prior-art-advisory), ranked after this one.
+
+**Cost while deferred:** a procedure written as loose steps is re-derived from past evidence instead of run. The adopter reviews two KPIs on 2026-12-06: slip instances per week, which it measures, and undeclared step-list procedures trending to 0, which only this gate counts. About one spec and one build batch, inferred. Surfaced 2026-11-29 by a second in-house adopter, filed by the lead after orphan-reader-fixes-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `Procedure:`, `step list` in this file, the disposed-findings record and canon-kit/SPEC.md, none; owner canon-kit/SPEC.md.
+
+### procedure-prior-art-advisory
+
+[cost: event/low] [surface: guard-kit]
+
+The second unit of the procedure-declaration ask: a guard-kit `PreToolUse` Bash advisory that answers a search of past evidence for a mapped verb with the section owning that verb's procedure. The verb map and the searched roots are consumer-bound (`GUARD_KIT_PRIOR_ART_MAP`, `GUARD_KIT_PRIOR_ART_ROOTS`), and the advisory never refuses.
+
+**Deliverable:** design-pending, a feature: the hook rule, its knobs and its cases, after [procedure-declaration-gate](#procedure-declaration-gate).
+
+**Cost while deferred:** a session searching old runs for a procedure's commands is not pointed at the documented procedure, so the slip is caught only after the fact, by the adopter's count. About one spec and one build batch, inferred. Surfaced 2026-11-29 with its sibling, filed beside it. Owner lookup: `prior-art`, `past evidence` in this file, the disposed-findings record and guard-kit/SPEC.md, none; owner guard-kit/SPEC.md.
+
+### foreign-run-empty-audit-ok
+
+[cost: event/low] [surface: delegation-kit]
+
+`--foreign-run --mode audit` reads `OK` on an empty report. A local review adapter's headless run auto-denied its shell tool, returned an empty response body beside a denied-action record and exited 0, so the line read `OK` with nothing read. delegation-kit/SPEC.md §The foreign-vendor run defines `OK` as an adapter exit of 0 with the shape held, which an empty report meets.
+
+**Deliverable:** design-pending, a feature: an audit-mode refusal of an empty report, or the adapter's own nonzero exit on a denied action, offered as a consumer-selectable choice, with a case per arm.
+
+**Cost while deferred:** an audit that read nothing grades `OK`, and only opening `report.txt` tells. Paid at each foreign audit whose tool is denied. Filed 2026-11-29 by orphan-reader-fixes-pass' close from its review, promoted at the next scope. Owner lookup: `empty response`, `empty report` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
+
+### release-lead-decision-trigger
+
+[cost: event/high] [surface: .claude]
+
+The close binding's release policy (`.claude/commands/close.md`, *release-policy*) has no trigger for an adopter that runs a shipped feature and needs a release carrying it or its fix. Only *Explicit operator direction* fits, so a release the lead may decide routes to the operator, or is recorded as the operator's when the lead decides it. Operator direction, 2026-11-29, in a lead session: "Stop relying on me for decisions where I cannot add value."
+
+**Deliverable:** design-pending, a feature: a trigger whose basis is a lead decision, recorded in the disposition line as one. The binding is a skill binding, not a permission setting, which guard-kit scopes to `GUARD_KIT_SETTINGS` and `GUARD_KIT_SETTINGS_LOCAL`.
+
+**Cost while deferred:** each adopter-driven release waits on an operator who adds nothing, or carries a mislabelled basis as v0.54.0's did ([disposition-basis-class](#disposition-basis-class)). Paid at the next close an adopter needs a release from. Filed 2026-11-29 by the lead after orphan-reader-fixes-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `lead decision`, `release trigger` in this file and the disposed-findings record, none; owner the close binding's *release-policy*.
+
+### disposition-basis-class
+
+[cost: event/low] [surface: lifecycle-kit]
+
+The v0.54.0 release-disposition line gives its basis as "explicit operator direction via the lead", but the basis was a lead decision relaying scope's push grant, and no operator direction was given: the relay inflating a lead's call into the operator's that lifecycle-kit/SPEC.md §The steering vocabulary names. The line left the file at the next boundary's truncation, and the release-disposition step rewrites a line in place only while the file holds it, so no spec states how a past line is corrected.
+
+**Deliverable:** design-pending, a feature: the correction form for a disposition line past its boundary, applied to v0.54.0's, and a gate holding an operator-direction basis to its dated `operator direction, <date>` form. Honest limit: no gate tells a decision spelled as a dated direction from a real one.
+
+**Cost while deferred:** one release's authority is misrecorded, and the next relay can repeat it unread. Reshaped by [ruling-claim-outside-ledger](#ruling-claim-outside-ledger), which gates the ruling class's claims: one gate can hold both classes. Filed 2026-11-29 by the lead after orphan-reader-fixes-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `basis`, `operator direction via` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §templates/stages/, the release-disposition step.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
