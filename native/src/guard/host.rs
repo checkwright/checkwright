@@ -346,7 +346,8 @@ pub fn knob_scalar_value(name: &str) -> Option<String> {
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — `test -ef`: the same file by device and inode.
-pub fn same_file(a: &str, b: &str) -> bool {
+pub fn same_file(a: impl AsRef<std::path::Path>, b: impl AsRef<std::path::Path>) -> bool {
+    let (a, b) = (a.as_ref(), b.as_ref());
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;

@@ -736,12 +736,36 @@ pub fn physical_against(here: &str, p: &str) -> String {
 pub fn physical_against_strict(here: &str, p: &str) -> Result<String, PathBuf> {
     let joined = joined_onto(here, p);
     let raw = Path::new(&joined);
-    for base in raw.ancestors() {
-        let Some(resolved) = resolve(base) else { continue };
-        let Some(text) = resolved.to_str() else { return Err(resolved) };
-        return Ok(physical_rest(raw, base, physical_text(text)));
+    let Some((base, resolved)) = deepest_resolved(raw) else { return Ok(abs_against(here, p)) };
+    let Some(text) = resolved.to_str() else { return Err(resolved) };
+    Ok(physical_rest(raw, base, physical_text(text)))
+}
+
+fn deepest_resolved(raw: &Path) -> Option<(&Path, PathBuf)> {
+    raw.ancestors().find_map(|base| resolve(base).map(|r| (base, r)))
+}
+
+// spec: gate-sdk/SPEC.md §The crate's crosser — `physical_against`'s answer with its bytes kept where
+// the resolved prefix has no UTF-8 spelling: that `PathBuf`, its extended-length disk prefix stripped,
+// the unresolved rest appended
+pub fn physical_against_path(here: &str, p: &str) -> PathBuf {
+    let joined = joined_onto(here, p);
+    let raw = Path::new(&joined);
+    let Some((base, resolved)) = deepest_resolved(raw).filter(|(_, r)| r.to_str().is_none()) else {
+        return PathBuf::from(physical_against(here, p));
+    };
+    let mut parts = resolved.components();
+    let mut out = match parts.next() {
+        Some(std::path::Component::Prefix(pre)) => match pre.kind() {
+            std::path::Prefix::VerbatimDisk(d) => PathBuf::from(format!("{}:", d as char)).join(parts.as_path()),
+            _ => resolved.clone(),
+        },
+        _ => resolved.clone(),
+    };
+    if let Some(rest) = raw.strip_prefix(base).ok().filter(|r| !r.as_os_str().is_empty()) {
+        out.push(rest);
     }
-    Ok(abs_against(here, p))
+    out
 }
 
 // spec: gate-sdk/SPEC.md §The crate's crosser — the main checkout's root when the working directory
@@ -825,7 +849,7 @@ pub fn authoring_tree(crate_dir: &str) -> bool {
 }
 
 // spec: gate-sdk/SPEC.md §The crate's crosser — the crate's only `std::fs::canonicalize`, beneath
-// `canonicalize`, `canonical_path` and `physical_against_strict`
+// `canonicalize`, `canonical_path`, `physical_against_strict` and `physical_against_path`
 fn resolve(p: impl AsRef<Path>) -> Option<PathBuf> {
     fs::canonicalize(p).ok()
 }
@@ -1821,6 +1845,28 @@ mod tests {
         assert_eq!(plain.0, Ok(plain.1));
         assert_eq!(through, Err(resolved.clone()));
         assert!(resolved.as_os_str().as_bytes().ends_with(b"/h\xffk"), "{:?}", resolved);
+    }
+
+    // spec: gate-sdk/SPEC.md §The crate's crosser — the byte-keeping form answers the lossy form's
+    // path where it is UTF-8, and the resolved bytes with the rest appended where they are not
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_path_form_keeps_the_resolved_bytes_and_appends_the_rest() {
+        use std::os::unix::ffi::OsStrExt;
+        let d = std::env::temp_dir().join(format!("walk-physical-path-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let odd = d.join(std::ffi::OsStr::from_bytes(b"h\xffk"));
+        std::fs::create_dir_all(&odd).expect("scratch");
+        std::fs::create_dir_all(d.join("plain")).expect("scratch");
+        std::os::unix::fs::symlink(&odd, d.join("link")).expect("symlink");
+        let top = physical(&d.display().to_string()).expect("resolves");
+        let plain = (physical_against_path(&top, "plain/absent"), physical_against(&top, "plain/absent"));
+        let (whole, under) = (physical_against_path(&top, "link"), physical_against_path(&top, "link/a/b"));
+        let resolved = resolve(&odd).expect("resolves");
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(plain.0, PathBuf::from(plain.1));
+        assert_eq!(whole, resolved);
+        assert_eq!(under, resolved.join("a").join("b"));
     }
 
     fn git_init(dir: &Path) {

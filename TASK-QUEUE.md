@@ -16,17 +16,6 @@
 
 ## Technical Debt
 
-### workspace-reason-escapes
-
-Two departures from delegation-kit/SPEC.md §A caller-given workspace remain after `workspace-shape-gaps`:
-
-- **The case-folded `.git` test reads existence, not identity.** `git_entry` refuses a `.GIT`-cased name whenever a sibling `.git` exists, so on a case-sensitive filesystem a workspace named `.GIT` beside a real `.git` fails as `named .git` though `.git` does not resolve to it.
-- **Escapes stop at refused entries.** `one_line` runs on a refused entry's path and on the root and run directory, but a difference `first_difference` returns names an ordinary entry's raw path, so a control character other than a line break reaches a `workspace wrote` reason unescaped. The root's display also turns a byte that is not UTF-8 into U+FFFD rather than `\xNN`.
-
-**Deliverable:** debt: the fold compared by file identity, and every reason naming an entry escaped as the section states, each with a test. `guard::host::same_file` (device and inode on unix, a canonicalize fallback elsewhere) is the identity test to reuse.
-
-**Cost while deferred:** a rare false refusal on a case-sensitive host, and a verdict line carrying a raw control byte from an agent-written name; the verdict stays one line. Filed 2026-11-29 by release-body-foreign-clone-pass' close from its second-vendor review, re-verified by reading `git_entry`, `refused`, `parted` and `workspace_shape`. Owner lookup: `case-fold`, `one_line`, `control character` in this file and the disposed-findings record, none. Owner delegation-kit/SPEC.md §A caller-given workspace.
-
 ### release-body-record-edges
 
 The release-body pair departs from installer/SPEC.md §The release body at five edges, none reached by this repository's producer:
@@ -1037,4 +1026,6 @@ Tree-bound hook arms have no docs/hooks page.
 The manual-install PowerShell attestation-verify block has not been run on a Windows host.
 
 ## Done
+
+- workspace-reason-escapes
 

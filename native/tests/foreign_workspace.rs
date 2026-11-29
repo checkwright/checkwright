@@ -136,6 +136,15 @@ fn a_case_folded_dot_git_fails_where_the_filesystem_folds() {
     } else {
         assert_eq!(r.code, Some(0), "{}{}", r.stdout, r.stderr);
     }
+    std::fs::create_dir_all(s.at("beside/.GIT")).expect("a .GIT workspace");
+    std::fs::write(s.at("beside/.GIT/a.txt"), "one\n").expect("a workspace file");
+    let distinct = std::fs::create_dir(s.at("beside/.git")).is_ok();
+    let r = run(&s, &s.abs("beside/.GIT"), &[]);
+    if distinct {
+        assert_eq!(r.code, Some(0), "a .GIT workspace beside a distinct .git: {}{}", r.stdout, r.stderr);
+    } else {
+        assert_shape(&r, ".GIT: named .git");
+    }
 }
 
 // spec: delegation-kit/SPEC.md §A caller-given workspace — a scratch dir inside the workspace fails
@@ -170,6 +179,27 @@ fn a_name_that_is_not_utf8_is_named_escaped_on_one_line() {
         return;
     }
     assert_shape(&run(&s, &s.abs("ws"), &[]), "bad\\n\\xff: a name that is not UTF-8");
+}
+
+// spec: delegation-kit/SPEC.md §A caller-given workspace — a workspace whose physical path is not
+// UTF-8 runs under a ceiling at its own parent, and a reason naming it spells the byte as `\xNN`
+#[cfg(unix)]
+#[test]
+fn a_workspace_whose_path_is_not_utf8_runs_and_is_named_escaped() {
+    use std::os::unix::ffi::OsStrExt;
+    let s = Scratch::new("odd-root");
+    let odd = s.at("src").join(std::ffi::OsStr::from_bytes(b"h\xffk"));
+    if std::fs::create_dir_all(odd.join("ws")).is_err() {
+        return;
+    }
+    std::fs::write(odd.join("ws").join("a.txt"), "one\n").expect("a workspace file");
+    std::os::unix::fs::symlink(&odd, s.at("link")).expect("a link to it");
+    let probe = ("DELEGATION_KIT_FOREIGN_ADAPTERS", ["bash", "-c", "git rev-parse --git-dir 2>&1; true"].iter().map(|w| format!("ro={}", w)).collect());
+    let r = run_with(&s, &s.abs("link/ws"), &[], &[probe]);
+    assert_eq!(r.code, Some(0), "{}{}", r.stdout, r.stderr);
+    let report = std::fs::read_to_string(s.at("src/.tmp/foreign/k/report.txt")).expect("the report");
+    assert!(report.contains("not a git repository"), "the ceiling stops at the workspace's parent: {}", report);
+    assert_shape(&run(&s, &s.abs("link/absent"), &[]), "/h\\xffk/absent is not a readable directory");
 }
 
 // spec: delegation-kit/SPEC.md §A caller-given workspace — the usage producer's write is the caller's:

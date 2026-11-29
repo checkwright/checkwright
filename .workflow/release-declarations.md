@@ -1,1 +1,5 @@
 # contract: gate-sdk/SPEC.md §upgrade-smoke — the accumulating release declaration surface; the note's declaration-bearing sections in the note's grammar, Platforms excepted since composition derives it, appended by the session landing a kit-shipped change or the one discovering its omission, composed into the release note and drained to this header at the tag.
+
+## Behavior changes
+
+- **`--foreign-run --workspace` judges a `.GIT` name by file identity and names every write on one line** (delegation-kit/SPEC.md §A caller-given workspace): a `.GIT`-cased entry or workspace is refused as `named .git` only where the filesystem resolves `.git` to that same file, so a `.GIT` workspace beside a distinct `.git` on a case-sensitive host now runs. A `workspace wrote` path carrying a control character is escaped as every other reason is. A workspace reached through a link to a path that is not UTF-8 now runs, its git ceiling carried in its own bytes, where it failed as not a readable directory, and a reason naming it spells such a byte as `\xNN`. Nothing to reconcile.

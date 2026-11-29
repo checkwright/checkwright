@@ -489,7 +489,7 @@ struct Spawn<'a> {
     report: &'a Path,
     stderr: &'a Path,
     timeout: u64,
-    set: Vec<(String, String)>,
+    set: Vec<(String, std::ffi::OsString)>,
 }
 
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — `wall_ms` is proc's clock, started at the
@@ -729,11 +729,15 @@ fn one_line(s: &str) -> String {
     s.chars().map(|c| if c.is_control() { c.escape_default().to_string() } else { c.to_string() }).collect()
 }
 
+fn displayed(p: &Path) -> String {
+    one_line(&walk::escaped_os(p.as_os_str()))
+}
+
 // spec: delegation-kit/SPEC.md §A caller-given workspace — what git takes as a repository: an entry
-// named `.git`, case-folded where the filesystem resolves `.git` to it, or a directory holding `HEAD`
-// beside `objects` and `refs`, or beside `commondir`
+// named `.git`, case-folded where the filesystem resolves `.git` to it by file identity, or a
+// directory holding `HEAD` beside `objects` and `refs`, or beside `commondir`
 fn git_entry(at: &Path, name: &str, dir: bool) -> Option<&'static str> {
-    if name.eq_ignore_ascii_case(".git") && (name == ".git" || at.with_file_name(".git").symlink_metadata().is_ok()) {
+    if name.eq_ignore_ascii_case(".git") && (name == ".git" || crate::guard::host::same_file(at, at.with_file_name(".git"))) {
         return Some("named .git");
     }
     let has = |n: &str| at.join(n).symlink_metadata().is_ok();
@@ -791,11 +795,11 @@ fn snapshot(root: &Path) -> Vec<Entry> {
     out
 }
 
-// spec: delegation-kit/SPEC.md §A caller-given workspace — the path a write is named by: the first
-// in byte order added, removed or changed beyond a directory's own time and size, else the first
-// directory whose time or size moved, since an entry's write also moves its parent's
+// spec: delegation-kit/SPEC.md §A caller-given workspace — the path a write is named by, on one line:
+// the first in byte order added, removed or changed beyond a directory's own time and size, else the
+// first directory whose time or size moved, since an entry's write also moves its parent's
 fn first_difference(before: &[Entry], after: &[Entry]) -> Option<String> {
-    parted(before, after, true).or_else(|| parted(before, after, false))
+    parted(before, after, true).or_else(|| parted(before, after, false)).map(|p| one_line(&p))
 }
 
 fn parted(before: &[Entry], after: &[Entry], loose: bool) -> Option<String> {
@@ -829,8 +833,8 @@ struct Workspace {
 // read: a readable plain directory, itself no git directory, holding the run's directory resolved
 // physically nowhere under it
 fn workspace_shape(cfg: &Config, a: &Args, operand: &str) -> Result<Workspace, String> {
-    let root = PathBuf::from(walk::physical_against(&cfg.here, operand));
-    let shown = one_line(&root.display().to_string());
+    let root = walk::physical_against_path(&cfg.here, operand);
+    let shown = displayed(&root);
     let unreadable = || format!("{} is not a readable directory", shown);
     if !root.is_dir() {
         return Err(unreadable());
@@ -838,9 +842,9 @@ fn workspace_shape(cfg: &Config, a: &Args, operand: &str) -> Result<Workspace, S
     if let Some(why) = git_entry(&root, root.file_name().and_then(|n| n.to_str()).unwrap_or_default(), true) {
         return Err(format!("{}: {}", shown, why));
     }
-    let run_dir = PathBuf::from(walk::physical_against(&cfg.here, &Path::new(&cfg.base).join("foreign").join(&a.key).display().to_string()));
+    let run_dir = walk::physical_against_path(&cfg.here, &Path::new(&cfg.base).join("foreign").join(&a.key).display().to_string());
     if run_dir.starts_with(&root) {
-        return Err(format!("the run's directory {} lies at or under it", one_line(&run_dir.display().to_string())));
+        return Err(format!("the run's directory {} lies at or under it", displayed(&run_dir)));
     }
     let snapshot = snapshot(&root);
     if let Some(why) = snapshot.iter().find_map(|e| match &e.kind {
@@ -2105,6 +2109,32 @@ mod tests {
         }
         assert!(r.root.join("src").join("w0").join("new.txt").is_file(), "the created file stands");
         assert!(!r.root.join("src").join("w1").join("a.txt").exists(), "the deleted file stays deleted");
+    }
+
+    // spec: delegation-kit/SPEC.md §A caller-given workspace — a write naming an ordinary entry whose
+    // name carries a control character is named escaped, and one the shape refuses is escaped once
+    #[cfg(unix)]
+    #[test]
+    fn a_workspace_write_is_named_on_one_line() {
+        let r = Repo::new("ws-escaped");
+        let cases = [(r#"touch "$(printf 'c\001\td')""#, r"c\u{1}\td"), (r#"touch "$(printf 'e\nf')""#, r"e\nf")];
+        for (i, (script, path)) in cases.iter().enumerate() {
+            let ws = workspace(&r, &format!("e{}", i));
+            let v = foreign_run(&r.cfg(&["w=bash", "w=-c", &format!("w={}", script)], 60), &in_ws(&r, "w", &ws, &format!("escaped{}", i)));
+            assert!(v.code == 1 && v.line.ends_with(&format!("-> REFUSED (workspace wrote: {})", path)), "{}: {}", script, v.line);
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §A caller-given workspace — a `.GIT` entry is git's only where the
+    // filesystem resolves `.git` to that same file, so a distinct `.git` beside it leaves it ordinary
+    #[test]
+    fn a_case_folded_dot_git_is_judged_by_file_identity() {
+        let r = Repo::new("ws-fold");
+        let at = r.root.join("fold");
+        std::fs::create_dir_all(at.join(".GIT")).expect("a .GIT directory");
+        let distinct = std::fs::create_dir(at.join(".git")).is_ok();
+        let got = git_entry(&at.join(".GIT"), ".GIT", true);
+        assert_eq!(got, if distinct { None } else { Some("named .git") }, "a distinct .git beside it: {}", distinct);
     }
 
     // spec: delegation-kit/SPEC.md §Testing — a resumable adapter's workspace open runs one-shot

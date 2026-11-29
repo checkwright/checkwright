@@ -915,7 +915,7 @@ pub struct Redirect<'a> {
     pub stdout: &'a std::path::Path,
     pub stderr: &'a std::path::Path,
     pub unset: &'a [String],
-    pub set: &'a [(String, String)],
+    pub set: &'a [(String, std::ffi::OsString)],
 }
 
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — how a spawned child ended, and how long it
@@ -1565,21 +1565,22 @@ fn exit_code(status: &std::process::ExitStatus) -> i32 {
 // spec: gate-sdk/SPEC.md §run-gates — a runner's child: its private dir as `TMPDIR` and `TMP`, and
 // the run scratch heading its git ceiling, joined to an inherited one by the host's list separator
 pub fn scratch_env(tmpdir: &std::path::Path, run_scratch: &std::path::Path) -> Vec<(String, String)> {
+    let (ceiling, dirs) = ceiling_ahead(run_scratch);
     vec![
         ("TMPDIR".to_string(), tmpdir.display().to_string()),
         ("TMP".to_string(), tmpdir.display().to_string()),
-        ceiling_ahead(run_scratch),
+        (ceiling, dirs.to_string_lossy().into_owned()),
     ]
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — a git ceiling headed by `dir`, joined to an inherited one by
-// the host's list separator
-pub fn ceiling_ahead(dir: &std::path::Path) -> (String, String) {
-    let sep = if cfg!(windows) { ';' } else { ':' };
-    let mut ceiling = dir.display().to_string();
+// the host's list separator, each kept in its own bytes
+pub fn ceiling_ahead(dir: &std::path::Path) -> (String, std::ffi::OsString) {
+    let sep = if cfg!(windows) { ";" } else { ":" };
+    let mut ceiling = dir.as_os_str().to_os_string();
     if let Some(inherited) = std::env::var_os("GIT_CEILING_DIRECTORIES").filter(|v| !v.is_empty()) {
         ceiling.push(sep);
-        ceiling.push_str(&inherited.to_string_lossy());
+        ceiling.push(inherited);
     }
     ("GIT_CEILING_DIRECTORIES".to_string(), ceiling)
 }
@@ -1772,7 +1773,7 @@ pub(crate) mod tests {
         std::fs::create_dir_all(&dir).expect("scratch");
         std::fs::write(dir.join("in"), b"").expect("scratch");
         assert!(std::env::var_os("CARGO_PKG_NAME").is_some(), "cargo sets CARGO_PKG_NAME for a test");
-        let set = [("CW_REDIRECT_SET".to_string(), "given".to_string()), ("CARGO_PKG_NAME".to_string(), "over".to_string())];
+        let set = [("CW_REDIRECT_SET".to_string(), "given".into()), ("CARGO_PKG_NAME".to_string(), "over".into())];
         let io = Redirect {
             cwd: &dir,
             stdin: &dir.join("in"),
