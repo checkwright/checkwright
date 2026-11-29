@@ -1112,6 +1112,59 @@ pub fn list_dir(root: &Path) -> Result<Vec<(String, bool)>, String> {
     Ok(out)
 }
 
+// spec: delegation-kit/SPEC.md §A caller-given workspace — what a walk that follows no link met
+// at one path: its own metadata, a reason it could not be read, or a name with no UTF-8 spelling
+pub enum Met<'a> {
+    Meta(&'a fs::Metadata),
+    Unreadable(String),
+    NotUtf8,
+}
+
+// spec: delegation-kit/SPEC.md §A caller-given workspace — every entry under `root`, `root` itself
+// as `.`, by its `/`-joined relative path, never through a link; `see` answers for a directory
+// whether to descend it, and a directory whose listing fails is met again as unreadable
+pub fn walk_unfollowed(root: &Path, see: &mut dyn FnMut(&str, &Path, Met) -> bool) {
+    #[cfg(test)]
+    recorder::note(&root.display().to_string());
+    let mut stack = vec![(root.to_path_buf(), ".".to_string())];
+    while let Some((at, rel)) = stack.pop() {
+        let meta = match fs::symlink_metadata(&at) {
+            Ok(m) => m,
+            Err(e) => {
+                see(&rel, &at, Met::Unreadable(format!("unreadable ({})", e)));
+                continue;
+            }
+        };
+        if !see(&rel, &at, Met::Meta(&meta)) || !meta.file_type().is_dir() {
+            continue;
+        }
+        let rd = match fs::read_dir(&at) {
+            Ok(rd) => rd,
+            Err(e) => {
+                see(&rel, &at, Met::Unreadable(format!("unreadable ({})", e)));
+                continue;
+            }
+        };
+        for ent in rd {
+            let ent = match ent {
+                Ok(ent) => ent,
+                Err(e) => {
+                    see(&rel, &at, Met::Unreadable(format!("an entry is unreadable ({})", e)));
+                    continue;
+                }
+            };
+            let name = ent.file_name();
+            let joined = |n: &str| if rel == "." { n.to_string() } else { format!("{}/{}", rel, n) };
+            match name.to_str() {
+                Some(n) => stack.push((ent.path(), joined(n))),
+                None => {
+                    see(&joined(&name.to_string_lossy()), &ent.path(), Met::NotUtf8);
+                }
+            }
+        }
+    }
+}
+
 // spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the children `list_dir` refuses to name, handed to a remover as paths and kinds
 pub fn unnamed_children(root: &Path) -> Vec<(PathBuf, bool)> {
     let Ok(rd) = fs::read_dir(root) else {

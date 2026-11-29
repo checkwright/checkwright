@@ -26,7 +26,7 @@ pub const KNOBS: &[&str] = &[
     "GATE_SDK_TMP_DIR",
 ];
 
-const USAGE: &str = "usage: --foreign-run <adapter> <prompt-file> [--mode audit|sweep] [--class <class>] [--sandbox <policy>] [--key <key>] [--]\n       --foreign-run <adapter> --budget\n  runs one unit on the adapter DELEGATION_KIT_FOREIGN_ADAPTERS configures, in a scratch clone of committed HEAD; the key names the run's directory and defaults to the prompt file's stem. An adapter DELEGATION_KIT_FOREIGN_HARNESS names requires --class, a class of DELEGATION_KIT_TIER_CLASSES, and runs the model and effort its harness binds to it. An adapter whose form carries @SANDBOX@ runs the word DELEGATION_KIT_FOREIGN_SANDBOX binds to the --sandbox policy, the mode word where none is named; any other adapter refuses a named policy. With --budget it prints the adapter's keyed budget verdict and spawns no adapter";
+const USAGE: &str = "usage: --foreign-run <adapter> <prompt-file> [--mode audit|sweep] [--class <class>] [--sandbox <policy>] [--key <key>] [--workspace <dir>] [--]\n       --foreign-run <adapter> --budget\n  runs one unit on the adapter DELEGATION_KIT_FOREIGN_ADAPTERS configures, in a scratch clone of committed HEAD; the key names the run's directory and defaults to the prompt file's stem. An adapter DELEGATION_KIT_FOREIGN_HARNESS names requires --class, a class of DELEGATION_KIT_TIER_CLASSES, and runs the model and effort its harness binds to it. An adapter whose form carries @SANDBOX@ runs the word DELEGATION_KIT_FOREIGN_SANDBOX binds to the --sandbox policy, the mode word where none is named; any other adapter refuses a named policy. With --workspace it runs an audit in that plain directory, read-only and one-shot, and lists what it sent in sent.txt, named by the line's sent=. With --budget it prints the adapter's keyed budget verdict and spawns no adapter";
 
 const RESUME_USAGE: &str = "usage: --foreign-resume <key> <prompt-file> [--]\n       --foreign-resume <key> --close\n  runs the next turn of the session a resumable adapter opened under the key, or ends it";
 
@@ -62,6 +62,7 @@ struct Args {
     class: Option<String>,
     sandbox: Option<String>,
     key: String,
+    workspace: Option<String>,
 }
 
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — the key is one path component, so the
@@ -89,6 +90,7 @@ fn parse(args: &[String]) -> Result<Form, String> {
     let mut key: Option<String> = None;
     let mut class: Option<String> = None;
     let mut sandbox: Option<String> = None;
+    let mut workspace: Option<String> = None;
     let mut literal = false;
     let mut i = 0;
     while i < args.len() {
@@ -118,6 +120,10 @@ fn parse(args: &[String]) -> Result<Form, String> {
             i += 1;
         } else if a == "--budget" {
             budget = true;
+        } else if a == "--workspace" {
+            let w = args.get(i + 1).ok_or("foreign-run: --workspace needs a directory")?;
+            workspace = Some(w.clone());
+            i += 1;
         } else if a == "--key" {
             let k = args.get(i + 1).ok_or("foreign-run: --key needs a value")?;
             key = Some(k.clone());
@@ -134,8 +140,8 @@ fn parse(args: &[String]) -> Result<Form, String> {
     }
     // spec: delegation-kit/SPEC.md §The keyed verdict — the `--budget` form takes the adapter alone
     if budget {
-        if mode || key.is_some() || class.is_some() || sandbox.is_some() {
-            return Err("foreign-run: --budget takes none of --mode, --class, --sandbox and --key".to_string());
+        if mode || key.is_some() || class.is_some() || sandbox.is_some() || workspace.is_some() {
+            return Err("foreign-run: --budget takes none of --mode, --class, --sandbox, --key and --workspace".to_string());
         }
         let [adapter] = rest[..] else {
             return Err(format!("foreign-run: --budget takes an adapter alone (got {} operand(s))", rest.len()));
@@ -149,7 +155,11 @@ fn parse(args: &[String]) -> Result<Form, String> {
         Path::new(prompt).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default()
     });
     one_component("foreign-run", &key)?;
-    Ok(Form::Run(Args { adapter: adapter.to_string(), prompt: prompt.to_string(), sweep, class, sandbox, key }))
+    // spec: delegation-kit/SPEC.md §A caller-given workspace — a workspace run is an audit
+    if sweep && workspace.is_some() {
+        return Err("foreign-run: --workspace runs an audit and takes no --mode sweep".to_string());
+    }
+    Ok(Form::Run(Args { adapter: adapter.to_string(), prompt: prompt.to_string(), sweep, class, sandbox, key, workspace }))
 }
 
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — the shape a class-taking adapter holds its
@@ -353,6 +363,7 @@ struct Run<'a> {
     spend: String,
     report: Option<PathBuf>,
     patch: Option<PathBuf>,
+    sent: Option<PathBuf>,
 }
 
 fn show(p: &Option<PathBuf>) -> String {
@@ -371,7 +382,7 @@ impl Run<'_> {
     fn line(&self, verdict: &str, code: i32) -> Verdict {
         Verdict {
             line: format!(
-                "foreign-run: adapter={} mode={} class={} sandbox={} key={} budget={} exit={} wall_ms={} {} report={} patch={} -> {}",
+                "foreign-run: adapter={} mode={} class={} sandbox={} key={} budget={} exit={} wall_ms={} {} report={} patch={} sent={} -> {}",
                 self.args.adapter,
                 mode_name(self.args.sweep),
                 dash(&self.class),
@@ -383,6 +394,7 @@ impl Run<'_> {
                 self.spend,
                 show(&self.report),
                 show(&self.patch),
+                show(&self.sent),
                 verdict
             ),
             code,
@@ -477,6 +489,7 @@ struct Spawn<'a> {
     report: &'a Path,
     stderr: &'a Path,
     timeout: u64,
+    set: Vec<(String, String)>,
 }
 
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — `wall_ms` is proc's clock, started at the
@@ -484,7 +497,7 @@ struct Spawn<'a> {
 fn spawn(s: &Spawn) -> Result<Ran, String> {
     let args: Vec<&str> = s.words.iter().map(String::as_str).collect();
     let unset = git_env();
-    let io = Redirect { cwd: s.tree, stdin: s.prompt, stdout: s.report, stderr: s.stderr, unset: &unset };
+    let io = Redirect { cwd: s.tree, stdin: s.prompt, stdout: s.report, stderr: s.stderr, unset: &unset, set: &s.set };
     proc::run_bounded_redirected(&s.program, &args, &io, s.timeout)
 }
 
@@ -653,7 +666,7 @@ impl Session {
 // spec: delegation-kit/SPEC.md §Resuming a session — every turn's return survives a new open only
 // as long as its session does: a new run under the key starts from no rotated report
 fn clear_returns(dir: &Path) {
-    for f in ["report.txt", "stderr.txt", "change.patch", "refs.txt"] {
+    for f in ["report.txt", "stderr.txt", "change.patch", "refs.txt", "sent.txt"] {
         let _ = std::fs::remove_file(dir.join(f));
     }
     for (name, is_dir) in walk::list_dir(dir).unwrap_or_default() {
@@ -685,10 +698,213 @@ fn after_failed_turn(cfg: &KeyedConfig, adapter: &str, dir: &Path, exit: &str) {
     }
 }
 
+// spec: delegation-kit/SPEC.md §A caller-given workspace — one snapshot entry: the fields the
+// second walk compares, and for a file the hash the record lists; an entry the shape refuses is
+// kept with its reason, so a walk after the spawn reads it as a difference
+#[derive(Debug, PartialEq, Clone)]
+struct Entry {
+    path: String,
+    kind: Kind,
+    size: u64,
+    modified: Option<std::time::SystemTime>,
+    perms: Option<std::fs::Permissions>,
+}
+
+#[derive(Debug, PartialEq, Clone)]
+enum Kind {
+    Dir,
+    File(String),
+    Refused(String),
+}
+
+fn refused(path: String, why: &str) -> Entry {
+    let why = format!("{}: {}", path, why);
+    Entry { path, kind: Kind::Refused(why), size: 0, modified: None, perms: None }
+}
+
+// spec: delegation-kit/SPEC.md §A caller-given workspace — the walk follows no link and descends no
+// `.git`, and its entries sort in byte order of their paths, `.` the workspace itself
+fn snapshot(root: &Path) -> Vec<Entry> {
+    let mut out = Vec::new();
+    walk::walk_unfollowed(root, &mut |rel, at, met| {
+        let meta = match met {
+            walk::Met::Meta(m) => m,
+            walk::Met::Unreadable(why) => {
+                out.push(refused(rel.to_string(), &why));
+                return false;
+            }
+            walk::Met::NotUtf8 => {
+                out.push(refused(rel.to_string(), "a name that is not UTF-8"));
+                return false;
+            }
+        };
+        let kind = meta.file_type();
+        let entry = Entry { path: rel.to_string(), kind: Kind::Dir, size: meta.len(), modified: meta.modified().ok(), perms: Some(meta.permissions()) };
+        let refusal = if rel.contains(['\n', '\r']) {
+            Some((rel.escape_debug().to_string(), "a name carrying a line break"))
+        } else if rel.rsplit('/').next() == Some(".git") {
+            Some((entry.path.clone(), "named .git"))
+        } else if kind.is_symlink() {
+            Some((entry.path.clone(), "a link"))
+        } else if !kind.is_file() && !kind.is_dir() {
+            Some((entry.path.clone(), "neither a regular file nor a directory"))
+        } else {
+            None
+        };
+        if let Some((path, why)) = refusal {
+            out.push(refused(path, why));
+            return false;
+        }
+        if kind.is_dir() {
+            out.push(entry);
+            return true;
+        }
+        out.push(match std::fs::read(at) {
+            Ok(bytes) => Entry { kind: Kind::File(crate::sha256::hex(&bytes)), size: bytes.len() as u64, ..entry },
+            Err(e) => refused(entry.path, &format!("unreadable ({})", e)),
+        });
+        false
+    });
+    out.sort_by(|a, b| a.path.as_bytes().cmp(b.path.as_bytes()));
+    out
+}
+
+// spec: delegation-kit/SPEC.md §A caller-given workspace — the path a write is named by: the first
+// in byte order added, removed or changed beyond a directory's own time and size, else the first
+// directory whose time or size moved, since an entry's write also moves its parent's
+fn first_difference(before: &[Entry], after: &[Entry]) -> Option<String> {
+    parted(before, after, true).or_else(|| parted(before, after, false))
+}
+
+fn parted(before: &[Entry], after: &[Entry], loose: bool) -> Option<String> {
+    let same = |x: &Entry, y: &Entry| {
+        x.path == y.path
+            && x.kind == y.kind
+            && x.perms == y.perms
+            && ((loose && x.kind == Kind::Dir) || (x.size == y.size && x.modified == y.modified))
+    };
+    let (mut b, mut a) = (before.iter().peekable(), after.iter().peekable());
+    loop {
+        match (b.peek(), a.peek()) {
+            (None, None) => return None,
+            (Some(x), Some(y)) if same(x, y) => {
+                b.next();
+                a.next();
+            }
+            (Some(x), Some(y)) => return Some(if x.path.as_bytes() <= y.path.as_bytes() { &x.path } else { &y.path }.clone()),
+            (Some(x), None) => return Some(x.path.clone()),
+            (None, Some(y)) => return Some(y.path.clone()),
+        }
+    }
+}
+
+struct Workspace {
+    root: PathBuf,
+    snapshot: Vec<Entry>,
+}
+
+// spec: delegation-kit/SPEC.md §A caller-given workspace — the shape, checked before the budget
+// read: a readable plain directory holding the run's directory nowhere under it
+fn workspace_shape(cfg: &Config, a: &Args, operand: &str) -> Result<Workspace, String> {
+    let root = PathBuf::from(walk::physical_against(&cfg.here, operand));
+    let unreadable = || format!("{} is not a readable directory", root.display());
+    if !root.is_dir() {
+        return Err(unreadable());
+    }
+    let run_dir = PathBuf::from(walk::physical_against(&cfg.here, &cfg.base)).join("foreign").join(&a.key);
+    if run_dir.starts_with(&root) {
+        return Err(format!("the run's directory {} lies at or under it", run_dir.display()));
+    }
+    let snapshot = snapshot(&root);
+    if let Some(why) = snapshot.iter().find_map(|e| match &e.kind {
+        Kind::Refused(_) if e.path == "." => Some(unreadable()),
+        Kind::Refused(why) => Some(why.clone()),
+        _ => None,
+    }) {
+        return Err(why);
+    }
+    Ok(Workspace { root, snapshot })
+}
+
+// spec: delegation-kit/SPEC.md §A caller-given workspace — `sent.txt`: the prompt's line, then one
+// line per regular file in byte order of its path
+fn record(prompt: &[u8], snapshot: &[Entry]) -> String {
+    let mut out = format!("prompt {} {}\n", crate::sha256::hex(prompt), prompt.len());
+    for e in snapshot {
+        if let Kind::File(hash) = &e.kind {
+            out.push_str(&format!("file {} {} {}\n", hash, e.size, e.path));
+        }
+    }
+    out
+}
+
+const NOT_RESUMABLE_IN_WORKSPACE: &str = "OK — not resumable (a workspace run opens no session)";
+
+// spec: delegation-kit/SPEC.md §A caller-given workspace — the record, the spawn in the workspace
+// under a ceiling at its parent, the second walk, and a third after a configured extractor; no
+// clone, no git and no cleanup
+fn in_workspace(cfg: &Config, mut run: Run, w: &Workspace, argv: &[String], pair: &Pair, confine: &Confine, prompt: &Path) -> Verdict {
+    let a = run.args;
+    let sent = run.dir.join("sent.txt");
+    let written = std::fs::read(prompt).and_then(|p| std::fs::write(&sent, record(&p, &w.snapshot)));
+    if let Err(e) = written {
+        let _ = std::fs::remove_file(&sent);
+        return run.failed(&format!("workspace: cannot write the record {}: {}", sent.display(), e));
+    }
+    let report = run.dir.join("report.txt");
+    let stderr = run.dir.join("stderr.txt");
+    let mut words = substitute(argv, &prompt.display().to_string(), None, pair, confine);
+    let s = Spawn {
+        program: Program::consumer("DELEGATION_KIT_FOREIGN_ADAPTERS", words.remove(0)),
+        words,
+        tree: &w.root,
+        prompt,
+        report: &report,
+        stderr: &stderr,
+        timeout: cfg.timeout,
+        set: vec![proc::ceiling_ahead(w.root.parent().unwrap_or(&w.root))],
+    };
+    let status = match spawn(&s) {
+        Ok(ran) => {
+            run.wall = ran.elapsed.as_millis().to_string();
+            ran.waited
+        }
+        Err(e) => {
+            let _ = std::fs::remove_file(&sent);
+            return run.failed(&format!("spawn: {}", e));
+        }
+    };
+    run.report = Some(report);
+    run.sent = Some(sent);
+    run.exit = exit_word(&status);
+    if let Some(path) = first_difference(&w.snapshot, &snapshot(&w.root)) {
+        run.spend = spend(cfg, "foreign-run", &a.adapter, &run.dir);
+        return run.line(&format!("REFUSED (workspace wrote: {})", path), 1);
+    }
+    let done = outcome(&status, cfg.timeout);
+    run.spend = spend(cfg, "foreign-run", &a.adapter, &run.dir);
+    if done.is_err() {
+        after_failed_turn(&cfg.budget, &a.adapter, &run.dir, &run.exit);
+    }
+    let extracted = !argv_of(&cfg.spend, &a.adapter).is_empty();
+    let done = match (done, extracted.then(|| first_difference(&w.snapshot, &snapshot(&w.root))).flatten()) {
+        (done, None) => done,
+        (Ok(()), Some(path)) => Err(format!("workspace: extractor wrote {}", path)),
+        (Err(why), Some(path)) => Err(format!("{}; and workspace: extractor wrote {}", why, path)),
+    };
+    if let Err(why) = done {
+        return run.failed(&why);
+    }
+    if argv_of(&cfg.resume, &a.adapter).is_empty() {
+        return run.line("OK", 0);
+    }
+    run.line(NOT_RESUMABLE_IN_WORKSPACE, 0)
+}
+
 fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
     let dir = PathBuf::from(&cfg.base).join("foreign").join(&a.key);
     let mut run =
-        Run { args: a, class: None, sandbox: None, dir, budget: "-", exit: "-".to_string(), wall: "-".to_string(), spend: unspent(), report: None, patch: None };
+        Run { args: a, class: None, sandbox: None, dir, budget: "-", exit: "-".to_string(), wall: "-".to_string(), spend: unspent(), report: None, patch: None, sent: None };
     let argv = argv_of(&cfg.adapters, &a.adapter);
     if argv.is_empty() {
         return run.failed(&format!("no adapter '{}' is configured in DELEGATION_KIT_FOREIGN_ADAPTERS", a.adapter));
@@ -725,6 +941,10 @@ fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
             tree.display()
         ));
     }
+    let workspace = match a.workspace.as_deref().map(|w| workspace_shape(cfg, a, w)).transpose() {
+        Ok(w) => w,
+        Err(why) => return run.failed(&format!("workspace: {}", why)),
+    };
     // spec: delegation-kit/SPEC.md §The keyed verdict — read after the pre-spawn checks and before
     // anything is written, so a paused run leaves no scratch and holds no key
     let keyed = verdict::keyed(&cfg.budget, &a.adapter);
@@ -739,6 +959,9 @@ fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
     let stderr = run.dir.join("stderr.txt");
     let patch = run.dir.join("change.patch");
     clear_returns(&run.dir);
+    if let Some(w) = &workspace {
+        return in_workspace(cfg, run, w, &argv, &pair, &confine, &prompt);
+    }
     let base = match clone(&cfg.repo, &tree) {
         Ok(h) => h,
         Err(e) => {
@@ -763,6 +986,7 @@ fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
         report: &report,
         stderr: &stderr,
         timeout: cfg.timeout,
+        set: Vec::new(),
     };
     let status = match spawn(&s) {
         Ok(ran) => {
@@ -978,6 +1202,7 @@ fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
         report: &report,
         stderr: &stderr,
         timeout: cfg.timeout,
+        set: Vec::new(),
     };
     let status = match spawn(&sp) {
         Ok(ran) => {
@@ -1117,6 +1342,7 @@ pub fn run(argv: &[String]) -> i32 {
                 wall: "-".to_string(), spend: unspent(),
                 report: None,
                 patch: None,
+                sent: None,
             }
             .failed(&format!("config: {}", e))
         }
@@ -1292,6 +1518,7 @@ mod tests {
                 class: None,
                 sandbox: None,
                 key: "prompt".to_string(),
+                workspace: None,
             }
         }
 
@@ -1367,7 +1594,7 @@ mod tests {
         let v = foreign_run(&r.cfg(&["ro=git", "ro=hash-object", "ro=--stdin"], 60), &r.args("ro", false));
         assert_eq!(v.code, 0, "{}", v.line);
         assert!(unwalled(&v.line).contains("mode=audit class=- sandbox=- key=prompt budget=OFF exit=0 wall_ms=N tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report="), "{}", v.line);
-        assert!(v.line.ends_with("patch=none -> OK"), "{}", v.line);
+        assert!(v.line.ends_with("patch=none sent=none -> OK"), "{}", v.line);
         let report = std::fs::read(r.run_dir().join("report.txt")).expect("the report");
         assert_eq!(String::from_utf8_lossy(&report), hash_of(&r, b"audit the tree\n"), "stdin carries the prompt");
         assert!(!r.tree_kept(), "the clone is removed on OK");
@@ -1390,7 +1617,7 @@ mod tests {
             std::fs::write(r.root.join("prompt.md"), &doc).expect("the prompt file");
             let v = foreign_run(&r.cfg(RO, 60), &r.args("ro", false));
             assert_eq!(v.code, 0, "{}: {}", stage, v.line);
-            assert!(v.line.contains("mode=audit class=- sandbox=- key=prompt") && v.line.ends_with("patch=none -> OK"), "{}", v.line);
+            assert!(v.line.contains("mode=audit class=- sandbox=- key=prompt") && v.line.ends_with("patch=none sent=none -> OK"), "{}", v.line);
             let report = std::fs::read(r.run_dir().join("report.txt")).expect("the report");
             assert_eq!(String::from_utf8_lossy(&report), hash_of(&r, doc.as_bytes()), "{}", stage);
         }
@@ -1415,7 +1642,7 @@ mod tests {
             let v = foreign_run(&r.cfg(&writes, 60), &r.args("sw", true));
             assert_eq!(v.code, 0, "{}: {}", stage, v.line);
             let patch = r.run_dir().join("change.patch");
-            assert!(v.line.contains("mode=sweep class=- sandbox=- key=prompt") && v.line.ends_with(&format!("patch={} -> OK", patch.display())), "{}", v.line);
+            assert!(v.line.contains("mode=sweep class=- sandbox=- key=prompt") && v.line.ends_with(&format!("patch={} sent=none -> OK", patch.display())), "{}", v.line);
             let body = String::from_utf8_lossy(&std::fs::read(&patch).expect("the patch")).into_owned();
             let hash = hash_of(&r, doc.as_bytes());
             assert!(body.contains("contract.hash") && body.contains(hash.trim()), "{}: {}", stage, body);
@@ -1470,14 +1697,14 @@ mod tests {
         let v = foreign_run(&r.cfg(&["sw=bash", "sw=-c", &format!("sw={}", script)], 60), &r.args("sw", true));
         assert_eq!(v.code, 0, "{}", v.line);
         let patch = r.run_dir().join("change.patch");
-        assert!(v.line.contains(&format!("patch={} -> OK", patch.display())), "{}", v.line);
+        assert!(v.line.contains(&format!("patch={} sent=none -> OK", patch.display())), "{}", v.line);
         let src = r.root.join("src");
         git(&src, &["apply", "--check", patch.to_str().unwrap_or_default()]).expect("the patch applies cleanly");
         let body = String::from_utf8_lossy(&std::fs::read(&patch).expect("the patch")).into_owned();
         assert!(body.contains("tracked.cfg") && body.contains("new.cfg"), "{}", body);
         assert!(!r.tree_kept(), "the clone is removed on OK");
         let quiet = foreign_run(&r.cfg(&["sw=git", "sw=status"], 60), &r.args("sw", true));
-        assert!(quiet.line.ends_with("patch=none -> OK"), "an empty change is no patch: {}", quiet.line);
+        assert!(quiet.line.ends_with("patch=none sent=none -> OK"), "an empty change is no patch: {}", quiet.line);
         assert!(!patch.exists(), "an earlier run's patch is not reported as this run's");
     }
 
@@ -1510,7 +1737,7 @@ mod tests {
         let r = Repo::new("failed");
         let v = foreign_run(&r.cfg(&["ro=git"], 60), &r.args("nope", false));
         assert_eq!(v.code, 2, "{}", v.line);
-        assert!(v.line.contains("budget=- exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none patch=none -> FAILED (no adapter 'nope'"), "{}", v.line);
+        assert!(v.line.contains("budget=- exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none patch=none sent=none -> FAILED (no adapter 'nope'"), "{}", v.line);
         let mut missing = r.args("ro", false);
         missing.prompt = "absent.md".to_string();
         let v = foreign_run(&r.cfg(&["ro=git"], 60), &missing);
@@ -1637,7 +1864,7 @@ mod tests {
             Form::Budget(_) => panic!("{:?} is no budget form", argv),
         };
         let a = run(&["ad", "dir/unit.prompt.md"], "two operands");
-        assert_eq!(a, Args { adapter: "ad".into(), prompt: "dir/unit.prompt.md".into(), sweep: false, class: None, sandbox: None, key: "unit.prompt".into() });
+        assert_eq!(a, Args { adapter: "ad".into(), prompt: "dir/unit.prompt.md".into(), sweep: false, class: None, sandbox: None, key: "unit.prompt".into(), workspace: None });
         let a = run(&["--mode", "sweep", "--key", "k1", "ad", "p.md"], "options first");
         assert!(a.sweep && a.key == "k1" && a.class.is_none());
         let a = run(&["ad", "p.md", "--class", "judgment"], "a class");
@@ -1663,8 +1890,170 @@ mod tests {
     fn the_budget_form_takes_the_adapter_alone() {
         assert_eq!(parse(&strings(&["ad", "--budget"])), Ok(Form::Budget("ad".into())));
         assert_eq!(parse(&strings(&["--budget", "ad"])), Ok(Form::Budget("ad".into())));
-        for bad in [&["--budget"][..], &["ad", "p.md", "--budget"], &["--budget", "--mode", "audit", "ad"], &["--budget", "--key", "k", "ad"], &["--budget", "--class", "judgment", "ad"], &["--budget", "--sandbox", "audit", "ad"]] {
+        for bad in [&["--budget"][..], &["ad", "p.md", "--budget"], &["--budget", "--mode", "audit", "ad"], &["--budget", "--key", "k", "ad"], &["--budget", "--class", "judgment", "ad"], &["--budget", "--sandbox", "audit", "ad"], &["--budget", "--workspace", "w", "ad"]] {
             assert!(parse(&strings(bad)).is_err(), "{:?} must refuse", bad);
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — `--workspace` takes a directory, and beside
+    // `--mode sweep` is a shape refusal
+    #[test]
+    fn a_workspace_run_is_an_audit_in_its_argv() {
+        let Ok(Form::Run(a)) = parse(&strings(&["ad", "p.md", "--workspace", "w", "--mode", "audit"])) else {
+            panic!("a workspace audit parses");
+        };
+        assert_eq!(a.workspace.as_deref(), Some("w"));
+        assert!(parse(&strings(&["ad", "p.md", "--workspace"])).is_err(), "--workspace needs a directory");
+        let e = parse(&strings(&["ad", "p.md", "--workspace", "w", "--mode", "sweep"])).expect_err("a workspace sweep");
+        assert!(e.contains("--workspace runs an audit"), "{}", e);
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — a built workspace inside the source repository: two
+    // files, one nested, each at a fixed past time
+    fn workspace(r: &Repo, name: &str) -> PathBuf {
+        let ws = r.root.join("src").join(name);
+        std::fs::create_dir_all(ws.join("sub")).expect("the workspace");
+        std::fs::write(ws.join("a.txt"), "one\n").expect("a file");
+        std::fs::write(ws.join("sub").join("b.txt"), "two\n").expect("a nested file");
+        let past = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000);
+        for f in [ws.join("a.txt"), ws.join("sub").join("b.txt")] {
+            std::fs::File::options().write(true).open(&f).and_then(|h| h.set_modified(past)).expect("a past time");
+        }
+        ws
+    }
+
+    fn in_ws(r: &Repo, adapter: &str, ws: &Path, key: &str) -> Args {
+        Args { workspace: Some(ws.display().to_string()), key: key.to_string(), ..r.args(adapter, false) }
+    }
+
+    fn sent_at(r: &Repo, key: &str) -> PathBuf {
+        r.root.join("tmp").join("foreign").join(key).join("sent.txt")
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — OK over a built workspace: the record lists the prompt
+    // and each file in byte order, a prompt inside the workspace twice, and the stub runs in the
+    // workspace, where a git finds no repository
+    #[test]
+    fn a_workspace_audit_records_what_it_sent_and_finds_no_repository() {
+        let r = Repo::new("ws-ok");
+        let ws = workspace(&r, "ws");
+        let probe = ["w=bash", "w=-c", "w=test -f sub/b.txt && echo in-workspace; git rev-parse --git-dir 2>&1; true"];
+        let v = foreign_run(&r.cfg(&probe, 60), &in_ws(&r, "w", &ws, "ws"));
+        let sent = sent_at(&r, "ws");
+        assert!(v.code == 0 && v.line.ends_with(&format!("patch=none sent={} -> OK", sent.display())), "{}", v.line);
+        let report = std::fs::read_to_string(sent.with_file_name("report.txt")).expect("the report");
+        assert!(report.contains("in-workspace") && report.contains("not a git repository"), "{}", report);
+        let hex = crate::sha256::hex;
+        let listed = |prompt: &[u8], extra: &str| {
+            format!(
+                "prompt {} {}\n{}file {} 4 a.txt\nfile {} 4 sub/b.txt\n",
+                hex(prompt),
+                prompt.len(),
+                extra,
+                hex(b"one\n"),
+                hex(b"two\n")
+            )
+        };
+        assert_eq!(std::fs::read_to_string(&sent).expect("the record"), listed(b"audit the tree\n", ""));
+        assert!(!sent.with_file_name("session.txt").exists() && ws.join("a.txt").is_file());
+        std::fs::write(ws.join("0.md"), "inside\n").expect("a prompt inside");
+        let inside = Args { prompt: ws.join("0.md").display().to_string(), ..in_ws(&r, "w", &ws, "inside") };
+        let v = foreign_run(&r.cfg(&probe, 60), &inside);
+        assert_eq!(v.code, 0, "{}", v.line);
+        let twice = listed(b"inside\n", &format!("file {} 7 0.md\n", hex(b"inside\n")));
+        assert_eq!(std::fs::read_to_string(sent_at(&r, "inside")).expect("the record"), twice);
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — a workspace failing its shape fails before the budget
+    // read, with `budget=-` and no record
+    #[test]
+    fn a_workspace_failing_its_shape_fails_before_the_budget_read() {
+        let r = Repo::new("ws-shape");
+        let mut cases: Vec<(PathBuf, String)> = Vec::new();
+        let ws = workspace(&r, "dotgit-dir");
+        std::fs::create_dir(ws.join(".git")).expect("a .git directory");
+        cases.push((ws, ".git: named .git".to_string()));
+        let ws = workspace(&r, "dotgit-file");
+        std::fs::write(ws.join("sub").join(".git"), "gitdir: elsewhere\n").expect("a .git file");
+        cases.push((ws, "sub/.git: named .git".to_string()));
+        #[cfg(unix)]
+        {
+            let ws = workspace(&r, "link");
+            std::os::unix::fs::symlink("a.txt", ws.join("sub").join("l")).expect("a link");
+            cases.push((ws, "sub/l: a link".to_string()));
+            let ws = workspace(&r, "break");
+            std::fs::write(ws.join("a\nb"), "x").expect("a name with a line break");
+            cases.push((ws, "a\\nb: a name carrying a line break".to_string()));
+        }
+        std::fs::create_dir_all(r.root.join("tmp").join("foreign")).expect("the scratch");
+        cases.push((r.root.join("tmp"), "lies at or under it".to_string()));
+        cases.push((r.root.join("prompt.md"), "is not a readable directory".to_string()));
+        cases.push((r.root.join("absent"), "is not a readable directory".to_string()));
+        for (i, (ws, why)) in cases.iter().enumerate() {
+            let key = format!("shape{}", i);
+            let v = foreign_run(&r.cfg(RO, 60), &in_ws(&r, "ro", ws, &key));
+            assert!(v.code == 2 && v.line.contains(" budget=- exit=- ") && v.line.contains("sent=none -> FAILED (workspace: "), "{}", v.line);
+            assert!(v.line.contains(why.as_str()), "{}: {}", why, v.line);
+            assert!(!sent_at(&r, &key).exists(), "{}", v.line);
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — every write under the workspace refuses with its path,
+    // and the workspace stands as the stub left it
+    #[test]
+    fn a_workspace_write_refuses_and_is_left_as_the_agent_left_it() {
+        let r = Repo::new("ws-wrote");
+        let cases = [
+            ("echo x > new.txt", "new.txt"),
+            ("rm a.txt", "a.txt"),
+            ("printf 'ONE\\n' > a.txt; touch -r sub/b.txt a.txt", "a.txt"),
+            ("touch gone.x; rm gone.x", "."),
+            ("touch a.txt", "a.txt"),
+        ];
+        for (i, (script, path)) in cases.iter().enumerate() {
+            let ws = workspace(&r, &format!("w{}", i));
+            let key = format!("wrote{}", i);
+            let v = foreign_run(&r.cfg(&["w=bash", "w=-c", &format!("w={}", script)], 60), &in_ws(&r, "w", &ws, &key));
+            assert_eq!(v.code, 1, "{}: {}", script, v.line);
+            let sent = sent_at(&r, &key);
+            assert!(v.line.ends_with(&format!("sent={} -> REFUSED (workspace wrote: {})", sent.display(), path)), "{}: {}", script, v.line);
+            assert!(sent.is_file(), "{}", script);
+        }
+        assert!(r.root.join("src").join("w0").join("new.txt").is_file(), "the created file stands");
+        assert!(!r.root.join("src").join("w1").join("a.txt").exists(), "the deleted file stays deleted");
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — a resumable adapter's workspace open runs one-shot
+    #[test]
+    fn a_resumable_adapter_runs_one_shot_in_a_workspace() {
+        let r = Repo::new("ws-oneshot");
+        let ws = workspace(&r, "ws");
+        let open = ["s=bash", "s=-c", "s=echo 'session id: abc-1.x'"];
+        let v = foreign_run(&r.session_cfg(&open, RESUME_ECHO, MARKER, 60), &in_ws(&r, "s", &ws, "ws"));
+        assert!(v.code == 0 && v.line.ends_with(NOT_RESUMABLE_IN_WORKSPACE), "{}", v.line);
+        assert!(!sent_at(&r, "ws").with_file_name("session.txt").exists());
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — a spend extractor writing into the workspace fails at
+    // exit 2, after a clean turn or a failed one, and one writing nothing leaves the verdict
+    #[test]
+    fn a_spend_extractor_writing_into_the_workspace_fails_the_run() {
+        let r = Repo::new("ws-spend");
+        let ws = workspace(&r, "ws");
+        let target = ws.to_string_lossy().replace('\\', "/");
+        let writes = format!("echo x > '{}/spent.txt'; echo tokens_in=1", target);
+        let cases: [(&[&str], &str, &str); 3] = [
+            (RO, &writes, "-> FAILED (workspace: extractor wrote spent.txt)"),
+            (&["ro=bash", "ro=-c", "ro=exit 3"], &writes, "-> FAILED (the adapter exited 3; and workspace: extractor wrote spent.txt)"),
+            (RO, "echo tokens_in=1", "-> OK"),
+        ];
+        for (i, (form, script, verdict)) in cases.iter().enumerate() {
+            let _ = std::fs::remove_file(ws.join("spent.txt"));
+            let mut cfg = r.cfg(form, 60);
+            cfg.spend = extractor("ro", script);
+            let v = foreign_run(&cfg, &in_ws(&r, "ro", &ws, &format!("spend{}", i)));
+            assert!(v.line.contains(" tokens_in=1 ") && v.line.ends_with(verdict), "{}", v.line);
+            assert_eq!(v.code, if verdict.ends_with("OK") { 0 } else { 2 }, "{}", v.line);
         }
     }
 
@@ -1679,7 +2068,7 @@ mod tests {
         for age in [0, 6000] {
             let v = foreign_run(&r.budgeted(r.cfg(RO, 60), "ro", "90", age), &r.args("ro", false));
             assert_eq!(v.code, 2, "{}", v.line);
-            assert!(v.line.contains("key=prompt budget=PAUSE exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none patch=none -> FAILED (budget: used=90% age="), "{}", v.line);
+            assert!(v.line.contains("key=prompt budget=PAUSE exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none patch=none sent=none -> FAILED (budget: used=90% age="), "{}", v.line);
             assert!(v.line.contains("-> PAUSE (short window; at or over 80% of a window that resets in "), "{}", v.line);
             assert!(!r.run_dir().exists(), "a paused run leaves no scratch and holds no key");
         }
@@ -1979,7 +2368,7 @@ mod tests {
         let cfg = r.session_cfg(&open, RESUME_ECHO, MARKER, 60);
         let v = foreign_run(&cfg, &r.args("s", false));
         assert_eq!(v.code, 0, "{}", v.line);
-        assert!(v.line.contains("mode=audit class=- sandbox=- key=prompt") && v.line.contains("patch=none -> OK — resumable"), "{}", v.line);
+        assert!(v.line.contains("mode=audit class=- sandbox=- key=prompt") && v.line.contains("patch=none sent=none -> OK — resumable"), "{}", v.line);
         assert_eq!(r.read("report.txt"), format!("session id: abc-1.x\n{}", hash_of(&r, &frame)), "stdin carries the frame");
         let q = foreign_resume(&cfg, "prompt", "answer.md");
         assert_eq!(q.code, 0, "{}", q.line);
@@ -2099,7 +2488,7 @@ mod tests {
             let cfg = r.budgeted(r.class_cfg(rows), "c", "90", 0);
             let v = foreign_run(&cfg, &r.classed("c", "judgment"));
             assert_eq!(v.code, 2, "{}", v.line);
-            assert!(v.line.contains(&format!("class=- sandbox=- key=prompt budget=- exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none patch=none -> FAILED (class: {})", why)), "{}", v.line);
+            assert!(v.line.contains(&format!("class=- sandbox=- key=prompt budget=- exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none patch=none sent=none -> FAILED (class: {})", why)), "{}", v.line);
             assert!(!r.run_dir().exists(), "nothing is cloned");
         }
         let cfg = r.class_cfg(&["vend/judgment=g,deep"]);
@@ -2224,7 +2613,7 @@ mod tests {
             let cfg = r.budgeted(cfg, &args.adapter, "90", 0);
             let v = foreign_run(&cfg, &args);
             assert_eq!(v.code, 2, "{}", v.line);
-            assert!(v.line.contains(&format!("sandbox=- key=prompt budget=- exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none patch=none -> FAILED (sandbox: {})", why)), "{}", v.line);
+            assert!(v.line.contains(&format!("sandbox=- key=prompt budget=- exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none patch=none sent=none -> FAILED (sandbox: {})", why)), "{}", v.line);
             assert!(!r.run_dir().exists(), "nothing is cloned");
         }
         let v = foreign_run(&r.cfg(RO, 60), &r.args("ro", false));

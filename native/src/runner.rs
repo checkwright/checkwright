@@ -31,7 +31,7 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>]      run ev
        --usage-poll                            refresh the usage snapshot from its source
        --usage-verdict [paths]                 budget verdict: 0 OK/RESET-OK, 1 PAUSE, 2 STALE
        --model-verdict [--expect <class>] [transcript]  running-model verdict: 0 READ/OK, 1 BELOW/UNBOUND, 2 UNKNOWN
-       --foreign-run <adapter> <prompt-file> [--mode audit|sweep] [--class <class>] [--sandbox <policy>] [--key <key>]  one unit on a foreign adapter: 0 OK, 1 REFUSED, 2 FAILED
+       --foreign-run <adapter> <prompt-file> [--mode audit|sweep] [--class <class>] [--sandbox <policy>] [--key <key>] [--workspace <dir>]  one unit on a foreign adapter: 0 OK, 1 REFUSED, 2 FAILED
        --foreign-run <adapter> --budget        the adapter's budget verdict, no spawn: 0 OK/RESET-OK, 1 PAUSE, 2 STALE/OFF
        --foreign-resume <key> <prompt-file> | <key> --close  the next turn of a foreign session, or its end: 0 OK/CLOSED, 1 REFUSED, 2 FAILED
        --lesson-sink <tag>                     route a lesson body on stdin to its sink
@@ -117,8 +117,11 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>]      run ev
           DELEGATION_KIT_FOREIGN_ADAPTERS configures, in a scratch clone of
           committed HEAD, and emits one verdict line: exit 0 OK, 1 REFUSED
           (the agent committed, or an audit wrote), 2 FAILED. The report, and a
-          sweep's patch, land under <tmp-dir>/foreign/<key>/. An adapter
-          DELEGATION_KIT_FOREIGN_RESUME gives a resume form keeps its clone on
+          sweep's patch, land under <tmp-dir>/foreign/<key>/. With --workspace
+          <dir> it runs an audit in that plain directory in place of the
+          clone: a .git, a link or a write under it fails or refuses the run,
+          and sent.txt, named by sent=, lists the prompt and every file it
+          holds. An adapter DELEGATION_KIT_FOREIGN_RESUME gives a resume form keeps its clone on
           OK as an open session. An adapter DELEGATION_KIT_FOREIGN_HARNESS
           names requires --class and runs the model and effort its harness
           binds to that class in DELEGATION_KIT_FOREIGN_TIER_MODEL; any other

@@ -915,6 +915,7 @@ pub struct Redirect<'a> {
     pub stdout: &'a std::path::Path,
     pub stderr: &'a std::path::Path,
     pub unset: &'a [String],
+    pub set: &'a [(String, String)],
 }
 
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — how a spawned child ended, and how long it
@@ -952,6 +953,9 @@ pub fn run_bounded_redirected(
         .stderr(std::process::Stdio::from(stderr));
     for k in io.unset {
         cmd.env_remove(k);
+    }
+    for (k, v) in io.set {
+        cmd.env(k, v);
     }
     let started = std::time::Instant::now();
     let mut child = cmd.spawn().map_err(spawn_err)?;
@@ -1561,17 +1565,23 @@ fn exit_code(status: &std::process::ExitStatus) -> i32 {
 // spec: gate-sdk/SPEC.md §run-gates — a runner's child: its private dir as `TMPDIR` and `TMP`, and
 // the run scratch heading its git ceiling, joined to an inherited one by the host's list separator
 pub fn scratch_env(tmpdir: &std::path::Path, run_scratch: &std::path::Path) -> Vec<(String, String)> {
+    vec![
+        ("TMPDIR".to_string(), tmpdir.display().to_string()),
+        ("TMP".to_string(), tmpdir.display().to_string()),
+        ceiling_ahead(run_scratch),
+    ]
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — a git ceiling headed by `dir`, joined to an inherited one by
+// the host's list separator
+pub fn ceiling_ahead(dir: &std::path::Path) -> (String, String) {
     let sep = if cfg!(windows) { ';' } else { ':' };
-    let mut ceiling = run_scratch.display().to_string();
+    let mut ceiling = dir.display().to_string();
     if let Some(inherited) = std::env::var_os("GIT_CEILING_DIRECTORIES").filter(|v| !v.is_empty()) {
         ceiling.push(sep);
         ceiling.push_str(&inherited.to_string_lossy());
     }
-    vec![
-        ("TMPDIR".to_string(), tmpdir.display().to_string()),
-        ("TMP".to_string(), tmpdir.display().to_string()),
-        ("GIT_CEILING_DIRECTORIES".to_string(), ceiling),
-    ]
+    ("GIT_CEILING_DIRECTORIES".to_string(), ceiling)
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — the merge is two handles on **one** file description
@@ -1746,9 +1756,34 @@ pub(crate) mod tests {
             stdout: &dir.join("out"),
             stderr: &dir.join("err"),
             unset: &[],
+            set: &[],
         };
         let ran = run_bounded_redirected(&BASH, &["-c", "exit 0"], &io, u64::MAX).expect("bash spawns");
         assert!(matches!(ran.waited, Waited::Exited(0)));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // spec: delegation-kit/SPEC.md §A caller-given workspace — a redirected spawn's set variable
+    // reaches the child, over an inherited one of its name
+    #[test]
+    fn a_redirected_spawn_sets_its_childs_variables() {
+        let dir = std::env::temp_dir().join(format!("cw-redirect-env-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("scratch");
+        std::fs::write(dir.join("in"), b"").expect("scratch");
+        let set = [("CW_REDIRECT_SET".to_string(), "given".to_string()), ("HOME".to_string(), "over".to_string())];
+        let io = Redirect {
+            cwd: &dir,
+            stdin: &dir.join("in"),
+            stdout: &dir.join("out"),
+            stderr: &dir.join("err"),
+            unset: &[],
+            set: &set,
+        };
+        let script = "printf '%s/%s' \"$CW_REDIRECT_SET\" \"$HOME\"";
+        let ran = run_bounded_redirected(&BASH, &["-c", script], &io, 30).expect("bash spawns");
+        assert!(matches!(ran.waited, Waited::Exited(0)));
+        assert_eq!(std::fs::read_to_string(dir.join("out")).expect("the output"), "given/over");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -1797,6 +1832,7 @@ pub(crate) mod tests {
             stdout: &dir.join("out"),
             stderr: &dir.join("err"),
             unset: &[],
+            set: &[],
         };
         let ran = run_bounded_redirected(&BASH, &["-c", "sleep 0.2"], &io, 30).expect("bash spawns");
         match ran.waited {
