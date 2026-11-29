@@ -5,3 +5,4 @@
 ---
 
 workspace-release-edges-pass scope a5990668 2026-11-29 2430a3f11
+workspace-release-edges-pass build afdfee48 2026-11-29 00a0a290a
