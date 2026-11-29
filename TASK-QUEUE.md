@@ -1,14 +1,38 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: orphan-reader-fixes-pass
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
+
+  **Set record**
+
+  **The unit set (2026-11-29, scope, on the lead's decision taking both carried gap bullets, not a ruling):** the debt `rust-orphan-reader-misreads` and `plan-provenance-overclaim`, both promoted from the prior close's inbox. Kept deferred on budget, under the lead's stated preference: `test-shard-merge`, leading the next iteration. No feature is promoted, so no spec stage runs and no amendment reaches two components.
+
+  **The pushes (2026-11-29, scope, inside the budget):** push need 2 against 2, both at close. The closing push carries the prior close's drain commit; the release tag push is close's cut, spent by `rust-orphan-reader-misreads`.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### rust-orphan-reader-misreads
+
+Seven misreads in `check-rust-orphan-module` (`native/src/gates/rust_orphan_module.rs`), each reproduced at this scope on the HEAD binary (survey record, 2026-11-29). A false negative: a `[[bin]]`, `[[test]]`, `[[bench]]` or `[[example]]` table with a `path` leaves the discovered `<dir>/<name>.rs` or `<dir>/<name>/main.rs` of its name reached, though cargo drops it (`roots`). A broken promise: a root-level dotted `package.name` makes no crate in `has_package`, so the manifest reader's exit-3 refusal never runs. Five false reds on valid Rust: a comment between the opener and the literal in `include!(…)` or `#[path = …]`; a `\x` or `\u{…}` escape in a path literal, read as its next character (`literal_at`); `#[path]` on an inline `mod`, never read, so its children resolve under the module's name; and a non-ASCII `mod` name under `#[path]`, skipped by the ASCII identifier reader.
+
+**Deliverable:** debt: each fixed in the reader, so a declared target's name suppresses the discovered file it names, a root-level `package` key makes a crate the reader then refuses, a literal is read past comments with its escapes decoded, an inline module's `#[path]` names its directory, and an identifier is read past ASCII. Each takes a `good/` or `bad/` case or a `test.sh` case, the SPEC's roots, reach and manifest-reader prose move with the code, and a spelling left unread is stated as an honest limit. Build reads the adopter's exclude list the lead relays against these fixes, and a misread it names outside the seven goes to the lead.
+
+**Push need (2026-11-29, inside the budget):** the release tag push beside the closing push, since an adopter pinning a release with this gate armed takes the fixes only from a published tag.
+
+**Cost while deferred:** an adopter arming the gate over a workspace that uses `#[path]` at scale excludes each false red by pathspec, and a file an exclusion hides is unjudged; a binary target a declared path displaces ships uncompiled while the gate passes. About one build session, one module and its pair. Filed 2026-11-29 by rust-orphan-test-scope-pass' close from its second-vendor review, a gap bullet of that date, promoted at the next scope. Owner lookup: `orphan`, `rust_orphan`, `#[path]` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-rust-orphan-module.
+
+### plan-provenance-overclaim
+
+evidence-kit/SPEC.md §The test-scope plan says a document taken from another checkout is refused, but `plan_from` (`native/src/emit/test_scope_plan.rs`) refuses only a document placing a member where the head tree holds no `Cargo.toml`. A stale or foreign document with the same layout and different package names or dependency edges is accepted, and its plan can omit dependents.
+
+**Deliverable:** debt: narrow the bullet to what is refused, a document whose member layout the head tree does not hold, and state the caller's freshness obligation as an honest limit: make the document at the head checkout, and hold the plan to it through `inputs.metadata`. A member-name comparison was weighed and not bought: it refuses a foreign checkout's document but not a stale one from the same checkout, whose edges are the omission risk, so the limit is owed either way. Prose only: contract 1.0.0's schema does not move.
+
+**Cost while deferred:** a reader of the contract trusts a refusal the arm does not make; a caller already checking the document's digest is unaffected. Under an hour of build. Filed 2026-11-29 by rust-orphan-test-scope-pass' close from its second-vendor review, a gap bullet of that date, promoted at the next scope. Owner lookup: `provenance`, `another checkout`, `test-scope` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The test-scope plan.
 
 ## Deferred
 
@@ -265,6 +289,8 @@ An ask of the orchestrator adopter, ranked second: split a Rust workspace's test
 **Deliverable:** design-pending, a feature, born native: a split taking the suite's listed test names (`--list` output the caller feeds) and a shard count, assigning each name by a deterministic hash; and a merge taking the shards' result files and giving one verdict that proves every listed test ran exactly once, a missing, duplicated or failed shard failing it by name. Both formats versioned, with malformed-input fixtures. Open: the shard-result format (the kit's parsed scenario lines, `<scenario> <pass|fail|ignore>`, are a candidate) and test-name identity across a workspace's test binaries, where one name can recur. A stacked-head merge queue, the adopter's third ask, stays the caller's.
 
 **Cost while deferred:** a caller's every test run pays the suite serially on one host. About one iteration with a spec stage, the result format and the cross-binary name identity its larger half, inferred. Surfaced 2026-11-29 by the orchestrator adopter, relayed by the lead at iteration open. Owner lookup: `shard` in this file, evidence-kit/SPEC.md and the disposed-findings record, none beside this entry; owner evidence-kit/SPEC.md, beside §The test-scope plan.
+
+**Leads the next iteration's set** (scope 2026-11-29, on the lead's direction): held out of orphan-reader-fixes-pass, whose budget kept it to two debt units, since this entry walks a spec stage; the asking adopter has said nothing blocks on it.
 
 ## Icebox
 
