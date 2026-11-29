@@ -56,3 +56,6 @@ GATE_SDK_HOOK_PAGES_DIR = docs/hooks
 
 # spec: gate-sdk/SPEC.md §check-script-preflight — every tracked shell script outside the shared prune set, read against this repo's rules file at the knob's default
 GATE_SDK_SCRIPT_FILES = *.sh
+
+# spec: gate-sdk/SPEC.md §check-rust-orphan-module — hold every tracked Rust file in this repo's crates to a target's reach; the shared prune dirs take the fixture crates out
+GATE_SDK_RUST_ORPHAN_PATHS = .

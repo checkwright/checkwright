@@ -14,16 +14,6 @@
 
 ## New Features
 
-### rust-orphan-module
-
-[spec: SPEC-rust-orphan-module.md]
-
-A generic gate an adopter proposed: refuse a Rust source file in a crate's module tree that no `mod` declaration reaches. Cargo compiles only what a crate root reaches, so such a file, and every test in it, is skipped without a word while CI passes; the adopter found two never-compiled test files on a branch.
-
-**Deliverable:** a feature, born native, designed in the amendment: check-rust-orphan-module, a reachability walk from every target root of each crate (the library, the binaries, `tests/`, `benches/`, `examples/` and the build script, the manifest's target tables and `auto*` keys read) through the `mod` declarations of the code view (gate-sdk/SPEC.md §The Rust code reader), honouring `#[path]`, `cfg_attr` paths and literal `include!`s, armed by a pathspec knob, with a fixture pair. A `cfg`-gated module counts as reached; a macro-built one is an honest limit.
-
-**Cost while deferred:** a file no `mod` reaches ships uncompiled and its tests never run, with every gate green: an unsupported done-claim of exactly the class the gates exist to catch, paid each time a declaration is dropped or never written. About one build session, inferred. Surfaced 2026-11-29 by a second in-house adopter, relayed by the lead to the gap inbox after release-body-foreign-clone-pass' close; promoted at the next scope. Owner lookup: `orphan`, `mod declaration`, `lib.rs` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The Rust code reader.
-
 ### test-scope-plan
 
 [spec: SPEC-test-scope-plan.md]
@@ -1045,4 +1035,6 @@ Tree-bound hook arms have no docs/hooks page.
 The manual-install PowerShell attestation-verify block has not been run on a Windows host.
 
 ## Done
+
+- rust-orphan-module
 

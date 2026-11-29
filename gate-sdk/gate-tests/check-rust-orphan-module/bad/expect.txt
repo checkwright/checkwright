@@ -1,0 +1,5 @@
+notests/tests/t.rs: [RUST-ORPHAN] no target of notests reaches it
+src/commented.rs: [RUST-ORPHAN] no target of . reaches it
+src/orphan.rs: [RUST-ORPHAN] no target of . reaches it
+src/stringed.rs: [RUST-ORPHAN] no target of . reaches it
+tests/common/never.rs: [RUST-ORPHAN] no target of . reaches it

@@ -1,0 +1,4 @@
+# graph: couples=*.rs,Cargo.toml dir=one valve=none tier=precommit trigger=*
+# install: on-surface
+# armed-by: GATE_SDK_RUST_ORPHAN_PATHS
+# spec: gate-sdk/SPEC.md §check-rust-orphan-module — every tracked Rust file in a crate is reached from one of the crate's targets (the record names the file and the crate no target of reaches it)

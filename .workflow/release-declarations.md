@@ -1,1 +1,9 @@
 # contract: gate-sdk/SPEC.md §upgrade-smoke — the accumulating release declaration surface; the note's declaration-bearing sections in the note's grammar, Platforms excepted since composition derives it, appended by the session landing a kit-shipped change or the one discovering its omission, composed into the release note and drained to this header at the tag.
+
+## New and tightened gates
+
+- `check-rust-orphan-module` — new, opt-in: it asserts nothing until `GATE_SDK_RUST_ORPHAN_PATHS` names a pathspec. Then it reds a tracked `.rs` file in a crate that no target of the crate reaches through its `mod` declarations, `#[path]` and `cfg_attr` paths and literal `include!`s, and refuses at exit 3 a manifest target key written in a form its line reader cannot see (gate-sdk/SPEC.md §check-rust-orphan-module). Register it with `--with-gate` and bind the knob; exclude a directory of Rust data, such as compile-fail fixtures, with a `:!` pathspec.
+
+## Knob changes
+
+- `GATE_SDK_RUST_ORPHAN_PATHS` — new: the pathspecs `check-rust-orphan-module` reads, default empty (the gate off).

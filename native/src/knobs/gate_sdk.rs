@@ -308,6 +308,7 @@ pub const KIT: Kit = Kit {
         Row::scalar("GATE_SDK_MIGRATION_UNRELATED_REFS", "off").empty_takes_default(),
         Row::scalar("GATE_SDK_EXEC_WRITE_PATHS", "").empty_takes_default().words(),
         Row::scalar("GATE_SDK_EXEC_WRITE_HELPERS", "").empty_takes_default().words(),
+        Row::scalar("GATE_SDK_RUST_ORPHAN_PATHS", "").empty_takes_default().words(),
         Row::scalar("GATE_SDK_TEST_GLOBS", "tests/ fixtures/ tests.rs *_tests.rs tests_*.rs test_* *_test.*").words(),
         Row::scalar("GATE_SDK_STALE_LITERAL_CHARS", "8").empty_takes_default(),
         Row::scalar("GATE_SDK_STALE_LITERAL_LETTERS", "4").empty_takes_default(),

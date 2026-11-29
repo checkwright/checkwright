@@ -34,6 +34,7 @@ check-script-preflight
 check-site-count
 check-migration-guard
 check-exec-write
+check-rust-orphan-module
 check-portability-floor
 check-projection-roster
 check-assertion-strength

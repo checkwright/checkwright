@@ -111,6 +111,7 @@ pub mod script_preflight;
 pub mod site_count;
 pub mod migration_guard;
 pub mod exec_write;
+pub mod rust_orphan_module;
 pub mod plugin_parity;
 pub mod packed_links;
 pub mod payload_claim;
@@ -2796,6 +2797,16 @@ pub const REGISTRY: &[GateEntry] = &[
         exec_write::run,
         &[],
         &["GATE_SDK_EXEC_WRITE_PATHS", "GATE_SDK_EXEC_WRITE_HELPERS", "GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS"],
+        "gate-sdk",
+        &[("git", "")],
+    ),
+    // spec: gate-sdk/SPEC.md §check-rust-orphan-module — no walk root: the corpus is `git ls-files`
+    // over the configured pathspecs
+    (
+        "check-rust-orphan-module",
+        rust_orphan_module::run,
+        &[],
+        &["GATE_SDK_RUST_ORPHAN_PATHS", "GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS"],
         "gate-sdk",
         &[("git", "")],
     ),
