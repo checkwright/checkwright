@@ -252,6 +252,26 @@ A generic gate an adopter proposed: refuse a Rust source file in a crate's modul
 
 **Cost while deferred:** a file no `mod` reaches ships uncompiled and its tests never run, with every gate green: an unsupported done-claim of exactly the class the gates exist to catch, paid each time a declaration is dropped or never written. About one iteration with a spec stage, inferred. Surfaced 2026-11-29 by a second in-house adopter, relayed by the lead to the gap inbox after release-body-foreign-clone-pass' close; promoted at the next scope. Owner lookup: `orphan`, `mod declaration`, `lib.rs` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The Rust code reader.
 
+### foreign-run-reason-byte-order
+
+[cost: event/low] [surface: delegation-kit]
+
+Two residues of the workspace escaping landed at workspace-release-edges-pass. The snapshot escapes a refused entry's path before it sorts and compares (`refused` in `native/src/emit/foreign_run.rs`), so `REFUSED (workspace wrote: <path>)` picks the first path in the escaped spelling's byte order: an added `a<LF>` beside an added `aZ` names `aZ`, against delegation-kit/SPEC.md §A caller-given workspace's first-path rule. And a `FAILED` reason naming a caller-given path, the prompt file's among them, prints it unescaped, so a control character in it breaks the verdict line. That second one is inferred: the section's escaping rule names entry reasons only.
+
+**Deliverable:** debt: the snapshot keys entries on the raw path and escapes only at display, and either every `FAILED` reason naming a path is one-lined or the section states why caller paths are exempt, each with a crate case.
+
+**Cost while deferred:** a refusal can name a later write than the first one, and a prompt path carrying a line break splits the verdict line a dispatcher parses. Both need a control character in a name. About one build session. Filed 2026-11-29 by workspace-release-edges-pass' close from its second-vendor review, re-verified by reading `refused`, `snapshot` and `foreign_run`'s prompt check. Owner lookup: `one_line`, `escaped`, `byte order` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §A caller-given workspace.
+
+### release-gate-discharge-edges
+
+[cost: event/low] [surface: gate-sdk]
+
+Three edges of the release gates' reads. `check-release-bump` assumes every release tag is present locally: in a clone lacking them, each release line only history holds stops discharging, so every consumed deferral comes back and a patch bump reds. That fails closed, and no section states it as a limit. The gate also discharges a deferral on any release line at or above its version, whatever the order, because the lines are byte-sorted and deduped first. lifecycle-kit/SPEC.md §templates/stages/ says a **later** line discharges. The order can only bite a deferral stamped at or below an earlier release, which the deferral's own derivation never writes. And `check-release-body`'s `read` tests `Path::exists`, which reads a permission error as absence, so a body under an unsearchable directory exits 2 where installer/SPEC.md §The release body puts a present unreadable path at 3.
+
+**Deliverable:** debt: the tag assumption stated as an honest limit, or a refusal when no tag resolves; the section and the derivation agree on order; `read` takes `try_exists`, with a unix case under a mode-000 directory.
+
+**Cost while deferred:** a tagless clone reads a false red until it fetches its tags; an off-by-convention deferral passes silently; an engine retrying on 3 misses one retry. About one build session. Filed 2026-11-29 by workspace-release-edges-pass' close from its second-vendor review, re-verified by reading `discharges`, `collect_dispositions` and `release_body::read`. Owner lookup: `tagless`, `try_exists`, `chronolog`, `permission` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §templates/stages/ and installer/SPEC.md §The release body.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
@@ -997,8 +1017,4 @@ Tree-bound hook arms have no docs/hooks page.
 The manual-install PowerShell attestation-verify block has not been run on a Windows host.
 
 ## Done
-
-- workspace-reason-escapes
-- release-body-record-edges
-- release-record-history-reads
 
