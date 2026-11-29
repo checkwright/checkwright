@@ -26,6 +26,16 @@ An ask of the orchestrator adopter, ranked second: split a Rust workspace's test
 
 **Leads the next iteration's set** (scope 2026-11-29, on the lead's direction): held out of orphan-reader-fixes-pass, whose budget kept it to two debt units, since this entry walks a spec stage; the asking adopter has said nothing blocks on it.
 
+### release-lead-decision-trigger
+
+[spec: SPEC-release-lead-decision.md]
+
+The close binding's release policy (`.claude/commands/close.md`, *release-policy*) has no trigger for an adopter that runs a shipped feature and needs a release carrying it or its fix. Only *Explicit operator direction* fits, so a release the lead may decide routes to the operator, or is recorded as the operator's when the lead decides it. Operator direction, 2026-11-29, in a lead session: "Stop relying on me for decisions where I cannot add value."
+
+**Deliverable:** design-pending, a feature: a trigger whose basis is a lead decision, recorded in the disposition line as one. The binding is a skill binding, not a permission setting, which guard-kit scopes to `GUARD_KIT_SETTINGS` and `GUARD_KIT_SETTINGS_LOCAL`.
+
+**Cost while deferred:** each adopter-driven release waits on an operator who adds nothing, or carries a mislabelled basis as v0.54.0's did ([disposition-basis-class](#disposition-basis-class)). Paid at the next close an adopter needs a release from. Filed 2026-11-29 by the lead after orphan-reader-fixes-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `lead decision`, `release trigger` in this file and the disposed-findings record, none; owner the close binding's *release-policy*.
+
 ## Technical Debt
 
 ## Deferred
@@ -303,16 +313,6 @@ The second unit of the procedure-declaration ask: a guard-kit `PreToolUse` Bash 
 **Deliverable:** design-pending, a feature: an audit-mode refusal of an empty report, or the adapter's own nonzero exit on a denied action, offered as a consumer-selectable choice, with a case per arm.
 
 **Cost while deferred:** an audit that read nothing grades `OK`, and only opening `report.txt` tells. Paid at each foreign audit whose tool is denied. Filed 2026-11-29 by orphan-reader-fixes-pass' close from its review, promoted at the next scope. Owner lookup: `empty response`, `empty report` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
-
-### release-lead-decision-trigger
-
-[cost: event/high] [surface: .claude]
-
-The close binding's release policy (`.claude/commands/close.md`, *release-policy*) has no trigger for an adopter that runs a shipped feature and needs a release carrying it or its fix. Only *Explicit operator direction* fits, so a release the lead may decide routes to the operator, or is recorded as the operator's when the lead decides it. Operator direction, 2026-11-29, in a lead session: "Stop relying on me for decisions where I cannot add value."
-
-**Deliverable:** design-pending, a feature: a trigger whose basis is a lead decision, recorded in the disposition line as one. The binding is a skill binding, not a permission setting, which guard-kit scopes to `GUARD_KIT_SETTINGS` and `GUARD_KIT_SETTINGS_LOCAL`.
-
-**Cost while deferred:** each adopter-driven release waits on an operator who adds nothing, or carries a mislabelled basis as v0.54.0's did ([disposition-basis-class](#disposition-basis-class)). Paid at the next close an adopter needs a release from. Filed 2026-11-29 by the lead after orphan-reader-fixes-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `lead decision`, `release trigger` in this file and the disposed-findings record, none; owner the close binding's *release-policy*.
 
 ### disposition-basis-class
 
