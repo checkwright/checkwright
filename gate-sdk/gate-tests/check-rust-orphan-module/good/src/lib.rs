@@ -19,3 +19,4 @@ mod carved {
 }
 #[path = "naive.rs"]
 mod naïve;
+include!("trailing.rs",);

@@ -1,1 +1,1 @@
-RUST-ORPHAN: clean (20 Rust file(s) reached across 1 crate(s))
+RUST-ORPHAN: clean (21 Rust file(s) reached across 1 crate(s))

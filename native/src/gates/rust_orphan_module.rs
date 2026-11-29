@@ -661,7 +661,10 @@ fn declarations(file: &str, view: &rust_code::View, text: &str, place: &Place) -
                 let open = skip_space(code, bang + 1);
                 if code.get(open) == Some(&b'(') {
                     let close = (open + 1..code.len()).find(|&j| code[j] == b')');
-                    let literal = close.filter(|&c| code[open + 1..c].iter().all(u8::is_ascii_whitespace));
+                    let literal = close.filter(|&c| {
+                        let inner = &code[open + 1..back_space(code, c)];
+                        inner.strip_suffix(b",").unwrap_or(inner).iter().all(u8::is_ascii_whitespace)
+                    });
                     if let Some(p) = literal.and_then(|_| literal_at(text, open + 1)) {
                         for place in current(&stack) {
                             out.push(Reach { file: join(parent(file), &p), place });
@@ -887,6 +890,7 @@ mod tests {
         assert_eq!(got.len(), 1);
         assert_eq!(got[0].0, "src/gen/part.rs");
         assert_eq!(got[0].1.inline, ["m"]);
+        assert_eq!(files("include!(\"t.rs\" , );\ninclude!(, \"u.rs\");\n", "src/lib.rs"), ["src/t.rs"]);
     }
 
     // spec: gate-sdk/SPEC.md §check-rust-orphan-module — the manifest reader's tables, keys and
