@@ -429,8 +429,8 @@ fn refs(tree: &Path) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
-// spec: delegation-kit/SPEC.md §The foreign-vendor run — the tree: a shared, no-checkout clone,
-// detached at committed `HEAD`, with its `origin` removed so nothing in it can push back here
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — the tree: a no-checkout clone that copies
+// its objects, detached at committed `HEAD`, with its `origin` removed
 fn clone(repo: &str, tree: &Path) -> Result<String, String> {
     let head = git(Path::new(repo), &["rev-parse", "--verify", "HEAD^{commit}"])?;
     let head = String::from_utf8_lossy(&head).trim().to_string();
@@ -438,7 +438,7 @@ fn clone(repo: &str, tree: &Path) -> Result<String, String> {
     let unset = git_env();
     let c = proc::run_with_stdin_in(
         &programs::GIT,
-        &["clone", "-q", "--shared", "--no-checkout", repo, t],
+        &["clone", "-q", "--no-hardlinks", "--no-checkout", repo, t],
         b"",
         &ChildEnv { unset: &unset, ..ChildEnv::default() },
     )?;
@@ -1852,6 +1852,30 @@ mod tests {
         let v = foreign_run(&r.cfg(&["rm=git", "rm=remote"], 60), &r.args("rm", false));
         assert_eq!(v.code, 0, "{}", v.line);
         assert!(std::fs::read(r.run_dir().join("report.txt")).expect("the report").is_empty(), "no remote listed");
+    }
+
+    // spec: delegation-kit/SPEC.md §The foreign-vendor run — the clone's objects are its own copy: no
+    // alternates file names this repository's store, and no object file shares an inode with one
+    #[test]
+    fn the_clone_copies_its_objects() {
+        let _knobs = crate::knobenv::lock();
+        let r = Repo::new("objects");
+        let src = r.root.join("src");
+        let tree = r.root.join("clone");
+        clone(&src.display().to_string(), &tree).expect("the clone");
+        assert!(!tree.join(".git/objects/info/alternates").exists(), "the clone borrows this repository's store");
+        let objects = |p: &Path| walk::find_with_prune(&p.join(".git/objects"), &|_| false).expect("an object store walk");
+        let theirs = objects(&tree);
+        assert!(!theirs.is_empty(), "the clone carries objects of its own");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            let id = |p: &PathBuf| std::fs::metadata(p).map(|m| (m.dev(), m.ino())).expect("an object file's metadata");
+            let ours: Vec<(u64, u64)> = objects(&src).iter().map(id).collect();
+            for p in &theirs {
+                assert!(!ours.contains(&id(p)), "{} is hard-linked to this repository's object store", p.display());
+            }
+        }
     }
 
     // spec: gate-sdk/SPEC.md §The bin/-tool contract — the argv shape: two operands, the two options,
