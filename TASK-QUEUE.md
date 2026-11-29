@@ -30,14 +30,6 @@ A generic adopter ask, relayed by the lead from the orchestrator adopter: `--for
 
 ## Technical Debt
 
-### bounded-deadline-overflow
-
-The three bounded spawns in `native/src/proc.rs` (`run_bounded_in`, `run_bounded_capture`, `run_bounded_redirected`) each form their deadline as `Instant::now() + Duration::from_secs(secs)`, which panics on a seconds value the knob tables accept as positive, such as `18446744073709551615`. The panic comes after the spawn, so the unwind drops the child without kill or reap.
-
-**Deliverable:** debt: a checked deadline (`checked_add`, with a far-future fallback) in each of the three, or an upper bound in the shared positive validator. Either one lands with a unit test that drives the largest accepted value.
-
-**Cost while deferred:** a consumer setting an absurd seconds knob gets a panic and an orphaned child in place of a bounded run. Every seconds knob reaches it, and it costs nothing at a sane value. Filed 2026-11-29 by prose-command-liveness-pass' close from its second-vendor review. Re-verified by reading the three deadline lines and the validators. Owner lookup: `checked_add`, `from_secs` in this file and the disposed-findings record, none. Owner installer/SPEC.md §The update notice, whose bound the three share, cited from `native/src/proc.rs`.
-
 ### command-liveness-reader-shapes
 
 `check-command-liveness` reads three shapes its SPEC section does not state:
@@ -1046,4 +1038,6 @@ Tree-bound hook arms have no docs/hooks page.
 The manual-install PowerShell attestation-verify block has not been run on a Windows host.
 
 ## Done
+
+- bounded-deadline-overflow
 

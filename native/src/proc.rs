@@ -657,6 +657,16 @@ fn merged(
     Ok(Merged { status, output })
 }
 
+// spec: installer/SPEC.md §The update notice — a bound the monotonic clock cannot add to the spawn's
+// instant never expires; the overflowing sum would panic after the spawn and drop the child unreaped
+fn deadline_after(start: std::time::Instant, secs: u64) -> Option<std::time::Instant> {
+    start.checked_add(std::time::Duration::from_secs(secs))
+}
+
+fn past(deadline: Option<std::time::Instant>) -> bool {
+    deadline.is_some_and(|d| std::time::Instant::now() >= d)
+}
+
 // spec: delegation-kit/SPEC.md §The turn-end liveness hook — the bounded call's failure is typed:
 // `Spawn` is a child that never started, carrying the operating system's own rendering, and `Wait`
 // is a child that started and could not be waited on
@@ -692,7 +702,7 @@ pub fn run_bounded_in(
         cmd.current_dir(dir);
     }
     let mut child = cmd.spawn().map_err(|e| BoundedError::Spawn(e.to_string()))?;
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(secs);
+    let deadline = deadline_after(std::time::Instant::now(), secs);
     loop {
         match child.try_wait() {
             Ok(Some(status)) => return Ok(Some(exit_code(&status))),
@@ -705,7 +715,7 @@ pub fn run_bounded_in(
                 return Err(BoundedError::Wait);
             }
         }
-        if std::time::Instant::now() >= deadline {
+        if past(deadline) {
             let _ = child.kill();
             let _ = child.wait();
             return Ok(None);
@@ -857,7 +867,7 @@ pub fn run_bounded_capture(
         let _ = std::fs::remove_file(&capture);
         spawn_err(e)
     })?;
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(secs);
+    let deadline = deadline_after(std::time::Instant::now(), secs);
     let outcome = loop {
         match tree.child.try_wait() {
             Ok(Some(status)) => break Some(exit_code(&status)),
@@ -870,7 +880,7 @@ pub fn run_bounded_capture(
                 return Err(format!("cannot wait for {}: {}", program, e));
             }
         }
-        if std::time::Instant::now() >= deadline {
+        if past(deadline) {
             tree.kill();
             break None;
         }
@@ -945,7 +955,7 @@ pub fn run_bounded_redirected(
     }
     let started = std::time::Instant::now();
     let mut child = cmd.spawn().map_err(spawn_err)?;
-    let deadline = started + std::time::Duration::from_secs(secs);
+    let deadline = deadline_after(started, secs);
     let waited = loop {
         match child.try_wait() {
             Ok(Some(status)) => break Waited::Exited(exit_code(&status)),
@@ -958,7 +968,7 @@ pub fn run_bounded_redirected(
                 break Waited::Lost(format!("cannot wait for {}: {}", program, e));
             }
         }
-        if std::time::Instant::now() >= deadline {
+        if past(deadline) {
             let _ = child.kill();
             let _ = child.wait();
             break Waited::TimedOut;
@@ -1714,6 +1724,31 @@ pub(crate) mod tests {
         assert!(expired.is_none(), "the bound did not expire");
         std::thread::sleep(std::time::Duration::from_secs(4));
         assert!(!dir.join("killed").exists(), "the grandchild outlived the bound and wrote");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // spec: installer/SPEC.md §The update notice — the largest seconds value the positive validators
+    // accept reaches each bounded spawn after its child started, which then runs to its own exit
+    #[test]
+    fn the_largest_accepted_bound_runs_each_bounded_spawn_to_its_exit() {
+        assert_eq!(deadline_after(std::time::Instant::now(), u64::MAX), None);
+        assert!(!past(None));
+        assert!(matches!(run_bounded_in(&BASH, &["-c", "exit 3"], None, u64::MAX), Ok(Some(3))));
+        let captured = run_bounded_capture(&BASH, &["-c", "printf ok"], u64::MAX, &[], None).expect("bash spawns");
+        assert_eq!(captured, Some((0, b"ok".to_vec())));
+        let dir = std::env::temp_dir().join(format!("cw-bounded-max-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("scratch");
+        std::fs::write(dir.join("in"), b"").expect("scratch");
+        let io = Redirect {
+            cwd: &dir,
+            stdin: &dir.join("in"),
+            stdout: &dir.join("out"),
+            stderr: &dir.join("err"),
+            unset: &[],
+        };
+        let ran = run_bounded_redirected(&BASH, &["-c", "exit 0"], &io, u64::MAX).expect("bash spawns");
+        assert!(matches!(ran.waited, Waited::Exited(0)));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
