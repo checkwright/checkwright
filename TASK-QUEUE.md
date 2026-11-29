@@ -10,6 +10,8 @@
 
   **The pushes (2026-11-29, scope, inside the budget):** push need 2 against 2, both at close. The closing push carries the prior close's drain commit; the release tag push is close's cut, spent by `rust-orphan-reader-misreads`.
 
+  **The drain (2026-11-29, build, lead decision, not a ruling):** build's `include!` trailing-comma bullet is fixed at close's drain and rides the release tag, its declaration amended to cover it.
+
 ---
 
 ## New Features
@@ -1019,7 +1021,4 @@ Tree-bound hook arms have no docs/hooks page.
 The manual-install PowerShell attestation-verify block has not been run on a Windows host.
 
 ## Done
-
-- rust-orphan-reader-misreads
-- plan-provenance-overclaim
 
