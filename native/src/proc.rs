@@ -1771,7 +1771,8 @@ pub(crate) mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("scratch");
         std::fs::write(dir.join("in"), b"").expect("scratch");
-        let set = [("CW_REDIRECT_SET".to_string(), "given".to_string()), ("HOME".to_string(), "over".to_string())];
+        assert!(std::env::var_os("CARGO_PKG_NAME").is_some(), "cargo sets CARGO_PKG_NAME for a test");
+        let set = [("CW_REDIRECT_SET".to_string(), "given".to_string()), ("CARGO_PKG_NAME".to_string(), "over".to_string())];
         let io = Redirect {
             cwd: &dir,
             stdin: &dir.join("in"),
@@ -1780,7 +1781,7 @@ pub(crate) mod tests {
             unset: &[],
             set: &set,
         };
-        let script = "printf '%s/%s' \"$CW_REDIRECT_SET\" \"$HOME\"";
+        let script = "printf '%s/%s' \"$CW_REDIRECT_SET\" \"$CARGO_PKG_NAME\"";
         let ran = run_bounded_redirected(&BASH, &["-c", script], &io, 30).expect("bash spawns");
         assert!(matches!(ran.waited, Waited::Exited(0)));
         assert_eq!(std::fs::read_to_string(dir.join("out")).expect("the output"), "given/over");
