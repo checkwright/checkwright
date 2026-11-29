@@ -1,4 +1,3 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
-release-body-foreign-clone-pass release v0.52.0 — minor on the GitHub Release body becoming a machine-readable record with its --emit release-body arm and check-release-body gate, beside --foreign-run's clone copying its objects and its workspace refusing more shapes, cut under the operator's delegation relayed by the lead, recorded in the set record

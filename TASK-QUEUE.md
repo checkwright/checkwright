@@ -1,14 +1,8 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: release-body-foreign-clone-pass
+## Iteration: —
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
-
-  **Set record**
-
-  **The unit set (2026-11-29, scope, lead decision under the operator's delegation, not a ruling, following the orchestrator adopter's ranking):** the features `machine-readable-release-body` and `release-record-gates`, installer amendments through spec, and the debt `foreign-clone-alternates` and `workspace-shape-gaps`, which share `native/src/emit/foreign_run.rs`. The set spans two or more components, so align follows spec. `machine-readable-release-body`'s completion stays a tree state: the emitter arm and its fixture pair, the wired `release` job, and a local emitter run; it carries no `[observed-by:]`. Kept deferred: `brief-payload-reader`, a third feature on an unshared delegation-kit component.
-
-  **The release and pushes (2026-11-29, lead decision under the operator's delegation, not a ruling):** cut a release at this iteration's close, so the machine-readable body reaches the adopter. Push need 2 against 2, inside the budget: the closing push, which carries the prior close's drain and serves the Windows and macOS crate legs of the foreign-run debt, a red there spending close's hotfix allowance; and the release tag push, the only run of the wired `release` job.
 
 ---
 

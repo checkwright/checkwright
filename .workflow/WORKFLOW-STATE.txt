@@ -4,9 +4,4 @@
 
 ---
 
-release-body-foreign-clone-pass scope ac0a678c 2026-11-29 b97fa7d47
-release-body-foreign-clone-pass spec a5b6b033 2026-11-29 25a648095
-release-body-foreign-clone-pass align a15780b1 2026-11-29 aeb8c2944
-release-body-foreign-clone-pass build abd7b22d 2026-11-29 6ce9ffde2
-release-body-foreign-clone-pass validate affb68dd 2026-11-29 95a20ad32
-release-body-foreign-clone-pass close a2687178 2026-11-29 80d6bf5da
+— scope a5990668 2026-11-29 2430a3f11
