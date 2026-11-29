@@ -1,1 +1,5 @@
 # contract: gate-sdk/SPEC.md §upgrade-smoke — the accumulating release declaration surface; the note's declaration-bearing sections in the note's grammar, Platforms excepted since composition derives it, appended by the session landing a kit-shipped change or the one discovering its omission, composed into the release note and drained to this header at the tag.
+
+## Behavior changes
+
+- **`--emit test-shard-plan` and `--merge-test-shards`** — new: spread a Rust workspace's tests over N shards and prove the run whole. `--emit test-shard-plan --shards <n>` splits a test list you build (JSON Lines, one canonical key per unit, in byte order) into a versioned plan by a hash of each unit's key; `--merge-test-shards <plan> <result>...` judges your shards' result documents against it into one verdict, exit 1 naming each missing, duplicated or failed shard and 2 for results cut from another plan. The three contracts, their schemas, malformed fixtures and a key-escaping golden are `docs/contracts/test-shard-plan/v1/`, `test-shard-result/v1/` and `test-shard-verdict/v1/` (evidence-kit/SPEC.md §The test shards). Nothing changes for a caller that does not run them.

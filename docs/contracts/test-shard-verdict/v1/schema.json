@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://checkwright.dev/contracts/test-shard-verdict/v1/schema.json",
+  "title": "Checkwright test-shard verdict v1",
+  "description": "One plan's shard results judged by --merge-test-shards: the run passes only when every planned unit ran exactly once and none failed. The rule a schema cannot state: counts.passed, ignored and failed sum to units. A reader refuses a contract major it does not know, and ignores fields it does not know.",
+  "type": "object",
+  "required": ["contract", "counts", "failures", "findings", "head", "plan", "shards", "verdict"],
+  "properties": {
+    "contract": {
+      "description": "The document's version, a Semantic Versioning 2.0 string; this major is 1.",
+      "type": "string",
+      "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$"
+    },
+    "verdict": { "description": "pass exactly when every shard's status is pass.", "enum": ["fail", "pass"] },
+    "plan": { "description": "The SHA-256 of the plan document's bytes.", "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "head": { "description": "The one commit every result ran on.", "type": "string", "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$" },
+    "counts": {
+      "description": "The plan's units by outcome: failed counts every unit that neither passed nor was ignored.",
+      "type": "object",
+      "required": ["failed", "ignored", "passed", "units"],
+      "properties": {
+        "failed": { "type": "integer", "minimum": 0 },
+        "ignored": { "type": "integer", "minimum": 0 },
+        "passed": { "type": "integer", "minimum": 0 },
+        "units": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "shards": {
+      "description": "One entry per plan shard, in id order. A shard one result names carries that result's host and log.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "status"],
+        "properties": {
+          "host": { "type": "string" },
+          "id": { "type": "integer", "minimum": 0 },
+          "log": { "type": "string" },
+          "status": { "enum": ["duplicated", "fail", "missing", "pass"] }
+        },
+        "if": { "properties": { "status": { "enum": ["fail", "pass"] } } },
+        "then": { "required": ["host", "log"] },
+        "else": { "properties": { "host": false, "log": false } }
+      }
+    },
+    "failures": {
+      "description": "Every unit that did not pass or ignore, in ascending order of its key, then each unassigned entry by shard id and key.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "outcome", "package", "shard", "target"],
+        "properties": {
+          "kind": { "enum": ["bench", "bin", "doc", "example", "lib", "test"] },
+          "outcome": { "enum": ["build-fail", "crash", "duplicated", "fail", "missing", "timeout", "unassigned"] },
+          "package": { "type": "string", "minLength": 1 },
+          "shard": { "type": "integer", "minimum": 0 },
+          "target": { "type": "string", "minLength": 1 },
+          "test": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "findings": { "description": "One line per shard that did not pass, as the merge prints it to stderr.", "type": "array", "items": { "type": "string" } }
+  }
+}

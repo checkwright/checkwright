@@ -576,6 +576,154 @@ A unit test in the arm's module byte-compares each golden against the renderer. 
 
 - **Why malformed plans are published.** A caller that pins `1.x` parses strictly. A strict parser is proved only by what it refuses, and a caller cannot build these refusals from the schema alone without reading it the same way the arm does.
 
+### The test shards
+
+**A test shard run** spreads one suite over N shards and proves it ran whole. Two arms bound it. `--emit test-shard-plan` splits a caller-built test list into a plan, and `--merge-test-shards` judges the plan against the shards' results. Everything between them is the caller's: which host runs which shard, how a shard dispatches its tests, and how its output becomes a result document. Neither arm runs cargo or reads git.
+
+**The test list** is JSON Lines: one JSON object per line, each line ending in a newline, UTF-8, and no blank line. Each object names one **unit**, the thing the split assigns and the merge accounts for:
+
+| key | value |
+|---|---|
+| `package` | the package's name |
+| `kind` | the target's kind: `lib`, `bin`, `test`, `bench` or `example`, or `doc` for the package's doctests. Cargo metadata gives a target's kind as an array: a target with any library-family member (`lib`, `rlib`, `dylib`, `cdylib`, `staticlib`, `proc-macro`) is spelled `lib`, so one spelling is selected by `--lib`; any other target takes its one kind as cargo spells it |
+| `target` | the target's name. For `doc` it is the library target's name |
+| `test` | the test's path as libtest prints it, `module::name`. Present for every kind but `doc`, and absent for `doc` |
+
+A `doc` unit is the whole doctest target, never one doctest. A doctest's name carries its source line, which moves with any edit above it, and a doctest run is one invocation over the target, so a doctest is identified, split and merged only by its target.
+
+**The list is canonical.** Each line is its unit's **key**: the object rendered with keys sorted, no insignificant whitespace, and strings escaped minimally. Minimal escaping backslashes `"` and `\`, and writes U+0008, U+0009, U+000A, U+000C and U+000D as `\b`, `\t`, `\n`, `\f` and `\r`. Any other character below U+0020 is `\u00xx` in lowercase hex. Every other character is written literally, a non-ASCII one as its UTF-8 bytes and never as a `\u` escape. The lines are in strictly ascending byte order of their keys. A list is therefore a function of its set of units: one set has one list, and so one `inputs.list` digest.
+
+**The list is read strictly.** A line breaking any rule below refuses the whole list as an `input` error at exit 3 that names that line (the file, for the cap), never a plan over the rest:
+
+- Each line parses as one JSON object with exactly the keys its kind takes, each a non-empty string. `kind` is one of the six.
+- Each line is byte-for-byte its key. A line that parses but is spelled otherwise is refused, since two spellings of one unit would be two digests.
+- Each line is greater than the line before it. A line that is less is out of order, and a line that is equal names a unit twice.
+- The list holds at least one line. An empty list would plan a run that proves nothing.
+- The list is at most 4 194 304 bytes (4 MiB), the cap on every input of both arms (below).
+
+**Read caps.** `--emit test-shard-plan` reads no more than 4 194 304 bytes of the list, and `--merge-test-shards` no more than that of the plan and of each result. The cap is a fixed, stated constant and no knob, since a reader that bounds untrusted input before it parses it must state the bound its writers are held to; at about 200 bytes a unit line it holds some twenty thousand units. An input over the cap, a stdin stream included, is an `input` error at exit 3 naming the file, or `-`, and the arm reads no further than one byte past the cap.
+
+- **Why JSON Lines.** A doctest's name, and a test path a macro builds, can hold a space, and a tab-separated field can only be escaped by a rule each side spells for itself. A JSON string is escaped by a rule both sides' readers already hold, and a line per unit lets a caller stream the list from its own build.
+- **Why canonical and ordered.** Each shard host may build, list and split for itself, and the plan digest then proves every host saw one list. That holds only where the list is a function of the unit set alone. A list spelled or ordered by its builder's enumeration would give each host's plan a digest of its own, and a refusal at the split turns that disagreement into a failure at the host that caused it. The caller sorts its keys with a byte-order sort.
+- **Why the library family is one kind.** Cargo's library-family kinds are the crate types one target produces, and all of them run their unit tests through one `--lib` selection. Spelled apart, a `proc-macro` or `cdylib` target's tests would have no `args` the plan could carry.
+- **Why a caller-built list and not libtest's output.** How a workspace's targets and tests are enumerated (cargo metadata for targets, a listing run per test binary) is the caller's toolchain's answer under the caller's pinning, as [§The test-scope plan](#the-test-scope-plan)'s fed document is. The arm reads the answer and never re-derives it.
+
+**`--emit test-shard-plan --shards <n> (<list> | -)`** is an `Arm::Emit` member ([gate-sdk/SPEC.md §The non-gate arm](../gate-sdk/SPEC.md#the-non-gate-arm)), dispatched to `native/src/emit/test_shard_plan.rs`. It reads the list from the file `<list>` or from stdin for `-`. `<n>` is a decimal from 1 to 1024 with no leading zero. A missing, repeated or malformed `--shards`, a second positional and an unknown flag refuse at exit 2. The arm reads no knob and needs no repository.
+
+**The assignment is a hash of the unit's identity.** A unit's shard is the first eight bytes of its key's SHA-256, read as a big-endian unsigned integer, modulo `<n>`. A unit's shard depends on that unit and `<n>` alone, so adding a test moves no other test, and a caller can recompute any assignment without the arm.
+
+**The plan** is one object on stdout, keys sorted and no insignificant whitespace, ending in a newline, at contract `1.0.0` under [gate-sdk/SPEC.md §run-gates](../gate-sdk/SPEC.md#run-gates)' verdict-contract rule:
+
+| key | value |
+|---|---|
+| `contract` | the document's version |
+| `inputs` | `list`, the SHA-256 in lowercase hex of the list's bytes as read, and `shards`, `<n>` |
+| `shards` | exactly `<n>` objects in `id` order, each `{"id":<i>,"targets":[…]}` for `<i>` from 0. A shard no unit hashes to has an empty `targets` |
+| `units` | the number of units in the list |
+
+Each target object groups one shard's units of one target, the targets of a shard in strictly ascending order of `package`, `kind` and `target`:
+
+- `package`, `kind` and `target`, the list's values.
+- `args`, the arguments the test tool selects the target by: `["-p","<package>","--lib"]` for `lib`, `["-p","<package>","--doc"]` for `doc`, and `["-p","<package>","--<kind>","<target>"]` for the other kinds.
+- `tests`, the target's tests in that shard, non-empty and in strictly ascending byte order, for every kind but `doc`. A `doc` target carries no `tests` key, and appears in exactly one shard.
+
+**The plan is a function of the unit set and `<n>` alone.** Every key of it derives from the canonical list's bytes and `<n>`. Two hosts that build the same units and pass the same `<n>` print the same plan, and so compute the same digest.
+
+**The plan digest** is the SHA-256 in lowercase hex of the plan's bytes as the arm printed them, the final newline included. A caller stores the plan unchanged and hands each shard both the plan and its digest.
+
+The exits are the `Arm::Emit` family's: 0, a plan; 2, a refusal of the argument vector; 3, an `input` fault, a list that cannot be read or breaks a rule of the list above. At exit 2 or 3 the arm prints the error document, as [§The test-scope plan](#the-test-scope-plan)'s does.
+
+- **Why a hash and not a balanced partition.** A partition balanced by count or by recorded runtime moves units between shards whenever the list changes, so a shard's history means nothing from one run to the next. A hash moves only the units added or removed.
+- **Honest limit.** The split balances by expectation over unit count, never by runtime. A shard holding a slow test runs long, and a `doc` target is indivisible. The caller picks `<n>`.
+- **Why the plan carries `args`.** The caller dispatches in the test tool's own spelling and parses nothing out of a name, as [§The test-scope plan](#the-test-scope-plan)'s units do. How it passes `tests` (one `--exact` filter per test, or a target run filtered afterwards) is its scheduling.
+
+**The shard result** is the document a caller writes for one shard's run, one JSON object at contract `1.0.0`. The kit publishes its shape and never writes one. Its keys:
+
+| key | value |
+|---|---|
+| `contract` | the document's version |
+| `plan` | the plan digest of the plan the shard ran |
+| `head` | the commit the shard's checkout held, a full hex object name of 40 or 64 lowercase digits |
+| `shard` | the shard's `id` in that plan |
+| `host` | the host that ran it, a name: dot-separated labels of lowercase ASCII letters, digits and inner hyphens, each 1 to 63 bytes, 253 bytes at most in all |
+| `log` | the shard's captured log, a rooted path in either dialect ([gate-sdk/SPEC.md §The path-dialect contract](../gate-sdk/SPEC.md#the-path-dialect-contract)) |
+| `counts` | `passed`, `failed` and `ignored`, non-negative integers |
+| `results` | the shard's entries, in any order |
+
+An entry is one of two shapes:
+
+- A **test entry**, `package`, `kind`, `target` and `test`, as the list names a unit, and `outcome`: `pass`, `fail` or `ignore`. Its kind is never `doc`.
+- A **target entry**, `package`, `kind` and `target` with no `test`, and `outcome`. For a `doc` target it is the unit's result: `pass`, `fail`, `crash`, `build-fail` or `timeout`. For any other kind it is `crash`, `build-fail` or `timeout`, the outcome of a test binary that did not finish printing its tests. It accounts for every test of that target in the shard that no test entry names.
+
+`counts` tallies the entries that are unit results, every one the document holds, assigned to its shard or not: each test entry under its outcome, and each `doc` target entry under `passed` for `pass` and `failed` for any other outcome. A target entry of another kind is no unit result and is not counted.
+
+- **Why the result carries its own counts.** The merge recomputes them from the entries. A tally that disagrees with them says entries were lost between the shard's run and its document, which no entry can say by itself.
+- **Why the host is a name and not free text.** It is compared and printed by the merge, and a free-text host carries whatever its producer's environment held, a path or an account among them.
+- **Why `ignore` is its own outcome.** A test the caller listed and the run reported `ignored`, when run without `--include-ignored`, is accounted for and not failed, so it is `ignore`, counts under `ignored`, and does not fail its shard. A caller that treats an ignored test as a failure reads the verdict's `counts.ignored`, and the merge takes no knob for it.
+- **Honest limit.** The merge judges the entries as written. Reading libtest's output into them, a crash among them, is the caller's, and a caller that writes `pass` for a test that never ran is believed.
+
+**`--merge-test-shards <plan> <result>...`** judges one plan and its shards' results, dispatched to `native/src/emit/merge_test_shards.rs`. It reads the plan's bytes and at least one result file, and takes no option, so an operand beginning with a dash refuses at exit 2. It needs no repository and reads no knob.
+
+**It reads before it refuses, and refuses before it judges.** The plan and every result are read first, each strictly as below, so a file that cannot be read is exit 3 whatever else is wrong with the set. The set is refused next, at exit 2: a result whose `plan` is not the SHA-256 of the plan's bytes, results that do not share one `head`, and a result whose `shard` the plan has no shard for. A set mixing plans or commits has no single run to judge.
+
+**It reads as the verdict-contract rule has a reader read.** A contract major other than 1 is an input fault, and a field the contract does not name is ignored ([gate-sdk/SPEC.md §run-gates](../gate-sdk/SPEC.md#run-gates)). **It reads strictly** within what the contract names. A plan or a result over the read cap, that cannot be read, or breaks its contract's schema or a rule stated above, an order among them, is an `input` error at exit 3 naming the file and the rule. So is a plan whose `args` are not the split's for their target, whose assignment is not the split's hash of its own units, or whose `units` is not their count: the merge recomputes the plan rather than trusting it.
+
+**Each plan shard is judged once:**
+
+- `missing`, where no result names it. Every unit it holds merges as `missing`.
+- `duplicated`, where two or more results name it. Every unit it holds merges as `duplicated`, since each ran more than once.
+- Otherwise its one result is judged, and the shard is `pass` or `fail`.
+
+**Each unit of a judged shard takes one outcome.** A test entry or a `doc` target entry naming it gives its own outcome. A target entry of another kind gives its outcome to each of the target's tests that no test entry names. A unit no entry accounts for is `missing`, and a unit two entries account for is `duplicated`: two test entries naming it, or, where no test entry does, two target entries of its target.
+
+**A judged shard fails** where a unit it holds has any outcome but `pass` and `ignore`, so an `ignore` entry passes its shard and a verdict whose only non-`pass` outcomes are `ignore` is `pass`. It fails too where an entry names a unit the plan does not assign to that shard, or a target entry names a target of which the shard holds no test (`unassigned`), and where its `counts` disagree with the tally of its entries (`count-mismatch`).
+
+**The verdict** is `pass` where every plan shard is `pass`, and `fail` otherwise. The arm prints one object on stdout, keys sorted and no insignificant whitespace, ending in a newline, at contract `1.0.0`, on exit 0 or 1:
+
+| key | value |
+|---|---|
+| `contract` | the document's version |
+| `verdict` | `pass` on exit 0, `fail` on exit 1 |
+| `plan` | the plan digest |
+| `head` | the results' shared `head` |
+| `counts` | `passed`, `ignored` and `failed` over every plan unit, and `units`, the plan's count. `failed` counts every outcome but `pass` and `ignore`, so the three sum to `units` |
+| `shards` | one object per plan shard in `id` order: `id`, `status` (`pass`, `fail`, `missing` or `duplicated`), and for a judged shard its `host` and `log`, copied from its result |
+| `failures` | one object per unit that did not pass or ignore, in ascending order of its key: the unit's `package`, `kind`, `target` and, where it has one, `test`, its `shard`, and `outcome` (`fail`, `crash`, `build-fail`, `timeout`, `missing` or `duplicated`). Then one per `unassigned` entry, `outcome` `unassigned` with the shard that wrote it, ordered by that shard's `id` and then by the entry's key |
+| `findings` | one string per shard that is not `pass`, naming it and its cause, in `id` order, each also printed to stderr |
+
+The document's keys, their types, the value sets and the orders are the contract. A finding's text is not, as [§verify-gate-run](#verify-gate-run)'s are not. A finding names a judged result by its `host` and `log`, never by the path the arm was handed, so one set of results gives one verdict wherever its files sit.
+
+**It is an `Arm::Run`**, because a failed run (exit 1) and an unreadable result (exit 3) are different answers, which the `--emit-` mapping would merge ([gate-sdk/SPEC.md §The non-gate arm](../gate-sdk/SPEC.md#the-non-gate-arm)). Exit 0 means the verdict is `pass`. Exit 1 means it is `fail`. Exit 2 means a refusal: the argument vector (no plan, no result, or an option), or a set refused above. Exit 3 means a plan or a result could not be read or judged. At exit 2 or 3 the arm prints the error document.
+
+- **Why an ignored unit passes.** The merge proves each listed unit was accounted for exactly once, and an ignored test was. Whether an ignored test is acceptable is the caller's policy over `counts.ignored`, which the verdict carries, so the merge needs no knob for it.
+- **Why a missing unit fails.** A unit no shard reports is a unit nobody saw pass. A merge that read it as skipped would let a lost log or a dropped binary turn a red run green.
+- **Honest limit.** The merge proves the list ran, never the workspace. A test the caller's list leaves out is never planned, and the merge cannot see it unless a shard reports it, as `unassigned`.
+
+**The published contracts** sit beside `docs/contracts/test-scope-plan/v1/` and follow its conventions, each served at its `/contracts/<name>/v1/`:
+
+- `docs/contracts/test-shard-plan/v1/`:
+  - `schema.json` for the plan.
+  - `list.jsonl`, a fixed list in canonical key order holding units of a `lib`, a `test` and a `doc` target over two packages, and `plan.json`, its plan at three shards, one of them empty.
+  - `key-escaping.jsonl`, a one-line list whose key holds a non-ASCII character, a double quote, a tab and U+001F, spelled as the canonical form above writes them. The non-ASCII character is its literal UTF-8 bytes, the quote `\"`, the tab `\t` and U+001F `\u001f`. A writer byte-compares its escaping against it.
+  - `error.json`, the error document for an unreadable list, at exit 3.
+  - `malformed/`, each plan breaking the one rule its name says: `contract-major.json`, `shard-count.json` (a `shards` length other than `inputs.shards`), `doc-with-tests.json`, `misassigned.json` (a unit in a shard its hash does not name), and `list-digest.json`.
+- `docs/contracts/test-shard-result/v1/`:
+  - `schema.json` for the result.
+  - `result.json`, a result for `plan.json`'s shard 0 holding test entries of every outcome, a `doc` target entry and a `crash` target entry.
+  - `malformed/`: `contract-major.json`, `host-free-text.json`, `log-relative.json`, `doc-test-entry.json` (a test entry of kind `doc`), `target-pass.json` (a `pass` target entry of a kind other than `doc`), and `plan-digest.json`.
+- `docs/contracts/test-shard-verdict/v1/`:
+  - `schema.json` for the verdict.
+  - `pass.json`, the verdict over results for each of `plan.json`'s shards, one test ignored.
+  - `fail.json`, a verdict with a missing shard, a duplicated shard, and a shard failing by a `fail` entry, an `unassigned` entry and a count mismatch.
+  - `error.json`, the error document for a result from another plan, at exit 2.
+
+The two `.jsonl` files are the ones outside the one-object-per-document convention, since the list is the split's input and is JSON Lines; the verdict contract's `.sarif` goldens are the other non-`.json` precedent.
+
+A unit test in each arm's module byte-compares each golden it renders against the renderer, and holds each schema's property names and `required` sets equal to the fields its writer writes, the result's schema to the merge's reader. The split's module holds `key-escaping.jsonl` as its unit's key, plans it, and refuses at exit 3 each other spelling of the same key. Those are the non-ASCII character as a `\u` escape in either case, the quote as `"`, the tab as `\u0009` or raw, and U+001F in uppercase hex or raw. A sibling test reads the rules each schema states, and the ones it cannot state: the shard count and ids, the hash assignment, the `counts` tally, and the verdict's counts summing to `units`. It checks the goldens and every malformed document against them, so each malformed file breaks exactly its named rule and the goldens break none. These are fixtures a test holds, never a regenerated projection. A byte change to a golden is judged against the verdict-contract rule and lands with its version.
+
+- **Why the result's contract is published though the kit never writes one.** The caller writes it and the merge reads it, so it is the one document whose writer the kit cannot test. Its malformed set is what the caller's writer is tested against.
+- **Why an escaping golden.** The canonical form is stated in prose, and a writer whose JSON library escapes otherwise (a non-ASCII character as `é`, a control character in uppercase hex) is refused line by line at the split. One line spelling every class a writer can get wrong lets it test its escaping before its first run.
+
 ### check-evidence-baseline
 
 Invariant: the held-constant baseline stays grammatical and honest. `checks/check-evidence-baseline.gate` declares it, with its rule in `native/src/gates/evidence_baseline.rs`. It asserts:
@@ -807,6 +955,14 @@ The validate stage records evidence on a commit later than the entry stamp (asse
   - `unscoped` and `omitted` are produced by the path classes over the corpus's changed paths, and consumed by the caller's log and its scoped step, and in tree by the unit tests and the rules test.
   - The error document is produced at exit 2 or 3 and read by the caller after the status. A refused plan never scopes, so a fault cannot shorten a run: the caller's remaining step is the full suite.
   - Its contract (`docs/contracts/test-scope-plan/v1/`) is produced by the commit that changes the renderer, landing the goldens with it. It is consumed by the module's golden and rules tests, and by outside callers through the site, who test a strict reader against `malformed/`.
+- **The test shards** ([§The test shards](#the-test-shards)):
+  - The test list is produced by a caller's list step, from its own target enumeration and test listing at the head checkout, and consumed by `--emit test-shard-plan` and its `inputs.list` digest.
+  - The plan is produced by the split arm. It is consumed by the caller's scheduler, which hands shard `<i>` its targets' `args` and `tests`; by each shard's result writer, which carries the plan digest; and by `--merge-test-shards`, which recomputes its assignment and judges against it. `inputs.list` and `inputs.shards` are read by the caller, holding the plan to the list it fed, and by the merge, which recomputes the assignment at `inputs.shards`. In tree, the arm's unit tests read every key.
+  - The plan digest is produced by the caller, hashing the stored plan bytes as the merge does, and consumed by each shard result's `plan` and by the merge's refusal and its verdict's `plan`.
+  - The shard result is produced by the caller's shard runner, one per shard, from its libtest output. The merge consumes `plan`, `head` and `shard` in its refusals, `results` as the unit outcomes and `counts` in the `count-mismatch` check. It carries `host` and `log` into the verdict's `shards` and findings, where the caller reads them to find a failed shard's log.
+  - The verdict is produced by the merge and consumed by the caller's run step, which reads the exit status and `verdict`, then `failures` and `shards` for its report. In tree, the module's unit tests read every key.
+  - The error documents are produced by either arm at exit 2 or 3, and read by the caller after the status. A refused merge never passes, so a fault cannot turn a run green.
+  - The contracts (`docs/contracts/test-shard-plan/v1/`, `test-shard-result/v1/` and `test-shard-verdict/v1/`) land with any commit to a renderer or a reader, its goldens beside it. They are consumed by the modules' golden and rules tests, and by outside callers through the site, who test a strict reader against each `malformed/`, a writer against the result's, and a list writer's escaping against `key-escaping.jsonl`.
 - **Suite roster** (`EVIDENCE_KIT_SUITES` + `EVIDENCE_KIT_RUN_<suite>`) — produced by consumer config, with the fixture suites and their run members derived by the kit's table. Consumed by `--run-validate` (what to run), by `check-evidence-manifest` (A's green block), by `check-battery-roster` (the doc-parity compare), and by gate-sdk's enforcement-map emitter, which drops its section on an empty roster so evidence-kit stays optional. Every one of them resolves it through the crate's knob table rather than parsing the file, so a derived suite is visible to all of them with no second parse to keep in step ([gate-sdk/SPEC.md §The knob file](../gate-sdk/SPEC.md#the-knob-file)).
 - **Producer-liveness lock** — produced by `--run-validate` at the claim point, which sits on the ordinary path: the validate stage runs it, and it is the only writer of the manifest. Its enabling config carries a default in the kit's table, so it resolves in every deployed configuration rather than only under a test harness. Consumed by `check-producer-liveness` through the entry-preflight hook and, with no extra wiring, by that hook's read-only simulate mode. Every field has named readers at named transitions:
   - `pid` at three: the gate at the stage-entry transition, `--run-validate` at run start on a failed claim (the refusal), and its destructor at release, compared against its own pid to answer *is this still ours*;

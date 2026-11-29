@@ -47,6 +47,7 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>]      run ev
        --diff-baseline <group>...              diff captured logs against the baseline slice
        --verify-gate-run [--json] [<file> | -] judge a gate-run Statement against this tree
        --import-gate-run [<file> | -]          verify a Statement and record its suites
+       --merge-test-shards <plan> <result>...  judge a test-shard plan's results into one verdict
        --verdict-lookup <tree> <kit-ver> <digest>  the verdict a run stored under that key
        --verdict-key [--gates-dir <dir>]       the key a registry run would store this tree under
        --run -h | --help                      this text, on stdout, exit 0
@@ -256,6 +257,14 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>]      run ev
           EVIDENCE_KIT_IMPORTED_RUNS is accept. Exit 0 recorded, 1 a
           contradiction with nothing recorded, 2 a refusal, 3 an input or
           tool error; unavailable is 3.
+  --merge-test-shards  reads a plan from --emit test-shard-plan and one
+          result document per shard run, and prints one versioned verdict
+          JSON object on stdout: every planned unit ran exactly once and none
+          failed. Exit 0 pass, 1 fail (one finding per shard not passing, on
+          stderr), 2 a refused set (a result cut from another plan, results of
+          two commits, a shard the plan lacks) or argument, 3 a plan or result
+          that could not be read or judged, each over a 4 MiB read cap;
+          unavailable is 3. The error document is on stdout at 2 and 3.
   --verdict-lookup  answers one key from the GATE_SDK_VERDICT_STORE directory
           with one JSON object on stdout, its verdict the stored pass or fail,
           or absent where no run stored that key. Reads no repository. Exit 0

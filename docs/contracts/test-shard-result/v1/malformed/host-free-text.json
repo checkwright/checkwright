@@ -1,0 +1,48 @@
+{
+  "contract": "1.0.0",
+  "plan": "d4c8d1d419b25ba44852cfa8a3b019566d65ea54a0527daf7b036c8efa68f101",
+  "head": "0123456789abcdef0123456789abcdef01234567",
+  "shard": 0,
+  "host": "Runner 0 (ci)",
+  "log": "/var/log/shards/0.log",
+  "counts": {
+    "passed": 2,
+    "failed": 1,
+    "ignored": 1
+  },
+  "results": [
+    {
+      "package": "core",
+      "kind": "lib",
+      "target": "core",
+      "test": "tests::parse_empty",
+      "outcome": "pass"
+    },
+    {
+      "package": "core",
+      "kind": "lib",
+      "target": "core",
+      "test": "tests::render_trailing",
+      "outcome": "fail"
+    },
+    {
+      "package": "core",
+      "kind": "lib",
+      "target": "core",
+      "test": "tests::round_trip",
+      "outcome": "ignore"
+    },
+    {
+      "package": "core",
+      "kind": "doc",
+      "target": "core",
+      "outcome": "pass"
+    },
+    {
+      "package": "cli",
+      "kind": "test",
+      "target": "integration",
+      "outcome": "crash"
+    }
+  ]
+}

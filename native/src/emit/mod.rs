@@ -48,6 +48,7 @@ pub mod manual_ops;
 pub mod md_index;
 pub mod md_section;
 pub mod md_unwrap;
+pub mod merge_test_shards;
 pub mod parse_gates_log;
 pub mod overhead_meter;
 pub mod pack_installer;
@@ -82,6 +83,7 @@ pub mod stage_rules;
 pub mod statistics;
 pub mod support_table;
 pub mod test_scope_plan;
+pub mod test_shard_plan;
 pub mod roadmap;
 pub mod roadmap_lag;
 pub mod ruling_staleness;
@@ -836,6 +838,13 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         Arm::Emit(test_scope_plan::emit, Grammar::Parsed(test_scope_plan::USAGE)),
         test_scope_plan::KNOBS,
     ),
+    // spec: evidence-kit/SPEC.md §The test shards — a caller-built test list split into shards by a
+    // hash of each unit's key, for a caller's matrix of test jobs
+    (
+        "--emit-test-shard-plan",
+        Arm::Emit(test_shard_plan::emit, Grammar::Parsed(test_shard_plan::USAGE)),
+        test_shard_plan::KNOBS,
+    ),
     // spec: installer/SPEC.md §The update notice — read by doctor in process and by the
     // session-context hook's step 10
     (
@@ -1078,6 +1087,13 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         "--verify-gate-run",
         Arm::Run(verify_gate_run::run),
         verify_gate_run::KNOBS,
+    ),
+    // spec: evidence-kit/SPEC.md §The test shards — an `Arm::Run` because 1 is a failed run, 2 a
+    // refused set and 3 an unreadable input, a difference the `--emit-` collapse would erase
+    (
+        "--merge-test-shards",
+        Arm::Run(merge_test_shards::run),
+        merge_test_shards::KNOBS,
     ),
     // spec: evidence-kit/SPEC.md §import-gate-run — an `Arm::Run` because 1 is a contradiction with
     // nothing recorded, 2 a refusal and 3 an unreadable input, a difference the `--emit-` collapse

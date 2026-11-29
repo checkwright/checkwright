@@ -1,0 +1,7 @@
+{"kind":"doc","package":"core","target":"core"}
+{"kind":"lib","package":"core","target":"core","test":"tests::parse_empty"}
+{"kind":"lib","package":"core","target":"core","test":"tests::parse_nested"}
+{"kind":"lib","package":"core","target":"core","test":"tests::render_trailing"}
+{"kind":"lib","package":"core","target":"core","test":"tests::round_trip"}
+{"kind":"test","package":"cli","target":"integration","test":"api::splits"}
+{"kind":"test","package":"cli","target":"integration","test":"cli::exits_zero"}

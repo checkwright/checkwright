@@ -14,18 +14,6 @@
 
 ## New Features
 
-### test-shard-merge
-
-[spec: SPEC-test-shard-merge.md]
-
-An ask of the orchestrator adopter, ranked second: split a Rust workspace's test step across a caller-owned scheduler's hosts and merge the results into one record. Measured: one 4-CPU job ran the whole suite while idle hosts held some 46 CPUs.
-
-**Deliverable:** design-pending, a feature, born native: a split taking the suite's listed test names (`--list` output the caller feeds) and a shard count, assigning each name by a deterministic hash; and a merge taking the shards' result files and giving one verdict that proves every listed test ran exactly once, a missing, duplicated or failed shard failing it by name. Both formats versioned, with malformed-input fixtures. Open: the shard-result format (the kit's parsed scenario lines, `<scenario> <pass|fail|ignore>`, are a candidate) and test-name identity across a workspace's test binaries, where one name can recur. A stacked-head merge queue, the adopter's third ask, stays the caller's.
-
-**Cost while deferred:** a caller's every test run pays the suite serially on one host. About one iteration with a spec stage, the result format and the cross-binary name identity its larger half, inferred. Surfaced 2026-11-29 by the orchestrator adopter, relayed by the lead at iteration open. Owner lookup: `shard` in this file, evidence-kit/SPEC.md and the disposed-findings record, none beside this entry; owner evidence-kit/SPEC.md, beside §The test-scope plan.
-
-**Leads the next iteration's set** (scope 2026-11-29, on the lead's direction): held out of orphan-reader-fixes-pass, whose budget kept it to two debt units, since this entry walks a spec stage; the asking adopter has said nothing blocks on it.
-
 ### release-lead-decision-trigger
 
 [spec: SPEC-release-lead-decision.md]
@@ -1069,4 +1057,6 @@ Tree-bound hook arms have no docs/hooks page.
 The manual-install PowerShell attestation-verify block has not been run on a Windows host.
 
 ## Done
+
+- test-shard-merge
 

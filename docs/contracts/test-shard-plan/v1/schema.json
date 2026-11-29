@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://checkwright.dev/contracts/test-shard-plan/v1/schema.json",
+  "title": "Checkwright test-shard plan v1",
+  "description": "A caller-built test list split into shards by a hash of each unit's key: the first eight bytes of the key's SHA-256, read big-endian, modulo the shard count. Every shard is present, an empty one included. Rules a schema cannot state: shards holds inputs.shards entries whose ids are their indices; each unit sits in the shard its key hashes to; units counts them; a shard's targets are in ascending order of package, kind and target, and a target's tests in ascending byte order. A reader refuses a contract major it does not know, and ignores fields it does not know.",
+  "type": "object",
+  "required": ["contract", "inputs", "shards", "units"],
+  "properties": {
+    "contract": {
+      "description": "The document's version, a Semantic Versioning 2.0 string; this major is 1.",
+      "type": "string",
+      "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$"
+    },
+    "inputs": {
+      "description": "What the plan was computed from.",
+      "type": "object",
+      "required": ["list", "shards"],
+      "properties": {
+        "list": { "description": "The SHA-256 of the test list's bytes as read.", "$ref": "#/$defs/sha256" },
+        "shards": { "description": "The shard count the split was asked for.", "type": "integer", "minimum": 1, "maximum": 1024 }
+      }
+    },
+    "shards": {
+      "description": "One entry per shard, in id order.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "targets"],
+        "properties": {
+          "id": { "type": "integer", "minimum": 0 },
+          "targets": { "type": "array", "items": { "$ref": "#/$defs/target" } }
+        }
+      }
+    },
+    "units": { "description": "The count of units the list held, every shard's together.", "type": "integer", "minimum": 1 }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "target": {
+      "description": "One compiled test target's units in this shard, dispatched with args. A doc target runs whole and carries no tests; any other names the tests of it this shard runs.",
+      "type": "object",
+      "required": ["args", "kind", "package", "target"],
+      "properties": {
+        "args": { "description": "-p <package>, then --lib, --doc, or --<kind> <target>.", "type": "array", "minItems": 3, "items": { "type": "string" } },
+        "kind": { "enum": ["bench", "bin", "doc", "example", "lib", "test"] },
+        "package": { "type": "string", "minLength": 1 },
+        "target": { "type": "string", "minLength": 1 },
+        "tests": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+      },
+      "if": { "properties": { "kind": { "const": "doc" } } },
+      "then": { "not": { "required": ["tests"] } },
+      "else": { "required": ["tests"] }
+    }
+  }
+}
