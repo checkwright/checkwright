@@ -1,14 +1,8 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: workspace-release-edges-pass
+## Iteration: —
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
-
-  **Set record**
-
-  **The unit set (2026-11-29, scope, lead decision under the operator's delegation, not a ruling, following the in-house orchestrator adopter's order):** the debt `workspace-reason-escapes` (the `.GIT` fold first), `release-body-record-edges` carrying the schema-1 freeze, and `release-record-history-reads`; no amendment, so build follows scope. Kept deferred: `rust-orphan-module`, for a gate-sdk feature bundle sharing one spec stage.
-
-  **The release and pushes (2026-11-29, lead decision under the operator's delegation, not a ruling):** push need 2 against 2, inside the budget. The closing push carries the prior close's drain and the orphan-gate filing, and serves the Windows crate leg of `workspace-reason-escapes`' identity test, a red there spending close's hotfix allowance; the release tag push is close's v0.53.0 cut.
 
 ---
 
