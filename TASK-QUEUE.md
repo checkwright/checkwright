@@ -30,33 +30,6 @@ A generic adopter ask, relayed by the lead from the orchestrator adopter: `--for
 
 ## Technical Debt
 
-### command-liveness-reader-shapes
-
-`check-command-liveness` reads three shapes its SPEC section does not state:
-
-- The multi-line span join keeps a blockquote's `>` and a `1)` ordered-list marker. So a span wrapped inside a blockquote, or backticks pairing across two `1)` items, stops the tree walk at the marker and passes a misspelt verb. Probed: a span wrapped across two `> ` lines with `clsoe` on the second line is clean, and the one-line spelling reds.
-- `load_verbs` drops every empty argv element of `CANON_KIT_COMMAND_LIVENESS_VERBS_CMD`, and no other command knob does.
-- The section's "killed with every process it started" is unconditional, while Windows falls back to the child-only kill when the job cannot be made or joined. installer/SPEC.md §The update notice owns that fallback.
-
-**Deliverable:** debt:
-
-- strip the container markers before the join, and recognise `1)` as an item opener, each shown by a bad fixture;
-- keep the empty argv elements, or state the drop;
-- qualify the kill promise with the Windows fallback.
-
-**Cost while deferred:** a misspelt verb in a wrapped blockquote span or in a `)`-numbered list passes, and a reader of the kill promise trusts more than Windows gives. Filed 2026-11-29 by prose-command-liveness-pass' close from its second-vendor review. Re-verified by a scratch-repo run of the gate. Owner lookup: `blockquote`, `ordered-list` in this file and the disposed-findings record, none. Owner canon-kit/SPEC.md §check-command-liveness.
-
-### exclusion-fixtures-unexercised
-
-Two good fixtures claim an exclusion they do not exercise:
-
-- `check-command-liveness` good/docs/b.md has a tilde fence holding a bare `tool jbo` with no backticks. It yields no span whether or not the gate excludes tilde fences.
-- `check-prose-bounds` good/CLAUDE.md has a front-matter sentence of 42 words, and good/SPEC.md has a tilde-fenced sentence of 41. Both sit under the 45-word `CANON_KIT_PROSE_BOUND_SENTENCE_MAX`, so neither would red if the gate read it.
-
-**Deliverable:** debt: give each a payload that reds once the exclusion is removed, shown by a mutation run.
-
-**Cost while deferred:** a regression that drops either exclusion passes the fixture suite. Filed 2026-11-29 by prose-command-liveness-pass' close from its second-vendor review. Re-verified by a word count and a read of the fence. Owner lookup: in this file and the disposed-findings record, none. Owner canon-kit/SPEC.md §check-command-liveness and §check-prose-bounds.
-
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -1040,4 +1013,6 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 ## Done
 
 - bounded-deadline-overflow
+- command-liveness-reader-shapes
+- exclusion-fixtures-unexercised
 

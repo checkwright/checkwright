@@ -9,11 +9,11 @@ A generated `tool jbo run` is held out.
 <!-- gen:end -->
 
 ```bash
-tool jbo run
+`tool jbo run`
 ```
 
 ~~~
-tool jbo
+`tool jbo`
 ~~~
 
 An inline comment <!-- `tool jbo` --> holds its span out.

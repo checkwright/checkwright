@@ -68,7 +68,12 @@ impl Mode {
 // path is a broken generator's silence, never an empty tree
 fn load_verbs(root: &str) -> Result<(Node, String), Fault> {
     let file = walk::knob_scalar(FILE_KNOB).map_err(Fault::refused)?;
-    let argv: Vec<String> = spec::command(CMD_KNOB).map_err(Fault::refused)?.into_iter().filter(|e| !e.is_empty()).collect();
+    // spec: canon-kit/SPEC.md §check-command-liveness — an argv of empty elements only is no command,
+    // as the knob table reads it; any other is spawned as it stands, an empty element included
+    let mut argv: Vec<String> = spec::command(CMD_KNOB).map_err(Fault::refused)?;
+    if argv.iter().all(String::is_empty) {
+        argv.clear();
+    }
     let (text, label) = if !file.is_empty() {
         let bytes = std::fs::read(Path::new(root).join(&file))
             .map_err(|e| Fault::input(format!("{} = '{}': cannot read the verb list: {}", FILE_KNOB, file, e)))?;
@@ -151,17 +156,41 @@ impl spec::ProseSink for BlockSink {
                 self.close(&mut cur);
                 continue;
             }
+            let line = unquoted(line);
             let single = spec::prose_heading_level(line) > 0 || spec::is_table_row(line);
-            if single || spec::is_list_item(line) {
+            if single || spec::is_list_item(line) || paren_item(line) {
                 self.close(&mut cur);
             }
-            cur.push((fnr, line.clone()));
+            cur.push((fnr, line.to_string()));
             if single {
                 self.close(&mut cur);
             }
         }
         self.close(&mut cur);
     }
+}
+
+// spec: canon-kit/SPEC.md §check-command-liveness — a line's blockquote markers are container
+// syntax, so a span wrapped inside a quote joins without them
+fn unquoted(line: &str) -> &str {
+    let mut rest = line;
+    let mut quoted = false;
+    while let Some(r) = rest.trim_start_matches([' ', '\t']).strip_prefix('>') {
+        rest = r.strip_prefix(' ').unwrap_or(r);
+        quoted = true;
+    }
+    if quoted {
+        rest
+    } else {
+        line
+    }
+}
+
+// spec: canon-kit/SPEC.md §check-command-liveness — an ordered item opens on `1)` as on `1.`
+fn paren_item(line: &str) -> bool {
+    let t = line.trim_start_matches([' ', '\t']).as_bytes();
+    let digits = t.iter().take_while(|c| c.is_ascii_digit()).count();
+    digits > 0 && t.get(digits) == Some(&b')') && matches!(t.get(digits + 1), Some(b' ' | b'\t'))
 }
 
 fn run_len(b: &[u8], i: usize) -> usize {
@@ -530,6 +559,20 @@ mod tests {
         assert_eq!(contents("<!-- unclosed `x`"), vec!["x"]);
         assert_eq!(spans("ab ``a ` b`` x").into_iter().map(|s| s.0).collect::<Vec<_>>(), vec![3]);
         assert!(contents("`unclosed").is_empty());
+    }
+
+    #[test]
+    fn container_markers_are_stripped_and_a_paren_item_opens() {
+        assert_eq!(unquoted("> a `b"), "a `b");
+        assert_eq!(unquoted("  > > c"), "c");
+        assert_eq!(unquoted(">d"), "d");
+        assert_eq!(unquoted("  plain > text"), "  plain > text");
+        for item in ["1) x", "12)\ty", "  3) z"] {
+            assert!(paren_item(item), "{}", item);
+        }
+        for not in ["1)x", ") x", "a) x", "1. x"] {
+            assert!(!paren_item(not), "{}", not);
+        }
     }
 
     #[test]

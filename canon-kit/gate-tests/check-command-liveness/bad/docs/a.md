@@ -9,3 +9,9 @@ An unresolvable program: `checkwright-no-such-program --flag`.
 
 <!-- command-liveness-exempt: -->
 A reasonless valve exempts nothing: `tool jbo`.
+
+> A span wrapped inside a quote: `tool
+> jbo run`.
+
+1) An item opening a `Quote that stays unclosed.
+2) The next item names `tool jbo` alone.

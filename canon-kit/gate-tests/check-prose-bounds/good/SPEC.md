@@ -19,13 +19,13 @@ This sentence is deliberately long, because it demonstrates that a valve on the 
 |---|---|
 
 ```text
-A fenced block is shown grammar, so this long line is never read as a sentence even though it runs well past the bound of forty-five words that the gate applies to every other sentence in the corpus it governs.
+A fenced block is shown grammar, so this long line is never read as a sentence even though it runs well past the bound of forty-five words that the gate applies to every other sentence in the corpus it governs, and it keeps going for a further dozen words to clear that bound.
 ```
 
 ~~~text
-A tilde fence is a fenced block as well, so this long line is never read as a sentence even though it runs well past the bound of forty-five words that the gate applies to every other sentence in its corpus.
+A tilde fence is a fenced block as well, so this long line is never read as a sentence even though it runs well past the bound of forty-five words that the gate applies to every other sentence in its corpus, and it keeps going for a further dozen words to clear that bound.
 ~~~
 
 <!-- roster:begin -->
-A generated region is byte-gated elsewhere, so this long line is never read as a sentence even though it runs well past the bound of forty-five words that the gate applies to every other sentence in its corpus.
+A generated region is byte-gated elsewhere, so this long line is never read as a sentence even though it runs well past the bound of forty-five words that the gate applies to every other sentence in its corpus, and it keeps going for a further dozen words to clear that bound.
 <!-- roster:end -->

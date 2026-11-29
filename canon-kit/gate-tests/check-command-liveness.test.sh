@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Behavioral test of the arms the one-pair good/bad harness cannot hold: the
-# PATH arm at all, the command knob as the verb source (good, non-zero,
-# timed out, non-UTF-8 output), a source declaring no path, an absent verb
+# PATH arm at all, the command knob as the verb source (good, an empty
+# element passed as it stands, non-zero, timed out, non-UTF-8 output), a
+# source declaring no path, an absent verb
 # file, both sources set, and a corpus with no resolver.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
@@ -23,6 +24,7 @@ EOF
 printf 'tool job\n' >"$SANDBOX/verbs.txt"
 printf '%s\n' "printf 'tool job\\n'" >"$SANDBOX/gen-good.sh"
 printf '%s\n' "printf 'tool item\\n'" >"$SANDBOX/gen-other.sh"
+printf '%s\n' '[ "$#" -eq 2 ] && [ -z "$1" ] || exit 5' "printf 'tool job\\n'" >"$SANDBOX/gen-argc.sh"
 printf '%s\n' 'exit 4' >"$SANDBOX/gen-fail.sh"
 printf '%s\n' 'sleep 30' >"$SANDBOX/gen-slow.sh"
 printf '%s\n' "printf 'tool \\377\\n'" >"$SANDBOX/gen-bytes.sh"
@@ -70,6 +72,10 @@ check_case "command-source-good" 0 "1 span(s) read by the verb tree (command bas
 knobs "$(cmd gen-other.sh)"
 out="$(run)"; rc=$?
 check_case "command-source-judges" 1 "a.md:3: \`tool job\`: \`tool\` has no verb \`job\` (its verbs: item)" "$out" "$rc"
+
+knobs "$(cmd gen-argc.sh)" 'CANON_KIT_COMMAND_LIVENESS_VERBS_CMD[] =' 'CANON_KIT_COMMAND_LIVENESS_VERBS_CMD[] = x'
+out="$(run)"; rc=$?
+check_case "command-keeps-empty-element" 0 "1 span(s) read by the verb tree (command bash)" "$out" "$rc"
 
 knobs "$(cmd gen-fail.sh)"
 out="$(run)"; rc=$?
