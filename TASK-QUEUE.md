@@ -14,6 +14,20 @@
 
 ## New Features
 
+### foreign-run-workspace
+
+[spec: SPEC-foreign-run-workspace.md]
+
+A generic adopter ask, relayed by the lead from the orchestrator adopter: `--foreign-run` takes a caller-given workspace directory in place of its scratch clone of `HEAD`, uses it read-only and as is, and its verdict record lists exactly the files the run sent. The adopter's outbound gate builds that directory from a pinned commit plus named files, each checked, so it needs the run to send nothing else. A five-model trial waits on it, time-boxed to 2026-12-13.
+
+**Deliverable:** a feature, as the amendment's deltas: the `--workspace <dir>` operand and its plain-directory shape check, a before-and-after walk refusing any write, `sent.txt` named by the line's `sent=`, the spawn's git ceiling, and an audit-only, one-shot mode, each with crate rows. The adopter's four answers (2026-11-29, relayed by the lead and adopted as design inputs) ride the deltas' user-facing marks.
+
+**Carried to spec (lead decision 2026-11-29, not a ruling):** a caller-only mode. lifecycle-kit's host protocol and consult frames keep the clone, so the amendment stays in delegation-kit. Its invariant: a workspace run reaches no object store of this repository. The clone's own pointer to it is [foreign-clone-alternates](#foreign-clone-alternates).
+
+**Push need (2026-11-29, inside the budget):** the v0.51.0 tag push beside the closing push, since the trial pins a published release.
+
+**Cost while deferred:** the adopter's outbound gate cannot use `--foreign-run`, so its trial wraps each vendor CLI itself or waits; paid at every trial run. About one iteration with a spec stage. Filed 2026-11-29 at foreign-run-workspace-pass' scope from the lead's relay. Owner lookup: `workspace`, `caller-given`, `alternates` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
+
 ## Technical Debt
 
 ### bounded-deadline-overflow
@@ -276,20 +290,6 @@ A generic adopter ask, two adopters: run the audit roster's classes as scheduled
 **Deliverable:** design-pending, a feature: the class-to-prompt link, the findings record and its shape gate, and the due query's grammar and emitter arm, each with fixtures, across lifecycle-kit and delegation-kit.
 
 **Cost while deferred:** each adopter's scheduler restates a class's scope in its own prompt, parses a judged sweep's prose for its verdict, and decides due-ness by hand; paid at every scheduled audit. About one iteration with a spec stage, inferred. Horizon `next` until a scope promotes it. Filed 2026-11-29 by prose-command-liveness-pass' close from the lead's inbox bullet. Owner lookup: `audit roster`, `due query`, `judged` in this file and the disposed-findings record, none (a lexical match on the 2026-10-04 `--foreign-run` patch record is another finding); owner lifecycle-kit/SPEC.md §The audit roster and delegation-kit/SPEC.md §The foreign-vendor run.
-
-### foreign-run-workspace
-
-[cost: event/high] [surface: delegation-kit]
-
-A generic adopter ask, relayed by the lead from the orchestrator adopter: `--foreign-run` takes a caller-given workspace directory in place of its scratch clone of `HEAD`, uses it read-only and as is, and its verdict record lists exactly the files the run sent. The adopter's outbound gate builds that directory from a pinned commit plus named files, each checked, so it needs the run to send nothing else. A five-model trial waits on it, time-boxed to 2026-12-13.
-
-**Deliverable:** design-pending, a feature: the workspace operand, the sent-file record and its place on the verdict line, and a shape check over a directory that is no clone, each with fixtures. Open for spec: what "sent" means when the vendor CLI reads its own working directory, an honest limit since the kit cannot see what a vendor reads or uploads; and how the mode composes with sweep mode's patch and a resumable session's kept clone.
-
-**Carried to spec (lead decision 2026-11-29, not a ruling):** a caller-only mode. lifecycle-kit's host protocol and consult frames keep the clone, so the amendment stays in delegation-kit. Its invariant: a workspace run reaches no object store of this repository. The clone's own pointer to it is [foreign-clone-alternates](#foreign-clone-alternates).
-
-**Push need (2026-11-29, inside the budget):** the v0.51.0 tag push beside the closing push, since the trial pins a published release.
-
-**Cost while deferred:** the adopter's outbound gate cannot use `--foreign-run`, so its trial wraps each vendor CLI itself or waits; paid at every trial run. About one iteration with a spec stage. Filed 2026-11-29 at foreign-run-workspace-pass' scope from the lead's relay. Owner lookup: `workspace`, `caller-given`, `alternates` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
 
 ### foreign-clone-alternates
 
