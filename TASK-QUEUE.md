@@ -1,14 +1,60 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: workspace-release-edges-pass
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
+
+  **Set record**
+
+  **The unit set (2026-11-29, scope, lead decision under the operator's delegation, not a ruling, following the in-house orchestrator adopter's order):** the debt `workspace-reason-escapes` (the `.GIT` fold first), `release-body-record-edges` carrying the schema-1 freeze, and `release-record-history-reads`; no amendment, so build follows scope. Kept deferred: `rust-orphan-module`, for a gate-sdk feature bundle sharing one spec stage.
+
+  **The release and pushes (2026-11-29, lead decision under the operator's delegation, not a ruling):** push need 2 against 2, inside the budget. The closing push carries the prior close's drain and the orphan-gate filing, and serves the Windows crate leg of `workspace-reason-escapes`' identity test, a red there spending close's hotfix allowance; the release tag push is close's v0.53.0 cut.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### workspace-reason-escapes
+
+Two departures from delegation-kit/SPEC.md §A caller-given workspace remain after `workspace-shape-gaps`:
+
+- **The case-folded `.git` test reads existence, not identity.** `git_entry` refuses a `.GIT`-cased name whenever a sibling `.git` exists, so on a case-sensitive filesystem a workspace named `.GIT` beside a real `.git` fails as `named .git` though `.git` does not resolve to it.
+- **Escapes stop at refused entries.** `one_line` runs on a refused entry's path and on the root and run directory, but a difference `first_difference` returns names an ordinary entry's raw path, so a control character other than a line break reaches a `workspace wrote` reason unescaped. The root's display also turns a byte that is not UTF-8 into U+FFFD rather than `\xNN`.
+
+**Deliverable:** debt: the fold compared by file identity, and every reason naming an entry escaped as the section states, each with a test. `guard::host::same_file` (device and inode on unix, a canonicalize fallback elsewhere) is the identity test to reuse.
+
+**Cost while deferred:** a rare false refusal on a case-sensitive host, and a verdict line carrying a raw control byte from an agent-written name; the verdict stays one line. Filed 2026-11-29 by release-body-foreign-clone-pass' close from its second-vendor review, re-verified by reading `git_entry`, `refused`, `parted` and `workspace_shape`. Owner lookup: `case-fold`, `one_line`, `control character` in this file and the disposed-findings record, none. Owner delegation-kit/SPEC.md §A caller-given workspace.
+
+### release-body-record-edges
+
+The release-body pair departs from installer/SPEC.md §The release body at five edges, none reached by this repository's producer:
+
+- **A size past the reader's integer.** The reader checks `size:` against the decimal grammar, then parses it with `unwrap_or(u64::MAX)`, so a record naming a byte count past 2^64 reads clean with a fabricated size rather than being refused or carried as written.
+- **The existing-body compare.** `publish.yml`'s `release` job compares the existing body and the record through command substitution, which drops every trailing newline from both, so a body differing only in trailing newlines is kept, against "a body differing in any byte is rewritten". The record reads the same either way, since its final newline is optional, so the SPEC's wording or the compare is the one to move.
+- **Exit codes.** `check-release-body --body <dir>` exits 2 as absent, and a unit test pins it, where the section puts a present unreadable file at 3. The arm also exits 2 on a tag with no parseable creation date, which its exit roster omits.
+- **The sparse checkout.** The `release` job checks out `docs/posts/` and `docs/CNAME` only, so a knob layer overriding `GATE_SDK_RELEASE_SECTIONS` would go unread at release time, against the wiring paragraph's "carries what the arm reads at run time". This repository sets no such override, and the arm run in a scratch tree holding only those two paths wrote and checked the v0.52.0 record clean.
+- **Schema `1` frozen (an adopter ask).** §Evolution lets an additive change, a new kind or a trailing pair, ride the same integer, while the adopter's reader is built against schema `1` as it stands.
+
+**Scope ruling (2026-11-29, lead decision under the operator's delegation, not a ruling):** the size is carried as written, since the grammar bounds no byte count and the record's readers take it as text; the compare moves to byte-exact, the SPEC sentence staying, since the API returns the v0.52.0 body with its final LF; the checkout widens to the knob layers, the sentence staying. §Evolution narrows so that any change takes a new integer; reader rules 5 and 7 stay as tolerance and the `good/` fixture is unchanged, since a frozen producer writes no unknown kind under `1`, so strict and lenient readers see the same records.
+
+**Deliverable:** debt: the size carried as written, the compare byte-exact, the directory case at 3 with its test moved, the date failure in the roster, the checkout carrying the knob layers, and §Evolution narrowed as ruled.
+
+**Push need (2026-11-29, inside the budget):** the release tag push at close's v0.53.0 cut, the only run of the `release` job, so the compare and the checkout run for real.
+
+**Cost while deferred:** a hand-written record with an absurd size reads clean, and a consumer overriding the section roster ships a record composed from the defaults; neither is reachable from this repository's release. Filed 2026-11-29 by release-body-foreign-clone-pass' close from its second-vendor review, re-verified by reading `release_body::read`, the gate's argv and path checks and the `release` job, and by running the arm in a sparse scratch tree. Owner lookup: `release-body`, `u64::MAX`, `sparse checkout` in this file and the disposed-findings record, none. Owner installer/SPEC.md §The release body.
+
+### release-record-history-reads
+
+Two reads of the release records `release-record-gates` left short:
+
+- **A withdrawn release still discharges.** lifecycle-kit/SPEC.md §templates/stages/ now names a withdrawn release as a disposition rewritten in place, while `check-release-bump`'s `collect_dispositions` unions every line committed history ever added. A withdrawn `release vX.Y.Z` line therefore stays in the derivation and discharges the `deferred:vX.Y.Z` line that replaced it, though no tag was cut. Appending carried the same hole before the rule; naming withdrawal makes it reachable by the rule's own path.
+- **A coupling the class reads.** `check-release-change-declared`'s class G reads `<root>/checks/<gate>.gate` beside the fixture's `bad/expect.txt`, but its `couples=` names `kit:gate-tests/*` and no `kit:checks/*`, so a commit touching only the descriptor does not select the gate.
+
+**Deliverable:** debt: the derivation reading a release line as discharged only where its tag exists or it survives in the file, and the couple added, each with a fixture.
+
+**Cost while deferred:** a withdrawn release silently clears the bump floor of the deferral that replaced it, so the next note can under-bump; it needs a withdrawal, which no close has made. Filed 2026-11-29 by release-body-foreign-clone-pass' close from its second-vendor review, re-verified by reading `collect_dispositions` and the gate's manifest. Owner lookup: `withdrawn`, `collect_dispositions`, `kit:checks` in this file and the disposed-findings record, none. Owner lifecycle-kit/SPEC.md §templates/stages/ and gate-sdk/SPEC.md §check-release-change-declared.
 
 ## Deferred
 
@@ -235,47 +281,6 @@ A generic adopter ask, two adopters: run the audit roster's classes as scheduled
 **Deliverable:** debt: a block closed on a quoted blank line and on a quote-depth change, the strip bounded to three leading spaces, and a test for each beside one driving an all-empty argv.
 
 **Cost while deferred:** a span in a quoted paragraph that follows one with an unbalanced backtick is joined wrongly, which can hide a dead command or red a live one. It needs an unbalanced backtick inside a blockquote, and a consumer must have armed the gate. Filed 2026-11-29 by foreign-run-workspace-pass' close from its second-vendor review, re-verified by reading `BlockSink::on_pflush`, `unquoted` and the gate's suite. Owner lookup: `blockquote`, `quote depth` in this file and the disposed-findings record, none. Owner canon-kit/SPEC.md §check-command-liveness.
-
-### release-body-record-edges
-
-[cost: event/low] [surface: installer]
-
-The release-body pair departs from installer/SPEC.md §The release body at five edges, none reached by this repository's producer:
-
-- **A size past the reader's integer.** The reader checks `size:` against the decimal grammar, then parses it with `unwrap_or(u64::MAX)`, so a record naming a byte count past 2^64 reads clean with a fabricated size rather than being refused or carried as written.
-- **The existing-body compare.** `publish.yml`'s `release` job compares the existing body and the record through command substitution, which drops every trailing newline from both, so a body differing only in trailing newlines is kept, against "a body differing in any byte is rewritten". The record reads the same either way, since its final newline is optional, so the SPEC's wording or the compare is the one to move.
-- **Exit codes.** `check-release-body --body <dir>` exits 2 as absent, and a unit test pins it, where the section puts a present unreadable file at 3. The arm also exits 2 on a tag with no parseable creation date, which its exit roster omits.
-- **The sparse checkout.** The `release` job checks out `docs/posts/` and `docs/CNAME` only, so a knob layer overriding `GATE_SDK_RELEASE_SECTIONS` would go unread at release time, against the wiring paragraph's "carries what the arm reads at run time". This repository sets no such override, and the arm run in a scratch tree holding only those two paths wrote and checked the v0.52.0 record clean.
-
-**Deliverable:** debt: the size carried or refused past the integer, the compare and its sentence agreeing, the directory case at 3 with its test moved, the date failure in the roster, and the checkout carrying the knob layers or the sentence narrowed to the defaults.
-
-**Cost while deferred:** a hand-written record with an absurd size reads clean, and a consumer overriding the section roster ships a record composed from the defaults; neither is reachable from this repository's release. Filed 2026-11-29 by release-body-foreign-clone-pass' close from its second-vendor review, re-verified by reading `release_body::read`, the gate's argv and path checks and the `release` job, and by running the arm in a sparse scratch tree. Owner lookup: `release-body`, `u64::MAX`, `sparse checkout` in this file and the disposed-findings record, none. Owner installer/SPEC.md §The release body.
-
-### workspace-reason-escapes
-
-[cost: event/low] [surface: delegation-kit]
-
-Two departures from delegation-kit/SPEC.md §A caller-given workspace remain after `workspace-shape-gaps`:
-
-- **The case-folded `.git` test reads existence, not identity.** `git_entry` refuses a `.GIT`-cased name whenever a sibling `.git` exists, so on a case-sensitive filesystem a workspace named `.GIT` beside a real `.git` fails as `named .git` though `.git` does not resolve to it.
-- **Escapes stop at refused entries.** `one_line` runs on a refused entry's path and on the root and run directory, but a difference `first_difference` returns names an ordinary entry's raw path, so a control character other than a line break reaches a `workspace wrote` reason unescaped. The root's display also turns a byte that is not UTF-8 into U+FFFD rather than `\xNN`.
-
-**Deliverable:** debt: the fold compared by file identity, and every reason naming an entry escaped as the section states, each with a test.
-
-**Cost while deferred:** a rare false refusal on a case-sensitive host, and a verdict line carrying a raw control byte from an agent-written name; the verdict stays one line. Filed 2026-11-29 by release-body-foreign-clone-pass' close from its second-vendor review, re-verified by reading `git_entry`, `refused`, `parted` and `workspace_shape`. Owner lookup: `case-fold`, `one_line`, `control character` in this file and the disposed-findings record, none. Owner delegation-kit/SPEC.md §A caller-given workspace.
-
-### release-record-history-reads
-
-[cost: event/low] [surface: gate-sdk]
-
-Two reads of the release records `release-record-gates` left short:
-
-- **A withdrawn release still discharges.** lifecycle-kit/SPEC.md §templates/stages/ now names a withdrawn release as a disposition rewritten in place, while `check-release-bump`'s `collect_dispositions` unions every line committed history ever added. A withdrawn `release vX.Y.Z` line therefore stays in the derivation and discharges the `deferred:vX.Y.Z` line that replaced it, though no tag was cut. Appending carried the same hole before the rule; naming withdrawal makes it reachable by the rule's own path.
-- **A coupling the class reads.** `check-release-change-declared`'s class G reads `<root>/checks/<gate>.gate` beside the fixture's `bad/expect.txt`, but its `couples=` names `kit:gate-tests/*` and no `kit:checks/*`, so a commit touching only the descriptor does not select the gate.
-
-**Deliverable:** debt: the derivation reading a release line as discharged only where its tag exists or it survives in the file, and the couple added, each with a fixture.
-
-**Cost while deferred:** a withdrawn release silently clears the bump floor of the deferral that replaced it, so the next note can under-bump; it needs a withdrawal, which no close has made. Filed 2026-11-29 by release-body-foreign-clone-pass' close from its second-vendor review, re-verified by reading `collect_dispositions` and the gate's manifest. Owner lookup: `withdrawn`, `collect_dispositions`, `kit:checks` in this file and the disposed-findings record, none. Owner lifecycle-kit/SPEC.md §templates/stages/ and gate-sdk/SPEC.md §check-release-change-declared.
 
 ### rust-orphan-module
 
