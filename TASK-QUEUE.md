@@ -14,16 +14,6 @@
 
 ## New Features
 
-### release-lead-decision-trigger
-
-[spec: SPEC-release-lead-decision.md]
-
-The close binding's release policy (`.claude/commands/close.md`, *release-policy*) has no trigger for an adopter that runs a shipped feature and needs a release carrying it or its fix. Only *Explicit operator direction* fits, so a release the lead may decide routes to the operator, or is recorded as the operator's when the lead decides it. Operator direction, 2026-11-29, in a lead session: "Stop relying on me for decisions where I cannot add value."
-
-**Deliverable:** design-pending, a feature: a trigger whose basis is a lead decision, recorded in the disposition line as one. The binding is a skill binding, not a permission setting, which guard-kit scopes to `GUARD_KIT_SETTINGS` and `GUARD_KIT_SETTINGS_LOCAL`.
-
-**Cost while deferred:** each adopter-driven release waits on an operator who adds nothing, or carries a mislabelled basis as v0.54.0's did ([disposition-basis-class](#disposition-basis-class)). Paid at the next close an adopter needs a release from. Filed 2026-11-29 by the lead after orphan-reader-fixes-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `lead decision`, `release trigger` in this file and the disposed-findings record, none; owner the close binding's *release-policy*.
-
 ### procedure-declaration-gate
 
 [spec: SPEC-procedure-declaration.md]
@@ -1059,4 +1049,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 ## Done
 
 - test-shard-merge
+- release-lead-decision-trigger
 
