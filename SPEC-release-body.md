@@ -10,8 +10,8 @@ Pairs `machine-readable-release-body`. A consumer duty that watches this project
 - The release note's declaration-bearing sections are read through one roster, `release_sections::roster()`, whose roles each carry a token rule (`grep -n 'fn token_rule' native/src/release_sections.rs`), and through the declaration holder's `section_bullets` (`grep -n 'pub fn section_bullets' native/src/declaration.rs`). The releases table's "Action on upgrade" rule is one predicate over those bullets (`grep -n 'fn needs_action' native/src/emit/release_table.rs`).
 - A note's sections self-link by the fragment `check-md-refs` resolves, the crate's one slug holder (`grep -n 'pub fn anchor_slug' native/src/spec.rs`; `grep -n '](#new-and-tightened-gates)' docs/posts/2026-11-29-checkwright-v0-51-0.md`).
 - The crate formats a UTC instant as `YYYY-MM-DDTHH:MM:SSZ` (`grep -n 'pub fn utc_stamp' native/src/hook/mod.rs`).
-- `site-health.yml`'s release-body arm asserts the body *contains* the derived note URL and that every apex URL the body carries answers 200, extracting URLs with `grep -oE 'https?://[^[:space:]<>"]+'` (`grep -n 'grep -oE' .github/workflows/site-health.yml`). curl sends no fragment, so a URL carrying one is probed at its page (inferred from curl's documented URL handling, unprobed here).
-- No surface names a Release body grammar: `git grep -n 'release-body:' -- ':!TASK-QUEUE.md' ':!ROADMAP.md'` has no hit.
+- `site-health.yml`'s release-body arm asserts the body *contains* the derived note URL and that every apex URL the body carries answers 200, extracting URLs with `grep -oE 'https?://[^[:space:]<>"]+'` (`grep -n 'grep -oE' .github/workflows/site-health.yml`). curl sends no fragment, so a URL carrying one is probed at its page (`curl -sS -m 15 -o /dev/null -w '%{http_code}' 'https://checkwright.dev/posts/2026-11-29-checkwright-v0-51-0#new-and-tightened-gates'` answers `200`).
+- No surface names a Release body grammar: `git grep -n 'release-body:' -- ':!TASK-QUEUE.md' ':!ROADMAP.md' ':!SPEC-release-body.md'` hits only the `release-body:` log-line prefix `site-health.yml` and its template echo, a count line and no record.
 
 ## What changes
 
@@ -50,7 +50,7 @@ Pairs `machine-readable-release-body`. A consumer duty that watches this project
 > 5. A line whose kind the reader does not know is ignored wherever it sits, and takes no part in the order rule.
 > 6. A line that is not a run of pairs is refused, a malformed escape and a decoded value that is not UTF-8 among them.
 > 7. On a known kind, the fixed pairs come first and in order. A missing, malformed or repeated fixed pair is refused. Pairs after the fixed ones whose keys the reader does not know are ignored.
-> 8. A known kind out of order, or outside its cardinality, is refused.
+> 8. A known kind out of order or outside its cardinality is refused, and so is an `asset` line repeating an earlier asset name.
 > 9. A refusal refuses the whole record: a reader never acts on part of one.
 >
 > **Evolution.** Under one schema integer, a change is **additive** only: a new line kind, or a new trailing pair on a known kind, each of which rules 5 and 7 let an older reader ignore. A change to a fixed pair, a value grammar, the order or a field's meaning is a new schema integer, and a reader refusing an integer it does not know is what makes that safe. **Honest limit:** `commit` is 40 hexadecimal digits, so a repository in Git's SHA-256 object format cannot emit schema `1`.
@@ -60,13 +60,13 @@ Pairs `machine-readable-release-body`. A consumer duty that watches this project
 > - **`version`** is `--tag`. The note's `release:` key must equal it.
 > - **`commit`** is the object `<tag>^{commit}` names.
 > - **`published`** is the tag's creation date in UTC: an annotated tag's tagger date.
-> - **`item`** lines run in roster order over the declaration-bearing roles of `GATE_SDK_RELEASE_SECTIONS` (§The upgrade contract), then in bullet order within each section, one per top-level bullet. The id is the bullet's lead token as that role's token rule reads it, with any backtick dropped. `install` is `--note-url`, `#` and the section heading's fragment as the note spells the heading, alias or not. `change` is `migrate` where §The releases table's "Action on upgrade" rule holds for that bullet alone: a `gates` bullet, or a `knobs` bullet carrying `→` after its lead token. It is `additive` otherwise. So a record carries a `migrate` item exactly when the releases table's row reads `yes`. A section whose body is `None` and a roster section the note lacks carry no item, and the `brief` role carries none.
+> - **`item`** lines run in roster order over the declaration-bearing roles of `GATE_SDK_RELEASE_SECTIONS` (§The upgrade contract), then in bullet order within each section, one per bullet `declaration::section_bullets` returns, the reading the releases table's count cell and "Action on upgrade" rule take, so the record and the table cannot disagree on what a section holds. The id is the bullet's lead token as that role's token rule reads it, with any backtick dropped. `install` is `--note-url`, `#` and the section heading's fragment as the note spells the heading, alias or not. `change` is `migrate` where §The releases table's "Action on upgrade" rule holds for that bullet alone: a `gates` bullet, or a `knobs` bullet carrying `→` after its lead token. It is `additive` otherwise. So a record carries a `migrate` item exactly when the releases table's row reads `yes`. A section whose body is `None` and a roster section the note lacks carry no item, and the `brief` role carries none.
 > - **`asset`** lines run one per file in `--dist` not ending `.sha256`, sorted by name byte order. The digest is copied from the file's `<name>.sha256` sidecar, which must hold one line of 64 lowercase hexadecimal digits, a separator and the file's bare name, and is never recomputed: the `pack` job is the digest's one producer (gate-sdk/SPEC.md §Consumer payload). `size` is the file's length.
 > - **`note`** is `--note-url`.
 >
-> The arm writes no blank line and no pair outside the table. It exits 2 on a missing, repeated or unknown operand, and on a malformed or unset knob. It exits 3 on an unreadable note or directory, a note whose `release:` key differs from `--tag`, a tag that does not resolve, a commit not 40 hexadecimal digits, a declaration-bearing section the holder cannot parse, a missing or malformed sidecar, and a `--dist` holding no asset.
+> The arm writes no blank line and no pair outside the table. It exits 2 on a missing, repeated or unknown operand, on a `--tag` that resolves to no commit (gate-sdk/SPEC.md §Output contract puts an operand naming something absent at 2), and on a malformed or unset knob. It exits 3 on an unreadable note or directory, a note whose `release:` key differs from `--tag`, a commit not 40 hexadecimal digits, a declaration-bearing section the holder cannot parse, a missing or malformed sidecar, and a `--dist` holding no asset.
 
-**Not yet applied** — installer/SPEC.md §The upgrade contract's opening paragraph gains, as its last sentence: "§The release body is the machine-readable twin of the note's declaration-bearing sections, one `item` line per bullet."
+**Not yet applied** — installer/SPEC.md §The upgrade contract's closing paragraph, the one opening "Release notes are dated posts under `docs/posts/`", gains, as its last sentence: "§The release body is the machine-readable twin of the note's declaration-bearing sections, one `item` line per bullet."
 
 ### (2) The emitter arm {design-bearing}
 
@@ -77,6 +77,8 @@ Pairs `machine-readable-release-body`. A consumer duty that watches this project
 - **The arm** parses the four operands, reads the roster through `release_sections::roster()`, the note's sections through `declaration::section_bullets`, the commit through `git rev-parse --verify <tag>^{commit}` and the date through `git for-each-ref --format='%(creatordate:unix)' refs/tags/<tag>`, formats the date through `hook::utc_stamp`, slugs each heading through `spec::anchor_slug`, and reads the change rule through the per-bullet predicate the releases table's `needs_action` is refactored onto, so both read one rule. It runs its own output through the reader before printing and exits 3, naming the violation, on any refusal: an arm emitting a record its own reader refuses is a defect the release must not publish.
 
 `native/src/emit/release_table.rs` — `needs_action` is re-expressed over a per-bullet predicate the release-body arm calls; the table's output does not move.
+
+`native/src/declaration.rs` — the holder keeps two reads the arm needs private (`grep -n 'fn rule_token\|fn heading_names' native/src/declaration.rs`), so it exposes them: one bullet's lead token under a role's token rule, and the first container heading that names a section, as the note spells it. The arm reads each id and each heading fragment through them, never through a second parse of the note. gate-sdk/SPEC.md §lib/declaration.sh's container-arm bullet names the two.
 
 ### (3) The `release` job writes and checks the record {design-bearing} {user-facing: the same direction as delta 1}
 
@@ -127,17 +129,18 @@ The `RELEASE_NOTE_*` env and its keep-equal comment stand: the arm's `--note-url
 - **Earlier Releases.** No producer rewrites them: their bodies stay prose, and reader rule 2 reads them as carrying no record. site-health's two assertions hold over them unchanged.
 - **The arm's operands.** Producer: the `release` job's step, from values it already derives. Consumer: the arm. The arm's knob reads are the roster's.
 - **The gate's battery half.** Producer: the gate, at precommit and in the battery. Red: a publish workflow missing either call. **The body half.** Producer: the `release` job. Red: any reader refusal, or no record.
-- **Point 2, roster-holding readers.** The arm joins the arm table, which `check-front-door-verbs` reads at HEAD and at the pinned tag (installer/SPEC.md §The front door's verbs). Its pending admission admits an arm HEAD carries while the iteration's disposition line names a release, and the set record names one at this iteration's close. The gate joins `scripts/gates.list` and the gate table, whose generated readers are each regenerated by the command its freshness gate prints on red.
+- **Point 2, roster-holding readers.** The arm joins the arm table, which `check-front-door-verbs` reads at HEAD and at the pinned tag (installer/SPEC.md §The front door's verbs). No front-door page advertises it (delta 6 adds a link and no code span), so invariant B has nothing to red; were one to, the pending admission admits an arm HEAD carries while the iteration has no disposition line or its line names a release, and the set record names one at this iteration's close. The gate joins `scripts/gates.list` and the gate table, whose generated readers are each regenerated by the command its freshness gate prints on red.
 - **Point 6, every member.** The declaration-bearing roles after delta 1 are `gates`, `knobs`, `authoring`, `platforms` and `behavior` (`grep -n 'fn token_rule' -A8 native/src/release_sections.rs`): each yields items with `change` as delta 1 maps it, `gates` always `migrate`, `knobs` `migrate` on an arrow, the other three always `additive`.
 
 ## Existing sections updated
 
 Roster probe: `git grep -n -i 'release body\|release-body\|notes-file\|needs_action' -- ':!docs/llms-full.txt' ':!docs/*/SPEC.md' ':!docs/posts' ':!TASK-QUEUE.md' ':!ROADMAP.md' ':!.workflow/survey-record.md' ':!docs/check-graph.html'`, read hit by hit. The site-health workflow and template, site-kit's SPEC and READMEs and the guard-kit breadth row name the release-body arm's contract, which holds unchanged over a record, so none moves; the workflow-state and audit-roster hits are iteration names.
 
-- `installer/SPEC.md` — the new §The release body and §The upgrade contract's opening sentence (delta 1), the gate's paragraphs (delta 4).
+- `installer/SPEC.md` — the new §The release body and §The upgrade contract's closing paragraph (delta 1), the gate's paragraphs (delta 4).
 - `native/src/release_body.rs` — the writer and the reader (delta 2), their unit tests (delta 5).
 - `native/src/emit/release_body.rs` and `native/src/emit/mod.rs` — the arm and its table row (delta 2), its unit tests (delta 5).
 - `native/src/emit/release_table.rs` — the per-bullet action predicate (delta 2).
+- `native/src/declaration.rs` and `gate-sdk/SPEC.md` §lib/declaration.sh — the exposed token and heading reads, and the container-arm bullet naming them (delta 2).
 - `.github/workflows/publish.yml` — the `release` job's checkout, tag fetch, emit, check and edit test (delta 3).
 - `native/src/gates/release_body.rs` and `native/src/gates/mod.rs` — the gate and its table row (delta 4).
 - `scripts/check-release-body.gate` and `scripts/gates.list` — the descriptor and the registration (delta 4).
@@ -145,7 +148,7 @@ Roster probe: `git grep -n -i 'release body\|release-body\|notes-file\|needs_act
 - `RELEASING.md` — §The procedure, steps 5 and 6 (delta 6).
 - `docs/maintenance.md` — §Upgrading (delta 6).
 - `.workflow/release-declarations.md` — the behavior bullet (delta 6).
-- `docs/installer/SPEC.md` — generated mirror (all deltas).
+- `docs/installer/SPEC.md` and `docs/gate-sdk/SPEC.md` — generated mirrors (all deltas).
 - `docs/llms-full.txt`, `docs/enforcement.md`, `docs/value.md` and `docs/check-graph.html` — generated, each regenerated by the command its freshness gate prints on red (all deltas).
 
 ## Retired spellings
