@@ -1,14 +1,28 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: rust-orphan-test-scope-pass
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
+
+  **Set record**
+
+  **The unit set (2026-11-29, scope, lead decision under the operator's delegation, not a ruling, following the in-house orchestrator adopter's order):** the features `rust-orphan-module` and `test-scope-plan`, which the spec stage authors and promotes, and the debt `release-gate-discharge-edges`. Kept deferred: `test-shard-merge`, leading the next iteration, and `scheduled-judged-audits`, outside the adopter asks this set follows. Spec flags align where `test-scope-plan`'s amendment reaches gate-sdk/SPEC.md §The since-base corpus.
+
+  **The release and pushes (2026-11-29, lead decision under the operator's delegation, not a ruling):** push need 2 against 2, inside the budget, both at close. The closing push carries the prior close's two drain and gap commits; the release tag push is close's cut, which publishes the plan format at a version a caller can pin.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### release-gate-discharge-edges
+
+Three edges of the release gates' reads. `check-release-bump` assumes every release tag is present locally: in a clone lacking them, each release line only history holds stops discharging, so every consumed deferral comes back and a patch bump reds. That fails closed, and no section states it as a limit. The gate also discharges a deferral on any release line at or above its version, whatever the order, because the lines are byte-sorted and deduped first. lifecycle-kit/SPEC.md §templates/stages/ says a **later** line discharges. The order can only bite a deferral stamped at or below an earlier release, which the deferral's own derivation never writes. And `check-release-body`'s `read` tests `Path::exists`, which reads a permission error as absence, so a body under an unsearchable directory exits 2 where installer/SPEC.md §The release body puts a present unreadable path at 3.
+
+**Deliverable:** debt: the tag assumption stated as an honest limit, or a refusal when no tag resolves; the section and the derivation agree on order; `read` takes `try_exists`, with a unix case under a mode-000 directory.
+
+**Cost while deferred:** a tagless clone reads a false red until it fetches its tags; an off-by-convention deferral passes silently; an engine retrying on 3 misses one retry. About one build session. Filed 2026-11-29 by workspace-release-edges-pass' close from its second-vendor review, re-verified by reading `discharges`, `collect_dispositions` and `release_body::read`. Owner lookup: `tagless`, `try_exists`, `chronolog`, `permission` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §templates/stages/ and installer/SPEC.md §The release body.
 
 ## Deferred
 
@@ -256,16 +270,6 @@ Two residues of the workspace escaping landed at workspace-release-edges-pass. T
 
 **Cost while deferred:** a refusal can name a later write than the first one, and a prompt path carrying a line break splits the verdict line a dispatcher parses. Both need a control character in a name. About one build session. Filed 2026-11-29 by workspace-release-edges-pass' close from its second-vendor review, re-verified by reading `refused`, `snapshot` and `foreign_run`'s prompt check. Owner lookup: `one_line`, `escaped`, `byte order` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §A caller-given workspace.
 
-### release-gate-discharge-edges
-
-[cost: event/low] [surface: gate-sdk]
-
-Three edges of the release gates' reads. `check-release-bump` assumes every release tag is present locally: in a clone lacking them, each release line only history holds stops discharging, so every consumed deferral comes back and a patch bump reds. That fails closed, and no section states it as a limit. The gate also discharges a deferral on any release line at or above its version, whatever the order, because the lines are byte-sorted and deduped first. lifecycle-kit/SPEC.md §templates/stages/ says a **later** line discharges. The order can only bite a deferral stamped at or below an earlier release, which the deferral's own derivation never writes. And `check-release-body`'s `read` tests `Path::exists`, which reads a permission error as absence, so a body under an unsearchable directory exits 2 where installer/SPEC.md §The release body puts a present unreadable path at 3.
-
-**Deliverable:** debt: the tag assumption stated as an honest limit, or a refusal when no tag resolves; the section and the derivation agree on order; `read` takes `try_exists`, with a unix case under a mode-000 directory.
-
-**Cost while deferred:** a tagless clone reads a false red until it fetches its tags; an off-by-convention deferral passes silently; an engine retrying on 3 misses one retry. About one build session. Filed 2026-11-29 by workspace-release-edges-pass' close from its second-vendor review, re-verified by reading `discharges`, `collect_dispositions` and `release_body::read`. Owner lookup: `tagless`, `try_exists`, `chronolog`, `permission` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §templates/stages/ and installer/SPEC.md §The release body.
-
 ### release-body-existing-compare
 
 [observed-by: publish] [cost: event/low] [surface: installer]
@@ -282,7 +286,7 @@ The release job's branch for a Release that already exists, the byte-exact compa
 
 An ask of the orchestrator adopter, ranked first of its three: run the tests of the units a diff touches before the full suite, so a red in the changed unit fails a run in a minute or two rather than after the whole suite. Measured on its runs: a test step of about 810 s, and one branch spending three full runs whose every failure sat in the crate it changed. The scheduling stays the caller's; the generic core is the plan.
 
-**Deliverable:** design-pending, a feature, born native: an arm reading a base and the tree's changed paths (gate-sdk/SPEC.md §The since-base corpus) and a Rust workspace's manifest, printing a versioned, typed plan: the scoped units first, each named as the test tool takes it (`-p <crate>`) with its reason, a changed path or a dependent, then the full suite. A manifest the arm cannot read is a tool error, never a silent scope-everything. A PASS still needs the full suite; the scoped stage is an ordering and is recorded as its own step. Malformed-input fixtures for the format, so a caller can parse it strictly and pin its version. Open: the manifest input (a native read of the workspace's `Cargo.toml` files or a caller-fed `cargo metadata` document), a non-Rust unit dialect, and whether a head other than the working tree is taken.
+**Deliverable:** design-pending, a feature, born native: an arm reading a base and the tree's changed paths (gate-sdk/SPEC.md §The since-base corpus) and a Rust workspace's manifest, printing a versioned, typed plan: the scoped units first, each named as the test tool takes it (`-p <crate>`) with its reason, a changed path or a dependent, then the full suite. A manifest the arm cannot read is a tool error, never a silent scope-everything. A PASS still needs the full suite; the scoped stage is an ordering and is recorded as its own step. Malformed-input fixtures for the format, so a caller can parse it strictly and pin its version. Open: the manifest input, a native read of the workspace's `Cargo.toml` files or a caller-fed `cargo metadata` document (scope leans to the fed document, the crate holding a JSON reader and a line-level `Cargo.toml` one; the lead has asked the adopter, and its answer is a spec input), a non-Rust unit dialect, and whether a head other than the working tree is taken.
 
 **Cost while deferred:** every red run of a caller's test step whose failure sits in the changed unit pays the whole suite first. About one iteration with a spec stage, inferred. Surfaced 2026-11-29 by the orchestrator adopter, relayed by the lead at iteration open. Owner lookup: `scoped`, `shard`, `test plan`, `changed path` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md.
 
