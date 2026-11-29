@@ -65,6 +65,9 @@ expect dotted-key 3 'Cargo.toml:1:' "$rc" "$out"
 printf '[package]\nname = "t"\n[lib]\npath = """\nsrc/lib.rs"""\n' > "$repo/Cargo.toml"
 out="$(guard)"; rc=$?
 expect multi-line-string 3 'Cargo.toml:4:' "$rc" "$out"
+printf 'package.name = "t"\n' > "$repo/Cargo.toml"
+out="$(guard)"; rc=$?
+expect dotted-root-package 3 'Cargo.toml:1:' "$rc" "$out"
 
 if [[ "$fails" -gt 0 ]]; then
     echo "check-rust-orphan-module.test.sh: $fails case(s) failed"

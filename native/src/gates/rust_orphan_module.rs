@@ -131,9 +131,17 @@ fn header(line: &str) -> Option<(String, bool)> {
     Some((key_segments(inner).join("."), array))
 }
 
-// spec: gate-sdk/SPEC.md §check-rust-orphan-module — a manifest with a `[package]` table makes a crate
+// spec: gate-sdk/SPEC.md §check-rust-orphan-module — a manifest with a `[package]` table, or a
+// `package` key above every table header, makes a crate
 fn has_package(text: &str) -> bool {
-    text.lines().any(|l| matches!(header(l.trim()), Some((name, false)) if name == "package"))
+    let mut root = true;
+    text.lines().map(str::trim).any(|l| match header(l) {
+        Some((name, array)) => {
+            root = false;
+            !array && name == "package"
+        }
+        None => root && !l.starts_with('#') && l.find('=').is_some_and(|eq| key_segments(&l[..eq])[0] == "package"),
+    })
 }
 
 // spec: gate-sdk/SPEC.md §check-rust-orphan-module — the line-level reader: a table header opens a
@@ -229,9 +237,9 @@ fn manifest(text: &str) -> Result<Manifest, (usize, String)> {
     Ok(m)
 }
 
-// spec: gate-sdk/SPEC.md §check-rust-orphan-module — a crate's roots, relative to its directory:
-// each kind's discovered files where its `auto*` key allows, each declared table's path or the
-// files its name infers, and the build script
+// spec: gate-sdk/SPEC.md §check-rust-orphan-module — a crate's roots: each kind's discovered files
+// its `auto*` key allows bar those a declared table's name takes, each declared table's path or
+// the files its name infers, and the build script
 fn roots(m: &Manifest, files: &[&str]) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     match &m.lib {
@@ -241,13 +249,19 @@ fn roots(m: &Manifest, files: &[&str]) -> Vec<String> {
     }
     for (i, (_, _, dir)) in KINDS.iter().enumerate().skip(1) {
         if m.auto[i] {
-            if i == 1 {
+            let displaced: BTreeSet<&str> = m.tables[i].iter().filter(|t| t.path.is_some()).filter_map(|t| t.name.as_deref()).collect();
+            if i == 1 && !m.package.as_deref().is_some_and(|p| displaced.contains(p)) {
                 out.push("src/main.rs".into());
             }
             for f in files {
                 let Some(rest) = walk::rel_under(dir, f) else { continue };
                 let parts: Vec<&str> = rest.split('/').collect();
-                if (parts.len() == 1 && rest.ends_with(".rs")) || (parts.len() == 2 && parts[1] == "main.rs") {
+                let name = match parts[..] {
+                    [one] => one.strip_suffix(".rs"),
+                    [sub, "main.rs"] => Some(sub),
+                    _ => None,
+                };
+                if name.is_some_and(|n| !displaced.contains(n)) {
                     out.push(f.to_string());
                 }
             }
@@ -292,10 +306,43 @@ impl Place {
     fn module_dir(&self) -> String {
         self.inline.iter().fold(self.dir.clone(), |d, s| join(&d, s))
     }
+
+    fn path_base(&self) -> String {
+        if self.inline.is_empty() {
+            self.base.clone()
+        } else {
+            self.module_dir()
+        }
+    }
+
+    // spec: gate-sdk/SPEC.md §check-rust-orphan-module — an inline module's step: its name as a
+    // segment, or a `#[path]` directory resolved as a declaration's path is, which then holds
+    // what the module declares
+    fn enter(&self, step: &Step) -> Place {
+        match step {
+            Step::Segment(name) => {
+                let mut p = self.clone();
+                p.inline.push(name.clone());
+                p
+            }
+            Step::Dir(d) => {
+                let at = join(&self.path_base(), d);
+                Place { dir: at.clone(), base: at, inline: Vec::new() }
+            }
+        }
+    }
 }
 
+#[derive(Clone, Debug)]
+enum Step {
+    Segment(String),
+    Dir(String),
+}
+
+// spec: gate-sdk/SPEC.md §check-rust-orphan-module — an identifier byte: ASCII alphanumeric, `_`,
+// or any byte of a non-ASCII character
 fn ident_byte(b: u8) -> bool {
-    b.is_ascii_alphanumeric() || b == b'_'
+    b.is_ascii_alphanumeric() || b == b'_' || !b.is_ascii()
 }
 
 fn skip_space(code: &[u8], mut i: usize) -> usize {
@@ -315,7 +362,7 @@ fn back_space(code: &[u8], mut k: usize) -> usize {
 // spec: gate-sdk/SPEC.md §check-rust-orphan-module — an identifier at `i`, a raw `r#` dropped
 fn ident_at(code: &[u8], i: usize) -> Option<(String, usize)> {
     let from = if code.get(i..i + 2) == Some(b"r#") { i + 2 } else { i };
-    if !code.get(from).is_some_and(|b| b.is_ascii_alphabetic() || *b == b'_') {
+    if !code.get(from).is_some_and(|b| ident_byte(*b) && !b.is_ascii_digit()) {
         return None;
     }
     let mut end = from;
@@ -325,10 +372,45 @@ fn ident_at(code: &[u8], i: usize) -> Option<(String, usize)> {
     Some((String::from_utf8_lossy(&code[from..end]).into_owned(), end))
 }
 
+// spec: gate-sdk/SPEC.md §check-rust-orphan-module — a text past its leading whitespace, line
+// comments and nested block comments
+fn past_comments(mut s: &str) -> &str {
+    loop {
+        s = s.trim_start();
+        if s.starts_with("//") {
+            s = s.find('\n').map_or("", |n| &s[n..]);
+        } else if s.starts_with("/*") {
+            let mut depth = 0usize;
+            let mut i = 0;
+            let b = s.as_bytes();
+            while i + 1 < b.len() {
+                match &b[i..i + 2] {
+                    b"/*" => {
+                        depth += 1;
+                        i += 2;
+                    }
+                    b"*/" => {
+                        depth -= 1;
+                        i += 2;
+                        if depth == 0 {
+                            break;
+                        }
+                    }
+                    _ => i += 1,
+                }
+            }
+            s = if depth == 0 { &s[i..] } else { "" };
+        } else {
+            return s;
+        }
+    }
+}
+
 // spec: gate-sdk/SPEC.md §check-rust-orphan-module — a string literal's value read from the
-// file's text at `at`: a plain one with `\\` and `\"` escapes, or a raw one at any hash count
+// file's text at `at`, past comments: a plain one with its escapes decoded, None for an escape
+// Rust does not define, or a raw one at any hash count
 fn literal_at(text: &str, at: usize) -> Option<String> {
-    let s = text.get(at..)?.trim_start();
+    let s = past_comments(text.get(at..)?);
     if let Some(raw) = s.strip_prefix('r') {
         let hashes = raw.len() - raw.trim_start_matches('#').len();
         let body = raw[hashes..].strip_prefix('"')?;
@@ -337,11 +419,42 @@ fn literal_at(text: &str, at: usize) -> Option<String> {
     }
     let body = s.strip_prefix('"')?;
     let mut out = String::new();
-    let mut chars = body.chars();
+    let mut chars = body.chars().peekable();
     while let Some(c) = chars.next() {
         match c {
             '"' => return Some(out),
-            '\\' => out.push(chars.next()?),
+            '\\' => match chars.next()? {
+                'n' => out.push('\n'),
+                'r' => out.push('\r'),
+                't' => out.push('\t'),
+                '0' => out.push('\0'),
+                e @ ('\\' | '"' | '\'') => out.push(e),
+                'x' => {
+                    let hex: String = [chars.next()?, chars.next()?].iter().collect();
+                    out.push(char::from(u8::from_str_radix(&hex, 16).ok().filter(|v| *v < 0x80)?));
+                }
+                'u' => {
+                    if chars.next()? != '{' {
+                        return None;
+                    }
+                    let mut hex = String::new();
+                    loop {
+                        match chars.next()? {
+                            '}' => break,
+                            '_' if !hex.is_empty() => {}
+                            h if h.is_ascii_hexdigit() && hex.len() < 6 => hex.push(h),
+                            _ => return None,
+                        }
+                    }
+                    out.push(char::from_u32(u32::from_str_radix(&hex, 16).ok()?)?);
+                }
+                '\n' => {
+                    while chars.peek().is_some_and(|w| w.is_whitespace()) {
+                        chars.next();
+                    }
+                }
+                _ => return None,
+            },
             c => out.push(c),
         }
     }
@@ -451,18 +564,37 @@ struct Reach {
     place: Place,
 }
 
+// spec: gate-sdk/SPEC.md §check-rust-orphan-module — a module declaration's `#[path]` and
+// `cfg_attr` paths, and whether its default location still compiles under some configuration
+fn module_paths(code: &[u8], text: &str, at: usize) -> (Vec<String>, bool) {
+    let mut paths = Vec::new();
+    let mut default = true;
+    for span in attributes_before(code, at) {
+        let (found, exact) = attribute_paths(code, text, span);
+        if exact && !found.is_empty() {
+            default = false;
+        }
+        paths.extend(found);
+    }
+    (paths, default)
+}
+
 // spec: gate-sdk/SPEC.md §check-rust-orphan-module — every file a view's declarations reach:
-// `mod <name>;` under its `#[path]` or `cfg_attr` paths, an inline module's segment for what it
-// holds, and a literal `include!` read in the includer's place
+// `mod <name>;` under its `#[path]` or `cfg_attr` paths, an inline module's segment or `#[path]`
+// directories for what it holds, and a literal `include!` read in the includer's place
 fn declarations(file: &str, view: &rust_code::View, text: &str, place: &Place) -> Vec<Reach> {
     let code = view.code.as_bytes();
     let mut out = Vec::new();
-    let mut stack: Vec<Option<String>> = Vec::new();
-    let mut pending: Option<String> = None;
-    let current = |stack: &[Option<String>]| {
-        let mut p = place.clone();
-        p.inline.extend(stack.iter().flatten().cloned());
-        p
+    let mut stack: Vec<Option<Vec<Step>>> = Vec::new();
+    let mut pending: Option<Vec<Step>> = None;
+    let current = |stack: &[Option<Vec<Step>>]| {
+        let mut places = vec![place.clone()];
+        for steps in stack.iter().flatten() {
+            places = places.iter().flat_map(|p| steps.iter().map(|s| p.enter(s))).collect();
+            places.sort();
+            places.dedup();
+        }
+        places
     };
     let mut i = 0;
     while i < code.len() {
@@ -494,31 +626,28 @@ fn declarations(file: &str, view: &rust_code::View, text: &str, place: &Place) -
             let next = skip_space(code, after);
             match code.get(next) {
                 Some(b'{') => {
-                    pending = Some(name);
+                    let (paths, default) = module_paths(code, text, i);
+                    let mut steps: Vec<Step> = paths.into_iter().map(Step::Dir).collect();
+                    if default {
+                        steps.push(Step::Segment(name));
+                    }
+                    pending = Some(steps);
                     i = next;
                     continue;
                 }
                 Some(b';') => {
-                    let here = current(&stack);
-                    let mut paths = Vec::new();
-                    let mut default = true;
-                    for span in attributes_before(code, i) {
-                        let (found, exact) = attribute_paths(code, text, span);
-                        if exact && !found.is_empty() {
-                            default = false;
+                    let (paths, default) = module_paths(code, text, i);
+                    for here in current(&stack) {
+                        for p in &paths {
+                            let target = join(&here.path_base(), p);
+                            out.push(Reach { place: Place::of(&target), file: target });
                         }
-                        paths.extend(found);
-                    }
-                    let path_base = if here.inline.is_empty() { here.base.clone() } else { here.module_dir() };
-                    for p in paths {
-                        let target = join(&path_base, &p);
-                        out.push(Reach { place: Place::of(&target), file: target });
-                    }
-                    if default {
-                        let child = join(&here.module_dir(), &name);
-                        for target in [format!("{}.rs", child), join(&child, "mod.rs")] {
-                            let place = Place { dir: child.clone(), base: parent(&target).to_string(), inline: Vec::new() };
-                            out.push(Reach { file: target, place });
+                        if default {
+                            let child = join(&here.module_dir(), &name);
+                            for target in [format!("{}.rs", child), join(&child, "mod.rs")] {
+                                let place = Place { dir: child.clone(), base: parent(&target).to_string(), inline: Vec::new() };
+                                out.push(Reach { file: target, place });
+                            }
                         }
                     }
                     i = next + 1;
@@ -534,7 +663,9 @@ fn declarations(file: &str, view: &rust_code::View, text: &str, place: &Place) -
                     let close = (open + 1..code.len()).find(|&j| code[j] == b')');
                     let literal = close.filter(|&c| code[open + 1..c].iter().all(u8::is_ascii_whitespace));
                     if let Some(p) = literal.and_then(|_| literal_at(text, open + 1)) {
-                        out.push(Reach { file: join(parent(file), &p), place: current(&stack) });
+                        for place in current(&stack) {
+                            out.push(Reach { file: join(parent(file), &p), place });
+                        }
                     }
                 }
             }
@@ -724,6 +855,29 @@ mod tests {
         assert_eq!(got[0].1, Place::of("src/p/loaded.rs"));
     }
 
+    // spec: gate-sdk/SPEC.md §check-rust-orphan-module — an inline module's `#[path]` names the
+    // directory what it declares resolves under: against the file's directory outside inline
+    // modules, against theirs inside one, and beside the default under `cfg_attr`
+    #[test]
+    fn an_inline_module_path_names_its_directory() {
+        assert_eq!(files("#[path = \"top\"]\nmod m {\n    mod n {\n        mod k;\n    }\n}\n", "src/lib.rs"), ["src/top/n/k.rs", "src/top/n/k/mod.rs"]);
+        let text = "#[path = \"dir\"]\nmod m {\n    mod k;\n    #[path = \"x.rs\"] mod x;\n}\nmod inl {\n    #[path = \"d\"]\n    mod m2 { mod k2; }\n}\n";
+        assert_eq!(files(text, "src/a.rs"), ["src/dir/k.rs", "src/dir/k/mod.rs", "src/dir/x.rs", "src/a/inl/d/k2.rs", "src/a/inl/d/k2/mod.rs"]);
+        assert_eq!(files("#[cfg_attr(unix, path = \"u\")]\nmod m { mod k; }\n", "src/lib.rs"), ["src/m/k.rs", "src/m/k/mod.rs", "src/u/k.rs", "src/u/k/mod.rs"]);
+    }
+
+    // spec: gate-sdk/SPEC.md §check-rust-orphan-module — a path literal is read past comments with
+    // its escapes decoded, an undefined escape reaching nothing; a module name is read past ASCII
+    #[test]
+    fn a_literal_is_read_past_comments_and_escapes() {
+        assert_eq!(literal_at("= /* a /* b */ */ // c\n \"p.rs\"]", 1).as_deref(), Some("p.rs"));
+        assert_eq!(literal_at(" \"\\x70\\u{7_5}\\\\\\\"\\t\\\n   .rs\"", 0).as_deref(), Some("pu\\\"\t.rs"));
+        assert_eq!(literal_at(" \"\\q.rs\"", 0), None);
+        assert_eq!(literal_at(" \"\\x80.rs\"", 0), None);
+        assert_eq!(files("#[path = /* c */ \"\\x70.rs\"]\nmod q;\ninclude!(/* c */ \"inc.rs\");\n", "src/lib.rs"), ["src/p.rs", "src/inc.rs"]);
+        assert_eq!(files("#[path = \"u.rs\"]\nmod ü;\nmod naïve;\n", "src/lib.rs"), ["src/u.rs", "src/naïve.rs", "src/naïve/mod.rs"]);
+    }
+
     // spec: gate-sdk/SPEC.md §check-rust-orphan-module — a literal `include!` reaches its file in
     // the includer's place; a non-literal one reaches nothing
     #[test]
@@ -751,6 +905,9 @@ mod tests {
         assert_eq!(manifest("[lib]\npath = \"\"\"\nx.rs\"\"\"\n").err().map(|e| e.0), Some(2));
         assert_eq!(manifest("[package]\nautobins = \"no\"\n").err().map(|e| e.0), Some(2));
         assert!(has_package("[ package ]\n") && !has_package("[workspace]\n[package.metadata]\n"));
+        assert!(has_package("package.name = \"t\"\n") && has_package("package = { name = \"t\" }\n"));
+        assert!(!has_package("[workspace]\npackage.version = \"1\"\n"));
+        assert_eq!(manifest("package.name = \"t\"\n").err().map(|e| e.0), Some(1));
     }
 
     // spec: gate-sdk/SPEC.md §check-rust-orphan-module — the roots: discovery per kind under its
@@ -768,5 +925,13 @@ mod tests {
         let r = roots(&m, &files);
         assert!(!r.contains(&"tests/t.rs".to_string()) && !r.contains(&"src/lib.rs".to_string()));
         assert!(r.contains(&"tests/only.rs".to_string()) && r.contains(&"gen.rs".to_string()) && !r.contains(&"build.rs".to_string()));
+        let m = manifest("[package]\nname = \"p\"\n[[bin]]\nname = \"a\"\npath = \"src/a_main.rs\"\n[[bin]]\nname = \"b\"\npath = \"src/b_main.rs\"\n[[bin]]\nname = \"p\"\npath = \"src/p_main.rs\"\n[[test]]\nname = \"t\"\npath = \"t/real.rs\"\n").expect("reads");
+        let r = roots(&m, &files);
+        for gone in ["src/bin/a.rs", "src/bin/b/main.rs", "src/main.rs", "tests/t.rs"] {
+            assert!(!r.contains(&gone.to_string()), "{} in {:?}", gone, r);
+        }
+        for want in ["src/a_main.rs", "src/b_main.rs", "src/p_main.rs", "t/real.rs", "benches/b.rs"] {
+            assert!(r.contains(&want.to_string()), "{} in {:?}", want, r);
+        }
     }
 }

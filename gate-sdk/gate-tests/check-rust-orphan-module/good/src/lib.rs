@@ -8,4 +8,14 @@ mod loaded;
 mod gated;
 #[cfg_attr(unix, path = "unix_impl.rs")]
 mod plat;
-include!("generated.rs");
+include!(/* generated */ "generated.rs");
+#[path = /* decoded */ "\x65scaped.rs"]
+mod esc;
+#[path = "\u{75}nicode.rs"]
+mod uni;
+#[path = "elsewhere"]
+mod carved {
+    pub mod deep;
+}
+#[path = "naive.rs"]
+mod naïve;
