@@ -66,7 +66,7 @@ In `native/src/since_base.rs`, `resolve` takes the head as a second argument. `N
 > - **Honest limit.** A change the plan records as unscoped, and a path outside `--root`, scope nothing, and the full stage covers each.
 > - **Honest limit.** A unit is named `-p <name>`. Cargo refuses that name as ambiguous where a package outside the workspace, somewhere in the build graph, shares it, and a document read with `--no-deps` cannot see such a package. The refusal is cargo's, at the caller's dispatch.
 
-### (4) The plan document {design-bearing} {user-facing: the adopter's terms relayed by the lead — an ordered, typed, versioned plan: the scoped units with their reasons, then the full suite; the scoped stage an ordering, never a substitute, and omitted where the lock, the toolchain or the workspace manifest changed; the paths scoped to no unit listed in `unscoped` with their reasons; the caller keeps dispatch and scheduling}
+### (4) The plan document {design-bearing} {user-facing: the adopter's terms relayed by the lead — an ordered, typed, versioned plan: the scoped units with their reasons, then the full suite; the scoped stage an ordering, never a substitute, and omitted where the lock, the toolchain or the workspace manifest changed; the paths scoped to no unit listed in `unscoped` with their reasons; the caller keeps dispatch and scheduling; and, a lead decision relayed at build, the scoped stage always carrying both `units` and `omitted`, each empty when it holds nothing, never both non-empty}
 
 **Not yet applied**: §The test-scope plan continues:
 
@@ -76,10 +76,10 @@ In `native/src/since_base.rs`, `resolve` takes the head as a second argument. `N
 > |---|---|
 > | `contract` | the document's version |
 > | `inputs` | `base`, the merge base the corpus was read from; `head`, the head commit (both full hex object names); and `metadata`, the SHA-256 in lowercase hex of the document's bytes as read |
-> | `stages` | exactly two, in order: the scoped stage and `{"kind":"full"}`. The scoped stage is `{"kind":"scoped","units":[…]}`, or `{"kind":"scoped","omitted":[…]}` where delta 3's triggers omit it, never both |
+> | `stages` | exactly two, in order: the scoped stage and `{"kind":"full"}`. The scoped stage is `{"kind":"scoped","omitted":[…],"units":[…]}` and always carries both arrays: `units` empty where delta 3's triggers omit the stage, `omitted` empty where they do not, never both non-empty |
 > | `unscoped` | one `{"path":…,"reason":…}` per changed path delta 3 leaves unscoped, in path byte order. `reason` is `lock`, `no-member`, `toolchain` or `workspace-manifest`. It is empty when every changed path under `--root` maps to a member |
 >
-> `omitted` holds the distinct trigger reasons among `unscoped`'s, sorted: `lock`, `toolchain`, `workspace-manifest`. It is non-empty, and the full stage still follows, so the caller's run is the full suite alone, with the omission recorded as its own step.
+> `omitted` holds the distinct trigger reasons among `unscoped`'s, sorted: `lock`, `toolchain`, `workspace-manifest`. Where it is non-empty `units` is empty, and the full stage still follows, so the caller's run is the full suite alone, with the omission recorded as its own step.
 >
 > Each unit is an object with three keys and one companion:
 >
@@ -87,7 +87,7 @@ In `native/src/since_base.rs`, `resolve` takes the head as a second argument. `N
 > - `args`, `["-p","<name>"]`, the arguments the test tool takes it by.
 > - `reason`, which is `changed` with the companion `path`, the first changed path under the member in byte order, or `dependent` with the companion `of`, the first package by name that is one hop nearer a changed package and that this member has an edge to.
 >
-> Where nothing maps and no trigger is present, the scoped stage is present with an empty `units`.
+> Where nothing maps and no trigger is present, the scoped stage carries both arrays empty.
 >
 > **The scoped stage is an ordering and never a substitute.** A run passes only on its full stage. A caller runs the scoped stage first, to fail early, and records it as its own step; a scoped stage that passes proves nothing about the full one. The full stage carries no arguments, because the full suite is the caller's command.
 >
@@ -110,7 +110,7 @@ In `native/src/since_base.rs`, `resolve` takes the head as a second argument. `N
 
 > **The published contract** is `docs/contracts/test-scope-plan/v1/`, served at `/contracts/test-scope-plan/v1/`:
 >
-> - `schema.json`, a JSON Schema (draft 2020-12) for the plan. `stages` is a two-item `prefixItems` closed by `items: false`, the scoped stage holds `units` or `omitted` and never both, `reason` selects its one companion key, `unscoped`'s `reason` is held to its four values, `base` and `head` are 40 or 64 lowercase hex digits, and `contract` is held to major `1`.
+> - `schema.json`, a JSON Schema (draft 2020-12) for the plan. `stages` is a two-item `prefixItems` closed by `items: false`, the scoped stage requires both `units` and `omitted` and holds at most one of them non-empty, `reason` selects its one companion key, `unscoped`'s `reason` is held to its four values, `base` and `head` are 40 or 64 lowercase hex digits, and `contract` is held to major `1`.
 > - Six goldens, rendered from one fixed workspace document, a nested pair of members among its members, with fixed changed paths for each:
 >   - `plan.json`, holding a changed unit, a dependent two hops away over normal edges, and a dependent over a dev edge whose own dependents are not listed.
 >   - `empty.json`, no changed path: the scoped stage is empty and `unscoped` is empty.
@@ -125,7 +125,8 @@ In `native/src/since_base.rs`, `resolve` takes the head as a second argument. `N
 >   - `full-first.json`.
 >   - `dependent-without-of.json`.
 >   - `metadata-digest.json`, whose digest is not 64 hex digits.
->   - `omitted-with-units.json`, a scoped stage holding both.
+>   - `omitted-with-units.json`, a scoped stage holding both non-empty.
+>   - `scoped-key-missing.json`, a scoped stage with no `omitted` key.
 >   - `unscoped-reason.json`, a reason outside the four.
 >   - `omitted-unexplained.json`, an `omitted` naming a reason no `unscoped` entry carries.
 >
