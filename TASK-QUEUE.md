@@ -14,6 +14,40 @@
 
 ## New Features
 
+### machine-readable-release-body
+
+[spec: SPEC-release-body.md] [roadmap: next/adoption] [roadmap-summary: A GitHub Release body a consumer can parse from the unauthenticated API: version, commit, changed items and asset digests.]
+
+A generic adopter ask, two adopters: a Release body a consumer duty reads through the unauthenticated Releases API. Today `.github/workflows/publish.yml`'s `release` job writes one prose sentence and the note's URL. The starting grammar, agreed with one adopter and not yet a contract:
+
+```text
+release-body: <schema-int>
+version: <tag token>
+commit: <40-hex>
+published: <UTC, Z>
+item: <id> install: <URL|repo-relative path> change: additive|migrate
+asset: <name> sha256: <64-hex> size: <bytes>
+note: <URL>
+```
+
+`release-body:` is the first line and readers key on it, never on the tag. `item:` and `asset:` repeat, `note:` appears at most once, and the order is header, scalars, items, assets, note. Every line is `key: value`. A reader ignores an unknown key or a blank line and refuses an unknown schema integer.
+
+**The item list derives from the release note, never from the Done set.** The note's declaration-bearing sections are composed from `.workflow/release-declarations.md` and held equal to it by `check-release-declaration-parity`, so each bullet's lead token is an item id, and its section is the input to `change:`. Done fails on three counts. It is cleared at close before the tag. A release batching deferred iterations would lose the earlier sets. And it carries internal slugs, not the gates, knobs and flags an adopter acts on.
+
+**Deliverable:** a feature with a spec stage. The grammar as a contract in installer/SPEC.md beside §The upgrade contract, with the section-to-`change:` mapping and what `install:` points at. A native emitter arm that the `release` job calls instead of its `printf`, digests read from the sidecars it already attaches. A fixture pair for the body's shape. RELEASING.md's *Verify the GitHub Release body* and site-health's release-body arm kept true: the `note:` line carries the URL that arm asserts.
+
+**Cost while deferred:** each consumer reads the post by hand at every release, or scrapes prose no contract holds. Each adopter's duty waits, and nothing in the tree breaks. Size inferred: about one iteration with a spec stage. Filed 2026-11-29 by foreign-run-workspace-pass' close, relayed by the lead. Owner lookup: `release body`, `Release body`, `machine-readable` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract and RELEASING.md §The procedure.
+
+### release-record-gates
+
+[spec: SPEC-release-record-gates.md]
+
+Two release records state contracts no gate holds. `.workflow/release-disposition.txt`'s header says one line per iteration, and a second line for one iteration passes. And `check-release-bump` passes a patch-only bump for a stricter gate whenever the note declares nothing, since nothing requires a declaration for a shipped gate's code change.
+
+**Deliverable:** design-pending, a feature: a check holding the disposition file to one line per iteration, and a declaration owed when a shipped gate's code changes, each with its fixture pair.
+
+**Cost while deferred:** a stricter gate can ship as a patch, the bump an adopter takes unread; content-checks-pass' close met it when its patch cut for two review fixes was ruled and then deferred. Surfaced 2026-11-26 at content-checks-pass' close; filed at the next scope. Owner lookup: `release-disposition`, `release-bump`, `patch-only` in this file and the disposed-findings record, none; owner installer/SPEC.md §Versioning and lifecycle-kit/SPEC.md §templates/stages/.
+
 ## Technical Debt
 
 ### foreign-clone-alternates
@@ -217,16 +251,6 @@ The String error funnels still collapse gate-sdk/SPEC.md §Output contract's abs
 
 **Cost while deferred:** a present-but-unreadable knob file exits 2 instead of 3 and a malformed finder knob 3 instead of 2, so an outside engine retrying on 3 misses one retry or takes a futile one; no in-tree reader branches 2 against 3. About one edit-sweep session, the bulk being some 520 `walk::knob_*` call sites. Split from `exit-status-site-unification` (lead decision 2026-11-25, not a ruling). Filed 2026-11-26 by content-checks-pass' close from its inbox bullet. Owner lookup: `exit::Fault`, `knob loader`, `funnel` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Output contract.
 
-### release-record-gates
-
-[cost: event/low] [surface: installer]
-
-Two release records state contracts no gate holds. `.workflow/release-disposition.txt`'s header says one line per iteration, and a second line for one iteration passes. And `check-release-bump` passes a patch-only bump for a stricter gate whenever the note declares nothing, since nothing requires a declaration for a shipped gate's code change.
-
-**Deliverable:** design-pending, a feature: a check holding the disposition file to one line per iteration, and a declaration owed when a shipped gate's code changes, each with its fixture pair.
-
-**Cost while deferred:** a stricter gate can ship as a patch, the bump an adopter takes unread; content-checks-pass' close met it when its patch cut for two review fixes was ruled and then deferred. Surfaced 2026-11-26 at content-checks-pass' close; filed at the next scope. Owner lookup: `release-disposition`, `release-bump`, `patch-only` in this file and the disposed-findings record, none; owner installer/SPEC.md §Versioning and lifecycle-kit/SPEC.md §templates/stages/.
-
 ### verdict-key-knob-files
 
 [cost: event/low] [surface: gate-sdk]
@@ -266,30 +290,6 @@ A generic adopter ask, two adopters: run the audit roster's classes as scheduled
 **Deliverable:** design-pending, a feature: the class-to-prompt link, the findings record and its shape gate, and the due query's grammar and emitter arm, each with fixtures, across lifecycle-kit and delegation-kit.
 
 **Cost while deferred:** each adopter's scheduler restates a class's scope in its own prompt, parses a judged sweep's prose for its verdict, and decides due-ness by hand; paid at every scheduled audit. About one iteration with a spec stage, inferred. Horizon `next` until a scope promotes it. Filed 2026-11-29 by prose-command-liveness-pass' close from the lead's inbox bullet. Owner lookup: `audit roster`, `due query`, `judged` in this file and the disposed-findings record, none (a lexical match on the 2026-10-04 `--foreign-run` patch record is another finding); owner lifecycle-kit/SPEC.md §The audit roster and delegation-kit/SPEC.md §The foreign-vendor run.
-
-### machine-readable-release-body
-
-[roadmap: next/adoption] [cost: event/low] [surface: installer] [roadmap-summary: A GitHub Release body a consumer can parse from the unauthenticated API: version, commit, changed items and asset digests.]
-
-A generic adopter ask, two adopters: a Release body a consumer duty reads through the unauthenticated Releases API. Today `.github/workflows/publish.yml`'s `release` job writes one prose sentence and the note's URL. The starting grammar, agreed with one adopter and not yet a contract:
-
-```text
-release-body: <schema-int>
-version: <tag token>
-commit: <40-hex>
-published: <UTC, Z>
-item: <id> install: <URL|repo-relative path> change: additive|migrate
-asset: <name> sha256: <64-hex> size: <bytes>
-note: <URL>
-```
-
-`release-body:` is the first line and readers key on it, never on the tag. `item:` and `asset:` repeat, `note:` appears at most once, and the order is header, scalars, items, assets, note. Every line is `key: value`. A reader ignores an unknown key or a blank line and refuses an unknown schema integer.
-
-**The item list derives from the release note, never from the Done set.** The note's declaration-bearing sections are composed from `.workflow/release-declarations.md` and held equal to it by `check-release-declaration-parity`, so each bullet's lead token is an item id, and its section is the input to `change:`. Done fails on three counts. It is cleared at close before the tag. A release batching deferred iterations would lose the earlier sets. And it carries internal slugs, not the gates, knobs and flags an adopter acts on.
-
-**Deliverable:** a feature with a spec stage. The grammar as a contract in installer/SPEC.md beside §The upgrade contract, with the section-to-`change:` mapping and what `install:` points at. A native emitter arm that the `release` job calls instead of its `printf`, digests read from the sidecars it already attaches. A fixture pair for the body's shape. RELEASING.md's *Verify the GitHub Release body* and site-health's release-body arm kept true: the `note:` line carries the URL that arm asserts.
-
-**Cost while deferred:** each consumer reads the post by hand at every release, or scrapes prose no contract holds. Each adopter's duty waits, and nothing in the tree breaks. Size inferred: about one iteration with a spec stage. Filed 2026-11-29 by foreign-run-workspace-pass' close, relayed by the lead. Owner lookup: `release body`, `Release body`, `machine-readable` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract and RELEASING.md §The procedure.
 
 ### command-liveness-quote-blocks
 

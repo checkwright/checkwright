@@ -28,8 +28,8 @@ Adoption evidence, mostly. A rung promotes when someone hits the friction it des
 
 ### next
 
-- [scheduled-judged-audits](TASK-QUEUE.md#scheduled-judged-audits) *(adoption)* — Audit-roster classes an outside scheduler can run as model-judged audits, with a structured verdict record and a due query.
 - [machine-readable-release-body](TASK-QUEUE.md#machine-readable-release-body) *(adoption)* — A GitHub Release body a consumer can parse from the unauthenticated API: version, commit, changed items and asset digests.
+- [scheduled-judged-audits](TASK-QUEUE.md#scheduled-judged-audits) *(adoption)* — Audit-roster classes an outside scheduler can run as model-judged audits, with a structured verdict record and a due query.
 
 ### later
 
