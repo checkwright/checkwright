@@ -1,14 +1,8 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: rust-orphan-test-scope-pass
+## Iteration: —
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
-
-  **Set record**
-
-  **The unit set (2026-11-29, scope, lead decision under the operator's delegation, not a ruling, following the in-house orchestrator adopter's order):** the features `rust-orphan-module` and `test-scope-plan`, which the spec stage authors and promotes, and the debt `release-gate-discharge-edges`. Kept deferred: `test-shard-merge`, leading the next iteration, and `scheduled-judged-audits`, outside the adopter asks this set follows. Spec flags align where `test-scope-plan`'s amendment reaches gate-sdk/SPEC.md §The since-base corpus.
-
-  **The release and pushes (2026-11-29, lead decision under the operator's delegation, not a ruling):** push need 2 against 2, inside the budget, both at close. The closing push carries the prior close's two drain and gap commits; the release tag push is close's cut, which publishes the plan format at a version a caller can pin.
 
 ---
 
