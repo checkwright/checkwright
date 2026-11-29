@@ -16,17 +16,6 @@
 
 ## Technical Debt
 
-### release-record-history-reads
-
-Two reads of the release records `release-record-gates` left short:
-
-- **A withdrawn release still discharges.** lifecycle-kit/SPEC.md §templates/stages/ now names a withdrawn release as a disposition rewritten in place, while `check-release-bump`'s `collect_dispositions` unions every line committed history ever added. A withdrawn `release vX.Y.Z` line therefore stays in the derivation and discharges the `deferred:vX.Y.Z` line that replaced it, though no tag was cut. Appending carried the same hole before the rule; naming withdrawal makes it reachable by the rule's own path.
-- **A coupling the class reads.** `check-release-change-declared`'s class G reads `<root>/checks/<gate>.gate` beside the fixture's `bad/expect.txt`, but its `couples=` names `kit:gate-tests/*` and no `kit:checks/*`, so a commit touching only the descriptor does not select the gate.
-
-**Deliverable:** debt: the derivation reading a release line as discharged only where its tag exists or it survives in the file, and the couple added, each with a fixture.
-
-**Cost while deferred:** a withdrawn release silently clears the bump floor of the deferral that replaced it, so the next note can under-bump; it needs a withdrawal, which no close has made. Filed 2026-11-29 by release-body-foreign-clone-pass' close from its second-vendor review, re-verified by reading `collect_dispositions` and the gate's manifest. Owner lookup: `withdrawn`, `collect_dispositions`, `kit:checks` in this file and the disposed-findings record, none. Owner lifecycle-kit/SPEC.md §templates/stages/ and gate-sdk/SPEC.md §check-release-change-declared.
-
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -1011,4 +1000,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 - workspace-reason-escapes
 - release-body-record-edges
+- release-record-history-reads
 

@@ -71,11 +71,11 @@ pub fn front_matter_release(text: &str) -> Option<String> {
         .map(|rest| rest.trim_start_matches([' ', '\t']).to_string())
 }
 
-// spec: installer/SPEC.md §Versioning — history ∪ live, the reader every truncated evidence file
-// needs. The `git log` arm silences its own failure and yields no historical disposition, which
-// the shell holder does too; the branch is unreachable in a tree that has a repository.
-fn collect_dispositions(file: &str) -> Vec<String> {
-    let mut out: Vec<String> = Vec::new();
+// spec: installer/SPEC.md §Versioning — history ∪ live, each line marked live where the file still
+// carries it. The `git log` arm silences its own failure and yields no historical disposition;
+// the branch is unreachable in a tree that has a repository.
+fn collect_dispositions(file: &str) -> Vec<(String, bool)> {
+    let mut out: Vec<(String, bool)> = Vec::new();
     if let Ok(c) = proc::run(
         &programs::GIT,
         &["log", "--reverse", "--format=%H", "-p", "-U0", "--", file],
@@ -84,7 +84,7 @@ fn collect_dispositions(file: &str) -> Vec<String> {
             for line in String::from_utf8_lossy(bytes).lines() {
                 if let Some(rest) = line.strip_prefix('+') {
                     if is_disposition(rest) {
-                        out.push(rest.to_string());
+                        out.push((rest.to_string(), false));
                     }
                 }
             }
@@ -93,15 +93,29 @@ fn collect_dispositions(file: &str) -> Vec<String> {
     if let Ok(text) = std::fs::read_to_string(file) {
         for line in text.lines() {
             if is_disposition(line) {
-                out.push(line.to_string());
+                out.push((line.to_string(), true));
             }
         }
     }
     // spec: gate-sdk/SPEC.md §The declaration cohort — `sort -u` here is a byte sort with dedupe
     // over whole lines, not version ordering; it ports as one.
     out.sort();
-    out.dedup();
+    out.dedup_by(|later, kept| {
+        let same = later.0 == kept.0;
+        kept.1 |= same && later.1;
+        same
+    });
     out
+}
+
+// spec: lifecycle-kit/SPEC.md §templates/stages/ — a release line the live file no longer carries
+// discharges only where its release was cut, so a withdrawn release left in history does not
+fn discharges(value: &str, live: bool) -> Result<bool, Fault> {
+    if live {
+        return Ok(true);
+    }
+    let tag = format!("refs/tags/{}", value);
+    Ok(proc::run(&programs::GIT, &["rev-parse", "-q", "--verify", &tag]).map_err(Fault::tool)?.code() == Some(0))
 }
 
 // spec: lifecycle-kit/SPEC.md §templates/stages/ — the release-disposition file's one derivation,
@@ -223,12 +237,15 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     // disposition line releases at or above its version; nothing tracks discharge.
     let mut deferred: Vec<(Version, String)> = Vec::new();
     let mut released: Vec<Version> = Vec::new();
-    for line in collect_dispositions(disposition) {
+    for (line, live) in collect_dispositions(disposition) {
         let value = line.split_whitespace().nth(2).unwrap_or("");
         if let Some(v) = value.strip_prefix("deferred:v") {
             deferred.push((parse_version(v, &line).map_err(Fault::input)?, v.to_string()));
         } else if let Some(v) = value.strip_prefix('v') {
-            released.push(parse_version(v, &line).map_err(Fault::input)?);
+            let version = parse_version(v, &line).map_err(Fault::input)?;
+            if discharges(value, live)? {
+                released.push(version);
+            }
         }
     }
     let mut floor: Option<&(Version, String)> = None;

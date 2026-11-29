@@ -221,6 +221,31 @@ check_deferral "outstanding-deferral-minor-clears-floor-clean" "$m" \
     'alpha release deferred:v0.3.0 — held back
 ' 0 "inheriting outstanding deferral v0.3.0"
 
+# K — a release line committed history holds but the live file no longer carries
+# discharges only where its tag exists: a release withdrawn by rewriting its line in
+# place leaves the deferral outstanding, and the same line with its tag cut discharges.
+k="$tmp/withdrawn"
+write_note "$k/posts" "0.1.0" "None." "None."
+write_note "$k/posts" "0.1.1" "None." "None."
+git -C "$k" init -q 2>/dev/null
+git -C "$k" config user.email t@example.invalid
+git -C "$k" config user.name t
+printf 'alpha release deferred:v0.2.0 — held back\nbeta release v0.2.0 — shipped\n' >"$k/disposition.txt"
+git -C "$k" add -A
+git -C "$k" commit -qm release
+printf 'alpha release deferred:v0.2.0 — held back\nbeta release none — withdrawn\n' >"$k/disposition.txt"
+git -C "$k" commit -qam withdraw
+check_case_args() {  # $1=label $2=root $3=want-rc $4=want-substring
+    local out rc
+    out="$(cd "$2" && gate_run check-release-bump "$GATES_DIR" posts disposition.txt 2>&1)"; rc=$?
+    if [[ "$rc" -ne "$3" ]] || ! grep -qF -- "$4" <<<"$out"; then
+        echo "  FAIL [$1]: want exit $3 naming '$4', got $rc -- $out"; fails=$((fails + 1))
+    fi
+}
+check_case_args "withdrawn-release-leaves-deferral-outstanding" "$k" 1 "outstanding deferred release (v0.2.0)"
+git -C "$k" tag -a v0.2.0 -m v0.2.0
+check_case_args "cut-release-in-history-discharges" "$k" 0 "RELEASE-BUMP: clean"
+
 # --- the roster presence assertion, and the predicate that arms it ------------
 # It binds a note under composition (declared version carries no tag) and is
 # dormant on a published note, which is what keeps the historical corpus free of
@@ -371,5 +396,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-release-bump.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "check-release-bump.test: ok (a note under composition missing any roster section, Platforms included, fails closed and a former heading does not stand in there; its summary table reds when absent, miscounted, misanchored or short a row, printing the rows it derives; an unknown roster role refuses at exit 2; a tagged note's former gates heading still counts toward the floor; the non-empty section floors a patch red and passes a minor; all-None patch stays clean; an outstanding deferral floors a patch red and a single-note tree too, discharges on a later release line, passes a minor that clears it, and reds a minor bump the numeric floor still sits above; the roster presence assertion arms on a note under composition, reds when the section is absent there, and reports itself dormant once the note's version is tagged; a version token outside the triple refuses at exit 3 naming the token, its source and the grammar, from a note key and from a disposition line alike; two live disposition lines for one iteration red naming both, while a line rewritten in place across commits and one line each for two iterations pass)"
+echo "check-release-bump.test: ok (a note under composition missing any roster section, Platforms included, fails closed and a former heading does not stand in there; its summary table reds when absent, miscounted, misanchored or short a row, printing the rows it derives; an unknown roster role refuses at exit 2; a tagged note's former gates heading still counts toward the floor; the non-empty section floors a patch red and passes a minor; all-None patch stays clean; an outstanding deferral floors a patch red and a single-note tree too, discharges on a later release line but not on a withdrawn one history alone keeps unless its tag is cut, passes a minor that clears it, and reds a minor bump the numeric floor still sits above; the roster presence assertion arms on a note under composition, reds when the section is absent there, and reports itself dormant once the note's version is tagged; a version token outside the triple refuses at exit 3 naming the token, its source and the grammar, from a note key and from a disposition line alike; two live disposition lines for one iteration red naming both, while a line rewritten in place across commits and one line each for two iterations pass)"
 exit 0

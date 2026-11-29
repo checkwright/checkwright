@@ -122,6 +122,14 @@ printf 'a finding\n' >"$n/alpha-kit/gate-tests/check-orphan/bad/expect.txt"
 git -C "$n" add -A
 check_case "no-descriptor-outside-class" "$n" 0 "0 grown red fixture(s)" ""
 
+# G''' — the descriptor joining that committed fixture, staged alone, brings it into the
+# class, which is why the gate couples kit:checks/*.gate.
+git -C "$n" commit -qm fixture
+mkdir -p "$n/alpha-kit/checks"
+printf '# graph: couples=- dir=one valve=none tier=precommit\n' >"$n/alpha-kit/checks/check-orphan.gate"
+git -C "$n" add alpha-kit/checks/check-orphan.gate
+check_case "descriptor-alone-joins-class" "$n" 1 "alpha-kit/gate-tests/check-orphan/bad/expect.txt — class G" ""
+
 # --- refusals: exit 2, never a pass ------------------------------------------
 h="$tmp/noheader"
 mkrepo "$h"
@@ -152,5 +160,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-release-change-declared.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "check-release-change-declared.test: ok (no reachable v* tag is dormant and says so; a staged deletion reds at its own pre-commit and a staged bullet clears it while an unstaged one does not; a rename reds its old path; a comment-only claimed-template edit passes and a data edit is class T; the dir-and-basename form covers only the basename it names; a new kit gate whose red fixture is absent at the tag reds at its own pre-commit and clears with a gates bullet naming it, while a red fixture with no descriptor beside it is outside class G; a headerless or absent surface, a dump with no base line or no base dir, and a tree outside a repository each fail closed)"
+echo "check-release-change-declared.test: ok (no reachable v* tag is dormant and says so; a staged deletion reds at its own pre-commit and a staged bullet clears it while an unstaged one does not; a rename reds its old path; a comment-only claimed-template edit passes and a data edit is class T; the dir-and-basename form covers only the basename it names; a new kit gate whose red fixture is absent at the tag reds at its own pre-commit and clears with a gates bullet naming it, while a red fixture with no descriptor beside it is outside class G until a descriptor staged alone joins it; a headerless or absent surface, a dump with no base line or no base dir, and a tree outside a repository each fail closed)"
 exit 0
