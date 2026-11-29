@@ -266,6 +266,36 @@ Three edges of the release gates' reads. `check-release-bump` assumes every rele
 
 **Cost while deferred:** a tagless clone reads a false red until it fetches its tags; an off-by-convention deferral passes silently; an engine retrying on 3 misses one retry. About one build session. Filed 2026-11-29 by workspace-release-edges-pass' close from its second-vendor review, re-verified by reading `discharges`, `collect_dispositions` and `release_body::read`. Owner lookup: `tagless`, `try_exists`, `chronolog`, `permission` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §templates/stages/ and installer/SPEC.md §The release body.
 
+### release-body-existing-compare
+
+[observed-by: publish] [cost: event/low] [surface: installer]
+
+The release job's branch for a Release that already exists, the byte-exact compare of its body against the record and the rewrite on a difference (installer/SPEC.md §The release body), has never run live: each release so far took the create branch, since no Release existed for its tag. It was simulated locally only, the compare exiting 0 on an equal body and 1 on one differing by a trailing line feed.
+
+**Deliverable:** the observe half: read that branch's log on the next natural re-run of a tag's release job and dispose what it shows. Never force it by re-running a published release's job, which re-uploads its assets.
+
+**Cost while deferred:** a defect in that branch surfaces only on a re-run, as a failed job or a stale body left in place. One log read when the run exists. Filed 2026-11-29 by workspace-release-edges-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `release-body`, `compare`, `existing Release` in this file and the disposed-findings record, none; owner installer/SPEC.md §The release body.
+
+### test-scope-plan
+
+[cost: event/high] [surface: evidence-kit]
+
+An ask of the orchestrator adopter, ranked first of its three: run the tests of the units a diff touches before the full suite, so a red in the changed unit fails a run in a minute or two rather than after the whole suite. Measured on its runs: a test step of about 810 s, and one branch spending three full runs whose every failure sat in the crate it changed. The scheduling stays the caller's; the generic core is the plan.
+
+**Deliverable:** design-pending, a feature, born native: an arm reading a base and the tree's changed paths (gate-sdk/SPEC.md §The since-base corpus) and a Rust workspace's manifest, printing a versioned, typed plan: the scoped units first, each named as the test tool takes it (`-p <crate>`) with its reason, a changed path or a dependent, then the full suite. A manifest the arm cannot read is a tool error, never a silent scope-everything. A PASS still needs the full suite; the scoped stage is an ordering and is recorded as its own step. Malformed-input fixtures for the format, so a caller can parse it strictly and pin its version. Open: the manifest input (a native read of the workspace's `Cargo.toml` files or a caller-fed `cargo metadata` document), a non-Rust unit dialect, and whether a head other than the working tree is taken.
+
+**Cost while deferred:** every red run of a caller's test step whose failure sits in the changed unit pays the whole suite first. About one iteration with a spec stage, inferred. Surfaced 2026-11-29 by the orchestrator adopter, relayed by the lead at iteration open. Owner lookup: `scoped`, `shard`, `test plan`, `changed path` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md.
+
+### test-shard-merge
+
+[cost: event/high] [surface: evidence-kit]
+
+An ask of the orchestrator adopter, ranked second: split a Rust workspace's test step across a caller-owned scheduler's hosts and merge the results into one record. Measured: one 4-CPU job ran the whole suite while idle hosts held some 46 CPUs.
+
+**Deliverable:** design-pending, a feature, born native: a split taking the suite's listed test names (`--list` output the caller feeds) and a shard count, assigning each name by a deterministic hash; and a merge taking the shards' result files and giving one verdict that proves every listed test ran exactly once, a missing, duplicated or failed shard failing it by name. Both formats versioned, with malformed-input fixtures. Open: the shard-result format (the kit's parsed scenario lines, `<scenario> <pass|fail|ignore>`, are a candidate) and test-name identity across a workspace's test binaries, where one name can recur. A stacked-head merge queue, the adopter's third ask, stays the caller's.
+
+**Cost while deferred:** a caller's every test run pays the suite serially on one host. About one iteration with a spec stage, the result format and the cross-binary name identity its larger half, inferred. Surfaced 2026-11-29 by the orchestrator adopter, relayed by the lead at iteration open. Owner lookup: as [test-scope-plan](#test-scope-plan)'s; owner evidence-kit/SPEC.md.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
