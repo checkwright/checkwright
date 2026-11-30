@@ -1,3 +1,4 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
+stacked-head-pass release v0.57.0 — lead decision: an adopter running releases needs stacked-head-verification's stack plan and merge, the scope plan's path map and shard-merge-plan-strictness's zero-unit refusal at a version a caller can pin; a minor preview prerelease of one tightened gate and five behavior changes, carrying the two hotfixes landed before the tag
