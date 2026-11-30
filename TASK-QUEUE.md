@@ -294,6 +294,16 @@ The v0.54.0 release-disposition line gives its basis as "explicit operator direc
 
 **Cost while deferred:** an undeclared install list goes uncounted by the gate, and a reader follows its steps by hand. About one edit-sweep session over ten READMEs. Filed 2026-11-30 by shard-procedure-pass' close from its build's gap bullet, re-verified by counting each README's Install steps (the bullet named nine; drift-kit's four make ten). Owner lookup: `PROCEDURE_HEADINGS`, `Install section` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-procedure-declaration.
 
+### docs-cmd-quoted-separator
+
+[cost: event/low] [surface: canon-kit]
+
+The segment split `check-docs-cmd` (A), `check-action-run-path` and `check-procedure-declaration` arm D share is not quote-aware: it cuts a line at every `;`, `|` or `&` with no quote state, so `bash "bin/a;b.sh"` reads as two segments and arm D reds the fragment as an untracked path.
+
+**Deliverable:** route the split through the crate's shell scanner, judged for each of the three gates, with a fixture case per gate holding a quoted separator.
+
+**Cost while deferred:** a false positive on a quoted separator; the filing build found no declaration or fence in this tree holding one. About half a build session. Filed 2026-11-30 by stacked-head-pass' close from its build's gap bullet, re-verified by reading the split's loop, which carries no quote state. Owner lookup: `split_commands`, `quote-aware` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-docs-cmd.
+
 ### close-surfaces-ignored-members
 
 [cost: event/low] [surface: lifecycle-kit]
