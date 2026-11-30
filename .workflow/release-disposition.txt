@@ -1,3 +1,4 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
+shard-procedure-pass release v0.56.0 — lead decision: two adopters running releases need test-shard-merge's shard plan and merge and procedure-declaration-gate with procedure-prior-art-advisory, on the asks the set record holds, at a version a caller can pin; a minor preview prerelease of new gates, arms and knobs, one guard behaviour change, and the hotfix-ruler doctrine and lead-template changes
