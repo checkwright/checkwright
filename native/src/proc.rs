@@ -802,7 +802,10 @@ impl Tree {
         }
         #[cfg(windows)]
         {
-            Tree::spawn(cmd)
+            jobs::install();
+            let tree = Tree::joined(cmd, jobs::closing)?;
+            jobs::enter(tree.job);
+            Ok(tree)
         }
     }
 
@@ -1070,10 +1073,76 @@ mod interrupt {
 impl Drop for Tree {
     fn drop(&mut self) {
         if !self.job.is_null() {
+            jobs::leave(self.job);
             unsafe {
                 kernel32::CloseHandle(self.job);
             }
         }
+    }
+}
+
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: a stopped tree's job kills
+// what it holds when its last handle closes, so the executor's end ends it however the executor
+// ends, and a console control event terminates every live one before the default handling runs
+#[cfg(windows)]
+mod jobs {
+    use super::kernel32;
+
+    static LIVE: std::sync::Mutex<Vec<usize>> = std::sync::Mutex::new(Vec::new());
+    static INSTALLED: std::sync::Once = std::sync::Once::new();
+
+    // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — sound because
+    // the calls take null attributes and a zeroed stack-local limit record of the documented layout;
+    // a job refusing the limit is still a job the stop terminates
+    pub fn closing() -> kernel32::Handle {
+        unsafe {
+            let job = kernel32::CreateJobObjectW(std::ptr::null_mut(), std::ptr::null());
+            if !job.is_null() {
+                let mut info: kernel32::ExtendedLimit = std::mem::zeroed();
+                info.basic.limit_flags = kernel32::JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+                kernel32::SetInformationJobObject(
+                    job,
+                    kernel32::JOB_OBJECT_EXTENDED_LIMIT_INFORMATION,
+                    &mut info as *mut kernel32::ExtendedLimit as *mut core::ffi::c_void,
+                    std::mem::size_of::<kernel32::ExtendedLimit>() as u32,
+                );
+            }
+            job
+        }
+    }
+
+    pub fn install() {
+        // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — sound
+        // because the handler touches nothing but the registry's lock and the handles it holds
+        INSTALLED.call_once(|| unsafe {
+            kernel32::SetConsoleCtrlHandler(Some(on_console), 1);
+        });
+    }
+
+    pub fn enter(job: kernel32::Handle) {
+        if !job.is_null() {
+            LIVE.lock().unwrap_or_else(|e| e.into_inner()).push(job as usize);
+        }
+    }
+
+    pub fn leave(job: kernel32::Handle) {
+        LIVE.lock().unwrap_or_else(|e| e.into_inner()).retain(|j| *j != job as usize);
+    }
+
+    #[cfg(test)]
+    pub fn live() -> Vec<usize> {
+        LIVE.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    // spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: unclaimed, so the
+    // default handling still ends the executor, printing no line
+    pub extern "system" fn on_console(_: u32) -> i32 {
+        for job in LIVE.lock().unwrap_or_else(|e| e.into_inner()).iter() {
+            unsafe {
+                kernel32::TerminateJobObject(*job as kernel32::Handle, 1);
+            }
+        }
+        0
     }
 }
 
@@ -1086,6 +1155,31 @@ pub(crate) mod kernel32 {
     pub const TIME_ZONE_ID_STANDARD: u32 = 1;
     pub const TIME_ZONE_ID_DAYLIGHT: u32 = 2;
     pub const TIME_ZONE_ID_INVALID: u32 = u32::MAX;
+    pub const JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE: u32 = 0x2000;
+    pub const JOB_OBJECT_EXTENDED_LIMIT_INFORMATION: i32 = 9;
+
+    #[repr(C)]
+    pub struct BasicLimit {
+        pub per_process_user_time_limit: i64,
+        pub per_job_user_time_limit: i64,
+        pub limit_flags: u32,
+        pub minimum_working_set_size: usize,
+        pub maximum_working_set_size: usize,
+        pub active_process_limit: u32,
+        pub affinity: usize,
+        pub priority_class: u32,
+        pub scheduling_class: u32,
+    }
+
+    #[repr(C)]
+    pub struct ExtendedLimit {
+        pub basic: BasicLimit,
+        pub io_info: [u64; 6],
+        pub process_memory_limit: usize,
+        pub job_memory_limit: usize,
+        pub peak_process_memory_used: usize,
+        pub peak_job_memory_used: usize,
+    }
 
     #[repr(C)]
     pub struct TimeZoneInformation {
@@ -1106,6 +1200,10 @@ pub(crate) mod kernel32 {
         pub fn CreateJobObjectW(attributes: *mut core::ffi::c_void, name: *const u16) -> Handle;
         pub fn AssignProcessToJobObject(job: Handle, process: Handle) -> i32;
         pub fn TerminateJobObject(job: Handle, code: u32) -> i32;
+        pub fn SetInformationJobObject(job: Handle, class: i32, info: *mut core::ffi::c_void, length: u32) -> i32;
+        #[cfg(test)]
+        pub fn QueryInformationJobObject(job: Handle, class: i32, info: *mut core::ffi::c_void, length: u32, returned: *mut u32) -> i32;
+        pub fn SetConsoleCtrlHandler(handler: Option<extern "system" fn(u32) -> i32>, add: i32) -> i32;
         pub fn GetTimeZoneInformation(info: *mut TimeZoneInformation) -> u32;
     }
 }
@@ -2269,6 +2367,126 @@ pub(crate) mod tests {
             "the child-only kill left the child running"
         );
         assert!(started.elapsed() < std::time::Duration::from_secs(10), "the kill waited out the child");
+    }
+
+    #[cfg(windows)]
+    const JOB_MARKER: &str = "CHECKWRIGHT_TEST_JOB_CLOSE";
+
+    #[cfg(windows)]
+    const JOB_CHILD: &str = "proc::tests::a_stopped_tree_runs_under_its_executor";
+
+    #[cfg(windows)]
+    fn job_child(marker: &str) -> Command {
+        let exe = self_image().expect("a running test has an executable");
+        let mut cmd = Command::new(exe);
+        cmd.args([JOB_CHILD, "--exact", "--ignored", "--nocapture"])
+            .env(JOB_MARKER, marker)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null());
+        cmd
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — a stopped tree's program ends with its executor
+    // killed outright, by the job closing with the executor's handles
+    #[cfg(windows)]
+    #[test]
+    fn a_stopped_trees_program_ends_with_its_executor_killed_outright() {
+        let dir = std::env::temp_dir().join(format!("cw-job-close-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("scratch");
+        let pid_file = dir.join("pid");
+        let mut executor = job_child(&format!("kill {}", pid_file.display())).spawn().expect("the test binary re-runs");
+        let started = std::time::Instant::now();
+        let pid = loop {
+            if let Some(pid) = std::fs::read_to_string(&pid_file).ok().and_then(|s| s.trim().parse::<u32>().ok()) {
+                break pid;
+            }
+            if started.elapsed() > std::time::Duration::from_secs(60) {
+                let _ = executor.kill();
+                panic!("the executor never started its program");
+            }
+            std::thread::sleep(POLL);
+        };
+        // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — sound
+        // because the handle is opened for query alone and closed below
+        let program = unsafe { kernel32::OpenProcess(kernel32::PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
+        assert!(!program.is_null(), "the program is not open to query");
+        executor.kill().expect("the executor is killed outright");
+        let _ = executor.wait();
+        let started = std::time::Instant::now();
+        let ended = loop {
+            let mut code = 0u32;
+            if unsafe { kernel32::GetExitCodeProcess(program, &mut code) } != 0 && code != kernel32::STILL_ACTIVE {
+                break true;
+            }
+            if started.elapsed() > std::time::Duration::from_secs(10) {
+                break false;
+            }
+            std::thread::sleep(POLL);
+        };
+        unsafe {
+            kernel32::CloseHandle(program);
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(ended, "the program outlived its executor");
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — a console control event terminates every live stopped
+    // tree's job and leaves the event unclaimed
+    #[cfg(windows)]
+    #[test]
+    fn a_console_control_event_terminates_every_stopped_trees_job() {
+        let status = job_child("ctrl").status().expect("the test binary re-runs");
+        assert!(status.success(), "the child case failed: {:?}", status);
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — the child: ignored so a plain run skips it, and
+    // refusing without the marker; its own process, so the handler meets no other case's job
+    #[cfg(windows)]
+    #[test]
+    #[ignore = "the Windows job-close cases' child"]
+    fn a_stopped_tree_runs_under_its_executor() {
+        let marker = std::env::var(JOB_MARKER).expect("this case runs only as its parent's child");
+        let mut cmd = Command::new(spawn_target(BASH.invocation()).expect("bash resolves").as_ref());
+        cmd.args(["-c", "sleep 60"])
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null());
+        let mut tree = Tree::spawn_stopped(cmd).expect("the program spawns");
+        assert!(!tree.job.is_null(), "the stopped tree made no job");
+        // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — sound
+        // because the call writes only the zeroed stack-local record of the size it is given
+        let mut info: kernel32::ExtendedLimit = unsafe { std::mem::zeroed() };
+        let read = unsafe {
+            kernel32::QueryInformationJobObject(
+                tree.job,
+                kernel32::JOB_OBJECT_EXTENDED_LIMIT_INFORMATION,
+                &mut info as *mut kernel32::ExtendedLimit as *mut core::ffi::c_void,
+                std::mem::size_of::<kernel32::ExtendedLimit>() as u32,
+                std::ptr::null_mut(),
+            )
+        };
+        assert!(read != 0, "the job's limits are unreadable");
+        assert_ne!(info.basic.limit_flags & kernel32::JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, 0, "the job lacks the kill-on-close limit");
+        if let Some(path) = marker.strip_prefix("kill ") {
+            let path = std::path::Path::new(path);
+            let staged = path.with_extension("staged");
+            std::fs::write(&staged, tree.child.id().to_string()).expect("scratch");
+            std::fs::rename(&staged, path).expect("scratch");
+            std::thread::sleep(std::time::Duration::from_secs(120));
+            panic!("the executor was not killed");
+        }
+        let job = tree.job as usize;
+        assert!(jobs::live().contains(&job), "the stopped tree's job is not registered");
+        assert_eq!(jobs::on_console(0), 0, "the handler claimed the event");
+        let started = std::time::Instant::now();
+        while tree.child.try_wait().expect("the program is waitable").is_none() {
+            assert!(started.elapsed() < std::time::Duration::from_secs(10), "the handler left the program running");
+            std::thread::sleep(POLL);
+        }
+        drop(tree);
+        assert!(!jobs::live().contains(&job), "a dropped tree's job stayed registered");
     }
 
     // spec: gate-sdk/SPEC.md §Fail-closed contract — the wrapper is exercised directly,
