@@ -292,6 +292,16 @@ The v0.54.0 release-disposition line gives its basis as "explicit operator direc
 
 **Cost while deferred:** an undeclared install list goes uncounted by the gate, and a reader follows its steps by hand. About one edit-sweep session over ten READMEs. Filed 2026-11-30 by shard-procedure-pass' close from its build's gap bullet, re-verified by counting each README's Install steps (the bullet named nine; drift-kit's four make ten). Owner lookup: `PROCEDURE_HEADINGS`, `Install section` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-procedure-declaration.
 
+### procedure-char-boundary
+
+[cost: event/low] [surface: canon-kit]
+
+The declaration reader panics on a backtick-led command whose last character is multibyte. `command_of` in `native/src/gates/procedure_declaration.rs` slices the trimmed command at byte offsets counted from its end, at the code-span strip (lines 72 and 73), so ``Procedure: `make café` `` and ``Procedure: `make café`` both panic inside `é`, probed in a scratch repository: `check-procedure-declaration` exits 101 on either. canon-kit/SPEC.md §check-procedure-declaration states the strip with no ASCII limit. guard-kit's prior-art advisory calls the same reader before the rules run, so a mapped section declared that way would crash the shell guard on every call firing it (inferred: a hook's exit 101 is a non-blocking error, so the call runs unguarded).
+
+**Deliverable:** a char-boundary-safe strip, with a `bad/` case and a guard-tests row for the mapped-section shape.
+
+**Cost while deferred:** an armed corpus holding that shape reds every commit with a panic, and a guard mapping it runs unguarded on the calls the advisory fires. A fix moves the guard's result for those calls from a crash to the rules' verdict, so the close binding files it rather than landing it. Filed 2026-11-30 by shard-procedure-pass' close from its second-vendor review, re-verified by the scratch probe. Owner lookup: `char boundary`, `command_of` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-procedure-declaration.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).

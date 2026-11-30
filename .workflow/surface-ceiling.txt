@@ -129,7 +129,7 @@
 165413cp evidence-kit/SPEC.md
 1225085cp gate-sdk/SPEC.md
 3130cp gate-sdk/templates/adopt.md
-364627cp guard-kit/SPEC.md
+364963cp guard-kit/SPEC.md
 4439cp guard-kit/templates/close-triage.md
 349605cp installer/SPEC.md
 414689cp lifecycle-kit/SPEC.md

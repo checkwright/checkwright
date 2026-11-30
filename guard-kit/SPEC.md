@@ -320,6 +320,10 @@ No program roster gates it: the roots are the signal, since the consumer names t
 - **Why a hit log.** A consumer reviews the advisory by its hit count, per verb and per section, and a context note leaves no record a count can read.
 - **Why no word of the command reaches it.** The line is built from those three configuration values and the clock alone, and carries no word, operand, path below a root or host from the call. A count needs the verb and the section, and the call's words add only what a consumer must keep private, since a command carries a consumer's private paths and hosts; a log carrying them would make the scratch file a place to scrub. The fall-through log (`GUARD_KIT_LOG`) still carries the command of a call the note turned into an advise, as it does for any fall-through; this contract covers the hit log alone.
 
+The hit log is a capture-tier surface on the friction log's terms, counted and reclaimed at the triage pass, and it declares itself so the tier holds the file the first time the advisory fires:
+
+close-surface: .workflow/prior-art-hits.log advisory reclaim=bash gate-sdk/bin/run-gates.sh --emit capture-drain .workflow/prior-art-hits.log
+
 **Honest limits.** The advisory sees only the call's words. A search spelled through an expansion is blocked by rule `expansion` first, and its note rides that block. A root reached through a symlink, a `--flag=<path>` operand, or a path the program reads from a file list is not seen. A verb key is a substring, so a short key notes words that merely contain it. A session that copies past commands from its own context, with no shell read, is the gate's page to answer and no call's.
 
 ## The hook on native Windows
