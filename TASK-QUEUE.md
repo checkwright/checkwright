@@ -14,6 +14,16 @@
 
 ## New Features
 
+### stacked-head-verification
+
+[spec: SPEC-test-stack.md] [roadmap: next/adoption] [roadmap-summary: One verification over a stack of commits that names the first head to fail.]
+
+An ask of the orchestrator adopter, ranked second after [shard-merge-plan-strictness](#shard-merge-plan-strictness): given N commits stacked on the main branch as a fast-forward-only train, plan one verification that tells which head first fails, so N parallel branches do not each rerun the full suite after every landing. The contract is the input commits and a per-head outcome; the runner stays the caller's, any CI, as the test shards' is.
+
+**Deliverable:** a feature, the amendment's seven deltas: `--emit test-stack-plan` and `--merge-test-stack` with their two contracts, and the shard plan and verdict recording a declared stage at `1.1.0`. The adopter's five answers and its base-verdict suggestion, accepted by the lead as the envelope, are the amendment's design envelope.
+
+**Cost while deferred:** each branch of an adopter's train reruns the full suite after every landing ahead of it, about N(N-1)/2 suite runs a train where one planned verification would do; paid at every landing. About one iteration with a spec stage, inferred from the test shards'. Surfaced 2026-11-30 by the orchestrator adopter's reply to the lead, relayed at this scope. Owner lookup: `stacked`, `merge train`, `first fail` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The test shards.
+
 ## Technical Debt
 
 ### shard-merge-plan-strictness
@@ -309,16 +319,6 @@ The v0.54.0 release-disposition line gives its basis as "explicit operator direc
 **Deliverable:** bind the heading set to Install, and give each of the ten sections a `Procedure:` command or a list within `CANON_KIT_PROCEDURE_STEPS_MAX`.
 
 **Cost while deferred:** an undeclared install list goes uncounted by the gate, and a reader follows its steps by hand. About one edit-sweep session over ten READMEs. Filed 2026-11-30 by shard-procedure-pass' close from its build's gap bullet, re-verified by counting each README's Install steps (the bullet named nine; drift-kit's four make ten). Owner lookup: `PROCEDURE_HEADINGS`, `Install section` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-procedure-declaration.
-
-### stacked-head-verification
-
-[roadmap: next/adoption] [cost: event/high] [surface: evidence-kit] [roadmap-summary: One verification over a stack of commits that names the first head to fail.]
-
-An ask of the orchestrator adopter, ranked second after [shard-merge-plan-strictness](#shard-merge-plan-strictness): given N commits stacked on the main branch as a fast-forward-only train, plan one verification that tells which head first fails, so N parallel branches do not each rerun the full suite after every landing. The contract is the input commits and a per-head outcome; the runner stays the caller's, any CI, as the test shards' is.
-
-**Deliverable:** design-pending, a feature, authored by the spec stage: the stack's input and its chain check, the plan's shape (every head at once, or a bisection), the per-head outcome (a test-shard verdict per head, or a document of its own), the verdict naming the first failing head and the passing prefix, and its composition with `test-scope-plan` (a head against its parent) and `test-shard-plan`; published contracts and fixtures on the test shards' conventions.
-
-**Cost while deferred:** each branch of an adopter's train reruns the full suite after every landing ahead of it, about N(N-1)/2 suite runs a train where one planned verification would do; paid at every landing. About one iteration with a spec stage, inferred from the test shards'. Surfaced 2026-11-30 by the orchestrator adopter's reply to the lead, relayed at this scope. Owner lookup: `stacked`, `merge train`, `first fail` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The test shards.
 
 ### close-surfaces-ignored-members
 

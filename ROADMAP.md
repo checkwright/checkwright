@@ -28,8 +28,8 @@ Adoption evidence, mostly. A rung promotes when someone hits the friction it des
 
 ### next
 
-- [scheduled-judged-audits](TASK-QUEUE.md#scheduled-judged-audits) *(adoption)* — Audit-roster classes an outside scheduler can run as model-judged audits, with a structured verdict record and a due query.
 - [stacked-head-verification](TASK-QUEUE.md#stacked-head-verification) *(adoption)* — One verification over a stack of commits that names the first head to fail.
+- [scheduled-judged-audits](TASK-QUEUE.md#scheduled-judged-audits) *(adoption)* — Audit-roster classes an outside scheduler can run as model-judged audits, with a structured verdict record and a due query.
 
 ### later
 
