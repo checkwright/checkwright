@@ -563,7 +563,7 @@ At exit 2 or 3 the arm prints the error document (gate-sdk/SPEC.md §The non-gat
 **The published contract** is `docs/contracts/test-scope-plan/v1/`, served at `/contracts/test-scope-plan/v1/`:
 
 - `schema.json`, a JSON Schema (draft 2020-12) for the plan. `stages` is a two-item `prefixItems` closed by `items: false`, and the scoped stage requires both `units` and `omitted` and holds at most one of them non-empty. `reason` selects its one companion key, and `unscoped`'s `reason` is held to its four values. `base` and `head` are 40 or 64 lowercase hex digits, and `contract` is held to major `1`. `inputs.root`, `inputs.map` and `mapped` are required by none, and `mapped` is present exactly where `inputs.map` is. The `description` states the scoped-stage rule above, its stack exception among it.
-- Eight goldens, rendered from one fixed workspace document, a nested pair of members among its members, with fixed changed paths for each. The first six are at `1.0.0`, the plan a run at the top without a map writes:
+- Goldens rendered from one fixed workspace document, a nested pair of members among its members, with fixed changed paths for each. All but `root.json` and `mapped.json` are at `1.0.0`, the plan a run at the top without a map writes:
   - `plan.json`, holding a changed unit, a dependent two hops away over normal edges, and a dependent over a dev edge whose own dependents are not listed.
   - `empty.json`, no changed path: the scoped stage is empty and `unscoped` is empty.
   - `outside-only.json`, changed paths under no member alone (a docs file and a CI script): the scoped stage is empty and `unscoped` lists each as `no-member`.
@@ -869,8 +869,8 @@ A **passing** verification with an unowned path is **unowned**: a pass of what i
 | `base` | the stack plan's `base`, unchanged |
 | `land` | head *ℓ*'s commit, the one the caller fast-forwards to and never a `covered` or `unowned` head, or `null` where *ℓ* is 0 |
 | `first` | the first failing head's commit, or `null` |
-| `bisect` | the next probe, `{"anchor":…,"head":…}`, where one is owed (judgment 6); `null` otherwise |
-| `full` | the full runs owed (judgment 7), one `{"anchor":…,"head":…}` per `unowned` head, bottom first; `[]` where none is |
+| `bisect` | the next probe, `{"anchor":…,"head":…}`, where one is owed; `null` otherwise |
+| `full` | the full runs owed, one `{"anchor":…,"head":…}` per `unowned` head, bottom first; `[]` where none is |
 | `unowned` | `full` or `scoped`: the policy the merge ran under, `scoped` only where `--scoped-unowned` was given |
 | `heads` | one object per stack head, bottom first: `head`, `status`, and `evidence`, one `{"anchor":…,"digest":…,"kind":…,"outcome":…,"unowned":[…]}` per verification of it, in `digest` order, plus `plan`, the shard plan digest, for a test-shard verdict. `digest` is the SHA-256 of the evidence's bytes, `kind` is the stage's, `scoped` for a scope plan, and `unowned` the verification's unowned paths, `[]` where it has none |
 | `findings` | one string per head neither `pass` nor `covered`, naming it and its status, bottom first, each also printed to stderr |
