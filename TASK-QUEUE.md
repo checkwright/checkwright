@@ -14,6 +14,46 @@
 
 ## New Features
 
+### foreign-run-outbound-check
+
+[spec: SPEC-foreign-run-outbound-check.md]
+
+A `--workspace` run sends the caller's directory to a vendor, and delegation-kit/SPEC.md §A caller-given workspace leaves the outbound check to the caller, after the fact, reading `sent.txt`. Nothing refuses a snapshot before the spawn.
+
+**Deliverable:** design-pending, a feature: a knob naming each adapter's outbound check command, run over the snapshot after `sent.txt` is written and before the spawn, a non-zero exit failing the run pre-spawn, with a case per arm.
+
+**Cost while deferred:** a workspace holding a file the caller must not send reaches the vendor, and the caller's gate sees it only in the record. About half a build session. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the section's record-of-what-was-sent paragraph. Owner lookup: `outbound check`, `pre-spawn` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §A caller-given workspace.
+
+### foreign-run-empty-audit-ok
+
+[spec: SPEC-foreign-run-empty-audit.md] [recurrence: 2026-11-30]
+
+`--foreign-run --mode audit` reads `OK` on an empty report. A local review adapter's headless run auto-denied its shell tool, returned an empty response body beside a denied-action record and exited 0, so the line read `OK` with nothing read. delegation-kit/SPEC.md §The foreign-vendor run defines `OK` as an adapter exit of 0 with the shape held, which an empty report meets.
+
+**Deliverable:** design-pending, a feature: an audit-mode refusal of an empty report, or the adapter's own nonzero exit on a denied action, offered as a consumer-selectable choice, with a case per arm.
+
+**Cost while deferred:** an audit that read nothing grades `OK`, and only opening `report.txt` tells. Paid at each foreign audit whose tool is denied. Filed 2026-11-29 by orphan-reader-fixes-pass' close from its review, promoted at the next scope. Owner lookup: `empty response`, `empty report` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
+
+### liveness-record-wait-bound
+
+[spec: SPEC-liveness-record-wait-bound.md]
+
+A producer's liveness record holds a turn end for as long as its PID lives, and delegation-kit/SPEC.md §The turn-end liveness hook states no age bound, so a stalled producer holds the turn unflagged. An adopter engine bounds each background wait by a configured maximum and flags a stall.
+
+**Deliverable:** design-pending, a feature: an opt-in maximum age for a liveness record, past which the hook names the stall rather than holding silently, with a case.
+
+**Cost while deferred:** a hung producer is found by a reader noticing the turn never ends. About one spec and one build batch. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the section for an age or stall bound, which it states only for the reader's own call. Owner lookup: `wait bound`, `stalled` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The turn-end liveness hook.
+
+### init-source-tree-refusal
+
+[spec: SPEC-init-source-tree-refusal.md] [recurrence: 2026-11-30]
+
+A close session's post-tag measurement ran the published `install.sh init` in this repo's own checkout, a `cd` that did not carry. It rewrote 22 tracked kit files and added 17 before failing at `--emit graph`, and the tree was restored by hand. `init`'s four preconditions (installer/SPEC.md §init) refuse no target that is a Checkwright source tree.
+
+**Deliverable:** design-pending, a spec change: a fifth precondition refusing a target whose kit directories carry a `SPEC.md` beside a `native/` crate, before any write, naming a scratch repository as the remedy, with a consumer-smoke case.
+
+**Cost while deferred:** a mistyped directory in a maintainer's release measurement rewrites the source tree, caught only by reading the status. About a quarter of a build session. Filed 2026-11-30 by the lead after stacked-head-pass' close as a gap bullet from that close's incident, promoted at the next scope. Owner lookup: `source tree`, `init` refusal in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
+
 ## Technical Debt
 
 ### foreign-run-edge-defects
@@ -27,6 +67,8 @@ Five edge defects of the foreign-vendor run, each re-verified by reading its cod
 - **The id after the leader's reap** calls the reuse window one system call wide. A group that empties during a poll sleep can have its id reissued before the next probe, which then finds the new group live, so the window is up to one poll interval.
 
 **Deliverable:** the re-raise at the hold's last drop, one-pass token substitution over raw bytes for the post-turn command and the adapter, the split rule respelled inside v1 with no line change, a Windows encoding test, and the reuse limit restated or the probe moved to a member pid, each with a case. An adopter engine parsing the line asked for the first two (peer channel, lead-relayed 2026-11-30): the split rule stated in §The line contract with a golden holding a `->` inside a value, which prints as itself, since a value encodes its spaces and never `-` or `>`, and a crate test asserting the signalled wait status of an arm caught during the hold.
+
+**Version and golden (2026-11-30, spec, a decision inside the deliverable, not a ruling):** the respelled split rule moves no contract version, `contract=1.0.0` stays. The writer is unchanged, every line a v1 writer has printed splits the same at its first ` -> `, and §The line contract versions what a writer prints, so no golden moves (its goldens paragraph judges a moved golden against the version rule). The new golden is `run-arrow.txt`: key `a->b`, raw in `key=` and in the run directory's path, and named in the goldens paragraph. The re-raise moves no version either: a death by a signal already prints no line (§The line contract, "Every exit 0, 1 and 2"). The patch, minor and none were weighed; a patch would move every line's bytes for a writer that did not change, against the deliverable's "no line change".
 
 **Push need (2026-11-30, inside the budget):** the mid-iteration push for the Windows encoding test, shared with [foreign-run-windows-job-close](#foreign-run-windows-job-close)'s Windows test in one build batch.
 
@@ -280,16 +322,6 @@ The release job's branch for a Release that already exists, the byte-exact compa
 
 **Cost while deferred:** a defect in that branch surfaces only on a re-run, as a failed job or a stale body left in place. One log read when the run exists. Filed 2026-11-29 by workspace-release-edges-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `release-body`, `compare`, `existing Release` in this file and the disposed-findings record, none; owner installer/SPEC.md §The release body.
 
-### foreign-run-empty-audit-ok
-
-[cost: event/low] [surface: delegation-kit] [recurrence: 2026-11-30]
-
-`--foreign-run --mode audit` reads `OK` on an empty report. A local review adapter's headless run auto-denied its shell tool, returned an empty response body beside a denied-action record and exited 0, so the line read `OK` with nothing read. delegation-kit/SPEC.md §The foreign-vendor run defines `OK` as an adapter exit of 0 with the shape held, which an empty report meets.
-
-**Deliverable:** design-pending, a feature: an audit-mode refusal of an empty report, or the adapter's own nonzero exit on a denied action, offered as a consumer-selectable choice, with a case per arm.
-
-**Cost while deferred:** an audit that read nothing grades `OK`, and only opening `report.txt` tells. Paid at each foreign audit whose tool is denied. Filed 2026-11-29 by orphan-reader-fixes-pass' close from its review, promoted at the next scope. Owner lookup: `empty response`, `empty report` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
-
 ### disposition-basis-class
 
 [cost: event/low] [surface: lifecycle-kit]
@@ -340,16 +372,6 @@ No gate catches a fixed hotfix ruler reintroduced into kit text: an operator-rul
 
 **Cost while deferred:** a reintroduced literal is seen only in review. About one build unit, the hotfix's estimate. Filed 2026-11-30 by the hotfix-ruler hotfix after shard-procedure-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `hotfix ruler`, `operator-ruled hotfix` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §templates/lead.md.
 
-### init-source-tree-refusal
-
-[cost: event/low] [surface: installer] [recurrence: 2026-11-30]
-
-A close session's post-tag measurement ran the published `install.sh init` in this repo's own checkout, a `cd` that did not carry. It rewrote 22 tracked kit files and added 17 before failing at `--emit graph`, and the tree was restored by hand. `init`'s four preconditions (installer/SPEC.md §init) refuse no target that is a Checkwright source tree.
-
-**Deliverable:** design-pending, a spec change: a fifth precondition refusing a target whose kit directories carry a `SPEC.md` beside a `native/` crate, before any write, naming a scratch repository as the remedy, with a consumer-smoke case.
-
-**Cost while deferred:** a mistyped directory in a maintainer's release measurement rewrites the source tree, caught only by reading the status. About a quarter of a build session. Filed 2026-11-30 by the lead after stacked-head-pass' close as a gap bullet from that close's incident, promoted at the next scope. Owner lookup: `source tree`, `init` refusal in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
-
 ### evidence-schema-strictness
 
 [cost: event/low] [surface: evidence-kit]
@@ -389,26 +411,6 @@ An adopter engine's request, reply and inbox verbs carry the same protocol as li
 **Deliverable:** design-pending, negotiated with the adopter before any build: offer `peer-request v1` as the shared format, and spec whatever the adopter needs beyond it as a versioned revision.
 
 **Cost while deferred:** each side's requests reach the other by hand. Two owners, so the first step is the adopter's answer, not a session. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the channel's request grammar. Owner lookup: `wire format`, `peer-request v` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
-
-### foreign-run-outbound-check
-
-[cost: event/low] [surface: delegation-kit]
-
-A `--workspace` run sends the caller's directory to a vendor, and delegation-kit/SPEC.md §A caller-given workspace leaves the outbound check to the caller, after the fact, reading `sent.txt`. Nothing refuses a snapshot before the spawn.
-
-**Deliverable:** design-pending, a feature: a knob naming each adapter's outbound check command, run over the snapshot after `sent.txt` is written and before the spawn, a non-zero exit failing the run pre-spawn, with a case per arm.
-
-**Cost while deferred:** a workspace holding a file the caller must not send reaches the vendor, and the caller's gate sees it only in the record. About half a build session. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the section's record-of-what-was-sent paragraph. Owner lookup: `outbound check`, `pre-spawn` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §A caller-given workspace.
-
-### liveness-record-wait-bound
-
-[cost: event/low] [surface: delegation-kit]
-
-A producer's liveness record holds a turn end for as long as its PID lives, and delegation-kit/SPEC.md §The turn-end liveness hook states no age bound, so a stalled producer holds the turn unflagged. An adopter engine bounds each background wait by a configured maximum and flags a stall.
-
-**Deliverable:** design-pending, a feature: an opt-in maximum age for a liveness record, past which the hook names the stall rather than holding silently, with a case.
-
-**Cost while deferred:** a hung producer is found by a reader noticing the turn never ends. About one spec and one build batch. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the section for an age or stall bound, which it states only for the reader's own call. Owner lookup: `wait bound`, `stalled` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The turn-end liveness hook.
 
 ## Icebox
 
