@@ -28,6 +28,16 @@ An adopter engine launching unattended agent tasks through `--foreign-run` asks 
 
 **Cost while deferred:** a turn's child outlives the bound and writes into a removed or kept clone; the engine's own build waits on it. About a quarter of a build session; Windows parity rides the existing job object. Filed 2026-11-30 by the lead after stacked-head-pass' close as a gap bullet from an adopter engine's ask, promoted at the next scope. Owner lookup: `process group`, `group kill` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
 
+### foreign-run-post-turn-command
+
+[spec: SPEC-foreign-run-post-turn.md]
+
+The clone is removed inside the call: on a one-shot adapter, and on a resumable open that ends other than `OK`, a timeout included (delegation-kit/SPEC.md §The foreign-vendor run, step 4). A caller that tags what a turn starts by run key (a container mounting the tree, a scheduler job) can stop it only after the call returns, so the tree goes first. An adopter engine asks for a configured command, a third of the spend extractor's and the usage producer's kind, run after every spawned turn of an open or a resume, a timeout and a refusal included, and before the clone is removed, given `@RUN_DIR@` and the key. The engine has no reaper of its own yet; it stops by key after each call, so the kit owns only the ordering.
+
+**Deliverable:** design-pending, a feature: the knob, its tokens and its place in the turn's order beside the group kill, the shape check, the extractor and the failed-turn producer; fail-soft on the extractor's terms, held to write nothing in the clone, and walked after in a workspace run, with a crate case per order point. Calibration delegated to the spec stage, leaning toward the command before the shape check and an explicit `@KEY@` token over one derived from the run directory (2026-11-30, lead direction).
+
+**Cost while deferred:** what a turn started runs on against a removed tree until the engine's stop-by-key reaches it; the engine's build waits on it. About half a build session. Filed 2026-11-30 by the lead after stacked-head-pass' close as a gap bullet from an adopter engine's ask, promoted at the next scope. Owner lookup: `post-turn`, `reap` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
+
 ## Technical Debt
 
 ### foreign-run-reason-byte-order
@@ -335,16 +345,6 @@ No gate catches a fixed hotfix ruler reintroduced into kit text: an operator-rul
 **Deliverable:** design-pending, a feature: a born-native kit-text gate or a kit-path scope knob on `check-prose-tells`, weighed against canon-kit/SPEC.md §check-unmarked-claim's declared-class-not-phrase-ban design.
 
 **Cost while deferred:** a reintroduced literal is seen only in review. About one build unit, the hotfix's estimate. Filed 2026-11-30 by the hotfix-ruler hotfix after shard-procedure-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `hotfix ruler`, `operator-ruled hotfix` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §templates/lead.md.
-
-### foreign-run-post-turn-command
-
-[cost: event/high] [surface: delegation-kit]
-
-The clone is removed inside the call: on a one-shot adapter, and on a resumable open that ends other than `OK`, a timeout included (delegation-kit/SPEC.md §The foreign-vendor run, step 4). A caller that tags what a turn starts by run key (a container mounting the tree, a scheduler job) can stop it only after the call returns, so the tree goes first. An adopter engine asks for a configured command, a third of the spend extractor's and the usage producer's kind, run after every spawned turn of an open or a resume, a timeout and a refusal included, and before the clone is removed, given `@RUN_DIR@` and the key. The engine has no reaper of its own yet; it stops by key after each call, so the kit owns only the ordering.
-
-**Deliverable:** design-pending, a feature: the knob, its tokens and its place in the turn's order beside the group kill, the shape check, the extractor and the failed-turn producer; fail-soft on the extractor's terms, held to write nothing in the clone, and walked after in a workspace run, with a crate case per order point. Calibration delegated to the spec stage, leaning toward the command before the shape check and an explicit `@KEY@` token over one derived from the run directory (2026-11-30, lead direction).
-
-**Cost while deferred:** what a turn started runs on against a removed tree until the engine's stop-by-key reaches it; the engine's build waits on it. About half a build session. Filed 2026-11-30 by the lead after stacked-head-pass' close as a gap bullet from an adopter engine's ask, promoted at the next scope. Owner lookup: `post-turn`, `reap` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
 
 ### foreign-run-line-contract
 
