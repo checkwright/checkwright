@@ -4,4 +4,4 @@
 
 ---
 
-— scope a13cb5e8 2026-12-01 c3595b525
+authority-claim-pass scope a13cb5e8 2026-12-01 c3595b525
