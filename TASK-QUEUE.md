@@ -318,6 +318,56 @@ No gate catches a fixed hotfix ruler reintroduced into kit text: an operator-rul
 
 **Cost while deferred:** a reintroduced literal is seen only in review. About one build unit, the hotfix's estimate. Filed 2026-11-30 by the hotfix-ruler hotfix after shard-procedure-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `hotfix ruler`, `operator-ruled hotfix` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §templates/lead.md.
 
+### foreign-run-group-kill
+
+[cost: event/high] [surface: delegation-kit]
+
+An adopter engine launching unattended agent tasks through `--foreign-run` asks that the adapter's bound reach what the adapter started. Today `DELEGATION_KIT_FOREIGN_TIMEOUT`'s expiry, and a wait error, kill the adapter's own process only (`proc::run_bounded_redirected`), so a child it spawned outlives the bound and the clone is removed beneath it (delegation-kit/SPEC.md §The foreign-vendor run, the honest limit *The kill*). The crate already holds the mechanism: `proc::Tree`, a unix process group led by the child and a Windows job object, which the spend extractor's spawn rides (installer/SPEC.md §The update notice); the usage producer's spawn (`run_bounded_in`) is child-only too.
+
+**Deliverable:** design-pending, a spec change: the adapter spawned as a `Tree`, and the group killed on expiry and on a wait error, with a crate case holding a grandchild dead after a timeout. For the spec stage to settle: whether the group is also killed at every turn end before the shape check, so an in-group child cannot write after the check or the workspace walk; a unix leader killed before its reap, so no reused pid is signalled; the interrupt an own-group adapter no longer receives from the terminal; and whether the usage producer joins.
+
+**Cost while deferred:** a turn's child outlives the bound and writes into a removed or kept clone; the engine's own build waits on it. About a quarter of a build session; Windows parity rides the existing job object. Filed 2026-11-30 by the lead after stacked-head-pass' close as a gap bullet from an adopter engine's ask, promoted at the next scope. Owner lookup: `process group`, `group kill` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
+
+### foreign-run-post-turn-command
+
+[cost: event/high] [surface: delegation-kit]
+
+The clone is removed inside the call: on a one-shot adapter, and on a resumable open that ends other than `OK`, a timeout included (delegation-kit/SPEC.md §The foreign-vendor run, step 4). A caller that tags what a turn starts by run key (a container mounting the tree, a scheduler job) can stop it only after the call returns, so the tree goes first. An adopter engine asks for a configured command, a third of the spend extractor's and the usage producer's kind, run after every spawned turn of an open or a resume, a timeout and a refusal included, and before the clone is removed, given `@RUN_DIR@` and the key. The engine has no reaper of its own yet; it stops by key after each call, so the kit owns only the ordering.
+
+**Deliverable:** design-pending, a feature: the knob, its tokens and its place in the turn's order beside the group kill, the shape check, the extractor and the failed-turn producer; fail-soft on the extractor's terms, held to write nothing in the clone, and walked after in a workspace run, with a crate case per order point.
+
+**Cost while deferred:** what a turn started runs on against a removed tree until the engine's stop-by-key reaches it; the engine's build waits on it. About half a build session. Filed 2026-11-30 by the lead after stacked-head-pass' close as a gap bullet from an adopter engine's ask, promoted at the next scope. Owner lookup: `post-turn`, `reap` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
+
+### foreign-run-line-contract
+
+[cost: event/low] [surface: delegation-kit]
+
+An adopter engine parses the `--foreign-run` and `--foreign-resume` verdict lines by key, a reader outside the dispatcher. delegation-kit/SPEC.md §The foreign-vendor run grounds the line's having no published contract on its readers being the dispatcher and the landing commit, which this reader outdates. Every contract under `docs/contracts/` today is a JSON or SARIF document, so a line contract is a new kind there.
+
+**Deliverable:** design-pending, a feature: a versioned `docs/contracts/` entry for the two lines (field names and order, value grammar, verdict words, exits, additive-only evolution), with goldens a crate test byte-compares, and that SPEC paragraph rewritten to the new reader.
+
+**Cost while deferred:** a field reordered, renamed or re-spelled breaks the engine's parser with no version to pin. About half a build session. Reshaped by [foreign-run-reason-byte-order](#foreign-run-reason-byte-order): a contract promising one line needs every reason one-lined. Filed 2026-11-30 by the lead after stacked-head-pass' close as a gap bullet from an adopter engine's ask, promoted at the next scope. Owner lookup: `verdict line`, `line contract` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
+
+### init-source-tree-refusal
+
+[cost: event/low] [surface: installer]
+
+A close session's post-tag measurement ran the published `install.sh init` in this repo's own checkout, a `cd` that did not carry. It rewrote 22 tracked kit files and added 17 before failing at `--emit graph`, and the tree was restored by hand. `init`'s four preconditions (installer/SPEC.md §init) refuse no target that is a Checkwright source tree.
+
+**Deliverable:** design-pending, a spec change: a fifth precondition refusing a target whose kit directories carry a `SPEC.md` beside a `native/` crate, before any write, naming a scratch repository as the remedy, with a consumer-smoke case.
+
+**Cost while deferred:** a mistyped directory in a maintainer's release measurement rewrites the source tree, caught only by reading the status. About a quarter of a build session. Filed 2026-11-30 by the lead after stacked-head-pass' close as a gap bullet from that close's incident, promoted at the next scope. Owner lookup: `source tree`, `init` refusal in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
+
+### evidence-schema-strictness
+
+[cost: event/low] [surface: evidence-kit]
+
+Three holds the stacked-head-pass close's second-vendor review found, each re-verified by reading. The shard merge's integral read (`integral` in `native/src/emit/merge_test_shards.rs`) converts a JSON number to `f64` before judging its fraction, so `1.00000000000000001` reads as 1 where evidence-kit/SPEC.md §The test shards refuses a fraction. `docs/contracts/test-shard-plan/v1/schema.json` requires `inputs.stage` while its contract pattern admits `1.0.x`, so a 1.0.0 plan the merge still reads fails the published schema. The test-stack-plan and test-stack-verdict schemas admit a derived base with `from` proven at depth 2, or derived at depth 1, which the reader refuses and §The test stack's base row rules out.
+
+**Deliverable:** debt: the integral judged on the number's own text, a `required` conditional on the contract minor, and an `if`/`then` on `from`, each with a case, the schema edits weighed against each contract's versioning rule.
+
+**Cost while deferred:** a malformed count or base passes where the SPEC refuses it, and a valid old plan fails the published schema. About half a build session. Filed 2026-11-30 by stacked-head-pass' close as three gap bullets, promoted at the next scope. Owner lookup: `integral`, `inputs.stage`, `derived base` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The test shards and §The test stack.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
