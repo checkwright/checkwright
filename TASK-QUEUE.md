@@ -4,11 +4,38 @@
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
 
+  **Set record**
+
+  **The unit set (2026-12-01, scope, on the lead decision of 2026-11-30 under the operator's delegation, not a ruling):** the lifecycle-kit authority-claim features [ruling-claim-outside-ledger](#ruling-claim-outside-ledger), [disposition-basis-class](#disposition-basis-class), [hotfix-ruler-literal-gate](#hotfix-ruler-literal-gate) and [close-surfaces-ignored-members](#close-surfaces-ignored-members) lead, which the spec stage authors and promotes; the ruling-claim gate first, since the next two are reshaped by it into one gate family. With them the debts [init-source-tree-manifest-read](#init-source-tree-manifest-read), a false negative in a shipped safety refusal, and [foreign-run-review-residue](#foreign-run-review-residue), both from the last close's second-vendor review and build-only, so they add batches and no stage. Composition: bundled; drain 6 against inflow 3.4. Kept deferred: [scheduled-judged-audits](#scheduled-judged-audits), which leads the next set. No adopter ask is open this iteration.
+
+  **The pushes (2026-12-01, scope, inside the budget):** push need 1 against 2, the closing push alone, which also carries the two release-drain commits left unpushed at the last close; no unit reads a remote run.
+
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### init-source-tree-manifest-read
+
+The source-tree refusal reads the manifest's package name by line matching: it recognises only an exact `[package]` header and strips double quotes, so valid TOML, a trailing comment after the name, a single-quoted name or a commented header, defeats the third mark installer/SPEC.md §init states. Re-verified by reading the reader in the installer's init module.
+
+**Deliverable:** a reader honouring TOML's basic and literal strings, comments and header whitespace for the one key, with a consumer-smoke case per spelling.
+
+**Cost while deferred:** a source tree whose manifest is spelled unusually is not refused, so a maintainer's mistyped directory can still be rewritten; this tree's own manifest is spelled plainly and is refused. About a quarter of a build session. Filed 2026-11-30 by foreign-run-edges-pass' close from its second-vendor review. Owner lookup: `package name`, `source-tree mark` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
+
+### foreign-run-review-residue
+
+Four defects of the foreign-vendor run's latest landings, each re-verified by reading its code or section:
+
+- The outbound check does not bind the prompt it judged to the prompt sent. §A caller-given workspace says the check reads exactly the record the spawn would make true, prompt hash included, yet the walk after the check compares the workspace alone, so a prompt file outside the workspace that the check changes reaches the adapter while `sent.txt` keeps the earlier hash.
+- A resumed turn runs its spend extractor before judging the report, where an open and a workspace run judge first. An extractor that writes `report.txt` can move a resumed audit's empty-report verdict under `DELEGATION_KIT_FOREIGN_EMPTY_AUDIT=fail`, and with it whether the failed-turn producer runs, against the rule that the extractor runs once the turn's outcome is settled.
+- **The id after the leader's reap** calls the reuse window one poll interval wide, but probe, signal and sleep are separate calls, so a descheduled or stopped executor widens it without bound, and a reuse between a live probe and the `SIGKILL` after it is inside it too.
+- The `DELEGATION_KIT_FOREIGN_OUTBOUND_CMD` row says a clone run never reads it, yet the run's configuration reads and validates it on every run, so a malformed value fails a clone run that never runs the check.
+
+**Deliverable:** a prompt re-hash after the check, failing the run on a change; the resume path judging before the extractor; the reuse limit restated without a width; and the knob row restated as never runs it, or the read made lazy; each with a case where it is behaviour.
+
+**Cost while deferred:** each needs a rare input, a check or extractor writing outside its lane, or a pid reissued under a descheduled executor, and the knob row misleads a reader into a clone run's independence from a value it still validates. About half a build session. Filed 2026-11-30 by foreign-run-edges-pass' close from its second-vendor review's holding findings. Owner lookup: `outbound`, `prompt binding`, `spend order`, `reuse window` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §A caller-given workspace, §The foreign-vendor run and §Layout and configuration.
 
 ## Deferred
 
@@ -138,7 +165,7 @@ The site, served from master, documents behaviour no release ships yet. `hookspa
 
 [cost: event/low] [surface: lifecycle-kit]
 
-Only TRAJECTORY.md holds rulings (operator direction, 2026-10-25), yet tracked prose labels as rulings what it does not hold: record-stamp-encoding-compression's 'Operator-ruled 2026-09-01' and its `not-icebox-eligible` reason; design-partner-preview's 'Consult ruling, 2026-09-27' was relabelled at this filing. Others are unsurveyed.
+Only TRAJECTORY.md holds rulings (operator direction, 2026-10-25), yet tracked prose labels as rulings what it does not hold: record-stamp-encoding-compression's 'Operator-ruled 2026-09-01' and its `not-icebox-eligible` reason; design-partner-preview's 'Consult ruling, 2026-09-27' was relabelled at this filing. A census at the 2026-12-01 scope added native/targets.list's 2026-09-07 comment and four `GUARD_KIT_BREADTH_DECLARED` values in scripts/guard-config.knobs; release posts are history-bearing.
 
 **Deliverable:** design-pending, a feature: relabel each instance as the direction it is, and a gate that reds a ruling claim on a tracked surface naming no ledger entry (enforcement-first).
 
@@ -337,31 +364,6 @@ An adopter engine's request, reply and inbox verbs carry the same protocol as li
 **Deliverable:** design-pending, negotiated with the adopter before any build: offer `peer-request v1` as the shared format, and spec whatever the adopter needs beyond it as a versioned revision.
 
 **Cost while deferred:** each side's requests reach the other by hand. Two owners, so the first step is the adopter's answer, not a session. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the channel's request grammar. Owner lookup: `wire format`, `peer-request v` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
-
-### foreign-run-review-residue
-
-[cost: event/low] [surface: delegation-kit]
-
-Four defects of the foreign-vendor run's latest landings, each re-verified by reading its code or section:
-
-- The outbound check does not bind the prompt it judged to the prompt sent. §A caller-given workspace says the check reads exactly the record the spawn would make true, prompt hash included, yet the walk after the check compares the workspace alone, so a prompt file outside the workspace that the check changes reaches the adapter while `sent.txt` keeps the earlier hash.
-- A resumed turn runs its spend extractor before judging the report, where an open and a workspace run judge first. An extractor that writes `report.txt` can move a resumed audit's empty-report verdict under `DELEGATION_KIT_FOREIGN_EMPTY_AUDIT=fail`, and with it whether the failed-turn producer runs, against the rule that the extractor runs once the turn's outcome is settled.
-- **The id after the leader's reap** calls the reuse window one poll interval wide, but probe, signal and sleep are separate calls, so a descheduled or stopped executor widens it without bound, and a reuse between a live probe and the `SIGKILL` after it is inside it too.
-- The `DELEGATION_KIT_FOREIGN_OUTBOUND_CMD` row says a clone run never reads it, yet the run's configuration reads and validates it on every run, so a malformed value fails a clone run that never runs the check.
-
-**Deliverable:** a prompt re-hash after the check, failing the run on a change; the resume path judging before the extractor; the reuse limit restated without a width; and the knob row restated as never runs it, or the read made lazy; each with a case where it is behaviour.
-
-**Cost while deferred:** each needs a rare input, a check or extractor writing outside its lane, or a pid reissued under a descheduled executor, and the knob row misleads a reader into a clone run's independence from a value it still validates. About half a build session. Filed 2026-11-30 by foreign-run-edges-pass' close from its second-vendor review's holding findings. Owner lookup: `outbound`, `prompt binding`, `spend order`, `reuse window` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §A caller-given workspace, §The foreign-vendor run and §Layout and configuration.
-
-### init-source-tree-manifest-read
-
-[cost: event/low] [surface: installer]
-
-The source-tree refusal reads the manifest's package name by line matching: it recognises only an exact `[package]` header and strips double quotes, so valid TOML, a trailing comment after the name, a single-quoted name or a commented header, defeats the third mark installer/SPEC.md §init states. Re-verified by reading the reader in the installer's init module.
-
-**Deliverable:** a reader honouring TOML's basic and literal strings, comments and header whitespace for the one key, with a consumer-smoke case per spelling.
-
-**Cost while deferred:** a source tree whose manifest is spelled unusually is not refused, so a maintainer's mistyped directory can still be rewritten; this tree's own manifest is spelled plainly and is refused. About a quarter of a build session. Filed 2026-11-30 by foreign-run-edges-pass' close from its second-vendor review. Owner lookup: `package name`, `source-tree mark` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
 
 ## Icebox
 
