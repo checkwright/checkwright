@@ -336,3 +336,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | workspace-release-edges-pass | sc · · b v c | 0f/4d | 0 | 21s clean | 171 |
 | rust-orphan-test-scope-pass | sc sp a b v c | 4f/1d | 2 · ≤0d | 21s clean | 172 |
 | orphan-reader-fixes-pass | sc · · b v c | 0f/1d | 0 | 21s clean | 172 |
+| shard-procedure-pass | sc sp a b v c | 7f/1d | 4 · ≤0d | 21s clean | 173 |

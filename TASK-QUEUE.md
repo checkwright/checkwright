@@ -282,6 +282,16 @@ The v0.54.0 release-disposition line gives its basis as "explicit operator direc
 
 **Cost while deferred:** one release's authority is misrecorded, and the next relay can repeat it unread. Reshaped by [ruling-claim-outside-ledger](#ruling-claim-outside-ledger), which gates the ruling class's claims: one gate can hold both classes. Filed 2026-11-29 by the lead after orphan-reader-fixes-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `basis`, `operator direction via` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §templates/stages/, the release-disposition step.
 
+### procedure-install-headings
+
+[cost: event/low] [surface: canon-kit]
+
+`check-procedure-declaration` binds here with `CANON_KIT_PROCEDURE_HEADINGS` empty, so arm B is off and no `## Install` step list is held to a declaration. Ten kit READMEs carry one of three to seven steps (canon, context, delegation, doctrine, drift, evidence, guard, lifecycle, queue, site-kit), and a heading member naming Install would red each one.
+
+**Deliverable:** bind the heading set to Install, and give each of the ten sections a `Procedure:` command or a list within `CANON_KIT_PROCEDURE_STEPS_MAX`.
+
+**Cost while deferred:** an undeclared install list goes uncounted by the gate, and a reader follows its steps by hand. About one edit-sweep session over ten READMEs. Filed 2026-11-30 by shard-procedure-pass' close from its build's gap bullet, re-verified by counting each README's Install steps (the bullet named nine; drift-kit's four make ten). Owner lookup: `PROCEDURE_HEADINGS`, `Install section` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-procedure-declaration.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
