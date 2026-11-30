@@ -38,6 +38,16 @@ The clone is removed inside the call: on a one-shot adapter, and on a resumable 
 
 **Cost while deferred:** what a turn started runs on against a removed tree until the engine's stop-by-key reaches it; the engine's build waits on it. About half a build session. Filed 2026-11-30 by the lead after stacked-head-pass' close as a gap bullet from an adopter engine's ask, promoted at the next scope. Owner lookup: `post-turn`, `reap` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
 
+### foreign-run-line-contract
+
+[spec: SPEC-foreign-run-line-contract.md]
+
+An adopter engine parses the `--foreign-run` and `--foreign-resume` verdict lines by key, a reader outside the dispatcher. delegation-kit/SPEC.md §The foreign-vendor run grounds the line's having no published contract on its readers being the dispatcher and the landing commit, which this reader outdates. Every contract under `docs/contracts/` today is a JSON or SARIF document, so a line contract is a new kind there.
+
+**Deliverable:** design-pending, a feature: a versioned `docs/contracts/` entry for the two lines (field names and order, value grammar, verdict words, exits, additive-only evolution), with goldens a crate test byte-compares, and that SPEC paragraph rewritten to the new reader.
+
+**Cost while deferred:** a field reordered, renamed or re-spelled breaks the engine's parser with no version to pin. About half a build session. Reshaped by [foreign-run-reason-byte-order](#foreign-run-reason-byte-order): a contract promising one line needs every reason one-lined. Filed 2026-11-30 by the lead after stacked-head-pass' close as a gap bullet from an adopter engine's ask, promoted at the next scope. Owner lookup: `verdict line`, `line contract` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
+
 ## Technical Debt
 
 ### foreign-run-reason-byte-order
@@ -345,16 +355,6 @@ No gate catches a fixed hotfix ruler reintroduced into kit text: an operator-rul
 **Deliverable:** design-pending, a feature: a born-native kit-text gate or a kit-path scope knob on `check-prose-tells`, weighed against canon-kit/SPEC.md §check-unmarked-claim's declared-class-not-phrase-ban design.
 
 **Cost while deferred:** a reintroduced literal is seen only in review. About one build unit, the hotfix's estimate. Filed 2026-11-30 by the hotfix-ruler hotfix after shard-procedure-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `hotfix ruler`, `operator-ruled hotfix` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §templates/lead.md.
-
-### foreign-run-line-contract
-
-[cost: event/low] [surface: delegation-kit]
-
-An adopter engine parses the `--foreign-run` and `--foreign-resume` verdict lines by key, a reader outside the dispatcher. delegation-kit/SPEC.md §The foreign-vendor run grounds the line's having no published contract on its readers being the dispatcher and the landing commit, which this reader outdates. Every contract under `docs/contracts/` today is a JSON or SARIF document, so a line contract is a new kind there.
-
-**Deliverable:** design-pending, a feature: a versioned `docs/contracts/` entry for the two lines (field names and order, value grammar, verdict words, exits, additive-only evolution), with goldens a crate test byte-compares, and that SPEC paragraph rewritten to the new reader.
-
-**Cost while deferred:** a field reordered, renamed or re-spelled breaks the engine's parser with no version to pin. About half a build session. Reshaped by [foreign-run-reason-byte-order](#foreign-run-reason-byte-order): a contract promising one line needs every reason one-lined. Filed 2026-11-30 by the lead after stacked-head-pass' close as a gap bullet from an adopter engine's ask, promoted at the next scope. Owner lookup: `verdict line`, `line contract` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
 
 ### init-source-tree-refusal
 
