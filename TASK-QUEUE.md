@@ -14,25 +14,7 @@
 
 ## New Features
 
-### foreign-run-line-contract
-
-[spec: delegation-kit/SPEC.md]
-
-An adopter engine parses the `--foreign-run` and `--foreign-resume` verdict lines by key, a reader outside the dispatcher. delegation-kit/SPEC.md §The foreign-vendor run grounds the line's having no published contract on its readers being the dispatcher and the landing commit, which this reader outdates. Every contract under `docs/contracts/` today is a JSON or SARIF document, so a line contract is a new kind there.
-
-**Deliverable:** design-pending, a feature: a versioned `docs/contracts/` entry for the two lines (field names and order, value grammar, verdict words, exits, additive-only evolution), with goldens a crate test byte-compares, and that SPEC paragraph rewritten to the new reader.
-
-**Cost while deferred:** a field reordered, renamed or re-spelled breaks the engine's parser with no version to pin. About half a build session. Reshaped by [foreign-run-reason-byte-order](#foreign-run-reason-byte-order): a contract promising one line needs every reason one-lined. Filed 2026-11-30 by the lead after stacked-head-pass' close as a gap bullet from an adopter engine's ask, promoted at the next scope. Owner lookup: `verdict line`, `line contract` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
-
 ## Technical Debt
-
-### foreign-run-reason-byte-order
-
-Two residues of the workspace escaping landed at workspace-release-edges-pass. The snapshot escapes a refused entry's path before it sorts and compares (`refused` in `native/src/emit/foreign_run.rs`), so `REFUSED (workspace wrote: <path>)` picks the first path in the escaped spelling's byte order: an added `a<LF>` beside an added `aZ` names `aZ`, against delegation-kit/SPEC.md §A caller-given workspace's first-path rule. And a `FAILED` reason naming a caller-given path, the prompt file's among them, prints it unescaped, so a control character in it breaks the verdict line. That second one is inferred: the section's escaping rule names entry reasons only.
-
-**Deliverable:** debt: the snapshot keys entries on the raw path and escapes only at display, and either every `FAILED` reason naming a path is one-lined or the section states why caller paths are exempt, each with a crate case.
-
-**Cost while deferred:** a refusal can name a later write than the first one, and a prompt path carrying a line break splits the verdict line a dispatcher parses. Both need a control character in a name. About one build session. Filed 2026-11-29 by workspace-release-edges-pass' close from its second-vendor review, re-verified by reading `refused`, `snapshot` and `foreign_run`'s prompt check. Owner lookup: `one_line`, `escaped`, `byte order` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §A caller-given workspace.
 
 ## Deferred
 
@@ -1100,4 +1082,6 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 - foreign-run-group-kill
 - foreign-run-post-turn-command
+- foreign-run-line-contract
+- foreign-run-reason-byte-order
 
