@@ -266,7 +266,7 @@ The release job's branch for a Release that already exists, the byte-exact compa
 
 ### foreign-run-empty-audit-ok
 
-[cost: event/low] [surface: delegation-kit]
+[cost: event/low] [surface: delegation-kit] [recurrence: 2026-11-30]
 
 `--foreign-run --mode audit` reads `OK` on an empty report. A local review adapter's headless run auto-denied its shell tool, returned an empty response body beside a denied-action record and exited 0, so the line read `OK` with nothing read. delegation-kit/SPEC.md §The foreign-vendor run defines `OK` as an adapter exit of 0 with the shape held, which an empty report meets.
 
