@@ -3,7 +3,8 @@
 // decides it
 use super::command_liveness::{load_verbs, walk_tree};
 use super::docs_cmd::invocations;
-use super::fence_command_head::{dirname, tracked_files, tracked_path, unquoted, Ctx};
+use super::fence_command_head::{dirname, tracked_files, tracked_path, Ctx};
+use crate::bashscan;
 use crate::exit::Fault;
 use crate::spec;
 use crate::walk;
@@ -154,13 +155,56 @@ struct Tally {
     arms: HashSet<char>,
 }
 
+// spec: canon-kit/SPEC.md §check-procedure-declaration — a segment's program word is one shell word
+// read by the crate's shell scanner, its quotes removed, with the words after it as the scanner
+// left them
+fn program_word(segment: &str) -> Option<(String, Vec<String>)> {
+    let head = bashscan::command_heads(segment).into_iter().next()?;
+    let mut operands = head.operands;
+    let word = if matches!(head.word.as_str(), "bash" | "sh" | "source" | ".") {
+        let at = operands.iter().position(|w| !w.starts_with('-'))?;
+        let rest = operands.split_off(at + 1);
+        let word = operands.pop()?;
+        operands = rest;
+        word
+    } else {
+        head.word
+    };
+    Some((quotes_removed(&word), operands))
+}
+
+// spec: canon-kit/SPEC.md §check-procedure-declaration — the shell's quote removal: a quote pair
+// and a backslash outside single quotes escaping the byte after it
+fn quotes_removed(word: &str) -> String {
+    let (mut out, mut sq, mut dq) = (String::new(), false, false);
+    let mut chars = word.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '\'' if !dq => sq = !sq,
+            '"' if !sq => dq = !dq,
+            '\\' if !sq => match chars.next() {
+                Some(n) if !dq || matches!(n, '$' | '`' | '"' | '\\') => out.push(n),
+                Some(n) => {
+                    out.push('\\');
+                    out.push(n);
+                }
+                None => out.push('\\'),
+            },
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
 // spec: canon-kit/SPEC.md §check-procedure-declaration — arm D: each segment's program word, by the
 // path check against the index and by the arm check down the verb tree
 fn judge_command(ctx: &Ctx, verbs: &Verbs, docdir: &str, cmd: &str) -> (bool, bool, Vec<String>) {
     let (mut by_path, mut by_arm) = (false, false);
     let mut found = Vec::new();
     for inv in invocations(cmd, true) {
-        let word = unquoted(&inv.words[0]);
+        let Some((word, operands)) = program_word(&inv.segment) else {
+            continue;
+        };
         let prog = word.strip_prefix("./").unwrap_or(&word);
         if relative_path(prog) {
             by_path = true;
@@ -170,7 +214,7 @@ fn judge_command(ctx: &Ctx, verbs: &Verbs, docdir: &str, cmd: &str) -> (bool, bo
         }
         if verbs.tree.children.contains_key(prog) {
             by_arm = true;
-            let toks: Vec<&str> = std::iter::once(prog).chain(inv.words[1..].iter().map(String::as_str)).collect();
+            let toks: Vec<&str> = std::iter::once(prog).chain(operands.iter().map(String::as_str)).collect();
             if let Some(why) = walk_tree(&verbs.tree, &toks) {
                 found.push(format!("arm: `{}`: {}", inv.segment, why));
             }
@@ -402,11 +446,14 @@ mod tests {
     // after an assignment prefix and through an interpreter head
     #[test]
     fn arm_d_reads_each_segments_program_word() {
-        let words = |c: &str| invocations(c, true).into_iter().map(|i| i.words[0].clone()).collect::<Vec<_>>();
+        let words = |c: &str| invocations(c, true).into_iter().filter_map(|i| program_word(&i.segment)).map(|(w, _)| w).collect::<Vec<_>>();
         assert_eq!(words("A=1 B=2 ./bin/x.sh run && bash -e lib/y.sh | make"), vec!["./bin/x.sh", "lib/y.sh", "make"]);
         assert_eq!(words("source tools/env; . other/env"), vec!["tools/env", "other/env"]);
         assert_eq!(words("bash -x"), Vec::<String>::new());
         assert!(invocations("A=1 bin/x.sh", false)[0].words[0] == "A=1");
+        assert_eq!(words(r#"bash "bin/my tool.sh" run; 'lib/a b.sh'; A="x y" bin/my\ tool.sh"#), vec!["bin/my tool.sh", "lib/a b.sh", "bin/my tool.sh"]);
+        assert_eq!(words(r#""bin/a\"b" && 'c\d'/e"#), vec!["bin/a\"b", "c\\d/e"]);
+        assert_eq!(program_word(r#"bin/tool.sh "two words" run"#).map(|(_, o)| o), Some(vec!["\"two words\"".to_string(), "run".to_string()]));
         for (w, judged) in [
             ("bin/x.sh", true),
             ("x.sh", false),

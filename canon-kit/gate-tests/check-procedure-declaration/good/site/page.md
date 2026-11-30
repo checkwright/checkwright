@@ -19,6 +19,9 @@ What the command does, in order:
 ## Release check
 Procedure: bash bin/tool.sh check
 
+## Release quoted
+Procedure: bash -e "bin/tool.sh" 'run'
+
 ## Release tools
 Procedure: TOOL_MODE=dist make dist
 

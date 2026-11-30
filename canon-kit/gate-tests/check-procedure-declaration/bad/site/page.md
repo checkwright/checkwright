@@ -32,6 +32,9 @@ Procedure: bin/missing.sh --all
 ## Missing through bash
 Procedure: bash -e bin/missing.sh
 
+## Quoted path with a space
+Procedure: bash "bin/my tool.sh" run
+
 ## Dropped verb
 Procedure: `bin/tool.sh gone`
 

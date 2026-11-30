@@ -26,14 +26,6 @@ An ask of the orchestrator adopter, ranked second after `shard-merge-plan-strict
 
 ## Technical Debt
 
-### procedure-arm-d-quoted-program
-
-`check-procedure-declaration` arm D takes a segment's program word off a whitespace split (`invocations` in `native/src/gates/docs_cmd.rs`), so a quoted program path holding a space, `bash "bin/my tool.sh"`, resolves its first fragment and reds a tracked path. canon-kit/SPEC.md §check-procedure-declaration makes the program word the segment's first word, and a quoted path is one shell word.
-
-**Deliverable:** debt: arm D reads the program word as one shell word with its quotes removed, with a fixture case; the crate's quote-aware `bashscan::command_words` is the candidate reader. `invocations` is shared with check-docs-cmd (A) and check-action-run-path, so the change is either arm D's alone or judged for all three, and canon-kit's and gate-sdk's fixture suites rerun.
-
-**Cost while deferred:** a correct declaration naming a path with a space reds, a false positive. Neither in-house adopter declares such a path today. About one build session. Filed 2026-11-30 by shard-procedure-pass' close review as a gap bullet, promoted at the next scope. Owner lookup: `quoted program`, `program word` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-procedure-declaration.
-
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -1079,4 +1071,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 ## Done
 
 - shard-merge-plan-strictness
+- procedure-arm-d-quoted-program
 
