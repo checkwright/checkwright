@@ -14,16 +14,6 @@
 
 ## New Features
 
-### procedure-prior-art-advisory
-
-[spec: SPEC-procedure-prior-art.md]
-
-The second unit of the procedure-declaration ask: a guard-kit `PreToolUse` Bash advisory that answers a search of past evidence for a mapped verb with the section owning that verb's procedure. The verb map and the searched roots are consumer-bound (`GUARD_KIT_PRIOR_ART_MAP`, `GUARD_KIT_PRIOR_ART_ROOTS`), and the advisory never refuses.
-
-**Deliverable:** design-pending, a feature: the hook rule, its knobs and its cases, after `procedure-declaration-gate`.
-
-**Cost while deferred:** a session searching old runs for a procedure's commands is not pointed at the documented procedure, so the slip is caught only after the fact, by the adopter's count. About one spec and one build batch, inferred. Surfaced 2026-11-29 with its sibling, filed beside it. Owner lookup: `prior-art`, `past evidence` in this file, the disposed-findings record and guard-kit/SPEC.md, none; owner guard-kit/SPEC.md.
-
 ## Technical Debt
 
 ## Deferred
@@ -1041,4 +1031,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - test-shard-merge
 - release-lead-decision-trigger
 - procedure-declaration-gate
+- procedure-prior-art-advisory
 

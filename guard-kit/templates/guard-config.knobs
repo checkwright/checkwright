@@ -6,6 +6,12 @@
 # spec: guard-kit/SPEC.md §compare-settings-allow — a breadth ruled intended, keyed on the exact local allow-rule string; the kit ships no declarations either
 # GUARD_KIT_BREADTH_DECLARED[Bash(mytool *)] = every subcommand is read-only
 
+# spec: guard-kit/SPEC.md §The prior-art advisory — your past-evidence roots, each absolute, ~/-led or relative to the toplevel, set in guard-config.local.knobs; the kit ships none
+# GUARD_KIT_PRIOR_ART_ROOTS[] = ~/old-runs
+
+# spec: guard-kit/SPEC.md §The prior-art advisory — a verb mapped to the section owning its procedure, <file>§<heading>; the kit ships none
+# GUARD_KIT_PRIOR_ART_MAP[deploy] = README.md§Deploy
+
 # spec: guard-kit/SPEC.md §check-door-binding — your own surfaces assertion C sweeps for undeclared doors, each a tracked file or a directory; the kit ships none, and with none set the assertion is inert
 # GUARD_KIT_DOOR_ROOTS[] = README.md
 

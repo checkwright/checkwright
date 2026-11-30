@@ -161,8 +161,10 @@ fn verdict(ask: Ask) -> Result<(String, String), Fault> {
     };
     let tool = if ask.powershell { TOOL_POWERSHELL } else { TOOL_BASH };
     let payload = table::payload(&table::substitute(&raw, &root), ask.background.then_some("true"), tool);
-    let answer = table::ask(&bin, &root, &log, &payload);
+    let hits = format!("{}/guard-verdict.{}.prior-art.log", tmp, std::process::id());
+    let answer = table::ask(&bin, &root, [&log, &hits], &payload);
     let _ = std::fs::remove_file(&log);
+    let _ = std::fs::remove_file(&hits);
     drop(sandbox);
     drop(held);
     let (code, out, err) = answer?;

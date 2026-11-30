@@ -1229,7 +1229,7 @@ Invariant: a procedure section says whether one command runs it, and a procedure
 
 - **Why the first line.** The declaration is the reader's first fact about the section, before any step invites a copy, and a reader holding the section's heading finds it without scanning. One position gives one grammar for every reader of it.
 - **Why a code span is stripped.** A page renders a command in a code span by habit, and a declaration whose meaning moved with that habit would make the two spellings two commands.
-- **One reader, returning the whole section.** The crate reads the grammar once, a pure function over a file's text that returns every section in file order with its heading's line and text, its declaration and its own body's step count. The gate's arms and guard-kit's prior-art advisory (guard-kit/SPEC-procedure-prior-art.md) both call it. The advisory quotes a declared command to a session, and a second reading of the grammar could quote a command the gate never judged.
+- **One reader, returning the whole section.** The crate reads the grammar once, a pure function over a file's text that returns every section in file order with its heading's line and text, its declaration and its own body's step count. The gate's arms and guard-kit's prior-art advisory (guard-kit/SPEC.md §The prior-art advisory) both call it. The advisory quotes a declared command to a session, and a second reading of the grammar could quote a command the gate never judged.
 
 The gate:
 
@@ -1253,7 +1253,7 @@ A command procedure is judged no further than arm D: whether its command succeed
 - **Why arm D has no knob of its own.** Its verb source is §check-command-liveness's, so a consumer lists its tool's verbs once and both gates hold prose to that list. The tracked set needs no knob.
 - **Why the heading set has no default.** Which headings name procedures is a consumer's vocabulary: an `Install` heading in one project is a procedure and in another a link list, so a kit default would publish one project's page shape as a kit fact. The bound is a calibration, `2` by default, that a consumer may move, `off` among its values.
 
-**Honest limits.** The gate reads the page, never the session: it cannot see a session copying past commands while the page declares its command, which is guard-kit's prior-art advisory's ground. A heading the set misses holds an undeclared list unread, and the set's quality is the consumer's, as a pattern's is under §check-install-claim. Arm D judges a command by its path and its arm and never by its `PATH` name, so a declaration naming a bare program renamed or never installed passes it. A command whose verb the tool dropped is seen only where the consumer supplies a verb source.
+**Honest limits.** The gate reads the page, never the session: it cannot see a session copying past commands while the page declares its command, which is guard-kit's prior-art advisory's ground (guard-kit/SPEC.md §The prior-art advisory). A heading the set misses holds an undeclared list unread, and the set's quality is the consumer's, as a pattern's is under §check-install-claim. Arm D judges a command by its path and its arm and never by its `PATH` name, so a declaration naming a bare program renamed or never installed passes it. A command whose verb the tool dropped is seen only where the consumer supplies a verb source.
 
 ### check-payload-claim
 

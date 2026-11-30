@@ -410,17 +410,19 @@ fn fields(line: &str, width: usize) -> Vec<String> {
 // spec: guard-kit/SPEC.md §Testing — one case, spawned from inside the sandbox with the same inputs
 // the harness supplied, driving the `--hook shell-guard` member directly with no front end.
 fn decide(root: &str, log: &str, cmd: &str, background: Option<&str>, tool: &str) -> Result<String, Fault> {
-    let (code, out, _) = ask(&running_binary()?, root, log, &payload(cmd, background, tool))?;
+    let hits = format!("{}/prior-art-hits.log", root);
+    let (code, out, _) = ask(&running_binary()?, root, [log, &hits], &payload(cmd, background, tool))?;
     // spec: guard-kit/SPEC.md §Testing — the shell form captured the guard in `$( … )`, which
     // strips every trailing newline before the ladder's emptiness arm reads it.
     Ok(classify(code, out.trim_end_matches('\n')))
 }
 
 // spec: guard-kit/SPEC.md §guard-verdict — one ask of a binary's `--hook shell-guard` from inside
-// `root`, shared with the verdict arm
-pub(crate) fn ask(bin: &str, root: &str, log: &str, payload: &str) -> Result<(i32, String, String), Fault> {
+// `root`, shared with the verdict arm; the friction log, then the prior-art hit log
+pub(crate) fn ask(bin: &str, root: &str, logs: [&str; 2], payload: &str) -> Result<(i32, String, String), Fault> {
     let set = [
-        ("GUARD_KIT_LOG".to_string(), log.to_string()),
+        ("GUARD_KIT_LOG".to_string(), logs[0].to_string()),
+        ("GUARD_KIT_PRIOR_ART_LOG".to_string(), logs[1].to_string()),
         ("GATE_SDK_NATIVE_BIN".to_string(), bin.to_string()),
         ("PWD".to_string(), root.to_string()),
     ];

@@ -1291,3 +1291,7 @@ fallthrough	touch ../outside
 
 # fall-through logging — anything else falls through to the friction log
 fallthrough	make build
+# the prior-art advisory carries no note under the empty default, so a grep over a ~/-led path
+# still falls through (guard-kit/SPEC.md §The prior-art advisory); its noted cases run in
+# gate-tests/guard-config-knobs.test.sh
+fallthrough	grep -rn release ~/old-runs/

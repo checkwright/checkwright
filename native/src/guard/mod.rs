@@ -4,6 +4,7 @@ pub mod bash;
 pub mod engine;
 pub mod host;
 pub mod powershell;
+pub mod prior_art;
 pub mod reader;
 mod rules;
 pub mod text;

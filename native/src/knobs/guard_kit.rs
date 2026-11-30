@@ -1,5 +1,5 @@
 // spec: guard-kit/SPEC.md §Layout and configuration — guard-kit's static knob table and validator
-use super::{scalar, Kit, Resolve, Row, Shape, Value, Values};
+use super::{keyed, scalar, Kit, Resolve, Row, Shape, Value, Values};
 
 fn under(resolve: Resolve, input: &str, base: &str) -> Result<Value, String> {
     resolve(input).map(|(d, _)| Value::Scalar(format!("{}/{}", d.wire(), base)))
@@ -13,6 +13,10 @@ fn wakeup_log(resolve: Resolve) -> Result<Value, String> {
     under(resolve, "GATE_SDK_WORKFLOW_DIR", "wakeup-attempts.log")
 }
 
+fn prior_art_log(resolve: Resolve) -> Result<Value, String> {
+    under(resolve, "GATE_SDK_WORKFLOW_DIR", "prior-art-hits.log")
+}
+
 pub const KIT: Kit = Kit {
     root: "guard-kit",
     rows: &[
@@ -23,6 +27,9 @@ pub const KIT: Kit = Kit {
         Row::indexed("GUARD_KIT_BREADTH_PROBES", &[]),
         Row::indexed("GUARD_KIT_DOOR_ROOTS", &[]),
         Row::keyed("GUARD_KIT_BREADTH_DECLARED", &[]),
+        Row::indexed("GUARD_KIT_PRIOR_ART_ROOTS", &[]),
+        Row::keyed("GUARD_KIT_PRIOR_ART_MAP", &[]),
+        Row::derived("GUARD_KIT_PRIOR_ART_LOG", Shape::Scalar, prior_art_log, &["GATE_SDK_WORKFLOW_DIR"]),
         Row::indexed("GUARD_KIT_RO_SCRIPTS", &["check-*.sh"]),
         Row::indexed("GUARD_KIT_SCRATCH_DIRS", &[".tmp"]),
         Row::indexed(
@@ -63,5 +70,34 @@ fn validate(v: &Values) -> Vec<String> {
     }
     let host = scalar(v, "GUARD_KIT_SCRATCH_POWERSHELL");
     errs.extend(host.and_then(|s| crate::substrate::host_refusal("GUARD_KIT_SCRATCH_POWERSHELL", s)));
+    for (key, value) in keyed(v, "GUARD_KIT_PRIOR_ART_MAP").unwrap_or_default().iter() {
+        errs.extend(map_refusal(key, value));
+    }
     errs
+}
+
+// spec: guard-kit/SPEC.md §Layout and configuration — a prior-art map value names a file and a
+// heading either side of its `§`
+fn map_refusal(key: &str, value: &str) -> Option<String> {
+    match value.split_once('§') {
+        Some((file, heading)) if !file.trim().is_empty() && !heading.trim().is_empty() => None,
+        _ => Some(format!(
+            "GUARD_KIT_PRIOR_ART_MAP[{}] must be <file>§<heading>, a file and a heading either side of the § (got '{}')",
+            key, value
+        )),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // spec: guard-kit/SPEC.md §Layout and configuration — a map value with no `§`, or an empty side
+    #[test]
+    fn a_prior_art_map_value_names_a_file_and_a_heading() {
+        assert_eq!(map_refusal("release", "RELEASING.md§The procedure"), None);
+        for bad in ["RELEASING.md", "§The procedure", "RELEASING.md§", " § "] {
+            assert!(map_refusal("release", bad).is_some_and(|e| e.contains("release")), "{:?}", bad);
+        }
+    }
 }

@@ -1,11 +1,11 @@
 // spec: guard-kit/SPEC.md §The shell guard — the `PreToolUse` shell guard: the consumer's rule
-// command runs first, then the payload's tool selects a reader, the rule table decides, and a call
-// nothing decided is logged.
+// command runs first, the payload's tool selects a reader, the rule table decides with the prior-art
+// note and any consumer fault carried on its verdict, and a call nothing decided is logged.
 use crate::exit;
 use crate::guard::engine::{self, Cmd, Verdict};
 use crate::guard::host::{self, Host};
-use crate::guard::reader;
-use crate::hook::binding::{BACKGROUND, TOOL_INPUT, TOOL_NAME};
+use crate::guard::{prior_art, reader};
+use crate::hook::binding::{BACKGROUND, TOOL_INPUT, TOOL_NAME, WORKING_DIR};
 use crate::hook::{self, Payload};
 use crate::{proc, programs};
 use serde_json::Value;
@@ -56,6 +56,15 @@ pub fn run(payload: &Payload) -> i32 {
         Ok(h) => h,
         Err(e) => return refused(&e),
     };
+    let note = match shell {
+        engine::Shell::Bash => prior_art::note(&host, cmd, p.get(WORKING_DIR).and_then(Value::as_str)),
+        engine::Shell::PowerShell => None,
+    };
+    let carried = match (note, fault) {
+        (Some(n), Some(f)) => Some(format!("{}\n{}", n, f)),
+        (n, f) => n.or_else(|| f.map(String::from)),
+    };
+    let fault = carried.as_deref();
     let verdict = engine::decide(reader, shell, &host, &Cmd::new(cmd)).map(|v| match v {
         Verdict::Block(m) => Verdict::Block(reader::unmark(&m)),
         Verdict::Advise(m) => Verdict::Advise(reader::unmark(&m)),

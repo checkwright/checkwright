@@ -39,6 +39,8 @@ scripts/*-config.local.knobs
 # the same triage pass as the friction log; unwired here, so it appears only
 # where a consumer registers the hook)
 .workflow/wakeup-attempts.log
+# guard-kit prior-art advisory hit log (counted by verb and section at the same triage pass)
+.workflow/prior-art-hits.log
 # drift-kit per-iteration scratch log (drained at close-stage knowledge-friction triage)
 .workflow/knowledge-friction.log
 # delegation-kit SubagentStop probe log (advisory close surface, cleared at triage)

@@ -25,6 +25,9 @@ GUARD_KIT_BREADTH_DECLARED[Bash(gh repo *)] = operator-ruled 2026-08-23 out of g
 GUARD_KIT_BREADTH_DECLARED[Bash(gh release *)] = operator-ruled 2026-08-23 out of guard-grant-review, on the same review. This is the sharpest of the four — gh release delete destroys one of this project's two shipping transports — and it is declared rather than narrowed because the close stage cuts, edits and verifies releases itself (RELEASING.md §The procedure, from *Tag the stamp commit, then drain the release declaration surface* through *Verify the GitHub Release body*) across subcommands no fixed glob enumerates
 GUARD_KIT_BREADTH_DECLARED[Bash(gh secret *)] = operator-ruled 2026-08-23 out of guard-grant-review, on the same review. Secret rotation is the ops workflow it serves, and a rotation is a set-then-verify pair whose argument shape is the secret name, which is exactly what a glob cannot bound
 
+# spec: guard-kit/SPEC.md §The prior-art advisory — the procedure a session most plausibly re-derives from a past close's evidence, mapped to the section owning it; the past-evidence roots are local paths, bound in the gitignored overlay
+GUARD_KIT_PRIOR_ART_MAP[release] = RELEASING.md§The procedure
+
 # spec: guard-kit/SPEC.md §Consumer rules — this repo's own rules, a command the shell guard runs ahead of its generic ruleset
 GUARD_KIT_CONSUMER_RULES_CMD[] = bash
 GUARD_KIT_CONSUMER_RULES_CMD[] = scripts/guard-rules.sh

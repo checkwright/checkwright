@@ -31,7 +31,7 @@ payload() {
 # One member call under a knob file, from a scratch checkout: stdout to $tmp/out, stderr to
 # $tmp/err, the exit status echoed — 2 = blocked, 0 = anything else.
 member() {  # $1=config file $2=command
-    (cd "${CWD:-$tmp/cwd}" && payload "$2" | GUARD_KIT_KNOB_FILE="$1" GUARD_KIT_LOG="$tmp/friction.log" "$BIN" --hook shell-guard >"$tmp/out" 2>"$tmp/err")
+    (cd "${CWD:-$tmp/cwd}" && payload "$2" | GUARD_KIT_KNOB_FILE="$1" GUARD_KIT_LOG="$tmp/friction.log" GUARD_KIT_PRIOR_ART_LOG="$tmp/hits.log" "$BIN" --hook shell-guard >"$tmp/out" 2>"$tmp/err")
     echo $?
 }
 
@@ -160,6 +160,62 @@ want "malformed-knob-file" "$tmp/malformed.knobs" "cat README.md" 2 "malformed.k
 checks=$((checks + 1))
 grep -qF "Read tool" "$tmp/err" && { echo "  FAIL [no-rule-on-refusal]: a rule ran under a refused config: $(cat "$tmp/err")"; fails=$((fails + 1)); }
 
+# --- the prior-art advisory: a word under a root and another word holding a mapped verb carry the
+#     note of the section owning the verb's procedure on whatever verdict decides, and never change it
+mkdir -p "$tmp/home/old"
+printf '## Cmd\n\nProcedure: bash run.sh\n\n## Steps\n\nProcedure: steps\n\n1. one\n\n## Plain\n\nText.\n' >"$tmp/cwd/P.md"
+{
+    printf 'GUARD_KIT_PRIOR_ART_ROOTS[] = rel-runs\nGUARD_KIT_PRIOR_ART_ROOTS[] = ~/old\nGUARD_KIT_PRIOR_ART_ROOTS[] = %s/runs\n' "$tmp"
+    printf 'GUARD_KIT_PRIOR_ART_MAP[release] = P.md§Cmd\nGUARD_KIT_PRIOR_ART_MAP[ship] = P.md§Steps\n'
+    printf 'GUARD_KIT_PRIOR_ART_MAP[deploy] = P.md§Plain\nGUARD_KIT_PRIOR_ART_MAP[gone] = P.md§Missing\n'
+} >"$tmp/pa.knobs"
+printf 'GUARD_KIT_PRIOR_ART_ROOTS[] = rel-runs\nGUARD_KIT_PRIOR_ART_MAP[release] = P.md\n' >"$tmp/pa-bad.knobs"
+pa() {  # $1=label $2=command $3=want (allow|advise|block|fallthrough) $4=text the note carries, empty for no note
+    checks=$((checks + 1))
+    local rc got=fallthrough
+    rc="$(HOME="$tmp/home" member "$tmp/pa.knobs" "$2")"
+    if [[ "$rc" == 2 ]]; then got=block
+    elif grep -qF '"permissionDecision":"allow"' "$tmp/out"; then got=allow
+    elif grep -qF '"additionalContext"' "$tmp/out"; then got=advise
+    fi
+    if [[ "$got" != "$3" ]]; then
+        echo "  FAIL [$1]: '$2' was $got, want $3 — $(cat "$tmp/out" "$tmp/err")"
+        fails=$((fails + 1))
+    elif [[ -n "$4" ]] && ! grep -qF -- "$4" "$tmp/out" "$tmp/err"; then
+        echo "  FAIL [$1]: '$2' did not carry '$4': $(cat "$tmp/out" "$tmp/err")"
+        fails=$((fails + 1))
+    elif [[ -z "$4" ]] && grep -qF 'prior-art advisory' "$tmp/out" "$tmp/err"; then
+        echo "  FAIL [$1]: '$2' carried a note: $(cat "$tmp/out" "$tmp/err")"
+        fails=$((fails + 1))
+    fi
+}
+cmd_note="\`P.md\` §\`Cmd\` runs this procedure with \`bash run.sh\`"
+pa "pa-granted"        "grep -rn release rel-runs/x" allow "$cmd_note"
+: >"$tmp/friction.log"
+pa "pa-fallthrough"    "make release-notes $tmp/runs/2" advise "$cmd_note"
+checks=$((checks + 1))
+[[ "$(wc -l <"$tmp/friction.log")" -eq 1 ]] || { echo "  FAIL [pa-fallthrough-logged]: the noted fall-through logged no line"; fails=$((fails + 1)); }
+pa "pa-no-root"        "grep -rn release src" allow ""
+pa "pa-no-verb"        "grep -rn tag rel-runs" allow ""
+pa "pa-root-word-only" "grep -rn x rel-runs/release" allow ""
+pa "pa-home-root"      "make Release ~/old/a" advise "$cmd_note"
+pa "pa-steps"          "grep -rn ship rel-runs" allow "the procedure is the steps of \`P.md\` §\`Steps\`"
+pa "pa-undeclared"     "grep -rn deploy rel-runs" allow "\`P.md\` §\`Plain\` owns this procedure"
+pa "pa-stale"          "grep -rn gone rel-runs" allow "\`P.md\` holds no section headed \`Missing\`"
+pa "pa-block"          'grep -rn release rel-runs/$X' block "$cmd_note"
+TOOL=PowerShell pa "pa-powershell" "Select-String release rel-runs/x" fallthrough ""
+: >"$tmp/hits.log"
+pa "pa-hits"           "grep -rn -e release -e ship rel-runs/x" allow "$cmd_note"
+checks=$((checks + 1))
+want_hits="$(printf 'rel-runs\trelease\tP.md§Cmd\nrel-runs\tship\tP.md§Steps')"
+[[ "$(cut -f2- "$tmp/hits.log")" == "$want_hits" ]] || { echo "  FAIL [pa-hit-lines]: $(cat "$tmp/hits.log")"; fails=$((fails + 1)); }
+: >"$tmp/hits.log"
+pa "pa-private"        "grep -rn release-SENTINEL7 rel-runs/deep/below build.host.invalid" allow "$cmd_note"
+checks=$((checks + 1))
+[[ "$(wc -l <"$tmp/hits.log")" -eq 1 ]] && ! grep -qE 'SENTINEL7|deep/below|host\.invalid' "$tmp/hits.log" \
+    || { echo "  FAIL [pa-private]: a call word reached the hit log: $(cat "$tmp/hits.log")"; fails=$((fails + 1)); }
+want "pa-map-refused" "$tmp/pa-bad.knobs" "git status" 2 "GUARD_KIT_PRIOR_ART_MAP[release] must be <file>§<heading>"
+
 # --- the steer door is gate-sdk's command spelling of GATE_SDK_NATIVE_BIN: './'-prefixed when
 #     relative, as written when absolute
 door_case() {  # $1=label $2=GATE_SDK_NATIVE_BIN value
@@ -179,5 +235,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "guard-config-knobs.test: $fails of $checks assertion(s) failed"
     exit 1
 fi
-echo "guard-config-knobs.test: ok ($checks assertions; GUARD_KIT_SEARCH_TOOLS fires rules \`find_glob\` and \`git_grep\` on its own member each and leaves them inert when empty, and each firing corrective names its bare fallback; GUARD_KIT_RO_FORMS grants an added roster member only once declared, and a consumer entry replaces the kit's declaration; an empty GUARD_KIT_WRITE_BINS withholds the write utilities and keeps the bounded redirect, and a member the grammar lacks is withheld; rule \`git_c_root\`'s arm (d) fires on a respelled path naming the knob's resolved file and not on a differing one; GUARD_KIT_SCRATCH_POWERSHELL steers a PowerShell scratch body to the runner's PowerShell path when set, to a bash body when empty, and refuses a value naming no PowerShell host; the member blocks with the refusal on a missing or malformed knob file and runs no rule; the steer door is gate_native_bin_spelled's spelling)"
+echo "guard-config-knobs.test: ok ($checks assertions; GUARD_KIT_SEARCH_TOOLS fires rules \`find_glob\` and \`git_grep\` on its own member each and leaves them inert when empty, and each firing corrective names its bare fallback; GUARD_KIT_RO_FORMS grants an added roster member only once declared, and a consumer entry replaces the kit's declaration; an empty GUARD_KIT_WRITE_BINS withholds the write utilities and keeps the bounded redirect, and a member the grammar lacks is withheld; rule \`git_c_root\`'s arm (d) fires on a respelled path naming the knob's resolved file and not on a differing one; GUARD_KIT_SCRATCH_POWERSHELL steers a PowerShell scratch body to the runner's PowerShell path when set, to a bash body when empty, and refuses a value naming no PowerShell host; the prior-art advisory notes a call holding a root word and a mapped verb with its section's declaration on the verdict that decides it, ~/-led and relative roots resolving, logs each fired key's root, verb and section and no word of the call, and a map value with no § refuses; the member blocks with the refusal on a missing or malformed knob file and runs no rule; the steer door is gate_native_bin_spelled's spelling)"
 exit 0
