@@ -1,0 +1,1 @@
+foreign-run: contract=1.0.0 adapter=c mode=audit class=judgment sandbox=audit key=k5 budget=PAUSE exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none patch=none sent=none -> FAILED (budget: used=92% age=40s resets_in=3600s)

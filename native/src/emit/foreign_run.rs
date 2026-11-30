@@ -371,8 +371,74 @@ struct Run<'a> {
     sent: Option<PathBuf>,
 }
 
-fn show(p: &Option<PathBuf>) -> String {
-    p.as_ref().map_or("none".to_string(), |p| p.display().to_string())
+// spec: delegation-kit/SPEC.md §The line contract — `contract` opens every line
+const CONTRACT: &str = "1.0.0";
+
+fn show(p: &Option<PathBuf>) -> Vec<u8> {
+    p.as_ref().map_or(b"none".to_vec(), |p| os_bytes(p.as_os_str()))
+}
+
+#[cfg(unix)]
+fn os_bytes(s: &std::ffi::OsStr) -> Vec<u8> {
+    use std::os::unix::ffi::OsStrExt;
+    s.as_bytes().to_vec()
+}
+
+// spec: delegation-kit/SPEC.md §The line contract — an unpaired surrogate takes its three-byte
+// generalized UTF-8 form, which the encoding then prints byte by byte
+#[cfg(windows)]
+fn os_bytes(s: &std::ffi::OsStr) -> Vec<u8> {
+    use std::os::windows::ffi::OsStrExt;
+    let mut out = Vec::new();
+    for unit in char::decode_utf16(s.encode_wide()) {
+        match unit {
+            Ok(c) => out.extend_from_slice(c.encode_utf8(&mut [0; 4]).as_bytes()),
+            Err(e) => {
+                let s = e.unpaired_surrogate();
+                out.extend_from_slice(&[0xE0 | (s >> 12) as u8, 0x80 | ((s >> 6) & 0x3F) as u8, 0x80 | (s & 0x3F) as u8]);
+            }
+        }
+    }
+    out
+}
+
+// spec: delegation-kit/SPEC.md §The line contract — ASCII whitespace, a control character, `%` and
+// every byte of no valid UTF-8 sequence print as `%` and two uppercase hex digits
+fn encoded(mut bytes: &[u8]) -> String {
+    let mut out = String::new();
+    let percent = |out: &mut String, run: &[u8]| run.iter().for_each(|b| out.push_str(&format!("%{:02X}", b)));
+    loop {
+        let (valid, bad) = match std::str::from_utf8(bytes) {
+            Ok(s) => (s, 0),
+            Err(e) => {
+                let good = std::str::from_utf8(&bytes[..e.valid_up_to()]).unwrap_or_default();
+                (good, e.error_len().unwrap_or(bytes.len() - e.valid_up_to()))
+            }
+        };
+        for c in valid.chars() {
+            if c == '%' || c.is_ascii_whitespace() || c.is_control() {
+                percent(&mut out, c.encode_utf8(&mut [0; 4]).as_bytes());
+            } else {
+                out.push(c);
+            }
+        }
+        let rest = &bytes[valid.len()..];
+        percent(&mut out, &rest[..bad]);
+        if bad == 0 {
+            return out;
+        }
+        bytes = &rest[bad..];
+    }
+}
+
+fn field(key: &str, value: impl AsRef<[u8]>) -> String {
+    format!("{}={}", key, encoded(value.as_ref()))
+}
+
+// spec: delegation-kit/SPEC.md §The line contract — the line's one writer: the version first, the
+// fields in order, and the tail one-lined as it prints
+fn render(prefix: &str, fields: &[String], tail: &str) -> String {
+    format!("{}: contract={} {} -> {}", prefix, CONTRACT, fields.join(" "), one_line(tail))
 }
 
 fn mode_name(sweep: bool) -> &'static str {
@@ -386,21 +452,23 @@ fn mode_name(sweep: bool) -> &'static str {
 impl Run<'_> {
     fn line(&self, verdict: &str, code: i32) -> Verdict {
         Verdict {
-            line: format!(
-                "foreign-run: adapter={} mode={} class={} sandbox={} key={} budget={} exit={} wall_ms={} {} report={} patch={} sent={} -> {}",
-                self.args.adapter,
-                mode_name(self.args.sweep),
-                dash(&self.class),
-                dash(&self.sandbox),
-                self.args.key,
-                self.budget,
-                self.exit,
-                self.wall,
-                self.spend,
-                show(&self.report),
-                show(&self.patch),
-                show(&self.sent),
-                verdict
+            line: render(
+                "foreign-run",
+                &[
+                    field("adapter", &self.args.adapter),
+                    field("mode", mode_name(self.args.sweep)),
+                    field("class", dash(&self.class)),
+                    field("sandbox", dash(&self.sandbox)),
+                    field("key", &self.args.key),
+                    field("budget", self.budget),
+                    field("exit", &self.exit),
+                    field("wall_ms", &self.wall),
+                    self.spend.clone(),
+                    field("report", show(&self.report)),
+                    field("patch", show(&self.patch)),
+                    field("sent", show(&self.sent)),
+                ],
+                verdict,
             ),
             code,
         }
@@ -750,11 +818,10 @@ enum Kind {
     Refused(String),
 }
 
-// spec: delegation-kit/SPEC.md §A caller-given workspace — a refused entry's path is spelled on one
-// line, a control character escaped, so neither its reason nor a refusal naming it breaks the verdict
+// spec: delegation-kit/SPEC.md §A caller-given workspace — a refused entry keeps its raw path, the
+// one entries sort and compare by, and its reason spells that path on one line
 fn refused(path: String, why: &str) -> Entry {
-    let path = one_line(&path);
-    let why = format!("{}: {}", path, why);
+    let why = format!("{}: {}", one_line(&path), why);
     Entry { path, kind: Kind::Refused(why), size: 0, modified: None, perms: None }
 }
 
@@ -1144,24 +1211,45 @@ struct Turn<'a> {
     patch: Option<PathBuf>,
 }
 
-impl Turn<'_> {
+impl<'a> Turn<'a> {
+    // spec: delegation-kit/SPEC.md §Resuming a session — a field the arm could not read before the
+    // spawn reads `-`
+    fn unread(key: &'a str) -> Self {
+        Turn {
+            key,
+            adapter: "-".to_string(),
+            mode: "-",
+            class: "-".to_string(),
+            sandbox: "-".to_string(),
+            turn: "-".to_string(),
+            budget: "-",
+            exit: "-".to_string(),
+            wall: "-".to_string(),
+            spend: unspent(),
+            report: None,
+            patch: None,
+        }
+    }
+
     fn line(&self, verdict: &str, code: i32) -> Verdict {
         Verdict {
-            line: format!(
-                "foreign-resume: adapter={} mode={} class={} sandbox={} key={} turn={} budget={} exit={} wall_ms={} {} report={} patch={} -> {}",
-                self.adapter,
-                self.mode,
-                self.class,
-                self.sandbox,
-                self.key,
-                self.turn,
-                self.budget,
-                self.exit,
-                self.wall,
-                self.spend,
-                show(&self.report),
-                show(&self.patch),
-                verdict
+            line: render(
+                "foreign-resume",
+                &[
+                    field("adapter", &self.adapter),
+                    field("mode", self.mode),
+                    field("class", &self.class),
+                    field("sandbox", &self.sandbox),
+                    field("key", self.key),
+                    field("turn", &self.turn),
+                    field("budget", self.budget),
+                    field("exit", &self.exit),
+                    field("wall_ms", &self.wall),
+                    self.spend.clone(),
+                    field("report", show(&self.report)),
+                    field("patch", show(&self.patch)),
+                ],
+                verdict,
             ),
             code,
         }
@@ -1177,19 +1265,7 @@ impl Turn<'_> {
 fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
     let dir = PathBuf::from(&cfg.base).join("foreign").join(key);
     let session_path = dir.join("session.txt");
-    let mut t = Turn {
-        key,
-        adapter: "-".to_string(),
-        mode: "-",
-        class: "-".to_string(),
-        sandbox: "-".to_string(),
-        turn: "-".to_string(),
-        budget: "-",
-        exit: "-".to_string(),
-        wall: "-".to_string(), spend: unspent(),
-        report: None,
-        patch: None,
-    };
+    let mut t = Turn::unread(key);
     let Ok(text) = std::fs::read_to_string(&session_path) else {
         return t.failed(&format!("no open session under {}", dir.display()));
     };
@@ -1333,7 +1409,7 @@ fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
 // keeps every report and the patch
 fn foreign_close(cfg: &Config, key: &str) -> Verdict {
     let dir = PathBuf::from(&cfg.base).join("foreign").join(key);
-    let failed = |why: String| Verdict { line: format!("foreign-resume: key={} -> FAILED ({})", key, why), code: exit::FAILED };
+    let failed = |why: String| closed(key, &format!("FAILED ({})", why), exit::FAILED);
     if !dir.join("session.txt").is_file() {
         return failed(format!("no open session under {}", dir.display()));
     }
@@ -1351,7 +1427,11 @@ fn foreign_close(cfg: &Config, key: &str) -> Verdict {
             }
         }
     }
-    Verdict { line: format!("foreign-resume: key={} -> CLOSED", key), code: 0 }
+    closed(key, "CLOSED", 0)
+}
+
+fn closed(key: &str, verdict: &str, code: i32) -> Verdict {
+    Verdict { line: render("foreign-resume", &[field("key", key)], verdict), code }
 }
 
 #[cfg(unix)]
@@ -1494,12 +1574,8 @@ pub fn resume(argv: &[String]) -> i32 {
     let v = match (config(), &a.prompt) {
         (Ok(cfg), Some(p)) => foreign_resume(&cfg, &a.key, p),
         (Ok(cfg), None) => foreign_close(&cfg, &a.key),
-        (Err(e), Some(_)) => {
-            Verdict { line: format!("foreign-resume: key={} budget=- -> FAILED (config: {})", a.key, e), code: exit::FAILED }
-        }
-        (Err(e), None) => {
-            Verdict { line: format!("foreign-resume: key={} -> FAILED (config: {})", a.key, e), code: exit::FAILED }
-        }
+        (Err(e), Some(_)) => Turn::unread(&a.key).failed(&format!("config: {}", e)),
+        (Err(e), None) => closed(&a.key, &format!("FAILED (config: {})", e), exit::FAILED),
     };
     println!("{}", v.line);
     v.code
@@ -2348,12 +2424,17 @@ mod tests {
     }
 
     // spec: delegation-kit/SPEC.md §A caller-given workspace — a write naming an ordinary entry whose
-    // name carries a control character is named escaped, and one the shape refuses is escaped once
+    // name carries a control character is named escaped, one the shape refuses is escaped once, and
+    // the first write is first in its raw path's byte order, not its escaped spelling's
     #[cfg(unix)]
     #[test]
     fn a_workspace_write_is_named_on_one_line() {
         let r = Repo::new("ws-escaped");
-        let cases = [(r#"touch "$(printf 'c\001\td')""#, r"c\u{1}\td"), (r#"touch "$(printf 'e\nf')""#, r"e\nf")];
+        let cases = [
+            (r#"touch "$(printf 'c\001\td')""#, r"c\u{1}\td"),
+            (r#"touch "$(printf 'e\nf')""#, r"e\nf"),
+            (r#"touch "$(printf 'a\nX')" aZ"#, r"a\nX"),
+        ];
         for (i, (script, path)) in cases.iter().enumerate() {
             let ws = workspace(&r, &format!("e{}", i));
             let v = foreign_run(&r.cfg(&["w=bash", "w=-c", &format!("w={}", script)], 60), &in_ws(&r, "w", &ws, &format!("escaped{}", i)));
@@ -2600,7 +2681,7 @@ mod tests {
         let paused = r.budgeted(r.session_cfg(OPEN_STDOUT, RESUME_ECHO, MARKER, 60), "s", "90", 0);
         let v = foreign_resume(&paused, "prompt", "answer.md");
         assert_eq!(v.code, 2, "{}", v.line);
-        assert!(v.line.starts_with("foreign-resume: adapter=s mode=audit class=- sandbox=- key=prompt turn=1 budget=PAUSE exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none patch=none -> FAILED (budget: used=90% "), "{}", v.line);
+        assert!(v.line.starts_with("foreign-resume: contract=1.0.0 adapter=s mode=audit class=- sandbox=- key=prompt turn=1 budget=PAUSE exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none patch=none -> FAILED (budget: used=90% "), "{}", v.line);
         assert!(r.read("session.txt").contains(" turn=1 "), "{}", r.read("session.txt"));
         assert!(r.run_dir().join("report.txt").is_file() && !r.run_dir().join("report.1.txt").exists(), "nothing is rotated");
         let v = foreign_resume(&r.budgeted(r.session_cfg(OPEN_STDOUT, RESUME_ECHO, MARKER, 60), "s", "10", 0), "prompt", "answer.md");
@@ -2686,7 +2767,7 @@ mod tests {
         assert_eq!(foreign_run(&cfg, &r.args("s", false)).code, 0);
         let v = foreign_resume(&cfg, "prompt", "answer.md");
         assert_eq!(v.code, 0, "{}", v.line);
-        assert!(unwalled(&v.line).starts_with("foreign-resume: adapter=s mode=audit class=- sandbox=- key=prompt turn=2 budget=OFF exit=0 wall_ms=N tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report="), "{}", v.line);
+        assert!(unwalled(&v.line).starts_with("foreign-resume: contract=1.0.0 adapter=s mode=audit class=- sandbox=- key=prompt turn=2 budget=OFF exit=0 wall_ms=N tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report="), "{}", v.line);
         assert!(v.line.ends_with("patch=none -> OK — resumable: --foreign-resume prompt <prompt-file>"), "{}", v.line);
         // comment-tier-exempt: a Windows bash stub prints the substituted path with forward slashes
         let answer = r.root.join("answer.md").display().to_string().replace('\\', "/");
@@ -2695,7 +2776,7 @@ mod tests {
         assert!(r.run_dir().join("stderr.1.txt").is_file());
         assert!(r.read("session.txt").contains(" turn=2 id=abc-1.x"), "{}", r.read("session.txt"));
         let closed = foreign_close(&cfg, "prompt");
-        assert_eq!((closed.code, closed.line.as_str()), (0, "foreign-resume: key=prompt -> CLOSED"));
+        assert_eq!((closed.code, closed.line.as_str()), (0, "foreign-resume: contract=1.0.0 key=prompt -> CLOSED"));
         assert!(!r.tree_kept() && !r.run_dir().join("session.txt").exists() && !r.run_dir().join("refs.txt").exists());
         assert!(r.run_dir().join("report.txt").is_file() && r.run_dir().join("report.1.txt").is_file(), "close keeps every report");
         let again = foreign_close(&cfg, "prompt");
@@ -2787,7 +2868,7 @@ mod tests {
         assert!(r.run_dir().join("report.2.txt").is_file(), "the failed turn's report was rotated");
         let v = foreign_resume(&cfg, "nope", "answer.md");
         assert_eq!(v.code, 2, "{}", v.line);
-        assert!(v.line.starts_with("foreign-resume: adapter=- mode=- class=- sandbox=- key=nope turn=- budget=- exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none"), "{}", v.line);
+        assert!(v.line.starts_with("foreign-resume: contract=1.0.0 adapter=- mode=- class=- sandbox=- key=nope turn=- budget=- exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none"), "{}", v.line);
         assert!(v.line.contains("FAILED (no open session under"), "{}", v.line);
     }
 
@@ -2799,7 +2880,7 @@ mod tests {
         let cfg = r.class_cfg(&["vend/judgment=g-9,deep", "vend/mechanical=g-1,low", "other/judgment=x,y"]);
         let v = foreign_run(&cfg, &r.classed("c", "judgment"));
         assert_eq!(v.code, 0, "{}", v.line);
-        assert!(v.line.starts_with("foreign-run: adapter=c mode=audit class=judgment sandbox=- key=prompt budget=OFF exit=0 "), "{}", v.line);
+        assert!(v.line.starts_with("foreign-run: contract=1.0.0 adapter=c mode=audit class=judgment sandbox=- key=prompt budget=OFF exit=0 "), "{}", v.line);
         assert_eq!(r.read("report.txt"), "session id: c1 m=g-9/e=deep\n");
         assert_eq!(
             r.read("session.txt"),
@@ -2816,7 +2897,7 @@ mod tests {
         let edited = r.class_cfg(&["vend/judgment=g-10,shallow"]);
         let v = foreign_resume(&edited, "prompt", "answer.md");
         assert_eq!(v.code, 0, "{}", v.line);
-        assert!(v.line.starts_with("foreign-resume: adapter=c mode=audit class=judgment sandbox=- key=prompt turn=2 "), "{}", v.line);
+        assert!(v.line.starts_with("foreign-resume: contract=1.0.0 adapter=c mode=audit class=judgment sandbox=- key=prompt turn=2 "), "{}", v.line);
         assert_eq!(r.read("report.txt"), "m=g-9/e=deep/c1\n");
         assert!(r.read("session.txt").contains(" class=judgment model=g-9 effort=deep "), "{}", r.read("session.txt"));
         assert_eq!(foreign_close(&edited, "prompt").code, 0);
@@ -2918,7 +2999,7 @@ mod tests {
         let cfg = r.sandbox_cfg(&table);
         let v = foreign_run(&cfg, &r.args("p", false));
         assert_eq!(v.code, 0, "{}", v.line);
-        assert!(v.line.starts_with("foreign-run: adapter=p mode=audit class=- sandbox=audit key=prompt budget=OFF exit=0 "), "{}", v.line);
+        assert!(v.line.starts_with("foreign-run: contract=1.0.0 adapter=p mode=audit class=- sandbox=audit key=prompt budget=OFF exit=0 "), "{}", v.line);
         assert_eq!(r.read("report.txt"), "session id: p1 --sandbox=ro-word\n");
         assert_eq!(
             r.read("session.txt"),
@@ -2943,7 +3024,7 @@ mod tests {
         let edited = r.sandbox_cfg(&["p/audit=wider-word"]);
         let v = foreign_resume(&edited, "prompt", "answer.md");
         assert_eq!(v.code, 0, "{}", v.line);
-        assert!(v.line.starts_with("foreign-resume: adapter=p mode=audit class=- sandbox=audit key=prompt turn=2 "), "{}", v.line);
+        assert!(v.line.starts_with("foreign-resume: contract=1.0.0 adapter=p mode=audit class=- sandbox=audit key=prompt turn=2 "), "{}", v.line);
         assert_eq!(r.read("report.txt"), "mode=ro-word/p1\n");
         assert!(r.read("session.txt").contains(" sandbox=audit confine=ro-word "), "{}", r.read("session.txt"));
     }
@@ -3001,5 +3082,93 @@ mod tests {
             v.line
         );
         assert!(r.read("session.txt").contains(" turn=1 "), "the session holds its turn");
+    }
+
+    fn contract_file(name: &str) -> String {
+        let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/contracts/foreign-run/v1").join(name);
+        std::fs::read_to_string(&p).unwrap_or_else(|e| panic!("cannot read {}: {}", p.display(), e))
+    }
+
+    fn fixed_run<'a>(args: &'a Args, budget: &'static str, exit: &str) -> Run<'a> {
+        Run {
+            args,
+            class: Some("judgment".to_string()),
+            sandbox: Some("audit".to_string()),
+            dir: PathBuf::new(),
+            budget,
+            exit: exit.to_string(),
+            wall: if exit == "-" { "-" } else { "48210" }.to_string(),
+            spend: if exit == "-" { unspent() } else { render_spend(&["1200", "340", "800", "64", "0.0125"]) },
+            report: (exit != "-").then(|| PathBuf::from(format!("/work/.tmp/foreign/{}/report.txt", args.key))),
+            patch: None,
+            sent: None,
+        }
+    }
+
+    fn fixed_args(key: &str, workspace: bool) -> Args {
+        Args {
+            adapter: "c".to_string(),
+            prompt: "prompt.md".to_string(),
+            sweep: false,
+            class: Some("judgment".to_string()),
+            sandbox: Some("audit".to_string()),
+            key: key.to_string(),
+            workspace: workspace.then(|| "src".to_string()),
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §The line contract — each golden is one line and its newline,
+    // rendered from fixed values by the arm's own renderer
+    #[test]
+    fn the_line_contract_goldens_match_the_renderer() {
+        let ok = fixed_args("k1", false);
+        let ws = fixed_args("k2", true);
+        let refused = fixed_args("k3", false);
+        let timed = fixed_args("k4", false);
+        let paused = fixed_args("k5", false);
+        let config = fixed_args("k6", false);
+        let odd = fixed_args("odd key", false);
+        let mut workspace = fixed_run(&ws, "OK", "0");
+        workspace.sent = Some(PathBuf::from("/work/.tmp/foreign/k2/sent.txt"));
+        let mut timeout = fixed_run(&timed, "OK", "timeout");
+        timeout.spend = unspent();
+        let mut unconfigured = fixed_run(&config, "-", "-");
+        (unconfigured.class, unconfigured.sandbox) = (None, None);
+        let mut encoded_run = fixed_run(&odd, "RESET-OK", "0");
+        encoded_run.report = Some(PathBuf::from("/work/a\u{7}b/.tmp/foreign/odd key/report.txt"));
+        let mut turn = Turn::unread("k1");
+        (turn.adapter, turn.mode, turn.class, turn.sandbox, turn.turn) =
+            ("c".to_string(), "audit", "judgment".to_string(), "audit".to_string(), "2".to_string());
+        (turn.budget, turn.exit, turn.wall) = ("OK", "0".to_string(), "30500".to_string());
+        turn.spend = render_spend(&["900", "210", "640", "-", "0.0081"]);
+        turn.report = Some(PathBuf::from("/work/.tmp/foreign/k1/report.txt"));
+        let cases = [
+            ("run-ok.txt", fixed_run(&ok, "OK", "0").line(&resume_clause("k1"), 0).line),
+            ("run-workspace.txt", workspace.line("OK", 0).line),
+            ("run-refused.txt", fixed_run(&refused, "OK", "0").line("REFUSED (audit wrote) — clone kept at /work/.tmp/foreign/k3/tree", 1).line),
+            ("run-timeout.txt", timeout.failed("timeout after 600s").line),
+            ("run-paused.txt", fixed_run(&paused, "PAUSE", "-").failed("budget: used=92% age=40s resets_in=3600s").line),
+            ("run-config.txt", unconfigured.failed("config: DELEGATION_KIT_FOREIGN_TIMEOUT is not a positive integer: soon").line),
+            ("run-encoded.txt", encoded_run.failed("git diff failed: fatal: bad object HEAD\nerror: invalid object").line),
+            ("resume-ok.txt", turn.line(&resume_clause("k1"), 0).line),
+            ("resume-config.txt", Turn::unread("k1").failed("config: DELEGATION_KIT_FOREIGN_TIMEOUT is not a positive integer: soon").line),
+            ("close.txt", closed("k1", "CLOSED", 0).line),
+            ("close-failed.txt", closed("k9", "FAILED (no open session under /work/.tmp/foreign/k9)", exit::FAILED).line),
+        ];
+        for (name, line) in cases {
+            let got = format!("{}\n", line);
+            assert_eq!(got, contract_file(name), "docs/contracts/foreign-run/v1/{} is stale; the renderer now writes:\n{}", name, got);
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §The line contract — the encoding leaves an ordinary value as it
+    // is and round-trips every byte it encodes
+    #[test]
+    fn a_value_is_percent_encoded_so_the_line_splits_by_key() {
+        assert_eq!(encoded(br"C:\work\.tmp/foreign/k1"), r"C:\work\.tmp/foreign/k1");
+        assert_eq!(encoded("a b\tc%d\u{7f}e\u{85}f\u{e9}".as_bytes()), "a%20b%09c%25d%7Fe%C2%85f\u{e9}");
+        assert_eq!(encoded(b"x\xffy\xed\xa0\x80z"), "x%FFy%ED%A0%80z");
+        assert_eq!(encoded(b"\xe2\x82"), "%E2%82");
+        assert_eq!(one_line(&one_line("a\nb")), one_line("a\nb"), "the tail pass is idempotent");
     }
 }

@@ -16,7 +16,7 @@
 
 ### foreign-run-line-contract
 
-[spec: SPEC-foreign-run-line-contract.md]
+[spec: delegation-kit/SPEC.md]
 
 An adopter engine parses the `--foreign-run` and `--foreign-resume` verdict lines by key, a reader outside the dispatcher. delegation-kit/SPEC.md §The foreign-vendor run grounds the line's having no published contract on its readers being the dispatcher and the landing commit, which this reader outdates. Every contract under `docs/contracts/` today is a JSON or SARIF document, so a line contract is a new kind there.
 

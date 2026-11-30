@@ -1,0 +1,1 @@
+foreign-resume: contract=1.0.0 adapter=c mode=audit class=judgment sandbox=audit key=k1 turn=2 budget=OK exit=0 wall_ms=30500 tokens_in=900 tokens_out=210 tokens_cached=640 tokens_cache_write=- cost=0.0081 report=/work/.tmp/foreign/k1/report.txt patch=none -> OK — resumable: --foreign-resume k1 <prompt-file>

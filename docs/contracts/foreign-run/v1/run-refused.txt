@@ -1,0 +1,1 @@
+foreign-run: contract=1.0.0 adapter=c mode=audit class=judgment sandbox=audit key=k3 budget=OK exit=0 wall_ms=48210 tokens_in=1200 tokens_out=340 tokens_cached=800 tokens_cache_write=64 cost=0.0125 report=/work/.tmp/foreign/k3/report.txt patch=none sent=none -> REFUSED (audit wrote) — clone kept at /work/.tmp/foreign/k3/tree

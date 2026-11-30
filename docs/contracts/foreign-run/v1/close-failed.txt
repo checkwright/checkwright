@@ -1,0 +1,1 @@
+foreign-resume: contract=1.0.0 key=k9 -> FAILED (no open session under /work/.tmp/foreign/k9)

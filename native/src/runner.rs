@@ -124,7 +124,8 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>]      run ev
           <dir> it runs an audit in that plain directory in place of the
           clone: a .git, a link or a write under it fails or refuses the run,
           and sent.txt, named by sent=, lists the prompt and every file it
-          holds. An adapter DELEGATION_KIT_FOREIGN_RESUME gives a resume form keeps its clone on
+          holds. The line is a versioned contract (contract=), its values
+          percent-encoded. An adapter DELEGATION_KIT_FOREIGN_RESUME gives a resume form keeps its clone on
           OK as an open session. An adapter DELEGATION_KIT_FOREIGN_HARNESS
           names requires --class and runs the model and effort its harness
           binds to that class in DELEGATION_KIT_FOREIGN_TIER_MODEL; any other

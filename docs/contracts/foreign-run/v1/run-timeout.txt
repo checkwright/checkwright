@@ -1,0 +1,1 @@
+foreign-run: contract=1.0.0 adapter=c mode=audit class=judgment sandbox=audit key=k4 budget=OK exit=timeout wall_ms=48210 tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=/work/.tmp/foreign/k4/report.txt patch=none sent=none -> FAILED (timeout after 600s)

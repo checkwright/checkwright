@@ -1,0 +1,1 @@
+foreign-resume: contract=1.0.0 adapter=- mode=- class=- sandbox=- key=k1 turn=- budget=- exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none patch=none -> FAILED (config: DELEGATION_KIT_FOREIGN_TIMEOUT is not a positive integer: soon)
