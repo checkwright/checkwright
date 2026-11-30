@@ -1140,8 +1140,3 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 ## Done
 
-- foreign-run-group-kill
-- foreign-run-post-turn-command
-- foreign-run-line-contract
-- foreign-run-reason-byte-order
-
