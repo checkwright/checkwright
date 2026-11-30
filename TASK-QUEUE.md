@@ -316,7 +316,7 @@ No gate catches a fixed hotfix ruler reintroduced into kit text: an operator-rul
 
 ### init-source-tree-refusal
 
-[cost: event/low] [surface: installer]
+[cost: event/low] [surface: installer] [recurrence: 2026-11-30]
 
 A close session's post-tag measurement ran the published `install.sh init` in this repo's own checkout, a `cd` that did not carry. It rewrote 22 tracked kit files and added 17 before failing at `--emit graph`, and the tree was restored by hand. `init`'s four preconditions (installer/SPEC.md §init) refuse no target that is a Checkwright source tree.
 
