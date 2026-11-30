@@ -662,6 +662,15 @@ mod tests {
         }
         let e = merged("bad-plan", &[], contract_file(PLAN, "malformed/chain-break.json").as_bytes(), &[shard(1, 0, "pass", ".", &[])]).expect_err("a chain break");
         assert_eq!(e.status(), 3, "{}", e.message);
+        for (golden, key, evidence) in [("plan.json", "plan", shard(1, 0, "pass", ".", &[])), ("plan.json", "verdict", shard(1, 0, "pass", ".", &[])), ("derived.json", "verdict", shard(5, 4, "pass", ".", &[]))] {
+            for bad in [json!(42), json!(null), json!({})] {
+                let mut p = contract_json(PLAN, golden);
+                p["base"][key] = bad.clone();
+                let e = merged("base-digest", &[], &bytes(&p), std::slice::from_ref(&evidence)).err().unwrap_or_else(|| panic!("a {} base's `{}` of {} merged", golden, key, bad));
+                assert_eq!((e.kind, e.status()), (Kind::Input, 3), "{} {} {}: {}", golden, key, bad, e.message);
+                assert!(e.message.contains("not 64 lowercase hex digits"), "{}", e.message);
+            }
+        }
     }
 
     const FIRST_RULE: &str = "first names the head whose status is fail, and is null where none is";

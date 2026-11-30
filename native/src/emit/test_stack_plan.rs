@@ -160,7 +160,7 @@ fn base_ok(b: &Map<String, Value>) -> Result<String, String> {
     if let Some(k) = COMPANIONS.iter().find(|k| own.contains(k) != b.contains_key(**k)) {
         return Err(format!("gives its {} `base` {} `{}`", status, if own.contains(k) { "no" } else { "a" }, k));
     }
-    let digest = |k: &str| b.get(k).and_then(Value::as_str).map_or(true, |s| hex_of(s, &[64]));
+    let digest = |k: &str| b.get(k).map_or(true, |x| x.as_str().is_some_and(|s| hex_of(s, &[64])));
     if !digest("verdict") || !digest("plan") {
         return Err("gives its `base` a `verdict` or `plan` that is not 64 lowercase hex digits".into());
     }
