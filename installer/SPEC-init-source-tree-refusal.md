@@ -21,16 +21,16 @@ Pairs `init-source-tree-refusal`. `init` vendors the payload's kit directories o
 The grounds, as a bullet list under the bullet:
 
 - **Why these two marks.** A vendored kit root never carries a `SPEC.md`, which the withholding arm asserts, so a kit-named directory holding one was not written by `init`. The crate is the source tree's second, independent mark. Requiring both keeps a consumer that keeps a document named `SPEC.md` in a directory sharing a kit's name installable, unless it also keeps a crate at `native/`.
+- **The premise's limit.** A vendored kit root carries no `SPEC.md` under the default withheld shape, which the withholding arm asserts on the package it builds. A publisher that sets `GATE_SDK_PAYLOAD_WITHHOLD` empty (gate-sdk/SPEC.md §Layout and configuration) ships one, and a kit directory a consumer copied by hand carries its own (§Vendoring without the installer). A consumer holding either, and a crate at `native/`, is refused with no valve, so it installs from a scratch repository's clone or not at all.
 - **Why the whole roster.** A selection naming no kit the source tree holds would install beside it, but the tree is still the package's source, and the next run with a wider selection would overwrite it. The refusal is about the tree, so the selection does not move it.
 - **Why no valve.** No install into a source tree is correct: the kits there are the source, and the payload is a lossy copy of them. A contributor who wants to watch `init` work runs it in a scratch repository, which the help names. `--force` keeps its one meaning.
 - **Why exit 2.** The request is refused as given, and the tree was not judged: it is the class of a run outside a work tree.
 - **Why after the work-tree check.** The marks are read at the toplevel, which the work-tree check finds. Before the clean check, so a source tree with work in progress is told what it is, not that it is dirty.
 
-### (2) The exit and refusal lists {mechanical}
+### (2) The refusal list and the comment {mechanical}
 
 **Not yet applied** —
 
-- §doctor's closing exit paragraph, "Two further exit statuses": "the verb runs outside a git work tree," becomes "the verb runs outside a git work tree or inside a Checkwright source tree,".
 - §update's refusal list "(not a git work tree, a repository git refuses, …)" gains "a Checkwright source tree" after "not a git work tree".
 - `native/src/installer/init.rs`' `vendor` checks the marks immediately after `required_root` and before the personal-mode read, and its `spec:` comment on the four preconditions says five.
 
@@ -45,8 +45,8 @@ A crate test in `native/src/installer/init.rs` holds the predicate: both marks r
 ## Producers and consumers
 
 - **The source-tree check.** Producer: `vendor`, after the work-tree check, reading the payload's kit roster and the toplevel (delta 1). The enabling configuration is none: the marks are the tree's own, and a source tree has both. Consumers: the refusal and its exit.
-- **`the work tree is a Checkwright source tree`.** Producer: the check (delta 1). Consumers: the operator reading the refusal, under `init` or `update`, each through `init`'s refusal shape and prefix (§update). The exit paragraph and the refusal list name it (delta 2).
-- **Point 2, roster-holding readers.** The precondition count and its bullets, the exit paragraph's exit-2 list, update's refusal list and `vendor`'s comment (deltas 1 and 2). Roster probe: `git grep -n -i -e 'four preconditions' -e 'outside a git work tree' -e 'not a git work tree, a repository'` over the tracked tree less `docs/posts/`.
+- **`the work tree is a Checkwright source tree`.** Producer: the check (delta 1). Consumers: the operator reading the refusal, under `init` or `update`, each through `init`'s refusal shape and prefix (§update). The new bullet states its exit and update's refusal list names it (deltas 1 and 2). §doctor's exit paragraph is not a reader: `doctor` never reaches `vendor`, so its exit-2 list is unchanged.
+- **Point 2, roster-holding readers.** The precondition count and its bullets, update's refusal list and `vendor`'s comment (deltas 1 and 2). Roster probe: `git grep -n -i -e 'four preconditions' -e 'outside a git work tree' -e 'not a git work tree, a repository'` over the tracked tree less `docs/posts/`.
 - **Point 5, narrowing.** The check narrows `init`'s accepted targets: a tree with both marks, which installed, is refused. Its red condition is a consumer whose tree carries both marks without being a source tree, which delta 1's grounds weigh. No smoke arm installs into a tree with both, since every consumer is fresh (`git grep -n 'Cargo.toml' -- native/src/emit/installer_smoke`, empty before build), so no existing arm reds.
 - **Point 6, every member.** The obligation ranges over every run reaching `vendor`, `init` and `update` under every flag, which is why the check sits ahead of every flag's branch (delta 1). `--user` reaches no `vendor` and installs into no repository (§The user install), so it is outside the range.
 
@@ -55,7 +55,7 @@ A crate test in `native/src/installer/init.rs` holds the predicate: both marks r
 Roster probe: `git grep -n -l -i -e 'four preconditions' -e 'outside a git work tree' -e 'not a git work tree, a repository'` over the tracked tree, less `docs/posts/`.
 
 - installer/SPEC.md §init — the count and the new bullet (delta 1).
-- installer/SPEC.md §doctor — the "Two further exit statuses" paragraph (delta 2).
+- installer/SPEC.md §doctor — the "Two further exit statuses" paragraph, unchanged: the check sits in `init`'s `vendor`, which `doctor` never calls. <!-- update-target-exempt: a different verb's exit list -->
 - installer/SPEC.md §update — the refusal list (delta 2).
 - installer/SPEC.md §The consumer smoke — the source-tree arm (delta 3).
 - native/src/installer/init.rs — the check, its comment and the crate test (deltas 1, 2 and 3).

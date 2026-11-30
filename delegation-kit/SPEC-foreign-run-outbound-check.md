@@ -33,8 +33,10 @@ The grounds, as a bullet list under the new paragraph:
 
 **Not yet applied** — the outbound check's words take `@RUN_DIR@` and `@WORKSPACE@` in one pass over each word's raw bytes, so a workspace path holding a token's text never re-expands, and a path that is not UTF-8 keeps its bytes. The act depends on `foreign-run-edge-defects`:
 
-- **Where it has landed**, as its active place ahead of this entry orders, the check's words go through the one-pass substitution that unit introduces for the post-turn command and the adapter, with the two tokens added to its table.
+- **Where it has landed**, as the iteration's set record orders it first, the check's words go through the one-pass substitution that unit introduces for the post-turn command and the adapter, with the two tokens added to its table.
 - **Where it has not**, this unit writes that one-pass substitution for the check's words alone, and moving the post-turn command and the adapter onto it stays `foreign-run-edge-defects`' act.
+
+Either order leaves one substitution function over a token table: the later unit adopts the earlier's and writes no second.
 
 ### (3) The run's order and the exits {mechanical} {user-facing: delta 1's direction, which the order and the exit list restate}
 
@@ -53,7 +55,7 @@ The verdict word and the exit are existing ones, and what follows the word is ou
 - §The foreign-vendor run's declared knob list gains `DELEGATION_KIT_FOREIGN_OUTBOUND_CMD` after `DELEGATION_KIT_FOREIGN_POST_TURN_CMD`, and so does `foreign_run::KNOBS`.
 - §Layout and configuration gains a row after `DELEGATION_KIT_FOREIGN_POST_TURN_CMD`:
 
-  > - `DELEGATION_KIT_FOREIGN_OUTBOUND_CMD` — each foreign adapter's outbound check (§A caller-given workspace), in the extractor's table shape and held to its validation: `@RUN_DIR@` substitutes as there, and a word containing `@WORKSPACE@` has the workspace's physical path substituted. Default empty, which runs no check, and the kit ships none, since what may leave the caller's directory is the consumer's rule. A clone run never reads it. Like the extractor it is a **command knob**, spawned from the toplevel.
+  > - `DELEGATION_KIT_FOREIGN_OUTBOUND_CMD` — each foreign adapter's outbound check (§A caller-given workspace), in the extractor's table shape and held to its validation: a word containing `@RUN_DIR@` has the run's absolute directory substituted, and one containing `@WORKSPACE@` the workspace's physical path, both in one pass. Default empty, which runs no check, and the kit ships none, since what may leave the caller's directory is the consumer's rule. A clone run never reads it. Like the extractor it is a **command knob**, spawned from the toplevel.
 
 - `native/src/knobs/delegation_kit.rs` gains the indexed row, and the table validation `DELEGATION_KIT_FOREIGN_POST_TURN_CMD` has, with its refusal cases.
 - delegation-kit/templates/delegation-config.knobs gains two commented rows after the post-turn command's, with a `spec:` line: `<adapter>=<program>` and `<adapter>=@WORKSPACE@`.
