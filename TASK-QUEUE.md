@@ -394,6 +394,22 @@ On Windows, a foreign run's job is terminated at its program's exit and at its b
 
 **Cost while deferred:** a Windows caller's stop-by-key owns what an interrupted executor leaves. About a quarter of a build session, plus a remote run, since no local host compiles the leg. Filed 2026-11-30 by foreign-run-reap-pass' close from its spec stage's gap bullet. Owner lookup: `KILL_ON_JOB_CLOSE`, `console control` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
 
+### foreign-run-edge-defects
+
+[cost: event/low] [surface: delegation-kit]
+
+Five edge defects of the foreign-vendor run, each re-verified by reading its code or section:
+
+- The interrupt hold's drop restores the dispositions without re-raising a caught signal, so one landing after a stop's last check and before the tree drops (the capture read and removal) is swallowed, then kills the next group at its first poll.
+- §The line contract tells a reader to split at its first `->`, yet a key such as `a->b` is one path component and prints unencoded. The unambiguous rule is the first ` -> `, which no value holds since a value's spaces are encoded.
+- The post-turn command substitutes `@RUN_DIR@` then `@KEY@` in sequence, so a key holding the text `@KEY@` re-expands inside the run directory, and the directory passes through a lossy display for a non-UTF-8 path.
+- No Windows test builds a name with an unpaired surrogate and asserts its published encoding.
+- **The id after the leader's reap** calls the reuse window one system call wide. A group that empties during a poll sleep can have its id reissued before the next probe, which then finds the new group live, so the window is up to one poll interval.
+
+**Deliverable:** the re-raise at the hold's last drop, one-pass token substitution over raw bytes, the split rule respelled inside v1 with no line change, a Windows encoding test, and the reuse limit restated or the probe moved to a member pid, each with a case.
+
+**Cost while deferred:** each defect needs a rare input, a late signal, an arrow or token inside a key, or a pid reissued within a poll interval, and a reader of the contract may split at the bare arrow. About half a build session, plus a remote run for the Windows test. Filed 2026-11-30 by foreign-run-reap-pass' close from its second-vendor review's five holding findings. Owner lookup: `unpaired surrogate`, `@KEY@`, `re-raise`, `reissued` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run and §The line contract.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
