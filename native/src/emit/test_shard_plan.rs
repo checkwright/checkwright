@@ -10,9 +10,9 @@ use std::io::Read;
 
 pub const KNOBS: &[&str] = &[];
 
-pub const CONTRACT: &str = "1.0.0";
+pub const CONTRACT: &str = "1.1.0";
 
-pub const USAGE: &str = "usage: --emit test-shard-plan --shards <n> (<list> | -)";
+pub const USAGE: &str = "usage: --emit test-shard-plan --shards <n> [--scope <scope-plan>] [--full] (<list> | -)";
 
 // spec: evidence-kit/SPEC.md §The test shards — the fixed read cap on every input of both arms
 pub const CAP: usize = 4_194_304;
@@ -173,7 +173,84 @@ pub fn assign(units: &[Unit], shards: u64) -> Vec<BTreeMap<(String, String, Stri
     out
 }
 
-pub fn render(units: &[Unit], shards: u64, list_digest: &str) -> String {
+// spec: evidence-kit/SPEC.md §The test shards — a plan's declared stage, read strictly: the kind
+// decides the shape, the shape's keys each well-typed, and a `none` stage names no head
+pub struct Stage {
+    pub kind: String,
+    pub base: Option<String>,
+    pub head: Option<String>,
+    pub root: String,
+    pub mapped: Vec<String>,
+    pub unowned: Vec<String>,
+    pub value: Value,
+}
+
+pub fn read_stage(v: &Value) -> Result<Stage, String> {
+    use super::merge_test_shards::hex_of;
+    let o = v.as_object().ok_or("is not an object")?;
+    let kind = o.get("kind").and_then(Value::as_str).filter(|k| ["full", "none", "scoped"].contains(k)).ok_or("gives no `kind` among full, none, scoped")?;
+    let paths = |k: &str| -> Result<Vec<String>, String> {
+        o.get(k)
+            .and_then(Value::as_array)
+            .and_then(|a| a.iter().map(|x| x.as_str().map(str::to_string)).collect::<Option<Vec<String>>>())
+            .ok_or_else(|| format!("gives its {} stage no `{}` array of strings", kind, k))
+    };
+    let named = ["base", "head", "scope"].iter().filter(|k| o.contains_key(**k)).count();
+    let scoped_by = kind == "scoped" || (kind == "full" && named > 0);
+    if !scoped_by && named > 0 {
+        return Err(format!("gives its {} stage a `base`, `head` or `scope`, which only a stage over a scope plan carries", kind));
+    }
+    let (mut base, mut head) = (None, None);
+    if scoped_by {
+        let commit = |k: &str| {
+            o.get(k).and_then(Value::as_str).filter(|s| hex_of(s, &[40, 64])).map(str::to_string).ok_or_else(|| format!("gives its {} stage no `{}` of 40 or 64 lowercase hex digits", kind, k))
+        };
+        base = Some(commit("base")?);
+        head = Some(commit("head")?);
+        o.get("scope").and_then(Value::as_str).filter(|s| hex_of(s, &[64])).ok_or_else(|| format!("gives its {} stage no `scope` digest of 64 lowercase hex digits", kind))?;
+    }
+    let (mut root, mut mapped, mut unowned) = (".".to_string(), Vec::new(), Vec::new());
+    if kind == "scoped" {
+        root = o.get("root").and_then(Value::as_str).filter(|r| !r.is_empty()).ok_or("gives its scoped stage no `root` as a non-empty string")?.to_string();
+        mapped = paths("mapped")?;
+        unowned = paths("unowned")?;
+    }
+    Ok(Stage { kind: kind.to_string(), base, head, root, mapped, unowned, value: v.clone() })
+}
+
+// spec: evidence-kit/SPEC.md §The test shards — the stage the flags declare, a scope plan's read as
+// §The test-scope plan's reader rules have it read
+fn stage_from(scope: Option<&str>, full: bool) -> Result<Value, Fault> {
+    let mut st = Map::new();
+    let Some(file) = scope else {
+        st.insert("kind".into(), if full { "full" } else { "none" }.into());
+        return Ok(Value::Object(st));
+    };
+    let bytes = read_capped(file, "scope plan")?;
+    let sp = super::test_scope_plan::read(&bytes).map_err(|e| Fault::input(format!("the scope plan {} {}", file, e)))?;
+    if !full && !sp.omitted.is_empty() {
+        return Err(Fault::input(format!(
+            "the scope plan {} omits its scoped stage for {} — a trigger runs the full suite, so split it with --full",
+            file,
+            sp.omitted.join(", ")
+        )));
+    }
+    let strs = |v: Vec<String>| Value::Array(v.into_iter().map(Value::String).collect());
+    st.insert("base".into(), sp.base.into());
+    st.insert("head".into(), sp.head.into());
+    st.insert("scope".into(), sha256::hex(&bytes).into());
+    if full {
+        st.insert("kind".into(), "full".into());
+    } else {
+        st.insert("kind".into(), "scoped".into());
+        st.insert("mapped".into(), strs(sp.mapped));
+        st.insert("root".into(), sp.root.into());
+        st.insert("unowned".into(), strs(sp.no_member));
+    }
+    Ok(Value::Object(st))
+}
+
+pub fn render(units: &[Unit], shards: u64, list_digest: &str, stage: &Value) -> String {
     let mut list = Vec::new();
     for (id, targets) in assign(units, shards).into_iter().enumerate() {
         let mut ts = Vec::new();
@@ -196,6 +273,7 @@ pub fn render(units: &[Unit], shards: u64, list_digest: &str) -> String {
     let mut inputs = Map::new();
     inputs.insert("list".into(), list_digest.into());
     inputs.insert("shards".into(), shards.into());
+    inputs.insert("stage".into(), stage.clone());
     let mut doc = Map::new();
     doc.insert("contract".into(), CONTRACT.into());
     doc.insert("inputs".into(), Value::Object(inputs));
@@ -210,11 +288,25 @@ pub fn shard_count(raw: &str) -> Option<u64> {
     raw.parse::<u64>().ok().filter(|n| digits && (1..=MAX_SHARDS).contains(n))
 }
 
-fn parse(args: &[String]) -> Result<(u64, String), Fault> {
+struct Args {
+    shards: u64,
+    scope: Option<String>,
+    full: bool,
+    list: String,
+}
+
+fn parse(args: &[String]) -> Result<Args, Fault> {
     let (mut shards, mut list): (Option<u64>, Option<String>) = (None, None);
+    let (mut scope, mut full): (Option<String>, bool) = (None, false);
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match a.as_str() {
+            "--scope" => match it.next() {
+                Some(v) if scope.is_none() && !v.is_empty() => scope = Some(v.clone()),
+                _ => return Err(Fault::usage(format!("--scope takes one non-empty value, once\n{}", USAGE))),
+            },
+            "--full" if !full => full = true,
+            "--full" => return Err(Fault::usage(format!("--full is taken once\n{}", USAGE))),
             "--shards" => match (it.next().and_then(|v| shard_count(v)), shards) {
                 (Some(n), None) => shards = Some(n),
                 _ => {
@@ -231,14 +323,15 @@ fn parse(args: &[String]) -> Result<(u64, String), Fault> {
     }
     let shards = shards.ok_or_else(|| Fault::usage(format!("no --shards given\n{}", USAGE)))?;
     let list = list.ok_or_else(|| Fault::usage(format!("no test list named — pass a file, or - for stdin\n{}", USAGE)))?;
-    Ok((shards, list))
+    Ok(Args { shards, scope, full, list })
 }
 
 fn plan(args: &[String]) -> Result<String, Fault> {
-    let (shards, list) = parse(args)?;
-    let bytes = read_capped(&list, "test list")?;
-    let units = read_list(&bytes, &list)?;
-    Ok(render(&units, shards, &sha256::hex(&bytes)))
+    let a = parse(args)?;
+    let stage = stage_from(a.scope.as_deref(), a.full)?;
+    let bytes = read_capped(&a.list, "test list")?;
+    let units = read_list(&bytes, &a.list)?;
+    Ok(render(&units, a.shards, &sha256::hex(&bytes), &stage))
 }
 
 pub fn emit(args: &[String]) -> Result<String, Fault> {
@@ -278,13 +371,15 @@ pub(crate) mod rules {
                     eval(root, resolve_ref(root, sub.as_str().unwrap()), v, &at, out);
                     false
                 }
-                "type" => !match sub.as_str().unwrap() {
+                "type" => !sub.as_array().map_or_else(|| vec![sub], |a| a.iter().collect()).iter().any(|t| match t.as_str().unwrap() {
                     "object" => v.is_object(),
                     "array" => v.is_array(),
                     "string" => v.is_string(),
                     "integer" => v.is_u64() || v.is_i64(),
+                    "boolean" => v.is_boolean(),
+                    "null" => v.is_null(),
                     t => panic!("the rules reader knows no type '{}'", t),
-                },
+                }),
                 "const" => v != sub,
                 "enum" => !sub.as_array().unwrap().contains(v),
                 "pattern" => v.as_str().is_some_and(|t| !Ere::compile(sub.as_str().unwrap()).unwrap().is_match(t)),
@@ -308,6 +403,7 @@ pub(crate) mod rules {
                     false
                 }
                 "minItems" => v.as_array().is_some_and(|a| (a.len() as u64) < sub.as_u64().unwrap()),
+                "maxItems" => v.as_array().is_some_and(|a| (a.len() as u64) > sub.as_u64().unwrap()),
                 "if" => {
                     let mut probe = Vec::new();
                     eval(root, sub, v, &at, &mut probe);
@@ -346,6 +442,7 @@ mod tests {
     use super::rules::{contract_file, contract_json, failures};
     use super::*;
     use crate::exit::Kind;
+    use serde_json::json;
     use std::collections::BTreeSet;
 
     fn owned(args: &[&str]) -> Vec<String> {
@@ -397,6 +494,104 @@ mod tests {
         let e = emit(&owned(&["--shards", "3", "no/such/list.jsonl"])).expect_err("unreadable");
         assert_eq!((e.kind, e.status()), (Kind::Input, 3));
         assert_eq!(format!("{}\n", e.stdout.unwrap_or_default()), contract_file(C, "error.json"));
+        let scope = scope_file("plan.json");
+        for (name, flags) in [("scoped.json", &["--scope", &scope][..]), ("full.json", &["--full"][..])] {
+            let got = staged("golden-stage", flags, list.as_bytes()).expect("the golden list plans");
+            assert_eq!(got, contract_file(C, name), "docs/contracts/test-shard-plan/v1/{} is stale; the split now writes:\n{}", name, got);
+        }
+    }
+
+    fn scope_file(name: &str) -> String {
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/contracts/test-scope-plan/v1").join(name).display().to_string()
+    }
+
+    fn staged(tag: &str, flags: &[&str], body: &[u8]) -> Result<String, Fault> {
+        let p = scratch(tag, body);
+        let mut args = vec!["--shards", "3"];
+        args.extend_from_slice(flags);
+        args.push(&p);
+        let got = emit(&owned(&args));
+        let _ = std::fs::remove_file(&p);
+        got
+    }
+
+    fn stage_of(plan: &str) -> Value {
+        serde_json::from_str::<Value>(plan).unwrap()["inputs"]["stage"].clone()
+    }
+
+    // spec: evidence-kit/SPEC.md §The test shards — the stage each pair of flags declares: the scope
+    // plan's base, head and digest, and for a scoped stage its root, its mapped paths and its
+    // no-member paths as unowned
+    #[test]
+    fn each_flag_pair_declares_its_stage() {
+        let list = contract_file(C, "list.jsonl");
+        let plan = staged("none", &[], list.as_bytes()).unwrap();
+        assert_eq!(stage_of(&plan), json!({"kind": "none"}));
+        let scope = scope_file("outside-only.json");
+        let digest = sha256::hex(std::fs::read(&scope).unwrap().as_slice());
+        let (b, h) = ("1".repeat(40), "2".repeat(40));
+        let got = stage_of(&staged("outside", &["--scope", &scope], list.as_bytes()).unwrap());
+        assert_eq!(
+            got,
+            json!({"base": b, "head": h, "kind": "scoped", "mapped": [], "root": ".", "scope": digest, "unowned": ["ci/run.sh", "docs/guide.md"]}),
+            "a no-member path is unowned"
+        );
+        let got = stage_of(&staged("outside-full", &["--full", "--scope", &scope], list.as_bytes()).unwrap());
+        assert_eq!(got, json!({"base": b, "head": h, "kind": "full", "scope": digest}));
+        let got = stage_of(&staged("mapped", &["--scope", &scope_file("mapped.json")], list.as_bytes()).unwrap());
+        assert_eq!((got["root"].clone(), got["mapped"].clone()), (json!("ws"), json!(["tools/gen.rs", "ws/fixtures/shared/case.json"])));
+        let e = staged("omitted", &["--scope", &scope_file("lock-omitted.json")], list.as_bytes()).expect_err("a trigger");
+        assert_eq!((e.kind, e.status()), (Kind::Input, 3));
+        assert!(e.message.contains("omits its scoped stage for lock") && e.message.contains("--full"), "{}", e.message);
+        let got = stage_of(&staged("omitted-full", &["--scope", &scope_file("lock-omitted.json"), "--full"], list.as_bytes()).unwrap());
+        assert_eq!(got["kind"], json!("full"));
+        for v in [stage_of(&plan), json!({"kind": "full"}), json!({"base": b, "head": h, "kind": "full", "scope": digest})] {
+            assert!(read_stage(&v).is_ok(), "{}", v);
+        }
+    }
+
+    // spec: evidence-kit/SPEC.md §The test shards — each scope-plan rule the split reads is an `input`
+    // fault at 3, and a stage outside the four shapes is refused by the stage reader
+    #[test]
+    fn each_scope_plan_rule_is_an_input_fault() {
+        let golden: Value = serde_json::from_str(&std::fs::read_to_string(scope_file("plan.json")).unwrap()).unwrap();
+        let edit = |f: &dyn Fn(&mut Value)| {
+            let mut v = golden.clone();
+            f(&mut v);
+            format!("{}\n", v).into_bytes()
+        };
+        let cases: Vec<(Vec<u8>, &str)> = vec![
+            (b"nope".to_vec(), "is not JSON"),
+            (edit(&|v| v["contract"] = json!("2.0.0")), "no `contract` of major 1"),
+            (edit(&|v| v["inputs"]["base"] = json!("ABC")), "no `inputs.base` of 40 or 64"),
+            (edit(&|v| v["inputs"]["head"] = json!(null)), "no `inputs.head` of 40 or 64"),
+            (edit(&|v| v["inputs"]["root"] = json!("")), "`inputs.root` that is no non-empty string"),
+            (edit(&|v| v["stages"] = json!([{"kind": "full"}])), "no scoped stage first"),
+            (edit(&|v| v["stages"][0]["omitted"] = json!("lock")), "no `omitted` array"),
+            (edit(&|v| v["unscoped"] = json!([{"path": "a", "reason": "elsewhere"}])), "no `reason` among"),
+            (edit(&|v| v["unscoped"] = json!([{"reason": "lock"}])), "no `path` string"),
+            (edit(&|v| v["mapped"] = json!([{"members": ["a"]}])), "a `mapped` entry with no `path`"),
+        ];
+        let list = contract_file(C, "list.jsonl");
+        for (bytes, rule) in &cases {
+            let p = std::env::temp_dir().join(format!("cw-test-shard-scope-{}", std::process::id()));
+            std::fs::write(&p, bytes).unwrap();
+            let e = staged("scope-rule", &["--scope", &p.display().to_string()], list.as_bytes()).expect_err(rule);
+            let _ = std::fs::remove_file(&p);
+            assert_eq!((e.kind, e.status()), (Kind::Input, 3), "{}: {}", rule, e.message);
+            assert!(e.contains(rule), "wanted '{}' in: {}", rule, e.message);
+        }
+        let shapes = [
+            (json!({"kind": "partial"}), "no `kind` among"),
+            (json!({"head": "1".repeat(40), "kind": "none"}), "only a stage over a scope plan carries"),
+            (json!({"head": "1".repeat(40), "kind": "full", "scope": "a".repeat(64)}), "no `base`"),
+            (json!({"base": "1".repeat(40), "head": "1".repeat(40), "kind": "scoped", "scope": "a".repeat(64), "root": ".", "mapped": []}), "no `unowned`"),
+            (json!({"base": "1".repeat(40), "head": "1".repeat(40), "kind": "scoped", "root": ".", "mapped": [], "unowned": []}), "no `scope` digest"),
+        ];
+        for (v, rule) in shapes {
+            let e = read_stage(&v).err().unwrap_or_else(|| panic!("{} was read", v));
+            assert!(e.contains(rule), "wanted '{}' in: {}", rule, e);
+        }
     }
 
     // spec: evidence-kit/SPEC.md §The test shards — the escaping golden is its key, the split
@@ -444,12 +639,16 @@ mod tests {
             &["--shards", "2", "a.jsonl", "b.jsonl"],
             &["--shards", "2", "-", "-"],
             &["--bogus", "--shards", "2", "-"],
+            &["--shards", "2", "--scope", "a.json", "--scope", "b.json", "-"],
+            &["--shards", "2", "--scope", "", "-"],
+            &["--shards", "2", "--scope"],
+            &["--shards", "2", "--full", "--full", "-"],
         ];
         for args in shapes {
             let e = emit(&owned(args)).expect_err("a refusal");
             assert_eq!((e.kind, e.status()), (Kind::Usage, 2), "{:?}: {}", args, e.message);
             assert!(e.message.ends_with(USAGE), "{:?}: {}", args, e.message);
-            assert_eq!(e.stdout.as_deref(), Some(r#"{"contract":"1.0.0","error":"usage"}"#));
+            assert_eq!(e.stdout.as_deref(), Some(r#"{"contract":"1.1.0","error":"usage"}"#));
         }
         assert_eq!(shard_count("1024"), Some(1024));
         assert_eq!(shard_count("1"), Some(1));
@@ -484,7 +683,7 @@ mod tests {
             let e = run_on("rule", "2", body.as_bytes()).expect_err(rule);
             assert_eq!((e.kind, e.status()), (Kind::Input, 3), "{}: {}", rule, e.message);
             assert!(e.contains(rule), "wanted '{}' in: {}", rule, e.message);
-            assert_eq!(e.stdout.as_deref(), Some(r#"{"contract":"1.0.0","error":"input"}"#));
+            assert_eq!(e.stdout.as_deref(), Some(r#"{"contract":"1.1.0","error":"input"}"#));
         }
     }
 
@@ -531,7 +730,7 @@ mod tests {
         assert_eq!(args_of("p", "doc", "p_lib"), ["-p", "p", "--doc"]);
         assert_eq!(args_of("p", "test", "integration"), ["-p", "p", "--test", "integration"]);
         assert_eq!(args_of("p", "example", "demo"), ["-p", "p", "--example", "demo"]);
-        let plan: Value = serde_json::from_str(&render(&[unit("q", "doc", "q", None)], 1, "0")).unwrap();
+        let plan: Value = serde_json::from_str(&render(&[unit("q", "doc", "q", None)], 1, "0", &json!({"kind": "none"}))).unwrap();
         assert_eq!(plan["shards"][0]["targets"][0].get("tests"), None, "a doc target carries no tests key");
     }
 
@@ -559,7 +758,12 @@ mod tests {
         ("doc-with-tests.json", "/properties/shards/items/properties/targets/items/$ref/then/not"),
         ("misassigned.json", ASSIGNMENT_RULE),
         ("list-digest.json", "/properties/inputs/properties/list/$ref/pattern"),
+        ("stage-kind.json", "/properties/inputs/properties/stage/$ref/properties/kind/enum"),
+        ("scoped-without-scope.json", "/properties/inputs/properties/stage/$ref/then/required"),
+        ("scoped-without-unowned.json", "/properties/inputs/properties/stage/$ref/then/required"),
     ];
+
+    const GOLDENS: &[&str] = &["plan.json", "scoped.json", "full.json"];
 
     const SHARD_COUNT_RULE: &str = "shards holds inputs.shards shards, each id its index";
     const ASSIGNMENT_RULE: &str = "each unit sits in the shard its key hashes to, and units counts them";
@@ -599,7 +803,9 @@ mod tests {
     #[test]
     fn the_golden_keeps_every_rule_and_each_malformed_plan_breaks_its_own() {
         let schema = contract_json(C, "schema.json");
-        assert_eq!(plan_failures(&schema, &contract_json(C, "plan.json")), Vec::<String>::new());
+        for name in GOLDENS {
+            assert_eq!(plan_failures(&schema, &contract_json(C, name)), Vec::<String>::new(), "{}", name);
+        }
         for (name, rule) in MALFORMED {
             let got = plan_failures(&schema, &contract_json(C, &format!("malformed/{}", name)));
             assert!(!got.is_empty() && got.iter().all(|l| l.starts_with(rule)), "malformed/{} breaks {:?}, not only {}", name, got, rule);
@@ -617,6 +823,14 @@ mod tests {
         assert_eq!((keys(&schema["properties"]), required(&schema)), (keys(&p), keys(&p)), "the plan's keys");
         let inputs = &schema["properties"]["inputs"];
         assert_eq!((keys(&inputs["properties"]), required(inputs)), (keys(&p["inputs"]), keys(&p["inputs"])), "inputs");
+        let stage = &schema["$defs"]["stage"];
+        let (mut s_union, mut s_common): (BTreeSet<String>, Option<BTreeSet<String>>) = (BTreeSet::new(), None);
+        for name in GOLDENS {
+            let st = &contract_json(C, name)["inputs"]["stage"];
+            s_union.extend(keys(st));
+            s_common = Some(s_common.map_or_else(|| keys(st), |c| c.intersection(&keys(st)).cloned().collect()));
+        }
+        assert_eq!((keys(&stage["properties"]), required(stage)), (s_union, s_common.unwrap_or_default()), "a stage's keys");
         let shard = &schema["properties"]["shards"]["items"];
         assert_eq!((keys(&shard["properties"]), required(shard)), (keys(&p["shards"][0]), keys(&p["shards"][0])), "a shard");
         let target = &schema["$defs"]["target"];

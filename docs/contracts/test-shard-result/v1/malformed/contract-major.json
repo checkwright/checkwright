@@ -1,6 +1,6 @@
 {
   "contract": "2.0.0",
-  "plan": "d4c8d1d419b25ba44852cfa8a3b019566d65ea54a0527daf7b036c8efa68f101",
+  "plan": "b996ad3e1e18c0f393e575367daf6de3e0a71baf18eae0a64c537757646943ec",
   "head": "0123456789abcdef0123456789abcdef01234567",
   "shard": 0,
   "host": "runner-0.ci.example",

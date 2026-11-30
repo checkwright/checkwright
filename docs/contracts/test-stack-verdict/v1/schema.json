@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://checkwright.dev/contracts/test-stack-verdict/v1/schema.json",
+  "title": "Checkwright test-stack verdict v1",
+  "description": "One stack plan's verifications judged by --merge-test-stack into the first failing head and the heads that may land. The rules a schema cannot state: first names the head whose status is fail; every head above it is unverified; land is below first and has no covered or unowned head at or below it; full names each unowned head against the head below it; verdict is pass where land is the top head, fail where first names one, else incomplete. A reader refuses a contract major it does not know, and ignores fields it does not know.",
+  "type": "object",
+  "required": ["base", "bisect", "contract", "findings", "first", "full", "heads", "land", "plan", "unowned", "verdict"],
+  "properties": {
+    "contract": {
+      "description": "The document's version, a Semantic Versioning 2.0 string; this major is 1.",
+      "type": "string",
+      "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$"
+    },
+    "verdict": { "enum": ["fail", "incomplete", "pass"] },
+    "plan": { "description": "The SHA-256 of the stack plan's bytes.", "$ref": "#/$defs/sha256" },
+    "base": { "description": "The stack plan's base, unchanged.", "$ref": "#/$defs/base" },
+    "land": { "description": "The head the caller may fast-forward its base to, or null.", "if": { "type": "null" }, "else": { "$ref": "#/$defs/commit" } },
+    "first": { "description": "The first failing head, or null.", "if": { "type": "null" }, "else": { "$ref": "#/$defs/commit" } },
+    "bisect": { "description": "The next probe owed, or null.", "if": { "type": "null" }, "else": { "$ref": "#/$defs/probe" } },
+    "full": { "description": "The --full run owed per unowned head, bottom first.", "type": "array", "items": { "$ref": "#/$defs/probe" } },
+    "unowned": { "description": "The policy the merge ran under: scoped only under --scoped-unowned.", "enum": ["full", "scoped"] },
+    "heads": {
+      "description": "One entry per stack head, bottom first.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1024,
+      "items": {
+        "type": "object",
+        "required": ["evidence", "head", "status"],
+        "properties": {
+          "head": { "$ref": "#/$defs/commit" },
+          "status": { "enum": ["covered", "fail", "missing", "pass", "unowned", "unverified"] },
+          "evidence": {
+            "description": "One entry per verification of the head, in digest order; plan is a test-shard verdict's shard plan digest.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["anchor", "digest", "kind", "outcome", "unowned"],
+              "properties": {
+                "anchor": { "$ref": "#/$defs/commit" },
+                "digest": { "$ref": "#/$defs/sha256" },
+                "kind": { "enum": ["full", "scoped"] },
+                "outcome": { "enum": ["fail", "pass"] },
+                "plan": { "$ref": "#/$defs/sha256" },
+                "unowned": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+              }
+            }
+          }
+        },
+        "if": { "properties": { "status": { "const": "missing" } } },
+        "then": { "properties": { "evidence": { "maxItems": 0 } } }
+      }
+    },
+    "findings": { "description": "One line per head neither pass nor covered, as the merge prints it to stderr.", "type": "array", "items": { "type": "string" } }
+  },
+  "$defs": {
+    "commit": { "type": "string", "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "probe": {
+      "description": "One verification to run: head, against anchor, the base or a head below it.",
+      "type": "object",
+      "required": ["anchor", "head"],
+      "properties": {
+        "anchor": { "$ref": "#/$defs/commit" },
+        "head": { "$ref": "#/$defs/commit" }
+      }
+    },
+    "base": {
+      "description": "The base and what holds it: proven by a full test-shard verdict at it, with that verdict's digest and its plan's; derived from a prior test-stack verdict landing it, with that verdict's digest, its base's status, the stacks back to a proven base and whether any was judged under --scoped-unowned; unproven, with neither.",
+      "type": "object",
+      "required": ["commit", "status"],
+      "properties": {
+        "commit": { "$ref": "#/$defs/commit" },
+        "status": { "enum": ["derived", "proven", "unproven"] },
+        "verdict": { "$ref": "#/$defs/sha256" },
+        "plan": { "$ref": "#/$defs/sha256" },
+        "from": { "enum": ["derived", "proven"] },
+        "depth": { "type": "integer", "minimum": 1 },
+        "scoped": { "type": "boolean" }
+      },
+      "if": { "properties": { "status": { "const": "proven" } } },
+      "then": { "required": ["plan", "verdict"], "properties": { "depth": false, "from": false, "scoped": false } },
+      "else": {
+        "if": { "properties": { "status": { "const": "derived" } } },
+        "then": { "required": ["depth", "from", "scoped", "verdict"], "properties": { "plan": false } },
+        "else": { "properties": { "depth": false, "from": false, "plan": false, "scoped": false, "verdict": false } }
+      }
+    }
+  }
+}

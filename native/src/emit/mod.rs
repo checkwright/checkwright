@@ -49,6 +49,7 @@ pub mod md_index;
 pub mod md_section;
 pub mod md_unwrap;
 pub mod merge_test_shards;
+pub mod merge_test_stack;
 pub mod parse_gates_log;
 pub mod overhead_meter;
 pub mod pack_installer;
@@ -84,6 +85,7 @@ pub mod statistics;
 pub mod support_table;
 pub mod test_scope_plan;
 pub mod test_shard_plan;
+pub mod test_stack_plan;
 pub mod roadmap;
 pub mod roadmap_lag;
 pub mod ruling_staleness;
@@ -845,6 +847,13 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         Arm::Emit(test_shard_plan::emit, Grammar::Parsed(test_shard_plan::USAGE)),
         test_shard_plan::KNOBS,
     ),
+    // spec: evidence-kit/SPEC.md §The test stack — a stack of heads checked as one linear chain from a
+    // named base and planned, each head's change recorded
+    (
+        "--emit-test-stack-plan",
+        Arm::Emit(test_stack_plan::emit, Grammar::Parsed(test_stack_plan::USAGE)),
+        test_stack_plan::KNOBS,
+    ),
     // spec: installer/SPEC.md §The update notice — read by doctor in process and by the
     // session-context hook's step 10
     (
@@ -1094,6 +1103,13 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         "--merge-test-shards",
         Arm::Run(merge_test_shards::run),
         merge_test_shards::KNOBS,
+    ),
+    // spec: evidence-kit/SPEC.md §The test stack — an `Arm::Run` because 1 is a stack that does not
+    // pass, 2 a refused set and 3 an unreadable input, a difference the `--emit-` collapse would erase
+    (
+        "--merge-test-stack",
+        Arm::Run(merge_test_stack::run),
+        merge_test_stack::KNOBS,
     ),
     // spec: evidence-kit/SPEC.md §import-gate-run — an `Arm::Run` because 1 is a contradiction with
     // nothing recorded, 2 a refusal and 3 an unreadable input, a difference the `--emit-` collapse

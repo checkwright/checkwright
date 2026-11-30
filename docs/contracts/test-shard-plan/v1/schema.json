@@ -14,10 +14,11 @@
     "inputs": {
       "description": "What the plan was computed from.",
       "type": "object",
-      "required": ["list", "shards"],
+      "required": ["list", "shards", "stage"],
       "properties": {
         "list": { "description": "The SHA-256 of the test list's bytes as read.", "$ref": "#/$defs/sha256" },
-        "shards": { "description": "The shard count the split was asked for.", "type": "integer", "minimum": 1, "maximum": 1024 }
+        "shards": { "description": "The shard count the split was asked for.", "type": "integer", "minimum": 1, "maximum": 1024 },
+        "stage": { "description": "What the caller declared its list to be.", "$ref": "#/$defs/stage" }
       }
     },
     "shards": {
@@ -36,6 +37,27 @@
   },
   "$defs": {
     "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "commit": { "type": "string", "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$" },
+    "stage": {
+      "description": "One of four shapes: none, the kind alone; full, the full suite, alone or with the base, head and scope digest of the scope plan that scoped its head; scoped, the scoped stage's units of that scope plan, with its root, its mapped paths and its no-member paths as unowned.",
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": { "enum": ["full", "none", "scoped"] },
+        "base": { "$ref": "#/$defs/commit" },
+        "head": { "$ref": "#/$defs/commit" },
+        "scope": { "$ref": "#/$defs/sha256" },
+        "root": { "type": "string", "minLength": 1 },
+        "mapped": { "type": "array", "items": { "type": "string" } },
+        "unowned": { "type": "array", "items": { "type": "string" } }
+      },
+      "if": { "properties": { "kind": { "const": "scoped" } } },
+      "then": { "required": ["base", "head", "mapped", "root", "scope", "unowned"] },
+      "else": {
+        "if": { "required": ["scope"] },
+        "then": { "required": ["base", "head"], "properties": { "kind": { "const": "full" } } }
+      }
+    },
     "target": {
       "description": "One compiled test target's units in this shard, dispatched with args. A doc target runs whole and carries no tests; any other names the tests of it this shard runs.",
       "type": "object",

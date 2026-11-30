@@ -4,7 +4,7 @@
   "title": "Checkwright test-shard verdict v1",
   "description": "One plan's shard results judged by --merge-test-shards: the run passes only when every planned unit ran exactly once and none failed. The rule a schema cannot state: counts.passed, ignored and failed sum to units. A reader refuses a contract major it does not know, and ignores fields it does not know.",
   "type": "object",
-  "required": ["contract", "counts", "failures", "findings", "head", "plan", "shards", "verdict"],
+  "required": ["contract", "counts", "failures", "findings", "head", "plan", "shards", "stage", "verdict"],
   "properties": {
     "contract": {
       "description": "The document's version, a Semantic Versioning 2.0 string; this major is 1.",
@@ -58,6 +58,31 @@
         }
       }
     },
-    "findings": { "description": "One line per shard that did not pass, as the merge prints it to stderr.", "type": "array", "items": { "type": "string" } }
+    "findings": { "description": "One line per shard that did not pass, as the merge prints it to stderr.", "type": "array", "items": { "type": "string" } },
+    "stage": { "description": "The plan's inputs.stage, carried unchanged; a plan of contract 1.0.x carries none and reads as the kind none.", "$ref": "#/$defs/stage" }
+  },
+  "$defs": {
+    "commit": { "type": "string", "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "stage": {
+      "description": "The test-shard plan's stage shape: none, the kind alone; full, alone or with the base, head and scope digest of its scope plan; scoped, with those and the root, mapped paths and unowned paths.",
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": { "enum": ["full", "none", "scoped"] },
+        "base": { "$ref": "#/$defs/commit" },
+        "head": { "$ref": "#/$defs/commit" },
+        "scope": { "$ref": "#/$defs/sha256" },
+        "root": { "type": "string", "minLength": 1 },
+        "mapped": { "type": "array", "items": { "type": "string" } },
+        "unowned": { "type": "array", "items": { "type": "string" } }
+      },
+      "if": { "properties": { "kind": { "const": "scoped" } } },
+      "then": { "required": ["base", "head", "mapped", "root", "scope", "unowned"] },
+      "else": {
+        "if": { "required": ["scope"] },
+        "then": { "required": ["base", "head"], "properties": { "kind": { "const": "full" } } }
+      }
+    }
   }
 }

@@ -34,7 +34,7 @@ fn failed(c: &proc::Completed, what: &str) -> Fault {
     Fault::tool(c.failure_report().map_or_else(|| what.to_string(), |r| format!("{}: {}", what, r)))
 }
 
-fn commit_of(top: &str, rev: &str) -> Result<Option<String>, Fault> {
+pub(crate) fn commit_of(top: &str, rev: &str) -> Result<Option<String>, Fault> {
     let c = git(top, &["rev-parse", "--verify", "--quiet", &format!("{}^{{commit}}", rev)])?;
     Ok(c.stdout().map(|o| String::from_utf8_lossy(o).trim().to_string()).filter(|s| !s.is_empty()))
 }

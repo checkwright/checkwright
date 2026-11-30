@@ -13,23 +13,29 @@ pub const KNOBS: &[&str] = &[since_base::KNOB];
 
 pub const CONTRACT: &str = "1.0.0";
 
-pub const USAGE: &str = "usage: --emit test-scope-plan [--base <ref>] [--head <rev>] [--root <dir>] (<metadata> | -)";
+// spec: evidence-kit/SPEC.md §The test-scope plan — the version a plan carrying `inputs.root`,
+// `inputs.map` or `mapped` is written at
+pub const CONTRACT_KEYED: &str = "1.1.0";
+
+pub const USAGE: &str = "usage: --emit test-scope-plan [--base <ref>] [--head <rev>] [--root <dir>] [--map <file>] (<metadata> | -)";
 
 struct Args {
     base: Option<String>,
     head: Option<String>,
     root: Option<String>,
+    map: Option<String>,
     doc: String,
 }
 
 fn parse(args: &[String]) -> Result<Args, Fault> {
-    let (mut base, mut head, mut root, mut doc) = (None, None, None, None);
+    let (mut base, mut head, mut root, mut map, mut doc) = (None, None, None, None, None);
     let mut it = args.iter();
     while let Some(a) = it.next() {
         let slot = match a.as_str() {
             "--base" => &mut base,
             "--head" => &mut head,
             "--root" => &mut root,
+            "--map" => &mut map,
             "-" => {
                 if doc.replace(a.clone()).is_some() {
                     return Err(Fault::usage(format!("a second document operand: {}\n{}", a, USAGE)));
@@ -50,7 +56,7 @@ fn parse(args: &[String]) -> Result<Args, Fault> {
         }
     }
     let doc = doc.ok_or_else(|| Fault::usage(format!("no metadata document named — pass a file, or - for stdin\n{}", USAGE)))?;
-    Ok(Args { base, head, root, doc })
+    Ok(Args { base, head, root, map, doc })
 }
 
 // spec: evidence-kit/SPEC.md §The test-scope plan — `--root` is repository-relative: an absolute
@@ -258,6 +264,57 @@ pub struct Inputs {
     pub metadata: String,
 }
 
+// spec: evidence-kit/SPEC.md §The test-scope plan — the path map: each key with the members it
+// names, and the digest of the bytes it was read from
+struct PathMap {
+    digest: String,
+    keys: Vec<(String, Vec<usize>)>,
+}
+
+fn bad_map(rule: impl Into<String>) -> Fault {
+    Fault::input(format!("the path map {}", rule.into()))
+}
+
+// spec: evidence-kit/SPEC.md §The test-scope plan — the map read strictly against the fed
+// document's members: every rule it breaks is an `input` fault naming the rule
+fn path_map(bytes: &[u8], members: &[Member]) -> Result<PathMap, Fault> {
+    let doc: Value = serde_json::from_slice(bytes).map_err(|e| bad_map(format!("is not JSON: {}", e)))?;
+    let obj = doc.as_object().ok_or_else(|| bad_map("is not one JSON object"))?;
+    let mut keys = Vec::new();
+    for (k, v) in obj {
+        if k.is_empty() {
+            return Err(bad_map("has an empty key"));
+        }
+        if walk::path_root(k).is_some() {
+            return Err(bad_map(format!("has the absolute key '{}' — name a path relative to the repository's top", k)));
+        }
+        if k.ends_with('/') {
+            return Err(bad_map(format!("has the key '{}', which ends in / — name the directory without it", k)));
+        }
+        if k.split('/').any(|s| s == "." || s == "..") {
+            return Err(bad_map(format!("has the key '{}', which holds a . or .. component", k)));
+        }
+        let names = v
+            .as_array()
+            .filter(|a| !a.is_empty())
+            .ok_or_else(|| bad_map(format!("gives the key '{}' a value that is not a non-empty array of member names", k)))?;
+        let mut at: Vec<usize> = Vec::new();
+        for n in names {
+            let n = n.as_str().ok_or_else(|| bad_map(format!("gives the key '{}' a member name that is not a string", k)))?;
+            let i = members
+                .iter()
+                .position(|m| m.name == n)
+                .ok_or_else(|| bad_map(format!("names '{}' under the key '{}', which is no member's name in the metadata document", n, k)))?;
+            if at.contains(&i) {
+                return Err(bad_map(format!("names member '{}' twice under the key '{}'", n, k)));
+            }
+            at.push(i);
+        }
+        keys.push((k.clone(), at));
+    }
+    Ok(PathMap { digest: sha256::hex(bytes), keys })
+}
+
 fn strings(v: &[&str]) -> Value {
     Value::Array(v.iter().map(|s| Value::String(s.to_string())).collect())
 }
@@ -273,14 +330,31 @@ fn unit(name: &str, reason: &str, companion: (&str, &str)) -> Value {
 
 // spec: evidence-kit/SPEC.md §The test-scope plan — the plan from the members and the changed
 // paths: classes, dependents and order, keys sorted and no insignificant whitespace
-fn render(inputs: &Inputs, members: &[Member], root: &str, changed: &[String]) -> String {
+fn render(inputs: &Inputs, members: &[Member], root: &str, map: Option<&PathMap>, changed: &[String]) -> String {
     let mut paths: Vec<&String> = changed.iter().collect();
     paths.sort();
     paths.dedup();
     let mut first: BTreeMap<usize, &str> = BTreeMap::new();
     let mut unscoped: Vec<(&str, &str)> = Vec::new();
     let mut omitted: BTreeSet<&str> = BTreeSet::new();
+    let mut mapped: Vec<(&str, Vec<&str>)> = Vec::new();
     for p in paths {
+        // spec: evidence-kit/SPEC.md §The test-scope plan — a mapped path keeps its class, scopes
+        // every member its keys name, and is never `no-member`
+        let named: BTreeSet<usize> = map
+            .into_iter()
+            .flat_map(|m| m.keys.iter())
+            .filter(|(k, _)| walk::at_or_under(k, p))
+            .flat_map(|(_, at)| at.iter().copied())
+            .collect();
+        for m in &named {
+            first.entry(*m).or_insert(p);
+        }
+        if !named.is_empty() {
+            let mut names: Vec<&str> = named.iter().map(|m| members[*m].name.as_str()).collect();
+            names.sort();
+            mapped.push((p, names));
+        }
         match classify(members, root, p) {
             Class::Trigger(r) => {
                 omitted.insert(r);
@@ -289,8 +363,8 @@ fn render(inputs: &Inputs, members: &[Member], root: &str, changed: &[String]) -
             Class::Member(m) => {
                 first.entry(m).or_insert(p);
             }
-            Class::NoMember => unscoped.push((p, "no-member")),
-            Class::Outside => {}
+            Class::NoMember if named.is_empty() => unscoped.push((p, "no-member")),
+            Class::NoMember | Class::Outside => {}
         }
     }
 
@@ -352,7 +426,28 @@ fn render(inputs: &Inputs, members: &[Member], root: &str, changed: &[String]) -
     ins.insert("head".into(), inputs.head.as_str().into());
     ins.insert("metadata".into(), inputs.metadata.as_str().into());
     let mut doc = Map::new();
-    doc.insert("contract".into(), CONTRACT.into());
+    if !root.is_empty() {
+        ins.insert("root".into(), root.into());
+    }
+    if let Some(m) = map {
+        ins.insert("map".into(), m.digest.as_str().into());
+        doc.insert(
+            "mapped".into(),
+            Value::Array(
+                mapped
+                    .into_iter()
+                    .map(|(p, names)| {
+                        let mut o = Map::new();
+                        o.insert("members".into(), strings(&names));
+                        o.insert("path".into(), p.into());
+                        Value::Object(o)
+                    })
+                    .collect(),
+            ),
+        );
+    }
+    let keyed = !root.is_empty() || map.is_some();
+    doc.insert("contract".into(), if keyed { CONTRACT_KEYED } else { CONTRACT }.into());
     doc.insert("inputs".into(), Value::Object(ins));
     doc.insert("stages".into(), Value::Array(vec![Value::Object(scoped), Value::Object(full)]));
     doc.insert(
@@ -372,6 +467,70 @@ fn render(inputs: &Inputs, members: &[Member], root: &str, changed: &[String]) -
     format!("{}\n", Value::Object(doc))
 }
 
+// spec: evidence-kit/SPEC.md §The test shards — a scope plan as the split and the stack merge
+// read it: the fields they take, each held to the contract's shape
+pub struct ScopeRead {
+    pub base: String,
+    pub head: String,
+    pub root: String,
+    pub mapped: Vec<String>,
+    pub no_member: Vec<String>,
+    pub omitted: Vec<String>,
+    pub units: usize,
+}
+
+pub fn read(bytes: &[u8]) -> Result<ScopeRead, String> {
+    use super::merge_test_shards::{contract_ok, hex_of};
+    let v: Value = serde_json::from_slice(bytes).map_err(|e| format!("is not JSON: {}", e))?;
+    let o = v.as_object().ok_or("is not one JSON object")?;
+    if !contract_ok(&v) {
+        return Err("carries no `contract` of major 1".into());
+    }
+    let inputs = o.get("inputs").and_then(Value::as_object).ok_or("has no `inputs` object")?;
+    let commit = |k: &str| {
+        inputs.get(k).and_then(Value::as_str).filter(|s| hex_of(s, &[40, 64])).map(str::to_string).ok_or_else(|| format!("gives no `inputs.{}` of 40 or 64 lowercase hex digits", k))
+    };
+    let (base, head) = (commit("base")?, commit("head")?);
+    let root = match inputs.get("root") {
+        None => ".".to_string(),
+        Some(Value::String(r)) if !r.is_empty() => r.clone(),
+        Some(_) => return Err("gives an `inputs.root` that is no non-empty string".into()),
+    };
+    let scoped = o
+        .get("stages")
+        .and_then(Value::as_array)
+        .and_then(|s| s.first())
+        .and_then(Value::as_object)
+        .filter(|s| s.get("kind").and_then(Value::as_str) == Some("scoped"))
+        .ok_or("has no scoped stage first in `stages`")?;
+    let omitted = scoped
+        .get("omitted")
+        .and_then(Value::as_array)
+        .and_then(|a| a.iter().map(|x| x.as_str().map(str::to_string)).collect::<Option<Vec<String>>>())
+        .ok_or("gives its scoped stage no `omitted` array of strings")?;
+    let units = scoped.get("units").and_then(Value::as_array).ok_or("gives its scoped stage no `units` array")?.len();
+    let mut no_member = Vec::new();
+    for u in o.get("unscoped").and_then(Value::as_array).ok_or("has no `unscoped` array")? {
+        let path = u.get("path").and_then(Value::as_str).ok_or("holds an `unscoped` entry with no `path` string")?;
+        match u.get("reason").and_then(Value::as_str) {
+            Some("no-member") => no_member.push(path.to_string()),
+            Some("lock" | "toolchain" | "workspace-manifest") => {}
+            _ => return Err(format!("gives the `unscoped` entry {} no `reason` among lock, no-member, toolchain, workspace-manifest", path)),
+        }
+    }
+    let mut mapped = Vec::new();
+    if let Some(m) = o.get("mapped") {
+        for e in m.as_array().ok_or("gives a `mapped` that is not an array")? {
+            mapped.push(e.get("path").and_then(Value::as_str).ok_or("holds a `mapped` entry with no `path` string")?.to_string());
+        }
+    }
+    Ok(ScopeRead { base, head, root, mapped, no_member, omitted, units })
+}
+
+fn read_map(file: &str) -> Result<Vec<u8>, Fault> {
+    std::fs::read(file).map_err(|e| Fault::input(format!("cannot read the path map {}: {}", file, e)))
+}
+
 fn read_doc(arg: &str) -> Result<Vec<u8>, Fault> {
     let mut bytes = Vec::new();
     if arg == "-" {
@@ -385,7 +544,7 @@ fn read_doc(arg: &str) -> Result<Vec<u8>, Fault> {
 
 // spec: evidence-kit/SPEC.md §The test-scope plan — each member's directory under `--root` holds a
 // Cargo.toml in the head commit's tree, so a document whose member layout the head lacks is refused
-fn plan_from(base: &Base, root: &str, bytes: &[u8], members: &[Member]) -> Result<String, Fault> {
+fn plan_from(base: &Base, root: &str, bytes: &[u8], members: &[Member], map: Option<&PathMap>) -> Result<String, Fault> {
     let tree: BTreeSet<String> = base.files_at_head(if root.is_empty() { "." } else { root })?.into_iter().collect();
     for m in members {
         let manifest = rel_join(&[root, &m.dir, "Cargo.toml"]);
@@ -399,7 +558,7 @@ fn plan_from(base: &Base, root: &str, bytes: &[u8], members: &[Member]) -> Resul
     }
     let changed = base.changed(&[])?;
     let inputs = Inputs { base: base.commit.clone(), head: base.head.clone().unwrap_or_default(), metadata: sha256::hex(bytes) };
-    Ok(render(&inputs, members, root, &changed))
+    Ok(render(&inputs, members, root, map, &changed))
 }
 
 fn plan(args: &[String]) -> Result<String, Fault> {
@@ -407,8 +566,9 @@ fn plan(args: &[String]) -> Result<String, Fault> {
     let root = root_of(a.root.as_deref().unwrap_or("."))?;
     let bytes = read_doc(&a.doc)?;
     let members = workspace(&bytes)?;
+    let map = a.map.as_deref().map(|f| read_map(f).and_then(|b| path_map(&b, &members))).transpose()?;
     let base = since_base::resolve(a.base.as_deref(), Some(a.head.as_deref().unwrap_or("HEAD")))?;
-    plan_from(&base, &root, &bytes, &members)
+    plan_from(&base, &root, &bytes, &members, map.as_ref())
 }
 
 pub fn emit(args: &[String]) -> Result<String, Fault> {
@@ -480,10 +640,22 @@ mod tests {
     }
 
     fn rendered_from(bytes: &[u8], root: &str, changed: &[&str]) -> String {
-        let members = workspace(bytes).unwrap();
-        let inputs = Inputs { base: "1".repeat(40), head: "2".repeat(40), metadata: sha256::hex(bytes) };
-        render(&inputs, &members, root, &owned(changed))
+        mapped_from(bytes, root, None, changed)
     }
+
+    fn mapped_from(bytes: &[u8], root: &str, map: Option<&[u8]>, changed: &[&str]) -> String {
+        let members = workspace(bytes).unwrap();
+        let map = map.map(|m| path_map(m, &members).unwrap());
+        let inputs = Inputs { base: "1".repeat(40), head: "2".repeat(40), metadata: sha256::hex(bytes) };
+        render(&inputs, &members, root, map.as_ref(), &owned(changed))
+    }
+
+    // spec: evidence-kit/SPEC.md §The test-scope plan — the keyed goldens: the golden workspace
+    // under `ws`, once with a changed path outside it and once under path-map.json
+    const KEYED: &[(&str, bool, &[&str])] = &[
+        ("root.json", false, &["README.md", "ws/crates/util/src/lib.rs"]),
+        ("mapped.json", true, &["tools/gen.rs", "ws/crates/app/src/main.rs", "ws/fixtures/shared/case.json"]),
+    ];
 
     const GOLDENS: &[(&str, &[&str])] = &[
         ("plan.json", &["crates/core/src/lib.rs"]),
@@ -504,6 +676,7 @@ mod tests {
         ("scoped-key-missing.json", "/properties/stages/prefixItems/0/$ref/required"),
         ("unscoped-reason.json", "/properties/unscoped/items/properties/reason/enum"),
         ("omitted-unexplained.json", OMITTED_RULE),
+        ("mapped-without-map.json", "/else/not"),
     ];
 
     const OMITTED_RULE: &str = "omitted is the sorted distinct trigger reasons of unscoped";
@@ -530,6 +703,11 @@ mod tests {
             let got = rendered_from(&golden_ws(), "", changed);
             assert_eq!(got, contract_file(name), "docs/contracts/test-scope-plan/v1/{} is stale; the renderer now writes:\n{}", name, got);
         }
+        for (name, mapped, changed) in KEYED {
+            let map = mapped.then(|| contract_file("path-map.json"));
+            let got = mapped_from(&golden_ws(), "ws", map.as_deref().map(str::as_bytes), changed);
+            assert_eq!(got, contract_file(name), "docs/contracts/test-scope-plan/v1/{} is stale; the renderer now writes:\n{}", name, got);
+        }
         let err = fault(&["no/such/metadata.json"]);
         assert_eq!(err.kind, Kind::Input);
         assert_eq!(format!("{}\n", err.stdout.unwrap_or_default()), contract_file("error.json"));
@@ -548,6 +726,8 @@ mod tests {
             &["--base"],
             &["--head", "", "-"],
             &["--root", "x", "--root", "y", "-"],
+            &["--map", "a.json", "--map", "b.json", "-"],
+            &["--map", "", "-"],
         ];
         for args in shapes {
             let e = fault(args);
@@ -618,6 +798,89 @@ mod tests {
         let _ = std::fs::remove_file(&file);
         assert_eq!((e.kind, e.status()), (Kind::Input, 3));
         assert_eq!(e.stdout.as_deref(), Some(r#"{"contract":"1.0.0","error":"input"}"#));
+    }
+
+    // spec: evidence-kit/SPEC.md §The test-scope plan — each path-map rule broken is an `input`
+    // fault naming it, and an unreadable map is one too
+    #[test]
+    fn each_path_map_rule_is_an_input_fault_naming_it() {
+        let _knobs = crate::knobenv::lock();
+        let members = workspace(&golden_ws()).unwrap();
+        let cases: &[(&str, &str)] = &[
+            ("not json", "is not JSON"),
+            ("[]", "is not one JSON object"),
+            (r#"{"":["core"]}"#, "has an empty key"),
+            (r#"{"/abs":["core"]}"#, "has the absolute key '/abs'"),
+            (r#"{"C:/abs":["core"]}"#, "has the absolute key 'C:/abs'"),
+            (r#"{"fixtures/":["core"]}"#, "which ends in /"),
+            (r#"{"a/./b":["core"]}"#, "holds a . or .. component"),
+            (r#"{"a/../b":["core"]}"#, "holds a . or .. component"),
+            (r#"{"a":[]}"#, "not a non-empty array of member names"),
+            (r#"{"a":"core"}"#, "not a non-empty array of member names"),
+            (r#"{"a":[1]}"#, "a member name that is not a string"),
+            (r#"{"a":["core","core"]}"#, "names member 'core' twice under the key 'a'"),
+            (r#"{"a":["ghost"]}"#, "names 'ghost' under the key 'a', which is no member's name"),
+        ];
+        for (bytes, rule) in cases {
+            let e = path_map(bytes.as_bytes(), &members).err().unwrap_or_else(|| panic!("{} was accepted", bytes));
+            assert_eq!(e.kind, Kind::Input, "{}", rule);
+            assert!(e.contains(rule), "wanted '{}' in: {}", rule, e.message);
+        }
+        let file = std::env::temp_dir().join(format!("cw-test-scope-map-{}.json", std::process::id()));
+        std::fs::write(&file, golden_ws()).unwrap();
+        let e = fault(&["--map", "no/such/map.json", &file.display().to_string()]);
+        let _ = std::fs::remove_file(&file);
+        assert_eq!((e.kind, e.status()), (Kind::Input, 3));
+        assert!(e.contains("cannot read the path map no/such/map.json"), "{}", e.message);
+    }
+
+    // spec: evidence-kit/SPEC.md §The test-scope plan — a mapped path under no member, under another
+    // member and outside `--root` each scopes its members and is listed; a trigger stays a trigger;
+    // `inputs.root` is written exactly where the root is below the top
+    #[test]
+    fn a_mapped_path_scopes_its_members_and_is_listed() {
+        let map = br#"{"crates/core/fixtures":["app"],"ws/crates/util/data.json":["core","inner"],"Cargo.lock":["cli"]}"#;
+        let ws = |p: &str| format!("ws/{}", p);
+        let plan = mapped_from(&golden_ws(), "ws", Some(map), &[&ws("crates/util/data.json")]);
+        assert_eq!(
+            units(&plan),
+            [
+                "core changed ws/crates/util/data.json",
+                "inner changed ws/crates/util/data.json",
+                "util changed ws/crates/util/data.json",
+                "app dependent util",
+                "harness dependent core",
+                "outer dependent inner",
+            ],
+            "a path under util mapped to core and inner scopes all three"
+        );
+        let v: Value = serde_json::from_str(&plan).unwrap();
+        assert_eq!(v["mapped"], json!([{"members": ["core", "inner"], "path": "ws/crates/util/data.json"}]));
+        assert_eq!(v["inputs"]["map"], json!(sha256::hex(map)));
+        assert_eq!((v["contract"].as_str(), v["inputs"]["root"].as_str()), (Some("1.1.0"), Some("ws")));
+
+        let plan = mapped_from(&golden_ws(), "", Some(map), &["crates/core/fixtures/a/b.json", "crates/core/fixturesx", "docs/x.md"]);
+        let v: Value = serde_json::from_str(&plan).unwrap();
+        assert_eq!(
+            v["mapped"],
+            json!([{"members": ["app"], "path": "crates/core/fixtures/a/b.json"}]),
+            "a key names its path at a component boundary"
+        );
+        assert_eq!(v["unscoped"], json!([{"path": "docs/x.md", "reason": "no-member"}]));
+        assert!(v["inputs"].get("root").is_none(), "no root is recorded at the top");
+        assert_eq!(v["contract"], json!("1.1.0"), "a map alone raises the contract");
+
+        let plan = mapped_from(&golden_ws(), "", Some(map), &["Cargo.lock"]);
+        let v: Value = serde_json::from_str(&plan).unwrap();
+        assert_eq!(v["stages"][0]["omitted"], json!(["lock"]), "a mapped trigger stays a trigger");
+        assert_eq!(v["mapped"], json!([{"members": ["cli"], "path": "Cargo.lock"}]));
+
+        let plan = mapped_from(&golden_ws(), "", Some(b"{}"), &[]);
+        let v: Value = serde_json::from_str(&plan).unwrap();
+        assert_eq!(v["mapped"], json!([]), "an unused map lists no path, and is still recorded");
+
+        let plan = rendered_from(&golden_ws(), "", &["crates/core/src/lib.rs"]);
+        assert_eq!(plan, contract_file("plan.json"), "a run at the top without a map writes 1.0.0 as it always did");
     }
 
     // spec: evidence-kit/SPEC.md §The test-scope plan — the deepest member directory at a component
@@ -784,12 +1047,14 @@ mod tests {
         let b = since_base::resolve_at(top, Some(&base), Some("HEAD")).expect("resolves");
         let bytes = scratch_doc(&dir, &["a", "b", "c", "d", "e"]);
         let members = workspace(&bytes).unwrap();
-        let plan = plan_from(&b, "ws", &bytes, &members);
+        let plan = plan_from(&b, "ws", &bytes, &members, None);
         let stray = scratch_doc(&dir, &["a", "f"]);
-        let refused = plan_from(&b, "ws", &stray, &workspace(&stray).unwrap());
+        let refused = plan_from(&b, "ws", &stray, &workspace(&stray).unwrap(), None);
         let _ = std::fs::remove_dir_all(&dir);
         let plan = plan.expect("a plan");
         let v: Value = serde_json::from_str(&plan).unwrap();
+        assert_eq!(v["contract"], json!("1.1.0"), "a root below the top is recorded");
+        assert_eq!(v["inputs"]["root"], json!("ws"));
         assert_eq!(v["inputs"]["base"], json!(base));
         assert_eq!(v["inputs"]["head"], json!(head));
         assert_eq!(v["inputs"]["metadata"], json!(sha256::hex(&bytes)));
@@ -914,7 +1179,7 @@ mod tests {
     #[test]
     fn the_goldens_keep_every_rule_and_each_malformed_plan_breaks_its_own() {
         let schema = contract_json("schema.json");
-        for (name, _) in GOLDENS {
+        for name in GOLDENS.iter().map(|g| g.0).chain(KEYED.iter().map(|g| g.0)) {
             assert_eq!(failures(&schema, &contract_json(name)), Vec::<String>::new(), "{}", name);
         }
         for (name, rule) in MALFORMED {
@@ -933,10 +1198,16 @@ mod tests {
         let both = |s: &Value| (keys(&s["properties"]), required(s));
         let defs = &schema["$defs"];
         let (mut unit_union, mut unit_common): (BTreeSet<String>, Option<BTreeSet<String>>) = (BTreeSet::new(), None);
-        for (name, _) in GOLDENS {
+        let (mut doc_union, mut doc_common, mut in_union, mut in_common) = (BTreeSet::new(), None::<BTreeSet<String>>, BTreeSet::new(), None::<BTreeSet<String>>);
+        for name in GOLDENS.iter().map(|g| g.0).chain(KEYED.iter().map(|g| g.0)) {
             let p = contract_json(name);
-            assert_eq!(both(&schema), (keys(&p), keys(&p)), "{}: the plan's keys", name);
-            assert_eq!(both(&schema["properties"]["inputs"]), (keys(&p["inputs"]), keys(&p["inputs"])), "{}: inputs", name);
+            doc_union.extend(keys(&p));
+            doc_common = Some(doc_common.map_or_else(|| keys(&p), |c| c.intersection(&keys(&p)).cloned().collect()));
+            in_union.extend(keys(&p["inputs"]));
+            in_common = Some(in_common.map_or_else(|| keys(&p["inputs"]), |c| c.intersection(&keys(&p["inputs"])).cloned().collect()));
+            for m in p.get("mapped").and_then(Value::as_array).into_iter().flatten() {
+                assert_eq!(both(&schema["properties"]["mapped"]["items"]), (keys(m), keys(m)), "{}: a mapped entry", name);
+            }
             assert_eq!(both(&defs["scoped"]), (keys(&p["stages"][0]), keys(&p["stages"][0])), "{}: the scoped stage", name);
             assert_eq!(both(&defs["full"]), (keys(&p["stages"][1]), keys(&p["stages"][1])), "{}: the full stage", name);
             for u in p["unscoped"].as_array().unwrap() {
@@ -948,5 +1219,7 @@ mod tests {
             }
         }
         assert_eq!(both(&defs["unit"]), (unit_union, unit_common.unwrap_or_default()), "a unit's keys");
+        assert_eq!(both(&schema), (doc_union, doc_common.unwrap_or_default()), "the plan's keys");
+        assert_eq!(both(&schema["properties"]["inputs"]), (in_union, in_common.unwrap_or_default()), "inputs");
     }
 }

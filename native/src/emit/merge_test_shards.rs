@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub const KNOBS: &[&str] = &[];
 
-pub const CONTRACT: &str = "1.0.0";
+pub const CONTRACT: &str = "1.1.0";
 
 pub const USAGE: &str = "usage: --merge-test-shards <plan> <result>...";
 
@@ -40,6 +40,7 @@ type TargetId = (String, String, String);
 struct Plan {
     shards: Vec<Vec<Unit>>,
     units: usize,
+    stage: split::Stage,
 }
 
 struct Entry {
@@ -66,11 +67,11 @@ impl ShardResult {
     }
 }
 
-fn contract_ok(v: &Value) -> bool {
+pub(crate) fn contract_ok(v: &Value) -> bool {
     v.get("contract").and_then(Value::as_str).is_some_and(|c| Ere::compile(CONTRACT_MAJOR_1).is_ok_and(|e| e.is_match(c)))
 }
 
-fn hex_of(s: &str, lens: &[usize]) -> bool {
+pub(crate) fn hex_of(s: &str, lens: &[usize]) -> bool {
     lens.contains(&s.len()) && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
@@ -115,6 +116,13 @@ fn read_plan(bytes: &[u8]) -> Result<Plan, String> {
     let n = inputs.get("shards").and_then(integral).filter(|n| (1..=MAX_SHARDS).contains(n)).ok_or_else(|| {
         format!("gives no `inputs.shards` integer from 1 to {}", MAX_SHARDS)
     })?;
+    // spec: evidence-kit/SPEC.md §The test shards — a `1.0.x` plan has no stage and reads as `none`;
+    // from `1.1.0` the stage is read strictly
+    let stage = match inputs.get("stage") {
+        None if o.get("contract").and_then(Value::as_str).is_some_and(|c| c.starts_with("1.0.")) => split::read_stage(&serde_json::json!({"kind": "none"}))?,
+        None => return Err("has no `inputs.stage`, which a plan from contract 1.1.0 on carries".into()),
+        Some(st) => split::read_stage(st).map_err(|e| format!("gives an `inputs.stage` that {}", e))?,
+    };
     let list = o.get("shards").and_then(Value::as_array).ok_or("has no `shards` array")?;
     if list.len() as u64 != n {
         return Err(format!("holds {} shard(s) where `inputs.shards` is {}", list.len(), n));
@@ -180,7 +188,7 @@ fn read_plan(bytes: &[u8]) -> Result<Plan, String> {
     if units == 0 {
         return Err("holds no unit, where the schema's `units` is at least 1: a plan over nothing proves nothing ran".into());
     }
-    Ok(Plan { shards, units })
+    Ok(Plan { shards, units, stage })
 }
 
 const TEST_OUTCOMES: &[&str] = &["fail", "ignore", "pass"];
@@ -376,6 +384,7 @@ fn render(plan: &Plan, digest: &str, head: &str, judged: &[Judged]) -> (String, 
     doc.insert("verdict".into(), if findings.is_empty() { "pass" } else { "fail" }.into());
     doc.insert("plan".into(), digest.into());
     doc.insert("head".into(), head.into());
+    doc.insert("stage".into(), plan.stage.value.clone());
     doc.insert("counts".into(), Value::Object(counts));
     doc.insert("shards".into(), Value::Array(shards));
     doc.insert("failures".into(), Value::Array(failures));
@@ -413,6 +422,11 @@ fn merge(args: &[String]) -> Result<(String, Vec<String>), Fault> {
     let head = results[0].head.clone();
     if let Some(r) = results.iter().find(|r| r.head != head) {
         return Err(Fault::refused(format!("the results do not share one head: {} holds {}, {} holds {}", results[0].name, head, r.name, r.head)));
+    }
+    // spec: evidence-kit/SPEC.md §The test shards — a stage naming a head and the commit the shards
+    // ran are one commit, or the set has no single run to judge
+    if let Some(h) = plan.stage.head.as_ref().filter(|h| **h != head) {
+        return Err(Fault::refused(format!("the plan {} declares a stage over the scope plan of head {}, and the results ran {}", plan_file, h, head)));
     }
     let mut judged = Vec::new();
     for (id, units) in plan.shards.iter().enumerate() {
@@ -589,6 +603,52 @@ mod tests {
         let r = put(&s, "result.json", contract_file(RESULT, "result.json").as_bytes());
         let (_, findings) = merge(&owned(&[&put(&s, "plan.json", &golden_plan()), &r])).expect("result.json reads against plan.json");
         assert!(findings.iter().any(|f| f.starts_with("shard 0: fail — 2 unit(s) did not pass (1 crash, 1 fail)")), "{:?}", findings);
+        let full = contract_file(PLAN, "full.json").into_bytes();
+        let (got, findings) = merged("full", &full, &against(&full, pass_results(), HEAD)).expect("a verdict");
+        assert!(findings.is_empty(), "{:?}", findings);
+        assert_eq!(got, contract_file(VERDICT, "full.json"), "docs/contracts/test-shard-verdict/v1/full.json is stale; the merge now writes:\n{}", got);
+    }
+
+    fn against(plan: &[u8], results: Vec<Vec<u8>>, head: &str) -> Vec<Vec<u8>> {
+        let digest = sha256::hex(plan);
+        results
+            .into_iter()
+            .map(|r| {
+                let mut r: Value = serde_json::from_slice(&r).unwrap();
+                r["plan"] = json!(digest);
+                r["head"] = json!(head);
+                bytes(&r)
+            })
+            .collect()
+    }
+
+    // spec: evidence-kit/SPEC.md §The test shards — the plan's stage rides the verdict unchanged; a
+    // stage naming a head the results did not run is refused at 2; a `1.0.x` plan reads as `none`,
+    // and a `1.1.0` plan with no stage is refused at 3
+    #[test]
+    fn the_stage_rides_the_verdict_and_binds_its_head() {
+        let scoped = contract_file(PLAN, "scoped.json").into_bytes();
+        let stage = serde_json::from_slice::<Value>(&scoped).unwrap()["inputs"]["stage"].clone();
+        let head = stage["head"].as_str().unwrap().to_string();
+        let (v, findings) = merged("scoped", &scoped, &against(&scoped, pass_results(), &head)).expect("a verdict");
+        assert!(findings.is_empty(), "{:?}", findings);
+        let v: Value = serde_json::from_str(&v).unwrap();
+        assert_eq!((v["stage"].clone(), v["head"].clone()), (stage, json!(head)));
+        let e = merged("scoped-other-head", &scoped, &against(&scoped, pass_results(), HEAD)).expect_err("another head");
+        assert_eq!((e.kind, e.status()), (exit::Kind::Refused, 2), "{}", e.message);
+        assert!(e.contains(&format!("declares a stage over the scope plan of head {}, and the results ran {}", head, HEAD)), "{}", e.message);
+        let mut old: Value = serde_json::from_slice(&golden_plan()).unwrap();
+        old["contract"] = json!("1.0.0");
+        old["inputs"].as_object_mut().unwrap().remove("stage");
+        let old = bytes(&old);
+        let (v, _) = merged("old-plan", &old, &against(&old, pass_results(), HEAD)).expect("a 1.0.0 plan merges");
+        assert_eq!(serde_json::from_str::<Value>(&v).unwrap()["stage"], json!({"kind": "none"}));
+        let mut bare: Value = serde_json::from_slice(&old).unwrap();
+        bare["contract"] = json!("1.1.0");
+        let bare = bytes(&bare);
+        let e = merged("bare-plan", &bare, &against(&bare, pass_results(), HEAD)).expect_err("no stage");
+        assert_eq!((e.kind, e.status()), (exit::Kind::Input, 3), "{}", e.message);
+        assert!(e.contains("has no `inputs.stage`"), "{}", e.message);
     }
 
     // spec: evidence-kit/SPEC.md §The test shards — the argument vector refused at 2
@@ -706,7 +766,16 @@ mod tests {
     // merge's reader at 3
     #[test]
     fn each_malformed_document_is_refused_at_3() {
-        for name in ["contract-major.json", "shard-count.json", "doc-with-tests.json", "misassigned.json", "list-digest.json"] {
+        for name in [
+            "contract-major.json",
+            "shard-count.json",
+            "doc-with-tests.json",
+            "misassigned.json",
+            "list-digest.json",
+            "stage-kind.json",
+            "scoped-without-scope.json",
+            "scoped-without-unowned.json",
+        ] {
             let plan = contract_file(PLAN, &format!("malformed/{}", name));
             let e = merged("bad-plan", plan.as_bytes(), &pass_results()).expect_err(name);
             assert_eq!((e.kind, e.status()), (exit::Kind::Input, 3), "malformed/{}: {}", name, e.message);
@@ -773,6 +842,8 @@ mod tests {
         ("plan-digest.json", "/properties/plan/$ref/pattern"),
     ];
 
+    const VERDICTS: &[&str] = &["pass.json", "fail.json", "full.json"];
+
     const TALLY_RULE: &str = "counts tallies the entries that are unit results";
     const SUM_RULE: &str = "counts.passed, ignored and failed sum to units";
 
@@ -815,7 +886,7 @@ mod tests {
             assert!(!got.is_empty() && got.iter().all(|l| l.starts_with(rule)), "malformed/{} breaks {:?}, not only {}", name, got, rule);
         }
         let schema = contract_json(VERDICT, "schema.json");
-        for name in ["pass.json", "fail.json"] {
+        for name in VERDICTS {
             assert_eq!(verdict_failures(&schema, &contract_json(VERDICT, name)), Vec::<String>::new(), "{}", name);
         }
     }
@@ -842,12 +913,16 @@ mod tests {
     #[test]
     fn the_schemas_name_the_fields_written_and_read() {
         let schema = contract_json(VERDICT, "schema.json");
-        let docs = [contract_json(VERDICT, "pass.json"), contract_json(VERDICT, "fail.json")];
+        let docs: Vec<Value> = VERDICTS.iter().map(|n| contract_json(VERDICT, n)).collect();
         for d in &docs {
             assert_eq!((keys(&schema["properties"]), required(&schema)), (keys(d), keys(d)), "the verdict's keys");
             let counts = &schema["properties"]["counts"];
             assert_eq!((keys(&counts["properties"]), required(counts)), (keys(&d["counts"]), keys(&d["counts"])), "counts");
         }
+        let plan_stage = &contract_json(PLAN, "schema.json")["$defs"]["stage"];
+        assert_eq!(&schema["$defs"]["stage"]["properties"], &plan_stage["properties"], "the verdict carries the plan's stage shape");
+        assert_eq!(&schema["$defs"]["stage"]["then"], &plan_stage["then"], "the verdict carries the plan's stage shape");
+        assert_eq!(&schema["$defs"]["stage"]["else"], &plan_stage["else"], "the verdict carries the plan's stage shape");
         let shards = docs.iter().flat_map(|d| d["shards"].as_array().unwrap().iter());
         let shard = &schema["properties"]["shards"]["items"];
         assert_eq!((keys(&shard["properties"]), required(shard)), union_and_common(shards), "a shard");

@@ -48,6 +48,8 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>]      run ev
        --verify-gate-run [--json] [<file> | -] judge a gate-run Statement against this tree
        --import-gate-run [<file> | -]          verify a Statement and record its suites
        --merge-test-shards <plan> <result>...  judge a test-shard plan's results into one verdict
+       --merge-test-stack [--scoped-unowned] [--expect <head>=<digest>]... <plan> <evidence>...
+                                               judge one verification per stack head into a stack verdict
        --verdict-lookup <tree> <kit-ver> <digest>  the verdict a run stored under that key
        --verdict-key [--gates-dir <dir>]       the key a registry run would store this tree under
        --run -h | --help                      this text, on stdout, exit 0
@@ -265,6 +267,18 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>]      run ev
           two commits, a shard the plan lacks) or argument, 3 a plan or result
           that could not be read or judged, each over a 4 MiB read cap;
           unavailable is 3. The error document is on stdout at 2 and 3.
+  --merge-test-stack  reads a plan from --emit test-stack-plan and one
+          verification per stack head (a test-shard verdict whose stage names
+          the head, or a test-scope plan with nothing to run), and prints one
+          versioned verdict JSON object on stdout: the first failing head, the
+          head the base may fast-forward to, and the next bisection probe and
+          full runs owed. --scoped-unowned lets a pass over an unowned path
+          land; --expect pins the shard plan digest one head's evidence
+          carries. Exit 0 pass, 1 fail or incomplete (one finding per head not
+          passing, on stderr), 2 a refused set (a head outside the stack, an
+          anchor not below its head, an unmet --expect) or argument, 3 a plan or
+          verification that could not be read or judged, each over a 4 MiB read
+          cap; unavailable is 3. The error document is on stdout at 2 and 3.
   --verdict-lookup  answers one key from the GATE_SDK_VERDICT_STORE directory
           with one JSON object on stdout, its verdict the stored pass or fail,
           or absent where no run stored that key. Reads no repository. Exit 0

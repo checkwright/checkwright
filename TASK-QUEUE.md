@@ -14,16 +14,6 @@
 
 ## New Features
 
-### stacked-head-verification
-
-[spec: SPEC-test-stack.md] [roadmap: next/adoption] [roadmap-summary: One verification over a stack of commits that names the first head to fail.]
-
-An ask of the orchestrator adopter, ranked second after `shard-merge-plan-strictness`: given N commits stacked on the main branch as a fast-forward-only train, plan one verification that tells which head first fails, so N parallel branches do not each rerun the full suite after every landing. The contract is the input commits and a per-head outcome; the runner stays the caller's, any CI, as the test shards' is.
-
-**Deliverable:** a feature, the amendment's seven deltas: `--emit test-stack-plan` and `--merge-test-stack` with their two contracts, and the shard plan and verdict recording a declared stage at `1.1.0`. The adopter's five answers and its base-verdict suggestion, accepted by the lead as the envelope, are the amendment's design envelope.
-
-**Cost while deferred:** each branch of an adopter's train reruns the full suite after every landing ahead of it, about N(N-1)/2 suite runs a train where one planned verification would do; paid at every landing. About one iteration with a spec stage, inferred from the test shards'. Surfaced 2026-11-30 by the orchestrator adopter's reply to the lead, relayed at this scope. Owner lookup: `stacked`, `merge train`, `first fail` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The test shards.
-
 ## Technical Debt
 
 ## Deferred
@@ -1072,4 +1062,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 - shard-merge-plan-strictness
 - procedure-arm-d-quoted-program
+- stacked-head-verification
 
