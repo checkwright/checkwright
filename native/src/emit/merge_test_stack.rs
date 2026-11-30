@@ -653,6 +653,8 @@ mod tests {
             (edit(&|v| v["head"] = json!(head(2)), shard(1, 0, "pass", ".", &[])), "other than its stage's head"),
             (edit(&|v| v["stages"] = json!([]), shard(1, 0, "pass", ".", &[])), "both"),
             (edit(&|v| v["stages"][0]["omitted"] = json!(["lock"]), empty(1, 0)), "something to run"),
+            (edit(&|v| drop(v["stages"].as_array_mut().unwrap().pop()), empty(1, 0)), "exactly two stages"),
+            (edit(&|v| v["inputs"]["metadata"] = json!("not-a-digest"), empty(1, 0)), "no `inputs.metadata`"),
             (edit(&|v| v["contract"] = json!("2.0.0"), shard(1, 0, "pass", ".", &[])), "no `contract` of major 1"),
         ];
         for (doc, rule) in cases {

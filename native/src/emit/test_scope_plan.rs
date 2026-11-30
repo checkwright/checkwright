@@ -491,18 +491,19 @@ pub fn read(bytes: &[u8]) -> Result<ScopeRead, String> {
         inputs.get(k).and_then(Value::as_str).filter(|s| hex_of(s, &[40, 64])).map(str::to_string).ok_or_else(|| format!("gives no `inputs.{}` of 40 or 64 lowercase hex digits", k))
     };
     let (base, head) = (commit("base")?, commit("head")?);
+    if !inputs.get("metadata").and_then(Value::as_str).is_some_and(|s| hex_of(s, &[64])) {
+        return Err("gives no `inputs.metadata` of 64 lowercase hex digits".into());
+    }
     let root = match inputs.get("root") {
         None => ".".to_string(),
         Some(Value::String(r)) if !r.is_empty() => r.clone(),
         Some(_) => return Err("gives an `inputs.root` that is no non-empty string".into()),
     };
-    let scoped = o
-        .get("stages")
-        .and_then(Value::as_array)
-        .and_then(|s| s.first())
-        .and_then(Value::as_object)
-        .filter(|s| s.get("kind").and_then(Value::as_str) == Some("scoped"))
-        .ok_or("has no scoped stage first in `stages`")?;
+    let stages = o.get("stages").and_then(Value::as_array).filter(|s| s.len() == 2).ok_or("has no `stages` array of exactly two stages")?;
+    let scoped = stages[0].as_object().filter(|s| s.get("kind").and_then(Value::as_str) == Some("scoped")).ok_or("has no scoped stage first in `stages`")?;
+    if stages[1].get("kind").and_then(Value::as_str) != Some("full") {
+        return Err("has no full stage second in `stages`".into());
+    }
     let omitted = scoped
         .get("omitted")
         .and_then(Value::as_array)
@@ -1186,6 +1187,29 @@ mod tests {
             let got = failures(&schema, &contract_json(&format!("malformed/{}", name)));
             assert!(!got.is_empty() && got.iter().all(|l| l.starts_with(rule)), "malformed/{} breaks {:?}, not only {}", name, got, rule);
         }
+    }
+
+    // spec: evidence-kit/SPEC.md §The test shards — the reader the split and the stack merge share
+    // reads every golden and refuses each malformed plan breaking a rule it holds, at that rule
+    #[test]
+    fn the_reader_refuses_each_malformed_plan_it_holds_a_rule_for() {
+        for name in GOLDENS.iter().map(|g| g.0).chain(KEYED.iter().map(|g| g.0)) {
+            assert!(read(contract_file(name).as_bytes()).is_ok(), "{}", name);
+        }
+        let held = [
+            ("contract-major.json", "no `contract` of major 1"),
+            ("no-full-stage.json", "exactly two stages"),
+            ("full-first.json", "no scoped stage first"),
+            ("metadata-digest.json", "no `inputs.metadata`"),
+            ("unscoped-reason.json", "no `reason` among"),
+        ];
+        for (name, rule) in held {
+            let e = read(contract_file(&format!("malformed/{}", name)).as_bytes()).err().unwrap_or_else(|| panic!("malformed/{} was read", name));
+            assert!(e.contains(rule), "malformed/{}: wanted '{}' in: {}", name, rule, e);
+        }
+        let mut v = contract_json("plan.json");
+        v["stages"][1] = json!({"kind": "scoped"});
+        assert!(read(format!("{}\n", v).as_bytes()).err().is_some_and(|e| e.contains("no full stage second")));
     }
 
     // spec: evidence-kit/SPEC.md §The test-scope plan — the schema's property names and `required`

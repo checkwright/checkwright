@@ -642,8 +642,8 @@ The stage's keys, each read off the scope plan:
 The arm reads the scope plan under the list's 4 MiB cap and as §The test-scope plan's reader rules have a reader read, refusing each of these as an `input` fault at exit 3:
 
 - a contract major other than 1;
-- a `base` or `head` that is not 40 or 64 lowercase hex digits;
-- a first stage that is not the scoped stage;
+- a `base` or `head` that is not 40 or 64 lowercase hex digits, or a `metadata` that is not 64;
+- a `stages` other than two, the scoped stage first and the full stage second;
 - an `unscoped` that is not an array of objects with a string `path` and a `reason` among the four;
 - `--scope` without `--full` where the scoped stage's `omitted` is non-empty, since a trigger runs the full suite and the caller declares it.
 
@@ -831,7 +831,7 @@ A plan whose bytes would pass the 4 MiB cap its readers hold is an `input` fault
 **Evidence** is a **verification** of one head against an **anchor**, the base or a head below it, with an outcome. It is one of two documents:
 
 - A test-shard verdict whose `stage` names a `head`, its own `head` the same commit: the head is that, the anchor `stage.base`, and the outcome its `verdict`. A verdict whose stage is `none`, or `full` with no head, or that has no `stage`, as a `1.0.x` verdict has none, is an `input` error at exit 3: a head's evidence names the anchor it was scoped against.
-- A test-scope plan whose scoped stage is empty and not omitted: a head with nothing to run. The head is its `inputs.head`, the anchor its `inputs.base`, and the outcome `pass`. A scope plan with a unit or a trigger is an `input` error at exit 3, its head's evidence being the shard verdict of that run.
+- A test-scope plan whose scoped stage is empty and not omitted: a head with nothing to run. The head is its `inputs.head`, the anchor its `inputs.base`, and the outcome `pass`. It is read as the split reads `--scope`'s (§The test shards), each refusal there an `input` error at exit 3. A scope plan with a unit or a trigger is an `input` error at exit 3, its head's evidence being the shard verdict of that run.
 
 The two are told apart by the `verdict` and `stages` keys, and a document carrying both or neither is an `input` error. The stack plan is read strictly and its chain and `bisect` re-derived, any break an `input` error. The set is refused at exit 2 where an evidence's head is not a stack head, or its anchor is neither the base nor a head below it. A head may carry several verifications.
 
