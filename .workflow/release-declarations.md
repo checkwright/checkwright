@@ -4,6 +4,7 @@
 
 - `DELEGATION_KIT_FOREIGN_OUTBOUND_CMD` — new: each foreign adapter's outbound check, an argv run on a `--workspace` run after `sent.txt` is written and before the spawn, with `@RUN_DIR@` and `@WORKSPACE@` substituted; a non-zero exit fails the run as `FAILED (outbound: <why>)` with nothing sent. Default empty, which runs no check. Nothing to do (delegation-kit/SPEC.md §A caller-given workspace).
 - `DELEGATION_KIT_FOREIGN_EMPTY_AUDIT` — new: `ok` or `fail`, whether an `audit` turn whose adapter exited 0 with the shape held, and whose report holds only ASCII whitespace, fails as `FAILED (the report is empty)` at exit 2. Default `ok`, the earlier reading. Nothing to do; set `fail` where an adapter's denied action returns an empty report and exits 0 (delegation-kit/SPEC.md §The foreign-vendor run).
+- `DELEGATION_KIT_STOP_STALL_AGE` — new: the turn-end liveness hook's stall bound in seconds; on a `red` reading every launch record older than it is named in the log's new `stalled` field, beside `stall_age`, and in the refusal, and no decision changes. Default `0`, which names nothing. Nothing to do; a log reader parsing by key meets two fields it may ignore (delegation-kit/SPEC.md §The turn-end liveness hook).
 
 ## Behavior changes
 

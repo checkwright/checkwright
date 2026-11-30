@@ -844,7 +844,7 @@ The refused session reads why, and what it may do: wait on the work's own output
 - **Allowed**: exit 0, with nothing on standard output.
 - **Refused**: exit 2, the reason on standard error, which the agent shows the session as the reason its turn did not end.
 - **A knob it cannot use**, such as a relative path: it allows the turn end and prints a notice for you, naming the knob, so an unguarded turn end is never silent.
-- **Every firing** appends one line to the stop log, `DELEGATION_KIT_STOP_LOG`: the time, the event, the session, the reading, the decision, and the names of the payload's keys, never their values.
+- **Every firing** appends one line to the stop log, `DELEGATION_KIT_STOP_LOG`: the time, the event, the session, the reading, any records past the stall bound, the decision, and the names of the payload's keys, never their values.
 - **On trial**, every call appends one line to the observe log instead, and nothing is enforced.
 
 The dispatch, the notice and the trial are [gate-sdk/SPEC.md §The harness-integration arm](https://checkwright.dev/gate-sdk/SPEC.html#the-harness-integration-arm).
@@ -855,10 +855,11 @@ The dispatch, the notice and the trial are [gate-sdk/SPEC.md §The harness-integ
 | --- | --- | --- | --- |
 | `DELEGATION_KIT_STOP_LOG` | delegation-kit | scalar | `.workflow/subagent-stop-liveness.log` |
 | `DELEGATION_KIT_STOP_WAIT` | delegation-kit | scalar | `refuse` |
+| `DELEGATION_KIT_STOP_STALL_AGE` | delegation-kit | scalar | `0` |
 | `DELEGATION_KIT_LIVENESS_CMD` | delegation-kit | indexed | (empty) |
 | `GATE_SDK_TMP_DIR` | gate-sdk | scalar | `.tmp` |
 
-The defaults are the in-repository ones. Run outside a repository, the hook needs both paths absolute and declines on a relative one, so the install below writes absolute paths into the knob file. `DELEGATION_KIT_STOP_WAIT` takes `refuse` or `resume-wait`, the second for an agent that gives a session a new turn when its own background command completes. `DELEGATION_KIT_LIVENESS_CMD` replaces the process check, which by default is the installed binary itself. No knob turns the refusal off: removing the settings entry does.
+The defaults are the in-repository ones. Run outside a repository, the hook needs both paths absolute and declines on a relative one, so the install below writes absolute paths into the knob file. `DELEGATION_KIT_STOP_WAIT` takes `refuse` or `resume-wait`, the second for an agent that gives a session a new turn when its own background command completes. `DELEGATION_KIT_STOP_STALL_AGE`, in seconds, names a launch record older than it in the refusal and the log, so a hung producer is told from a working one; it never lets a turn end. `DELEGATION_KIT_LIVENESS_CMD` replaces the process check, which by default is the installed binary itself. No knob turns the refusal off: removing the settings entry does.
 
 ## Installing it alone
 

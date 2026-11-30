@@ -22,7 +22,7 @@
 29101cp companion/SPEC.md
 119887cp context-kit/SPEC.md
 2351cp context-kit/templates/close-brevity.md
-340198cp delegation-kit/SPEC.md
+344303cp delegation-kit/SPEC.md
 40657cp delegation-kit/templates/agent-execution.md
 3397cp delegation-kit/templates/dispatch-checklists.md
 3468cp docs/agent-index.md
@@ -42,7 +42,7 @@
 4617cp docs/hooks/agent-budget-guard.md
 4536cp docs/hooks/agent-dispatch-guard.md
 3272cp docs/hooks/escalation-guard.md
-7028cp docs/hooks/subagent-stop-liveness.md
+7312cp docs/hooks/subagent-stop-liveness.md
 4316cp docs/hooks/wakeup-guard.md
 5308cp docs/index.md
 9654cp docs/install-block-contracts.md

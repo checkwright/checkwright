@@ -92,6 +92,7 @@ pub const HOOKS: &[Row] = &[
         &[
             "DELEGATION_KIT_STOP_LOG",
             "DELEGATION_KIT_STOP_WAIT",
+            "DELEGATION_KIT_STOP_STALL_AGE",
             "DELEGATION_KIT_LIVENESS_CMD",
             "GATE_SDK_TMP_DIR",
         ],
