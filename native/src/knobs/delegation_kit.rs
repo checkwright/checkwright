@@ -88,6 +88,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("DELEGATION_KIT_FOREIGN_USAGE_CMD", &[]),
         Row::indexed("DELEGATION_KIT_FOREIGN_SPEND_CMD", &[]),
         Row::indexed("DELEGATION_KIT_FOREIGN_POST_TURN_CMD", &[]),
+        Row::indexed("DELEGATION_KIT_FOREIGN_OUTBOUND_CMD", &[]),
         Row::derived(
             "DELEGATION_KIT_FOREIGN_PAUSE_PCT",
             Shape::Scalar,
@@ -233,6 +234,7 @@ fn foreign_refusals(v: &Values) -> Vec<String> {
     let producers = table("DELEGATION_KIT_FOREIGN_USAGE_CMD", "word");
     let extractors = table("DELEGATION_KIT_FOREIGN_SPEND_CMD", "word");
     let post_turn = table("DELEGATION_KIT_FOREIGN_POST_TURN_CMD", "word");
+    let outbound = table("DELEGATION_KIT_FOREIGN_OUTBOUND_CMD", "word");
     let harness = table("DELEGATION_KIT_FOREIGN_HARNESS", "harness");
     let mut seen: Vec<&str> = Vec::new();
     for (a, _) in &resume {
@@ -280,9 +282,13 @@ fn foreign_refusals(v: &Values) -> Vec<String> {
             ));
         }
     }
-    // spec: delegation-kit/SPEC.md §Layout and configuration — a spend extractor and a post-turn
-    // command each name a configured adapter
-    for (knob, rows) in [("DELEGATION_KIT_FOREIGN_SPEND_CMD", &extractors), ("DELEGATION_KIT_FOREIGN_POST_TURN_CMD", &post_turn)] {
+    // spec: delegation-kit/SPEC.md §Layout and configuration — a spend extractor, a post-turn command
+    // and an outbound check each name a configured adapter
+    for (knob, rows) in [
+        ("DELEGATION_KIT_FOREIGN_SPEND_CMD", &extractors),
+        ("DELEGATION_KIT_FOREIGN_POST_TURN_CMD", &post_turn),
+        ("DELEGATION_KIT_FOREIGN_OUTBOUND_CMD", &outbound),
+    ] {
         for (i, (a, _)) in rows.iter().enumerate() {
             if !rows[..i].iter().any(|(x, _)| x == a) && !adapters.iter().any(|(c, _)| c == a) {
                 errs.push(format!("{} names adapter '{}', which DELEGATION_KIT_FOREIGN_ADAPTERS does not configure", knob, a));
@@ -558,11 +564,12 @@ mod tests {
         }
     }
 
-    // spec: delegation-kit/SPEC.md §Layout and configuration — the spend extractor and post-turn
-    // tables each refuse a malformed element and an unconfigured adapter, beside a passing table
+    // spec: delegation-kit/SPEC.md §Layout and configuration — the spend extractor, post-turn and
+    // outbound tables each refuse a malformed element and an unconfigured adapter, beside a passing
+    // table
     #[test]
-    fn the_spend_extractor_and_post_turn_tables_refuse_their_broken_shapes() {
-        for knob in ["DELEGATION_KIT_FOREIGN_SPEND_CMD", "DELEGATION_KIT_FOREIGN_POST_TURN_CMD"] {
+    fn the_consumer_command_tables_refuse_their_broken_shapes() {
+        for knob in ["DELEGATION_KIT_FOREIGN_SPEND_CMD", "DELEGATION_KIT_FOREIGN_POST_TURN_CMD", "DELEGATION_KIT_FOREIGN_OUTBOUND_CMD"] {
             let run = |rows: &[&str]| {
                 let mut v: Values = Values::new();
                 let mut put = |k: &'static str, e: &[&str]| {
@@ -573,7 +580,7 @@ mod tests {
                 validate(&v)
             };
             assert!(run(&[]).is_empty());
-            assert!(run(&["ad=prog", "ad=@RUN_DIR@/report.txt", "ad=@KEY@"]).is_empty());
+            assert!(run(&["ad=prog", "ad=@RUN_DIR@/report.txt", "ad=@KEY@", "ad=@WORKSPACE@"]).is_empty());
             let unconfigured = format!("{} names adapter 'other', which DELEGATION_KIT_FOREIGN_ADAPTERS does not configure", knob);
             let cases: &[(&str, &[&str])] = &[
                 ("is not '<adapter>=<word>'", &["ad="]),

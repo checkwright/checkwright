@@ -1,5 +1,9 @@
 # contract: gate-sdk/SPEC.md §upgrade-smoke — the accumulating release declaration surface; the note's declaration-bearing sections in the note's grammar, Platforms excepted since composition derives it, appended by the session landing a kit-shipped change or the one discovering its omission, composed into the release note and drained to this header at the tag.
 
+## Knob changes
+
+- `DELEGATION_KIT_FOREIGN_OUTBOUND_CMD` — new: each foreign adapter's outbound check, an argv run on a `--workspace` run after `sent.txt` is written and before the spawn, with `@RUN_DIR@` and `@WORKSPACE@` substituted; a non-zero exit fails the run as `FAILED (outbound: <why>)` with nothing sent. Default empty, which runs no check. Nothing to do (delegation-kit/SPEC.md §A caller-given workspace).
+
 ## Behavior changes
 
 - **`--foreign-run` / `--foreign-resume`** — a `SIGINT`, `SIGTERM` or `SIGHUP` caught as a group's stop completes now ends the arm by that signal when the catch is released, where it was swallowed before and stopped the next group the arm spawned. Nothing to do (delegation-kit/SPEC.md §The foreign-vendor run, **The stop**).

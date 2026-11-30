@@ -23,6 +23,7 @@ pub const KNOBS: &[&str] = &[
     "DELEGATION_KIT_FOREIGN_USAGE_CMD",
     "DELEGATION_KIT_FOREIGN_SPEND_CMD",
     "DELEGATION_KIT_FOREIGN_POST_TURN_CMD",
+    "DELEGATION_KIT_FOREIGN_OUTBOUND_CMD",
     "DELEGATION_KIT_FOREIGN_PAUSE_PCT",
     "DELEGATION_KIT_FOREIGN_PAUSE_PCT_LONG",
     "DELEGATION_KIT_STALE_AGE",
@@ -46,6 +47,8 @@ pub const SANDBOX_TOKEN: &str = "@SANDBOX@";
 const RUN_DIR_TOKEN: &str = "@RUN_DIR@";
 
 const KEY_TOKEN: &str = "@KEY@";
+
+const WORKSPACE_TOKEN: &str = "@WORKSPACE@";
 
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — the usage fields, in line order; the last
 // is the cost, every other a count
@@ -346,6 +349,7 @@ pub struct Config {
     pub classes: Vec<String>,
     pub spend: Vec<String>,
     pub post_turn: Vec<String>,
+    pub outbound: Vec<String>,
     pub timeout: u64,
     pub repo: String,
     pub base: String,
@@ -668,8 +672,23 @@ fn post_turn_fault(cfg: &Config, adapter: &str, dir: &Path, key: &str) -> Option
     if argv.is_empty() {
         return None;
     }
-    let mut words = substituted(&argv, &[(RUN_DIR_TOKEN, dir.as_os_str()), (KEY_TOKEN, OsStr::new(key))]);
-    let program = Program::consumer("DELEGATION_KIT_FOREIGN_POST_TURN_CMD", program_word(words.remove(0)));
+    let words = substituted(&argv, &[(RUN_DIR_TOKEN, dir.as_os_str()), (KEY_TOKEN, OsStr::new(key))]);
+    command_fault(cfg, "DELEGATION_KIT_FOREIGN_POST_TURN_CMD", words)
+}
+
+// spec: delegation-kit/SPEC.md §A caller-given workspace — the outbound check runs after the record
+// is written and before the spawn, and any fault of its refuses the send
+fn outbound_fault(cfg: &Config, adapter: &str, dir: &Path, workspace: &Path) -> Option<String> {
+    let argv = argv_of(&cfg.outbound, adapter);
+    if argv.is_empty() {
+        return None;
+    }
+    let words = substituted(&argv, &[(RUN_DIR_TOKEN, dir.as_os_str()), (WORKSPACE_TOKEN, workspace.as_os_str())]);
+    command_fault(cfg, "DELEGATION_KIT_FOREIGN_OUTBOUND_CMD", words)
+}
+
+fn command_fault(cfg: &Config, knob: &'static str, mut words: Vec<OsString>) -> Option<String> {
+    let program = Program::consumer(knob, program_word(words.remove(0)));
     match proc::run_bounded_stopped_in(&program, &words, Some(Path::new(&cfg.repo)), cfg.timeout, cfg.budget.stop) {
         Ok(Some(0)) => None,
         Ok(Some(code)) => Some(format!("exited {}", code)),
@@ -987,7 +1006,7 @@ fn record(prompt: &[u8], snapshot: &[Entry]) -> String {
 
 const NOT_RESUMABLE_IN_WORKSPACE: &str = "OK — not resumable (a workspace run opens no session)";
 
-// spec: delegation-kit/SPEC.md §A caller-given workspace — the record, the spawn in the workspace
+// spec: delegation-kit/SPEC.md §A caller-given workspace — the record, the outbound check, the spawn in the workspace
 // under a ceiling at its parent, the second walk, and a third after a configured extractor; no
 // clone, no git and no cleanup
 fn in_workspace(cfg: &Config, mut run: Run, w: &Workspace, argv: &[String], pair: &Pair, confine: &Confine, prompt: &Path) -> Verdict {
@@ -1000,6 +1019,16 @@ fn in_workspace(cfg: &Config, mut run: Run, w: &Workspace, argv: &[String], pair
     if let Err(e) = std::fs::write(&sent, record(&bytes, &w.snapshot)) {
         let _ = std::fs::remove_file(&sent);
         return run.failed(&format!("workspace: cannot write the record {}: {}", sent.display(), e));
+    }
+    let refused = outbound_fault(cfg, &a.adapter, &run.dir, &w.root).map(|why| format!("outbound: {}", why)).or_else(|| {
+        (!argv_of(&cfg.outbound, &a.adapter).is_empty())
+            .then(|| first_difference(&w.snapshot, &snapshot(&w.root)))
+            .flatten()
+            .map(|p| format!("workspace: outbound check wrote {}", p))
+    });
+    if let Some(why) = refused {
+        let _ = std::fs::remove_file(&sent);
+        return run.failed(&why);
     }
     let report = run.dir.join("report.txt");
     let stderr = run.dir.join("stderr.txt");
@@ -1497,6 +1526,7 @@ fn config() -> Result<Config, Fault> {
         classes: walk::knob_array("DELEGATION_KIT_TIER_CLASSES").map_err(Fault::refused)?,
         spend: walk::knob_array("DELEGATION_KIT_FOREIGN_SPEND_CMD").map_err(Fault::refused)?,
         post_turn: walk::knob_array("DELEGATION_KIT_FOREIGN_POST_TURN_CMD").map_err(Fault::refused)?,
+        outbound: walk::knob_array("DELEGATION_KIT_FOREIGN_OUTBOUND_CMD").map_err(Fault::refused)?,
         timeout,
         repo,
         base,
@@ -1670,6 +1700,7 @@ mod tests {
                 classes: strings(crate::tier::DEFAULT_CLASSES),
                 spend: Vec::new(),
                 post_turn: Vec::new(),
+                outbound: Vec::new(),
                 timeout,
                 repo: self.root.join("src").display().to_string(),
                 base: self.root.join("tmp").display().to_string(),
@@ -2500,6 +2531,64 @@ mod tests {
             assert!(v.line.contains(" tokens_in=1 ") && v.line.ends_with(verdict), "{}", v.line);
             assert_eq!(v.code, if verdict.ends_with("OK") { 0 } else { 2 }, "{}", v.line);
         }
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — the outbound check reads the record and the workspace
+    // before the spawn; its exit, bound, spawn failure or write fails the run unsent and unrecorded,
+    // and a clone run or a paused window never runs it
+    #[test]
+    fn the_outbound_check_refuses_a_workspace_run_before_the_spawn() {
+        let r = Repo::new("ws-outbound");
+        let at = |n: &str| slashed(&r.root.join(n));
+        let (log, marker) = (at("outbound.txt"), at("adapter.txt"));
+        let adapter = ["w=bash".to_string(), "w=-c".to_string(), format!("w=echo ran >> '{}'", marker)];
+        let adapter: Vec<&str> = adapter.iter().map(String::as_str).collect();
+        let check = |script: &str| {
+            let words = ["bash", "-c", script, "@RUN_DIR@", "@WORKSPACE@"];
+            words.iter().map(|w| format!("w={}", w)).collect::<Vec<_>>()
+        };
+        let record = format!("echo \"$0|$(basename \"$1\")|$([ -f \"$0/sent.txt\" ] && echo sent)|$([ -f \"$1/a.txt\" ] && echo read)\" >> '{}'", log);
+        let ran = || std::fs::read_to_string(r.root.join("adapter.txt")).unwrap_or_default().lines().count();
+        let logged = || std::fs::read_to_string(r.root.join("outbound.txt")).unwrap_or_default();
+        let ws = workspace(&r, "ws");
+        let mut cfg = r.cfg(&adapter, 60);
+        cfg.outbound = check(&record);
+        let v = foreign_run(&cfg, &in_ws(&r, "w", &ws, "pass"));
+        assert!(v.code == 0 && v.line.ends_with("-> OK") && ran() == 1, "{}", v.line);
+        let dir = r.root.join("tmp").join("foreign").join("pass");
+        assert_eq!(logged(), format!("{}|ws|sent|read\n", dir.display()));
+        let cases = [
+            ("exit 1", 60, "-> FAILED (outbound: exited 1)"),
+            ("exec sleep 5", 1, "-> FAILED (outbound: timeout after 1s)"),
+            ("echo x > \"$1/out.txt\"", 60, "-> FAILED (workspace: outbound check wrote out.txt)"),
+        ];
+        for (i, (script, timeout, verdict)) in cases.iter().enumerate() {
+            let ws = workspace(&r, &format!("ws{}", i));
+            let key = format!("refused{}", i);
+            let mut cfg = r.cfg(&adapter, *timeout);
+            cfg.outbound = check(script);
+            let v = foreign_run(&cfg, &in_ws(&r, "w", &ws, &key));
+            assert_eq!(v.code, 2, "{}", v.line);
+            assert!(v.line.contains(" exit=- wall_ms=- ") && v.line.ends_with(&format!("report=none patch=none sent=none {}", verdict)), "{}", v.line);
+            assert!(!sent_at(&r, &key).exists() && ran() == 1, "{}: the record stood or the adapter ran", v.line);
+        }
+        let mut cfg = r.cfg(&adapter, 60);
+        cfg.outbound = strings(&["w=no-such-program-of-this-kit"]);
+        let v = foreign_run(&cfg, &in_ws(&r, "w", &ws, "gone"));
+        assert!(v.code == 2 && v.line.contains("-> FAILED (outbound: cannot run no-such-program-of-this-kit: "), "{}", v.line);
+        let mut cfg = r.cfg(&adapter, 60);
+        cfg.outbound = check(&format!("{}; exit 1", record));
+        let before = logged();
+        assert_eq!(foreign_run(&cfg, &r.args("w", false)).code, 0, "a clone run ran the check");
+        let v = foreign_run(&r.budgeted(cfg, "w", "90", 0), &in_ws(&r, "w", &ws, "paused"));
+        assert!(v.code == 2 && v.line.contains("budget=PAUSE"), "{}", v.line);
+        assert_eq!((logged(), ran()), (before, 2), "the check ran on a clone run or a paused window");
+        let odd = workspace(&r, "@RUN_DIR@");
+        let mut cfg = r.cfg(&adapter, 60);
+        cfg.outbound = check(&record);
+        let v = foreign_run(&cfg, &in_ws(&r, "w", &odd, "odd"));
+        assert_eq!(v.code, 0, "{}", v.line);
+        assert!(logged().ends_with("|@RUN_DIR@|sent|read\n"), "the workspace path re-expanded: {}", logged());
     }
 
     const RO: &[&str] = &["ro=git", "ro=hash-object", "ro=--stdin"];

@@ -6,23 +6,13 @@
 
   **Set record**
 
-  **The unit set (2026-11-30, scope, lead decision under the operator's delegation, not a ruling):** an adopter engine's two line-contract asks lead, carried by the debt `foreign-run-edge-defects` (the split rule and the re-raise first, then its other findings, the adapter substitution's sibling included), with the debt [foreign-run-windows-job-close](#foreign-run-windows-job-close). The features [foreign-run-outbound-check](#foreign-run-outbound-check), [liveness-record-wait-bound](#liveness-record-wait-bound), [foreign-run-empty-audit-ok](#foreign-run-empty-audit-ok) and [init-source-tree-refusal](#init-source-tree-refusal), which the spec stage authors and promotes. Kept deferred: [brief-payload-reader](#brief-payload-reader); the lifecycle-kit authority-claim set leads the next iteration, then [scheduled-judged-audits](#scheduled-judged-audits).
+  **The unit set (2026-11-30, scope, lead decision under the operator's delegation, not a ruling):** an adopter engine's two line-contract asks lead, carried by the debt `foreign-run-edge-defects` (the split rule and the re-raise first, then its other findings, the adapter substitution's sibling included), with the debt [foreign-run-windows-job-close](#foreign-run-windows-job-close). The features `foreign-run-outbound-check`, [liveness-record-wait-bound](#liveness-record-wait-bound), [foreign-run-empty-audit-ok](#foreign-run-empty-audit-ok) and [init-source-tree-refusal](#init-source-tree-refusal), which the spec stage authors and promotes. Kept deferred: [brief-payload-reader](#brief-payload-reader); the lifecycle-kit authority-claim set leads the next iteration, then [scheduled-judged-audits](#scheduled-judged-audits).
 
   **The pushes (2026-11-30, lead decision under the operator's delegation, not a ruling):** push need 2 against 2, inside the budget: one mid-iteration push for the Windows crate legs, and the closing push.
 
 ---
 
 ## New Features
-
-### foreign-run-outbound-check
-
-[spec: SPEC-foreign-run-outbound-check.md]
-
-A `--workspace` run sends the caller's directory to a vendor, and delegation-kit/SPEC.md §A caller-given workspace leaves the outbound check to the caller, after the fact, reading `sent.txt`. Nothing refuses a snapshot before the spawn.
-
-**Deliverable:** design-pending, a feature: a knob naming each adapter's outbound check command, run over the snapshot after `sent.txt` is written and before the spawn, a non-zero exit failing the run pre-spawn, with a case per arm.
-
-**Cost while deferred:** a workspace holding a file the caller must not send reaches the vendor, and the caller's gate sees it only in the record. About half a build session. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the section's record-of-what-was-sent paragraph. Owner lookup: `outbound check`, `pre-spawn` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §A caller-given workspace.
 
 ### foreign-run-empty-audit-ok
 
@@ -1141,4 +1131,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 ## Done
 
 - foreign-run-edge-defects
+- foreign-run-outbound-check
 

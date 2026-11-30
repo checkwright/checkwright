@@ -142,6 +142,9 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>]      run ev
           An adapter DELEGATION_KIT_FOREIGN_POST_TURN_CMD gives a command runs
           it after every spawned turn, before the clone is read or removed,
           with @RUN_DIR@ and @KEY@.
+          An adapter DELEGATION_KIT_FOREIGN_OUTBOUND_CMD gives a check runs it
+          on a workspace run before the spawn, with @RUN_DIR@ and @WORKSPACE@,
+          and its non-zero exit fails the run unsent.
           What the adapter started is stopped with it at its exit and at its
           bound: SIGTERM to its group, DELEGATION_KIT_FOREIGN_KILL_GRACE
           seconds, then SIGKILL.
