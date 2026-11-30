@@ -1,3 +1,4 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
+foreign-run-reap-pass release v0.58.0 — lead decision: an adopter running releases needs foreign-run-group-kill's group stop, foreign-run-post-turn-command's per-turn hook and foreign-run-line-contract's versioned line at a version a caller can pin; a minor preview prerelease of two knobs and four behavior changes
