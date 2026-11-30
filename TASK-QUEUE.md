@@ -6,7 +6,7 @@
 
   **Set record**
 
-  **The unit set (2026-11-30, scope, lead decision under the operator's delegation, not a ruling):** an adopter engine's two line-contract asks lead, carried by the debt [foreign-run-edge-defects](#foreign-run-edge-defects) (the split rule and the re-raise first, then its other findings, the adapter substitution's sibling included), with the debt [foreign-run-windows-job-close](#foreign-run-windows-job-close). The features [foreign-run-outbound-check](#foreign-run-outbound-check), [liveness-record-wait-bound](#liveness-record-wait-bound), [foreign-run-empty-audit-ok](#foreign-run-empty-audit-ok) and [init-source-tree-refusal](#init-source-tree-refusal), which the spec stage authors and promotes. Kept deferred: [brief-payload-reader](#brief-payload-reader); the lifecycle-kit authority-claim set leads the next iteration, then [scheduled-judged-audits](#scheduled-judged-audits).
+  **The unit set (2026-11-30, scope, lead decision under the operator's delegation, not a ruling):** an adopter engine's two line-contract asks lead, carried by the debt `foreign-run-edge-defects` (the split rule and the re-raise first, then its other findings, the adapter substitution's sibling included), with the debt [foreign-run-windows-job-close](#foreign-run-windows-job-close). The features [foreign-run-outbound-check](#foreign-run-outbound-check), [liveness-record-wait-bound](#liveness-record-wait-bound), [foreign-run-empty-audit-ok](#foreign-run-empty-audit-ok) and [init-source-tree-refusal](#init-source-tree-refusal), which the spec stage authors and promotes. Kept deferred: [brief-payload-reader](#brief-payload-reader); the lifecycle-kit authority-claim set leads the next iteration, then [scheduled-judged-audits](#scheduled-judged-audits).
 
   **The pushes (2026-11-30, lead decision under the operator's delegation, not a ruling):** push need 2 against 2, inside the budget: one mid-iteration push for the Windows crate legs, and the closing push.
 
@@ -56,31 +56,13 @@ A close session's post-tag measurement ran the published `install.sh init` in th
 
 ## Technical Debt
 
-### foreign-run-edge-defects
-
-Five edge defects of the foreign-vendor run, each re-verified by reading its code or section:
-
-- The interrupt hold's drop restores the dispositions without re-raising a caught signal, so one landing after a stop's last check and before the tree drops (the capture read and removal) is swallowed, then kills the next group at its first poll.
-- §The line contract tells a reader to split at its first `->`, yet a key such as `a->b` is one path component and prints unencoded. The unambiguous rule is the first ` -> `, which no value holds since a value's spaces are encoded.
-- The post-turn command substitutes `@RUN_DIR@` then `@KEY@` in sequence, so a key holding the text `@KEY@` re-expands inside the run directory, and the directory passes through a lossy display for a non-UTF-8 path. The adapter's own substitution (`substitute` in `native/src/emit/foreign_run.rs`) has the same sequential shape: a prompt path holding a later token's text re-expands.
-- No Windows test builds a name with an unpaired surrogate and asserts its published encoding.
-- **The id after the leader's reap** calls the reuse window one system call wide. A group that empties during a poll sleep can have its id reissued before the next probe, which then finds the new group live, so the window is up to one poll interval.
-
-**Deliverable:** the re-raise at the hold's last drop, one-pass token substitution over raw bytes for the post-turn command and the adapter, the split rule respelled inside v1 with no line change, a Windows encoding test, and the reuse limit restated or the probe moved to a member pid, each with a case. An adopter engine parsing the line asked for the first two (peer channel, lead-relayed 2026-11-30): the split rule stated in §The line contract with a golden holding a `->` inside a value, which prints as itself, since a value encodes its spaces and never `-` or `>`, and a crate test asserting the signalled wait status of an arm caught during the hold.
-
-**Version and golden (2026-11-30, spec, a decision inside the deliverable, not a ruling):** the respelled split rule moves no contract version, `contract=1.0.0` stays. The writer is unchanged, every line a v1 writer has printed splits the same at its first ` -> `, and §The line contract versions what a writer prints, so no golden moves (its goldens paragraph judges a moved golden against the version rule). The new golden is `run-arrow.txt`: key `a->b`, raw in `key=` and in the run directory's path, and named in the goldens paragraph. The re-raise moves no version either: a death by a signal already prints no line (§The line contract, "Every exit 0, 1 and 2"). The patch, minor and none were weighed; a patch would move every line's bytes for a writer that did not change, against the deliverable's "no line change".
-
-**Push need (2026-11-30, inside the budget):** the mid-iteration push for the Windows encoding test, shared with [foreign-run-windows-job-close](#foreign-run-windows-job-close)'s Windows test in one build batch.
-
-**Cost while deferred:** each defect needs a rare input, a late signal, an arrow or token inside a key, or a pid reissued within a poll interval, and a reader of the contract may split at the bare arrow. About half a build session, plus a remote run for the Windows test. Filed 2026-11-30 by foreign-run-reap-pass' close from its second-vendor review's five holding findings. Owner lookup: `unpaired surrogate`, `@KEY@`, `re-raise`, `reissued` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run and §The line contract.
-
 ### foreign-run-windows-job-close
 
 On Windows, a foreign run's job is terminated at its program's exit and at its bound, but not when the executor itself is killed outright or interrupted, since the job is not closed on exit. `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` on the job and a console control handler would cover both. It is the group-kill amendment's stated Windows honest limit, a follow-on outside its envelope.
 
 **Deliverable:** both mechanisms in the job setup, with a Windows test, and the honest limit in delegation-kit/SPEC.md §The foreign-vendor run, **The stop**, narrowed to what remains.
 
-**Push need (2026-11-30, inside the budget):** the mid-iteration push for the Windows crate leg, shared with [foreign-run-edge-defects](#foreign-run-edge-defects)' encoding test in one build batch.
+**Push need (2026-11-30, inside the budget):** the mid-iteration push for the Windows crate leg, shared with `foreign-run-edge-defects`' encoding test in one build batch.
 
 **Cost while deferred:** a Windows caller's stop-by-key owns what an interrupted executor leaves. About a quarter of a build session, plus a remote run, since no local host compiles the leg. Filed 2026-11-30 by foreign-run-reap-pass' close from its spec stage's gap bullet. Owner lookup: `KILL_ON_JOB_CLOSE`, `console control` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
 
@@ -1157,4 +1139,6 @@ Tree-bound hook arms have no docs/hooks page.
 The manual-install PowerShell attestation-verify block has not been run on a Windows host.
 
 ## Done
+
+- foreign-run-edge-defects
 
