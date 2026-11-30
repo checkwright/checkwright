@@ -10,6 +10,22 @@
 
 ## Technical Debt
 
+### shard-merge-plan-strictness
+
+`--merge-test-shards` holds the plan and results to their published contracts less strictly than evidence-kit/SPEC.md §The test shards says. It accepts a zero-unit plan: empty `targets` and `units` 0, with a matching empty result, exits 0 as `pass`, though test-shard-plan/v1's schema sets `units` minimum 1 and the split refuses an empty list. And it reads every count and id with `as_u64` (`native/src/emit/merge_test_shards.rs`, the plan and result readers), so an integral `1.0`, which the schemas' `integer` type admits, refuses at exit 3.
+
+**Deliverable:** debt: a zero-unit plan refuses at exit 3 as the schema break it is, and each count and id read takes any integral number the schema admits, with a crate case each.
+
+**Cost while deferred:** a merge over zero units reads as a pass with nothing run, against the merge's own rule that a missing unit fails; the orchestrator adopter, pinned on the arm, ranks its refusal first. A writer whose JSON library spells counts as floats is refused though schema-valid. About one build session. Filed 2026-11-30 by shard-procedure-pass' close review as a gap bullet, promoted at the next scope; the zero-unit half re-asked by the orchestrator adopter that day. Owner lookup: `zero-unit`, `integral` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The test shards.
+
+### procedure-arm-d-quoted-program
+
+`check-procedure-declaration` arm D takes a segment's program word off a whitespace split (`invocations` in `native/src/gates/docs_cmd.rs`), so a quoted program path holding a space, `bash "bin/my tool.sh"`, resolves its first fragment and reds a tracked path. canon-kit/SPEC.md §check-procedure-declaration makes the program word the segment's first word, and a quoted path is one shell word.
+
+**Deliverable:** debt: arm D reads the program word as one shell word with its quotes removed, with a fixture case; the crate's quote-aware `bashscan::command_words` is the candidate reader. `invocations` is shared with check-docs-cmd (A) and check-action-run-path, so the change is either arm D's alone or judged for all three, and canon-kit's and gate-sdk's fixture suites rerun.
+
+**Cost while deferred:** a correct declaration naming a path with a space reds, a false positive. Neither in-house adopter declares such a path today. About one build session. Filed 2026-11-30 by shard-procedure-pass' close review as a gap bullet, promoted at the next scope. Owner lookup: `quoted program`, `program word` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-procedure-declaration.
+
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -143,6 +159,8 @@ Only TRAJECTORY.md holds rulings (operator direction, 2026-10-25), yet tracked p
 **Deliverable:** design-pending, a feature: relabel each instance as the direction it is, and a gate that reds a ruling claim on a tracked surface naming no ledger entry (enforcement-first).
 
 **Cost while deferred:** a session reading the label treats a direction as operator-class and escalates what it could decide. Surfaced 2026-10-25 at restore-line-marker-tail-pass' close; filed at the next scope. Owner lookup: `ruling`, `ruled` in this file, the two instances; owner lifecycle-kit/SPEC.md §The steering vocabulary.
+
+**Leads the next iteration's set** (scope 2026-11-30, lead decision, not a ruling): the lifecycle-kit set of this entry, [disposition-basis-class](#disposition-basis-class), [hotfix-ruler-literal-gate](#hotfix-ruler-literal-gate) and [close-surfaces-ignored-members](#close-surfaces-ignored-members). One authority-claim gate family may hold the first three's classes. Held out of this iteration for the orchestrator adopter's stacked-head ask, whose deferral cost recurs at every landing.
 
 ### external-state-owner-mode
 
@@ -285,6 +303,36 @@ The v0.54.0 release-disposition line gives its basis as "explicit operator direc
 **Deliverable:** bind the heading set to Install, and give each of the ten sections a `Procedure:` command or a list within `CANON_KIT_PROCEDURE_STEPS_MAX`.
 
 **Cost while deferred:** an undeclared install list goes uncounted by the gate, and a reader follows its steps by hand. About one edit-sweep session over ten READMEs. Filed 2026-11-30 by shard-procedure-pass' close from its build's gap bullet, re-verified by counting each README's Install steps (the bullet named nine; drift-kit's four make ten). Owner lookup: `PROCEDURE_HEADINGS`, `Install section` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-procedure-declaration.
+
+### stacked-head-verification
+
+[roadmap: next/adoption] [cost: event/high] [surface: evidence-kit] [roadmap-summary: One verification over a stack of commits that names the first head to fail.]
+
+An ask of the orchestrator adopter, ranked second after [shard-merge-plan-strictness](#shard-merge-plan-strictness): given N commits stacked on the main branch as a fast-forward-only train, plan one verification that tells which head first fails, so N parallel branches do not each rerun the full suite after every landing. The contract is the input commits and a per-head outcome; the runner stays the caller's, any CI, as the test shards' is.
+
+**Deliverable:** design-pending, a feature, authored by the spec stage: the stack's input and its chain check, the plan's shape (every head at once, or a bisection), the per-head outcome (a test-shard verdict per head, or a document of its own), the verdict naming the first failing head and the passing prefix, and its composition with `test-scope-plan` (a head against its parent) and `test-shard-plan`; published contracts and fixtures on the test shards' conventions.
+
+**Cost while deferred:** each branch of an adopter's train reruns the full suite after every landing ahead of it, about N(N-1)/2 suite runs a train where one planned verification would do; paid at every landing. About one iteration with a spec stage, inferred from the test shards'. Surfaced 2026-11-30 by the orchestrator adopter's reply to the lead, relayed at this scope. Owner lookup: `stacked`, `merge train`, `first fail` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The test shards.
+
+### close-surfaces-ignored-members
+
+[cost: event/low] [surface: lifecycle-kit]
+
+`check-close-surfaces` derives the capture-tier rows from gitignored workflow-directory files that exist, so a member the `.gitignore` declares and no run has written yet carries no row and owes no declaration. `.workflow/prior-art-hits.log` landed at shard-procedure-pass with no close-surface declaration and stayed green until its first write, which would have redded every commit; that close's workflow-surface-extension audit caught it, and the declaration landed in guard-kit/SPEC.md §The prior-art advisory.
+
+**Deliverable:** design-pending, a spec change: also derive a row from each literal `.gitignore` line under the workflow directory (lifecycle-kit/SPEC.md §The close-surfaces emit arm), so a declared-but-unwritten member without a declaration reds at the commit adding it, with a sandbox case.
+
+**Cost while deferred:** a new capture member is caught by a close audit or by the commit after its first write, never at the commit that declares it. About one spec and one build batch. Filed 2026-11-30 by shard-procedure-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `declared-but-unwritten`, `gitignore line` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §check-close-surfaces.
+
+### hotfix-ruler-literal-gate
+
+[cost: event/low] [surface: lifecycle-kit]
+
+No gate catches a fixed hotfix ruler reintroduced into kit text: an operator-ruled-hotfix literal, or a sentence giving the operator the hotfix ruling outright, in a kit SPEC, a template or doctrine-kit/DOCTRINE.md re-hard-codes the ruler the lead template's ruling-config slot binds. `CANON_KIT_PROSE_TELL_PHRASES` scans repo-wide prose and would red this repo's own bindings and history-bearing surfaces, and `check-amendment-retired-spelling` reads only amendment-declared spellings, inside a spec and build cycle.
+
+**Deliverable:** design-pending, a feature: a born-native kit-text gate or a kit-path scope knob on `check-prose-tells`, weighed against canon-kit/SPEC.md §check-unmarked-claim's declared-class-not-phrase-ban design.
+
+**Cost while deferred:** a reintroduced literal is seen only in review. About one build unit, the hotfix's estimate. Filed 2026-11-30 by the hotfix-ruler hotfix after shard-procedure-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `hotfix ruler`, `operator-ruled hotfix` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §templates/lead.md.
 
 ## Icebox
 
