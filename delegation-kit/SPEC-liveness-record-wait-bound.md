@@ -25,7 +25,7 @@ The grounds, as a bullet list under the new paragraph:
 - **Why opt-in.** How long a producer may run is the consumer's to know: a build is minutes and a foreign turn can be the foreign run's bound. A kit default would flag one consumer's ordinary producer as stalled.
 - **Why only on `red`.** On `green` no record names a live producer, so an old record there is a leftover of an exited one, which the reader already reads green. On `corrupt` and `unresolved` there is no reading for the age to qualify.
 
-### (2) The log fields {design-bearing}
+### (2) The log fields {design-bearing} {user-facing: delta 1's direction, which the log field names and places restate; the log's field set is open and readers parse it by key}
 
 **Not yet applied** — the log line's grammar gains two fields between `runs` and `wait`:
 
@@ -40,7 +40,7 @@ The field list gains two bullets after **`runs`' honest limit**:
 
 The ordering paragraph's sentence on `runs` gains: "`stall_age` and `stalled` follow it, the bound immediately before the set it explains, as `wait` precedes `decision`." The writer's field table in `native/src/hook/stop_liveness.rs` gains both names in that place.
 
-### (3) The refusal names the stall {design-bearing}
+### (3) The refusal names the stall {design-bearing} {user-facing: delta 1's direction, which the refusal's clause restates}
 
 **Not yet applied** — the paragraph **The `red` and `corrupt` arms also name the record set the decision was taken over** gains a closing sentence:
 
