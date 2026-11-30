@@ -17,7 +17,7 @@ Pairs `close-surfaces-ignored-members`. The close-surface roster's second source
 
 > A member counts **whether or not it is written yet**. Each `.gitignore` on the workflow directory's path, from the base down to the directory itself, contributes its **literal lines**. A literal line has no glob character (`*`, `?`, `[`), no `\`, no leading `!` and no trailing `/`, and is not a comment or blank. It is read relative to its own file's directory, with a leading `/` stripped. It yields a candidate when it names a direct member of the workflow directory: it contains a `/` and resolves to one, or its file is the workflow directory's own and it is a bare name. A candidate joins the existing files, deduplicated and less drain companions, and is kept on the same `git check-ignore` verdict, which decides a path that does not exist and so honours a later negation. The ignore line is a tracked fact CI sees as well, so an undeclared member reds at the commit that declares it ignored, not at the first commit after a run writes it.
 
-**Not yet applied** — the same section's honest limit gains the gaps this leaves, stated once:
+**Not yet applied** — the same section, beside its `forced=` honest limit, gains a second limit naming the gaps this leaves, stated once:
 
 > **What the literal read misses.** A glob line is no member until a file matches it, since a pattern names no path, and this repo's drain-companion globs are exactly that class. A bare name in an ignore file above the workflow directory matches at any depth, so it is read as no member. So are the per-clone excludes (`.git/info/exclude`, `core.excludesFile`), which no other clone sees. Each of these is caught by the existing-file read once a run writes the member, as before.
 
