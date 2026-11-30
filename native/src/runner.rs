@@ -148,6 +148,8 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>]      run ev
           What the adapter started is stopped with it at its exit and at its
           bound: SIGTERM to its group, DELEGATION_KIT_FOREIGN_KILL_GRACE
           seconds, then SIGKILL.
+          Under DELEGATION_KIT_FOREIGN_EMPTY_AUDIT=fail an audit turn whose
+          report is empty fails.
           With --budget it prints that budget verdict alone and spawns no
           adapter: exit 0 OK / RESET-OK, 1 PAUSE, 2 STALE or OFF
           (budget-unknown, which never blocks a run). Unavailable is exit 3.

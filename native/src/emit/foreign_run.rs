@@ -19,6 +19,7 @@ pub const KNOBS: &[&str] = &[
     "DELEGATION_KIT_TIER_CLASSES",
     "DELEGATION_KIT_FOREIGN_TIMEOUT",
     "DELEGATION_KIT_FOREIGN_KILL_GRACE",
+    "DELEGATION_KIT_FOREIGN_EMPTY_AUDIT",
     "DELEGATION_KIT_FOREIGN_USAGE",
     "DELEGATION_KIT_FOREIGN_USAGE_CMD",
     "DELEGATION_KIT_FOREIGN_SPEND_CMD",
@@ -49,6 +50,7 @@ const RUN_DIR_TOKEN: &str = "@RUN_DIR@";
 const KEY_TOKEN: &str = "@KEY@";
 
 const WORKSPACE_TOKEN: &str = "@WORKSPACE@";
+const EMPTY_REPORT: &str = "the report is empty";
 
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — the usage fields, in line order; the last
 // is the cost, every other a count
@@ -350,6 +352,7 @@ pub struct Config {
     pub spend: Vec<String>,
     pub post_turn: Vec<String>,
     pub outbound: Vec<String>,
+    pub empty_audit_fails: bool,
     pub timeout: u64,
     pub repo: String,
     pub base: String,
@@ -600,6 +603,17 @@ fn outcome(waited: &Waited, timeout: u64) -> Result<(), String> {
     }
 }
 
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — under `fail`, an audit turn the outcome
+// passed fails where its report holds no byte but ASCII whitespace; a sweep is judged by its patch
+fn judged(cfg: &Config, waited: &Waited, sweep: bool, report: &Path) -> Result<(), String> {
+    outcome(waited, cfg.timeout)?;
+    let empty = || std::fs::read(report).map_or(true, |b| b.iter().all(u8::is_ascii_whitespace));
+    if cfg.empty_audit_fails && !sweep && empty() {
+        return Err(EMPTY_REPORT.to_string());
+    }
+    Ok(())
+}
+
 fn render_spend(values: &[&str; 5]) -> String {
     SPEND_FIELDS.iter().zip(values).map(|(f, v)| format!("{}={}", f, v)).collect::<Vec<_>>().join(" ")
 }
@@ -824,9 +838,10 @@ fn paused(keyed: &verdict::Keyed) -> String {
 }
 
 // spec: delegation-kit/SPEC.md §The keyed verdict — a spawned turn ending FAILED on a non-zero exit,
-// the bound's expiry or a lost status hands its run directory to a producer carrying `@FAILED_RUN@`
-fn after_failed_turn(cfg: &KeyedConfig, adapter: &str, dir: &Path, exit: &str) -> bool {
-    if exit == "-" || exit == "0" || !verdict::reads_failed_turns(cfg, adapter) {
+// the bound's expiry, a lost status or an empty audit report hands its run directory to a producer
+// carrying `@FAILED_RUN@`
+fn after_failed_turn(cfg: &KeyedConfig, adapter: &str, dir: &Path, exit: &str, why: &str) -> bool {
+    if exit == "-" || (exit == "0" && why != EMPTY_REPORT) || !verdict::reads_failed_turns(cfg, adapter) {
         return false;
     }
     let Some(path) = verdict::snapshot_of(cfg, adapter) else { return false };
@@ -1062,11 +1077,11 @@ fn in_workspace(cfg: &Config, mut run: Run, w: &Workspace, argv: &[String], pair
         run.spend = spend(cfg, "foreign-run", &a.adapter, &run.dir);
         return run.line(&format!("REFUSED (workspace wrote: {})", path), 1);
     }
-    let done = outcome(&status, cfg.timeout);
+    let done = judged(cfg, &status, false, &run.dir.join("report.txt"));
     run.spend = spend(cfg, "foreign-run", &a.adapter, &run.dir);
     let walked = |ran: bool| ran.then(|| first_difference(&w.snapshot, &snapshot(&w.root))).flatten();
     let mut wrote = walked(!argv_of(&cfg.spend, &a.adapter).is_empty()).map(|p| format!("extractor wrote {}", p));
-    let produced = done.is_err() && after_failed_turn(&cfg.budget, &a.adapter, &run.dir, &run.exit);
+    let produced = done.as_ref().is_err_and(|why| after_failed_turn(&cfg.budget, &a.adapter, &run.dir, &run.exit, why));
     if wrote.is_none() {
         wrote = walked(produced).map(|p| format!("usage producer wrote {}", p));
     }
@@ -1199,7 +1214,7 @@ fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
         run.spend = spend(cfg, "foreign-run", &a.adapter, &run.dir);
         return run.line(&format!("REFUSED ({}) — clone kept at {}", why, tree.display()), 1);
     }
-    let done = outcome(&status, cfg.timeout).and_then(|()| {
+    let done = judged(cfg, &status, a.sweep, &report).and_then(|()| {
         if a.sweep {
             run.patch = write_patch(&tree, &base, &patch).map_err(|e| format!("the sweep's change is unreadable: {}", e))?;
         }
@@ -1207,7 +1222,7 @@ fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
     });
     run.spend = spend(cfg, "foreign-run", &a.adapter, &run.dir);
     if let Err(why) = done {
-        after_failed_turn(&cfg.budget, &a.adapter, &run.dir, &run.exit);
+        after_failed_turn(&cfg.budget, &a.adapter, &run.dir, &run.exit, &why);
         let _ = std::fs::remove_dir_all(&tree);
         return run.failed(&why);
     }
@@ -1431,12 +1446,12 @@ fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
         Ok(())
     };
     t.spend = spend(cfg, "foreign-resume", &t.adapter, &dir);
-    if let Err(why) = outcome(&status, cfg.timeout) {
+    if let Err(why) = judged(cfg, &status, next.sweep, &report) {
         let why = match patched {
             Err(unread) => format!("{}; and {}", why, unread),
             Ok(()) => why,
         };
-        after_failed_turn(&cfg.budget, &t.adapter, &dir, &t.exit);
+        after_failed_turn(&cfg.budget, &t.adapter, &dir, &t.exit, &why);
         return advance(&t, &why);
     }
     if let Err(why) = patched {
@@ -1495,6 +1510,14 @@ fn grace() -> Result<u64, Fault> {
     Ok(0)
 }
 
+fn empty_audit() -> Result<bool, Fault> {
+    match walk::knob_scalar("DELEGATION_KIT_FOREIGN_EMPTY_AUDIT").map_err(Fault::refused)?.as_str() {
+        "ok" => Ok(false),
+        "fail" => Ok(true),
+        other => Err(Fault::refused(format!("DELEGATION_KIT_FOREIGN_EMPTY_AUDIT is not ok|fail: {}", other))),
+    }
+}
+
 fn config() -> Result<Config, Fault> {
     let here = walk::cwd().map_err(Fault::tool)?;
     let timeout = walk::knob_scalar("DELEGATION_KIT_FOREIGN_TIMEOUT").map_err(Fault::refused)?;
@@ -1527,6 +1550,7 @@ fn config() -> Result<Config, Fault> {
         spend: walk::knob_array("DELEGATION_KIT_FOREIGN_SPEND_CMD").map_err(Fault::refused)?,
         post_turn: walk::knob_array("DELEGATION_KIT_FOREIGN_POST_TURN_CMD").map_err(Fault::refused)?,
         outbound: walk::knob_array("DELEGATION_KIT_FOREIGN_OUTBOUND_CMD").map_err(Fault::refused)?,
+        empty_audit_fails: empty_audit()?,
         timeout,
         repo,
         base,
@@ -1701,6 +1725,7 @@ mod tests {
                 spend: Vec::new(),
                 post_turn: Vec::new(),
                 outbound: Vec::new(),
+                empty_audit_fails: false,
                 timeout,
                 repo: self.root.join("src").display().to_string(),
                 base: self.root.join("tmp").display().to_string(),
@@ -2948,6 +2973,63 @@ mod tests {
         let body = String::from_utf8_lossy(&std::fs::read(&patch).expect("close keeps the patch")).into_owned();
         assert!(body.contains("tracked.cfg") && body.contains("new.cfg"), "{}", body);
         git(&r.root.join("src"), &["apply", "--check", patch.to_str().unwrap_or_default()]).expect("the patch applies cleanly");
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — the empty audit report: each spawned path, both
+    // members, and the shape, the sweep and the vendor's exit beside it
+    #[test]
+    fn the_empty_audit_report_fails_only_under_fail() {
+        let r = Repo::new("empty-audit");
+        let keyed = |key: &str, sweep: bool| Args { key: key.to_string(), ..r.args("e", sweep) };
+        let audit = |stub: &str, fails: bool, args: &Args| {
+            let mut cfg = r.session_cfg(&["e=bash", "e=-c", &format!("e={}", stub)], &["e=true"], &[], 60);
+            cfg.empty_audit_fails = fails;
+            foreign_run(&cfg, args)
+        };
+        let empty = "fail: the report is empty";
+        for (stub, key) in [("true", "nothing"), ("printf ' \\n\\t\\r\\n'", "blank")] {
+            let v = audit(stub, true, &keyed(key, false));
+            assert!(v.code == 2 && v.line.contains(" exit=0 ") && v.line.ends_with("-> FAILED (the report is empty)"), "{}: {}", empty, v.line);
+            let dir = r.root.join("tmp").join("foreign").join(key);
+            assert!(v.line.contains(&format!("report={}", slashed(&dir.join("report.txt")))), "the report is named: {}", v.line);
+            assert!(!dir.join("session.txt").exists() && !dir.join("tree").exists(), "the open opens no session");
+            let v = audit(stub, false, &keyed(&format!("{}-ok", key), false));
+            assert!(v.code == 0 && v.line.contains("-> OK"), "under ok: {}", v.line);
+        }
+        let v = audit("echo found", true, &keyed("said", false));
+        assert!(v.code == 0 && v.line.contains("-> OK"), "a non-empty report: {}", v.line);
+        let v = audit("git config --file wrote.cfg a.b 1", true, &keyed("wrote", false));
+        assert!(v.code == 1 && v.line.contains("-> REFUSED (audit wrote)"), "the shape first: {}", v.line);
+        let v = audit("echo x > new.txt", true, &keyed("swept", true));
+        assert!(v.code == 0 && v.line.contains("-> OK"), "a sweep is judged by its patch: {}", v.line);
+        for fails in [true, false] {
+            let v = audit("exit 3", fails, &keyed(&format!("denied-{}", fails), false));
+            assert!(v.code == 2 && v.line.ends_with("-> FAILED (the adapter exited 3)"), "the vendor's way: {}", v.line);
+        }
+        let ws = workspace(&r, "ws");
+        let mut cfg = r.cfg(&["e=true"], 60);
+        cfg.empty_audit_fails = true;
+        let v = foreign_run(&cfg, &in_ws(&r, "e", &ws, "in-ws"));
+        assert!(v.code == 2 && v.line.contains(" exit=0 ") && v.line.ends_with("-> FAILED (the report is empty)"), "a workspace run: {}", v.line);
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — an empty audit turn under `fail` is a failed turn: the
+    // failed-turn producer runs, and a resumed session stays open with its counter advanced
+    #[test]
+    fn an_empty_audit_report_is_a_failed_turn() {
+        let r = Repo::new("empty-audit-turn");
+        let mut cfg = walled(&r, r.cfg(&["w=true"], 60), "w", "exit 0");
+        cfg.empty_audit_fails = true;
+        let v = foreign_run(&cfg, &r.args("w", false));
+        assert!(v.code == 2 && v.line.ends_with("-> FAILED (the report is empty)"), "{}", v.line);
+        assert_eq!(calls(&r), vec!["[]".to_string(), format!("[{}]", r.run_dir().display())]);
+        let r = Repo::new("empty-audit-resume");
+        let mut cfg = r.session_cfg(OPEN_STDOUT, &["s=true", "s=@SESSION_ID@"], MARKER, 60);
+        cfg.empty_audit_fails = true;
+        assert_eq!(foreign_run(&cfg, &r.args("s", false)).code, 0);
+        let v = foreign_resume(&cfg, "prompt", "answer.md");
+        assert!(v.code == 2 && v.line.contains("turn=2 budget=OFF exit=0") && v.line.ends_with("-> FAILED (the report is empty)"), "{}", v.line);
+        assert!(r.read("session.txt").contains(" turn=2 ") && r.tree_kept(), "the session stays open");
     }
 
     // spec: delegation-kit/SPEC.md §Testing — the resume verdicts: a non-zero resume FAILS and keeps

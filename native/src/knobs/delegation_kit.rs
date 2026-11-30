@@ -81,6 +81,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("DELEGATION_KIT_FOREIGN_ADAPTERS", &[]),
         Row::scalar("DELEGATION_KIT_FOREIGN_TIMEOUT", "1800"),
         Row::scalar("DELEGATION_KIT_FOREIGN_KILL_GRACE", "30"),
+        Row::scalar("DELEGATION_KIT_FOREIGN_EMPTY_AUDIT", "ok"),
         Row::indexed("DELEGATION_KIT_FOREIGN_RESUME", &[]),
         Row::indexed("DELEGATION_KIT_FOREIGN_SANDBOX", &[]),
         Row::indexed("DELEGATION_KIT_FOREIGN_SESSION_MARKER", &[]),
@@ -173,6 +174,9 @@ fn validate(v: &Values) -> Vec<String> {
     }
     if let Some(s) = scalar(v, "DELEGATION_KIT_STOP_WAIT").filter(|s| !matches!(*s, "refuse" | "resume-wait")) {
         errs.push(format!("DELEGATION_KIT_STOP_WAIT must be refuse|resume-wait (got '{}')", s));
+    }
+    if let Some(s) = scalar(v, "DELEGATION_KIT_FOREIGN_EMPTY_AUDIT").filter(|s| !matches!(*s, "ok" | "fail")) {
+        errs.push(format!("DELEGATION_KIT_FOREIGN_EMPTY_AUDIT must be ok|fail (got '{}')", s));
     }
     if scalar(v, "DELEGATION_KIT_AGENT_DIR").is_some_and(str::is_empty) {
         errs.push("DELEGATION_KIT_AGENT_DIR is empty".to_string());
@@ -451,25 +455,28 @@ mod tests {
         }
     }
 
-    // spec: delegation-kit/SPEC.md §Layout and configuration — the stop-wait set is its two members
-    // spelled exactly, with no off member
+    // spec: delegation-kit/SPEC.md §Layout and configuration — the stop-wait and empty-audit sets are
+    // each their two members spelled exactly
     #[test]
-    fn the_stop_wait_knob_admits_only_its_two_members() {
-        let run = |s: &str| {
-            let mut v: Values = Values::new();
-            v.insert("DELEGATION_KIT_STOP_WAIT", (Value::Scalar(s.to_string()), Origin::Tracked));
-            validate(&v)
-        };
-        assert!(run("refuse").is_empty());
-        assert!(run("resume-wait").is_empty());
-        for bad in ["off", "", "Refuse", "resume_wait"] {
-            let errs = run(bad);
-            assert!(
-                errs.len() == 1 && errs[0].contains("must be refuse|resume-wait"),
-                "'{}' must refuse: {:?}",
-                bad,
-                errs
-            );
+    fn the_two_member_knobs_admit_only_their_members() {
+        let sets: [(&'static str, [&str; 2], [&str; 4]); 2] = [
+            ("DELEGATION_KIT_STOP_WAIT", ["refuse", "resume-wait"], ["off", "", "Refuse", "resume_wait"]),
+            ("DELEGATION_KIT_FOREIGN_EMPTY_AUDIT", ["ok", "fail"], ["off", "", "OK", "refuse"]),
+        ];
+        for (knob, members, bads) in sets {
+            let run = |s: &str| {
+                let mut v: Values = Values::new();
+                v.insert(knob, (Value::Scalar(s.to_string()), Origin::Tracked));
+                validate(&v)
+            };
+            for m in members {
+                assert!(run(m).is_empty(), "{}={}", knob, m);
+            }
+            let want = format!("{} must be {}|{}", knob, members[0], members[1]);
+            for bad in bads {
+                let errs = run(bad);
+                assert!(errs.len() == 1 && errs[0].contains(&want), "{}='{}' must refuse: {:?}", knob, bad, errs);
+            }
         }
     }
 

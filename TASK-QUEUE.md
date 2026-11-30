@@ -6,23 +6,13 @@
 
   **Set record**
 
-  **The unit set (2026-11-30, scope, lead decision under the operator's delegation, not a ruling):** an adopter engine's two line-contract asks lead, carried by the debt `foreign-run-edge-defects` (the split rule and the re-raise first, then its other findings, the adapter substitution's sibling included), with the debt [foreign-run-windows-job-close](#foreign-run-windows-job-close). The features `foreign-run-outbound-check`, [liveness-record-wait-bound](#liveness-record-wait-bound), [foreign-run-empty-audit-ok](#foreign-run-empty-audit-ok) and [init-source-tree-refusal](#init-source-tree-refusal), which the spec stage authors and promotes. Kept deferred: [brief-payload-reader](#brief-payload-reader); the lifecycle-kit authority-claim set leads the next iteration, then [scheduled-judged-audits](#scheduled-judged-audits).
+  **The unit set (2026-11-30, scope, lead decision under the operator's delegation, not a ruling):** an adopter engine's two line-contract asks lead, carried by the debt `foreign-run-edge-defects` (the split rule and the re-raise first, then its other findings, the adapter substitution's sibling included), with the debt [foreign-run-windows-job-close](#foreign-run-windows-job-close). The features `foreign-run-outbound-check`, [liveness-record-wait-bound](#liveness-record-wait-bound), `foreign-run-empty-audit-ok` and [init-source-tree-refusal](#init-source-tree-refusal), which the spec stage authors and promotes. Kept deferred: [brief-payload-reader](#brief-payload-reader); the lifecycle-kit authority-claim set leads the next iteration, then [scheduled-judged-audits](#scheduled-judged-audits).
 
   **The pushes (2026-11-30, lead decision under the operator's delegation, not a ruling):** push need 2 against 2, inside the budget: one mid-iteration push for the Windows crate legs, and the closing push.
 
 ---
 
 ## New Features
-
-### foreign-run-empty-audit-ok
-
-[spec: SPEC-foreign-run-empty-audit.md] [recurrence: 2026-11-30]
-
-`--foreign-run --mode audit` reads `OK` on an empty report. A local review adapter's headless run auto-denied its shell tool, returned an empty response body beside a denied-action record and exited 0, so the line read `OK` with nothing read. delegation-kit/SPEC.md §The foreign-vendor run defines `OK` as an adapter exit of 0 with the shape held, which an empty report meets.
-
-**Deliverable:** design-pending, a feature: an audit-mode refusal of an empty report, or the adapter's own nonzero exit on a denied action, offered as a consumer-selectable choice, with a case per arm.
-
-**Cost while deferred:** an audit that read nothing grades `OK`, and only opening `report.txt` tells. Paid at each foreign audit whose tool is denied. Filed 2026-11-29 by orphan-reader-fixes-pass' close from its review, promoted at the next scope. Owner lookup: `empty response`, `empty report` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
 
 ### liveness-record-wait-bound
 
@@ -1132,4 +1122,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 - foreign-run-edge-defects
 - foreign-run-outbound-check
+- foreign-run-empty-audit-ok
 
