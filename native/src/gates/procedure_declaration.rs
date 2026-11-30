@@ -63,14 +63,15 @@ fn procedure_rest(line: &str) -> Option<&str> {
 }
 
 // spec: canon-kit/SPEC.md §check-procedure-declaration — one code span wrapping the whole command is
-// removed, so the rendered and the plain spelling declare one command
+// removed, so the rendered and the plain spelling declare one command; the closing run is matched
+// before any slice, so a multibyte last character is never cut
 fn command_of(rest: &str) -> String {
     let t = rest.trim();
     let run = t.bytes().take_while(|b| *b == b'`').count();
-    if run > 0 && t.len() > 2 * run {
-        let ticks = &t[..run];
+    let ticks = &t[..run];
+    if run > 0 && t.len() > 2 * run && t.ends_with(ticks) && t.as_bytes()[t.len() - run - 1] != b'`' {
         let inner = &t[run..t.len() - run];
-        if t.ends_with(ticks) && !t[t.len() - run - 1..].starts_with('`') && !inner.contains(ticks) {
+        if !inner.contains(ticks) {
             return inner.trim().to_string();
         }
     }
@@ -342,6 +343,11 @@ mod tests {
         assert_eq!(one("## R\nProcedure: steps\n1. a\n").declaration, Declaration::Steps);
         assert_eq!(one("## R\nProcedure:\n").declaration, Declaration::Command(String::new()));
         assert_eq!(one("## R\nProcedure: ``\n").declaration, Declaration::Command("``".into()));
+        assert_eq!(one("## R\nProcedure: `make café`\n").declaration, Declaration::Command("make café".into()));
+        assert_eq!(one("## R\nProcedure: `make café\n").declaration, Declaration::Command("`make café".into()));
+        assert_eq!(one("## R\nProcedure: `é`\n").declaration, Declaration::Command("é".into()));
+        assert_eq!(one("## R\nProcedure: ``é`\n").declaration, Declaration::Command("``é`".into()));
+        assert_eq!(one("## R\nProcedure: `é``\n").declaration, Declaration::Command("`é``".into()));
         assert_eq!(one("## R\nProcedures: x\n").declaration, Declaration::None);
         assert_eq!(one("## R\n```\nProcedure: x\n```\n").declaration, Declaration::None);
         let later = one("## R\nText.\n\nProcedure: x\n");

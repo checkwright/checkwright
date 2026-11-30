@@ -34,3 +34,11 @@ Procedure: bash -e bin/missing.sh
 
 ## Dropped verb
 Procedure: `bin/tool.sh gone`
+
+## Multibyte path
+Procedure: `bin/café`
+
+## Multibyte unclosed
+Procedure: `bin/tool.sh café
+
+Procedure: bin/tool.sh run

@@ -164,10 +164,12 @@ grep -qF "Read tool" "$tmp/err" && { echo "  FAIL [no-rule-on-refusal]: a rule r
 #     note of the section owning the verb's procedure on whatever verdict decides, and never change it
 mkdir -p "$tmp/home/old"
 printf '## Cmd\n\nProcedure: bash run.sh\n\n## Steps\n\nProcedure: steps\n\n1. one\n\n## Plain\n\nText.\n' >"$tmp/cwd/P.md"
+printf '\n## Multi\n\nProcedure: `make café`\n\n## Open\n\nProcedure: `make café\n' >>"$tmp/cwd/P.md"
 {
     printf 'GUARD_KIT_PRIOR_ART_ROOTS[] = rel-runs\nGUARD_KIT_PRIOR_ART_ROOTS[] = ~/old\nGUARD_KIT_PRIOR_ART_ROOTS[] = %s/runs\n' "$tmp"
     printf 'GUARD_KIT_PRIOR_ART_MAP[release] = P.md§Cmd\nGUARD_KIT_PRIOR_ART_MAP[ship] = P.md§Steps\n'
     printf 'GUARD_KIT_PRIOR_ART_MAP[deploy] = P.md§Plain\nGUARD_KIT_PRIOR_ART_MAP[gone] = P.md§Missing\n'
+    printf 'GUARD_KIT_PRIOR_ART_MAP[brew] = P.md§Multi\nGUARD_KIT_PRIOR_ART_MAP[bake] = P.md§Open\n'
 } >"$tmp/pa.knobs"
 printf 'GUARD_KIT_PRIOR_ART_ROOTS[] = rel-runs\nGUARD_KIT_PRIOR_ART_MAP[release] = P.md\n' >"$tmp/pa-bad.knobs"
 pa() {  # $1=label $2=command $3=want (allow|advise|block|fallthrough) $4=text the note carries, empty for no note
@@ -202,6 +204,8 @@ pa "pa-home-root"      "make Release ~/old/a" advise "$cmd_note"
 pa "pa-steps"          "grep -rn ship rel-runs" allow "the procedure is the steps of \`P.md\` §\`Steps\`"
 pa "pa-undeclared"     "grep -rn deploy rel-runs" allow "\`P.md\` §\`Plain\` owns this procedure"
 pa "pa-stale"          "grep -rn gone rel-runs" allow "\`P.md\` holds no section headed \`Missing\`"
+pa "pa-multibyte"      "grep -rn brew rel-runs" allow "\`P.md\` §\`Multi\` runs this procedure with \`make café\`"
+pa "pa-multibyte-open" "grep -rn bake rel-runs" allow "\`P.md\` §\`Open\` runs this procedure with \`\`make café\`"
 pa "pa-block"          'grep -rn release rel-runs/$X' block "$cmd_note"
 TOOL=PowerShell pa "pa-powershell" "Select-String release rel-runs/x" fallthrough ""
 : >"$tmp/hits.log"
@@ -235,5 +239,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "guard-config-knobs.test: $fails of $checks assertion(s) failed"
     exit 1
 fi
-echo "guard-config-knobs.test: ok ($checks assertions; GUARD_KIT_SEARCH_TOOLS fires rules \`find_glob\` and \`git_grep\` on its own member each and leaves them inert when empty, and each firing corrective names its bare fallback; GUARD_KIT_RO_FORMS grants an added roster member only once declared, and a consumer entry replaces the kit's declaration; an empty GUARD_KIT_WRITE_BINS withholds the write utilities and keeps the bounded redirect, and a member the grammar lacks is withheld; rule \`git_c_root\`'s arm (d) fires on a respelled path naming the knob's resolved file and not on a differing one; GUARD_KIT_SCRATCH_POWERSHELL steers a PowerShell scratch body to the runner's PowerShell path when set, to a bash body when empty, and refuses a value naming no PowerShell host; the prior-art advisory notes a call holding a root word and a mapped verb with its section's declaration on the verdict that decides it, ~/-led and relative roots resolving, logs each fired key's root, verb and section and no word of the call, and a map value with no § refuses; the member blocks with the refusal on a missing or malformed knob file and runs no rule; the steer door is gate_native_bin_spelled's spelling)"
+echo "guard-config-knobs.test: ok ($checks assertions; GUARD_KIT_SEARCH_TOOLS fires rules \`find_glob\` and \`git_grep\` on its own member each and leaves them inert when empty, and each firing corrective names its bare fallback; GUARD_KIT_RO_FORMS grants an added roster member only once declared, and a consumer entry replaces the kit's declaration; an empty GUARD_KIT_WRITE_BINS withholds the write utilities and keeps the bounded redirect, and a member the grammar lacks is withheld; rule \`git_c_root\`'s arm (d) fires on a respelled path naming the knob's resolved file and not on a differing one; GUARD_KIT_SCRATCH_POWERSHELL steers a PowerShell scratch body to the runner's PowerShell path when set, to a bash body when empty, and refuses a value naming no PowerShell host; the prior-art advisory notes a call holding a root word and a mapped verb with its section's declaration on the verdict that decides it, a declared command ending on a multibyte character included, ~/-led and relative roots resolving, logs each fired key's root, verb and section and no word of the call, and a map value with no § refuses; the member blocks with the refusal on a missing or malformed knob file and runs no rule; the steer door is gate_native_bin_spelled's spelling)"
 exit 0

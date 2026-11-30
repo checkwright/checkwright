@@ -6,6 +6,8 @@ site/page.md:26: 'Blank': arm C: a command declaration with no command
 site/page.md:29: 'Missing': arm D: path: `bin/missing.sh --all`: `bin/missing.sh` names no file the index tracks
 site/page.md:32: 'Missing through bash': arm D: path: `bash -e bin/missing.sh`: `bin/missing.sh` names no file the index tracks
 site/page.md:35: 'Dropped verb': arm D: arm: `bin/tool.sh gone`: `bin/tool.sh` has no verb `gone` (its verbs: run)
+site/page.md:38: 'Multibyte path': arm D: path: `bin/café`: `bin/café` names no file the index tracks
+site/page.md:41: 'Multibyte unclosed': arm C: a `Procedure:` line at line 44, past the section's first line
 help: name the command that runs the steps: `Procedure: <command>`
 help: open the section with `Procedure: <command>`, or `Procedure: steps` for a short list
 help: move the declaration to the section's first line, with its command
