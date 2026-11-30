@@ -2172,10 +2172,10 @@ pub(crate) mod tests {
     }
 
     // spec: delegation-kit/SPEC.md §Testing — the exit is observed without a reap, so the leader's
-    // process-group id stays signallable until the stop has run
+    // id stays reserved until the stop has run; Linux alone signals a group of zombies
     #[cfg(unix)]
     #[test]
-    fn an_exit_observed_without_a_reap_leaves_the_group_signallable() {
+    fn an_exit_observed_without_a_reap_leaves_the_leader_unreaped() {
         let target = spawn_target(BASH.invocation()).expect("bash resolves");
         let mut cmd = command(&BASH, target.as_ref());
         cmd.args(["-c", "exit 0"]).stdin(std::process::Stdio::null());
@@ -2185,10 +2185,13 @@ pub(crate) mod tests {
             assert!(std::time::Instant::now() < end, "the leader never exited");
             std::thread::sleep(POLL);
         }
-        let group = -(tree.child.id() as libc::pid_t);
-        // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — a null signal
-        // only probes the group
-        assert_eq!(unsafe { libc::kill(group, 0) }, 0, "the observed exit released the group id");
+        assert!(tree.observe().expect("the leader stays waitable"), "the observation reaped the leader");
+        if cfg!(target_os = "linux") {
+            let group = -(tree.child.id() as libc::pid_t);
+            // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — a null
+            // signal only probes the group
+            assert_eq!(unsafe { libc::kill(group, 0) }, 0, "the observed exit released the group id");
+        }
         let (status, _) = tree.stop(libc::SIGTERM, 30);
         assert!(status.expect("the stop reaps the leader").success());
     }
