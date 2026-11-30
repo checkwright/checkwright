@@ -1,8 +1,14 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: stacked-head-pass
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
+
+  **Set record**
+
+  **The unit set (2026-11-30, scope, lead decision under the operator's delegation, not a ruling):** the debt `shard-merge-plan-strictness`, its integral-count half folded in, and `procedure-arm-d-quoted-program`, with the feature `stacked-head-verification`, which the spec stage authors and promotes. The orchestrator adopter's order holds inside the set. The set outranks the lead's stated order, which put the release-basis hygiene set second: that set's cost is event/low, the stacked-head ask's recurs at every landing. Kept deferred: the lifecycle-kit set `ruling-claim-outside-ledger` carries, next, and `procedure-install-headings`. Spec flags align where its amendment spans two components.
+
+  **The pushes (2026-11-30, lead decision under the operator's delegation, not a ruling):** push need 1 against 2, inside the budget: the closing push, carrying the prior close's three unpushed commits; a release tag is close's cut.
 
 ---
 
