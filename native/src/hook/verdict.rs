@@ -634,15 +634,15 @@ pub fn reads_failed_turns(cfg: &KeyedConfig, adapter: &str) -> bool {
     crate::emit::foreign_run::argv_of(&cfg.producers, adapter).iter().any(|w| w.contains(FAILED_TOKEN))
 }
 
-fn producer_argv(cfg: &KeyedConfig, adapter: &str, path: &str, failed: Option<&str>) -> Vec<std::ffi::OsString> {
-    let table = [(USAGE_TOKEN, std::ffi::OsStr::new(path)), (FAILED_TOKEN, std::ffi::OsStr::new(failed.unwrap_or("")))];
+fn producer_argv(cfg: &KeyedConfig, adapter: &str, path: &str, failed: Option<&std::ffi::OsStr>) -> Vec<std::ffi::OsString> {
+    let table = [(USAGE_TOKEN, std::ffi::OsStr::new(path)), (FAILED_TOKEN, failed.unwrap_or(std::ffi::OsStr::new("")))];
     crate::emit::foreign_run::substituted(&crate::emit::foreign_run::argv_of(&cfg.producers, adapter), &table)
 }
 
 // spec: delegation-kit/SPEC.md §The keyed verdict — the adapter's own producer, run from the
 // toplevel before every keyed read and, handed a failed turn's run directory, after that turn;
 // bounded and fail-soft: its failure leaves the snapshot as it was.
-pub fn produce(cfg: &KeyedConfig, adapter: &str, path: &str, failed: Option<&str>) {
+pub fn produce(cfg: &KeyedConfig, adapter: &str, path: &str, failed: Option<&std::ffi::OsStr>) {
     let mut argv = producer_argv(cfg, adapter, path, failed);
     if argv.is_empty() {
         return;
@@ -916,8 +916,14 @@ mod tests {
             stop: proc::Stop { grace: 30 },
             root: "/top".to_string(),
         };
-        assert_eq!(producer_argv(&cfg, "a", "/top/u.txt", Some("/top/.tmp/foreign/k")), vec!["prod", "--out=/top/u.txt", "--run=/top/.tmp/foreign/k"]);
+        assert_eq!(producer_argv(&cfg, "a", "/top/u.txt", Some(std::ffi::OsStr::new("/top/.tmp/foreign/k"))), vec!["prod", "--out=/top/u.txt", "--run=/top/.tmp/foreign/k"]);
         assert_eq!(producer_argv(&cfg, "a", "/top/u.txt", None), vec!["prod", "--out=/top/u.txt", "--run="]);
+        #[cfg(unix)]
+        {
+            use std::os::unix::ffi::{OsStrExt, OsStringExt};
+            let got = producer_argv(&cfg, "a", "/top/u.txt", Some(std::ffi::OsStr::from_bytes(b"/top/\xff/k")));
+            assert_eq!(got.into_iter().map(std::ffi::OsString::into_vec).next_back(), Some(b"--run=/top/\xff/k".to_vec()));
+        }
         assert!(reads_failed_turns(&cfg, "a") && !reads_failed_turns(&cfg, "b"));
         assert_eq!(snapshot_of(&cfg, "a"), Some(walk::abs_against("/top", "u.txt")));
         assert_eq!(snapshot_of(&cfg, "b"), None);

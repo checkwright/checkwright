@@ -845,7 +845,7 @@ fn after_failed_turn(cfg: &KeyedConfig, adapter: &str, dir: &Path, exit: &str, w
         return false;
     }
     let Some(path) = verdict::snapshot_of(cfg, adapter) else { return false };
-    verdict::produce(cfg, adapter, &path, Some(&dir.display().to_string()));
+    verdict::produce(cfg, adapter, &path, Some(dir.as_os_str()));
     true
 }
 
