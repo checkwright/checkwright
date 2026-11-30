@@ -14,30 +14,6 @@
 
 ## New Features
 
-### foreign-run-group-kill
-
-[spec: delegation-kit/SPEC.md]
-
-An adopter engine launching unattended agent tasks through `--foreign-run` asks that the adapter's bound reach what the adapter started. Today `DELEGATION_KIT_FOREIGN_TIMEOUT`'s expiry, and a wait error, kill the adapter's own process only (`proc::run_bounded_redirected`), so a child it spawned outlives the bound and the clone is removed beneath it (delegation-kit/SPEC.md §The foreign-vendor run, the honest limit *The kill*). The crate already holds the mechanism: `proc::Tree`, a unix process group led by the child and a Windows job object, which the spend extractor's spawn rides (installer/SPEC.md §The update notice); the usage producer's spawn (`run_bounded_in`) is child-only too.
-
-**Deliverable:** design-pending, a spec change: the adapter spawned as a `Tree`, and the group killed on expiry and on a wait error, with a crate case holding a grandchild dead after a timeout. For the spec stage to settle: a unix leader killed before its reap, so no reused pid is signalled; the interrupt an own-group adapter no longer receives from the terminal; and whether the usage producer takes `Tree` too, leaning yes for one spawn discipline. A Windows vendor CLI that makes its own job object stays an honest limit marked inferred.
-
-**Reach (2026-11-30, scope, lead decision under the operator's delegation, not a ruling):** the group is killed at every turn end, before the shape check and the workspace walk, as well as on expiry and on a wait error. It closes the in-group half of the late-write limit and makes "no turn leaves a child running" true; it widens the adopter's ask without contradicting it, and the lead tells the adopter.
-
-**Push need (2026-11-30, inside the budget):** one mid-iteration push, since only the remote Windows crate leg runs the adapter spawn's job-object kill.
-
-**Cost while deferred:** a turn's child outlives the bound and writes into a removed or kept clone; the engine's own build waits on it. About a quarter of a build session; Windows parity rides the existing job object. Filed 2026-11-30 by the lead after stacked-head-pass' close as a gap bullet from an adopter engine's ask, promoted at the next scope. Owner lookup: `process group`, `group kill` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
-
-### foreign-run-post-turn-command
-
-[spec: delegation-kit/SPEC.md]
-
-The clone is removed inside the call: on a one-shot adapter, and on a resumable open that ends other than `OK`, a timeout included (delegation-kit/SPEC.md §The foreign-vendor run, step 4). A caller that tags what a turn starts by run key (a container mounting the tree, a scheduler job) can stop it only after the call returns, so the tree goes first. An adopter engine asks for a configured command, a third of the spend extractor's and the usage producer's kind, run after every spawned turn of an open or a resume, a timeout and a refusal included, and before the clone is removed, given `@RUN_DIR@` and the key. The engine has no reaper of its own yet; it stops by key after each call, so the kit owns only the ordering.
-
-**Deliverable:** design-pending, a feature: the knob, its tokens and its place in the turn's order beside the group kill, the shape check, the extractor and the failed-turn producer; fail-soft on the extractor's terms, held to write nothing in the clone, and walked after in a workspace run, with a crate case per order point. Calibration delegated to the spec stage, leaning toward the command before the shape check and an explicit `@KEY@` token over one derived from the run directory (2026-11-30, lead direction).
-
-**Cost while deferred:** what a turn started runs on against a removed tree until the engine's stop-by-key reaches it; the engine's build waits on it. About half a build session. Filed 2026-11-30 by the lead after stacked-head-pass' close as a gap bullet from an adopter engine's ask, promoted at the next scope. Owner lookup: `post-turn`, `reap` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
-
 ### foreign-run-line-contract
 
 [spec: SPEC-foreign-run-line-contract.md]
@@ -1121,4 +1097,7 @@ Tree-bound hook arms have no docs/hooks page.
 The manual-install PowerShell attestation-verify block has not been run on a Windows host.
 
 ## Done
+
+- foreign-run-group-kill
+- foreign-run-post-turn-command
 
