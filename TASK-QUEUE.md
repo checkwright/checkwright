@@ -14,6 +14,48 @@
 
 ## New Features
 
+### close-surfaces-ignored-members
+
+[spec: lifecycle-kit/SPEC-close-surfaces-ignored-members.md]
+
+`check-close-surfaces` derives the capture-tier rows from gitignored workflow-directory files that exist, so a member the `.gitignore` declares and no run has written yet carries no row and owes no declaration. `.workflow/prior-art-hits.log` landed at shard-procedure-pass with no close-surface declaration and stayed green until its first write, which would have redded every commit; that close's workflow-surface-extension audit caught it, and the declaration landed in guard-kit/SPEC.md §The prior-art advisory.
+
+**Deliverable:** design-pending, a spec change: also derive a row from each literal `.gitignore` line under the workflow directory (lifecycle-kit/SPEC.md §The close-surfaces emit arm), so a declared-but-unwritten member without a declaration reds at the commit adding it, with a sandbox case.
+
+**Cost while deferred:** a new capture member is caught by a close audit or by the commit after its first write, never at the commit that declares it. About one spec and one build batch. Filed 2026-11-30 by shard-procedure-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `declared-but-unwritten`, `gitignore line` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §check-close-surfaces.
+
+### ruling-claim-outside-ledger
+
+[spec: lifecycle-kit/SPEC-authority-claim.md]
+
+Only TRAJECTORY.md holds rulings (operator direction, 2026-10-25), yet tracked prose labels as rulings what it does not hold: record-stamp-encoding-compression's 'Operator-ruled 2026-09-01' and its `not-icebox-eligible` reason; design-partner-preview's 'Consult ruling, 2026-09-27' was relabelled at this filing. A census at the 2026-12-01 scope added native/targets.list's 2026-09-07 comment and four `GUARD_KIT_BREADTH_DECLARED` values in scripts/guard-config.knobs; release posts are history-bearing.
+
+**Deliverable:** design-pending, a feature: relabel each instance as the direction it is, and a gate that reds a ruling claim on a tracked surface naming no ledger entry (enforcement-first).
+
+**Cost while deferred:** a session reading the label treats a direction as operator-class and escalates what it could decide. Surfaced 2026-10-25 at restore-line-marker-tail-pass' close; filed at the next scope. Owner lookup: `ruling`, `ruled` in this file, the two instances; owner lifecycle-kit/SPEC.md §The steering vocabulary.
+
+**Leads the set after foreign-run-edges-pass** (lead decision 2026-11-30, not a ruling, revising its two earlier holds): the lifecycle-kit authority-claim set of this entry, [disposition-basis-class](#disposition-basis-class), [hotfix-ruler-literal-gate](#hotfix-ruler-literal-gate) and [close-surfaces-ignored-members](#close-surfaces-ignored-members). One authority-claim gate family may hold the first three's classes. Deferred this time because an adopter's parser-blocking asks come first; [scheduled-judged-audits](#scheduled-judged-audits) follows this set.
+
+### disposition-basis-class
+
+[spec: lifecycle-kit/SPEC-authority-claim.md]
+
+The v0.54.0 release-disposition line gives its basis as "explicit operator direction via the lead", but the basis was a lead decision relaying scope's push grant, and no operator direction was given: the relay inflating a lead's call into the operator's that lifecycle-kit/SPEC.md §The steering vocabulary names. The line left the file at the next boundary's truncation, and the release-disposition step rewrites a line in place only while the file holds it, so no spec states how a past line is corrected.
+
+**Deliverable:** design-pending, a feature: the correction form for a disposition line past its boundary, applied to v0.54.0's, and a gate holding an operator-direction basis to its dated `operator direction, <date>` form. Honest limit: no gate tells a decision spelled as a dated direction from a real one.
+
+**Cost while deferred:** one release's authority is misrecorded, and the next relay can repeat it unread. Reshaped by [ruling-claim-outside-ledger](#ruling-claim-outside-ledger), which gates the ruling class's claims: one gate can hold both classes. Filed 2026-11-29 by the lead after orphan-reader-fixes-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `basis`, `operator direction via` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §templates/stages/, the release-disposition step.
+
+### hotfix-ruler-literal-gate
+
+[spec: lifecycle-kit/SPEC-authority-claim.md]
+
+No gate catches a fixed hotfix ruler reintroduced into kit text: an operator-ruled-hotfix literal, or a sentence giving the operator the hotfix ruling outright, in a kit SPEC, a template or doctrine-kit/DOCTRINE.md re-hard-codes the ruler the lead template's ruling-config slot binds. `CANON_KIT_PROSE_TELL_PHRASES` scans repo-wide prose and would red this repo's own bindings and history-bearing surfaces, and `check-amendment-retired-spelling` reads only amendment-declared spellings, inside a spec and build cycle.
+
+**Deliverable:** design-pending, a feature: a born-native kit-text gate or a kit-path scope knob on `check-prose-tells`, weighed against canon-kit/SPEC.md §check-unmarked-claim's declared-class-not-phrase-ban design.
+
+**Cost while deferred:** a reintroduced literal is seen only in review. About one build unit, the hotfix's estimate. Filed 2026-11-30 by the hotfix-ruler hotfix after shard-procedure-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `hotfix ruler`, `operator-ruled hotfix` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §templates/lead.md.
+
 ## Technical Debt
 
 ### init-source-tree-manifest-read
@@ -161,18 +203,6 @@ The site, served from master, documents behaviour no release ships yet. `hookspa
 
 **Cost while deferred:** between a landing and its release, an adopter reading the site is told the published binary does what it does not. Surfaced 2026-10-25 at restore-line-marker-tail-pass' close; filed at the next scope. Owner lookup: `unreleased`, `site` in this file, none; owner docs/site-architecture.md.
 
-### ruling-claim-outside-ledger
-
-[cost: event/low] [surface: lifecycle-kit]
-
-Only TRAJECTORY.md holds rulings (operator direction, 2026-10-25), yet tracked prose labels as rulings what it does not hold: record-stamp-encoding-compression's 'Operator-ruled 2026-09-01' and its `not-icebox-eligible` reason; design-partner-preview's 'Consult ruling, 2026-09-27' was relabelled at this filing. A census at the 2026-12-01 scope added native/targets.list's 2026-09-07 comment and four `GUARD_KIT_BREADTH_DECLARED` values in scripts/guard-config.knobs; release posts are history-bearing.
-
-**Deliverable:** design-pending, a feature: relabel each instance as the direction it is, and a gate that reds a ruling claim on a tracked surface naming no ledger entry (enforcement-first).
-
-**Cost while deferred:** a session reading the label treats a direction as operator-class and escalates what it could decide. Surfaced 2026-10-25 at restore-line-marker-tail-pass' close; filed at the next scope. Owner lookup: `ruling`, `ruled` in this file, the two instances; owner lifecycle-kit/SPEC.md §The steering vocabulary.
-
-**Leads the set after foreign-run-edges-pass** (lead decision 2026-11-30, not a ruling, revising its two earlier holds): the lifecycle-kit authority-claim set of this entry, [disposition-basis-class](#disposition-basis-class), [hotfix-ruler-literal-gate](#hotfix-ruler-literal-gate) and [close-surfaces-ignored-members](#close-surfaces-ignored-members). One authority-claim gate family may hold the first three's classes. Deferred this time because an adopter's parser-blocking asks come first; [scheduled-judged-audits](#scheduled-judged-audits) follows this set.
-
 ### external-state-owner-mode
 
 [cost: event/low] [surface: lifecycle-kit] [not-icebox-eligible: 2026-11-25 carries the operator direction of that date keeping the entry deferred, held only in this entry]
@@ -275,16 +305,6 @@ The release job's branch for a Release that already exists, the byte-exact compa
 
 **Cost while deferred:** a defect in that branch surfaces only on a re-run, as a failed job or a stale body left in place. One log read when the run exists. Filed 2026-11-29 by workspace-release-edges-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `release-body`, `compare`, `existing Release` in this file and the disposed-findings record, none; owner installer/SPEC.md §The release body.
 
-### disposition-basis-class
-
-[cost: event/low] [surface: lifecycle-kit]
-
-The v0.54.0 release-disposition line gives its basis as "explicit operator direction via the lead", but the basis was a lead decision relaying scope's push grant, and no operator direction was given: the relay inflating a lead's call into the operator's that lifecycle-kit/SPEC.md §The steering vocabulary names. The line left the file at the next boundary's truncation, and the release-disposition step rewrites a line in place only while the file holds it, so no spec states how a past line is corrected.
-
-**Deliverable:** design-pending, a feature: the correction form for a disposition line past its boundary, applied to v0.54.0's, and a gate holding an operator-direction basis to its dated `operator direction, <date>` form. Honest limit: no gate tells a decision spelled as a dated direction from a real one.
-
-**Cost while deferred:** one release's authority is misrecorded, and the next relay can repeat it unread. Reshaped by [ruling-claim-outside-ledger](#ruling-claim-outside-ledger), which gates the ruling class's claims: one gate can hold both classes. Filed 2026-11-29 by the lead after orphan-reader-fixes-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `basis`, `operator direction via` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §templates/stages/, the release-disposition step.
-
 ### procedure-install-headings
 
 [cost: event/low] [surface: canon-kit]
@@ -304,26 +324,6 @@ The segment split `check-docs-cmd` (A), `check-action-run-path` and `check-proce
 **Deliverable:** route the split through the crate's shell scanner, judged for each of the three gates, with a fixture case per gate holding a quoted separator.
 
 **Cost while deferred:** a false positive on a quoted separator; the filing build found no declaration or fence in this tree holding one. About half a build session. Filed 2026-11-30 by stacked-head-pass' close from its build's gap bullet, re-verified by reading the split's loop, which carries no quote state. Owner lookup: `split_commands`, `quote-aware` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-docs-cmd.
-
-### close-surfaces-ignored-members
-
-[cost: event/low] [surface: lifecycle-kit]
-
-`check-close-surfaces` derives the capture-tier rows from gitignored workflow-directory files that exist, so a member the `.gitignore` declares and no run has written yet carries no row and owes no declaration. `.workflow/prior-art-hits.log` landed at shard-procedure-pass with no close-surface declaration and stayed green until its first write, which would have redded every commit; that close's workflow-surface-extension audit caught it, and the declaration landed in guard-kit/SPEC.md §The prior-art advisory.
-
-**Deliverable:** design-pending, a spec change: also derive a row from each literal `.gitignore` line under the workflow directory (lifecycle-kit/SPEC.md §The close-surfaces emit arm), so a declared-but-unwritten member without a declaration reds at the commit adding it, with a sandbox case.
-
-**Cost while deferred:** a new capture member is caught by a close audit or by the commit after its first write, never at the commit that declares it. About one spec and one build batch. Filed 2026-11-30 by shard-procedure-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `declared-but-unwritten`, `gitignore line` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §check-close-surfaces.
-
-### hotfix-ruler-literal-gate
-
-[cost: event/low] [surface: lifecycle-kit]
-
-No gate catches a fixed hotfix ruler reintroduced into kit text: an operator-ruled-hotfix literal, or a sentence giving the operator the hotfix ruling outright, in a kit SPEC, a template or doctrine-kit/DOCTRINE.md re-hard-codes the ruler the lead template's ruling-config slot binds. `CANON_KIT_PROSE_TELL_PHRASES` scans repo-wide prose and would red this repo's own bindings and history-bearing surfaces, and `check-amendment-retired-spelling` reads only amendment-declared spellings, inside a spec and build cycle.
-
-**Deliverable:** design-pending, a feature: a born-native kit-text gate or a kit-path scope knob on `check-prose-tells`, weighed against canon-kit/SPEC.md §check-unmarked-claim's declared-class-not-phrase-ban design.
-
-**Cost while deferred:** a reintroduced literal is seen only in review. About one build unit, the hotfix's estimate. Filed 2026-11-30 by the hotfix-ruler hotfix after shard-procedure-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `hotfix ruler`, `operator-ruled hotfix` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §templates/lead.md.
 
 ### evidence-schema-strictness
 
