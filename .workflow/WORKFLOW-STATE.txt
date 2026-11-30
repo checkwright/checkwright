@@ -9,3 +9,4 @@ stacked-head-pass spec ac82bbaf 2026-11-30 c569f0074
 stacked-head-pass align ad2de0aa 2026-11-30 2a0ab46e0
 stacked-head-pass build ad31fca3 2026-11-30 6758fa859
 stacked-head-pass validate acefc34a 2026-11-30 c237ec1f0
+stacked-head-pass close a1420ea3 2026-11-30 5cbec5b3d
