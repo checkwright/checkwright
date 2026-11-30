@@ -690,6 +690,27 @@ pub fn run_bounded_in(
     cwd: Option<&std::path::Path>,
     secs: u64,
 ) -> Result<Option<i32>, BoundedError> {
+    bounded_in(program, args, cwd, secs, None)
+}
+
+// spec: delegation-kit/SPEC.md §The keyed verdict — the producer's spawn, stopped as a group
+pub fn run_bounded_stopped_in(
+    program: &Program,
+    args: &[&str],
+    cwd: Option<&std::path::Path>,
+    secs: u64,
+    stop: Stop,
+) -> Result<Option<i32>, BoundedError> {
+    bounded_in(program, args, cwd, secs, Some(stop))
+}
+
+fn bounded_in(
+    program: &Program,
+    args: &[&str],
+    cwd: Option<&std::path::Path>,
+    secs: u64,
+    stop: Option<Stop>,
+) -> Result<Option<i32>, BoundedError> {
     #[cfg(test)]
     recorder::note(program.invocation());
     let target = spawn_target(program.invocation()).map_err(BoundedError::Spawn)?;
@@ -700,6 +721,15 @@ pub fn run_bounded_in(
         .stderr(std::process::Stdio::null());
     if let Some(dir) = cwd {
         cmd.current_dir(dir);
+    }
+    if let Some(stop) = stop {
+        let mut tree = Tree::spawn_stopped(cmd).map_err(|e| BoundedError::Spawn(e.to_string()))?;
+        let deadline = deadline_after(std::time::Instant::now(), secs);
+        return match tree.wait_stopped(deadline, stop).0 {
+            Ended::Exited(status) => Ok(Some(exit_code(&status))),
+            Ended::TimedOut => Ok(None),
+            Ended::Lost(_) => Err(BoundedError::Wait),
+        };
     }
     let mut child = cmd.spawn().map_err(|e| BoundedError::Spawn(e.to_string()))?;
     let deadline = deadline_after(std::time::Instant::now(), secs);
@@ -728,16 +758,165 @@ pub fn run_bounded_in(
 // process group or a Windows job object
 struct Tree {
     child: std::process::Child,
+    #[cfg(unix)]
+    held: Option<interrupt::Held>,
     #[cfg(windows)]
     job: kernel32::Handle,
 }
+
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: what a foreign arm's spawn is
+// stopped with: the seconds between the first signal and `SIGKILL`, unread on Windows
+#[derive(Clone, Copy)]
+pub struct Stop {
+    #[cfg_attr(windows, allow(dead_code))]
+    pub grace: u64,
+}
+
+enum Ended {
+    Exited(std::process::ExitStatus),
+    TimedOut,
+    Lost(std::io::Error),
+}
+
+const POLL: std::time::Duration = std::time::Duration::from_millis(25);
 
 impl Tree {
     #[cfg(unix)]
     fn spawn(mut cmd: Command) -> std::io::Result<Tree> {
         use std::os::unix::process::CommandExt;
         cmd.process_group(0);
-        Ok(Tree { child: cmd.spawn()? })
+        Ok(Tree { child: cmd.spawn()?, held: None })
+    }
+
+    // spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: the interrupt is caught from
+    // before the spawn, so none lands between the group's start and its handler; a caught disposition
+    // reverts to the default at the child's exec, so the child inherits what it would have
+    fn spawn_stopped(cmd: Command) -> std::io::Result<Tree> {
+        #[cfg(unix)]
+        {
+            let held = interrupt::hold();
+            let mut tree = Tree::spawn(cmd)?;
+            tree.held = Some(held);
+            Ok(tree)
+        }
+        #[cfg(windows)]
+        {
+            Tree::spawn(cmd)
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: the program's end and the
+    // instant its clock stops: its exit, the wait error, or on expiry its leader's reap
+    #[cfg(unix)]
+    fn wait_stopped(&mut self, deadline: Option<std::time::Instant>, stop: Stop) -> (Ended, std::time::Instant) {
+        loop {
+            if let Some(sig) = interrupt::caught() {
+                let _ = self.stop(sig, stop.grace);
+                interrupt::end_by(sig);
+            }
+            match self.observe() {
+                Ok(true) => {
+                    let at = std::time::Instant::now();
+                    let (status, _) = self.stop(libc::SIGTERM, stop.grace);
+                    interrupt::end_if_caught();
+                    return (status.map_or_else(Ended::Lost, Ended::Exited), at);
+                }
+                Ok(false) => {}
+                Err(e) => {
+                    let at = std::time::Instant::now();
+                    if !reaped_already(&e) {
+                        let _ = self.stop(libc::SIGTERM, stop.grace);
+                        interrupt::end_if_caught();
+                    }
+                    return (Ended::Lost(e), at);
+                }
+            }
+            if past(deadline) {
+                let (_, at) = self.stop(libc::SIGTERM, stop.grace);
+                interrupt::end_if_caught();
+                return (Ended::TimedOut, at);
+            }
+            std::thread::sleep(POLL);
+        }
+    }
+
+    #[cfg(windows)]
+    fn wait_stopped(&mut self, deadline: Option<std::time::Instant>, _: Stop) -> (Ended, std::time::Instant) {
+        loop {
+            match self.child.try_wait() {
+                Ok(Some(status)) => {
+                    let at = std::time::Instant::now();
+                    self.terminate();
+                    return (Ended::Exited(status), at);
+                }
+                Ok(None) => {}
+                Err(e) => {
+                    let at = std::time::Instant::now();
+                    self.kill();
+                    return (Ended::Lost(e), at);
+                }
+            }
+            if past(deadline) {
+                self.kill();
+                return (Ended::TimedOut, std::time::Instant::now());
+            }
+            std::thread::sleep(POLL);
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: the leader's exit, read
+    // without its reap so its pid stays the group's reserved id
+    #[cfg(unix)]
+    fn observe(&self) -> std::io::Result<bool> {
+        // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — sound because
+        // the call writes only the zeroed stack-local `siginfo_t` it is given
+        let mut info: libc::siginfo_t = unsafe { std::mem::zeroed() };
+        loop {
+            let flags = libc::WEXITED | libc::WNOHANG | libc::WNOWAIT;
+            if unsafe { libc::waitid(libc::P_PID, self.child.id() as libc::id_t, &mut info, flags) } == 0 {
+                return Ok(info.si_signo == libc::SIGCHLD);
+            }
+            let e = std::io::Error::last_os_error();
+            if e.kind() != std::io::ErrorKind::Interrupted {
+                return Err(e);
+            }
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: `first` to the group, its
+    // leader reaped once it has exited, then the group probed until it is empty or the grace ends.
+    // `SIGKILL` follows only an unreaped leader or a probe that found the group live
+    #[cfg(unix)]
+    fn stop(&mut self, first: libc::c_int, grace: u64) -> (std::io::Result<std::process::ExitStatus>, std::time::Instant) {
+        let group = -(self.child.id() as libc::pid_t);
+        let killing = grace == 0;
+        // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — sound because
+        // `kill` touches no memory the crate owns
+        unsafe {
+            libc::kill(group, if killing { libc::SIGKILL } else { first });
+        }
+        let end = deadline_after(std::time::Instant::now(), grace);
+        let mut reaped = None;
+        loop {
+            if reaped.is_none() {
+                match self.observe() {
+                    Ok(true) => reaped = Some((self.child.wait(), std::time::Instant::now())),
+                    Ok(false) => {}
+                    Err(e) if reaped_already(&e) => return (Err(e), std::time::Instant::now()),
+                    Err(_) => {}
+                }
+            }
+            let empty = reaped.is_some() && unsafe { libc::kill(group, 0) } != 0;
+            if empty || killing || past(end) {
+                if !empty {
+                    unsafe {
+                        libc::kill(group, libc::SIGKILL);
+                    }
+                }
+                return reaped.unwrap_or_else(|| (self.child.wait(), std::time::Instant::now()));
+            }
+            std::thread::sleep(POLL);
+        }
     }
 
     #[cfg(windows)]
@@ -775,13 +954,109 @@ impl Tree {
             libc::kill(-(self.child.id() as libc::pid_t), libc::SIGKILL);
         }
         #[cfg(windows)]
-        unsafe {
-            if !self.job.is_null() {
+        self.terminate();
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+
+    #[cfg(windows)]
+    fn terminate(&mut self) {
+        if !self.job.is_null() {
+            unsafe {
                 kernel32::TerminateJobObject(self.job, 1);
             }
         }
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+    }
+}
+
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — a foreign arm's first act: `SIGCHLD`'s default
+// disposition, so no caller's ignored one lets the kernel reap a leader the stop still means to signal
+pub fn restore_child_status() {
+    #[cfg(unix)]
+    unsafe {
+        libc::signal(libc::SIGCHLD, libc::SIG_DFL);
+    }
+}
+
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: `SIGINT`, `SIGTERM` and `SIGHUP`
+// caught while any stopped group runs, the handler only recording the number; the first hold saves
+// each prior disposition it does not find ignored, and the last release restores it
+#[cfg(unix)]
+mod interrupt {
+    use std::sync::atomic::{AtomicI32, Ordering};
+
+    const SIGNALS: [libc::c_int; 3] = [libc::SIGINT, libc::SIGTERM, libc::SIGHUP];
+
+    static CAUGHT: AtomicI32 = AtomicI32::new(0);
+
+    struct Saved(usize, Vec<(libc::c_int, libc::sigaction)>);
+
+    static SAVED: std::sync::Mutex<Saved> = std::sync::Mutex::new(Saved(0, Vec::new()));
+
+    extern "C" fn record(sig: libc::c_int) {
+        CAUGHT.store(sig, Ordering::SeqCst);
+    }
+
+    pub struct Held;
+
+    pub fn hold() -> Held {
+        let mut saved = SAVED.lock().unwrap_or_else(|e| e.into_inner());
+        if saved.0 == 0 {
+            for sig in SIGNALS {
+                // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — sound
+                // because each call reads or writes only a zeroed stack-local `sigaction`, and the
+                // handler installed touches nothing but an atomic
+                let mut prior: libc::sigaction = unsafe { std::mem::zeroed() };
+                if unsafe { libc::sigaction(sig, std::ptr::null(), &mut prior) } != 0 || prior.sa_sigaction == libc::SIG_IGN {
+                    continue;
+                }
+                let mut act: libc::sigaction = unsafe { std::mem::zeroed() };
+                act.sa_sigaction = record as extern "C" fn(libc::c_int) as libc::sighandler_t;
+                act.sa_flags = libc::SA_RESTART;
+                if unsafe { libc::sigaction(sig, &act, std::ptr::null_mut()) } == 0 {
+                    saved.1.push((sig, prior));
+                }
+            }
+        }
+        saved.0 += 1;
+        Held
+    }
+
+    impl Drop for Held {
+        fn drop(&mut self) {
+            let mut saved = SAVED.lock().unwrap_or_else(|e| e.into_inner());
+            saved.0 -= 1;
+            if saved.0 == 0 {
+                for (sig, prior) in saved.1.drain(..) {
+                    unsafe {
+                        libc::sigaction(sig, &prior, std::ptr::null_mut());
+                    }
+                }
+            }
+        }
+    }
+
+    pub fn caught() -> Option<libc::c_int> {
+        match CAUGHT.load(Ordering::SeqCst) {
+            0 => None,
+            sig => Some(sig),
+        }
+    }
+
+    pub fn end_if_caught() {
+        if let Some(sig) = caught() {
+            end_by(sig);
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: the process ends by the
+    // signal it caught, as its caller's shell reads any interrupted command
+    pub fn end_by(sig: libc::c_int) -> ! {
+        unsafe {
+            libc::signal(sig, libc::SIG_DFL);
+            libc::raise(sig);
+        }
+        std::process::exit(128 + sig)
     }
 }
 
@@ -840,6 +1115,28 @@ pub fn run_bounded_capture(
     env: &[(&str, &str)],
     cwd: Option<&std::path::Path>,
 ) -> Result<Option<(i32, Vec<u8>)>, String> {
+    capture_bounded(program, args, secs, env, cwd, None)
+}
+
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — the spend extractor's spawn, stopped as a group
+pub fn run_bounded_capture_stopped(
+    program: &Program,
+    args: &[&str],
+    secs: u64,
+    cwd: Option<&std::path::Path>,
+    stop: Stop,
+) -> Result<Option<(i32, Vec<u8>)>, String> {
+    capture_bounded(program, args, secs, &[], cwd, Some(stop))
+}
+
+fn capture_bounded(
+    program: &Program,
+    args: &[&str],
+    secs: u64,
+    env: &[(&str, &str)],
+    cwd: Option<&std::path::Path>,
+    stop: Option<Stop>,
+) -> Result<Option<(i32, Vec<u8>)>, String> {
     #[cfg(test)]
     recorder::note(program.invocation());
     let spawn_err = |e: std::io::Error| {
@@ -863,28 +1160,43 @@ pub fn run_bounded_capture(
     if let Some(dir) = cwd {
         cmd.current_dir(dir);
     }
-    let mut tree = Tree::spawn(cmd).map_err(|e| {
+    let spawned = match stop {
+        Some(_) => Tree::spawn_stopped(cmd),
+        None => Tree::spawn(cmd),
+    };
+    let mut tree = spawned.map_err(|e| {
         let _ = std::fs::remove_file(&capture);
         spawn_err(e)
     })?;
     let deadline = deadline_after(std::time::Instant::now(), secs);
-    let outcome = loop {
-        match tree.child.try_wait() {
-            Ok(Some(status)) => break Some(exit_code(&status)),
-            Ok(None) => {}
-            Err(e) => {
-                if !reaped_already(&e) {
-                    tree.kill();
-                }
+    let outcome = if let Some(stop) = stop {
+        match tree.wait_stopped(deadline, stop).0 {
+            Ended::Exited(status) => Some(exit_code(&status)),
+            Ended::TimedOut => None,
+            Ended::Lost(e) => {
                 let _ = std::fs::remove_file(&capture);
                 return Err(format!("cannot wait for {}: {}", program, e));
             }
         }
-        if past(deadline) {
-            tree.kill();
-            break None;
+    } else {
+        loop {
+            match tree.child.try_wait() {
+                Ok(Some(status)) => break Some(exit_code(&status)),
+                Ok(None) => {}
+                Err(e) => {
+                    if !reaped_already(&e) {
+                        tree.kill();
+                    }
+                    let _ = std::fs::remove_file(&capture);
+                    return Err(format!("cannot wait for {}: {}", program, e));
+                }
+            }
+            if past(deadline) {
+                tree.kill();
+                break None;
+            }
+            std::thread::sleep(POLL);
         }
-        std::thread::sleep(std::time::Duration::from_millis(25));
     };
     let bytes = std::fs::read(&capture).map_err(spawn_err)?;
     let _ = std::fs::remove_file(&capture);
@@ -919,7 +1231,8 @@ pub struct Redirect<'a> {
 }
 
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — how a spawned child ended, and how long it
-// ran from its spawn, through the reap after a kill: `Err` is only a child that never started
+// ran from its spawn to its exit, the wait error, or the reap after the stop's signal: `Err` is only a
+// child that never started
 pub enum Waited {
     Exited(i32),
     TimedOut,
@@ -936,6 +1249,7 @@ pub fn run_bounded_redirected(
     args: &[&str],
     io: &Redirect,
     secs: u64,
+    stop: Stop,
 ) -> Result<Ran, String> {
     #[cfg(test)]
     recorder::note(program.invocation());
@@ -958,28 +1272,14 @@ pub fn run_bounded_redirected(
         cmd.env(k, v);
     }
     let started = std::time::Instant::now();
-    let mut child = cmd.spawn().map_err(spawn_err)?;
-    let deadline = deadline_after(started, secs);
-    let waited = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break Waited::Exited(exit_code(&status)),
-            Ok(None) => {}
-            Err(e) => {
-                if !reaped_already(&e) {
-                    let _ = child.kill();
-                    let _ = child.wait();
-                }
-                break Waited::Lost(format!("cannot wait for {}: {}", program, e));
-            }
-        }
-        if past(deadline) {
-            let _ = child.kill();
-            let _ = child.wait();
-            break Waited::TimedOut;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(25));
+    let mut tree = Tree::spawn_stopped(cmd).map_err(spawn_err)?;
+    let (ended, at) = tree.wait_stopped(deadline_after(started, secs), stop);
+    let waited = match ended {
+        Ended::Exited(status) => Waited::Exited(exit_code(&status)),
+        Ended::TimedOut => Waited::TimedOut,
+        Ended::Lost(e) => Waited::Lost(format!("cannot wait for {}: {}", program, e)),
     };
-    Ok(Ran { waited, elapsed: started.elapsed() })
+    Ok(Ran { waited, elapsed: at.duration_since(started) })
 }
 
 // spec: drift-kit/SPEC.md §The KPI plugin contract — `run` with additions to the *child's*
@@ -1759,7 +2059,7 @@ pub(crate) mod tests {
             unset: &[],
             set: &[],
         };
-        let ran = run_bounded_redirected(&BASH, &["-c", "exit 0"], &io, u64::MAX).expect("bash spawns");
+        let ran = run_bounded_redirected(&BASH, &["-c", "exit 0"], &io, u64::MAX, Stop { grace: 30 }).expect("bash spawns");
         assert!(matches!(ran.waited, Waited::Exited(0)));
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -1783,7 +2083,7 @@ pub(crate) mod tests {
             set: &set,
         };
         let script = "printf '%s/%s' \"$CW_REDIRECT_SET\" \"$CARGO_PKG_NAME\"";
-        let ran = run_bounded_redirected(&BASH, &["-c", script], &io, 30).expect("bash spawns");
+        let ran = run_bounded_redirected(&BASH, &["-c", script], &io, 30, Stop { grace: 30 }).expect("bash spawns");
         assert!(matches!(ran.waited, Waited::Exited(0)));
         assert_eq!(std::fs::read_to_string(dir.join("out")).expect("the output"), "given/over");
         let _ = std::fs::remove_dir_all(&dir);
@@ -1836,7 +2136,7 @@ pub(crate) mod tests {
             unset: &[],
             set: &[],
         };
-        let ran = run_bounded_redirected(&BASH, &["-c", "sleep 0.2"], &io, 30).expect("bash spawns");
+        let ran = run_bounded_redirected(&BASH, &["-c", "sleep 0.2"], &io, 30, Stop { grace: 30 }).expect("bash spawns");
         match ran.waited {
             Waited::Lost(why) => assert!(why.starts_with("cannot wait for "), "{}", why),
             Waited::Exited(c) => panic!("the status survived the kernel's reap: exit {}", c),
@@ -1846,7 +2146,50 @@ pub(crate) mod tests {
         let captured = run_bounded_capture(&BASH, &["-c", "exit 0"], 30, &[], None);
         assert!(matches!(&captured, Err(e) if e.starts_with("cannot wait for ")), "{:?}", captured.map(|o| o.map(|(c, _)| c)));
         assert!(matches!(run_bounded_in(&BASH, &["-c", "exit 0"], None, 30), Err(BoundedError::Wait)));
+        let stopped = run_bounded_capture_stopped(&BASH, &["-c", "exit 0"], 30, None, Stop { grace: 30 });
+        assert!(matches!(&stopped, Err(e) if e.starts_with("cannot wait for ")), "{:?}", stopped.map(|o| o.map(|(c, _)| c)));
+        assert!(matches!(run_bounded_stopped_in(&BASH, &["-c", "exit 0"], None, 30, Stop { grace: 30 }), Err(BoundedError::Wait)));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // spec: delegation-kit/SPEC.md §The foreign-vendor run — a bounded spawn outside the two foreign
+    // arms keeps its expiry-only kill: what its child backgrounded outlives a clean exit
+    #[test]
+    fn an_unstopped_bounded_spawn_leaves_its_childs_writer_at_a_clean_exit() {
+        let dir = std::env::temp_dir().join(format!("cw-bounded-unstopped-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("scratch");
+        let marker = dir.join("late").to_string_lossy().replace('\\', "/");
+        let script = format!("(sleep 1; echo late > '{}') &", marker);
+        assert!(matches!(run_bounded_in(&BASH, &["-c", &script], None, 30), Ok(Some(0))));
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while !dir.join("late").exists() {
+            assert!(std::time::Instant::now() < end, "the writer was stopped at the clean exit");
+            std::thread::sleep(POLL);
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — the exit is observed without a reap, so the leader's
+    // process-group id stays signallable until the stop has run
+    #[cfg(unix)]
+    #[test]
+    fn an_exit_observed_without_a_reap_leaves_the_group_signallable() {
+        let target = spawn_target(BASH.invocation()).expect("bash resolves");
+        let mut cmd = command(&BASH, target.as_ref());
+        cmd.args(["-c", "exit 0"]).stdin(std::process::Stdio::null());
+        let mut tree = Tree::spawn_stopped(cmd).expect("bash spawns");
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while !tree.observe().expect("the leader is waitable") {
+            assert!(std::time::Instant::now() < end, "the leader never exited");
+            std::thread::sleep(POLL);
+        }
+        let group = -(tree.child.id() as libc::pid_t);
+        // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — a null signal
+        // only probes the group
+        assert_eq!(unsafe { libc::kill(group, 0) }, 0, "the observed exit released the group id");
+        let (status, _) = tree.stop(libc::SIGTERM, 30);
+        assert!(status.expect("the stop reaps the leader").success());
     }
 
     // spec: installer/SPEC.md §The update notice — a job that could not be made still spawns, and

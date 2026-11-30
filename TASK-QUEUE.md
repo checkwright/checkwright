@@ -16,7 +16,7 @@
 
 ### foreign-run-group-kill
 
-[spec: SPEC-foreign-run-group-kill.md]
+[spec: delegation-kit/SPEC.md]
 
 An adopter engine launching unattended agent tasks through `--foreign-run` asks that the adapter's bound reach what the adapter started. Today `DELEGATION_KIT_FOREIGN_TIMEOUT`'s expiry, and a wait error, kill the adapter's own process only (`proc::run_bounded_redirected`), so a child it spawned outlives the bound and the clone is removed beneath it (delegation-kit/SPEC.md §The foreign-vendor run, the honest limit *The kill*). The crate already holds the mechanism: `proc::Tree`, a unix process group led by the child and a Windows job object, which the spend extractor's spawn rides (installer/SPEC.md §The update notice); the usage producer's spawn (`run_bounded_in`) is child-only too.
 

@@ -80,6 +80,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("DELEGATION_KIT_STATUSLINE_INBOXES", &[]),
         Row::indexed("DELEGATION_KIT_FOREIGN_ADAPTERS", &[]),
         Row::scalar("DELEGATION_KIT_FOREIGN_TIMEOUT", "1800"),
+        Row::scalar("DELEGATION_KIT_FOREIGN_KILL_GRACE", "30"),
         Row::indexed("DELEGATION_KIT_FOREIGN_RESUME", &[]),
         Row::indexed("DELEGATION_KIT_FOREIGN_SANDBOX", &[]),
         Row::indexed("DELEGATION_KIT_FOREIGN_SESSION_MARKER", &[]),
@@ -115,6 +116,13 @@ pub const KIT: Kit = Kit {
 
 pub(crate) fn digits(s: &str) -> bool {
     !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())
+}
+
+// spec: delegation-kit/SPEC.md §Layout and configuration — the stop's grace in seconds, `None` off its range
+pub(crate) const KILL_GRACE_MAX: u64 = 300;
+
+pub(crate) fn kill_grace(s: &str) -> Option<u64> {
+    s.parse::<u64>().ok().filter(|g| digits(s) && *g <= KILL_GRACE_MAX)
 }
 
 // spec: delegation-kit/SPEC.md §Layout and configuration — `^[0-9]+(\.[0-9]+)?$`
@@ -154,6 +162,9 @@ fn validate(v: &Values) -> Vec<String> {
         if let Some(s) = scalar(v, n).filter(|s| !digits(s) || s.bytes().all(|b| b == b'0')) {
             errs.push(format!("{} must be a positive integer (got '{}')", n, s));
         }
+    }
+    if let Some(s) = scalar(v, "DELEGATION_KIT_FOREIGN_KILL_GRACE").filter(|s| kill_grace(s).is_none()) {
+        errs.push(format!("DELEGATION_KIT_FOREIGN_KILL_GRACE must be an integer from 0 to {} (got '{}')", KILL_GRACE_MAX, s));
     }
     if let Some(s) = scalar(v, "DELEGATION_KIT_REQUIRE_TIER").filter(|s| !matches!(*s, "on" | "off")) {
         errs.push(format!("DELEGATION_KIT_REQUIRE_TIER must be on|off (got '{}')", s));

@@ -593,7 +593,7 @@ pub fn verdict(args: &[String]) -> (String, i32) {
 }
 
 // spec: delegation-kit/SPEC.md §The keyed verdict — what the keyed read is handed: the two tables,
-// the two thresholds, the stale age, the producer's bound and the toplevel it is spawned from.
+// the two thresholds, the stale age, the producer's bound and stop, and the toplevel it is spawned from.
 pub struct KeyedConfig {
     pub usage: Vec<String>,
     pub producers: Vec<String>,
@@ -601,6 +601,7 @@ pub struct KeyedConfig {
     pub pause_long: String,
     pub stale_age: String,
     pub timeout: u64,
+    pub stop: proc::Stop,
     pub root: String,
 }
 
@@ -650,7 +651,7 @@ pub fn produce(cfg: &KeyedConfig, adapter: &str, path: &str, failed: Option<&str
     };
     let args: Vec<&str> = rest.iter().map(String::as_str).collect();
     let program = crate::programs::Program::consumer("DELEGATION_KIT_FOREIGN_USAGE_CMD", program.as_str());
-    let _ = proc::run_bounded_in(&program, &args, Some(std::path::Path::new(&cfg.root)), cfg.timeout);
+    let _ = proc::run_bounded_stopped_in(&program, &args, Some(std::path::Path::new(&cfg.root)), cfg.timeout, cfg.stop);
 }
 
 // spec: delegation-kit/SPEC.md §The keyed verdict — the account-keyed rule over one adapter's
@@ -914,6 +915,7 @@ mod tests {
             pause_long: "95".to_string(),
             stale_age: "600".to_string(),
             timeout: 1,
+            stop: proc::Stop { grace: 30 },
             root: "/top".to_string(),
         };
         assert_eq!(producer_argv(&cfg, "a", "/top/u.txt", Some("/top/.tmp/foreign/k")), vec!["prod", "--out=/top/u.txt", "--run=/top/.tmp/foreign/k"]);

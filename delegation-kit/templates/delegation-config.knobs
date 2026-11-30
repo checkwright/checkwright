@@ -38,6 +38,9 @@
 # DELEGATION_KIT_FOREIGN_SPEND_CMD[] = <adapter>=<program>
 # DELEGATION_KIT_FOREIGN_SPEND_CMD[] = <adapter>=@RUN_DIR@
 
+# spec: delegation-kit/SPEC.md §The foreign-vendor run — the seconds between SIGTERM and SIGKILL when a spawned program's group is stopped, 0 to 300, 0 sending SIGKILL alone; unix only; default 30
+# DELEGATION_KIT_FOREIGN_KILL_GRACE = <seconds>
+
 # spec: delegation-kit/SPEC.md §The keyed verdict — the keyed pause thresholds, short window and long; each defaults to the account-keyed knob it derives from
 # DELEGATION_KIT_FOREIGN_PAUSE_PCT = <percent>
 # DELEGATION_KIT_FOREIGN_PAUSE_PCT_LONG = <percent>

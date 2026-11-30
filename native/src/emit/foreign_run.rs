@@ -17,6 +17,7 @@ pub const KNOBS: &[&str] = &[
     "DELEGATION_KIT_FOREIGN_TIER_MODEL",
     "DELEGATION_KIT_TIER_CLASSES",
     "DELEGATION_KIT_FOREIGN_TIMEOUT",
+    "DELEGATION_KIT_FOREIGN_KILL_GRACE",
     "DELEGATION_KIT_FOREIGN_USAGE",
     "DELEGATION_KIT_FOREIGN_USAGE_CMD",
     "DELEGATION_KIT_FOREIGN_SPEND_CMD",
@@ -489,6 +490,7 @@ struct Spawn<'a> {
     report: &'a Path,
     stderr: &'a Path,
     timeout: u64,
+    stop: proc::Stop,
     set: Vec<(String, std::ffi::OsString)>,
 }
 
@@ -498,7 +500,7 @@ fn spawn(s: &Spawn) -> Result<Ran, String> {
     let args: Vec<&str> = s.words.iter().map(String::as_str).collect();
     let unset = git_env();
     let io = Redirect { cwd: s.tree, stdin: s.prompt, stdout: s.report, stderr: s.stderr, unset: &unset, set: &s.set };
-    proc::run_bounded_redirected(&s.program, &args, &io, s.timeout)
+    proc::run_bounded_redirected(&s.program, &args, &io, s.timeout, s.stop)
 }
 
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — `exit` for a spawned turn: `unknown` where
@@ -561,7 +563,7 @@ fn extract(cfg: &Config, argv: &[String], dir: &Path) -> Result<String, String> 
     let mut words: Vec<String> = argv.iter().map(|w| w.replace(RUN_DIR_TOKEN, &run_dir)).collect();
     let program = Program::consumer("DELEGATION_KIT_FOREIGN_SPEND_CMD", words.remove(0));
     let args: Vec<&str> = words.iter().map(String::as_str).collect();
-    match proc::run_bounded_capture(&program, &args, cfg.timeout, &[], Some(Path::new(&cfg.repo)))? {
+    match proc::run_bounded_capture_stopped(&program, &args, cfg.timeout, Some(Path::new(&cfg.repo)), cfg.budget.stop)? {
         None => Err(format!("timeout after {}s", cfg.timeout)),
         Some((0, out)) => parse_spend(&out),
         Some((code, _)) => Err(format!("exited {}", code)),
@@ -896,6 +898,7 @@ fn in_workspace(cfg: &Config, mut run: Run, w: &Workspace, argv: &[String], pair
         report: &report,
         stderr: &stderr,
         timeout: cfg.timeout,
+        stop: cfg.budget.stop,
         set: vec![proc::ceiling_ahead(w.root.parent().unwrap_or(&w.root))],
     };
     let status = match spawn(&s) {
@@ -1031,6 +1034,7 @@ fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
         report: &report,
         stderr: &stderr,
         timeout: cfg.timeout,
+        stop: cfg.budget.stop,
         set: Vec::new(),
     };
     let status = match spawn(&s) {
@@ -1247,6 +1251,7 @@ fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
         report: &report,
         stderr: &stderr,
         timeout: cfg.timeout,
+        stop: cfg.budget.stop,
         set: Vec::new(),
     };
     let status = match spawn(&sp) {
@@ -1315,6 +1320,24 @@ fn foreign_close(cfg: &Config, key: &str) -> Verdict {
     Verdict { line: format!("foreign-resume: key={} -> CLOSED", key), code: 0 }
 }
 
+#[cfg(unix)]
+fn grace() -> Result<u64, Fault> {
+    let grace = walk::knob_scalar("DELEGATION_KIT_FOREIGN_KILL_GRACE").map_err(Fault::refused)?;
+    crate::knobs::delegation_kit::kill_grace(&grace).ok_or_else(|| {
+        Fault::refused(format!(
+            "DELEGATION_KIT_FOREIGN_KILL_GRACE is not an integer from 0 to {}: {}",
+            crate::knobs::delegation_kit::KILL_GRACE_MAX,
+            grace
+        ))
+    })
+}
+
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: the grace is unread on Windows
+#[cfg(windows)]
+fn grace() -> Result<u64, Fault> {
+    Ok(0)
+}
+
 fn config() -> Result<Config, Fault> {
     let here = walk::cwd().map_err(Fault::tool)?;
     let timeout = walk::knob_scalar("DELEGATION_KIT_FOREIGN_TIMEOUT").map_err(Fault::refused)?;
@@ -1333,6 +1356,7 @@ fn config() -> Result<Config, Fault> {
         pause_long: walk::knob_scalar("DELEGATION_KIT_FOREIGN_PAUSE_PCT_LONG").map_err(Fault::refused)?,
         stale_age: walk::knob_scalar("DELEGATION_KIT_STALE_AGE").map_err(Fault::refused)?,
         timeout,
+        stop: proc::Stop { grace: grace()? },
         root: repo.clone(),
     };
     Ok(Config {
@@ -1353,6 +1377,7 @@ fn config() -> Result<Config, Fault> {
 }
 
 pub fn run(argv: &[String]) -> i32 {
+    proc::restore_child_status();
     let a = match parse(argv) {
         Ok(a) => a,
         Err(e) => {
@@ -1422,6 +1447,7 @@ fn budget(adapter: &str) -> i32 {
 }
 
 pub fn resume(argv: &[String]) -> i32 {
+    proc::restore_child_status();
     let a = match parse_resume(argv) {
         Ok(a) => a,
         Err(e) => {
@@ -1529,6 +1555,7 @@ mod tests {
                     pause_long: "95".to_string(),
                     stale_age: "600".to_string(),
                     timeout,
+                    stop: proc::Stop { grace: 30 },
                     root: self.root.join("src").display().to_string(),
                 },
             }
@@ -1814,6 +1841,79 @@ mod tests {
         assert!(wall(&open.line).is_some_and(|ms| ms >= 1000), "{}", open.line);
         let turn = foreign_resume(&cfg, "prompt", "answer.md");
         assert!(turn.code == 0 && wall(&turn.line).is_some_and(|ms| ms < 1000), "a resumed turn's is its own: {}", turn.line);
+    }
+
+    fn slashed(p: &Path) -> String {
+        p.to_string_lossy().replace('\\', "/")
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — the stop: a writer the adapter backgrounds never writes
+    // once the turn has ended, at a clean exit or at its bound
+    #[test]
+    fn the_stop_leaves_no_writer_of_the_turn_behind() {
+        let r = Repo::new("stop-writer");
+        let late = |n: &str| r.root.join(n);
+        let writer = |n: &str| format!("(sleep 2; echo late > '{}') &", slashed(&late(n)));
+        let left = format!("w={} exit 0", writer("exit"));
+        let v = foreign_run(&r.cfg(&["w=bash", "w=-c", &left], 60), &Args { key: "exit".to_string(), ..r.args("w", false) });
+        assert!(v.code == 0, "{}", v.line);
+        let timed = format!("w={} exec sleep 5", writer("bound"));
+        let v = foreign_run(&r.cfg(&["w=bash", "w=-c", &timed], 1), &Args { key: "bound".to_string(), ..r.args("w", false) });
+        assert!(v.line.contains("exit=timeout"), "{}", v.line);
+        std::thread::sleep(std::time::Duration::from_secs(3));
+        assert!(!late("exit").exists(), "the writer an OK turn left behind wrote");
+        assert!(!late("bound").exists(), "the writer a timed-out turn left behind wrote");
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — a member trapping `SIGTERM` writes its marker within the
+    // grace and one ignoring it is killed when the grace ends, a grace of `0` leaving no marker; on
+    // Windows the job's termination runs no trap
+    #[test]
+    fn a_trapping_member_has_the_grace_and_an_ignoring_one_its_end() {
+        let r = Repo::new("stop-grace");
+        let at = |n: &str| slashed(&r.root.join(n));
+        let ready = |n: &str| format!("touch '{}'", at(n));
+        let waited = |n: &str| format!("while [ ! -f '{}' ]; do sleep 0.05; done; exit 0", at(n));
+        let trapping = |k: &str| {
+            format!("w=(trap \"echo trapped > '{}'; exit 0\" TERM; {}; sleep 30 & wait) & {}", at(&format!("{}.trap", k)), ready(k), waited(k))
+        };
+        let graced = |k: &str, grace: u64, form: &str| {
+            let mut cfg = r.cfg(&["w=bash", "w=-c", form], 60);
+            cfg.budget.stop = proc::Stop { grace };
+            let started = std::time::Instant::now();
+            let v = foreign_run(&cfg, &Args { key: k.to_string(), ..r.args("w", false) });
+            assert!(v.code == 0, "{}", v.line);
+            (v.line, started.elapsed())
+        };
+        graced("trap", 30, &trapping("trap"));
+        assert_eq!(r.root.join("trap.trap").exists(), cfg!(unix), "the trap's marker after the stop");
+        graced("killed", 0, &trapping("killed"));
+        assert!(!r.root.join("killed.trap").exists(), "a grace of 0 ran the trap");
+        let ignoring = format!("w=(trap '' TERM; {}; sleep 3; echo late > '{}') & {}", ready("ignored"), at("ignored.late"), waited("ignored"));
+        let (line, took) = graced("ignored", 1, &ignoring);
+        if cfg!(unix) {
+            let wall = wall(&line).expect("a spawned turn's wall");
+            assert!(took.as_millis() >= wall + 1000, "the grace was not waited out, or was timed: {:?} {}", took, line);
+        }
+        std::thread::sleep(std::time::Duration::from_secs(3));
+        assert!(!r.root.join("ignored.late").exists(), "the member ignoring SIGTERM outlived the grace");
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — a spend extractor's and a usage producer's backgrounded
+    // writer are stopped as the adapter's is
+    #[test]
+    fn the_extractor_and_the_producer_leave_no_writer_behind() {
+        let r = Repo::new("stop-consumers");
+        let late = |n: &str| r.root.join(n);
+        let writer = |n: &str| format!("(sleep 2; echo late > '{}') &", slashed(&late(n)));
+        let mut cfg = r.budgeted(r.cfg(RO, 60), "ro", "10", 0);
+        cfg.spend = extractor("ro", &format!("{} echo tokens_in=1", writer("spend")));
+        cfg.budget.producers = strings(&["ro=bash", "ro=-c", &format!("ro={} exit 0", writer("produce"))]);
+        let v = foreign_run(&cfg, &r.args("ro", false));
+        assert!(v.code == 0 && v.line.contains(" tokens_in=1 "), "{}", v.line);
+        std::thread::sleep(std::time::Duration::from_secs(3));
+        assert!(!late("spend").exists(), "the extractor's writer wrote");
+        assert!(!late("produce").exists(), "the producer's writer wrote");
     }
 
     const UNSPENT: &str = " tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=";
