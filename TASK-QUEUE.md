@@ -1,14 +1,8 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: foreign-run-edges-pass
+## Iteration: —
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
-
-  **Set record**
-
-  **The unit set (2026-11-30, scope, lead decision under the operator's delegation, not a ruling):** an adopter engine's two line-contract asks lead, carried by the debt `foreign-run-edge-defects` (the split rule and the re-raise first, then its other findings, the adapter substitution's sibling included), with the debt `foreign-run-windows-job-close`. The features `foreign-run-outbound-check`, `liveness-record-wait-bound`, `foreign-run-empty-audit-ok` and `init-source-tree-refusal`, which the spec stage authors and promotes. Kept deferred: [brief-payload-reader](#brief-payload-reader); the lifecycle-kit authority-claim set leads the next iteration, then [scheduled-judged-audits](#scheduled-judged-audits).
-
-  **The pushes (2026-11-30, lead decision under the operator's delegation, not a ruling):** push need 2 against 2, inside the budget: one mid-iteration push for the Windows crate legs, and the closing push.
 
 ---
 
