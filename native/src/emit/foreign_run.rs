@@ -2991,7 +2991,7 @@ mod tests {
             let v = audit(stub, true, &keyed(key, false));
             assert!(v.code == 2 && v.line.contains(" exit=0 ") && v.line.ends_with("-> FAILED (the report is empty)"), "{}: {}", empty, v.line);
             let dir = r.root.join("tmp").join("foreign").join(key);
-            assert!(v.line.contains(&format!("report={}", slashed(&dir.join("report.txt")))), "the report is named: {}", v.line);
+            assert!(v.line.contains(&format!("report={}", dir.join("report.txt").display())), "the report is named: {}", v.line);
             assert!(!dir.join("session.txt").exists() && !dir.join("tree").exists(), "the open opens no session");
             let v = audit(stub, false, &keyed(&format!("{}-ok", key), false));
             assert!(v.code == 0 && v.line.contains("-> OK"), "under ok: {}", v.line);
