@@ -82,6 +82,12 @@ pub(super) const ARMS: &[Row] = &[
         2,
     ),
     row(
+        "source-tree arm",
+        "{min} consumer carrying a source tree's three marks, init and init --dry-run refused, then a renamed and a removed crate",
+        super::source_tree::source_tree,
+        2,
+    ),
+    row(
         "upgrade arm",
         "two cross-version hops, {min} profile — the lattice minimum, so the arm is the smallest install that carries the manifest behavior it asserts",
         super::upgrade::upgrade,

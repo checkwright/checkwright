@@ -6,23 +6,13 @@
 
   **Set record**
 
-  **The unit set (2026-11-30, scope, lead decision under the operator's delegation, not a ruling):** an adopter engine's two line-contract asks lead, carried by the debt `foreign-run-edge-defects` (the split rule and the re-raise first, then its other findings, the adapter substitution's sibling included), with the debt `foreign-run-windows-job-close`. The features `foreign-run-outbound-check`, `liveness-record-wait-bound`, `foreign-run-empty-audit-ok` and [init-source-tree-refusal](#init-source-tree-refusal), which the spec stage authors and promotes. Kept deferred: [brief-payload-reader](#brief-payload-reader); the lifecycle-kit authority-claim set leads the next iteration, then [scheduled-judged-audits](#scheduled-judged-audits).
+  **The unit set (2026-11-30, scope, lead decision under the operator's delegation, not a ruling):** an adopter engine's two line-contract asks lead, carried by the debt `foreign-run-edge-defects` (the split rule and the re-raise first, then its other findings, the adapter substitution's sibling included), with the debt `foreign-run-windows-job-close`. The features `foreign-run-outbound-check`, `liveness-record-wait-bound`, `foreign-run-empty-audit-ok` and `init-source-tree-refusal`, which the spec stage authors and promotes. Kept deferred: [brief-payload-reader](#brief-payload-reader); the lifecycle-kit authority-claim set leads the next iteration, then [scheduled-judged-audits](#scheduled-judged-audits).
 
   **The pushes (2026-11-30, lead decision under the operator's delegation, not a ruling):** push need 2 against 2, inside the budget: one mid-iteration push for the Windows crate legs, and the closing push.
 
 ---
 
 ## New Features
-
-### init-source-tree-refusal
-
-[spec: SPEC-init-source-tree-refusal.md] [recurrence: 2026-11-30]
-
-A close session's post-tag measurement ran the published `install.sh init` in this repo's own checkout, a `cd` that did not carry. It rewrote 22 tracked kit files and added 17 before failing at `--emit graph`, and the tree was restored by hand. `init`'s four preconditions (installer/SPEC.md §init) refuse no target that is a Checkwright source tree.
-
-**Deliverable:** design-pending, a spec change: a fifth precondition refusing a target whose kit directories carry a `SPEC.md` beside a `native/` crate, before any write, naming a scratch repository as the remedy, with a consumer-smoke case.
-
-**Cost while deferred:** a mistyped directory in a maintainer's release measurement rewrites the source tree, caught only by reading the status. About a quarter of a build session. Filed 2026-11-30 by the lead after stacked-head-pass' close as a gap bullet from that close's incident, promoted at the next scope. Owner lookup: `source tree`, `init` refusal in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
 
 ## Technical Debt
 
@@ -1105,4 +1095,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - foreign-run-empty-audit-ok
 - foreign-run-windows-job-close
 - liveness-record-wait-bound
+- init-source-tree-refusal
 

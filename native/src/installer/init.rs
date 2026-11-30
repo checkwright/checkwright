@@ -432,12 +432,19 @@ pub(super) fn read_package_field(pkg: &Package, path: &[&str]) -> String {
 }
 
 fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
-    // spec: installer/SPEC.md §init — the four preconditions all refuse rather than warn, and
-    // all four are checked before any file is written: a partial install is the outcome none of
+    // spec: installer/SPEC.md §init — the five preconditions all refuse rather than warn, and
+    // all five are checked before any file is written: a partial install is the outcome none of
     // them may produce.
     let root = super::required_root(
         "the vendored source is meant to be committed, which is what makes it auditable. Run 'git init' first, or run init inside the repository you want governed.",
     )?;
+    if is_source_tree(&root, &profile::payload_kits(&pkg.root)) {
+        return Err(refuse(
+            "the work tree is a Checkwright source tree",
+            "init would overwrite the kits this package was built from. Run init in a scratch repository instead; in a checkout, build the gate binary with gate-sdk/bin/build-native.sh.",
+            exit::REFUSED,
+        ));
+    }
 
     // spec: installer/SPEC.md §The personal install — a run passing no `--personal` re-applies the
     // mode the block records, as a run passing no `--profile` re-applies the profile
@@ -1197,6 +1204,26 @@ fn follow_up(out: &mut dyn Write, artifact_dest: &str, personal: bool) {
     }
 }
 
+// spec: installer/SPEC.md §init — a source tree holds all three marks: a roster-named kit dir with
+// a `SPEC.md`, `native/Cargo.toml`, and that manifest's package name equal to this binary's
+fn is_source_tree(root: &Path, roster: &[String]) -> bool {
+    roster.iter().any(|k| root.join(k).join("SPEC.md").is_file())
+        && std::fs::read_to_string(root.join("native").join("Cargo.toml"))
+            .is_ok_and(|toml| package_name(&toml).as_deref() == Some(env!("CARGO_PKG_NAME")))
+}
+
+fn package_name(toml: &str) -> Option<String> {
+    let mut in_package = false;
+    for line in toml.lines().map(str::trim) {
+        if line.starts_with('[') {
+            in_package = line == "[package]";
+        } else if let Some(v) = line.strip_prefix("name").map(str::trim_start).and_then(|r| r.strip_prefix('=')).filter(|_| in_package) {
+            return Some(v.trim().trim_matches('"').to_string());
+        }
+    }
+    None
+}
+
 // spec: installer/SPEC.md §The personal install — a kit committing a process record is refused, and
 // the help names the profiles whose kit sets pass the same test
 fn refuse_process_records(pkg: &Package, kits: &[String]) -> Result<(), Refusal> {
@@ -1375,6 +1402,40 @@ mod tests {
                 ),
             }
         }
+    }
+
+    // spec: installer/SPEC.md §init — the source-tree precondition takes all three marks: any two
+    // alone pass, a `SPEC.md` outside the roster passes, and another package's crate passes
+    #[test]
+    fn a_source_tree_is_told_by_all_three_marks() {
+        let dir = std::env::temp_dir().join(format!("cw-init-source-tree-{}", std::process::id()));
+        let roster = vec!["gate-sdk".to_string(), "canon-kit".to_string()];
+        let own = format!("[package]\nname = \"{}\"\nversion = \"0.1.0\"\n", env!("CARGO_PKG_NAME"));
+        let other = "[workspace]\nname = \"x\"\n[package]\nnamespace = \"y\"\nname = \"a-consumer\"\n";
+        let mark = |spec_in: Option<&str>, toml: Option<&str>| {
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(dir.join("native")).expect("scratch");
+            if let Some(k) = spec_in {
+                std::fs::create_dir_all(dir.join(k)).expect("kit dir");
+                std::fs::write(dir.join(k).join("SPEC.md"), "# x\n").expect("spec");
+            }
+            if let Some(t) = toml {
+                std::fs::write(dir.join("native").join("Cargo.toml"), t).expect("manifest");
+            }
+            is_source_tree(&dir, &roster)
+        };
+        let cases = [
+            ("all three", mark(Some("canon-kit"), Some(&own)), true),
+            ("no kit SPEC.md", mark(None, Some(&own)), false),
+            ("no manifest", mark(Some("canon-kit"), None), false),
+            ("another package", mark(Some("canon-kit"), Some(other)), false),
+            ("a SPEC.md outside the roster", mark(Some("mine"), Some(&own)), false),
+        ];
+        let _ = std::fs::remove_dir_all(&dir);
+        for (case, got, want) in cases {
+            assert_eq!(got, want, "{}", case);
+        }
+        assert_eq!(package_name(other).as_deref(), Some("a-consumer"));
     }
 
     // spec: installer/SPEC.md §init — the profile phrase: no adjustment, an addition, a removal and both

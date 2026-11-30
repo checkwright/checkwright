@@ -16,6 +16,7 @@ mod personal;
 mod profiles;
 mod report;
 mod roster;
+mod source_tree;
 mod staging;
 mod upgrade;
 mod user;
