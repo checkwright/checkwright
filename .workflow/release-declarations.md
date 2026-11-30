@@ -3,7 +3,9 @@
 ## Knob changes
 
 - `DELEGATION_KIT_FOREIGN_KILL_GRACE` — new: the seconds between `SIGTERM` and `SIGKILL` when a foreign run stops a spawned program's group, an integer from `0` to `300`, `0` sending `SIGKILL` alone; default `30`, read on unix only. Nothing to do (delegation-kit/SPEC.md §Layout and configuration).
+- `DELEGATION_KIT_FOREIGN_POST_TURN_CMD` — new: each foreign adapter's post-turn command, indexed `<adapter>=<word>` elements, `@RUN_DIR@` the run directory and `@KEY@` the run's key; it runs after every spawned turn and before the tree is read or removed, bounded by `DELEGATION_KIT_FOREIGN_TIMEOUT`, fail-soft; default empty. Nothing to do; set it to stop by key what a turn started (delegation-kit/SPEC.md §Layout and configuration).
 
 ## Behavior changes
 
 - **`--foreign-run` / `--foreign-resume`** — every program the two arms spawn (the adapter, the spend extractor, the usage producer) now runs as its own process group, or Windows job, and that group is stopped at the program's exit as well as at its bound: `SIGTERM`, then `DELEGATION_KIT_FOREIGN_KILL_GRACE` seconds (new knob, default `30`, `0` to `300`, unix only), then `SIGKILL`; on Windows the job is terminated with no grace. A helper an adapter backgrounds no longer outlives its turn. A `SIGINT`, `SIGTERM` or `SIGHUP` reaching the arm while a group runs is forwarded to that group, and the arm then ends by that signal with no line. Nothing to do unless an adapter relied on a child outliving its turn (delegation-kit/SPEC.md §The foreign-vendor run, **The stop**).
+- **`--foreign-run`** — a one-shot turn ending `FAILED` now runs its `@FAILED_RUN@` usage producer before the clone is removed, so the run directory it is handed holds the clone as `tree/`, as a resumed turn's already did. Nothing to do unless a producer walks its whole run directory and would read `tree/` as content (delegation-kit/SPEC.md §The foreign-vendor run).

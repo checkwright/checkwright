@@ -693,7 +693,8 @@ pub fn run_bounded_in(
     bounded_in(program, args, cwd, secs, None)
 }
 
-// spec: delegation-kit/SPEC.md §The keyed verdict — the producer's spawn, stopped as a group
+// spec: delegation-kit/SPEC.md §The keyed verdict — the producer's spawn, and the post-turn command's,
+// stopped as a group
 pub fn run_bounded_stopped_in(
     program: &Program,
     args: &[&str],

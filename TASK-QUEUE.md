@@ -30,7 +30,7 @@ An adopter engine launching unattended agent tasks through `--foreign-run` asks 
 
 ### foreign-run-post-turn-command
 
-[spec: SPEC-foreign-run-post-turn.md]
+[spec: delegation-kit/SPEC.md]
 
 The clone is removed inside the call: on a one-shot adapter, and on a resumable open that ends other than `OK`, a timeout included (delegation-kit/SPEC.md §The foreign-vendor run, step 4). A caller that tags what a turn starts by run key (a container mounting the tree, a scheduler job) can stop it only after the call returns, so the tree goes first. An adopter engine asks for a configured command, a third of the spend extractor's and the usage producer's kind, run after every spawned turn of an open or a resume, a timeout and a refusal included, and before the clone is removed, given `@RUN_DIR@` and the key. The engine has no reaper of its own yet; it stops by key after each call, so the kit owns only the ordering.
 

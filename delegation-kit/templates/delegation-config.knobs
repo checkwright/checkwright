@@ -38,6 +38,10 @@
 # DELEGATION_KIT_FOREIGN_SPEND_CMD[] = <adapter>=<program>
 # DELEGATION_KIT_FOREIGN_SPEND_CMD[] = <adapter>=@RUN_DIR@
 
+# spec: delegation-kit/SPEC.md §The foreign-vendor run — the argv run after every spawned turn, before the tree is read or removed, one `<adapter>=<word>` element per word, `@RUN_DIR@` the run directory and `@KEY@` the run's key; the kit ships none (what a turn starts is the consumer's); default empty
+# DELEGATION_KIT_FOREIGN_POST_TURN_CMD[] = <adapter>=<program>
+# DELEGATION_KIT_FOREIGN_POST_TURN_CMD[] = <adapter>=@KEY@
+
 # spec: delegation-kit/SPEC.md §The foreign-vendor run — the seconds between SIGTERM and SIGKILL when a spawned program's group is stopped, 0 to 300, 0 sending SIGKILL alone; unix only; default 30
 # DELEGATION_KIT_FOREIGN_KILL_GRACE = <seconds>
 

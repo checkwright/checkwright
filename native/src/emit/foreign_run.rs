@@ -21,6 +21,7 @@ pub const KNOBS: &[&str] = &[
     "DELEGATION_KIT_FOREIGN_USAGE",
     "DELEGATION_KIT_FOREIGN_USAGE_CMD",
     "DELEGATION_KIT_FOREIGN_SPEND_CMD",
+    "DELEGATION_KIT_FOREIGN_POST_TURN_CMD",
     "DELEGATION_KIT_FOREIGN_PAUSE_PCT",
     "DELEGATION_KIT_FOREIGN_PAUSE_PCT_LONG",
     "DELEGATION_KIT_STALE_AGE",
@@ -42,6 +43,8 @@ const EFFORT_TOKEN: &str = "@EFFORT@";
 pub const SANDBOX_TOKEN: &str = "@SANDBOX@";
 
 const RUN_DIR_TOKEN: &str = "@RUN_DIR@";
+
+const KEY_TOKEN: &str = "@KEY@";
 
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — the usage fields, in line order; the last
 // is the cost, every other a count
@@ -341,6 +344,7 @@ pub struct Config {
     pub foreign_tiers: Vec<String>,
     pub classes: Vec<String>,
     pub spend: Vec<String>,
+    pub post_turn: Vec<String>,
     pub timeout: u64,
     pub repo: String,
     pub base: String,
@@ -571,8 +575,8 @@ fn extract(cfg: &Config, argv: &[String], dir: &Path) -> Result<String, String> 
 }
 
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — the spend extractor runs after a spawned
-// turn's shape check and before its clone is removed; a fault leaves every field `-` and the verdict
-// as it was, told by one notice on standard error
+// turn's post-turn command and shape check and before its clone is removed; a fault leaves every
+// field `-` and the verdict as it was, told by one notice on standard error
 fn spend(cfg: &Config, arm: &str, adapter: &str, dir: &Path) -> String {
     let argv = argv_of(&cfg.spend, adapter);
     if argv.is_empty() {
@@ -582,6 +586,33 @@ fn spend(cfg: &Config, arm: &str, adapter: &str, dir: &Path) -> String {
         eprintln!("{}: spend: {}: {}", arm, adapter, why);
         unspent()
     })
+}
+
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — the post-turn command runs after a spawned
+// turn's stop and before anything reads or removes its tree; a fault leaves the verdict as it was,
+// told by one notice on standard error
+fn post_turn(cfg: &Config, arm: &str, adapter: &str, dir: &Path, key: &str) {
+    if let Some(why) = post_turn_fault(cfg, adapter, dir, key) {
+        eprintln!("{}: post-turn: {}: {}", arm, adapter, why);
+    }
+}
+
+fn post_turn_fault(cfg: &Config, adapter: &str, dir: &Path, key: &str) -> Option<String> {
+    let argv = argv_of(&cfg.post_turn, adapter);
+    if argv.is_empty() {
+        return None;
+    }
+    let run_dir = dir.display().to_string();
+    let mut words: Vec<String> = argv.iter().map(|w| w.replace(RUN_DIR_TOKEN, &run_dir).replace(KEY_TOKEN, key)).collect();
+    let program = Program::consumer("DELEGATION_KIT_FOREIGN_POST_TURN_CMD", words.remove(0));
+    let args: Vec<&str> = words.iter().map(String::as_str).collect();
+    match proc::run_bounded_stopped_in(&program, &args, Some(Path::new(&cfg.repo)), cfg.timeout, cfg.budget.stop) {
+        Ok(Some(0)) => None,
+        Ok(Some(code)) => Some(format!("exited {}", code)),
+        Ok(None) => Some(format!("timeout after {}s", cfg.timeout)),
+        Err(proc::BoundedError::Spawn(e)) => Some(format!("cannot run {}: {}", program.invocation(), e)),
+        Err(proc::BoundedError::Wait) => Some(format!("cannot wait for {}", program.invocation())),
+    }
 }
 
 // spec: delegation-kit/SPEC.md §Layout and configuration — every token substitutes inside a word,
@@ -914,6 +945,7 @@ fn in_workspace(cfg: &Config, mut run: Run, w: &Workspace, argv: &[String], pair
     run.report = Some(report);
     run.sent = Some(sent);
     run.exit = exit_word(&status);
+    post_turn(cfg, "foreign-run", &a.adapter, &run.dir, &a.key);
     if let Some(path) = first_difference(&w.snapshot, &snapshot(&w.root)) {
         run.spend = spend(cfg, "foreign-run", &a.adapter, &run.dir);
         return run.line(&format!("REFUSED (workspace wrote: {})", path), 1);
@@ -1049,6 +1081,7 @@ fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
     };
     run.report = Some(report.clone());
     run.exit = exit_word(&status);
+    post_turn(cfg, "foreign-run", &a.adapter, &run.dir, &a.key);
     // spec: delegation-kit/SPEC.md §The foreign-vendor run — a refusal outranks a failure: the kept
     // clone is the evidence either way
     if let Err(why) = shape(&tree, &before, a.sweep) {
@@ -1063,8 +1096,8 @@ fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
     });
     run.spend = spend(cfg, "foreign-run", &a.adapter, &run.dir);
     if let Err(why) = done {
-        let _ = std::fs::remove_dir_all(&tree);
         after_failed_turn(&cfg.budget, &a.adapter, &run.dir, &run.exit);
+        let _ = std::fs::remove_dir_all(&tree);
         return run.failed(&why);
     }
     let form = argv_of(&cfg.resume, &a.adapter);
@@ -1263,6 +1296,7 @@ fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
     };
     t.report = Some(report.clone());
     t.exit = exit_word(&status);
+    post_turn(cfg, "foreign-resume", &t.adapter, &dir, key);
     if let Err(why) = shape(&tree, &before, next.sweep) {
         t.spend = spend(cfg, "foreign-resume", &t.adapter, &dir);
         let _ = std::fs::remove_file(&session_path);
@@ -1368,6 +1402,7 @@ fn config() -> Result<Config, Fault> {
         foreign_tiers: walk::knob_array("DELEGATION_KIT_FOREIGN_TIER_MODEL").map_err(Fault::refused)?,
         classes: walk::knob_array("DELEGATION_KIT_TIER_CLASSES").map_err(Fault::refused)?,
         spend: walk::knob_array("DELEGATION_KIT_FOREIGN_SPEND_CMD").map_err(Fault::refused)?,
+        post_turn: walk::knob_array("DELEGATION_KIT_FOREIGN_POST_TURN_CMD").map_err(Fault::refused)?,
         timeout,
         repo,
         base,
@@ -1544,6 +1579,7 @@ mod tests {
                 foreign_tiers: Vec::new(),
                 classes: strings(crate::tier::DEFAULT_CLASSES),
                 spend: Vec::new(),
+                post_turn: Vec::new(),
                 timeout,
                 repo: self.root.join("src").display().to_string(),
                 base: self.root.join("tmp").display().to_string(),
@@ -1914,6 +1950,106 @@ mod tests {
         std::thread::sleep(std::time::Duration::from_secs(3));
         assert!(!late("spend").exists(), "the extractor's writer wrote");
         assert!(!late("produce").exists(), "the producer's writer wrote");
+    }
+
+    fn post_turn_cmd(adapter: &str, script: &str) -> Vec<String> {
+        let words = ["bash", "-c", script, "@RUN_DIR@", "@KEY@"];
+        words.iter().map(|w| format!("{}={}", adapter, w)).collect()
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — the post-turn command runs once after every spawned
+    // turn, its tokens the run directory and the key, finding the clone each time; never where no
+    // turn was spawned
+    #[test]
+    fn the_post_turn_command_runs_after_every_spawned_turn_and_finds_the_clone() {
+        let r = Repo::new("post-turn");
+        let log = r.root.join("post-turn.txt");
+        let record = format!("echo \"$0|$1|$([ -d \"$0/tree\" ] && echo clone || echo none)\" >> '{}'", slashed(&log));
+        let lines = || std::fs::read_to_string(&log).unwrap_or_default().lines().map(str::to_string).collect::<Vec<_>>();
+        let at = |key: &str| format!("{}|{}|clone", r.root.join("tmp").join("foreign").join(key).display(), key);
+        let commit = ["c=git", "c=-c", "c=user.name=t", "c=-c", "c=user.email=t@example.invalid", "c=commit", "c=--allow-empty", "c=-q", "c=-m", "c=x"];
+        let bad = ["bad=git", "bad=rev-parse", "bad=--verify", "bad=no-such-ref"];
+        let slow = ["slow=bash", "slow=-c", "slow=exec sleep 5"];
+        for (adapter, form, timeout, code) in [("ro", RO, 60, 0), ("c", &commit[..], 60, 1), ("bad", &bad[..], 60, 2), ("slow", &slow[..], 1, 2)] {
+            let mut cfg = r.cfg(form, timeout);
+            cfg.post_turn = post_turn_cmd(adapter, &record);
+            let before = lines().len();
+            let v = foreign_run(&cfg, &Args { key: adapter.to_string(), ..r.args(adapter, false) });
+            assert_eq!(v.code, code, "{}", v.line);
+            assert_eq!(lines()[before..], [at(adapter)], "{}", v.line);
+        }
+        let open = ["s=bash", "s=-c", "s=echo 'session id: abc-1.x'"];
+        let mut cfg = r.session_cfg(&open, RESUME_ECHO, MARKER, 60);
+        cfg.post_turn = post_turn_cmd("s", &record);
+        let before = lines().len();
+        let v = foreign_run(&cfg, &r.args("s", false));
+        let turn = foreign_resume(&cfg, "prompt", "answer.md");
+        assert!(v.code == 0 && turn.code == 0, "{}\n{}", v.line, turn.line);
+        assert_eq!(lines()[before..], [at("prompt"), at("prompt")]);
+        let before = lines().len();
+        assert_eq!(budget_form(&cfg, "s").expect("a configured adapter").word, "OFF");
+        assert_eq!(foreign_close(&cfg, "prompt").code, 0);
+        let mut missing = r.args("ro", false);
+        missing.prompt = "absent.md".to_string();
+        let mut cfg = r.cfg(&["ro=git", "gone=no-such-program-of-this-kit"], 60);
+        cfg.post_turn = [post_turn_cmd("ro", &record), post_turn_cmd("gone", &record)].concat();
+        assert_eq!(foreign_run(&cfg, &missing).code, 2);
+        let v = foreign_run(&cfg, &Args { key: "gone".to_string(), ..r.args("gone", false) });
+        assert!(v.code == 2 && v.line.contains("FAILED (spawn: "), "{}", v.line);
+        assert_eq!(lines().len(), before, "a run with no spawned turn ran the command");
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — the order: after the stop, before the extractor, and
+    // before a failed turn's producer, which finds a one-shot clone still in the run directory
+    #[test]
+    fn the_post_turn_command_runs_after_the_stop_and_before_the_turns_readers() {
+        let r = Repo::new("post-turn-order");
+        let at = |n: &str| slashed(&r.root.join(n));
+        let pid = at("writer.pid");
+        let left = format!("w=(echo $BASHPID > '{}'; while :; do sleep 0.1; done) & while [ ! -s '{}' ]; do sleep 0.05; done; exit 0", pid, pid);
+        let mut cfg = r.cfg(&["w=bash", "w=-c", &left], 60);
+        let probe = format!("kill -0 \"$(cat '{}')\" 2>/dev/null && echo live > \"$0/post-turn.txt\" || echo gone > \"$0/post-turn.txt\"", pid);
+        cfg.post_turn = post_turn_cmd("w", &probe);
+        cfg.spend = extractor("w", "[ \"$(cat \"$0/post-turn.txt\")\" = gone ] && echo tokens_in=1 || echo tokens_in=2");
+        let v = foreign_run(&cfg, &r.args("w", false));
+        assert_eq!(v.code, 0, "{}", v.line);
+        if cfg!(unix) {
+            assert!(v.line.contains(" tokens_in=1 "), "the command found the writer live, or ran after the extractor: {}", v.line);
+        } else {
+            assert!(!v.line.contains(" tokens_in=- "), "the extractor did not find the command's marker: {}", v.line);
+        }
+        let log = at("order.txt");
+        let bad = ["bad=git", "bad=rev-parse", "bad=--verify", "bad=no-such-ref"];
+        let mut cfg = r.budgeted(r.cfg(&bad, 60), "bad", "10", 0);
+        cfg.post_turn = post_turn_cmd("bad", &format!("echo post >> '{}'", log));
+        let produce = format!("[ -z \"$0\" ] || echo \"produce $([ -d \"$0/tree\" ] && echo clone || echo none)\" >> '{}'", log);
+        cfg.budget.producers = strings(&["bad=bash", "bad=-c", &format!("bad={}", produce), "bad=@FAILED_RUN@"]);
+        let v = foreign_run(&cfg, &Args { key: "failed".to_string(), ..r.args("bad", false) });
+        assert_eq!(v.code, 2, "{}", v.line);
+        assert_eq!(std::fs::read_to_string(r.root.join("order.txt")).unwrap_or_default(), "post\nproduce clone\n");
+        assert!(!r.root.join("tmp").join("foreign").join("failed").join("tree").exists(), "the clone outlived the failed turn");
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — a failing command leaves the line as the turn left it
+    // and names its fault; a write into an audit's clone refuses, and one into a workspace reads as the
+    // workspace's
+    #[test]
+    fn the_post_turn_command_is_fail_soft_and_its_writes_are_the_turns() {
+        let r = Repo::new("post-turn-soft");
+        let plain = foreign_run(&r.cfg(RO, 60), &r.args("ro", false));
+        let mut cfg = r.cfg(RO, 60);
+        cfg.post_turn = post_turn_cmd("ro", "exit 3");
+        let failing = foreign_run(&cfg, &r.args("ro", false));
+        assert_eq!((failing.code, unwalled(&failing.line)), (plain.code, unwalled(&plain.line)));
+        assert_eq!(post_turn_fault(&cfg, "ro", &r.run_dir(), "prompt"), Some("exited 3".to_string()));
+        cfg.post_turn = post_turn_cmd("ro", "echo x > \"$0/tree/post-turn.txt\"");
+        let v = foreign_run(&cfg, &Args { key: "wrote".to_string(), ..r.args("ro", false) });
+        assert!(v.code == 1 && v.line.contains("REFUSED (audit wrote"), "{}", v.line);
+        let ws = workspace(&r, "ws");
+        let mut cfg = r.cfg(&["ro=git", "ro=--version"], 60);
+        cfg.post_turn = post_turn_cmd("ro", &format!("echo x > '{}'", slashed(&ws.join("post-turn.txt"))));
+        let v = foreign_run(&cfg, &in_ws(&r, "ro", &ws, "ws"));
+        assert!(v.code == 1 && v.line.contains("REFUSED (workspace wrote: post-turn.txt)"), "{}", v.line);
     }
 
     const UNSPENT: &str = " tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=";

@@ -138,6 +138,9 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>]      run ev
           An adapter DELEGATION_KIT_FOREIGN_SPEND_CMD gives an extractor
           fills the line's tokens_in= tokens_out= tokens_cached=
           tokens_cache_write= cost=.
+          An adapter DELEGATION_KIT_FOREIGN_POST_TURN_CMD gives a command runs
+          it after every spawned turn, before the clone is read or removed,
+          with @RUN_DIR@ and @KEY@.
           What the adapter started is stopped with it at its exit and at its
           bound: SIGTERM to its group, DELEGATION_KIT_FOREIGN_KILL_GRACE
           seconds, then SIGKILL.
