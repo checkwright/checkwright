@@ -1,14 +1,8 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: foreign-run-reap-pass
+## Iteration: —
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
-
-  **Set record**
-
-  **The unit set (2026-11-30, scope, lead decision under the operator's delegation, not a ruling):** an adopter engine's three `--foreign-run` asks as features, `foreign-run-group-kill`, `foreign-run-post-turn-command` and `foreign-run-line-contract`, which the spec stage authors and promotes, with the debt `foreign-run-reason-byte-order`. Order: the byte-order fix lands before or with the line contract, and the group kill before the post-turn command, whose place in the turn is set against the kill. Kept deferred: `foreign-run-empty-audit-ok`, an additive contract change later; the lifecycle-kit authority-claim set `ruling-claim-outside-ledger` carries leads the next iteration.
-
-  **The pushes (2026-11-30, lead decision under the operator's delegation, not a ruling):** push need 2 against 2, inside the budget: one mid-iteration push for `foreign-run-group-kill`'s Windows crate leg, and the closing push.
 
 ---
 
