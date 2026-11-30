@@ -6,7 +6,7 @@
 
   **Set record**
 
-  **The unit set (2026-11-30, scope, lead decision under the operator's delegation, not a ruling):** an adopter engine's two line-contract asks lead, carried by the debt `foreign-run-edge-defects` (the split rule and the re-raise first, then its other findings, the adapter substitution's sibling included), with the debt [foreign-run-windows-job-close](#foreign-run-windows-job-close). The features `foreign-run-outbound-check`, [liveness-record-wait-bound](#liveness-record-wait-bound), `foreign-run-empty-audit-ok` and [init-source-tree-refusal](#init-source-tree-refusal), which the spec stage authors and promotes. Kept deferred: [brief-payload-reader](#brief-payload-reader); the lifecycle-kit authority-claim set leads the next iteration, then [scheduled-judged-audits](#scheduled-judged-audits).
+  **The unit set (2026-11-30, scope, lead decision under the operator's delegation, not a ruling):** an adopter engine's two line-contract asks lead, carried by the debt `foreign-run-edge-defects` (the split rule and the re-raise first, then its other findings, the adapter substitution's sibling included), with the debt `foreign-run-windows-job-close`. The features `foreign-run-outbound-check`, [liveness-record-wait-bound](#liveness-record-wait-bound), `foreign-run-empty-audit-ok` and [init-source-tree-refusal](#init-source-tree-refusal), which the spec stage authors and promotes. Kept deferred: [brief-payload-reader](#brief-payload-reader); the lifecycle-kit authority-claim set leads the next iteration, then [scheduled-judged-audits](#scheduled-judged-audits).
 
   **The pushes (2026-11-30, lead decision under the operator's delegation, not a ruling):** push need 2 against 2, inside the budget: one mid-iteration push for the Windows crate legs, and the closing push.
 
@@ -35,16 +35,6 @@ A close session's post-tag measurement ran the published `install.sh init` in th
 **Cost while deferred:** a mistyped directory in a maintainer's release measurement rewrites the source tree, caught only by reading the status. About a quarter of a build session. Filed 2026-11-30 by the lead after stacked-head-pass' close as a gap bullet from that close's incident, promoted at the next scope. Owner lookup: `source tree`, `init` refusal in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
 
 ## Technical Debt
-
-### foreign-run-windows-job-close
-
-On Windows, a foreign run's job is terminated at its program's exit and at its bound, but not when the executor itself is killed outright or interrupted, since the job is not closed on exit. `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` on the job and a console control handler would cover both. It is the group-kill amendment's stated Windows honest limit, a follow-on outside its envelope.
-
-**Deliverable:** both mechanisms in the job setup, with a Windows test, and the honest limit in delegation-kit/SPEC.md §The foreign-vendor run, **The stop**, narrowed to what remains.
-
-**Push need (2026-11-30, inside the budget):** the mid-iteration push for the Windows crate leg, shared with `foreign-run-edge-defects`' encoding test in one build batch.
-
-**Cost while deferred:** a Windows caller's stop-by-key owns what an interrupted executor leaves. About a quarter of a build session, plus a remote run, since no local host compiles the leg. Filed 2026-11-30 by foreign-run-reap-pass' close from its spec stage's gap bullet. Owner lookup: `KILL_ON_JOB_CLOSE`, `console control` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
 
 ## Deferred
 
@@ -1123,4 +1113,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - foreign-run-edge-defects
 - foreign-run-outbound-check
 - foreign-run-empty-audit-ok
+- foreign-run-windows-job-close
 
