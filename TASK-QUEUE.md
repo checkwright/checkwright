@@ -1038,8 +1038,3 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 ## Done
 
-- test-shard-merge
-- release-lead-decision-trigger
-- procedure-declaration-gate
-- procedure-prior-art-advisory
-
