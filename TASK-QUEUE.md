@@ -334,6 +334,66 @@ Three holds the stacked-head-pass close's second-vendor review found, each re-ve
 
 **Cost while deferred:** a malformed count or base passes where the SPEC refuses it, and a valid old plan fails the published schema. About half a build session. Filed 2026-11-30 by stacked-head-pass' close as three gap bullets, promoted at the next scope. Owner lookup: `integral`, `inputs.stage`, `derived base` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The test shards and §The test stack.
 
+### stage-economics-task-key-join
+
+[cost: event/low] [surface: drift-kit]
+
+An adopter engine wants spend per task and per model with no lifecycle stage stamps. drift-kit/SPEC.md §The stage-economics meter maps each session to the `(iteration, stage)` of its last stamp, so a session no stamp names yields no row.
+
+**Deliverable:** design-pending, a feature: a join keyed by a caller-given task key or transcript list beside the stamp join, its rows kept apart from the stamp-keyed trend log, with a fixture case.
+
+**Cost while deferred:** a consumer without stage stamps prices nothing through the meter and builds its own join. About one spec and one build batch. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the join's attribution rule. Owner lookup: `task key`, `transcript list` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The stage-economics meter.
+
+### commit-msg-range-scan
+
+[cost: event/low] [surface: gate-sdk]
+
+`check-commit-msg` reads one prospective message, and gate-sdk/SPEC.md §check-commit-msg defers the history-scan backstop to the hosted-attestation rung. An adopter engine would point its privacy patterns at the gate's pattern-file knob and reuse a `--range <base>..<head>` mode over commit messages and added lines rather than build its own.
+
+**Deliverable:** design-pending, a feature: a range mode on the gate, its output and exit contract unchanged, with a fixture case, and the deferral sentence in §check-commit-msg revised to name what the local mode covers.
+
+**Cost while deferred:** a leak in a pushed message is found by no local tool, and an adopter wanting the scan builds a second one. About half a build session. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading §check-commit-msg's no-argument clause. Owner lookup: `history mode`, `commit-msg --range` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg.
+
+### peer-request-wire-negotiation
+
+[cost: event/low] [surface: lifecycle-kit]
+
+An adopter engine's request, reply and inbox verbs carry the same protocol as lifecycle-kit/SPEC.md §The peer request channel (need, repro, wanted, evidence; filed, refused, landed), which already publishes `# peer-request v1`. The two cannot file to each other until one format serves both.
+
+**Deliverable:** design-pending, negotiated with the adopter before any build: offer `peer-request v1` as the shared format, and spec whatever the adopter needs beyond it as a versioned revision.
+
+**Cost while deferred:** each side's requests reach the other by hand. Two owners, so the first step is the adopter's answer, not a session. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the channel's request grammar. Owner lookup: `wire format`, `peer-request v` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
+
+### foreign-run-outbound-check
+
+[cost: event/low] [surface: delegation-kit]
+
+A `--workspace` run sends the caller's directory to a vendor, and delegation-kit/SPEC.md §A caller-given workspace leaves the outbound check to the caller, after the fact, reading `sent.txt`. Nothing refuses a snapshot before the spawn.
+
+**Deliverable:** design-pending, a feature: a knob naming each adapter's outbound check command, run over the snapshot after `sent.txt` is written and before the spawn, a non-zero exit failing the run pre-spawn, with a case per arm.
+
+**Cost while deferred:** a workspace holding a file the caller must not send reaches the vendor, and the caller's gate sees it only in the record. About half a build session. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the section's record-of-what-was-sent paragraph. Owner lookup: `outbound check`, `pre-spawn` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §A caller-given workspace.
+
+### liveness-record-wait-bound
+
+[cost: event/low] [surface: delegation-kit]
+
+A producer's liveness record holds a turn end for as long as its PID lives, and delegation-kit/SPEC.md §The turn-end liveness hook states no age bound, so a stalled producer holds the turn unflagged. An adopter engine bounds each background wait by a configured maximum and flags a stall.
+
+**Deliverable:** design-pending, a feature: an opt-in maximum age for a liveness record, past which the hook names the stall rather than holding silently, with a case.
+
+**Cost while deferred:** a hung producer is found by a reader noticing the turn never ends. About one spec and one build batch. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the section for an age or stall bound, which it states only for the reader's own call. Owner lookup: `wait bound`, `stalled` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The turn-end liveness hook.
+
+### foreign-run-windows-job-close
+
+[cost: event/low] [surface: delegation-kit]
+
+On Windows, a foreign run's job is terminated at its program's exit and at its bound, but not when the executor itself is killed outright or interrupted, since the job is not closed on exit. `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` on the job and a console control handler would cover both. It is the group-kill amendment's stated Windows honest limit, a follow-on outside its envelope.
+
+**Deliverable:** both mechanisms in the job setup, with a Windows test, and the honest limit in delegation-kit/SPEC.md §The foreign-vendor run, **The stop**, narrowed to what remains.
+
+**Cost while deferred:** a Windows caller's stop-by-key owns what an interrupted executor leaves. About a quarter of a build session, plus a remote run, since no local host compiles the leg. Filed 2026-11-30 by foreign-run-reap-pass' close from its spec stage's gap bullet. Owner lookup: `KILL_ON_JOB_CLOSE`, `console control` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
