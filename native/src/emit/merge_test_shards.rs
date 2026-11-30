@@ -74,6 +74,12 @@ fn hex_of(s: &str, lens: &[usize]) -> bool {
     lens.contains(&s.len()) && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
+// spec: evidence-kit/SPEC.md §The test shards — a count or id is any integral number the schema's
+// `integer` admits, `1.0` among them
+pub fn integral(v: &Value) -> Option<u64> {
+    v.as_u64().or_else(|| v.as_f64().filter(|f| f.fract() == 0.0 && (0.0..18_446_744_073_709_551_616.0).contains(f)).map(|f| f as u64))
+}
+
 fn name<'a>(o: &'a Map<String, Value>, k: &str) -> Result<&'a str, String> {
     match o.get(k) {
         Some(Value::String(s)) if !s.is_empty() => Ok(s),
@@ -106,7 +112,7 @@ fn read_plan(bytes: &[u8]) -> Result<Plan, String> {
     if !inputs.get("list").and_then(Value::as_str).is_some_and(|s| hex_of(s, &[64])) {
         return Err("gives no `inputs.list` of 64 lowercase hex digits".into());
     }
-    let n = inputs.get("shards").and_then(Value::as_u64).filter(|n| (1..=MAX_SHARDS).contains(n)).ok_or_else(|| {
+    let n = inputs.get("shards").and_then(integral).filter(|n| (1..=MAX_SHARDS).contains(n)).ok_or_else(|| {
         format!("gives no `inputs.shards` integer from 1 to {}", MAX_SHARDS)
     })?;
     let list = o.get("shards").and_then(Value::as_array).ok_or("has no `shards` array")?;
@@ -117,7 +123,7 @@ fn read_plan(bytes: &[u8]) -> Result<Plan, String> {
     for (i, s) in list.iter().enumerate() {
         let at = format!("shard {}", i);
         let s = s.as_object().ok_or_else(|| format!("holds a {} that is not an object", at))?;
-        if s.get("id").and_then(Value::as_u64) != Some(i as u64) {
+        if s.get("id").and_then(integral) != Some(i as u64) {
             return Err(format!("gives its {} an `id` other than {}", at, i));
         }
         let targets = s.get("targets").and_then(Value::as_array).ok_or_else(|| format!("gives {} no `targets` array", at))?;
@@ -168,8 +174,11 @@ fn read_plan(bytes: &[u8]) -> Result<Plan, String> {
         shards.push(units);
     }
     let units = shards.iter().map(Vec::len).sum::<usize>();
-    if o.get("units").and_then(Value::as_u64) != Some(units as u64) {
+    if o.get("units").and_then(integral) != Some(units as u64) {
         return Err(format!("gives a `units` other than the {} unit(s) it holds", units));
+    }
+    if units == 0 {
+        return Err("holds no unit, where the schema's `units` is at least 1: a plan over nothing proves nothing ran".into());
     }
     Ok(Plan { shards, units })
 }
@@ -192,13 +201,13 @@ fn read_result(bytes: &[u8], file: &str) -> Result<ShardResult, String> {
     }
     let plan = o.get("plan").and_then(Value::as_str).filter(|s| hex_of(s, &[64])).ok_or("gives no `plan` digest of 64 lowercase hex digits")?;
     let head = o.get("head").and_then(Value::as_str).filter(|s| hex_of(s, &[40, 64])).ok_or("gives no `head` of 40 or 64 lowercase hex digits")?;
-    let shard = o.get("shard").and_then(Value::as_u64).ok_or("gives no `shard` as a non-negative integer")?;
+    let shard = o.get("shard").and_then(integral).ok_or("gives no `shard` as a non-negative integer")?;
     let host = o.get("host").and_then(Value::as_str).filter(|h| host_ok(h)).ok_or("gives no `host` as a name: dot-separated labels of lowercase letters, digits and inner hyphens")?;
     let log = o.get("log").and_then(Value::as_str).filter(|l| walk::path_root(l).is_some()).ok_or("gives no `log` as a rooted path")?;
     let counts = o.get("counts").and_then(Value::as_object).ok_or("has no `counts` object")?;
     let mut tally = [0u64; 3];
     for (i, k) in COUNTS.iter().enumerate() {
-        tally[i] = counts.get(*k).and_then(Value::as_u64).ok_or_else(|| format!("gives no `counts.{}` as a non-negative integer", k))?;
+        tally[i] = counts.get(*k).and_then(integral).ok_or_else(|| format!("gives no `counts.{}` as a non-negative integer", k))?;
     }
     let results = o.get("results").and_then(Value::as_array).ok_or("has no `results` array")?;
     let mut entries = Vec::new();
@@ -709,6 +718,50 @@ mod tests {
         }
         assert!(host_ok("a.b-c.d0") && !host_ok("A.b") && !host_ok("a..b") && !host_ok("-a") && !host_ok(&"a".repeat(64)));
         assert!(!host_ok(&format!("{}.{}.{}.{}", "a".repeat(63), "a".repeat(63), "a".repeat(63), "a".repeat(62))));
+    }
+
+    // spec: evidence-kit/SPEC.md §The test shards — a plan holding no unit is the schema break it is,
+    // at 3, never a pass of nothing
+    #[test]
+    fn a_zero_unit_plan_is_refused_at_3() {
+        let plan = json!({"contract": "1.0.0", "inputs": {"list": "a".repeat(64), "shards": 1}, "shards": [{"id": 0, "targets": []}], "units": 0});
+        let plan = bytes(&plan);
+        let mut r = result(0, vec![], [0, 0, 0]);
+        r["plan"] = json!(sha256::hex(&plan));
+        let e = merged("zero-units", &plan, &[bytes(&r)]).expect_err("no unit");
+        assert_eq!((e.kind, e.status()), (exit::Kind::Input, 3), "{}", e.message);
+        assert!(e.contains("holds no unit"), "{}", e.message);
+    }
+
+    // spec: evidence-kit/SPEC.md §The test shards — each count and id is read as any integral number
+    // the schema's `integer` admits, and a fractional one is refused at 3
+    #[test]
+    fn an_integral_count_or_id_spelled_as_a_float_reads_as_its_integer() {
+        let mut plan: Value = serde_json::from_slice(&golden_plan()).unwrap();
+        plan["inputs"]["shards"] = json!(3.0);
+        plan["units"] = json!(7.0);
+        plan["shards"][1]["id"] = json!(1.0);
+        let plan = bytes(&plan);
+        assert!(String::from_utf8_lossy(&plan).contains("\"units\":7.0"), "the plan spells its counts as floats");
+        let digest = sha256::hex(&plan);
+        let floats = |r: Vec<u8>| {
+            let mut r: Value = serde_json::from_slice(&r).unwrap();
+            r["plan"] = json!(digest);
+            r["shard"] = json!(r["shard"].as_u64().unwrap() as f64);
+            for k in ["passed", "failed", "ignored"] {
+                r["counts"][k] = json!(r["counts"][k].as_u64().unwrap() as f64);
+            }
+            bytes(&r)
+        };
+        let results: Vec<Vec<u8>> = pass_results().into_iter().map(floats).collect();
+        let (v, findings) = merged("integral", &plan, &results).expect("an integral float reads");
+        assert!(findings.is_empty(), "{:?}", findings);
+        assert_eq!(serde_json::from_str::<Value>(&v).unwrap()["counts"]["units"], json!(7));
+        let mut half = serde_json::from_slice::<Value>(&results[0]).unwrap();
+        half["shard"] = json!(0.5);
+        let e = merged("fractional", &plan, &[bytes(&half)]).expect_err("a fraction");
+        assert_eq!((e.kind, e.status()), (exit::Kind::Input, 3), "{}", e.message);
+        assert_eq!([integral(&json!(-1.0)), integral(&json!(2.5)), integral(&json!(4)), integral(&json!(4.0))], [None, None, Some(4), Some(4)]);
     }
 
     const RESULT_MALFORMED: &[(&str, &str)] = &[

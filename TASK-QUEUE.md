@@ -18,21 +18,13 @@
 
 [spec: SPEC-test-stack.md] [roadmap: next/adoption] [roadmap-summary: One verification over a stack of commits that names the first head to fail.]
 
-An ask of the orchestrator adopter, ranked second after [shard-merge-plan-strictness](#shard-merge-plan-strictness): given N commits stacked on the main branch as a fast-forward-only train, plan one verification that tells which head first fails, so N parallel branches do not each rerun the full suite after every landing. The contract is the input commits and a per-head outcome; the runner stays the caller's, any CI, as the test shards' is.
+An ask of the orchestrator adopter, ranked second after `shard-merge-plan-strictness`: given N commits stacked on the main branch as a fast-forward-only train, plan one verification that tells which head first fails, so N parallel branches do not each rerun the full suite after every landing. The contract is the input commits and a per-head outcome; the runner stays the caller's, any CI, as the test shards' is.
 
 **Deliverable:** a feature, the amendment's seven deltas: `--emit test-stack-plan` and `--merge-test-stack` with their two contracts, and the shard plan and verdict recording a declared stage at `1.1.0`. The adopter's five answers and its base-verdict suggestion, accepted by the lead as the envelope, are the amendment's design envelope.
 
 **Cost while deferred:** each branch of an adopter's train reruns the full suite after every landing ahead of it, about N(N-1)/2 suite runs a train where one planned verification would do; paid at every landing. About one iteration with a spec stage, inferred from the test shards'. Surfaced 2026-11-30 by the orchestrator adopter's reply to the lead, relayed at this scope. Owner lookup: `stacked`, `merge train`, `first fail` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The test shards.
 
 ## Technical Debt
-
-### shard-merge-plan-strictness
-
-`--merge-test-shards` holds the plan and results to their published contracts less strictly than evidence-kit/SPEC.md §The test shards says. It accepts a zero-unit plan: empty `targets` and `units` 0, with a matching empty result, exits 0 as `pass`, though test-shard-plan/v1's schema sets `units` minimum 1 and the split refuses an empty list. And it reads every count and id with `as_u64` (`native/src/emit/merge_test_shards.rs`, the plan and result readers), so an integral `1.0`, which the schemas' `integer` type admits, refuses at exit 3.
-
-**Deliverable:** debt: a zero-unit plan refuses at exit 3 as the schema break it is, and each count and id read takes any integral number the schema admits, with a crate case each.
-
-**Cost while deferred:** a merge over zero units reads as a pass with nothing run, against the merge's own rule that a missing unit fails; the orchestrator adopter, pinned on the arm, ranks its refusal first. A writer whose JSON library spells counts as floats is refused though schema-valid. About one build session. Filed 2026-11-30 by shard-procedure-pass' close review as a gap bullet, promoted at the next scope; the zero-unit half re-asked by the orchestrator adopter that day. Owner lookup: `zero-unit`, `integral` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The test shards.
 
 ### procedure-arm-d-quoted-program
 
@@ -1085,4 +1077,6 @@ Tree-bound hook arms have no docs/hooks page.
 The manual-install PowerShell attestation-verify block has not been run on a Windows host.
 
 ## Done
+
+- shard-merge-plan-strictness
 
