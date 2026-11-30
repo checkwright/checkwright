@@ -38,13 +38,13 @@ A new row in §Layout and configuration, after `DELEGATION_KIT_FOREIGN_SPEND_CMD
 
 > A turn's ends therefore run in one order. On a clone: the adapter's exit, the group's stop, the post-turn command, the shape check and the patch, the extractor, then on a failure the usage producer, and last the clone's removal or the session's record. On a workspace: the adapter's exit, the stop, the post-turn command, the second walk, the extractor and its walk, then on a failure the producer and its walk.
 
-The failed-turn producer moves ahead of the clone's removal, so the order holds the producer, which reads the run directory only, inside the turn rather than after its tree is gone.
+The failed-turn producer moves ahead of the clone's removal, so the order holds every consumer command inside the turn rather than after its tree is gone. It is handed the run directory, which holds the clone as `tree/` until the removal, as a resumed turn's producer already finds it.
 
 The act depends on whether `foreign-run-group-kill` has landed. Where it has, as the set record orders, the command follows **The stop**, which stops the command's own group in turn, and **The stop**'s list of programs gains "the post-turn command". Where it has not, the command follows the adapter's exit, and its bound kills its own process as the producer's does.
 
 `wall_ms`'s list of what it never times gains "the post-turn command".
 
-- **Why the producer moves.** The producer reads the run directory, which outlives the clone, so the move changes nothing it reads. It puts every consumer command inside the turn, ahead of the last step, so the order states one rule rather than an exception.
+- **Why the producer moves.** It puts every consumer command inside the turn, ahead of the last step, so the order states one rule rather than an exception, and a one-shot turn's producer reads the run directory as a resumed turn's does. What it gains is the clone under `tree/`.
 
 ### (3) The resumed turn {mechanical}
 
@@ -68,7 +68,7 @@ The act depends on whether `foreign-run-group-kill` has landed. Where it has, as
 
 **Not yet applied** — §Testing's foreign-vendor list gains:
 
-> - the post-turn command: a stub command recording its `@RUN_DIR@` and `@KEY@` and whether the clone exists runs once after an `OK`, a `REFUSED`, a `FAILED` exit and a timeout of a one-shot open, finding the clone each time, and once after a resumed turn. It runs after the stop, finding a writer the adapter backgrounded already gone; before the extractor, whose output names the command's marker in the run directory; and before a failed turn's producer. It does not run on a pre-spawn failure, a spawn that never started, `--budget` or `--close`. A command exiting non-zero leaves the line unchanged and prints the `post-turn` notice. A command writing into an audit's clone turns the run `REFUSED`, and one writing into a workspace reads as `workspace wrote`.
+> - the post-turn command: a stub command recording its `@RUN_DIR@` and `@KEY@` and whether the clone exists runs once after an `OK`, a `REFUSED`, a `FAILED` exit and a timeout of a one-shot open, finding the clone each time, and once after a resumed turn. It runs after the stop, finding a writer the adapter backgrounded already gone; before the extractor, whose output names the command's marker in the run directory; and before a failed turn's producer, which finds a one-shot clone still in the run directory. It does not run on a pre-spawn failure, a spawn that never started, `--budget` or `--close`. A command exiting non-zero leaves the line unchanged and prints the `post-turn` notice. A command writing into an audit's clone turns the run `REFUSED`, and one writing into a workspace reads as `workspace wrote`.
 
 The validator's rows gain the malformed and unconfigured-adapter cases.
 
@@ -78,9 +78,9 @@ The validator's rows gain the malformed and unconfigured-adapter cases.
 - **`DELEGATION_KIT_FOREIGN_POST_TURN_CMD`.** Producer: the consumer's knob file. Consumers: both arms' turn ends (delta 1), the table validator, the arm's declared knob roster, `foreign_run::KNOBS` and `--emit knob-values` (delta 5).
 - **`@RUN_DIR@` and `@KEY@`.** Producer: the arm's substitution into the command's words (delta 1). Consumer: the command. `@RUN_DIR@` is the token the extractor reads already, so no new token grammar is minted beside `@KEY@`.
 - **The `post-turn` notice.** Producer: the arm, on the command's failure (delta 1). Consumer: the caller reading standard error, as for the `spend` notice. The line is unchanged, so nothing that parses it moves.
-- **The order.** Producer: each arm's turn end (delta 2). Consumers: the shape check, the patch, the walks, the extractor, the producer and the cleanup, each reading a tree the command has run before. The failed-turn producer reads the run directory, which every outcome keeps, so its move ahead of the clone's removal changes nothing it reads.
+- **The order.** Producer: each arm's turn end (delta 2). Consumers: the shape check, the patch, the walks, the extractor, the producer and the cleanup, each reading a tree the command has run before. The failed-turn producer's move ahead of the clone's removal adds the clone to what its run directory holds (delta 2, point 5).
 - **Point 2, roster-holding readers.** The knob lands in the declared knob list, `foreign_run::KNOBS`, the knob table, the template, the help and gate-sdk's spawn list (delta 5). Roster probe: `git grep -n -l 'FOREIGN_SPEND_CMD'` over the tracked tree, which names every surface that rosters the extractor's knob, the post-turn command's twin. `delegation-kit/README.md`'s arm block carries no knob, so it does not move.
-- **Point 5, narrowing.** None. A consumer with no element meets the arm as before, the producer's move aside, which reads the same directory.
+- **Point 5, narrowing.** None. A consumer with no element meets the arm as before, the producer's move aside: a failed one-shot turn's producer now finds `tree/` in its run directory, which it never found there. Its red condition is a producer that walks the whole run directory and reads `tree/` as content. Probe for this tree's producers: `git grep -n 'FOREIGN_USAGE_CMD' -- scripts delegation-kit/templates`, which names the commented template rows alone, the gitignored overlay being outside it.
 - **Point 6, every member.** The obligation "runs after every spawned turn" ranges over the arms' spawned-turn ends: the open's clone run, its workspace run and the resumed turn. Each takes the command at the place delta 2 names, and delta 3 names the resume's.
 
 ## Existing sections updated
