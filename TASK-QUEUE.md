@@ -1070,7 +1070,3 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 ## Done
 
-- shard-merge-plan-strictness
-- procedure-arm-d-quoted-program
-- stacked-head-verification
-
