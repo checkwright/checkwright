@@ -6,6 +6,7 @@ use crate::hook::verdict::{self, KeyedConfig};
 use crate::proc::{self, ChildEnv, Ran, Redirect, Waited};
 use crate::programs::{self, Program};
 use crate::walk;
+use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 
 pub const KNOBS: &[&str] = &[
@@ -556,7 +557,7 @@ fn shape(tree: &Path, before: &[u8], sweep: bool) -> Result<(), String> {
 
 struct Spawn<'a> {
     program: Program,
-    words: Vec<String>,
+    words: Vec<OsString>,
     tree: &'a Path,
     prompt: &'a Path,
     report: &'a Path,
@@ -569,10 +570,9 @@ struct Spawn<'a> {
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — `wall_ms` is proc's clock, started at the
 // spawn, so the files it opens and the program it resolves stay outside it
 fn spawn(s: &Spawn) -> Result<Ran, String> {
-    let args: Vec<&str> = s.words.iter().map(String::as_str).collect();
     let unset = git_env();
     let io = Redirect { cwd: s.tree, stdin: s.prompt, stdout: s.report, stderr: s.stderr, unset: &unset, set: &s.set };
-    proc::run_bounded_redirected(&s.program, &args, &io, s.timeout, s.stop)
+    proc::run_bounded_redirected(&s.program, &s.words, &io, s.timeout, s.stop)
 }
 
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — `exit` for a spawned turn: `unknown` where
@@ -631,11 +631,9 @@ fn parse_spend(out: &[u8]) -> Result<String, String> {
 }
 
 fn extract(cfg: &Config, argv: &[String], dir: &Path) -> Result<String, String> {
-    let run_dir = dir.display().to_string();
-    let mut words: Vec<String> = argv.iter().map(|w| w.replace(RUN_DIR_TOKEN, &run_dir)).collect();
-    let program = Program::consumer("DELEGATION_KIT_FOREIGN_SPEND_CMD", words.remove(0));
-    let args: Vec<&str> = words.iter().map(String::as_str).collect();
-    match proc::run_bounded_capture_stopped(&program, &args, cfg.timeout, Some(Path::new(&cfg.repo)), cfg.budget.stop)? {
+    let mut words = substituted(argv, &[(RUN_DIR_TOKEN, dir.as_os_str())]);
+    let program = Program::consumer("DELEGATION_KIT_FOREIGN_SPEND_CMD", program_word(words.remove(0)));
+    match proc::run_bounded_capture_stopped(&program, &words, cfg.timeout, Some(Path::new(&cfg.repo)), cfg.budget.stop)? {
         None => Err(format!("timeout after {}s", cfg.timeout)),
         Some((0, out)) => parse_spend(&out),
         Some((code, _)) => Err(format!("exited {}", code)),
@@ -670,11 +668,9 @@ fn post_turn_fault(cfg: &Config, adapter: &str, dir: &Path, key: &str) -> Option
     if argv.is_empty() {
         return None;
     }
-    let run_dir = dir.display().to_string();
-    let mut words: Vec<String> = argv.iter().map(|w| w.replace(RUN_DIR_TOKEN, &run_dir).replace(KEY_TOKEN, key)).collect();
-    let program = Program::consumer("DELEGATION_KIT_FOREIGN_POST_TURN_CMD", words.remove(0));
-    let args: Vec<&str> = words.iter().map(String::as_str).collect();
-    match proc::run_bounded_stopped_in(&program, &args, Some(Path::new(&cfg.repo)), cfg.timeout, cfg.budget.stop) {
+    let mut words = substituted(&argv, &[(RUN_DIR_TOKEN, dir.as_os_str()), (KEY_TOKEN, OsStr::new(key))]);
+    let program = Program::consumer("DELEGATION_KIT_FOREIGN_POST_TURN_CMD", program_word(words.remove(0)));
+    match proc::run_bounded_stopped_in(&program, &words, Some(Path::new(&cfg.repo)), cfg.timeout, cfg.budget.stop) {
         Ok(Some(0)) => None,
         Ok(Some(code)) => Some(format!("exited {}", code)),
         Ok(None) => Some(format!("timeout after {}s", cfg.timeout)),
@@ -683,24 +679,44 @@ fn post_turn_fault(cfg: &Config, adapter: &str, dir: &Path, key: &str) -> Option
     }
 }
 
-// spec: delegation-kit/SPEC.md §Layout and configuration — every token substitutes inside a word,
-// and one the turn holds no value for is left as written
-fn substitute(words: &[String], prompt: &str, id: Option<&str>, pair: &Pair, confine: &Confine) -> Vec<String> {
+// spec: delegation-kit/SPEC.md §Layout and configuration — every token substitutes inside a word in
+// one pass over it, so a value holding a token's text is never re-expanded and a value that is not
+// UTF-8 keeps its bytes; a token the table holds no value for is left as written
+pub fn substituted(words: &[String], table: &[(&str, &OsStr)]) -> Vec<OsString> {
+    words
+        .iter()
+        .map(|w| {
+            let mut out = OsString::new();
+            let mut rest = w.as_str();
+            while let Some((at, token, value)) =
+                table.iter().filter_map(|(t, v)| rest.find(t).map(|at| (at, *t, *v))).min_by_key(|(at, _, _)| *at)
+            {
+                out.push(&rest[..at]);
+                out.push(value);
+                rest = &rest[at + token.len()..];
+            }
+            out.push(rest);
+            out
+        })
+        .collect()
+}
+
+// spec: delegation-kit/SPEC.md §Layout and configuration — the program word is resolved as a name,
+// so a substituted value that is not UTF-8 is spelled lossily there alone
+pub fn program_word(word: OsString) -> String {
+    word.into_string().unwrap_or_else(|w| w.to_string_lossy().into_owned())
+}
+
+fn substitute(words: &[String], prompt: &Path, id: Option<&str>, pair: &Pair, confine: &Confine) -> Vec<OsString> {
     let held = [
         (SESSION_TOKEN, id),
         (MODEL_TOKEN, pair.model.as_deref()),
         (EFFORT_TOKEN, pair.effort.as_deref()),
         (SANDBOX_TOKEN, confine.word.as_deref()),
     ];
-    words
-        .iter()
-        .map(|w| {
-            held.iter().fold(w.replace(PROMPT_TOKEN, prompt), |w, (token, value)| match value {
-                Some(v) => w.replace(token, v),
-                None => w,
-            })
-        })
-        .collect()
+    let mut table = vec![(PROMPT_TOKEN, prompt.as_os_str())];
+    table.extend(held.iter().filter_map(|(token, value)| value.map(|v| (*token, OsStr::new(v)))));
+    substituted(words, &table)
 }
 
 fn resume_clause(key: &str) -> String {
@@ -987,9 +1003,9 @@ fn in_workspace(cfg: &Config, mut run: Run, w: &Workspace, argv: &[String], pair
     }
     let report = run.dir.join("report.txt");
     let stderr = run.dir.join("stderr.txt");
-    let mut words = substitute(argv, &prompt.display().to_string(), None, pair, confine);
+    let mut words = substitute(argv, prompt, None, pair, confine);
     let s = Spawn {
-        program: Program::consumer("DELEGATION_KIT_FOREIGN_ADAPTERS", words.remove(0)),
+        program: Program::consumer("DELEGATION_KIT_FOREIGN_ADAPTERS", program_word(words.remove(0))),
         words,
         tree: &w.root,
         prompt,
@@ -1123,10 +1139,9 @@ fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
             return run.failed(&format!("clone: {}", e));
         }
     };
-    let prompt_abs = prompt.display().to_string();
-    let mut words = substitute(&argv, &prompt_abs, None, &pair, &confine);
+    let mut words = substitute(&argv, &prompt, None, &pair, &confine);
     let s = Spawn {
-        program: Program::consumer("DELEGATION_KIT_FOREIGN_ADAPTERS", words.remove(0)),
+        program: Program::consumer("DELEGATION_KIT_FOREIGN_ADAPTERS", program_word(words.remove(0))),
         words,
         tree: &tree,
         prompt: &prompt,
@@ -1350,10 +1365,9 @@ fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
         }
         t.failed(why)
     };
-    let prompt_abs = prompt.display().to_string();
-    let mut words = substitute(&form, &prompt_abs, next.id.as_deref(), &next.pair, &next.confine);
+    let mut words = substitute(&form, &prompt, next.id.as_deref(), &next.pair, &next.confine);
     let sp = Spawn {
-        program: Program::consumer("DELEGATION_KIT_FOREIGN_RESUME", words.remove(0)),
+        program: Program::consumer("DELEGATION_KIT_FOREIGN_RESUME", program_word(words.remove(0))),
         words,
         tree: &tree,
         prompt: &prompt,
@@ -3128,6 +3142,7 @@ mod tests {
         let paused = fixed_args("k5", false);
         let config = fixed_args("k6", false);
         let odd = fixed_args("odd key", false);
+        let arrow = fixed_args("a->b", false);
         let mut workspace = fixed_run(&ws, "OK", "0");
         workspace.sent = Some(PathBuf::from("/work/.tmp/foreign/k2/sent.txt"));
         let mut timeout = fixed_run(&timed, "OK", "timeout");
@@ -3150,6 +3165,7 @@ mod tests {
             ("run-paused.txt", fixed_run(&paused, "PAUSE", "-").failed("budget: used=92% age=40s resets_in=3600s").line),
             ("run-config.txt", unconfigured.failed("config: DELEGATION_KIT_FOREIGN_TIMEOUT is not a positive integer: soon").line),
             ("run-encoded.txt", encoded_run.failed("git diff failed: fatal: bad object HEAD\nerror: invalid object").line),
+            ("run-arrow.txt", fixed_run(&arrow, "OK", "0").line("OK", 0).line),
             ("resume-ok.txt", turn.line(&resume_clause("k1"), 0).line),
             ("resume-config.txt", Turn::unread("k1").failed("config: DELEGATION_KIT_FOREIGN_TIMEOUT is not a positive integer: soon").line),
             ("close.txt", closed("k1", "CLOSED", 0).line),
@@ -3169,6 +3185,55 @@ mod tests {
         assert_eq!(encoded("a b\tc%d\u{7f}e\u{85}f\u{e9}".as_bytes()), "a%20b%09c%25d%7Fe%C2%85f\u{e9}");
         assert_eq!(encoded(b"x\xffy\xed\xa0\x80z"), "x%FFy%ED%A0%80z");
         assert_eq!(encoded(b"\xe2\x82"), "%E2%82");
+        assert_eq!(encoded(b"a->b"), "a->b");
         assert_eq!(one_line(&one_line("a\nb")), one_line("a\nb"), "the tail pass is idempotent");
+    }
+
+    // spec: delegation-kit/SPEC.md §The line contract — the first spaced arrow is the one before the
+    // tail, a value holding a bare arrow included
+    #[test]
+    fn the_line_splits_at_its_first_spaced_arrow() {
+        let args = fixed_args("a->b", false);
+        let line = fixed_run(&args, "OK", "0").line("OK (a -> b)", 0).line;
+        let (fields, tail) = line.split_once(" -> ").expect("the line has its separator");
+        assert_eq!(tail, "OK (a -> b)");
+        assert!(fields.split(' ').any(|f| f == "key=a->b"), "{}", fields);
+        assert!(fields.split(' ').any(|f| f == "report=/work/.tmp/foreign/a->b/report.txt"), "{}", fields);
+    }
+
+    // spec: delegation-kit/SPEC.md §The line contract — on Windows, an unpaired surrogate prints as
+    // its three-byte generalized UTF-8 form, percent-encoded
+    #[cfg(windows)]
+    #[test]
+    fn an_unpaired_surrogate_prints_as_its_generalized_utf8_bytes() {
+        use std::os::windows::ffi::OsStringExt;
+        let args = fixed_args("k1", false);
+        let mut run = fixed_run(&args, "OK", "0");
+        run.report = Some(PathBuf::from(std::ffi::OsString::from_wide(&[0x61, 0xD800, 0x62])));
+        let line = run.line("OK", 0).line;
+        assert!(line.contains(" report=a%ED%A0%80b "), "{}", line);
+        assert_eq!(encoded(&os_bytes(std::ffi::OsStr::new("C:\\w\\k"))), "C:\\w\\k");
+    }
+
+    // spec: delegation-kit/SPEC.md §Layout and configuration — one pass: a value holding a token's
+    // text stays as given, and a token with no value is left as written
+    #[test]
+    fn a_token_substitutes_in_one_pass() {
+        let words = strings(&["--p=@PROMPT_FILE@:@SESSION_ID@", "@KEY@", "@MODEL@"]);
+        let table = [(PROMPT_TOKEN, OsStr::new("/w/@SESSION_ID@")), (SESSION_TOKEN, OsStr::new("@PROMPT_FILE@")), (KEY_TOKEN, OsStr::new("@KEY@"))];
+        assert_eq!(substituted(&words, &table), ["--p=/w/@SESSION_ID@:@PROMPT_FILE@", "@KEY@", "@MODEL@"]);
+        assert_eq!(substituted(&strings(&["@RUN_DIR@/@KEY@"]), &[(RUN_DIR_TOKEN, OsStr::new("/r/@KEY@")), (KEY_TOKEN, OsStr::new("k"))]), ["/r/@KEY@/k"]);
+    }
+
+    // spec: delegation-kit/SPEC.md §Layout and configuration — a value passes as its bytes, so a run
+    // directory that is not UTF-8 reaches the post-turn command as it is
+    #[cfg(unix)]
+    #[test]
+    fn a_value_that_is_not_utf8_passes_as_its_bytes() {
+        use std::os::unix::ffi::{OsStrExt, OsStringExt};
+        let dir = OsStr::from_bytes(b"/r/\xff/k");
+        let got = substituted(&strings(&["--run=@RUN_DIR@", "@KEY@"]), &[(RUN_DIR_TOKEN, dir), (KEY_TOKEN, OsStr::new("k"))]);
+        assert_eq!(got.into_iter().map(OsString::into_vec).collect::<Vec<_>>(), [b"--run=/r/\xff/k".to_vec(), b"k".to_vec()]);
+        assert_eq!(program_word(OsString::from_vec(b"a\xffb".to_vec())), "a\u{fffd}b");
     }
 }

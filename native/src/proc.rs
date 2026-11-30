@@ -695,9 +695,9 @@ pub fn run_bounded_in(
 
 // spec: delegation-kit/SPEC.md §The keyed verdict — the producer's spawn, and the post-turn command's,
 // stopped as a group
-pub fn run_bounded_stopped_in(
+pub fn run_bounded_stopped_in<A: AsRef<std::ffi::OsStr>>(
     program: &Program,
-    args: &[&str],
+    args: &[A],
     cwd: Option<&std::path::Path>,
     secs: u64,
     stop: Stop,
@@ -705,9 +705,9 @@ pub fn run_bounded_stopped_in(
     bounded_in(program, args, cwd, secs, Some(stop))
 }
 
-fn bounded_in(
+fn bounded_in<A: AsRef<std::ffi::OsStr>>(
     program: &Program,
-    args: &[&str],
+    args: &[A],
     cwd: Option<&std::path::Path>,
     secs: u64,
     stop: Option<Stop>,
@@ -1023,6 +1023,9 @@ mod interrupt {
         Held
     }
 
+    // spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: a signal caught after the
+    // last group's last check ends the arm at the release, never swallowed and never left to stop
+    // the next group
     impl Drop for Held {
         fn drop(&mut self) {
             let mut saved = SAVED.lock().unwrap_or_else(|e| e.into_inner());
@@ -1033,6 +1036,8 @@ mod interrupt {
                         libc::sigaction(sig, &prior, std::ptr::null_mut());
                     }
                 }
+                drop(saved);
+                end_if_caught();
             }
         }
     }
@@ -1120,9 +1125,9 @@ pub fn run_bounded_capture(
 }
 
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — the spend extractor's spawn, stopped as a group
-pub fn run_bounded_capture_stopped(
+pub fn run_bounded_capture_stopped<A: AsRef<std::ffi::OsStr>>(
     program: &Program,
-    args: &[&str],
+    args: &[A],
     secs: u64,
     cwd: Option<&std::path::Path>,
     stop: Stop,
@@ -1130,9 +1135,9 @@ pub fn run_bounded_capture_stopped(
     capture_bounded(program, args, secs, &[], cwd, Some(stop))
 }
 
-fn capture_bounded(
+fn capture_bounded<A: AsRef<std::ffi::OsStr>>(
     program: &Program,
-    args: &[&str],
+    args: &[A],
     secs: u64,
     env: &[(&str, &str)],
     cwd: Option<&std::path::Path>,
@@ -1245,9 +1250,9 @@ pub struct Ran {
     pub elapsed: std::time::Duration,
 }
 
-pub fn run_bounded_redirected(
+pub fn run_bounded_redirected<A: AsRef<std::ffi::OsStr>>(
     program: &Program,
-    args: &[&str],
+    args: &[A],
     io: &Redirect,
     secs: u64,
     stop: Stop,
@@ -2194,6 +2199,55 @@ pub(crate) mod tests {
         }
         let (status, _) = tree.stop(libc::SIGTERM, 30);
         assert!(status.expect("the stop reaps the leader").success());
+    }
+
+    #[cfg(unix)]
+    const HELD_MARKER: &str = "CHECKWRIGHT_TEST_HELD_SIGNAL";
+
+    // spec: delegation-kit/SPEC.md §Testing — a signal caught while the hold is in place, after the
+    // last check, ends the process by that signal when the hold is released
+    #[cfg(unix)]
+    #[test]
+    fn a_signal_caught_during_the_hold_is_re_raised_at_its_release() {
+        use std::os::unix::process::ExitStatusExt;
+        let exe = self_image().expect("a running test has an executable");
+        let child = "proc::tests::a_signal_lands_while_the_hold_is_in_place";
+        for sig in [libc::SIGINT, libc::SIGTERM, libc::SIGHUP] {
+            let status = command(&Program::consumer("test", exe.display().to_string()), &exe.display().to_string())
+                .args([child, "--exact", "--ignored", "--nocapture"])
+                .env(HELD_MARKER, sig.to_string())
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status()
+                .expect("the test binary re-runs");
+            assert_eq!(status.signal(), Some(sig), "the child was not ended by the signal it caught: {:?}", status);
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — the child: ignored so a plain run skips it, and
+    // refusing without the marker so a run including ignored cases never signals the test binary
+    #[cfg(unix)]
+    #[test]
+    #[ignore = "a_signal_caught_during_the_hold_is_re_raised_at_its_release's child"]
+    fn a_signal_lands_while_the_hold_is_in_place() {
+        let sig: libc::c_int = std::env::var(HELD_MARKER)
+            .ok()
+            .and_then(|s| s.parse().ok())
+            .expect("this case runs only as its parent's child");
+        // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — sound
+        // because the process is this case's alone, and the handler the hold installs only records
+        // the number; the default first, so a runner started ignoring the signal still holds it
+        unsafe {
+            libc::signal(sig, libc::SIG_DFL);
+        }
+        let held = interrupt::hold();
+        unsafe {
+            libc::raise(sig);
+        }
+        assert_eq!(interrupt::caught(), Some(sig), "the hold did not catch the signal");
+        drop(held);
+        panic!("the release returned with a signal caught");
     }
 
     // spec: installer/SPEC.md §The update notice — a job that could not be made still spawns, and

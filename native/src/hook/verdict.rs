@@ -634,24 +634,22 @@ pub fn reads_failed_turns(cfg: &KeyedConfig, adapter: &str) -> bool {
     crate::emit::foreign_run::argv_of(&cfg.producers, adapter).iter().any(|w| w.contains(FAILED_TOKEN))
 }
 
-fn producer_argv(cfg: &KeyedConfig, adapter: &str, path: &str, failed: Option<&str>) -> Vec<String> {
-    crate::emit::foreign_run::argv_of(&cfg.producers, adapter)
-        .iter()
-        .map(|w| w.replace(USAGE_TOKEN, path).replace(FAILED_TOKEN, failed.unwrap_or("")))
-        .collect()
+fn producer_argv(cfg: &KeyedConfig, adapter: &str, path: &str, failed: Option<&str>) -> Vec<std::ffi::OsString> {
+    let table = [(USAGE_TOKEN, std::ffi::OsStr::new(path)), (FAILED_TOKEN, std::ffi::OsStr::new(failed.unwrap_or("")))];
+    crate::emit::foreign_run::substituted(&crate::emit::foreign_run::argv_of(&cfg.producers, adapter), &table)
 }
 
 // spec: delegation-kit/SPEC.md §The keyed verdict — the adapter's own producer, run from the
 // toplevel before every keyed read and, handed a failed turn's run directory, after that turn;
 // bounded and fail-soft: its failure leaves the snapshot as it was.
 pub fn produce(cfg: &KeyedConfig, adapter: &str, path: &str, failed: Option<&str>) {
-    let argv = producer_argv(cfg, adapter, path, failed);
-    let Some((program, rest)) = argv.split_first() else {
+    let mut argv = producer_argv(cfg, adapter, path, failed);
+    if argv.is_empty() {
         return;
-    };
-    let args: Vec<&str> = rest.iter().map(String::as_str).collect();
-    let program = crate::programs::Program::consumer("DELEGATION_KIT_FOREIGN_USAGE_CMD", program.as_str());
-    let _ = proc::run_bounded_stopped_in(&program, &args, Some(std::path::Path::new(&cfg.root)), cfg.timeout, cfg.stop);
+    }
+    let program = crate::emit::foreign_run::program_word(argv.remove(0));
+    let program = crate::programs::Program::consumer("DELEGATION_KIT_FOREIGN_USAGE_CMD", program);
+    let _ = proc::run_bounded_stopped_in(&program, &argv, Some(std::path::Path::new(&cfg.root)), cfg.timeout, cfg.stop);
 }
 
 // spec: delegation-kit/SPEC.md §The keyed verdict — the account-keyed rule over one adapter's
