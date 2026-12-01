@@ -14,6 +14,18 @@
 
 ## New Features
 
+### installer-seed-opt-out
+
+[spec: SPEC-installer-seed-opt-out.md] [roadmap: next/adoption] [roadmap-summary: Let an adopter decline a seeded file, such as the CI workflow or the work queue, and keep it declined across updates.]
+
+A create-once seed has no opt-out, and one the adopter deleted comes back. `init` writes `.github/workflows/gates.yml` whenever the package names a GitHub repository, a consumer with no GitHub remote included, and `TASK-QUEUE.md` whenever canon-kit is selected (`needs_queue` in `native/src/installer/recipe.rs`), though canon-kit's queue readers read a missing queue as not applicable. Each is written when absent (installer/SPEC.md §What init seeds), so `update` re-seeds a file the adopter deleted. Adopter-asked.
+
+**Deliverable:** design-pending, a feature: a declined seed recorded where `update` reads it, `init` and `update` skipping it, the workflow seed keyed on a GitHub remote, with installer-smoke cases for the decline and its survival across an update.
+
+**Cost while deferred:** every update of a tree that deleted a seed writes it back, so the adopter deletes it again or commits a file it never runs. About one iteration with a spec stage. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading `needs_queue` and §What init seeds' when-absent rule. Owner lookup: `seed`, `create-once`, `re-seed` in this file and the disposed-findings record, none; owner installer/SPEC.md §What init seeds.
+
+**Push need (2026-12-01, inside the budget):** the mid-iteration push after build, shared with [install-commit-tamper-range](#install-commit-tamper-range) and [init-unselected-kit-dirs](#init-unselected-kit-dirs), since the hosted install-smoke legs run init and update on hosts no local run reaches.
+
 ## Technical Debt
 
 ### init-dry-run-kept-registry
@@ -317,18 +329,6 @@ An adopter engine's request, reply and inbox verbs carry the same protocol as li
 **Deliverable:** debt: the `openspec` line moved to the current release, with the recipe and fixture tree changes the companion job demands.
 
 **Cost while deferred:** an OpenSpec 2 adopter's battery may red on the toolkit's own skill files where the recipe was proven only on 1.x. Unmeasured until the job runs; about half a build session. Filed 2026-12-01 by scope beside `speckit-pin-current`; it gates no catalog submission. Owner lookup: as that entry's, none; owner companion/SPEC.md §The toolkit legs.
-
-### installer-seed-opt-out
-
-[roadmap: next/adoption] [cost: event/high] [surface: installer] [roadmap-summary: Let an adopter decline a seeded file, such as the CI workflow or the work queue, and keep it declined across updates.]
-
-A create-once seed has no opt-out, and one the adopter deleted comes back. `init` writes `.github/workflows/gates.yml` whenever the package names a GitHub repository, a consumer with no GitHub remote included, and `TASK-QUEUE.md` whenever canon-kit is selected (`needs_queue` in `native/src/installer/recipe.rs`), though canon-kit's queue readers read a missing queue as not applicable. Each is written when absent (installer/SPEC.md §What init seeds), so `update` re-seeds a file the adopter deleted. Adopter-asked.
-
-**Deliverable:** design-pending, a feature: a declined seed recorded where `update` reads it, `init` and `update` skipping it, the workflow seed keyed on a GitHub remote, with installer-smoke cases for the decline and its survival across an update.
-
-**Cost while deferred:** every update of a tree that deleted a seed writes it back, so the adopter deletes it again or commits a file it never runs. About one iteration with a spec stage. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading `needs_queue` and §What init seeds' when-absent rule. Owner lookup: `seed`, `create-once`, `re-seed` in this file and the disposed-findings record, none; owner installer/SPEC.md §What init seeds.
-
-**Push need (2026-12-01, inside the budget):** the mid-iteration push after build, shared with [install-commit-tamper-range](#install-commit-tamper-range) and [init-unselected-kit-dirs](#init-unselected-kit-dirs), since the hosted install-smoke legs run init and update on hosts no local run reaches.
 
 ### install-commit-tamper-range
 
