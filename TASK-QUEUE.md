@@ -266,6 +266,46 @@ An adopter engine's request, reply and inbox verbs carry the same protocol as li
 
 **Cost while deferred:** each side's requests reach the other by hand. Two owners, so the first step is the adopter's answer, not a session. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the channel's request grammar. Owner lookup: `wire format`, `peer-request v` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
 
+### toml-string-control-characters
+
+[cost: event/low] [surface: installer]
+
+The string reader `quoted` in `native/src/toml_line.rs` admits a raw control character TOML 1.0 forbids in a string (U+0000 to U+001F but tab, and U+007F), in a basic string and a literal one alike. So init's source-tree refusal reads such a package name as parsed rather than refusing it as unparseable (installer/SPEC.md §init), and `check-license-line` and `check-rust-orphan-module`, which read through the same function, take the value as written.
+
+**Deliverable:** debt: `quoted` refuses such a character in either string form, with a crate case carrying a raw U+0001 in a name.
+
+**Cost while deferred:** a manifest value carrying a raw control character, which no real manifest spells, reads as a value where TOML refuses the file. About a quarter of a build session, the three readers' fixture suites its fan-out. Filed 2026-12-01 by scheduled-audits-pass' close as a gap bullet, promoted at the next scope. Re-verified by reading `quoted`, whose basic branch pushes every unescaped character and whose literal branch takes the body whole. Owner lookup: `control character`, `toml_line` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
+
+### ansi-c-quote-command-split
+
+[cost: event/low] [surface: canon-kit]
+
+`split_commands` in `native/src/bashscan.rs` reads an ANSI-C string `$'...'` as a plain single-quoted one, so an escaped apostrophe inside it ends the quote and the real closing one reopens it. In `echo $'it\'s'; bash bin/missing.sh` the second command is never read as a segment by `check-docs-cmd` (A), `check-action-run-path` or `check-procedure-declaration` arm D, which read invocations through `docs_cmd` (canon-kit/SPEC.md §check-docs-cmd).
+
+**Deliverable:** debt: `split_commands` reads `$'...'` with its backslash escapes, with a crate case and a `check-docs-cmd` bad-fixture line hidden today, and a release declaration naming the three gates.
+
+**Cost while deferred:** a command after an ANSI-C string carrying an escaped apostrophe is unread, so a dead path there passes; rare in prose. About a quarter of a build session, three gates' fixture suites the fan-out. Filed 2026-12-01 by scheduled-audits-pass' close as a gap bullet, promoted at the next scope. Re-verified by reading `split_commands`' quote branch. Owner lookup: `ANSI-C`, `split_commands` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-docs-cmd.
+
+### audit-roster-prompt-directory
+
+[cost: event/low] [surface: lifecycle-kit]
+
+`check-audit-roster` assertion E asks `git ls-files` for a `prompt:` under a `:(literal)` pathspec, which matches a tracked directory recursively, so `prompt: native/src` passes though it names no tracked file (lifecycle-kit/SPEC.md §check-audit-roster, assertion E).
+
+**Deliverable:** debt: assertion E compares each listed path with the prompt exactly, with a bad-fixture block whose `prompt:` names a tracked directory.
+
+**Cost while deferred:** a roster naming a directory as its prompt passes, and the due query hands a scheduler a prompt it cannot read as a file. About a quarter of a build session, lifecycle-kit's fixture suite the fan-out. Filed 2026-12-01 by scheduled-audits-pass' close as a gap bullet, promoted at the next scope. Re-verified by reading the assertion's pathspec in `native/src/gates/audit_roster.rs`. Owner lookup: `prompt:`, `:(literal)` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §check-audit-roster.
+
+### audit-due-pre-stamp-precedence
+
+[cost: event/low] [surface: lifecycle-kit]
+
+lifecycle-kit/templates/stages/close.md step 8 says a machine-due block is due where `--emit audit-due` prints it, and also that a `last:` naming another stage is a pre-stamp, still owed. A 48h class stamped at build an hour before close is not printed, and neither the step nor lifecycle-kit/SPEC.md §The audit roster and §The due query states which reading wins.
+
+**Deliverable:** debt: the SPEC states the precedence for a machine-form block and the step cites it; the due query's contract is untouched unless the ruling moves it into the query, which would make this a feature.
+
+**Cost while deferred:** a close session decides a pre-stamped machine-due class by its own reading, so two closes can sweep or skip the same row. One spec-and-align pass, a template and a SPEC sentence. Filed 2026-12-01 by scheduled-audits-pass' close as a gap bullet, promoted at the next scope. Re-verified by reading step 8 beside §The audit roster's `last` paragraph. Owner lookup: `pre-stamp`, `audit-due` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The audit roster.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
