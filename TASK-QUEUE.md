@@ -1,14 +1,8 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: scheduled-audits-pass
+## Iteration: —
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
-
-  **Set record**
-
-  **The unit set (2026-12-01, scope, composed under the lead's dispatch delegation of the same day, a lead decision, not a ruling):** the feature `scheduled-judged-audits` leads, a two-adopter ask on the roadmap's `next` horizon, which the spec stage authors and promotes across lifecycle-kit and delegation-kit, so the audit stage follows it. With it six debts: `outbound-record-rehash` on the delegation-kit surface the lead already carries; the canon-kit reader set `code-span-backtick-runs`, `command-liveness-quote-blocks` and `docs-cmd-quoted-separator`, with `procedure-install-headings` beside them; and `toml-package-read-escapes`, a shipped refusal's reader. Every debt premise was probed or re-read at this scope.
-
-  **The pushes (2026-12-01, scope, inside the budget):** push need 1 against 2, the closing push alone, which also carries the prior close's unpushed release drain; no unit reads a remote run.
 
 ---
 

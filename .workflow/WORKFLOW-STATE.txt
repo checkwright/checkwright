@@ -4,9 +4,4 @@
 
 ---
 
-scheduled-audits-pass scope a3b58b3c 2026-12-01 308113a3e
-scheduled-audits-pass spec a15c5448 2026-12-01 bc14faf5c
-scheduled-audits-pass align a00728e0 2026-12-01 a01ffdcee
-scheduled-audits-pass build a44f049d 2026-12-01 2aeaa812e
-scheduled-audits-pass validate a7a40ee9 2026-12-01 f970d3084
-scheduled-audits-pass close aceedcf9 2026-12-01 efd2231ec
+— scope afd478ee 2026-12-01 0a4180a72
