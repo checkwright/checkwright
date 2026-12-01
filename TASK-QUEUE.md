@@ -30,16 +30,6 @@ A macOS arm64 runner-capacity stall, a job no hosted runner acquires, blocks eve
 
 **Cost while deferred:** every push whose macOS leg stalls waits on reruns before the next stage starts. About one build session with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Re-verified: `.github/workflows/gates.yml` gives each smoke leg `needs: [native-artifacts, native-artifacts-roster]`. Owner lookup: `non-blocking`, `macos` in this file and the disposed-findings record, none; owner installer/SPEC.md §The consumer smoke.
 
-### validate-concurrent-with-ci
-
-[spec: lifecycle-kit/SPEC-validate-concurrent-with-ci.md]
-
-Validate's entry is refused while an active entry still owes its push's green run, so build pushes and waits for CI, about 25 minutes, before validate starts. Operator-authorized, 2026-12-01: move the push-done predicate to close entry, so validate runs locally while CI runs.
-
-**Deliverable:** design-pending, a feature: where the predicate sits (a drain-exempt reading, a close-entry check or a consumer binding), the build and validate templates' push lines, and the state machine's push placement restated to match.
-
-**Cost while deferred:** about 25 minutes of wall-clock at every build-to-validate step. About one build session with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Re-verified: lifecycle-kit/SPEC.md §check-stage-entry assertion B refuses a non-empty active queue at drain-stage entry. Owner lookup: `push-done`, `concurrent with CI` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The state machine.
-
 ### validate-reuses-ci-verdicts
 
 [spec: evidence-kit/SPEC-validate-reuses-ci-verdicts.md] [roadmap: next/reliability] [roadmap-summary: A validate run reuses CI's suite verdicts for an identical tree instead of re-running them.]
@@ -1321,4 +1311,6 @@ Tree-bound hook arms have no docs/hooks page.
 The manual-install PowerShell attestation-verify block has not been run on a Windows host.
 
 ## Done
+
+- validate-concurrent-with-ci
 

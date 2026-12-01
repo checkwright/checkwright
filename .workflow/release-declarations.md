@@ -2,3 +2,4 @@
 
 ## Behavior changes
 - **The target-to-runner map** — a `GATE_SDK_NATIVE_RUNNERS_FILE` line takes an optional third token, its runner class: `binding`, the default when absent, or `advisory`. The new `gate_native_runner_class` in `gate-sdk/lib/gate.sh` reads it, and `gate_native_runner` still reads the runner alone. Nothing to do; a map with no class token reads every triple `binding` (gate-sdk/SPEC.md §Layout and configuration).
+- **The build and validate templates' push read** — a stage pushing before the drain stage may hand the run's read forward instead of waiting for it, tagging each entry the run completes `[drain-exempt: awaits the read of the <short-sha> push's runs]` before the push, and the validate template reads such a run and lands the entry's Done move before its successor's entry. Nothing to do; waiting stays the default, and the successor's entry still refuses an unread entry (lifecycle-kit/SPEC.md §The state machine).

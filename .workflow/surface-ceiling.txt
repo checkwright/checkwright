@@ -15,7 +15,7 @@
 714cp .claude/commands/release-sweep.md
 6970cp .claude/commands/scope.md
 1155cp .claude/commands/spec.md
-1728cp .claude/commands/validate.md
+1824cp .claude/commands/validate.md
 13058cp CLAUDE.md
 295472cp canon-kit/SPEC.md
 5785cp canon-kit/templates/amendment.md
@@ -140,7 +140,7 @@
 364963cp guard-kit/SPEC.md
 4439cp guard-kit/templates/close-triage.md
 372139cp installer/SPEC.md
-439394cp lifecycle-kit/SPEC.md
+440577cp lifecycle-kit/SPEC.md
 8155cp lifecycle-kit/templates/consult.md
 1212cp lifecycle-kit/templates/frames/project-critique.md
 1902cp lifecycle-kit/templates/frames/stage-contract-sweep.md
@@ -149,11 +149,11 @@
 46181cp lifecycle-kit/templates/lead.md
 2100cp lifecycle-kit/templates/release-sweep.md
 7644cp lifecycle-kit/templates/stages/align.md
-9812cp lifecycle-kit/templates/stages/build.md
+10037cp lifecycle-kit/templates/stages/build.md
 24771cp lifecycle-kit/templates/stages/close.md
-21511cp lifecycle-kit/templates/stages/scope.md
+21574cp lifecycle-kit/templates/stages/scope.md
 10536cp lifecycle-kit/templates/stages/spec.md
-6518cp lifecycle-kit/templates/stages/validate.md
+6981cp lifecycle-kit/templates/stages/validate.md
 2830cp lifecycle-kit/templates/upgrade.md
 25230cp plugin/SPEC.md
 160137cp queue-kit/SPEC.md
