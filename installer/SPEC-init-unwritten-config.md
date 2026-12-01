@@ -27,7 +27,7 @@ Pairs `init-lockless-config-claim`. `init` claims an every-run surface against t
 
 `native/src/installer/init.rs`: the claim takes a path with no row only when the file is absent or its bytes are this run's, and otherwise keeps it, unrecorded, on a list of its own beside the changed list. `copy_in` compares against the source's bytes and `write_in` against the composed text, and the registry branch against `planned_registry`. Crate tests hold the four cases: no row and absent writes and records, no row and equal bytes records, no row and other bytes keeps with no row, and that case under `--force` writes and records; the row-carrying cases stand.
 
-### (2) What a kept file the run never wrote reports {design-bearing} {user-facing: the entry's deliverable — `--dry-run` and the run each name every file init did not write and kept, with what the kept registry or seam lacks}
+### (2) What a kept file the run never wrote reports {design-bearing} {user-facing: the entry's deliverable — `--dry-run` and the run each name every file init did not write and kept, with what the kept registry or seam lacks, the `unlisted:` and `add:` lines calibrating that report (lead decision, 2026-12-01)}
 
 **Not yet applied** — installer/SPEC.md §Payload recipes' **A kept file is reported, never merged into** paragraph opens "When you have edited a seam file or the registry, or wrote one `init` never wrote, `init` keeps it (§init)". The list gains a line class after the retired one:
 
@@ -41,7 +41,7 @@ For a kept registry `init` never wrote, the first line class reads each member t
 
 `native/src/installer/init.rs` prints the second heading beside the changed-file one in both modes, and `payload_recipe::report_kept` takes the unlisted class. Wording is build's.
 
-### (3) The gate-sdk seam merged on a first install {design-bearing} {user-facing: a row-less `gate-sdk-config.knobs` is named as merged, with the owned knobs init set in it}
+### (3) The gate-sdk seam merged on a first install {design-bearing} {user-facing: the entry's deliverable, which merges under the rule the spec settles — a row-less `gate-sdk-config.knobs` is named as merged, with the owned knobs init set in it (lead decision, 2026-12-01)}
 
 **Not yet applied** — installer/SPEC.md §Placement's **The install location has one owner** paragraph gains, after "so an adopter's own knobs in that file survive every re-run":
 
@@ -49,7 +49,7 @@ For a kept registry `init` never wrote, the first line class reads each member t
 
 The `--lock` key bullet, "absent on a first install, where nothing is claimed", becomes "absent on a first install, where nothing is claimed and a seam already on disk is merged". The **A third verb … is deliberately absent** sentence stands.
 
-### (4) The registry the battery runs from, recorded or not {design-bearing} {user-facing: doctor and prove name a kept registry init never wrote instead of `none recorded`}
+### (4) The registry the battery runs from, recorded or not {design-bearing} {user-facing: the entry's deliverable, the read side of reporting a kept file — doctor and prove name a kept registry init never wrote instead of `none recorded` (lead decision, 2026-12-01)}
 
 **Not yet applied** — installer/SPEC.md §doctor's identity-block paragraph's last sentence, "A recorded registry missing from disk is named as such, and a manifest recording none says so, both with the same remedy: a re-run of `init`", becomes:
 
