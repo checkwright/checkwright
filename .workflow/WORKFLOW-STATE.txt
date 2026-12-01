@@ -9,3 +9,4 @@ authority-claim-pass spec ac65342e 2026-12-01 25958e64e
 authority-claim-pass align a90ab983 2026-12-01 d0ed3cd61
 authority-claim-pass build a3863ad2 2026-12-01 b35f781c1
 authority-claim-pass validate ab455c00 2026-12-01 ead650d46
+authority-claim-pass close a9b36f38 2026-12-01 c5d52bf59
