@@ -24,6 +24,8 @@ The cap landed in `4f2a9c1e`, which a reviewer can read.
 
 The widget scan is fast (measured 2026-08-30: two battery cycles).
 
+The second wire reads ``align=spec`` and ``spec=scope``, double-backtick spans.
+
 ```text
 The widget scan is fast (measured 2026-08-30: two battery cycles).
 The keyed wire reads `spec=scope` and `align=spec`.

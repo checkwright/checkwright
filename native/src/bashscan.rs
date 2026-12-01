@@ -465,12 +465,17 @@ enum Ctx {
 // included, so a separator a string quotes stays inside its command
 pub fn split_commands(line: &str) -> Vec<String> {
     let b = line.as_bytes();
-    let (mut out, mut stack, mut sq) = (Vec::new(), Vec::<Ctx>::new(), false);
+    let (mut out, mut stack, mut sq, mut ansi) = (Vec::new(), Vec::<Ctx>::new(), false, false);
     let (mut start, mut i) = (0usize, 0usize);
     while i < b.len() {
         let c = b[i];
         if sq {
+            if ansi && c == b'\\' {
+                i += 2;
+                continue;
+            }
             sq = c != b'\'';
+            ansi &= sq;
             i += 1;
             continue;
         }
@@ -498,6 +503,11 @@ pub fn split_commands(line: &str) -> Vec<String> {
                 stack.pop();
             }
             i += 1;
+            continue;
+        }
+        if c == b'$' && at(b, i + 1) == b'\'' {
+            (sq, ansi) = (true, true);
+            i += 2;
             continue;
         }
         let width = match c {
@@ -863,6 +873,18 @@ mod tests {
         assert_eq!(s("v=`a | b`; c"), vec!["v=`a ", " b`", " c"]);
         assert_eq!(s(r#"echo "$(f "q;r")"; g"#), vec![r#"echo "$(f "q;r")""#, " g"]);
         assert_eq!(s("$(a (b; c)); d"), vec!["$(a (b", " c))", " d"]);
+    }
+
+    // spec: canon-kit/SPEC.md §check-docs-cmd — an ANSI-C string `$'...'` reads its backslash escapes, so
+    // an escaped apostrophe does not close it and the command after it is a segment of its own
+    #[test]
+    fn an_ansi_c_string_keeps_an_escaped_apostrophe_inside() {
+        let s = |l: &str| split_commands(l);
+        assert_eq!(s(r"echo $'it\'s'; bash bin/missing.sh"), vec![r"echo $'it\'s'", " bash bin/missing.sh"]);
+        assert_eq!(s(r"echo $'a\\'; b"), vec![r"echo $'a\\'", " b"]);
+        assert_eq!(s(r"echo $'a;b\'c|d'; e"), vec![r"echo $'a;b\'c|d'", " e"]);
+        assert_eq!(s(r#"echo "$'a;b"; c"#), vec![r#"echo "$'a;b""#, " c"]);
+        assert_eq!(s(r"echo \$'a;b'; c"), vec![r"echo \$'a;b'", " c"]);
     }
 
     fn words(text: &str, kind: Kind) -> Vec<String> {

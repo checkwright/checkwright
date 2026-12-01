@@ -20,7 +20,7 @@ a nested unit of beta.
 
 ### citation-style-check
 
-recovery is queue-kit/SPEC.md §The icebox tier, and the fold lives in `native/src/gates/memory_off.rs` `memory_dir_default()`; an evicted gap-inbox phrase stays recoverable via `git log -p -S'a filed phrase' -- .workflow/gap-inbox.md`.
+recovery is queue-kit/SPEC.md §The icebox tier, and the fold lives in `native/src/gates/memory_off.rs` `memory_dir_default()`; an evicted gap-inbox phrase stays recoverable via `git log -p -S'a filed phrase' -- .workflow/gap-inbox.md`; a double-backtick span quoting a backtick, ``git log -G'a`b' -- .workflow/gap-inbox.md``, stays clean.
 
 ## Technical Debt
 

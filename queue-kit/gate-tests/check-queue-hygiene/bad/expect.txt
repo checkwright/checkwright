@@ -2,3 +2,4 @@ column-0 prose
 line-number citation
 -S pickaxe over the queue file
 malformed [recurrence:] date
+git log -p -S'a`b' -- TASK-QUEUE.md

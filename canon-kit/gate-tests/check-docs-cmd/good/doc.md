@@ -25,3 +25,9 @@ against the kits' code, and the `CANON_KIT_COMMENT_*` family stem resolves too.
 
 A never-tracked hypothetical `bin/never-tracked.sh` is no stale identifier, and the
 kit-relative `lib/gate.sh` resolves under another kit root.
+
+A separator inside an ANSI-C string with an escaped apostrophe stays inside its command:
+
+```bash
+echo $'a\'; bash bin/ghost.sh' | bash bin/tool.sh
+```

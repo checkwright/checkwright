@@ -6,7 +6,7 @@
 
   **Set record**
 
-  **The unit set (2026-12-01, scope, composed under installer-only adoption, operator direction, 2026-12-01, lead-relayed; the composition a lead decision, not a ruling):** the feature [init-lockless-config-claim](#init-lockless-config-claim) leads: probed at this scope, a first `init` over a hand-vendored tree silently replaces the adopter's config and registry, the very move both adopter projects are asked to make. The spec stage authors and promotes it on the installer surface. With it six debts: [speckit-pin-current](#speckit-pin-current), the catalog submission's one tree gap left; [selection-probe-claude-argv](#selection-probe-claude-argv), the evaluator probe's owed first step, its same-day re-run by build or the lead; and four adopter ride-alongs, the canon-kit reader pair [ansi-c-quote-command-split](#ansi-c-quote-command-split) and [single-backtick-span-readers](#single-backtick-span-readers), which share `check-docs-cmd`'s fixture suite and one release declaration, and the audit pair `audit-roster-prompt-directory` and `audit-due-pre-stamp-precedence` beside the due query an adopter builds on. Composition: bundled; drain 7 against inflow 3.6. Supersession: none, the edited names searched across the pool and the icebox.
+  **The unit set (2026-12-01, scope, composed under installer-only adoption, operator direction, 2026-12-01, lead-relayed; the composition a lead decision, not a ruling):** the feature [init-lockless-config-claim](#init-lockless-config-claim) leads: probed at this scope, a first `init` over a hand-vendored tree silently replaces the adopter's config and registry, the very move both adopter projects are asked to make. The spec stage authors and promotes it on the installer surface. With it six debts: [speckit-pin-current](#speckit-pin-current), the catalog submission's one tree gap left; [selection-probe-claude-argv](#selection-probe-claude-argv), the evaluator probe's owed first step, its same-day re-run by build or the lead; and four adopter ride-alongs, the canon-kit reader pair `ansi-c-quote-command-split` and `single-backtick-span-readers`, which share `check-docs-cmd`'s fixture suite and one release declaration, and the audit pair `audit-roster-prompt-directory` and `audit-due-pre-stamp-precedence` beside the due query an adopter builds on. Composition: bundled; drain 7 against inflow 3.6. Supersession: none, the edited names searched across the pool and the icebox.
 
   **The pushes (2026-12-01, scope, inside the budget):** push need 2 against 2, one mid-iteration push after build serving the Spec Kit pin's companion job and the feature's hosted consumer-smoke legs, then the closing push. The cut that fits 1 lets the closing push carry both, a red there spending close's hotfix allowance.
 
@@ -45,22 +45,6 @@ The claude row of `DRIFT_KIT_SELECTION_AGENTS` in `scripts/drift-config.knobs` r
 **Cost while deferred:** the extension's install is proven only on a Spec Kit release no catalog reader runs. About a quarter of a build session plus the watched push. Filed 2026-12-01 by scope from the catalog-preparation probe.
 
 **Push need (2026-12-01, inside the budget):** the mid-iteration push after build, shared with [init-lockless-config-claim](#init-lockless-config-claim), since only the remote companion job installs Spec Kit. Owner lookup: `toolkits.list`, `speckit pin` in this file and the disposed-findings record, none; owner companion/SPEC.md §The toolkit legs.
-
-### ansi-c-quote-command-split
-
-`split_commands` in `native/src/bashscan.rs` reads an ANSI-C string `$'...'` as a plain single-quoted one, so an escaped apostrophe inside it ends the quote and the real closing one reopens it. In `echo $'it\'s'; bash bin/missing.sh` the second command is never read as a segment by `check-docs-cmd` (A), `check-action-run-path` or `check-procedure-declaration` arm D, which read invocations through `docs_cmd` (canon-kit/SPEC.md §check-docs-cmd).
-
-**Deliverable:** debt: `split_commands` reads `$'...'` with its backslash escapes, with a crate case and a `check-docs-cmd` bad-fixture line hidden today, and a release declaration naming the three gates.
-
-**Cost while deferred:** a command after an ANSI-C string carrying an escaped apostrophe is unread, so a dead path there passes; rare in prose. About a quarter of a build session, three gates' fixture suites the fan-out. Filed 2026-12-01 by scheduled-audits-pass' close as a gap bullet, promoted at the next scope. Re-verified by reading `split_commands`' quote branch. Owner lookup: `ANSI-C`, `split_commands` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-docs-cmd.
-
-### single-backtick-span-readers
-
-Three private code-span readers still pair single backticks where the shared run reader of canon-kit/SPEC.md §The shared spec adapters closes a run only on a run of its length: `inline_code_spans` in `native/src/gates/docs_cmd.rs`, which `check-docs-restatement-parity` also reads, `code_spans` in `native/src/gates/provenance_seam.rs` and `code_spans` in `native/src/gates/queue_hygiene.rs`. A double-backtick span quoting a backtick therefore exposes part of its body to `check-docs-cmd` (C), `check-docs-restatement-parity`, `check-provenance-seam` and `check-queue-hygiene`, and hides the rest. `action_job_ref`'s single-backtick pairing is its SPEC's design and stays.
-
-**Deliverable:** debt: each of the three reads spans through the shared run reader, with a double-backtick case in each gate's fixture pair and a release declaration naming the four gates.
-
-**Cost while deferred:** a false finding or a hidden one on a double-backtick span, rare in this tree. About half a build session, the fan-out being four gates' fixture suites across canon-kit and queue-kit. Filed 2026-12-01 by scheduled-audits-pass' close from an inbox bullet of its spec session; →fix failed because the change moves four gates' verdicts across two kits, a build unit's fixture-and-declaration work rather than a drain repair, and →forward failed because no ruling or operator question is involved. Re-verified by grepping the crate for span readers. Owner lookup: `backtick`, `code_spans`, `code span` in this file and the disposed-findings record, none live; owner canon-kit/SPEC.md §The shared spec adapters.
 
 ## Deferred
 
@@ -1090,4 +1074,6 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 - audit-due-pre-stamp-precedence
 - audit-roster-prompt-directory
+- ansi-c-quote-command-split
+- single-backtick-span-readers
 

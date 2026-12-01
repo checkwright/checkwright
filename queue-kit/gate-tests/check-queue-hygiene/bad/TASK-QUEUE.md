@@ -24,6 +24,10 @@ recovery is `git log -p -S'cite-line-bug' -- TASK-QUEUE.md`.
 
 a recurrence stamp written space-separated, which the counting readers drop.
 
+### double-tick-pickaxe
+
+recovery is ``git log -p -S'a`b' -- TASK-QUEUE.md``, a double-backtick span quoting a backtick.
+
 ## Technical Debt
 
 ## Deferred

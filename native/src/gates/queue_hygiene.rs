@@ -73,30 +73,12 @@ fn line_number_cites(line: &str) -> Vec<String> {
     hits
 }
 
-fn code_spans(line: &str) -> Vec<&str> {
-    let bytes = line.as_bytes();
-    let mut spans = Vec::new();
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b'`' {
-            if let Some(rel_end) = line[i + 1..].find('`') {
-                spans.push(&line[i + 1..i + 1 + rel_end]);
-                i = i + 1 + rel_end + 1;
-                continue;
-            }
-            break;
-        }
-        i += 1;
-    }
-    spans
-}
-
 // spec: queue-kit/SPEC.md §check-queue-hygiene — a `git log` span with `-S` and the queue
 // file as its path is red (§The icebox tier's recovery is `-G`); queue_names carries the
 // basename and the literal `<queue-file>`
 fn dash_s_pickaxes<'a>(line: &'a str, queue_names: &[&str]) -> Vec<&'a str> {
     let mut hits = Vec::new();
-    for span in code_spans(line) {
+    for span in crate::spec::code_span_bodies(line) {
         if !span.contains("git log") {
             continue;
         }

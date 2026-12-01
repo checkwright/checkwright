@@ -8,6 +8,8 @@ written as a specimen — *verified YYYY-MM-DD: the three sites are
 The ledger path rides `WIDGET_LEDGER_FILE`, and a `SUBLEDGER.md` is a different
 file from the configured one.
 
+A double-backtick span quoting a backtick, ``the `spec=scope` form``, beside `build=scope` holds no two candidates.
+
 A keyed pair such as `spec=scope` is one element. The wire's default pairs
 `build=scope` and `validate=build` are the kit's own.
 

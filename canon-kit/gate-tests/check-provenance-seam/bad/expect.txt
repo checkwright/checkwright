@@ -7,3 +7,4 @@ widget-toolkit/SPEC.md:18  queue-slug: sprocket-rework-unit
 widget-toolkit/SPEC.md:20  consumer-roster: LIFECYCLE_KIT_PREDECESSOR `align=spec`, `spec=scope`
 widget-toolkit/SPEC.md:23  hex-reference: 4f2a9c1e
 widget-toolkit/SPEC.md:25  dated: 2026-08-30
+widget-toolkit/SPEC.md:27  consumer-roster: LIFECYCLE_KIT_PREDECESSOR `align=spec`, `spec=scope`

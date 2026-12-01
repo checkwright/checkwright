@@ -381,7 +381,7 @@ impl Seam<'_> {
     // spec: canon-kit/SPEC.md §check-provenance-seam — arm E: two or more distinct candidates of one
     // knob in one paragraph, each a whole inline-code span, reported at the paragraph's first line
     fn consumer_roster(&self, j: &Joined, first: usize, hits: &mut Vec<(usize, String)>) {
-        let spans = code_spans(&j.text);
+        let spans = spec::code_span_bodies(&j.text);
         for (knob, candidates) in self.rosters {
             let mut matched: Vec<&str> = candidates
                 .iter()
@@ -422,19 +422,6 @@ fn hex_reference(j: &Joined, hits: &mut Vec<(usize, String)>) {
             hits.push((j.line_at(s), format!("hex-reference: {}", &j.text[s..i])));
         }
     }
-}
-
-// spec: canon-kit/SPEC.md §check-provenance-seam — each single-backtick inline-code span's content
-fn code_spans(t: &str) -> Vec<&str> {
-    let mut out = Vec::new();
-    let mut rest = t;
-    while let Some(a) = rest.find('`') {
-        let after = &rest[a + 1..];
-        let Some(b) = after.find('`') else { break };
-        out.push(&after[..b]);
-        rest = &after[b + 1..];
-    }
-    out
 }
 
 // spec: canon-kit/SPEC.md §check-provenance-seam — `[0-9]{4}-[0-9]{2}-[0-9]{2}` with no digit on
@@ -486,7 +473,8 @@ mod tests {
 
     #[test]
     fn code_spans_read_each_backticked_content() {
-        assert_eq!(code_spans("a `x/y` and `k=v` then `open"), vec!["x/y", "k=v"]);
+        assert_eq!(spec::code_span_bodies("a `x/y` and `k=v` then `open"), vec!["x/y", "k=v"]);
+        assert_eq!(spec::code_span_bodies("a ``x`y`` and `k`"), vec!["x`y", "k"]);
     }
 
     #[test]

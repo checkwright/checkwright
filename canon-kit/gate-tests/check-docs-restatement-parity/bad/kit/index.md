@@ -13,3 +13,5 @@ WIDGET_KIT_RETIRED_KNOB=1 gates --emit graph
 - ```bash
   gates --run-listed-nowhere
   ```
+
+A double-backtick span names an arm that was renamed away: ``--emit-ghost``.

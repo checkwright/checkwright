@@ -11,3 +11,5 @@ Run `--emit graph` first, then:
 gates --run-gate-tests widget/gate-tests
 WIDGET_KIT_MANIFEST_FILES=docs/*.md gates
 ```
+
+A double-backtick span quoting a backtick, ``run `--emit graph` first``, is one span.

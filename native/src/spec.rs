@@ -1747,6 +1747,17 @@ pub fn code_spans(b: &[u8]) -> Vec<(usize, usize)> {
     spans
 }
 
+// spec: canon-kit/SPEC.md §The shared spec adapters — each code span's body, its backtick run stripped
+pub fn code_span_bodies(t: &str) -> Vec<&str> {
+    code_spans(t.as_bytes())
+        .into_iter()
+        .map(|(s, e)| {
+            let n = t.as_bytes()[s..e].iter().take_while(|c| **c == b'`').count();
+            &t[s + n..e - n]
+        })
+        .collect()
+}
+
 // spec: canon-kit/SPEC.md §check-manifest-count — a cardinal in inline code is a
 // meta-reference, not a restated total
 pub fn strip_inline_code(b: &[u8]) -> Vec<u8> {

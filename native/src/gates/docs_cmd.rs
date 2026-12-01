@@ -510,20 +510,7 @@ fn scan(
 }
 
 pub(crate) fn inline_code_spans(line: &str) -> Vec<String> {
-    let b = line.as_bytes();
-    let mut out = Vec::new();
-    let mut i = 0usize;
-    while i < b.len() {
-        if b[i] == b'`' {
-            if let Some(off) = b[i + 1..].iter().position(|&c| c == b'`') {
-                out.push(String::from_utf8_lossy(&b[i + 1..i + 1 + off]).into_owned());
-                i = i + 1 + off + 1;
-                continue;
-            }
-        }
-        i += 1;
-    }
-    out
+    spec::code_span_bodies(line).into_iter().map(str::to_string).collect()
 }
 
 fn scan_b(text: &str, ln: usize, prefixes: &[String], history: bool, out: &mut Vec<Token>) {
