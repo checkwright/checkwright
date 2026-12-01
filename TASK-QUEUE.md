@@ -6,23 +6,13 @@
 
   **Set record**
 
-  **The unit set (2026-12-01, scope, on the lead decision of 2026-11-30 under the operator's delegation, not a ruling):** the lifecycle-kit authority-claim features [ruling-claim-outside-ledger](#ruling-claim-outside-ledger), [disposition-basis-class](#disposition-basis-class), [hotfix-ruler-literal-gate](#hotfix-ruler-literal-gate) and [close-surfaces-ignored-members](#close-surfaces-ignored-members) lead, which the spec stage authors and promotes; the ruling-claim gate first, since the next two are reshaped by it into one gate family. With them the debts [init-source-tree-manifest-read](#init-source-tree-manifest-read), a false negative in a shipped safety refusal, and [foreign-run-review-residue](#foreign-run-review-residue), both from the last close's second-vendor review and build-only, so they add batches and no stage. Composition: bundled; drain 6 against inflow 3.4. Kept deferred: [scheduled-judged-audits](#scheduled-judged-audits), which leads the next set. No adopter ask is open this iteration.
+  **The unit set (2026-12-01, scope, on the lead decision of 2026-11-30 under the operator's delegation, not a ruling):** the lifecycle-kit authority-claim features [ruling-claim-outside-ledger](#ruling-claim-outside-ledger), [disposition-basis-class](#disposition-basis-class), [hotfix-ruler-literal-gate](#hotfix-ruler-literal-gate) and `close-surfaces-ignored-members` lead, which the spec stage authors and promotes; the ruling-claim gate first, since the next two are reshaped by it into one gate family. With them the debts [init-source-tree-manifest-read](#init-source-tree-manifest-read), a false negative in a shipped safety refusal, and [foreign-run-review-residue](#foreign-run-review-residue), both from the last close's second-vendor review and build-only, so they add batches and no stage. Composition: bundled; drain 6 against inflow 3.4. Kept deferred: [scheduled-judged-audits](#scheduled-judged-audits), which leads the next set. No adopter ask is open this iteration.
 
   **The pushes (2026-12-01, scope, inside the budget):** push need 1 against 2, the closing push alone, which also carries the two release-drain commits left unpushed at the last close; no unit reads a remote run.
 
 ---
 
 ## New Features
-
-### close-surfaces-ignored-members
-
-[spec: lifecycle-kit/SPEC-close-surfaces-ignored-members.md]
-
-`check-close-surfaces` derives the capture-tier rows from gitignored workflow-directory files that exist, so a member the `.gitignore` declares and no run has written yet carries no row and owes no declaration. `.workflow/prior-art-hits.log` landed at shard-procedure-pass with no close-surface declaration and stayed green until its first write, which would have redded every commit; that close's workflow-surface-extension audit caught it, and the declaration landed in guard-kit/SPEC.md §The prior-art advisory.
-
-**Deliverable:** design-pending, a spec change: also derive a row from each literal `.gitignore` line under the workflow directory (lifecycle-kit/SPEC.md §The close-surfaces emit arm), so a declared-but-unwritten member without a declaration reds at the commit adding it, with a sandbox case.
-
-**Cost while deferred:** a new capture member is caught by a close audit or by the commit after its first write, never at the commit that declares it. About one spec and one build batch. Filed 2026-11-30 by shard-procedure-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `declared-but-unwritten`, `gitignore line` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §check-close-surfaces.
 
 ### ruling-claim-outside-ledger
 
@@ -34,7 +24,7 @@ Only TRAJECTORY.md holds rulings (operator direction, 2026-10-25), yet tracked p
 
 **Cost while deferred:** a session reading the label treats a direction as operator-class and escalates what it could decide. Surfaced 2026-10-25 at restore-line-marker-tail-pass' close; filed at the next scope. Owner lookup: `ruling`, `ruled` in this file, the two instances; owner lifecycle-kit/SPEC.md §The steering vocabulary.
 
-**Leads the set after foreign-run-edges-pass** (lead decision 2026-11-30, not a ruling, revising its two earlier holds): the lifecycle-kit authority-claim set of this entry, [disposition-basis-class](#disposition-basis-class), [hotfix-ruler-literal-gate](#hotfix-ruler-literal-gate) and [close-surfaces-ignored-members](#close-surfaces-ignored-members). One authority-claim gate family may hold the first three's classes. Deferred this time because an adopter's parser-blocking asks come first; [scheduled-judged-audits](#scheduled-judged-audits) follows this set.
+**Leads the set after foreign-run-edges-pass** (lead decision 2026-11-30, not a ruling, revising its two earlier holds): the lifecycle-kit authority-claim set of this entry, [disposition-basis-class](#disposition-basis-class), [hotfix-ruler-literal-gate](#hotfix-ruler-literal-gate) and `close-surfaces-ignored-members`. One authority-claim gate family may hold the first three's classes. Deferred this time because an adopter's parser-blocking asks come first; [scheduled-judged-audits](#scheduled-judged-audits) follows this set.
 
 ### disposition-basis-class
 
@@ -1110,4 +1100,6 @@ Tree-bound hook arms have no docs/hooks page.
 The manual-install PowerShell attestation-verify block has not been run on a Windows host.
 
 ## Done
+
+- close-surfaces-ignored-members
 

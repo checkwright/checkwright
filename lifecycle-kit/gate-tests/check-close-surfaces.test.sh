@@ -90,9 +90,27 @@ GATE_SDK_KIT_DIRS=vendored-kit check_case "vendored-root-carried" "$vendored" 0 
 rm "$vendored/vendored-kit/close-surfaces.txt"
 GATE_SDK_KIT_DIRS=vendored-kit check_case "vendored-root-without-carry" "$vendored" 1 ".workflow/capture.log: capture-tier workflow member with no 'close-surface:' declaration"
 
+# --- an ignore line names a workflow member no run has written: undeclared reds, declared is clean;
+#     a glob line and a bare name in the root ignore file name no member ---
+unwritten="$SANDBOX/unwritten"
+seed_repo "$unwritten" "close-surface: .workflow/capture.log advisory reclaim=run-gates.sh --emit capture-drain .workflow/capture.log"
+printf '.workflow/pending.log\n.workflow/*.pending\nbare-root.log\n' >>"$unwritten/.gitignore"
+check_case "ignore-line-member-undeclared" "$unwritten" 1 ".workflow/pending.log: capture-tier workflow member with no 'close-surface:' declaration"
+row="$(gate_arm_run --emit close-surfaces "$unwritten" 2>&1)"
+if ! grep -qF -- $'.workflow/pending.log\t(undeclared)\t-\t-\tabsent\tignored' <<<"$row"; then
+    echo "  FAIL [ignore-line-member-row]: the unwritten member's row is not absent and ignored:"; printf '    %s\n' "$row"
+    fails=$((fails + 1))
+fi
+if grep -qE -- 'pending$|bare-root' <<<"$row"; then
+    echo "  FAIL [ignore-line-filter]: a glob line or a root bare name was read as a member:"; printf '    %s\n' "$row"
+    fails=$((fails + 1))
+fi
+printf 'close-surface: .workflow/pending.log advisory reclaim=run-gates.sh --emit capture-drain .workflow/pending.log\n' >>"$unwritten/owners/SPEC.md"
+check_case "ignore-line-member-declared" "$unwritten" 0 "CLOSE-SURFACES: clean"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-close-surfaces.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-close-surfaces.test.sh: clean (undeclared capture, declared-without-reclaim, a truncating reclaim, the satisfied case, a gitignored declared path outside the workflow dir, a declared log's drain folded into its row, a drain beside no declared log reported, and a vendored kit root read clean through its carried declarations and undeclared without them, 9 cases)"
+echo "check-close-surfaces.test.sh: clean (undeclared capture, declared-without-reclaim, a truncating reclaim, the satisfied case, a gitignored declared path outside the workflow dir, a declared log's drain folded into its row, a drain beside no declared log reported, a vendored kit root read clean through its carried declarations and undeclared without them, and an unwritten ignore-line member undeclared and declared with its glob and root-bare-name neighbours read as no member, 13 cases)"
 exit 0

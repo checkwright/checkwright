@@ -249,6 +249,54 @@ fn declared_rows(base: &str, surfaces: &[String]) -> Result<(Vec<String>, Vec<St
     Ok((rows, declared))
 }
 
+// spec: lifecycle-kit/SPEC.md §The close-surface roster — a member counts whether or not it is
+// written yet: each ignore file from the base down to the workflow directory names its literal
+// members, and a glob line, a bare name above the directory and the per-clone excludes name none
+fn ignore_line_members(base: &str, workflow_dir: &str) -> Result<Vec<String>, String> {
+    let segs: Vec<&str> = workflow_dir.split('/').filter(|s| !s.is_empty() && *s != ".").collect();
+    let wf = segs.join("/");
+    let mut names: Vec<String> = Vec::new();
+    for depth in 0..=segs.len() {
+        let dir = segs[..depth].join("/");
+        // consumer-value-exempt: git's own ignore-file name, read on the workflow directory's path
+        let rel = if dir.is_empty() { ".gitignore".to_string() } else { format!("{}/.gitignore", dir) };
+        let text = match std::fs::read(joined(base, &rel)) {
+            Ok(b) => String::from_utf8_lossy(&b).into_owned(),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(e) => return Err(format!("ignore file not readable: {}: {}", rel, e)),
+        };
+        let own = depth == segs.len();
+        for line in text.lines() {
+            let l = line.trim_end_matches([' ', '\r']);
+            if l.is_empty()
+                || l.starts_with('#')
+                || l.starts_with('!')
+                || l.ends_with('/')
+                || l.contains(['*', '?', '[', '\\'])
+            {
+                continue;
+            }
+            let path = l.strip_prefix('/').unwrap_or(l);
+            let name = if l.contains('/') {
+                let full = if dir.is_empty() { path.to_string() } else { format!("{}/{}", dir, path) };
+                match if wf.is_empty() { Some(full.as_str()) } else { walk::rel_under(&wf, &full) } {
+                    Some(n) => n.to_string(),
+                    None => continue,
+                }
+            } else if own {
+                path.to_string()
+            } else {
+                continue;
+            };
+            if name.is_empty() || name.contains('/') || name == "." || name == ".." || names.contains(&name) {
+                continue;
+            }
+            names.push(name);
+        }
+    }
+    Ok(names)
+}
+
 pub fn derive_fault(args: &[String]) -> Result<Roster, Fault> {
     let base = base(args)?;
 
@@ -268,27 +316,39 @@ pub fn derive_fault(args: &[String]) -> Result<Roster, Fault> {
     // definition, so one added with no declaration appears as `(undeclared)` rather than not at all
     let workflow_dir = walk::knob_scalar("GATE_SDK_WORKFLOW_DIR").map_err(Fault::refused)?;
     let wf_path = joined(&base, &workflow_dir);
+    let mut members: Vec<String> = Vec::new();
     if Path::new(&wf_path).is_dir() {
         for (name, _) in walk::list_dir(Path::new(&wf_path)).map_err(Fault::input)? {
-            let rel = format!("{}/{}", workflow_dir, name);
-            if !Path::new(&joined(&base, &rel)).is_file() || drain_of_declared(&rel, &declared) {
-                continue;
+            if Path::new(&joined(&base, &format!("{}/{}", workflow_dir, name))).is_file() {
+                members.push(name);
             }
-            let ci = proc::run(&programs::GIT, &["-C", &base, "check-ignore", "-q", "--", &rel]).map_err(Fault::tool)?;
-            match ci.code() {
-                Some(0) => {}
-                Some(1) => continue,
-                other => {
-                    return Err(Fault::tool(format!(
-                        "git check-ignore exited {} on {}",
-                        other.unwrap_or(-1),
-                        rel
-                    )))
-                }
+        }
+    }
+    for name in ignore_line_members(&base, &workflow_dir).map_err(Fault::input)? {
+        let p = joined(&base, &format!("{}/{}", workflow_dir, name));
+        if !members.contains(&name) && (!Path::new(&p).exists() || Path::new(&p).is_file()) {
+            members.push(name);
+        }
+    }
+    for name in members {
+        let rel = format!("{}/{}", workflow_dir, name);
+        if drain_of_declared(&rel, &declared) {
+            continue;
+        }
+        let ci = proc::run(&programs::GIT, &["-C", &base, "check-ignore", "-q", "--", &rel]).map_err(Fault::tool)?;
+        match ci.code() {
+            Some(0) => {}
+            Some(1) => continue,
+            other => {
+                return Err(Fault::tool(format!(
+                    "git check-ignore exited {} on {}",
+                    other.unwrap_or(-1),
+                    rel
+                )))
             }
-            if !declared.contains(&rel) {
-                rows.push(format!("{}\t(undeclared)\t-\t-\t{}", rel, row_state(&base, &rel)));
-            }
+        }
+        if !declared.contains(&rel) {
+            rows.push(format!("{}\t(undeclared)\t-\t-\t{}", rel, row_state(&base, &rel)));
         }
     }
 
@@ -419,6 +479,26 @@ mod tests {
                 CARRIED
             )]
         );
+    }
+
+    // spec: lifecycle-kit/SPEC.md §The close-surface roster — the literal-line filter: an anchored
+    // or slashed line resolving to a direct member, and a bare name only in the directory's own file
+    #[test]
+    fn only_a_literal_line_naming_a_direct_member_is_a_candidate() {
+        let dir = std::env::temp_dir().join(format!("close-surfaces-ignore-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("a/wf")).expect("mk");
+        std::fs::write(
+            dir.join(".gitignore"),
+            "# c\n\nroot-bare.log\na/wf/one.log  \n/a/wf/two.log\na/wf/*.drain\n!a/wf/neg.log\na/wf/sub/\na/wf/deep/x.log\na/other.log\n",
+        )
+        .expect("w");
+        std::fs::write(dir.join("a/.gitignore"), "wf/three.log\nbare-mid.log\nwf/one.log\n").expect("w");
+        std::fs::write(dir.join("a/wf/.gitignore"), "four.log\n/five.log\nesc\\ape.log\nq?.log\n").expect("w");
+        let base = dir.display().to_string();
+        let got = ignore_line_members(&base, "./a/wf/").expect("read");
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(got, vec!["one.log", "two.log", "three.log", "four.log", "five.log"]);
     }
 
     // spec: lifecycle-kit/SPEC.md §The close-surface roster — only a companion of a declared log folds
