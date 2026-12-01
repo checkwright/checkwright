@@ -302,6 +302,42 @@ An adopter engine's request, reply and inbox verbs carry the same protocol as li
 
 **Cost while deferred:** each side's requests reach the other by hand. Two owners, so the first step is the adopter's answer, not a session. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the channel's request grammar. Owner lookup: `wire format`, `peer-request v` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
 
+### code-span-backtick-runs
+
+[cost: event/low] [surface: canon-kit]
+
+Several prose gates hold inline code out by pairing single backticks rather than matching backtick runs: `mask_code` in `native/src/gates/authority_claim.rs`, `strip_code` in `native/src/gates/prose_tells.rs` and `strip_inline_code` in `native/src/spec.rs`. A span opened by two backticks around text holding one is blanked as two empty pairs, leaving its body exposed, so `check-authority-claim` arms A and B read a quoted claim as made. lifecycle-kit/SPEC.md §check-authority-claim holds inline code spans out, citing check-prose-tells' reading; `check-command-liveness` and `check-stage-entry` already read CommonMark runs.
+
+**Deliverable:** debt: one shared run-aware span reader the three call sites take, with a double-backtick case in each gate's suite.
+
+**Cost while deferred:** a claim quoted in a double-backtick span reds a bound surface, cleared only by a valve; a count or tell quoted the same way is read as made. About one build session, every kit whose gate takes the reader rerunning its suite. Filed 2026-12-01 by authority-claim-pass' close from its second-vendor review, re-verified by reading the three functions. Owner lookup: `backtick` in this file and the disposed-findings record, none for this shape; owner canon-kit/SPEC.md §The shared spec adapters.
+
+**Inferred, not run:** a double-backtick span quoting a bound ruling phrase reds arm A — `bash gate-sdk/bin/run-gates.sh --run-gate-tests lifecycle-kit/gate-tests lifecycle-kit/checks` over a bad case holding the span
+
+### toml-package-read-escapes
+
+[cost: event/low] [surface: installer]
+
+The installer's source-tree refusal reads the `[package]` name through `package_string` in `native/src/toml_line.rs`, which reads two valid spellings wrongly. A basic string holding a `\u` or `\U` escape, or a quoted key holding one, makes `one_line_value` return nothing, and `is_source_tree` in `native/src/installer/init.rs` reads the error as no name, so the refusal is passed. A multi-line string opened anywhere but right after `=`, as an array element, is not skipped, so a `[package]` header and name line inside it read as the real table. installer/SPEC.md §init says the name is read as TOML reads it.
+
+**Deliverable:** debt: decode TOML's escapes in strings and quoted keys, skip a multi-line string wherever it opens, and read an unparseable name as a refusal or state why not, with crate cases for each spelling.
+
+**Cost while deferred:** both spellings are contrived, so no realistic tree meets either; the cost is the SPEC's TOML claim overreaching what the reader does. About half a build session. Filed 2026-12-01 by authority-claim-pass' close from its second-vendor review, re-verified by reading both modules. Owner lookup: `TOML`, `package name` in this file and the disposed-findings record, none open; owner installer/SPEC.md §init.
+
+**Inferred, not run:** an escaped package name passes the refusal and an array-held multi-line string trips it — `cargo test --manifest-path native/Cargo.toml toml_line` over a case for each spelling
+
+### outbound-record-rehash
+
+[cost: event/low] [surface: delegation-kit]
+
+A `--foreign-run --workspace` run tests the prompt after its outbound check by re-hashing the prompt file against the bytes it held in memory (`in_workspace` in `native/src/emit/foreign_run.rs`), never re-reading `sent.txt`. An outbound check that rewrites or deletes `@RUN_DIR@/sent.txt` and leaves the prompt alone passes, and the verdict's `sent=` names a record that no longer says what was sent. delegation-kit/SPEC.md §A caller-given workspace says the prompt is re-hashed against its recorded line.
+
+**Deliverable:** debt: re-read the record beside the prompt and fail a changed one, or reword the SPEC to name the hash taken before the check, with a stub check rewriting the record.
+
+**Cost while deferred:** the check is the consumer's own command, so only a check that edits the run's record misleads, and the record is then all a caller has of what left. About a third of a build session. Filed 2026-12-01 by authority-claim-pass' close from its second-vendor review, re-verified by reading `in_workspace`. Owner lookup: `sent.txt`, `outbound` in this file and the disposed-findings record, none open; owner delegation-kit/SPEC.md §A caller-given workspace.
+
+**Inferred, not run:** an outbound check rewriting `sent.txt` leaves the run passing — `bash gate-sdk/bin/run-gates.sh --run-gate-tests delegation-kit/gate-tests delegation-kit/checks` over a stub check that rewrites the record
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
