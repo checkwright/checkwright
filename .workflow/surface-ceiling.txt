@@ -119,6 +119,7 @@
 4857cp docs/posts/2026-11-30-checkwright-v0-58-0.md
 5402cp docs/posts/2026-11-30-checkwright-v0-59-0.md
 5769cp docs/posts/2026-12-01-checkwright-v0-60-0.md
+8325cp docs/posts/2026-12-01-checkwright-v0-61-0.md
 7064cp docs/projection-fan-outs.md
 1460cp docs/queue-kit/index.md
 8561cp docs/requirements.md
@@ -137,7 +138,7 @@
 364963cp guard-kit/SPEC.md
 4439cp guard-kit/templates/close-triage.md
 354135cp installer/SPEC.md
-438857cp lifecycle-kit/SPEC.md
+438908cp lifecycle-kit/SPEC.md
 8155cp lifecycle-kit/templates/consult.md
 1212cp lifecycle-kit/templates/frames/project-critique.md
 1902cp lifecycle-kit/templates/frames/stage-contract-sweep.md
