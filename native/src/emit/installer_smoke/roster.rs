@@ -88,6 +88,12 @@ pub(super) const ARMS: &[Row] = &[
         2,
     ),
     row(
+        "hand-vendored arm",
+        "{max} kits copied from the source tree with a hand-written registry and config, no manifest; the plan, the run, doctor, a re-run and --force",
+        super::hand_vendored::hand_vendored,
+        2,
+    ),
+    row(
         "upgrade arm",
         "two cross-version hops, {min} profile — the lattice minimum, so the arm is the smallest install that carries the manifest behavior it asserts",
         super::upgrade::upgrade,

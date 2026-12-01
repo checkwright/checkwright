@@ -405,34 +405,38 @@ pub(super) fn narrowing(state: &mut Run) -> Step {
     Ok(())
 }
 
-// spec: installer/SPEC.md §Selecting kits and gates — the on-surface member a payload kit outside
-// the minimum ships, read off each gate's `# install:` line
-fn on_surface(state: &Run, min_kits: &[String]) -> Option<(String, String)> {
-    for k in state.payload_kits.iter().filter(|k| !min_kits.contains(k)) {
-        let checks = format!("{}/payload/{}/checks", state.pkg_root, k);
-        let names: Vec<String> = walk::list_dir(Path::new(&checks))
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|(n, dir)| !dir && n.starts_with("check-"))
-            .map(|(n, _)| n)
-            .collect();
-        let ordered = names.iter().filter(|n| n.ends_with(".sh")).chain(names.iter().filter(|n| n.ends_with(".gate")));
-        for n in ordered {
+// spec: installer/SPEC.md §Selecting kits and gates — the `on-surface` members a payload kit ships,
+// read off each gate's `# install:` line, shell declarations first
+pub(super) fn on_surface_members(state: &Run, kit: &str) -> Vec<String> {
+    let checks = format!("{}/payload/{}/checks", state.pkg_root, kit);
+    let names: Vec<String> = walk::list_dir(Path::new(&checks))
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|(n, dir)| !dir && n.starts_with("check-"))
+        .map(|(n, _)| n)
+        .collect();
+    let ordered = names.iter().filter(|n| n.ends_with(".sh")).chain(names.iter().filter(|n| n.ends_with(".gate")));
+    ordered
+        .filter(|n| {
             let body = std::fs::read_to_string(format!("{}/{}", checks, n)).unwrap_or_default();
-            let declares = body.lines().any(|l| {
+            body.lines().any(|l| {
                 l.strip_prefix("# install:")
                     .filter(|r| r.starts_with([' ', '\t']))
                     .map(|r| r.trim_start())
                     .and_then(|r| r.strip_prefix("on-surface"))
                     .is_some_and(|r| r.is_empty() || r.starts_with([' ', '\t']))
-            });
-            if declares {
-                let stem = n.rsplit_once('.').map_or(n.as_str(), |(s, _)| s);
-                return Some((k.clone(), stem.to_string()));
-            }
-        }
-    }
-    None
+            })
+        })
+        .map(|n| n.rsplit_once('.').map_or(n.as_str(), |(s, _)| s).to_string())
+        .collect()
+}
+
+fn on_surface(state: &Run, min_kits: &[String]) -> Option<(String, String)> {
+    state
+        .payload_kits
+        .iter()
+        .filter(|k| !min_kits.contains(k))
+        .find_map(|k| on_surface_members(state, k).into_iter().next().map(|g| (k.clone(), g)))
 }
 
 // spec: installer/SPEC.md §Selecting kits and gates — the selection arm: a kit added, a gate dropped

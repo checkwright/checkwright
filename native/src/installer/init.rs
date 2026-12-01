@@ -196,6 +196,7 @@ struct Roster {
     is_written: BTreeSet<String>,
     carried: BTreeMap<String, String>,
     changed: Vec<String>,
+    unwritten: Vec<String>,
 }
 
 impl Roster {
@@ -205,6 +206,7 @@ impl Roster {
             is_written: BTreeSet::new(),
             carried: BTreeMap::new(),
             changed: Vec::new(),
+            unwritten: Vec::new(),
         }
     }
 
@@ -225,22 +227,31 @@ impl Roster {
 // spec: installer/SPEC.md §The manifest — the carry-forward belongs to the refusal rather than to
 // each caller: this is the single point where the roster would otherwise lose the path, and absence
 // of a key reads as "never installed" on the next run.
-fn claim(root: &Path, rel: &str, prior: &BTreeMap<String, String>, force: bool, r: &mut Roster) -> bool {
-    claim_known(root, rel, prior, force, None, r)
+fn claim(root: &Path, rel: &str, prior: &BTreeMap<String, String>, force: bool, ours: &[u8], r: &mut Roster) -> bool {
+    claim_known(root, rel, prior, force, None, Some(ours), r)
 }
 
+// spec: installer/SPEC.md §init — a file init never wrote is yours: `ours` is the bytes this run writes to an every-run surface, and a kit file passes none
 fn claim_known(
     root: &Path,
     rel: &str,
     prior: &BTreeMap<String, String>,
     force: bool,
     known: Option<&str>,
+    ours: Option<&[u8]>,
     r: &mut Roster,
 ) -> bool {
-    let Some(want) = prior.get(rel) else {
-        return true;
-    };
     let file = root.join(rel);
+    let Some(want) = prior.get(rel) else {
+        let Some(ours) = ours else {
+            return true;
+        };
+        if force || !file.is_file() || std::fs::read(&file).is_ok_and(|b| b == ours) {
+            return true;
+        }
+        r.unwritten.push(rel.to_string());
+        return false;
+    };
     if !file.is_file() {
         return true;
     }
@@ -256,16 +267,29 @@ fn claim_known(
     false
 }
 
+// spec: installer/SPEC.md §init — a kit file carries the hash its payload stamps, if any; an every-run seed outside the kit directories has its source bytes decide a path with no recorded row
+enum Copied<'a> {
+    Kit(Option<&'a str>),
+    EveryRun,
+}
+
 fn copy_in(
     root: &Path,
     src: &Path,
     dest: &str,
     prior: &BTreeMap<String, String>,
-    known: Option<&str>,
+    copied: Copied<'_>,
     f: &Flags,
     r: &mut Roster,
 ) -> Result<(), Refusal> {
-    if !claim_known(root, dest, prior, f.force, known, r) {
+    let (known, ours) = match copied {
+        Copied::Kit(known) => (known, None),
+        Copied::EveryRun => (
+            None,
+            Some(std::fs::read(src).map_err(|e| refuse(format!("could not read {}: {}", src.display(), e), "", exit::INPUT))?),
+        ),
+    };
+    if !claim_known(root, dest, prior, f.force, known, ours.as_deref(), r) {
         return Ok(());
     }
     if !f.dry {
@@ -317,6 +341,45 @@ fn retired_members(
                 .unwrap_or_default();
             (m, disposition)
         })
+        .collect()
+}
+
+// spec: installer/SPEC.md §Payload recipes — an unlisted member is classified by where `--with-gate` would resolve it, over every payload kit so a kit the selection lacks is named
+fn unlisted_members(
+    pkg: &Package,
+    root: &Path,
+    kits: &[String],
+    kept: &str,
+    planned: &str,
+    dropped: &BTreeSet<String>,
+) -> Vec<payload_recipe::Unlisted> {
+    let payload_kits = profile::payload_kits(&pkg.root);
+    let roots: Vec<String> = payload_kits
+        .iter()
+        .map(|k| pkg.payload.join(k).to_string_lossy().into_owned())
+        .collect();
+    let dirs = crate::registry::resolve_dirs(&root.join(GATES_DIR).to_string_lossy(), &roots);
+    payload_recipe::unlisted(kept, planned, dropped)
+        .into_iter()
+        .map(|gate| match crate::registry::resolve_at(&gate, &dirs) {
+            None => payload_recipe::Unlisted { gate, disposition: String::new(), resolves: false, kit: None },
+            Some((i, src)) => {
+                let kit = i.checked_sub(1).and_then(|k| payload_kits.get(k)).filter(|k| !kits.contains(k)).cloned();
+                let disposition = recipe::install_disposition(Path::new(&src));
+                payload_recipe::Unlisted { gate, disposition, resolves: true, kit }
+            }
+        })
+        .collect()
+}
+
+// spec: installer/SPEC.md §Placement — the owned knob lines a merge into a seam init never wrote sets or replaces, read off the text the op composes
+fn merged_knobs(existing: &str, composed: &str, declared: &[(String, String)]) -> Vec<String> {
+    let owned = |head: &str| head == "GATE_SDK_NATIVE_BIN" || declared.iter().any(|(k, _)| k == head);
+    let have: BTreeSet<&str> = existing.lines().map(str::trim).collect();
+    composed
+        .lines()
+        .filter(|l| l.split_once('=').is_some_and(|(head, _)| owned(head.trim())) && !have.contains(l.trim()))
+        .map(str::to_string)
         .collect()
 }
 
@@ -384,7 +447,7 @@ fn write_in(
     f: &Flags,
     r: &mut Roster,
 ) -> Result<bool, Refusal> {
-    if !claim(root, dest, prior, f.force, r) {
+    if !claim(root, dest, prior, f.force, text.as_bytes(), r) {
         return Ok(false);
     }
     if !f.dry {
@@ -738,7 +801,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         for rel in files {
             let dest = format!("{}/{}", kit, rel);
             let hashed = known.get(&dest).map(String::as_str);
-            copy_in(&root, &kit_payload.join(&rel), &dest, &prior, hashed, f, &mut r)?;
+            copy_in(&root, &kit_payload.join(&rel), &dest, &prior, Copied::Kit(hashed), f, &mut r)?;
         }
     }
 
@@ -748,7 +811,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
             let _ = std::fs::create_dir_all(root.join(WORKFLOW_DIR));
         }
     }
-    if claim(&root, &gates_list, &prior, f.force, &mut r) {
+    if claim(&root, &gates_list, &prior, f.force, planned_registry.as_bytes(), &mut r) {
         if !f.dry {
             install::write_atomically(&root.join(&gates_list), planned_registry.as_bytes())
                 .map_err(|e| refuse(format!("could not write {}: {}", gates_list, e), "", exit::TOOL))?;
@@ -757,13 +820,28 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     } else {
         let kept = std::fs::read_to_string(root.join(&gates_list)).unwrap_or_default();
         let wanted = crate::registry::members(&planned_registry).iter().map(|m| m.trim().to_string()).collect::<Vec<_>>();
-        let added: Vec<String> = chosen.with_gates.iter().filter(|g| wanted.contains(g)).cloned().collect();
-        payload_recipe::report_kept(
-            &gates_list,
-            &payload_recipe::missing(&kept, &added),
-            &payload_recipe::still_registered(&kept, &dropped),
-            &retired_members(&root, prior.get(&gates_list), &kept, &planned_registry, &dropped),
-        );
+        let drops = payload_recipe::still_registered(&kept, &dropped);
+        if prior.contains_key(&gates_list) {
+            let added: Vec<String> = chosen.with_gates.iter().filter(|g| wanted.contains(g)).cloned().collect();
+            payload_recipe::report_kept(
+                &gates_list,
+                &payload_recipe::missing(&kept, &added),
+                &drops,
+                &retired_members(&root, prior.get(&gates_list), &kept, &planned_registry, &dropped),
+                &[],
+            );
+        } else {
+            // spec: installer/SPEC.md §Payload recipes — a kept registry init never wrote has no recorded selection to narrow its additions to, so the whole derivation's are named
+            let have: BTreeSet<String> = crate::registry::members(&kept).iter().map(|m| m.trim().to_string()).collect();
+            let add: Vec<String> = wanted.iter().filter(|w| !have.contains(*w)).cloned().collect();
+            payload_recipe::report_kept(
+                &gates_list,
+                &add,
+                &drops,
+                &[],
+                &unlisted_members(pkg, &root, &kits, &kept, &planned_registry, &dropped),
+            );
+        }
     }
 
     for kit in &kits {
@@ -776,10 +854,10 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
                     if !write_in(&root, text, &dest, &prior, f, &mut r)? {
                         let kept = std::fs::read_to_string(root.join(&dest)).unwrap_or_default();
                         let want = payload_recipe::lines_for(&recipes, file_name(&dest));
-                        payload_recipe::report_kept(&dest, &payload_recipe::missing(&kept, &want), &[], &[]);
+                        payload_recipe::report_kept(&dest, &payload_recipe::missing(&kept, &want), &[], &[], &[]);
                     }
                 }
-                None => copy_in(&root, Path::new(&src), &dest, &prior, None, f, &mut r)?,
+                None => copy_in(&root, Path::new(&src), &dest, &prior, Copied::EveryRun, f, &mut r)?,
             }
         }
         // spec: installer/SPEC.md §init — `--dry-run` walks the same seam plan and the same seeding
@@ -813,7 +891,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
             match seeded {
                 recipe::Seeded::Path(p) => r.record(&p, None),
                 recipe::Seeded::Plan(src, dest) => {
-                    copy_in(&root, Path::new(&src), &dest, &prior, None, f, &mut r)?
+                    copy_in(&root, Path::new(&src), &dest, &prior, Copied::EveryRun, f, &mut r)?
                 }
             }
         }
@@ -888,6 +966,18 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         dry: f.dry,
     };
     let recorded = install::Recorded::read(&lock_path).map_err(|e| refuse(e, "", exit::INPUT))?;
+    if !prior.contains_key(&seam) {
+        if let Ok(existing) = std::fs::read_to_string(root.join(&seam)) {
+            let text = install::seam_text_with(Some(&existing), &artifact_dest, &declared, &seam_retire, &seam_add);
+            let set = merged_knobs(&existing, &text, &declared);
+            if !set.is_empty() {
+                println!("\n{} was not written by init, so init merges its own knobs into it and keeps every other line:", seam);
+                for l in set {
+                    println!("  set:  {}", l);
+                }
+            }
+        }
+    }
     let placed = install::place(&placement, &recorded)
         .map_err(|e| refuse(format!("the gate binary could not be placed: {}", e), "", exit::TOOL))?;
     for line in placed {
@@ -901,7 +991,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
             (Some("kept"), Some(p), h) => {
                 if p == seam {
                     let kept = std::fs::read_to_string(root.join(p)).unwrap_or_default();
-                    payload_recipe::report_kept(p, &payload_recipe::missing(&kept, &seam_add), &[], &[]);
+                    payload_recipe::report_kept(p, &payload_recipe::missing(&kept, &seam_add), &[], &[], &[]);
                 }
                 r.changed.push(p.to_string());
                 if !r.is_written.contains(p) {
@@ -1049,6 +1139,15 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
                 println!("  {}", p);
             }
         }
+        if !r.unwritten.is_empty() {
+            println!(
+                "\nwould keep {} file(s) init did not write (--force to overwrite):",
+                r.unwritten.len()
+            );
+            for p in &r.unwritten {
+                println!("  {}", p);
+            }
+        }
         println!("\n{} that would be written:", lock::FILE);
         print!("{}", manifest_text(&r));
         if personal {
@@ -1077,6 +1176,13 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
             println!("  {}", p);
         }
         println!("  help: review the differences; re-run with --force to take the packaged version.\n");
+    }
+    if !r.unwritten.is_empty() {
+        println!("\n{} file(s) init did not write were kept:", r.unwritten.len());
+        for p in &r.unwritten {
+            println!("  {}", p);
+        }
+        println!("  help: re-run with --force to take the packaged version.\n");
     }
     update_check_statement(&root);
 
@@ -1688,5 +1794,49 @@ mod tests {
         let named = err.lines().find(|l| l.contains("your pre-commit hook in ")).unwrap_or_default();
         assert!(named.contains(&ran) && !named.contains("elsewhere"), "the hook was not named where it ran: {}", err);
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    // spec: installer/SPEC.md §init — a file init never wrote is yours: with no row an absent file is written, this run's bytes are taken, other bytes are kept unrecorded unless forced, and a kit file passing no bytes is taken
+    #[test]
+    fn a_path_with_no_row_is_taken_only_when_absent_equal_or_forced() {
+        let dir = std::env::temp_dir().join(format!("cw-init-unwritten-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("scratch");
+        let none: BTreeMap<String, String> = BTreeMap::new();
+        let ours = b"init's\n";
+        let mut r = Roster::new();
+        assert!(claim(&dir, "seam", &none, false, ours, &mut r), "an absent file was kept");
+        std::fs::write(dir.join("seam"), ours).expect("write");
+        assert!(claim(&dir, "seam", &none, false, ours, &mut r), "this run's bytes were kept");
+        std::fs::write(dir.join("seam"), "yours\n").expect("write");
+        assert!(!claim(&dir, "seam", &none, false, ours, &mut r), "other bytes were taken");
+        assert_eq!(r.unwritten, vec!["seam".to_string()]);
+        assert!(r.written.is_empty() && r.changed.is_empty(), "the kept file was recorded");
+        assert!(claim(&dir, "seam", &none, true, ours, &mut r), "--force kept the file");
+        assert!(claim_known(&dir, "seam", &none, false, None, None, &mut r), "a kit file was kept");
+
+        let hash = lock::hash(&dir.join("seam")).expect("hash");
+        let recorded: BTreeMap<String, String> = [("seam".to_string(), hash)].into_iter().collect();
+        let mut r = Roster::new();
+        assert!(claim(&dir, "seam", &recorded, false, ours, &mut r), "a file at its recorded hash was kept");
+        std::fs::write(dir.join("seam"), "edited\n").expect("write");
+        assert!(!claim(&dir, "seam", &recorded, false, ours, &mut r), "an edited file was taken");
+        assert_eq!(r.changed, vec!["seam".to_string()]);
+        assert!(r.unwritten.is_empty() && r.is_written.contains("seam"), "the edited file lost its row");
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    // spec: installer/SPEC.md §Placement — the merge report names each owned knob line the composed seam sets or replaces, and no adopter line
+    #[test]
+    fn a_merged_seam_names_the_owned_knobs_it_set() {
+        let declared = vec![("GATE_SDK_KIT_DIRS".to_string(), "gate-sdk".to_string())];
+        let existing = "# mine\nMY_KNOB = 1\nGATE_SDK_NATIVE_BIN = stale\n";
+        let composed = install::seam_text_with(Some(existing), "scripts/bin", &declared, &[], &[]);
+        assert_eq!(
+            merged_knobs(existing, &composed, &declared),
+            vec!["GATE_SDK_NATIVE_BIN = scripts/bin".to_string(), "GATE_SDK_KIT_DIRS = gate-sdk".to_string()]
+        );
+        assert!(composed.contains("# mine\n") && composed.contains("MY_KNOB = 1\n"));
+        assert!(merged_knobs(&composed, &composed, &declared).is_empty());
     }
 }

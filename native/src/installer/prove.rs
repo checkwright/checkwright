@@ -478,16 +478,17 @@ fn personal_not_held_help(manifest: &lock::Manifest) -> String {
 fn report(root: &Path, clone: &Path, manifest: &lock::Manifest, door: &str, personal: bool) -> String {
     let mut out = String::new();
     let kits: Vec<String> = manifest.field("kits").split_whitespace().map(String::from).collect();
-    let list = manifest.own_file(&format!("{}/gates.list", GATES_DIR));
-    let list_text = if list.is_empty() { None } else { std::fs::read_to_string(clone.join(&list)).ok() };
+    let registry = doctor::registry_path(manifest, clone);
+    let list_text = registry.as_ref().and_then(|(list, _)| std::fs::read_to_string(clone.join(list)).ok());
     out.push_str("configured\n");
     let _ = writeln!(out, "  {:<12} {}", "profile", manifest.field("profile"));
     let _ = writeln!(out, "  {:<12} {} — {}", "kits", kits.len(), kits.join(" "));
-    match &list_text {
-        Some(t) => {
-            let _ = writeln!(out, "  {:<12} {} member(s) in {}", "registry", crate::registry::members(t).len(), list);
+    match (&list_text, &registry) {
+        (Some(t), Some((list, recorded))) => {
+            let mark = if *recorded { "" } else { ", a file init did not write" };
+            let _ = writeln!(out, "  {:<12} {} member(s) in {}{}", "registry", crate::registry::members(t).len(), list, mark);
         }
-        None => {
+        _ => {
             let _ = writeln!(out, "  {:<12} none recorded at HEAD — re-run init", "registry");
         }
     }

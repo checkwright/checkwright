@@ -16,7 +16,7 @@
 
 ### init-lockless-config-claim
 
-[spec: SPEC-init-unwritten-config.md]
+[spec: installer/SPEC.md]
 
 A first `init` over a tree already holding consumer config overwrites it silently. Probed 2026-12-01 with the v0.61.0 package on a scratch repository vendored by hand per installer/SPEC.md §Vendoring without the installer, with no `checkwright.lock`: `init --profile prose` exited 0, and its commit replaced an edited `scripts/canon-config.knobs` with the template, dropping the adopter's knob line, and rewrote a hand-written `scripts/gates.list`, dropping a hand-registered gate. `--dry-run` flagged neither. installer/SPEC.md §init claims nothing on a first install, while its registry hand-off says `init` protects an edited registry. Kit directories copied with `SPEC.md` and `smoke/` keep both, since `init` never deletes.
 

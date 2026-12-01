@@ -283,20 +283,28 @@ fn here() -> std::path::PathBuf {
         .unwrap_or_else(|| std::path::PathBuf::from("."))
 }
 
+// spec: installer/SPEC.md §The manifest — the registry a battery under `base` runs from: the recorded row, else `<gates-dir>/gates.list` on disk, an exact path and never a search; the flag is whether init recorded it
+pub(super) fn registry_path(manifest: &lock::Manifest, base: &std::path::Path) -> Option<(String, bool)> {
+    let rel = format!("{}/gates.list", GATES_DIR);
+    let list = manifest.own_file(&rel);
+    if !list.is_empty() {
+        return Some((list, true));
+    }
+    base.join(&rel).is_file().then_some((rel, false))
+}
+
 // spec: installer/SPEC.md §doctor — bare doctor's selection is the install's own: the manifest's
-// kit set and the members of the registry it records. No install, or a residue, selects nothing.
+// kit set and the members of its registry. No install, or a residue, selects nothing.
 fn installed_selection(root: &std::path::Path) -> Option<Selection> {
     let manifest = lock::Manifest::read(&lock::path(root)).filter(lock::Manifest::schema_ok)?;
     if manifest.field("version").is_empty() {
         return None;
     }
-    let list = manifest.own_file(&format!("{}/gates.list", GATES_DIR));
-    let gates = if list.is_empty() {
-        Vec::new()
-    } else {
-        std::fs::read_to_string(root.join(&list))
+    let gates = match registry_path(&manifest, root) {
+        None => Vec::new(),
+        Some((list, _)) => std::fs::read_to_string(root.join(&list))
             .map(|t| crate::registry::members(&t).iter().map(|m| m.trim().to_string()).collect())
-            .unwrap_or_default()
+            .unwrap_or_default(),
     };
     // spec: context-kit/SPEC.md §bin/env-probe — the derived audience is read off the tree the
     // install put the kits in, which is the one place a consumer-side reader can evaluate the
@@ -443,16 +451,22 @@ pub fn diagnose(selection: Option<&Selection>, caller: Caller) -> Report {
             // spec: installer/SPEC.md §doctor — the registry this tree's battery runs from is
             // named rather than left implicit: it is the one install fact the identity fields do
             // not carry, and a report resolving the wrong file would say nothing about which.
-            let list = manifest.own_file(&format!("{}/gates.list", GATES_DIR));
-            if list.is_empty() {
-                let _ = writeln!(out, "  {:<12} none recorded — re-run init", "registry");
-            } else {
-                let tail = if root.join(&list).is_file() {
-                    ""
-                } else {
-                    " — recorded, but not on disk; re-run init"
-                };
-                let _ = writeln!(out, "  {:<12} {}{}", "registry", list, tail);
+            let registry = registry_path(&manifest, &root);
+            match &registry {
+                None => {
+                    let _ = writeln!(out, "  {:<12} none recorded — re-run init", "registry");
+                }
+                Some((list, false)) => {
+                    let _ = writeln!(out, "  {:<12} {} — a file init did not write", "registry", list);
+                }
+                Some((list, true)) => {
+                    let tail = if root.join(list).is_file() {
+                        ""
+                    } else {
+                        " — recorded, but not on disk; re-run init"
+                    };
+                    let _ = writeln!(out, "  {:<12} {}{}", "registry", list, tail);
+                }
             }
 
             // spec: installer/SPEC.md §The gate binary — the recorded digest's second reader:
@@ -483,8 +497,8 @@ pub fn diagnose(selection: Option<&Selection>, caller: Caller) -> Report {
 
             let _ = writeln!(out, "  {:<12} {}", "hooks", hooks_finding(&hooks_reading(&root)));
 
-            if !list.is_empty() {
-                if let Ok(text) = std::fs::read_to_string(root.join(&list)) {
+            if let Some((list, _)) = &registry {
+                if let Ok(text) = std::fs::read_to_string(root.join(list)) {
                     omitted_block(&mut out, &text);
                     tree_disarmed_block(&mut out, &root, &text);
                 }

@@ -9,6 +9,7 @@ mod artifact;
 mod carry;
 mod companion;
 mod consumer;
+mod hand_vendored;
 mod lines;
 mod masked;
 mod moves;

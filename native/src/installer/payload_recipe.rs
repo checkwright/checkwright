@@ -246,30 +246,86 @@ pub fn retired(kept: &str, last_written: &str, planned: &str, dropped: &BTreeSet
         .collect()
 }
 
-// spec: installer/SPEC.md §Payload recipes — the report a kept seam or registry gets, with the remedy;
-// a retired member pairs with its install disposition, empty when none resolves
-pub fn report_kept(file: &str, lines: &[String], gates: &[String], retired: &[(String, String)]) {
-    if lines.is_empty() && gates.is_empty() && retired.is_empty() {
-        return;
+// spec: installer/SPEC.md §Payload recipes — an unlisted member: a kept registry init never wrote carries it, this run's does not, and no drop already reports it
+pub fn unlisted(kept: &str, planned: &str, dropped: &BTreeSet<String>) -> Vec<String> {
+    let plan: BTreeSet<String> = crate::registry::members(planned).into_iter().map(|m| m.trim().to_string()).collect();
+    let mut out: Vec<String> = Vec::new();
+    for m in crate::registry::members(kept).into_iter().map(|m| m.trim().to_string()) {
+        if !plan.contains(&m) && !dropped.contains(&m) && !out.contains(&m) {
+            out.push(m);
+        }
     }
-    println!("\n{} is yours, so init's change is not placed there:", file);
+    out
+}
+
+// spec: installer/SPEC.md §Payload recipes — an unlisted member with what `--with-gate` would make of it: `kit` names a payload kit the selection lacks, and a member resolving nowhere or declaring `never` is one `--with-gate` refuses
+pub struct Unlisted {
+    pub gate: String,
+    pub disposition: String,
+    pub resolves: bool,
+    pub kit: Option<String>,
+}
+
+impl Unlisted {
+    fn keepable(&self) -> bool {
+        self.resolves && self.disposition != "never"
+    }
+
+    fn line(&self) -> String {
+        let head = format!("  unlisted: {} — init's registry does not carry it", self.gate);
+        if !self.resolves {
+            return format!("{}, and no gate by that name ships in this package or your gates directory", head);
+        }
+        let shown = if self.disposition.is_empty() { String::new() } else { format!(" (# install: {})", self.disposition) };
+        match (&self.kit, self.disposition.as_str()) {
+            (_, "never") => format!("{}{}, so no install registers it", head, shown),
+            (Some(k), _) => format!("{}{}; its kit {} is not selected", head, shown, k),
+            (None, _) => format!("{}{}", head, shown),
+        }
+    }
+}
+
+// spec: installer/SPEC.md §Payload recipes — the report a kept seam or registry gets, with the remedy; a retired member pairs with its install disposition, empty when none resolves
+pub fn report_kept(file: &str, lines: &[String], gates: &[String], retired: &[(String, String)], unlisted: &[Unlisted]) {
+    print!("{}", kept_report(file, lines, gates, retired, unlisted));
+}
+
+fn kept_report(file: &str, lines: &[String], gates: &[String], retired: &[(String, String)], unlisted: &[Unlisted]) -> String {
+    let mut out = String::new();
+    if lines.is_empty() && gates.is_empty() && retired.is_empty() && unlisted.is_empty() {
+        return out;
+    }
+    out.push_str(&format!("\n{} is yours, so init's change is not placed there:\n", file));
     for l in lines {
-        println!("  add:  {}", l);
+        out.push_str(&format!("  add:  {}\n", l));
     }
     for g in gates {
-        println!("  drop: {}", g);
+        out.push_str(&format!("  drop: {}\n", g));
     }
     for (g, disposition) in retired {
         match disposition.as_str() {
-            "" => println!("  retire: {} — init's registry no longer starts it", g),
-            d => println!("  retire: {} — init's registry no longer starts it (# install: {})", g, d),
+            "" => out.push_str(&format!("  retire: {} — init's registry no longer starts it\n", g)),
+            d => out.push_str(&format!("  retire: {} — init's registry no longer starts it (# install: {})\n", g, d)),
         }
     }
-    if retired.is_empty() {
-        println!("  help: add or remove the lines by hand, or pass --force to take init's file.");
-    } else {
-        println!("  help: add or remove the lines by hand, keep a retired gate deliberately with --with-gate <gate>, or pass --force to take init's file.");
+    for u in unlisted {
+        out.push_str(&u.line());
+        out.push('\n');
     }
+    let mut help = vec!["add or remove the lines by hand".to_string()];
+    if !retired.is_empty() {
+        help.push("keep a retired gate deliberately with --with-gate <gate>".to_string());
+    }
+    if unlisted.iter().any(Unlisted::keepable) {
+        let kit = if unlisted.iter().any(|u| u.keepable() && u.kit.is_some()) {
+            ", adding its kit with --with-kit <kit> where the line names one"
+        } else {
+            ""
+        };
+        help.push(format!("keep an unlisted gate with --with-gate <gate> before --force{}", kit));
+    }
+    out.push_str(&format!("  help: {}, or pass --force to take init's file.\n", help.join(", ")));
+    out
 }
 
 #[cfg(test)]
@@ -390,5 +446,38 @@ mod tests {
         assert!(names_to_apply(None, "").is_empty());
         assert!(names_to_apply(Some(&[]), "a b").is_empty());
         assert_eq!(names_to_apply(Some(&["c".to_string()]), "a b"), vec!["c"]);
+    }
+
+    // spec: installer/SPEC.md §Payload recipes — an unlisted member is one the kept registry carries and this run's lacks, a drop reported once as a drop
+    #[test]
+    fn an_unlisted_member_is_kept_and_not_planned_and_not_dropped() {
+        let none: BTreeSet<String> = BTreeSet::new();
+        assert_eq!(unlisted("# h\na\nmine\nmine\n", "a\nb\n", &none), vec!["mine".to_string()]);
+        let dropped: BTreeSet<String> = ["mine".to_string()].into_iter().collect();
+        assert!(unlisted("a\nmine\n", "a\n", &dropped).is_empty());
+        assert!(unlisted("a\n", "a\nb\n", &none).is_empty());
+    }
+
+    // spec: installer/SPEC.md §Payload recipes — the unlisted remedy is promised only for a member `--with-gate` accepts, and names `--with-kit` only where a line names a kit
+    #[test]
+    fn the_unlisted_remedy_names_with_gate_only_for_a_member_it_accepts() {
+        let u = |gate: &str, disposition: &str, resolves: bool, kit: Option<&str>| Unlisted {
+            gate: gate.to_string(),
+            disposition: disposition.to_string(),
+            resolves,
+            kit: kit.map(str::to_string),
+        };
+        let report = |us: &[Unlisted]| kept_report("g.list", &[], &[], &[], us);
+        let selected = report(&[u("check-a", "on-surface", true, None)]);
+        assert!(selected.contains("  unlisted: check-a — init's registry does not carry it (# install: on-surface)\n"), "{}", selected);
+        assert!(selected.contains("--with-gate <gate> before --force") && !selected.contains("--with-kit"), "{}", selected);
+        let other_kit = report(&[u("check-b", "zero-config", true, Some("b-kit"))]);
+        assert!(other_kit.contains("its kit b-kit is not selected") && other_kit.contains("--with-kit <kit>"), "{}", other_kit);
+        for refused in [u("check-c", "", false, None), u("check-d", "never", true, None)] {
+            let r = report(&[refused]);
+            assert!(r.contains("  unlisted: ") && !r.contains("--with-gate"), "{}", r);
+            assert!(r.contains("help: add or remove the lines by hand, or pass --force to take init's file."), "{}", r);
+        }
+        assert_eq!(report(&[]), "");
     }
 }
