@@ -1,3 +1,4 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
+scheduled-audits-pass release v0.61.0 — lead decision: scheduled-judged-audits, on its recorded ask, ships check-audit-findings and the --emit audit-due contract with the code-span, command-segment, TOML and outbound-record fixes at a version a consumer can pin; a minor preview prerelease of four new and tightened gates, two knobs and eight behavior changes
