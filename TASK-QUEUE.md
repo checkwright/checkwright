@@ -334,7 +334,7 @@ On a tree vendored by hand, a kit directory the profile and `--with-kit` leave o
 
 **Deliverable:** design-pending, a feature: `init` and its dry run name each kit directory on disk the selection leaves out, with the flag that selects it, or a refusal recorded in §Selecting kits and gates, with an installer-smoke case.
 
-**Cost while deferred:** an adopter moving onto the installer meets unresolved reds with no cause named. About half a build session. Filed 2026-12-01 by installer-adoption-pass' close from its spec session's inbox bullet. Re-verified by reading that section's first step and grepping `native/src/installer/` for such a check, none. Owner lookup: `hand-vendored`, `unselected` in this file and the disposed-findings record, none; owner installer/SPEC.md §Selecting kits and gates.
+**Cost while deferred:** an adopter moving onto the installer meets unresolved reds with no cause named. About half a build session. Filed 2026-12-01 by installer-adoption-pass' close from its spec session's inbox bullet. Re-verified by reading that section's select-every-kit step and grepping `native/src/installer/` for such a check, none. Owner lookup: `hand-vendored`, `unselected` in this file and the disposed-findings record, none; owner installer/SPEC.md §Selecting kits and gates.
 
 ### update-check-private-origin
 
@@ -350,11 +350,11 @@ The update notice probes the public upstream under `GATE_SDK_UPDATE_CHECK`'s `we
 
 [cost: event/low] [surface: canon-kit]
 
-canon-kit's glob knobs (`CANON_KIT_DUPLICATE_TEXT_GLOBS`, `CANON_KIT_COMMAND_LIVENESS_GLOBS` and their siblings) never reach a file outside the repository root. The shared expansion, `expand` in `native/src/walk.rs`, drops a glob's empty leading component and joins the rest under the root, so an absolute glob matches nothing and the gate passes as not applicable, while context-kit's `CONTEXT_KIT_SURFACES` takes an absolute path. Adopter-asked, probed on v0.61.0: an adopter whose always-loaded instruction files live untracked outside any repository it owns symlinks each into the root.
+canon-kit's glob knobs (`CANON_KIT_DUPLICATE_TEXT_GLOBS`, `CANON_KIT_COMMAND_LIVENESS_GLOBS` and their siblings) never reach a file outside the repository root. The shared expansion (gate-sdk/SPEC.md §The crate's crosser) joins every glob under the root, so an absolute glob matches nothing and the gate passes as not applicable, while context-kit's `CONTEXT_KIT_SURFACES` takes an absolute path. Adopter-asked, probed on v0.61.0: an adopter whose always-loaded instruction files live untracked outside any repository it owns symlinks each into the root.
 
 **Deliverable:** design-pending, a feature: an absolute glob expanded where it points, or refused by name rather than read as empty, the choice stated in canon-kit/SPEC.md §Layout and configuration, with a fixture pair per changed arm.
 
-**Cost while deferred:** an absolute glob is a clean pass over nothing, so a consumer believes files governed that no gate reads. About one build session, the shared walk's fan-out its cost. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading `expand`'s component split. Owner lookup: `absolute glob`, `outside the repository root` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §Layout and configuration, the walk gate-sdk/SPEC.md §The crate's crosser.
+**Cost while deferred:** an absolute glob is a clean pass over nothing, so a consumer believes files governed that no gate reads. About one build session, the shared walk's fan-out its cost. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading the expansion's path join. Owner lookup: `absolute glob`, `outside the repository root` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §Layout and configuration, the walk gate-sdk/SPEC.md §The crate's crosser.
 
 ### evidence-baseline-out-of-tree
 
