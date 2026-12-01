@@ -70,6 +70,18 @@ A defect, adopter-measured on v0.62.0: the queue seed is keyed on `needs_queue` 
 
 **Cost while deferred:** a doctrine-only consumer runs the whole profile and unwinds it. About half a build session with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: installer/SPEC.md §init and §Profiles name no doctrine-only form. Owner lookup: `doctrine-only` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
 
+### installer-untracked-binary
+
+[spec: SPEC-installer-untracked-binary.md]
+
+A tracked install commits the gate binary, 14.9 MB on `linux x86_64` at v0.61.0 (docs/requirements.md), so every upgrade adds about that much to the history every clone carries. Adopter-asked: a gitignored binary, fetched at the locked version and verified against the digest `checkwright.lock` records for it; a second adopter works around the same need with its own digest-pinned CI step.
+
+**Deliverable:** design-pending, a feature: an untracked-binary install mode, its fetch and verification on first use and after a fresh clone, and its hook and CI paths, with installer-smoke cases.
+
+**Cost while deferred:** each upgrade grows every clone for good, and an adopter avoiding that keeps its own fetch step. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading §The CI action's committed-binary sentence and the measured size. Owner lookup: `untracked binary`, `gitignored binary` in this file and the disposed-findings record, none; owner installer/SPEC.md §The gate binary.
+
+**Bundled for the next iteration (lead decision 2026-12-01, not a ruling):** with [install-hooks-linked-worktree](#install-hooks-linked-worktree) and [install-hooks-foreign-path](#install-hooks-foreign-path), since a placed hook links the binary this entry relocates.
+
 ## Technical Debt
 
 ### init-agent-file-knob
@@ -389,18 +401,6 @@ An adopter engine's request, reply and inbox verbs carry the same protocol as li
 **Deliverable:** debt: the `openspec` line moved to the current release, with the recipe and fixture tree changes the companion job demands.
 
 **Cost while deferred:** an OpenSpec 2 adopter's battery may red on the toolkit's own skill files where the recipe was proven only on 1.x. Unmeasured until the job runs; about half a build session. Filed 2026-12-01 by scope beside `speckit-pin-current`; it gates no catalog submission. Owner lookup: as that entry's, none; owner companion/SPEC.md §The toolkit legs.
-
-### installer-untracked-binary
-
-[cost: event/high] [surface: installer]
-
-A tracked install commits the gate binary, 14.9 MB on `linux x86_64` at v0.61.0 (docs/requirements.md), so every upgrade adds about that much to the history every clone carries. Adopter-asked: a gitignored binary, fetched at the locked version and verified against the digest `checkwright.lock` records for it; a second adopter works around the same need with its own digest-pinned CI step.
-
-**Deliverable:** design-pending, a feature: an untracked-binary install mode, its fetch and verification on first use and after a fresh clone, and its hook and CI paths, with installer-smoke cases.
-
-**Cost while deferred:** each upgrade grows every clone for good, and an adopter avoiding that keeps its own fetch step. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading §The CI action's committed-binary sentence and the measured size. Owner lookup: `untracked binary`, `gitignored binary` in this file and the disposed-findings record, none; owner installer/SPEC.md §The gate binary.
-
-**Bundled for the next iteration (lead decision 2026-12-01, not a ruling):** with [install-hooks-linked-worktree](#install-hooks-linked-worktree) and [install-hooks-foreign-path](#install-hooks-foreign-path), since a placed hook links the binary this entry relocates.
 
 ### canon-glob-absolute-paths
 
