@@ -370,6 +370,56 @@ An adopter's scenario results live outside its tracked tree, on build hosts: one
 
 **Cost while deferred:** the adopter keeps its own guard arms beside the kit's. It moves the decision the guard returns for a non-shell tool call from allow to a consumer's deny or advise, so it lands in a build, never at a close. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading §Consumer rules. Owner lookup: `non-shell`, `CONSUMER_RULES` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Consumer rules.
 
+### init-dry-run-kept-registry
+
+[cost: event/low] [surface: installer]
+
+`init --dry-run` prints the registry path under *would write* unconditionally (the plan block in `native/src/installer/init.rs`), while the ownership claim keeps a registry init never wrote, or one the adopter edited, and lists it under *would keep*. So a first install's dry run over a hand-vendored tree answers both ways (installer/SPEC.md §init, the dry-run plan).
+
+**Deliverable:** debt: the would-write list filtered by the same claim, with an installer-smoke case asserting a kept registry is listed once.
+
+**Cost while deferred:** an adopter previewing a move onto the installer reads its registry as both overwritten and kept. About a tenth of a build session. Filed 2026-12-01 by installer-adoption-pass' close from its second-vendor review, promoted at the next scope. Re-verified by reading the plan block, whose would-write list prints the registry before and apart from the kept list. Owner lookup: `would write`, `dry-run` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
+
+### span-readers-wrapped-lines
+
+[cost: event/low] [surface: canon-kit]
+
+`check-docs-cmd` (B, C) and `check-docs-restatement-parity` pass one physical line at a time to `inline_code_spans`, so a double-backtick span wrapped across two lines is never read whole, and a retired knob on its second line goes unchecked. `check-command-liveness` already reads a span wrapped across lines.
+
+**Deliverable:** debt: the two readers take spans over the paragraph, as the liveness gate does, with a wrapped-span bad case in each fixture pair, or the one-line limit stated as an honest limit in canon-kit/SPEC.md §The shared spec adapters.
+
+**Cost while deferred:** a retired name on a wrapped span's second line passes both gates. About a quarter of a build session, two gates' fixture suites the fan-out. Filed 2026-12-01 by installer-adoption-pass' close from its second-vendor review, promoted at the next scope; residue of `single-backtick-span-readers`, which that iteration landed. Re-verified at the per-line loops in `docs_cmd.rs` and `docs_restatement_parity.rs`. Owner lookup: `wrapped`, `inline_code_spans` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The shared spec adapters.
+
+### audit-roster-prompt-gitlink
+
+[cost: event/low] [surface: lifecycle-kit]
+
+`check-audit-roster` assertion E passes a `prompt:` naming a tracked submodule root: its exact-path compare against the index sees the gitlink as a tracked path and reads no entry mode, so a prompt that resolves to a directory passes where lifecycle-kit/SPEC.md §check-audit-roster, assertion E, fails a tracked directory.
+
+**Deliverable:** debt: the listing read with its mode, a `160000` entry refused, with a crate case, or the limit stated in that section.
+
+**Cost while deferred:** a roster naming a submodule as its prompt passes, and the due query hands a scheduler a directory. About a tenth of a build session. Filed 2026-12-01 by installer-adoption-pass' close from its second-vendor review, promoted at the next scope; residue of `audit-roster-prompt-directory`, which that iteration landed. Re-verified by reading assertion E's probe in `audit_roster.rs`. Owner lookup: `gitlink`, `submodule` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §check-audit-roster.
+
+### install-hooks-linked-worktree
+
+[cost: event/low] [surface: gate-sdk]
+
+`--install-hooks` points `core.hooksPath` from the clone's shared local config at a directory under the common git directory (gate-sdk/SPEC.md §install-hooks), so the hooks run in every linked worktree. A personal install in one worktree, whose registry is that worktree's alone (installer/SPEC.md §The personal install), therefore arms hooks in worktrees that hold no install. Adopter-asked.
+
+**Deliverable:** design-pending, a feature: a warning, or a refusal without a flag, when the arm runs from a linked worktree, and a defined hook verdict in a worktree carrying no registry, with a case per arm.
+
+**Cost while deferred:** a commit in a sibling worktree meets hooks it never opted into, with no stated verdict. About half an iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-adoption-pass' close, promoted at the next scope. Re-verified by reading §install-hooks' hooks-directory rule. Owner lookup: `linked worktree`, `hooksPath` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §install-hooks.
+
+### install-hooks-foreign-path
+
+[cost: event/low] [surface: gate-sdk]
+
+An adopter asks `--install-hooks` to refuse, exiting non-zero unless forced, when `core.hooksPath` is already set, since externally managed hooks must never be repointed. The arm chains a prior hooks directory and never refuses on that ground (gate-sdk/SPEC.md §install-hooks, *A clone already running hooks is chained, never silenced*), yet still repoints `core.hooksPath`. Adopter-asked; pairs with [install-hooks-linked-worktree](#install-hooks-linked-worktree).
+
+**Deliverable:** design-pending, a feature: refuse by default, an opt-in refusal knob, or the chain kept and its grounds stated, weighing adopters running a hook manager such as husky or pre-commit, with a case per outcome.
+
+**Cost while deferred:** an adopter whose hooks another tool owns must not run the arm, so its clones take no local gate. About half an iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-adoption-pass' close, promoted at the next scope. Re-verified by reading §install-hooks' chain bullets. Owner lookup: `hooksPath`, `chain` in this file and the disposed-findings record; the retired `hookspath-chain` is the chain's own landing; owner gate-sdk/SPEC.md §install-hooks.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
