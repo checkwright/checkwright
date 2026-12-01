@@ -26,6 +26,8 @@ Several prose gates hold inline code out by pairing single backticks rather than
 
 Probed at the next scope, 2026-12-01: a double-backtick span quoting a bound ruling-claim phrase, added to the gate's good fixture, reds arm A at exit 1.
 
+**Decided at spec, 2026-12-01:** the reader is `check-stage-entry`'s `code_spans`, moved into `native/src/spec.rs` with a bullet in canon-kit/SPEC.md §The shared spec adapters: a backtick run closed by the next run of its length on the line, an unclosed run literal, returning byte ranges. `check-stage-entry` calls it from there, and each of the three sites keeps its own rewrite over the ranges (blank, one space, delete). `command_liveness::spans` stays its own, since it reads escapes and HTML comments. `strip_inline_code` also feeds `check-manifest-count`, `check-comment-tier` and `check-manifest-temporal`, so build reruns the canon-kit and lifecycle-kit suites, `build-native.sh`'s crate units and the full battery, and reads any verdict the battery moves on tracked prose.
+
 ### command-liveness-quote-blocks
 
 `check-command-liveness` strips a line's blockquote markers before it reads the line for a block opening, so a quoted blank line, `>` alone, reads as an empty line in the block rather than a paragraph break, and a change of quote depth opens no block. A backtick left open in one quoted paragraph therefore pairs with one in the next, against canon-kit/SPEC.md §check-command-liveness's rule that a span never crosses a block. The marker strip also runs after four or more leading spaces, where the line is indented code. The guard against a verbs-command argv of empty elements only has no test in the gate's suite or its unit tests. This is the reader-shape class `command-liveness-reader-shapes` closed this iteration, met again.
@@ -41,6 +43,8 @@ The segment split `check-docs-cmd` (A), `check-action-run-path` and `check-proce
 **Deliverable:** route the split through the crate's shell scanner, judged for each of the three gates, with a fixture case per gate holding a quoted separator.
 
 **Cost while deferred:** a false positive on a quoted separator; the filing build found no declaration or fence in this tree holding one. About half a build session. Filed 2026-11-30 by stacked-head-pass' close from its build's gap bullet, re-verified by reading the split's loop, which carries no quote state. Owner lookup: `split_commands`, `quote-aware` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-docs-cmd.
+
+**Decided at spec, 2026-12-01:** the scanner is `native/src/bashscan.rs`, the one arm D already reads its program word through (gate-sdk/SPEC.md §port-blockers). The split moves into it and yields each command its state machine places in command position, inside a substitution included, cut at `;`, `&`, `&&`, `||`, `|` and `|&` outside quotes, so no invocation the split reads today is lost. `invocations` stays the one holder all three gates call: (A) and `check-action-run-path` change only where a separator sat inside quotes, and arm D's segment reaches `program_word` whole. canon-kit/SPEC.md §check-docs-cmd (A) says segments split outside quotes. Each gate's fixture case reds before the fix.
 
 ### procedure-install-headings
 
@@ -60,6 +64,8 @@ The installer's source-tree refusal reads the `[package]` name through `package_
 
 Probed at the next scope, 2026-12-01, through `package_string` itself: the escaped value returns the error `is_source_tree` reads as no name, the escaped quoted key returns no name, and a multi-line string held in an array ahead of `[package]` yields the name inside it.
 
+**Decided at spec, 2026-12-01:** an unparseable name is a refusal. With the other two marks held, `is_source_tree` reads a `package_string` error as the tree's own crate, since no install into a source tree is correct (installer/SPEC.md §init, *Why no valve*) and a consumer meets the case only with a kit-named `SPEC.md` beside a `native/Cargo.toml` whose name does not parse. The refusal keeps its exit 2 and help, its reason naming the unreadable name, and §init's TOML sentence gains the escapes, the multi-line skip and the refusal.
+
 ### outbound-record-rehash
 
 A `--foreign-run --workspace` run tests the prompt after its outbound check by re-hashing the prompt file against the bytes it held in memory (`in_workspace` in `native/src/emit/foreign_run.rs`), never re-reading `sent.txt`. An outbound check that rewrites or deletes `@RUN_DIR@/sent.txt` and leaves the prompt alone passes, and the verdict's `sent=` names a record that no longer says what was sent. delegation-kit/SPEC.md §A caller-given workspace says the prompt is re-hashed against its recorded line.
@@ -69,6 +75,8 @@ A `--foreign-run --workspace` run tests the prompt after its outbound check by r
 **Cost while deferred:** the check is the consumer's own command, so only a check that edits the run's record misleads, and the record is then all a caller has of what left. About a third of a build session. Filed 2026-12-01 by authority-claim-pass' close from its second-vendor review, re-verified by reading `in_workspace`. Owner lookup: `sent.txt`, `outbound` in this file and the disposed-findings record, none open; owner delegation-kit/SPEC.md §A caller-given workspace.
 
 Probed at the next scope, 2026-12-01: a stub check rewriting `sent.txt` leaves the run `OK` at exit 0, its `sent=` naming the forged record.
+
+**Decided at spec, 2026-12-01:** re-read, not reword, since the rewording narrows a guarantee the SPEC states. After the walk the run re-reads `sent.txt` and compares it with the bytes it wrote, then re-hashes the prompt against the record's prompt line. A changed, missing or unreadable record is `FAILED (outbound check changed the record)` at exit 2, unsent and unrecorded like a changed prompt, and the SPEC sentence names both. Suite cases: a stub check rewriting the record and one deleting it.
 
 ## Deferred
 
