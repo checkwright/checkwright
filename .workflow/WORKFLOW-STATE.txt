@@ -6,3 +6,4 @@
 
 installer-adoption-pass scope afd478ee 2026-12-01 0a4180a72
 installer-adoption-pass spec ab0e5930 2026-12-01 5032d1188
+installer-adoption-pass align ae04f366 2026-12-01 6d9d1784a
