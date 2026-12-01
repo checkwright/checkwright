@@ -2173,7 +2173,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             (".", "name:knob:GATE_LOCAL_README_FILE", "", ""),
             (".", "name:knob:GATE_LOCAL_LICENSE_MANIFEST_NAMES", "", ""),
-            ("?", "", "", "dynamic@src/gates/license_line.rs:356"),
+            ("?", "", "", "dynamic@src/gates/license_line.rs:332"),
         ],
         &[
             "GATE_SDK_PRUNE_DIRS",

@@ -41,6 +41,24 @@ pub(super) fn source_tree(state: &mut Run) -> Step {
     }
 
     let dry = ["init", "--dry-run", "--profile", &min];
+    // spec: installer/SPEC.md §init — the name is read as TOML reads it, so each spelling of the
+    // binary's own name is the third mark
+    let own = env!("CARGO_PKG_NAME");
+    for (spelling, toml) in [
+        ("a trailing comment", format!("[package]\nname = \"{}\" # the crate\n", own)),
+        ("a literal string", format!("[package]\nname = '{}'\n", own)),
+        ("a spaced header", format!("[ package ]\nname = \"{}\"\n", own)),
+        ("a commented header", format!("[package] # the crate\nname = \"{}\"\n", own)),
+    ] {
+        write(&format!("{}/native/Cargo.toml", c), &toml)?;
+        commit(&c, spelling)?;
+        let m = state.verb(&c, &dry)?;
+        if m.code() != Some(crate::exit::REFUSED) || !out(&m).contains(REFUSAL) {
+            return Err(failed(&m, format!("source-tree arm: init --dry-run exited {} on a manifest naming the package with {}", m.reported_code(), spelling)));
+        }
+    }
+    say("refusal: init --dry-run exit 2 with the name spelled with a trailing comment, as a literal string, under a spaced header and under a commented header");
+
     write(&format!("{}/native/Cargo.toml", c), &manifest("a-consumer-crate"))?;
     commit(&c, "a crate of its own name")?;
     let m = state.verb(&c, &dry)?;

@@ -2,6 +2,7 @@
 // from one of the crate's targets
 use crate::exit::{self, Fault};
 use crate::rust_code;
+use crate::toml_line::{header, key_segments, one_line_value, Value};
 use crate::{listing, walk};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -56,12 +57,6 @@ fn join(dir: &str, rel: &str) -> String {
     out.join("/")
 }
 
-#[derive(Clone, Debug, PartialEq)]
-enum Value {
-    Text(String),
-    Flag(bool),
-}
-
 #[derive(Default, Debug)]
 struct Target {
     name: Option<String>,
@@ -75,60 +70,6 @@ struct Manifest {
     auto: [bool; 5],
     lib: Option<Target>,
     tables: [Vec<Target>; 5],
-}
-
-// spec: gate-sdk/SPEC.md §check-rust-orphan-module — a one-line basic or literal string, or a
-// boolean, with a trailing comment allowed; None for any other form
-fn one_line_value(raw: &str) -> Option<Value> {
-    let v = raw.trim();
-    let rest_clean = |rest: &str| {
-        let rest = rest.trim_start();
-        rest.is_empty() || rest.starts_with('#')
-    };
-    for (word, flag) in [("true", true), ("false", false)] {
-        if let Some(rest) = v.strip_prefix(word) {
-            if rest_clean(rest) {
-                return Some(Value::Flag(flag));
-            }
-        }
-    }
-    if v.starts_with("\"\"\"") || v.starts_with("'''") {
-        return None;
-    }
-    if let Some(body) = v.strip_prefix('\'') {
-        let end = body.find('\'')?;
-        return rest_clean(&body[end + 1..]).then(|| Value::Text(body[..end].to_string()));
-    }
-    let body = v.strip_prefix('"')?;
-    let mut out = String::new();
-    let mut chars = body.char_indices();
-    while let Some((i, c)) = chars.next() {
-        match c {
-            '"' => return rest_clean(&body[i + 1..]).then_some(Value::Text(out)),
-            '\\' => match chars.next()?.1 {
-                '\\' => out.push('\\'),
-                '"' => out.push('"'),
-                'n' => out.push('\n'),
-                't' => out.push('\t'),
-                _ => return None,
-            },
-            c => out.push(c),
-        }
-    }
-    None
-}
-
-// spec: gate-sdk/SPEC.md §check-rust-orphan-module — a key's dotted segments, each unquoted
-fn key_segments(key: &str) -> Vec<String> {
-    key.split('.').map(|s| s.trim().trim_matches('"').trim_matches('\'').to_string()).collect()
-}
-
-fn header(line: &str) -> Option<(String, bool)> {
-    let (inner, array) = match line.strip_prefix("[[") {
-        Some(rest) => (rest.split("]]").next()?, true),
-        None => (line.strip_prefix('[')?.split(']').next()?, false),
-    };
-    Some((key_segments(inner).join("."), array))
 }
 
 // spec: gate-sdk/SPEC.md §check-rust-orphan-module — a manifest with a `[package]` table, or a

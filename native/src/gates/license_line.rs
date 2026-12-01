@@ -152,31 +152,7 @@ fn kind(path: &str) -> Option<Kind> {
 // `Ok(None)` is a manifest carrying no field, `Err` one the gate cannot read
 fn manifest_license(kind: Kind, text: &str) -> Result<Option<String>, String> {
     match kind {
-        Kind::Cargo => {
-            let lines = fresh::file_lines(text);
-            let Some(start) = lines.iter().position(|l| l.trim() == "[package]") else {
-                return Ok(None);
-            };
-            for line in lines[start + 1..].iter().map(|l| l.trim()) {
-                if line.starts_with('[') {
-                    break;
-                }
-                let Some((key, value)) = line.split_once('=') else {
-                    continue;
-                };
-                if key.trim() != "license" {
-                    continue;
-                }
-                let value = value.trim();
-                return match value.strip_prefix('"').and_then(|v| v.split_once('"')) {
-                    Some((lic, rest)) if rest.trim().is_empty() || rest.trim().starts_with('#') => {
-                        Ok(Some(lic.to_string()))
-                    }
-                    _ => Err(format!("the [package] license value {} is not a basic string", value)),
-                };
-            }
-            Ok(None)
-        }
+        Kind::Cargo => crate::toml_line::package_string(text, "license"),
         Kind::Json => {
             let doc: serde_json::Value =
                 serde_json::from_str(text).map_err(|e| format!("does not parse as JSON ({})", e))?;

@@ -1209,19 +1209,7 @@ fn follow_up(out: &mut dyn Write, artifact_dest: &str, personal: bool) {
 fn is_source_tree(root: &Path, roster: &[String]) -> bool {
     roster.iter().any(|k| root.join(k).join("SPEC.md").is_file())
         && std::fs::read_to_string(root.join("native").join("Cargo.toml"))
-            .is_ok_and(|toml| package_name(&toml).as_deref() == Some(env!("CARGO_PKG_NAME")))
-}
-
-fn package_name(toml: &str) -> Option<String> {
-    let mut in_package = false;
-    for line in toml.lines().map(str::trim) {
-        if line.starts_with('[') {
-            in_package = line == "[package]";
-        } else if let Some(v) = line.strip_prefix("name").map(str::trim_start).and_then(|r| r.strip_prefix('=')).filter(|_| in_package) {
-            return Some(v.trim().trim_matches('"').to_string());
-        }
-    }
-    None
+            .is_ok_and(|toml| crate::toml_line::package_string(&toml, "name").ok().flatten().as_deref() == Some(env!("CARGO_PKG_NAME")))
 }
 
 // spec: installer/SPEC.md §The personal install — a kit committing a process record is refused, and
@@ -1435,7 +1423,7 @@ mod tests {
         for (case, got, want) in cases {
             assert_eq!(got, want, "{}", case);
         }
-        assert_eq!(package_name(other).as_deref(), Some("a-consumer"));
+        assert_eq!(crate::toml_line::package_string(other, "name"), Ok(Some("a-consumer".into())));
     }
 
     // spec: installer/SPEC.md §init — the profile phrase: no adjustment, an addition, a removal and both

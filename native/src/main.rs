@@ -72,6 +72,7 @@ mod spec;
 mod stages;
 mod substrate;
 mod tier;
+mod toml_line;
 mod toolfloor;
 #[cfg(test)]
 mod usage_tests;

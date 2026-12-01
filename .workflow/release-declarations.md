@@ -12,3 +12,7 @@
 - `LIFECYCLE_KIT_RULING_CLAIM_RE` — new: the phrasings that claim a ruling, arm A; binding one with an empty `LIFECYCLE_KIT_RULING_RECORD` exits 2. Default empty. Nothing to do (lifecycle-kit/SPEC.md §check-authority-claim).
 - `LIFECYCLE_KIT_STAMPED_CLASS_RE` — new: the phrasings of a class whose claim owes its `, <date>` stamp, arm B. Default empty. Nothing to do (lifecycle-kit/SPEC.md §check-authority-claim).
 - `LIFECYCLE_KIT_BOUND_AUTHORITY_RE` — new: the phrasings that fix a slot-bound authority in kit text, arm C. Default empty. Nothing to do (lifecycle-kit/SPEC.md §check-authority-claim).
+
+## Behavior changes
+
+- **`init` / `update`** — the source-tree refusal reads `native/Cargo.toml`'s package name as TOML reads it, so a name spelled with a trailing comment, as a literal string, or under a spaced or commented `[package]` header is the third mark too, where only the plain spelling was before. Nothing to do: a consumer's own crate bears another package name however it is spelled (installer/SPEC.md §init).

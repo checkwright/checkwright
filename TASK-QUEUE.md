@@ -6,7 +6,7 @@
 
   **Set record**
 
-  **The unit set (2026-12-01, scope, on the lead decision of 2026-11-30 under the operator's delegation, not a ruling):** the lifecycle-kit authority-claim features `ruling-claim-outside-ledger`, `disposition-basis-class`, `hotfix-ruler-literal-gate` and `close-surfaces-ignored-members` lead, which the spec stage authors and promotes; the ruling-claim gate first, since the next two are reshaped by it into one gate family. With them the debts [init-source-tree-manifest-read](#init-source-tree-manifest-read), a false negative in a shipped safety refusal, and [foreign-run-review-residue](#foreign-run-review-residue), both from the last close's second-vendor review and build-only, so they add batches and no stage. Composition: bundled; drain 6 against inflow 3.4. Kept deferred: [scheduled-judged-audits](#scheduled-judged-audits), which leads the next set. No adopter ask is open this iteration.
+  **The unit set (2026-12-01, scope, on the lead decision of 2026-11-30 under the operator's delegation, not a ruling):** the lifecycle-kit authority-claim features `ruling-claim-outside-ledger`, `disposition-basis-class`, `hotfix-ruler-literal-gate` and `close-surfaces-ignored-members` lead, which the spec stage authors and promotes; the ruling-claim gate first, since the next two are reshaped by it into one gate family. With them the debts `init-source-tree-manifest-read`, a false negative in a shipped safety refusal, and [foreign-run-review-residue](#foreign-run-review-residue), both from the last close's second-vendor review and build-only, so they add batches and no stage. Composition: bundled; drain 6 against inflow 3.4. Kept deferred: [scheduled-judged-audits](#scheduled-judged-audits), which leads the next set. No adopter ask is open this iteration.
 
   **The pushes (2026-12-01, scope, inside the budget):** push need 1 against 2, the closing push alone, which also carries the two release-drain commits left unpushed at the last close; no unit reads a remote run.
 
@@ -15,14 +15,6 @@
 ## New Features
 
 ## Technical Debt
-
-### init-source-tree-manifest-read
-
-The source-tree refusal reads the manifest's package name by line matching: it recognises only an exact `[package]` header and strips double quotes, so valid TOML, a trailing comment after the name, a single-quoted name or a commented header, defeats the third mark installer/SPEC.md §init states. Re-verified by reading the reader in the installer's init module.
-
-**Deliverable:** a reader honouring TOML's basic and literal strings, comments and header whitespace for the one key, with a consumer-smoke case per spelling.
-
-**Cost while deferred:** a source tree whose manifest is spelled unusually is not refused, so a maintainer's mistyped directory can still be rewritten; this tree's own manifest is spelled plainly and is refused. About a quarter of a build session. Filed 2026-11-30 by foreign-run-edges-pass' close from its second-vendor review. Owner lookup: `package name`, `source-tree mark` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
 
 ### foreign-run-review-residue
 
@@ -1073,4 +1065,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - ruling-claim-outside-ledger
 - disposition-basis-class
 - hotfix-ruler-literal-gate
+- init-source-tree-manifest-read
 
