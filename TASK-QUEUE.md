@@ -46,7 +46,7 @@ the interop rung's submission half. The build half landed at companion-catalog-e
 
 **Four more prerequisites, operator direction, 2026-09-29, lead-relayed (not a ruling):** three landed at companion-technical-gates (`install-gate-selection`, `companion-spec-to-code-gates`, `speckit-extension-full-profile`), and `adoption-prompt-templates` landed at companion-adoption-landing. Ground: Spec Kit and OpenSpec are technical toolkits, so a companion offering only document gates reads as near-useless, and the launch needs an early-adopter wow.
 
-**Adopter installs count toward the gate (operator direction, 2026-12-01, lead-relayed, not a ruling):** an adopter project's observed install, made through the installer, counts toward the observed install this submission is gated on, since the catalog listing is the only route a true third party arrives by and so cannot wait on one. The filing, an outward public issue under the operator's account, stays the operator's act. **Tree side, scope 2026-12-01:** the v0.61.0 asset carries every field the Extension Submission template asks for; the one gap left was the Spec Kit pin, taken as `speckit-pin-current`.
+**Adopter installs count toward the gate (operator direction, 2026-12-01, lead-relayed, not a ruling):** an adopter project's observed install, made through the installer, counts toward the observed install this submission is gated on, since the catalog listing is the only route a true third party arrives by and so cannot wait on one. The filing, an outward public issue under the operator's account, stays the operator's act. **Tree side, scope 2026-12-01:** the v0.61.0 asset carries every field the Extension Submission template asks for; the one gap left, the Spec Kit pin, landed as `speckit-pin-current` at installer-adoption-pass and ships in v0.62.0.
 
 **Push need (2026-09-27, inside the budget):** the release tag push beside the closing push, since the submission needs the extension on a published tag; close's release policy decides the cut.
 
@@ -244,13 +244,13 @@ Three holds the stacked-head-pass close's second-vendor review found, each re-ve
 
 ### stage-economics-task-key-join
 
-[cost: event/low] [surface: drift-kit]
+[cost: event/low] [surface: drift-kit] [recurrence: 2026-12-01]
 
 An adopter engine wants spend per task and per model with no lifecycle stage stamps. drift-kit/SPEC.md §The stage-economics meter maps each session to the `(iteration, stage)` of its last stamp, so a session no stamp names yields no row.
 
-**Deliverable:** design-pending, a feature: a join keyed by a caller-given task key or transcript list beside the stamp join, its rows kept apart from the stamp-keyed trend log, with a fixture case.
+**Deliverable:** design-pending, a feature: a join keyed by a consumer key-source command beside the stamp join, for the meter and `--emit manual-ops` both, its rows kept apart from the stamp-keyed trend log, the stamp keying the default, with a fixture case.
 
-**Value case void:** re-polled 2026-12-01 (lead-relayed), neither adopter wants the join or holds a record of asking for it, and this repo stamps every session, so no own need is left; close's eviction weighs it.
+**Value case restored, adopter-asked 2026-12-01 under installer-only adoption (operator direction, 2026-12-01, lead-relayed):** an adopter wants both meters keyed on its external tracker's task, item and kind, through a knob naming a command that emits `agent_id -> task, item, kind` rows. Join offered: the tracker records each sub-agent task's spawning `tool_use` id and agent id, which the harness's `subagents/agent-<agent_id>.jsonl` transcript and its `.meta.json` `toolUseId` carry too; the main session's own turns carry no task. Inferred, not run: the transcript layout is the adopter's report.
 
 **Cost while deferred:** a consumer without stage stamps prices nothing through the meter and builds its own join. About one spec and one build batch. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the join's attribution rule. Owner lookup: `task key`, `transcript list` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The stage-economics meter.
 
@@ -295,6 +295,86 @@ The string reader `quoted` in `native/src/toml_line.rs` admits a raw control cha
 **Deliverable:** debt: the `openspec` line moved to the current release, with the recipe and fixture tree changes the companion job demands.
 
 **Cost while deferred:** an OpenSpec 2 adopter's battery may red on the toolkit's own skill files where the recipe was proven only on 1.x. Unmeasured until the job runs; about half a build session. Filed 2026-12-01 by scope beside `speckit-pin-current`; it gates no catalog submission. Owner lookup: as that entry's, none; owner companion/SPEC.md §The toolkit legs.
+
+### installer-seed-opt-out
+
+[roadmap: next/adoption] [cost: event/high] [surface: installer] [roadmap-summary: Let an adopter decline a seeded file, such as the CI workflow or the work queue, and keep it declined across updates.]
+
+A create-once seed has no opt-out, and one the adopter deleted comes back. `init` writes `.github/workflows/gates.yml` whenever the package names a GitHub repository, a consumer with no GitHub remote included, and `TASK-QUEUE.md` whenever canon-kit is selected (`needs_queue` in `native/src/installer/recipe.rs`), though canon-kit's queue readers read a missing queue as not applicable. Each is written when absent (installer/SPEC.md §What init seeds), so `update` re-seeds a file the adopter deleted. Adopter-asked.
+
+**Deliverable:** design-pending, a feature: a declined seed recorded where `update` reads it, `init` and `update` skipping it, the workflow seed keyed on a GitHub remote, with installer-smoke cases for the decline and its survival across an update.
+
+**Cost while deferred:** every update of a tree that deleted a seed writes it back, so the adopter deletes it again or commits a file it never runs. About one iteration with a spec stage. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading `needs_queue` and §What init seeds' when-absent rule. Owner lookup: `seed`, `create-once`, `re-seed` in this file and the disposed-findings record, none; owner installer/SPEC.md §What init seeds.
+
+### install-commit-tamper-range
+
+[roadmap: next/reliability] [cost: event/high] [surface: installer] [roadmap-summary: Keep the installer's own commit clean under the gate-tamper check a supervisor runs over history.]
+
+`init`'s one commit reds `check-gate-tamper --range`. Assertion A lets a gate file be co-staged only with meta paths, the `DELEGATION_KIT_META_PATHS` prefixes, the kit roots, root `*.md` and `checkwright.lock` (delegation-kit/SPEC.md §Verify after every agent commit), and the seeded `.github/workflows/gates.yml` is none of them. So a supervisor ranging over history holding the install commit reads a red the installer made. Adopter-asked.
+
+**Deliverable:** design-pending: split the install commit, or count the seeded workflow as meta, with the upgrade smoke running the range arm over the install commit.
+
+**Cost while deferred:** a supervisor's range run reds on every install carrying the workflow seed, which teaches it to discount the gate's verdict. About half an iteration with a spec stage. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading assertion A's meta set and the knob's default; inferred, not run: the range over a fresh install commit. Owner lookup: `gate-tamper`, `install commit` in this file and the disposed-findings record; the icebox's [gate-tamper-consumer-gate-coverage](#gate-tamper-consumer-gate-coverage) is another finding; owner installer/SPEC.md §init.
+
+### installer-untracked-binary
+
+[cost: event/high] [surface: installer]
+
+A tracked install commits the gate binary, 14.9 MB on `linux x86_64` at v0.61.0 (docs/requirements.md), so every upgrade adds about that much to the history every clone carries. Adopter-asked: a gitignored binary, fetched at the locked version and verified against the digest `checkwright.lock` records for it; a second adopter works around the same need with its own digest-pinned CI step.
+
+**Deliverable:** design-pending, a feature: an untracked-binary install mode, its fetch and verification on first use and after a fresh clone, and its hook and CI paths, with installer-smoke cases.
+
+**Cost while deferred:** each upgrade grows every clone for good, and an adopter avoiding that keeps its own fetch step. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading §The CI action's committed-binary sentence and the measured size. Owner lookup: `untracked binary`, `gitignored binary` in this file and the disposed-findings record, none; owner installer/SPEC.md §The gate binary.
+
+### init-unselected-kit-dirs
+
+[cost: event/low] [surface: installer]
+
+On a tree vendored by hand, a kit directory the profile and `--with-kit` leave out stays outside `GATE_SDK_KIT_DIRS`, so each of its gates the kept registry lists is the runner's unresolved red at the next battery, and neither `init --dry-run` nor the run names the directory. installer/SPEC.md §Moving onto the installer tells the adopter to select every hand-vendored kit, and nothing checks it.
+
+**Deliverable:** design-pending, a feature: `init` and its dry run name each kit directory on disk the selection leaves out, with the flag that selects it, or a refusal recorded in §Selecting kits and gates, with an installer-smoke case.
+
+**Cost while deferred:** an adopter moving onto the installer meets unresolved reds with no cause named. About half a build session. Filed 2026-12-01 by installer-adoption-pass' close from its spec session's inbox bullet. Re-verified by reading that section's first step and grepping `native/src/installer/` for such a check, none. Owner lookup: `hand-vendored`, `unselected` in this file and the disposed-findings record, none; owner installer/SPEC.md §Selecting kits and gates.
+
+### update-check-private-origin
+
+[cost: event/low] [surface: installer]
+
+The update notice probes the public upstream under `GATE_SDK_UPDATE_CHECK`'s `weekly` default (installer/SPEC.md §The update notice), which shows the host's address to a git host from a tree whose own origin is private or absent. Adopter-asked: default it off there.
+
+**Deliverable:** design-pending: whether the default reads the origin, and how a private origin is told apart with no network read, or a refusal recorded in §The update notice.
+
+**Cost while deferred:** an adopter wanting no outbound probe sets the knob `off` by hand, and one who never reads the section probes. About a quarter of a build session once decided. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading the knob's default in gate-sdk/SPEC.md. Owner lookup: `UPDATE_CHECK`, `update notice` in this file and the disposed-findings record; the icebox's [user-install-update-notice](#user-install-update-notice) is another finding; owner installer/SPEC.md §The update notice.
+
+### canon-glob-absolute-paths
+
+[cost: event/low] [surface: canon-kit]
+
+canon-kit's glob knobs (`CANON_KIT_DUPLICATE_TEXT_GLOBS`, `CANON_KIT_COMMAND_LIVENESS_GLOBS` and their siblings) never reach a file outside the repository root. The shared expansion, `expand` in `native/src/walk.rs`, drops a glob's empty leading component and joins the rest under the root, so an absolute glob matches nothing and the gate passes as not applicable, while context-kit's `CONTEXT_KIT_SURFACES` takes an absolute path. Adopter-asked, probed on v0.61.0: an adopter whose always-loaded instruction files live untracked outside any repository it owns symlinks each into the root.
+
+**Deliverable:** design-pending, a feature: an absolute glob expanded where it points, or refused by name rather than read as empty, the choice stated in canon-kit/SPEC.md §Layout and configuration, with a fixture pair per changed arm.
+
+**Cost while deferred:** an absolute glob is a clean pass over nothing, so a consumer believes files governed that no gate reads. About one build session, the shared walk's fan-out its cost. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading `expand`'s component split. Owner lookup: `absolute glob`, `outside the repository root` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §Layout and configuration, the walk gate-sdk/SPEC.md §The crate's crosser.
+
+### evidence-baseline-out-of-tree
+
+[cost: event/low] [surface: evidence-kit]
+
+An adopter's scenario results live outside its tracked tree, on build hosts: one `key=value` status line per arm or step (rc, step, a verdict such as `PASS` or `HARNESS-FAULT:<class>`, arm, stage, a rendered-spec hash, per-side verdicts) under its own exit-code map. `check-evidence-baseline` reads a baseline in the tree, so its flip causation never sees them, and a kit-expectation drift surfaces in a release-candidate arm rather than at change time. Adopter-asked.
+
+**Deliverable:** design-pending, a feature: an ingest of out-of-tree status records into a baseline the consumer owns, the record grammar and exit-code map consumer-set, with a fixture pair.
+
+**Cost while deferred:** drift knowable at change time is found at the release candidate. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading §check-evidence-baseline's corpus; the record shape is the adopter's, inferred. Owner lookup: `out-of-tree`, `build host` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §check-evidence-baseline.
+
+### guard-consumer-rules-non-shell
+
+[cost: event/low] [surface: guard-kit]
+
+`GUARD_KIT_CONSUMER_RULES_CMD` runs ahead of the shell guard alone (guard-kit/SPEC.md §Consumer rules), so a consumer has no rule stage for a non-shell tool call. Adopter-asked; its owner ruled by lead decision 2026-12-01 after an existing-tool check, since the adopter's engine runs only fixed-rule hooks: allow, deny or advise over a tool's input (path, pattern, command) for Read, Grep, Edit, Monitor or any tool, a sibling of that knob, a task-keyed rule reading the adopter's tracker through its own read verb and the payload's `agent_id`. It would retire the adopter's own context, edit, grep-advise and spawn guard arms.
+
+**Deliverable:** design-pending, a feature: a consumer rule stage on the non-shell tool hooks, its knob, decision classes and payload fields, with guard-tests rows per class.
+
+**Cost while deferred:** the adopter keeps its own guard arms beside the kit's. It moves the decision the guard returns for a non-shell tool call from allow to a consumer's deny or advise, so it lands in a build, never at a close. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading §Consumer rules. Owner lookup: `non-shell`, `CONSUMER_RULES` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Consumer rules.
 
 ## Icebox
 
@@ -1041,12 +1121,4 @@ Tree-bound hook arms have no docs/hooks page.
 The manual-install PowerShell attestation-verify block has not been run on a Windows host.
 
 ## Done
-
-- audit-due-pre-stamp-precedence
-- audit-roster-prompt-directory
-- ansi-c-quote-command-split
-- single-backtick-span-readers
-- selection-probe-claude-argv
-- init-lockless-config-claim
-- speckit-pin-current
 

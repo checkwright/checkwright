@@ -5,7 +5,7 @@
 
 mod common;
 
-use std::os::unix::process::ExitStatusExt;
+use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Stdio};
 use std::time::{Duration, Instant};
@@ -67,6 +67,15 @@ impl Scratch {
             let mut dirs = vec![dir.to_path_buf()];
             dirs.extend(std::env::split_paths(&inherited));
             c.env("PATH", std::env::join_paths(dirs).expect("a joinable path"));
+        }
+        // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — sound because
+        // the hook only calls `signal` between fork and exec; the default first, so a runner started
+        // ignoring `SIGINT` still drives the interrupt cases
+        unsafe {
+            c.pre_exec(|| {
+                libc::signal(libc::SIGINT, libc::SIG_DFL);
+                Ok(())
+            });
         }
         c.spawn().expect("cannot run the binary under test")
     }

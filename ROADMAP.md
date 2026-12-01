@@ -28,6 +28,9 @@ Adoption evidence, mostly. A rung promotes when someone hits the friction it des
 
 ### next
 
+- [installer-seed-opt-out](TASK-QUEUE.md#installer-seed-opt-out) *(adoption)* — Let an adopter decline a seeded file, such as the CI workflow or the work queue, and keep it declined across updates.
+- [install-commit-tamper-range](TASK-QUEUE.md#install-commit-tamper-range) *(reliability)* — Keep the installer's own commit clean under the gate-tamper check a supervisor runs over history.
+
 ### later
 
 - [benchmark-ab-experiment](TASK-QUEUE.md#benchmark-ab-experiment) *(adoption)* — A controlled experiment measuring drift with and without governance.
