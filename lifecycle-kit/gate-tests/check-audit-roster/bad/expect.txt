@@ -3,4 +3,7 @@ over the 1500-byte cap
 duplicate class 'over-cap'
 which is not a configured stage
 empty declined
+'every release' is neither
+'2026-02-30T09:00:00Z' is not a real UTC instant
+verdicts names 'clear' twice
 help:

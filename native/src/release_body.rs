@@ -168,7 +168,13 @@ fn is_repo_path(v: &str) -> bool {
     !v.starts_with('/') && !v.contains('\\') && !v.split('/').any(|seg| seg == "..")
 }
 
-fn is_instant(v: &str) -> bool {
+// spec: lifecycle-kit/SPEC.md §The audit roster — the one reader of the UTC instant form, which a
+// roster's `last:` time shares with this record's `published`
+pub(crate) fn instant_epoch(v: &str) -> Option<i64> {
+    is_instant(v).then(|| crate::emit::kpi::date_epoch(v)).flatten()
+}
+
+pub(crate) fn is_instant(v: &str) -> bool {
     let b = v.as_bytes();
     let shape = b.len() == 20
         && b.iter().enumerate().all(|(i, c)| match i {

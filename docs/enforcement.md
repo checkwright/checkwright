@@ -101,6 +101,7 @@ The rows below derive from the class registries — the gate registry, the KPI r
 | [lifecycle-kit](lifecycle-kit/index.md) | check-authority-claim | precommit |
 | [lifecycle-kit](lifecycle-kit/index.md) | check-survey-record | precommit |
 | [lifecycle-kit](lifecycle-kit/index.md) | check-audit-roster | precommit |
+| [lifecycle-kit](lifecycle-kit/index.md) | check-audit-findings | precommit |
 | [lifecycle-kit](lifecycle-kit/index.md) | check-scratch-citation | precommit |
 | [lifecycle-kit](lifecycle-kit/index.md) | check-gap-inbox-neutrality | precommit |
 | [lifecycle-kit](lifecycle-kit/index.md) | check-disposed-findings | precommit |

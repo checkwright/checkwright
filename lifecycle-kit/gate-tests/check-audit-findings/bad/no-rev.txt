@@ -1,0 +1,4 @@
+# audit-findings v1
+class: stale-identifier
+verdict: findings
+finding: docs/guide.md:14 cites a retired path as live

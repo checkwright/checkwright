@@ -1,0 +1,6 @@
+# hermetic file arguments: assertions A and B against LIFECYCLE_KIT_AUDIT_VERDICTS, no tree check
+two-headers.txt
+two-words.txt
+off-set.txt
+no-line.txt
+no-rev.txt

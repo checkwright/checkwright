@@ -1,0 +1,4 @@
+{"class":"first-run","contract":"1.0.0","prompt":null,"scope":["lifecycle-kit"],"why":"never"}
+{"class":"hand-stamped","contract":"1.0.0","prompt":"audits/hand.md","scope":[],"why":"untimed"}
+{"class":"weekly","contract":"1.0.0","prompt":"audits/weekly.md","scope":["native/src","docs/*.md"],"why":"interval:168h"}
+{"class":"on-release","contract":"1.0.0","prompt":null,"scope":[],"why":"event:release-prep"}

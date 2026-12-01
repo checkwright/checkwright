@@ -1,0 +1,4 @@
+# hermetic file arguments: assertions A and B against LIFECYCLE_KIT_AUDIT_VERDICTS, no tree check
+fenced.md
+clear.txt
+three.txt

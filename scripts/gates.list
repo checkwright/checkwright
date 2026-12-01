@@ -85,6 +85,7 @@ check-close-surfaces
 check-authority-claim
 check-survey-record
 check-audit-roster
+check-audit-findings
 check-scratch-citation
 check-gap-inbox-neutrality
 check-disposed-findings

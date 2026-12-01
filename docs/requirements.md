@@ -77,10 +77,10 @@ A repository install commits the profile's kit files, the gate binary and a hand
 | Profile | Kits | Files | Of which gate-tests | Size |
 | --- | --- | --- | --- | --- |
 | `starter` | 1 | 760 | 700 | 540 kB |
-| `workflow` | 3 | 1,000 | 930 | 1.1 MB |
+| `workflow` | 3 | 1,000 | 950 | 1.1 MB |
 | `delegation` | 8 | 1,300 | 1,100 | 1.6 MB |
 | `prose` | 2 | 1,200 | 1,100 | 800 kB |
-| `full` | 11 | 1,800 | 1,600 | 1.9 MB |
+| `full` | 11 | 1,900 | 1,600 | 1.9 MB |
 
 | Kit | Files | Of which gate-tests | Size |
 | --- | --- | --- | --- |
@@ -92,7 +92,7 @@ A repository install commits the profile's kit files, the gate binary and a hand
 | evidence-kit | 69 | 62 | 95 kB |
 | gate-sdk | 760 | 700 | 540 kB |
 | guard-kit | 42 | 30 | 230 kB |
-| lifecycle-kit | 210 | 170 | 420 kB |
+| lifecycle-kit | 220 | 190 | 430 kB |
 | queue-kit | 84 | 70 | 93 kB |
 | site-kit | 74 | 66 | 64 kB |
 

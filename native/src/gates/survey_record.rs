@@ -131,7 +131,7 @@ fn is_space(c: char) -> bool {
     c == ' ' || c == '\t' || c == '\r' || c == '\u{b}' || c == '\u{c}'
 }
 
-fn is_full_sha(s: &str) -> bool {
+pub(crate) fn is_full_sha(s: &str) -> bool {
     s.len() == 40 && s.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
 }
 

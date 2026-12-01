@@ -1,0 +1,4 @@
+# audit-findings v1
+class: capability-liveness
+rev: 89abcdef0123456789abcdef0123456789abcdef
+verdict: clear

@@ -32,6 +32,7 @@ check-merge-attrs
 check-lifecycle-registration
 check-survey-record
 check-audit-roster
+check-audit-findings
 check-gap-inbox-neutrality
 check-disposed-findings
 check-scratch-citation

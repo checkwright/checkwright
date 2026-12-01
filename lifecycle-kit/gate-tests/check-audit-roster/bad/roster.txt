@@ -32,3 +32,22 @@ last: example-iteration close
 corpus: git grep -n audit
 hits: 0
 declined:
+
+class: mixed-due
+scope: a due opening with a machine term and trailing off into prose
+due: 168h, every release
+last: never
+
+class: malformed-time
+scope: a timed last whose instant is no real UTC time
+due: 30d
+last: example-iteration - 2026-02-30T09:00:00Z
+corpus: surfaces: TASK-QUEUE.md
+hits: 0
+declined: none
+
+class: repeated-verdict
+scope: a verdicts set naming one word twice
+due: event:release-prep
+verdicts: clear findings clear
+last: never

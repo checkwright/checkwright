@@ -1,0 +1,7 @@
+# audit-findings v1
+class: identifier-restatement
+rev: fedcba9876543210fedcba9876543210fedcba98
+verdict: findings
+finding: gate-sdk/SPEC.md:120 restates the registry's tuple order
+finding: lifecycle-kit/SPEC.md:44 restates the stage roster's default
+finding: README.md:7 restates a knob's default value

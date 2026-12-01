@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://checkwright.dev/contracts/audit-due/v1/schema.json",
+  "title": "Checkwright audit-due line v1",
+  "description": "One audit-roster class whose machine due fires at the asked instant, one document per line, in roster order; nothing is printed when no class is due. A reader refuses a contract major it does not know, and ignores fields it does not know.",
+  "type": "object",
+  "required": ["class", "contract", "prompt", "scope", "why"],
+  "properties": {
+    "class": {
+      "description": "The roster block's class slug, which keys the run.",
+      "type": "string",
+      "minLength": 1
+    },
+    "contract": {
+      "description": "The document's version, a Semantic Versioning 2.0 string; this major is 1.",
+      "type": "string",
+      "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$"
+    },
+    "prompt": {
+      "description": "The class's prompt: path, the prompt file a run is handed, or null where the class names none.",
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "scope": {
+      "description": "The class's paths: pathspecs, unquoted, in roster order; empty where the class names none.",
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "why": {
+      "description": "The first term that fired: never for a class never swept, untimed for an interval over a last with no time, else the interval or event term.",
+      "type": "string",
+      "pattern": "^(never|untimed|interval:[1-9][0-9]*[hd]|event:[a-z][a-z0-9-]*)$"
+    }
+  }
+}

@@ -5,6 +5,7 @@ use crate::programs;
 pub mod agent_tiers;
 pub mod agents_md_smoke;
 pub mod always_loaded;
+pub mod audit_due;
 pub mod baseline_claims;
 pub mod capture_drain;
 pub mod cite_survey;
@@ -757,6 +758,13 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         "--emit-cite-survey",
         Arm::Emit(cite_survey::emit, Grammar::Parsed(cite_survey::USAGE)),
         cite_survey::KNOBS,
+    ),
+    // spec: lifecycle-kit/SPEC.md §The due query — a `Parsed` member, since `--now` and `--event`
+    // carry operands a `Flags` grammar cannot admit
+    (
+        "--emit-audit-due",
+        Arm::Emit(audit_due::emit, Grammar::Parsed(audit_due::USAGE)),
+        audit_due::KNOBS,
     ),
     // spec: doctrine-kit/SPEC.md §stage-rules — an `Arm::Emit` because the contract is a document
     // and both its failures are already exit 2 or 3, which is the variant's own collapse; reached

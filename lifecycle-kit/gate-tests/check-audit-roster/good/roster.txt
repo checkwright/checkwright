@@ -20,3 +20,14 @@ last: example-iteration build
 corpus: git log --no-renames --diff-filter=D --name-only HEAD~3..HEAD
 hits: 0
 declined: the docs/ mirrors, regenerated from their sources and swept there
+
+class: scheduled-sweep
+scope: a class a scheduler runs outside any stage session, from its own prompt
+due: 168h, event:release-prep
+prompt: audits/scheduled-sweep.md
+paths: lifecycle-kit 'docs/*.md'
+verdicts: clear findings declined
+last: example-iteration - 2026-11-20T09:00:00Z
+corpus: surfaces: lifecycle-kit, docs
+hits: 1
+declined: none

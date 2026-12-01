@@ -223,7 +223,9 @@ No gate reads the clause. *"This commit renames a knob"* is not decidable from a
 - `LIFECYCLE_KIT_STAMPED_CLASS_RE` — array of EREs; a match claims a class that owes its `, <date>` stamp (arm B); **default empty**.
 - `LIFECYCLE_KIT_BOUND_AUTHORITY_RE` — array of EREs, each a phrasing that fixes an authority a consumer binds through a slot (arm C); **default empty**.
 - `LIFECYCLE_KIT_AUDIT_ROSTER_FILE` — the consumer's audit roster ([§The audit roster](#the-audit-roster)); **default empty**, on `LIFECYCLE_KIT_RULING_RECORD`'s ground. Empty makes close's review step and `check-audit-roster` inert.
-- `LIFECYCLE_KIT_AUDIT_ROSTER_LINE_CAP` — positive integer bytes bounding every roster line ([§check-audit-roster](#check-audit-roster)), or `off`; default `1500`. A stated policy on `QUEUE_KIT_ENTRY_CAP`'s posture, sized so a `scope` line holds a class's standing readings as a paragraph while a dozen-class roster at the cap still reads whole in one pass. `off` drops assertion B and leaves A, C and D. The table validator refuses any other value at exit 2.
+- `LIFECYCLE_KIT_AUDIT_ROSTER_LINE_CAP` — positive integer bytes bounding every roster line ([§check-audit-roster](#check-audit-roster)), or `off`; default `1500`. A stated policy on `QUEUE_KIT_ENTRY_CAP`'s posture, sized so a `scope` line holds a class's standing readings as a paragraph while a dozen-class roster at the cap still reads whole in one pass. `off` drops assertion B and leaves A, C, D and E. The table validator refuses any other value at exit 2.
+- `LIFECYCLE_KIT_AUDIT_FINDINGS_GLOBS` — array of path globs naming tracked findings records ([§check-audit-findings](#check-audit-findings)); **default empty**. Whether a consumer commits its records is its choice, and empty leaves the gate's bare mode inert.
+- `LIFECYCLE_KIT_AUDIT_VERDICTS` — array of verdict words, the set a class without `verdicts:` takes ([§The findings record](#the-findings-record)); default `clear`, `findings`, `declined`. A calibration a consumer may rename. The table validator refuses an empty set, a word off `[a-z][a-z0-9-]*` and a repeated word, each at exit 2.
 - `LIFECYCLE_KIT_PERMANENT_SURFACE_GLOBS` — array of path globs for the surfaces held to the no-retrieval-pointer rule ([§check-scratch-citation](#check-scratch-citation)); default the queue file alone (`${GATE_SDK_QUEUE_FILE:-TASK-QUEUE.md}`, through `LIFECYCLE_KIT_QUEUE_FILE`). The queue is the one permanent surface this kit owns, so the default is non-vacuous in every consumer and over-reaches in none. The forbidden targets derive from the consumer's own truncate configuration.
 - `LIFECYCLE_KIT_BOUNDARY_TRUNCATE` — extra files reset to their header at the iteration boundary; default empty. Adding a member also widens `check-scratch-citation`'s forbidden-target set, because both read `stages::supersede_set`.
 - `LIFECYCLE_KIT_BOUNDARY_PRESERVE` — keep-list of **scratch-root names**, each an immediate child of the scratch dir, that the iteration-boundary wipe spares whole ([§bin/enter-stage.sh](#binenter-stagesh)); an entry containing `/` spares nothing and the boundary report names it. Default empty. Boundary-only, and paired with the scratch dir it reads (`GATE_SDK_TMP_DIR`) rather than a directory knob of its own. **The tier split matters:** the `.gitkeep` exemption and the lead journal below are kit invariants this knob cannot unset, and this knob layers the consumer keep-list on top of them.
@@ -607,20 +609,28 @@ The complaint behind the merge is real, since the two frictions compete for one 
 ```
 class: <class-slug>
 scope: <what to sweep, and each standing reading that changes how the next sweep runs>
-due: <the named event(s) that make the class due>
-last: <iteration> <stage>
+due: <the named event(s) that make the class due> | <term>[, <term>...]
+prompt: <tracked path>
+paths: <pathspec> [<pathspec>...]
+verdicts: <word> [<word>...]
+last: <iteration> <stage> [<at>] | <iteration> - <at>
 corpus: <the command the sweep ran> | surfaces: <path>[, <path>...]
 hits: <candidates triaged>
 declined: <what the sweep left unread or ruled outside its trigger, and why> | none
 ```
 
-A never-swept class carries `last: never` and stops there. Every other block carries all seven keys, in this order, one per line, with no stray line. Each field has a named reader:
+`prompt`, `paths` and `verdicts` are optional: each comes at most once, between `due:` and `last:`, in that order. A never-swept class carries `last: never` and stops there. Every other block carries every key it holds in this order, one per line, with no stray line, through `declined`. Each field has a named reader:
 - `class` — the review, as the block's key.
-- `due` and `last` — the review, to judge due-ness.
+- `due` and `last` — the review, to judge due-ness; a machine `due:` and `last:`'s time also the due query ([§The due query](#the-due-query)).
 - `scope` — the sweeping session, to derive its corpus.
+- `prompt` — the brief a sweep of the class runs from: the prompt file a scheduler hands `--foreign-run`, and the reading a session sweep starts from. It cites the class's own block rather than restating `scope:`, so a reading folded into `scope:` reaches the next run unchanged. Read by the due query, the sweep and [§check-audit-roster](#check-audit-roster)'s assertion E.
+- `paths` — the class's machine-checkable scope: git pathspecs, space-separated, in [§The survey record](#the-survey-record)'s corpus grammar, where a pathspec carrying whitespace, a quote, a shell metacharacter or a glob character is single-quoted, and the literal `none` is no value. The due query hands them on as `scope`, unquoted, and a sweep reads them as its corpus floor; `scope:` keeps the prose reading. Read by the due query, the sweep and assertion E.
+- `verdicts` — the words a findings record for the class may carry as its verdict ([§The findings record](#the-findings-record)), each matching `[a-z][a-z0-9-]*` with no word repeated. Absent, the set is `LIFECYCLE_KIT_AUDIT_VERDICTS`. Read by [§check-audit-findings](#check-audit-findings).
 - `corpus` — the next sweep, which re-runs it as a floor.
 - `hits` — the next sweep. A count that falls with no tree change to explain it is a signal to read.
 - `declined` — the next sweep, which takes up what its predecessor set aside.
+
+**`due:` has a prose form and a machine form.** The machine form is one or more terms separated by `, `. Each term is an **interval**, `<n>h` or `<n>d` with `<n>` a positive decimal and no leading zero, or an **event**, `event:<name>` with `<name>` matching `[a-z][a-z0-9-]*`. Which events exist is the consumer's vocabulary, as the prose form's are. A value whose first term parses as a machine term must parse whole; any other value is prose for the review. **`last:` may carry a time**, `<at>`, UTC in the form `YYYY-MM-DDTHH:MM:SSZ`, and its `<stage>` may be `-` when the time is present, for a sweep that ran outside any stage session. A block whose `due:` holds an interval is stamped with its time, so the interval has a start. *Additive extension, not taken:* a `paths:<glob>` due term that fires on changed paths, with `--changed <path>` inputs, can join the machine form when a consumer needs path-triggered due-ness.
 
 **Nothing appends.** A sweep *replaces* the `last`, `corpus`, `hits` and `declined` lines. A reading that changes how the next sweep runs is folded into `scope` by re-phrasing it, never by appending. The sweep's narration, its findings and its cleared candidates go into the commit message that re-stamps the block, so `git log -p` over the roster recovers every earlier reading, and the file carries only the standing ones. Every line is bounded by `LIFECYCLE_KIT_AUDIT_ROSTER_LINE_CAP` unless the consumer set it `off`, so a whole-file read stays affordable at the review.
 
@@ -632,9 +642,54 @@ A differential sweep of an un-gateable class is such a roster block, never a new
 
 **A class swept on an executor outside the session can be skipped with notice.** Such a class runs its sweep on another vendor's agent ([delegation-kit/SPEC.md §The foreign-vendor run](../delegation-kit/SPEC.md#the-foreign-vendor-run)), whose window is not the iteration's budget. Where that executor reports itself unavailable, the review skips the class: the run fails without a shape refusal, or the spend its `scope:` requires was not authorized at this close. The block's lines stay as they are, so `last:` does not move and the class is due again at the next review. The commit message names the skip and the executor's verdict line. A skip is neither a costed filing, since nothing about the class changed, nor a block, since an outside budget does not gate the iteration. A class whose sweep spends such a budget states the spend's authority in its `scope:`, which is the consumer's operator's to give.
 
-**`last` names its stage, and the stage is checked against the stamps.** `<stage>` is a member of `LIFECYCLE_KIT_STAGES`. The review belongs to the last configured stage, but any stage may stamp. A stage that just moved a class's population would otherwise leave the row stale. The review reads a `last` naming any other stage as a **pre-stamp**: the audit is still owed and has not run. Where `<iteration>` is the queue header's current iteration, the state file must carry an `<iteration> <stage>` stamp, so a row cannot claim a stage that never ran. *The honest limit:* the check proves the named stage was entered. It does not prove that session wrote the line, and it does not prove the audit was faithful.
+**`last` names its stage, and the stage is checked against the stamps.** `<stage>` is a member of `LIFECYCLE_KIT_STAGES`, or `-` beside a time for a sweep no stage session ran, which no stamp can check. The review belongs to the last configured stage, but any stage may stamp. A stage that just moved a class's population would otherwise leave the row stale. The review reads a `last` naming any other stage as a **pre-stamp**: the audit is still owed and has not run. Where `<iteration>` is the queue header's current iteration, the state file must carry an `<iteration> <stage>` stamp, so a row cannot claim a stage that never ran. *The honest limit:* the check proves the named stage was entered. It does not prove that session wrote the line, and it does not prove the audit was faithful.
 
 **A consumer that sets the knob owes the roster a `close-surface:` declaration, `advisory`** ([§The close-surface roster](#the-close-surface-roster)). The roster is tracked, so without one it reaches no derived roster, which is the same position as the pre-flight valve's ledger. No forcing function exists, and the mode makes a skipped review visible. An empty knob leaves the review step skipped and `check-audit-roster` inert.
+
+**A class can run outside any stage session.** A consumer's scheduler is a CI `schedule:` trigger, cron or a host's timer, never shipped by the kit. It asks the due query which classes are due. It hands each due class's `prompt:` to `--foreign-run --mode audit` as its prompt file ([delegation-kit/SPEC.md §The foreign-vendor run](../delegation-kit/SPEC.md#the-foreign-vendor-run)), and holds the findings record the run returns in `report.txt` to `check-audit-findings --tree`. The roster stays the one class store, and the scheduler restamps `last:` with stage `-` and the run's time.
+
+### The due query
+
+`--emit audit-due --now <at> [--event <name>]...` reads the configured roster and writes nothing. It is a pure function of its flags and the roster: it reads no clock, no git state and no environment beyond the knobs. It judges only blocks whose `due:` has the machine form, since a prose `due:` is the review's judgment. A judged block is **due** when its `last` is `never`, or when any term fires:
+
+- an interval fires when `last` carries no `<at>`, or when `<at>` plus the interval is not after `--now`;
+- an event fires when an `--event` names it.
+
+For each due block, in roster order, it prints one JSON line on standard output, each line a document under [gate-sdk/SPEC.md §The non-gate arm](../gate-sdk/SPEC.md#the-non-gate-arm)'s machine-form rule, keys sorted and no insignificant whitespace:
+
+```
+{"class":"<slug>","contract":"1.0.0","prompt":"<path>"|null,"scope":["<pathspec>",...],"why":"<why>"}
+```
+
+The keys are always present. `why` is `never`, `untimed`, `interval:<term>` or `event:<name>`, naming the first term that fired. `prompt` is the class's `prompt:` or `null`. `scope` is the class's `paths:` list, `[]` when it has none. Nothing is printed when no block is due, and the arm exits 0 whether or not any line printed.
+
+Refusals at exit 2, each naming the remedy:
+
+- a missing or malformed `--now`, an `--event` name off the grammar, or an unknown flag;
+- an empty `LIFECYCLE_KIT_AUDIT_ROSTER_FILE`, since a scheduler asking with no roster would otherwise read *nothing due* forever;
+- a roster any of whose blocks assertion A refuses, read through the gate's shared block reader, the help naming `check-audit-roster`.
+
+The line cap, assertion B, is no refusal here. An unreadable roster is exit 3. At exit 2 and 3 the arm prints the error document, `{"contract":"1.0.0","error":"<kind>"}`, on standard output ([gate-sdk/SPEC.md §The non-gate arm](../gate-sdk/SPEC.md#the-non-gate-arm)), and the diagnostic stays on standard error.
+
+The line is a published contract. Its goldens are in `docs/contracts/audit-due/v1/`: `due.jsonl` holds one line per `why` shape, a `null` prompt and an empty scope; `schema.json` is the line's schema; `error.json` is the empty-knob refusal's error document. A unit test in `native/src/emit/audit_due.rs` byte-compares `due.jsonl` and `error.json` with the arm's output and holds each line to `schema.json` with the crate's schema-rules reader ([evidence-kit/SPEC.md §The test shards](../evidence-kit/SPEC.md#the-test-shards)). The arm-table row takes a `Parsed` grammar, since a `Flags` grammar names tokens and cannot admit the operand `--now` and `--event` carry, and declares the knob roster `LIFECYCLE_KIT_AUDIT_ROSTER_FILE` and `LIFECYCLE_KIT_STAGES`. As an `--emit` member that writes nowhere, it joins the fence-safe set by derivation.
+
+*Honest limits:* the query trusts `<at>`, which a hand restamp can mis-set. It judges no prose `due:`, so a class the review owns is never printed. An event the scheduler fails to pass is an event that never fired.
+
+### The findings record
+
+The structured result a sweep of a class writes, in its report or in a file of its own:
+
+```
+# audit-findings v1
+class: <class-slug>
+rev: <40-hex commit the sweep read>
+verdict: <word>
+finding: <path>:<line> <note>
+```
+
+The record opens at the line `# audit-findings v1` and runs to the first blank line, the first line opening with a code fence, or the end of the file, so a transcript's preamble and postscript and a fence wrapping the record are not read. `class`, `rev` and `verdict` come once each, in that order, followed by zero or more `finding:` lines. `<line>` is a positive decimal, and `<note>` is non-empty. `verdict` is exactly one word from the class's set (`verdicts:`, else `LIFECYCLE_KIT_AUDIT_VERDICTS`), so a value naming two words is no verdict. A file holds exactly one record. A class's `prompt:` asks the sweep for one, and `rev` is the commit the sweep's tree was cut from.
+
+Which verdict goes with which findings is the class's own semantics, and a consumer may declare words of its own. So the record's shape is checked ([§check-audit-findings](#check-audit-findings)), and the verdict's agreement with its finding lines is not.
 
 ## Testing
 
@@ -1526,22 +1581,57 @@ Its `# graph:` couples the record at `tier=precommit`.
 
 ### check-audit-roster
 
-Four assertions, over each block of the configured roster ([§The audit roster](#the-audit-roster)). (A) The keys are present, in order, one per line, with no stray line: `last: never` closes a block after four keys and every other `last:` after seven. Every value is non-empty, `declined` taking the literal `none`; `hits` is a decimal integer; `last` is `never` or `<iteration> <stage>`, with `<stage>` a member of `LIFECYCLE_KIT_STAGES`. (B) No line exceeds `LIFECYCLE_KIT_AUDIT_ROSTER_LINE_CAP` bytes, skipped at `off`. (C) `class` slugs are unique. (D) A `last` whose `<iteration>` equals the queue header's iteration names a stage the state file stamped for that iteration.
+Five assertions, over each block of the configured roster ([§The audit roster](#the-audit-roster)).
 
-A key found later in the block than expected reports every key dropped before it and keeps its own line, so a lost `due:` reads as the missing field it is rather than as a cascade of misplaced ones. A `corpus` value opening `surfaces:` must name at least one surface.
+- **(A) Grammar.** The keys are present, in order, one per line, with no stray line. The optional `prompt`, `paths` and `verdicts` appear at most once each, at their position. `last: never` closes a block after its `last:` line, and every other `last:` is followed by `corpus`, `hits` and `declined`. Every value is non-empty, `declined` taking the literal `none`, and `hits` is a decimal integer. `paths` parses under the survey record's corpus grammar, `verdicts` is distinct words on `[a-z][a-z0-9-]*`, and a machine `due:` parses whole. `last` is `never`, `<iteration> <stage>` or `<iteration> <stage>|- <at>`. Its `<stage>` is a member of `LIFECYCLE_KIT_STAGES`, and its `<at>` a real UTC instant in the form `YYYY-MM-DDTHH:MM:SSZ`.
+- **(B) Line cap.** No line exceeds `LIFECYCLE_KIT_AUDIT_ROSTER_LINE_CAP` bytes, skipped at `off`.
+- **(C) Unique class.** `class` slugs are unique.
+- **(D) Stamped stage.** A `last` whose `<iteration>` equals the queue header's iteration names a stage the state file stamped for that iteration; a `last` whose stage is `-` is skipped.
+- **(E) Resolved names.** A `prompt:` names a file the index tracks, and each `paths:` pathspec matches at least one tracked path (`git ls-files -- <pathspec>`).
 
-An empty knob, an absent file, or a file holding its header alone is **clean and counted inert**. Bare mode drives the configured roster with all four assertions; an explicit file argument drives it hermetically with A, B and C, because a fixture's iteration names nothing in the host's state file. The clean line names which mode ran, on [§check-survey-record](#check-survey-record)'s precedent. D reads nothing for a past iteration's `last`, because the boundary truncates the state file.
+A key found later in the block than expected reports every key dropped before it and keeps its own line, so a lost `due:` reads as the missing field it is rather than as a cascade of misplaced ones. An optional key out of its place, or repeated, is reported and its line consumed. A `corpus` value opening `surfaces:` must name at least one surface.
+
+**One reader holds the grammar.** The block reader is a `pub(crate)` pure function in `native/src/gates/audit_roster.rs`. It returns each block's keys with their line numbers, its `due:` terms parsed and its `last:` instant read. The instant is read by the crate's one calendar check, `is_instant` in `native/src/release_body.rs`, so no further reader of the instant form is minted. The gate's assertions, [§The due query](#the-due-query) and [§check-audit-findings](#check-audit-findings) all call it; `paths:` goes through `parse_corpus` in `native/src/gates/survey_record.rs`.
+
+An empty knob, an absent file, or a file holding its header alone is **clean and counted inert**. Bare mode drives the configured roster with all five assertions; an explicit file argument drives it hermetically with A, B and C, because a fixture's iteration names nothing in the host's state file and its prompt and paths nothing in the host's index. The clean line names which mode ran, on [§check-survey-record](#check-survey-record)'s precedent. D reads nothing for a past iteration's `last`, because the boundary truncates the state file. E asks git only where a block names a prompt or paths.
 
 The four gate-sdk contracts ([gate-sdk/SPEC.md §The gate model](../gate-sdk/SPEC.md#the-gate-model)):
 
 - **Output**: the single `AUDIT-ROSTER: clean` line and a `help:` naming the grammar section on the finding path.
-- **Fail-closed**: exit 3 on an unreadable roster, queue or state file, and exit 2 on an explicitly-named-but-missing roster, an unresolvable knob or a non-positive cap.
-- **Fixture pair**: a `good/`+`bad/` pair under `gate-tests/`, driven through the hermetic argument. The bad case is a dropped `due:` line, an over-cap line, a duplicate class, a `last:` naming an unconfigured stage and an empty `declined:`. The good case is a `never` block, a `surfaces:` block and a command block. `gate-tests/check-audit-roster.test.sh` covers assertion D and the inert shapes.
+- **Fail-closed**: exit 3 on an unreadable roster, queue or state file and on a failed git read for E, and exit 2 on an explicitly-named-but-missing roster, an unresolvable knob or a non-positive cap.
+- **Fixture pair**: a `good/`+`bad/` pair under `gate-tests/`, driven through the hermetic argument. The bad case is a dropped `due:` line, an over-cap line, a duplicate class, a `last:` naming an unconfigured stage, an empty `declined:`, a `due:` mixing a machine term with prose, a malformed `<at>` and a duplicated `verdicts:` word. The good case is a `never` block, a `surfaces:` block, a command block and a block carrying all three optional keys, an interval-and-event `due:` and a timed `last:` with `-`. `gate-tests/check-audit-roster.test.sh` covers assertion D, the inert shapes and E's two arms in a sandbox repo: an untracked prompt, and a pathspec matching nothing.
 - **Self-lint**: registration in this repo's `gates.list`.
 
 Its `# graph:` couples the knob-named roster, the queue file and the state file at `tier=precommit`.
 
 *Not gated:* whether a sweep read its corpus faithfully, and whether a `hits` count is true. Both are session acts with no tracked residue.
+
+### check-audit-findings
+
+Invariant: a findings record has the shape [§The findings record](#the-findings-record) states, its verdict is a word of its class's set, and every location it cites exists in the tree it names.
+
+- **(A) Shape.** Exactly one record per file, its keys in order, no stray line, and every `finding:` well-formed.
+- **(B) Verdict.** The verdict is one word of the set its class declares, or of `LIFECYCLE_KIT_AUDIT_VERDICTS` when the class declares none.
+- **(C) Tree.** `class` names a block of the configured roster, read through [§check-audit-roster](#check-audit-roster)'s shared block reader, whose `verdicts:` is the set B holds the record to. `rev` is a 40-hex commit that exists (`git cat-file -e`, [§check-survey-record](#check-survey-record)'s probe). Each finding's `<path>` is a file in `rev`'s tree, and `<line>` is no greater than that file's line count at `rev`.
+
+**Modes.**
+
+- **Bare mode** reads every tracked file matching `LIFECYCLE_KIT_AUDIT_FINDINGS_GLOBS` and runs A, B and C. The default glob set is empty, a clean inert line.
+- **File arguments**, one or more, run A and B on each file against `LIFECYCLE_KIT_AUDIT_VERDICTS` alone. This is hermetic, the fixture capability, as with [§check-audit-roster](#check-audit-roster).
+- **`--tree <file>`** runs all three on one file. This is the form a scheduler runs on a run's `report.txt`, untracked scratch the bare corpus never reaches.
+
+The clean line names the mode and counts records and findings.
+
+The four gate-sdk contracts ([gate-sdk/SPEC.md §The gate model](../gate-sdk/SPEC.md#the-gate-model)):
+
+- **Output**: the single `AUDIT-FINDINGS: clean` line and a `help:` naming the record's grammar section on the finding path.
+- **Fail-closed**: exit 2 on `--tree` with no file, on an empty roster knob in any mode running C, on an unknown flag and on an unresolvable knob. Exit 3 on an unreadable record or roster, no git repository in a mode running C, and a failed git read.
+- **Fixture pair**: a `good/`+`bad/` pair under `gate-tests/`, driven through the hermetic file arguments. The bad case carries two headers in one file, a two-word verdict, a verdict outside the default set, a `finding:` with no line and a dropped `rev:`. The good case is a record wrapped in a fence after a prose preamble, one with no findings and one with three. `gate-tests/check-audit-findings.test.sh` drives C in a sandbox repo: a real rev and line, an absent rev, a path absent at `rev`, a line past the file's end, a class the roster lacks and a class-declared verdict set. It also covers the inert bare shape and a bare corpus that reads tracked records only.
+- **Self-lint**: registration in this repo's `gates.list`.
+
+Its `# graph:` couples `LIFECYCLE_KIT_AUDIT_FINDINGS_GLOBS`, `LIFECYCLE_KIT_AUDIT_VERDICTS` and `LIFECYCLE_KIT_AUDIT_ROSTER_FILE` at `tier=precommit`, `install: on-surface`.
+
+*Not gated:* whether a finding is true, and whether the verdict agrees with the findings. Both are the reading's.
 
 ### check-scratch-citation
 

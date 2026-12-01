@@ -22,7 +22,7 @@
 29101cp companion/SPEC.md
 119887cp context-kit/SPEC.md
 2351cp context-kit/templates/close-brevity.md
-345097cp delegation-kit/SPEC.md
+345263cp delegation-kit/SPEC.md
 40657cp delegation-kit/templates/agent-execution.md
 3397cp delegation-kit/templates/dispatch-checklists.md
 3468cp docs/agent-index.md
@@ -132,12 +132,12 @@
 2698cp drift-kit/templates/close-knowledge.md
 4680cp drift-kit/templates/economics.md
 199853cp evidence-kit/SPEC.md
-1226598cp gate-sdk/SPEC.md
+1226822cp gate-sdk/SPEC.md
 3130cp gate-sdk/templates/adopt.md
 364963cp guard-kit/SPEC.md
 4439cp guard-kit/templates/close-triage.md
 353668cp installer/SPEC.md
-426777cp lifecycle-kit/SPEC.md
+438857cp lifecycle-kit/SPEC.md
 8155cp lifecycle-kit/templates/consult.md
 1212cp lifecycle-kit/templates/frames/project-critique.md
 1902cp lifecycle-kit/templates/frames/stage-contract-sweep.md
@@ -147,7 +147,7 @@
 2100cp lifecycle-kit/templates/release-sweep.md
 7644cp lifecycle-kit/templates/stages/align.md
 9812cp lifecycle-kit/templates/stages/build.md
-24181cp lifecycle-kit/templates/stages/close.md
+24652cp lifecycle-kit/templates/stages/close.md
 21511cp lifecycle-kit/templates/stages/scope.md
 10536cp lifecycle-kit/templates/stages/spec.md
 6518cp lifecycle-kit/templates/stages/validate.md

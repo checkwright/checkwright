@@ -14,16 +14,6 @@
 
 ## New Features
 
-### scheduled-judged-audits
-
-[spec: SPEC-scheduled-audits.md] [roadmap: next/adoption] [roadmap-summary: Audit-roster classes an outside scheduler can run as model-judged audits, with a structured verdict record and a due query.]
-
-A generic adopter ask, two adopters: run the audit roster's classes as scheduled, model-judged audits from outside a close session. Three parts, in the ask's priority order. (3, highest) A roster class names its prompt, so an external scheduler hands a due class to `--foreign-run --mode audit` with no scope restated. (2) A structured findings record of a judged sweep: file:line pairs and one verdict word from a per-class declared set (default `clear`, `findings`, `declined`; two listed words is no verdict), with a shape gate checking the record against the tree. (1) A pure due query, taking `--now` and event inputs, over `due:` in an event form or an interval-from-`last:` form (`48h`), printing one fixed-key typed JSON line per due class (`class`, `why`, `prompt`, `scope[]`) and exiting 0 when none is due. Worked example, consumer-owned: a cross-instruction-file contradiction audit, the same topic carrying different rules.
-
-**Deliverable:** design-pending, a feature: the class-to-prompt link, the findings record and its shape gate, and the due query's grammar and emitter arm, each with fixtures, across lifecycle-kit and delegation-kit.
-
-**Cost while deferred:** each adopter's scheduler restates a class's scope in its own prompt, parses a judged sweep's prose for its verdict, and decides due-ness by hand; paid at every scheduled audit. About one iteration with a spec stage, inferred. Horizon `next` until a scope promotes it. Filed 2026-11-29 by prose-command-liveness-pass' close from the lead's inbox bullet. Owner lookup: `audit roster`, `due query`, `judged` in this file and the disposed-findings record, none (a lexical match on the 2026-10-04 `--foreign-run` patch record is another finding); owner lifecycle-kit/SPEC.md §The audit roster and delegation-kit/SPEC.md §The foreign-vendor run.
-
 ## Technical Debt
 
 ### code-span-backtick-runs
@@ -1081,4 +1071,6 @@ Tree-bound hook arms have no docs/hooks page.
 The manual-install PowerShell attestation-verify block has not been run on a Windows host.
 
 ## Done
+
+- scheduled-judged-audits
 

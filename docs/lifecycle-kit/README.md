@@ -35,6 +35,7 @@ Vendor the kit beside [gate-sdk](https://github.com/checkwright/checkwright/tree
    check-authority-claim        # inert until a claim pattern is bound
    check-survey-record          # inert until a survey is filed (--emit file-survey)
    check-audit-roster           # inert until LIFECYCLE_KIT_AUDIT_ROSTER_FILE names a roster
+   check-audit-findings         # inert until LIFECYCLE_KIT_AUDIT_FINDINGS_GLOBS names records
    check-scratch-citation       # no permanent surface points a reader into per-iteration scratch
    check-gap-inbox-neutrality   # inert until a gap is filed (--emit file-gap)
    check-disposed-findings      # inert until a drain discards a finding
@@ -90,6 +91,7 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 "$gates" --emit journal "<finding>"   # append to the resume journal of the stage you entered
 "$gates" --emit journal --lead "<finding>"   # a lead session: append to the lead journal its opener opened
 "$gates" --emit cite-survey "<heading-substring>"   # one carried survey, inline-ready
+"$gates" --emit audit-due --now <YYYY-MM-DDTHH:MM:SSZ> [--event <name>]…   # one JSON line per roster class due now
 "$gates" --emit stage-contract <stage> [--mode sweep]   # a stage's contract for a foreign agent in a clone, which commits nothing
 "$gates" --emit session-id                       # the canonical stamp id, by the derivation order
 "$gates" --emit ruling-staleness ["<ruling name>"…]  # fired conditions, undeclared ones, citing sites

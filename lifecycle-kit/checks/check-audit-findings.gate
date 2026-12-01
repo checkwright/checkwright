@@ -1,0 +1,3 @@
+# graph: couples=knob:LIFECYCLE_KIT_AUDIT_FINDINGS_GLOBS,knob:LIFECYCLE_KIT_AUDIT_VERDICTS,knob:LIFECYCLE_KIT_AUDIT_ROSTER_FILE dir=one valve=none tier=precommit
+# install: on-surface
+# spec: lifecycle-kit/SPEC.md §check-audit-findings — a findings record has its shape, a verdict of its class's set, and every location it cites exists in the tree it names

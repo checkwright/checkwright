@@ -138,6 +138,8 @@ pub const KIT: Kit = Kit {
         Row::indexed("LIFECYCLE_KIT_BOUND_AUTHORITY_RE", &[]),
         Row::scalar("LIFECYCLE_KIT_AUDIT_ROSTER_FILE", ""),
         Row::scalar("LIFECYCLE_KIT_AUDIT_ROSTER_LINE_CAP", "1500"),
+        Row::indexed("LIFECYCLE_KIT_AUDIT_FINDINGS_GLOBS", &[]),
+        Row::indexed("LIFECYCLE_KIT_AUDIT_VERDICTS", &["clear", "findings", "declined"]),
         Row::derived(
             "LIFECYCLE_KIT_PERMANENT_SURFACE_GLOBS",
             Shape::Indexed,
@@ -198,6 +200,18 @@ fn validate(v: &Values) -> Vec<String> {
     }
     if let Some(s) = scalar(v, "LIFECYCLE_KIT_AUDIT_ROSTER_LINE_CAP").filter(|s| *s != "off" && !positive(s)) {
         errs.push(format!("LIFECYCLE_KIT_AUDIT_ROSTER_LINE_CAP '{}' is neither a positive integer nor off", s));
+    }
+    if let Some(words) = indexed(v, "LIFECYCLE_KIT_AUDIT_VERDICTS") {
+        if words.is_empty() {
+            errs.push("LIFECYCLE_KIT_AUDIT_VERDICTS is empty".to_string());
+        }
+        for (n, w) in words.iter().enumerate() {
+            if !crate::gates::audit_roster::word(w) {
+                errs.push(format!("LIFECYCLE_KIT_AUDIT_VERDICTS word '{}' is off the grammar [a-z][a-z0-9-]*", w));
+            } else if words[..n].contains(w) {
+                errs.push(format!("LIFECYCLE_KIT_AUDIT_VERDICTS names '{}' twice", w));
+            }
+        }
     }
     if let Some(b) = scalar(v, "LIFECYCLE_KIT_SESSION_BOUNDARY") {
         if b != "stage" && b != "iteration" {
