@@ -5,3 +5,4 @@
 ---
 
 ci-adopter-bundle-pass scope ab615654 2026-12-01 8c7ecb5d8
+ci-adopter-bundle-pass spec a101fe3f 2026-12-01 ecd548eff
