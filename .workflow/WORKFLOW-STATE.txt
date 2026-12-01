@@ -9,3 +9,4 @@ installer-seed-pass spec ac451e7c 2026-12-01 98b0051e3
 installer-seed-pass align a103a1be 2026-12-01 c8972f7f0
 installer-seed-pass build a3077ca3 2026-12-01 08847b742
 installer-seed-pass build a18767d6 2026-12-01 c81263a97
+installer-seed-pass build aa0012c2 2026-12-01 74d19533c
