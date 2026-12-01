@@ -423,7 +423,7 @@ A **peer** is another project asking this one for a change: a bug fix, a feature
 **The request**, `<id>.md`:
 
 - line 1, `# peer-request v1`;
-- `id: <id>`, `from: <peer>` and `filed: <YYYY-MM-DDTHH:MM:SSZ>` on the next three lines, the time in UTC;
+- `id: <id>`, `from: <peer>` and `filed: <YYYY-MM-DDTHH:MM:SSZ>` on the next three lines, the time a real UTC instant, so an out-of-range clock is malformed;
 - four sections in this order, each a `## ` heading over a body that must not be blank: `## need`, `## repro`, `## wanted`, `## evidence`. Only blank lines stand between the header and `## need`.
 
 A `## ` line inside fenced code is body text. A fence opens on a line whose first character after leading spaces starts a run of three or more backticks or tildes, and closes on a run of at least as many of the same character. A fifth section, a missing or reordered one, a blank body, or a tab in the **need line**, the first non-blank line of `## need`, makes the file malformed: `peer-list` prints the need line into a tab-separated row. A tab elsewhere in a body is body text. `<peer>` is one token from `[a-z0-9][a-z0-9-]*`. It names the peer to the receiver and lives only in the channel.
