@@ -10,6 +10,8 @@ drift-kit registers **no gates**: its surface is a set of advisory `--emit` arms
 
 ## Install
 
+Procedure: steps
+
 Vendor the kit beside [gate-sdk](../gate-sdk/), then:
 
 1. Copy the registry and config into your gates dir (default `scripts/`):

@@ -15,6 +15,8 @@ This file ships in the installer payload; what that payload withholds, and where
 
 ## Install
 
+Procedure: steps
+
 Vendor the kit beside [gate-sdk](https://github.com/checkwright/checkwright/tree/master/gate-sdk/) (required); the queue-facing gate reads the tag syntax [queue-kit](https://github.com/checkwright/checkwright/tree/master/queue-kit/) defines.
 
 1. Register the gates — add to your `gates.list`, **each where its surface exists**:
@@ -71,7 +73,9 @@ Vendor the kit beside [gate-sdk](https://github.com/checkwright/checkwright/tree
 
 2. Adopt the amendment lifecycle — copy `templates/amendment.md` when a designed-but-unimplemented change needs a home. Name it after the feature (`SPEC-<feature>.md`), place it in the owning component's directory (a governance ruling with no component lives at the repo root), and pair it with a queue entry tagged `[spec: SPEC-<feature>.md]`. Merge it into the canonical spec and delete it when the work completes.
 
-3. Optional — reshape the config: copy `templates/canon-config.knobs` into your gates dir and override the manifest set, the spec/amendment names, section set, the Definition-of-Done mode (`exactly-one` / `at-most-one`), the banned-heading set and density budget, the embedded-source language map, or the glossary surface list. Defaults are this repo's layout.
+### Optional
+
+1. Reshape the config: copy `templates/canon-config.knobs` into your gates dir and override the manifest set, the spec/amendment names, section set, the Definition-of-Done mode (`exactly-one` / `at-most-one`), the banned-heading set and density budget, the embedded-source language map, or the glossary surface list. Defaults are this repo's layout.
 
 ## Use
 

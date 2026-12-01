@@ -93,7 +93,7 @@ A repository install commits the profile's kit files, the gate binary and a hand
 | gate-sdk | 760 | 700 | 540 kB |
 | guard-kit | 42 | 30 | 230 kB |
 | lifecycle-kit | 220 | 190 | 430 kB |
-| queue-kit | 84 | 70 | 93 kB |
+| queue-kit | 84 | 70 | 94 kB |
 | site-kit | 74 | 66 | 64 kB |
 
 <!-- install-size:end -->

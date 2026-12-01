@@ -10,6 +10,8 @@ Most of what guard-kit ships is not a gate: its surfaces are hook members of the
 
 ## Install
 
+Procedure: steps
+
 Vendor the kit beside [gate-sdk](../gate-sdk/), then:
 
 1. Copy the config template into your gates dir (default `scripts/`):

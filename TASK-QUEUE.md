@@ -16,16 +16,6 @@
 
 ## Technical Debt
 
-### procedure-install-headings
-
-`check-procedure-declaration` binds here with `CANON_KIT_PROCEDURE_HEADINGS` empty, so arm B is off and no `## Install` step list is held to a declaration. Ten kit READMEs carry one of three to seven steps (canon, context, delegation, doctrine, drift, evidence, guard, lifecycle, queue, site-kit), and a heading member naming Install would red each one.
-
-**Deliverable:** bind the heading set to Install, and give each of the ten sections a `Procedure:` command or a list within `CANON_KIT_PROCEDURE_STEPS_MAX`.
-
-**Cost while deferred:** an undeclared install list goes uncounted by the gate, and a reader follows its steps by hand. About one edit-sweep session over ten READMEs. Filed 2026-11-30 by shard-procedure-pass' close from its build's gap bullet, re-verified by counting each README's Install steps (the bullet named nine; drift-kit's four make ten). Owner lookup: `PROCEDURE_HEADINGS`, `Install section` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-procedure-declaration.
-
-**Lead decision at spec, 2026-12-01 (a lead decision, not a ruling):** this repo binds `CANON_KIT_PROCEDURE_HEADINGS[] = ^Install$` and each of the ten sections opens `Procedure: steps`. Each `Optional —` step moves under an `### Optional` subsection the set does not select, the gate SPEC's valve for a list that is no procedure. This repo's `CANON_KIT_PROCEDURE_STEPS_MAX` rises to 5, the longest required list (evidence-kit's five; context, guard and lifecycle four; delegation, doctrine and site three; canon, queue and each drift subsection two), and no kit default moves. Merging steps into nested lists to stay under 2 is refused, since it games the count. No single command runs a kit install (`init` wires no harness), and a `Procedure: npx …` line would lead the section with a non-primary transport under `check-install-claim` (B). A mechanical edit sweep.
-
 ### toml-package-read-escapes
 
 The installer's source-tree refusal reads the `[package]` name through `package_string` in `native/src/toml_line.rs`, which reads two valid spellings wrongly. A basic string holding a `\u` or `\U` escape, or a quoted key holding one, makes `one_line_value` return nothing, and `is_source_tree` in `native/src/installer/init.rs` reads the error as no name, so the refusal is passed. A multi-line string opened anywhere but right after `=`, as an array element, is not skipped, so a `[package]` header and name line inside it read as the real table. installer/SPEC.md §init says the name is read as TOML reads it.
@@ -1046,4 +1036,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - code-span-backtick-runs
 - docs-cmd-quoted-separator
 - command-liveness-quote-blocks
+- procedure-install-headings
 

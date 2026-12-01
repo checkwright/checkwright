@@ -8,6 +8,8 @@ This file ships in the installer payload; what that payload withholds, and where
 
 ## Install
 
+Procedure: steps
+
 Vendor the kit beside [gate-sdk](../gate-sdk/) (required); the meter's default hook approximation and the session-context hook also expect [queue-kit](../queue-kit/). Then:
 
 1. Register the gates — add to your `gates.list`:
@@ -30,7 +32,9 @@ Vendor the kit beside [gate-sdk](../gate-sdk/) (required); the meter's default h
 
 4. Seed your env profile — the gate binary's `--emit env-probe` arm writes a marker-bounded machine profile (OS, package manager, toolchain versions, absent tools) into `ENV.local.md` and seeds a hand-authored gotchas scaffold above the markers. The file is local-only (gitignore it); re-run on demand when the box changes. The session-context hook emits it when present.
 
-5. Optional — retune: copy `templates/context-config.knobs` into your gates dir and override any knob (surfaces, hook-body command, brevity file/section set/ budget/pointer pattern, env-profile file). Defaults are this repo's layout. Splice `templates/close-brevity.md` into your close skill.
+### Optional
+
+1. Retune: copy `templates/context-config.knobs` into your gates dir and override any knob (surfaces, hook-body command, brevity file/section set/ budget/pointer pattern, env-profile file). Defaults are this repo's layout. Splice `templates/close-brevity.md` into your close skill.
 
 ## Use
 
