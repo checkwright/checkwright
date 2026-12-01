@@ -210,19 +210,11 @@ Adopter-asked, target v0.66.0, the first slice of [kit-adopt-arms](#kit-adopt-ar
 
 ## Technical Debt
 
-### init-agent-file-knob
-
-A defect, adopter-measured: `init` writes the doctrine block to the installer's fixed `AGENT_FILE`, `CLAUDE.md`, ignoring `DOCTRINE_KIT_AGENT_FILE` and `LIFECYCLE_KIT_AGENT_FILE`, so a consumer whose agent file is `AGENTS.md` gets the block in `CLAUDE.md` and a red registration gate. Target v0.64.0.
-
-**Deliverable:** debt: init resolves the agent file through the consumer's knobs, with an installer-smoke case on an `AGENTS.md` consumer.
-
-**Cost while deferred:** every such consumer's install lands red and needs a hand move. About half a build session, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet; the lead's ruling filed it as a release unit, so the drain did not fix it. Re-verified: `native/src/installer/mod.rs` fixes `AGENT_FILE` and `init.rs` reads no agent-file knob. Owner lookup: `AGENT_FILE`, `agent file` in this file and the disposed-findings record, none; owner installer/SPEC.md §What init seeds.
-
 ### init-gates-dir-knob
 
 `init` writes its registry under the installer's fixed `GATES_DIR`, `scripts/`, ignoring `GATE_SDK_GATES_DIR`, so a consumer with its own gates dir gets a second registry. Adopter-asked, target v0.64.0.
 
-**Deliverable:** debt: init resolves the gates dir through the consumer's knob, with an installer-smoke case. Pairs with [init-agent-file-knob](#init-agent-file-knob).
+**Deliverable:** debt: init resolves the gates dir through the consumer's knob, with an installer-smoke case. Pairs with `init-agent-file-knob`.
 
 **Cost while deferred:** such a consumer merges two registries by hand. About half a build session, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: `GATES_DIR` is a constant every init path joins, the knob read only to clear it in a test. Owner lookup: `GATES_DIR`, `gates dir` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
 
@@ -1313,4 +1305,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 ## Done
 
 - validate-concurrent-with-ci
+- init-agent-file-knob
 
