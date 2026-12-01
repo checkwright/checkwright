@@ -196,6 +196,16 @@ Content-tiering's instruction-surface sentence is read at authoring and not gate
 
 **Cost while deferred:** a consumer with its own phase names gets no stage routing. About half a build session with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified by reading §stage-rules' honest limit. Owner lookup: `remap`, `stage-rules` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §stage-rules.
 
+### suite-test-time-hygiene
+
+[spec: evidence-kit/SPEC-suite-test-time-hygiene.md]
+
+evidence-kit diffs a suite run against its baseline and never retries, so a slow test or a wall-clock flake gives no signal. Adopter-asked, target the release after next as asked, so v0.65.0: a per-test time budget and a flake reading over a suite run.
+
+**Deliverable:** design-pending, a feature: spec first settles the consumer runner's per-test timing format, libtest's JSON form one, then the budget and flake readings with fixture cases.
+
+**Cost while deferred:** a slowing or flaky test is found by reading logs. Medium to large, about one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: evidence-kit/SPEC.md names no timing budget or flake reading. Owner lookup: `flake`, `time budget` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §bin/diff-baseline.sh.
+
 ## Technical Debt
 
 ### init-agent-file-knob
@@ -533,16 +543,6 @@ An adopter's scenario results live outside its tracked tree, on build hosts: one
 **Deliverable:** design-pending, a feature: a consumer rule stage on the non-shell tool hooks, its knob, decision classes and payload fields, with guard-tests rows per class.
 
 **Cost while deferred:** the adopter keeps its own guard arms beside the kit's. It moves the decision the guard returns for a non-shell tool call from allow to a consumer's deny or advise, so it lands in a build, never at a close. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading §Consumer rules. Owner lookup: `non-shell`, `CONSUMER_RULES` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Consumer rules.
-
-### suite-test-time-hygiene
-
-[cost: event/low] [surface: evidence-kit]
-
-evidence-kit diffs a suite run against its baseline and never retries, so a slow test or a wall-clock flake gives no signal. Adopter-asked, target the release after next as asked, so v0.65.0: a per-test time budget and a flake reading over a suite run.
-
-**Deliverable:** design-pending, a feature: spec first settles the consumer runner's per-test timing format, libtest's JSON form one, then the budget and flake readings with fixture cases.
-
-**Cost while deferred:** a slowing or flaky test is found by reading logs. Medium to large, about one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: evidence-kit/SPEC.md names no timing budget or flake reading. Owner lookup: `flake`, `time budget` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §bin/diff-baseline.sh.
 
 ### doctrine-reference-mode
 
