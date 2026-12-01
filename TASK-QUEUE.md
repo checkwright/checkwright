@@ -16,6 +16,18 @@
 
 ## New Features
 
+### macos-legs-non-blocking
+
+[spec: SPEC-macos-legs-non-blocking.md]
+
+A macOS arm64 runner-capacity stall, a job no hosted runner acquires, blocks every install-smoke leg: each leg `needs` the whole `native-artifacts` matrix, `aarch64-apple-darwin` included, so the stall holds the push-done read. On 2026-12-01 it cost three reruns on one run and one each on three more. Operator direction, 2026-12-01.
+
+**Deliverable:** design-pending, a feature: each smoke leg needs only its own artifact, and the macOS legs stop gating the next stage step, non-blocking and still reported, read at release. Spec settles the class's name beside the existing held triple, which also refuses the host at install and so is not this.
+
+**Push need (2026-12-01, inside the budget):** the build-end push the set record names; its run is this change's first execution.
+
+**Cost while deferred:** every push whose macOS leg stalls waits on reruns before the next stage starts. About one build session with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Re-verified: `.github/workflows/gates.yml` gives each smoke leg `needs: [native-artifacts, native-artifacts-roster]`. Owner lookup: `non-blocking`, `macos` in this file and the disposed-findings record, none; owner installer/SPEC.md §The consumer smoke.
+
 ## Technical Debt
 
 ### init-agent-file-knob
@@ -519,18 +531,6 @@ Adopter-asked, opt-in, target v0.64.0 beside [runner-member-ordering](#runner-me
 **Deliverable:** a feature: the knob and flag, spec settling whether it reaches registry runs (default `--only` only), with fixture cases.
 
 **Cost while deferred:** a named member that silently does not apply reads as a pass. About half a build session, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: no such knob in the tree. Owner lookup: `REQUIRE_APPLICABLE`, `notApplicable` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
-
-### macos-legs-non-blocking
-
-[cost: iteration/high] [surface: .github]
-
-A macOS arm64 runner-capacity stall, a job no hosted runner acquires, blocks every install-smoke leg: each leg `needs` the whole `native-artifacts` matrix, `aarch64-apple-darwin` included, so the stall holds the push-done read. On 2026-12-01 it cost three reruns on one run and one each on three more. Operator direction, 2026-12-01.
-
-**Deliverable:** design-pending, a feature: each smoke leg needs only its own artifact, and the macOS legs stop gating the next stage step, non-blocking and still reported, read at release. Spec settles the class's name beside the existing held triple, which also refuses the host at install and so is not this.
-
-**Push need (2026-12-01, inside the budget):** the build-end push the set record names; its run is this change's first execution.
-
-**Cost while deferred:** every push whose macOS leg stalls waits on reruns before the next stage starts. About one build session with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Re-verified: `.github/workflows/gates.yml` gives each smoke leg `needs: [native-artifacts, native-artifacts-roster]`. Owner lookup: `non-blocking`, `macos` in this file and the disposed-findings record, none; owner installer/SPEC.md §The consumer smoke.
 
 ### validate-concurrent-with-ci
 
