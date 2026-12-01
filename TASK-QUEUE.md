@@ -1048,10 +1048,3 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 ## Done
 
-- close-surfaces-ignored-members
-- ruling-claim-outside-ledger
-- disposition-basis-class
-- hotfix-ruler-literal-gate
-- init-source-tree-manifest-read
-- foreign-run-review-residue
-
