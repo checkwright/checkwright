@@ -7,6 +7,12 @@ bin/tool.sh
 bash bin/tool.sh
 ```
 
+A separator a string quotes stays inside its command, so the quoted text invokes nothing:
+
+```bash
+echo "then; bash bin/ghost.sh" | bash bin/tool.sh
+```
+
 Vendor an optional config. The destination is the consumer's — not tracked — and
 rides in argument position, so neither `cp` operand is an invocation to resolve:
 

@@ -15,6 +15,8 @@ jobs:
         run: "scripts/build.sh --quiet"
       - name: single-quoted single-line value
         run: 'bash ./scripts/build.sh'
+      - name: a separator a string quotes stays inside its command
+        run: echo "then; bash scripts/absent.sh" && bash scripts/build.sh
       - name: path in argument position is never an invocation
         run: cp scripts/build.sh out/generated.sh
       - name: a $-rooted path is a runtime value, not a token

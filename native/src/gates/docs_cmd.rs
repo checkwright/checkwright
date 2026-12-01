@@ -601,7 +601,7 @@ pub(crate) struct Invocation {
 // `NAME=value` run first, which check-procedure-declaration's arm D reads and (A) does not
 pub(crate) fn invocations(line: &str, assignments: bool) -> Vec<Invocation> {
     let mut out = Vec::new();
-    for seg in split_commands(line) {
+    for seg in crate::bashscan::split_commands(line) {
         let cmd = strip_prompt(seg.trim_start());
         let mut words: Vec<&str> = cmd.split_whitespace().collect();
         if assignments {
@@ -621,40 +621,6 @@ pub(crate) fn invocations(line: &str, assignments: bool) -> Vec<Invocation> {
         };
         out.push(Invocation { segment: cmd.trim().to_string(), words: words[at..].iter().map(|w| (*w).to_string()).collect() });
     }
-    out
-}
-
-// spec: canon-kit/SPEC.md §check-docs-cmd — one fenced line is many commands, split on the
-// shell's own separators before the first word of each is read as an executable
-fn split_commands(line: &str) -> Vec<String> {
-    let b = line.as_bytes();
-    let mut out = Vec::new();
-    let mut cur: Vec<u8> = Vec::new();
-    let mut i = 0usize;
-    while i < b.len() {
-        let two = i + 1 < b.len();
-        if two && b[i] == b'&' && b[i + 1] == b'&' {
-            out.push(String::from_utf8_lossy(&cur).into_owned());
-            cur.clear();
-            i += 2;
-            continue;
-        }
-        if two && b[i] == b'|' && b[i + 1] == b'|' {
-            out.push(String::from_utf8_lossy(&cur).into_owned());
-            cur.clear();
-            i += 2;
-            continue;
-        }
-        if matches!(b[i], b';' | b'|' | b'&') {
-            out.push(String::from_utf8_lossy(&cur).into_owned());
-            cur.clear();
-            i += 1;
-            continue;
-        }
-        cur.push(b[i]);
-        i += 1;
-    }
-    out.push(String::from_utf8_lossy(&cur).into_owned());
     out
 }
 

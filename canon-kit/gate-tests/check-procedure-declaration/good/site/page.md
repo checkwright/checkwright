@@ -22,6 +22,9 @@ Procedure: bash bin/tool.sh check
 ## Release quoted
 Procedure: bash -e "bin/tool.sh" 'run'
 
+## Release echoed
+Procedure: echo "then; bin/gone.sh" && bash bin/tool.sh check
+
 ## Release tools
 Procedure: TOOL_MODE=dist make dist
 

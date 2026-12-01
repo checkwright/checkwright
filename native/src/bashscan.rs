@@ -453,6 +453,93 @@ pub fn command_placements(text: &str) -> Vec<Placed> {
     scan(text, true).placed
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum Ctx {
+    Dq,
+    Sub(usize),
+    Tick,
+}
+
+// spec: canon-kit/SPEC.md §check-docs-cmd — one line is many commands, cut at `;`, `&`, `&&`, `||`, `|`
+// and `|&` where the shell reads a separator: outside quotes and escapes, a substitution's body
+// included, so a separator a string quotes stays inside its command
+pub fn split_commands(line: &str) -> Vec<String> {
+    let b = line.as_bytes();
+    let (mut out, mut stack, mut sq) = (Vec::new(), Vec::<Ctx>::new(), false);
+    let (mut start, mut i) = (0usize, 0usize);
+    while i < b.len() {
+        let c = b[i];
+        if sq {
+            sq = c != b'\'';
+            i += 1;
+            continue;
+        }
+        if c == b'\\' {
+            i += 2;
+            continue;
+        }
+        let top = stack.last().copied();
+        if c == b'$' && at(b, i + 1) == b'(' {
+            stack.push(Ctx::Sub(0));
+            i += 2;
+            continue;
+        }
+        if c == b'`' {
+            if top == Some(Ctx::Tick) {
+                stack.pop();
+            } else {
+                stack.push(Ctx::Tick);
+            }
+            i += 1;
+            continue;
+        }
+        if top == Some(Ctx::Dq) {
+            if c == b'"' {
+                stack.pop();
+            }
+            i += 1;
+            continue;
+        }
+        let width = match c {
+            b'\'' => {
+                sq = true;
+                0
+            }
+            b'"' => {
+                stack.push(Ctx::Dq);
+                0
+            }
+            b'(' => {
+                if let Some(Ctx::Sub(n)) = stack.last_mut() {
+                    *n += 1;
+                }
+                0
+            }
+            b')' => {
+                match stack.last_mut() {
+                    Some(Ctx::Sub(0)) => {
+                        stack.pop();
+                    }
+                    Some(Ctx::Sub(n)) => *n -= 1,
+                    _ => {}
+                }
+                0
+            }
+            b'&' if at(b, i + 1) == b'&' => b"&&".len(),
+            b'|' if matches!(at(b, i + 1), b'|' | b'&') => b"||".len(),
+            b';' | b'&' | b'|' => b";".len(),
+            _ => 0,
+        };
+        if width > 0 {
+            out.push(line[start..i].to_string());
+            start = i + width;
+        }
+        i += width.max(1);
+    }
+    out.push(line[start..].to_string());
+    out
+}
+
 fn scan(text: &str, pair_ticks: bool) -> Scan {
     let mut s = Scan {
         cmdpos: true,
@@ -762,6 +849,21 @@ fn separator(b: &[u8], i: usize) -> Sep {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: canon-kit/SPEC.md §check-docs-cmd — the split cuts at a separator the shell reads, never
+    // at one a string quotes or an escape guards, and cuts inside a substitution's body as before
+    #[test]
+    fn the_split_cuts_outside_quotes_and_inside_substitutions() {
+        let s = |l: &str| split_commands(l);
+        assert_eq!(s("a; b && c || d | e |& f & g"), vec!["a", " b ", " c ", " d ", " e ", " f ", " g"]);
+        assert_eq!(s(r#"bash "bin/a;b.sh" | x"#), vec![r#"bash "bin/a;b.sh" "#, " x"]);
+        assert_eq!(s("echo 'a|b&c'; y"), vec!["echo 'a|b&c'", " y"]);
+        assert_eq!(s(r"find . -exec rm {} \; ; z"), vec![r"find . -exec rm {} \; ", " z"]);
+        assert_eq!(s(r#"x="$(a; bash bin/b.sh)""#), vec![r#"x="$(a"#, r#" bash bin/b.sh)""#]);
+        assert_eq!(s("v=`a | b`; c"), vec!["v=`a ", " b`", " c"]);
+        assert_eq!(s(r#"echo "$(f "q;r")"; g"#), vec![r#"echo "$(f "q;r")""#, " g"]);
+        assert_eq!(s("$(a (b; c)); d"), vec!["$(a (b", " c))", " d"]);
+    }
 
     fn words(text: &str, kind: Kind) -> Vec<String> {
         command_positions(text)

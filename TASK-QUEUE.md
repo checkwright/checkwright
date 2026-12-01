@@ -24,16 +24,6 @@
 
 **Cost while deferred:** a span in a quoted paragraph that follows one with an unbalanced backtick is joined wrongly, which can hide a dead command or red a live one. It needs an unbalanced backtick inside a blockquote, and a consumer must have armed the gate. Filed 2026-11-29 by foreign-run-workspace-pass' close from its second-vendor review, re-verified by reading `BlockSink::on_pflush`, `unquoted` and the gate's suite. Owner lookup: `blockquote`, `quote depth` in this file and the disposed-findings record, none. Owner canon-kit/SPEC.md §check-command-liveness.
 
-### docs-cmd-quoted-separator
-
-The segment split `check-docs-cmd` (A), `check-action-run-path` and `check-procedure-declaration` arm D share is not quote-aware: it cuts a line at every `;`, `|` or `&` with no quote state, so `bash "bin/a;b.sh"` reads as two segments and arm D reds the fragment as an untracked path.
-
-**Deliverable:** route the split through the crate's shell scanner, judged for each of the three gates, with a fixture case per gate holding a quoted separator.
-
-**Cost while deferred:** a false positive on a quoted separator; the filing build found no declaration or fence in this tree holding one. About half a build session. Filed 2026-11-30 by stacked-head-pass' close from its build's gap bullet, re-verified by reading the split's loop, which carries no quote state. Owner lookup: `split_commands`, `quote-aware` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-docs-cmd.
-
-**Decided at spec, 2026-12-01:** the scanner is `native/src/bashscan.rs`, the one arm D already reads its program word through (gate-sdk/SPEC.md §port-blockers). The split moves into it and yields each command its state machine places in command position, inside a substitution included, cut at `;`, `&`, `&&`, `||`, `|` and `|&` outside quotes, so no invocation the split reads today is lost. `invocations` stays the one holder all three gates call: (A) and `check-action-run-path` change only where a separator sat inside quotes, and arm D's segment reaches `program_word` whole. canon-kit/SPEC.md §check-docs-cmd (A) says segments split outside quotes. Each gate's fixture case reds before the fix.
-
 ### procedure-install-headings
 
 `check-procedure-declaration` binds here with `CANON_KIT_PROCEDURE_HEADINGS` empty, so arm B is off and no `## Install` step list is held to a declaration. Ten kit READMEs carry one of three to seven steps (canon, context, delegation, doctrine, drift, evidence, guard, lifecycle, queue, site-kit), and a heading member naming Install would red each one.
@@ -1062,4 +1052,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 - scheduled-judged-audits
 - code-span-backtick-runs
+- docs-cmd-quoted-separator
 
