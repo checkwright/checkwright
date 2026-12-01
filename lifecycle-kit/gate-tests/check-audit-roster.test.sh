@@ -122,6 +122,8 @@ write_named "$named" audits/sweep.md "src 'src/*.txt'"
 check_case "e-resolves" "$named" roster.txt 0 "0 current-iteration last stamp(s) checked against the state file, 3 prompt or pathspec name(s) resolved"
 write_named "$named" audits/untracked.md src
 check_case "e-untracked-prompt" "$named" roster.txt 1 "prompt names audits/untracked.md, which the index does not track"
+write_named "$named" src src
+check_case "e-directory-prompt" "$named" roster.txt 1 "prompt names src, which the index does not track as a file"
 write_named "$named" audits/sweep.md "src lib"
 check_case "e-pathspec-matches-nothing" "$named" roster.txt 1 "paths pathspec 'lib' matches no tracked path"
 
@@ -129,5 +131,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-audit-roster.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-audit-roster.test.sh: clean (assertion D held, missing, admitting a stamped pre-stamp and skipping a past iteration and a '-' stage; empty-knob, absent and header-only inert shapes; the line cap reds at its default and is skipped at off; assertion E resolving a prompt and pathspecs, red on an untracked prompt and on a pathspec matching nothing, 12 cases)"
+echo "check-audit-roster.test.sh: clean (assertion D held, missing, admitting a stamped pre-stamp and skipping a past iteration and a '-' stage; empty-knob, absent and header-only inert shapes; the line cap reds at its default and is skipped at off; assertion E resolving a prompt and pathspecs, red on an untracked prompt, on a tracked directory named as the prompt and on a pathspec matching nothing, 13 cases)"
 exit 0

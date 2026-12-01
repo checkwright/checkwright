@@ -6,7 +6,7 @@
 
   **Set record**
 
-  **The unit set (2026-12-01, scope, composed under installer-only adoption, operator direction, 2026-12-01, lead-relayed; the composition a lead decision, not a ruling):** the feature [init-lockless-config-claim](#init-lockless-config-claim) leads: probed at this scope, a first `init` over a hand-vendored tree silently replaces the adopter's config and registry, the very move both adopter projects are asked to make. The spec stage authors and promotes it on the installer surface. With it six debts: [speckit-pin-current](#speckit-pin-current), the catalog submission's one tree gap left; [selection-probe-claude-argv](#selection-probe-claude-argv), the evaluator probe's owed first step, its same-day re-run by build or the lead; and four adopter ride-alongs, the canon-kit reader pair [ansi-c-quote-command-split](#ansi-c-quote-command-split) and [single-backtick-span-readers](#single-backtick-span-readers), which share `check-docs-cmd`'s fixture suite and one release declaration, and the audit pair [audit-roster-prompt-directory](#audit-roster-prompt-directory) and `audit-due-pre-stamp-precedence` beside the due query an adopter builds on. Composition: bundled; drain 7 against inflow 3.6. Supersession: none, the edited names searched across the pool and the icebox.
+  **The unit set (2026-12-01, scope, composed under installer-only adoption, operator direction, 2026-12-01, lead-relayed; the composition a lead decision, not a ruling):** the feature [init-lockless-config-claim](#init-lockless-config-claim) leads: probed at this scope, a first `init` over a hand-vendored tree silently replaces the adopter's config and registry, the very move both adopter projects are asked to make. The spec stage authors and promotes it on the installer surface. With it six debts: [speckit-pin-current](#speckit-pin-current), the catalog submission's one tree gap left; [selection-probe-claude-argv](#selection-probe-claude-argv), the evaluator probe's owed first step, its same-day re-run by build or the lead; and four adopter ride-alongs, the canon-kit reader pair [ansi-c-quote-command-split](#ansi-c-quote-command-split) and [single-backtick-span-readers](#single-backtick-span-readers), which share `check-docs-cmd`'s fixture suite and one release declaration, and the audit pair `audit-roster-prompt-directory` and `audit-due-pre-stamp-precedence` beside the due query an adopter builds on. Composition: bundled; drain 7 against inflow 3.6. Supersession: none, the edited names searched across the pool and the icebox.
 
   **The pushes (2026-12-01, scope, inside the budget):** push need 2 against 2, one mid-iteration push after build serving the Spec Kit pin's companion job and the feature's hosted consumer-smoke legs, then the closing push. The cut that fits 1 lets the closing push carry both, a red there spending close's hotfix allowance.
 
@@ -45,14 +45,6 @@ The claude row of `DRIFT_KIT_SELECTION_AGENTS` in `scripts/drift-config.knobs` r
 **Cost while deferred:** the extension's install is proven only on a Spec Kit release no catalog reader runs. About a quarter of a build session plus the watched push. Filed 2026-12-01 by scope from the catalog-preparation probe.
 
 **Push need (2026-12-01, inside the budget):** the mid-iteration push after build, shared with [init-lockless-config-claim](#init-lockless-config-claim), since only the remote companion job installs Spec Kit. Owner lookup: `toolkits.list`, `speckit pin` in this file and the disposed-findings record, none; owner companion/SPEC.md §The toolkit legs.
-
-### audit-roster-prompt-directory
-
-`check-audit-roster` assertion E asks `git ls-files` for a `prompt:` under a `:(literal)` pathspec, which matches a tracked directory recursively, so `prompt: native/src` passes though it names no tracked file (lifecycle-kit/SPEC.md §check-audit-roster, assertion E).
-
-**Deliverable:** debt: assertion E compares each listed path with the prompt exactly, with a bad-fixture block whose `prompt:` names a tracked directory.
-
-**Cost while deferred:** a roster naming a directory as its prompt passes, and the due query hands a scheduler a prompt it cannot read as a file. About a quarter of a build session, lifecycle-kit's fixture suite the fan-out. Filed 2026-12-01 by scheduled-audits-pass' close as a gap bullet, promoted at the next scope. Re-verified by reading the assertion's pathspec in `native/src/gates/audit_roster.rs`. Owner lookup: `prompt:`, `:(literal)` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §check-audit-roster.
 
 ### ansi-c-quote-command-split
 
@@ -1097,4 +1089,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 ## Done
 
 - audit-due-pre-stamp-precedence
+- audit-roster-prompt-directory
 

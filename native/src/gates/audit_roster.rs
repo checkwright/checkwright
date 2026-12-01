@@ -339,8 +339,8 @@ fn resolved(roster: &Roster) -> Result<(Vec<(usize, String)>, usize), String> {
     for b in &roster.blocks {
         if let Some((p, fnr)) = b.value("prompt").filter(|v| !v.0.is_empty()) {
             probed += 1;
-            if listed(&format!(":(literal){}", p))?.is_empty() {
-                findings.push((fnr, format!("prompt names {}, which the index does not track", p)));
+            if !listed(&format!(":(literal){}", p))?.iter().any(|f| f == p) {
+                findings.push((fnr, format!("prompt names {}, which the index does not track as a file", p)));
             }
         }
         let fnr = b.value("paths").map_or(b.first, |v| v.1);

@@ -1580,7 +1580,7 @@ Five assertions, over each block of the configured roster (§The audit roster).
 - **(B) Line cap.** No line exceeds `LIFECYCLE_KIT_AUDIT_ROSTER_LINE_CAP` bytes, skipped at `off`.
 - **(C) Unique class.** `class` slugs are unique.
 - **(D) Stamped stage.** A `last` whose `<iteration>` equals the queue header's iteration names a stage the state file stamped for that iteration; a `last` whose stage is `-` is skipped.
-- **(E) Resolved names.** A `prompt:` names a file the index tracks, and each `paths:` pathspec matches at least one tracked path (`git ls-files -- <pathspec>`).
+- **(E) Resolved names.** A `prompt:` names a file the index tracks, compared with the listed path exactly so a tracked directory fails, and each `paths:` pathspec matches at least one tracked path (`git ls-files -- <pathspec>`).
 
 A key found later in the block than expected reports every key dropped before it and keeps its own line, so a lost `due:` reads as the missing field it is rather than as a cascade of misplaced ones. An optional key out of its place, or repeated, is reported and its line consumed. A `corpus` value opening `surfaces:` must name at least one surface.
 
