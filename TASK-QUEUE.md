@@ -14,6 +14,18 @@
 
 ## New Features
 
+### init-lockless-config-claim
+
+[spec: SPEC-init-unwritten-config.md]
+
+A first `init` over a tree already holding consumer config overwrites it silently. Probed 2026-12-01 with the v0.61.0 package on a scratch repository vendored by hand per installer/SPEC.md §Vendoring without the installer, with no `checkwright.lock`: `init --profile prose` exited 0, and its commit replaced an edited `scripts/canon-config.knobs` with the template, dropping the adopter's knob line, and rewrote a hand-written `scripts/gates.list`, dropping a hand-registered gate. `--dry-run` flagged neither. installer/SPEC.md §init claims nothing on a first install, while its registry hand-off says `init` protects an edited registry. Kit directories copied with `SPEC.md` and `smoke/` keep both, since `init` never deletes.
+
+**Deliverable:** a feature: a first install meeting a config file or registry it did not write keeps and reports it, or merges it under the rule the spec settles, `--force` taking `init`'s file; `--dry-run` names each; a consumer-smoke leg over a hand-vendored tree; and installer/SPEC.md gains the move from a hand-vendored tree onto the installer, the withheld `SPEC.md` and `smoke/` among its leftovers.
+
+**Cost while deferred:** every adopter moving onto the installer (operator direction, 2026-12-01) loses its config edits and hand-registered gates on the first run, silently, recoverable only from the prior commit. About one spec and one build session. Filed 2026-12-01 by scope from its installer-friction probe. Owner lookup: `first install`, `hand-vendored`, `lockless` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
+
+**Push need (2026-12-01, inside the budget):** the mid-iteration push after build, shared with [speckit-pin-current](#speckit-pin-current), since the new consumer-smoke leg runs on the hosted macOS and Windows legs no local run reaches.
+
 ## Technical Debt
 
 ### selection-probe-claude-argv
@@ -49,6 +61,8 @@ lifecycle-kit/templates/stages/close.md step 8 says a machine-due block is due w
 **Deliverable:** debt: the SPEC states the precedence for a machine-form block and the step cites it; the due query's contract is untouched unless the ruling moves it into the query, which would make this a feature.
 
 **Cost while deferred:** a close session decides a pre-stamped machine-due class by its own reading, so two closes can sweep or skip the same row. One spec-and-align pass, a template and a SPEC sentence. Filed 2026-12-01 by scheduled-audits-pass' close as a gap bullet, promoted at the next scope. Re-verified by reading step 8 beside §The audit roster's `last` paragraph. Owner lookup: `pre-stamp`, `audit-due` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The audit roster.
+
+**Decided at spec, 2026-12-01:** the pre-stamp reading adds to the query's, since §The audit roster already says a pre-stamp's audit is still owed and the query reads `<at>` only as an interval's start. The sentence build lands after that paragraph's pre-stamp sentence: "A block whose `due:` has the machine form is swept where the due query prints it or where its `last:` is a pre-stamp: a pre-stamp's time starts the interval but discharges no audit, and the review's restamp, naming its own stage, ends the pre-stamp." Step 8's first machine-form sentence ends "or where its `last:` is a pre-stamp (lifecycle-kit/SPEC.md §The audit roster)", and its parenthesis on pre-stamps cites the same section. The due query's contract and code are untouched.
 
 ### ansi-c-quote-command-split
 
@@ -345,18 +359,6 @@ The string reader `quoted` in `native/src/toml_line.rs` admits a raw control cha
 **Deliverable:** debt: the `openspec` line moved to the current release, with the recipe and fixture tree changes the companion job demands.
 
 **Cost while deferred:** an OpenSpec 2 adopter's battery may red on the toolkit's own skill files where the recipe was proven only on 1.x. Unmeasured until the job runs; about half a build session. Filed 2026-12-01 by scope beside [speckit-pin-current](#speckit-pin-current); it gates no catalog submission. Owner lookup: as that entry's, none; owner companion/SPEC.md §The toolkit legs.
-
-### init-lockless-config-claim
-
-[cost: event/high] [surface: installer]
-
-A first `init` over a tree already holding consumer config overwrites it silently. Probed 2026-12-01 with the v0.61.0 package on a scratch repository vendored by hand per installer/SPEC.md §Vendoring without the installer, with no `checkwright.lock`: `init --profile prose` exited 0, and its commit replaced an edited `scripts/canon-config.knobs` with the template, dropping the adopter's knob line, and rewrote a hand-written `scripts/gates.list`, dropping a hand-registered gate. `--dry-run` flagged neither. installer/SPEC.md §init claims nothing on a first install, while its registry hand-off says `init` protects an edited registry. Kit directories copied with `SPEC.md` and `smoke/` keep both, since `init` never deletes.
-
-**Deliverable:** a feature: a first install meeting a config file or registry it did not write keeps and reports it, or merges it under the rule the spec settles, `--force` taking `init`'s file; `--dry-run` names each; a consumer-smoke leg over a hand-vendored tree; and installer/SPEC.md gains the move from a hand-vendored tree onto the installer, the withheld `SPEC.md` and `smoke/` among its leftovers.
-
-**Cost while deferred:** every adopter moving onto the installer (operator direction, 2026-12-01) loses its config edits and hand-registered gates on the first run, silently, recoverable only from the prior commit. About one spec and one build session. Filed 2026-12-01 by scope from its installer-friction probe. Owner lookup: `first install`, `hand-vendored`, `lockless` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
-
-**Push need (2026-12-01, inside the budget):** the mid-iteration push after build, shared with [speckit-pin-current](#speckit-pin-current), since the new consumer-smoke leg runs on the hosted macOS and Windows legs no local run reaches.
 
 ## Icebox
 
