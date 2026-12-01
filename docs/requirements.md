@@ -102,7 +102,7 @@ The gate binary is one file and differs per target, so it is measured at each re
 
 <!-- install-binary:begin -->
 
-On `linux x86_64`, the gate binary `init` placed is **14.8 MB**, measured at v0.62.0.
+On `linux x86_64`, the gate binary `init` placed is **14.9 MB**, measured at v0.63.0.
 
 <!-- install-binary:end -->
 
@@ -112,7 +112,7 @@ The pre-commit hook runs the gates your profile registers whose triggers match t
 
 <!-- commit-cost:begin -->
 
-On `linux x86_64` with `14` logical CPUs, the hook ran `47` pre-commit gates over every tracked file in **191 ms**, the median of three, measured at v0.62.0.
+On `linux x86_64` with `14` logical CPUs, the hook ran `47` pre-commit gates over every tracked file in **180 ms**, the median of three, measured at v0.63.0.
 
 <!-- commit-cost:end -->
 
