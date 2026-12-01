@@ -30,6 +30,8 @@ pub const KNOBS: &[&str] = &[
     "EVIDENCE_KIT_STATEMENT_FILE",
     "EVIDENCE_KIT_STATEMENT_WRITE_CMD",
     "EVIDENCE_KIT_TREE_UNTRACKED",
+    "EVIDENCE_KIT_REUSE_SUITES",
+    "EVIDENCE_KIT_REUSE_IGNORE",
     "EVIDENCE_KIT_CONTROLS",
     "EVIDENCE_KIT_CONTROL_*",
     "GATE_SDK_KIT_DIRS",
@@ -87,6 +89,8 @@ struct Cfg {
     statement: String,
     write_cmd: Vec<String>,
     untracked: String,
+    reuse: Vec<String>,
+    reuse_ignore: Vec<String>,
     controls: Vec<String>,
     control_family: Vec<(String, String)>,
 }
@@ -109,6 +113,8 @@ fn config() -> Result<Cfg, Refusal> {
         statement: scalar("EVIDENCE_KIT_STATEMENT_FILE")?,
         write_cmd: walk::knob_array("EVIDENCE_KIT_STATEMENT_WRITE_CMD").map_err(guard)?,
         untracked: scalar("EVIDENCE_KIT_TREE_UNTRACKED")?,
+        reuse: walk::knob_array("EVIDENCE_KIT_REUSE_SUITES").map_err(guard)?,
+        reuse_ignore: walk::knob_array("EVIDENCE_KIT_REUSE_IGNORE").map_err(guard)?,
         controls: walk::knob_array("EVIDENCE_KIT_CONTROLS").map_err(guard)?,
         control_family: walk::knob_prefix(evidence::CONTROL_PREFIX).map_err(guard)?,
     })
@@ -198,6 +204,62 @@ fn own_write(path: &str, tmpdir: &str, statement: Option<&str>) -> bool {
     walk::under(tmpdir, path) || statement.is_some_and(|s| walk::at_or_under(s, path))
 }
 
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — the reuse read's inputs fixed for the run;
+// `dir` is the directory the run's `.` and the ignored pathspecs read against
+struct Reuse<'a> {
+    dir: &'a str,
+    key: &'a str,
+    today: &'a str,
+    ignore: &'a [String],
+}
+
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — only a suite the consumer names is asked, and
+// never one a control names, whose control a reused line would leave unwitnessed
+fn asked(reuse: &[String], controls: &[evidence::Control], suite: &str) -> bool {
+    reuse.iter().any(|s| s == suite) && !controls.iter().any(|c| c.suite == suite)
+}
+
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — the reuse read: the short commit of the suite's
+// line where every condition holds, `None` where one fails and the suite runs; a git that could not
+// start is the run's exit 3, and a git answering non-zero is a condition unmet
+fn reused(r: &Reuse, manifest_text: &str, suite: &str, cmd: &str) -> Result<Option<String>, String> {
+    let mut grammar = Vec::new();
+    let line = evidence::data_lines(manifest_text).into_iter().rev().find_map(|l| {
+        crate::gates::evidence_manifest::suite_line(l, true, &mut grammar).filter(|f| f[0] == r.key && f[1] == suite)
+    });
+    let Some(f) = line else {
+        return Ok(None);
+    };
+    let commit = f[8].strip_prefix("commit=").unwrap_or("");
+    let judged = f[6] == "verdict=clean"
+        && f[9] == "tree=clean"
+        && f[10].strip_prefix("cmd=") == Some(cmd)
+        && f[7] == r.today
+        && crate::provenance::object_id(commit);
+    if !judged {
+        return Ok(None);
+    }
+    let git = |args: &[&str]| {
+        let mut argv = vec!["-C", r.dir];
+        argv.extend_from_slice(args);
+        proc::run(&programs::GIT, &argv)
+    };
+    if git(&["merge-base", "--is-ancestor", commit, "HEAD"])?.code() != Some(0) {
+        return Ok(None);
+    }
+    let excludes: Vec<String> = r.ignore.iter().map(|p| format!(":(exclude){}", p)).collect();
+    let mut diff = vec!["diff", "--quiet", "--no-ext-diff", commit, "HEAD", "--", "."];
+    diff.extend(excludes.iter().map(String::as_str));
+    if git(&diff)?.code() != Some(0) {
+        return Ok(None);
+    }
+    let status = git(&["status", "--porcelain", "-z", "--untracked-files=no"])?;
+    if !status.stdout().is_some_and(<[u8]>::is_empty) {
+        return Ok(None);
+    }
+    Ok(Some(commit[..7].to_string()))
+}
+
 // spec: evidence-kit/SPEC.md §bin/run-validate.sh — the whole input arrives as knobs, so the
 // member takes no argument and any word is refused before the lock is claimed: a `--help` read as
 // nothing would start a full producer run.
@@ -271,6 +333,9 @@ fn dispatch(args: &[String]) -> Result<i32, Refusal> {
     } else {
         String::new()
     };
+    let manifest_text = read_or_empty(&cfg.manifest);
+    let here = walk::cwd().map_err(failed)?;
+    let reuse = Reuse { dir: &here, key: &key, today: &today, ignore: &cfg.reuse_ignore };
 
     for suite in &cfg.suites {
         let cmd = evidence::suite_cmd(&cfg.run_family, suite);
@@ -279,6 +344,19 @@ fn dispatch(args: &[String]) -> Result<i32, Refusal> {
                 "suite '{}' has no EVIDENCE_KIT_RUN_{} command configured",
                 suite, suite
             )));
+        }
+
+        // spec: evidence-kit/SPEC.md §bin/run-validate.sh — asked before the pre-hook, so a reused
+        // suite runs nothing and adds no line
+        if asked(&cfg.reuse, &controls, suite) {
+            let digest = evidence::command_digest(&cmd, &evidence::parser_for(&cfg.parser_family, suite, &cfg.parser));
+            if let Some(short) = reused(&reuse, &manifest_text, suite, &digest).map_err(failed)? {
+                println!(
+                    "run-validate: {} reused — clean at {}, content equal outside EVIDENCE_KIT_REUSE_IGNORE",
+                    suite, short
+                );
+                continue;
+            }
         }
 
         // spec: evidence-kit/SPEC.md §bin/run-validate.sh — a failing pre-hook aborts the run at
@@ -404,6 +482,13 @@ fn dispatch(args: &[String]) -> Result<i32, Refusal> {
             control_lines.push(line);
         }
         rows.push(row);
+    }
+
+    // spec: evidence-kit/SPEC.md §bin/run-validate.sh — a run whose every suite was reused ran
+    // nothing: no Statement, and no fold, so the manifest stays byte for byte as it was
+    if rows.is_empty() {
+        eprintln!("run-validate: every suite reused — nothing ran, no Statement written or stored");
+        return Ok(overall);
     }
 
     // spec: evidence-kit/SPEC.md §bin/run-validate.sh — staged before the fold so a staging failure
@@ -697,6 +782,85 @@ mod tests {
             let err = dispatch(&[word.to_string()]).expect_err("an argument ran the spine");
             assert_eq!(err.code, 2);
             assert!(err.message.contains(word), "{}", err.message);
+        }
+    }
+
+    fn git_in(dir: &Path, args: &[&str]) -> String {
+        let mut full = vec!["-C", dir.to_str().unwrap(), "-c", "user.name=t", "-c", "user.email=t@e.test", "-c", "commit.gpgsign=false"];
+        full.extend_from_slice(args);
+        let done = proc::run(&programs::GIT, &full).expect("git did not run");
+        let out = done.stdout().unwrap_or_else(|| panic!("git {:?}: {:?}", args, done.failure_report()));
+        String::from_utf8_lossy(out).trim().to_string()
+    }
+
+    fn suite_row(commit: &str, verdict: &str, date: &str, tree: &str, cmd: &str) -> String {
+        evidence::SuiteLine {
+            key: "iter".into(),
+            suite: "unit".into(),
+            log: "a".repeat(64),
+            counts: (1, 0, 0),
+            verdict: verdict.into(),
+            date: date.into(),
+            commit: commit.into(),
+            tree: tree.into(),
+            cmd: cmd.into(),
+            origin: "imported".into(),
+        }
+        .render()
+    }
+
+    // spec: evidence-kit/SPEC.md §bin/run-validate.sh — the reuse read's cases over a scratch
+    // repository: a clean line at HEAD, or behind it by a commit touching only an ignored path, is
+    // reused; every other condition unmet runs the suite
+    #[test]
+    fn the_reuse_read_reuses_only_a_clean_line_on_equal_content() {
+        let _knobs = crate::knobenv::lock();
+        let dir = std::env::temp_dir().join(format!("cw-reuse-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join(".workflow")).unwrap();
+        git_in(&dir, &["init", "-q"]);
+        std::fs::write(dir.join("src.txt"), "a\n").unwrap();
+        std::fs::write(dir.join(".workflow/state"), "1\n").unwrap();
+        git_in(&dir, &["add", "-A"]);
+        git_in(&dir, &["commit", "-q", "-m", "base"]);
+        let base = git_in(&dir, &["rev-parse", "HEAD"]);
+        let (cmd, today) = ("c".repeat(64), "2026-12-02");
+        let ignore = vec![".workflow/".to_string()];
+        let top = dir.display().to_string();
+        let r = Reuse { dir: &top, key: "iter", today, ignore: &ignore };
+        let ask = |line: &str| reused(&r, &format!("# contract: evidence-manifest v2\n{}\n", line), "unit", &cmd).unwrap();
+        let short = Some(base[..7].to_string());
+
+        assert_eq!(ask(&suite_row(&base, "clean", today, "clean", &cmd)), short, "a clean line at HEAD");
+        assert_eq!(ask(&suite_row(&base, "clean", today, "clean", &"d".repeat(64))), None, "a cmd= mismatch");
+        assert_eq!(ask(&suite_row(&base, "clean", today, "modified", &cmd)), None, "a tree=modified line");
+        assert_eq!(ask(&suite_row(&base, "new-failures", today, "clean", &cmd)), None, "a new-failures line");
+        assert_eq!(ask(&suite_row(&base, "clean", "2026-12-01", "clean", &cmd)), None, "an earlier date");
+        assert_eq!(ask(&suite_row(&base, "clean", today, "clean", &cmd).replacen("iter", "other", 1)), None, "another key");
+        assert_eq!(ask(&suite_row(&"e".repeat(40), "clean", today, "clean", &cmd)), None, "a commit not here");
+
+        std::fs::write(dir.join(".workflow/state"), "2\n").unwrap();
+        git_in(&dir, &["commit", "-q", "-am", "stamp"]);
+        assert_eq!(ask(&suite_row(&base, "clean", today, "clean", &cmd)), short, "one commit behind, an ignored path");
+
+        std::fs::write(dir.join("src.txt"), "b\n").unwrap();
+        assert_eq!(ask(&suite_row(&base, "clean", today, "clean", &cmd)), None, "a dirty tracked worktree");
+        git_in(&dir, &["commit", "-q", "-am", "edit"]);
+        assert_eq!(ask(&suite_row(&base, "clean", today, "clean", &cmd)), None, "a commit touching another path");
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    // spec: evidence-kit/SPEC.md §bin/run-validate.sh — a suite outside the reuse roster, or one a
+    // control names, is never asked, and an empty roster asks no suite and reads no line
+    #[test]
+    fn only_a_named_uncontrolled_suite_is_asked() {
+        let names = |n: &[&str]| n.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let control = evidence::Control { name: "k".into(), suite: "b".into(), scenario: "s".into(), env: Vec::new() };
+        assert!(asked(&names(&["a", "b"]), &[], "a"));
+        assert!(!asked(&names(&["a"]), &[], "b"), "a suite outside the roster");
+        assert!(!asked(&names(&["a", "b"]), &[control], "b"), "a suite with a declared control");
+        for s in ["a", "b", "c"] {
+            assert!(!asked(&[], &[], s), "an empty roster asks {}", s);
         }
     }
 

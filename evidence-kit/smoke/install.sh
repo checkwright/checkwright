@@ -128,3 +128,28 @@ out="$(_es --run-validate)" && [[ "$out" == *"Statement stored by EVIDENCE_KIT_S
 out="$(_es --verify-gate-run)" && [[ "$out" == *"clean"*"ahead=0"* ]] \
     || { echo "smoke(statement): the verify arm did not read the stored note clean: $out" >&2; exit 1; }
 rm -rf "$es"
+
+# spec: evidence-kit/SPEC.md §bin/run-validate.sh — the reuse read end to end: a run, a commit touching only an ignored path, then a second run that reuses the suite and leaves the manifest byte-identical
+es="$PWD/.tmp/reuse-smoke"
+rm -rf "$es"; mkdir -p "$es/.workflow" "$es/scripts" "$es/.tmp"
+printf '# baseline\ngreen green pass\n' > "$es/.workflow/validate-baseline.txt"
+printf '# contract: evidence-manifest v2\n' > "$es/.workflow/validate-evidence.txt"
+cat > "$es/scripts/evidence-config.knobs" <<'EOF'
+EVIDENCE_KIT_SUITES[] = green
+EVIDENCE_KIT_RUN_ID = smoke
+EVIDENCE_KIT_RUN_green = true
+EVIDENCE_KIT_REUSE_SUITES[] = green
+EVIDENCE_KIT_REUSE_IGNORE[] = .workflow/
+EOF
+printf '.tmp/\n' > "$es/.gitignore"
+( cd "$es" && git init -q . && git config user.name smoke && git config user.email smoke@example.invalid \
+    && git add -A && git commit -q -m base ) >/dev/null 2>&1
+_es --run-validate >/dev/null \
+    || { echo "smoke(reuse): the first run did not exit 0" >&2; exit 1; }
+( cd "$es" && git commit -q -am evidence ) >/dev/null 2>&1
+cp "$es/.workflow/validate-evidence.txt" "$es/.tmp/manifest.before"
+out="$(_es --run-validate 2>&1)" && [[ "$out" == *"green reused — clean at "*"every suite reused"* ]] \
+    || { echo "smoke(reuse): the second run did not reuse the suite: $out" >&2; exit 1; }
+cmp -s "$es/.tmp/manifest.before" "$es/.workflow/validate-evidence.txt" \
+    || { echo "smoke(reuse): a run reusing every suite rewrote the manifest" >&2; exit 1; }
+rm -rf "$es"

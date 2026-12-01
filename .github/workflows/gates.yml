@@ -90,18 +90,26 @@ jobs:
         with:
           sarif_file: ${{ runner.temp }}/gates.sarif
           category: checkwright-gates
-      - name: fixture suites (derived from */gate-tests)
+      # spec: evidence-kit/SPEC.md §import-gate-run — the fixture suites and the guard table through the validate spine, whose Statement validate imports; RUN_ID keys a run outside a named iteration
+      - name: fixture suites and guard-kit decision table, through the validate spine
+        env:
+          EVIDENCE_KIT_LOCAL_KNOB_FILE: ${{ runner.temp }}/evidence-config.local.knobs
+          EVIDENCE_KIT_STATEMENT_FILE: ${{ runner.temp }}/gate-run/gates.json
         run: |
-          suites="$(bash gate-sdk/bin/run-gates.sh --emit fixture-suites)" || exit 2
-          rc=0
-          while IFS=$'\t' read -r suite tests checks; do
-            echo "== $suite =="
-            # shellcheck disable=SC2086  # empty checks expands to no arg by design
-            bash gate-sdk/bin/run-gates.sh --run-gate-tests "$tests" $checks || rc=1
-          done <<<"$suites"
-          exit $rc
-      - name: guard-kit decision table
-        run: bash gate-sdk/bin/run-gates.sh --run-guard-tests
+          mkdir -p "$RUNNER_TEMP/gate-run"
+          printf '%s\n' \
+            'EVIDENCE_KIT_SUITES[] <- EVIDENCE_KIT_FIXTURE_SUITES' \
+            'EVIDENCE_KIT_SUITES[] = guard_tests' \
+            'EVIDENCE_KIT_REUSE_SUITES =' \
+            'EVIDENCE_KIT_RUN_ID = ci' > "$EVIDENCE_KIT_LOCAL_KNOB_FILE"
+          bash gate-sdk/bin/run-gates.sh --run-validate
+      - name: upload the spine's Statement
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: gate-run-gates
+          path: ${{ runner.temp }}/gate-run/gates.json
+          if-no-files-found: ignore
       # spec: gate-sdk/SPEC.md §run-gates — the front-end twin's held comparison
       - name: front-end parity, bash stub against its PowerShell twin
         run: bash gate-sdk/bin/run-gates.sh --run-front-end-parity

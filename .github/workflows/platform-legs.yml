@@ -834,22 +834,30 @@ jobs:
             echo "glibc artifact's --help exited non-zero on ${image%%@*}, so selection passes to the fallback there"
           done
 
-      # spec: installer/SPEC.md §The consumer smoke — the baseline Linux leg is judged against the recorded baseline
+      # spec: installer/SPEC.md §The consumer smoke — the baseline Linux leg is judged against the recorded baseline, through the validate spine whose Statement validate imports (evidence-kit/SPEC.md §import-gate-run)
       - name: install smoke, judged against the recorded baseline
         shell: bash
         env:
           INSTALLER_SMOKE_TMP_DIR: ${{ runner.temp }}
           INSTALLER_SMOKE_TARBALL_OUT: ${{ runner.temp }}/page-install/pack
+          EVIDENCE_KIT_LOCAL_KNOB_FILE: ${{ runner.temp }}/evidence-config.local.knobs
+          EVIDENCE_KIT_STATEMENT_FILE: ${{ runner.temp }}/gate-run/installer-smoke.json
         run: |
-          mkdir -p "$INSTALLER_SMOKE_TARBALL_OUT"
-          log="$RUNNER_TEMP/installer-smoke.log"
-          set +e
+          mkdir -p "$INSTALLER_SMOKE_TARBALL_OUT" "$RUNNER_TEMP/gate-run"
+          printf '%s\n' \
+            'EVIDENCE_KIT_SUITES[] = installer_smoke' \
+            'EVIDENCE_KIT_REUSE_SUITES =' \
+            'EVIDENCE_KIT_RUN_ID = ci' > "$EVIDENCE_KIT_LOCAL_KNOB_FILE"
           INSTALLER_SMOKE_ARTIFACTS_DIR="$SMOKE_ARTIFACTS" \
-            bash gate-sdk/bin/run-gates.sh --installer-smoke 2>&1 | tee "$log"
-          rc="${PIPESTATUS[0]}"
-          set -e
-          echo "installer_smoke exited $rc; the verdict below is the baseline diff, not that status"
-          bash gate-sdk/bin/run-gates.sh --diff-baseline installer_smoke "$log" "$rc"
+            bash gate-sdk/bin/run-gates.sh --run-validate
+
+      - name: upload the install smoke's Statement
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: gate-run-installer-smoke
+          path: ${{ runner.temp }}/gate-run/installer-smoke.json
+          if-no-files-found: ignore
 
       # spec: docs/install-block-contracts.md §The install blocks — the unix-install block
       - name: run the page's unix-install block against the packed tarball

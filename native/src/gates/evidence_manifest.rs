@@ -27,7 +27,7 @@ const V2_SHAPE: &str =
 
 // spec: evidence-kit/SPEC.md §Evidence manifest — a suite line under its major's grammar, each bad
 // field its own finding; `None` when the line is not one
-fn suite_line(line: &str, v2: bool, grammar: &mut Vec<String>) -> Option<Vec<String>> {
+pub(crate) fn suite_line(line: &str, v2: bool, grammar: &mut Vec<String>) -> Option<Vec<String>> {
     let (width, shape) = if v2 { (12, V2_SHAPE) } else { (8, V1_SHAPE) };
     let (f, rest) = fields(line, width);
     if f[width - 1].is_empty() || !rest.is_empty() {

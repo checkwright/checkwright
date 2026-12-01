@@ -42,3 +42,20 @@ EVIDENCE_KIT_RUN_agents_md_smoke = bash gate-sdk/bin/run-gates.sh --agents-md-sm
 EVIDENCE_KIT_RUN_index_tests = bash gate-sdk/bin/run-gates.sh --run-index-tests
 EVIDENCE_KIT_RUN_native_crate = cargo test --release --manifest-path native/Cargo.toml --target-dir native/target/validate
 EVIDENCE_KIT_RUN_projection_witness = bash gate-sdk/bin/run-gates.sh --projection-witness
+
+# spec: evidence-kit/SPEC.md §import-gate-run — validate imports the Statements CI's gates job and Linux install-smoke leg upload
+EVIDENCE_KIT_IMPORTED_RUNS = accept
+# spec: evidence-kit/SPEC.md §bin/run-validate.sh — every suite but gates may be reused: CI's suites, and the local-only ones validate's first run records while CI runs; gates reads the two ignored paths
+EVIDENCE_KIT_REUSE_SUITES[] <- EVIDENCE_KIT_FIXTURE_SUITES
+EVIDENCE_KIT_REUSE_SUITES[] = guard_tests
+EVIDENCE_KIT_REUSE_SUITES[] = demo
+EVIDENCE_KIT_REUSE_SUITES[] = installer_smoke
+EVIDENCE_KIT_REUSE_SUITES[] = consumer_smoke
+EVIDENCE_KIT_REUSE_SUITES[] = upgrade
+EVIDENCE_KIT_REUSE_SUITES[] = agents_md_smoke
+EVIDENCE_KIT_REUSE_SUITES[] = index_tests
+EVIDENCE_KIT_REUSE_SUITES[] = native_crate
+EVIDENCE_KIT_REUSE_SUITES[] = projection_witness
+# spec: evidence-kit/SPEC.md §bin/run-validate.sh — the paths validate's own stamps, evidence commits and Done moves write
+EVIDENCE_KIT_REUSE_IGNORE[] = .workflow/
+EVIDENCE_KIT_REUSE_IGNORE[] = TASK-QUEUE.md

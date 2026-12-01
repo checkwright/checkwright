@@ -32,7 +32,7 @@ A macOS arm64 runner-capacity stall, a job no hosted runner acquires, blocks eve
 
 ### validate-reuses-ci-verdicts
 
-[spec: evidence-kit/SPEC-validate-reuses-ci-verdicts.md] [roadmap: next/reliability] [roadmap-summary: A validate run reuses CI's suite verdicts for an identical tree instead of re-running them.]
+[spec: evidence-kit/SPEC.md] [roadmap: next/reliability] [roadmap-summary: A validate run reuses CI's suite verdicts for an identical tree instead of re-running them.]
 
 Validate re-runs locally the suites CI just passed on the same commit, 24 minutes in installer-seed-pass. Operator-authorized, 2026-12-01: key each suite verdict on the tree and let `--run-validate` accept a green CI verdict for an identical tree instead of re-running the suite.
 

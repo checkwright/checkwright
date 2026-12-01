@@ -96,6 +96,8 @@ pub const KIT: Kit = Kit {
         Row::scalar("EVIDENCE_KIT_VERIFY_REQUIRE", ""),
         Row::scalar("EVIDENCE_KIT_TREE_UNTRACKED", "ignore"),
         Row::scalar("EVIDENCE_KIT_IMPORTED_RUNS", "refuse"),
+        Row::indexed("EVIDENCE_KIT_REUSE_SUITES", &[]),
+        Row::indexed("EVIDENCE_KIT_REUSE_IGNORE", &[]),
         Row::indexed("EVIDENCE_KIT_CONTROLS", &[]),
         Row::scalar("EVIDENCE_KIT_CONTROL_SINCE", ""),
         Row::scalar("EVIDENCE_KIT_RUNNER_DOC", "README.md"),
@@ -125,8 +127,8 @@ pub const KIT: Kit = Kit {
 };
 
 // spec: evidence-kit/SPEC.md §Layout and configuration — the paths, the parser and the Done section
-// non-empty, every suite and control a valid family suffix, the import and untracked selections one
-// of their two words each, and every verify requirement a known word
+// non-empty, suites and controls valid family suffixes, reuse suites in the roster, ignored paths
+// plain, and the import, untracked and verify selections known words
 fn validate(v: &Values) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for name in [
@@ -150,6 +152,20 @@ fn validate(v: &Values) -> Vec<String> {
             out.push(format!("control name '{}' is not a valid EVIDENCE_KIT_CONTROL_<name> suffix", c));
         }
     }
+    let suites = indexed(v, "EVIDENCE_KIT_SUITES").unwrap_or(&[]);
+    for s in indexed(v, "EVIDENCE_KIT_REUSE_SUITES").unwrap_or(&[]) {
+        if !suites.contains(s) {
+            out.push(format!("EVIDENCE_KIT_REUSE_SUITES names '{}', which EVIDENCE_KIT_SUITES does not", s));
+        }
+    }
+    for p in indexed(v, "EVIDENCE_KIT_REUSE_IGNORE").unwrap_or(&[]) {
+        if !reuse_pathspec(p) {
+            out.push(format!(
+                "EVIDENCE_KIT_REUSE_IGNORE element '{}' is no plain tree-relative pathspec (empty, or opening with ':' or '/')",
+                p
+            ));
+        }
+    }
     if let Some(sel) = scalar(v, "EVIDENCE_KIT_IMPORTED_RUNS").filter(|s| !["refuse", "accept"].contains(s)) {
         out.push(format!("EVIDENCE_KIT_IMPORTED_RUNS is '{}' (want refuse or accept)", sel));
     }
@@ -165,6 +181,12 @@ fn validate(v: &Values) -> Vec<String> {
 }
 
 pub const VERIFY_REQUIREMENTS: &[&str] = &["head", "verdict"];
+
+// spec: evidence-kit/SPEC.md §Layout and configuration — the reuse read adds the exclude magic
+// itself, so an element carries none of its own and stays relative to the tree
+pub fn reuse_pathspec(p: &str) -> bool {
+    !p.is_empty() && !p.starts_with([':', '/'])
+}
 
 #[cfg(test)]
 mod tests {
@@ -198,5 +220,31 @@ mod tests {
         let e = one("EVIDENCE_KIT_VERIFY_REQUIRE", "head ahead Verdict");
         assert_eq!(e.len(), 2, "{:?}", e);
         assert!(e[0].contains("'ahead'") && e[1].contains("'Verdict'") && e[0].contains("head, verdict"), "{:?}", e);
+    }
+
+    fn arrays(rows: &[(&'static str, &[&str])]) -> Vec<String> {
+        let mut v: Values = Values::new();
+        for (name, elems) in rows {
+            let elems = elems.iter().map(|s| s.to_string()).collect();
+            v.insert(name, (Value::Indexed(elems), Origin::Tracked));
+        }
+        validate(&v)
+    }
+
+    // spec: evidence-kit/SPEC.md §Layout and configuration — a reuse suite is a roster suite, and an
+    // ignored path is a plain tree-relative pathspec
+    #[test]
+    fn the_reuse_knobs_admit_roster_suites_and_plain_pathspecs() {
+        let ok = arrays(&[
+            ("EVIDENCE_KIT_SUITES", &["a", "b"]),
+            ("EVIDENCE_KIT_REUSE_SUITES", &["b"]),
+            ("EVIDENCE_KIT_REUSE_IGNORE", &[".workflow/", "TASK-QUEUE.md", "docs/*.md"]),
+        ]);
+        assert!(ok.is_empty(), "{:?}", ok);
+        let e = arrays(&[("EVIDENCE_KIT_SUITES", &["a"]), ("EVIDENCE_KIT_REUSE_SUITES", &["a", "c"])]);
+        assert!(e.len() == 1 && e[0].contains("'c'") && e[0].contains("EVIDENCE_KIT_SUITES does not"), "{:?}", e);
+        let e = arrays(&[("EVIDENCE_KIT_REUSE_IGNORE", &["", ":(glob)x", "/abs", "ok/"])]);
+        assert_eq!(e.len(), 3, "{:?}", e);
+        assert!(e.iter().all(|m| m.contains("no plain tree-relative pathspec")), "{:?}", e);
     }
 }
