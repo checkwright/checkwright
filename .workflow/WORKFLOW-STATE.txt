@@ -10,3 +10,4 @@ installer-adoption-pass align ae04f366 2026-12-01 6d9d1784a
 installer-adoption-pass build a4f44e8e 2026-12-01 e7addf875
 installer-adoption-pass build a1e29321 2026-12-01 011454df9
 installer-adoption-pass validate a3e9fc30 2026-12-01 2e0835254
+installer-adoption-pass close aa093943 2026-12-01 22efc4a60
