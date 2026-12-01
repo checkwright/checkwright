@@ -1,14 +1,70 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: ci-adopter-bundle-pass
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
+
+  **Set record**
+
+  **The unit set (2026-12-01, scope, composed under operator direction, 2026-12-01, lead-relayed: one bundled iteration and one release, the three CI-efficiency units in front, no wait for the budget reset; the composition a lead decision, not a ruling):** 26 units, the adopter asks once planned as v0.64.0, v0.65.0 and v0.66.0 bundled with the carried inbox. Six debts are promoted here; spec authors and promotes the twenty features. `kit-adopt-arms` stays deferred as the roadmap direction, its shared contract landing inside `delegation-install-arm`. The rest of the adopter-asked pool stays deferred.
+
+  **The build order (2026-12-01, lead decision):** each batch lands test- and doc-complete, so a budget pause between batches leaves a coherent, releasable prefix; spec authors in the same order. 1, CI: `macos-legs-non-blocking`, `validate-concurrent-with-ci`, `validate-reuses-ci-verdicts`. 2, installer: `init-agent-file-knob`, `installer-queue-seed-keying`, `init-gates-dir-knob`, `init-doctrine-only-mode`, `update-notice-limit-two-sided`, `declined-seed-line-on-disk`, `crate-close-sweep-tidy`, then `installer-untracked-binary`, `install-hooks-linked-worktree`, `install-hooks-foreign-path`. 3, runner: `runner-repo-locator-isolation`, `require-applicable-knob`, `runner-member-ordering`. 4, gate-sdk gates: `commit-msg-range-scan`, `commit-msg-width-knob`, `action-image-digest-pinning`. 5, doctrine: `doctrine-candidates-unit`, `consumer-restates-gate`, `stage-rules-remap-knob`. 6, evidence: `suite-test-time-hygiene`. 7, delegation: `delegation-install-arm`, `gate-tamper-seeded-path-limit`. 8, last: `doctrine-reference-mode`, settled at spec or its refusal recorded; where spec cannot settle it inside this iteration it is demoted to deferred and this record says so.
+
+  **The pushes (2026-12-01, scope, inside the budget):** push need 2 against 2. One build-end push serves `macos-legs-non-blocking`, `validate-reuses-ci-verdicts` and the init changes the hosted Windows leg runs first, and validate reads its run; then the closing push. No early push after batch 1.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### init-agent-file-knob
+
+A defect, adopter-measured: `init` writes the doctrine block to the installer's fixed `AGENT_FILE`, `CLAUDE.md`, ignoring `DOCTRINE_KIT_AGENT_FILE` and `LIFECYCLE_KIT_AGENT_FILE`, so a consumer whose agent file is `AGENTS.md` gets the block in `CLAUDE.md` and a red registration gate. Target v0.64.0.
+
+**Deliverable:** debt: init resolves the agent file through the consumer's knobs, with an installer-smoke case on an `AGENTS.md` consumer.
+
+**Cost while deferred:** every such consumer's install lands red and needs a hand move. About half a build session, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet; the lead's ruling filed it as a release unit, so the drain did not fix it. Re-verified: `native/src/installer/mod.rs` fixes `AGENT_FILE` and `init.rs` reads no agent-file knob. Owner lookup: `AGENT_FILE`, `agent file` in this file and the disposed-findings record, none; owner installer/SPEC.md §What init seeds.
+
+### init-gates-dir-knob
+
+`init` writes its registry under the installer's fixed `GATES_DIR`, `scripts/`, ignoring `GATE_SDK_GATES_DIR`, so a consumer with its own gates dir gets a second registry. Adopter-asked, target v0.64.0.
+
+**Deliverable:** debt: init resolves the gates dir through the consumer's knob, with an installer-smoke case. Pairs with [init-agent-file-knob](#init-agent-file-knob).
+
+**Cost while deferred:** such a consumer merges two registries by hand. About half a build session, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: `GATES_DIR` is a constant every init path joins, the knob read only to clear it in a test. Owner lookup: `GATES_DIR`, `gates dir` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
+
+### update-notice-limit-two-sided
+
+installer/SPEC.md §The update notice's honest limit says an `insteadOf` rewrite or ssh alias errs toward no probe, but it errs both ways: a remote configured on github.com and rewritten to an internal host still admits the probe, since `native/src/remote_host.rs` reads the configured URL. The same one-sided wording sits in §What init seeds for the CI seed.
+
+**Deliverable:** debt: both limits stated two-sided, or the effective URL read (`git ls-remote --get-url`) with a case.
+
+**Cost while deferred:** a reader trusts a limit that misses the probing direction. Small, inferred. Filed 2026-12-01 by installer-seed-pass' close from its second-vendor review, re-verified by reading both modules. Owner lookup: `insteadOf` in this file and the disposed-findings record, none; owner installer/SPEC.md §The update notice.
+
+### declined-seed-line-on-disk
+
+installer/SPEC.md §Selecting kits and gates (*A declined seed*) says the report and the `--dry-run` plan each print `init: <path> not seeded — declined by the selection.`, but `seed_absent` in `native/src/installer/recipe.rs` and `init.rs`'s queue and CI branches print it only for an absent path, so declining a seed already on disk prints nothing.
+
+**Deliverable:** debt: the sentence scoped to an absent path, or the line printed, with a case.
+
+**Cost while deferred:** a reader expects a line the run never prints. Small, inferred. Filed 2026-12-01 by installer-seed-pass' close from its second-vendor review, re-verified by reading the three branches. Owner lookup: `declined by the selection` in this file and the disposed-findings record, none; owner installer/SPEC.md §Selecting kits and gates.
+
+### crate-close-sweep-tidy
+
+Two crate tidy-ups installer-seed-pass' close audit found off-class: `native/src/emit/installer_smoke/consumer.rs` carries the scratch-consumer `spec:` comment stacked above the newly inserted `packed_repository`, leaving `consumer()` without its pointer; and `native/src/gates/audit_roster.rs` `GITLINK = "160000 "` restates `native/src/emit/install_size.rs` `GITLINK = "160000"`.
+
+**Deliverable:** debt: the comment moved to `consumer()` and one shared const.
+
+**Cost while deferred:** a misplaced pointer and a duplicated literal. Minutes, inferred. Filed 2026-12-01 by installer-seed-pass' close audit sweep, re-verified at both sites. Owner lookup: `GITLINK`, `packed_repository` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Porting a gate to the binary substrate.
+
+### gate-tamper-seeded-path-limit
+
+`check-gate-tamper`'s meta set admits `.github/workflows/gates.yml` by path whoever wrote it, and the union is additive, so a consumer cannot remove it. delegation-kit/SPEC.md §Verify after every agent commit's honest limit says a workflow the installer did not seed is product code, which overclaims for a hand-authored file at the seeded path, a declined seed included.
+
+**Deliverable:** debt: the honest limit narrowed, or the path admitted only where `checkwright.lock` records it, with a case.
+
+**Cost while deferred:** a hand-authored workflow at that path escapes the tamper read while the SPEC says it does not. Small, inferred. Filed 2026-12-01 by installer-seed-pass' close from its second-vendor review, re-verified at `native/src/gates/gate_tamper.rs`; the v0.63.0 declaration was narrowed at the note. Owner lookup: `meta_set`, `seeded path` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §Verify after every agent commit.
 
 ## Deferred
 
@@ -250,7 +306,7 @@ An adopter engine wants spend per task and per model with no lifecycle stage sta
 
 ### commit-msg-range-scan
 
-[cost: event/low] [surface: gate-sdk] [recurrence: 2026-12-01]
+[roadmap: next/reliability] [roadmap-summary: The commit-message gates run over a pushed range, catching a message no local hook saw.] [cost: event/low] [surface: gate-sdk] [recurrence: 2026-12-01]
 
 `check-commit-msg` reads one prospective message, and gate-sdk/SPEC.md §check-commit-msg defers the history-scan backstop to the hosted-attestation rung. An adopter engine would point its privacy patterns at the gate's pattern-file knob and reuse a `--range <base>..<head>` mode over commit messages and added lines rather than build its own.
 
@@ -364,7 +420,7 @@ No gate bounds a commit subject's or body line's width. Adopter-asked: a width k
 
 ### runner-member-ordering
 
-[cost: event/low] [surface: gate-sdk]
+[roadmap: next/adoption] [roadmap-summary: Runner members ordered and kept apart, so one runs only after another passes.] [cost: event/low] [surface: gate-sdk]
 
 `gates.list` declares no dependency or exclusivity between members, and `GATE_SDK_JOBS` caps the whole pool, so a consumer wrapping compile-heavy steps as members cannot run release only after test passes, nor keep two members apart. Adopter-asked: a per-member `after:` dependency, its member skipped and reported skipped while the prerequisite is red, and an exclusive group, both on the member's descriptor. No target stated; [require-applicable-knob](#require-applicable-knob) asks for v0.64.0 beside it.
 
@@ -404,33 +460,13 @@ Content-tiering's instruction-surface sentence is read at authoring and not gate
 
 ### init-doctrine-only-mode
 
-[cost: event/low] [surface: installer]
+[roadmap: next/adoption] [roadmap-summary: Take the delivery doctrine alone, with no other kit, seed or commit.] [cost: event/low] [surface: installer]
 
 `init` vendors a profile and commits it, so a consumer cannot take doctrine-kit alone. Adopter-asked, target v0.64.0: vendor doctrine-kit with no other seeds and no commit.
 
 **Deliverable:** a feature: the mode's flag or profile, its no-commit and no-seed paths, and installer-smoke cases.
 
 **Cost while deferred:** a doctrine-only consumer runs the whole profile and unwinds it. About half a build session with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: installer/SPEC.md §init and §Profiles name no doctrine-only form. Owner lookup: `doctrine-only` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
-
-### init-agent-file-knob
-
-[cost: event/high] [surface: installer]
-
-A defect, adopter-measured: `init` writes the doctrine block to the installer's fixed `AGENT_FILE`, `CLAUDE.md`, ignoring `DOCTRINE_KIT_AGENT_FILE` and `LIFECYCLE_KIT_AGENT_FILE`, so a consumer whose agent file is `AGENTS.md` gets the block in `CLAUDE.md` and a red registration gate. Target v0.64.0.
-
-**Deliverable:** debt: init resolves the agent file through the consumer's knobs, with an installer-smoke case on an `AGENTS.md` consumer.
-
-**Cost while deferred:** every such consumer's install lands red and needs a hand move. About half a build session, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet; the lead's ruling filed it as a release unit, so the drain did not fix it. Re-verified: `native/src/installer/mod.rs` fixes `AGENT_FILE` and `init.rs` reads no agent-file knob. Owner lookup: `AGENT_FILE`, `agent file` in this file and the disposed-findings record, none; owner installer/SPEC.md §What init seeds.
-
-### init-gates-dir-knob
-
-[cost: event/low] [surface: installer]
-
-`init` writes its registry under the installer's fixed `GATES_DIR`, `scripts/`, ignoring `GATE_SDK_GATES_DIR`, so a consumer with its own gates dir gets a second registry. Adopter-asked, target v0.64.0.
-
-**Deliverable:** debt: init resolves the gates dir through the consumer's knob, with an installer-smoke case. Pairs with [init-agent-file-knob](#init-agent-file-knob).
-
-**Cost while deferred:** such a consumer merges two registries by hand. About half a build session, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: `GATES_DIR` is a constant every init path joins, the knob read only to clear it in a test. Owner lookup: `GATES_DIR`, `gates dir` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
 
 ### doctrine-candidates-unit
 
@@ -440,7 +476,9 @@ Adopter-asked, target v0.65.0: land the twelve accepted doctrine candidates, as 
 
 **Deliverable:** a doctrine change with its digest moves and the resident-line retirement, one unit.
 
-**Cost while deferred:** the asking adopter keeps the candidates outside the vendored doctrine. About one iteration, inferred. Inferred, not run: the candidate texts sit on no tracked surface, so spec first obtains them through the lead. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Owner lookup: `candidate`, `adopt-then-feed-back` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §The doctrine deliverable.
+**The absorption's condition (lead decision 2026-12-01, not operator-class: it relocates the direction, never reverses it):** the absorbed rule keeps the Existing-tool-first direction's whole substance: the order (the infrastructure already run, then the tools already adopted), asking and negotiating with the owner and naming what was checked, building only where none fits, and routing another owner's job to that owner. The CLAUDE.md line retires in the commit the digest lands in.
+
+**Cost while deferred:** the asking adopter keeps the candidates outside the vendored doctrine. About one iteration, inferred. The candidate texts sit on no tracked surface; the lead hands spec the adopter's final accepted wording in its dispatch (lead decision 2026-12-01). Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Owner lookup: `candidate`, `adopt-then-feed-back` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §The doctrine deliverable.
 
 ### stage-rules-remap-knob
 
@@ -464,11 +502,11 @@ Adopter-asked, target v0.66.0, the first slice of [kit-adopt-arms](#kit-adopt-ar
 
 ### kit-adopt-arms
 
-[cost: event/low] [surface: gate-sdk]
+[roadmap: next/adoption] [roadmap-summary: Each kit writes the instructions its adoption needs as a gated block, so no adopter hand-maintains them.] [cost: event/low] [surface: gate-sdk]
 
 Adopter-asked direction: every kit feature whose adoption needs instruction text ships an adopt arm writing that text as a marked, gated block, so an adopter's hand-written lines retire when it runs. Lands kit by kit, [delegation-install-arm](#delegation-install-arm) first. No target stated.
 
-**Deliverable:** design-pending: the roster of kits owing an arm and the shared arm contract on the marker module, each kit's arm its own later entry.
+**Deliverable:** design-pending: the roster of kits owing an arm and the shared arm contract on the marker module, each kit's arm its own later entry. In ci-adopter-bundle-pass the shared contract lands inside [delegation-install-arm](#delegation-install-arm) and this entry stays deferred as the direction; close narrows this deliverable to the roster left (lead decision 2026-12-01).
 
 **Cost while deferred:** each adopter keeps hand-written instruction lines per kit. Unbounded across kits, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: only doctrine-kit ships such an arm. Owner lookup: `adopt arm`, `marked block` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §lib/inject.sh, the marker module.
 
@@ -490,6 +528,8 @@ A macOS arm64 runner-capacity stall, a job no hosted runner acquires, blocks eve
 
 **Deliverable:** design-pending, a feature: each smoke leg needs only its own artifact, and the macOS legs stop gating the next stage step, non-blocking and still reported, read at release. Spec settles the class's name beside the existing held triple, which also refuses the host at install and so is not this.
 
+**Push need (2026-12-01, inside the budget):** the build-end push the set record names; its run is this change's first execution.
+
 **Cost while deferred:** every push whose macOS leg stalls waits on reruns before the next stage starts. About one build session with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Re-verified: `.github/workflows/gates.yml` gives each smoke leg `needs: [native-artifacts, native-artifacts-roster]`. Owner lookup: `non-blocking`, `macos` in this file and the disposed-findings record, none; owner installer/SPEC.md §The consumer smoke.
 
 ### validate-concurrent-with-ci
@@ -504,11 +544,13 @@ Validate's entry is refused while an active entry still owes its push's green ru
 
 ### validate-reuses-ci-verdicts
 
-[cost: iteration/high] [surface: evidence-kit]
+[roadmap: next/reliability] [roadmap-summary: A validate run reuses CI's suite verdicts for an identical tree instead of re-running them.] [cost: iteration/high] [surface: evidence-kit]
 
 Validate re-runs locally the suites CI just passed on the same commit, 24 minutes in installer-seed-pass. Operator-authorized, 2026-12-01: key each suite verdict on the tree and let `--run-validate` accept a green CI verdict for an identical tree instead of re-running the suite.
 
 **Deliverable:** design-pending, a feature. Existing tools first: the gate-run Statement, `EVIDENCE_KIT_STATEMENT_WRITE_CMD`'s git-notes store and `--import-gate-run` under `EVIDENCE_KIT_IMPORTED_RUNS` already carry a CI run's suites into the manifest, keyed on a commit. `GATE_SDK_VERDICT_STORE` keys the battery on a tree. Spec settles the delta, the tree key and the run-validate skip, with fixture cases.
+
+**Push need (2026-12-01, inside the budget):** the build-end push the set record names; its run produces the CI verdicts validate reuses.
 
 **Cost while deferred:** every validate re-buys suite runs CI already judged. About one iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Owner lookup: `reuses CI`, `identical tree` in this file and the disposed-findings record, none; the icebox's [gate-battery-result-cache](#gate-battery-result-cache) and [validate-suite-wall-clock-unowned](#validate-suite-wall-clock-unowned) are adjacent; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
@@ -531,46 +573,6 @@ Adopter-measured, data-free repro: a caller exporting `GIT_DIR` and `GIT_WORK_TR
 **Deliverable:** design-pending, a feature, opt-in: the runner resolves the tree from the locators or a `--git-dir` option, then starts each member with them removed; spec settles whether it covers `TMPDIR` or the knob docs state a command gate gets it. Fixture cases.
 
 **Cost while deferred:** the adopter keeps its own wrapper. About one build session with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Owner lookup: `GIT_REPO_LOCATORS`, `GIT_DIR` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
-
-### update-notice-limit-two-sided
-
-[cost: event/low] [surface: installer]
-
-installer/SPEC.md §The update notice's honest limit says an `insteadOf` rewrite or ssh alias errs toward no probe, but it errs both ways: a remote configured on github.com and rewritten to an internal host still admits the probe, since `native/src/remote_host.rs` reads the configured URL. The same one-sided wording sits in §What init seeds for the CI seed.
-
-**Deliverable:** debt: both limits stated two-sided, or the effective URL read (`git ls-remote --get-url`) with a case.
-
-**Cost while deferred:** a reader trusts a limit that misses the probing direction. Small, inferred. Filed 2026-12-01 by installer-seed-pass' close from its second-vendor review, re-verified by reading both modules. Owner lookup: `insteadOf` in this file and the disposed-findings record, none; owner installer/SPEC.md §The update notice.
-
-### gate-tamper-seeded-path-limit
-
-[cost: event/low] [surface: delegation-kit]
-
-`check-gate-tamper`'s meta set admits `.github/workflows/gates.yml` by path whoever wrote it, and the union is additive, so a consumer cannot remove it. delegation-kit/SPEC.md §Verify after every agent commit's honest limit says a workflow the installer did not seed is product code, which overclaims for a hand-authored file at the seeded path, a declined seed included.
-
-**Deliverable:** debt: the honest limit narrowed, or the path admitted only where `checkwright.lock` records it, with a case.
-
-**Cost while deferred:** a hand-authored workflow at that path escapes the tamper read while the SPEC says it does not. Small, inferred. Filed 2026-12-01 by installer-seed-pass' close from its second-vendor review, re-verified at `native/src/gates/gate_tamper.rs`; the v0.63.0 declaration was narrowed at the note. Owner lookup: `meta_set`, `seeded path` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §Verify after every agent commit.
-
-### declined-seed-line-on-disk
-
-[cost: event/low] [surface: installer]
-
-installer/SPEC.md §Selecting kits and gates (*A declined seed*) says the report and the `--dry-run` plan each print `init: <path> not seeded — declined by the selection.`, but `seed_absent` in `native/src/installer/recipe.rs` and `init.rs`'s queue and CI branches print it only for an absent path, so declining a seed already on disk prints nothing.
-
-**Deliverable:** debt: the sentence scoped to an absent path, or the line printed, with a case.
-
-**Cost while deferred:** a reader expects a line the run never prints. Small, inferred. Filed 2026-12-01 by installer-seed-pass' close from its second-vendor review, re-verified by reading the three branches. Owner lookup: `declined by the selection` in this file and the disposed-findings record, none; owner installer/SPEC.md §Selecting kits and gates.
-
-### crate-close-sweep-tidy
-
-[cost: event/low] [surface: native]
-
-Two crate tidy-ups installer-seed-pass' close audit found off-class: `native/src/emit/installer_smoke/consumer.rs` carries the scratch-consumer `spec:` comment stacked above the newly inserted `packed_repository`, leaving `consumer()` without its pointer; and `native/src/gates/audit_roster.rs` `GITLINK = "160000 "` restates `native/src/emit/install_size.rs` `GITLINK = "160000"`.
-
-**Deliverable:** debt: the comment moved to `consumer()` and one shared const.
-
-**Cost while deferred:** a misplaced pointer and a duplicated literal. Minutes, inferred. Filed 2026-12-01 by installer-seed-pass' close audit sweep, re-verified at both sites. Owner lookup: `GITLINK`, `packed_repository` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Porting a gate to the binary substrate.
 
 ## Icebox
 
