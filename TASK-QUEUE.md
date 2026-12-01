@@ -1,14 +1,52 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: installer-seed-pass
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
+
+  **Set record**
+
+  **The unit set (2026-12-01, scope, composed under the adopter-asks direction, operator direction, 2026-12-01, lead-relayed; the composition a lead decision, not a ruling):** the feature [installer-seed-opt-out](#installer-seed-opt-out) leads, then [install-commit-tamper-range](#install-commit-tamper-range), which it reshapes and so precedes: both bite a mid-cutover adopter on every update. With them the features [init-unselected-kit-dirs](#init-unselected-kit-dirs), that adopter's own cutover case, and [update-check-private-origin](#update-check-private-origin); the spec stage authors and promotes all four on the installer surface. Four debts ride: [init-dry-run-kept-registry](#init-dry-run-kept-registry) and [toml-string-control-characters](#toml-string-control-characters) on init's paths, and [span-readers-wrapped-lines](#span-readers-wrapped-lines) and [audit-roster-prompt-gitlink](#audit-roster-prompt-gitlink), residues of the last iteration's own fixes. Composition: bundled; drain 8 against inflow 5.0. Supersession: tamper-range reshaped by seed opt-out; the deferred install-hooks pair reshaped by `installer-untracked-binary`, the three bundled to lead the next iteration.
+
+  **The pushes (2026-12-01, scope, inside the budget):** push need 2 against 2, one mid-iteration push after build serving the hosted install-smoke legs the three init-and-update features change, then the closing push. A v0.63.0 release at close is ruled by the lead on the adopter-need limb.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### init-dry-run-kept-registry
+
+`init --dry-run` prints the registry path under *would write* unconditionally (the plan block in `native/src/installer/init.rs`), while the ownership claim keeps a registry init never wrote, or one the adopter edited, and lists it under *would keep*. So a first install's dry run over a hand-vendored tree answers both ways (installer/SPEC.md §init, the dry-run plan).
+
+**Deliverable:** debt: the would-write list filtered by the same claim, with an installer-smoke case asserting a kept registry is listed once.
+
+**Cost while deferred:** an adopter previewing a move onto the installer reads its registry as both overwritten and kept. About a tenth of a build session. Filed 2026-12-01 by installer-adoption-pass' close from its second-vendor review, promoted at the next scope. Re-verified by reading the plan block, whose would-write list prints the registry before and apart from the kept list. Owner lookup: `would write`, `dry-run` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
+
+### toml-string-control-characters
+
+The string reader `quoted` in `native/src/toml_line.rs` admits a raw control character TOML 1.0 forbids in a string (U+0000 to U+001F but tab, and U+007F), in a basic string and a literal one alike. So init's source-tree refusal reads such a package name as parsed rather than refusing it as unparseable (installer/SPEC.md §init), and `check-license-line` and `check-rust-orphan-module`, which read through the same function, take the value as written.
+
+**Deliverable:** debt: `quoted` refuses such a character in either string form, with a crate case carrying a raw U+0001 in a name.
+
+**Cost while deferred:** a manifest value carrying a raw control character, which no real manifest spells, reads as a value where TOML refuses the file. About a quarter of a build session, the three readers' fixture suites its fan-out. Filed 2026-12-01 by scheduled-audits-pass' close as a gap bullet, promoted at the next scope. Re-verified by reading `quoted`, whose basic branch pushes every unescaped character and whose literal branch takes the body whole. Owner lookup: `control character`, `toml_line` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
+
+### span-readers-wrapped-lines
+
+`check-docs-cmd` (B, C) and `check-docs-restatement-parity` pass one physical line at a time to `inline_code_spans`, so a double-backtick span wrapped across two lines is never read whole, and a retired knob on its second line goes unchecked. `check-command-liveness` already reads a span wrapped across lines.
+
+**Deliverable:** debt: the two readers take spans over the paragraph, as the liveness gate does, with a wrapped-span bad case in each fixture pair, or the one-line limit stated as an honest limit in canon-kit/SPEC.md §The shared spec adapters.
+
+**Cost while deferred:** a retired name on a wrapped span's second line passes both gates. About a quarter of a build session, two gates' fixture suites the fan-out. Filed 2026-12-01 by installer-adoption-pass' close from its second-vendor review, promoted at the next scope; residue of `single-backtick-span-readers`, which that iteration landed. Re-verified at the per-line loops in `docs_cmd.rs` and `docs_restatement_parity.rs`. Owner lookup: `wrapped`, `inline_code_spans` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The shared spec adapters.
+
+### audit-roster-prompt-gitlink
+
+`check-audit-roster` assertion E passes a `prompt:` naming a tracked submodule root: its exact-path compare against the index sees the gitlink as a tracked path and reads no entry mode, so a prompt that resolves to a directory passes where lifecycle-kit/SPEC.md §check-audit-roster, assertion E, fails a tracked directory.
+
+**Deliverable:** debt: the listing read with its mode, a `160000` entry refused, with a crate case, or the limit stated in that section.
+
+**Cost while deferred:** a roster naming a submodule as its prompt passes, and the due query hands a scheduler a directory. About a tenth of a build session. Filed 2026-12-01 by installer-adoption-pass' close from its second-vendor review, promoted at the next scope; residue of `audit-roster-prompt-directory`, which that iteration landed. Re-verified by reading assertion E's probe in `audit_roster.rs`. Owner lookup: `gitlink`, `submodule` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §check-audit-roster.
 
 ## Deferred
 
@@ -270,16 +308,6 @@ An adopter engine's request, reply and inbox verbs carry the same protocol as li
 
 **Cost while deferred:** each side's requests reach the other by hand. Two owners, so the first step is the adopter's answer, not a session. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the channel's request grammar. Owner lookup: `wire format`, `peer-request v` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
 
-### toml-string-control-characters
-
-[cost: event/low] [surface: installer]
-
-The string reader `quoted` in `native/src/toml_line.rs` admits a raw control character TOML 1.0 forbids in a string (U+0000 to U+001F but tab, and U+007F), in a basic string and a literal one alike. So init's source-tree refusal reads such a package name as parsed rather than refusing it as unparseable (installer/SPEC.md §init), and `check-license-line` and `check-rust-orphan-module`, which read through the same function, take the value as written.
-
-**Deliverable:** debt: `quoted` refuses such a character in either string form, with a crate case carrying a raw U+0001 in a name.
-
-**Cost while deferred:** a manifest value carrying a raw control character, which no real manifest spells, reads as a value where TOML refuses the file. About a quarter of a build session, the three readers' fixture suites its fan-out. Filed 2026-12-01 by scheduled-audits-pass' close as a gap bullet, promoted at the next scope. Re-verified by reading `quoted`, whose basic branch pushes every unescaped character and whose literal branch takes the body whole. Owner lookup: `control character`, `toml_line` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
-
 ### openspec-pin-major
 
 [cost: event/low] [surface: companion]
@@ -300,6 +328,8 @@ A create-once seed has no opt-out, and one the adopter deleted comes back. `init
 
 **Cost while deferred:** every update of a tree that deleted a seed writes it back, so the adopter deletes it again or commits a file it never runs. About one iteration with a spec stage. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading `needs_queue` and §What init seeds' when-absent rule. Owner lookup: `seed`, `create-once`, `re-seed` in this file and the disposed-findings record, none; owner installer/SPEC.md §What init seeds.
 
+**Push need (2026-12-01, inside the budget):** the mid-iteration push after build, shared with [install-commit-tamper-range](#install-commit-tamper-range) and [init-unselected-kit-dirs](#init-unselected-kit-dirs), since the hosted install-smoke legs run init and update on hosts no local run reaches.
+
 ### install-commit-tamper-range
 
 [roadmap: next/reliability] [cost: event/high] [surface: installer] [roadmap-summary: Keep the installer's own commit clean under the gate-tamper check a supervisor runs over history.]
@@ -309,6 +339,10 @@ A create-once seed has no opt-out, and one the adopter deleted comes back. `init
 **Deliverable:** design-pending: split the install commit, or count the seeded workflow as meta, with the upgrade smoke running the range arm over the install commit.
 
 **Cost while deferred:** a supervisor's range run reds on every install carrying the workflow seed, which teaches it to discount the gate's verdict. About half an iteration with a spec stage. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading assertion A's meta set and the knob's default; inferred, not run: the range over a fresh install commit. Owner lookup: `gate-tamper`, `install commit` in this file and the disposed-findings record; the icebox's [gate-tamper-consumer-gate-coverage](#gate-tamper-consumer-gate-coverage) is another finding; owner installer/SPEC.md §init.
+
+**Constraint (lead decision 2026-12-01, not a ruling):** whichever route the spec takes, a fresh install commit judges clean under `check-gate-tamper --range`, asserted in the consumer smoke rather than stated in prose.
+
+**Push need (2026-12-01, inside the budget):** the mid-iteration push after build, shared with [installer-seed-opt-out](#installer-seed-opt-out).
 
 ### installer-untracked-binary
 
@@ -320,6 +354,8 @@ A tracked install commits the gate binary, 14.9 MB on `linux x86_64` at v0.61.0 
 
 **Cost while deferred:** each upgrade grows every clone for good, and an adopter avoiding that keeps its own fetch step. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading §The CI action's committed-binary sentence and the measured size. Owner lookup: `untracked binary`, `gitignored binary` in this file and the disposed-findings record, none; owner installer/SPEC.md §The gate binary.
 
+**Bundled for the next iteration (lead decision 2026-12-01, not a ruling):** with [install-hooks-linked-worktree](#install-hooks-linked-worktree) and [install-hooks-foreign-path](#install-hooks-foreign-path), since a placed hook links the binary this entry relocates.
+
 ### init-unselected-kit-dirs
 
 [cost: event/low] [surface: installer]
@@ -329,6 +365,8 @@ On a tree vendored by hand, a kit directory the profile and `--with-kit` leave o
 **Deliverable:** design-pending, a feature: `init` and its dry run name each kit directory on disk the selection leaves out, with the flag that selects it, or a refusal recorded in §Selecting kits and gates, with an installer-smoke case.
 
 **Cost while deferred:** an adopter moving onto the installer meets unresolved reds with no cause named. About half a build session. Filed 2026-12-01 by installer-adoption-pass' close from its spec session's inbox bullet. Re-verified by reading that section's select-every-kit step and grepping `native/src/installer/` for such a check, none. Owner lookup: `hand-vendored`, `unselected` in this file and the disposed-findings record, none; owner installer/SPEC.md §Selecting kits and gates.
+
+**Push need (2026-12-01, inside the budget):** the mid-iteration push after build, shared with [installer-seed-opt-out](#installer-seed-opt-out), since the hosted install-smoke legs run the dry run's new lines.
 
 ### update-check-private-origin
 
@@ -369,36 +407,6 @@ An adopter's scenario results live outside its tracked tree, on build hosts: one
 **Deliverable:** design-pending, a feature: a consumer rule stage on the non-shell tool hooks, its knob, decision classes and payload fields, with guard-tests rows per class.
 
 **Cost while deferred:** the adopter keeps its own guard arms beside the kit's. It moves the decision the guard returns for a non-shell tool call from allow to a consumer's deny or advise, so it lands in a build, never at a close. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading §Consumer rules. Owner lookup: `non-shell`, `CONSUMER_RULES` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Consumer rules.
-
-### init-dry-run-kept-registry
-
-[cost: event/low] [surface: installer]
-
-`init --dry-run` prints the registry path under *would write* unconditionally (the plan block in `native/src/installer/init.rs`), while the ownership claim keeps a registry init never wrote, or one the adopter edited, and lists it under *would keep*. So a first install's dry run over a hand-vendored tree answers both ways (installer/SPEC.md §init, the dry-run plan).
-
-**Deliverable:** debt: the would-write list filtered by the same claim, with an installer-smoke case asserting a kept registry is listed once.
-
-**Cost while deferred:** an adopter previewing a move onto the installer reads its registry as both overwritten and kept. About a tenth of a build session. Filed 2026-12-01 by installer-adoption-pass' close from its second-vendor review, promoted at the next scope. Re-verified by reading the plan block, whose would-write list prints the registry before and apart from the kept list. Owner lookup: `would write`, `dry-run` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
-
-### span-readers-wrapped-lines
-
-[cost: event/low] [surface: canon-kit]
-
-`check-docs-cmd` (B, C) and `check-docs-restatement-parity` pass one physical line at a time to `inline_code_spans`, so a double-backtick span wrapped across two lines is never read whole, and a retired knob on its second line goes unchecked. `check-command-liveness` already reads a span wrapped across lines.
-
-**Deliverable:** debt: the two readers take spans over the paragraph, as the liveness gate does, with a wrapped-span bad case in each fixture pair, or the one-line limit stated as an honest limit in canon-kit/SPEC.md §The shared spec adapters.
-
-**Cost while deferred:** a retired name on a wrapped span's second line passes both gates. About a quarter of a build session, two gates' fixture suites the fan-out. Filed 2026-12-01 by installer-adoption-pass' close from its second-vendor review, promoted at the next scope; residue of `single-backtick-span-readers`, which that iteration landed. Re-verified at the per-line loops in `docs_cmd.rs` and `docs_restatement_parity.rs`. Owner lookup: `wrapped`, `inline_code_spans` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The shared spec adapters.
-
-### audit-roster-prompt-gitlink
-
-[cost: event/low] [surface: lifecycle-kit]
-
-`check-audit-roster` assertion E passes a `prompt:` naming a tracked submodule root: its exact-path compare against the index sees the gitlink as a tracked path and reads no entry mode, so a prompt that resolves to a directory passes where lifecycle-kit/SPEC.md §check-audit-roster, assertion E, fails a tracked directory.
-
-**Deliverable:** debt: the listing read with its mode, a `160000` entry refused, with a crate case, or the limit stated in that section.
-
-**Cost while deferred:** a roster naming a submodule as its prompt passes, and the due query hands a scheduler a directory. About a tenth of a build session. Filed 2026-12-01 by installer-adoption-pass' close from its second-vendor review, promoted at the next scope; residue of `audit-roster-prompt-directory`, which that iteration landed. Re-verified by reading assertion E's probe in `audit_roster.rs`. Owner lookup: `gitlink`, `submodule` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §check-audit-roster.
 
 ### install-hooks-linked-worktree
 
