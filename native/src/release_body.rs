@@ -169,7 +169,7 @@ fn is_repo_path(v: &str) -> bool {
 }
 
 // spec: lifecycle-kit/SPEC.md §The audit roster — the one reader of the UTC instant form, which a
-// roster's `last:` time shares with this record's `published`
+// roster's `last:` time and a peer request's `filed:` share with this record's `published`
 pub(crate) fn instant_epoch(v: &str) -> Option<i64> {
     is_instant(v).then(|| crate::emit::kpi::date_epoch(v)).flatten()
 }

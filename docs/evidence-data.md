@@ -341,3 +341,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | foreign-run-reap-pass | sc sp a b v c | 6f/3d | 3 · ≤0d | 21s clean | 173 |
 | foreign-run-edges-pass | sc sp a b v c | 5f/2d | 4 · ≤0d | 21s clean | 173 |
 | authority-claim-pass | sc sp a b v c | 3f/3d | 2 · ≤0d | 21s clean | 174 |
+| scheduled-audits-pass | sc sp a b v c | 1f/5d | 1 · ≤0d | 21s clean | 175 |

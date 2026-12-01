@@ -212,6 +212,16 @@ The shared glob walk skips an entry whose name is not UTF-8 without a word: `ent
 
 **Cost while deferred:** a doc naming a dropped flag, or a dead verb inside a shell fence, passes; paid when the tool renames a flag or a verb a fence cites. About one iteration with a spec stage, inferred. Filed 2026-11-29 by prose-command-liveness-pass' close from an inbox bullet of its spec session. Re-verified by reading that section's *Deliberately not asserted* line. Owner lookup: `flag grammar`, `fence` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-command-liveness.
 
+### single-backtick-span-readers
+
+[cost: event/low] [surface: canon-kit]
+
+Three private code-span readers still pair single backticks where the shared run reader of canon-kit/SPEC.md §The shared spec adapters closes a run only on a run of its length: `inline_code_spans` in `native/src/gates/docs_cmd.rs`, which `check-docs-restatement-parity` also reads, `code_spans` in `native/src/gates/provenance_seam.rs` and `code_spans` in `native/src/gates/queue_hygiene.rs`. A double-backtick span quoting a backtick therefore exposes part of its body to `check-docs-cmd` (C), `check-docs-restatement-parity`, `check-provenance-seam` and `check-queue-hygiene`, and hides the rest. `action_job_ref`'s single-backtick pairing is its SPEC's design and stays.
+
+**Deliverable:** debt: each of the three reads spans through the shared run reader, with a double-backtick case in each gate's fixture pair and a release declaration naming the four gates.
+
+**Cost while deferred:** a false finding or a hidden one on a double-backtick span, rare in this tree. About half a build session, the fan-out being four gates' fixture suites across canon-kit and queue-kit. Filed 2026-12-01 by scheduled-audits-pass' close from an inbox bullet of its spec session; →fix failed because the change moves four gates' verdicts across two kits, a build unit's fixture-and-declaration work rather than a drain repair, and →forward failed because no ruling or operator question is involved. Re-verified by grepping the crate for span readers. Owner lookup: `backtick`, `code_spans`, `code span` in this file and the disposed-findings record, none live; owner canon-kit/SPEC.md §The shared spec adapters.
+
 ### release-body-existing-compare
 
 [observed-by: publish] [cost: event/low] [surface: installer]
@@ -1007,12 +1017,4 @@ Tree-bound hook arms have no docs/hooks page.
 The manual-install PowerShell attestation-verify block has not been run on a Windows host.
 
 ## Done
-
-- scheduled-judged-audits
-- code-span-backtick-runs
-- docs-cmd-quoted-separator
-- command-liveness-quote-blocks
-- procedure-install-headings
-- toml-package-read-escapes
-- outbound-record-rehash
 

@@ -28,18 +28,6 @@ fn is_id(s: &str) -> bool {
         && b[10..].iter().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(c))
 }
 
-fn is_utc_stamp(s: &str) -> bool {
-    let b = s.as_bytes();
-    b.len() == 20
-        && s.is_char_boundary(10)
-        && super::kpi::is_iso_day(&s[..10])
-        && b[10] == b'T'
-        && b[13] == b':'
-        && b[16] == b':'
-        && b[19] == b'Z'
-        && [11, 12, 14, 15, 17, 18].iter().all(|i| b[*i].is_ascii_digit())
-}
-
 fn utc_now() -> String {
     crate::hook::utc_stamp(super::kpi::now_epoch())
 }
@@ -140,7 +128,7 @@ fn parse_request(id: &str, bytes: &[u8]) -> Result<Request, String> {
     if !crate::queue::is_slug(from) {
         return Err(format!("from: '{}' is outside [a-z0-9][a-z0-9-]*", from));
     }
-    if !is_utc_stamp(filed) {
+    if !crate::release_body::is_instant(filed) {
         return Err(format!("filed: '{}' is not a UTC time in YYYY-MM-DDTHH:MM:SSZ", filed));
     }
     let start = text.find('\n').map(|i| i + 1).unwrap_or(text.len());
@@ -607,12 +595,19 @@ mod tests {
     // across byte 10 is malformed, never a panic
     #[test]
     fn a_multibyte_filing_time_is_malformed() {
-        assert!(is_utc_stamp("2026-11-24T10:20:30Z"));
         let skewed = "2026-11-2é10:20:30Z";
         assert_eq!(skewed.len(), 20);
-        assert!(!is_utc_stamp(skewed));
         let (id, bytes) = filed("peer-a", "2026-11-24T10:20:30Z", BODY);
         let text = String::from_utf8(bytes).unwrap().replace("2026-11-24T10:20:30Z", skewed);
+        assert!(parse_request(&id, text.as_bytes()).unwrap_err().contains("is not a UTC time"));
+    }
+
+    // spec: lifecycle-kit/SPEC.md §The peer request channel — a filing time is a real UTC instant, so an
+    // out-of-range clock is malformed
+    #[test]
+    fn an_out_of_range_filing_time_is_malformed() {
+        let (id, bytes) = filed("peer-a", "2026-11-24T10:20:30Z", BODY);
+        let text = String::from_utf8(bytes).unwrap().replace("2026-11-24T10:20:30Z", "2026-11-24T99:20:30Z");
         assert!(parse_request(&id, text.as_bytes()).unwrap_err().contains("is not a UTC time"));
     }
 
