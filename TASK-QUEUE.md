@@ -26,6 +26,20 @@ A create-once seed has no opt-out, and one the adopter deleted comes back. `init
 
 **Push need (2026-12-01, inside the budget):** the mid-iteration push after build, shared with [install-commit-tamper-range](#install-commit-tamper-range) and [init-unselected-kit-dirs](#init-unselected-kit-dirs), since the hosted install-smoke legs run init and update on hosts no local run reaches.
 
+### install-commit-tamper-range
+
+[spec: SPEC-install-commit-tamper-range.md] [roadmap: next/reliability] [roadmap-summary: Keep the installer's own commit clean under the gate-tamper check a supervisor runs over history.]
+
+`init`'s one commit reds `check-gate-tamper --range`. Assertion A lets a gate file be co-staged only with meta paths, the `DELEGATION_KIT_META_PATHS` prefixes, the kit roots, root `*.md` and `checkwright.lock` (delegation-kit/SPEC.md §Verify after every agent commit), and the seeded `.github/workflows/gates.yml` is none of them. So a supervisor ranging over history holding the install commit reads a red the installer made. Adopter-asked.
+
+**Deliverable:** design-pending: split the install commit, or count the seeded workflow as meta, with the upgrade smoke running the range arm over the install commit.
+
+**Cost while deferred:** a supervisor's range run reds on every install carrying the workflow seed, which teaches it to discount the gate's verdict. About half an iteration with a spec stage. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading assertion A's meta set and the knob's default, and probed at spec: at the defaults the gate reds a fixture of a fresh install commit's paths, naming the seeded workflow alone. Owner lookup: `gate-tamper`, `install commit` in this file and the disposed-findings record; the icebox's [gate-tamper-consumer-gate-coverage](#gate-tamper-consumer-gate-coverage) is another finding; owner installer/SPEC.md §init.
+
+**Constraint (lead decision 2026-12-01, not a ruling):** whichever route the spec takes, a fresh install commit judges clean under `check-gate-tamper --range`, asserted in the consumer smoke rather than stated in prose.
+
+**Push need (2026-12-01, inside the budget):** the mid-iteration push after build, shared with [installer-seed-opt-out](#installer-seed-opt-out).
+
 ## Technical Debt
 
 ### init-dry-run-kept-registry
@@ -329,20 +343,6 @@ An adopter engine's request, reply and inbox verbs carry the same protocol as li
 **Deliverable:** debt: the `openspec` line moved to the current release, with the recipe and fixture tree changes the companion job demands.
 
 **Cost while deferred:** an OpenSpec 2 adopter's battery may red on the toolkit's own skill files where the recipe was proven only on 1.x. Unmeasured until the job runs; about half a build session. Filed 2026-12-01 by scope beside `speckit-pin-current`; it gates no catalog submission. Owner lookup: as that entry's, none; owner companion/SPEC.md §The toolkit legs.
-
-### install-commit-tamper-range
-
-[roadmap: next/reliability] [cost: event/high] [surface: installer] [roadmap-summary: Keep the installer's own commit clean under the gate-tamper check a supervisor runs over history.]
-
-`init`'s one commit reds `check-gate-tamper --range`. Assertion A lets a gate file be co-staged only with meta paths, the `DELEGATION_KIT_META_PATHS` prefixes, the kit roots, root `*.md` and `checkwright.lock` (delegation-kit/SPEC.md §Verify after every agent commit), and the seeded `.github/workflows/gates.yml` is none of them. So a supervisor ranging over history holding the install commit reads a red the installer made. Adopter-asked.
-
-**Deliverable:** design-pending: split the install commit, or count the seeded workflow as meta, with the upgrade smoke running the range arm over the install commit.
-
-**Cost while deferred:** a supervisor's range run reds on every install carrying the workflow seed, which teaches it to discount the gate's verdict. About half an iteration with a spec stage. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading assertion A's meta set and the knob's default; inferred, not run: the range over a fresh install commit. Owner lookup: `gate-tamper`, `install commit` in this file and the disposed-findings record; the icebox's [gate-tamper-consumer-gate-coverage](#gate-tamper-consumer-gate-coverage) is another finding; owner installer/SPEC.md §init.
-
-**Constraint (lead decision 2026-12-01, not a ruling):** whichever route the spec takes, a fresh install commit judges clean under `check-gate-tamper --range`, asserted in the consumer smoke rather than stated in prose.
-
-**Push need (2026-12-01, inside the budget):** the mid-iteration push after build, shared with [installer-seed-opt-out](#installer-seed-opt-out).
 
 ### installer-untracked-binary
 
