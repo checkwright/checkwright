@@ -1,14 +1,8 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: authority-claim-pass
+## Iteration: —
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
-
-  **Set record**
-
-  **The unit set (2026-12-01, scope, on the lead decision of 2026-11-30 under the operator's delegation, not a ruling):** the lifecycle-kit authority-claim features `ruling-claim-outside-ledger`, `disposition-basis-class`, `hotfix-ruler-literal-gate` and `close-surfaces-ignored-members` lead, which the spec stage authors and promotes; the ruling-claim gate first, since the next two are reshaped by it into one gate family. With them the debts `init-source-tree-manifest-read`, a false negative in a shipped safety refusal, and `foreign-run-review-residue`, both from the last close's second-vendor review and build-only, so they add batches and no stage. Composition: bundled; drain 6 against inflow 3.4. Kept deferred: [scheduled-judged-audits](#scheduled-judged-audits), which leads the next set. No adopter ask is open this iteration.
-
-  **The pushes (2026-12-01, scope, inside the budget):** push need 1 against 2, the closing push alone, which also carries the two release-drain commits left unpushed at the last close; no unit reads a remote run.
 
 ---
 

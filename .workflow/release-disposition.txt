@@ -1,5 +1,3 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
-rust-orphan-test-scope-pass release v0.54.0 — lead decision: an adopter's ask pins the test-scope plan's 1.0.0 contract and the orphan gate; a minor preview prerelease, two gates, one knob and one behavior change
-authority-claim-pass release v0.60.0 — lead decision: check-authority-claim and the close-surface roster's unwritten ignored members ship with the source-tree refusal's TOML read and the foreign-run re-hash at a version a consumer can pin; a minor preview prerelease of three new and tightened gates, four knobs and three behavior changes
