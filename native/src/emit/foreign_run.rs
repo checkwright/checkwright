@@ -1035,11 +1035,19 @@ fn in_workspace(cfg: &Config, mut run: Run, w: &Workspace, argv: &[String], pair
         let _ = std::fs::remove_file(&sent);
         return run.failed(&format!("workspace: cannot write the record {}: {}", sent.display(), e));
     }
+    let checked = !argv_of(&cfg.outbound, &a.adapter).is_empty();
+    // spec: delegation-kit/SPEC.md §A caller-given workspace — the prompt is held to its recorded hash
+    // after the check, since it can sit outside the workspace the walk compares
+    let prompt_moved = || {
+        let now = std::fs::read(prompt).map(|b| crate::sha256::hex(&b)).ok();
+        (now.as_deref() != Some(crate::sha256::hex(&bytes).as_str())).then(|| "outbound check changed the prompt".to_string())
+    };
     let refused = outbound_fault(cfg, &a.adapter, &run.dir, &w.root).map(|why| format!("outbound: {}", why)).or_else(|| {
-        (!argv_of(&cfg.outbound, &a.adapter).is_empty())
+        checked
             .then(|| first_difference(&w.snapshot, &snapshot(&w.root)))
             .flatten()
             .map(|p| format!("workspace: outbound check wrote {}", p))
+            .or_else(|| checked.then(prompt_moved).flatten())
     });
     if let Some(why) = refused {
         let _ = std::fs::remove_file(&sent);
@@ -1445,8 +1453,11 @@ fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
     } else {
         Ok(())
     };
+    // spec: delegation-kit/SPEC.md §The foreign-vendor run — the extractor runs once the turn's outcome
+    // is settled, so the report is judged before it
+    let outcome = judged(cfg, &status, next.sweep, &report);
     t.spend = spend(cfg, "foreign-resume", &t.adapter, &dir);
-    if let Err(why) = judged(cfg, &status, next.sweep, &report) {
+    if let Err(why) = outcome {
         let why = match patched {
             Err(unread) => format!("{}; and {}", why, unread),
             Ok(()) => why,
@@ -2597,6 +2608,15 @@ mod tests {
             assert!(v.line.contains(" exit=- wall_ms=- ") && v.line.ends_with(&format!("report=none patch=none sent=none {}", verdict)), "{}", v.line);
             assert!(!sent_at(&r, &key).exists() && ran() == 1, "{}: the record stood or the adapter ran", v.line);
         }
+        let prompt = r.root.join("prompt.md");
+        let kept = std::fs::read(&prompt).expect("the prompt");
+        let ws_moved = workspace(&r, "ws-prompt");
+        let mut cfg = r.cfg(&adapter, 60);
+        cfg.outbound = check(&format!("echo more >> '{}'", slashed(&prompt)));
+        let v = foreign_run(&cfg, &in_ws(&r, "w", &ws_moved, "prompt-moved"));
+        std::fs::write(&prompt, &kept).expect("the prompt restored");
+        assert!(v.code == 2 && v.line.ends_with("sent=none -> FAILED (outbound check changed the prompt)"), "{}", v.line);
+        assert!(!sent_at(&r, "prompt-moved").exists() && ran() == 1, "{}: the record stood or the adapter ran", v.line);
         let mut cfg = r.cfg(&adapter, 60);
         cfg.outbound = strings(&["w=no-such-program-of-this-kit"]);
         let v = foreign_run(&cfg, &in_ws(&r, "w", &ws, "gone"));
@@ -3030,6 +3050,19 @@ mod tests {
         let v = foreign_resume(&cfg, "prompt", "answer.md");
         assert!(v.code == 2 && v.line.contains("turn=2 budget=OFF exit=0") && v.line.ends_with("-> FAILED (the report is empty)"), "{}", v.line);
         assert!(r.read("session.txt").contains(" turn=2 ") && r.tree_kept(), "the session stays open");
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — a resumed turn is judged before its extractor runs, so
+    // an extractor writing the report moves no verdict
+    #[test]
+    fn a_resumed_turn_is_judged_before_its_extractor() {
+        let r = Repo::new("resume-judged-first");
+        let mut cfg = r.session_cfg(OPEN_STDOUT, &["s=true", "s=@SESSION_ID@"], MARKER, 60);
+        cfg.empty_audit_fails = true;
+        assert_eq!(foreign_run(&cfg, &r.args("s", false)).code, 0);
+        cfg.spend = extractor("s", "echo x > \"$0/report.txt\"; echo tokens_in=1");
+        let v = foreign_resume(&cfg, "prompt", "answer.md");
+        assert!(v.code == 2 && v.line.contains(" tokens_in=1 ") && v.line.ends_with("-> FAILED (the report is empty)"), "{}", v.line);
     }
 
     // spec: delegation-kit/SPEC.md §Testing — the resume verdicts: a non-zero resume FAILS and keeps

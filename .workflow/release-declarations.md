@@ -16,3 +16,5 @@
 ## Behavior changes
 
 - **`init` / `update`** — the source-tree refusal reads `native/Cargo.toml`'s package name as TOML reads it, so a name spelled with a trailing comment, as a literal string, or under a spaced or commented `[package]` header is the third mark too, where only the plain spelling was before. Nothing to do: a consumer's own crate bears another package name however it is spelled (installer/SPEC.md §init).
+- **`--foreign-run --workspace`** — after a configured outbound check, the prompt is re-hashed against its `sent.txt` line, and a prompt the check changed, or left unreadable, fails the run as `FAILED (outbound check changed the prompt)` at exit 2 with nothing sent. Nothing to do unless your check rewrites the prompt; have it judge the prompt rather than edit it (delegation-kit/SPEC.md §A caller-given workspace).
+- **`--foreign-resume`** — a resumed turn's report is now judged before the spend extractor runs, as an open and a workspace run already judged it, so an extractor writing `report.txt` no longer moves the verdict. Nothing to do (delegation-kit/SPEC.md §The foreign-vendor run).
