@@ -16,18 +16,6 @@
 
 ## Technical Debt
 
-### toml-package-read-escapes
-
-The installer's source-tree refusal reads the `[package]` name through `package_string` in `native/src/toml_line.rs`, which reads two valid spellings wrongly. A basic string holding a `\u` or `\U` escape, or a quoted key holding one, makes `one_line_value` return nothing, and `is_source_tree` in `native/src/installer/init.rs` reads the error as no name, so the refusal is passed. A multi-line string opened anywhere but right after `=`, as an array element, is not skipped, so a `[package]` header and name line inside it read as the real table. installer/SPEC.md §init says the name is read as TOML reads it.
-
-**Deliverable:** debt: decode TOML's escapes in strings and quoted keys, skip a multi-line string wherever it opens, and read an unparseable name as a refusal or state why not, with crate cases for each spelling.
-
-**Cost while deferred:** both spellings are contrived, so no realistic tree meets either; the cost is the SPEC's TOML claim overreaching what the reader does. About half a build session. Filed 2026-12-01 by authority-claim-pass' close from its second-vendor review, re-verified by reading both modules. Owner lookup: `TOML`, `package name` in this file and the disposed-findings record, none open; owner installer/SPEC.md §init.
-
-Probed at the next scope, 2026-12-01, through `package_string` itself: the escaped value returns the error `is_source_tree` reads as no name, the escaped quoted key returns no name, and a multi-line string held in an array ahead of `[package]` yields the name inside it.
-
-**Decided at spec, 2026-12-01:** an unparseable name is a refusal. With the other two marks held, `is_source_tree` reads a `package_string` error as the tree's own crate, since no install into a source tree is correct (installer/SPEC.md §init, *Why no valve*) and a consumer meets the case only with a kit-named `SPEC.md` beside a `native/Cargo.toml` whose name does not parse. The refusal keeps its exit 2 and help, its reason naming the unreadable name, and §init's TOML sentence gains the escapes, the multi-line skip and the refusal.
-
 ### outbound-record-rehash
 
 A `--foreign-run --workspace` run tests the prompt after its outbound check by re-hashing the prompt file against the bytes it held in memory (`in_workspace` in `native/src/emit/foreign_run.rs`), never re-reading `sent.txt`. An outbound check that rewrites or deletes `@RUN_DIR@/sent.txt` and leaves the prompt alone passes, and the verdict's `sent=` names a record that no longer says what was sent. delegation-kit/SPEC.md §A caller-given workspace says the prompt is re-hashed against its recorded line.
@@ -1037,4 +1025,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - docs-cmd-quoted-separator
 - command-liveness-quote-blocks
 - procedure-install-headings
+- toml-package-read-escapes
 

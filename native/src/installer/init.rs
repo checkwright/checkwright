@@ -438,9 +438,9 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     let root = super::required_root(
         "the vendored source is meant to be committed, which is what makes it auditable. Run 'git init' first, or run init inside the repository you want governed.",
     )?;
-    if is_source_tree(&root, &profile::payload_kits(&pkg.root)) {
+    if let Some(reason) = source_tree(&root, &profile::payload_kits(&pkg.root)) {
         return Err(refuse(
-            "the work tree is a Checkwright source tree",
+            reason,
             "init would overwrite the kits this package was built from. Run init in a scratch repository instead; in a checkout, build the gate binary with gate-sdk/bin/build-native.sh.",
             exit::REFUSED,
         ));
@@ -1206,10 +1206,20 @@ fn follow_up(out: &mut dyn Write, artifact_dest: &str, personal: bool) {
 
 // spec: installer/SPEC.md §init — a source tree holds all three marks: a roster-named kit dir with
 // a `SPEC.md`, `native/Cargo.toml`, and that manifest's package name equal to this binary's
-fn is_source_tree(root: &Path, roster: &[String]) -> bool {
-    roster.iter().any(|k| root.join(k).join("SPEC.md").is_file())
-        && std::fs::read_to_string(root.join("native").join("Cargo.toml"))
-            .is_ok_and(|toml| crate::toml_line::package_string(&toml, "name").ok().flatten().as_deref() == Some(env!("CARGO_PKG_NAME")))
+// name; a name that does not parse holds the third mark too, and the refusal names it
+fn source_tree(root: &Path, roster: &[String]) -> Option<String> {
+    if !roster.iter().any(|k| root.join(k).join("SPEC.md").is_file()) {
+        return None;
+    }
+    let toml = std::fs::read_to_string(root.join("native").join("Cargo.toml")).ok()?;
+    match crate::toml_line::package_string(&toml, "name") {
+        Ok(Some(name)) if name == env!("CARGO_PKG_NAME") => Some("the work tree is a Checkwright source tree".to_string()),
+        Ok(_) => None,
+        Err(e) => Some(format!(
+            "the work tree is a Checkwright source tree unless its crate's name says otherwise, and native/Cargo.toml's name does not parse: {}",
+            e
+        )),
+    }
 }
 
 // spec: installer/SPEC.md §The personal install — a kit committing a process record is refused, and
@@ -1410,19 +1420,27 @@ mod tests {
             if let Some(t) = toml {
                 std::fs::write(dir.join("native").join("Cargo.toml"), t).expect("manifest");
             }
-            is_source_tree(&dir, &roster)
+            source_tree(&dir, &roster)
         };
+        let unparsed = "[package]\nname = \"\\q\"\n";
         let cases = [
-            ("all three", mark(Some("canon-kit"), Some(&own)), true),
-            ("no kit SPEC.md", mark(None, Some(&own)), false),
-            ("no manifest", mark(Some("canon-kit"), None), false),
-            ("another package", mark(Some("canon-kit"), Some(other)), false),
-            ("a SPEC.md outside the roster", mark(Some("mine"), Some(&own)), false),
+            ("all three", mark(Some("canon-kit"), Some(&own)), Some("the work tree is a Checkwright source tree")),
+            ("no kit SPEC.md", mark(None, Some(&own)), None),
+            ("no manifest", mark(Some("canon-kit"), None), None),
+            ("another package", mark(Some("canon-kit"), Some(other)), None),
+            ("a SPEC.md outside the roster", mark(Some("mine"), Some(&own)), None),
+            ("an unparseable name", mark(Some("canon-kit"), Some(unparsed)), Some("name does not parse")),
+            ("an unparseable name, no kit SPEC.md", mark(None, Some(unparsed)), None),
         ];
         let _ = std::fs::remove_dir_all(&dir);
         for (case, got, want) in cases {
-            assert_eq!(got, want, "{}", case);
+            match want {
+                Some(w) => assert!(got.as_deref().is_some_and(|g| g.contains(w)), "{}: {:?}", case, got),
+                None => assert_eq!(got, None, "{}", case),
+            }
         }
+        let escaped = format!("[package]\nname = \"\\u{:04x}{}\"\n", u32::from(env!("CARGO_PKG_NAME").as_bytes()[0]), &env!("CARGO_PKG_NAME")[1..]);
+        assert_eq!(crate::toml_line::package_string(&escaped, "name"), Ok(Some(env!("CARGO_PKG_NAME").into())));
         assert_eq!(crate::toml_line::package_string(other, "name"), Ok(Some("a-consumer".into())));
     }
 
