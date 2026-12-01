@@ -14,6 +14,7 @@ The table reads every note for you, newest first. **Action on upgrade** says whe
 
 | Release | Date | Bump | Action on upgrade | New and tightened gates | Knob changes | Gate-authoring changes | Platforms | Behavior changes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [v0.60.0](posts/2026-12-01-checkwright-v0-60-0.md) | 2026-12-01 | minor | yes | 3 | 4 | 0 | 0 | 3 |
 | [v0.59.0](posts/2026-11-30-checkwright-v0-59-0.md) | 2026-11-30 | minor | no | 0 | 3 | 0 | 0 | 5 |
 | [v0.58.0](posts/2026-11-30-checkwright-v0-58-0.md) | 2026-11-30 | minor | no | 0 | 2 | 0 | 0 | 4 |
 | [v0.57.0](posts/2026-11-30-checkwright-v0-57-0.md) | 2026-11-30 | minor | yes | 1 | 0 | 0 | 0 | 5 |
