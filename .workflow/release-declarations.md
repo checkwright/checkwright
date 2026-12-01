@@ -4,6 +4,7 @@
 
 - `check-audit-findings` — new, `install: on-surface`: a findings record a scheduled or session sweep of an audit-roster class returns has its shape, a verdict of its class's set, and, under `--tree <file>` or bare mode, a class your roster names, a rev that exists and every cited `<path>:<line>` inside that file at the rev. Bare mode is inert until `LIFECYCLE_KIT_AUDIT_FINDINGS_GLOBS` names committed records. Register it if you vendor lifecycle-kit, or declare it `# unregistered:` (lifecycle-kit/SPEC.md §check-audit-findings).
 - `check-audit-roster` — reads three optional block keys (`prompt:`, `paths:`, `verdicts:`), a machine `due:` form and a timed `last:` whose stage may be `-`, and gains assertion E: in bare mode a `prompt:` must be tracked and each `paths:` pathspec must match a tracked path. A `due:` opening with a term like `48h` or `event:<name>` must now parse whole. Nothing to do unless a block's `due:` opens with such a term in prose; reword it or complete the machine form (lifecycle-kit/SPEC.md §check-audit-roster).
+- `check-gate-substrate-parity` — reds after upgrading through assertion I if you vendor lifecycle-kit, since the binary now carries `check-audit-findings` for it. Register it, since its battery run is a clean inert line until `LIFECYCLE_KIT_AUDIT_FINDINGS_GLOBS` names records, or declare `# unregistered: check-audit-findings — <reason>` (gate-sdk/SPEC.md §check-gate-substrate-parity).
 
 ## Knob changes
 
