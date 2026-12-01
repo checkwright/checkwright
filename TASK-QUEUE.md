@@ -6,7 +6,7 @@
 
   **Set record**
 
-  **The unit set (2026-12-01, scope, composed under installer-only adoption, operator direction, 2026-12-01, lead-relayed; the composition a lead decision, not a ruling):** the feature [init-lockless-config-claim](#init-lockless-config-claim) leads: probed at this scope, a first `init` over a hand-vendored tree silently replaces the adopter's config and registry, the very move both adopter projects are asked to make. The spec stage authors and promotes it on the installer surface. With it six debts: [speckit-pin-current](#speckit-pin-current), the catalog submission's one tree gap left; [selection-probe-claude-argv](#selection-probe-claude-argv), the evaluator probe's owed first step, its same-day re-run by build or the lead; and four adopter ride-alongs, the canon-kit reader pair [ansi-c-quote-command-split](#ansi-c-quote-command-split) and [single-backtick-span-readers](#single-backtick-span-readers), which share `check-docs-cmd`'s fixture suite and one release declaration, and the audit pair [audit-roster-prompt-directory](#audit-roster-prompt-directory) and [audit-due-pre-stamp-precedence](#audit-due-pre-stamp-precedence) beside the due query an adopter builds on. Composition: bundled; drain 7 against inflow 3.6. Supersession: none, the edited names searched across the pool and the icebox.
+  **The unit set (2026-12-01, scope, composed under installer-only adoption, operator direction, 2026-12-01, lead-relayed; the composition a lead decision, not a ruling):** the feature [init-lockless-config-claim](#init-lockless-config-claim) leads: probed at this scope, a first `init` over a hand-vendored tree silently replaces the adopter's config and registry, the very move both adopter projects are asked to make. The spec stage authors and promotes it on the installer surface. With it six debts: [speckit-pin-current](#speckit-pin-current), the catalog submission's one tree gap left; [selection-probe-claude-argv](#selection-probe-claude-argv), the evaluator probe's owed first step, its same-day re-run by build or the lead; and four adopter ride-alongs, the canon-kit reader pair [ansi-c-quote-command-split](#ansi-c-quote-command-split) and [single-backtick-span-readers](#single-backtick-span-readers), which share `check-docs-cmd`'s fixture suite and one release declaration, and the audit pair [audit-roster-prompt-directory](#audit-roster-prompt-directory) and `audit-due-pre-stamp-precedence` beside the due query an adopter builds on. Composition: bundled; drain 7 against inflow 3.6. Supersession: none, the edited names searched across the pool and the icebox.
 
   **The pushes (2026-12-01, scope, inside the budget):** push need 2 against 2, one mid-iteration push after build serving the Spec Kit pin's companion job and the feature's hosted consumer-smoke legs, then the closing push. The cut that fits 1 lets the closing push carry both, a red there spending close's hotfix allowance.
 
@@ -53,16 +53,6 @@ The claude row of `DRIFT_KIT_SELECTION_AGENTS` in `scripts/drift-config.knobs` r
 **Deliverable:** debt: assertion E compares each listed path with the prompt exactly, with a bad-fixture block whose `prompt:` names a tracked directory.
 
 **Cost while deferred:** a roster naming a directory as its prompt passes, and the due query hands a scheduler a prompt it cannot read as a file. About a quarter of a build session, lifecycle-kit's fixture suite the fan-out. Filed 2026-12-01 by scheduled-audits-pass' close as a gap bullet, promoted at the next scope. Re-verified by reading the assertion's pathspec in `native/src/gates/audit_roster.rs`. Owner lookup: `prompt:`, `:(literal)` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §check-audit-roster.
-
-### audit-due-pre-stamp-precedence
-
-lifecycle-kit/templates/stages/close.md step 8 says a machine-due block is due where `--emit audit-due` prints it, and also that a `last:` naming another stage is a pre-stamp, still owed. A 48h class stamped at build an hour before close is not printed, and neither the step nor lifecycle-kit/SPEC.md §The audit roster and §The due query states which reading wins.
-
-**Deliverable:** debt: the SPEC states the precedence for a machine-form block and the step cites it; the due query's contract is untouched unless the ruling moves it into the query, which would make this a feature.
-
-**Cost while deferred:** a close session decides a pre-stamped machine-due class by its own reading, so two closes can sweep or skip the same row. One spec-and-align pass, a template and a SPEC sentence. Filed 2026-12-01 by scheduled-audits-pass' close as a gap bullet, promoted at the next scope. Re-verified by reading step 8 beside §The audit roster's `last` paragraph. Owner lookup: `pre-stamp`, `audit-due` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The audit roster.
-
-**Decided at spec, 2026-12-01:** the pre-stamp reading adds to the query's, since §The audit roster already says a pre-stamp's audit is still owed and the query reads `<at>` only as an interval's start. The sentence build lands after that paragraph's pre-stamp sentence: "A block whose `due:` has the machine form is swept where the due query prints it or where its `last:` is a pre-stamp: a pre-stamp's time starts the interval but discharges no audit, and the review's restamp, naming its own stage, ends the pre-stamp." Step 8's first machine-form sentence ends "or where its `last:` is a pre-stamp (lifecycle-kit/SPEC.md §The audit roster)", and its parenthesis on pre-stamps cites the same section. The due query's contract and code are untouched.
 
 ### ansi-c-quote-command-split
 
@@ -1105,4 +1095,6 @@ Tree-bound hook arms have no docs/hooks page.
 The manual-install PowerShell attestation-verify block has not been run on a Windows host.
 
 ## Done
+
+- audit-due-pre-stamp-precedence
 
