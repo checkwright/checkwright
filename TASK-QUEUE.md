@@ -38,6 +38,18 @@ Validate's entry is refused while an active entry still owes its push's green ru
 
 **Cost while deferred:** about 25 minutes of wall-clock at every build-to-validate step. About one build session with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Re-verified: lifecycle-kit/SPEC.md §check-stage-entry assertion B refuses a non-empty active queue at drain-stage entry. Owner lookup: `push-done`, `concurrent with CI` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The state machine.
 
+### validate-reuses-ci-verdicts
+
+[spec: evidence-kit/SPEC-validate-reuses-ci-verdicts.md] [roadmap: next/reliability] [roadmap-summary: A validate run reuses CI's suite verdicts for an identical tree instead of re-running them.]
+
+Validate re-runs locally the suites CI just passed on the same commit, 24 minutes in installer-seed-pass. Operator-authorized, 2026-12-01: key each suite verdict on the tree and let `--run-validate` accept a green CI verdict for an identical tree instead of re-running the suite.
+
+**Deliverable:** design-pending, a feature. Existing tools first: the gate-run Statement, `EVIDENCE_KIT_STATEMENT_WRITE_CMD`'s git-notes store and `--import-gate-run` under `EVIDENCE_KIT_IMPORTED_RUNS` already carry a CI run's suites into the manifest, keyed on a commit. `GATE_SDK_VERDICT_STORE` keys the battery on a tree. Spec settles the delta, the tree key and the run-validate skip, with fixture cases.
+
+**Push need (2026-12-01, inside the budget):** the build-end push the set record names; its run produces the CI verdicts validate reuses.
+
+**Cost while deferred:** every validate re-buys suite runs CI already judged. About one iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Owner lookup: `reuses CI`, `identical tree` in this file and the disposed-findings record, none; the icebox's [gate-battery-result-cache](#gate-battery-result-cache) and [validate-suite-wall-clock-unowned](#validate-suite-wall-clock-unowned) are adjacent; owner evidence-kit/SPEC.md §bin/run-validate.sh.
+
 ## Technical Debt
 
 ### init-agent-file-knob
@@ -541,18 +553,6 @@ Adopter-asked, opt-in, target v0.64.0 beside [runner-member-ordering](#runner-me
 **Deliverable:** a feature: the knob and flag, spec settling whether it reaches registry runs (default `--only` only), with fixture cases.
 
 **Cost while deferred:** a named member that silently does not apply reads as a pass. About half a build session, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: no such knob in the tree. Owner lookup: `REQUIRE_APPLICABLE`, `notApplicable` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
-
-### validate-reuses-ci-verdicts
-
-[roadmap: next/reliability] [roadmap-summary: A validate run reuses CI's suite verdicts for an identical tree instead of re-running them.] [cost: iteration/high] [surface: evidence-kit]
-
-Validate re-runs locally the suites CI just passed on the same commit, 24 minutes in installer-seed-pass. Operator-authorized, 2026-12-01: key each suite verdict on the tree and let `--run-validate` accept a green CI verdict for an identical tree instead of re-running the suite.
-
-**Deliverable:** design-pending, a feature. Existing tools first: the gate-run Statement, `EVIDENCE_KIT_STATEMENT_WRITE_CMD`'s git-notes store and `--import-gate-run` under `EVIDENCE_KIT_IMPORTED_RUNS` already carry a CI run's suites into the manifest, keyed on a commit. `GATE_SDK_VERDICT_STORE` keys the battery on a tree. Spec settles the delta, the tree key and the run-validate skip, with fixture cases.
-
-**Push need (2026-12-01, inside the budget):** the build-end push the set record names; its run produces the CI verdicts validate reuses.
-
-**Cost while deferred:** every validate re-buys suite runs CI already judged. About one iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Owner lookup: `reuses CI`, `identical tree` in this file and the disposed-findings record, none; the icebox's [gate-battery-result-cache](#gate-battery-result-cache) and [validate-suite-wall-clock-unowned](#validate-suite-wall-clock-unowned) are adjacent; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
 ### installer-queue-seed-keying
 
