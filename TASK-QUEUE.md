@@ -14,6 +14,16 @@
 
 ## New Features
 
+### scheduled-judged-audits
+
+[spec: SPEC-scheduled-audits.md] [roadmap: next/adoption] [roadmap-summary: Audit-roster classes an outside scheduler can run as model-judged audits, with a structured verdict record and a due query.]
+
+A generic adopter ask, two adopters: run the audit roster's classes as scheduled, model-judged audits from outside a close session. Three parts, in the ask's priority order. (3, highest) A roster class names its prompt, so an external scheduler hands a due class to `--foreign-run --mode audit` with no scope restated. (2) A structured findings record of a judged sweep: file:line pairs and one verdict word from a per-class declared set (default `clear`, `findings`, `declined`; two listed words is no verdict), with a shape gate checking the record against the tree. (1) A pure due query, taking `--now` and event inputs, over `due:` in an event form or an interval-from-`last:` form (`48h`), printing one fixed-key typed JSON line per due class (`class`, `why`, `prompt`, `scope[]`) and exiting 0 when none is due. Worked example, consumer-owned: a cross-instruction-file contradiction audit, the same topic carrying different rules.
+
+**Deliverable:** design-pending, a feature: the class-to-prompt link, the findings record and its shape gate, and the due query's grammar and emitter arm, each with fixtures, across lifecycle-kit and delegation-kit.
+
+**Cost while deferred:** each adopter's scheduler restates a class's scope in its own prompt, parses a judged sweep's prose for its verdict, and decides due-ness by hand; paid at every scheduled audit. About one iteration with a spec stage, inferred. Horizon `next` until a scope promotes it. Filed 2026-11-29 by prose-command-liveness-pass' close from the lead's inbox bullet. Owner lookup: `audit roster`, `due query`, `judged` in this file and the disposed-findings record, none (a lexical match on the 2026-10-04 `--foreign-run` patch record is another finding); owner lifecycle-kit/SPEC.md §The audit roster and delegation-kit/SPEC.md §The foreign-vendor run.
+
 ## Technical Debt
 
 ### code-span-backtick-runs
@@ -53,6 +63,8 @@ The segment split `check-docs-cmd` (A), `check-action-run-path` and `check-proce
 **Deliverable:** bind the heading set to Install, and give each of the ten sections a `Procedure:` command or a list within `CANON_KIT_PROCEDURE_STEPS_MAX`.
 
 **Cost while deferred:** an undeclared install list goes uncounted by the gate, and a reader follows its steps by hand. About one edit-sweep session over ten READMEs. Filed 2026-11-30 by shard-procedure-pass' close from its build's gap bullet, re-verified by counting each README's Install steps (the bullet named nine; drift-kit's four make ten). Owner lookup: `PROCEDURE_HEADINGS`, `Install section` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-procedure-declaration.
+
+**Lead decision at spec, 2026-12-01 (a lead decision, not a ruling):** this repo binds `CANON_KIT_PROCEDURE_HEADINGS[] = ^Install$` and each of the ten sections opens `Procedure: steps`. Each `Optional —` step moves under an `### Optional` subsection the set does not select, the gate SPEC's valve for a list that is no procedure. This repo's `CANON_KIT_PROCEDURE_STEPS_MAX` rises to 5, the longest required list (evidence-kit's five; context, guard and lifecycle four; delegation, doctrine and site three; canon, queue and each drift subsection two), and no kit default moves. Merging steps into nested lists to stay under 2 is refused, since it games the count. No single command runs a kit install (`init` wires no harness), and a `Procedure: npx …` line would lead the section with a non-primary transport under `check-install-claim` (B). A mechanical edit sweep.
 
 ### toml-package-read-escapes
 
@@ -273,16 +285,6 @@ The shared glob walk skips an entry whose name is not UTF-8 without a word: `ent
 **Deliverable:** design-pending, a feature: a list-grammar extension declaring each verb's flags, and a fence reader over the same verb tree, each with its fixture pair, or a refusal of either recorded in that section.
 
 **Cost while deferred:** a doc naming a dropped flag, or a dead verb inside a shell fence, passes; paid when the tool renames a flag or a verb a fence cites. About one iteration with a spec stage, inferred. Filed 2026-11-29 by prose-command-liveness-pass' close from an inbox bullet of its spec session. Re-verified by reading that section's *Deliberately not asserted* line. Owner lookup: `flag grammar`, `fence` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-command-liveness.
-
-### scheduled-judged-audits
-
-[roadmap: next/adoption] [cost: event/high] [surface: lifecycle-kit] [roadmap-summary: Audit-roster classes an outside scheduler can run as model-judged audits, with a structured verdict record and a due query.]
-
-A generic adopter ask, two adopters: run the audit roster's classes as scheduled, model-judged audits from outside a close session. Three parts, in the ask's priority order. (3, highest) A roster class names its prompt, so an external scheduler hands a due class to `--foreign-run --mode audit` with no scope restated. (2) A structured findings record of a judged sweep: file:line pairs and one verdict word from a per-class declared set (default `clear`, `findings`, `declined`; two listed words is no verdict), with a shape gate checking the record against the tree. (1) A pure due query, taking `--now` and event inputs, over `due:` in an event form or an interval-from-`last:` form (`48h`), printing one fixed-key typed JSON line per due class (`class`, `why`, `prompt`, `scope[]`) and exiting 0 when none is due. Worked example, consumer-owned: a cross-instruction-file contradiction audit, the same topic carrying different rules.
-
-**Deliverable:** design-pending, a feature: the class-to-prompt link, the findings record and its shape gate, and the due query's grammar and emitter arm, each with fixtures, across lifecycle-kit and delegation-kit.
-
-**Cost while deferred:** each adopter's scheduler restates a class's scope in its own prompt, parses a judged sweep's prose for its verdict, and decides due-ness by hand; paid at every scheduled audit. About one iteration with a spec stage, inferred. Horizon `next` until a scope promotes it. Filed 2026-11-29 by prose-command-liveness-pass' close from the lead's inbox bullet. Owner lookup: `audit roster`, `due query`, `judged` in this file and the disposed-findings record, none (a lexical match on the 2026-10-04 `--foreign-run` patch record is another finding); owner lifecycle-kit/SPEC.md §The audit roster and delegation-kit/SPEC.md §The foreign-vendor run.
 
 ### release-body-existing-compare
 
