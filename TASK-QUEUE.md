@@ -256,13 +256,13 @@ An adopter engine wants spend per task and per model with no lifecycle stage sta
 
 ### commit-msg-range-scan
 
-[cost: event/low] [surface: gate-sdk]
+[cost: event/low] [surface: gate-sdk] [recurrence: 2026-12-01]
 
 `check-commit-msg` reads one prospective message, and gate-sdk/SPEC.md §check-commit-msg defers the history-scan backstop to the hosted-attestation rung. An adopter engine would point its privacy patterns at the gate's pattern-file knob and reuse a `--range <base>..<head>` mode over commit messages and added lines rather than build its own.
 
-**Deliverable:** design-pending, a feature: a range mode on the gate, its output and exit contract unchanged, with a fixture case, and the deferral sentence in §check-commit-msg revised to name what the local mode covers.
+**Deliverable:** design-pending, a feature: a range mode on `check-commit-msg` and `check-commit-subject`, their output and exit contracts unchanged and each record keeping the leak guard's no-echo rule in a CI log, with a fixture case per gate, and the deferral sentence in §check-commit-msg revised to name what the local mode covers.
 
-**Value case, own need only:** the asking adopter, re-polled 2026-12-01 (lead-relayed), built its own range check, so it ranks on this repo's: a message a rebase or cherry-pick rewrites never meets the `commit-msg` hook.
+**Value case, adopter-asked again 2026-12-01 (lead-relayed), target the next release as asked, so v0.64.0, v0.63.0 shipping without it:** a consumer placing no hooks never runs either gate, both judging one message file at commit-msg tier. Own need beside it: a message a rebase or cherry-pick rewrites never meets the `commit-msg` hook. [commit-msg-width-knob](#commit-msg-width-knob) rides this unit.
 
 **Cost while deferred:** a leak in a pushed message is found by no local tool. About half a build session. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading §check-commit-msg's no-argument clause. Owner lookup: `history mode`, `commit-msg --range` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg.
 
@@ -347,6 +347,146 @@ An adopter asks `--install-hooks` to refuse, exiting non-zero unless forced, whe
 **Deliverable:** design-pending, a feature: refuse by default, an opt-in refusal knob, or the chain kept and its grounds stated, weighing adopters running a hook manager such as husky or pre-commit, with a case per outcome.
 
 **Cost while deferred:** an adopter whose hooks another tool owns must not run the arm, so its clones take no local gate. About half an iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-adoption-pass' close, promoted at the next scope. Re-verified by reading §install-hooks' chain bullets. Owner lookup: `hooksPath`, `chain` in this file and the disposed-findings record; the retired `hookspath-chain` is the chain's own landing; owner gate-sdk/SPEC.md §install-hooks.
+
+### commit-msg-width-knob
+
+[cost: event/low] [surface: gate-sdk]
+
+No gate bounds a commit subject's or body line's width. Adopter-asked: a width knob on the commit-message members, off by default under Policy-as-choice, the adopter binding 72.
+
+**Deliverable:** a feature: the knob, its off default, and a fixture pair per bound member. Rides [commit-msg-range-scan](#commit-msg-range-scan), so its target is that unit's, v0.64.0.
+
+**Cost while deferred:** an adopter holding a width keeps its own check. Small, about a third of a build session, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: no width predicate in `commit_msg.rs` or `commit_subject.rs`. Owner lookup: `width`, `72` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-subject.
+
+### action-image-digest-pinning
+
+[cost: event/low] [surface: gate-sdk]
+
+`check-action-pinning` holds a workflow's `uses:` refs to full SHAs and reads no image reference. Adopter-asked: `container:`, a service's `image:` and a consumer-named Dockerfile's `FROM` pinned by digest, in that gate or a sibling. No target stated.
+
+**Deliverable:** design-pending, a feature: the image-reference reading, its home, the Dockerfile knob, and a fixture pair.
+
+**Cost while deferred:** a mutable image tag in a workflow passes the pinning gate. Small, about half a build session, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: `action_pinning.rs` matches `uses:` lines alone. Owner lookup: `digest`, `image` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-action-pinning.
+
+### runner-member-ordering
+
+[cost: event/low] [surface: gate-sdk]
+
+`gates.list` declares no dependency or exclusivity between members, and `GATE_SDK_JOBS` caps the whole pool, so a consumer wrapping compile-heavy steps as members cannot run release only after test passes, nor keep two members apart. Adopter-asked: a per-member `after:` dependency, its member skipped and reported skipped while the prerequisite is red, and an exclusive group, both on the member's descriptor. No target stated; [require-applicable-knob](#require-applicable-knob) asks for v0.64.0 beside it.
+
+**Deliverable:** design-pending, a feature: both descriptor fields, the summary count and the `--json` document accounting for a skipped member, with fixture cases.
+
+**Cost while deferred:** the consumer orders its heavy steps outside the runner. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: gate-sdk/SPEC.md names no `after:` or exclusive-group field. Owner lookup: `after:`, `exclusive`, `ordering` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
+
+### suite-test-time-hygiene
+
+[cost: event/low] [surface: evidence-kit]
+
+evidence-kit diffs a suite run against its baseline and never retries, so a slow test or a wall-clock flake gives no signal. Adopter-asked, target the release after next as asked, so v0.65.0: a per-test time budget and a flake reading over a suite run.
+
+**Deliverable:** design-pending, a feature: spec first settles the consumer runner's per-test timing format, libtest's JSON form one, then the budget and flake readings with fixture cases.
+
+**Cost while deferred:** a slowing or flaky test is found by reading logs. Medium to large, about one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: evidence-kit/SPEC.md names no timing budget or flake reading. Owner lookup: `flake`, `time budget` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §bin/diff-baseline.sh.
+
+### doctrine-reference-mode
+
+[cost: event/low] [surface: doctrine-kit]
+
+A consumer wanting the delivery doctrine resident without vendoring doctrine-kit has no supported form. Adopter-asked, design-bearing, target v0.65.0.
+
+**Deliverable:** design-pending, a feature: spec settles whether a pinned-URL or package-path reference with a digest block and a parity gate against the referenced release is viable, or records the refusal.
+
+**Cost while deferred:** such a consumer vendors the kit or copies the doctrine by hand. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: doctrine-kit/SPEC.md and installer/SPEC.md name no reference mode. Owner lookup: `reference mode`, `unvendored` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §install-doctrine.
+
+### consumer-restates-gate
+
+[cost: event/low] [surface: canon-kit]
+
+Content-tiering's instruction-surface sentence is read at authoring and not gateable (doctrine-kit/DOCTRINE.md). Adopter-asked, target v0.65.0: a consumer lists the restatement patterns its own surfaces must never carry and a gate reds a match, gating the declared subset.
+
+**Deliverable:** design-pending, a feature: the pattern-list knob, the gate, its fixture pair, and the rule's *Enforced by* clause naming the declared subset.
+
+**Cost while deferred:** a restatement the consumer already names is caught by review alone. About one build session with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified by reading rule 1's *Enforced by* clause. Owner lookup: `restates`, `restatement pattern` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-docs-restatement-parity.
+
+### init-doctrine-only-mode
+
+[cost: event/low] [surface: installer]
+
+`init` vendors a profile and commits it, so a consumer cannot take doctrine-kit alone. Adopter-asked, target v0.64.0: vendor doctrine-kit with no other seeds and no commit.
+
+**Deliverable:** a feature: the mode's flag or profile, its no-commit and no-seed paths, and installer-smoke cases.
+
+**Cost while deferred:** a doctrine-only consumer runs the whole profile and unwinds it. About half a build session with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: installer/SPEC.md §init and §Profiles name no doctrine-only form. Owner lookup: `doctrine-only` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
+
+### init-agent-file-knob
+
+[cost: event/high] [surface: installer]
+
+A defect, adopter-measured: `init` writes the doctrine block to the installer's fixed `AGENT_FILE`, `CLAUDE.md`, ignoring `DOCTRINE_KIT_AGENT_FILE` and `LIFECYCLE_KIT_AGENT_FILE`, so a consumer whose agent file is `AGENTS.md` gets the block in `CLAUDE.md` and a red registration gate. Target v0.64.0.
+
+**Deliverable:** debt: init resolves the agent file through the consumer's knobs, with an installer-smoke case on an `AGENTS.md` consumer.
+
+**Cost while deferred:** every such consumer's install lands red and needs a hand move. About half a build session, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet; the lead's ruling filed it as a release unit, so the drain did not fix it. Re-verified: `native/src/installer/mod.rs` fixes `AGENT_FILE` and `init.rs` reads no agent-file knob. Owner lookup: `AGENT_FILE`, `agent file` in this file and the disposed-findings record, none; owner installer/SPEC.md §What init seeds.
+
+### init-gates-dir-knob
+
+[cost: event/low] [surface: installer]
+
+`init` writes its registry under the installer's fixed `GATES_DIR`, `scripts/`, ignoring `GATE_SDK_GATES_DIR`, so a consumer with its own gates dir gets a second registry. Adopter-asked, target v0.64.0.
+
+**Deliverable:** debt: init resolves the gates dir through the consumer's knob, with an installer-smoke case. Pairs with [init-agent-file-knob](#init-agent-file-knob).
+
+**Cost while deferred:** such a consumer merges two registries by hand. About half a build session, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: `GATES_DIR` is a constant every init path joins, the knob read only to clear it in a test. Owner lookup: `GATES_DIR`, `gates dir` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
+
+### doctrine-candidates-unit
+
+[cost: event/low] [surface: doctrine-kit]
+
+Adopter-asked, target v0.65.0: land the twelve accepted doctrine candidates, as craft rules behind the link with *Stages:* trailers, extensions of methodology rules 2, 12 and 13 that may move digests, and a new methodology rule, adopt-then-feed-back: adopt a capability a relied-on product owns, never rebuild it; send a gap to its owner as need, data-free repro and wanted outcome; file a local stopgap with its retirement trigger. Rule 27 gains a pointer to it, and it absorbs this repo's resident Existing-tool-first line in the same unit, so the resident surface stays flat.
+
+**Deliverable:** a doctrine change with its digest moves and the resident-line retirement, one unit.
+
+**Cost while deferred:** the asking adopter keeps the candidates outside the vendored doctrine. About one iteration, inferred. Inferred, not run: the candidate texts sit on no tracked surface, so spec first obtains them through the lead. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Owner lookup: `candidate`, `adopt-then-feed-back` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §The doctrine deliverable.
+
+### stage-rules-remap-knob
+
+[cost: event/low] [surface: doctrine-kit]
+
+`--emit stage-rules` matches *Stages:* trailers against the kit-default stage names, and doctrine-kit/SPEC.md §stage-rules defers a remap until a consumer with renamed stages exists; an adopter now asks for one. Target v0.65.0.
+
+**Deliverable:** a feature: a knob mapping consumer phases onto kit stages, spec settling whether one phase may map to many, with fixture cases.
+
+**Cost while deferred:** a consumer with its own phase names gets no stage routing. About half a build session with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified by reading §stage-rules' honest limit. Owner lookup: `remap`, `stage-rules` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §stage-rules.
+
+### delegation-install-arm
+
+[cost: event/low] [surface: delegation-kit]
+
+Adopter-asked, target v0.66.0, the first slice of [kit-adopt-arms](#kit-adopt-arms): `--install-delegation [--clauses resume-journal,...]` writes clause-granular marked blocks, with a doctrine-style trim directive, into the agent file and each agent definition a knob names, on the shared marker module, and a parity gate holds each block to the vendored clause text. A target may be a user-level agent definition outside any repository; the gate reaches it or states the limit. The journal clause names the path its dispatcher grants as opaque, the repo-local scratch default kept for a consumer with no dispatcher.
+
+**Deliverable:** design-pending, a feature: the arm, its knob, the parity gate and fixture pair.
+
+**Cost while deferred:** the adopter keeps hand-written delegation lines that drift from the kit. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: no `install-delegation` arm in the tree. Owner lookup: `install-delegation`, `clause` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §Resume journal — agent writes, scratch reset sweeps.
+
+### kit-adopt-arms
+
+[cost: event/low] [surface: gate-sdk]
+
+Adopter-asked direction: every kit feature whose adoption needs instruction text ships an adopt arm writing that text as a marked, gated block, so an adopter's hand-written lines retire when it runs. Lands kit by kit, [delegation-install-arm](#delegation-install-arm) first. No target stated.
+
+**Deliverable:** design-pending: the roster of kits owing an arm and the shared arm contract on the marker module, each kit's arm its own later entry.
+
+**Cost while deferred:** each adopter keeps hand-written instruction lines per kit. Unbounded across kits, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: only doctrine-kit ships such an arm. Owner lookup: `adopt arm`, `marked block` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §lib/inject.sh, the marker module.
+
+### require-applicable-knob
+
+[cost: event/low] [surface: gate-sdk]
+
+Adopter-asked, opt-in, target v0.64.0 beside [runner-member-ordering](#runner-member-ordering): under `GATE_SDK_REQUIRE_APPLICABLE` plus a flag, a member named in `--only` that reports notApplicable becomes kind error, the run verdict error, exit 2; declared omissions are untouched. An additive kind mapping, so the run contract stays 1.x.
+
+**Deliverable:** a feature: the knob and flag, spec settling whether it reaches registry runs (default `--only` only), with fixture cases.
+
+**Cost while deferred:** a named member that silently does not apply reads as a pass. About half a build session, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: no such knob in the tree. Owner lookup: `REQUIRE_APPLICABLE`, `notApplicable` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
 
 ## Icebox
 

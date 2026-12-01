@@ -343,3 +343,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | authority-claim-pass | sc sp a b v c | 3f/3d | 2 · ≤0d | 21s clean | 174 |
 | scheduled-audits-pass | sc sp a b v c | 1f/5d | 1 · ≤0d | 21s clean | 175 |
 | installer-adoption-pass | sc sp a b v c | 1f/4d | 1 · ≤0d | 21s clean | 175 |
+| installer-seed-pass | sc sp a b v c | 6f/1d | 4 · ≤0d | 21s clean | 175 |
