@@ -712,7 +712,7 @@ An upgrade has two phases:
 
 Every release note opens with **In brief**: a table linking each section below with its entry count and who acts on it, then a few plain bullets on what you get and whether you must act. Its **New and tightened gates**, **Knob changes**, **Gate-authoring changes**, **Platforms** and **Behavior changes** sections list what you reconcile. Each says "None." when there is nothing. The [releases page](https://checkwright.dev/releases.html) tabulates every note, with whether each needs action on upgrade. From the first release after v0.51.0, each GitHub Release's body is a machine-readable record of the same changes and assets, its grammar in [The release body](https://checkwright.dev/installer/SPEC.html#the-release-body). The bump rules and the note grammar: [Versioning](https://checkwright.dev/installer/SPEC.html#versioning) and [The upgrade contract](https://checkwright.dev/installer/SPEC.html#the-upgrade-contract).
 
-An installed tree checks for a newer release once a week with `git ls-remote`, which shows the upstream host your IP address, and `doctor` and the session-context hook say when one exists. Set `GATE_SDK_UPDATE_CHECK = off` in your gates directory's `gate-sdk-config.knobs` to turn it off.
+An installed tree whose remotes share the upstream's host checks for a newer release once a week with `git ls-remote`, which shows that host your IP address, and `doctor` and the session-context hook say when one exists. `GATE_SDK_UPDATE_SCOPE = any-host` widens the check to every tree, one with no remote included. Set `GATE_SDK_UPDATE_CHECK = off` in your gates directory's `gate-sdk-config.knobs` to turn it off.
 
 Source: https://checkwright.dev/binary-only.html
 

@@ -30,11 +30,14 @@ pub fn one_line_value(raw: &str) -> Option<Value> {
 }
 
 // spec: installer/SPEC.md §init — a basic string decoded through TOML 1.0's escapes, `\u` and `\U`
-// naming a Unicode scalar value, or a literal string taken as written; the text and the byte offset
-// past the closing quote, None for an unclosed string or an escape TOML refuses
+// naming a Unicode scalar value, or a literal string taken as written; the text and the offset past
+// the closing quote, None for an unclosed string, a refused escape or a forbidden raw control
 fn quoted(s: &str) -> Option<(String, usize)> {
     if let Some(body) = s.strip_prefix('\'') {
         let end = body.find('\'')?;
+        if body[..end].chars().any(forbidden) {
+            return None;
+        }
         return Some((body[..end].to_string(), end + 2));
     }
     let body = s.strip_prefix('"')?;
@@ -72,10 +75,16 @@ fn quoted(s: &str) -> Option<(String, usize)> {
                     _ => return None,
                 });
             }
+            c if forbidden(c) => return None,
             c => out.push(c),
         }
     }
     None
+}
+
+// spec: installer/SPEC.md §init — TOML 1.0 bars U+0000 to U+001F but tab, and U+007F, unescaped in a string
+fn forbidden(c: char) -> bool {
+    (c < ' ' && c != '\t') || c == '\u{7f}'
 }
 
 // spec: gate-sdk/SPEC.md §check-rust-orphan-module — a key's dotted segments, each unquoted and a
@@ -265,9 +274,16 @@ mod tests {
             "[package]\nname = \"\\U00110000\"\n",
             "[package]\nname = \"\"\"cw\"\"\"\n",
             "[package]\nname = \"cw\n",
+            "[package]\nname = \"c\u{1}w\"\n",
+            "[package]\nname = 'c\u{1}w'\n",
+            "[package]\nname = \"c\u{7f}w\"\n",
+            "[package]\nname = 'c\u{0}w'\n",
         ] {
-            assert!(package_string(toml, "name").is_err(), "{}", toml);
+            assert!(package_string(toml, "name").is_err(), "{:?}", toml);
         }
+        assert_eq!(package_string("[package]\nname = \"c\tw\"\n", "name"), Ok(Some("c\tw".into())));
+        assert_eq!(package_string("[package]\nname = 'c\tw'\n", "name"), Ok(Some("c\tw".into())));
+        assert_eq!(package_string("[package]\nname = \"c\\u0001w\"\n", "name"), Ok(Some("c\u{1}w".into())));
         assert_eq!(key_segments(" a . \"b.c\" . 'd' "), vec!["a", "b.c", "d"]);
     }
 

@@ -132,7 +132,11 @@ pub(super) fn hand_vendored(state: &mut Run) -> Step {
     if find_line(&o, |l| l == merged).is_none() {
         return Err(failed(&m, format!("hand-vendored arm: init --dry-run did not report {} as merged", gate_seam)));
     }
-    say(&format!("dry run: exit 0, nothing changed, {} named as files init did not write and {} as merged", planned.join(", "), gate_seam));
+    let writes = listed_under(&o, |l| l.starts_with("would write ") && l.ends_with("including:"));
+    if writes.contains(&registry) {
+        return Err(failed(&m, format!("hand-vendored arm: init --dry-run planned {} as both written and kept", registry)));
+    }
+    say(&format!("dry run: exit 0, nothing changed, {} named once as files init did not write and {} as merged", planned.join(", "), gate_seam));
 
     let m = state.verb(&c, &["init", "--profile", profile])?;
     let o = out(&m);

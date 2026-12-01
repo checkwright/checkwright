@@ -439,6 +439,33 @@ fn on_surface(state: &Run, min_kits: &[String]) -> Option<(String, String)> {
         .find_map(|k| on_surface_members(state, k).into_iter().next().map(|g| (k.clone(), g)))
 }
 
+const OUTSIDE_HEADING: &str = " on disk outside the selection:";
+
+// spec: installer/SPEC.md §The consumer smoke — the selection arm's note: the kit's directory under the heading, its flag on the help line
+fn names_outside(o: &str, kit: &str, run: &str) -> Step {
+    let listed: Vec<&str> = o
+        .lines()
+        .skip_while(|l| !l.ends_with(OUTSIDE_HEADING))
+        .skip(1)
+        .take_while(|l| l.starts_with("  "))
+        .collect();
+    // path-dialect-exempt: the note's printed line, never a location on this host
+    if !listed.iter().any(|l| l.trim() == format!("{}/", kit)) {
+        return Err(fail(format!(
+            "selection arm: {} did not name {}/ under the kit directories outside the selection",
+            run, kit
+        )));
+    }
+    let flag = format!("--with-kit {}", kit);
+    if !listed.iter().any(|l| l.trim_start().starts_with("help:") && l.contains(&flag)) {
+        return Err(fail(format!(
+            "selection arm: {} named {}/ outside the selection with no '{}' help line",
+            run, kit, flag
+        )));
+    }
+    Ok(())
+}
+
 // spec: installer/SPEC.md §Selecting kits and gates — the selection arm: a kit added, a gate dropped
 // and one added at the minimum, recorded, kept by a bare re-run, cleared by --no-selection, and
 // three unhonourable selections refused writing nothing
@@ -457,7 +484,7 @@ pub(super) fn selection(state: &mut Run) -> Step {
     };
     let sc = consumer(state, "selection")?;
     let before = commits(&sc)?;
-    init_ok(
+    let o = init_ok(
         state,
         &sc,
         &["init", "--profile", &min, "--with-kit", &kit, "--without-gate", &drop, "--with-gate", &gate],
@@ -465,6 +492,12 @@ pub(super) fn selection(state: &mut Run) -> Step {
     )?;
     if commits(&sc)? != before + 1 {
         return Err(fail("selection arm: the selected install did not make exactly one commit"));
+    }
+    if o.lines().any(|l| l.ends_with(OUTSIDE_HEADING)) {
+        return Err(fail(format!(
+            "selection arm: an install selecting {} named a kit directory outside the selection",
+            kit
+        )));
     }
     let lock = Lock::of(&sc)?;
     let kits = lock.list("kits");
@@ -508,7 +541,10 @@ pub(super) fn selection(state: &mut Run) -> Step {
             "selection arm: a bare re-run changed the tree, so it did not re-apply the recorded selection",
         ));
     }
-    init_ok(state, &sc, &["init", "--no-selection"], "selection arm: init --no-selection failed")?;
+    let planned = init_ok(state, &sc, &["init", "--no-selection", "--dry-run"], "selection arm: init --no-selection --dry-run failed")?;
+    names_outside(&planned, &kit, "init --no-selection --dry-run")?;
+    let o = init_ok(state, &sc, &["init", "--no-selection"], "selection arm: init --no-selection failed")?;
+    names_outside(&o, &kit, "init --no-selection")?;
     if live_members(&list) != min_registry {
         return Err(fail(format!("selection arm: --no-selection did not restore {}'s registry", min)));
     }
@@ -571,7 +607,7 @@ pub(super) fn selection(state: &mut Run) -> Step {
         }
     }
     say(&format!(
-        "selection: {} added and {} registered, {} dropped, all recorded; a bare re-run unchanged; --no-selection restores {} with {} left on disk; a kept registry reports {} retired until --with-gate names it; three refusals at exit 2 writing nothing",
+        "selection: {} added and {} registered, {} dropped, all recorded; a bare re-run unchanged; --no-selection restores {} with {} left on disk and named outside the selection; a kept registry reports {} retired until --with-gate names it; three refusals at exit 2 writing nothing",
         kit, gate, drop, min, kit, gate
     ));
     Ok(())

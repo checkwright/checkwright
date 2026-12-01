@@ -341,6 +341,9 @@ fn latest_line(r: &crate::emit::update_notice::Reading) -> String {
         Reading::Current { newest } => format!("v{}, current", newest),
         Reading::Off => "not checked — GATE_SDK_UPDATE_CHECK is off".to_string(),
         Reading::NoUpstream => "not checked — no upstream recorded".to_string(),
+        Reading::NoSharedHost { host } => {
+            format!("not checked — no remote of this repository is on {} (GATE_SDK_UPDATE_SCOPE is shared-host)", host)
+        }
         Reading::NoInstall | Reading::Unknown => "unknown — the last check could not reach the upstream".to_string(),
     }
 }

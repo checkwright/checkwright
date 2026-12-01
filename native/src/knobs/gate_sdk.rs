@@ -202,6 +202,9 @@ fn validate(v: &Values) -> Vec<String> {
         Some(s) => vec![format!("GATE_SDK_UPDATE_CHECK must be off|daily|weekly (got '{}')", s)],
         None => Vec::new(),
     };
+    if let Some(s) = scalar(v, "GATE_SDK_UPDATE_SCOPE").filter(|s| !matches!(*s, "shared-host" | "any-host")) {
+        errs.push(format!("GATE_SDK_UPDATE_SCOPE must be shared-host|any-host (got '{}')", s));
+    }
     // spec: gate-sdk/SPEC.md §The gate-authoring surface — the one host set every host knob accepts
     errs.extend(scalar(v, crate::substrate::KNOB).and_then(|s| crate::substrate::host_refusal(crate::substrate::KNOB, s)));
     // spec: gate-sdk/SPEC.md §check-pipefail-readers — a switch, so a misspelt value refuses rather
@@ -329,6 +332,7 @@ pub const KIT: Kit = Kit {
         Row::scalar("GATE_SDK_ASSERTION_STRENGTH_WINDOW", "8"),
         Row::scalar("GATE_SDK_UPDATE_CHECK", "weekly").empty_takes_default(),
         Row::scalar("GATE_SDK_UPDATE_UPSTREAM", ""),
+        Row::scalar("GATE_SDK_UPDATE_SCOPE", "shared-host").empty_takes_default(),
         Row::scalar("GATE_SDK_UPDATE_TIMEOUT", "5").empty_takes_default(),
         Row::indexed(
             "GATE_SDK_RELEASE_SECTIONS",
@@ -396,6 +400,20 @@ mod tests {
         }
         env.remove("GATE_SDK_UPDATE_CHECK");
         reset(&env);
+    }
+
+    // spec: installer/SPEC.md §The update notice — a misspelt scope refuses rather than widens
+    #[test]
+    fn the_update_scope_takes_its_two_values_only() {
+        let env = knobenv::lock();
+        for (value, ok) in [("shared-host", true), ("any-host", true), ("", true), ("any", false)] {
+            env.set("GATE_SDK_UPDATE_SCOPE", value);
+            reset(&env);
+            assert_eq!(resolve("GATE_SDK_UPDATE_SCOPE").is_ok(), ok, "{}", value);
+        }
+        env.remove("GATE_SDK_UPDATE_SCOPE");
+        reset(&env);
+        assert_eq!(resolved("GATE_SDK_UPDATE_SCOPE"), "shared-host");
     }
 
     // spec: gate-sdk/SPEC.md §Layout and configuration — each floor takes a count of its own shape,

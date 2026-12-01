@@ -479,6 +479,30 @@ fn file_name(dest: &str) -> &str {
     dest.rsplit('/').next().unwrap_or(dest)
 }
 
+// spec: installer/SPEC.md §Selecting kits and gates — a kit directory outside the selection is named, read against the payload's kit roster
+fn outside_selection(pkg: &Package, root: &Path, kits: &[String]) -> Vec<String> {
+    profile::payload_kits(&pkg.root)
+        .into_iter()
+        .filter(|k| !kits.contains(k) && root.join(k).is_dir())
+        .collect()
+}
+
+fn print_outside_selection(dirs: &[String], chosen: &Selection) {
+    if dirs.is_empty() {
+        return;
+    }
+    let noun = if dirs.len() == 1 { "directory" } else { "directories" };
+    println!("\n{} kit {} on disk outside the selection:", dirs.len(), noun);
+    for k in dirs {
+        let removed = if chosen.without_kits.contains(k) { " (removed by --without-kit)" } else { "" };
+        println!("  {}/{}", k, removed);
+    }
+    let with: Vec<String> = dirs.iter().map(|k| format!("--with-kit {}", k)).collect();
+    // path-dialect-exempt: a printed git pathspec, read by git in its own `/` dialect on every host
+    let rm: Vec<String> = dirs.iter().map(|k| format!("{}/", k)).collect();
+    println!("  help: select with {}, or remove with git rm -r {}\n", with.join(" "), rm.join(" "));
+}
+
 pub(super) fn read_package_field(pkg: &Package, path: &[&str]) -> String {
     let Ok(text) = std::fs::read_to_string(pkg.root.join("package.json")) else {
         return String::new();
@@ -616,6 +640,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     let chosen = f.selection.clone().unwrap_or(recorded_selection);
     let kits = selection::kit_set(&pkg.root, &profile_kits, &chosen);
     selection::check(&pkg.root, &root, &kits, &chosen)?;
+    let outside = outside_selection(pkg, &root, &kits);
     if personal {
         refuse_process_records(pkg, &kits)?;
     }
@@ -1135,7 +1160,10 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
             }
         }
         println!("would write {} file(s), including:", stage.len() + 1);
-        println!("  {}", gates_list);
+        // spec: installer/SPEC.md §init — a registry the claim keeps is planned under the kept heading alone
+        if stage.contains(&gates_list) {
+            println!("  {}", gates_list);
+        }
         println!("  {}", lock::FILE);
         for kit in &kits {
             let files = super::files_under(&pkg.payload.join(kit)).unwrap_or_default();
@@ -1163,6 +1191,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
                 println!("  {}", p);
             }
         }
+        print_outside_selection(&outside, &chosen);
         println!("\n{} that would be written:", lock::FILE);
         print!("{}", manifest_text(&r));
         if personal {
@@ -1199,6 +1228,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         }
         println!("  help: re-run with --force to take the packaged version.\n");
     }
+    print_outside_selection(&outside, &chosen);
     update_check_statement(&root);
 
     let phrase = profile_phrase(&profile_name, &profile_kits, &kits);
@@ -1401,12 +1431,12 @@ fn planned_paths(pkg: &Package, root: &Path, kits: &[String], fixed: &[&str], de
     Ok(out)
 }
 
-// spec: installer/SPEC.md §The update notice — the check is stated on every run that leaves it on,
+// spec: installer/SPEC.md §The update notice — the check is stated on every run that leaves it probing,
 // read off the seam this run wrote, since that is what the installed tree will resolve
 fn update_check_statement(root: &Path) {
     let gates = root.join(GATES_DIR).display().to_string();
     let s = crate::emit::update_notice::Settings::resolve(|k| crate::knobs::wire_in(root, &gates, k));
-    if s.on() {
+    if s.probes(root) {
         println!(
             "update check: {}, with git ls-remote against {}, which shows that host your IP address; set GATE_SDK_UPDATE_CHECK = off in {}/{} to turn it off.\n",
             s.interval_word,

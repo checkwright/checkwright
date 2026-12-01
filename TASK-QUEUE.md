@@ -6,7 +6,7 @@
 
   **Set record**
 
-  **The unit set (2026-12-01, scope, composed under the adopter-asks direction, operator direction, 2026-12-01, lead-relayed; the composition a lead decision, not a ruling):** the feature `installer-seed-opt-out` leads, then `install-commit-tamper-range`, which it reshapes and so precedes: both bite a mid-cutover adopter on every update. With them the features [init-unselected-kit-dirs](#init-unselected-kit-dirs), that adopter's own cutover case, and [update-check-private-origin](#update-check-private-origin); the spec stage authors and promotes all four on the installer surface. Four debts ride: [init-dry-run-kept-registry](#init-dry-run-kept-registry) and [toml-string-control-characters](#toml-string-control-characters) on init's paths, and [span-readers-wrapped-lines](#span-readers-wrapped-lines) and [audit-roster-prompt-gitlink](#audit-roster-prompt-gitlink), residues of the last iteration's own fixes. Composition: bundled; drain 8 against inflow 5.0. Supersession: tamper-range reshaped by seed opt-out; the deferred install-hooks pair reshaped by `installer-untracked-binary`, the three bundled to lead the next iteration.
+  **The unit set (2026-12-01, scope, composed under the adopter-asks direction, operator direction, 2026-12-01, lead-relayed; the composition a lead decision, not a ruling):** the feature `installer-seed-opt-out` leads, then `install-commit-tamper-range`, which it reshapes and so precedes: both bite a mid-cutover adopter on every update. With them the features [init-unselected-kit-dirs](#init-unselected-kit-dirs), that adopter's own cutover case, and `update-check-private-origin`; the spec stage authors and promotes all four on the installer surface. Four debts ride: `init-dry-run-kept-registry` and `toml-string-control-characters` on init's paths, and [span-readers-wrapped-lines](#span-readers-wrapped-lines) and [audit-roster-prompt-gitlink](#audit-roster-prompt-gitlink), residues of the last iteration's own fixes. Composition: bundled; drain 8 against inflow 5.0. Supersession: tamper-range reshaped by seed opt-out; the deferred install-hooks pair reshaped by `installer-untracked-binary`, the three bundled to lead the next iteration.
 
   **The pushes (2026-12-01, scope, inside the budget):** push need 2 against 2, one mid-iteration push after build serving the hosted install-smoke legs the three init-and-update features change, then the closing push. A v0.63.0 release at close is ruled by the lead on the adopter-need limb.
 
@@ -16,7 +16,7 @@
 
 ### init-unselected-kit-dirs
 
-[spec: SPEC-init-unselected-kit-dirs.md]
+[spec: installer/SPEC.md]
 
 On a tree vendored by hand, a kit directory the profile and `--with-kit` leave out stays outside `GATE_SDK_KIT_DIRS`, so each of its gates the kept registry lists is the runner's unresolved red at the next battery, and neither `init --dry-run` nor the run names the directory. installer/SPEC.md §Moving onto the installer tells the adopter to select every hand-vendored kit, and nothing checks it.
 
@@ -26,33 +26,7 @@ On a tree vendored by hand, a kit directory the profile and `--with-kit` leave o
 
 **Push need (2026-12-01, inside the budget):** the mid-iteration push after build, shared with `installer-seed-opt-out`, since the hosted install-smoke legs run the dry run's new lines.
 
-### update-check-private-origin
-
-[spec: SPEC-update-check-private-origin.md]
-
-The update notice probes the public upstream under `GATE_SDK_UPDATE_CHECK`'s `weekly` default (installer/SPEC.md §The update notice), which shows the host's address to a git host from a tree whose own origin is private or absent. Adopter-asked: default it off there.
-
-**Deliverable:** design-pending: whether the default reads the origin, and how a private origin is told apart with no network read, or a refusal recorded in §The update notice.
-
-**Cost while deferred:** an adopter wanting no outbound probe sets the knob `off` by hand, and one who never reads the section probes. About a quarter of a build session once decided. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading the knob's default in gate-sdk/SPEC.md. Owner lookup: `UPDATE_CHECK`, `update notice` in this file and the disposed-findings record; the icebox's [user-install-update-notice](#user-install-update-notice) is another finding; owner installer/SPEC.md §The update notice.
-
 ## Technical Debt
-
-### init-dry-run-kept-registry
-
-`init --dry-run` prints the registry path under *would write* unconditionally (the plan block in `native/src/installer/init.rs`), while the ownership claim keeps a registry init never wrote, or one the adopter edited, and lists it under *would keep*. So a first install's dry run over a hand-vendored tree answers both ways (installer/SPEC.md §init, the dry-run plan).
-
-**Deliverable:** debt: the would-write list filtered by the same claim, with an installer-smoke case asserting a kept registry is listed once.
-
-**Cost while deferred:** an adopter previewing a move onto the installer reads its registry as both overwritten and kept. About a tenth of a build session. Filed 2026-12-01 by installer-adoption-pass' close from its second-vendor review, promoted at the next scope. Re-verified by reading the plan block, whose would-write list prints the registry before and apart from the kept list. Owner lookup: `would write`, `dry-run` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
-
-### toml-string-control-characters
-
-The string reader `quoted` in `native/src/toml_line.rs` admits a raw control character TOML 1.0 forbids in a string (U+0000 to U+001F but tab, and U+007F), in a basic string and a literal one alike. So init's source-tree refusal reads such a package name as parsed rather than refusing it as unparseable (installer/SPEC.md §init), and `check-license-line` and `check-rust-orphan-module`, which read through the same function, take the value as written.
-
-**Deliverable:** debt: `quoted` refuses such a character in either string form, with a crate case carrying a raw U+0001 in a name.
-
-**Cost while deferred:** a manifest value carrying a raw control character, which no real manifest spells, reads as a value where TOML refuses the file. About a quarter of a build session, the three readers' fixture suites its fan-out. Filed 2026-12-01 by scheduled-audits-pass' close as a gap bullet, promoted at the next scope. Re-verified by reading `quoted`, whose basic branch pushes every unescaped character and whose literal branch takes the body whole. Owner lookup: `control character`, `toml_line` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
 
 ### span-readers-wrapped-lines
 
@@ -1150,4 +1124,7 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 - installer-seed-opt-out
 - install-commit-tamper-range
+- update-check-private-origin
+- init-dry-run-kept-registry
+- toml-string-control-characters
 

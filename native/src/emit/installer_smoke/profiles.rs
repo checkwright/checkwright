@@ -777,7 +777,28 @@ fn doctor(state: &mut Run, profile: &str, c: &str) -> Step {
         disarmed.len(),
         state.latest
     ));
+    unshared_upstream(state, profile, c)?;
     update_notice(state, profile, c)
+}
+
+const UNSHARED_HOST: &str = "checkwright.invalid";
+
+// spec: installer/SPEC.md §The consumer smoke — step 8's scope case: an upstream on a host no remote
+// of the consumer is on reads unprobed, ahead of any probe, and the cache stays as it was
+fn unshared_upstream(state: &Run, profile: &str, c: &str) -> Step {
+    let cache = format!("{}/.git/{}", c, crate::emit::update_notice::CACHE_FILE);
+    let before = std::fs::read(&cache).ok();
+    let upstream = format!("https://{}/o/r.git", UNSHARED_HOST);
+    let m = state.verb_with(c, &["doctor"], &[(super::UPSTREAM_KNOB.to_string(), upstream)])?;
+    let want = format!("  latest       not checked — no remote of this repository is on {}", UNSHARED_HOST);
+    if !lines::of("doctor's report", m.output()).iter().any(|l| l.starts_with(&want)) {
+        return Err(failed(&m, format!("{}: doctor did not read an upstream on {} as unchecked", profile, UNSHARED_HOST)));
+    }
+    if std::fs::read(&cache).ok() != before {
+        return Err(fail(format!("{}: doctor over an upstream on {} changed the update-notice cache", profile, UNSHARED_HOST)));
+    }
+    say(&format!("update scope: an upstream on {} read unchecked, the cache unchanged", UNSHARED_HOST));
+    Ok(())
 }
 
 // spec: installer/SPEC.md §The update notice — the arm the session-context hook runs prints its

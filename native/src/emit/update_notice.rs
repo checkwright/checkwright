@@ -2,12 +2,17 @@
 // above the release the lock records, probed once per interval where its record stores, silent on
 // any failure
 // spec: gate-sdk/SPEC.md §The non-gate arm — an `Arm::Emit`: its exit grammar is the collapse, 0
-// always and 2 for a usage error, and it declares the three knobs it reads
+// always and 2 for a usage error, and it declares the four knobs it reads
 use crate::installer::lock;
 use crate::{proc, programs, toolfloor};
 use std::path::{Path, PathBuf};
 
-pub const KNOBS: &[&str] = &["GATE_SDK_UPDATE_CHECK", "GATE_SDK_UPDATE_UPSTREAM", "GATE_SDK_UPDATE_TIMEOUT"];
+pub const KNOBS: &[&str] = &[
+    "GATE_SDK_UPDATE_CHECK",
+    "GATE_SDK_UPDATE_UPSTREAM",
+    "GATE_SDK_UPDATE_SCOPE",
+    "GATE_SDK_UPDATE_TIMEOUT",
+];
 
 pub const CACHE_FILE: &str = "checkwright-update-check";
 
@@ -17,12 +22,14 @@ pub struct Settings {
     pub interval: Option<u64>,
     pub interval_word: String,
     pub upstream: String,
+    pub any_host: bool,
     pub timeout: u64,
 }
 
 impl Settings {
-    // spec: installer/SPEC.md §The update notice — an unresolvable interval reads as `off`, so a
-    // refused knob never probes; an unparseable timeout takes the default
+    // spec: installer/SPEC.md §The update notice — an unresolvable interval reads as `off` and an
+    // unresolvable scope as `shared-host`, so a refused knob never probes wider; an unparseable
+    // timeout takes the default
     pub fn resolve(read: impl Fn(&str) -> Result<String, String>) -> Settings {
         let word = read("GATE_SDK_UPDATE_CHECK").unwrap_or_default();
         let interval = match word.trim() {
@@ -34,6 +41,7 @@ impl Settings {
             interval_word: if interval.is_some() { word.trim().to_string() } else { "off".to_string() },
             interval,
             upstream: read("GATE_SDK_UPDATE_UPSTREAM").unwrap_or_default().trim().to_string(),
+            any_host: read("GATE_SDK_UPDATE_SCOPE").is_ok_and(|v| v.trim() == "any-host"),
             timeout: read("GATE_SDK_UPDATE_TIMEOUT")
                 .ok()
                 .and_then(|t| t.trim().parse::<u64>().ok())
@@ -45,12 +53,31 @@ impl Settings {
     pub fn on(&self) -> bool {
         self.interval.is_some() && !self.upstream.is_empty()
     }
+
+    // spec: installer/SPEC.md §The update notice — the scope condition: under `shared-host` an
+    // upstream with a host needs a remote of this repository on it; a remote read that fails errs
+    // toward no probe
+    pub fn unshared_host(&self, root: &Path) -> Option<String> {
+        if self.any_host {
+            return None;
+        }
+        let host = crate::remote_host::host(&self.upstream)?;
+        match crate::remote_host::has_remote_on(root, &host) {
+            Ok(true) => None,
+            _ => Some(host),
+        }
+    }
+
+    pub fn probes(&self, root: &Path) -> bool {
+        self.on() && self.unshared_host(root).is_none()
+    }
 }
 
 #[derive(Debug, PartialEq)]
 pub enum Reading {
     Off,
     NoUpstream,
+    NoSharedHost { host: String },
     NoInstall,
     Newer { newest: String, installed: String },
     Current { newest: String },
@@ -95,7 +122,7 @@ pub(crate) fn cache_path(root: &Path) -> Option<PathBuf> {
     Some(PathBuf::from(crate::walk::abs_against(&r, &dir)).join(CACHE_FILE))
 }
 
-// spec: installer/SPEC.md §The update notice — the four conditions in order; doctor renders every
+// spec: installer/SPEC.md §The update notice — the five conditions in order; doctor renders every
 // outcome and the arm prints only `Newer`
 pub fn reading(root: &Path, s: &Settings, now: u64) -> Reading {
     let Some(interval) = s.interval else {
@@ -103,6 +130,9 @@ pub fn reading(root: &Path, s: &Settings, now: u64) -> Reading {
     };
     if s.upstream.is_empty() {
         return Reading::NoUpstream;
+    }
+    if let Some(host) = s.unshared_host(root) {
+        return Reading::NoSharedHost { host };
     }
     let installed = lock::Manifest::read(&lock::path(root))
         .filter(lock::Manifest::schema_ok)
@@ -322,6 +352,44 @@ mod tests {
         std::fs::write(dir.join(".git").join(CACHE_FILE), "50 1.0.0 x\n").expect("cache");
         assert_eq!(line(&reading(&dir, &settings("weekly", "x"), 100)), "");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn scoped(scope: &str, upstream: &str) -> Settings {
+        Settings::resolve(|k| {
+            Ok(match k {
+                "GATE_SDK_UPDATE_CHECK" => "weekly".to_string(),
+                "GATE_SDK_UPDATE_UPSTREAM" => upstream.to_string(),
+                "GATE_SDK_UPDATE_SCOPE" => scope.to_string(),
+                _ => String::new(),
+            })
+        })
+    }
+
+    // spec: installer/SPEC.md §The update notice — the scope condition is read offline, before the
+    // lock: a hosted upstream with no remote on its host is not probed under the default
+    #[test]
+    fn the_scope_admits_a_shared_host_or_none() {
+        let dir = scratch("scope");
+        git(&dir, &["init", "-q"]);
+        let up = "https://Example.invalid/o/r.git";
+        let none = Reading::NoSharedHost { host: "example.invalid".to_string() };
+        assert_eq!(reading(&dir, &scoped("shared-host", up), 0), none);
+        assert_eq!(reading(&dir, &scoped("", up), 0), none);
+        assert_eq!(reading(&dir, &scoped("anyhost", up), 0), none, "an unknown scope widened the probe");
+        assert_eq!(reading(&dir, &scoped("any-host", up), 0), Reading::NoInstall);
+        assert!(!scoped("shared-host", up).probes(&dir));
+        git(&dir, &["remote", "add", "elsewhere", "git@other.invalid:o/r.git"]);
+        assert_eq!(reading(&dir, &scoped("shared-host", up), 0), none);
+        git(&dir, &["remote", "add", "origin", "git@example.invalid:o/mine.git"]);
+        assert_eq!(reading(&dir, &scoped("shared-host", up), 0), Reading::NoInstall);
+        assert!(scoped("shared-host", up).probes(&dir));
+        let lonely = scratch("scope-local");
+        git(&lonely, &["init", "-q"]);
+        assert_eq!(reading(&lonely, &scoped("shared-host", "/srv/upstream.git"), 0), Reading::NoInstall);
+        assert_eq!(reading(&lonely, &scoped("shared-host", "file:///srv/upstream.git"), 0), Reading::NoInstall);
+        for d in [dir, lonely] {
+            let _ = std::fs::remove_dir_all(&d);
+        }
     }
 
     // spec: installer/SPEC.md §The update notice — a real probe by path finds the newest tag and
