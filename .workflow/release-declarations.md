@@ -13,3 +13,5 @@
 ## Behavior changes
 
 - **close template, audit-roster review** — a machine-form block whose `last:` names another stage is a pre-stamp and is swept even where `--emit audit-due` does not print it; the restamp naming the review's own stage ends the pre-stamp. Nothing to do (lifecycle-kit/SPEC.md §The audit roster).
+- **`init` over a hand-vendored tree** — a registry, kit config seam or `msg-patterns.list` that `init` never wrote and whose bytes differ from this run's is kept and reported, never overwritten, and the gate-sdk seam is merged and reported as merged; a kept registry names each member it lacks and each it carries that this run's lacks, and `doctor` and `prove` read the on-disk registry where the lock records none. Nothing to do; run `init --dry-run` first, whose keep list holds where its write list still names the registry, and `--force` takes `init`'s files (installer/SPEC.md §Moving onto the installer).
+- **Spec Kit extension** — requires Spec Kit 1.4.5 or later, where it required 1.0.12, and the recipe is proven on 1.4.5. Upgrade Spec Kit before installing the extension (companion/SPEC.md §The Spec Kit extension).

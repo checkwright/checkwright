@@ -22,7 +22,7 @@
 29101cp companion/SPEC.md
 119887cp context-kit/SPEC.md
 2351cp context-kit/templates/close-brevity.md
-345657cp delegation-kit/SPEC.md
+345656cp delegation-kit/SPEC.md
 40657cp delegation-kit/templates/agent-execution.md
 3397cp delegation-kit/templates/dispatch-checklists.md
 3468cp docs/agent-index.md
@@ -120,6 +120,7 @@
 5402cp docs/posts/2026-11-30-checkwright-v0-59-0.md
 5769cp docs/posts/2026-12-01-checkwright-v0-60-0.md
 8325cp docs/posts/2026-12-01-checkwright-v0-61-0.md
+5694cp docs/posts/2026-12-01-checkwright-v0-62-0.md
 7064cp docs/projection-fan-outs.md
 1460cp docs/queue-kit/index.md
 8561cp docs/requirements.md
