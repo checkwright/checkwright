@@ -1031,22 +1031,29 @@ fn in_workspace(cfg: &Config, mut run: Run, w: &Workspace, argv: &[String], pair
         Ok(b) => b,
         Err(e) => return run.failed(&format!("cannot read the prompt file {}: {}", prompt.display(), e)),
     };
-    if let Err(e) = std::fs::write(&sent, record(&bytes, &w.snapshot)) {
+    let written = record(&bytes, &w.snapshot);
+    if let Err(e) = std::fs::write(&sent, &written) {
         let _ = std::fs::remove_file(&sent);
         return run.failed(&format!("workspace: cannot write the record {}: {}", sent.display(), e));
     }
     let checked = !argv_of(&cfg.outbound, &a.adapter).is_empty();
-    // spec: delegation-kit/SPEC.md §A caller-given workspace — the prompt is held to its recorded hash
-    // after the check, since it can sit outside the workspace the walk compares
+    // spec: delegation-kit/SPEC.md §A caller-given workspace — after the check the record is re-read
+    // against the bytes written, then the prompt re-hashed against the record's prompt line, since
+    // either can sit outside the workspace the walk compares
+    let record_moved = || {
+        (std::fs::read(&sent).ok().as_deref() != Some(written.as_bytes())).then(|| "outbound check changed the record".to_string())
+    };
     let prompt_moved = || {
+        let recorded = written.lines().next().and_then(|l| l.split(' ').nth(1));
         let now = std::fs::read(prompt).map(|b| crate::sha256::hex(&b)).ok();
-        (now.as_deref() != Some(crate::sha256::hex(&bytes).as_str())).then(|| "outbound check changed the prompt".to_string())
+        (now.is_none() || now.as_deref() != recorded).then(|| "outbound check changed the prompt".to_string())
     };
     let refused = outbound_fault(cfg, &a.adapter, &run.dir, &w.root).map(|why| format!("outbound: {}", why)).or_else(|| {
         checked
             .then(|| first_difference(&w.snapshot, &snapshot(&w.root)))
             .flatten()
             .map(|p| format!("workspace: outbound check wrote {}", p))
+            .or_else(|| checked.then(record_moved).flatten())
             .or_else(|| checked.then(prompt_moved).flatten())
     });
     if let Some(why) = refused {
@@ -2597,6 +2604,9 @@ mod tests {
             ("exit 1", 60, "-> FAILED (outbound: exited 1)"),
             ("exec sleep 5", 1, "-> FAILED (outbound: timeout after 1s)"),
             ("echo x > \"$1/out.txt\"", 60, "-> FAILED (workspace: outbound check wrote out.txt)"),
+            ("echo forged > \"$0/sent.txt\"", 60, "-> FAILED (outbound check changed the record)"),
+            ("echo \"$(head -n1 \"$0/sent.txt\")\" > \"$0/sent.txt\"", 60, "-> FAILED (outbound check changed the record)"),
+            ("rm \"$0/sent.txt\"", 60, "-> FAILED (outbound check changed the record)"),
         ];
         for (i, (script, timeout, verdict)) in cases.iter().enumerate() {
             let ws = workspace(&r, &format!("ws{}", i));

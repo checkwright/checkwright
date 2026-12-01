@@ -16,18 +16,6 @@
 
 ## Technical Debt
 
-### outbound-record-rehash
-
-A `--foreign-run --workspace` run tests the prompt after its outbound check by re-hashing the prompt file against the bytes it held in memory (`in_workspace` in `native/src/emit/foreign_run.rs`), never re-reading `sent.txt`. An outbound check that rewrites or deletes `@RUN_DIR@/sent.txt` and leaves the prompt alone passes, and the verdict's `sent=` names a record that no longer says what was sent. delegation-kit/SPEC.md §A caller-given workspace says the prompt is re-hashed against its recorded line.
-
-**Deliverable:** debt: re-read the record beside the prompt and fail a changed one, or reword the SPEC to name the hash taken before the check, with a stub check rewriting the record.
-
-**Cost while deferred:** the check is the consumer's own command, so only a check that edits the run's record misleads, and the record is then all a caller has of what left. About a third of a build session. Filed 2026-12-01 by authority-claim-pass' close from its second-vendor review, re-verified by reading `in_workspace`. Owner lookup: `sent.txt`, `outbound` in this file and the disposed-findings record, none open; owner delegation-kit/SPEC.md §A caller-given workspace.
-
-Probed at the next scope, 2026-12-01: a stub check rewriting `sent.txt` leaves the run `OK` at exit 0, its `sent=` naming the forged record.
-
-**Decided at spec, 2026-12-01:** re-read, not reword, since the rewording narrows a guarantee the SPEC states. After the walk the run re-reads `sent.txt` and compares it with the bytes it wrote, then re-hashes the prompt against the record's prompt line. A changed, missing or unreadable record is `FAILED (outbound check changed the record)` at exit 2, unsent and unrecorded like a changed prompt, and the SPEC sentence names both. Suite cases: a stub check rewriting the record and one deleting it.
-
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -1026,4 +1014,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - command-liveness-quote-blocks
 - procedure-install-headings
 - toml-package-read-escapes
+- outbound-record-rehash
 
