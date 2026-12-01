@@ -16,18 +16,6 @@
 
 ## Technical Debt
 
-### code-span-backtick-runs
-
-Several prose gates hold inline code out by pairing single backticks rather than matching backtick runs: `mask_code` in `native/src/gates/authority_claim.rs`, `strip_code` in `native/src/gates/prose_tells.rs` and `strip_inline_code` in `native/src/spec.rs`. A span opened by two backticks around text holding one is blanked as two empty pairs, leaving its body exposed, so `check-authority-claim` arms A and B read a quoted claim as made. lifecycle-kit/SPEC.md §check-authority-claim holds inline code spans out, citing check-prose-tells' reading; `check-command-liveness` and `check-stage-entry` already read CommonMark runs.
-
-**Deliverable:** debt: one shared run-aware span reader the three call sites take, with a double-backtick case in each gate's suite.
-
-**Cost while deferred:** a claim quoted in a double-backtick span reds a bound surface, cleared only by a valve; a count or tell quoted the same way is read as made. About one build session, every kit whose gate takes the reader rerunning its suite. Filed 2026-12-01 by authority-claim-pass' close from its second-vendor review, re-verified by reading the three functions. Owner lookup: `backtick` in this file and the disposed-findings record, none for this shape; owner canon-kit/SPEC.md §The shared spec adapters.
-
-Probed at the next scope, 2026-12-01: a double-backtick span quoting a bound ruling-claim phrase, added to the gate's good fixture, reds arm A at exit 1.
-
-**Decided at spec, 2026-12-01:** the reader is `check-stage-entry`'s `code_spans`, moved into `native/src/spec.rs` with a bullet in canon-kit/SPEC.md §The shared spec adapters: a backtick run closed by the next run of its length on the line, an unclosed run literal, returning byte ranges. `check-stage-entry` calls it from there, and each of the three sites keeps its own rewrite over the ranges (blank, one space, delete). `command_liveness::spans` stays its own, since it reads escapes and HTML comments. `strip_inline_code` also feeds `check-manifest-count`, `check-comment-tier` and `check-manifest-temporal`, so build reruns the canon-kit and lifecycle-kit suites, `build-native.sh`'s crate units and the full battery, and reads any verdict the battery moves on tracked prose.
-
 ### command-liveness-quote-blocks
 
 `check-command-liveness` strips a line's blockquote markers before it reads the line for a block opening, so a quoted blank line, `>` alone, reads as an empty line in the block rather than a paragraph break, and a change of quote depth opens no block. A backtick left open in one quoted paragraph therefore pairs with one in the next, against canon-kit/SPEC.md §check-command-liveness's rule that a span never crosses a block. The marker strip also runs after four or more leading spaces, where the line is indented code. The guard against a verbs-command argv of empty elements only has no test in the gate's suite or its unit tests. This is the reader-shape class `command-liveness-reader-shapes` closed this iteration, met again.
@@ -1073,4 +1061,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 ## Done
 
 - scheduled-judged-audits
+- code-span-backtick-runs
 

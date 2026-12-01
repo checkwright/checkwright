@@ -26,6 +26,9 @@ inline marker discharges the total where it stands.
 
 A modifier wedge wider than the window reads as prose: nine plainly generic scanning rules.
 
+A span opened by two backticks holds one in its body, so ``six gates ` here`` is
+inline code too.
+
 A cardinal named in `six gates` inline code is a meta-reference, and a fenced
 example is skipped entirely:
 

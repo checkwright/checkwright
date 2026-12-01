@@ -50,18 +50,13 @@ struct Thresholds {
 fn strip_code(s: &str) -> String {
     let b = s.as_bytes();
     let mut out: Vec<u8> = Vec::with_capacity(b.len());
-    let mut i = 0usize;
-    while i < b.len() {
-        if b[i] == b'`' {
-            if let Some(off) = b[i + 1..].iter().position(|&c| c == b'`') {
-                out.push(b' ');
-                i = i + 1 + off + 1;
-                continue;
-            }
-        }
-        out.push(b[i]);
-        i += 1;
+    let mut at = 0usize;
+    for (start, end) in spec::code_spans(b) {
+        out.extend_from_slice(&b[at..start]);
+        out.push(b' ');
+        at = end;
     }
+    out.extend_from_slice(&b[at..]);
     String::from_utf8_lossy(&out).into_owned()
 }
 

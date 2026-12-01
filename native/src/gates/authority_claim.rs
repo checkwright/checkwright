@@ -196,19 +196,10 @@ fn valves(files: &[String], out: &mut Vec<String>) -> Result<BTreeSet<(String, u
 // still map to physical lines
 fn mask_code(s: &str) -> String {
     let mut b = s.as_bytes().to_vec();
-    let mut i = 0usize;
-    while i < b.len() {
-        if b[i] == b'`' {
-            if let Some(off) = b[i + 1..].iter().position(|&c| c == b'`') {
-                let end = i + 1 + off + 1;
-                for c in &mut b[i..end] {
-                    *c = b' ';
-                }
-                i = end;
-                continue;
-            }
+    for (start, end) in spec::code_spans(s.as_bytes()) {
+        for c in &mut b[start..end] {
+            *c = b' ';
         }
-        i += 1;
     }
     String::from_utf8_lossy(&b).into_owned()
 }

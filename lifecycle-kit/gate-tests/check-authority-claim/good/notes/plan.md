@@ -8,6 +8,8 @@ operator's directions, 2026-09-02, both stamped.
 
 A claim shown as grammar is held out: `operator ruled` and `operator direction` quoted.
 
+A span opened by two backticks holds one in its body: ``operator ruled ` here`` stays quoted.
+
 ```
 operator ruled the fence, held out
 ```

@@ -207,46 +207,9 @@ fn active_entry_lines(text: &str, sections: &[String]) -> Vec<bool> {
     out
 }
 
-// spec: lifecycle-kit/SPEC.md §check-stage-entry — a code span is a backtick run and the next run
-// of the same length on that line; an unclosed run is literal
-fn code_spans(s: &str) -> Vec<(usize, usize)> {
-    let b = s.as_bytes();
-    let run_at = |i: usize| b[i..].iter().take_while(|c| **c == b'`').count();
-    let (mut spans, mut i) = (Vec::new(), 0usize);
-    while i < b.len() {
-        if b[i] != b'`' {
-            i += 1;
-            continue;
-        }
-        let n = run_at(i);
-        let mut j = i + n;
-        let mut close = None;
-        while j < b.len() {
-            if b[j] == b'`' {
-                let m = run_at(j);
-                if m == n {
-                    close = Some(j + m);
-                    break;
-                }
-                j += m;
-            } else {
-                j += 1;
-            }
-        }
-        match close {
-            Some(end) => {
-                spans.push((i, end));
-                i = end;
-            }
-            None => i += n,
-        }
-    }
-    spans
-}
-
 // spec: lifecycle-kit/SPEC.md §check-stage-entry — the start of each bold spelling outside a code span
 fn bare_spellings(s: &str) -> Vec<usize> {
-    let spans = code_spans(s);
+    let spans = crate::spec::code_spans(s.as_bytes());
     let mut out = Vec::new();
     for sp in [NOT_RUN, CANNOT_RUN] {
         out.extend(
@@ -804,7 +767,7 @@ mod tests {
         assert_eq!((s.residue.len(), s.misplaced.len()), (1, 0));
         let bad = scan_markers("a claim **Inferred,\n```\nnot run:** x\n```\n", &|_| true).misplaced;
         assert!(bad.is_empty(), "a split across a fence line is not joined: {:?}", bad);
-        assert_eq!(code_spans("a `b` c ``d`e`` `unclosed"), vec![(2, 5), (8, 15)]);
+        assert_eq!(crate::spec::code_spans(b"a `b` c ``d`e`` `unclosed"), vec![(2, 5), (8, 15)]);
     }
 
     // spec: lifecycle-kit/SPEC.md §check-stage-entry — D and E read a queue marker inside an active

@@ -12,6 +12,8 @@ This paragraph is deliberately varied in its cadence. Some sentences stay short.
 
 The API rides the shipped allow-list and ZFS rides the consumer's own extra list, so neither trips the undefined-abbreviation tell and the union of the two sets is what the gate reads.
 
+A span opened by two backticks holds one in its body, so ``QZW ` QZW`` stays quoted and its token is never read as an undefined abbreviation.
+
 ## Reference
 
 - **scope** — the surface set the gate scans, chosen by the consumer's editorial posture.

@@ -1711,21 +1711,52 @@ fn suffix_is_per(suffix: &[u8]) -> bool {
     after == suffix.len() || is_space(suffix[after])
 }
 
+// spec: canon-kit/SPEC.md §The shared spec adapters — a code span is a backtick run closed by the
+// next run of its length; an unclosed run is literal
+pub fn code_spans(b: &[u8]) -> Vec<(usize, usize)> {
+    let run_at = |i: usize| b[i..].iter().take_while(|c| **c == b'`').count();
+    let (mut spans, mut i) = (Vec::new(), 0usize);
+    while i < b.len() {
+        if b[i] != b'`' {
+            i += 1;
+            continue;
+        }
+        let n = run_at(i);
+        let mut j = i + n;
+        let mut close = None;
+        while j < b.len() {
+            if b[j] == b'`' {
+                let m = run_at(j);
+                if m == n {
+                    close = Some(j + m);
+                    break;
+                }
+                j += m;
+            } else {
+                j += 1;
+            }
+        }
+        match close {
+            Some(end) => {
+                spans.push((i, end));
+                i = end;
+            }
+            None => i += n,
+        }
+    }
+    spans
+}
+
 // spec: canon-kit/SPEC.md §check-manifest-count — a cardinal in inline code is a
 // meta-reference, not a restated total
 pub fn strip_inline_code(b: &[u8]) -> Vec<u8> {
     let mut out: Vec<u8> = Vec::with_capacity(b.len());
-    let mut i = 0usize;
-    while i < b.len() {
-        if b[i] == b'`' {
-            if let Some(off) = b[i + 1..].iter().position(|&c| c == b'`') {
-                i = i + 1 + off + 1;
-                continue;
-            }
-        }
-        out.push(b[i]);
-        i += 1;
+    let mut at = 0usize;
+    for (s, e) in code_spans(b) {
+        out.extend_from_slice(&b[at..s]);
+        at = e;
     }
+    out.extend_from_slice(&b[at..]);
     out
 }
 

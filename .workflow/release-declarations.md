@@ -13,5 +13,7 @@
 
 ## Behavior changes
 
+- **inline code spans** — `check-authority-claim`, `check-prose-tells`, `check-manifest-count`, `check-comment-tier` and `check-manifest-temporal` read a code span as a backtick run closed by the next run of its length, so a span opened by two backticks around a single one is held out whole, where its body was read as prose before. Nothing to do; a valve you placed for such a span may now be unneeded (canon-kit/SPEC.md §The shared spec adapters).
+
 - **close template, step 8** — the audit-roster review asks `--emit audit-due` which machine-due classes are due, sweeps a class carrying `prompt:` from that prompt, holds its findings record to `check-audit-findings --tree`, and restamps an interval class with its time. Nothing to do until a roster block takes the machine form; re-vendor the template to pick it up (lifecycle-kit/SPEC.md §The due query).
 - **`--emit audit-due`** — new arm: `--now <at> [--event <name>]...` prints one JSON line per roster class whose machine `due:` fires, under the published contract `docs/contracts/audit-due/v1/`, and nothing when none is due. Nothing to do; a scheduler you run outside any session reads it (lifecycle-kit/SPEC.md §The due query).
