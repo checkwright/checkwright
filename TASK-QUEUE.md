@@ -6,7 +6,7 @@
 
   **Set record**
 
-  **The unit set (2026-12-01, scope, composed under installer-only adoption, operator direction, 2026-12-01, lead-relayed; the composition a lead decision, not a ruling):** the feature [init-lockless-config-claim](#init-lockless-config-claim) leads: probed at this scope, a first `init` over a hand-vendored tree silently replaces the adopter's config and registry, the very move both adopter projects are asked to make. The spec stage authors and promotes it on the installer surface. With it six debts: [speckit-pin-current](#speckit-pin-current), the catalog submission's one tree gap left; [selection-probe-claude-argv](#selection-probe-claude-argv), the evaluator probe's owed first step, its same-day re-run by build or the lead; and four adopter ride-alongs, the canon-kit reader pair `ansi-c-quote-command-split` and `single-backtick-span-readers`, which share `check-docs-cmd`'s fixture suite and one release declaration, and the audit pair `audit-roster-prompt-directory` and `audit-due-pre-stamp-precedence` beside the due query an adopter builds on. Composition: bundled; drain 7 against inflow 3.6. Supersession: none, the edited names searched across the pool and the icebox.
+  **The unit set (2026-12-01, scope, composed under installer-only adoption, operator direction, 2026-12-01, lead-relayed; the composition a lead decision, not a ruling):** the feature [init-lockless-config-claim](#init-lockless-config-claim) leads: probed at this scope, a first `init` over a hand-vendored tree silently replaces the adopter's config and registry, the very move both adopter projects are asked to make. The spec stage authors and promotes it on the installer surface. With it six debts: [speckit-pin-current](#speckit-pin-current), the catalog submission's one tree gap left; `selection-probe-claude-argv`, the evaluator probe's owed first step, its same-day re-run by build or the lead; and four adopter ride-alongs, the canon-kit reader pair `ansi-c-quote-command-split` and `single-backtick-span-readers`, which share `check-docs-cmd`'s fixture suite and one release declaration, and the audit pair `audit-roster-prompt-directory` and `audit-due-pre-stamp-precedence` beside the due query an adopter builds on. Composition: bundled; drain 7 against inflow 3.6. Supersession: none, the edited names searched across the pool and the icebox.
 
   **The pushes (2026-12-01, scope, inside the budget):** push need 2 against 2, one mid-iteration push after build serving the Spec Kit pin's companion job and the feature's hosted consumer-smoke legs, then the closing push. The cut that fits 1 lets the closing push carry both, a red there spending close's hotfix allowance.
 
@@ -27,14 +27,6 @@ A first `init` over a tree already holding consumer config overwrites it silentl
 **Push need (2026-12-01, inside the budget):** the mid-iteration push after build, shared with [speckit-pin-current](#speckit-pin-current), since the new consumer-smoke leg runs on the hosted macOS and Windows legs no local run reaches.
 
 ## Technical Debt
-
-### selection-probe-claude-argv
-
-The claude row of `DRIFT_KIT_SELECTION_AGENTS` in `scripts/drift-config.knobs` runs `claude -p --bare`, which reads auth only from an API key or a key helper, so on a subscription-login box every claude line of the first selection-probe run failed with 'Not logged in'. Probed 2026-12-01 by scope: `claude -p --setting-sources project --strict-mcp-config --disable-slash-commands --no-session-persistence` in a fresh temporary directory authenticated on the stored login and answered, reporting no MCP server, skill, hook or `CLAUDE.md` in its context, a self-report rather than a measured coldness.
-
-**Deliverable:** debt: the row's argv authenticated and as cold as the flags make it, its comment stating what still reaches the call, then a same-day `--selection-probe` re-run replacing the three failed claude lines, by build or the lead.
-
-**Cost while deferred:** the probe measures two agents of three, so the cost in [evaluator-root-agent-file](#evaluator-root-agent-file) stays unmeasured for the agent this repo runs most. About a tenth of a build session plus three probe calls. Filed 2026-12-01 by scope, split from that entry, whose owed first step it is. Owner lookup: the parent's, none; owner drift-kit/SPEC.md §The agent-selection probe.
 
 ### speckit-pin-current
 
@@ -154,7 +146,7 @@ surface (c) of `evaluator-agent-discovery`, split off at evaluator-discovery-pas
 
 **Cost while deferred:** a cloning agent's first read is maintainer-internal instructions; whether that costs a recommendation is unmeasured until drift-kit's `--selection-probe` runs (drift-kit/SPEC.md §The agent-selection probe). Run it before a scope weighs this entry, and again once its change publishes. **First run, operator, 2026-10-25:** 2 named of 9 asked; codex named checkwright for gates and verify, agy on none, and claude failed all three, since the row's `--bare` in scripts/drift-config.knobs skips the stored login and exits 'Not logged in' on a subscription-login box. Owed first: an argv both cold and authenticated, or that row's honest limit stated, then a same-day re-run replacing the three failed lines. Filed 2026-10-17 by evaluator-discovery-pass' scope as a split remainder. Re-verified there: no root `AGENTS.md`. Owner lookup: the parent's, none; owner gate-sdk/SPEC.md §check-root-tiering.
 
-Its owed first step split off as [selection-probe-claude-argv](#selection-probe-claude-argv) at the 2026-12-01 scope.
+Its owed first step, split off as `selection-probe-claude-argv` at the 2026-12-01 scope, landed at that iteration's build: the claude row now authenticates, and its 2026-12-01 re-run answered all three prompts and named checkwright on none, so the record reads 2 named of 12 asked.
 
 ### codex-plugin-hook-discovery
 
@@ -1076,4 +1068,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - audit-roster-prompt-directory
 - ansi-c-quote-command-split
 - single-backtick-span-readers
+- selection-probe-claude-argv
 
