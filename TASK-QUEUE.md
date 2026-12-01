@@ -482,6 +482,96 @@ Adopter-asked, opt-in, target v0.64.0 beside [runner-member-ordering](#runner-me
 
 **Cost while deferred:** a named member that silently does not apply reads as a pass. About half a build session, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: no such knob in the tree. Owner lookup: `REQUIRE_APPLICABLE`, `notApplicable` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
 
+### macos-legs-non-blocking
+
+[cost: iteration/high] [surface: .github]
+
+A macOS arm64 runner-capacity stall, a job no hosted runner acquires, blocks every install-smoke leg: each leg `needs` the whole `native-artifacts` matrix, `aarch64-apple-darwin` included, so the stall holds the push-done read. On 2026-12-01 it cost three reruns on one run and one each on three more. Operator direction, 2026-12-01.
+
+**Deliverable:** design-pending, a feature: each smoke leg needs only its own artifact, and the macOS legs stop gating the next stage step, non-blocking and still reported, read at release. Spec settles the class's name beside the existing held triple, which also refuses the host at install and so is not this.
+
+**Cost while deferred:** every push whose macOS leg stalls waits on reruns before the next stage starts. About one build session with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Re-verified: `.github/workflows/gates.yml` gives each smoke leg `needs: [native-artifacts, native-artifacts-roster]`. Owner lookup: `non-blocking`, `macos` in this file and the disposed-findings record, none; owner installer/SPEC.md §The consumer smoke.
+
+### validate-concurrent-with-ci
+
+[cost: iteration/high] [surface: lifecycle-kit]
+
+Validate's entry is refused while an active entry still owes its push's green run, so build pushes and waits for CI, about 25 minutes, before validate starts. Operator-authorized, 2026-12-01: move the push-done predicate to close entry, so validate runs locally while CI runs.
+
+**Deliverable:** design-pending, a feature: where the predicate sits (a drain-exempt reading, a close-entry check or a consumer binding), the build and validate templates' push lines, and the state machine's push placement restated to match.
+
+**Cost while deferred:** about 25 minutes of wall-clock at every build-to-validate step. About one build session with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Re-verified: lifecycle-kit/SPEC.md §check-stage-entry assertion B refuses a non-empty active queue at drain-stage entry. Owner lookup: `push-done`, `concurrent with CI` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The state machine.
+
+### validate-reuses-ci-verdicts
+
+[cost: iteration/high] [surface: evidence-kit]
+
+Validate re-runs locally the suites CI just passed on the same commit, 24 minutes in installer-seed-pass. Operator-authorized, 2026-12-01: key each suite verdict on the tree and let `--run-validate` accept a green CI verdict for an identical tree instead of re-running the suite.
+
+**Deliverable:** design-pending, a feature. Existing tools first: the gate-run Statement, `EVIDENCE_KIT_STATEMENT_WRITE_CMD`'s git-notes store and `--import-gate-run` under `EVIDENCE_KIT_IMPORTED_RUNS` already carry a CI run's suites into the manifest, keyed on a commit. `GATE_SDK_VERDICT_STORE` keys the battery on a tree. Spec settles the delta, the tree key and the run-validate skip, with fixture cases.
+
+**Cost while deferred:** every validate re-buys suite runs CI already judged. About one iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Owner lookup: `reuses CI`, `identical tree` in this file and the disposed-findings record, none; the icebox's [gate-battery-result-cache](#gate-battery-result-cache) and [validate-suite-wall-clock-unowned](#validate-suite-wall-clock-unowned) are adjacent; owner evidence-kit/SPEC.md §bin/run-validate.sh.
+
+### installer-queue-seed-keying
+
+[cost: event/low] [surface: installer]
+
+A defect, adopter-measured on v0.62.0: the queue seed is keyed on `needs_queue` (canon-kit, lifecycle-kit, queue-kit), yet canon-kit's gates read an absent queue as not applicable (canon-kit/SPEC.md §check-amendment-queue, *An absent queue file is an absent subject*), so a canon-kit selection without queue-kit is seeded a skeleton `TASK-QUEUE.md`.
+
+**Deliverable:** design-pending, a feature: the seed keyed on a gate registered at install that reads the file, as the agent-file block is keyed, and spec settles whether `update` re-creates a create-once seed the lock recorded and the adopter deleted, or reads the deletion as a decline. Installer-smoke cases.
+
+**Cost while deferred:** such an adopter deletes a seed it never wanted, and may meet it again at update. About half a build session with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Re-verified at `native/src/installer/recipe.rs` `needs_queue`. Owner lookup: `needs_queue`, `queue seed` in this file and the disposed-findings record, none; owner installer/SPEC.md §What init seeds.
+
+### runner-repo-locator-isolation
+
+[cost: event/high] [surface: gate-sdk]
+
+Adopter-measured, data-free repro: a caller exporting `GIT_DIR` and `GIT_WORK_TREE` to point the runner at a tree passes both to every member. A consumer gate running `cargo test` then has each test-made repository inherit them: `git init --bare` fails, commits land in the caller's git dir and leave an `index.lock`, and discovery resolves to the read-only tree, 460 failures across 15 targets. The crate strips `proc::GIT_REPO_LOCATORS` per gate, never in the runner, which reads `GIT_DIR` itself (`native/src/walk.rs`). Pending the adopter's confirmation: the runner's private `TMPDIR` per member failed two lock-taking tests on a bind-mounted tree.
+
+**Deliverable:** design-pending, a feature, opt-in: the runner resolves the tree from the locators or a `--git-dir` option, then starts each member with them removed; spec settles whether it covers `TMPDIR` or the knob docs state a command gate gets it. Fixture cases.
+
+**Cost while deferred:** the adopter keeps its own wrapper. About one build session with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Owner lookup: `GIT_REPO_LOCATORS`, `GIT_DIR` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
+
+### update-notice-limit-two-sided
+
+[cost: event/low] [surface: installer]
+
+installer/SPEC.md §The update notice's honest limit says an `insteadOf` rewrite or ssh alias errs toward no probe, but it errs both ways: a remote configured on github.com and rewritten to an internal host still admits the probe, since `native/src/remote_host.rs` reads the configured URL. The same one-sided wording sits in §What init seeds for the CI seed.
+
+**Deliverable:** debt: both limits stated two-sided, or the effective URL read (`git ls-remote --get-url`) with a case.
+
+**Cost while deferred:** a reader trusts a limit that misses the probing direction. Small, inferred. Filed 2026-12-01 by installer-seed-pass' close from its second-vendor review, re-verified by reading both modules. Owner lookup: `insteadOf` in this file and the disposed-findings record, none; owner installer/SPEC.md §The update notice.
+
+### gate-tamper-seeded-path-limit
+
+[cost: event/low] [surface: delegation-kit]
+
+`check-gate-tamper`'s meta set admits `.github/workflows/gates.yml` by path whoever wrote it, and the union is additive, so a consumer cannot remove it. delegation-kit/SPEC.md §Verify after every agent commit's honest limit says a workflow the installer did not seed is product code, which overclaims for a hand-authored file at the seeded path, a declined seed included.
+
+**Deliverable:** debt: the honest limit narrowed, or the path admitted only where `checkwright.lock` records it, with a case.
+
+**Cost while deferred:** a hand-authored workflow at that path escapes the tamper read while the SPEC says it does not. Small, inferred. Filed 2026-12-01 by installer-seed-pass' close from its second-vendor review, re-verified at `native/src/gates/gate_tamper.rs`; the v0.63.0 declaration was narrowed at the note. Owner lookup: `meta_set`, `seeded path` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §Verify after every agent commit.
+
+### declined-seed-line-on-disk
+
+[cost: event/low] [surface: installer]
+
+installer/SPEC.md §Selecting kits and gates (*A declined seed*) says the report and the `--dry-run` plan each print `init: <path> not seeded — declined by the selection.`, but `seed_absent` in `native/src/installer/recipe.rs` and `init.rs`'s queue and CI branches print it only for an absent path, so declining a seed already on disk prints nothing.
+
+**Deliverable:** debt: the sentence scoped to an absent path, or the line printed, with a case.
+
+**Cost while deferred:** a reader expects a line the run never prints. Small, inferred. Filed 2026-12-01 by installer-seed-pass' close from its second-vendor review, re-verified by reading the three branches. Owner lookup: `declined by the selection` in this file and the disposed-findings record, none; owner installer/SPEC.md §Selecting kits and gates.
+
+### crate-close-sweep-tidy
+
+[cost: event/low] [surface: native]
+
+Two crate tidy-ups installer-seed-pass' close audit found off-class: `native/src/emit/installer_smoke/consumer.rs` carries the scratch-consumer `spec:` comment stacked above the newly inserted `packed_repository`, leaving `consumer()` without its pointer; and `native/src/gates/audit_roster.rs` `GITLINK = "160000 "` restates `native/src/emit/install_size.rs` `GITLINK = "160000"`.
+
+**Deliverable:** debt: the comment moved to `consumer()` and one shared const.
+
+**Cost while deferred:** a misplaced pointer and a duplicated literal. Minutes, inferred. Filed 2026-12-01 by installer-seed-pass' close audit sweep, re-verified at both sites. Owner lookup: `GITLINK`, `packed_repository` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Porting a gate to the binary substrate.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
