@@ -1234,12 +1234,3 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 ## Done
 
-- installer-seed-opt-out
-- install-commit-tamper-range
-- update-check-private-origin
-- init-dry-run-kept-registry
-- toml-string-control-characters
-- span-readers-wrapped-lines
-- audit-roster-prompt-gitlink
-- init-unselected-kit-dirs
-
