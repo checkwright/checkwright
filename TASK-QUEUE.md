@@ -160,7 +160,9 @@ A declared mode where an outside tool renders the queue file and the iteration h
 
 [cost: event/low] [surface: gate-sdk]
 
-`check-path-names` reads tracked paths against `GATE_SDK_DENY_TERMS`, so a manifest's package and binary names (the `name` fields of `Cargo.toml` and `package.json`) are outside its corpus; the orchestrator adopter called that arm welcome, not required.
+`check-path-names` reads tracked paths against `GATE_SDK_DENY_TERMS`, so a manifest's package and binary names (the `name` fields of `Cargo.toml` and `package.json`) are outside its corpus.
+
+**Value case void:** re-polled 2026-12-01 (lead-relayed), the adopter that called the arm welcome built its own check and the other wants none, and this repo's manifest names are its public reserved names, so no own need is left; close's eviction weighs it.
 
 **Deliverable:** feature: a manifest-name reading against the deny-term list, its home a `check-path-names` arm or a sibling, with its fixture pair.
 
@@ -200,9 +202,11 @@ The shared glob walk skips an entry whose name is not UTF-8 without a word: `ent
 
 [cost: event/low] [surface: canon-kit]
 
-`check-command-liveness` leaves two rounds unasserted, both named in canon-kit/SPEC.md §check-command-liveness's *Deliberately not asserted*: the flags after a verb, which need a per-verb flag grammar the verb list's lines do not carry (an adopter named this the next round), and a verb path inside a shell fence, whose head §check-fence-command-head reads and whose verbs no gate walks.
+`check-command-liveness` leaves two rounds unasserted, both named in canon-kit/SPEC.md §check-command-liveness's *Deliberately not asserted*: the flags after a verb, which need a per-verb flag grammar the verb list's lines do not carry, and a verb path inside a shell fence, whose head §check-fence-command-head reads and whose verbs no gate walks.
 
 **Deliverable:** design-pending, a feature: a list-grammar extension declaring each verb's flags, and a fence reader over the same verb tree, each with its fixture pair, or a refusal of either recorded in that section.
+
+**Value case, own need only:** the adopter that once named the flags the next round, re-polled 2026-12-01 (lead-relayed), does not run the gate, so it ranks on this repo's prose, whose `--emit` and `--queue` flags and fenced verbs it would hold.
 
 **Cost while deferred:** a doc naming a dropped flag, or a dead verb inside a shell fence, passes; paid when the tool renames a flag or a verb a fence cites. About one iteration with a spec stage, inferred. Filed 2026-11-29 by prose-command-liveness-pass' close from an inbox bullet of its spec session. Re-verified by reading that section's *Deliberately not asserted* line. Owner lookup: `flag grammar`, `fence` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-command-liveness.
 
@@ -244,6 +248,8 @@ An adopter engine wants spend per task and per model with no lifecycle stage sta
 
 **Deliverable:** design-pending, a feature: a join keyed by a caller-given task key or transcript list beside the stamp join, its rows kept apart from the stamp-keyed trend log, with a fixture case.
 
+**Value case void:** re-polled 2026-12-01 (lead-relayed), neither adopter wants the join or holds a record of asking for it, and this repo stamps every session, so no own need is left; close's eviction weighs it.
+
 **Cost while deferred:** a consumer without stage stamps prices nothing through the meter and builds its own join. About one spec and one build batch. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the join's attribution rule. Owner lookup: `task key`, `transcript list` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The stage-economics meter.
 
 ### commit-msg-range-scan
@@ -254,7 +260,9 @@ An adopter engine wants spend per task and per model with no lifecycle stage sta
 
 **Deliverable:** design-pending, a feature: a range mode on the gate, its output and exit contract unchanged, with a fixture case, and the deferral sentence in §check-commit-msg revised to name what the local mode covers.
 
-**Cost while deferred:** a leak in a pushed message is found by no local tool, and an adopter wanting the scan builds a second one. About half a build session. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading §check-commit-msg's no-argument clause. Owner lookup: `history mode`, `commit-msg --range` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg.
+**Value case, own need only:** the asking adopter, re-polled 2026-12-01 (lead-relayed), built its own range check, so it ranks on this repo's: a message a rebase or cherry-pick rewrites never meets the `commit-msg` hook.
+
+**Cost while deferred:** a leak in a pushed message is found by no local tool. About half a build session. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading §check-commit-msg's no-argument clause. Owner lookup: `history mode`, `commit-msg --range` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg.
 
 ### peer-request-wire-negotiation
 
