@@ -82,6 +82,26 @@ A tracked install commits the gate binary, 14.9 MB on `linux x86_64` at v0.61.0 
 
 **Bundled for the next iteration (lead decision 2026-12-01, not a ruling):** with [install-hooks-linked-worktree](#install-hooks-linked-worktree) and [install-hooks-foreign-path](#install-hooks-foreign-path), since a placed hook links the binary this entry relocates.
 
+### install-hooks-linked-worktree
+
+[spec: SPEC-install-hooks-linked-worktree.md]
+
+`--install-hooks` points `core.hooksPath` from the clone's shared local config at a directory under the common git directory (gate-sdk/SPEC.md §install-hooks), so the hooks run in every linked worktree. A personal install in one worktree, whose registry is that worktree's alone (installer/SPEC.md §The personal install), therefore arms hooks in worktrees that hold no install. Adopter-asked.
+
+**Deliverable:** design-pending, a feature: a warning, or a refusal without a flag, when the arm runs from a linked worktree, and a defined hook verdict in a worktree carrying no registry, with a case per arm.
+
+**Cost while deferred:** a commit in a sibling worktree meets hooks it never opted into, with no stated verdict. About half an iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-adoption-pass' close, promoted at the next scope. Re-verified by reading §install-hooks' hooks-directory rule. Owner lookup: `linked worktree`, `hooksPath` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §install-hooks.
+
+### install-hooks-foreign-path
+
+[spec: gate-sdk/SPEC-install-hooks-foreign-path.md]
+
+An adopter asks `--install-hooks` to refuse, exiting non-zero unless forced, when `core.hooksPath` is already set, since externally managed hooks must never be repointed. The arm chains a prior hooks directory and never refuses on that ground (gate-sdk/SPEC.md §install-hooks, *A clone already running hooks is chained, never silenced*), yet still repoints `core.hooksPath`. Adopter-asked; pairs with [install-hooks-linked-worktree](#install-hooks-linked-worktree).
+
+**Deliverable:** design-pending, a feature: refuse by default, an opt-in refusal knob, or the chain kept and its grounds stated, weighing adopters running a hook manager such as husky or pre-commit, with a case per outcome.
+
+**Cost while deferred:** an adopter whose hooks another tool owns must not run the arm, so its clones take no local gate. About half an iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-adoption-pass' close, promoted at the next scope. Re-verified by reading §install-hooks' chain bullets. Owner lookup: `hooksPath`, `chain` in this file and the disposed-findings record; the retired `hookspath-chain` is the chain's own landing; owner gate-sdk/SPEC.md §install-hooks.
+
 ## Technical Debt
 
 ### init-agent-file-knob
@@ -431,26 +451,6 @@ An adopter's scenario results live outside its tracked tree, on build hosts: one
 **Deliverable:** design-pending, a feature: a consumer rule stage on the non-shell tool hooks, its knob, decision classes and payload fields, with guard-tests rows per class.
 
 **Cost while deferred:** the adopter keeps its own guard arms beside the kit's. It moves the decision the guard returns for a non-shell tool call from allow to a consumer's deny or advise, so it lands in a build, never at a close. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading §Consumer rules. Owner lookup: `non-shell`, `CONSUMER_RULES` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Consumer rules.
-
-### install-hooks-linked-worktree
-
-[cost: event/low] [surface: gate-sdk]
-
-`--install-hooks` points `core.hooksPath` from the clone's shared local config at a directory under the common git directory (gate-sdk/SPEC.md §install-hooks), so the hooks run in every linked worktree. A personal install in one worktree, whose registry is that worktree's alone (installer/SPEC.md §The personal install), therefore arms hooks in worktrees that hold no install. Adopter-asked.
-
-**Deliverable:** design-pending, a feature: a warning, or a refusal without a flag, when the arm runs from a linked worktree, and a defined hook verdict in a worktree carrying no registry, with a case per arm.
-
-**Cost while deferred:** a commit in a sibling worktree meets hooks it never opted into, with no stated verdict. About half an iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-adoption-pass' close, promoted at the next scope. Re-verified by reading §install-hooks' hooks-directory rule. Owner lookup: `linked worktree`, `hooksPath` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §install-hooks.
-
-### install-hooks-foreign-path
-
-[cost: event/low] [surface: gate-sdk]
-
-An adopter asks `--install-hooks` to refuse, exiting non-zero unless forced, when `core.hooksPath` is already set, since externally managed hooks must never be repointed. The arm chains a prior hooks directory and never refuses on that ground (gate-sdk/SPEC.md §install-hooks, *A clone already running hooks is chained, never silenced*), yet still repoints `core.hooksPath`. Adopter-asked; pairs with [install-hooks-linked-worktree](#install-hooks-linked-worktree).
-
-**Deliverable:** design-pending, a feature: refuse by default, an opt-in refusal knob, or the chain kept and its grounds stated, weighing adopters running a hook manager such as husky or pre-commit, with a case per outcome.
-
-**Cost while deferred:** an adopter whose hooks another tool owns must not run the arm, so its clones take no local gate. About half an iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-adoption-pass' close, promoted at the next scope. Re-verified by reading §install-hooks' chain bullets. Owner lookup: `hooksPath`, `chain` in this file and the disposed-findings record; the retired `hookspath-chain` is the chain's own landing; owner gate-sdk/SPEC.md §install-hooks.
 
 ### commit-msg-width-knob
 
