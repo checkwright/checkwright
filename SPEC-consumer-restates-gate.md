@@ -13,7 +13,7 @@ Pairs `consumer-restates-gate`. Content-tiering's instruction-surface sentence s
 
 ## What changes
 
-### (1) The gate {design-bearing} {user-facing: the entry's adopter ask as the lead filed it, 2026-12-01 — a consumer lists the restatement patterns its own surfaces must never carry and a gate reds a match, gating the declared subset}
+### (1) The gate {design-bearing} {user-facing: the entry's adopter ask as the lead filed it, 2026-12-01 — a consumer lists the restatement patterns its own surfaces must never carry and a gate reds a match, gating the declared subset; and the lead's policy-as-choice defaults, the case-sensitive match, fenced lines read, the valve spelling and exit codes as written here, and `install: zero-config` since an inert gate is the off member}
 
 **Not yet applied** — canon-kit/SPEC.md gains §check-restatement-patterns after §check-docs-restatement-parity:
 

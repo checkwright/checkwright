@@ -1,6 +1,6 @@
 # SPEC amendment: runner-member-ordering
 
-Pairs `runner-member-ordering`. `gates.list` declares no order or exclusion between members, and `GATE_SDK_JOBS` caps the whole pool. So a consumer that wraps heavy steps as members cannot make one run only after another passes, nor keep two apart. This amendment adds two optional `# graph:` manifest fields. `after=<member>[,<member>]` starts a member only once every named prerequisite in the run has passed, and skips it, reported as skipped, where one did not. `exclusive=<group>` keeps members sharing a group from running at once. A manifest declaring neither runs as today, so the fields are opt-in per member. Output stays in registry order, the run's verdict and exit are unchanged, and a skipped member is counted in the summary and the run document.
+Pairs `runner-member-ordering`. `gates.list` declares no order or exclusion between members, and `GATE_SDK_JOBS` caps the whole pool. So a consumer that wraps heavy steps as members cannot make one run only after another passes, nor keep two apart. This amendment adds two optional `# graph:` manifest fields. `after=<member>[,<member>]` starts a member only once every named prerequisite in the run has passed, and skips it, reported as skipped, where one did not. `exclusive=<group>` keeps members sharing a group from running at once. A manifest declaring neither runs as today, so the fields are opt-in per member. Output stays in registry order, the run's verdict and exit are unchanged, and a skipped member is counted on a line of its own after the summary and in the run document.
 
 **What the tree does today**, each bullet with the probe that settled it:
 
@@ -21,11 +21,11 @@ Pairs `runner-member-ordering`. `gates.list` declares no order or exclusion betw
 
 §run-gates' concurrency contract gains a property:
 
-> - **Declared order is a start condition, never an output order.** A member waits for its `after=` prerequisites and its `exclusive=` group, and the output still flushes in registry order. Requiring a prerequisite to sit above its member keeps the declarations acyclic, and a serial run (`GATE_SDK_JOBS=1`) meets every `after=` without reordering. **A skipped member** prints `  SKIP: <name> (after <prerequisite>)`, naming the first prerequisite that did not pass. It writes no timing row and adds nothing to the verdict, which its prerequisite already composed. The summary adds `; <k> skipped: <names>` to its line wherever a member was skipped.
+> - **Declared order is a start condition, never an output order.** A member waits for its `after=` prerequisites and its `exclusive=` group, and the output still flushes in registry order. Requiring a prerequisite to sit above its member keeps the declarations acyclic, and a serial run (`GATE_SDK_JOBS=1`) meets every `after=` without reordering. **A skipped member** prints `  SKIP: <name> (after <prerequisite>)`, naming the first prerequisite that did not pass. It writes no timing row and adds nothing to the verdict, which its prerequisite already composed. The summary line is unchanged. Wherever a member was skipped, a line `<k> skipped: <names>` follows the `FAILED:` line on its own, a lead decision, so a reader of the `FAILED:` line never meets a skipped name.
 >
 > **Why skip rather than fail.** A member that never ran has not judged the tree. Counting it as a failure would report one red twice, and the prerequisite's own red is the finding.
 
-The run document's `kind` set gains `skipped`. A skipped member carries `after`, the prerequisite it names, and no `exit`. In the SARIF log it is a `notApplicable` result at level `none` whose message is the `SKIP` line's parenthetical, since SARIF has no kind for a rule that was not evaluated and the log's kinds stay unchanged. The `--git-hook` arm reads neither field: it runs serially in registry order and stops at the first failure, so a member below a red prerequisite never starts there. `parse-gates-log` reads the `  SKIP: ` prefix, and the verdict-line paragraph's reserved-prefix readers are re-checked against it.
+The run document's `kind` set gains `skipped`. A skipped member carries `after`, the prerequisite it names, and no `exit`. In the SARIF log it is a `notApplicable` result at level `none` whose message is the `SKIP` line's parenthetical, since SARIF has no kind for a rule that was not evaluated and the log's kinds stay unchanged. The `--git-hook` arm reads neither field: it runs serially in registry order and stops at the first failure, so a member below a red prerequisite never starts there. `parse-gates-log` reads the `  SKIP: ` prefix and gives the member a distinct `skipped` status, never green, so the run's red comes from the failed prerequisite and a reader of the log never counts a skipped member as a pass (a lead decision); the verdict-line paragraph's reserved-prefix readers are re-checked against it.
 
 ### (2) The document's version {mechanical}
 
@@ -35,7 +35,7 @@ The run document's `kind` set gains `skipped`. A skipped member carries `after`,
 
 **Not yet applied** — `gate-tests/` gains `run-ordering.test.sh` on a fixture registry:
 
-- `b` declares `after=a`, and `a` fails. `b` prints `SKIP`, the summary counts it, and `--json` gives it kind `skipped` with `after` `a`. With `a` passing, `b` runs after `a`'s end, which each member's start and end stamps show.
+- `b` declares `after=a`, and `a` fails. `b` prints `SKIP`, the line after the `FAILED:` line counts it and the `FAILED:` line names `a` alone, and `--json` gives it kind `skipped` with `after` `a`. With `a` passing, `b` runs after `a`'s end, which each member's start and end stamps show.
 - Two members declaring `exclusive=heavy`, under `GATE_SDK_JOBS=4`, never overlap in their stamps.
 - `--only b` runs `b` with `a` left out of the gate set.
 - `after=` naming a member below, or none, refuses at exit 2 with no member run.
@@ -61,7 +61,7 @@ Roster probe: as point 2, over the tracked tree.
 - `native/src/gates/graph.rs` and its fixtures — the grammar (delta 3).
 - `native/src/sarif.rs` — the skipped result (delta 1).
 - `native/src/emit/parse_gates_log.rs` — the prefix (delta 1), with the readers of its output the three-readers paragraph names (`gate-sdk/SPEC.md` §run-gates, including the overhead meter at `drift-kit/SPEC.md`) and `evidence-kit/SPEC.md`'s "one scenario per registered gate" line, re-checked against a skipped member's status.
-- `native/src/emit/upgrade_smoke.rs`'s `red_set` and `gate-sdk/SPEC.md` §upgrade-smoke's two summary literals, which are a cross-reference contract: `red_set` splits everything after `FAILED: ` on whitespace, so a `; <k> skipped: <names>` suffix on that line would read as red gates (delta 1).
+- `native/src/emit/upgrade_smoke.rs`'s `red_set` and `gate-sdk/SPEC.md` §upgrade-smoke's two summary literals — unchanged: the skipped list sits on its own line, so the whitespace split after `FAILED: ` reads the failed names alone. <!-- update-target-exempt: the skipped list is a separate line, the summary literals unchanged -->
 - `gate-sdk/SPEC.md` §run-gates' goldens paragraph ("`fail.json` an `only` run with a `fail` member and an `error` member"), edited by `require-applicable-knob`'s amendment too, so the two merge (delta 2).
 - `docs/contracts/run/v1/` — the version and `fail.json`'s skipped member (delta 2).
 - `gate-sdk/gate-tests/run-ordering.test.sh` — the cases (delta 3).

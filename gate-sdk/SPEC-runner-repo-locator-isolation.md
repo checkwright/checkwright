@@ -15,7 +15,7 @@ Pairs `runner-repo-locator-isolation`. If a caller exports `GIT_DIR` and `GIT_WO
 
 **Not yet applied** — gate-sdk/SPEC.md §Layout and configuration gains a knob bullet:
 
-> - `GATE_SDK_MEMBER_GIT_ENV` (default `inherit`): which of git's repository locators a `--run` member starts with. `inherit` passes the runner's environment through. `strip` removes every name in `proc::GIT_REPO_LOCATORS` from each member's environment (§run-gates). Any other value refuses the run at exit 2, naming the knob.
+> - `GATE_SDK_MEMBER_GIT_ENV` (default `inherit`): which of git's repository locators a member starts with. `inherit` passes the runner's environment through. `strip` removes every name in `proc::GIT_REPO_LOCATORS` from each member's environment in a `--run`, and in the `--git-hook` arm every name but `GIT_INDEX_FILE` (§run-gates). Any other value refuses the run at exit 2, naming the knob.
 
 §run-gates gains a paragraph after the per-gate scratch bullets:
 
@@ -24,7 +24,7 @@ Pairs `runner-repo-locator-isolation`. If a caller exports `GIT_DIR` and `GIT_WO
 > - **Why opt-in.** A git directory that cannot be discovered from the work tree is a layout the locators exist for. One example is a bare repository with a separate work tree. Under `strip` such a tree refuses, and under `inherit` it runs as today.
 > - **Why the agreement check and not a re-export.** Setting the locators again for each member is today's leak. The check is what lets the stripped member find the same repository on its own.
 > - **Why no `--git-dir` option.** The exported locators already aim the runner. Under `strip` they aim it alone, so an option would be a second spelling of the same aim.
-> - **The `--git-hook` arm is not reached.** git's hook environment is part of a commit's contract: under `git commit -o` the index a member must read is the one `GIT_INDEX_FILE` names. The knob is read by `--run` alone.
+> - **In a hook arm `strip` keeps `GIT_INDEX_FILE`**, a lead decision. git sets it there to the commit's own index, the temporary index of `git commit -o` or `-i`, and removing it would make a member judge the wrong index. The other four locators are removed from each hook member as in a `--run`, and the work-tree pin §git-hook adds for a linked worktree is the arm's own and stays. The pre-run agreement check is `--run`'s alone, since git itself aimed the hook at the tree. Outside hook arms `strip` removes all five.
 
 The runner's member start applies the strip beside `scratch_env`. The knob joins the arm's knob roster.
 
@@ -45,7 +45,7 @@ The runner's member start applies the strip beside `scratch_env`. The knob joins
 - A bare git directory with a separate work tree refuses under `strip` at exit 2, naming both directories, with no member run.
 - An unknown value refuses at exit 2 naming the knob.
 
-A unit case in the runner holds that a stripped member's environment carries none of the five names and keeps `TMPDIR`.
+Two unit cases in the runner hold the split: a stripped `--run` member's environment carries none of the five names and keeps `TMPDIR`, and a stripped hook-arm member's carries `GIT_INDEX_FILE` and none of the other four.
 
 ## Producers and consumers
 
@@ -53,7 +53,7 @@ A unit case in the runner holds that a stripped member's environment carries non
 - **The stripped environment.** Producer: the runner (delta 1). Consumers: every member and every tool it starts.
 - **Point 2, roster-holding readers.** The knob rosters, the surfaces stating what a member inherits, and the crate's locator strip sites (all deltas). Roster probe: `git grep -n -e 'GIT_REPO_LOCATORS' -e 'scratch_env' -- native/src; git grep -n -e 'private dir under the run scratch' -- gate-sdk/SPEC.md`.
 - **Point 5, narrowing.** None by default. Under `strip`, a git directory that cannot be discovered from the work tree is refused, which the consumer chose. The default reaches it.
-- **Point 6, every member.** The knob covers every member `--run` starts: a `.gate` member, a shell member and a command member. The per-gate strips already in the crate are unchanged, since they remove what is already removed. The hook arm's members are left out, on delta 1's grounds.
+- **Point 6, every member.** The knob covers every member `--run` starts: a `.gate` member, a shell member and a command member. The per-gate strips already in the crate are unchanged, since they remove what is already removed. The hook arm's members are covered too, keeping `GIT_INDEX_FILE`, on delta 1's grounds.
 
 ## Existing sections updated
 
@@ -62,7 +62,8 @@ Roster probe: as point 2, over the tracked tree.
 - `gate-sdk/SPEC.md` §Layout and configuration — the knob bullet (delta 1).
 - `gate-sdk/SPEC.md` §run-gates — the locator paragraph (delta 1) and the inherited-scratch sentence with its limit (delta 2); §Testing library's "private dir under the run scratch" sentence, which states the same scratch and is read for the inheritance sentence (delta 2).
 - `native/src/runner.rs` — the strip, the check and the knob read (delta 1), the unit case (delta 3).
-- `native/src/knobs/gate_sdk.rs` — the knob's row (delta 1).
+- `native/src/knobs/gate_sdk.rs` — the knob's file row, not an `env_only` entry, so a consumer binds it in a knob file (delta 1); `native/src/runner.rs`'s `--run` usage help gains a line naming the knob, as the help documents the other run-level knobs (delta 1).
+- `native/src/emit/git_hook.rs` — the strip in the hook arm's member start, keeping `GIT_INDEX_FILE` (delta 1).
 - `native/src/proc.rs` — unchanged: `GIT_REPO_LOCATORS` and `scratch_env` are read as they stand. <!-- update-target-exempt: read, not changed -->
 - `gate-sdk/gate-tests/run-locators.test.sh` — the cases (delta 3).
 - `docs/gate-sdk/SPEC.md` — the generated mirror (deltas 1 and 2).

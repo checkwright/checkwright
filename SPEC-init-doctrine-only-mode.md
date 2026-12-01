@@ -13,7 +13,7 @@ Pairs `init-doctrine-only-mode`. `init` always vendors a profile, every profile 
 
 ## What changes
 
-### (1) The mode {design-bearing} {user-facing: the entry's adopter ask as the lead filed it, 2026-12-01 — vendor doctrine-kit with no other seeds and no commit}
+### (1) The mode {design-bearing} {user-facing: the entry's adopter ask as the lead filed it, 2026-12-01 — vendor doctrine-kit with no other seeds and no commit; and the lead's ruling that `--binary` beside the mode is refused, as written below}
 
 **Not yet applied** — installer/SPEC.md §init gains a subsection after §The user install, *The doctrine-only install*:
 

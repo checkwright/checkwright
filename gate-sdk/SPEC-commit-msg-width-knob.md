@@ -19,16 +19,16 @@ Pairs `commit-msg-width-knob`. No gate bounds the width of a commit subject or b
 
 §check-commit-subject gains a paragraph:
 
-> **Each bound, where set, holds the message's width.** A width is counted in Unicode scalar values, with the line feed and any carriage return excluded. The subject is the first line. The body is every line after the first blank line, except four kinds of line. A line opening `#` is skipped, since git's default cleanup strips it after the hook has read it. A line holding no space is skipped, since a URL or a path cannot be wrapped. A trailer-shaped line (`<Token>: <value>`) after the body's last blank line is skipped, since git trailers are one line by definition. Everything from a scissors line (`# ------------------------ >8 ------------------------`) on is skipped. Each line over its bound is one finding: `<file>:<line>: <n> characters, over the <subject|body> width <w>`, and in the range mode `<short-sha>:<line>: …` (gate-sdk/SPEC.md §check-commit-msg, the range mode). A value that is not a positive integer refuses at exit 2, naming the knob.
+> **Each bound, where set, holds the message's width.** A width is counted in Unicode scalar values, with the line feed and any carriage return excluded. The subject is the first line. The subject bound exempts the four carve-outs the subject parse already passes, a subject opening `Merge `, `Revert `, `fixup!` or `squash!`, a lead decision. The body is every line after the first blank line, except four kinds of line. In hook mode a line opening `#` is skipped, since git's default cleanup strips it after the hook has read it; in range mode the stored message is judged as it is, since a `-m` or `-F` commit keeps its `#` lines, so the skip is hook mode's alone, a lead decision. A line holding no space is skipped, since a URL or a path cannot be wrapped. A trailer-shaped line (`<Token>: <value>`) after the body's last blank line is skipped, since git trailers are one line by definition. In hook mode, everything from a scissors line (`# ------------------------ >8 ------------------------`) on is skipped; in range mode it is not. Each line over its bound is one finding: `<file>:<line>: <n> characters, over the <subject|body> width <w>`, and in the range mode `<short-sha>:<line>: …` (gate-sdk/SPEC.md §check-commit-msg, the range mode). A value that is not a positive integer refuses at exit 2, naming the knob.
 >
 > - **Why two knobs.** Common conventions bound the subject tighter than the body, and a consumer may hold one without the other.
 > - **Why on this gate.** It is the message-shape gate, and `check-commit-msg` is the leak guard. Shape findings belong beside the parse.
 
-The section's invariant sentence widens from the subject alone to the subject and, where a bound is set, the body's widths. This repo binds neither: `scripts/gate-sdk-config.knobs` carries no line for either knob, and the binding is stated by the default.
+The section's invariant sentence widens from the subject alone to the subject and, where a bound is set, the body's widths. This repo binds the defaults explicitly, a lead decision: `scripts/gate-sdk-config.knobs` carries an empty `GATE_SDK_COMMIT_SUBJECT_WIDTH` and `GATE_SDK_COMMIT_BODY_WIDTH`, each under a `# spec:` line, as it binds the commit-type roster, so a move of a kit default moves no verdict here (Policy-as-choice).
 
 ### (2) The cases {design-bearing}
 
-**Not yet applied** — `check-commit-subject`'s `good/` gains a knob file setting both bounds to 72. Its message is at the bound, with a long URL line, a trailer and a `#` line. Its `bad/` gains the same knob file and a 73-character body line. Unit tests hold the counting in scalar values on a multi-byte line, each skipped kind of line, the scissors cut and the refusal of `0` and `x`.
+**Not yet applied** — `check-commit-subject`'s `good/` gains a knob file setting both bounds to 72. Its message is at the bound, with a long URL line, a trailer and a `#` line. Its `bad/` gains the same knob file and a 73-character body line. Unit tests hold the counting in scalar values on a multi-byte line, each skipped kind of line, the scissors cut in hook mode and its absence in range mode, a `#` line over the bound read in range mode, the four subject carve-outs over the bound, and the refusal of `0` and `x`.
 
 ## Producers and consumers
 
@@ -47,7 +47,7 @@ Roster probe: as point 2, over the tracked tree.
 - `native/src/gates/commit_subject.rs` — the bounds and their unit tests (deltas 1 and 2).
 - `native/src/knobs/gate_sdk.rs` — the knobs' rows (delta 1); `native/src/gates/mod.rs`'s declared-knob list for the gate (`&["GATE_SDK_COMMIT_TYPES"]` today) and the `# spec:` invariant line in `gate-sdk/checks/check-commit-subject.gate` (delta 1).
 - `gate-sdk/gate-tests/check-commit-subject/` — the pair's knob files and messages (delta 2).
-- `scripts/gate-sdk-config.knobs` — unchanged: this repo binds no width. <!-- update-target-exempt: the default is the binding -->
+- `scripts/gate-sdk-config.knobs` — the two knobs bound empty, each under a `# spec:` line (delta 1).
 - `docs/gate-sdk/SPEC.md` — the generated mirror (delta 1).
 
 ## Retired spellings

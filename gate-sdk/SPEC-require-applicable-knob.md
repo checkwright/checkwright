@@ -57,7 +57,7 @@ Roster probe: as point 2, over the tracked tree.
 - `gate-sdk/SPEC.md` §Layout and configuration — the knob bullet (delta 1).
 - `gate-sdk/SPEC.md` §run-gates — the requirement paragraph, the `error` value set, the option (delta 1), the version and the goldens (delta 2).
 - `native/src/runner.rs` — the option, the composition, the version and the unit case (deltas 1, 2 and 3).
-- `native/src/knobs/gate_sdk.rs` — the knob's row (delta 1).
+- `native/src/knobs/gate_sdk.rs` — the knob's file row, not an `env_only` entry, so a consumer binds it in a knob file (delta 1); `native/src/runner.rs`'s `--run` usage help gains a line naming the knob and the option, as the help documents the other run-level knobs (delta 1), a lead decision.
 - `gate-sdk/SPEC.md` §run-gates' tail sentence, its `error` kind definition ("exited with any other non-zero status", which the exit-0 `notApplicable` member joins), its `contract` row and its goldens paragraph, where `runner-member-ordering`'s amendment edits the same paragraph and the two merge (deltas 1 and 2); the comment at `native/src/proc.rs` reading "no fourth tail shape" (delta 1).
 - `gate-sdk/gate-tests/binary-only-recipe.test.sh` — the asserted usage line (delta 1).
 - `docs/contracts/run/v1/` — the goldens' version and `required.json` (delta 2).

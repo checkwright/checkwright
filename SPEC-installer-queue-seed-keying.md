@@ -40,7 +40,7 @@ Every gate listed in the second bullet above gains the line naming its kit's que
 
 **Not yet applied** —
 
-- A crate unit test in `native/src/installer/recipe.rs` is the census holding the declaration's behaviour. For every `checks/` member of the payload's kits that couples a knob resolving to the queue's seed path, it runs the member on a scratch tree without that path. It asserts that a member declaring `# requires:` there does not pass, and that a `zero-config` member declaring nothing does.
+- A crate unit test in `native/src/installer/recipe.rs` is the census holding the declaration's behaviour. For every `checks/` member of the payload's kits that couples a knob resolving to the queue's seed path (the census is the queue's alone, a lead decision; keying the evidence manifests on the directive is filed as a gap), it runs the member on a scratch tree without that path. It asserts that a member declaring `# requires:` there does not pass, and that a `zero-config` member declaring nothing does.
 
   **Inferred, cannot run before build:** — every such member runs on a scratch tree inside a unit test; where a member's input is out of a unit test's reach, the census names it in a skip list the test holds to the members it cannot run.
 - `--installer-smoke` gains three cases: a `starter` selection `--with-kit canon-kit` seeds no queue and its battery is green; the `workflow` profile seeds the queue; and a run after the seeded queue is deleted re-creates it and prints the re-seeded line naming its reader.

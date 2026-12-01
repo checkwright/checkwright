@@ -1,6 +1,6 @@
 # SPEC amendment: installer-untracked-binary
 
-Pairs `installer-untracked-binary`. A tracked install commits the gate binary, so every upgrade adds about one binary's size to the history every clone carries. This amendment adds a consumer-selectable **binary mode**, `tracked`, the default and today's behaviour, or `untracked`. Under `untracked` the binary is placed in a self-ignoring directory, the lock records every published target's digest, and a fresh clone gets its binary by re-running `init` at the locked version, which fetches, verifies against the lock and commits nothing. The hook path needs no change, and the CI path takes one: the bootstrap's `--run` names its own verified binary to the members it runs.
+Pairs `installer-untracked-binary`. A tracked install commits the gate binary, so every upgrade adds about one binary's size to the history every clone carries. This amendment adds a consumer-selectable **binary mode**, `tracked`, the default and today's behaviour, or `untracked`. Under `untracked` the binary is placed in a self-ignoring directory, the lock records every published target's digest, and a fresh clone gets its binary by re-running `init` at the locked version, which fetches, verifies against the lock and commits nothing. The hook path needs no change, and the CI path takes a deletion alone: the runner already names the running binary to the members it runs, so the CI action's "committed copy" limit goes.
 
 **What the tree does today**, each bullet with the probe that settled it:
 
@@ -30,9 +30,9 @@ Pairs `installer-untracked-binary`. A tracked install commits the gate binary, s
 
 The manifest table's `artifact` row and a new `binary` row re-phrase; `init.rs`, `lock.rs` and the placement op take the mode, the directory and the digest check.
 
-### (2) The CI path {design-bearing}
+### (2) The CI path {design-bearing} {user-facing: as delta 1 — the limit's deletion states what a CI run already does}
 
-**Not yet applied** — both bootstraps' `--run` export `GATE_SDK_NATIVE_BIN` set to the binary they verified, before executing it, unless the invoker already exported a value. So a shell member reaching the binary through the knob runs the verified binary in either mode, and under `untracked` it finds one at all. installer/SPEC.md §The CI action's honest limit sentence about the committed copy is deleted, and §What runs behind the invoke states the export. Both bootstraps change in one commit, and §Parity between the two bootstraps' step pair gains the export.
+**Not yet applied** — installer/SPEC.md §The CI action's honest limit sentence about the committed copy is deleted. `--run` is a binary arm, and the runner already hands every member it does not implement the running binary through `GATE_SDK_NATIVE_BIN` (gate-sdk/SPEC.md §The gate-authoring surface; `native/src/runner.rs`, the member start), so a shell member reaches the verified binary in either mode and under `untracked` finds one at all. Neither bootstrap, `docs/install.sh` nor `docs/install.ps1` changes, and no parity step is added, a lead decision. Build verifies the hand-off with a case, a shell member under `--run` reading `GATE_SDK_NATIVE_BIN` equal to the running binary. If it does not hold, build stops and asks, and does not reinstate an export in the bootstraps on its own.
 
 ### (3) The hook path {mechanical} {user-facing: as delta 1 — the refusal help names the fetch the adopter's ask makes the way to a binary}
 
@@ -48,13 +48,13 @@ The manifest table's `artifact` row and a new `binary` row re-phrase; `init.rs`,
 - `--install-hooks` after the fetch places both hooks, and a commit runs them.
 - `init --binary tracked` stages the binary again.
 
-The install-smoke legs run it on every joined host, the Windows legs included. A unit test in the placement op holds the digest refusal; the bootstrap parity step pair holds the export.
+The install-smoke legs run it on every joined host, the Windows legs included. A unit test in the placement op holds the digest refusal, and a runner case holds that a shell member under `--run` is handed the running binary through `GATE_SDK_NATIVE_BIN` (delta 2).
 
 ## Producers and consumers
 
 - **The `binary` lock key.** Producer: `init` (delta 1). Consumers: `init`'s re-run, `doctor`'s report, `uninstall`, and the doors' and `--install-hooks`' refusal help (deltas 1 and 3).
 - **`artifact.digests`.** Producer: `init` under `untracked`, from the payload's digest table (delta 1). Consumer: the placement's verification (delta 1). `doctor`'s in-place re-verification reads the host's row.
-- **The exported `GATE_SDK_NATIVE_BIN`.** Producer: the bootstraps' `--run` (delta 2). Consumers: every member the run dispatches, through the knob's environment layer.
+- **The handed `GATE_SDK_NATIVE_BIN`.** Producer: the runner's member start, as today (delta 2). Consumers: every non-compiled member the run dispatches, through the knob's environment layer.
 - **Point 2, roster-holding readers.** The readers of the binary's location and of the lock's `artifact`, and the surfaces measuring the tracked size (all deltas). Roster probe: `git grep -n -e 'field("artifact")' -e 'GATE_SDK_NATIVE_BIN' -- native/src/installer installer/bin docs/install.sh docs/install.ps1 installer/SPEC.md; git grep -n -e '14.9' -e 'committed copy' -- docs installer`.
 - **Point 5, narrowing.** None by default: `tracked` is today's install. Under `untracked` a clone has no binary until it fetches, which the door names.
 - **Point 6, every member.** The mode ranges over every reader of the placed binary: the battery doors, the hooks, the CI action, `doctor`, `diff` (which reads `files` and so never meets the untracked binary) and `uninstall`. Each is named above.
@@ -66,20 +66,20 @@ Roster probe: as point 2, over the tracked tree.
 - `installer/SPEC.md` §The gate binary — the binary-mode subsection (delta 1).
 - `installer/SPEC.md` §The manifest — the `binary` and `artifact` rows (delta 1).
 - `installer/SPEC.md` §uninstall, §doctor — the directory's removal and the report (delta 1).
-- `installer/SPEC.md` §What runs behind the invoke, §Parity between the two bootstraps, §The CI action — the export and the deleted limit (delta 2).
+- `installer/SPEC.md` §The CI action — the deleted limit (delta 2). §What runs behind the invoke and §Parity between the two bootstraps — unchanged: no export is added. <!-- update-target-exempt: the runner already hands the binary, so the bootstraps are unchanged -->
 - `installer/SPEC.md` §The consumer smoke — the untracked arm (delta 4).
 - `installer/SPEC.md` §The install size — the tracked size names its mode (delta 1). The `<!-- install-binary:begin -->` block is release-measured, so its writer and contract are rostered with it: `docs/install-block-contracts.md` §The install-size block, RELEASING.md's measuring procedure and `native/src/gates/install_pin.rs` (delta 1).
 - `installer/SPEC.md` §Placement's wire form ("every key has a reader") and its prose naming the single binary location and the residual-manifest key list, and `native/src/installer/user.rs`'s reads of `artifact` — the new keys (delta 1).
 - `native/src/emit/hook_launcher.rs`'s "place or build the binary" refusal help and `gate-sdk/SPEC.md` §install-hooks' launcher paragraph — the refusal names the fetch re-run under `untracked`; in a linked worktree the gitignored binary is absent while the registry is tracked, so this help is the one such a commit meets (delta 3).
 - `gate-sdk/SPEC.md` §install-hooks, §lib/gate.sh — the refusal help (deltas 1 and 3).
 - `native/src/installer/init.rs`, `lock.rs`, `doctor.rs`, `uninstall.rs`, the placement op, `native/src/emit/installer_smoke/` — the mode, the digests, the check and the cases (deltas 1 and 4).
-- `docs/install.sh`, `docs/install.ps1` — the export (delta 2).
+- `docs/install.sh`, `docs/install.ps1` — unchanged: they forward to the bootstraps, which are unchanged. <!-- update-target-exempt: no export is added -->
 - `installer/README.md`, `docs/requirements.md` — the activation surface's flag and the measured size's mode (delta 1).
 - `docs/installer/SPEC.md`, `docs/gate-sdk/SPEC.md` — the generated mirrors (all deltas).
 
 ## Retired spellings
 
-- `runs the committed copy` — the CI action's honest limit, removed by the export (delta 2).
+- `runs the committed copy` — the CI action's honest limit, deleted because the runner already hands the running binary (delta 2).
 
 ## Definition of Done
 

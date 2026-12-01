@@ -110,7 +110,7 @@ The declared-families sentence and the arm's roster grow to five families, and `
 - **The two families and the action.** Producer: the consumer's knob file (deltas 2 to 4). Consumers: `--run-validate`, and the table validator.
 - **The readings.** Producer: `--run-validate` (deltas 2 and 3). Consumer: the run's reader, and the exit under `fail` (delta 4).
 - **Point 2, roster-holding readers.** The knob roster, the declared-families sentence, `--run-validate`'s declared roster and exit contract, and the shipped-arm list (all deltas). Roster probe: `git grep -n -e 'three declared families' -e 'Three of the names' -e 'parse-smoke-log' -e 'pass|fail|ignore' -- evidence-kit/SPEC.md`.
-- **Point 5, narrowing.** None: every reading is off until a family member is set.
+- **Point 5, narrowing.** None: every reading is off until a family member is set. A suite carrying a budget or flake member is excluded from `validate-reuses-ci-verdicts`' reuse (evidence-kit/SPEC-validate-reuses-ci-verdicts.md), so its readings are always taken from a run, a lead decision.
 - **Point 6, every member.** The readings attach to `--run-validate`, the one spine that runs suites. `--diff-baseline` is left out. Its argv names logs, not runs, so it cannot re-run, and its one functional caller is a CI leg that reads the exit status alone. A budget over a CI log is a later minor change. The `libtest` text adapter is left out: the `<Ns>` suffix it would read needs the same unstable `--report-time` the JSON form does, and the JSON form is the machine one.
 
 ## Existing sections updated

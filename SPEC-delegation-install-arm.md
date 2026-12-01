@@ -1,6 +1,6 @@
 # SPEC amendment: delegation-install-arm
 
-Pairs `delegation-install-arm`. delegation-kit's operative-residency passages bind a dispatched agent that never loads the protocol template, so §Operative residency sanctions a consumer restating each one as an imperative in its agent definitions. Every consumer writes those lines by hand today, and they drift from the template the moment either one changes. This amendment adds `--install-delegation`. It writes each passage as a **clause**, one marked block per clause, into the agent file and every agent definition a knob names. A **parity gate** holds each installed block to the vendored clause text, and a **declared trim** keeps a clause out of one target across re-runs. The arm is the first member of kit-adopt-arms, so the shared arm contract, the part every later kit's arm reuses, lands here in gate-sdk.
+Pairs `delegation-install-arm`. delegation-kit's operative-residency passages bind a dispatched agent that never loads the protocol template, so §Operative residency sanctions a consumer restating each one as an imperative in its agent definitions. Every consumer writes those lines by hand today, and they drift from the template the moment either one changes. This amendment adds `--install-delegation`. It writes each passage as a **clause**, one marked block per clause, into each file a knob names, none by default. A **parity gate** holds each installed block to the vendored clause text, and a **declared trim** keeps a clause out of one target across re-runs. The arm is the first member of kit-adopt-arms, so the shared arm contract, the part every later kit's arm reuses, lands here in gate-sdk.
 
 **What the tree does today**, each bullet with the probe that settled it:
 
@@ -56,19 +56,19 @@ delegation-kit/SPEC.md §Operative residency re-phrases two paragraphs. *Propaga
 
 > `--install-delegation [--clauses <name>[,<name>…]] [--remove]` is delegation-kit's adopt arm (gate-sdk/SPEC.md §The adopt-arm contract). It is an `Arm::Run`, the clause source `templates/clauses.md`, the marker kit name `delegation-kit`, and its targets are `DELEGATION_KIT_CLAUSE_TARGETS`. Its declared roster is that knob and `GATE_SDK_TMP_DIR`, the one token a clause carries.
 >
-> **`check-delegation-clauses`** is its parity gate, on the contract's terms. `tier=precommit`; it couples `knob:DELEGATION_KIT_CLAUSE_TARGETS`, `knob:GATE_SDK_TMP_DIR` (the `resume-journal` rendering reads it) and the clause file. `install: zero-config`, since with no block installed every target reads clean.
+> **`check-delegation-clauses`** is its parity gate, on the contract's terms. `tier=precommit`; it couples `knob:DELEGATION_KIT_CLAUSE_TARGETS`, `knob:GATE_SDK_TMP_DIR` (the `resume-journal` rendering reads it) and the clause file. `install: zero-config`, since with no target declared, or no block installed, it reads clean.
 >
-> **Where each clause goes is the consumer's call, made by trim.** Operative residency's (a) licenses one restatement per bound reader. A clause binding a dispatched agent belongs in the agent definitions such agents load, and the always-loaded agent file carries it only where the consumer's own dispatched sessions load nothing else. A consumer narrows a target by trimming the clauses it should not carry, with the reason.
+> **Where each clause goes is the consumer's call, made by trim.** Operative residency's (a) licenses one restatement and not one per reader (delegation-kit/SPEC.md §Operative residency, unchanged here), so the kit names no target by default, a lead decision. The consumer binds each file that is the one restatement a dispatched agent loads: a clause binding a dispatched agent belongs in the agent definitions such agents load, and the always-loaded agent file carries it only where the consumer's own dispatched sessions load nothing else. A consumer narrows a target by trimming the clauses it should not carry, with the reason.
 >
 > **Honest limits.** `uninstall` leaves these blocks, since `init` never wrote them (installer/SPEC.md §uninstall). A consumer removing the kit runs `--install-delegation --remove` first, or each block's citation names a template no longer vendored. A user-level target is held only on a machine that has it, and one that is a symlink with no repository above it refuses at exit 3 (`marker::target`), which the all-or-nothing preflight turns into no write at any target; a consumer whose dotfile manager links its agent definition names the link's real path.
 
 §Layout and configuration gains:
 
-> - `DELEGATION_KIT_CLAUSE_TARGETS` — the files `--install-delegation` writes and `check-delegation-clauses` reads (§install-delegation): array of paths, repo-root-relative or absolute, expanded by nothing; derived default `("${GATE_SDK_AGENT_FILE:-CLAUDE.md}")`. A file value replaces it whole, so a consumer listing its agent definitions lists the agent file too where it wants it.
+> - `DELEGATION_KIT_CLAUSE_TARGETS` — the files `--install-delegation` writes and `check-delegation-clauses` reads (§install-delegation): array of paths, repo-root-relative or absolute, expanded by nothing; default empty, no target. The arm with no target refuses at exit 2 naming the knob, and the gate reads clean as `not applicable: no target declared`.
 
 The layout block gains `templates/clauses.md`, `checks/check-delegation-clauses.gate` and the pair.
 
-**This repo registers the gate** in `scripts/gates.list`, since dogfooding is total, and runs the arm on no target in this unit. Its agent file carries no block, so the gate reads clean. Whether this repo's own agent definitions trade their hand-written imperatives for installed blocks is a separate, later unit.
+**This repo registers the gate** in `scripts/gates.list`, since dogfooding is total, and binds no `DELEGATION_KIT_CLAUSE_TARGETS`, so the arm runs on no target in this unit and the gate reads `not applicable`. Whether this repo's own agent definitions trade their hand-written imperatives for installed blocks is a separate, later unit.
 
 ### (4) The cases {design-bearing}
 
