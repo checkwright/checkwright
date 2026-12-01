@@ -1,14 +1,8 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: installer-seed-pass
+## Iteration: —
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
-
-  **Set record**
-
-  **The unit set (2026-12-01, scope, composed under the adopter-asks direction, operator direction, 2026-12-01, lead-relayed; the composition a lead decision, not a ruling):** the feature `installer-seed-opt-out` leads, then `install-commit-tamper-range`, which it reshapes and so precedes: both bite a mid-cutover adopter on every update. With them the features `init-unselected-kit-dirs`, that adopter's own cutover case, and `update-check-private-origin`; the spec stage authors and promotes all four on the installer surface. Four debts ride: `init-dry-run-kept-registry` and `toml-string-control-characters` on init's paths, and `span-readers-wrapped-lines` and `audit-roster-prompt-gitlink`, residues of the last iteration's own fixes. Composition: bundled; drain 8 against inflow 5.0. Supersession: tamper-range reshaped by seed opt-out; the deferred install-hooks pair reshaped by `installer-untracked-binary`, the three bundled to lead the next iteration.
-
-  **The pushes (2026-12-01, scope, inside the budget):** push need 2 against 2, one mid-iteration push after build serving the hosted install-smoke legs the three init-and-update features change, then the closing push. A v0.63.0 release at close is ruled by the lead on the adopter-need limb.
 
 ---
 

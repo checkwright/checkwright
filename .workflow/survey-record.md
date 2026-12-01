@@ -1,8 +1,1 @@
 # contract: lifecycle-kit/SPEC.md §The survey record — carried surveys, one block per survey; boundary-truncated, cited only behind a passing witness.
-
-## 2026-12-01 scope — Which deferred entries rank for the iteration after installer-adoption-pass under the adopter-asks direction, and how do they compose?
-- corpus: TASK-QUEUE.md
-- oracle: bash gate-sdk/bin/run-gates.sh --emit queue-edges
-- rev: 5f64732d7e0774629a5b4f3f70b6824f6ef81383
-- finding: Over the Deferred and Icebox sections after the inbox drain: no row carries a session or iteration cost class and none reaches the recurrence threshold. The two roadmap rows not gated outside the tree are installer-seed-opt-out and install-commit-tamper-range, both installer event/high and adopter-asked, biting one adopter on every update. Installer rows besides them: init-dry-run-kept-registry, init-unselected-kit-dirs, update-check-private-origin, toml-string-control-characters, installer-untracked-binary (iteration-sized), release-body-existing-compare (observe-only). Inbound edges: install-commit-tamper-range cites icebox gate-tamper-consumer-gate-coverage, update-check-private-origin cites icebox user-install-update-notice, both independent findings. Supersession: tamper-range reshaped by seed-opt-out (a declined or remote-keyed workflow seed shrinks the commit the tamper fix keeps clean); install-hooks-linked-worktree and install-hooks-foreign-path reshaped by installer-untracked-binary (a placed hook links the binary that entry relocates); all else independent.
-- inferred: the adopter weighting of each entry, from the lead's relay of both adopters' state; tamper-range's red over a fresh install commit, read from assertion A's meta set rather than run
