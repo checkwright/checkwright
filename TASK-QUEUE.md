@@ -206,6 +206,16 @@ evidence-kit diffs a suite run against its baseline and never retries, so a slow
 
 **Cost while deferred:** a slowing or flaky test is found by reading logs. Medium to large, about one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: evidence-kit/SPEC.md names no timing budget or flake reading. Owner lookup: `flake`, `time budget` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §bin/diff-baseline.sh.
 
+### delegation-install-arm
+
+[spec: SPEC-delegation-install-arm.md]
+
+Adopter-asked, target v0.66.0, the first slice of [kit-adopt-arms](#kit-adopt-arms): `--install-delegation [--clauses resume-journal,...]` writes clause-granular marked blocks, with a doctrine-style trim directive, into the agent file and each agent definition a knob names, on the shared marker module, and a parity gate holds each block to the vendored clause text. A target may be a user-level agent definition outside any repository; the gate reaches it or states the limit. The journal clause names the path its dispatcher grants as opaque, the repo-local scratch default kept for a consumer with no dispatcher.
+
+**Deliverable:** design-pending, a feature: the arm, its knob, the parity gate and fixture pair.
+
+**Cost while deferred:** the adopter keeps hand-written delegation lines that drift from the kit. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: no `install-delegation` arm in the tree. Owner lookup: `install-delegation`, `clause` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §Resume journal — agent writes, scratch reset sweeps.
+
 ## Technical Debt
 
 ### init-agent-file-knob
@@ -553,16 +563,6 @@ A consumer wanting the delivery doctrine resident without vendoring doctrine-kit
 **Deliverable:** design-pending, a feature: spec settles whether a pinned-URL or package-path reference with a digest block and a parity gate against the referenced release is viable, or records the refusal.
 
 **Cost while deferred:** such a consumer vendors the kit or copies the doctrine by hand. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: doctrine-kit/SPEC.md and installer/SPEC.md name no reference mode. Owner lookup: `reference mode`, `unvendored` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §install-doctrine.
-
-### delegation-install-arm
-
-[cost: event/low] [surface: delegation-kit]
-
-Adopter-asked, target v0.66.0, the first slice of [kit-adopt-arms](#kit-adopt-arms): `--install-delegation [--clauses resume-journal,...]` writes clause-granular marked blocks, with a doctrine-style trim directive, into the agent file and each agent definition a knob names, on the shared marker module, and a parity gate holds each block to the vendored clause text. A target may be a user-level agent definition outside any repository; the gate reaches it or states the limit. The journal clause names the path its dispatcher grants as opaque, the repo-local scratch default kept for a consumer with no dispatcher.
-
-**Deliverable:** design-pending, a feature: the arm, its knob, the parity gate and fixture pair.
-
-**Cost while deferred:** the adopter keeps hand-written delegation lines that drift from the kit. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: no `install-delegation` arm in the tree. Owner lookup: `install-delegation`, `clause` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §Resume journal — agent writes, scratch reset sweeps.
 
 ### kit-adopt-arms
 
