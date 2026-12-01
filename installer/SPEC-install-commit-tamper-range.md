@@ -24,7 +24,7 @@ delegation-kit/SPEC.md §Layout and configuration's `DELEGATION_KIT_META_PATHS` 
 The grounds, as a bullet list under the assertion's new sentence:
 
 - **Why not split the install commit.** **One commit** is a promise `init` makes about what a run leaves behind, read by its no-op residue commit, its hook-failure report and the reversal's tree-object equality (installer/SPEC.md §init). A second commit for the workflow would reshape each of those for one path.
-- **Why not `.github/` in the knob's default.** A default prefix would admit every workflow and repository setting beside a gate edit in every consumer, a wider admission than the one path the installer writes. A consumer wanting the directory adds it, as this repo does.
+- **Why not `.github/` in the knob's default.** A default prefix would admit every workflow and repository setting beside a gate edit in every consumer, a wider admission than the one path the installer writes. A consumer wanting the directory adds it to the knob.
 - **Why at the reader.** A file value replaces the knob's default whole, and the install commit must stay clean under a consumer's own value, which is why the kit roots and the manifest join there too.
 
 **Honest limit**, a sentence after the grounds: a consumer that keeps the CI workflow at another path, or adds product steps to the seeded one, gets the seeded path admitted all the same, and a workflow the installer did not seed is product code unless the consumer's value names it.
@@ -33,21 +33,21 @@ The grounds, as a bullet list under the assertion's new sentence:
 
 **Not yet applied** — installer/SPEC.md §The consumer smoke's per-profile sequence, step 1, becomes:
 
-> 1. `init`. Where the vendored kit set ships `check-gate-tamper`, read off the tree rather than the profile's name, its direct form `checkwright-gates check-gate-tamper --range <seed>..HEAD`, run through the consumer's front end from the scratch consumer's seed commit, must exit 0 with its clean line naming one commit, so the install commit judges clean at the consumer's own knob values.
+> 1. `init`. Where the vendored kit set ships `check-gate-tamper`, read off the tree rather than the profile's name, its range form `check-gate-tamper --range <seed>..HEAD`, run by name through the consumer's placed gate binary, as the close-surface arm runs its gate, from the scratch consumer's seed commit, must exit 0 with its clean line naming one commit, so the install commit judges clean at the consumer's own knob values.
 
 The step reads the workflow's premise from the consumer's `origin` remote (installer/SPEC.md §What init seeds, the CI condition the `installer-seed-opt-out` amendment adds), so the range holds the seeded workflow on every profile that seeds one.
 
 installer/SPEC.md §init's "**The commit passes the hooks it vendors.**" paragraph: "`check-gate-tamper` counts the manifest as meta-layer" becomes "`check-gate-tamper` counts the manifest and the seeded workflow as meta-layer", and the paragraph gains "The per-profile sequence's first step is the witness over the install commit itself, judged as a range."
 
-### (3) The fixture and the crate test {mechanical}
+### (3) The fixture and the tests {mechanical}
 
-**Not yet applied** — `delegation-kit/gate-tests/check-gate-tamper/good/staged-files` gains `.github/workflows/gates.yml` beside `checkwright.lock`, its comment naming the install commit's shape. This repo's knob value already names `.github/`, so the fixture records the shape rather than discriminating it. A crate test in `native/src/gates/gate_tamper.rs` discriminates: at the knob's default, the meta set holds the workflow path, and a staged list of a gate file and that path judges isolated, while a sibling `.github/workflows/other.yml` does not. The meta set's assembly moves into a function the test calls, so the test holds the reader rather than a copy of it.
+**Not yet applied** — `delegation-kit/gate-tests/check-gate-tamper/good/staged-files` gains `.github/workflows/gates.yml` beside `checkwright.lock`, its comment naming the install commit's shape. This repo's knob value already names `.github/`, so the fixture records the shape rather than discriminating it. `delegation-kit/gate-tests/check-gate-tamper.test.sh` gains the discriminating pair beside its install-manifest case H, over a throwaway repository at the knob's default: a gate edit co-staged with `.github/workflows/gates.yml` is isolated, and one co-staged with `.github/workflows/other.yml` is not, naming it. A crate test in `native/src/gates/gate_tamper.rs` holds the reader itself: at the knob's default, the meta set holds the workflow path, and a staged list of a gate file and that path judges isolated, while a sibling `.github/workflows/other.yml` does not. The meta set's assembly moves into a function the test calls, so the test holds the reader rather than a copy of it.
 
 ## Producers and consumers
 
 - **The workflow path in the meta set.** Producer: the gate's reader, from the crate constant (delta 1). Consumers: assertion A's judgment in every corpus, the index, a range and a fixture, and the clean line's meta report (delta 1).
 - **The range step.** Producer: the per-profile sequence (delta 2). Consumers: the smoke's verdict. The enabling configuration is the vendored kit set shipping the gate, read off the tree, and the consumer's `origin` remote, which the `installer-seed-opt-out` amendment adds so the workflow is seeded.
-- **Point 2, roster-holding readers.** Assertion A's meta list, the `DELEGATION_KIT_META_PATHS` row, installer/SPEC.md §init's hooks paragraph, and the good fixture (deltas 1, 2 and 3). Roster probe: `git grep -n -e 'the install manifest' -e 'counts the manifest as meta' -- ':!docs/posts'`.
+- **Point 2, roster-holding readers.** Assertion A's meta list, the `DELEGATION_KIT_META_PATHS` row, installer/SPEC.md §init's hooks paragraph, the good fixture and the gate's behavioural test (deltas 1, 2 and 3). Roster probe: `git grep -n -e 'the install manifest' -e 'counts the manifest as meta' -- ':!docs/posts'`.
 - **Point 5, narrowing.** None: the change widens assertion A's admission by one exact path, so no commit that passed reds. Its widening is bounded by delta 1's honest limit.
 - **Point 6, every member.** The admission ranges over every corpus the gate reads and every consumer value of the knob, which is why it sits at the reader (delta 1). The range step ranges over every profile whose vendored set ships the gate, `delegation` and `full` among the profiles today, read off the tree so a profile gaining the kit is covered with no edit (delta 2).
 
@@ -62,6 +62,7 @@ Roster probe: `git grep -n -l -e 'the install manifest' -e 'counts the manifest 
 - `native/src/gates/gate_tamper.rs` — the union, its function and the crate test (deltas 1 and 3).
 - `native/src/emit/installer_smoke/` — the range step's driver (delta 2).
 - `delegation-kit/gate-tests/check-gate-tamper/good/staged-files` — the added path (delta 3).
+- `delegation-kit/gate-tests/check-gate-tamper.test.sh` — the workflow-path pair beside case H (delta 3).
 - `docs/delegation-kit/SPEC.md` — the generated mirror (delta 1).
 - `docs/installer/SPEC.md` — the generated mirror (delta 2).
 

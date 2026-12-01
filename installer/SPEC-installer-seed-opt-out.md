@@ -21,7 +21,7 @@ Pairs `installer-seed-opt-out`. A create-once seed has no opt-out, and deleting 
 
 A paragraph follows **The composition**:
 
-> **A declined seed.** The declinable paths are the create-once surfaces less the agent file, whose span doctrine-kit writes on every run: the queue file, the evidence manifests, the workflow-state file and the CI workflow. The roster is derived from the seed plans over the whole payload, never listed a second time, so `--without-seed` accepts a path the selected set does not seed and records it, as `--without-gate` records a member the derived registry does not carry. A declined path is not written on any run while the selection records it. A file already there is left alone, since `init` never deletes: the decline stops the next write, and removing the file is yours. The report and the `--dry-run` plan each print `init: <path> not seeded — declined by the selection.` A declined path gets no new `files` row, and a row it carries leaves when the file leaves the tree (§The manifest).
+> **A declined seed.** The declinable paths are the create-once surfaces less the agent file, whose span doctrine-kit writes on every run: the queue file, the evidence manifests, the workflow-state file and the CI workflow. The roster is derived from the create-once paths of the seed plans over the whole payload, the paths a plan names without a source copy to place, so the every-run `msg-patterns.list` is no member, and it is never listed a second time, so `--without-seed` accepts a path the selected set does not seed and records it, as `--without-gate` records a member the derived registry does not carry. A declined path is not written on any run while the selection records it. A file already there is left alone, since `init` never deletes: the decline stops the next write, and removing the file is yours. The report and the `--dry-run` plan each print `init: <path> not seeded — declined by the selection.` A declined path gets no new `files` row, and a row it carries leaves when the file leaves the tree (§The manifest).
 
 The grounds, as a bullet list under the paragraph:
 
@@ -37,13 +37,13 @@ The grounds, as a bullet list under the paragraph:
 
 ### (2) The manifest's fifth array {mechanical}
 
-**Not yet applied** — installer/SPEC.md §The manifest: the `selection` row reads "the kits, gates and seeds added to or removed from the profile"; the additive-key bullet reads "`selection`, an object of up to five arrays, `with-kits`, `without-kits`, `with-gates`, `without-gates` and `without-seeds`". The selection's `summary`, which `doctor` reports, prints the declined seeds as `--without-seed` beside the kits and gates. `native/src/installer/selection.rs` gains the constant, the field, its entry in `lists()` and `from_lists()`, and the refusal; `native/src/installer/mod.rs`' `FLAGS` gains `("--without-seed", &["init", "update"])`, and `installer/README.md`'s flag table its row, `decline this create-once seed; repeats`. §update's forwarded flags need no edit, since `update` forwards every `init` flag.
+**Not yet applied** — installer/SPEC.md §The manifest: the `selection` row reads "the kits, gates and seeds added to or removed from the profile"; the additive-key bullet reads "`selection`, an object of up to five arrays, `with-kits`, `without-kits`, `with-gates`, `without-gates` and `without-seeds`". The selection's `summary`, which `doctor` reports, prints the declined seeds as `--without-seed` beside the kits and gates. `native/src/installer/selection.rs` gains the constant, the field, its entry in `lists()` and `from_lists()`, and the refusal; `native/src/installer/mod.rs`' `FLAGS` gains `("--without-seed", &["init", "update"])`, `init.rs`' operand table and `USAGE` and `update.rs`' `USAGE` gain the flag, and `installer/README.md`'s flag table its row, `decline this create-once seed; repeats`. §update's forwarded flags need no edit, since `update` forwards every `init` flag.
 
-### (3) The CI seed's remote condition {design-bearing} {user-facing: the entry's deliverable and the lead's constraint — the workflow seed keyed on a GitHub remote, never written in a tree with none}
+### (3) The CI seed's remote condition {design-bearing} {user-facing: the entry's deliverable — the workflow seed keyed on a GitHub remote, never written in a tree with none}
 
 **Not yet applied** — installer/SPEC.md §What init seeds: "**The CI workflow is seeded when the package names a GitHub repository.**" becomes "**The CI workflow is seeded when the package names a GitHub repository and a remote of the tree is on GitHub.**" A paragraph follows the bullet list:
 
-> A remote is on GitHub when the host of its URL, as git's configuration records it (`git config --get-regexp` over `remote.<name>.url`), is the host of the package's `repository`. A tree with no such remote seeds nothing and says so, `init: .github/workflows/gates.yml not seeded — no remote of this repository is on <host>.`, so a re-run after a GitHub remote is added seeds it. The host reader is the crate's one (`native/src/remote_host.rs`), shared with the update notice's scope (§The update notice): a URL's host is what follows `scheme://` and any `user@`, up to a port or path, or, in the scp form `[user@]host:path` with no `/` before the first `:`, what precedes the `:`. A local path, a Windows drive and `file://` have none, and hosts compare case-insensitively.
+> A remote is on GitHub when the host of its URL, as git's configuration records it (`git config --get-regexp` over `remote.<name>.url`), is the host of the package's `repository`. A tree with no such remote seeds nothing and says so, `init: .github/workflows/gates.yml not seeded — no remote of this repository is on <host>.`, so a re-run after a GitHub remote is added seeds it. The host reader is the crate's one (`native/src/remote_host.rs`), shared with the update notice's scope (§The update notice): a URL's host is what follows `scheme://` and any `user@`, up to a port or path, or, in the scp form `[user@]host:path` with no `/` before the first `:`, what precedes the `:`, unless that is a single letter, which is a Windows drive as git reads it. A local path, a Windows drive and `file://` have none, and hosts compare case-insensitively.
 
 The honest-limit sentence "A tree hosted elsewhere carries a file nothing runs, and deleting it does not stick, since a deleted create-once seed is re-seeded." becomes: "A remote's URL is read as configured, so an `insteadOf` rewrite or an ssh host alias reads as another host and seeds nothing; the line says why, and `--without-seed` declines the file where the condition seeds one you do not want."
 
@@ -56,7 +56,7 @@ The honest-limit sentence "A tree hosted elsewhere carries a file nothing runs, 
 
 > **The seed opt-out arm** holds §Selecting kits and gates' declined seed on a fresh consumer at the lattice minimum. Each step is a named failure. `init` seeds the workflow. The arm removes it with `git rm` and commits. `update --without-seed .github/workflows/gates.yml --dry-run` names it declined. `update --without-seed .github/workflows/gates.yml` leaves it absent, records it in the manifest's `selection` and records no `files` row for it. A bare `update` leaves it absent and the tree object unchanged. `--without-seed TASK-QUEUE.md.bak`, a path outside the roster, exits 2 and writes nothing. A second consumer with its remote removed runs `init`, which writes no workflow and prints the no-remote line; with the remote added back, `update` seeds it.
 
-A crate test in `native/src/remote_host.rs` holds the host reader over each spelling above, and one in `native/src/installer/selection.rs` holds the declinable roster equal to the create-once surfaces less the agent file.
+A crate test in `native/src/remote_host.rs` holds the host reader over each spelling above, a drive path included, and one in `native/src/installer/selection.rs` holds the declinable roster equal to the create-once surfaces less the agent file.
 
 ## Producers and consumers
 
@@ -83,7 +83,8 @@ Roster probe: `git grep -n -l -i -e 'four arrays' -e 'create-once' -e 're-seeded
 - `native/src/installer/selection.rs` — the array, its summary, the roster and the refusal (deltas 1 and 2).
 - `native/src/installer/mod.rs` — the `FLAGS` row (delta 2).
 - `native/src/installer/recipe.rs` — the seed writers skip a declined path (delta 1).
-- `native/src/installer/init.rs` — the queue and CI seeds' skip, the remote condition and the lines (deltas 1 and 3).
+- `native/src/installer/init.rs` — the operand table and `USAGE`, the queue and CI seeds' skip, the remote condition and the lines (deltas 1, 2 and 3).
+- `native/src/installer/update.rs` — the `USAGE` line (delta 2).
 - `native/src/remote_host.rs` — the host reader and its test (delta 3).
 - `native/src/emit/installer_smoke/` — the consumer's remote and the arm's driver (delta 4).
 - `docs/installer/SPEC.md` — the generated mirror (all deltas).
