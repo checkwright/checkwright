@@ -52,6 +52,16 @@ On a tree vendored by hand, a kit directory the profile and `--with-kit` leave o
 
 **Push need (2026-12-01, inside the budget):** the mid-iteration push after build, shared with [installer-seed-opt-out](#installer-seed-opt-out), since the hosted install-smoke legs run the dry run's new lines.
 
+### update-check-private-origin
+
+[spec: SPEC-update-check-private-origin.md]
+
+The update notice probes the public upstream under `GATE_SDK_UPDATE_CHECK`'s `weekly` default (installer/SPEC.md §The update notice), which shows the host's address to a git host from a tree whose own origin is private or absent. Adopter-asked: default it off there.
+
+**Deliverable:** design-pending: whether the default reads the origin, and how a private origin is told apart with no network read, or a refusal recorded in §The update notice.
+
+**Cost while deferred:** an adopter wanting no outbound probe sets the knob `off` by hand, and one who never reads the section probes. About a quarter of a build session once decided. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading the knob's default in gate-sdk/SPEC.md. Owner lookup: `UPDATE_CHECK`, `update notice` in this file and the disposed-findings record; the icebox's [user-install-update-notice](#user-install-update-notice) is another finding; owner installer/SPEC.md §The update notice.
+
 ## Technical Debt
 
 ### init-dry-run-kept-registry
@@ -367,16 +377,6 @@ A tracked install commits the gate binary, 14.9 MB on `linux x86_64` at v0.61.0 
 **Cost while deferred:** each upgrade grows every clone for good, and an adopter avoiding that keeps its own fetch step. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading §The CI action's committed-binary sentence and the measured size. Owner lookup: `untracked binary`, `gitignored binary` in this file and the disposed-findings record, none; owner installer/SPEC.md §The gate binary.
 
 **Bundled for the next iteration (lead decision 2026-12-01, not a ruling):** with [install-hooks-linked-worktree](#install-hooks-linked-worktree) and [install-hooks-foreign-path](#install-hooks-foreign-path), since a placed hook links the binary this entry relocates.
-
-### update-check-private-origin
-
-[cost: event/low] [surface: installer]
-
-The update notice probes the public upstream under `GATE_SDK_UPDATE_CHECK`'s `weekly` default (installer/SPEC.md §The update notice), which shows the host's address to a git host from a tree whose own origin is private or absent. Adopter-asked: default it off there.
-
-**Deliverable:** design-pending: whether the default reads the origin, and how a private origin is told apart with no network read, or a refusal recorded in §The update notice.
-
-**Cost while deferred:** an adopter wanting no outbound probe sets the knob `off` by hand, and one who never reads the section probes. About a quarter of a build session once decided. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading the knob's default in gate-sdk/SPEC.md. Owner lookup: `UPDATE_CHECK`, `update notice` in this file and the disposed-findings record; the icebox's [user-install-update-notice](#user-install-update-notice) is another finding; owner installer/SPEC.md §The update notice.
 
 ### canon-glob-absolute-paths
 
