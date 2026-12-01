@@ -60,6 +60,16 @@ A defect, adopter-measured on v0.62.0: the queue seed is keyed on `needs_queue` 
 
 **Cost while deferred:** such an adopter deletes a seed it never wanted, and may meet it again at update. About half a build session with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Re-verified at `native/src/installer/recipe.rs` `needs_queue`. Owner lookup: `needs_queue`, `queue seed` in this file and the disposed-findings record, none; owner installer/SPEC.md §What init seeds.
 
+### init-doctrine-only-mode
+
+[spec: SPEC-init-doctrine-only-mode.md] [roadmap: next/adoption] [roadmap-summary: Take the delivery doctrine alone, with no other kit, seed or commit.]
+
+`init` vendors a profile and commits it, so a consumer cannot take doctrine-kit alone. Adopter-asked, target v0.64.0: vendor doctrine-kit with no other seeds and no commit.
+
+**Deliverable:** a feature: the mode's flag or profile, its no-commit and no-seed paths, and installer-smoke cases.
+
+**Cost while deferred:** a doctrine-only consumer runs the whole profile and unwinds it. About half a build session with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: installer/SPEC.md §init and §Profiles name no doctrine-only form. Owner lookup: `doctrine-only` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
+
 ## Technical Debt
 
 ### init-agent-file-knob
@@ -501,16 +511,6 @@ Content-tiering's instruction-surface sentence is read at authoring and not gate
 **Deliverable:** design-pending, a feature: the pattern-list knob, the gate, its fixture pair, and the rule's *Enforced by* clause naming the declared subset.
 
 **Cost while deferred:** a restatement the consumer already names is caught by review alone. About one build session with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified by reading Content-tiering's *Enforced by* clause. Owner lookup: `restates`, `restatement pattern` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-docs-restatement-parity.
-
-### init-doctrine-only-mode
-
-[roadmap: next/adoption] [roadmap-summary: Take the delivery doctrine alone, with no other kit, seed or commit.] [cost: event/low] [surface: installer]
-
-`init` vendors a profile and commits it, so a consumer cannot take doctrine-kit alone. Adopter-asked, target v0.64.0: vendor doctrine-kit with no other seeds and no commit.
-
-**Deliverable:** a feature: the mode's flag or profile, its no-commit and no-seed paths, and installer-smoke cases.
-
-**Cost while deferred:** a doctrine-only consumer runs the whole profile and unwinds it. About half a build session with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: installer/SPEC.md §init and §Profiles name no doctrine-only form. Owner lookup: `doctrine-only` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
 
 ### doctrine-candidates-unit
 
