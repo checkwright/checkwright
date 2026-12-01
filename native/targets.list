@@ -39,11 +39,10 @@
 # added here reds that gate with no Rust touched, and the same commit owes
 # `bash gate-sdk/bin/build-native.sh`. native/runners.list is in the same set.
 #
-# **Ruled by the OPERATOR 2026-09-07**, through the lead's question relay in a
-# lead session and lead-relayed. The alternative — reading one green macOS
+# **Operator direction, 2026-09-07, lead-relayed.** The alternative — reading one green macOS
 # install-smoke leg as sufficient — was put and refused, on the ground that
 # installer/SPEC.md §The consumer smoke pre-refuses exactly that reading. A later session finding the
-# textual case persuasive is reading a settled question.
+# textual case persuasive is reopening that direction, which only a scoping stage may do, on new facts.
 #
 # THE OWNER OF THE WIDENING IS THE PREDICATE ABOVE, not a queue entry. An entry
 # is a lifetime that ends; pointing a live precondition at one is what left this

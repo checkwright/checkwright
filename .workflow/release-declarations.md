@@ -3,3 +3,11 @@
 ## New and tightened gates
 
 - `check-close-surfaces` — reads each literal `.gitignore` line naming a direct member of the workflow directory as a capture-tier member before any run writes it, so an undeclared one reds at the commit adding the ignore line, its row `absent` and `ignored`; a glob line, a bare name above the directory and the per-clone excludes still name no member until a file matches. Add a `close-surface:` declaration for any such member your tree ignores and has not declared (lifecycle-kit/SPEC.md §The close-surface roster).
+- `check-authority-claim` — new, `install: on-surface`: on the surfaces you bind, a ruling claim must name a ruling your record holds or once held, and a stamped-class claim must carry its `, <date>` stamp. No kit markdown may fix an authority you bind through a slot. It is inert until a claim pattern is bound. Nothing to do; register it and bind the four knobs below to arm it (lifecycle-kit/SPEC.md §check-authority-claim).
+
+## Knob changes
+
+- `LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS` — new: the path globs `check-authority-claim` arms A and B scan. Default empty. Nothing to do (lifecycle-kit/SPEC.md §check-authority-claim).
+- `LIFECYCLE_KIT_RULING_CLAIM_RE` — new: the phrasings that claim a ruling, arm A; binding one with an empty `LIFECYCLE_KIT_RULING_RECORD` exits 2. Default empty. Nothing to do (lifecycle-kit/SPEC.md §check-authority-claim).
+- `LIFECYCLE_KIT_STAMPED_CLASS_RE` — new: the phrasings of a class whose claim owes its `, <date>` stamp, arm B. Default empty. Nothing to do (lifecycle-kit/SPEC.md §check-authority-claim).
+- `LIFECYCLE_KIT_BOUND_AUTHORITY_RE` — new: the phrasings that fix a slot-bound authority in kit text, arm C. Default empty. Nothing to do (lifecycle-kit/SPEC.md §check-authority-claim).

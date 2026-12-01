@@ -132,6 +132,10 @@ pub const KIT: Kit = Kit {
         Row::scalar("LIFECYCLE_KIT_RULING_RECORD", ""),
         Row::indexed("LIFECYCLE_KIT_RULING_CITERS", &[]),
         Row::scalar("LIFECYCLE_KIT_RULING_ORACLE_TIMEOUT", "10"),
+        Row::indexed("LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS", &[]),
+        Row::indexed("LIFECYCLE_KIT_RULING_CLAIM_RE", &[]),
+        Row::indexed("LIFECYCLE_KIT_STAMPED_CLASS_RE", &[]),
+        Row::indexed("LIFECYCLE_KIT_BOUND_AUTHORITY_RE", &[]),
         Row::scalar("LIFECYCLE_KIT_AUDIT_ROSTER_FILE", ""),
         Row::scalar("LIFECYCLE_KIT_AUDIT_ROSTER_LINE_CAP", "1500"),
         Row::derived(

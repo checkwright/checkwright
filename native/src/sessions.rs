@@ -1,9 +1,9 @@
 // spec: lifecycle-kit/SPEC.md §bin/session-id.sh — the session derivation's one in-crate holder.
 // That section keeps ownership of the *contract*; this module is where the contract's single
 // implementation lives, promoted out of `emit/session_id.rs` rather than written a second time.
-// spec: drift-kit/SPEC.md §The overhead meter — the 2026-09-05 ruling that both drift meters adopt
+// spec: drift-kit/SPEC.md §The overhead meter — the rule that both drift meters adopt
 // one derivation is satisfied by sharing this module: a copy beside it would be the divergence the
-// ruling refused, relocated from two shell scripts into two Rust modules.
+// rule refuses, relocated from two shell scripts into two Rust modules.
 // spec: gate-sdk/SPEC.md §lib/gate.sh — nothing here reads the environment. Every input arrives on
 // `Inputs`, so each *arm* resolves its own kit's knobs and hands the answer in, and this module
 // declares no knob roster of its own.

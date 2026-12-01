@@ -82,6 +82,7 @@ check-shim-restatement
 check-lesson-disposition
 check-merge-attrs
 check-close-surfaces
+check-authority-claim
 check-survey-record
 check-audit-roster
 check-scratch-citation

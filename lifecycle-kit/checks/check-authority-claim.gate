@@ -1,0 +1,3 @@
+# graph: couples=knob:LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS,knob:LIFECYCLE_KIT_RULING_RECORD,knob:GATE_SDK_GATES_DIR/lifecycle-config.knobs,kit:*.md,kit:*/*.md,kit:*/*/*.md dir=one valve=none tier=precommit
+# install: on-surface
+# spec: lifecycle-kit/SPEC.md §check-authority-claim — on the bound surfaces a ruling claim names a ruling the record holds or held, a stamped-class claim carries its dated stamp, and no kit text fixes a bound authority

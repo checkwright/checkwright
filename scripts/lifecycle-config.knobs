@@ -35,6 +35,27 @@ LIFECYCLE_KIT_RULING_CITERS[] = CLAUDE.md
 LIFECYCLE_KIT_RULING_CITERS[] = */SPEC.md
 LIFECYCLE_KIT_RULING_CITERS[] = doctrine-kit/DOCTRINE.md
 LIFECYCLE_KIT_RULING_CITERS[] = .workflow/audit-roster.txt
+# spec: lifecycle-kit/SPEC.md §check-authority-claim — this repo's claim surfaces and the phrasings its prose claims an authority class in; the release posts, the survey record and the two inboxes are history-bearing or capture and stay off the globs, and the bound-authority phrasings are sentence-bounded
+LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS[] = TASK-QUEUE.md
+LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS[] = CLAUDE.md
+LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS[] = .claude/commands/*.md
+LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS[] = .claude/agents/*.md
+LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS[] = scripts/*.sh
+LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS[] = scripts/*.knobs
+LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS[] = native/targets.list
+LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS[] = .workflow/release-disposition.txt
+LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS[] = .workflow/disposed-findings.txt
+LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS[] = .workflow/audit-roster.txt
+LIFECYCLE_KIT_RULING_CLAIM_RE[] = operator[- ]ruled
+LIFECYCLE_KIT_RULING_CLAIM_RE[] = ruled( on)? [0-9]{4}-[0-9]{2}-[0-9]{2}
+LIFECYCLE_KIT_RULING_CLAIM_RE[] = ruled by (the )?operator
+LIFECYCLE_KIT_RULING_CLAIM_RE[] = (operator|consult)('s)? rulings?
+LIFECYCLE_KIT_RULING_CLAIM_RE[] = [0-9]{4}-[0-9]{2}-[0-9]{2},? rulings?
+LIFECYCLE_KIT_STAMPED_CLASS_RE[] = operator('s)? directions?
+LIFECYCLE_KIT_BOUND_AUTHORITY_RE[] = operator[- ]ruled[- ]hotfix
+LIFECYCLE_KIT_BOUND_AUTHORITY_RE[] = operator'?s hotfix rul
+LIFECYCLE_KIT_BOUND_AUTHORITY_RE[] = operator rules?[^.]*hotfix
+LIFECYCLE_KIT_BOUND_AUTHORITY_RE[] = hotfix[^.]*(ruled|rules) by (the )?operator
 # spec: lifecycle-kit/SPEC.md §The audit roster — this repo keeps a roster; its advisory close-surface declaration lives in the close binding
 LIFECYCLE_KIT_AUDIT_ROSTER_FILE = .workflow/audit-roster.txt
 # spec: lifecycle-kit/SPEC.md §check-scratch-citation — this repo's widening beyond the kit default (the queue alone): the governed spec set, the other permanent surface where a carried finding wants to land. The array replaces rather than extends, so the queue is restated here.

@@ -98,6 +98,7 @@ The rows below derive from the class registries — the gate registry, the KPI r
 | [lifecycle-kit](lifecycle-kit/index.md) | check-lesson-disposition | precommit |
 | [lifecycle-kit](lifecycle-kit/index.md) | check-merge-attrs | precommit |
 | [lifecycle-kit](lifecycle-kit/index.md) | check-close-surfaces | precommit |
+| [lifecycle-kit](lifecycle-kit/index.md) | check-authority-claim | precommit |
 | [lifecycle-kit](lifecycle-kit/index.md) | check-survey-record | precommit |
 | [lifecycle-kit](lifecycle-kit/index.md) | check-audit-roster | precommit |
 | [lifecycle-kit](lifecycle-kit/index.md) | check-scratch-citation | precommit |

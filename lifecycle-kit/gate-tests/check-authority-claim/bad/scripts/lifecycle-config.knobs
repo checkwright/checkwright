@@ -1,0 +1,6 @@
+# comment-tier-exempt: fixture config — the claim surface, the record and one pattern per arm this case dir binds
+LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS[] = notes/*.md
+LIFECYCLE_KIT_RULING_RECORD = ledger.md
+LIFECYCLE_KIT_RULING_CLAIM_RE[] = operator[- ]ruled
+LIFECYCLE_KIT_STAMPED_CLASS_RE[] = operator('s)? directions?
+LIFECYCLE_KIT_BOUND_AUTHORITY_RE[] = operator[- ]ruled[- ]hotfix

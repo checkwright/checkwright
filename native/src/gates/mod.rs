@@ -13,6 +13,7 @@ pub mod amendment_update_target;
 pub mod agent_tier_explicit;
 pub mod assertion_strength;
 pub mod audit_roster;
+pub mod authority_claim;
 pub mod binary_strings;
 pub mod brevity;
 pub mod brief_authority;
@@ -1653,6 +1654,29 @@ pub const REGISTRY: &[GateEntry] = &[
         ],
         "lifecycle-kit",
         &[("date", ""), ("git", "")],
+    ),
+    // spec: lifecycle-kit/SPEC.md §check-authority-claim — arms A and B walk the bound glob surface;
+    // arm C walks every resolved kit root, a set the kit-dirs knob decides at run time.
+    (
+        "check-authority-claim",
+        authority_claim::run,
+        &[
+            (".", "glob:knob:LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS", "", ""),
+            ("?", "", "", "dynamic@src/gates/authority_claim.rs:160"),
+        ],
+        &[
+            "GATE_SDK_KIT_DIRS",
+            "GATE_SDK_PRUNE_DIRS",
+            "GATE_SDK_PRUNE_EXTRA_DIRS",
+            "LIFECYCLE_KIT_AMENDMENT_GLOB",
+            "LIFECYCLE_KIT_RULING_RECORD",
+            "LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS",
+            "LIFECYCLE_KIT_RULING_CLAIM_RE",
+            "LIFECYCLE_KIT_STAMPED_CLASS_RE",
+            "LIFECYCLE_KIT_BOUND_AUTHORITY_RE",
+        ],
+        "lifecycle-kit",
+        &[("git", "")],
     ),
     (
         "check-stage-evidence",

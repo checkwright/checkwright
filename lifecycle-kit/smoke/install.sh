@@ -27,6 +27,7 @@ cat >> scripts/gates.list <<'EOF'
 check-stage-evidence
 check-stage-entry
 check-close-surfaces
+check-authority-claim
 check-merge-attrs
 check-lifecycle-registration
 check-survey-record

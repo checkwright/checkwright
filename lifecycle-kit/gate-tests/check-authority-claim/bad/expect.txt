@@ -1,0 +1,4 @@
+notes/plan.md:3: [A] a ruling claimed that the ruling record never held: 'operator ruled'
+notes/plan.md:6: [B] a direction claimed without its ', <YYYY-MM-DD>' stamp: 'operator direction'
+vendor/demo-kit/templates/lead.md:3: [C] a bound authority fixed in kit text: 'operator-ruled hotfix'
+notes/plan.md:8: 'authority-claim-exempt:' carries no reason
