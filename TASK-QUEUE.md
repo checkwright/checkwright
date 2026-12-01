@@ -1,14 +1,70 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: installer-adoption-pass
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
+
+  **Set record**
+
+  **The unit set (2026-12-01, scope, composed under installer-only adoption, operator direction, 2026-12-01, lead-relayed; the composition a lead decision, not a ruling):** the feature [init-lockless-config-claim](#init-lockless-config-claim) leads: probed at this scope, a first `init` over a hand-vendored tree silently replaces the adopter's config and registry, the very move both adopter projects are asked to make. The spec stage authors and promotes it on the installer surface. With it six debts: [speckit-pin-current](#speckit-pin-current), the catalog submission's one tree gap left; [selection-probe-claude-argv](#selection-probe-claude-argv), the evaluator probe's owed first step, its same-day re-run by build or the lead; and four adopter ride-alongs, the canon-kit reader pair [ansi-c-quote-command-split](#ansi-c-quote-command-split) and [single-backtick-span-readers](#single-backtick-span-readers), which share `check-docs-cmd`'s fixture suite and one release declaration, and the audit pair [audit-roster-prompt-directory](#audit-roster-prompt-directory) and [audit-due-pre-stamp-precedence](#audit-due-pre-stamp-precedence) beside the due query an adopter builds on. Composition: bundled; drain 7 against inflow 3.6. Supersession: none, the edited names searched across the pool and the icebox.
+
+  **The pushes (2026-12-01, scope, inside the budget):** push need 2 against 2, one mid-iteration push after build serving the Spec Kit pin's companion job and the feature's hosted consumer-smoke legs, then the closing push. The cut that fits 1 lets the closing push carry both, a red there spending close's hotfix allowance.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### selection-probe-claude-argv
+
+The claude row of `DRIFT_KIT_SELECTION_AGENTS` in `scripts/drift-config.knobs` runs `claude -p --bare`, which reads auth only from an API key or a key helper, so on a subscription-login box every claude line of the first selection-probe run failed with 'Not logged in'. Probed 2026-12-01 by scope: `claude -p --setting-sources project --strict-mcp-config --disable-slash-commands --no-session-persistence` in a fresh temporary directory authenticated on the stored login and answered, reporting no MCP server, skill, hook or `CLAUDE.md` in its context, a self-report rather than a measured coldness.
+
+**Deliverable:** debt: the row's argv authenticated and as cold as the flags make it, its comment stating what still reaches the call, then a same-day `--selection-probe` re-run replacing the three failed claude lines, by build or the lead.
+
+**Cost while deferred:** the probe measures two agents of three, so the cost in [evaluator-root-agent-file](#evaluator-root-agent-file) stays unmeasured for the agent this repo runs most. About a tenth of a build session plus three probe calls. Filed 2026-12-01 by scope, split from that entry, whose owed first step it is. Owner lookup: the parent's, none; owner drift-kit/SPEC.md §The agent-selection probe.
+
+### speckit-pin-current
+
+`companion/toolkits.list` pins Spec Kit at 1.0.12, so the companion job installs the extension with Spec Kit's own command on the 2026-09-25 release, twenty-two releases behind Spec Kit's v1.4.5 of 2026-11-25. The catalog submission's checklist asserts the extension installs from its download URL, and a catalog reader runs the current release.
+
+**Deliverable:** debt: the `speckit` line moved to the current release, `requires.speckit_version` held to companion/SPEC.md §The Spec Kit extension's rule against it, and the companion job green on the push; a recipe or fixture change the job demands rides along.
+
+**Cost while deferred:** the extension's install is proven only on a Spec Kit release no catalog reader runs. About a quarter of a build session plus the watched push. Filed 2026-12-01 by scope from the catalog-preparation probe.
+
+**Push need (2026-12-01, inside the budget):** the mid-iteration push after build, shared with [init-lockless-config-claim](#init-lockless-config-claim), since only the remote companion job installs Spec Kit. Owner lookup: `toolkits.list`, `speckit pin` in this file and the disposed-findings record, none; owner companion/SPEC.md §The toolkit legs.
+
+### audit-roster-prompt-directory
+
+`check-audit-roster` assertion E asks `git ls-files` for a `prompt:` under a `:(literal)` pathspec, which matches a tracked directory recursively, so `prompt: native/src` passes though it names no tracked file (lifecycle-kit/SPEC.md §check-audit-roster, assertion E).
+
+**Deliverable:** debt: assertion E compares each listed path with the prompt exactly, with a bad-fixture block whose `prompt:` names a tracked directory.
+
+**Cost while deferred:** a roster naming a directory as its prompt passes, and the due query hands a scheduler a prompt it cannot read as a file. About a quarter of a build session, lifecycle-kit's fixture suite the fan-out. Filed 2026-12-01 by scheduled-audits-pass' close as a gap bullet, promoted at the next scope. Re-verified by reading the assertion's pathspec in `native/src/gates/audit_roster.rs`. Owner lookup: `prompt:`, `:(literal)` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §check-audit-roster.
+
+### audit-due-pre-stamp-precedence
+
+lifecycle-kit/templates/stages/close.md step 8 says a machine-due block is due where `--emit audit-due` prints it, and also that a `last:` naming another stage is a pre-stamp, still owed. A 48h class stamped at build an hour before close is not printed, and neither the step nor lifecycle-kit/SPEC.md §The audit roster and §The due query states which reading wins.
+
+**Deliverable:** debt: the SPEC states the precedence for a machine-form block and the step cites it; the due query's contract is untouched unless the ruling moves it into the query, which would make this a feature.
+
+**Cost while deferred:** a close session decides a pre-stamped machine-due class by its own reading, so two closes can sweep or skip the same row. One spec-and-align pass, a template and a SPEC sentence. Filed 2026-12-01 by scheduled-audits-pass' close as a gap bullet, promoted at the next scope. Re-verified by reading step 8 beside §The audit roster's `last` paragraph. Owner lookup: `pre-stamp`, `audit-due` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The audit roster.
+
+### ansi-c-quote-command-split
+
+`split_commands` in `native/src/bashscan.rs` reads an ANSI-C string `$'...'` as a plain single-quoted one, so an escaped apostrophe inside it ends the quote and the real closing one reopens it. In `echo $'it\'s'; bash bin/missing.sh` the second command is never read as a segment by `check-docs-cmd` (A), `check-action-run-path` or `check-procedure-declaration` arm D, which read invocations through `docs_cmd` (canon-kit/SPEC.md §check-docs-cmd).
+
+**Deliverable:** debt: `split_commands` reads `$'...'` with its backslash escapes, with a crate case and a `check-docs-cmd` bad-fixture line hidden today, and a release declaration naming the three gates.
+
+**Cost while deferred:** a command after an ANSI-C string carrying an escaped apostrophe is unread, so a dead path there passes; rare in prose. About a quarter of a build session, three gates' fixture suites the fan-out. Filed 2026-12-01 by scheduled-audits-pass' close as a gap bullet, promoted at the next scope. Re-verified by reading `split_commands`' quote branch. Owner lookup: `ANSI-C`, `split_commands` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-docs-cmd.
+
+### single-backtick-span-readers
+
+Three private code-span readers still pair single backticks where the shared run reader of canon-kit/SPEC.md §The shared spec adapters closes a run only on a run of its length: `inline_code_spans` in `native/src/gates/docs_cmd.rs`, which `check-docs-restatement-parity` also reads, `code_spans` in `native/src/gates/provenance_seam.rs` and `code_spans` in `native/src/gates/queue_hygiene.rs`. A double-backtick span quoting a backtick therefore exposes part of its body to `check-docs-cmd` (C), `check-docs-restatement-parity`, `check-provenance-seam` and `check-queue-hygiene`, and hides the rest. `action_job_ref`'s single-backtick pairing is its SPEC's design and stays.
+
+**Deliverable:** debt: each of the three reads spans through the shared run reader, with a double-backtick case in each gate's fixture pair and a release declaration naming the four gates.
+
+**Cost while deferred:** a false finding or a hidden one on a double-backtick span, rare in this tree. About half a build session, the fan-out being four gates' fixture suites across canon-kit and queue-kit. Filed 2026-12-01 by scheduled-audits-pass' close from an inbox bullet of its spec session; →fix failed because the change moves four gates' verdicts across two kits, a build unit's fixture-and-declaration work rather than a drain repair, and →forward failed because no ruling or operator question is involved. Re-verified by grepping the crate for span readers. Owner lookup: `backtick`, `code_spans`, `code span` in this file and the disposed-findings record, none live; owner canon-kit/SPEC.md §The shared spec adapters.
 
 ## Deferred
 
@@ -40,6 +96,8 @@ the interop rung's submission half. The build half landed at companion-catalog-e
 
 **Four more prerequisites, operator direction, 2026-09-29, lead-relayed (not a ruling):** three landed at companion-technical-gates (`install-gate-selection`, `companion-spec-to-code-gates`, `speckit-extension-full-profile`), and `adoption-prompt-templates` landed at companion-adoption-landing. Ground: Spec Kit and OpenSpec are technical toolkits, so a companion offering only document gates reads as near-useless, and the launch needs an early-adopter wow.
 
+**Adopter installs count toward the gate (operator direction, 2026-12-01, lead-relayed, not a ruling):** an adopter project's observed install, made through the installer, counts toward the observed install this submission is gated on, since the catalog listing is the only route a true third party arrives by and so cannot wait on one. The filing, an outward public issue under the operator's account, stays the operator's act. **Tree side, scope 2026-12-01:** the v0.61.0 asset carries every field the Extension Submission template asks for; the one gap left was the Spec Kit pin, taken as [speckit-pin-current](#speckit-pin-current).
+
 **Push need (2026-09-27, inside the budget):** the release tag push beside the closing push, since the submission needs the extension on a published tag; close's release policy decides the cut.
 
 **Cost while deferred:** the extension installs only from a Release URL a reader must already hold, so a Spec Kit user browsing the catalog, where adopters find enforcement extensions, does not find it. Surfaced 2026-08-02 at close.
@@ -54,19 +112,21 @@ a narrow external preview before any broad announcement: a preview cohort whose 
 
 **Sequencing is the load-bearing part.** The preview runs *before* [benchmark-ab-experiment](#benchmark-ab-experiment), so pilot findings shape that experiment's task classes and metrics rather than being retrofitted to them; per-gate true/false-positive history and profile retention are preview deliverables, not pre-launch builds. The launch direction behind it stays in the private brief; this entry is the queue-visible rung.
 
-**Expected FIRST FINDING, not a precondition** (facts restated to the current floor, operator direction, 2026-10-11, lead-relayed, not a ruling): today's quick start is a one-line install under POSIX sh or PowerShell; bash is owed only by a runnable fence or a registered shell gate; native Windows needs Git for Windows for `git` (docs/requirements.md). That is why the merged channel gives the installer no delta — those host-floor facts are an output of the observation, not an input.
+**Expected FIRST FINDING, not a precondition** (facts restated to the current floor, operator direction, 2026-10-11, lead-relayed, not a ruling): today's quick start is a one-line install under POSIX sh or PowerShell; bash is owed only by a runnable fence or a registered shell gate; native Windows needs Git for Windows for `git` (docs/requirements.md). So the merged channel gives the installer no delta: those host-floor facts are the observation's output, not its input.
 
 **Refused, grounds carried forward:** parking behind `native-windows-bash-floor` (landed 2026-09-18) or the git-only-floor discharge (the trigger is what the preview measures); the icebox (the highest cost-while-deferred in the intake).
 
-**Operator direction, 2026-09-27, on consult advice:** the cohort is one observed pre-submission install, then the installers the catalogs and the plugin marketplace send; the ledger's `catalog-then-plugin` ruling that sequenced those two ecosystem units first discharged 2026-09-29, both published. The observed install is owed before the catalog submission; the rest re-promotes on the first observed install.
+**Operator direction, 2026-09-27, on consult advice:** the cohort is one observed pre-submission install, then the installers the catalogs and the plugin marketplace send; the ledger's `catalog-then-plugin` ruling discharged 2026-09-29. The observed install is owed before the catalog submission; the rest re-promotes on the first observed install.
 
-**Readiness holds, both discharged:** the 2026-09-26 hold until v0.26.0 published the repaired front door, and the 2026-09-29 clean-container rehearsal, `front-door-container-rehearsal` at preview-readiness, filed to the author seat's record.
+**Readiness holds discharged:** v0.26.0's repaired front door and `front-door-container-rehearsal` at preview-readiness.
 
-**Operator-seat installs count toward the observed install (operator direction, 2026-10-25, lead-relayed, not a ruling, revising 2026-09-29's that they gate nothing):** an agent session in one operator project on `prose` and one in a second on the full technical profile, each from a lead-drafted cold prompt, then friends on their own machines. `op-01` and `op-02`, both `prose`, were filed 2026-10-25; `op-02` stopped at init's commit (`init-commit-runs-adopter-hooks`, landed at install-commit-hooks-pass).
+**Operator-seat installs count toward the observed install (operator direction, 2026-10-25, lead-relayed, not a ruling, revising 2026-09-29's that they gate nothing):** an agent session in one operator project on `prose` and one in a second on the full technical profile, each from a lead-drafted cold prompt, then friends on their own machines. `op-01` and `op-02`, both `prose`, were filed 2026-10-25; `op-02` stopped at init's commit, fixed at install-commit-hooks-pass.
+
+**Installer-only adoption (operator direction, 2026-12-01, lead-relayed, not a ruling):** the observed install owed before the catalog submission is the adopter projects', made through the installer, not a stranger's. Both were asked to switch and to report the install, proof, red and checkin fields, through the lead.
 
 **Comparison arm (operator direction, 2026-10-17, lead-relayed, not a ruling):** where the metrics allow, beside a custom-CI baseline and one named same-seat entrant, on mistakes caught, setup effort, interruptions and retention.
 
-**Cost while deferred — still the highest of its intake, and now the more exposed half.** Every claim that would be strongest with external evidence still rests on internal dogfooding, and the channel that would carry it is built and reading zero: the published page states an honest `0` on every pass while the volume of unattested governed surface keeps growing. Deferring also silently defers [benchmark-ab-experiment](#benchmark-ab-experiment), since running that first would fix the wrong metrics. Surfaced 2026-08-02 at close as the review's fourth-ranked item.
+**Cost while deferred — still the highest of its intake, and now the more exposed half.** Every claim that would be strongest with external evidence still rests on internal dogfooding, and the channel that would carry it is built and reading zero: the published page states an honest `0` on every pass while the volume of unattested governed surface keeps growing. Deferring it also defers [benchmark-ab-experiment](#benchmark-ab-experiment) (sequencing, above). Surfaced 2026-08-02 at close.
 
 ### external-gate-quality-evidence
 
@@ -114,6 +174,8 @@ surface (c) of `evaluator-agent-discovery`, split off at evaluator-discovery-pas
 
 **Cost while deferred:** a cloning agent's first read is maintainer-internal instructions; whether that costs a recommendation is unmeasured until drift-kit's `--selection-probe` runs (drift-kit/SPEC.md §The agent-selection probe). Run it before a scope weighs this entry, and again once its change publishes. **First run, operator, 2026-10-25:** 2 named of 9 asked; codex named checkwright for gates and verify, agy on none, and claude failed all three, since the row's `--bare` in scripts/drift-config.knobs skips the stored login and exits 'Not logged in' on a subscription-login box. Owed first: an argv both cold and authenticated, or that row's honest limit stated, then a same-day re-run replacing the three failed lines. Filed 2026-10-17 by evaluator-discovery-pass' scope as a split remainder. Re-verified there: no root `AGENTS.md`. Owner lookup: the parent's, none; owner gate-sdk/SPEC.md §check-root-tiering.
 
+Its owed first step split off as [selection-probe-claude-argv](#selection-probe-claude-argv) at the 2026-12-01 scope.
+
 ### codex-plugin-hook-discovery
 
 [cost: event/high] [surface: plugin]
@@ -122,7 +184,7 @@ surface (c) of `evaluator-agent-discovery`, split off at evaluator-discovery-pas
 
 **Deliverable:** on a Codex release discovering hooks beside the root manifest, re-run plugin/SPEC.md §The validation leg's Codex install, wire the guards, and update plugin/SPEC.md's Codex row and plugin/README.md's guard bullet. Its patch residue split off as `codex-patch-path-residue` at foreign-harness-write-path-pass' scope (operator direction, 2026-10-23, lead-relayed, not a ruling), and landed there.
 
-**Cost while deferred:** a Codex adopter gets the skills and no shell, wakeup or workflow-state guard. Filed 2026-10-18 by harness-reach-pass' close. Re-verified there: plugin/SPEC.md's Codex row and limits. Re-probed 2026-10-25 on 0.164.0 in a scratch home: still none beside the root manifest; with it moved aside the hooks are discovered, marked untrusted, since 0.164.0 gates plugin hooks on trust. Owner lookup: `codex`, `apply_patch` in this file and the disposed-findings record, none; owner plugin/SPEC.md §The harnesses.
+**Cost while deferred:** a Codex adopter gets the skills and no shell, wakeup or workflow-state guard. Filed 2026-10-18 by harness-reach-pass' close. Re-verified there: plugin/SPEC.md's Codex row and limits. Re-probed 2026-10-25 on 0.164.0 in a scratch home: still none beside the root manifest; with it moved aside the hooks are discovered, marked untrusted, since 0.164.0 gates plugin hooks on trust. Re-probed 2026-12-01 on 0.172.0 the same way, by scope: unchanged, none beside the root manifest and three, untrusted, with it moved aside. Owner lookup: `codex`, `apply_patch` in this file and the disposed-findings record, none; owner plugin/SPEC.md §The harnesses.
 
 ### site-documents-unreleased
 
@@ -210,16 +272,6 @@ The shared glob walk skips an entry whose name is not UTF-8 without a word: `ent
 
 **Cost while deferred:** a doc naming a dropped flag, or a dead verb inside a shell fence, passes; paid when the tool renames a flag or a verb a fence cites. About one iteration with a spec stage, inferred. Filed 2026-11-29 by prose-command-liveness-pass' close from an inbox bullet of its spec session. Re-verified by reading that section's *Deliberately not asserted* line. Owner lookup: `flag grammar`, `fence` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-command-liveness.
 
-### single-backtick-span-readers
-
-[cost: event/low] [surface: canon-kit]
-
-Three private code-span readers still pair single backticks where the shared run reader of canon-kit/SPEC.md §The shared spec adapters closes a run only on a run of its length: `inline_code_spans` in `native/src/gates/docs_cmd.rs`, which `check-docs-restatement-parity` also reads, `code_spans` in `native/src/gates/provenance_seam.rs` and `code_spans` in `native/src/gates/queue_hygiene.rs`. A double-backtick span quoting a backtick therefore exposes part of its body to `check-docs-cmd` (C), `check-docs-restatement-parity`, `check-provenance-seam` and `check-queue-hygiene`, and hides the rest. `action_job_ref`'s single-backtick pairing is its SPEC's design and stays.
-
-**Deliverable:** debt: each of the three reads spans through the shared run reader, with a double-backtick case in each gate's fixture pair and a release declaration naming the four gates.
-
-**Cost while deferred:** a false finding or a hidden one on a double-backtick span, rare in this tree. About half a build session, the fan-out being four gates' fixture suites across canon-kit and queue-kit. Filed 2026-12-01 by scheduled-audits-pass' close from an inbox bullet of its spec session; →fix failed because the change moves four gates' verdicts across two kits, a build unit's fixture-and-declaration work rather than a drain repair, and →forward failed because no ruling or operator question is involved. Re-verified by grepping the crate for span readers. Owner lookup: `backtick`, `code_spans`, `code span` in this file and the disposed-findings record, none live; owner canon-kit/SPEC.md §The shared spec adapters.
-
 ### release-body-existing-compare
 
 [observed-by: publish] [cost: event/low] [surface: installer]
@@ -284,35 +336,27 @@ The string reader `quoted` in `native/src/toml_line.rs` admits a raw control cha
 
 **Cost while deferred:** a manifest value carrying a raw control character, which no real manifest spells, reads as a value where TOML refuses the file. About a quarter of a build session, the three readers' fixture suites its fan-out. Filed 2026-12-01 by scheduled-audits-pass' close as a gap bullet, promoted at the next scope. Re-verified by reading `quoted`, whose basic branch pushes every unescaped character and whose literal branch takes the body whole. Owner lookup: `control character`, `toml_line` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
 
-### ansi-c-quote-command-split
+### openspec-pin-major
 
-[cost: event/low] [surface: canon-kit]
+[cost: event/low] [surface: companion]
 
-`split_commands` in `native/src/bashscan.rs` reads an ANSI-C string `$'...'` as a plain single-quoted one, so an escaped apostrophe inside it ends the quote and the real closing one reopens it. In `echo $'it\'s'; bash bin/missing.sh` the second command is never read as a segment by `check-docs-cmd` (A), `check-action-run-path` or `check-procedure-declaration` arm D, which read invocations through `docs_cmd` (canon-kit/SPEC.md §check-docs-cmd).
+`companion/toolkits.list` pins OpenSpec at 1.13.2, while OpenSpec is at 2.2.0. Its 2.0.0 moved the skills it installs to `.agents/skills/` and removed its `/opsx:*` commands, so a tree an OpenSpec 2 user writes may carry files the recipe's prune and prose globs were never proven on.
 
-**Deliverable:** debt: `split_commands` reads `$'...'` with its backslash escapes, with a crate case and a `check-docs-cmd` bad-fixture line hidden today, and a release declaration naming the three gates.
+**Deliverable:** debt: the `openspec` line moved to the current release, with the recipe and fixture tree changes the companion job demands.
 
-**Cost while deferred:** a command after an ANSI-C string carrying an escaped apostrophe is unread, so a dead path there passes; rare in prose. About a quarter of a build session, three gates' fixture suites the fan-out. Filed 2026-12-01 by scheduled-audits-pass' close as a gap bullet, promoted at the next scope. Re-verified by reading `split_commands`' quote branch. Owner lookup: `ANSI-C`, `split_commands` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-docs-cmd.
+**Cost while deferred:** an OpenSpec 2 adopter's battery may red on the toolkit's own skill files where the recipe was proven only on 1.x. Unmeasured until the job runs; about half a build session. Filed 2026-12-01 by scope beside [speckit-pin-current](#speckit-pin-current); it gates no catalog submission. Owner lookup: as that entry's, none; owner companion/SPEC.md §The toolkit legs.
 
-### audit-roster-prompt-directory
+### init-lockless-config-claim
 
-[cost: event/low] [surface: lifecycle-kit]
+[cost: event/high] [surface: installer]
 
-`check-audit-roster` assertion E asks `git ls-files` for a `prompt:` under a `:(literal)` pathspec, which matches a tracked directory recursively, so `prompt: native/src` passes though it names no tracked file (lifecycle-kit/SPEC.md §check-audit-roster, assertion E).
+A first `init` over a tree already holding consumer config overwrites it silently. Probed 2026-12-01 with the v0.61.0 package on a scratch repository vendored by hand per installer/SPEC.md §Vendoring without the installer, with no `checkwright.lock`: `init --profile prose` exited 0, and its commit replaced an edited `scripts/canon-config.knobs` with the template, dropping the adopter's knob line, and rewrote a hand-written `scripts/gates.list`, dropping a hand-registered gate. `--dry-run` flagged neither. installer/SPEC.md §init claims nothing on a first install, while its registry hand-off says `init` protects an edited registry. Kit directories copied with `SPEC.md` and `smoke/` keep both, since `init` never deletes.
 
-**Deliverable:** debt: assertion E compares each listed path with the prompt exactly, with a bad-fixture block whose `prompt:` names a tracked directory.
+**Deliverable:** a feature: a first install meeting a config file or registry it did not write keeps and reports it, or merges it under the rule the spec settles, `--force` taking `init`'s file; `--dry-run` names each; a consumer-smoke leg over a hand-vendored tree; and installer/SPEC.md gains the move from a hand-vendored tree onto the installer, the withheld `SPEC.md` and `smoke/` among its leftovers.
 
-**Cost while deferred:** a roster naming a directory as its prompt passes, and the due query hands a scheduler a prompt it cannot read as a file. About a quarter of a build session, lifecycle-kit's fixture suite the fan-out. Filed 2026-12-01 by scheduled-audits-pass' close as a gap bullet, promoted at the next scope. Re-verified by reading the assertion's pathspec in `native/src/gates/audit_roster.rs`. Owner lookup: `prompt:`, `:(literal)` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §check-audit-roster.
+**Cost while deferred:** every adopter moving onto the installer (operator direction, 2026-12-01) loses its config edits and hand-registered gates on the first run, silently, recoverable only from the prior commit. About one spec and one build session. Filed 2026-12-01 by scope from its installer-friction probe. Owner lookup: `first install`, `hand-vendored`, `lockless` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
 
-### audit-due-pre-stamp-precedence
-
-[cost: event/low] [surface: lifecycle-kit]
-
-lifecycle-kit/templates/stages/close.md step 8 says a machine-due block is due where `--emit audit-due` prints it, and also that a `last:` naming another stage is a pre-stamp, still owed. A 48h class stamped at build an hour before close is not printed, and neither the step nor lifecycle-kit/SPEC.md §The audit roster and §The due query states which reading wins.
-
-**Deliverable:** debt: the SPEC states the precedence for a machine-form block and the step cites it; the due query's contract is untouched unless the ruling moves it into the query, which would make this a feature.
-
-**Cost while deferred:** a close session decides a pre-stamped machine-due class by its own reading, so two closes can sweep or skip the same row. One spec-and-align pass, a template and a SPEC sentence. Filed 2026-12-01 by scheduled-audits-pass' close as a gap bullet, promoted at the next scope. Re-verified by reading step 8 beside §The audit roster's `last` paragraph. Owner lookup: `pre-stamp`, `audit-due` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The audit roster.
+**Push need (2026-12-01, inside the budget):** the mid-iteration push after build, shared with [speckit-pin-current](#speckit-pin-current), since the new consumer-smoke leg runs on the hosted macOS and Windows legs no local run reaches.
 
 ## Icebox
 

@@ -4,4 +4,4 @@
 
 ---
 
-— scope afd478ee 2026-12-01 0a4180a72
+installer-adoption-pass scope afd478ee 2026-12-01 0a4180a72
