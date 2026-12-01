@@ -1,14 +1,74 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: scheduled-audits-pass
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
+
+  **Set record**
+
+  **The unit set (2026-12-01, scope, composed under the lead's dispatch delegation of the same day, a lead decision, not a ruling):** the feature `scheduled-judged-audits` leads, a two-adopter ask on the roadmap's `next` horizon, which the spec stage authors and promotes across lifecycle-kit and delegation-kit, so the audit stage follows it. With it six debts: `outbound-record-rehash` on the delegation-kit surface the lead already carries; the canon-kit reader set `code-span-backtick-runs`, `command-liveness-quote-blocks` and `docs-cmd-quoted-separator`, with `procedure-install-headings` beside them; and `toml-package-read-escapes`, a shipped refusal's reader. Every debt premise was probed or re-read at this scope.
+
+  **The pushes (2026-12-01, scope, inside the budget):** push need 1 against 2, the closing push alone, which also carries the prior close's unpushed release drain; no unit reads a remote run.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### code-span-backtick-runs
+
+Several prose gates hold inline code out by pairing single backticks rather than matching backtick runs: `mask_code` in `native/src/gates/authority_claim.rs`, `strip_code` in `native/src/gates/prose_tells.rs` and `strip_inline_code` in `native/src/spec.rs`. A span opened by two backticks around text holding one is blanked as two empty pairs, leaving its body exposed, so `check-authority-claim` arms A and B read a quoted claim as made. lifecycle-kit/SPEC.md §check-authority-claim holds inline code spans out, citing check-prose-tells' reading; `check-command-liveness` and `check-stage-entry` already read CommonMark runs.
+
+**Deliverable:** debt: one shared run-aware span reader the three call sites take, with a double-backtick case in each gate's suite.
+
+**Cost while deferred:** a claim quoted in a double-backtick span reds a bound surface, cleared only by a valve; a count or tell quoted the same way is read as made. About one build session, every kit whose gate takes the reader rerunning its suite. Filed 2026-12-01 by authority-claim-pass' close from its second-vendor review, re-verified by reading the three functions. Owner lookup: `backtick` in this file and the disposed-findings record, none for this shape; owner canon-kit/SPEC.md §The shared spec adapters.
+
+Probed at the next scope, 2026-12-01: a double-backtick span quoting a bound ruling-claim phrase, added to the gate's good fixture, reds arm A at exit 1.
+
+### command-liveness-quote-blocks
+
+`check-command-liveness` strips a line's blockquote markers before it reads the line for a block opening, so a quoted blank line, `>` alone, reads as an empty line in the block rather than a paragraph break, and a change of quote depth opens no block. A backtick left open in one quoted paragraph therefore pairs with one in the next, against canon-kit/SPEC.md §check-command-liveness's rule that a span never crosses a block. The marker strip also runs after four or more leading spaces, where the line is indented code. The guard against a verbs-command argv of empty elements only has no test in the gate's suite or its unit tests. This is the reader-shape class `command-liveness-reader-shapes` closed this iteration, met again.
+
+**Deliverable:** debt: a block closed on a quoted blank line and on a quote-depth change, the strip bounded to three leading spaces, and a test for each beside one driving an all-empty argv.
+
+**Cost while deferred:** a span in a quoted paragraph that follows one with an unbalanced backtick is joined wrongly, which can hide a dead command or red a live one. It needs an unbalanced backtick inside a blockquote, and a consumer must have armed the gate. Filed 2026-11-29 by foreign-run-workspace-pass' close from its second-vendor review, re-verified by reading `BlockSink::on_pflush`, `unquoted` and the gate's suite. Owner lookup: `blockquote`, `quote depth` in this file and the disposed-findings record, none. Owner canon-kit/SPEC.md §check-command-liveness.
+
+### docs-cmd-quoted-separator
+
+The segment split `check-docs-cmd` (A), `check-action-run-path` and `check-procedure-declaration` arm D share is not quote-aware: it cuts a line at every `;`, `|` or `&` with no quote state, so `bash "bin/a;b.sh"` reads as two segments and arm D reds the fragment as an untracked path.
+
+**Deliverable:** route the split through the crate's shell scanner, judged for each of the three gates, with a fixture case per gate holding a quoted separator.
+
+**Cost while deferred:** a false positive on a quoted separator; the filing build found no declaration or fence in this tree holding one. About half a build session. Filed 2026-11-30 by stacked-head-pass' close from its build's gap bullet, re-verified by reading the split's loop, which carries no quote state. Owner lookup: `split_commands`, `quote-aware` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-docs-cmd.
+
+### procedure-install-headings
+
+`check-procedure-declaration` binds here with `CANON_KIT_PROCEDURE_HEADINGS` empty, so arm B is off and no `## Install` step list is held to a declaration. Ten kit READMEs carry one of three to seven steps (canon, context, delegation, doctrine, drift, evidence, guard, lifecycle, queue, site-kit), and a heading member naming Install would red each one.
+
+**Deliverable:** bind the heading set to Install, and give each of the ten sections a `Procedure:` command or a list within `CANON_KIT_PROCEDURE_STEPS_MAX`.
+
+**Cost while deferred:** an undeclared install list goes uncounted by the gate, and a reader follows its steps by hand. About one edit-sweep session over ten READMEs. Filed 2026-11-30 by shard-procedure-pass' close from its build's gap bullet, re-verified by counting each README's Install steps (the bullet named nine; drift-kit's four make ten). Owner lookup: `PROCEDURE_HEADINGS`, `Install section` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-procedure-declaration.
+
+### toml-package-read-escapes
+
+The installer's source-tree refusal reads the `[package]` name through `package_string` in `native/src/toml_line.rs`, which reads two valid spellings wrongly. A basic string holding a `\u` or `\U` escape, or a quoted key holding one, makes `one_line_value` return nothing, and `is_source_tree` in `native/src/installer/init.rs` reads the error as no name, so the refusal is passed. A multi-line string opened anywhere but right after `=`, as an array element, is not skipped, so a `[package]` header and name line inside it read as the real table. installer/SPEC.md §init says the name is read as TOML reads it.
+
+**Deliverable:** debt: decode TOML's escapes in strings and quoted keys, skip a multi-line string wherever it opens, and read an unparseable name as a refusal or state why not, with crate cases for each spelling.
+
+**Cost while deferred:** both spellings are contrived, so no realistic tree meets either; the cost is the SPEC's TOML claim overreaching what the reader does. About half a build session. Filed 2026-12-01 by authority-claim-pass' close from its second-vendor review, re-verified by reading both modules. Owner lookup: `TOML`, `package name` in this file and the disposed-findings record, none open; owner installer/SPEC.md §init.
+
+Probed at the next scope, 2026-12-01, through `package_string` itself: the escaped value returns the error `is_source_tree` reads as no name, the escaped quoted key returns no name, and a multi-line string held in an array ahead of `[package]` yields the name inside it.
+
+### outbound-record-rehash
+
+A `--foreign-run --workspace` run tests the prompt after its outbound check by re-hashing the prompt file against the bytes it held in memory (`in_workspace` in `native/src/emit/foreign_run.rs`), never re-reading `sent.txt`. An outbound check that rewrites or deletes `@RUN_DIR@/sent.txt` and leaves the prompt alone passes, and the verdict's `sent=` names a record that no longer says what was sent. delegation-kit/SPEC.md §A caller-given workspace says the prompt is re-hashed against its recorded line.
+
+**Deliverable:** debt: re-read the record beside the prompt and fail a changed one, or reword the SPEC to name the hash taken before the check, with a stub check rewriting the record.
+
+**Cost while deferred:** the check is the consumer's own command, so only a check that edits the run's record misleads, and the record is then all a caller has of what left. About a third of a build session. Filed 2026-12-01 by authority-claim-pass' close from its second-vendor review, re-verified by reading `in_workspace`. Owner lookup: `sent.txt`, `outbound` in this file and the disposed-findings record, none open; owner delegation-kit/SPEC.md §A caller-given workspace.
+
+Probed at the next scope, 2026-12-01: a stub check rewriting `sent.txt` leaves the run `OK` at exit 0, its `sent=` naming the forged record.
 
 ## Deferred
 
@@ -216,16 +276,6 @@ A generic adopter ask, two adopters: run the audit roster's classes as scheduled
 
 **Cost while deferred:** each adopter's scheduler restates a class's scope in its own prompt, parses a judged sweep's prose for its verdict, and decides due-ness by hand; paid at every scheduled audit. About one iteration with a spec stage, inferred. Horizon `next` until a scope promotes it. Filed 2026-11-29 by prose-command-liveness-pass' close from the lead's inbox bullet. Owner lookup: `audit roster`, `due query`, `judged` in this file and the disposed-findings record, none (a lexical match on the 2026-10-04 `--foreign-run` patch record is another finding); owner lifecycle-kit/SPEC.md §The audit roster and delegation-kit/SPEC.md §The foreign-vendor run.
 
-### command-liveness-quote-blocks
-
-[cost: event/low] [surface: canon-kit]
-
-`check-command-liveness` strips a line's blockquote markers before it reads the line for a block opening, so a quoted blank line, `>` alone, reads as an empty line in the block rather than a paragraph break, and a change of quote depth opens no block. A backtick left open in one quoted paragraph therefore pairs with one in the next, against canon-kit/SPEC.md §check-command-liveness's rule that a span never crosses a block. The marker strip also runs after four or more leading spaces, where the line is indented code. The guard against a verbs-command argv of empty elements only has no test in the gate's suite or its unit tests. This is the reader-shape class `command-liveness-reader-shapes` closed this iteration, met again.
-
-**Deliverable:** debt: a block closed on a quoted blank line and on a quote-depth change, the strip bounded to three leading spaces, and a test for each beside one driving an all-empty argv.
-
-**Cost while deferred:** a span in a quoted paragraph that follows one with an unbalanced backtick is joined wrongly, which can hide a dead command or red a live one. It needs an unbalanced backtick inside a blockquote, and a consumer must have armed the gate. Filed 2026-11-29 by foreign-run-workspace-pass' close from its second-vendor review, re-verified by reading `BlockSink::on_pflush`, `unquoted` and the gate's suite. Owner lookup: `blockquote`, `quote depth` in this file and the disposed-findings record, none. Owner canon-kit/SPEC.md §check-command-liveness.
-
 ### release-body-existing-compare
 
 [observed-by: publish] [cost: event/low] [surface: installer]
@@ -235,26 +285,6 @@ The release job's branch for a Release that already exists, the byte-exact compa
 **Deliverable:** the observe half: read that branch's log on the next natural re-run of a tag's release job and dispose what it shows. Never force it by re-running a published release's job, which re-uploads its assets.
 
 **Cost while deferred:** a defect in that branch surfaces only on a re-run, as a failed job or a stale body left in place. One log read when the run exists. Filed 2026-11-29 by workspace-release-edges-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `release-body`, `compare`, `existing Release` in this file and the disposed-findings record, none; owner installer/SPEC.md §The release body.
-
-### procedure-install-headings
-
-[cost: event/low] [surface: canon-kit]
-
-`check-procedure-declaration` binds here with `CANON_KIT_PROCEDURE_HEADINGS` empty, so arm B is off and no `## Install` step list is held to a declaration. Ten kit READMEs carry one of three to seven steps (canon, context, delegation, doctrine, drift, evidence, guard, lifecycle, queue, site-kit), and a heading member naming Install would red each one.
-
-**Deliverable:** bind the heading set to Install, and give each of the ten sections a `Procedure:` command or a list within `CANON_KIT_PROCEDURE_STEPS_MAX`.
-
-**Cost while deferred:** an undeclared install list goes uncounted by the gate, and a reader follows its steps by hand. About one edit-sweep session over ten READMEs. Filed 2026-11-30 by shard-procedure-pass' close from its build's gap bullet, re-verified by counting each README's Install steps (the bullet named nine; drift-kit's four make ten). Owner lookup: `PROCEDURE_HEADINGS`, `Install section` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-procedure-declaration.
-
-### docs-cmd-quoted-separator
-
-[cost: event/low] [surface: canon-kit]
-
-The segment split `check-docs-cmd` (A), `check-action-run-path` and `check-procedure-declaration` arm D share is not quote-aware: it cuts a line at every `;`, `|` or `&` with no quote state, so `bash "bin/a;b.sh"` reads as two segments and arm D reds the fragment as an untracked path.
-
-**Deliverable:** route the split through the crate's shell scanner, judged for each of the three gates, with a fixture case per gate holding a quoted separator.
-
-**Cost while deferred:** a false positive on a quoted separator; the filing build found no declaration or fence in this tree holding one. About half a build session. Filed 2026-11-30 by stacked-head-pass' close from its build's gap bullet, re-verified by reading the split's loop, which carries no quote state. Owner lookup: `split_commands`, `quote-aware` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-docs-cmd.
 
 ### evidence-schema-strictness
 
@@ -295,42 +325,6 @@ An adopter engine's request, reply and inbox verbs carry the same protocol as li
 **Deliverable:** design-pending, negotiated with the adopter before any build: offer `peer-request v1` as the shared format, and spec whatever the adopter needs beyond it as a versioned revision.
 
 **Cost while deferred:** each side's requests reach the other by hand. Two owners, so the first step is the adopter's answer, not a session. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the channel's request grammar. Owner lookup: `wire format`, `peer-request v` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
-
-### code-span-backtick-runs
-
-[cost: event/low] [surface: canon-kit]
-
-Several prose gates hold inline code out by pairing single backticks rather than matching backtick runs: `mask_code` in `native/src/gates/authority_claim.rs`, `strip_code` in `native/src/gates/prose_tells.rs` and `strip_inline_code` in `native/src/spec.rs`. A span opened by two backticks around text holding one is blanked as two empty pairs, leaving its body exposed, so `check-authority-claim` arms A and B read a quoted claim as made. lifecycle-kit/SPEC.md §check-authority-claim holds inline code spans out, citing check-prose-tells' reading; `check-command-liveness` and `check-stage-entry` already read CommonMark runs.
-
-**Deliverable:** debt: one shared run-aware span reader the three call sites take, with a double-backtick case in each gate's suite.
-
-**Cost while deferred:** a claim quoted in a double-backtick span reds a bound surface, cleared only by a valve; a count or tell quoted the same way is read as made. About one build session, every kit whose gate takes the reader rerunning its suite. Filed 2026-12-01 by authority-claim-pass' close from its second-vendor review, re-verified by reading the three functions. Owner lookup: `backtick` in this file and the disposed-findings record, none for this shape; owner canon-kit/SPEC.md §The shared spec adapters.
-
-**Inferred, not run:** a double-backtick span quoting a bound ruling phrase reds arm A — `bash gate-sdk/bin/run-gates.sh --run-gate-tests lifecycle-kit/gate-tests lifecycle-kit/checks` over a bad case holding the span
-
-### toml-package-read-escapes
-
-[cost: event/low] [surface: installer]
-
-The installer's source-tree refusal reads the `[package]` name through `package_string` in `native/src/toml_line.rs`, which reads two valid spellings wrongly. A basic string holding a `\u` or `\U` escape, or a quoted key holding one, makes `one_line_value` return nothing, and `is_source_tree` in `native/src/installer/init.rs` reads the error as no name, so the refusal is passed. A multi-line string opened anywhere but right after `=`, as an array element, is not skipped, so a `[package]` header and name line inside it read as the real table. installer/SPEC.md §init says the name is read as TOML reads it.
-
-**Deliverable:** debt: decode TOML's escapes in strings and quoted keys, skip a multi-line string wherever it opens, and read an unparseable name as a refusal or state why not, with crate cases for each spelling.
-
-**Cost while deferred:** both spellings are contrived, so no realistic tree meets either; the cost is the SPEC's TOML claim overreaching what the reader does. About half a build session. Filed 2026-12-01 by authority-claim-pass' close from its second-vendor review, re-verified by reading both modules. Owner lookup: `TOML`, `package name` in this file and the disposed-findings record, none open; owner installer/SPEC.md §init.
-
-**Inferred, not run:** an escaped package name passes the refusal and an array-held multi-line string trips it — `cargo test --manifest-path native/Cargo.toml toml_line` over a case for each spelling
-
-### outbound-record-rehash
-
-[cost: event/low] [surface: delegation-kit]
-
-A `--foreign-run --workspace` run tests the prompt after its outbound check by re-hashing the prompt file against the bytes it held in memory (`in_workspace` in `native/src/emit/foreign_run.rs`), never re-reading `sent.txt`. An outbound check that rewrites or deletes `@RUN_DIR@/sent.txt` and leaves the prompt alone passes, and the verdict's `sent=` names a record that no longer says what was sent. delegation-kit/SPEC.md §A caller-given workspace says the prompt is re-hashed against its recorded line.
-
-**Deliverable:** debt: re-read the record beside the prompt and fail a changed one, or reword the SPEC to name the hash taken before the check, with a stub check rewriting the record.
-
-**Cost while deferred:** the check is the consumer's own command, so only a check that edits the run's record misleads, and the record is then all a caller has of what left. About a third of a build session. Filed 2026-12-01 by authority-claim-pass' close from its second-vendor review, re-verified by reading `in_workspace`. Owner lookup: `sent.txt`, `outbound` in this file and the disposed-findings record, none open; owner delegation-kit/SPEC.md §A caller-given workspace.
-
-**Inferred, not run:** an outbound check rewriting `sent.txt` leaves the run passing — `bash gate-sdk/bin/run-gates.sh --run-gate-tests delegation-kit/gate-tests delegation-kit/checks` over a stub check that rewrites the record
 
 ## Icebox
 
