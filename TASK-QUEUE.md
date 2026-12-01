@@ -6,7 +6,7 @@
 
   **Set record**
 
-  **The unit set (2026-12-01, scope, composed under installer-only adoption, operator direction, 2026-12-01, lead-relayed; the composition a lead decision, not a ruling):** the feature [init-lockless-config-claim](#init-lockless-config-claim) leads: probed at this scope, a first `init` over a hand-vendored tree silently replaces the adopter's config and registry, the very move both adopter projects are asked to make. The spec stage authors and promotes it on the installer surface. With it six debts: [speckit-pin-current](#speckit-pin-current), the catalog submission's one tree gap left; `selection-probe-claude-argv`, the evaluator probe's owed first step, its same-day re-run by build or the lead; and four adopter ride-alongs, the canon-kit reader pair `ansi-c-quote-command-split` and `single-backtick-span-readers`, which share `check-docs-cmd`'s fixture suite and one release declaration, and the audit pair `audit-roster-prompt-directory` and `audit-due-pre-stamp-precedence` beside the due query an adopter builds on. Composition: bundled; drain 7 against inflow 3.6. Supersession: none, the edited names searched across the pool and the icebox.
+  **The unit set (2026-12-01, scope, composed under installer-only adoption, operator direction, 2026-12-01, lead-relayed; the composition a lead decision, not a ruling):** the feature `init-lockless-config-claim` leads: probed at this scope, a first `init` over a hand-vendored tree silently replaces the adopter's config and registry, the very move both adopter projects are asked to make. The spec stage authors and promotes it on the installer surface. With it six debts: `speckit-pin-current`, the catalog submission's one tree gap left; `selection-probe-claude-argv`, the evaluator probe's owed first step, its same-day re-run by build or the lead; and four adopter ride-alongs, the canon-kit reader pair `ansi-c-quote-command-split` and `single-backtick-span-readers`, which share `check-docs-cmd`'s fixture suite and one release declaration, and the audit pair `audit-roster-prompt-directory` and `audit-due-pre-stamp-precedence` beside the due query an adopter builds on. Composition: bundled; drain 7 against inflow 3.6. Supersession: none, the edited names searched across the pool and the icebox.
 
   **The pushes (2026-12-01, scope, inside the budget):** push need 2 against 2, one mid-iteration push after build serving the Spec Kit pin's companion job and the feature's hosted consumer-smoke legs, then the closing push. The cut that fits 1 lets the closing push carry both, a red there spending close's hotfix allowance.
 
@@ -14,29 +14,7 @@
 
 ## New Features
 
-### init-lockless-config-claim
-
-[spec: installer/SPEC.md]
-
-A first `init` over a tree already holding consumer config overwrites it silently. Probed 2026-12-01 with the v0.61.0 package on a scratch repository vendored by hand per installer/SPEC.md §Vendoring without the installer, with no `checkwright.lock`: `init --profile prose` exited 0, and its commit replaced an edited `scripts/canon-config.knobs` with the template, dropping the adopter's knob line, and rewrote a hand-written `scripts/gates.list`, dropping a hand-registered gate. `--dry-run` flagged neither. installer/SPEC.md §init claims nothing on a first install, while its registry hand-off says `init` protects an edited registry. Kit directories copied with `SPEC.md` and `smoke/` keep both, since `init` never deletes.
-
-**Deliverable:** a feature: a first install meeting a config file or registry it did not write keeps and reports it, or merges it under the rule the spec settles, `--force` taking `init`'s file; `--dry-run` names each; a consumer-smoke leg over a hand-vendored tree; and installer/SPEC.md gains the move from a hand-vendored tree onto the installer, the withheld `SPEC.md` and `smoke/` among its leftovers.
-
-**Cost while deferred:** every adopter moving onto the installer (operator direction, 2026-12-01) loses its config edits and hand-registered gates on the first run, silently, recoverable only from the prior commit. About one spec and one build session. Filed 2026-12-01 by scope from its installer-friction probe. Owner lookup: `first install`, `hand-vendored`, `lockless` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
-
-**Push need (2026-12-01, inside the budget):** the mid-iteration push after build, shared with [speckit-pin-current](#speckit-pin-current), since the new consumer-smoke leg runs on the hosted macOS and Windows legs no local run reaches.
-
 ## Technical Debt
-
-### speckit-pin-current
-
-`companion/toolkits.list` pins Spec Kit at 1.0.12, so the companion job installs the extension with Spec Kit's own command on the 2026-09-25 release, twenty-two releases behind Spec Kit's v1.4.5 of 2026-11-25. The catalog submission's checklist asserts the extension installs from its download URL, and a catalog reader runs the current release.
-
-**Deliverable:** debt: the `speckit` line moved to the current release, `requires.speckit_version` held to companion/SPEC.md §The Spec Kit extension's rule against it, and the companion job green on the push; a recipe or fixture change the job demands rides along.
-
-**Cost while deferred:** the extension's install is proven only on a Spec Kit release no catalog reader runs. About a quarter of a build session plus the watched push. Filed 2026-12-01 by scope from the catalog-preparation probe.
-
-**Push need (2026-12-01, inside the budget):** the mid-iteration push after build, shared with [init-lockless-config-claim](#init-lockless-config-claim), since only the remote companion job installs Spec Kit. Owner lookup: `toolkits.list`, `speckit pin` in this file and the disposed-findings record, none; owner companion/SPEC.md §The toolkit legs.
 
 ## Deferred
 
@@ -68,7 +46,7 @@ the interop rung's submission half. The build half landed at companion-catalog-e
 
 **Four more prerequisites, operator direction, 2026-09-29, lead-relayed (not a ruling):** three landed at companion-technical-gates (`install-gate-selection`, `companion-spec-to-code-gates`, `speckit-extension-full-profile`), and `adoption-prompt-templates` landed at companion-adoption-landing. Ground: Spec Kit and OpenSpec are technical toolkits, so a companion offering only document gates reads as near-useless, and the launch needs an early-adopter wow.
 
-**Adopter installs count toward the gate (operator direction, 2026-12-01, lead-relayed, not a ruling):** an adopter project's observed install, made through the installer, counts toward the observed install this submission is gated on, since the catalog listing is the only route a true third party arrives by and so cannot wait on one. The filing, an outward public issue under the operator's account, stays the operator's act. **Tree side, scope 2026-12-01:** the v0.61.0 asset carries every field the Extension Submission template asks for; the one gap left was the Spec Kit pin, taken as [speckit-pin-current](#speckit-pin-current).
+**Adopter installs count toward the gate (operator direction, 2026-12-01, lead-relayed, not a ruling):** an adopter project's observed install, made through the installer, counts toward the observed install this submission is gated on, since the catalog listing is the only route a true third party arrives by and so cannot wait on one. The filing, an outward public issue under the operator's account, stays the operator's act. **Tree side, scope 2026-12-01:** the v0.61.0 asset carries every field the Extension Submission template asks for; the one gap left was the Spec Kit pin, taken as `speckit-pin-current`.
 
 **Push need (2026-09-27, inside the budget):** the release tag push beside the closing push, since the submission needs the extension on a published tag; close's release policy decides the cut.
 
@@ -316,7 +294,7 @@ The string reader `quoted` in `native/src/toml_line.rs` admits a raw control cha
 
 **Deliverable:** debt: the `openspec` line moved to the current release, with the recipe and fixture tree changes the companion job demands.
 
-**Cost while deferred:** an OpenSpec 2 adopter's battery may red on the toolkit's own skill files where the recipe was proven only on 1.x. Unmeasured until the job runs; about half a build session. Filed 2026-12-01 by scope beside [speckit-pin-current](#speckit-pin-current); it gates no catalog submission. Owner lookup: as that entry's, none; owner companion/SPEC.md §The toolkit legs.
+**Cost while deferred:** an OpenSpec 2 adopter's battery may red on the toolkit's own skill files where the recipe was proven only on 1.x. Unmeasured until the job runs; about half a build session. Filed 2026-12-01 by scope beside `speckit-pin-current`; it gates no catalog submission. Owner lookup: as that entry's, none; owner companion/SPEC.md §The toolkit legs.
 
 ## Icebox
 
@@ -1069,4 +1047,6 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - ansi-c-quote-command-split
 - single-backtick-span-readers
 - selection-probe-claude-argv
+- init-lockless-config-claim
+- speckit-pin-current
 
