@@ -20,7 +20,7 @@
 
 ### macos-legs-non-blocking
 
-[spec: SPEC-macos-legs-non-blocking.md]
+[spec: installer/SPEC.md]
 
 A macOS arm64 runner-capacity stall, a job no hosted runner acquires, blocks every install-smoke leg: each leg `needs` the whole `native-artifacts` matrix, `aarch64-apple-darwin` included, so the stall holds the push-done read. On 2026-12-01 it cost three reruns on one run and one each on three more. Operator direction, 2026-12-01.
 

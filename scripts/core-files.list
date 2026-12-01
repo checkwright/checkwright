@@ -33,6 +33,9 @@ RELEASING.md
 # CI backstop: the workflow template + this repo's filled instance (§ci-backstop).
 gate-sdk/templates/gates-workflow.yml
 .github/workflows/gates.yml
+# The platform jobs it calls per runner class, and the advisory class's run (installer/SPEC.md §The consumer smoke).
+.github/workflows/platform-legs.yml
+.github/workflows/advisory.yml
 # The CI action init's seeded workflow calls (installer/SPEC.md §The CI action).
 installer/action.yml
 

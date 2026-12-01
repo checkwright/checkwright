@@ -34,8 +34,8 @@ GATE_SDK_PORTABILITY_PATHS = installer/bin docs/install.sh docs/install.ps1 gate
 GATE_SDK_HARNESS_LITERALS = CLAUDE_PROJECT_DIR CLAUDE_CODE_SESSION_ID CLAUDE_CODE_CHILD_SESSION CLAUDE_CONFIG_DIR CLAUDE_PLUGIN_ROOT PreToolUse PostToolUse SessionStart SessionEnd SubagentStop UserPromptSubmit PreCompact hookSpecificOutput hookEventName additionalContext permissionDecision updatedInput systemMessage hook_event_name tool_input tool_name transcript_path stop_hook_active background_tasks agent_transcript_path last_assistant_message run_in_background subagent_type parentAgentId spawnDepth isFork tool_use Bash( PowerShell( permissions.allow toolCall CommandLine workspacePaths conversationId run_command
 GATE_SDK_HARNESS_LITERAL_PATHS = */SPEC.md */README.md README.md */templates/*.md :!docs/ :!plugin/ :!*/gate-tests/*
 
-# spec: gate-sdk/SPEC.md §check-gate-substrate-parity — this repo builds and hashes the release-shaped artifact in two workflows: the release path, and the CI producer whose artifacts the install-smoke legs install
-GATE_SDK_NATIVE_PUBLISH_WORKFLOW = .github/workflows/publish.yml .github/workflows/gates.yml
+# spec: gate-sdk/SPEC.md §check-gate-substrate-parity — this repo builds and hashes the release-shaped artifact in two workflows: the release path, and the called platform workflow whose producer's artifacts the install-smoke legs install
+GATE_SDK_NATIVE_PUBLISH_WORKFLOW = .github/workflows/publish.yml .github/workflows/platform-legs.yml
 
 # spec: gate-sdk/SPEC.md §check-action-job-ref — this repo's job-reference vocabulary: the install-smoke leg family. The first pattern catches a bare `install-smoke` left behind by the bootstrap-first rename, since no job carries that key any more, so a sentence naming the family as a whole is written unbackticked; the second keeps every queue slug in the family out of reach, because none of them opens with a bootstrap segment
 GATE_SDK_JOB_REF_PATTERNS[] = install-smoke

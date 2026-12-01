@@ -365,5 +365,22 @@ if grep -q ' owed' <<<"$out"; then
 fi
 rm -rf "$nogit"
 
+# spec: gate-sdk/SPEC.md §lib/gate.sh — the map's two readers over one file: the class token is optional, the runner reader ignores it, and the class reader refuses an unnamed target, a missing runner, an unknown class and a fourth token
+rmap="$(mktemp)"
+printf '%s\n' 'a-plain r1' 'a-binding r2 binding' 'a-advisory r3 advisory' 'a-unknown r4 weekly' 'a-extra r5 advisory more' 'a-bare' > "$rmap"
+rclass() ( source "$SDK/lib/gate.sh" >/dev/null 2>&1; GATE_SDK_NATIVE_RUNNERS_FILE="$rmap" gate_native_runner_class "$1" )
+rrunner() ( source "$SDK/lib/gate.sh" >/dev/null 2>&1; GATE_SDK_NATIVE_RUNNERS_FILE="$rmap" gate_native_runner "$1" )
+for want in 'a-plain binding' 'a-binding binding' 'a-advisory advisory'; do
+    read -r t c <<<"$want"
+    got="$(rclass "$t")" && [ "$got" = "$c" ] || { echo "smoke(runner-class): $t read '$got', not $c" >&2; rm -f "$rmap"; exit 1; }
+done
+for t in a-unknown a-extra a-bare a-absent; do
+    if got="$(rclass "$t")" || [ -n "$got" ]; then
+        echo "smoke(runner-class): $t was not refused emitting nothing: '$got'" >&2; rm -f "$rmap"; exit 1
+    fi
+done
+[ "$(rrunner a-advisory)" = r3 ] || { echo "smoke(runner-class): the runner reader did not ignore the class token" >&2; rm -f "$rmap"; exit 1; }
+rm -f "$rmap"
+
 # spec: gate-sdk/SPEC.md §Consumer smoke — the leg's last act: its graph artifact describes every vendored kit root, the tree the battery reads, so it is regenerated outside this leg's narrowing once the narrowed hook exercise above is done
 env -u GATE_SDK_KIT_DIRS bash "$SDK/bin/run-gates.sh" --emit graph > scripts/CHECK-GRAPH.html

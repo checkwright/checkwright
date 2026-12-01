@@ -1,0 +1,14 @@
+# spec: installer/SPEC.md §The consumer smoke — the advisory runner class's platform jobs, on a push alone, read at release
+name: advisory
+
+on:
+  push:
+    branches: [master]
+
+jobs:
+  platform-legs:
+    uses: ./.github/workflows/platform-legs.yml
+    with:
+      class: advisory
+    permissions:
+      contents: read

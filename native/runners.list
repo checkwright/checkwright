@@ -1,8 +1,13 @@
 # Checkwright's target-to-runner map — gate-sdk/SPEC.md §Layout and configuration.
-# One `<target> <runner>` pair per live line; `#`-comments and blank lines are
-# stripped, the same line grammar scripts/gates.list and native/targets.list use.
-# Read through gate_native_runner (gate-sdk/lib/gate.sh) and never inlined at a
-# call site.
+# One `<target> <runner> [<class>]` line per live line; `#`-comments and blank
+# lines are stripped, the same line grammar scripts/gates.list and
+# native/targets.list use. Read through gate_native_runner and
+# gate_native_runner_class (gate-sdk/lib/gate.sh) and never inlined at a call
+# site. The class is `binding` when absent, else `binding` or `advisory`: an
+# advisory triple's platform jobs run in .github/workflows/advisory.yml's run,
+# read at release, so a runner class that stalls holds no push. Both darwin
+# lines are advisory for that reason; move a line between classes here, never
+# in a workflow.
 #
 # It is a RUNNER SELECTION and not a support commitment, which is why it is a
 # separate file from native/targets.list rather than a second column on it: a
@@ -17,7 +22,7 @@
 # line is that sequence finished, not the property lapsing.
 #
 # Two readers, one map. .github/workflows/publish.yml's roster job derives the
-# release build matrix from it, and .github/workflows/gates.yml's
+# release build matrix from it, and .github/workflows/platform-legs.yml's
 # `native-artifacts` job derives the CI producer's matrix from it. Each fails
 # loudly on a target with no entry here rather than building somewhere wrong;
 # the release refusal is the older of the two and its wording is unchanged by
@@ -33,7 +38,7 @@
 #
 # The x64 windows label needs no such probe and is the one line here attested by this
 # repository's own runs: `windows-latest` is what the Windows install-smoke leg
-# in .github/workflows/gates.yml, `install-smoke-pwsh-windows`, has been running on for rounds, so it resolves
+# in .github/workflows/platform-legs.yml, `install-smoke-pwsh-windows`, has been running on for rounds, so it resolves
 # to a live image by measurement rather than by a table read.
 #
 # The arm64-Linux label is PROBED on the same terms and read 2026-09-11 against
@@ -72,7 +77,7 @@ x86_64-unknown-linux-gnu   ubuntu-24.04
 aarch64-unknown-linux-gnu  ubuntu-24.04-arm
 x86_64-unknown-linux-musl  ubuntu-latest
 aarch64-unknown-linux-musl ubuntu-24.04-arm
-aarch64-apple-darwin      macos-latest
-x86_64-apple-darwin       macos-15-intel
+aarch64-apple-darwin      macos-latest   advisory
+x86_64-apple-darwin       macos-15-intel advisory
 x86_64-pc-windows-msvc    windows-latest
 aarch64-pc-windows-msvc   windows-11-arm

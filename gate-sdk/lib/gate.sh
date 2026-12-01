@@ -337,7 +337,7 @@ gate_native_targets() {
     gates_list_members "$f"
 }
 
-# spec: gate-sdk/SPEC.md §lib/gate.sh — the target-to-runner map's single reader: it prints the runner one target is built on and returns 1 emitting nothing for a target the map does not name, so a caller refuses that target rather than picking a host for it. An absent map returns 1 for every target, which is the same refusal reached one step earlier.
+# spec: gate-sdk/SPEC.md §lib/gate.sh — the target-to-runner map's runner reader: it prints the runner one target is built on and returns 1 emitting nothing for a target the map does not name, so a caller refuses that target rather than picking a host for it. An absent map returns 1 for every target, which is the same refusal reached one step earlier.
 gate_native_runner() {
     local target="$1" f line
     f="$(gate_native_runners_file)"
@@ -348,6 +348,24 @@ gate_native_runner() {
         line="${line#"${line%%[![:space:]]*}"}"
         [[ -n "$line" ]] || return 1
         printf '%s\n' "${line%%[[:space:]]*}"
+        return 0
+    done < <(gates_list_members "$f")
+    return 1
+}
+
+# spec: gate-sdk/SPEC.md §lib/gate.sh — the map's class reader: an absent class token reads `binding`, and an unnamed target, a missing runner or a token outside the two classes returns 1 emitting nothing
+gate_native_runner_class() {
+    local target="$1" f line t runner class rest
+    f="$(gate_native_runners_file)"
+    [[ -f "$f" ]] || return 1
+    while IFS= read -r line; do
+        read -r t runner class rest <<<"$line"
+        [[ "$t" == "$target" ]] || continue
+        [[ -n "$runner" && -z "$rest" ]] || return 1
+        case "${class:-binding}" in
+            binding | advisory) printf '%s\n' "${class:-binding}" ;;
+            *) return 1 ;;
+        esac
         return 0
     done < <(gates_list_members "$f")
     return 1

@@ -21,7 +21,7 @@ Run no `--enter-stage`, write no stamp, and make no queue move but the one retir
 
 ## Push after the closing push
 
-Where the iteration's closing push has landed (your commit's parent is at `origin/master`), push your commit and watch every run it triggers to green, within the close binding's `push-budget` hotfix allowance (`.claude/commands/close.md`); a push past that allowance is escalated, never spent. Run the account step in `OPS.local.md` immediately before the push. A red run is a second failure: escalate it. Before the closing push, push nothing; the closing push carries your commit.
+Where the iteration's closing push has landed (your commit's parent is at `origin/master`), push your commit and watch every binding run it triggers to green (the `advisory` run is read at release), within the close binding's `push-budget` hotfix allowance (`.claude/commands/close.md`); a push past that allowance is escalated, never spent. Run the account step in `OPS.local.md` immediately before the push. A red run is a second failure: escalate it. Before the closing push, push nothing; the closing push carries your commit.
 
 ## Stop on a design question
 
