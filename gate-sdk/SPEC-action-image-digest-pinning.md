@@ -1,0 +1,92 @@
+# SPEC amendment: action-image-digest-pinning
+
+Pairs `action-image-digest-pinning`. `check-action-pinning` holds every `uses:` ref to a commit SHA and reads no image reference. A job's `container:`, a service's `image:` and a Dockerfile's `FROM` all name code a run executes, and a tag there is as repointable as an action's tag. This amendment widens the same gate to read image references and to hold them to a digest. Two knobs govern the reading, both off by default: `GATE_SDK_IMAGE_PINNING` for the workflow image keys, and `GATE_SDK_DOCKERFILES` for the Dockerfiles the consumer names. It also stops the gate redding a `uses: docker://` ref that is already pinned by digest.
+
+**What the tree does today**, each bullet with the probe that settled it:
+
+- The gate reads only a key-position `uses:`. A ref is immutable if it is a `./` path or ends in `@` plus 40 lowercase hex (gate-sdk/SPEC.md §check-action-pinning; `native/src/gates/action_pinning.rs`, `is_immutable`).
+- So `uses: docker://<image>@sha256:<64 hex>` reds, since its last 41 characters are hex and not `@` plus a SHA (`is_immutable` read against that ref).
+- The section states **No new knob**, and its scan set is the pruned `*.yml` / `*.yaml` walk from the scan root (gate-sdk/SPEC.md §check-action-pinning).
+- The Actions-shape predicate, a top-level `jobs:` or `runs:` key, and the job partition are §check-action-run-shell's extractor rules (gate-sdk/SPEC.md §check-action-run-shell).
+- A `couples=` field takes a `knob:<NAME>` token, so a knob-named corpus enters the member's graph edges (gate-sdk/SPEC.md §The `# graph:` manifest).
+- This repo's workflows carry no `container:` or `image:` key, and the tree tracks no Dockerfile (`git grep -n -e 'container:' -e 'image:' -- .github; git ls-files '*Dockerfile*'`, both empty).
+
+## What changes
+
+### (1) Image references, read and held to a digest {design-bearing} {user-facing: the entry's adopter ask as the lead filed it, 2026-12-01 — container:, a service's image: and a consumer-named Dockerfile's FROM pinned by digest, in check-action-pinning or a sibling}
+
+**Not yet applied** — gate-sdk/SPEC.md §check-action-pinning's invariant widens from `uses:` refs to "every ref a scanned surface runs". A paragraph follows the scan-set paragraph:
+
+> **Image references are held to a digest where the consumer opts in.** An image ref is immutable when it ends `@sha256:` plus 64 lowercase hex. A tag may stand before the digest, `<name>:<tag>@sha256:<hex>`, since the digest alone decides what is pulled. Three positions are read:
+>
+> - **`uses: docker://<image>`**, always, since `uses:` is already this gate's subject. A digest-pinned `docker://` ref is immutable. A tagged one reds as it does today, now with the digest help.
+> - **A workflow's `container:` and each `services.<id>.image:`**, where `GATE_SDK_IMAGE_PINNING` is `on`. A file is read only if it passes §check-action-run-shell's Actions-shape predicate, because `image:` is a key in compose files and other non-Actions YAML schemas. Within a job, `container:` is read either as an inline string or as its mapping's `image:` child.
+> - **`FROM` in each Dockerfile `GATE_SDK_DOCKERFILES` names**, as paths relative to the scan root. The ref is the first token after `FROM` and any `--platform=` option. Two forms are exempt: `scratch`, and a name an earlier `FROM … AS <name>` in the same file declares, matched case-insensitively.
+>
+> A ref holding an expansion, a GitHub `${{ … }}` expression or a Dockerfile `$`, cannot be read statically. It is **skipped and counted**: the clean line reports `<k> unresolved` beside the totals. **Honest limit:** an unresolved ref passes, so a ref built from an expression is pinned only if its source is, and the gate cannot see the source. A Dockerfile the knob names but the tree lacks refuses at exit 2, naming it. A finding prints `<file>:<line>: <ref>`, as a `uses:` finding does, and the help names the digest form, `<name>:<tag>@sha256:<digest>`, keeping the tag readable.
+
+The knobs join §Layout and configuration's roster:
+
+> - `GATE_SDK_IMAGE_PINNING` (default `off`): `on` holds a workflow's `container:` and service `image:` refs to a digest (§check-action-pinning). Any other value refuses at exit 2.
+> - `GATE_SDK_DOCKERFILES` (default empty): space-separated Dockerfile paths, relative to the scan root, whose `FROM` refs are held to a digest (§check-action-pinning).
+
+The **No new knob** sentence re-phrases. The `uses:` reading still takes no knob. The image reading takes two, because whether to digest-pin images is a consumer's house rule, as an action pin is under `install: on-surface`, and only the consumer knows where its Dockerfiles live. Both readings are off by default under Policy-as-choice. `install: on-surface` is unchanged. **This repo binds neither knob**: it runs no container job and tracks no Dockerfile, so the default is its binding and `scripts/gate-sdk-config.knobs` gains no line.
+
+### (2) The manifest {mechanical}
+
+**Not yet applied** — `check-action-pinning.gate`'s `couples=` gains `knob:GATE_SDK_DOCKERFILES`, so an edit to a named Dockerfile triggers the member. The `# spec:` line's invariant follows delta 1's wording. §check-action-run-shell's manifest sentence couples "the surfaces §check-action-pinning couples". It is re-checked, and it keeps the YAML globs alone, since `run:` bodies live in no Dockerfile.
+
+### (3) The cases {design-bearing}
+
+**Not yet applied** — the fixture pair gains `scripts/gate-sdk-config.knobs`, setting `GATE_SDK_IMAGE_PINNING=on` and naming one Dockerfile.
+
+- **`good/`** holds:
+  - a workflow with a digest-pinned `container:` string, a `container:` mapping, a service image and a `docker://` ref;
+  - a non-Actions YAML file with a tagged `image:`, which the predicate leaves unread;
+  - a multi-stage Dockerfile with `FROM scratch`, a stage alias and a `--platform=` option;
+  - an expression-valued image, counted as unresolved.
+- **`bad/`** holds a tagged `container:`, a tagged service image, a tagged `docker://` ref and a tagged `FROM`.
+
+Unit tests hold:
+
+- the 64-hex digest test, rejecting 63 characters, uppercase and `sha512`;
+- the tag-before-digest form;
+- the alias matching;
+- the refusal of a missing Dockerfile and of an unknown knob value.
+
+## Producers and consumers
+
+- **`GATE_SDK_IMAGE_PINNING` and `GATE_SDK_DOCKERFILES`.** Producer: the consumer's knob file or the environment (delta 1). Consumers: the gate, and the `knob:` couples token (delta 2).
+- **The image finding and the unresolved count.** Producer: the gate (delta 1). Consumer: the author in a pre-commit run and the CI log.
+- **Point 2, roster-holding readers.** The surfaces stating what the gate reads or that it takes no knob (all deltas). Roster probe: `git grep -n -e 'check-action-pinning' -- '*.md' ':!docs/'`.
+- **Point 5, narrowing.** One narrowing, and it is a false positive's removal: a digest-pinned `docker://` ref passes. Every other ref that reds today still reds.
+- **Point 6, every member.** The reading covers the three positions the entry names, plus `uses: docker://` in the gate's existing subject. A Dockerfile's `COPY --from=<image>` and `RUN --mount=from=<image>` also pull an image. They are left out because the entry names `FROM`, and their admission is the batched question in the hand-back. A compose file's `image:` is left out by the Actions-shape predicate, because its schema is not this gate's.
+
+## Existing sections updated
+
+Roster probe: as point 2, over the tracked tree.
+
+- `gate-sdk/SPEC.md` §check-action-pinning — the invariant, the image paragraph and the re-phrased knob sentence (delta 1).
+- `gate-sdk/SPEC.md` §Layout and configuration — the two knob bullets (delta 1).
+- `gate-sdk/SPEC.md` §check-action-run-shell — the manifest sentence, re-checked and kept (delta 2).
+- `gate-sdk/checks/check-action-pinning.gate` — `couples=` and the `# spec:` line (delta 2).
+- `native/src/gates/action_pinning.rs` — the readings, the digest test and the unit tests (deltas 1 and 3).
+- `native/src/knobs/gate_sdk.rs` — the knobs' rows (delta 1).
+- `gate-sdk/gate-tests/check-action-pinning/` — the pair's knob files, trees and expectations (delta 3).
+- `scripts/gate-sdk-config.knobs` — unchanged: this repo binds neither knob. <!-- update-target-exempt: the default is the binding -->
+- `docs/gate-sdk/SPEC.md` — the generated mirror (delta 1).
+
+## Retired spellings
+
+- `**No new knob** (§Shared cross-gate values)` — the sentence re-phrases to name the image knobs (delta 1).
+
+## Definition of Done
+
+- [ ] **Causal completeness** — every point of canon-kit/SPEC.md §The causal-completeness check holds for each new state, event, interface and obligation.
+- [ ] **Instruction surfaces: instruction only** — the help names the digest form, never the grounds.
+- [ ] **Merged with no information lost** — each addition re-phrases the canonical-spec text it refines rather than appending to it.
+- [ ] **Amendment deleted** — this file removed on merge (`ls gate-sdk/SPEC-*.md`).
+- [ ] **Removals propagated** — `## Retired spellings` holds.
+- [ ] **Deployed and run** — the build-end push's battery runs the pair green.
+- [ ] **Entry moved** — `action-image-digest-pinning` moves to Done before the drain stage.
+- [ ] **Gaps filed** — cross-component gaps discovered during the work filed as debt tasks (a build-time causal gap is resolved that session, not deferred).

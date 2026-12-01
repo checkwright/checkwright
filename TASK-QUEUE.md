@@ -132,6 +132,38 @@ Adopter-asked, opt-in, target v0.64.0 beside [runner-member-ordering](#runner-me
 
 **Cost while deferred:** the consumer orders its heavy steps outside the runner. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: gate-sdk/SPEC.md names no `after:` or exclusive-group field. Owner lookup: `after:`, `exclusive`, `ordering` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
 
+### commit-msg-range-scan
+
+[spec: SPEC-commit-msg-range-scan.md] [roadmap: next/reliability] [roadmap-summary: The commit-message gates run over a pushed range, catching a message no local hook saw.] [recurrence: 2026-12-01]
+
+`check-commit-msg` reads one prospective message, and gate-sdk/SPEC.md §check-commit-msg defers the history-scan backstop to the hosted-attestation rung. An adopter engine would point its privacy patterns at the gate's pattern-file knob and reuse a `--range <base>..<head>` mode over commit messages and added lines rather than build its own.
+
+**Deliverable:** design-pending, a feature: a range mode on `check-commit-msg` and `check-commit-subject`, their output and exit contracts unchanged and each record keeping the leak guard's no-echo rule in a CI log, with a fixture case per gate, and the deferral sentence in §check-commit-msg revised to name what the local mode covers.
+
+**Value case, adopter-asked again 2026-12-01 (lead-relayed), target the next release as asked, so v0.64.0, v0.63.0 shipping without it:** a consumer placing no hooks never runs either gate, both judging one message file at commit-msg tier. Own need beside it: a message a rebase or cherry-pick rewrites never meets the `commit-msg` hook. [commit-msg-width-knob](#commit-msg-width-knob) rides this unit.
+
+**Cost while deferred:** a leak in a pushed message is found by no local tool. About half a build session. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading §check-commit-msg's no-argument clause. Owner lookup: `history mode`, `commit-msg --range` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg.
+
+### commit-msg-width-knob
+
+[spec: gate-sdk/SPEC-commit-msg-width-knob.md]
+
+No gate bounds a commit subject's or body line's width. Adopter-asked: a width knob on the commit-message members, off by default under Policy-as-choice, the adopter binding 72.
+
+**Deliverable:** a feature: the knob, its off default, and a fixture pair per bound member. Rides [commit-msg-range-scan](#commit-msg-range-scan), so its target is that unit's, v0.64.0.
+
+**Cost while deferred:** an adopter holding a width keeps its own check. Small, about a third of a build session, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: no width predicate in `commit_msg.rs` or `commit_subject.rs`. Owner lookup: `width`, `72` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-subject.
+
+### action-image-digest-pinning
+
+[spec: gate-sdk/SPEC-action-image-digest-pinning.md]
+
+`check-action-pinning` holds a workflow's `uses:` refs to full SHAs and reads no image reference. Adopter-asked: `container:`, a service's `image:` and a consumer-named Dockerfile's `FROM` pinned by digest, in that gate or a sibling. No target stated.
+
+**Deliverable:** design-pending, a feature: the image-reference reading, its home, the Dockerfile knob, and a fixture pair.
+
+**Cost while deferred:** a mutable image tag in a workflow passes the pinning gate. Small, about half a build session, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: `action_pinning.rs` matches `uses:` lines alone. Owner lookup: `digest`, `image` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-action-pinning.
+
 ## Technical Debt
 
 ### init-agent-file-knob
@@ -420,18 +452,6 @@ An adopter engine wants spend per task and per model with no lifecycle stage sta
 
 **Cost while deferred:** a consumer without stage stamps prices nothing through the meter and builds its own join. About one spec and one build batch. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the join's attribution rule. Owner lookup: `task key`, `transcript list` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The stage-economics meter.
 
-### commit-msg-range-scan
-
-[roadmap: next/reliability] [roadmap-summary: The commit-message gates run over a pushed range, catching a message no local hook saw.] [cost: event/low] [surface: gate-sdk] [recurrence: 2026-12-01]
-
-`check-commit-msg` reads one prospective message, and gate-sdk/SPEC.md §check-commit-msg defers the history-scan backstop to the hosted-attestation rung. An adopter engine would point its privacy patterns at the gate's pattern-file knob and reuse a `--range <base>..<head>` mode over commit messages and added lines rather than build its own.
-
-**Deliverable:** design-pending, a feature: a range mode on `check-commit-msg` and `check-commit-subject`, their output and exit contracts unchanged and each record keeping the leak guard's no-echo rule in a CI log, with a fixture case per gate, and the deferral sentence in §check-commit-msg revised to name what the local mode covers.
-
-**Value case, adopter-asked again 2026-12-01 (lead-relayed), target the next release as asked, so v0.64.0, v0.63.0 shipping without it:** a consumer placing no hooks never runs either gate, both judging one message file at commit-msg tier. Own need beside it: a message a rebase or cherry-pick rewrites never meets the `commit-msg` hook. [commit-msg-width-knob](#commit-msg-width-knob) rides this unit.
-
-**Cost while deferred:** a leak in a pushed message is found by no local tool. About half a build session. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading §check-commit-msg's no-argument clause. Owner lookup: `history mode`, `commit-msg --range` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg.
-
 ### peer-request-wire-negotiation
 
 [cost: event/low] [surface: lifecycle-kit]
@@ -481,26 +501,6 @@ An adopter's scenario results live outside its tracked tree, on build hosts: one
 **Deliverable:** design-pending, a feature: a consumer rule stage on the non-shell tool hooks, its knob, decision classes and payload fields, with guard-tests rows per class.
 
 **Cost while deferred:** the adopter keeps its own guard arms beside the kit's. It moves the decision the guard returns for a non-shell tool call from allow to a consumer's deny or advise, so it lands in a build, never at a close. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading §Consumer rules. Owner lookup: `non-shell`, `CONSUMER_RULES` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Consumer rules.
-
-### commit-msg-width-knob
-
-[cost: event/low] [surface: gate-sdk]
-
-No gate bounds a commit subject's or body line's width. Adopter-asked: a width knob on the commit-message members, off by default under Policy-as-choice, the adopter binding 72.
-
-**Deliverable:** a feature: the knob, its off default, and a fixture pair per bound member. Rides [commit-msg-range-scan](#commit-msg-range-scan), so its target is that unit's, v0.64.0.
-
-**Cost while deferred:** an adopter holding a width keeps its own check. Small, about a third of a build session, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: no width predicate in `commit_msg.rs` or `commit_subject.rs`. Owner lookup: `width`, `72` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-subject.
-
-### action-image-digest-pinning
-
-[cost: event/low] [surface: gate-sdk]
-
-`check-action-pinning` holds a workflow's `uses:` refs to full SHAs and reads no image reference. Adopter-asked: `container:`, a service's `image:` and a consumer-named Dockerfile's `FROM` pinned by digest, in that gate or a sibling. No target stated.
-
-**Deliverable:** design-pending, a feature: the image-reference reading, its home, the Dockerfile knob, and a fixture pair.
-
-**Cost while deferred:** a mutable image tag in a workflow passes the pinning gate. Small, about half a build session, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: `action_pinning.rs` matches `uses:` lines alone. Owner lookup: `digest`, `image` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-action-pinning.
 
 ### suite-test-time-hygiene
 
