@@ -1,8 +1,9 @@
 # a legitimate gate-only commit: gate file + meta-layer paths only,
 # plus a newly added path exemption that matches nothing co-staged;
-# the toplevel install manifest rides it as an update's commit does
+# the toplevel install manifest and the seeded CI workflow ride it as the install commit does
 scripts/check-foo.sh
 scripts/SPEC.md
 TASK-QUEUE.md
 checkwright.lock
+.github/workflows/gates.yml
 scripts/axes/ignored.rs

@@ -3,7 +3,7 @@
 use super::consumer::{
     all_passed, commits, consumer, copy_tree, digest_of, dirs, exists, failed, find_line, first_starting, git, git_out,
     hash_in, head, is_file, is_hash, mkdir, out, porcelain, run_line, seam_bin, sorted, tree, write, Lock, GATES_DIR,
-    PROFILE_DERIVED, QUEUE_FILE,
+    CI_WORKFLOW, PROFILE_DERIVED, QUEUE_FILE,
 };
 use super::{fail, lines, merged_in, refuse, say, show, Outcome, Run, Step};
 use crate::{programs, walk};
@@ -305,16 +305,46 @@ pub(super) fn live_members(list: &str) -> Vec<String> {
     )
 }
 
+// spec: installer/SPEC.md §The consumer smoke — step 1's witness over the install commit: where the
+// vendored kit set ships the tamper gate, read off the tree, its range form from the seed commit runs
+// by name through the placed binary and judges the one commit clean
+fn install_commit_range(state: &Run, profile: &str, c: &str, seed: &str) -> Step {
+    const TAMPER: &str = "check-gate-tamper";
+    let ships = Lock::of(c)?
+        .list("kits")
+        .iter()
+        .any(|k| exists(&format!("{}/{}/checks/{}.gate", c, k, TAMPER)) || exists(&format!("{}/{}/checks/{}.sh", c, k, TAMPER)));
+    if !ships {
+        return Ok(());
+    }
+    let bin = super::consumer::seam_of(c).unwrap_or_default();
+    let bin_path = format!("{}/{}", c, bin);
+    if bin.is_empty() || !crate::proc::is_executable(Path::new(&bin_path)) {
+        return Err(fail(format!("{}: the seam names no executable gate binary at '{}' to run {} with", profile, bin, TAMPER)));
+    }
+    let range = format!("{}..HEAD", seed);
+    let set = super::consumer::path_set(&state.run_path);
+    let m = merged_in(&programs::CHECKWRIGHT_GATES.at(bin_path), &[TAMPER, "--range", &range], &set, c)?;
+    let o = out(&m);
+    if !m.succeeded() || !o.contains(&format!("GATE-TAMPER: clean (1 commit(s) in {};", range)) {
+        return Err(failed(&m, format!("{}: {} --range over the install commit is not clean on one commit", profile, TAMPER)));
+    }
+    say(&format!("tamper range: {} clean over the install commit", TAMPER));
+    Ok(())
+}
+
 // spec: installer/SPEC.md §The consumer smoke — one encoding of the post-conditions, read by every
 // transport: install, follow-ups, battery, manifest, withholding, kit roots, queue, idempotence,
 // artifact and doctor
 pub(super) fn assert_install(state: &mut Run, profile: &str, c: &str) -> Step {
+    let seed = head(c)?;
     let m = state.verb(c, &["init", "--profile", profile])?;
     if !m.succeeded() {
         return Err(failed(&m, format!("init failed for the {} profile", profile)));
     }
     let init_out = out(&m);
     say(&format!("init: {}", first_starting(&init_out, "INIT:")));
+    install_commit_range(state, profile, c, &seed)?;
     assert_followups(state, profile, c, &init_out)?;
     battery_green(state, profile, c)?;
     let lock_path = format!("{}/checkwright.lock", c);
@@ -990,10 +1020,8 @@ pub(super) fn seed(state: &mut Run) -> Step {
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
         .unwrap_or_default();
-    let repo = pkg.get("repository");
-    let url = repo.and_then(|r| r.get("url")).or(repo).and_then(|u| u.as_str()).unwrap_or("");
-    let slug = url.strip_prefix("git+").unwrap_or(url);
-    let slug = slug.strip_prefix("https://github.com/").unwrap_or(slug);
+    let url = super::consumer::packed_repository(state);
+    let slug = url.strip_prefix("https://github.com/").unwrap_or(&url);
     let slug = slug.strip_suffix(".git").unwrap_or(slug).to_string();
     let commit = pkg.get("checkwright").and_then(|c| c.get("commit")).and_then(|c| c.as_str()).unwrap_or("");
     if slug.is_empty() || !is_hash(commit) {
@@ -1031,6 +1059,91 @@ pub(super) fn seed(state: &mut Run) -> Step {
         "seed: {} profile(s) seeded the workflow calling {}/installer at the packed commit, pinning and permissions green over each",
         state.profiles.len(),
         slug
+    ));
+    Ok(())
+}
+
+// spec: installer/SPEC.md §The consumer smoke — the seed opt-out arm: a deleted workflow declined by
+// --without-seed stays absent across a bare update, an outside path is refused writing nothing, and
+// a tree with no remote on the package's host seeds none until one is added
+pub(super) fn seed_opt_out(state: &mut Run) -> Step {
+    let min = state.profile_min.clone();
+    let origin = super::consumer::packed_repository(state);
+    let Some(host) = crate::remote_host::host(&origin) else {
+        return Err(refuse("seed opt-out arm: the packed package.json names no repository on a host, so no remote can carry the seed's premise"));
+    };
+    let ci = CI_WORKFLOW.to_string();
+    let run_ok = |c: &str, args: &[&str], why: &str| -> Result<String, Outcome> {
+        let m = state.verb(c, args)?;
+        if !m.succeeded() {
+            return Err(failed(&m, format!("seed opt-out arm: {}", why)));
+        }
+        Ok(out(&m))
+    };
+    let c = consumer(state, "seed-opt-out")?;
+    run_ok(&c, &["init", "--profile", &min], "init failed")?;
+    if !is_file(&format!("{}/{}", c, ci)) {
+        return Err(fail(format!("seed opt-out arm: init seeded no {} in a consumer whose origin is on {}", ci, host)));
+    }
+    git_out(&c, &["rm", "-q", &ci])?;
+    git_out(&c, &["commit", "-q", "-m", "chore: drop the CI workflow"])?;
+    let declined = format!("init: {} not seeded — declined by the selection.", ci);
+    let o = run_ok(&c, &["update", "--without-seed", &ci, "--dry-run"], "update --without-seed --dry-run failed")?;
+    if !o.lines().any(|l| l.trim() == declined) {
+        return Err(fail(format!("seed opt-out arm: the --dry-run plan printed no '{}' line", declined)));
+    }
+    let o = run_ok(&c, &["update", "--without-seed", &ci], "update --without-seed failed")?;
+    if !o.lines().any(|l| l.trim() == declined) {
+        return Err(fail(format!("seed opt-out arm: update --without-seed printed no '{}' line", declined)));
+    }
+    if exists(&format!("{}/{}", c, ci)) {
+        return Err(fail(format!("seed opt-out arm: update --without-seed wrote {} back", ci)));
+    }
+    let lock = Lock::of(&c)?;
+    if lock.selection_list("without-seeds") != [ci.clone()] {
+        return Err(fail(format!(
+            "seed opt-out arm: the manifest records without-seeds [{}] where the run declined {}",
+            lock.selection_list("without-seeds").join(" "),
+            ci
+        )));
+    }
+    if lock.has_file(&ci) {
+        return Err(fail(format!("seed opt-out arm: the manifest records a files row for the declined {}", ci)));
+    }
+    let t = tree(&c)?;
+    run_ok(&c, &["update"], "a bare update failed")?;
+    if exists(&format!("{}/{}", c, ci)) || tree(&c)? != t || !porcelain(&c)?.is_empty() {
+        return Err(fail(format!(
+            "seed opt-out arm: a bare update re-seeded {} or changed the tree, so it did not re-apply the recorded decline",
+            ci
+        )));
+    }
+    let outside = format!("{}.bak", QUEUE_FILE);
+    let m = state.verb(&c, &["update", "--without-seed", &outside])?;
+    if m.code() != Some(crate::exit::REFUSED) {
+        return Err(failed(&m, format!("seed opt-out arm: --without-seed {} exited {}, not the refusal's 2", outside, m.reported_code())));
+    }
+    if tree(&c)? != t || !porcelain(&c)?.is_empty() {
+        return Err(fail(format!("seed opt-out arm: the refused --without-seed {} wrote to the tree", outside)));
+    }
+    let bare = consumer(state, "seed-no-remote")?;
+    git_out(&bare, &["remote", "remove", "origin"])?;
+    let o = run_ok(&bare, &["init", "--profile", &min], "init with no remote failed")?;
+    let no_remote = format!("init: {} not seeded — no remote of this repository is on {}.", ci, host);
+    if exists(&format!("{}/{}", bare, ci)) || !o.lines().any(|l| l.trim() == no_remote) {
+        return Err(fail(format!(
+            "seed opt-out arm: a consumer with no remote seeded {} or printed no '{}' line",
+            ci, no_remote
+        )));
+    }
+    git_out(&bare, &["remote", "add", "origin", &origin])?;
+    run_ok(&bare, &["update"], "update after adding the remote failed")?;
+    if !is_file(&format!("{}/{}", bare, ci)) {
+        return Err(fail(format!("seed opt-out arm: update after adding a remote on {} seeded no {}", host, ci)));
+    }
+    say(&format!(
+        "seed opt-out: {} declined stays absent across a bare update and records no files row; no remote on {} seeds none until one is added",
+        ci, host
     ));
     Ok(())
 }

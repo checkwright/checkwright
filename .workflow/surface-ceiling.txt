@@ -22,7 +22,7 @@
 29101cp companion/SPEC.md
 119887cp context-kit/SPEC.md
 2351cp context-kit/templates/close-brevity.md
-345656cp delegation-kit/SPEC.md
+347085cp delegation-kit/SPEC.md
 40657cp delegation-kit/templates/agent-execution.md
 3397cp delegation-kit/templates/dispatch-checklists.md
 3468cp docs/agent-index.md
@@ -47,10 +47,10 @@
 5308cp docs/index.md
 9654cp docs/install-block-contracts.md
 8675cp docs/install-parity-contracts.md
-10597cp docs/install.md
+10622cp docs/install.md
 1506cp docs/kits.md
 1458cp docs/lifecycle-kit/index.md
-3662cp docs/maintenance.md
+3705cp docs/maintenance.md
 4671cp docs/manual-install.md
 3007cp docs/methodology.md
 3341cp docs/openspec.md
@@ -138,7 +138,7 @@
 3130cp gate-sdk/templates/adopt.md
 364963cp guard-kit/SPEC.md
 4439cp guard-kit/templates/close-triage.md
-361537cp installer/SPEC.md
+366690cp installer/SPEC.md
 439226cp lifecycle-kit/SPEC.md
 8155cp lifecycle-kit/templates/consult.md
 1212cp lifecycle-kit/templates/frames/project-critique.md

@@ -36,7 +36,7 @@ pub(super) struct Flags {
     selection: Option<Selection>,
 }
 
-pub(super) const USAGE: &str = "usage: checkwright init [--profile <name>] [--recipe <name>]... [--no-recipe] [--with-kit <kit>]... [--without-kit <kit>]... [--with-gate <gate>]... [--without-gate <gate>]... [--no-selection] [--dry-run] [--force] [--no-commit] [--personal] [--user <arm>]";
+pub(super) const USAGE: &str = "usage: checkwright init [--profile <name>] [--recipe <name>]... [--no-recipe] [--with-kit <kit>]... [--without-kit <kit>]... [--with-gate <gate>]... [--without-gate <gate>]... [--without-seed <path>]... [--no-selection] [--dry-run] [--force] [--no-commit] [--personal] [--user <arm>]";
 
 fn help(pkg: Option<&Package>) {
     println!("{}\n", USAGE);
@@ -68,13 +68,14 @@ pub(super) fn parse(args: &[String], pkg: Option<&Package>) -> Result<Option<Fla
     let mut i = 0;
     while i < args.len() {
         let a = args[i].as_str();
-        // spec: installer/SPEC.md §Selecting kits and gates — the four operand flags, each
+        // spec: installer/SPEC.md §Selecting kits and gates — the five operand flags, each
         // repeatable and each in both spellings
         let operand = [
             ("--with-kit", 0usize),
             ("--without-kit", 1),
             ("--with-gate", 2),
             ("--without-gate", 3),
+            ("--without-seed", 4),
         ]
         .into_iter()
         .find_map(|(flag, slot)| {
@@ -86,7 +87,8 @@ pub(super) fn parse(args: &[String], pkg: Option<&Package>) -> Result<Option<Fla
         });
         if let Some((slot, name, width)) = operand {
             let s = f.selection.get_or_insert_with(Selection::default);
-            [&mut s.with_kits, &mut s.without_kits, &mut s.with_gates, &mut s.without_gates][slot].push(name);
+            [&mut s.with_kits, &mut s.without_kits, &mut s.with_gates, &mut s.without_gates, &mut s.without_seeds][slot]
+                .push(name);
             i += width;
             continue;
         }
@@ -719,7 +721,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
 
     let gates_list = format!("{}/gates.list", GATES_DIR);
     if personal {
-        let planned = planned_paths(pkg, &root, &kits, &[&gates_list, &artifact_dest, &seam])?;
+        let planned = planned_paths(pkg, &root, &kits, &[&gates_list, &artifact_dest, &seam], &chosen.without_seeds)?;
         let tracked = personal::tracked(&root, &planned)
             .map_err(|e| refuse(format!("could not read which planned paths this repository tracks: {}", e), "", exit::TOOL))?;
         if !tracked.is_empty() {
@@ -746,7 +748,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     // reaching through a link is refused before the first write; a kit the payload lacks is the kit
     // loop's own refusal
     let carried: Vec<String> = kits.iter().filter(|k| pkg.payload.join(k).is_dir()).cloned().collect();
-    for dest in planned_paths(pkg, &root, &carried, &[&gates_list, &artifact_dest, &seam])? {
+    for dest in planned_paths(pkg, &root, &carried, &[&gates_list, &artifact_dest, &seam], &chosen.without_seeds)? {
         if !crate::walk::under(GATES_DIR, &dest) && !kits.iter().any(|k| crate::walk::under(k, &dest)) {
             continue;
         }
@@ -885,11 +887,11 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
             // fresh body against a prior seed's hash and report it as the adopter's change.
             r.record(AGENT_FILE, None);
         }
-        for seeded in recipe::seed(kit, &kit_payload, &root, f.dry)
-            .map_err(|e| refuse(e, "", exit::TOOL))?
-        {
+        let at = recipe::At { dry: f.dry, declined: &chosen.without_seeds };
+        for seeded in recipe::seed(kit, &kit_payload, &root, &at).map_err(|e| refuse(e, "", exit::TOOL))? {
             match seeded {
                 recipe::Seeded::Path(p) => r.record(&p, None),
+                recipe::Seeded::Declined(p) => println!("{}", selection::declined_line(&p)),
                 recipe::Seeded::Plan(src, dest) => {
                     copy_in(&root, Path::new(&src), &dest, &prior, Copied::EveryRun, f, &mut r)?
                 }
@@ -901,7 +903,10 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     // resolved kit set: inside the loop above the first kit reached decided the source before any
     // kit shipping a template got a turn. One resolver serves the dry plan and the run alike.
     if let Some(src) = recipe::queue_source(&pkg.payload, &kits) {
-        if !root.join(QUEUE_FILE).is_file() {
+        let absent = !root.join(QUEUE_FILE).is_file();
+        if absent && chosen.without_seeds.iter().any(|d| d == QUEUE_FILE) {
+            println!("{}", selection::declined_line(QUEUE_FILE));
+        } else if absent {
             if !f.dry {
                 recipe::write_queue(&src, &root, QUEUE_FILE).map_err(|e| refuse(e, "", exit::TOOL))?;
             }
@@ -911,9 +916,12 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
 
     // spec: installer/SPEC.md §What init seeds — the CI workflow is create-once like the queue
     // file, and a package that cannot name a fetchable action seeds nothing and says why
-    if personal && !root.join(workflow::PATH).is_file() {
+    let ci_absent = !root.join(workflow::PATH).is_file();
+    if personal && ci_absent {
         println!("init: {} not seeded — a personal install has no project CI.", workflow::PATH);
-    } else if !root.join(workflow::PATH).is_file() {
+    } else if ci_absent && chosen.without_seeds.iter().any(|d| d == workflow::PATH) {
+        println!("{}", selection::declined_line(workflow::PATH));
+    } else if ci_absent {
         let mut repository = read_package_field(pkg, &["repository", "url"]);
         if repository.is_empty() {
             repository = read_package_field(pkg, &["repository"]);
@@ -922,7 +930,14 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
             .ok()
             .map(|b| b.trim().to_string())
             .filter(|b| !b.is_empty());
-        match workflow::body(&repository, &commit, &version, branch.as_deref()) {
+        // spec: installer/SPEC.md §What init seeds — the remote condition reads after the package's,
+        // so a package naming no action says that first
+        let remote = |body: String| match crate::remote_host::has_remote_on(&root, workflow::HOST) {
+            Ok(true) => Ok(body),
+            Ok(false) => Err(format!("no remote of this repository is on {}", workflow::HOST)),
+            Err(e) => Err(format!("could not read this repository's remotes: {}", e)),
+        };
+        match workflow::body(&repository, &commit, &version, branch.as_deref()).and_then(remote) {
             Ok(body) => {
                 if !f.dry {
                     let target = root.join(workflow::PATH);
@@ -1356,7 +1371,7 @@ fn refuse_process_records(pkg: &Package, kits: &[String]) -> Result<(), Refusal>
 // spec: installer/SPEC.md §The personal install — every path the run would write, read off the same
 // plans the run walks: each kit file, the gates-directory files, each create-once seed, the
 // projection and the manifest
-fn planned_paths(pkg: &Package, root: &Path, kits: &[String], fixed: &[&str]) -> Result<Vec<String>, Refusal> {
+fn planned_paths(pkg: &Package, root: &Path, kits: &[String], fixed: &[&str], declined: &[String]) -> Result<Vec<String>, Refusal> {
     let mut out: Vec<String> = fixed.iter().map(|p| p.to_string()).collect();
     out.push(lock::FILE.to_string());
     for kit in kits {
@@ -1365,17 +1380,19 @@ fn planned_paths(pkg: &Package, root: &Path, kits: &[String], fixed: &[&str]) ->
             out.push(format!("{}/{}", kit, rel));
         }
         out.extend(recipe::config_seam_plan(&kit_payload, GATES_DIR).into_iter().map(|(_, dest)| dest));
-        for s in recipe::seed(kit, &kit_payload, root, true).map_err(|e| refuse(e, "", exit::TOOL))? {
-            out.push(match s {
-                recipe::Seeded::Path(p) => p,
-                recipe::Seeded::Plan(_, dest) => dest,
-            });
+        let at = recipe::At { dry: true, declined };
+        for s in recipe::seed(kit, &kit_payload, root, &at).map_err(|e| refuse(e, "", exit::TOOL))? {
+            match s {
+                recipe::Seeded::Path(p) | recipe::Seeded::Plan(_, p) => out.push(p),
+                recipe::Seeded::Declined(_) => {}
+            }
         }
         if recipe::needs_agent_file(kit) {
             out.push(AGENT_FILE.to_string());
         }
     }
-    if recipe::queue_source(&pkg.payload, kits).is_some() && !root.join(QUEUE_FILE).is_file() {
+    let queue_declined = declined.iter().any(|d| d == QUEUE_FILE);
+    if recipe::queue_source(&pkg.payload, kits).is_some() && !root.join(QUEUE_FILE).is_file() && !queue_declined {
         out.push(QUEUE_FILE.to_string());
     }
     if let Some(p) = in_tree(root, &knob_at(root, "GATE_SDK_GRAPH_ARTIFACT")?) {

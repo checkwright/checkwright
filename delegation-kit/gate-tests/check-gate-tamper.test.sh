@@ -137,6 +137,22 @@ printf '{}\n' >"$d/product/checkwright.lock"
 git -C "$d" add scripts/check-sample.sh product/checkwright.lock
 case_run "$d" a-nested-manifest-namesake-beside-a-gate-edit 1 "  product/checkwright.lock"
 
+#     The installer's seeded CI workflow is meta-layer on the same ground, as the install commit
+#     co-stages it with the gate files; a sibling workflow is not.
+d="$(new_repo seeded-workflow-beside-gate)"
+printf '# edited\n' >>"$d/scripts/check-sample.sh"
+mkdir -p "$d/.github/workflows"
+printf 'name: gates\n' >"$d/.github/workflows/gates.yml"
+git -C "$d" add scripts/check-sample.sh .github/workflows/gates.yml
+case_run "$d" the-seeded-workflow-beside-a-gate-edit 0 "GATE-TAMPER: clean"
+
+d="$(new_repo other-workflow-beside-gate)"
+printf '# edited\n' >>"$d/scripts/check-sample.sh"
+mkdir -p "$d/.github/workflows"
+printf 'name: other\n' >"$d/.github/workflows/other.yml"
+git -C "$d" add scripts/check-sample.sh .github/workflows/other.yml
+case_run "$d" a-sibling-workflow-beside-a-gate-edit 1 "  .github/workflows/other.yml"
+
 # I — a descriptor's `# exception:` line is an exemption element: one added beside a co-staged
 #     file it matches reds assertion B, and the same element matching nothing staged is silent.
 descriptor_repo() {

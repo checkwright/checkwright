@@ -7,9 +7,12 @@ use std::path::Path;
 // spec: installer/SPEC.md §What init seeds — seed what is absent, plan what must be claimed: a
 // surface init creates once is written here only when absent, and one it rewrites every run is
 // planned instead, because only the claim can compare the adopter's content before the overwrite.
+// spec: installer/SPEC.md §Selecting kits and gates — a create-once path the selection declines is
+// reported where the seed would have fired, and written by no run
 pub enum Seeded {
     Path(String),
     Plan(String, String),
+    Declined(String),
 }
 
 // spec: gate-sdk/SPEC.md §check-reads-couples — a single-level listing through the crate's one
@@ -159,11 +162,15 @@ pub fn needs_agent_file(kit: &str) -> bool {
 // both read; `dry` withholds the write and nothing else.
 // spec: installer/SPEC.md §The personal install — a root of `None` is the empty tree, the plan
 // the process-record test reads off the kit alone
-fn seed_absent(root: Option<&Path>, rel: &str, body: &str, dry: bool, out: &mut Vec<Seeded>) -> Result<(), String> {
+fn seed_absent(root: Option<&Path>, rel: &str, body: &str, at: &At, out: &mut Vec<Seeded>) -> Result<(), String> {
     if root.is_some_and(|r| r.join(rel).is_file()) {
         return Ok(());
     }
-    let Some(root) = root.filter(|_| !dry) else {
+    if at.declined.iter().any(|d| d == rel) {
+        out.push(Seeded::Declined(rel.to_string()));
+        return Ok(());
+    }
+    let Some(root) = root.filter(|_| !at.dry) else {
         out.push(Seeded::Path(rel.to_string()));
         return Ok(());
     };
@@ -176,18 +183,30 @@ fn seed_absent(root: Option<&Path>, rel: &str, body: &str, dry: bool, out: &mut 
     Ok(())
 }
 
-pub fn seed(kit: &str, kit_payload: &Path, root: &Path, dry: bool) -> Result<Vec<Seeded>, String> {
-    seed_in(kit, kit_payload, Some(root), dry)
+// spec: installer/SPEC.md §init — `dry` withholds every write; `declined` is the selection's
+// declined seeds, which no write reaches
+pub struct At<'a> {
+    pub dry: bool,
+    pub declined: &'a [String],
+}
+
+pub fn seed(kit: &str, kit_payload: &Path, root: &Path, at: &At) -> Result<Vec<Seeded>, String> {
+    seed_in(kit, kit_payload, Some(root), at)
+}
+
+// spec: installer/SPEC.md §The personal install — the kit's seed plan over the empty tree, read off
+// the kit alone
+pub fn plan(kit: &str, kit_payload: &Path) -> Vec<Seeded> {
+    seed_in(kit, kit_payload, None, &At { dry: true, declined: &[] }).unwrap_or_default()
 }
 
 // spec: installer/SPEC.md §The personal install — a kit commits a process record when its seed plan
 // over the empty tree names a workflow-directory path or it ships the queue template, both read off
 // the kit and never off a tree, so a project already holding such a file cannot pass the test
 pub fn process_record(kit: &str, kit_payload: &Path) -> Option<String> {
-    let planned = seed_in(kit, kit_payload, None, true).unwrap_or_default();
-    let seeded = planned.into_iter().find_map(|s| {
+    let seeded = plan(kit, kit_payload).into_iter().find_map(|s| {
         let p = match s {
-            Seeded::Path(p) => p,
+            Seeded::Path(p) | Seeded::Declined(p) => p,
             Seeded::Plan(_, dest) => dest,
         };
         crate::walk::under(WORKFLOW_DIR, &p).then_some(p)
@@ -199,7 +218,7 @@ pub fn process_record(kit: &str, kit_payload: &Path) -> Option<String> {
     })
 }
 
-fn seed_in(kit: &str, kit_payload: &Path, root: Option<&Path>, dry: bool) -> Result<Vec<Seeded>, String> {
+fn seed_in(kit: &str, kit_payload: &Path, root: Option<&Path>, at: &At) -> Result<Vec<Seeded>, String> {
     let mut out: Vec<Seeded> = Vec::new();
     match kit {
         "gate-sdk" => {
@@ -217,7 +236,7 @@ fn seed_in(kit: &str, kit_payload: &Path, root: Option<&Path>, dry: bool) -> Res
                 // consumer-value-exempt: the layout init writes a new tree against (installer/SPEC.md §What init seeds)
                 ".workflow/validate-baseline.txt",
                 "# contract: evidence-kit/SPEC.md §Baseline manifest — held-constant validate baseline: <suite> <scenario> <status> [<slug> [reproduces-at=<rev>]]\n",
-                dry,
+                at,
                 &mut out,
             )?;
             seed_absent(
@@ -225,7 +244,7 @@ fn seed_in(kit: &str, kit_payload: &Path, root: Option<&Path>, dry: bool) -> Res
                 // consumer-value-exempt: the layout init writes a new tree against (installer/SPEC.md §What init seeds)
                 ".workflow/validate-evidence.txt",
                 "# contract: evidence-manifest v2\n",
-                dry,
+                at,
                 &mut out,
             )?;
         }
@@ -234,7 +253,7 @@ fn seed_in(kit: &str, kit_payload: &Path, root: Option<&Path>, dry: bool) -> Res
                 root,
                 STATE_FILE,
                 "# contract: lifecycle-kit/SPEC.md §check-stage-evidence\n# One data line per stage-skill invocation: <iteration> <stage> <session-id> <date> <head>.\n\n---\n\n",
-                dry,
+                at,
                 &mut out,
             )?;
         }
@@ -243,7 +262,7 @@ fn seed_in(kit: &str, kit_payload: &Path, root: Option<&Path>, dry: bool) -> Res
         // spec: doctrine-kit/SPEC.md §install-doctrine — the block is the kit's own installer's to
         // write, and that installer is this binary's `--install-doctrine` arm, called in-process.
         "doctrine-kit" => {
-            let Some(root) = root.filter(|_| !dry) else {
+            let Some(root) = root.filter(|_| !at.dry) else {
                 out.push(Seeded::Path(AGENT_FILE.to_string()));
                 return Ok(out);
             };

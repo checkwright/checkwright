@@ -5,7 +5,7 @@ use super::{lock, refuse, Refusal};
 use crate::exit;
 
 pub(super) const USAGE: &[&str] = &[
-    "usage: checkwright update [--profile <name>] [--recipe <name>]... [--no-recipe] [--with-kit <kit>]... [--without-kit <kit>]... [--with-gate <gate>]... [--without-gate <gate>]... [--no-selection] [--dry-run] [--force] [--no-commit] [--personal] [--user]",
+    "usage: checkwright update [--profile <name>] [--recipe <name>]... [--no-recipe] [--with-kit <kit>]... [--without-kit <kit>]... [--with-gate <gate>]... [--without-gate <gate>]... [--without-seed <path>]... [--no-selection] [--dry-run] [--force] [--no-commit] [--personal] [--user]",
     "",
     "Runs checkwright init with the same arguments, refusing when there is no",
     "existing install for it to update. Every init flag is valid here — see",

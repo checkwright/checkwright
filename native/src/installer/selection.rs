@@ -1,6 +1,6 @@
 // spec: installer/SPEC.md §Selecting kits and gates — the adopter's adjustments to a profile's kit
 // set and registry, read from argv or the manifest as data, so no kit or gate name enters the crate
-use super::{payload_recipe, profile, recipe, refuse, Refusal, GATES_DIR};
+use super::{payload_recipe, profile, recipe, refuse, workflow, Refusal, AGENT_FILE, GATES_DIR, QUEUE_FILE};
 use crate::exit;
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -10,6 +10,7 @@ pub const WITH_KITS: &str = "with-kits";
 pub const WITHOUT_KITS: &str = "without-kits";
 pub const WITH_GATES: &str = "with-gates";
 pub const WITHOUT_GATES: &str = "without-gates";
+pub const WITHOUT_SEEDS: &str = "without-seeds";
 
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct Selection {
@@ -17,6 +18,7 @@ pub struct Selection {
     pub without_kits: Vec<String>,
     pub with_gates: Vec<String>,
     pub without_gates: Vec<String>,
+    pub without_seeds: Vec<String>,
 }
 
 impl Selection {
@@ -24,12 +26,13 @@ impl Selection {
         self.lists().iter().all(|(_, l)| l.is_empty())
     }
 
-    pub fn lists(&self) -> [(&'static str, &Vec<String>); 4] {
+    pub fn lists(&self) -> [(&'static str, &Vec<String>); 5] {
         [
             (WITH_KITS, &self.with_kits),
             (WITHOUT_KITS, &self.without_kits),
             (WITH_GATES, &self.with_gates),
             (WITHOUT_GATES, &self.without_gates),
+            (WITHOUT_SEEDS, &self.without_seeds),
         ]
     }
 
@@ -39,6 +42,7 @@ impl Selection {
             without_kits: get(WITHOUT_KITS),
             with_gates: get(WITH_GATES),
             without_gates: get(WITHOUT_GATES),
+            without_seeds: get(WITHOUT_SEEDS),
         }
     }
 
@@ -51,11 +55,31 @@ impl Selection {
             ("--without-kit", &self.without_kits),
             ("--with-gate", &self.with_gates),
             ("--without-gate", &self.without_gates),
+            ("--without-seed", &self.without_seeds),
         ] {
             out.extend(list.iter().map(|n| format!("{} {}", flag, n)));
         }
         out.join(" ")
     }
+}
+
+// spec: installer/SPEC.md §Selecting kits and gates — the declinable paths: the create-once seeds
+// the plans name over the whole payload, the queue file and the CI workflow, less the agent file
+pub fn declinable(pkg_root: &Path) -> Vec<String> {
+    let mut out: BTreeSet<String> = [QUEUE_FILE.to_string(), workflow::PATH.to_string()].into_iter().collect();
+    for k in profile::payload_kits(pkg_root) {
+        for s in recipe::plan(&k, &pkg_root.join("payload").join(&k)) {
+            if let recipe::Seeded::Path(p) = s {
+                out.insert(p);
+            }
+        }
+    }
+    out.remove(AGENT_FILE);
+    out.into_iter().collect()
+}
+
+pub fn declined_line(path: &str) -> String {
+    format!("init: {} not seeded — declined by the selection.", path)
 }
 
 // spec: installer/SPEC.md §Selecting kits and gates — a kit every profile carries is the lattice
@@ -177,6 +201,14 @@ pub fn check(pkg_root: &Path, root: &Path, kits: &[String], s: &Selection) -> Re
             exit::REFUSED,
         ));
     }
+    let roster = declinable(pkg_root);
+    if let Some(p) = s.without_seeds.iter().find(|p| !roster.contains(p)) {
+        return Err(refuse(
+            format!("--without-seed {} names no create-once seed", p),
+            format!("seeds a selection may decline: {} ", roster.join(" ")),
+            exit::REFUSED,
+        ));
+    }
     Ok(())
 }
 
@@ -282,6 +314,7 @@ mod tests {
             without_kits: names(wok),
             with_gates: wg.to_vec(),
             without_gates: wog.to_vec(),
+            without_seeds: Vec::new(),
         };
         assert_eq!(refused(sel(&["z-kit"], &[], &[], &[])), 2);
         assert_eq!(refused(sel(&[], &["a-kit"], &[], &[])), 2);
@@ -293,6 +326,38 @@ mod tests {
         assert_eq!(refused(sel(&[], &[], &[gate("three")], &[])), 2, "an unselected kit's gate resolved");
         let fine = sel(&["c-kit"], &["b-kit"], &[gate("mine"), gate("two")], &[gate("one")]);
         assert!(check(&dir, &root, &kits, &fine).is_ok());
+        let seeds = |p: &str| Selection { without_seeds: names(&[p]), ..Default::default() };
+        assert_eq!(refused(seeds(&format!("{}.bak", QUEUE_FILE))), 2);
+        assert_eq!(refused(seeds(AGENT_FILE)), 2, "the agent file is declinable");
+        assert!(check(&dir, &root, &kits, &seeds(workflow::PATH)).is_ok(), "a path no selected kit seeds was refused");
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    // spec: installer/SPEC.md §Selecting kits and gates — the declinable roster is every create-once
+    // surface the payload's seed plans name, plus the queue file and the CI workflow, less the agent
+    // file; an every-run plan is no member
+    #[test]
+    fn the_declinable_roster_is_the_create_once_surfaces_less_the_agent_file() {
+        let dir = scratch("declinable");
+        for kit in ["gate-sdk", "evidence-kit", "lifecycle-kit", "doctrine-kit", "a-kit"] {
+            write(&dir, &format!("payload/{}/README.md", kit), "");
+        }
+        write(&dir, "payload/gate-sdk/templates/msg-patterns.list", "");
+        let mut create_once: Vec<String> = Vec::new();
+        for kit in profile::payload_kits(&dir) {
+            for s in recipe::plan(&kit, &dir.join("payload").join(&kit)) {
+                if let recipe::Seeded::Path(p) = s {
+                    create_once.push(p);
+                }
+            }
+        }
+        assert!(create_once.iter().any(|p| p == AGENT_FILE), "the agent file left the seed plans");
+        create_once.extend([QUEUE_FILE.to_string(), workflow::PATH.to_string()]);
+        create_once.retain(|p| p != AGENT_FILE);
+        create_once.sort();
+        assert_eq!(declinable(&dir), create_once);
+        assert_eq!(declinable(&dir).len(), 5);
+        assert!(!declinable(&dir).iter().any(|p| p.ends_with("msg-patterns.list")));
         std::fs::remove_dir_all(&dir).ok();
     }
 

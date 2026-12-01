@@ -167,7 +167,7 @@ fn claimed(roots: &[String]) -> Result<Vec<String>, String> {
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
-        for s in recipe::seed(&kit, payload, Path::new("."), true)? {
+        for s in recipe::plan(&kit, payload) {
             if let recipe::Seeded::Plan(src, _) = s {
                 out.push(clean_rel(&src));
             }

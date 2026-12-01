@@ -463,7 +463,7 @@ Choose a profile with `--profile`. If another toolkit writes your specs, pass `-
 
 [What an install places](https://checkwright.dev/requirements.html#what-an-install-places) sizes each profile. Moving to one that contains yours only adds. Re-running is safe: files you wrote or edited are reported, not overwritten, unless you pass `--force`. `--dry-run` prints the plan and writes nothing.
 
-**Choosing kits and gates.** `--with-kit` and `--without-kit` add a kit to your profile or take one out. `--with-gate` and `--without-gate` do so for a gate. Each repeats. `checkwright.lock` records them, so a re-run keeps them until you pass new ones or `--no-selection`. To replace a gate with your own, put a gate of the same name in your gates directory. It runs instead of the kit's; `init` never overwrites it.
+**Choosing kits and gates.** `--with-kit` and `--without-kit` add a kit to your profile or take one out, and `--with-gate` and `--without-gate` a gate. `--without-seed` skips a file `init` seeds, such as the CI workflow. Each repeats, and `checkwright.lock` records them, so a re-run keeps them until you pass new ones or `--no-selection`. To replace a gate, put your own of the same name in your gates directory; `init` never overwrites it.
 
 ### On a project that does not adopt it
 
@@ -559,7 +559,7 @@ A repository install commits the profile's kit files, the gate binary and a hand
 | --- | --- | --- | --- |
 | canon-kit | 470 | 420 | 250 kB |
 | context-kit | 69 | 47 | 48 kB |
-| delegation-kit | 46 | 35 | 94 kB |
+| delegation-kit | 46 | 35 | 95 kB |
 | doctrine-kit | 12 | 9 | 65 kB |
 | drift-kit | 6 | 0 | 24 kB |
 | evidence-kit | 69 | 62 | 95 kB |
@@ -697,7 +697,7 @@ Source: https://checkwright.dev/maintenance.html
 
 ### Requiring the CI check
 
-The pre-commit hook is a local backstop anyone can skip. `init` also commits `.github/workflows/gates.yml`, which runs the battery on every push and pull request at the release you installed and marks each red on the pull request. Make its check required in your branch protection, so a red battery blocks the merge, and keep the workflow file where the authors it checks cannot edit it.
+The pre-commit hook is a local backstop anyone can skip. Where your repository has a GitHub remote, `init` also commits `.github/workflows/gates.yml`, which runs the battery on every push and pull request at the release you installed and marks each red on the pull request. Make its check required in your branch protection, so a red battery blocks the merge, and keep the workflow file where the authors it checks cannot edit it.
 
 ## Upgrading
 

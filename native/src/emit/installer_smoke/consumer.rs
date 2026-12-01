@@ -12,6 +12,7 @@ pub(super) const GATES_DIR: &str = "scripts";
 pub(super) const QUEUE_FILE: &str = "TASK-QUEUE.md";
 pub(super) const PROFILE_DERIVED: &str = "full";
 pub(super) const WORKFLOW_DIR: &str = ".workflow";
+pub(super) const CI_WORKFLOW: &str = ".github/workflows/gates.yml";
 
 static SEQ: AtomicUsize = AtomicUsize::new(0);
 
@@ -200,6 +201,18 @@ pub(super) fn hash_in(c: &str, rel: &str) -> Result<String, Outcome> {
 
 // spec: installer/SPEC.md §The consumer smoke — a fresh scratch consumer: one empty seed commit, a
 // local identity, and no background maintenance repacking .git while an arm copies it
+// spec: installer/SPEC.md §The consumer smoke — the packed `repository` URL every scratch consumer
+// names as its `origin`, never fetched; empty where the package names none
+pub(super) fn packed_repository(state: &Run) -> String {
+    let pkg: serde_json::Value = std::fs::read_to_string(format!("{}/package.json", state.pkg_root))
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default();
+    let repo = pkg.get("repository");
+    let url = repo.and_then(|r| r.get("url")).or(repo).and_then(|u| u.as_str()).unwrap_or("");
+    url.strip_prefix("git+").unwrap_or(url).to_string()
+}
+
 pub(super) fn consumer(state: &Run, label: &str) -> Result<String, Outcome> {
     let c = format!("{}/consumer-{}.{}", state.scratch, label, SEQ.fetch_add(1, Ordering::Relaxed));
     let made = || -> Result<(), Outcome> {
@@ -213,6 +226,10 @@ pub(super) fn consumer(state: &Run, label: &str) -> Result<String, Outcome> {
             &["commit", "-q", "--allow-empty", "-m", "seed"],
         ] {
             git_out(&c, args)?;
+        }
+        let origin = packed_repository(state);
+        if !origin.is_empty() {
+            git_out(&c, &["remote", "add", "origin", &origin])?;
         }
         Ok(())
     };

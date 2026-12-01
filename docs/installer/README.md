@@ -29,7 +29,7 @@ With Node already present the same install is one command, `npx checkwright init
 
 The kits, their `.gate` descriptors and a `gates.list` ship only in this package and the Release tarball that carries the same payload. A Release's per-target archive, `checkwright-gates-<version>-<target>.tar.gz`, holds the gate binary and its sidecar alone, and from the first release after v0.41.0 the Release carries the archive's own `.sha256` and build attestation beside it. On its own the archive runs one compiled-in gate and has no set to `--run`. A CI job holding only the binary runs one gate directly, or a set through a registry it builds from the tarball's descriptors ([Binary-only CI](https://checkwright.dev/binary-only.html)).
 
-`init` vendors the selected profile's kit directories, writes a `gates.list` seeded with each kit's starting gates alongside the config seam those kits need and a CI workflow, and makes **one commit** naming the install and the version. That commit runs the clone's own hooks, and if one refuses it the files stay staged and the setup commands still print. It ends by printing the commands that finish the setup, each with its reason — deliberately not copied here, because what `init` prints is `init`'s to say ([`installer/SPEC.md` §init](SPEC.md#init)).
+`init` vendors the selected profile's kit directories, writes a `gates.list` seeded with each kit's starting gates alongside the config seam those kits need and, where the repository has a GitHub remote, a CI workflow, and makes **one commit** naming the install and the version. That commit runs the clone's own hooks, and if one refuses it the files stay staged and the setup commands still print. It ends by printing the commands that finish the setup, each with its reason — deliberately not copied here, because what `init` prints is `init`'s to say ([`installer/SPEC.md` §init](SPEC.md#init)).
 
 Re-running is idempotent and non-destructive. `init` reads the per-file hash `checkwright.lock` recorded: a file still at its recorded hash is rewritten, and one you have changed since is **reported rather than overwritten** unless you pass `--force`. A registry or config file `init` never wrote is kept and reported the same way. `--dry-run` prints the file plan and the manifest and writes nothing.
 
@@ -66,6 +66,7 @@ The flags each verb takes, owned by the binary as the verbs are:
 | `--without-kit` | `init`, `update` | take this kit out of the profile; repeats |
 | `--with-gate` | `init`, `update` | register this gate too; repeats |
 | `--without-gate` | `init`, `update` | drop this gate from the registry; repeats |
+| `--without-seed` | `init`, `update` | decline this create-once seed; repeats |
 | `--no-selection` | `init`, `update` | clear the recorded kit and gate selection |
 | `--user` | `init`, `update`, `uninstall` | manage one session-hook arm installed for you, not for a repository |
 
@@ -83,7 +84,7 @@ The flags each verb takes, owned by the binary as the verbs are:
 
 `starter`, `workflow`, `delegation` and `prose` are rosters in `profiles.list`, each membership recorded beside the criterion behind it; `full` is derived from the payload at run time rather than listed. `--recipe <name>` applies a recipe the package carries, for a tree another tool lays out, such as a spec toolkit's.
 
-`--with-kit`, `--without-kit`, `--with-gate` and `--without-gate` adjust a profile per install, and a gate file of your own under a kit gate's name, in your gates directory, replaces it ([SPEC.md §Selecting kits and gates](SPEC.md#selecting-kits-and-gates)).
+`--with-kit`, `--without-kit`, `--with-gate` and `--without-gate` adjust a profile per install, `--without-seed` declines a create-once file such as the CI workflow, and a gate file of your own under a kit gate's name, in your gates directory, replaces it ([SPEC.md §Selecting kits and gates](SPEC.md#selecting-kits-and-gates)).
 
 ## Where the design lives
 

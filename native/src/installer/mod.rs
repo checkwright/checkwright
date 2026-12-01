@@ -52,6 +52,7 @@ pub const FLAGS: &[(&str, &[&str])] = &[
     ("--without-kit", &["init", "update"]),
     ("--with-gate", &["init", "update"]),
     ("--without-gate", &["init", "update"]),
+    ("--without-seed", &["init", "update"]),
     ("--no-selection", &["init", "update"]),
     ("--user", &["init", "update", "uninstall"]),
 ];

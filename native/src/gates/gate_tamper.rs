@@ -189,24 +189,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             globs.push(d.clone());
         }
     }
-    let mut meta = walk::knob_array("DELEGATION_KIT_META_PATHS").map_err(Fault::refused)?;
-    // spec: delegation-kit/SPEC.md §Layout and configuration — a vendored kit's edits are meta-layer by
-    // definition: every kit root joins as a `<root>/` prefix the resolved value does not already hold
-    // spec: gate-sdk/SPEC.md §Layout and configuration — the prefix is matched against the names
-    // `git diff --cached` prints, which are spelled against the toplevel whatever the cwd is, so
-    // the root is spelled against it too
-    for root in kit_roots {
-        let dir = root.trim_end_matches('/').to_string();
-        if !dir.is_empty() && !meta.contains(&dir) {
-            meta.push(dir);
-        }
-    }
-    // spec: delegation-kit/SPEC.md §Verify after every agent commit — the install manifest joins at
-    // the toplevel, since every update and profile move co-stages it with the gate files it rewrites
-    let manifest = crate::installer::lock::FILE.to_string();
-    if !meta.contains(&manifest) {
-        meta.push(manifest);
-    }
+    let meta = meta_set(
+        walk::knob_array("DELEGATION_KIT_META_PATHS").map_err(Fault::refused)?,
+        &kit_roots,
+    );
 
     let mut corpus = Corpus::Index;
     let mut i = 0usize;
@@ -329,6 +315,29 @@ fn collect_commit(c: &str, globs: &[String]) -> Result<(Vec<String>, Vec<String>
     Ok((changed, added))
 }
 
+fn meta_set(mut meta: Vec<String>, kit_roots: &[String]) -> Vec<String> {
+    // spec: delegation-kit/SPEC.md §Layout and configuration — a vendored kit's edits are meta-layer by
+    // definition: every kit root joins as a `<root>/` prefix the resolved value does not already hold
+    // spec: gate-sdk/SPEC.md §Layout and configuration — the prefix is matched against the names
+    // `git diff --cached` prints, which are spelled against the toplevel whatever the cwd is, so
+    // the root is spelled against it too
+    for root in kit_roots {
+        let dir = root.trim_end_matches('/').to_string();
+        if !dir.is_empty() && !meta.contains(&dir) {
+            meta.push(dir);
+        }
+    }
+    // spec: delegation-kit/SPEC.md §Verify after every agent commit — the install manifest and the
+    // installer's seeded CI workflow join at the toplevel, since the install commit and every update
+    // co-stage them with the gate files they write
+    for exact in [crate::installer::lock::FILE, crate::installer::workflow::PATH] {
+        if !meta.iter().any(|m| m == exact) {
+            meta.push(exact.to_string());
+        }
+    }
+    meta
+}
+
 fn judge(staged: &[String], added: &[String], globs: &[String], meta: &[String], commit: Option<&String>) -> Finding {
     let mut viol_a: Vec<String> = Vec::new();
     if staged.iter().any(|f| is_gate_file(f, globs)) {
@@ -384,6 +393,27 @@ fn verdict(findings: &[Finding], declared: &str, meta: &[String], read: &str, co
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: delegation-kit/SPEC.md §Verify after every agent commit — at the knob's default the reader
+    // admits the seeded CI workflow beside a gate edit, and no sibling workflow
+    #[test]
+    fn the_seeded_workflow_joins_the_meta_set_at_the_reader() {
+        let _knobs = crate::knobenv::lock();
+        let (_, _, default) = crate::knobs::default_of("DELEGATION_KIT_META_PATHS").expect("the knob has a default");
+        let crate::knobs::Value::Indexed(knob) = default else {
+            panic!("the meta-paths knob is not indexed");
+        };
+        assert!(!knob.iter().any(|k| walk::at_or_under(k.trim_end_matches('/'), ".github/workflows/gates.yml")));
+        let meta = meta_set(knob, &["a-kit".to_string()]);
+        let wf = crate::installer::workflow::PATH.to_string();
+        assert!(meta.contains(&wf), "{:?}", meta);
+        let globs = vec!["a-kit/checks/check-*.sh".to_string()];
+        let gate = "a-kit/checks/check-sample.sh".to_string();
+        let lock = crate::installer::lock::FILE.to_string();
+        assert!(judge(&[gate.clone(), wf, lock], &[], &globs, &meta, None).viol_a.is_empty());
+        let other = ".github/workflows/other.yml".to_string();
+        assert_eq!(judge(&[gate, other.clone()], &[], &globs, &meta, None).viol_a, vec![other]);
+    }
 
     #[test]
     fn the_exemption_reader_takes_only_a_tagged_array_and_only_its_first_token() {

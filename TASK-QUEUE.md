@@ -6,39 +6,13 @@
 
   **Set record**
 
-  **The unit set (2026-12-01, scope, composed under the adopter-asks direction, operator direction, 2026-12-01, lead-relayed; the composition a lead decision, not a ruling):** the feature [installer-seed-opt-out](#installer-seed-opt-out) leads, then [install-commit-tamper-range](#install-commit-tamper-range), which it reshapes and so precedes: both bite a mid-cutover adopter on every update. With them the features [init-unselected-kit-dirs](#init-unselected-kit-dirs), that adopter's own cutover case, and [update-check-private-origin](#update-check-private-origin); the spec stage authors and promotes all four on the installer surface. Four debts ride: [init-dry-run-kept-registry](#init-dry-run-kept-registry) and [toml-string-control-characters](#toml-string-control-characters) on init's paths, and [span-readers-wrapped-lines](#span-readers-wrapped-lines) and [audit-roster-prompt-gitlink](#audit-roster-prompt-gitlink), residues of the last iteration's own fixes. Composition: bundled; drain 8 against inflow 5.0. Supersession: tamper-range reshaped by seed opt-out; the deferred install-hooks pair reshaped by `installer-untracked-binary`, the three bundled to lead the next iteration.
+  **The unit set (2026-12-01, scope, composed under the adopter-asks direction, operator direction, 2026-12-01, lead-relayed; the composition a lead decision, not a ruling):** the feature `installer-seed-opt-out` leads, then `install-commit-tamper-range`, which it reshapes and so precedes: both bite a mid-cutover adopter on every update. With them the features [init-unselected-kit-dirs](#init-unselected-kit-dirs), that adopter's own cutover case, and [update-check-private-origin](#update-check-private-origin); the spec stage authors and promotes all four on the installer surface. Four debts ride: [init-dry-run-kept-registry](#init-dry-run-kept-registry) and [toml-string-control-characters](#toml-string-control-characters) on init's paths, and [span-readers-wrapped-lines](#span-readers-wrapped-lines) and [audit-roster-prompt-gitlink](#audit-roster-prompt-gitlink), residues of the last iteration's own fixes. Composition: bundled; drain 8 against inflow 5.0. Supersession: tamper-range reshaped by seed opt-out; the deferred install-hooks pair reshaped by `installer-untracked-binary`, the three bundled to lead the next iteration.
 
   **The pushes (2026-12-01, scope, inside the budget):** push need 2 against 2, one mid-iteration push after build serving the hosted install-smoke legs the three init-and-update features change, then the closing push. A v0.63.0 release at close is ruled by the lead on the adopter-need limb.
 
 ---
 
 ## New Features
-
-### installer-seed-opt-out
-
-[spec: SPEC-installer-seed-opt-out.md] [roadmap: next/adoption] [roadmap-summary: Let an adopter decline a seeded file, such as the CI workflow or the work queue, and keep it declined across updates.]
-
-A create-once seed has no opt-out, and one the adopter deleted comes back. `init` writes `.github/workflows/gates.yml` whenever the package names a GitHub repository, a consumer with no GitHub remote included, and `TASK-QUEUE.md` whenever canon-kit is selected (`needs_queue` in `native/src/installer/recipe.rs`), though canon-kit's queue readers read a missing queue as not applicable. Each is written when absent (installer/SPEC.md §What init seeds), so `update` re-seeds a file the adopter deleted. Adopter-asked.
-
-**Deliverable:** design-pending, a feature: a declined seed recorded where `update` reads it, `init` and `update` skipping it, the workflow seed keyed on a GitHub remote, with installer-smoke cases for the decline and its survival across an update.
-
-**Cost while deferred:** every update of a tree that deleted a seed writes it back, so the adopter deletes it again or commits a file it never runs. About one iteration with a spec stage. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading `needs_queue` and §What init seeds' when-absent rule. Owner lookup: `seed`, `create-once`, `re-seed` in this file and the disposed-findings record, none; owner installer/SPEC.md §What init seeds.
-
-**Push need (2026-12-01, inside the budget):** the mid-iteration push after build, shared with [install-commit-tamper-range](#install-commit-tamper-range) and [init-unselected-kit-dirs](#init-unselected-kit-dirs), since the hosted install-smoke legs run init and update on hosts no local run reaches.
-
-### install-commit-tamper-range
-
-[spec: SPEC-install-commit-tamper-range.md] [roadmap: next/reliability] [roadmap-summary: Keep the installer's own commit clean under the gate-tamper check a supervisor runs over history.]
-
-`init`'s one commit reds `check-gate-tamper --range`. Assertion A lets a gate file be co-staged only with meta paths, the `DELEGATION_KIT_META_PATHS` prefixes, the kit roots, root `*.md` and `checkwright.lock` (delegation-kit/SPEC.md §Verify after every agent commit), and the seeded `.github/workflows/gates.yml` is none of them. So a supervisor ranging over history holding the install commit reads a red the installer made. Adopter-asked.
-
-**Deliverable:** design-pending: split the install commit, or count the seeded workflow as meta, with the upgrade smoke running the range arm over the install commit.
-
-**Cost while deferred:** a supervisor's range run reds on every install carrying the workflow seed, which teaches it to discount the gate's verdict. About half an iteration with a spec stage. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading assertion A's meta set and the knob's default, and probed at spec: at the defaults the gate reds a fixture of a fresh install commit's paths, naming the seeded workflow alone. Owner lookup: `gate-tamper`, `install commit` in this file and the disposed-findings record; the icebox's [gate-tamper-consumer-gate-coverage](#gate-tamper-consumer-gate-coverage) is another finding; owner installer/SPEC.md §init.
-
-**Constraint (lead decision 2026-12-01, not a ruling):** whichever route the spec takes, a fresh install commit judges clean under `check-gate-tamper --range`, asserted in the consumer smoke rather than stated in prose.
-
-**Push need (2026-12-01, inside the budget):** the mid-iteration push after build, shared with [installer-seed-opt-out](#installer-seed-opt-out).
 
 ### init-unselected-kit-dirs
 
@@ -50,7 +24,7 @@ On a tree vendored by hand, a kit directory the profile and `--with-kit` leave o
 
 **Cost while deferred:** an adopter moving onto the installer meets unresolved reds with no cause named. About half a build session. Filed 2026-12-01 by installer-adoption-pass' close from its spec session's inbox bullet. Re-verified by reading that section's select-every-kit step and grepping `native/src/installer/` for such a check, none. Owner lookup: `hand-vendored`, `unselected` in this file and the disposed-findings record, none; owner installer/SPEC.md §Selecting kits and gates.
 
-**Push need (2026-12-01, inside the budget):** the mid-iteration push after build, shared with [installer-seed-opt-out](#installer-seed-opt-out), since the hosted install-smoke legs run the dry run's new lines.
+**Push need (2026-12-01, inside the budget):** the mid-iteration push after build, shared with `installer-seed-opt-out`, since the hosted install-smoke legs run the dry run's new lines.
 
 ### update-check-private-origin
 
@@ -1173,4 +1147,7 @@ Tree-bound hook arms have no docs/hooks page.
 The manual-install PowerShell attestation-verify block has not been run on a Windows host.
 
 ## Done
+
+- installer-seed-opt-out
+- install-commit-tamper-range
 

@@ -28,6 +28,7 @@ pub(super) const ARMS: &[Row] = &[
     row("install", "from the tarball, --offline", super::staging::install, 0),
     row("profile invariant", "", super::profiles::invariant, 0),
     row("seed arm", "the CI workflow init seeded, every profile", super::profiles::seed, 1),
+    row("seed opt-out arm", "{min}, the CI workflow declined and keyed on a remote", super::profiles::seed_opt_out, 1),
     row("close-surface arm", "the kits' capture logs declared in a vendored tree", super::carry::close_surface, 1),
     row("demo arm", "checkwright demo from the packed package, inside an installed {min} consumer", super::profiles::demo, 1),
     row("prove arm", "checkwright prove on a {min} consumer, then on {max}, and the placed binary's --prove", super::profiles::prove, 1),

@@ -1,9 +1,14 @@
 // spec: installer/SPEC.md §What init seeds — the CI workflow seed: one job calling the CI action at
 // the package's own repository and pack-stamped commit, written only where absent
 
+// consumer-value-exempt: the path the installer seeds, fixed by the installer rather than chosen by the consumer
 pub const PATH: &str = ".github/workflows/gates.yml";
 
 const CHECKOUT: &str = "actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0";
+
+// spec: installer/SPEC.md §What init seeds — the host every spelling `slug` accepts names, the one a
+// remote of the tree must be on for the workflow to be seeded
+pub const HOST: &str = "github.com";
 
 // spec: installer/SPEC.md §What init seeds — the `<owner>/<repo>` a GitHub `repository` URL names,
 // in any spelling npm accepts for one; anything else names no action a runner can fetch
@@ -101,6 +106,9 @@ mod tests {
             "github:o/r",
         ] {
             assert_eq!(slug(u).as_deref(), Some("o/r"), "{}", u);
+            if !u.starts_with("github:") {
+                assert_eq!(crate::remote_host::host(u).as_deref(), Some(HOST), "{}", u);
+            }
         }
         for u in ["", "https://gitlab.com/o/r", "https://github.com/o", "https://github.com/o/r/x", "github:o/r s"] {
             assert_eq!(slug(u), None, "{}", u);

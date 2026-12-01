@@ -23,5 +23,6 @@
 | `--without-kit` | `init`, `update` | remove a kit |
 | `--with-gate` | `init`, `update` | add a gate |
 | `--without-gate` | `init`, `update` | drop a gate |
+| `--without-seed` | `init`, `update` | decline a seed |
 | `--no-selection` | `init`, `update` | clear the selection |
 | `--user` | `init`, `update`, `uninstall` | install one arm for the user |
