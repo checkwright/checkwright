@@ -24,7 +24,9 @@ Pairs `install-hooks-linked-worktree`. `--install-hooks` places the hooks under 
 
 Both served hooks take the verdict, since `commit-msg` runs the same launcher.
 
-### (2) The opt-in states its reach {mechanical}
+The launcher paragraph re-phrases to match, since the verdict makes the launcher read more than it does: its sentence "reads no knob beyond `GATE_SDK_NATIVE_BIN`, and no file beyond the knob files and the chain record" gains `GATE_SDK_GATES_DIR`, the registry and `HEAD`, and §git-hook's "A placed hook therefore never judges" paragraph states the limit that follows. A launcher left on a previous build, a hook placed as a copy or a hard link a replacing writer left behind, has no verdict and so refuses as it does today; the verdict reaches a clone once its hooks are refreshed, as every launcher change does.
+
+### (2) The opt-in states its reach {mechanical} {user-facing: as delta 1 — the defined verdict's notice, printed so the adopter is told the reach}
 
 **Not yet applied** — gate-sdk/SPEC.md §install-hooks' receipt paragraph gains one line, printed before `Active hooks:` on every bare run: `install-hooks: these hooks run in every worktree of this clone; a worktree with no registry commits with no gate run (gate-sdk/SPEC.md §git-hook)`. The paragraph then states its grounds.
 
@@ -58,7 +60,8 @@ A `hook_launcher` unit case holds the `HEAD` test on an unborn branch, and anoth
 
 Roster probe: as point 2, over the tracked tree.
 
-- `gate-sdk/SPEC.md` §git-hook — the no-install verdict (delta 1).
+- `gate-sdk/SPEC.md` §git-hook — the no-install verdict, and the launcher paragraph's "reads no knob beyond `GATE_SDK_NATIVE_BIN`" and "A placed hook therefore never judges" sentences (delta 1).
+- `installer/SPEC.md` §The personal install's "What the hook is" paragraph — the launcher's no-install branch (delta 1).
 - `gate-sdk/SPEC.md` §install-hooks — the reach line and its grounds (delta 2), the cases (delta 4).
 - `installer/SPEC.md` §The personal install — the sibling sentence (delta 3).
 - `native/src/emit/hook_launcher.rs`, `native/src/emit/install_hooks.rs` — the test, the note and the line (deltas 1 and 2).

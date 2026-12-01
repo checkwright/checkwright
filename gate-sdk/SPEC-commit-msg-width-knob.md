@@ -45,7 +45,7 @@ Roster probe: as point 2, over the tracked tree.
 - `gate-sdk/SPEC.md` §Layout and configuration — the two knob bullets (delta 1).
 - `gate-sdk/SPEC.md` §check-commit-subject — the bounds paragraph and the widened invariant (delta 1).
 - `native/src/gates/commit_subject.rs` — the bounds and their unit tests (deltas 1 and 2).
-- `native/src/knobs/gate_sdk.rs` — the knobs' rows (delta 1).
+- `native/src/knobs/gate_sdk.rs` — the knobs' rows (delta 1); `native/src/gates/mod.rs`'s declared-knob list for the gate (`&["GATE_SDK_COMMIT_TYPES"]` today) and the `# spec:` invariant line in `gate-sdk/checks/check-commit-subject.gate` (delta 1).
 - `gate-sdk/gate-tests/check-commit-subject/` — the pair's knob files and messages (delta 2).
 - `scripts/gate-sdk-config.knobs` — unchanged: this repo binds no width. <!-- update-target-exempt: the default is the binding -->
 - `docs/gate-sdk/SPEC.md` — the generated mirror (delta 1).

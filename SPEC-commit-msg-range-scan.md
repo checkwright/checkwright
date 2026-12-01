@@ -1,6 +1,6 @@
 # SPEC amendment: commit-msg-range-scan
 
-Pairs `commit-msg-range-scan`. `check-commit-msg` and `check-commit-subject` each judge one prospective message, the `commit-msg` hook's file. So a consumer that places no hooks never runs either gate, and a message a rebase or cherry-pick rewrites never meets the hook. This amendment gives both gates a **range mode**, `--range <range>`, which judges the message of every commit in a git revision range with the same output and exit contracts. Its records name the commit and the line, never the line's text, because a range is judged where a CI log publishes it. This repo binds the mode in its gates job over each push's commits.
+Pairs `commit-msg-range-scan`. `check-commit-msg` and `check-commit-subject` each judge one prospective message, the `commit-msg` hook's file. So a consumer that places no hooks never runs either gate, and a message a rebase or cherry-pick rewrites never meets the hook. This amendment gives both gates a **range mode**, `--range <range>`, which judges the message of every commit in a git revision range with the exit contract of the hook mode and the output contract narrowed to what a CI log may publish (the records and the rewrite help below). Its records name the commit and the line, never the line's text, because a range is judged where a CI log publishes it. This repo binds the mode in its gates job over each push's commits.
 
 **What the tree does today**, each bullet with the probe that settled it:
 
@@ -16,7 +16,7 @@ Pairs `commit-msg-range-scan`. `check-commit-msg` and `check-commit-subject` eac
 
 **Not yet applied** — gate-sdk/SPEC.md §check-commit-msg gains a paragraph after its edges paragraph, and §check-commit-subject points to it:
 
-> **`--range <range>` judges every commit message in a revision range.** The value is one argument handed to `git rev-list --reverse`, so `<base>..<head>`, a single commit and every other rev-list range spelling work. A value opening `-` is refused at exit 2, so it can never be read as a rev-list option. A range git cannot resolve is refused at exit 2, naming it. Each commit's message is its stored message, `git log -1 --format=%B <commit>`, and is judged by the gate's own rule as a message file would be. The patterns are resolved as for a message file, and so is the roster. An empty range is a clean skip, `(not applicable: 0 commits in <range>)`.
+> **`--range <range>` judges every commit message in a revision range.** The value is one argument handed to `git rev-list --reverse`, so `<base>..<head>`, a single commit and every other rev-list range spelling work. A value opening `-` is refused at exit 2, so it can never be read as a rev-list option. A range git cannot resolve is refused at exit 2, naming it. Each commit's message is its stored message, `git log -1 --format=%B <commit>`, and is judged by the gate's own rule as a message file would be. The patterns are resolved as for a message file, and so is the roster. An empty range is a clean skip, `(not applicable: 0 commits in <range>)`. The form is `--range <range> [<pattern-file>…]` after the gate's own name, run through the one-gate form `bash gate-sdk/bin/run-gates.sh --only <gate> -- --range <range>`, so each gate is one invocation and a positional beyond the range is a pattern file as the hook mode's is.
 >
 > - **A record names the commit and the line, never the text.** `check-commit-msg` prints `<short-sha>:<line>: pattern <position>`, where `<position>` is the matching pattern's 1-based ordinal among the live patterns of the pattern files in knob order. `check-commit-subject` prints `<short-sha>: the subject does not parse as <type>(<scope>)?!?: <summary>`. Its help names `GATE_SDK_COMMIT_TYPES`, never the subject. The hook mode keeps printing the line: its reader is the author at their own terminal.
 > - **Its help names the rewrite, not the re-issue.** These commits already exist, so the hook mode's re-issue remedy does not apply. The help says: reword each named commit before it is pushed (`git rebase -i <base>`), and for a commit already pushed, follow the repository's own history-rewrite process.
@@ -41,17 +41,17 @@ These are the entry's per-gate fixture cases, carried by a scenario because a fi
 ## Producers and consumers
 
 - **`--range`.** Producer: the caller, here the workflow step (delta 2). Consumers: both gates' range arms (delta 1).
-- **The range records.** Producer: both gates (delta 1). Consumer: the CI log's reader. The SARIF log does not apply: the gates run outside `--run`.
+- **The range records.** Producer: both gates (delta 1). Consumer: the CI log's reader. The one-gate form is a `--run`, so `--json` and the SARIF file reach it as for any `--only` run.
 - **Point 2, roster-holding readers.** The surfaces that state what the commit-message gates cover, and the workflow (all deltas). Roster probe: `git grep -n -e 'history-scan backstop' -e 'hosted-attestation rung' -- gate-sdk/SPEC.md; git grep -n -e 'check-commit-msg' -- .github/workflows`.
 - **Point 5, narrowing.** None: the hook mode and the no-argument skip are unchanged.
-- **Point 6, every member.** The mode covers both `commit-msg`-tier gates, the only members that judge a message. `commit-msg-width-knob`'s bounds ride the subject gate's rule, so the range mode judges them too (gate-sdk/SPEC-commit-msg-width-knob.md).
+- **Point 6, every member.** The mode covers the two `commit-msg`-tier gates that judge a message alone. `check-stamp-subject` and `check-dispatch-entry` are also `commit-msg`-tier but judge the message against staged state a past commit lacks, so they are left out. `commit-msg-width-knob`'s bounds ride the subject gate's rule, so the range mode judges them too (gate-sdk/SPEC-commit-msg-width-knob.md).
 
 ## Existing sections updated
 
 Roster probe: as point 2, over the tracked tree.
 
 - `gate-sdk/SPEC.md` §check-commit-msg — the range paragraph and the re-phrased deferral (delta 1).
-- `gate-sdk/SPEC.md` §check-commit-subject — the pointer to the range mode (delta 1).
+- `gate-sdk/SPEC.md` §check-commit-subject — the pointer to the range mode, and its "refusal ends with the shared re-issue remedy" sentence and §check-commit-msg's re-issue remedy paragraph, each scoped to the hook mode (delta 1).
 - `native/src/gates/commit_msg.rs`, `native/src/gates/commit_subject.rs` — the arm, the records and the unit tests (deltas 1 and 3).
 - `.github/workflows/gates.yml` — the range step (delta 2).
 - `gate-sdk/gate-tests/commit-msg-range.test.sh` — the scenario (delta 3).

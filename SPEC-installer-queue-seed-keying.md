@@ -40,7 +40,7 @@ Every gate listed in the second bullet above gains the line naming its kit's que
 
 **Not yet applied** —
 
-- A crate unit test in `native/src/installer/recipe.rs` is the census holding the declaration's behaviour. For every `checks/` member of the payload's kits that couples a knob resolving to a create-once seed's path, it runs the member on a scratch tree without that path. It asserts that a member declaring `# requires:` there does not pass, and that a `zero-config` member declaring nothing does.
+- A crate unit test in `native/src/installer/recipe.rs` is the census holding the declaration's behaviour. For every `checks/` member of the payload's kits that couples a knob resolving to the queue's seed path, it runs the member on a scratch tree without that path. It asserts that a member declaring `# requires:` there does not pass, and that a `zero-config` member declaring nothing does.
 
   **Inferred, cannot run before build:** — every such member runs on a scratch tree inside a unit test; where a member's input is out of a unit test's reach, the census names it in a skip list the test holds to the members it cannot run.
 - `--installer-smoke` gains three cases: a `starter` selection `--with-kit canon-kit` seeds no queue and its battery is green; the `workflow` profile seeds the queue; and a run after the seeded queue is deleted re-creates it and prints the re-seeded line naming its reader.
@@ -65,6 +65,9 @@ Roster probe: as point 2, over the tracked tree.
 - `installer/SPEC.md` §What init seeds — the queue paragraph, its grounds and the deleted-seed sentence (delta 2).
 - `native/src/installer/recipe.rs`, `native/src/installer/init.rs` — the predicate, the dry plan and the re-seeded line (delta 2), the census (delta 3).
 - `installer/SPEC.md` §The consumer smoke and `native/src/emit/installer_smoke/` — the three cases (delta 3).
+- `native/src/install.rs` (the `queue-source` op, which takes `--kits` only) and `installer/SPEC.md`'s account of it, with `native/src/emit/installer_smoke/profiles.rs` and the smoke's queue post-condition ("a profile whose kit set reads the queue file must have one") — the op reads the same predicate and takes the registry operand, or the post-condition goes stale (delta 2).
+- `companion/SPEC.md`'s `prose` profile sentence ("seeds only a task-queue skeleton") and `installer/SPEC.md` §Profiles' "`prose` reads the queue and ships no template" — `prose` no longer seeds a queue (delta 2).
+- The directive's registration as a header directive: `native/src/gates/comment_tier.rs`'s `SHELL_COLON` (a `# requires:` header line must not red `check-comment-tier`), `native/src/registry.rs`'s header-directive readers beside `PROJECTION` (a `REQUIRES` reader), `canon-kit/SPEC.md`'s reader list of header directives, and `gate-sdk/SPEC.md`'s "All three are ruled at §The install disposition" sentence, its `couples_knob_names` sentence and §check-install-disposition's assertion count (delta 1).
 - `installer/SPEC.md` §Selecting kits and gates — unchanged: the decline and the recorded selection already hold. <!-- update-target-exempt: decline semantics unchanged -->
 - `canon-kit/SPEC.md` §check-amendment-queue — unchanged: its absent-subject rule is why it declares nothing. <!-- update-target-exempt: declares no requirement -->
 - `docs/gate-sdk/SPEC.md`, `docs/installer/SPEC.md` — the generated mirrors (deltas 1 and 2).

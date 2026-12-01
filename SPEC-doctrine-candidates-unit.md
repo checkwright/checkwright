@@ -1,20 +1,20 @@
 # SPEC amendment: doctrine-candidates-unit
 
-Pairs `doctrine-candidates-unit`. This lands the twelve accepted doctrine candidates as one unit in `doctrine-kit/DOCTRINE.md`. Two candidates merge into one rule, giving six new craft rules. One clause folds into an existing craft rule, and one extension lands on another. There are three extensions to methodology rules and one new methodology rule, *Adopt, then feed back*. The new methodology rule absorbs this repo's resident Existing-tool-first line in `CLAUDE.md`, which retires in the same commit the digest bullet lands in, so the resident surface stays flat. Rules are placed and cited by title. The merged file's numbering is derived from the order, and no surface cites a number.
+Pairs `doctrine-candidates-unit`. This lands the twelve accepted doctrine candidates, counted with the merged pair as one, as one unit in `doctrine-kit/DOCTRINE.md`. Two candidates merge into one rule, giving six new craft rules. One clause folds into an existing craft rule, and one extension lands on another. There are three extensions to methodology rules and one new methodology rule, *Adopt, then feed back*. The new methodology rule absorbs this repo's resident Existing-tool-first line in `CLAUDE.md`, which retires in the same commit the digest bullet lands in, so the resident surface stays flat. Rules are placed and cited by title. The merged file's numbering is derived from the order, and no surface cites a number.
 
 **What the tree does today**, each bullet with the probe that settled it:
 
-- `DOCTRINE.md` is unchanged since v0.63.0, so the candidates' v0.63.0 rule numbers resolve against the file as it stands (`git diff --stat v0.63.0 -- doctrine-kit/`, empty). They resolve to:
+- `DOCTRINE.md` is unchanged since v0.63.0, so the candidates' v0.63.0 rule numbers resolve against the file as it stands (`git diff --stat v0.63.0 -- doctrine-kit/DOCTRINE.md`, empty). They resolve to:
   - rule 2, *Enforcement-first*;
   - rule 12, *Probe-before-assertion*;
   - rule 13, *Policy-as-choice*;
   - rule 16, *Test from the real consumer's runtime*;
   - rule 26, *An assertion reports the size of the set it ranged over*;
   - rule 27, *A third-party tool's behavior is a configuration question first*.
-- No live tracked surface cites a doctrine rule by number. Only released posts do, and they are history (`git grep -n -i 'rule [0-9][0-9]'`, read).
+- No live tracked surface cites a doctrine rule by number. Only released posts do, and they are history (`git grep -n -i -E 'rule [0-9]+'`, read; the one live hit, `.workflow/audit-roster.txt`'s citation of rule 1, names a rule the insertions do not renumber).
 - The methodology digest is derived from each rule's `*Digest:*` trailer, and every craft rule carries exactly one `*Stages:*` trailer. `check-doctrine-registration` holds the agent file's digest in lockstep by name and by text (doctrine-kit/SPEC.md §install-doctrine; §check-doctrine-registration, assertions B to F).
 - `init` rewrites the doctrine block on every run, so an adopter's digest regenerates when it re-runs `init` at a new version (installer/SPEC.md, *A declined seed*).
-- `CLAUDE.md` carries the resident Existing-tool-first line under Housekeeping, and no other tracked surface names it (`git grep -n 'Existing-tool-first'`).
+- `CLAUDE.md` carries the resident Existing-tool-first line under Housekeeping, and `.claude/commands/lead.md`'s ruling-config paragraph cites it as "CLAUDE.md §Housekeeping's Existing-tool-first check" (`git grep -n 'Existing-tool-first' -- ':!docs/posts'`).
 
 ## What changes
 
@@ -112,12 +112,12 @@ The line's instances, this repo's kits and an adopter's engine, are this repo's 
 
 The extended rule's `*Stages:*` trailer already names validate, so it is unchanged.
 
-### (5) The lockstep and the retired line {mechanical}
+### (5) The lockstep and the retired line {mechanical} {user-facing: as delta 2 — the resident line's absorption; an adopter's digest moves at its next init run}
 
 **Not yet applied** — in the commit that lands deltas 1 to 4, three things happen.
 
 - `bash gate-sdk/bin/run-gates.sh --install-doctrine` regenerates `CLAUDE.md`'s marker block, so the new bullet is derived and assertions B, C, E and F hold.
-- The `CLAUDE.md` Housekeeping line `**Existing-tool-first (any session):**` is deleted.
+- The `CLAUDE.md` Housekeeping line `**Existing-tool-first (any session):**` is deleted, and `.claude/commands/lead.md`'s citation of it ("runs CLAUDE.md §Housekeeping's Existing-tool-first check") retargets to doctrine-kit/DOCTRINE.md §Adopt, then feed back, which absorbs it.
 - The generated doctrine mirror is regenerated.
 
 An adopter's digest moves at its next `init` run, which rewrites the block. A vendoring adopter that has not re-run it reds assertion B with the install remedy. That is the upgrade path the kit already advertises. The change is additive, so it owes no migration beyond that run.
@@ -145,6 +145,7 @@ Roster probe: as point 2, over the tracked tree.
 
 - `doctrine-kit/DOCTRINE.md` — the extensions, the new rules, the fold and the pointer (deltas 1 to 4).
 - `CLAUDE.md` — the regenerated digest block and the retired Housekeeping line (delta 5).
+- `.claude/commands/lead.md` — the ruling-config paragraph's citation of the retired line, retargeted to *Adopt, then feed back* (delta 5).
 - `docs/doctrine-kit/DOCTRINE.md` — the generated mirror (delta 5).
 - `doctrine-kit/SPEC.md` — unchanged: it owns the mechanism, and no rule statement lives there. <!-- update-target-exempt: the deliverable's mechanism is unchanged -->
 

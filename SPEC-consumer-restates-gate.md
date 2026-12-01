@@ -9,7 +9,7 @@ Pairs `consumer-restates-gate`. Content-tiering's instruction-surface sentence s
 - `check-prose-tells` assertion B reds a consumer-extended phrase list, case-insensitively, over the prose-tell surfaces. It strips inline code, and its surface set also arms the other assertions, A to F (canon-kit/SPEC.md §check-prose-tells).
 - canon-kit's knobs are static array and scalar rows. A glob-array corpus knob couples as `knob:<NAME>`. A valve takes a mandatory reason in the shared exempt window (canon-kit/SPEC.md §Layout and configuration; §The shared spec adapters).
 - `check-shim-restatement` reds a binding shim sharing a long n-gram with the agent file or a kit template. It is the shim-tier member of the family, and it has no consumer pattern (lifecycle-kit/SPEC.md §check-shim-restatement).
-- No gate reads a consumer-declared ERE list over consumer-declared files and reds a match. Owner lookup: `git grep -n -e 'PATTERNS' -- canon-kit/SPEC.md gate-sdk/SPEC.md` finds the commit-message and strings-shape lists, each bound to its own corpus.
+- No match for a gate reading a consumer-declared ERE list over consumer-declared instruction surfaces. The nearest members are `check-portability-floor` (an ERE roster over a corpus-pathspec knob, with a per-site valve; gate-sdk/SPEC.md §check-portability-floor) and `check-tree-terms` (over every tracked file), each bound to its own invariant and corpus, and the commit-message and strings-shape lists likewise (`git grep -n -e 'PATTERNS' -- canon-kit/SPEC.md gate-sdk/SPEC.md`).
 
 ## What changes
 
@@ -23,12 +23,12 @@ Pairs `consumer-restates-gate`. Content-tiering's instruction-surface sentence s
 >
 > - **Corpus:** files matching `CANON_KIT_RESTATEMENT_PATTERN_GLOBS`, an array of globs expanded like every canon-kit glob knob, default empty.
 > - **Patterns:** `CANON_KIT_RESTATEMENT_PATTERNS`, an array of POSIX EREs (gate-sdk/SPEC.md §The POSIX ERE matcher), default empty. Each is a case-sensitive search over one line. A pattern the engine refuses is malformed config, refused at exit 2 by the kit's table validator.
-> - **Every line is read, fenced or not.** A restated command in a fence is a restatement. Two kinds of line are held out. Generated `<!-- name:begin -->`…`<!-- name:end -->` regions are byte-gated elsewhere. A line carrying the valve is a deliberate copy.
+> - **Every line is read, fenced or not.** A restated command in a fence is a restatement. Two kinds of line are held out. Generated `<!-- name:begin -->`…`<!-- name:end -->` regions are byte-gated elsewhere. A line carrying the valve with a reason is a deliberate copy.
 > - **Valve:** `restatement-exempt: <reason>` on the matching line or the one above, in the shared exempt window (§The shared spec adapters). The reason is mandatory, and a reasonless valve exempts nothing and is named in the finding.
 >
 > **Red** is one finding per matching line and pattern: `<file>:<line>: CANON_KIT_RESTATEMENT_PATTERNS[<n>]`, then the line. The help says: replace the restated text with a pointer to the surface that owns it, and keep a copy that must stay with a `restatement-exempt:` reason. The clean line counts files, lines and patterns. An empty corpus knob or an empty pattern knob is a clean skip, `not applicable: no surface declared` or `not applicable: no pattern declared`. **Exit 3:** an unreadable file.
 >
-> `tier=precommit`, and the descriptor couples `knob:CANON_KIT_RESTATEMENT_PATTERN_GLOBS`. `install: zero-config`, since the empty default scans nothing, and `# armed-by:` names both knobs.
+> `tier=precommit`, and the descriptor couples `knob:CANON_KIT_RESTATEMENT_PATTERN_GLOBS`. `install: zero-config`, since the empty default scans nothing, and one `# armed-by: CANON_KIT_RESTATEMENT_PATTERN_GLOBS` line, since the grammar takes one knob (gate-sdk/SPEC.md §The install disposition): an empty `CANON_KIT_RESTATEMENT_PATTERNS` is the clean line's own `not applicable: no pattern declared`.
 >
 > **Why a gate of its own.** `check-prose-tells`' phrase list is case-insensitive and literal, strips code, and arms six other assertions over the same surfaces. A consumer binding its instruction surfaces there would buy every prose tell with them. **Honest limit:** the gate holds what was declared. A restatement nobody spelt as a pattern, or one paraphrased past its pattern, stays the authoring read.
 
@@ -71,7 +71,9 @@ Unit tests hold the two not-applicable skips and the refusal of an ERE the engin
 Roster probe: as point 2, over the tracked tree.
 
 - `canon-kit/SPEC.md` §check-restatement-patterns — new (delta 1).
-- `canon-kit/SPEC.md` §Layout and configuration — the two knob rows (delta 1).
+- `canon-kit/SPEC.md` §Layout and configuration — the two knob rows (delta 1). Their `RESTATEMENT_` prefix is shared with `CANON_KIT_RESTATEMENT_PAGES`, a different gate's knob, and the two empty-corpus clean lines differ (`0 page(s)` there, `not applicable: …` here) (delta 1).
+- `canon-kit/README.md`'s `<!-- gate-roster -->` row (held in name-parity by `check-readme-roster`), `canon-kit/smoke/install.sh`'s registration block (or a `# smoke-unregistered:` valve, `check-kit-registration`), and `native/src/gates/mod.rs`'s module and dispatch row (delta 3).
+- The generated `docs/canon-kit/README.md`, `docs/check-graph.html` and `docs/enforcement.md` (docs/generated-projections.md) (delta 3).
 - `doctrine-kit/DOCTRINE.md` — *Content-tiering / SSOT*'s *Enforced by* (delta 2).
 - `native/src/gates/restatement_patterns.rs` — the module and its unit tests (deltas 1 and 4).
 - `native/src/knobs/canon_kit.rs` — the knob rows (delta 1).

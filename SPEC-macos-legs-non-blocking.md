@@ -15,19 +15,19 @@ Pairs `macos-legs-non-blocking`. A hosted runner class that no job acquires for 
 
 ### (1) The runner class {design-bearing} {user-facing: the entry's operator direction — the macOS legs stop gating the next stage step, non-blocking and still reported, read at release — and the lead's policy-as-choice constraint, the class off by default}
 
-**Not yet applied** — gate-sdk/SPEC.md §Layout and configuration's `GATE_SDK_NATIVE_RUNNERS_FILE` row re-phrases its grammar: one `<target> <runner> [<class>]` line per live line. `<class>` is `binding`, the default when the token is absent, or `advisory`, and any other token is refused by the reader with the line. A row's grounds sentence follows the runner-selection sentence:
+**Not yet applied** — gate-sdk/SPEC.md §Layout and configuration's `GATE_SDK_NATIVE_RUNNERS_FILE` row re-phrases its grammar: one `<target> <runner> [<class>]` line per live line. `<class>` is `binding`, the default when the token is absent, or `advisory`, and any other token is refused by the roster step, which names the line (the reader returns 1 and prints nothing, as every map reader does). A row's grounds sentence follows the runner-selection sentence:
 
 > The class is when a run of the triple's platform jobs is read. A `binding` triple's jobs run in the run the push-done read watches. An `advisory` triple's jobs run in a run of their own, reported on the commit and read at release, so a runner class that stalls holds nothing but itself. It is a runner fact and not a support state: an advisory triple is published like any joined one, where a held triple is not.
 
 `gate-sdk/lib/gate.sh` gains `gate_native_runner_class <target>`, the map's second reader beside `gate_native_runner`, printing `binding` or `advisory` and returning 1 on a target the map does not name or a class token it does not know. The native/runners.list header re-phrases its grammar line. This repo binds both darwin triples `advisory`.
 
-### (2) The platform legs become one called workflow {design-bearing}
+### (2) The platform legs become one called workflow {design-bearing} {user-facing: as delta 1 — the operator direction that the macOS legs stop gating the next stage step; the workflow layout is the means}
 
-**Not yet applied** — the platform jobs, `native-artifacts-roster`, `native-artifacts`, `crate-tests-windows`, `crate-tests-unix` and every install-smoke leg, move out of `.github/workflows/gates.yml` into `.github/workflows/platform-legs.yml`, a workflow run only through `on: workflow_call` with one input, `class`. Each job's body moves unchanged. The roster step reads the class of each declared triple through `gate_native_runner_class` and keeps only the triples of the called class in every output, `legs`, `index`, `pwsh_legs`, `pwsh_parts` and `unix_legs`. A leg whose triple is not in its class's `index` is skipped by a job-level `if:`, and a class with no triple skips its producer and every leg, where the roster step today refuses an empty `legs`; an empty declaration still reds, read over both classes. `gates.yml` calls it with `class: binding`. A new `.github/workflows/advisory.yml`, on the push trigger `gates.yml` carries, calls it with `class: advisory`. Moving a triple between classes is a map edit and no workflow edit, the property the held bit already has.
+**Not yet applied** — the platform jobs, `native-artifacts-roster`, `native-artifacts`, `crate-tests-windows`, `crate-tests-unix` and every install-smoke leg, move out of `.github/workflows/gates.yml` into `.github/workflows/platform-legs.yml`, a workflow run only through `on: workflow_call` with one input, `class`. Each job's body moves unchanged. The roster step reads the class of each declared triple through `gate_native_runner_class` and keeps only the triples of the called class in every output, `legs`, `index`, `pwsh_legs`, `pwsh_parts` and `unix_legs`. A leg whose triple is not in its class's `index` is skipped by a job-level `if:`, and a class with no triple skips its producer and every leg, where the roster step today refuses an empty `legs`; an empty declaration still reds, read over both classes, and so does the roster step's refusal of a declaration naming no Windows triple (`pwsh_legs`), which is read over both classes too; the Windows bootstrap jobs skip on an empty class. `gates.yml` calls it with `class: binding`. A new `.github/workflows/advisory.yml`, on the push trigger `gates.yml` carries, calls it with `class: advisory`. Moving a triple between classes is a map edit and no workflow edit, the property the held bit already has.
 
 installer/SPEC.md §The consumer smoke re-phrases its CI-legs paragraph: the legs live in the called workflow, each class's run carries the legs of its class, and a leg needs only its class's producer. **Honest limit:** within one class a stalled producer leg still holds that class's other legs, since a `needs` cannot name one matrix leg, and splitting the producer per triple would spell each triple in a workflow. A binding runner class that stalls is moved to `advisory` in the map.
 
-### (3) The push-done read and the release read {design-bearing}
+### (3) The push-done read and the release read {design-bearing} {user-facing: as delta 1 — non-blocking and still reported, read at release}
 
 **Not yet applied** —
 
@@ -60,6 +60,8 @@ Roster probe: as point 2, over the tracked tree.
 - `.github/workflows/gates.yml` — the platform jobs leave; one call remains (delta 2).
 - `.github/workflows/platform-legs.yml`, `.github/workflows/advisory.yml` — new (delta 2).
 - `.claude/commands/close.md`, `CLAUDE.md`, `RELEASING.md` — the reads (delta 3).
+- `.claude/agents/hotfix-session.md` (the hotfix's watch of every run it triggers) and `lifecycle-kit/SPEC.md` §The hotfix policy (the same sentence), plus its `docs/lifecycle-kit/SPEC.md` mirror — the push-done read (delta 3).
+- `native/targets.list` (the producer's home named at the join-state header and the roster job's prose) and the `native/runners.list` header prose naming `gates.yml` as the producer's home — the producer's new workflow (delta 2).
 - `scripts/core-files.list`, `scripts/gate-sdk-config.knobs`, `docs/install-parity-contracts.md` — the registrations (delta 4).
 - `.github/workflows/publish.yml` — unchanged: it builds every mapped triple whatever its class. <!-- update-target-exempt: reads the runner token alone -->
 - `docs/requirements.md` — unchanged: every joined system is still built and installed on every push. <!-- update-target-exempt: the per-push claim still holds -->

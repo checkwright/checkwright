@@ -18,7 +18,7 @@ Pairs `validate-reuses-ci-verdicts`. A validate run re-runs every configured sui
 
 **Not yet applied** — §bin/run-validate.sh's step 2 re-phrases: per suite, the spine first asks the reuse read, and runs the suite only where it answers no. A paragraph follows the step list:
 
-> **A suite may be reused instead of run.** Where `EVIDENCE_KIT_REUSE_SUITES` names the suite, the spine reads the manifest's line for it under the current run key, local or imported, and reuses it when all of these hold: its `verdict` is `clean` and its `tree` is `clean`; its `cmd=` equals the suite's command digest as this tree resolves it; its `commit=` is `HEAD` or an ancestor of it; `git diff --quiet <commit> HEAD -- . ` with one `:(exclude)<pathspec>` per `EVIDENCE_KIT_REUSE_IGNORE` element exits 0, and the tracked worktree reads clean, so the content the suite would run on is the content that line judged outside the declared paths; its date is the run's date; and no `EVIDENCE_KIT_CONTROLS` entry names the suite, since an imported line carries no control line and a reused one would leave the control unwitnessed. A reused suite is no suite the run covered: its line stays where it is, it adds no line to the batch, it is left out of the run's Statement, and the run prints `run-validate: <suite> reused — clean at <short-commit>, content equal outside EVIDENCE_KIT_REUSE_IGNORE`. A run whose every suite is reused renders no Statement and says so on stderr, since a Statement with no suite is no run.
+> **A suite may be reused instead of run.** Where `EVIDENCE_KIT_REUSE_SUITES` names the suite, the spine reads the manifest's line for it under the current run key, local or imported, and reuses it when all of these hold: its `verdict` is `clean` and its `tree` is `clean`; its `cmd=` equals the suite's command digest as this tree resolves it; its `commit=` is `HEAD` or an ancestor of it; `git diff --quiet <commit> HEAD -- . ` with one `:(exclude)<pathspec>` per `EVIDENCE_KIT_REUSE_IGNORE` element exits 0, and the tracked worktree reads clean, so the content the suite would run on is the content that line judged outside the declared paths; its date is the run's date; and no `EVIDENCE_KIT_CONTROLS` entry names the suite, since an imported line carries no control line and a reused one would leave the control unwitnessed. A reused suite is no suite the run covered, so step 3's "one evidence line per suite" re-phrases to one per suite that ran: its line stays where it is, it adds no line to the batch, it is left out of the run's Statement, and the run prints `run-validate: <suite> reused — clean at <short-commit>, content equal outside EVIDENCE_KIT_REUSE_IGNORE`. A run whose every suite is reused renders no Statement and says so on stderr, since a Statement with no suite is no run.
 
 > **Why the tree and not the commit.** A verdict is about the content a suite ran on, and the commit validate runs at is never the commit CI ran at: its own entry stamp is a commit. Equal content outside a declared set is the narrowest key that survives that stamp. The declared set is the consumer's statement that the reused suites do not read those paths, a claim the kit cannot check, so it ships empty and an empty set keys on identical content.
 
@@ -26,26 +26,26 @@ Pairs `validate-reuses-ci-verdicts`. A validate run re-runs every configured sui
 
 **Honest limit.** The date condition is conservative: a CI run dated the day before the run is not reused though assertion A might accept it, and the suite re-runs. The command digest binds the argv and not the host or the environment, so a CI verdict reused here was judged on CI's host; that is the reuse the knob selects, and `origin=imported` keeps it visible.
 
-### (2) The knobs {mechanical}
+### (2) The knobs {mechanical} {user-facing: as delta 1 — the reuse a consumer selects, off by default}
 
 **Not yet applied** — §Layout and configuration gains two rows after `EVIDENCE_KIT_IMPORTED_RUNS`:
 
 > - `EVIDENCE_KIT_REUSE_SUITES` (array, default empty): the suites the spine may reuse instead of run (§bin/run-validate.sh). Empty reuses nothing.
 > - `EVIDENCE_KIT_REUSE_IGNORE` (array of git pathspecs, default empty): the paths whose difference between a line's commit and `HEAD` does not stop a reuse. Empty requires identical content.
 
-`native/src/knobs/evidence_kit.rs` gains both, and the spine's declared knob roster names both. §Producers and consumers gains the reuse read as a consumer of the suite line.
+`native/src/knobs/evidence_kit.rs` gains both, and the spine's declared knob roster names both. A `EVIDENCE_KIT_REUSE_SUITES` element outside `EVIDENCE_KIT_SUITES`, and a `EVIDENCE_KIT_REUSE_IGNORE` element that is no valid pathspec, is refused at exit 2 by the knob validator, as the suite list's own members are (evidence-kit/SPEC.md §Layout and configuration, the validator list). §Producers and consumers gains the reuse read as a consumer of the suite line.
 
 ### (3) The cases {design-bearing}
 
 **Not yet applied** — unit tests in `native/src/emit/run_validate.rs` over a scratch repository: a clean line at `HEAD` is reused; a line one commit behind whose commit touched only an ignored path is reused; one whose commit touched another path runs; a `cmd=` mismatch, a `tree=modified` line, a `new-failures` line, an earlier date, a suite outside `EVIDENCE_KIT_REUSE_SUITES` and a suite with a declared control each run; an empty `EVIDENCE_KIT_REUSE_SUITES` runs every suite and reads no line. `evidence-kit/smoke/install.sh` gains one end-to-end case: a run, a commit touching only an ignored path, a second run reporting the suite reused and the manifest byte-identical.
 
-### (4) This repo's binding {design-bearing}
+### (4) This repo's binding {design-bearing} {user-facing: as delta 1 — the operator authorization to accept a green CI verdict for an identical tree}
 
 **Not yet applied** —
 
 - `scripts/evidence-config.knobs` binds `EVIDENCE_KIT_IMPORTED_RUNS = accept`, `EVIDENCE_KIT_REUSE_IGNORE[] = .workflow/` and `EVIDENCE_KIT_REUSE_IGNORE[] = TASK-QUEUE.md`, the two paths validate's own stamps and Done moves write, and `EVIDENCE_KIT_REUSE_SUITES` naming the suites CI runs below. `gates` is never named: the battery reads both ignored paths.
 - `.github/workflows/gates.yml`'s `gates` job replaces its fixture-suite and guard-test steps with one `--run-validate` whose `EVIDENCE_KIT_LOCAL_KNOB_FILE` points at an overlay the step writes, naming the fixture suites, `guard_tests`, `index_tests` and `native_crate` and an `EVIDENCE_KIT_STATEMENT_FILE` under the runner's temp directory; the job uploads the Statement as the artifact `gate-run-gates`. The `x86_64-unknown-linux-gnu` install-smoke leg runs its smoke the same way for `installer_smoke` and uploads `gate-run-installer-smoke`; under the `macos-legs-non-blocking` amendment (SPEC-macos-legs-non-blocking.md) that leg lives in the called platform workflow, and this step moves with it unchanged. Where this amendment lands first, the step sits in `gates.yml` and moves at that one's landing. An overlay's indexed `EVIDENCE_KIT_SUITES` replaces the tracked value whole (`EVIDENCE_KIT_LOCAL_KNOB_FILE=<overlay naming one suite> checkwright-gates --emit-knob-values EVIDENCE_KIT_SUITES` prints that suite alone).
-- `scripts/ci-gate-run.sh` prints, one per line, each Statement artifact of the `gates` run for a commit, its operand, fetched with `gh run download`. `.claude/commands/validate.md`'s suites binding re-phrases: once the push's run is read (lifecycle-kit/SPEC.md §The state machine, the handed-forward read of the `validate-concurrent-with-ci` amendment, lifecycle-kit/SPEC-validate-concurrent-with-ci.md), import each Statement with `--import-gate-run -`, then run `--run-validate`, which reuses what the import recorded and runs the rest.
+- `scripts/ci-gate-run.sh` prints, one per line, each Statement artifact of the `gates` run for a commit, its operand, fetched with `gh run download`. `.claude/commands/validate.md`'s suites binding re-phrases: once the push's run is read (lifecycle-kit/SPEC.md §The state machine, the handed-forward read of the `validate-concurrent-with-ci` amendment, lifecycle-kit/SPEC-validate-concurrent-with-ci.md), import each Statement with `--import-gate-run -`, commit the import (it writes the tracked manifest, and the reuse read requires a clean tracked worktree), then run `--run-validate`, which reuses what the import recorded and runs the rest.
 
 ## Producers and consumers
 
@@ -60,7 +60,7 @@ Pairs `validate-reuses-ci-verdicts`. A validate run re-runs every configured sui
 
 Roster probe: as point 2, over the tracked tree.
 
-- `evidence-kit/SPEC.md` §bin/run-validate.sh — step 2, the reuse paragraph, the grounds and the knob roster (delta 1).
+- `evidence-kit/SPEC.md` §bin/run-validate.sh — step 2, step 3's per-suite evidence line, the reuse paragraph, the grounds and the knob roster (delta 1).
 - `evidence-kit/SPEC.md` §Layout and configuration — the two rows (delta 2).
 - `evidence-kit/SPEC.md` §Producers and consumers — the reuse read (delta 2).
 - `native/src/emit/run_validate.rs` and the kit's knob table — the read, the rows and the cases (deltas 1 to 3).

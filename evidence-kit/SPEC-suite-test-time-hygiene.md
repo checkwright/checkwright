@@ -67,7 +67,7 @@ It settles the timing format first. The parsed line gains an optional `time=<sec
 
 The spine paragraph's *never retries* re-phrases to name the flake reading as an observation (see Retired spellings).
 
-### (4) The action and the exit {design-bearing}
+### (4) The action and the exit {design-bearing} {user-facing: as delta 1 — the lead's policy-as-choice: off, report or fail selectable, default report}
 
 **Not yet applied** — §Layout and configuration gains:
 
@@ -84,7 +84,7 @@ The table validator refuses each of the following at exit 2, before the claim:
 
 The declared-families sentence and the arm's roster grow to five families, and `--run-validate`'s declared knob roster gains the three names.
 
-**This repo binds none of the four.** Its native crate suite runs on the stable toolchain under `exit-code`, so it has no time to read. Its fixture suites are one scenario per suite. So the default is its binding.
+**This repo binds none of the three.** Its native crate suite runs on the stable toolchain under `exit-code`, so it has no time to read. Its fixture suites are one scenario per suite. So the default is its binding.
 
 ### (5) The cases {design-bearing}
 
@@ -119,12 +119,13 @@ Roster probe: as point 2, over the tracked tree.
 
 - `evidence-kit/SPEC.md` §Layout and configuration — the grammar, the arm, the two families, the action, and the families sentence (deltas 1 to 4).
 - `evidence-kit/SPEC.md` §The evidence adapters — the parsed-line grammar (delta 1).
+- `evidence-kit/SPEC.md`'s two-arm sentences (under *Suite granularity is a floor*, "The kit ships two parser arms … Both declare", and the adapter-refusal paragraph's naming of the two arms) and §Producers and consumers (the time reading, the two families and the action) (deltas 1 to 4); `gate-sdk/SPEC.md`'s empty-roster paragraph naming `--emit-parse-gates-log` and `--emit-parse-smoke-log` (delta 1); `evidence-kit/README.md`'s optional-feature steps (delta 4).
 - `evidence-kit/SPEC.md` §bin/run-validate.sh — the budget and flake paragraphs, the re-phrased spine sentence, the exit contract and the declared roster (deltas 2 to 4).
 - `native/src/emit/parse_libtest_json.rs`, `native/src/emit/mod.rs` — the arm and its row (delta 1).
 - `native/src/emit/run_validate.rs`, `native/src/evidence.rs` — the readings and the re-runs (deltas 2 to 4).
 - `native/src/knobs/evidence_kit.rs` — the rows and the validator (delta 4).
 - `evidence-kit/gate-tests/hygiene-readings.test.sh`, `evidence-kit/gate-tests/evidence-lib.test.sh` — the cases (delta 5).
-- `scripts/evidence-config.knobs` — unchanged: this repo binds none of the four. <!-- update-target-exempt: the default is the binding -->
+- `scripts/evidence-config.knobs` — unchanged: this repo binds none of the three. <!-- update-target-exempt: the default is the binding -->
 - `docs/evidence-kit/SPEC.md` — the generated mirror (deltas 1 to 4).
 
 ## Retired spellings

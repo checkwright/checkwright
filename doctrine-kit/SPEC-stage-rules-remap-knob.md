@@ -1,6 +1,6 @@
 # SPEC amendment: stage-rules-remap-knob
 
-Pairs `stage-rules-remap-knob`. `--emit stage-rules <stage>` routes a craft rule to a stage by matching the `<stage>` argument against the rule's `*Stages:*` tokens, which name the kit's default stages. A consumer whose lifecycle names its phases differently gets empty output for every phase. This amendment adds the remap the section deferred, `DOCTRINE_KIT_STAGE_MAP`. Each entry maps one consumer phase onto one or more kit stages, and the emitter routes the phase to every rule any of its stages names. The default is empty, the identity, so a consumer on the default stage names sees no change.
+Pairs `stage-rules-remap-knob`. `--emit stage-rules <stage>` routes a craft rule to a stage by matching the `<stage>` argument against the rule's `*Stages:*` tokens, which name the kit's default stages. A consumer whose lifecycle names its stages differently, through lifecycle-kit's `LIFECYCLE_KIT_STAGES` roster (lifecycle-kit/SPEC.md §Layout and configuration), gets empty output for every such stage. This amendment adds the remap the section deferred, `DOCTRINE_KIT_STAGE_MAP`. Each entry maps one consumer phase, a member of that consumer's configured stage roster, onto one or more kit stages, and the emitter routes the phase to every rule any of its stages names. The default is empty, the identity, so a consumer on the default stage names sees no change.
 
 **What the tree does today**, each bullet with the probe that settled it:
 
@@ -24,7 +24,7 @@ Pairs `stage-rules-remap-knob`. `--emit stage-rules <stage>` routes a craft rule
 >
 > - **One phase may map to many stages.** A consumer phase covering what the kit splits, one *implement* for build and validate, takes every rule either names. Each rule is printed once, in doctrine order, however many of its stages the phase maps to.
 > - **Many phases may map to one stage**, which is no rule at all, only each entry read on its own.
-> - **The entry grammar is parsed where the knob is read.** An entry with no `=`, an empty phase, an empty stage list or an empty stage, and a phase named twice are each malformed config, refused at exit 2 by the kit's table validator with the entry named.
+> - **The entry grammar is parsed where the knob is read.** An entry with no `=`, an empty phase, an empty stage list or an empty stage, and a phase named twice are each malformed config, refused at exit 2 by the kit's table validator, new with this knob (`native/src/knobs/doctrine_kit.rs` carries none today), with the entry named.
 > - **Stage names stay unvalidated**, on assertion D's ground: doctrine-kit does not depend on lifecycle-kit's stage config. A mapped stage no trailer names yields no pointer, the unknown-stage behavior one step later.
 >
 > The pointer line is unchanged. The phase is what the caller asked for, and the rule is what it reads.
@@ -58,7 +58,7 @@ Roster probe: as point 2, over the tracked tree.
 - `doctrine-kit/SPEC.md` §Knob defaults — the knob and the count sentence (delta 1).
 - `doctrine-kit/SPEC.md` §stage-rules — the map paragraph, the honest-limit pointer, the roster and criterion 6 (delta 1).
 - `native/src/knobs/doctrine_kit.rs` — the row and its validator (delta 1).
-- `native/src/emit/stage_rules.rs` — the resolution and the unit tests (deltas 1 and 2).
+- `native/src/emit/stage_rules.rs` — the resolution and the unit tests (deltas 1 and 2), and the comments at its match sites that call the unknown-stage limit "preserved rather than closed" (delta 1).
 - `doctrine-kit/gate-tests/stage-rules-map.test.sh` — the scenario (delta 2).
 - `docs/doctrine-kit/SPEC.md` — the generated mirror (delta 1).
 

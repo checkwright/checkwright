@@ -60,7 +60,9 @@ Roster probe: as point 2, over the tracked tree.
 - `native/src/registry.rs` — the two fields' read (delta 1).
 - `native/src/gates/graph.rs` and its fixtures — the grammar (delta 3).
 - `native/src/sarif.rs` — the skipped result (delta 1).
-- `native/src/emit/parse_gates_log.rs` — the prefix (delta 1).
+- `native/src/emit/parse_gates_log.rs` — the prefix (delta 1), with the readers of its output the three-readers paragraph names (`gate-sdk/SPEC.md` §run-gates, including the overhead meter at `drift-kit/SPEC.md`) and `evidence-kit/SPEC.md`'s "one scenario per registered gate" line, re-checked against a skipped member's status.
+- `native/src/emit/upgrade_smoke.rs`'s `red_set` and `gate-sdk/SPEC.md` §upgrade-smoke's two summary literals, which are a cross-reference contract: `red_set` splits everything after `FAILED: ` on whitespace, so a `; <k> skipped: <names>` suffix on that line would read as red gates (delta 1).
+- `gate-sdk/SPEC.md` §run-gates' goldens paragraph ("`fail.json` an `only` run with a `fail` member and an `error` member"), edited by `require-applicable-knob`'s amendment too, so the two merge (delta 2).
 - `docs/contracts/run/v1/` — the version and `fail.json`'s skipped member (delta 2).
 - `gate-sdk/gate-tests/run-ordering.test.sh` — the cases (delta 3).
 - `docs/gate-sdk/SPEC.md` — the generated mirror (deltas 1 and 2).

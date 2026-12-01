@@ -8,7 +8,7 @@ Pairs `require-applicable-knob`. A member a caller names in `--only` can report 
 - The run's verdict is `pass`, `fail` or `error`, and it exits 0, 1 or 3. The run's own refusals are 2 (gate-sdk/SPEC.md §run-gates, its opening paragraph).
 - `error` members carry `error`, `refused` or `tool`. The value sets are the contract's, and adding a value is a minor version of the document, `1.0.0` today (gate-sdk/SPEC.md §run-gates, *The value sets are the contract's* and *The goldens*; `grep -n 'const CONTRACT' native/src/runner.rs`).
 - A stored verdict is keyed by `treeId`, `tool.version` and `gateSet` alone, and is written only for a `registry` run (gate-sdk/SPEC.md §run-gates, `GATE_SDK_VERDICT_STORE`).
-- `--json` is the arm's one leading option (`grep -n 'usage: --run' native/src/runner.rs`).
+- `--json` and `--gates-dir <dir>` are the arm's leading options (`grep -n 'usage: --run' native/src/runner.rs`; `gate-sdk/gate-tests/binary-only-recipe.test.sh` asserts the usage line).
 
 ## What changes
 
@@ -20,13 +20,13 @@ Pairs `require-applicable-knob`. A member a caller names in `--only` can report 
 
 §run-gates gains a paragraph after the `--json` value-set paragraph:
 
-> **A caller naming a member can require it to apply.** Under `GATE_SDK_REQUIRE_APPLICABLE=on`, or the leading option `--require-applicable`, a `--only` run treats a member whose result would be `notApplicable` as an `error` member. In the run document it carries `kind` `error`, `error` `notApplicable` and its `exit`, 0. Its verdict line is `  FAIL: <name> (not applicable, required)`, and its SARIF result is a `fail` at its registry line whose message is its clean line. The run's verdict composes as for any `error` member: `error` and exit 3, or `fail` where another member failed. The option leads any selector, beside `--json` in either order. Under `--for` or a bare run, the option and the knob change nothing, and the option is no refusal there.
+> **A caller naming a member can require it to apply.** Under `GATE_SDK_REQUIRE_APPLICABLE=on`, or the leading option `--require-applicable`, a `--only` run treats a member whose result would be `notApplicable` as an `error` member. In the run document it carries `kind` `error`, `error` `notApplicable` and its `exit`, 0. Its verdict line is `  FAIL: <name> (not applicable, required)`, and its SARIF result is a `fail` at its registry line whose message is its clean line. The run's verdict composes as for any `error` member: `error` and exit 3, or `fail` where another member failed. The option leads any selector, beside `--json` and `--gates-dir` in any order. Under `--for` or a bare run, the option and the knob change nothing, and the option is no refusal there.
 >
 > - **Why `--only` alone.** A caller who names a member is asking for its judgment, and a `not applicable` there answers a different question. A bare run's `notApplicable` members are registered members with nothing yet to judge, which `# armed-by:` and `doctor` report, and a stored verdict's key does not carry the knob, so a stored `pass` would mean two things. A `--for` selection is computed from paths, so a member there that does not apply is answering the path.
 > - **Why exit 3 and not 2.** The run's 2 is its own refusal of the request, decided before any member runs, with no member document. Here the member ran and the run composed a verdict, and an `error` verdict exits 3 under the contract.
 > - **Declared omissions are untouched:** an omission is not a member of a `--only` run.
 
-The `parse-gates-log` tail grammar gains `(not applicable, required)`. The `--json` usage line and the front end's help name the option.
+§run-gates' account of the verdict-line tails (the sentence listing `(exit N)` and `(unresolved)`) gains `(not applicable, required)`; `parse-gates-log` keys on the `  PASS: ` and `  FAIL: ` prefixes alone and never reads the parenthetical, so its code is unchanged. The `--run` usage line, which `gate-tests/binary-only-recipe.test.sh` asserts, and the front end's help name the option.
 
 ### (2) The document's version {mechanical}
 
@@ -58,7 +58,8 @@ Roster probe: as point 2, over the tracked tree.
 - `gate-sdk/SPEC.md` §run-gates — the requirement paragraph, the `error` value set, the option (delta 1), the version and the goldens (delta 2).
 - `native/src/runner.rs` — the option, the composition, the version and the unit case (deltas 1, 2 and 3).
 - `native/src/knobs/gate_sdk.rs` — the knob's row (delta 1).
-- `native/src/emit/parse_gates_log.rs` — the tail (delta 1).
+- `gate-sdk/SPEC.md` §run-gates' tail sentence, its `error` kind definition ("exited with any other non-zero status", which the exit-0 `notApplicable` member joins), its `contract` row and its goldens paragraph, where `runner-member-ordering`'s amendment edits the same paragraph and the two merge (deltas 1 and 2); the comment at `native/src/proc.rs` reading "no fourth tail shape" (delta 1).
+- `gate-sdk/gate-tests/binary-only-recipe.test.sh` — the asserted usage line (delta 1).
 - `docs/contracts/run/v1/` — the goldens' version and `required.json` (delta 2).
 - `gate-sdk/gate-tests/run-json.test.sh` — the cases (delta 3).
 - `docs/gate-sdk/SPEC.md` — the generated mirror (deltas 1 and 2).

@@ -23,7 +23,7 @@ Pairs `delegation-install-arm`. delegation-kit's operative-residency passages bi
 > An **adopt arm** writes a kit's adoption text into a consumer's instruction surfaces as marked blocks, so no adopter hand-maintains it. Every member keeps to this contract, and the shared half is `native/src/adopt.rs`, riding §lib/inject.sh.
 >
 > - **The clause source is vendored text.** The kit ships one file whose `## <clause>` sections are its clauses, each body the clause verbatim. The clause roster is derived from those headings and never listed elsewhere. A clause name is `[a-z0-9-]`.
-> - **Tokens are rendered, never hand-filled.** A clause body may carry `@<KNOB>@` for a knob its kit names in its own section. The arm and the gate render it with one function, so a consumer's value reaches both.
+> - **Tokens are rendered, never hand-filled.** A clause body may carry `@<KNOB>@` for a knob the arm's declared roster names, which may be another kit's (delegation-kit's one token is gate-sdk's `GATE_SDK_TMP_DIR`). The arm and the gate render it with one function, so a consumer's value reaches both.
 > - **One block per clause per target**, bounded by `<!-- <kit>:<clause>:begin -->` and `<!-- <kit>:<clause>:end -->`. A re-run replaces each block where it stands and appends a missing one, so re-running never duplicates and unchanged input is byte-identical output.
 > - **The declared trim is the whole block.** A block whose content is exactly `<!-- <kit>-clause-trim: <reason> -->`, the reason non-empty, is carried verbatim by every re-run. So a target can decline one clause and keep it declined. A selected clause is otherwise rendered fresh, and an edit inside a block is reverted. Everything outside the markers is the consumer's.
 > - **Targets come from the kit's knob.** It is an array of paths, repo-root-relative or absolute, expanded by nothing. An absolute path outside the tree is admitted: a user-level agent definition is a real target.
@@ -42,7 +42,7 @@ Pairs `delegation-install-arm`. delegation-kit's operative-residency passages bi
 - `isolated-child` — the child-side clauses of isolation cost (3), the resume check included, as the template header names them.
 - `resume-journal` — the journal rule's agent half, rendered from `GATE_SDK_TMP_DIR`:
 
-  > Journal as you go to the path your dispatch grants, exactly as granted: the path is your dispatcher's, so never derive, shorten or rename it. With no grant, journal to `@GATE_SDK_TMP_DIR@/` in the main checkout. Land each finding inline as you confirm it, and append `DONE` as the last line on success (delegation-kit/templates/agent-execution.md, the **Resume journal — agent writes, scratch reset sweeps** rule).
+  > Journal as you go to the path your dispatch grants, exactly as granted: the path is your dispatcher's, so never derive, shorten or rename it. With no grant, journal to the path your stage entry reported where you are a stage session, else to `@GATE_SDK_TMP_DIR@/` in the main checkout. Land each finding inline as you confirm it, and append `DONE` as the last line on success (delegation-kit/templates/agent-execution.md, the **Resume journal — agent writes, scratch reset sweeps** rule).
 
 - `child-return` — the **A child's only upward route is a durable artifact** rule's child half: the report is the final message or the harness's hand-back, and no send reaches a peer.
 
@@ -56,11 +56,11 @@ delegation-kit/SPEC.md §Operative residency re-phrases two paragraphs. *Propaga
 
 > `--install-delegation [--clauses <name>[,<name>…]] [--remove]` is delegation-kit's adopt arm (gate-sdk/SPEC.md §The adopt-arm contract). It is an `Arm::Run`, the clause source `templates/clauses.md`, the marker kit name `delegation-kit`, and its targets are `DELEGATION_KIT_CLAUSE_TARGETS`. Its declared roster is that knob and `GATE_SDK_TMP_DIR`, the one token a clause carries.
 >
-> **`check-delegation-clauses`** is its parity gate, on the contract's terms. `tier=precommit`; it couples `knob:DELEGATION_KIT_CLAUSE_TARGETS` and the clause file. `install: zero-config`, since with no block installed every target reads clean.
+> **`check-delegation-clauses`** is its parity gate, on the contract's terms. `tier=precommit`; it couples `knob:DELEGATION_KIT_CLAUSE_TARGETS`, `knob:GATE_SDK_TMP_DIR` (the `resume-journal` rendering reads it) and the clause file. `install: zero-config`, since with no block installed every target reads clean.
 >
 > **Where each clause goes is the consumer's call, made by trim.** Operative residency's (a) licenses one restatement per bound reader. A clause binding a dispatched agent belongs in the agent definitions such agents load, and the always-loaded agent file carries it only where the consumer's own dispatched sessions load nothing else. A consumer narrows a target by trimming the clauses it should not carry, with the reason.
 >
-> **Honest limits.** `uninstall` leaves these blocks, since `init` never wrote them (installer/SPEC.md §uninstall). A consumer removing the kit runs `--install-delegation --remove` first, or each block's citation names a template no longer vendored. A user-level target is held only on a machine that has it.
+> **Honest limits.** `uninstall` leaves these blocks, since `init` never wrote them (installer/SPEC.md §uninstall). A consumer removing the kit runs `--install-delegation --remove` first, or each block's citation names a template no longer vendored. A user-level target is held only on a machine that has it, and one that is a symlink with no repository above it refuses at exit 3 (`marker::target`), which the all-or-nothing preflight turns into no write at any target; a consumer whose dotfile manager links its agent definition names the link's real path.
 
 §Layout and configuration gains:
 
@@ -68,7 +68,7 @@ delegation-kit/SPEC.md §Operative residency re-phrases two paragraphs. *Propaga
 
 The layout block gains `templates/clauses.md`, `checks/check-delegation-clauses.gate` and the pair.
 
-**This repo registers the gate** in `scripts/gates.list`, since dogfooding is total, and runs the arm on no target in this unit. Its agent file carries no block, so the gate reads clean. Whether this repo's own agent definitions trade their hand-written imperatives for installed blocks is a separate decision. It is the batched question in the hand-back.
+**This repo registers the gate** in `scripts/gates.list`, since dogfooding is total, and runs the arm on no target in this unit. Its agent file carries no block, so the gate reads clean. Whether this repo's own agent definitions trade their hand-written imperatives for installed blocks is a separate, later unit.
 
 ### (4) The cases {design-bearing}
 
@@ -118,7 +118,10 @@ Roster probe: as point 2, over the tracked tree.
 - `native/src/emit/install_delegation.rs`, `native/src/gates/delegation_clauses.rs`, `native/src/knobs/delegation_kit.rs` — the arm, the gate and the knob row (delta 3).
 - `delegation-kit/checks/check-delegation-clauses.gate`, `delegation-kit/gate-tests/check-delegation-clauses/`, `delegation-kit/smoke/install.sh` — the descriptor and the cases (deltas 3 and 4).
 - `scripts/gates.list` — the registration (delta 3).
-- `delegation-kit/README.md` — the adoption step names the arm (delta 3).
+- `delegation-kit/README.md` — the adoption step names the arm, and its `<!-- gate-roster -->` block gains the gate (delta 3); `docs/delegation-kit/README.md` is its mirror.
+- `native/src/emit/mod.rs`'s arm-table row and `native/src/gates/mod.rs`'s module and dispatch row (delta 3); `delegation-kit/templates/delegation-config.knobs` where it lists the kit's knobs (delta 3).
+- `docs/check-graph.html`, `docs/enforcement.md` (the new gate), `docs/footprint.md` and `docs/value.md` (the new `templates/clauses.md` is measured) — generated (docs/generated-projections.md) (deltas 2 and 3).
+- `delegation-kit/SPEC.md`'s line quoting the template header ("when either rule changes here, propagate"), already stale against the template's "any of the four" — quotes the new text (delta 2).
 - `docs/gate-sdk/SPEC.md`, `docs/delegation-kit/SPEC.md` — the generated mirrors (deltas 1 to 3).
 - `installer/SPEC.md` §uninstall — unchanged: its never-touch-another-tool's-block rule already covers these blocks. <!-- update-target-exempt: the existing rule already holds -->
 

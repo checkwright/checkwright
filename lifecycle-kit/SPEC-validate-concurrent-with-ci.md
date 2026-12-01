@@ -28,9 +28,10 @@ The `[observed-by:]` placement rule is unchanged: the first push still falls at 
 
 **Not yet applied** — lifecycle-kit/templates/stages/validate.md gains a ritual paragraph after *Record the evidence*:
 
-> **Read a handed-forward run before your successor's entry.** For each active entry whose `[drain-exempt:]` reason names a push's runs, read those runs as the consumer's push read names, while or after your suites run, and land the entry's Done move once they are green. A red run is a validate red: triage it as one. An entry still active when you run `--enter-stage --simulate` for the successor is refused there, which names the read you still owe.
+> **Read a handed-forward run before your successor's entry.** For each active entry whose `[drain-exempt:]` reason names a push's runs, read those runs as the consumer's binding names the push read, while or after your suites run, and land the entry's Done move once they are green. A red run is a validate red: triage it as one. An entry still active when you run `--enter-stage --simulate` for the successor is refused there, which names the read you still owe.
 
-`.claude/commands/validate.md` binds nothing new: the push read it names is close's push-budget read (delta 1 of the `macos-legs-non-blocking` amendment, SPEC-macos-legs-non-blocking.md, narrows that read to the binding run; this delta reads whichever read is in force).
+`.claude/commands/validate.md` today binds only the exit condition and the suites and names no push read, so it gains one binding line naming close's push-budget read (`.claude/commands/close.md`) as the read this paragraph means (delta 3 of the `macos-legs-non-blocking` amendment, SPEC-macos-legs-non-blocking.md, narrows that read to the binding run; this delta reads whichever read is in force). The `evidence-kit/SPEC-validate-reuses-ci-verdicts.md` amendment's delta 4 rewrites the same file's suites binding, so the two edits merge.
+
 ## Producers and consumers
 
 - **The handed-forward tag.** Producer: the pushing session, by hand on the tag line (deltas 1 and 2). Consumers: assertion B, which skips it at the drain stage's entry and refuses it at the successor's (unchanged), and the drain-stage session's read (delta 3). Its reason is free text, echoed by B as every reason is.
@@ -47,6 +48,8 @@ Roster probe: as point 2, over the tracked tree.
 - `lifecycle-kit/SPEC.md` §check-stage-entry — unchanged: the successor refusal echoes the tag line, reason included. <!-- update-target-exempt: the reason is the remedy text -->
 - `lifecycle-kit/templates/stages/build.md` — *Run the system* (delta 2).
 - `lifecycle-kit/templates/stages/validate.md` — the run-read paragraph (delta 3).
+- `.claude/commands/validate.md` — the push-read binding line (delta 3).
+- `lifecycle-kit/SPEC.md` §The state machine's `[observed-by:]` paragraph ("in time to be read, committed and drained before the drain gate") and `lifecycle-kit/templates/stages/scope.md`'s observed-by branch ("arrives in time to be drained") — the observation may now arrive at the drain stage itself, read there and drained by its Done move (delta 1).
 - `native/src/gates/stage_entry.rs` — unchanged: no message changes. <!-- update-target-exempt: the reason is the remedy text -->
 - `lifecycle-kit/templates/stages/close.md` — unchanged: its entry is the backstop, which already refuses every active entry. <!-- update-target-exempt: the backstop is unchanged -->
 - `queue-kit/SPEC.md` — unchanged: the tag's syntax and its hand-written form already hold. <!-- update-target-exempt: syntax unchanged -->

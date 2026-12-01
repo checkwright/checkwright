@@ -34,7 +34,7 @@ The **No new knob** sentence re-phrases. The `uses:` reading still takes no knob
 
 ### (2) The manifest {mechanical}
 
-**Not yet applied** — `check-action-pinning.gate`'s `couples=` gains `knob:GATE_SDK_DOCKERFILES`, so an edit to a named Dockerfile triggers the member. The `# spec:` line's invariant follows delta 1's wording. §check-action-run-shell's manifest sentence couples "the surfaces §check-action-pinning couples". It is re-checked, and it keeps the YAML globs alone, since `run:` bodies live in no Dockerfile.
+**Not yet applied** — `check-action-pinning.gate`'s `couples=` gains `knob:GATE_SDK_DOCKERFILES`, so an edit to a named Dockerfile triggers the member. The `# spec:` line's invariant follows delta 1's wording. §check-action-gh-repo's and §check-action-permissions' manifest sentences couple "the surfaces §check-action-pinning couples". Both are re-checked, and each keeps the YAML globs alone, since `run:` bodies and `gh` calls live in no Dockerfile. §check-action-run-shell's own sentence couples "the walked YAML surface" and is unchanged.
 
 ### (3) The cases {design-bearing}
 
@@ -60,7 +60,7 @@ Unit tests hold:
 - **The image finding and the unresolved count.** Producer: the gate (delta 1). Consumer: the author in a pre-commit run and the CI log.
 - **Point 2, roster-holding readers.** The surfaces stating what the gate reads or that it takes no knob (all deltas). Roster probe: `git grep -n -e 'check-action-pinning' -- '*.md' ':!docs/'`.
 - **Point 5, narrowing.** One narrowing, and it is a false positive's removal: a digest-pinned `docker://` ref passes. Every other ref that reds today still reds.
-- **Point 6, every member.** The reading covers the three positions the entry names, plus `uses: docker://` in the gate's existing subject. A Dockerfile's `COPY --from=<image>` and `RUN --mount=from=<image>` also pull an image. They are left out because the entry names `FROM`, and their admission is the batched question in the hand-back. A compose file's `image:` is left out by the Actions-shape predicate, because its schema is not this gate's.
+- **Point 6, every member.** The reading covers the positions the entry names (`container:`, a service's `image:` and a Dockerfile's `FROM`), plus `uses: docker://` in the gate's existing subject. A Dockerfile's `COPY --from=<image>` and `RUN --mount=from=<image>` also pull an image. They are left out because the entry names `FROM`, which is this unit's envelope. A compose file's `image:` is left out by the Actions-shape predicate, because its schema is not this gate's.
 
 ## Existing sections updated
 
@@ -68,10 +68,10 @@ Roster probe: as point 2, over the tracked tree.
 
 - `gate-sdk/SPEC.md` §check-action-pinning — the invariant, the image paragraph and the re-phrased knob sentence (delta 1).
 - `gate-sdk/SPEC.md` §Layout and configuration — the two knob bullets (delta 1).
-- `gate-sdk/SPEC.md` §check-action-run-shell — the manifest sentence, re-checked and kept (delta 2).
+- `gate-sdk/SPEC.md` §check-action-gh-repo and §check-action-permissions — the manifest sentences naming "the surfaces §check-action-pinning couples", re-checked and kept (delta 2).
 - `gate-sdk/checks/check-action-pinning.gate` — `couples=` and the `# spec:` line (delta 2).
 - `native/src/gates/action_pinning.rs` — the readings, the digest test and the unit tests (deltas 1 and 3).
-- `native/src/knobs/gate_sdk.rs` — the knobs' rows (delta 1).
+- `native/src/knobs/gate_sdk.rs` — the knobs' rows (delta 1); `native/src/gates/mod.rs`'s declared-knob list for `check-action-pinning` (admissibility, gate-sdk/SPEC.md §The `# graph:` manifest) and `native/src/actions_run.rs`, the module holding `actions_shaped`, which delta 1 reuses (delta 1).
 - `gate-sdk/gate-tests/check-action-pinning/` — the pair's knob files, trees and expectations (delta 3).
 - `scripts/gate-sdk-config.knobs` — unchanged: this repo binds neither knob. <!-- update-target-exempt: the default is the binding -->
 - `docs/gate-sdk/SPEC.md` — the generated mirror (delta 1).

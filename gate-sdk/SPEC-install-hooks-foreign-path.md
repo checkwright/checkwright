@@ -1,6 +1,6 @@
 # SPEC amendment: install-hooks-foreign-path
 
-Pairs `install-hooks-foreign-path`. When `core.hooksPath` already names another directory, `--install-hooks` chains it and points `core.hooksPath` at its own directory. A consumer whose hooks another tool manages may want that path never repointed. This amendment ships the choice as a knob, `GATE_SDK_HOOKS_FOREIGN_PATH`. Its values are `chain`, the default and today's behaviour, and `refuse`, under which the arm refuses with nothing placed while the effective `core.hooksPath` names another directory. `--force` lifts the refusal for one run. The refusal's help names the route that leaves the path alone: call the gate binary's `--git-hook` from the managing tool's own hook. This repo binds `chain`.
+Pairs `install-hooks-foreign-path`. When `core.hooksPath` already names another directory, `--install-hooks` chains it and points `core.hooksPath` at its own directory. A consumer whose hooks another tool manages may want that path never repointed. This amendment ships the choice as a knob, `GATE_SDK_HOOKS_FOREIGN_PATH`. Its values are `chain`, the default and today's behaviour, and `refuse`, under which the arm refuses with nothing placed while the effective `core.hooksPath` names another directory. `--force` lifts the refusal for one run. The refusal's help names three routes, the first of which leaves the path alone: call the gate binary's `--git-hook` from the managing tool's own hook. This repo binds `chain`.
 
 **What the tree does today**, each bullet with the probe that settled it:
 
@@ -58,6 +58,8 @@ Roster probe: as point 2, over the tracked tree.
 
 - `gate-sdk/SPEC.md` §Layout and configuration — the knob bullet (delta 1).
 - `gate-sdk/SPEC.md` §install-hooks — the refusal bullet, its grounds, `--force` and the exit-2 list (delta 1), the cases (delta 3).
+- `gate-sdk/SPEC.md`'s second `--install-hooks` exit-2 list (the exit-code roster beside `--merge-test-stack` and `--run-config-variant`) — the refusal (delta 1).
+- `installer/SPEC.md` §The personal install, "What installing it changes in your clone" — the chain bullet's "Where the clone already runs hooks, they keep running from the placed ones" states the chain as unconditional; it names the knob (delta 1).
 - `native/src/emit/install_hooks.rs` — the read, the refusal and the flag (delta 1), the unit cases (delta 3).
 - `native/src/knobs/gate_sdk.rs` — the knob's row (delta 1).
 - `gate-sdk/gate-tests/native-git-hooks.test.sh` — the route case (delta 3).

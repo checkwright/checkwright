@@ -10,7 +10,7 @@ Pairs `installer-untracked-binary`. A tracked install commits the gate binary, s
 - `--install-hooks` hard-links each served hook to the file `GATE_SDK_NATIVE_BIN` names, or copies it, into `gate-hooks` under the common git directory, and refuses at exit 3 when that file is absent (gate-sdk/SPEC.md §install-hooks).
 - The CI action runs the bootstrap with `CHECKWRIGHT_VERSION` set to the lock's `version` and `--run`, so the battery runs on the published binary for the runner. Its honest limits say that a shell member reaching the binary through `GATE_SDK_NATIVE_BIN` runs the committed copy (installer/SPEC.md §The CI action).
 - `GATE_SDK_NATIVE_BIN` is a scalar knob, so an exported value outranks every file layer (gate-sdk/SPEC.md §The knob file, *Where a static knob resolves from*).
-- The tracked install measures 14.9 MB of binary on `linux x86_64` at v0.61.0 (docs/requirements.md, the install size).
+- The tracked install measures 14.9 MB of binary on `linux x86_64` at v0.63.0 (docs/requirements.md, the install size; `grep -n '14.9' docs/requirements.md`).
 
 ## What changes
 
@@ -34,7 +34,7 @@ The manifest table's `artifact` row and a new `binary` row re-phrase; `init.rs`,
 
 **Not yet applied** — both bootstraps' `--run` export `GATE_SDK_NATIVE_BIN` set to the binary they verified, before executing it, unless the invoker already exported a value. So a shell member reaching the binary through the knob runs the verified binary in either mode, and under `untracked` it finds one at all. installer/SPEC.md §The CI action's honest limit sentence about the committed copy is deleted, and §What runs behind the invoke states the export. Both bootstraps change in one commit, and §Parity between the two bootstraps' step pair gains the export.
 
-### (3) The hook path {mechanical}
+### (3) The hook path {mechanical} {user-facing: as delta 1 — the refusal help names the fetch the adopter's ask makes the way to a binary}
 
 **Not yet applied** — gate-sdk/SPEC.md §install-hooks' exit-3 refusal on an absent binary names, under `untracked`, the fetch re-run in its help. The hooks themselves need no change: each is a link to or a copy of the file `GATE_SDK_NATIVE_BIN` names, wherever it sits, and `--refresh` re-places them after a fetch moves the file, as it does after an update. A hard link across the gates directory and the common git directory falls back to the copy where they are on different filesystems, as today.
 
@@ -68,7 +68,9 @@ Roster probe: as point 2, over the tracked tree.
 - `installer/SPEC.md` §uninstall, §doctor — the directory's removal and the report (delta 1).
 - `installer/SPEC.md` §What runs behind the invoke, §Parity between the two bootstraps, §The CI action — the export and the deleted limit (delta 2).
 - `installer/SPEC.md` §The consumer smoke — the untracked arm (delta 4).
-- `installer/SPEC.md` §The install size — the tracked size names its mode (delta 1).
+- `installer/SPEC.md` §The install size — the tracked size names its mode (delta 1). The `<!-- install-binary:begin -->` block is release-measured, so its writer and contract are rostered with it: `docs/install-block-contracts.md` §The install-size block, RELEASING.md's measuring procedure and `native/src/gates/install_pin.rs` (delta 1).
+- `installer/SPEC.md` §Placement's wire form ("every key has a reader") and its prose naming the single binary location and the residual-manifest key list, and `native/src/installer/user.rs`'s reads of `artifact` — the new keys (delta 1).
+- `native/src/emit/hook_launcher.rs`'s "place or build the binary" refusal help and `gate-sdk/SPEC.md` §install-hooks' launcher paragraph — the refusal names the fetch re-run under `untracked`; in a linked worktree the gitignored binary is absent while the registry is tracked, so this help is the one such a commit meets (delta 3).
 - `gate-sdk/SPEC.md` §install-hooks, §lib/gate.sh — the refusal help (deltas 1 and 3).
 - `native/src/installer/init.rs`, `lock.rs`, `doctor.rs`, `uninstall.rs`, the placement op, `native/src/emit/installer_smoke/` — the mode, the digests, the check and the cases (deltas 1 and 4).
 - `docs/install.sh`, `docs/install.ps1` — the export (delta 2).

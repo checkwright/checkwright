@@ -19,8 +19,8 @@ Pairs `init-doctrine-only-mode`. `init` always vendors a profile, every profile 
 
 > `init --doctrine-only` vendors doctrine-kit alone. It writes the `doctrine-kit/` directory from the payload, seeds the agent file where absent, writes the doctrine block into it as every install selecting doctrine-kit does, and writes the manifest. It writes nothing else: no `gates.list`, no config seam, no gate binary and no gate-sdk seam, no other create-once seed and no scratch directory. It stages what it wrote and commits nothing, as `--no-commit` does, so the clean-worktree and identity preconditions are waived with that valve's grounds. The `doctor` precondition holds the floor of a kit set with no battery.
 >
-> - **The mode is the whole selection.** `--profile`, `--recipe`, any selection flag, `--personal` and `--user` beside it are refused at exit 2, the help naming the mode. `--no-commit` is accepted and redundant; `--dry-run` and `--force` keep their meanings.
-> - **It is recorded and re-applied.** The manifest's `profile` key holds `doctrine-only`, a name `profiles.list` may not take, which the profile module refuses as a row. A re-run passing no profile or mode flag re-applies the mode, and one passing `--profile` leaves it, vendoring that profile as any profile move does (§Profiles). `doctor`, `prove` and `uninstall` print and read the key unchanged.
+> - **The mode is the whole selection.** `--profile`, `--recipe`, any selection flag, `--binary` (the placement flag of the `installer-untracked-binary` amendment, SPEC-installer-untracked-binary.md, which places a binary this mode does not write), `--personal` and `--user` beside it are refused at exit 2, the help naming the mode. `--no-commit` is accepted and redundant; `--dry-run` and `--force` keep their meanings.
+> - **It is recorded and re-applied.** The manifest's `profile` key holds `doctrine-only`, a name `profiles.list` may not take, which the profile module refuses as a row. A re-run passing no profile or mode flag re-applies the mode, and one passing `--profile` leaves it, vendoring that profile as any profile move does (§Profiles). `doctor` and `uninstall` print and read the key unchanged; `prove` refuses on such a tree as on any tree whose `HEAD` carries no gate binary (`native/src/installer/prove.rs`), its help unchanged, and `update` re-applies the mode as `init` does.
 > - **What it prints.** The `INIT:` reports name the install `doctrine-only`. No follow-up block and no `then:` line follow, since no setup is left but the commit, and the closing line is `init: doctrine-only — staged, not committed; commit it under your own message.`
 > - **Why a mode and not a profile.** A profile carries gate-sdk, since `--enter-stage` and the battery run on it, and the lattice has one bottom. A profile without gate-sdk would be a second bottom, and a profile carrying it would vendor what the mode exists to leave out.
 > - **Honest limit:** no gate holds the block in lockstep with `DOCTRINE.md` on such a tree. `update` rewrites the block with the doctrine it vendors, so they agree after every run of it, but a hand edit to either drifts unnoticed until the adopter registers `check-doctrine-registration`, which needs a profile.
@@ -33,7 +33,7 @@ Pairs `init-doctrine-only-mode`. `init` always vendors a profile, every profile 
 
 ### (3) The cases {design-bearing}
 
-**Not yet applied** — `--installer-smoke` gains a doctrine-only arm on a fresh repository: after `init --doctrine-only`, `git status --porcelain` lists exactly `doctrine-kit/`'s files, the agent file and `checkwright.lock`, all staged, and `HEAD` is unchanged. A re-run with no flag reports nothing to change and the manifest's `profile` is still `doctrine-only`. `--doctrine-only --profile starter` exits 2 with nothing written. A following `init --profile starter` vendors gate-sdk and commits. A `--dry-run` plan lists the same three paths. Unit tests in `init.rs` cover the flag refusals; one in `profile.rs` refuses the reserved row name.
+**Not yet applied** — `--installer-smoke` gains a doctrine-only arm on a fresh repository: after `init --doctrine-only`, `git status --porcelain` lists exactly `doctrine-kit/`'s files, the agent file and `checkwright.lock`, all staged, and `HEAD` is unchanged. A re-run with no flag reports nothing to change and the manifest's `profile` is still `doctrine-only`. `--doctrine-only --profile starter` exits 2 with nothing written. A following `init --profile starter` vendors gate-sdk and commits. A `--dry-run` plan lists the same three groups of paths. Unit tests in `init.rs` cover the flag refusals; one in `profile.rs` refuses the reserved row name.
 
 ## Producers and consumers
 
@@ -53,7 +53,9 @@ Roster probe: as point 2, over the tracked tree.
 - `installer/SPEC.md` §The consumer smoke — the doctrine-only arm (delta 3).
 - `native/src/installer/init.rs`, `profile.rs`, `mod.rs`, `native/src/emit/installer_smoke/` — the flag, the branch, the reserved name and the cases (deltas 1 and 3).
 - `doctrine-kit/SPEC.md` §Layout and configuration, `doctrine-kit/README.md` — the layout sentence and the install line (delta 2).
-- `installer/README.md` — the activation surface names the mode beside the profiles (delta 1).
+- `installer/README.md` — the activation surface names the mode beside the profiles, and its flag table gains the row `--doctrine-only | init, update`, which `check-front-door-verbs` invariant A holds equal to `FLAGS`; invariant B's pending admission reads the iteration's release disposition (installer/SPEC.md §The front door's verbs) (delta 1).
+- `native/src/installer/update.rs`'s usage line and `init`'s help — the flag (delta 1).
+- `doctrine-kit/README.md`'s install line ("Vendor the kit beside gate-sdk (required)") and `docs/kits.md`'s "every install carries it" sentence naming gate-sdk — a doctrine-only install carries no gate-sdk (delta 2).
 - `docs/installer/SPEC.md`, `docs/doctrine-kit/SPEC.md` — the generated mirrors (deltas 1 and 2).
 
 ## Retired spellings

@@ -5,7 +5,7 @@ Pairs `runner-repo-locator-isolation`. If a caller exports `GIT_DIR` and `GIT_WO
 **What the tree does today**, each bullet with the probe that settled it:
 
 - `proc::GIT_REPO_LOCATORS` is `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_PREFIX` and `GIT_COMMON_DIR`. The crate removes them where individual gates spawn tools (`check-crate-arms`, the installer's `prove`, `--run-config-variant`), never in the runner (`git grep -n 'GIT_REPO_LOCATORS' -- native/src`).
-- The runner reads an inherited `GIT_DIR` for its own discovery (`grep -n 'GIT_DIR' native/src/walk.rs`). It starts each member with `proc::scratch_env`, which sets a private `TMPDIR` and `TMP` under the run scratch and puts the run scratch at the head of `GIT_CEILING_DIRECTORIES`. Every other variable is inherited (`native/src/proc.rs`, `scratch_env`; `native/src/runner.rs`, its one call site).
+- The runner reads an inherited `GIT_DIR` for its own discovery (`grep -n 'GIT_DIR' native/src/walk.rs`). It starts each member with `proc::scratch_env`, which sets a private `TMPDIR` and `TMP` under the run scratch and puts the run scratch at the head of `GIT_CEILING_DIRECTORIES`. Every other variable is inherited (`native/src/proc.rs`, `scratch_env`; `native/src/runner.rs`, the runner's call site; `native/src/emit/run_gate_tests.rs` calls it too, and this amendment leaves that call as it is).
 - gate-sdk/SPEC.md §run-gates' per-gate scratch bullet states the private `TMPDIR` and `TMP` and the ceiling. It does not say that a member's own tools inherit them.
 - The `--git-hook` arm runs under git's hook environment. In a linked worktree it adds `GIT_WORK_TREE` to each member's environment, and under `git commit -o` git sets `GIT_INDEX_FILE` to a temporary index that index-reading members must see (gate-sdk/SPEC.md §git-hook, *Before any member runs, it pins the work tree git implied*).
 
@@ -60,7 +60,7 @@ A unit case in the runner holds that a stripped member's environment carries non
 Roster probe: as point 2, over the tracked tree.
 
 - `gate-sdk/SPEC.md` §Layout and configuration — the knob bullet (delta 1).
-- `gate-sdk/SPEC.md` §run-gates — the locator paragraph (delta 1) and the inherited-scratch sentence with its limit (delta 2).
+- `gate-sdk/SPEC.md` §run-gates — the locator paragraph (delta 1) and the inherited-scratch sentence with its limit (delta 2); §Testing library's "private dir under the run scratch" sentence, which states the same scratch and is read for the inheritance sentence (delta 2).
 - `native/src/runner.rs` — the strip, the check and the knob read (delta 1), the unit case (delta 3).
 - `native/src/knobs/gate_sdk.rs` — the knob's row (delta 1).
 - `native/src/proc.rs` — unchanged: `GIT_REPO_LOCATORS` and `scratch_env` are read as they stand. <!-- update-target-exempt: read, not changed -->
