@@ -6,3 +6,6 @@ docs/a.md:8: `checkwright-no-such-program --flag`: no PATH directory holds `chec
 docs/a.md:11: `tool jbo`: `tool` has no verb `jbo` (its verbs: --emit, item, job) (its command-liveness-exempt valve carries no reason)
 docs/a.md:13: `tool jbo run`: `tool` has no verb `jbo` (its verbs: --emit, item, job)
 docs/a.md:17: `tool jbo`: `tool` has no verb `jbo` (its verbs: --emit, item, job)
+docs/a.md:21: `tool jbo`: `tool` has no verb `jbo` (its verbs: --emit, item, job)
+docs/a.md:24: `tool jbo`: `tool` has no verb `jbo` (its verbs: --emit, item, job)
+docs/a.md:26: `tool jbo > run`: `tool` has no verb `jbo` (its verbs: --emit, item, job)

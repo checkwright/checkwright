@@ -15,3 +15,13 @@ A reasonless valve exempts nothing: `tool jbo`.
 
 1) An item opening a `Quote that stays unclosed.
 2) The next item names `tool jbo` alone.
+
+> A quoted paragraph whose `backtick stays open.
+>
+> A quoted blank line closed it, so this names `tool jbo` alone.
+
+> An outer quote whose `backtick stays open.
+> > A deeper quote opens its own block and names `tool jbo` alone.
+
+Prose wraps `tool jbo
+    > run` over a line indented past a quote marker.

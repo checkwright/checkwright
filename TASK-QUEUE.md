@@ -16,14 +16,6 @@
 
 ## Technical Debt
 
-### command-liveness-quote-blocks
-
-`check-command-liveness` strips a line's blockquote markers before it reads the line for a block opening, so a quoted blank line, `>` alone, reads as an empty line in the block rather than a paragraph break, and a change of quote depth opens no block. A backtick left open in one quoted paragraph therefore pairs with one in the next, against canon-kit/SPEC.md §check-command-liveness's rule that a span never crosses a block. The marker strip also runs after four or more leading spaces, where the line is indented code. The guard against a verbs-command argv of empty elements only has no test in the gate's suite or its unit tests. This is the reader-shape class `command-liveness-reader-shapes` closed this iteration, met again.
-
-**Deliverable:** debt: a block closed on a quoted blank line and on a quote-depth change, the strip bounded to three leading spaces, and a test for each beside one driving an all-empty argv.
-
-**Cost while deferred:** a span in a quoted paragraph that follows one with an unbalanced backtick is joined wrongly, which can hide a dead command or red a live one. It needs an unbalanced backtick inside a blockquote, and a consumer must have armed the gate. Filed 2026-11-29 by foreign-run-workspace-pass' close from its second-vendor review, re-verified by reading `BlockSink::on_pflush`, `unquoted` and the gate's suite. Owner lookup: `blockquote`, `quote depth` in this file and the disposed-findings record, none. Owner canon-kit/SPEC.md §check-command-liveness.
-
 ### procedure-install-headings
 
 `check-procedure-declaration` binds here with `CANON_KIT_PROCEDURE_HEADINGS` empty, so arm B is off and no `## Install` step list is held to a declaration. Ten kit READMEs carry one of three to seven steps (canon, context, delegation, doctrine, drift, evidence, guard, lifecycle, queue, site-kit), and a heading member naming Install would red each one.
@@ -1053,4 +1045,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - scheduled-judged-audits
 - code-span-backtick-runs
 - docs-cmd-quoted-separator
+- command-liveness-quote-blocks
 

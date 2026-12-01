@@ -150,13 +150,22 @@ impl spec::ProseSink for BlockSink {
 
     fn on_pflush(&mut self, _file: &str, para: &spec::Para) {
         let mut cur: Vec<(usize, String)> = Vec::new();
+        let mut depth = 0;
         for (k, line) in para.line.iter().enumerate() {
             let fnr = para.fnr[k];
             if self.held.contains(&fnr) {
                 self.close(&mut cur);
                 continue;
             }
-            let line = unquoted(line);
+            let (d, line) = unquoted(line);
+            if d != depth {
+                self.close(&mut cur);
+                depth = d;
+            }
+            if d > 0 && line.trim().is_empty() {
+                self.close(&mut cur);
+                continue;
+            }
             let single = spec::prose_heading_level(line) > 0 || spec::is_table_row(line);
             if single || spec::is_list_item(line) || paren_item(line) {
                 self.close(&mut cur);
@@ -171,19 +180,24 @@ impl spec::ProseSink for BlockSink {
 }
 
 // spec: canon-kit/SPEC.md §check-command-liveness — a line's blockquote markers are container
-// syntax, so a span wrapped inside a quote joins without them
-fn unquoted(line: &str) -> &str {
+// syntax, so a span wrapped inside a quote joins without them; a marker indented past
+// MARKER_INDENT spaces is no marker, and the depth is the count stripped
+const MARKER_INDENT: usize = 3;
+
+fn unquoted(line: &str) -> (usize, &str) {
     let mut rest = line;
-    let mut quoted = false;
-    while let Some(r) = rest.trim_start_matches([' ', '\t']).strip_prefix('>') {
-        rest = r.strip_prefix(' ').unwrap_or(r);
-        quoted = true;
+    let mut depth = 0;
+    loop {
+        let pad = rest.bytes().take_while(|&c| c == b' ').count();
+        match rest[pad..].strip_prefix('>') {
+            Some(r) if pad <= MARKER_INDENT => {
+                rest = r.strip_prefix(' ').unwrap_or(r);
+                depth += 1;
+            }
+            _ => break,
+        }
     }
-    if quoted {
-        rest
-    } else {
-        line
-    }
+    (depth, if depth > 0 { rest } else { line })
 }
 
 // spec: canon-kit/SPEC.md §check-command-liveness — an ordered item opens on `1)` as on `1.`
@@ -563,10 +577,15 @@ mod tests {
 
     #[test]
     fn container_markers_are_stripped_and_a_paren_item_opens() {
-        assert_eq!(unquoted("> a `b"), "a `b");
-        assert_eq!(unquoted("  > > c"), "c");
-        assert_eq!(unquoted(">d"), "d");
-        assert_eq!(unquoted("  plain > text"), "  plain > text");
+        assert_eq!(unquoted("> a `b"), (1, "a `b"));
+        assert_eq!(unquoted("  > > c"), (2, "c"));
+        assert_eq!(unquoted(">d"), (1, "d"));
+        assert_eq!(unquoted(">"), (1, ""));
+        assert_eq!(unquoted("  plain > text"), (0, "  plain > text"));
+        assert_eq!(unquoted("   > three spaces quote"), (1, "three spaces quote"));
+        assert_eq!(unquoted("    > four spaces are code"), (0, "    > four spaces are code"));
+        assert_eq!(unquoted("> >     > the third is indented past the bound"), (2, "    > the third is indented past the bound"));
+        assert_eq!(unquoted("\t> a tab is past the bound"), (0, "\t> a tab is past the bound"));
         for item in ["1) x", "12)\ty", "  3) z"] {
             assert!(paren_item(item), "{}", item);
         }

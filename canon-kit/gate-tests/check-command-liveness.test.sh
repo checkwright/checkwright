@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Behavioral test of the arms the one-pair good/bad harness cannot hold: the
 # PATH arm at all, the command knob as the verb source (good, an empty
-# element passed as it stands, non-zero, timed out, non-UTF-8 output), a
+# element passed as it stands, an argv of empty elements alone read as no
+# source, non-zero, timed out, non-UTF-8 output), a
 # source declaring no path, an absent verb
 # file, both sources set, and a corpus with no resolver.
 #
@@ -76,6 +77,10 @@ check_case "command-source-judges" 1 "a.md:3: \`tool job\`: \`tool\` has no verb
 knobs "$(cmd gen-argc.sh)" 'CANON_KIT_COMMAND_LIVENESS_VERBS_CMD[] =' 'CANON_KIT_COMMAND_LIVENESS_VERBS_CMD[] = x'
 out="$(run)"; rc=$?
 check_case "command-keeps-empty-element" 0 "1 span(s) read by the verb tree (command bash)" "$out" "$rc"
+
+knobs 'CANON_KIT_COMMAND_LIVENESS_VERBS_CMD[] =' 'CANON_KIT_COMMAND_LIVENESS_VERBS_CMD[] =' 'CANON_KIT_COMMAND_LIVENESS_PATH = multi'
+out="$(run)"; rc=$?
+check_case "command-all-empty-is-no-source" 1 "a.md:3: \`tool job\`: no PATH directory holds \`tool\`" "$out" "$rc"
 
 knobs "$(cmd gen-fail.sh)"
 out="$(run)"; rc=$?
