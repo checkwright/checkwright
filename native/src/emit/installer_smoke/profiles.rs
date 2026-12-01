@@ -382,7 +382,7 @@ pub(super) fn assert_install(state: &mut Run, profile: &str, c: &str) -> Step {
     doctor(state, profile, c)
 }
 
-fn battery_green(state: &Run, profile: &str, c: &str) -> Step {
+pub(super) fn battery_green(state: &Run, profile: &str, c: &str) -> Step {
     let m = state.front_end(c, &[])?;
     let said = out(&m);
     let Some(summary) = all_passed(&said).filter(|_| m.succeeded()) else {

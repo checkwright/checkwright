@@ -110,6 +110,7 @@ pub(super) const ARMS: &[Row] = &[
     row("hooked move arm", "{min} to {max}, then to {up}, hooks on", super::moves::hooked_move, 3),
     row("seam arm", "same-version re-run, {max} profile", super::moves::seam, 3),
     row("narrowing arm", "{max} installed, re-run at {min}", super::moves::narrowing, 3),
+    row("agent-file arm", "{min} with doctrine-kit on an AGENTS.md consumer, then a knob outside the tree", super::layout::agent_file, 3),
     row("selection arm", "{min} with a kit added, a gate dropped and one added", super::moves::selection, 3),
     row("artifact arm", "selection outcomes, on a mutated copy of the packed payload", super::artifact::artifact, 3),
 ];

@@ -1,7 +1,7 @@
 // spec: installer/SPEC.md §What init seeds — the crate's owner of the per-kit install recipe:
 // the starting gate roster a kit registers in a fresh consumer, and the seam surfaces those gates
 // need. Two output channels, and the difference between them is who writes the file.
-use super::{AGENT_FILE, GATES_DIR, STATE_FILE, WORKFLOW_DIR};
+use super::{GATES_DIR, STATE_FILE, WORKFLOW_DIR};
 use std::path::Path;
 
 // spec: installer/SPEC.md §What init seeds — seed what is absent, plan what must be claimed: a
@@ -9,10 +9,13 @@ use std::path::Path;
 // planned instead, because only the claim can compare the adopter's content before the overwrite.
 // spec: installer/SPEC.md §Selecting kits and gates — a create-once path the selection declines is
 // reported where the seed would have fired, and written by no run
+// spec: installer/SPEC.md §Selecting kits and gates — the agent file is a variant of its own, its
+// path the consumer's knob and never a plan's, so no declinable roster can name it
 pub enum Seeded {
     Path(String),
     Plan(String, String),
     Declined(String),
+    Agent,
 }
 
 // spec: gate-sdk/SPEC.md §check-reads-couples — a single-level listing through the crate's one
@@ -184,10 +187,11 @@ fn seed_absent(root: Option<&Path>, rel: &str, body: &str, at: &At, out: &mut Ve
 }
 
 // spec: installer/SPEC.md §init — `dry` withholds every write; `declined` is the selection's
-// declined seeds, which no write reaches
+// declined seeds, which no write reaches; `agent` is the resolved agent file
 pub struct At<'a> {
     pub dry: bool,
     pub declined: &'a [String],
+    pub agent: &'a str,
 }
 
 pub fn seed(kit: &str, kit_payload: &Path, root: &Path, at: &At) -> Result<Vec<Seeded>, String> {
@@ -197,7 +201,7 @@ pub fn seed(kit: &str, kit_payload: &Path, root: &Path, at: &At) -> Result<Vec<S
 // spec: installer/SPEC.md §The personal install — the kit's seed plan over the empty tree, read off
 // the kit alone
 pub fn plan(kit: &str, kit_payload: &Path) -> Vec<Seeded> {
-    seed_in(kit, kit_payload, None, &At { dry: true, declined: &[] }).unwrap_or_default()
+    seed_in(kit, kit_payload, None, &At { dry: true, declined: &[], agent: "" }).unwrap_or_default()
 }
 
 // spec: installer/SPEC.md §The personal install — a kit commits a process record when its seed plan
@@ -208,6 +212,7 @@ pub fn process_record(kit: &str, kit_payload: &Path) -> Option<String> {
         let p = match s {
             Seeded::Path(p) | Seeded::Declined(p) => p,
             Seeded::Plan(_, dest) => dest,
+            Seeded::Agent => return None,
         };
         crate::walk::under(WORKFLOW_DIR, &p).then_some(p)
     });
@@ -263,21 +268,21 @@ fn seed_in(kit: &str, kit_payload: &Path, root: Option<&Path>, at: &At) -> Resul
         // write, and that installer is this binary's `--install-doctrine` arm, called in-process.
         "doctrine-kit" => {
             let Some(root) = root.filter(|_| !at.dry) else {
-                out.push(Seeded::Path(AGENT_FILE.to_string()));
+                out.push(Seeded::Agent);
                 return Ok(out);
             };
             // spec: doctrine-kit/SPEC.md §install-doctrine — the consumer root goes over as the BASE
             // and the two paths as consumer-relative spellings, because resolving them here would
             // commit this machine's absolute path into the adopter's own agent file.
-            let report = crate::doctrine::install_in(root, AGENT_FILE, "doctrine-kit/DOCTRINE.md")
-                .map_err(|e| format!("could not seed {}: {}", AGENT_FILE, e))?;
+            let report = crate::doctrine::install_in(root, at.agent, "doctrine-kit/DOCTRINE.md")
+                .map_err(|e| format!("could not seed {}: {}", at.agent, e))?;
             // spec: doctrine-kit/SPEC.md §install-doctrine — findings go to stderr, the one channel
             // the install path does not discard, so a reconciliation the consumer owes is never
             // silent; the report line is the installer's own and init has its own to print.
             for f in &report.findings {
                 eprintln!("install-doctrine: {}", f);
             }
-            out.push(Seeded::Path(AGENT_FILE.to_string()));
+            out.push(Seeded::Agent);
         }
         _ => {}
     }

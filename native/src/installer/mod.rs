@@ -66,8 +66,6 @@ pub const GATES_DIR: &str = "scripts";
 // packer writes the prebuilt binaries there, so it is a payload directory that is not a kit
 pub const ARTIFACT_DIR: &str = "artifact";
 // consumer-value-exempt: the layout init writes a new tree against (installer/SPEC.md §What init seeds)
-pub const AGENT_FILE: &str = "CLAUDE.md";
-// consumer-value-exempt: the layout init writes a new tree against (installer/SPEC.md §What init seeds)
 pub const QUEUE_FILE: &str = "TASK-QUEUE.md";
 // consumer-value-exempt: the layout init writes a new tree against (installer/SPEC.md §What init seeds)
 pub const WORKFLOW_DIR: &str = ".workflow";
@@ -124,6 +122,30 @@ pub fn seam_binary(root: &std::path::Path, seam: &str) -> Option<String> {
         return None;
     }
     Some(rel.to_string())
+}
+
+// spec: installer/SPEC.md §What init seeds — the agent file is the consumer's `DOCTRINE_KIT_AGENT_FILE`,
+// resolved as the battery at the root resolves it, and held to a path inside the tree
+pub fn agent_file(root: &Path) -> Result<String, Refusal> {
+    let gates = root.join(GATES_DIR).to_string_lossy().into_owned();
+    let name = "DOCTRINE_KIT_AGENT_FILE";
+    let value = crate::knobs::wire_in(root, &gates, name)
+        .map_err(|e| refuse(format!("{} does not resolve: {}", name, e), "", exit::REFUSED))?;
+    tree_relative(name, &value)
+}
+
+// spec: installer/SPEC.md §What init seeds — a layout knob names a path inside the tree, so an
+// empty, rooted or climbing value is refused before any write
+pub fn tree_relative(name: &str, value: &str) -> Result<String, Refusal> {
+    let climbs = value.split(['/', '\\']).any(|c| c == "..");
+    if value.trim().is_empty() || walk::path_root(value).is_some() || climbs {
+        return Err(refuse(
+            format!("{} is '{}', which names no path inside this repository", name, value),
+            "init writes the layout it is configured with into this tree, so the value is a repository-relative path; set it to one, or unset it for the default.",
+            exit::REFUSED,
+        ));
+    }
+    Ok(value.trim_end_matches('/').to_string())
 }
 
 // spec: installer/SPEC.md §init — the first component of `rel` below `root`, the last included,
@@ -507,6 +529,17 @@ mod tests {
             "demo" => demo::USAGE[0].to_string(),
             "prove" => prove::USAGE[0].to_string(),
             other => panic!("VERBS carries `{}`, which this test reads no usage line for", other),
+        }
+    }
+
+    // spec: installer/SPEC.md §What init seeds — a layout knob naming a path inside the tree passes,
+    // a trailing slash trimmed, and an empty, rooted or climbing one refuses at exit 2
+    #[test]
+    fn a_layout_knob_outside_the_tree_is_refused() {
+        assert_eq!(tree_relative("K", "AGENTS.md").ok().as_deref(), Some("AGENTS.md"));
+        assert_eq!(tree_relative("K", "docs/agents/").ok().as_deref(), Some("docs/agents"));
+        for bad in ["", "  ", "/etc/x", "../x", "a/../../x", "a\\..\\x"] {
+            assert_eq!(tree_relative("K", bad).err().map(|r| r.code), Some(exit::REFUSED), "'{}' passed", bad);
         }
     }
 

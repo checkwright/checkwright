@@ -1,6 +1,6 @@
 // spec: installer/SPEC.md §Selecting kits and gates — the adopter's adjustments to a profile's kit
 // set and registry, read from argv or the manifest as data, so no kit or gate name enters the crate
-use super::{payload_recipe, profile, recipe, refuse, workflow, Refusal, AGENT_FILE, GATES_DIR, QUEUE_FILE};
+use super::{payload_recipe, profile, recipe, refuse, workflow, Refusal, GATES_DIR, QUEUE_FILE};
 use crate::exit;
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -64,7 +64,8 @@ impl Selection {
 }
 
 // spec: installer/SPEC.md §Selecting kits and gates — the declinable paths: the create-once seeds
-// the plans name over the whole payload, the queue file and the CI workflow, less the agent file
+// the plans name over the whole payload, the queue file and the CI workflow; the agent file is
+// `Seeded::Agent`, never a plan's path, so it is no member
 pub fn declinable(pkg_root: &Path) -> Vec<String> {
     let mut out: BTreeSet<String> = [QUEUE_FILE.to_string(), workflow::PATH.to_string()].into_iter().collect();
     for k in profile::payload_kits(pkg_root) {
@@ -74,7 +75,6 @@ pub fn declinable(pkg_root: &Path) -> Vec<String> {
             }
         }
     }
-    out.remove(AGENT_FILE);
     out.into_iter().collect()
 }
 
@@ -328,7 +328,7 @@ mod tests {
         assert!(check(&dir, &root, &kits, &fine).is_ok());
         let seeds = |p: &str| Selection { without_seeds: names(&[p]), ..Default::default() };
         assert_eq!(refused(seeds(&format!("{}.bak", QUEUE_FILE))), 2);
-        assert_eq!(refused(seeds(AGENT_FILE)), 2, "the agent file is declinable");
+        assert_eq!(refused(seeds("CLAUDE.md")), 2, "the agent file is declinable");
         assert!(check(&dir, &root, &kits, &seeds(workflow::PATH)).is_ok(), "a path no selected kit seeds was refused");
         std::fs::remove_dir_all(&dir).ok();
     }
@@ -344,16 +344,18 @@ mod tests {
         }
         write(&dir, "payload/gate-sdk/templates/msg-patterns.list", "");
         let mut create_once: Vec<String> = Vec::new();
+        let mut agent = false;
         for kit in profile::payload_kits(&dir) {
             for s in recipe::plan(&kit, &dir.join("payload").join(&kit)) {
-                if let recipe::Seeded::Path(p) = s {
-                    create_once.push(p);
+                match s {
+                    recipe::Seeded::Path(p) => create_once.push(p),
+                    recipe::Seeded::Agent => agent = true,
+                    _ => {}
                 }
             }
         }
-        assert!(create_once.iter().any(|p| p == AGENT_FILE), "the agent file left the seed plans");
+        assert!(agent, "the agent file left the seed plans");
         create_once.extend([QUEUE_FILE.to_string(), workflow::PATH.to_string()]);
-        create_once.retain(|p| p != AGENT_FILE);
         create_once.sort();
         assert_eq!(declinable(&dir), create_once);
         assert_eq!(declinable(&dir).len(), 5);

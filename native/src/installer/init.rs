@@ -3,7 +3,7 @@
 // committed, auditable source rather than something resolved at their build time.
 use crate::programs;
 use super::selection::{self, Selection};
-use super::{lock, payload_recipe, personal, profile, recipe, refuse, workflow, Package, Refusal, AGENT_FILE, GATES_DIR, QUEUE_FILE, WORKFLOW_DIR};
+use super::{lock, payload_recipe, personal, profile, recipe, refuse, workflow, Package, Refusal, GATES_DIR, QUEUE_FILE, WORKFLOW_DIR};
 use crate::{exit, install, sha256, toolfloor};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
@@ -462,17 +462,27 @@ fn write_in(
 
 // spec: installer/SPEC.md §What init seeds — a linked agent file resolves before the first write,
 // so one resolving to no file, a directory, or outside the repository is never replaced by the seed
-fn agent_file_resolves(root: &Path, kits: &[String]) -> Result<(), Refusal> {
+fn agent_file_resolves(root: &Path, kits: &[String], agent: &str) -> Result<(), Refusal> {
     if !kits.iter().any(|k| recipe::needs_agent_file(k)) {
         return Ok(());
     }
-    crate::marker::target(&root.join(AGENT_FILE).to_string_lossy()).map(|_| ()).map_err(|e| {
+    crate::marker::target(&root.join(agent).to_string_lossy()).map(|_| ()).map_err(|e| {
         refuse(
             e,
             "nothing was written. init seeds the agent file only where none stands and writes its block into the file a link names, so a link resolving to no regular file would be replaced. Create the file the link names inside this repository, or remove the link, then re-run.",
             exit::INPUT,
         )
     })
+}
+
+// spec: installer/SPEC.md §What init seeds — the knob is read only for a kit set that seeds the
+// agent file, so a set without doctrine-kit is never refused over a value it would not write
+fn agent_for(root: &Path, kits: &[String]) -> Result<String, Refusal> {
+    if kits.iter().any(|k| recipe::needs_agent_file(k)) {
+        super::agent_file(root)
+    } else {
+        Ok(String::new())
+    }
 }
 
 fn file_name(dest: &str) -> &str {
@@ -640,6 +650,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     let chosen = f.selection.clone().unwrap_or(recorded_selection);
     let kits = selection::kit_set(&pkg.root, &profile_kits, &chosen);
     selection::check(&pkg.root, &root, &kits, &chosen)?;
+    let agent = agent_for(&root, &kits)?;
     let outside = outside_selection(pkg, &root, &kits);
     if personal {
         refuse_process_records(pkg, &kits)?;
@@ -787,7 +798,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         }
     }
 
-    agent_file_resolves(&root, &kits)?;
+    agent_file_resolves(&root, &kits, &agent)?;
 
     let mut r = Roster::new();
 
@@ -893,29 +904,30 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         // spec: installer/SPEC.md §What init seeds — the agent file is seeded once over the whole
         // kit set rather than once per kit that needs it, because its guard is the file's absence.
         let seeds_agent = recipe::needs_agent_file(kit)
-            && !root.join(AGENT_FILE).is_file()
-            && !r.is_written.contains(AGENT_FILE);
+            && !root.join(&agent).is_file()
+            && !r.is_written.contains(&agent);
         if seeds_agent {
             // spec: installer/SPEC.md §What init seeds — the seeded agent file carries the
             // section heading context-kit's brevity gate reads by default, so the gate an adopter
             // registers with `--with-gate` has the surface it was pointed at from the first commit.
             let body = format!(
                 "# {}\n\nResident instructions for agent sessions in this repository.\n\n## Shared conventions\n\n- **Terse:** one line per rule here; the mechanism behind the pointer.\n",
-                AGENT_FILE
+                file_name(&agent)
             );
             if !f.dry {
-                install::write_atomically(&root.join(AGENT_FILE), body.as_bytes())
-                    .map_err(|e| refuse(format!("could not seed {}: {}", AGENT_FILE, e), "", exit::TOOL))?;
+                install::write_atomically(&root.join(&agent), body.as_bytes())
+                    .map_err(|e| refuse(format!("could not seed {}: {}", agent, e), "", exit::TOOL))?;
             }
             // spec: installer/SPEC.md §What init seeds — a seed-once surface is written only where
             // absent, so it is recorded unclaimed: a claim after the write would read init's own
             // fresh body against a prior seed's hash and report it as the adopter's change.
-            r.record(AGENT_FILE, None);
+            r.record(&agent, None);
         }
-        let at = recipe::At { dry: f.dry, declined: &chosen.without_seeds };
+        let at = recipe::At { dry: f.dry, declined: &chosen.without_seeds, agent: &agent };
         for seeded in recipe::seed(kit, &kit_payload, &root, &at).map_err(|e| refuse(e, "", exit::TOOL))? {
             match seeded {
                 recipe::Seeded::Path(p) => r.record(&p, None),
+                recipe::Seeded::Agent => r.record(&agent, None),
                 recipe::Seeded::Declined(p) => println!("{}", selection::declined_line(&p)),
                 recipe::Seeded::Plan(src, dest) => {
                     copy_in(&root, Path::new(&src), &dest, &prior, Copied::EveryRun, f, &mut r)?
@@ -1404,21 +1416,20 @@ fn refuse_process_records(pkg: &Package, kits: &[String]) -> Result<(), Refusal>
 fn planned_paths(pkg: &Package, root: &Path, kits: &[String], fixed: &[&str], declined: &[String]) -> Result<Vec<String>, Refusal> {
     let mut out: Vec<String> = fixed.iter().map(|p| p.to_string()).collect();
     out.push(lock::FILE.to_string());
+    let agent = agent_for(root, kits)?;
     for kit in kits {
         let kit_payload = pkg.payload.join(kit);
         for rel in super::files_under(&kit_payload).map_err(|e| refuse(e, "", exit::INPUT))? {
             out.push(format!("{}/{}", kit, rel));
         }
         out.extend(recipe::config_seam_plan(&kit_payload, GATES_DIR).into_iter().map(|(_, dest)| dest));
-        let at = recipe::At { dry: true, declined };
+        let at = recipe::At { dry: true, declined, agent: &agent };
         for s in recipe::seed(kit, &kit_payload, root, &at).map_err(|e| refuse(e, "", exit::TOOL))? {
             match s {
                 recipe::Seeded::Path(p) | recipe::Seeded::Plan(_, p) => out.push(p),
+                recipe::Seeded::Agent => out.push(agent.clone()),
                 recipe::Seeded::Declined(_) => {}
             }
-        }
-        if recipe::needs_agent_file(kit) {
-            out.push(AGENT_FILE.to_string());
         }
     }
     let queue_declined = declined.iter().any(|d| d == QUEUE_FILE);
@@ -1525,10 +1536,10 @@ mod tests {
         std::fs::create_dir_all(repo.join(".git")).expect("cannot make the scratch repository");
         std::fs::write(dir.join("outside.md"), "x\n").expect("cannot seed outside");
         std::fs::write(repo.join("AGENTS.md"), "x\n").expect("cannot seed the named file");
-        let agent = repo.join(AGENT_FILE);
+        let agent = repo.join("CLAUDE.md");
         let doctrine = vec!["gate-sdk".to_string(), "doctrine-kit".to_string()];
         let without = vec!["gate-sdk".to_string()];
-        let verdict = |kits: &[String]| agent_file_resolves(&repo, kits).map_err(|r| (r.code, r.message));
+        let verdict = |kits: &[String]| agent_file_resolves(&repo, kits, "CLAUDE.md").map_err(|r| (r.code, r.message));
         let absent = verdict(&doctrine);
         std::fs::write(&agent, "x\n").expect("cannot seed the agent file");
         let regular = verdict(&doctrine);

@@ -1,7 +1,7 @@
 // spec: installer/SPEC.md §uninstall — reverses an install against the roster init recorded and
 // nothing else: an entry still at what init wrote is removed, one edited since is kept and
 // reported, and the manifest is narrowed over the survivors rather than deleted.
-use super::{lock, refuse, Refusal, AGENT_FILE, GATES_DIR};
+use super::{lock, refuse, Refusal, GATES_DIR};
 use crate::exit;
 use std::collections::BTreeSet;
 
@@ -210,8 +210,11 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
     // spec: installer/SPEC.md §uninstall — the agent file is the one entry that is a span rather
     // than a file, so the branch keeping it still owes the doctrine block a removal: that block is
     // prose you did not write, pointing at a doctrine file this verb just removed.
-    let trim_agent = keep.iter().any(|(p, _)| p == AGENT_FILE)
-        && kits.iter().any(|k| k == "doctrine-kit");
+    // spec: installer/SPEC.md §uninstall — the block is trimmed out of the file the consumer's
+    // agent-file knob names, the one init wrote it into
+    let doctrine = kits.iter().any(|k| k == "doctrine-kit");
+    let agent = if doctrine { super::agent_file(&root)? } else { String::new() };
+    let trim_agent = doctrine && keep.iter().any(|(p, _)| *p == agent);
 
     // spec: installer/SPEC.md §uninstall — the placed hooks directory is this tool's own and is
     // removed; the opt-in is reported, not rewritten, git config being outside the ownership roster
@@ -298,7 +301,7 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
         if trim_agent {
             println!(
                 "\nwould trim the doctrine block out of {}, which is being kept, and leave the rest of it alone.",
-                AGENT_FILE
+                agent
             );
         }
         if keep.is_empty() {
@@ -370,9 +373,9 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
         // spec: doctrine-kit/SPEC.md §install-doctrine — the trim runs through the kit's own
         // installer, which after the relocation is this binary's own doctrine module, so the marker
         // strings keep their one writer and the removal works once the vendored kit is gone.
-        crate::doctrine::remove(&root.join(AGENT_FILE).to_string_lossy())
+        crate::doctrine::remove(&root.join(&agent).to_string_lossy())
             .map_err(|e| refuse(
-                format!("the doctrine block could not be trimmed out of {}: {}", AGENT_FILE, e),
+                format!("the doctrine block could not be trimmed out of {}: {}", agent, e),
                 "",
                 exit::INPUT,
             ))?;
@@ -425,7 +428,7 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
             }
             report_kept(&keep);
             if trimmed {
-                println!("\ntrimmed the doctrine block out of {}, which is being kept.", AGENT_FILE);
+                println!("\ntrimmed the doctrine block out of {}, which is being kept.", agent);
             }
             println!("\n{}.", done);
             println!(
@@ -465,7 +468,7 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
         if trimmed {
             println!(
                 "\ntrimmed the doctrine block out of {} and left the change unstaged — the rest of that file is yours to review.",
-                AGENT_FILE
+                agent
             );
         }
 

@@ -10,6 +10,7 @@ mod carry;
 mod companion;
 mod consumer;
 mod hand_vendored;
+mod layout;
 mod lines;
 mod masked;
 mod moves;
