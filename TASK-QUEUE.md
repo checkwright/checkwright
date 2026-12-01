@@ -102,6 +102,36 @@ An adopter asks `--install-hooks` to refuse, exiting non-zero unless forced, whe
 
 **Cost while deferred:** an adopter whose hooks another tool owns must not run the arm, so its clones take no local gate. About half an iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-adoption-pass' close, promoted at the next scope. Re-verified by reading §install-hooks' chain bullets. Owner lookup: `hooksPath`, `chain` in this file and the disposed-findings record; the retired `hookspath-chain` is the chain's own landing; owner gate-sdk/SPEC.md §install-hooks.
 
+### runner-repo-locator-isolation
+
+[spec: gate-sdk/SPEC-runner-repo-locator-isolation.md] [precondition-ok: the TMPDIR report is carried as the amendment's inferred honest limit, and no build step waits on it]
+
+Adopter-measured, data-free repro: a caller exporting `GIT_DIR` and `GIT_WORK_TREE` to point the runner at a tree passes both to every member. A consumer gate running `cargo test` then has each test-made repository inherit them: `git init --bare` fails, commits land in the caller's git dir and leave an `index.lock`, and discovery resolves to the read-only tree, 460 failures across 15 targets. The crate strips `proc::GIT_REPO_LOCATORS` per gate, never in the runner, which reads `GIT_DIR` itself (`native/src/walk.rs`). Pending the adopter's confirmation: the runner's private `TMPDIR` per member failed two lock-taking tests on a bind-mounted tree.
+
+**Deliverable:** design-pending, a feature, opt-in: the runner resolves the tree from the locators or a `--git-dir` option, then starts each member with them removed; spec settles whether it covers `TMPDIR` or the knob docs state a command gate gets it. Fixture cases.
+
+**Cost while deferred:** the adopter keeps its own wrapper. About one build session with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Owner lookup: `GIT_REPO_LOCATORS`, `GIT_DIR` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
+
+### require-applicable-knob
+
+[spec: gate-sdk/SPEC-require-applicable-knob.md]
+
+Adopter-asked, opt-in, target v0.64.0 beside [runner-member-ordering](#runner-member-ordering): under `GATE_SDK_REQUIRE_APPLICABLE` plus a flag, a member named in `--only` that reports notApplicable becomes kind error, the run verdict error, exit 2; declared omissions are untouched. An additive kind mapping, so the run contract stays 1.x.
+
+**Deliverable:** a feature: the knob and flag, spec settling whether it reaches registry runs (default `--only` only), with fixture cases.
+
+**Cost while deferred:** a named member that silently does not apply reads as a pass. About half a build session, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: no such knob in the tree. Owner lookup: `REQUIRE_APPLICABLE`, `notApplicable` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
+
+### runner-member-ordering
+
+[spec: gate-sdk/SPEC-runner-member-ordering.md] [roadmap: next/adoption] [roadmap-summary: Runner members ordered and kept apart, so one runs only after another passes.]
+
+`gates.list` declares no dependency or exclusivity between members, and `GATE_SDK_JOBS` caps the whole pool, so a consumer wrapping compile-heavy steps as members cannot run release only after test passes, nor keep two members apart. Adopter-asked: a per-member `after:` dependency, its member skipped and reported skipped while the prerequisite is red, and an exclusive group, both on the member's descriptor. No target stated; [require-applicable-knob](#require-applicable-knob) asks for v0.64.0 beside it.
+
+**Deliverable:** design-pending, a feature: both descriptor fields, the summary count and the `--json` document accounting for a skipped member, with fixture cases.
+
+**Cost while deferred:** the consumer orders its heavy steps outside the runner. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: gate-sdk/SPEC.md names no `after:` or exclusive-group field. Owner lookup: `after:`, `exclusive`, `ordering` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
+
 ## Technical Debt
 
 ### init-agent-file-knob
@@ -472,16 +502,6 @@ No gate bounds a commit subject's or body line's width. Adopter-asked: a width k
 
 **Cost while deferred:** a mutable image tag in a workflow passes the pinning gate. Small, about half a build session, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: `action_pinning.rs` matches `uses:` lines alone. Owner lookup: `digest`, `image` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-action-pinning.
 
-### runner-member-ordering
-
-[roadmap: next/adoption] [roadmap-summary: Runner members ordered and kept apart, so one runs only after another passes.] [cost: event/low] [surface: gate-sdk]
-
-`gates.list` declares no dependency or exclusivity between members, and `GATE_SDK_JOBS` caps the whole pool, so a consumer wrapping compile-heavy steps as members cannot run release only after test passes, nor keep two members apart. Adopter-asked: a per-member `after:` dependency, its member skipped and reported skipped while the prerequisite is red, and an exclusive group, both on the member's descriptor. No target stated; [require-applicable-knob](#require-applicable-knob) asks for v0.64.0 beside it.
-
-**Deliverable:** design-pending, a feature: both descriptor fields, the summary count and the `--json` document accounting for a skipped member, with fixture cases.
-
-**Cost while deferred:** the consumer orders its heavy steps outside the runner. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: gate-sdk/SPEC.md names no `after:` or exclusive-group field. Owner lookup: `after:`, `exclusive`, `ordering` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
-
 ### suite-test-time-hygiene
 
 [cost: event/low] [surface: evidence-kit]
@@ -553,26 +573,6 @@ Adopter-asked direction: every kit feature whose adoption needs instruction text
 **Deliverable:** design-pending: the roster of kits owing an arm and the shared arm contract on the marker module, each kit's arm its own later entry. In ci-adopter-bundle-pass the shared contract lands inside [delegation-install-arm](#delegation-install-arm) and this entry stays deferred as the direction; close narrows this deliverable to the roster left (lead decision 2026-12-01).
 
 **Cost while deferred:** each adopter keeps hand-written instruction lines per kit. Unbounded across kits, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: only doctrine-kit ships such an arm. Owner lookup: `adopt arm`, `marked block` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §lib/inject.sh, the marker module.
-
-### require-applicable-knob
-
-[cost: event/low] [surface: gate-sdk]
-
-Adopter-asked, opt-in, target v0.64.0 beside [runner-member-ordering](#runner-member-ordering): under `GATE_SDK_REQUIRE_APPLICABLE` plus a flag, a member named in `--only` that reports notApplicable becomes kind error, the run verdict error, exit 2; declared omissions are untouched. An additive kind mapping, so the run contract stays 1.x.
-
-**Deliverable:** a feature: the knob and flag, spec settling whether it reaches registry runs (default `--only` only), with fixture cases.
-
-**Cost while deferred:** a named member that silently does not apply reads as a pass. About half a build session, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: no such knob in the tree. Owner lookup: `REQUIRE_APPLICABLE`, `notApplicable` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
-
-### runner-repo-locator-isolation
-
-[cost: event/high] [surface: gate-sdk]
-
-Adopter-measured, data-free repro: a caller exporting `GIT_DIR` and `GIT_WORK_TREE` to point the runner at a tree passes both to every member. A consumer gate running `cargo test` then has each test-made repository inherit them: `git init --bare` fails, commits land in the caller's git dir and leave an `index.lock`, and discovery resolves to the read-only tree, 460 failures across 15 targets. The crate strips `proc::GIT_REPO_LOCATORS` per gate, never in the runner, which reads `GIT_DIR` itself (`native/src/walk.rs`). Pending the adopter's confirmation: the runner's private `TMPDIR` per member failed two lock-taking tests on a bind-mounted tree.
-
-**Deliverable:** design-pending, a feature, opt-in: the runner resolves the tree from the locators or a `--git-dir` option, then starts each member with them removed; spec settles whether it covers `TMPDIR` or the knob docs state a command gate gets it. Fixture cases.
-
-**Cost while deferred:** the adopter keeps its own wrapper. About one build session with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Owner lookup: `GIT_REPO_LOCATORS`, `GIT_DIR` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
 
 ## Icebox
 
