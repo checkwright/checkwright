@@ -11,7 +11,7 @@ extension:
   homepage: "https://checkwright.dev"
 
 requires:
-  speckit_version: ">=1.0.12"
+  speckit_version: ">=1.4.5"
   tools:
     - name: "git"
       required: true
