@@ -406,7 +406,7 @@ Content-tiering's instruction-surface sentence is read at authoring and not gate
 
 **Deliverable:** design-pending, a feature: the pattern-list knob, the gate, its fixture pair, and the rule's *Enforced by* clause naming the declared subset.
 
-**Cost while deferred:** a restatement the consumer already names is caught by review alone. About one build session with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified by reading rule 1's *Enforced by* clause. Owner lookup: `restates`, `restatement pattern` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-docs-restatement-parity.
+**Cost while deferred:** a restatement the consumer already names is caught by review alone. About one build session with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified by reading Content-tiering's *Enforced by* clause. Owner lookup: `restates`, `restatement pattern` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-docs-restatement-parity.
 
 ### init-doctrine-only-mode
 
@@ -442,7 +442,7 @@ A defect, adopter-measured: `init` writes the doctrine block to the installer's 
 
 [cost: event/low] [surface: doctrine-kit]
 
-Adopter-asked, target v0.65.0: land the twelve accepted doctrine candidates, as craft rules behind the link with *Stages:* trailers, extensions of methodology rules 2, 12 and 13 that may move digests, and a new methodology rule, adopt-then-feed-back: adopt a capability a relied-on product owns, never rebuild it; send a gap to its owner as need, data-free repro and wanted outcome; file a local stopgap with its retirement trigger. Rule 27 gains a pointer to it, and it absorbs this repo's resident Existing-tool-first line in the same unit, so the resident surface stays flat.
+Adopter-asked, target v0.65.0: land the twelve accepted doctrine candidates, as craft rules behind the link with *Stages:* trailers, extensions of Enforcement-first, Probe-before-assertion and Policy-as-choice that may move digests, and a new methodology rule, adopt-then-feed-back: adopt a capability a relied-on product owns, never rebuild it; send a gap to its owner as need, data-free repro and wanted outcome; file a local stopgap with its retirement trigger. The craft rule "A third-party tool's behavior is a configuration question first" gains a pointer to it, and it absorbs this repo's resident Existing-tool-first line in the same unit, so the resident surface stays flat.
 
 **Deliverable:** a doctrine change with its digest moves and the resident-line retirement, one unit.
 
