@@ -488,29 +488,78 @@ fn scan(
     cite: bool,
 ) -> Vec<Token> {
     let mut out = Vec::new();
-    for line in valve.lines(text) {
+    let lines = valve.lines(text);
+    let valved: HashSet<usize> = lines.iter().filter(|l| l.valved).map(|l| l.ln).collect();
+    let mut para: Vec<(usize, &str)> = Vec::new();
+    let flush = |para: &mut Vec<(usize, &str)>, out: &mut Vec<Token>| {
+        for (ln, span) in block_spans(para) {
+            scan_b(&span, ln, prefixes, !cite || valved.contains(&ln), out);
+            if cite && !valved.contains(&ln) {
+                scan_c(&span, ln, amend_glob, out);
+            }
+        }
+        para.clear();
+    };
+    for line in &lines {
         match line.kind {
-            LineKind::Fence => {}
+            LineKind::Prose if !line.raw.trim().is_empty() => para.push((line.ln, line.raw)),
             LineKind::Fenced => {
+                flush(&mut para, &mut out);
                 scan_a(line.raw, line.ln, &mut out);
                 scan_b(line.raw, line.ln, prefixes, false, &mut out);
             }
-            LineKind::Heading | LineKind::Prose => {
-                let history = !cite || line.valved;
-                for span in inline_code_spans(line.raw) {
-                    scan_b(&span, line.ln, prefixes, history, &mut out);
-                    if cite && !line.valved {
-                        scan_c(&span, line.ln, amend_glob, &mut out);
-                    }
-                }
+            LineKind::Heading => {
+                flush(&mut para, &mut out);
+                para.push((line.ln, line.raw));
+                flush(&mut para, &mut out);
             }
+            LineKind::Prose | LineKind::Fence => flush(&mut para, &mut out),
         }
     }
+    flush(&mut para, &mut out);
     out
 }
 
-pub(crate) fn inline_code_spans(line: &str) -> Vec<String> {
-    spec::code_span_bodies(line).into_iter().map(str::to_string).collect()
+// spec: canon-kit/SPEC.md §The shared spec adapters — a paragraph's inline spans read whole across its wraps
+pub(crate) fn block_spans(para: &[(usize, &str)]) -> Vec<(usize, String)> {
+    let mut out = Vec::new();
+    let mut cur: Vec<(usize, &str)> = Vec::new();
+    let mut depth = 0;
+    let mut close = |cur: &mut Vec<(usize, &str)>| {
+        let mut joined = String::new();
+        let mut starts: Vec<usize> = Vec::new();
+        for (k, (_, l)) in cur.iter().enumerate() {
+            if k > 0 {
+                joined.push(' ');
+            }
+            starts.push(joined.len());
+            joined.push_str(l);
+        }
+        for (s, e) in spec::code_spans(joined.as_bytes()) {
+            let n = joined.as_bytes()[s..e].iter().take_while(|c| **c == b'`').count();
+            out.push((cur[starts.partition_point(|p| *p <= s) - 1].0, joined[s + n..e - n].to_string()));
+        }
+        cur.clear();
+    };
+    for &(ln, raw) in para {
+        let (d, line) = super::command_liveness::unquoted(raw);
+        if d != depth || (d > 0 && line.trim().is_empty()) {
+            close(&mut cur);
+            depth = d;
+        }
+        let single = spec::prose_heading_level(line) > 0 || spec::is_table_row(line);
+        if single || spec::is_list_item(line) || super::command_liveness::paren_item(line) {
+            close(&mut cur);
+        }
+        if !line.trim().is_empty() {
+            cur.push((ln, line));
+        }
+        if single {
+            close(&mut cur);
+        }
+    }
+    close(&mut cur);
+    out
 }
 
 fn scan_b(text: &str, ln: usize, prefixes: &[String], history: bool, out: &mut Vec<Token>) {

@@ -1587,7 +1587,7 @@ Five assertions, over each block of the configured roster ([§The audit roster](
 - **(B) Line cap.** No line exceeds `LIFECYCLE_KIT_AUDIT_ROSTER_LINE_CAP` bytes, skipped at `off`.
 - **(C) Unique class.** `class` slugs are unique.
 - **(D) Stamped stage.** A `last` whose `<iteration>` equals the queue header's iteration names a stage the state file stamped for that iteration; a `last` whose stage is `-` is skipped.
-- **(E) Resolved names.** A `prompt:` names a file the index tracks, compared with the listed path exactly so a tracked directory fails, and each `paths:` pathspec matches at least one tracked path (`git ls-files -- <pathspec>`).
+- **(E) Resolved names.** A `prompt:` names a file the index tracks, compared with the listed path exactly so a tracked directory fails. Its index mode is read, so a submodule root fails as the directory it is. Each `paths:` pathspec matches at least one tracked path (`git ls-files -- <pathspec>`).
 
 A key found later in the block than expected reports every key dropped before it and keeps its own line, so a lost `due:` reads as the missing field it is rather than as a cascade of misplaced ones. An optional key out of its place, or repeated, is reported and its line consumed. A `corpus` value opening `surfaces:` must name at least one surface.
 
@@ -1599,7 +1599,7 @@ The four gate-sdk contracts ([gate-sdk/SPEC.md §The gate model](../gate-sdk/SPE
 
 - **Output**: the single `AUDIT-ROSTER: clean` line and a `help:` naming the grammar section on the finding path.
 - **Fail-closed**: exit 3 on an unreadable roster, queue or state file and on a failed git read for E, and exit 2 on an explicitly-named-but-missing roster, an unresolvable knob or a non-positive cap.
-- **Fixture pair**: a `good/`+`bad/` pair under `gate-tests/`, driven through the hermetic argument. The bad case is a dropped `due:` line, an over-cap line, a duplicate class, a `last:` naming an unconfigured stage, an empty `declined:`, a `due:` mixing a machine term with prose, a malformed `<at>` and a duplicated `verdicts:` word. The good case is a `never` block, a `surfaces:` block, a command block and a block carrying all three optional keys, an interval-and-event `due:` and a timed `last:` with `-`. `gate-tests/check-audit-roster.test.sh` covers assertion D, the inert shapes and E's two arms in a sandbox repo: an untracked prompt, and a pathspec matching nothing.
+- **Fixture pair**: a `good/`+`bad/` pair under `gate-tests/`, driven through the hermetic argument. The bad case is a dropped `due:` line, an over-cap line, a duplicate class, a `last:` naming an unconfigured stage, an empty `declined:`, a `due:` mixing a machine term with prose, a malformed `<at>` and a duplicated `verdicts:` word. The good case is a `never` block, a `surfaces:` block, a command block and a block carrying all three optional keys, an interval-and-event `due:` and a timed `last:` with `-`. `gate-tests/check-audit-roster.test.sh` covers assertion D, the inert shapes and E's two arms in a sandbox repo: an untracked prompt, a tracked directory and a submodule root named as the prompt, and a pathspec matching nothing.
 - **Self-lint**: registration in this repo's `gates.list`.
 
 Its `# graph:` couples the knob-named roster, the queue file and the state file at `tier=precommit`.

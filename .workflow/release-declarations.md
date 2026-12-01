@@ -2,6 +2,9 @@
 
 ## New and tightened gates
 
+- `check-docs-cmd` — arms B and C read a paragraph's code spans across its wrapped lines, so a retired knob or a retired cited path on a wrapped span's second line now reds, reported at the line the span opens on; correct it or valve it (canon-kit/SPEC.md §The shared spec adapters).
+- `check-docs-restatement-parity` — reads a paragraph's code spans across its wrapped lines, so a page token on a wrapped span's second line that its README lacks now reds; restate it there or drop it (canon-kit/SPEC.md §The shared spec adapters).
+- `check-audit-roster` — assertion E reads a `prompt:`'s index mode, so a `prompt:` naming a submodule root reds where it passed before. Name the file the class sweeps from (lifecycle-kit/SPEC.md §check-audit-roster).
 - `check-license-line`, `check-rust-orphan-module` — a TOML string carrying a raw control character TOML forbids, U+0000 to U+001F but tab and U+007F, is now refused as a value the gate cannot read, where it was taken as written; escape the character (installer/SPEC.md §init).
 
 ## Knob changes

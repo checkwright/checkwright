@@ -1,6 +1,6 @@
 // spec: canon-kit/SPEC.md §check-docs-restatement-parity — every arm and kit-knob token a
 // declared restating page carries in its code still occurs in the `README.md` beside it
-use super::docs_cmd::{inline_code_spans, kit_knob_prefixes, kit_knob_runs};
+use super::docs_cmd::{block_spans, kit_knob_prefixes, kit_knob_runs};
 use crate::exit::Fault;
 use crate::spec;
 use crate::walk;
@@ -98,24 +98,23 @@ fn sibling(page: &str) -> String {
 // spec: canon-kit/SPEC.md §check-docs-restatement-parity — the page's tokens are read from its
 // code alone, inline spans and fenced lines; prose outside code is a narrative mention
 fn page_tokens(text: &str, prefixes: &[String]) -> Vec<(usize, String)> {
-    let mut out: Vec<(usize, String)> = Vec::new();
+    let mut spans: Vec<(usize, String)> = Vec::new();
+    let mut para: Vec<(usize, &str)> = Vec::new();
     let mut fenced = spec::Fence::default();
     for (i, raw) in text.lines().enumerate() {
-        if fenced.delimits(raw) {
+        let fence = fenced.delimits(raw);
+        if fence || fenced.is_open() || raw.trim().is_empty() {
+            spans.extend(block_spans(&para));
+            para.clear();
+            if !fence && fenced.is_open() {
+                spans.push((i + 1, raw.to_string()));
+            }
             continue;
         }
-        let spans: Vec<String> = if fenced.is_open() {
-            vec![raw.to_string()]
-        } else {
-            inline_code_spans(raw)
-        };
-        for span in spans {
-            for tok in tokens(&span, prefixes) {
-                out.push((i + 1, tok));
-            }
-        }
+        para.push((i + 1, raw));
     }
-    out
+    spans.extend(block_spans(&para));
+    spans.into_iter().flat_map(|(ln, span)| tokens(&span, prefixes).into_iter().map(move |t| (ln, t))).collect()
 }
 
 // spec: canon-kit/SPEC.md §check-docs-restatement-parity — the source is read whole, prose

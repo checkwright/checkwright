@@ -330,6 +330,9 @@ fn stamped(state: &str, iteration: &str, stage: &str) -> bool {
     })
 }
 
+// spec: lifecycle-kit/SPEC.md §check-audit-roster — a submodule root's index mode: a tracked path that is no file
+const GITLINK: &str = "160000 ";
+
 // spec: lifecycle-kit/SPEC.md §check-audit-roster — assertion E: a prompt the index tracks, and a
 // pathspec matching at least one tracked path; git is asked only where a block names one
 fn resolved(roster: &Roster) -> Result<(Vec<(usize, String)>, usize), String> {
@@ -339,7 +342,9 @@ fn resolved(roster: &Roster) -> Result<(Vec<(usize, String)>, usize), String> {
     for b in &roster.blocks {
         if let Some((p, fnr)) = b.value("prompt").filter(|v| !v.0.is_empty()) {
             probed += 1;
-            if !listed(&format!(":(literal){}", p))?.iter().any(|f| f == p) {
+            let spec = format!(":(literal){}", p);
+            let staged = listing::names(None, &["ls-files", "-z", "-s", "--", &spec]).map_err(|r| r.text())?;
+            if !staged.iter().filter_map(|e| e.split_once('\t')).any(|(meta, f)| f == p && !meta.starts_with(GITLINK)) {
                 findings.push((fnr, format!("prompt names {}, which the index does not track as a file", p)));
             }
         }

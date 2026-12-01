@@ -1,3 +1,4 @@
 invoked script 'bin/ghost.sh' is not a tracked file
 invoked script 'bin/ghost2.sh' is not a tracked file
 GATE_SDK_RETIRED_KNOB_TWO
+GATE_SDK_RETIRED_KNOB_WRAPPED

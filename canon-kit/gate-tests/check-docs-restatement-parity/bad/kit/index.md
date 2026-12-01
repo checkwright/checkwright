@@ -15,3 +15,6 @@ WIDGET_KIT_RETIRED_KNOB=1 gates --emit graph
   ```
 
 A double-backtick span names an arm that was renamed away: ``--emit-ghost``.
+
+A wrapped span names a knob the README dropped: ``gates
+WIDGET_KIT_WRAPPED_GHOST``.

@@ -6,7 +6,7 @@
 
   **Set record**
 
-  **The unit set (2026-12-01, scope, composed under the adopter-asks direction, operator direction, 2026-12-01, lead-relayed; the composition a lead decision, not a ruling):** the feature `installer-seed-opt-out` leads, then `install-commit-tamper-range`, which it reshapes and so precedes: both bite a mid-cutover adopter on every update. With them the features [init-unselected-kit-dirs](#init-unselected-kit-dirs), that adopter's own cutover case, and `update-check-private-origin`; the spec stage authors and promotes all four on the installer surface. Four debts ride: `init-dry-run-kept-registry` and `toml-string-control-characters` on init's paths, and [span-readers-wrapped-lines](#span-readers-wrapped-lines) and [audit-roster-prompt-gitlink](#audit-roster-prompt-gitlink), residues of the last iteration's own fixes. Composition: bundled; drain 8 against inflow 5.0. Supersession: tamper-range reshaped by seed opt-out; the deferred install-hooks pair reshaped by `installer-untracked-binary`, the three bundled to lead the next iteration.
+  **The unit set (2026-12-01, scope, composed under the adopter-asks direction, operator direction, 2026-12-01, lead-relayed; the composition a lead decision, not a ruling):** the feature `installer-seed-opt-out` leads, then `install-commit-tamper-range`, which it reshapes and so precedes: both bite a mid-cutover adopter on every update. With them the features [init-unselected-kit-dirs](#init-unselected-kit-dirs), that adopter's own cutover case, and `update-check-private-origin`; the spec stage authors and promotes all four on the installer surface. Four debts ride: `init-dry-run-kept-registry` and `toml-string-control-characters` on init's paths, and `span-readers-wrapped-lines` and `audit-roster-prompt-gitlink`, residues of the last iteration's own fixes. Composition: bundled; drain 8 against inflow 5.0. Supersession: tamper-range reshaped by seed opt-out; the deferred install-hooks pair reshaped by `installer-untracked-binary`, the three bundled to lead the next iteration.
 
   **The pushes (2026-12-01, scope, inside the budget):** push need 2 against 2, one mid-iteration push after build serving the hosted install-smoke legs the three init-and-update features change, then the closing push. A v0.63.0 release at close is ruled by the lead on the adopter-need limb.
 
@@ -27,22 +27,6 @@ On a tree vendored by hand, a kit directory the profile and `--with-kit` leave o
 **Push need (2026-12-01, inside the budget):** the mid-iteration push after build, shared with `installer-seed-opt-out`, since the hosted install-smoke legs run the dry run's new lines.
 
 ## Technical Debt
-
-### span-readers-wrapped-lines
-
-`check-docs-cmd` (B, C) and `check-docs-restatement-parity` pass one physical line at a time to `inline_code_spans`, so a double-backtick span wrapped across two lines is never read whole, and a retired knob on its second line goes unchecked. `check-command-liveness` already reads a span wrapped across lines.
-
-**Deliverable:** debt: the two readers take spans over the paragraph, as the liveness gate does, with a wrapped-span bad case in each fixture pair, or the one-line limit stated as an honest limit in canon-kit/SPEC.md §The shared spec adapters.
-
-**Cost while deferred:** a retired name on a wrapped span's second line passes both gates. About a quarter of a build session, two gates' fixture suites the fan-out. Filed 2026-12-01 by installer-adoption-pass' close from its second-vendor review, promoted at the next scope; residue of `single-backtick-span-readers`, which that iteration landed. Re-verified at the per-line loops in `docs_cmd.rs` and `docs_restatement_parity.rs`. Owner lookup: `wrapped`, `inline_code_spans` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The shared spec adapters.
-
-### audit-roster-prompt-gitlink
-
-`check-audit-roster` assertion E passes a `prompt:` naming a tracked submodule root: its exact-path compare against the index sees the gitlink as a tracked path and reads no entry mode, so a prompt that resolves to a directory passes where lifecycle-kit/SPEC.md §check-audit-roster, assertion E, fails a tracked directory.
-
-**Deliverable:** debt: the listing read with its mode, a `160000` entry refused, with a crate case, or the limit stated in that section.
-
-**Cost while deferred:** a roster naming a submodule as its prompt passes, and the due query hands a scheduler a directory. About a tenth of a build session. Filed 2026-12-01 by installer-adoption-pass' close from its second-vendor review, promoted at the next scope; residue of `audit-roster-prompt-directory`, which that iteration landed. Re-verified by reading assertion E's probe in `audit_roster.rs`. Owner lookup: `gitlink`, `submodule` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §check-audit-roster.
 
 ## Deferred
 
@@ -1127,4 +1111,6 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - update-check-private-origin
 - init-dry-run-kept-registry
 - toml-string-control-characters
+- span-readers-wrapped-lines
+- audit-roster-prompt-gitlink
 

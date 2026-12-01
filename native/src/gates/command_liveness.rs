@@ -184,7 +184,7 @@ impl spec::ProseSink for BlockSink {
 // MARKER_INDENT spaces is no marker, and the depth is the count stripped
 const MARKER_INDENT: usize = 3;
 
-fn unquoted(line: &str) -> (usize, &str) {
+pub(crate) fn unquoted(line: &str) -> (usize, &str) {
     let mut rest = line;
     let mut depth = 0;
     loop {
@@ -201,7 +201,7 @@ fn unquoted(line: &str) -> (usize, &str) {
 }
 
 // spec: canon-kit/SPEC.md §check-command-liveness — an ordered item opens on `1)` as on `1.`
-fn paren_item(line: &str) -> bool {
+pub(crate) fn paren_item(line: &str) -> bool {
     let t = line.trim_start_matches([' ', '\t']).as_bytes();
     let digits = t.iter().take_while(|c| c.is_ascii_digit()).count();
     digits > 0 && t.get(digits) == Some(&b')') && matches!(t.get(digits + 1), Some(b' ' | b'\t'))
