@@ -18,30 +18,6 @@
 
 ## New Features
 
-### macos-legs-non-blocking
-
-[spec: installer/SPEC.md] [drain-exempt: awaits the read of the 8cdf14a5d push's runs]
-
-A macOS arm64 runner-capacity stall, a job no hosted runner acquires, blocks every install-smoke leg: each leg `needs` the whole `native-artifacts` matrix, `aarch64-apple-darwin` included, so the stall holds the push-done read. On 2026-12-01 it cost three reruns on one run and one each on three more. Operator direction, 2026-12-01.
-
-**Deliverable:** design-pending, a feature: each smoke leg needs only its own artifact, and the macOS legs stop gating the next stage step, non-blocking and still reported, read at release. Spec settles the class's name beside the existing held triple, which also refuses the host at install and so is not this.
-
-**Push need (2026-12-01, inside the budget):** the build-end push the set record names; its run is this change's first execution.
-
-**Cost while deferred:** every push whose macOS leg stalls waits on reruns before the next stage starts. About one build session with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Re-verified: `.github/workflows/gates.yml` gives each smoke leg `needs: [native-artifacts, native-artifacts-roster]`. Owner lookup: `non-blocking`, `macos` in this file and the disposed-findings record, none; owner installer/SPEC.md §The consumer smoke.
-
-### validate-reuses-ci-verdicts
-
-[spec: evidence-kit/SPEC.md] [roadmap: next/reliability] [roadmap-summary: A validate run reuses CI's suite verdicts for an identical tree instead of re-running them.] [drain-exempt: awaits the read of the 8cdf14a5d push's runs]
-
-Validate re-runs locally the suites CI just passed on the same commit, 24 minutes in installer-seed-pass. Operator-authorized, 2026-12-01: key each suite verdict on the tree and let `--run-validate` accept a green CI verdict for an identical tree instead of re-running the suite.
-
-**Deliverable:** design-pending, a feature. Existing tools first: the gate-run Statement, `EVIDENCE_KIT_STATEMENT_WRITE_CMD`'s git-notes store and `--import-gate-run` under `EVIDENCE_KIT_IMPORTED_RUNS` already carry a CI run's suites into the manifest, keyed on a commit. `GATE_SDK_VERDICT_STORE` keys the battery on a tree. Spec settles the delta, the tree key and the run-validate skip, with fixture cases.
-
-**Push need (2026-12-01, inside the budget):** the build-end push the set record names; its run produces the CI verdicts validate reuses.
-
-**Cost while deferred:** every validate re-buys suite runs CI already judged. About one iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Owner lookup: `reuses CI`, `identical tree` in this file and the disposed-findings record, none; the icebox's [gate-battery-result-cache](#gate-battery-result-cache) and [validate-suite-wall-clock-unowned](#validate-suite-wall-clock-unowned) are adjacent; owner evidence-kit/SPEC.md §bin/run-validate.sh.
-
 ## Technical Debt
 
 ## Deferred
@@ -1121,4 +1097,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - suite-test-time-hygiene
 - delegation-install-arm
 - gate-tamper-seeded-path-limit
-
+- macos-legs-non-blocking
+- validate-reuses-ci-verdicts

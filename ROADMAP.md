@@ -28,7 +28,6 @@ Adoption evidence, mostly. A rung promotes when someone hits the friction it des
 
 ### next
 
-- [validate-reuses-ci-verdicts](TASK-QUEUE.md#validate-reuses-ci-verdicts) *(reliability)* — A validate run reuses CI's suite verdicts for an identical tree instead of re-running them.
 - [kit-adopt-arms](TASK-QUEUE.md#kit-adopt-arms) *(adoption)* — Each kit writes the instructions its adoption needs as a gated block, so no adopter hand-maintains them.
 
 ### later
