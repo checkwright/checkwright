@@ -362,6 +362,21 @@ pub fn forward_run(hook: &str, started_as: &str, args: &[String]) -> i32 {
     }
 }
 
+// spec: gate-sdk/SPEC.md §git-hook — a worktree holds no install when its registry is absent from
+// the work tree and `HEAD` does not track it, an unborn `HEAD` included; a rooted registry path
+// takes no verdict
+fn holds_no_install(root: &Path, list: &str) -> bool {
+    if walk::path_root(list).is_some() || root.join(list).exists() {
+        return false;
+    }
+    let root = root.display().to_string();
+    let rev = format!("HEAD:{}", list);
+    match proc::run(&programs::GIT, &["-C", &root, "cat-file", "-e", &rev]) {
+        Ok(c) => c.code() != Some(0),
+        Err(_) => false,
+    }
+}
+
 pub fn launch(hook: &str, started_as: &str, args: &[String]) -> i32 {
     let bin = match bin_knob() {
         Ok(b) => b,
@@ -387,6 +402,11 @@ pub fn launch(hook: &str, started_as: &str, args: &[String]) -> i32 {
             eprintln!("{}", e);
             return e.status();
         }
+    }
+    let list = crate::registry::list_path(&knobs::gates_dir());
+    if holds_no_install(Path::new("."), &list) {
+        eprintln!("{}: no registry at {} in this worktree — no gate ran (the hooks serve every worktree of this clone)", hook, list);
+        return 0;
     }
     let mut argv: Vec<&str> = vec!["--git-hook", hook];
     argv.extend(args.iter().map(String::as_str));
@@ -482,6 +502,43 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).expect("scratch");
         d
+    }
+
+    fn git_in(d: &Path, args: &[&str]) -> bool {
+        let base = d.display().to_string();
+        let mut v = vec!["-C", base.as_str(), "-c", "user.email=t@example.invalid", "-c", "user.name=t"];
+        v.extend_from_slice(args);
+        proc::run(&programs::GIT, &v).expect("git").stdout().is_some()
+    }
+
+    // spec: gate-sdk/SPEC.md §git-hook — an unborn `HEAD` tracks no registry, so an absent one is no
+    // install, and a registry present in the work tree is one whatever `HEAD` holds
+    #[test]
+    fn an_unborn_head_with_no_registry_holds_no_install() {
+        let d = scratch("unborn");
+        assert!(git_in(&d, &["init", "-q"]));
+        assert!(holds_no_install(&d, "scripts/gates.list"));
+        std::fs::create_dir_all(d.join("scripts")).expect("mk");
+        std::fs::write(d.join("scripts/gates.list"), "check-x\n").expect("w");
+        assert!(!holds_no_install(&d, "scripts/gates.list"));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    // spec: gate-sdk/SPEC.md §git-hook — a registry `HEAD` tracks and the work tree lacks is a
+    // deletion, not an absence, so the binary still starts; a rooted path takes no verdict
+    #[test]
+    fn a_tracked_and_deleted_registry_is_no_absence() {
+        let d = scratch("deleted");
+        assert!(git_in(&d, &["init", "-q"]));
+        std::fs::create_dir_all(d.join("scripts")).expect("mk");
+        std::fs::write(d.join("scripts/gates.list"), "check-x\n").expect("w");
+        assert!(git_in(&d, &["add", "scripts/gates.list"]));
+        assert!(git_in(&d, &["commit", "-q", "-m", "add the registry"]));
+        std::fs::remove_file(d.join("scripts/gates.list")).expect("rm");
+        assert!(!holds_no_install(&d, "scripts/gates.list"));
+        assert!(holds_no_install(&d, "other/gates.list"));
+        assert!(!holds_no_install(&d, "/absent/gates.list"));
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     // spec: gate-sdk/SPEC.md §git-hook — the launcher reads its one knob by name: a line naming any

@@ -180,6 +180,7 @@ fn dispatch(args: &[String]) -> Result<i32, Fault> {
     // is what carries the finding.
     let identity_rc = identity_rung(&gates_dir);
 
+    println!("install-hooks: these hooks run in every worktree of this clone; a worktree with no registry commits with no gate run (gate-sdk/SPEC.md §git-hook)");
     println!("Active hooks:");
     for (name, _) in walk::list_dir(&hooks_dir).unwrap_or_default() {
         println!("  {}", name);

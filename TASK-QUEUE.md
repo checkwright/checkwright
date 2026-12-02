@@ -42,21 +42,11 @@ Validate re-runs locally the suites CI just passed on the same commit, 24 minute
 
 **Cost while deferred:** every validate re-buys suite runs CI already judged. About one iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Owner lookup: `reuses CI`, `identical tree` in this file and the disposed-findings record, none; the icebox's [gate-battery-result-cache](#gate-battery-result-cache) and [validate-suite-wall-clock-unowned](#validate-suite-wall-clock-unowned) are adjacent; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
-### install-hooks-linked-worktree
-
-[spec: SPEC-install-hooks-linked-worktree.md]
-
-`--install-hooks` points `core.hooksPath` from the clone's shared local config at a directory under the common git directory (gate-sdk/SPEC.md §install-hooks), so the hooks run in every linked worktree. A personal install in one worktree, whose registry is that worktree's alone (installer/SPEC.md §The personal install), therefore arms hooks in worktrees that hold no install. Adopter-asked.
-
-**Deliverable:** design-pending, a feature: a warning, or a refusal without a flag, when the arm runs from a linked worktree, and a defined hook verdict in a worktree carrying no registry, with a case per arm.
-
-**Cost while deferred:** a commit in a sibling worktree meets hooks it never opted into, with no stated verdict. About half an iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-adoption-pass' close, promoted at the next scope. Re-verified by reading §install-hooks' hooks-directory rule. Owner lookup: `linked worktree`, `hooksPath` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §install-hooks.
-
 ### install-hooks-foreign-path
 
 [spec: gate-sdk/SPEC-install-hooks-foreign-path.md]
 
-An adopter asks `--install-hooks` to refuse, exiting non-zero unless forced, when `core.hooksPath` is already set, since externally managed hooks must never be repointed. The arm chains a prior hooks directory and never refuses on that ground (gate-sdk/SPEC.md §install-hooks, *A clone already running hooks is chained, never silenced*), yet still repoints `core.hooksPath`. Adopter-asked; pairs with [install-hooks-linked-worktree](#install-hooks-linked-worktree).
+An adopter asks `--install-hooks` to refuse, exiting non-zero unless forced, when `core.hooksPath` is already set, since externally managed hooks must never be repointed. The arm chains a prior hooks directory and never refuses on that ground (gate-sdk/SPEC.md §install-hooks, *A clone already running hooks is chained, never silenced*), yet still repoints `core.hooksPath`. Adopter-asked; pairs with `install-hooks-linked-worktree`.
 
 **Deliverable:** design-pending, a feature: refuse by default, an opt-in refusal knob, or the chain kept and its grounds stated, weighing adopters running a hook manager such as husky or pre-commit, with a case per outcome.
 
@@ -1249,4 +1239,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - declined-seed-line-on-disk
 - crate-close-sweep-tidy
 - installer-untracked-binary
+- install-hooks-linked-worktree
 
