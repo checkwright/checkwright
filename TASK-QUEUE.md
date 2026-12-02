@@ -16,16 +16,6 @@
 
 ## New Features
 
-### action-runs-image-pinning
-
-[spec: SPEC-action-runs-image.md]
-
-`check-action-pinning` reads `container:`, a service's `image:` and a named Dockerfile's `FROM`, but not a Docker container action's `runs.image` (`runs: using: docker, image: docker://<ref>`), which pulls an image as `uses: docker://` does, so a tagged one passes under `GATE_SDK_IMAGE_PINNING=on`.
-
-**Deliverable:** a feature, a tightened gate: one more key path in `workflow_images`, a `bad/` fixture line, and its release declaration.
-
-**Cost while deferred:** an adopter pinning images keeps an unpinned action image unseen. Small, about a quarter of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close from a build inbox bullet. Re-verified: `workflow_images` matches no `runs` key path. Owner lookup: `runs.image`, `docker` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-action-pinning.
-
 ### image-pinning-config-ref
 
 [spec: SPEC-image-ref-sources.md]
@@ -34,7 +24,7 @@
 
 **Deliverable:** design-pending, a feature: a declared `<file>:<key>` image-ref source held to a digest under `GATE_SDK_IMAGE_PINNING=on`, its key grammar settled at spec, preferred over reading a generated file, with the limit stated that a file generated at run time is absent at commit time and would need a build step. A fixture pair line per arm.
 
-**Cost while deferred:** the adopter's image ref goes unchecked, or it keeps its own check. About a third of a build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Owner lookup: `image ref`, `config key` in this file and the disposed-findings record, none beyond [action-runs-image-pinning](#action-runs-image-pinning), another image source of the same gate; owner gate-sdk/SPEC.md §check-action-pinning.
+**Cost while deferred:** the adopter's image ref goes unchecked, or it keeps its own check. About a third of a build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Owner lookup: `image ref`, `config key` in this file and the disposed-findings record, none beyond `action-runs-image-pinning`, another image source of the same gate; owner gate-sdk/SPEC.md §check-action-pinning.
 
 ### commit-width-every-line
 
@@ -196,7 +186,7 @@ A consumer wanting the delivery doctrine resident without vendoring doctrine-kit
 
 **Deliverable:** debt: the ` #` comment stripped by the scalar's rule before the brace test, with a `bad/` fixture line.
 
-**Cost while deferred:** a flow-mapping container image carrying a trailing comment is never read. About a tenth of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its second-vendor review, promoted at the next scope. Re-verified: `flow_image` trims and strips `}` with no comment cut. Owner lookup: `flow_image`, `trailing comment` in this file and the disposed-findings record, none beyond [action-runs-image-pinning](#action-runs-image-pinning), another key path of the same gate; owner gate-sdk/SPEC.md §check-action-pinning.
+**Cost while deferred:** a flow-mapping container image carrying a trailing comment is never read. About a tenth of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its second-vendor review, promoted at the next scope. Re-verified: `flow_image` trims and strips `}` with no comment cut. Owner lookup: `flow_image`, `trailing comment` in this file and the disposed-findings record, none beyond `action-runs-image-pinning`, another key path of the same gate; owner gate-sdk/SPEC.md §check-action-pinning.
 
 ### installer-seed-requires-keying
 
@@ -1232,4 +1222,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 - binary-strings-floor-policy
 - tree-terms-range-mode
+- action-runs-image-pinning
 

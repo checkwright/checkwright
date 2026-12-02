@@ -96,9 +96,9 @@ fn flow_image(v: &str) -> Option<&str> {
     inner.split(',').find_map(|kv| kv.trim().strip_prefix("image:").map(scalar))
 }
 
-// spec: gate-sdk/SPEC.md §check-action-pinning — a workflow's `jobs.<id>.container` (a string, or
-// its mapping's `image:`) and `jobs.<id>.services.<id>.image`, as `(line, ref)`, read by key
-// path: a list item opens a step and holds neither key, and a block scalar's body is no key
+// spec: gate-sdk/SPEC.md §check-action-pinning — a job's container and service images and a Docker
+// action's `docker://` `runs.image`, as `(line, ref)`, read by key path: a list item opens a step
+// and holds none of them, and a block scalar's body is no key
 fn workflow_images(text: &str) -> Vec<(usize, String)> {
     let mut out = Vec::new();
     let mut path: Vec<(usize, String)> = Vec::new();
@@ -135,6 +135,7 @@ fn workflow_images(text: &str) -> Vec<(usize, String)> {
             ["jobs", _, "container"] => Some(value),
             ["jobs", _, "services", _] => flow_image(raw),
             ["jobs", _, "container", "image"] | ["jobs", _, "services", _, "image"] => Some(value),
+            ["runs", "image"] if value.starts_with("docker://") => Some(value),
             _ => None,
         };
         if let Some(r) = image.filter(|r| !r.is_empty()) {
@@ -302,7 +303,10 @@ pub fn run(args: &[String]) -> i32 {
         if pinning && actions_shaped(&text) {
             for (n, r) in workflow_images(&text) {
                 images += 1;
-                if is_finding(&r, "${{", &mut unresolved) {
+                // spec: gate-sdk/SPEC.md §check-action-pinning — an action's `docker://` image is
+                // judged as `uses: docker://` is, so an expansion in it stays red
+                let red = if r.starts_with("docker://") { !is_immutable(&r) } else { is_finding(&r, "${{", &mut unresolved) };
+                if red {
                     file_images.push((n, r));
                 }
             }
@@ -441,6 +445,18 @@ mod tests {
         let want: Vec<(usize, String)> =
             [(3, "node:20"), (10, "alpine:3"), (13, "postgres:16"), (14, "redis:7")].map(|(n, r)| (n, r.to_string())).to_vec();
         assert_eq!(got, want);
+    }
+
+    // spec: gate-sdk/SPEC.md §check-action-pinning — a Docker action's `runs.image` is a position
+    // where it opens `docker://`; a Dockerfile it builds is not, nor an `image:` under another key
+    #[test]
+    fn a_docker_action_image_is_read_where_it_names_a_registry_image() {
+        let pulled = concat!("runs:\n", "  using: docker\n", "  image: 'docker://alpine:3'\n");
+        assert_eq!(workflow_images(pulled), vec![(3, "docker://alpine:3".to_string())]);
+        let built = concat!("runs:\n", "  using: docker\n", "  image: Dockerfile\n");
+        assert!(workflow_images(built).is_empty());
+        let elsewhere = concat!("inputs:\n", "  image: docker://alpine:3\n");
+        assert!(workflow_images(elsewhere).is_empty());
     }
 
     // spec: gate-sdk/SPEC.md §check-action-pinning — `scratch` and an earlier stage's alias are

@@ -1,0 +1,5 @@
+name: a docker action pulling its image by tag
+description: the image under runs is pulled as uses docker:// is
+runs:
+  using: docker
+  image: docker://alpine:3

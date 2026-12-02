@@ -1,0 +1,5 @@
+name: a docker action building its image
+description: the image under runs names a Dockerfile, whose FROM the Dockerfile roster reads
+runs:
+  using: docker
+  image: Dockerfile
