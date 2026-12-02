@@ -941,7 +941,7 @@ A path-scope knob over these gates is refused. The registry already declares who
 
 - **Its reader is the installer's seeding**, which seeds a create-once surface where a member it registers requires it ([installer/SPEC.md §What init seeds](../installer/SPEC.md#what-init-seeds)). It is read through `registry::REQUIRES`.
 - **Its verifier is `check-install-disposition` assertion E**, on assertion D's model: at most one line, every token a `knob:` token naming one of its own kit's static knobs, and that knob named by a `knob:` token of the member's `couples=`.
-- **Honest limit:** the verifier holds the token's shape, never the behaviour it declares. A census holds the behaviour for the queue file ([installer/SPEC.md §What init seeds](../installer/SPEC.md#what-init-seeds), *The census holds the declarations*).
+- **Honest limit:** the verifier holds the token's shape, never the behaviour it declares. A census holds the behaviour for each create-once seed keyed on it ([installer/SPEC.md §What init seeds](../installer/SPEC.md#what-init-seeds), *The census holds the declarations*).
 
 **The seeding decisions read `# requires:` and a kit's own arm, never `# install:` or `# armed-by:`.** A seed answers what a registered reader cannot pass without, and that is a fact about each reader, gate or arm, rather than about what a kit's install may register.
 
