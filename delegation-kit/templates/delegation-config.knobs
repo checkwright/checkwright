@@ -3,6 +3,12 @@
 # spec: delegation-kit/SPEC.md §Layout and configuration — D2's roster: the consumer's own read-only-dispatched agent-type names; default empty (D2 inert) — never a kit-shipped vocabulary (gate-sdk/SPEC.md §The provenance seam)
 # DELEGATION_KIT_READONLY_TYPES[] = <agent-type>
 
+# spec: delegation-kit/SPEC.md §check-brief-authority — the brief rule files, repo-root-relative or absolute (absolute only where the dispatch guard runs with no repository); default empty (no rule)
+# DELEGATION_KIT_BRIEF_RULES = <path> <path>
+
+# spec: delegation-kit/SPEC.md §The delegation model — D7's decision class on a dispatch's inline brief, off|advise|deny; default off
+# DELEGATION_KIT_BRIEF_PAYLOAD = advise
+
 # spec: delegation-kit/SPEC.md §The tier binding — the class roster, highest first; default judgment, routing, mechanical, and a value here replaces all three
 # DELEGATION_KIT_TIER_CLASSES[] = <class>
 

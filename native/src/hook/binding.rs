@@ -36,6 +36,7 @@ pub const MESSAGE_BODY: &str = "message";
 pub const DISPATCH_TYPE: &str = "subagent_type";
 pub const DISPATCH_ISOLATION: &str = "isolation";
 pub const DISPATCH_MODEL: &str = "model";
+pub const DISPATCH_PROMPT: &str = "prompt";
 
 pub const LOOP_GUARD: &str = "stop_hook_active";
 pub const LIVE_TASKS: &str = "background_tasks";
@@ -96,7 +97,6 @@ pub const UNREAD: &[&str] = &[
     "tool_use_id",
     "description",
     "timeout",
-    "prompt",
     "last_assistant_message",
     "session_crons",
     "CLAUDE_PLUGIN_ROOT",

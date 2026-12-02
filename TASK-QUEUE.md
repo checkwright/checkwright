@@ -36,16 +36,6 @@ A release ships no changelog in its payload: the dated note is in-tree at the ta
 
 **Cost while deferred:** an adopter reads what an upgrade changes off the site rather than the payload it installed. About half a build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Re-verified: the v0.64.0 note is `docs/posts/2026-12-02-checkwright-v0-64-0.md`, and installer/SPEC.md names no changelog. Owner lookup: `changelog` in this file and the disposed-findings record, none; owner installer/SPEC.md §Payload recipes.
 
-### brief-payload-reader
-
-[spec: SPEC-brief-payload-reader.md]
-
-`check-brief-authority` reads a brief only as a file operand, so a brief passed inline to the harness's `Agent` tool reaches the agent unread (delegation-kit/SPEC.md §check-brief-authority, its honest limit *A dispatch payload is not read*); `native/src/hook/dispatch.rs` reads no brief.
-
-**Deliverable:** feature: a rule on `agent-dispatch-guard` reading the dispatch prompt through the same `DELEGATION_KIT_BRIEF_RULES` grammar and matcher, with its own decision class (advise or deny) and its own resolution of the rule file where the hook runs with no repository.
-
-**Cost while deferred:** every inline dispatch, the common form and this repo's stage dispatches included, is linted only if the dispatcher writes it out and runs the gate first. Filed 2026-11-25 at adopter-followthrough-pass' close from two inbox bullets, the spec session's and build batch 4's. Owner lookup: `payload`, `inline`, `agent-dispatch-guard` in this file, none; owner delegation-kit/SPEC.md §check-brief-authority and §The delegation model.
-
 ### canon-glob-absolute-paths
 
 [spec: SPEC-absolute-globs.md]
@@ -1150,4 +1140,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - installer-seed-path-normalize
 - smoke-summary-derived
 - guard-consumer-rules-non-shell
+- brief-payload-reader
 

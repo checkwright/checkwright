@@ -13,7 +13,7 @@ enum Directive {
     Require,
 }
 
-struct Rule {
+pub(crate) struct Rule {
     directive: Directive,
     pattern: String,
     ere: Ere,
@@ -21,7 +21,7 @@ struct Rule {
 
 // spec: delegation-kit/SPEC.md §check-brief-authority — one directive and one POSIX ERE per live
 // line; another directive, no pattern or a malformed pattern refuses naming the file and the line
-fn parse_rules(file: &str, text: &str) -> Result<Vec<Rule>, String> {
+pub(crate) fn parse_rules(file: &str, text: &str) -> Result<Vec<Rule>, String> {
     let mut rules: Vec<Rule> = Vec::new();
     for (i, raw) in fresh::file_lines(text).into_iter().enumerate() {
         let line = raw.strip_suffix('\r').unwrap_or(raw);
@@ -47,9 +47,12 @@ fn parse_rules(file: &str, text: &str) -> Result<Vec<Rule>, String> {
     Ok(rules)
 }
 
-fn load_rules() -> Result<Vec<Rule>, Fault> {
+// spec: delegation-kit/SPEC.md §check-brief-authority — one loader for the gate and rule D7, each
+// passing its own check of a rule-file word before it is opened
+pub(crate) fn load_rules(check: &dyn Fn(&str) -> Result<(), String>) -> Result<Vec<Rule>, Fault> {
     let mut rules: Vec<Rule> = Vec::new();
     for f in walk::knob_words("DELEGATION_KIT_BRIEF_RULES").map_err(Fault::refused)? {
+        check(&f).map_err(Fault::refused)?;
         if !Path::new(&f).is_file() {
             return Err(Fault::refused(format!("rule file not found: {} (DELEGATION_KIT_BRIEF_RULES)", f)));
         }
@@ -61,7 +64,7 @@ fn load_rules() -> Result<Vec<Rule>, Fault> {
 
 // spec: delegation-kit/SPEC.md §check-brief-authority — a forbid match on a line no unless rule
 // matches is a grant; a require rule no line matches is a missing section
-fn judge(brief: &str, text: &str, rules: &[Rule]) -> (Vec<String>, Vec<String>) {
+pub(crate) fn judge(brief: &str, text: &str, rules: &[Rule]) -> (Vec<String>, Vec<String>) {
     let of = |d: Directive| rules.iter().filter(move |r| r.directive == d);
     let lines: Vec<&str> = fresh::file_lines(text).into_iter().map(|l| l.strip_suffix('\r').unwrap_or(l)).collect();
     let mut grants: Vec<String> = Vec::new();
@@ -97,7 +100,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         println!("BRIEF-AUTHORITY: clean (not applicable: no brief operand — a brief is read where it is dispatched, never as a tracked surface; skipped)");
         return Ok(0);
     }
-    let rules = load_rules()?;
+    let rules = load_rules(&|_| Ok(()))?;
     let mut briefs: Vec<(String, String)> = Vec::new();
     for b in args {
         if !Path::new(b).is_file() {

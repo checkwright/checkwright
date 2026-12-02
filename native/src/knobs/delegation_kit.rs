@@ -64,6 +64,7 @@ pub const KIT: Kit = Kit {
         Row::scalar("DELEGATION_KIT_FAN_WIDTH", "2"),
         Row::scalar("DELEGATION_KIT_AGENT_DIR", ".claude/agents"),
         Row::scalar("DELEGATION_KIT_BRIEF_RULES", "").words(),
+        Row::scalar("DELEGATION_KIT_BRIEF_PAYLOAD", "off"),
         Row::indexed("DELEGATION_KIT_CLAUSE_TARGETS", &[]),
         Row::scalar("DELEGATION_KIT_ACCOUNT_CONFIG", ""),
         Row::scalar("DELEGATION_KIT_USAGE_ENDPOINT", "https://api.anthropic.com/api/oauth/usage"),
@@ -174,6 +175,9 @@ fn validate(v: &Values) -> Vec<String> {
     }
     if let Some(s) = scalar(v, "DELEGATION_KIT_REQUIRE_TIER").filter(|s| !matches!(*s, "on" | "off")) {
         errs.push(format!("DELEGATION_KIT_REQUIRE_TIER must be on|off (got '{}')", s));
+    }
+    if let Some(s) = scalar(v, "DELEGATION_KIT_BRIEF_PAYLOAD").filter(|s| !matches!(*s, "off" | "advise" | "deny")) {
+        errs.push(format!("DELEGATION_KIT_BRIEF_PAYLOAD must be off|advise|deny (got '{}')", s));
     }
     if let Some(s) = scalar(v, "DELEGATION_KIT_STOP_WAIT").filter(|s| !matches!(*s, "refuse" | "resume-wait")) {
         errs.push(format!("DELEGATION_KIT_STOP_WAIT must be refuse|resume-wait (got '{}')", s));
@@ -503,6 +507,24 @@ mod tests {
                 let errs = run(bad);
                 assert!(errs.len() == 1 && errs[0].contains(&want), "{}='{}' must refuse: {:?}", knob, bad, errs);
             }
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §Layout and configuration — D7's class admits its three members
+    // spelled exactly
+    #[test]
+    fn the_brief_payload_class_admits_only_its_three_members() {
+        let run = |s: &str| {
+            let mut v: Values = Values::new();
+            v.insert("DELEGATION_KIT_BRIEF_PAYLOAD", (Value::Scalar(s.to_string()), Origin::Tracked));
+            validate(&v)
+        };
+        for m in ["off", "advise", "deny"] {
+            assert!(run(m).is_empty(), "{}", m);
+        }
+        for bad in ["on", "", "Deny", "block"] {
+            let errs = run(bad);
+            assert!(errs.len() == 1 && errs[0].contains("must be off|advise|deny"), "'{}' must refuse: {:?}", bad, errs);
         }
     }
 

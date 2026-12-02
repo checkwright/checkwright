@@ -73,7 +73,7 @@ With `DELEGATION_KIT_USAGE_HISTORY` set, `usage-verdict` logs one sample per cal
 
 `check-gate-tamper` runs from the pre-commit hook and the battery. A supervisor checks a range of commits it received with `checkwright-gates check-gate-tamper --range <base>..<head>`; `--fixture <dir>` is for testing.
 
-`check-brief-authority` reads only the briefs named as its operands, so the battery's run skips it. A dispatcher runs `checkwright-gates check-brief-authority <brief>…` on a brief before handing it over, with `templates/brief-rules.list` copied into the gates dir and named in `DELEGATION_KIT_BRIEF_RULES`.
+`check-brief-authority` reads only the briefs named as its operands, so the battery's run skips it. A dispatcher runs `checkwright-gates check-brief-authority <brief>…` on a brief before handing it over, with `templates/brief-rules.list` copied into the gates dir and named in `DELEGATION_KIT_BRIEF_RULES`. A brief passed inline is read by rule D7 of `agent-dispatch-guard` once `DELEGATION_KIT_BRIEF_PAYLOAD` is `advise` or `deny`, with the same rule files ([delegation-kit/SPEC.md §The delegation model](SPEC.md#the-delegation-model)).
 
 ## Test
 

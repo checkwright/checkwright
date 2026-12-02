@@ -1,9 +1,10 @@
 // spec: delegation-kit/SPEC.md §The delegation model — the PreToolUse(Agent) dispatch-shape guard:
 // D1 the fork ban, D2 the read-only isolation claim, D4 default isolation, D5 the chosen tier, D6
-// the bound tier, D3 the nested-dispatch advisory.
+// the bound tier, D7 the brief rules, D3 the nested-dispatch advisory.
 use crate::gates::agent_tier_explicit;
+use crate::gates::brief_authority::{self, Rule};
 use crate::hook;
-use crate::hook::binding::{CHILD_ID, DISPATCH_ISOLATION, DISPATCH_MODEL, DISPATCH_TYPE, TOOL_INPUT};
+use crate::hook::binding::{CHILD_ID, DISPATCH_ISOLATION, DISPATCH_MODEL, DISPATCH_PROMPT, DISPATCH_TYPE, TOOL_INPUT};
 use crate::walk;
 use serde_json::Value;
 use std::path::Path;
@@ -44,6 +45,57 @@ pub(crate) fn tier_inputs() -> Result<(bool, String), String> {
     Ok((on, dir))
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum BriefClass {
+    Off,
+    Advise,
+    Deny,
+}
+
+// spec: delegation-kit/SPEC.md §The delegation model — D7's class and rules: `off` reads no rule
+// file, and with no repository a relative rule-file word is refused before it is opened
+fn brief_inputs() -> Result<(BriefClass, Vec<Rule>), String> {
+    let class = match walk::knob_scalar("DELEGATION_KIT_BRIEF_PAYLOAD")?.as_str() {
+        "advise" => BriefClass::Advise,
+        "deny" => BriefClass::Deny,
+        _ => return Ok((BriefClass::Off, Vec::new())),
+    };
+    let rules = brief_authority::load_rules(&|w| hook::tree_free_path("DELEGATION_KIT_BRIEF_RULES", w))
+        .map_err(|e| e.to_string())?;
+    Ok((class, rules))
+}
+
+#[derive(Debug, PartialEq)]
+enum Brief {
+    Pass,
+    Advise(String),
+    Block(String),
+}
+
+// spec: delegation-kit/SPEC.md §The delegation model — D7 judges the prompt as the gate judges a
+// brief on file, and its class picks what a finding does
+fn brief_rule(class: BriefClass, prompt: &str, rules: &[Rule]) -> Brief {
+    if class == BriefClass::Off {
+        return Brief::Pass;
+    }
+    let (grants, missing) = brief_authority::judge("dispatch prompt", prompt, rules);
+    let findings: Vec<String> = grants.into_iter().chain(missing).collect();
+    if findings.is_empty() {
+        return Brief::Pass;
+    }
+    let found = findings.join("; ");
+    match class {
+        BriefClass::Deny => Brief::Block(format!(
+            "this dispatch's prompt breaks the consumer's brief rules (DELEGATION_KIT_BRIEF_RULES): {}. Reword the prompt so it grants none of that, phrasing a needed line as a prohibition an unless rule names, and carry every section a require rule names in the prompt itself rather than in a file it points at (delegation-kit/SPEC.md §check-brief-authority).",
+            found
+        )),
+        _ => Brief::Advise(format!(
+            "D7 (the brief rules) found this dispatch's prompt breaking the consumer's brief rules: {}. The dispatch went ahead; reword the prompt to drop the grant and carry every required section in the prompt itself. ",
+            found
+        )),
+    }
+}
+
 pub fn run(payload: Option<&Value>) -> i32 {
     if let Some(code) = hook::decline_on_fault(NAME, payload) {
         return code;
@@ -61,6 +113,13 @@ pub fn run(payload: Option<&Value>) -> i32 {
         }
     };
     let binding = read_array("DELEGATION_KIT_TIER_MODEL", "D6 (the bound tier)", &mut notes);
+    let (brief_class, brief_rules) = match brief_inputs() {
+        Ok(b) => b,
+        Err(e) => {
+            notes.push_str(&format!("D7 (the brief rules) went unenforced on this dispatch: {}. ", e));
+            (BriefClass::Off, Vec::new())
+        }
+    };
     let Some(doc) = payload.filter(|d| d.get(TOOL_INPUT).is_some_and(Value::is_object)) else {
         return degraded("the hook payload did not parse, or carried no tool_input object");
     };
@@ -90,6 +149,11 @@ pub fn run(payload: Option<&Value>) -> i32 {
         _ => {}
     }
 
+    match brief_rule(brief_class, &hook::field(Some(doc), &[TOOL_INPUT, DISPATCH_PROMPT]), &brief_rules) {
+        Brief::Block(m) => return hook::block(NAME, &m),
+        Brief::Advise(n) => notes.push_str(&n),
+        Brief::Pass => {}
+    }
     if nested {
         notes.push_str(NESTED);
     }
@@ -127,7 +191,7 @@ fn advise(note: &str) -> i32 {
 // dispatch and names the rules it could not enforce, so the reviewer knows what to check by hand.
 fn degraded(reason: &str) -> i32 {
     advise(&format!(
-        "allowed this dispatch WITHOUT enforcing the fork ban (D1), the read-only isolation claim (D2), default isolation (D4), the chosen tier (D5) or the bound tier (D6) — {}. Check the dispatch by hand: no fork, a child claimed read-only or of an undeclared type takes isolation: worktree, the dispatch names its model unless its type's definition states one, and a named model is one of the consumer's bound tiers (delegation-kit/SPEC.md §The delegation model).",
+        "allowed this dispatch WITHOUT enforcing the fork ban (D1), the read-only isolation claim (D2), default isolation (D4), the chosen tier (D5), the bound tier (D6) or the brief rules (D7) — {}. Check the dispatch by hand: no fork, a child claimed read-only or of an undeclared type takes isolation: worktree, the dispatch names its model unless its type's definition states one, a named model is one of the consumer's bound tiers, and the prompt breaks none of the consumer's brief rules (delegation-kit/SPEC.md §The delegation model).",
         reason
     ))
 }
@@ -340,6 +404,50 @@ mod tests {
         assert!(msg.contains("could not be read: GATE_SDK_NATIVE_BIN is unset"), "the fault must be named: {}", msg);
         let quiet = Config { readonly: &[], mutating: &[], require_tier: false, tier_defined: &|_| false, binding: &binding };
         assert_eq!(route("audit-sweep", "", false, "other", &quiet), "bound");
+    }
+
+    // spec: delegation-kit/SPEC.md §The delegation model — D7 fires and holds by class: a forbidden
+    // line blocks under deny and advises under advise, an unless-excused line and off pass, a missing
+    // require section fires, and an empty rule set is inert
+    #[test]
+    fn the_brief_rule_reads_the_prompt_by_its_class() {
+        let rules = brief_authority::parse_rules("r", "forbid git push\nunless never\n").expect("parses");
+        assert!(matches!(brief_rule(BriefClass::Deny, "push it\ngit push origin\n", &rules), Brief::Block(m) if m.contains("dispatch prompt:2: grants forbidden authority")));
+        assert!(matches!(brief_rule(BriefClass::Advise, "git push origin", &rules), Brief::Advise(n) if n.starts_with("D7")));
+        assert_eq!(brief_rule(BriefClass::Deny, "never git push", &rules), Brief::Pass);
+        assert_eq!(brief_rule(BriefClass::Off, "git push origin", &rules), Brief::Pass);
+        assert_eq!(brief_rule(BriefClass::Deny, "git push origin", &[]), Brief::Pass);
+        let require = brief_authority::parse_rules("r", "require ^## Scope").expect("parses");
+        assert!(matches!(brief_rule(BriefClass::Deny, "see the brief file", &require), Brief::Block(m) if m.contains("lacks a required section") && m.contains("in the prompt itself")));
+        assert_eq!(brief_rule(BriefClass::Deny, "## Scope\nthe work", &require), Brief::Pass);
+    }
+
+    // spec: delegation-kit/SPEC.md §The delegation model — D7 armed blocks a prompt breaking a rule;
+    // a malformed rule file and, with no repository, a relative one each leave D7 unenforced with
+    // its note and let the dispatch through
+    #[test]
+    fn a_broken_rule_file_leaves_d7_unenforced_and_never_blocks() {
+        let call = payload(r#"{"hook_event_name":"PreToolUse","tool_input":{"subagent_type":"x","isolation":"worktree","prompt":"git push origin"}}"#);
+        let m = hook::Marked::new("dispatch-brief", None);
+        let scratch = std::env::temp_dir().join(format!("checkwright-brief-payload-{}", std::process::id()));
+        std::fs::create_dir_all(&scratch).expect("mkdir");
+        let good = scratch.join("good.list");
+        let bad = scratch.join("bad.list");
+        std::fs::write(&good, "forbid git push\n").expect("write");
+        std::fs::write(&bad, "allow push\n").expect("write");
+        m.set("DELEGATION_KIT_BRIEF_PAYLOAD", "deny");
+        m.set("DELEGATION_KIT_BRIEF_RULES", &good.display().to_string());
+        let armed = run(Some(&call));
+        m.set("DELEGATION_KIT_BRIEF_RULES", &bad.display().to_string());
+        let malformed = (brief_inputs().err(), run(Some(&call)));
+        m.set("DELEGATION_KIT_BRIEF_RULES", "rules/brief.list");
+        let relative = (brief_inputs().err(), run(Some(&call)));
+        let _ = std::fs::remove_dir_all(&scratch);
+        assert_eq!(armed, 2, "deny blocks the forbidden prompt");
+        assert!(malformed.0.is_some_and(|e| e.contains("unknown directive")), "the malformed file is the fault");
+        assert_eq!(malformed.1, 0);
+        assert!(relative.0.is_some_and(|e| e.contains("absolute paths only")), "the relative word is the fault");
+        assert_eq!(relative.1, 0);
     }
 
     // spec: delegation-kit/SPEC.md §The delegation model — D5's lookup reads a definition's

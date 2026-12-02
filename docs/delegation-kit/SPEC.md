@@ -129,9 +129,10 @@ agent-dispatch-guard is that oracle — a second before-tool-call hook on the di
 | D4 | default isolation | `DELEGATION_KIT_MUTATING_TYPES` is non-empty, the dispatch's type is not a member, and its isolation is not `worktree` | block |
 | D5 | chosen tier | `DELEGATION_KIT_REQUIRE_TIER` is `on`, the dispatch names no model, and the dispatched type has no definition under `DELEGATION_KIT_AGENT_DIR` stating `model:` | block |
 | D6 | bound tier | `DELEGATION_KIT_TIER_MODEL` is non-empty and the dispatch's model matches no bound value | block |
+| D7 | brief rules | `DELEGATION_KIT_BRIEF_PAYLOAD` is not `off`, and the dispatch's prompt breaks a rule in `DELEGATION_KIT_BRIEF_RULES` ([§check-brief-authority](#check-brief-authority)) | `deny`: block; `advise`: advise |
 | D3 | depth advisory | payload carries the child id | advise |
 
-Order is load-bearing only between the blocking rules and D3: a blocked dispatch needs no advisory, so D3 runs last. D1 precedes D2 because the fork ban is unconditional and its message is the more specific one for a dispatch violating both. D2 precedes D4 for the same reason, a read-only claim being the narrower message, and D4 precedes D5, since an unconfined dispatch is the graver fault. D5 and D6 trigger disjointly, an absent model against a named one, so their order sets only which message a reader meets first. An absent dispatch type is the harness's default type, which no roster declares and no definition names, so D4 and D5 each read it as undeclared.
+Order is load-bearing only between the blocking rules and D3: a blocked dispatch needs no advisory, so D3 runs last. D1 precedes D2 because the fork ban is unconditional and its message is the more specific one for a dispatch violating both. D2 precedes D4 for the same reason, a read-only claim being the narrower message, and D4 precedes D5, since an unconfined dispatch is the graver fault. D5 and D6 trigger disjointly, an absent model against a named one, so their order sets only which message a reader meets first. D7 runs after D6, since a dispatch whose shape is wrong is refused for that before its text is judged. Under `advise` its notes join D3's in one advisory. An absent dispatch type is the harness's default type, which no roster declares and no definition names, so D4 and D5 each read it as undeclared.
 
 **D4 closes the complement of D2.** D2 holds a named read-only type to isolation; D4 holds every type nobody declared mutating to it. A type is confined by default, and reaching past isolation takes a named choice: dispatching a type the consumer's `DELEGATION_KIT_MUTATING_TYPES` declares. It keys on the type, never on the prompt, on D3's ground. The knob is indexed and empty by default, so D4 is inert until configured, as D2 is, and the kit ships no type names. The block names the two lawful shapes: isolate the dispatch, or dispatch a declared mutating type.
 
@@ -142,6 +143,12 @@ guard-kit rule `worktree_confinement` confines the shell ([guard-kit/SPEC.md §T
 **D5 makes the tier a choice.** Selection is affirmative (delegation-kit/templates/agent-execution.md, **Match the dispatched model and effort to the unit's shape**): an unselected dispatch inherits the dispatcher's tier, so D5 blocks a dispatch that names no `model` and whose type has no definition stating one. The read-only type's stated default is its own definition's `model:` field, which `check-agent-tier-explicit` already requires every tracked definition to carry. A definition is found by its first frontmatter block's `name:`, else its file stem, the way the harness names a type. A built-in type with no definition names its tier at every dispatch. The switch is `DELEGATION_KIT_REQUIRE_TIER`, `off` by default, and the block message carries no model name: the kit ships none, because the harness roster churns and the value is the consumer's. D1 owns `fork`.
 
 **D6 holds a named tier to the binding.** Where the consumer binds its classes, a dispatch naming a `model` names one of the bound values, so a per-dispatch override chooses among the consumer's tiers rather than around them. Matching is [§The tier binding](#the-tier-binding)'s. The block message names the bound values, which are the consumer's config and not kit literals, and points at `--emit knob-values DELEGATION_KIT_TIER_MODEL` through the gate binary's door, read only when D6 blocks. A dispatch naming no model is D5's. An empty binding leaves D6 inert. D6 reads a row's model half alone, and a dispatch's `effort` is not held to the binding. An unnamed effort is the definition's or the dispatcher's, which the guard cannot see, so a check on the named case would only teach a dispatcher to leave it unnamed. Under a pinned class, the alias a per-dispatch parameter can carry matches no pinned id and blocks. That is the pin held rather than bypassed at the one chokepoint that sees it, and the consumer dispatches that class through its pinned type ([§The tier binding](#the-tier-binding), the honest limit on pinning).
+
+**D7 reads the brief the dispatch carries.** The prompt is judged with [§check-brief-authority](#check-brief-authority)'s rule files, grammar and matcher, each line of the prompt a line of the brief, and its findings read as the gate's, the brief named `dispatch prompt`. `DELEGATION_KIT_BRIEF_PAYLOAD` picks what a finding does: `off`, the default, reads nothing; `advise` relays every finding and lets the dispatch through; `deny` blocks, the message carrying the findings and naming the lawful shape. That shape is the brief reworded with every `require` section in the prompt itself, since D7 reads the prompt alone and a stub pointing at a file fails any `require` rule. An empty `DELEGATION_KIT_BRIEF_RULES` leaves D7 inert under every value, as an empty roster leaves D2.
+
+- **Why the class is the consumer's.** A rule set written for briefs on file can catch an inline brief no author wrote against it, and a block there stops a live dispatch. A consumer adopting the reader advises first and denies once its rules read clean on its own dispatches. The kit ships no one choice.
+- **Why D7 may key on the prompt where D3 and D4 may not.** D3 and D4 judge a structural fact, which the prompt's wording would only approximate. D7 judges the wording itself, against patterns the consumer wrote for it. A dispatcher can reword around a pattern, which is the gate's lexical limit and the same here.
+- **Honest limit, the resume.** A message-tool resume carries new instructions to a child the guard does not see, as D2's resume limit states. D7 reads the dispatch's prompt alone.
 
 **Why a second guard rather than more rules in the budget guard.** Four reasons, each sufficient alone:
 
@@ -172,7 +179,7 @@ The harness fires every hook registered on a matcher and any exit 2 blocks, so t
 
 | what is missing | behavior |
 | --- | --- |
-| payload unparseable, or its tool input absent | allow; one advisory naming D1, D2, D4, D5 and D6 unenforced |
+| payload unparseable, or its tool input absent | allow; one advisory naming D1, D2, D4, D5, D6 and D7 unenforced |
 | the dispatch type absent from a parseable payload | D1 and D2 do not fire (nothing to match); D4 and D5 read the harness's default type, undeclared; D3 unaffected |
 | `DELEGATION_KIT_READONLY_TYPES` resolves empty | D2 inert, and silently so; the other rules unaffected |
 | `DELEGATION_KIT_READONLY_TYPES` declared but its own read fails | allow; advisory naming D2 unenforced, the other rules unaffected |
@@ -181,11 +188,14 @@ The harness fires every hook registered on a matcher and any exit 2 blocks, so t
 | `DELEGATION_KIT_TIER_MODEL` resolves empty | D6 inert, and silently so |
 | `DELEGATION_KIT_TIER_MODEL` fails its own read | advisory naming D6 unenforced; the other rules unaffected |
 | the gate binary's door fails its read where D6 blocks | D6 blocks; its message names the fault in place of the door |
+| `DELEGATION_KIT_BRIEF_PAYLOAD` or `DELEGATION_KIT_BRIEF_RULES` fails its own read, or a rule file is missing or malformed | advisory naming D7 unenforced and the fault; the other rules unaffected |
+| the run has no repository and a `DELEGATION_KIT_BRIEF_RULES` word is not absolute | advisory naming D7 unenforced, the fault `hook::tree_free_path` words |
+| the prompt absent from a parseable payload | D7 reads an empty brief, so only `require` rules can fire |
 
 Two implementation facts those rows force:
 
 - **There is no `jq`-absent arm.** The compiled member emits its own advisory envelope, serializing every interpolated value rather than quoting it by hand. The braces and key order stay literal, holding the shell guard's advise wire shape.
-- **The guard reads its roster through delegation-kit's validated table, and an unrelated config fault still cannot wedge a dispatch.** The kit's knobs are static ([§Layout and configuration](#layout-and-configuration)), so `DELEGATION_KIT_READONLY_TYPES` resolves in process, and the table validator runs at the kit's first resolution. A malformed *unrelated* delegation knob therefore fails this roster's read, which is the table's read-fails rows: the typo costs one rule's enforcement, loudly, and never the dispatch. A validator fault fails every read of the table at once, so it names D2, D4, D5 and D6 together. A roster **resolved to nothing** is silent; one whose own read fails is loud.
+- **The guard reads its roster through delegation-kit's validated table, and an unrelated config fault still cannot wedge a dispatch.** The kit's knobs are static ([§Layout and configuration](#layout-and-configuration)), so `DELEGATION_KIT_READONLY_TYPES` resolves in process, and the table validator runs at the kit's first resolution. A malformed *unrelated* delegation knob therefore fails this roster's read, which is the table's read-fails rows: the typo costs one rule's enforcement, loudly, and never the dispatch. A validator fault fails every read of the table at once, so it names D2, D4, D5, D6 and D7 together. A roster **resolved to nothing** is silent; one whose own read fails is loud.
 
 ### One template, a resident pointer
 
@@ -601,7 +611,7 @@ B reds on a non-`inherit` `model:` with no `tier:`, on an unbound class, on a st
 
 `checks/check-brief-authority.gate` (`precommit`, binary-dispatched). Invariant: a brief grants no authority the consumer forbids and carries every section it requires. **A brief is read as a file**, named as the gate's operands: `checkwright-gates check-brief-authority <brief>…`. A dispatcher runs it on the brief it is about to hand an agent: a foreign run's prompt file, an orchestrator's brief, or a lead's dispatch prompt written out first. A no-operand run, the battery's, is a clean skip, since no brief is a tracked surface. An operand naming no file is exit 2, and one that cannot be read is exit 3.
 
-**A file, not the dispatch payload, is read first.** A file is the one form every dispatcher holds. A payload reader is a hook rule on `agent-dispatch-guard`, owing its own decision class, advise or deny, and its own resolution of the rule files where a hook may run with no repository. It would reuse this section's grammar and matcher unchanged.
+**A file is read here, and the dispatch payload by the dispatch guard.** A file is the one form every dispatcher holds. The inline brief is read by rule D7 of `agent-dispatch-guard` ([§The delegation model](#the-delegation-model)), with this section's rule files, grammar and matcher. Its decision class is `DELEGATION_KIT_BRIEF_PAYLOAD`. Where the hook runs with no repository, it takes the rule files' absolute paths only.
 
 **The rules come from `DELEGATION_KIT_BRIEF_RULES`**, a whitespace list of rule files, each line one directive and one POSIX ERE, `#` comments and blanks ignored:
 
@@ -623,7 +633,7 @@ A finding names the brief, the line and the rule: `<brief>:<n>: grants forbidden
 
 - **Lexical and line-scoped.** A grant phrased in words no pattern names passes, and an `unless` match excuses its whole line, so one line that forbids one act and grants another passes. Keep one instruction per line in a brief the gate reads.
 - **A brief is not a permission.** The gate reads what the brief says. What the agent can do is set by the harness's permission system and the dispatch's isolation, so a green brief does not confine anything.
-- **A dispatch payload is not read.** A brief passed inline to the harness's `Agent` tool reaches the agent without this gate unless the dispatcher writes it out and runs the gate first.
+- **A dispatch payload is read only where D7 is armed.** With `DELEGATION_KIT_BRIEF_PAYLOAD` at `off`, the default, or the guard unwired, a brief passed inline reaches the agent without this gate unless the dispatcher writes it out and runs the gate first.
 
 ## usage-verdict
 
@@ -1216,6 +1226,7 @@ Config is a **knob file**: copy `templates/delegation-config.knobs` into the gat
 - `DELEGATION_KIT_REQUIRE_TIER` — D5's switch, `on` or `off`; default `off`, in which case D5 is inert. The table validator refuses any other value. A switch rather than a roster of model names, because the kit ships no model name and the tier each type rides is its definition's `model:` field ([§check-agent-tier-explicit](#check-agent-tier-explicit)) or the dispatch's own `model`.
 - `DELEGATION_KIT_AGENT_DIR` is also D5's lookup root: a type counts as tiered when a definition under it declares that type and states `model:`.
 - `DELEGATION_KIT_BRIEF_RULES` — the rule files `check-brief-authority` reads ([§check-brief-authority](#check-brief-authority)): a whitespace list of paths, repo-root-relative or absolute, expanded by nothing; default empty, which arms no rule.
+- `DELEGATION_KIT_BRIEF_PAYLOAD` — D7's decision class ([§The delegation model](#the-delegation-model)), `off`, `advise` or `deny`; default `off`, in which case D7 is inert.
 - `DELEGATION_KIT_CLAUSE_TARGETS` — the files `--install-delegation` writes and `check-delegation-clauses` reads ([§install-delegation](#install-delegation)): array of paths, repo-root-relative or absolute, expanded by nothing; default empty, no target. The arm with no target refuses at exit 2 naming the knob, and the gate reads clean as `not applicable: no target declared`.
 - `DELEGATION_KIT_TIER_CLASSES` — the class roster ([§The tier binding](#the-tier-binding)): indexed, highest first, default `judgment`, `routing`, `mechanical`. The table validator refuses a name outside `[a-z0-9-]`, a lone `-` and a name given twice. Being indexed, it has no environment spelling, on the binding's own ground.
 - `DELEGATION_KIT_TIER_MODEL` — the tier binding ([§The tier binding](#the-tier-binding)): indexed, one `<class>=<model>[,<effort>]` element per class, the class one the roster holds; default empty, which is off. The table validator refuses a malformed element, a class the roster lacks, a class bound twice, an empty model, a model carrying whitespace, an `inherit` model, an all-digit model and a model equal to the leading token of a different bound one. It refuses an effort that is empty, carries whitespace or carries a second comma. Being indexed, it has no environment spelling: a freshness gate reads it, and a per-session override would red that gate against an unchanged tree.
@@ -1422,9 +1433,10 @@ The `model` column's `-` is an absent model and any other value a named one, the
 - D4: an undeclared type unisolated blocks, and so does an absent type. The same type isolated, a declared mutating type unisolated and any type under an empty mutating roster do not.
 - D5: a dispatch naming no model, of a type no definition tiers, blocks. The same dispatch naming its model, a type whose definition states `model:`, and any dispatch with the switch off do not.
 - D6: a named model outside the binding blocks. A named bound value, a model id carrying one as a token after its first, a dispatch naming no model, and any dispatch under an empty binding do not.
+- D7: a forbidden line blocks under `deny` and advises under `advise`, and a missing `require` section fires. An `unless`-excused line, `off` and an empty rule set do not.
 - D3: a payload carrying `agent_id` advises, and one without it falls through.
 
-The definition lookup itself, a declared `name:` before the file stem and a definition stating no model not counting, is a crate unit test beside the table, and so is D6's refusal under an unreadable door.
+The definition lookup itself, a declared `name:` before the file stem and a definition stating no model not counting, is a crate unit test beside the table, and so is D6's refusal under an unreadable door. D7's cases are crate tests too, each writing a scratch rule file, since the table's columns carry no prompt; they add a malformed rule file and, with no repository, a relative one, each leaving D7 unenforced with its advisory.
 
 **The consumer smoke.** `smoke/install.sh` copies the templates and `bin/` tools into the scratch consumer and registers the tamper gate. It drives one crafted snapshot through the `--usage-verdict` arm and asserts a verdict. It is the self-verifying install, and the holder that keeps a real front-end run and a real knob resolution in this kit's coverage.
 

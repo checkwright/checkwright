@@ -80,6 +80,8 @@ pub const HOOKS: &[Row] = &[
             "DELEGATION_KIT_REQUIRE_TIER",
             "DELEGATION_KIT_AGENT_DIR",
             "DELEGATION_KIT_TIER_MODEL",
+            "DELEGATION_KIT_BRIEF_PAYLOAD",
+            "DELEGATION_KIT_BRIEF_RULES",
             "GATE_SDK_NATIVE_BIN",
         ],
         "delegation-kit",
