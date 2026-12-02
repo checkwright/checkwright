@@ -126,6 +126,16 @@ A release ships no changelog in its payload: the dated note is in-tree at the ta
 
 **Cost while deferred:** every inline dispatch, the common form and this repo's stage dispatches included, is linted only if the dispatcher writes it out and runs the gate first. Filed 2026-11-25 at adopter-followthrough-pass' close from two inbox bullets, the spec session's and build batch 4's. Owner lookup: `payload`, `inline`, `agent-dispatch-guard` in this file, none; owner delegation-kit/SPEC.md §check-brief-authority and §The delegation model.
 
+### canon-glob-absolute-paths
+
+[spec: SPEC-absolute-globs.md]
+
+canon-kit's glob knobs (`CANON_KIT_DUPLICATE_TEXT_GLOBS`, `CANON_KIT_COMMAND_LIVENESS_GLOBS` and their siblings) never reach a file outside the repository root. The shared expansion (gate-sdk/SPEC.md §The crate's crosser) joins every glob under the root, so an absolute glob matches nothing and the gate passes as not applicable, while context-kit's `CONTEXT_KIT_SURFACES` takes an absolute path. Adopter-asked, probed on v0.61.0: an adopter whose always-loaded instruction files live untracked outside any repository it owns symlinks each into the root.
+
+**Deliverable:** design-pending, a feature: an absolute glob expanded where it points, or refused by name rather than read as empty, the choice stated in canon-kit/SPEC.md §Layout and configuration, with a fixture pair per changed arm.
+
+**Cost while deferred:** an absolute glob is a clean pass over nothing, so a consumer believes files governed that no gate reads. About one build session, the shared walk's fan-out its cost. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading the expansion's path join. Owner lookup: `absolute glob`, `outside the repository root` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §Layout and configuration, the walk gate-sdk/SPEC.md §The crate's crosser.
+
 ## Technical Debt
 
 ### action-pinning-flow-comment
@@ -423,16 +433,6 @@ An adopter engine's request, reply and inbox verbs carry the same protocol as li
 **Deliverable:** design-pending, negotiated with the adopter before any build: offer `peer-request v1` as the shared format, and spec whatever the adopter needs beyond it as a versioned revision.
 
 **Cost while deferred:** each side's requests reach the other by hand. Two owners, so the first step is the adopter's answer, not a session. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the channel's request grammar. Owner lookup: `wire format`, `peer-request v` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
-
-### canon-glob-absolute-paths
-
-[cost: event/low] [surface: canon-kit]
-
-canon-kit's glob knobs (`CANON_KIT_DUPLICATE_TEXT_GLOBS`, `CANON_KIT_COMMAND_LIVENESS_GLOBS` and their siblings) never reach a file outside the repository root. The shared expansion (gate-sdk/SPEC.md §The crate's crosser) joins every glob under the root, so an absolute glob matches nothing and the gate passes as not applicable, while context-kit's `CONTEXT_KIT_SURFACES` takes an absolute path. Adopter-asked, probed on v0.61.0: an adopter whose always-loaded instruction files live untracked outside any repository it owns symlinks each into the root.
-
-**Deliverable:** design-pending, a feature: an absolute glob expanded where it points, or refused by name rather than read as empty, the choice stated in canon-kit/SPEC.md §Layout and configuration, with a fixture pair per changed arm.
-
-**Cost while deferred:** an absolute glob is a clean pass over nothing, so a consumer believes files governed that no gate reads. About one build session, the shared walk's fan-out its cost. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading the expansion's path join. Owner lookup: `absolute glob`, `outside the repository root` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §Layout and configuration, the walk gate-sdk/SPEC.md §The crate's crosser.
 
 ### evidence-baseline-out-of-tree
 
