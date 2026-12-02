@@ -42,16 +42,6 @@ Validate re-runs locally the suites CI just passed on the same commit, 24 minute
 
 **Cost while deferred:** every validate re-buys suite runs CI already judged. About one iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Owner lookup: `reuses CI`, `identical tree` in this file and the disposed-findings record, none; the icebox's [gate-battery-result-cache](#gate-battery-result-cache) and [validate-suite-wall-clock-unowned](#validate-suite-wall-clock-unowned) are adjacent; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
-### install-hooks-foreign-path
-
-[spec: gate-sdk/SPEC-install-hooks-foreign-path.md]
-
-An adopter asks `--install-hooks` to refuse, exiting non-zero unless forced, when `core.hooksPath` is already set, since externally managed hooks must never be repointed. The arm chains a prior hooks directory and never refuses on that ground (gate-sdk/SPEC.md §install-hooks, *A clone already running hooks is chained, never silenced*), yet still repoints `core.hooksPath`. Adopter-asked; pairs with `install-hooks-linked-worktree`.
-
-**Deliverable:** design-pending, a feature: refuse by default, an opt-in refusal knob, or the chain kept and its grounds stated, weighing adopters running a hook manager such as husky or pre-commit, with a case per outcome.
-
-**Cost while deferred:** an adopter whose hooks another tool owns must not run the arm, so its clones take no local gate. About half an iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-adoption-pass' close, promoted at the next scope. Re-verified by reading §install-hooks' chain bullets. Owner lookup: `hooksPath`, `chain` in this file and the disposed-findings record; the retired `hookspath-chain` is the chain's own landing; owner gate-sdk/SPEC.md §install-hooks.
-
 ### runner-repo-locator-isolation
 
 [spec: gate-sdk/SPEC-runner-repo-locator-isolation.md] [precondition-ok: the TMPDIR report is carried as the amendment's inferred honest limit, and no build step waits on it]
@@ -1240,4 +1230,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - crate-close-sweep-tidy
 - installer-untracked-binary
 - install-hooks-linked-worktree
+- install-hooks-foreign-path
 

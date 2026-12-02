@@ -18,6 +18,7 @@ pub const KNOBS: &[&str] = &[
     "GATE_SDK_KIT_DIRS",
     "GATE_SDK_NATIVE_BIN",
     "GATE_SDK_POWERSHELL",
+    "GATE_SDK_HOOKS_FOREIGN_PATH",
     "GATE_SDK_IDENTITY_FILE",
     "GATE_SDK_GIT_EMAIL_FILE",
     "GATE_SDK_GIT_REMOTES_FILE",
@@ -29,11 +30,16 @@ const IDENTITY: &str = "check-identity";
 
 const REFRESH: &str = "--refresh";
 
-// spec: gate-sdk/SPEC.md §The bin/-tool contract — the member takes one option and no positional,
-// so any other token is a refusal before either knob resolves; usage itself lives on this arm's own
-// front-end `case` arm, which the class gives every member holding one.
-const USAGE: &str = "usage: --install-hooks [--refresh]
+const FORCE: &str = "--force";
+
+const FOREIGN_KNOB: &str = "GATE_SDK_HOOKS_FOREIGN_PATH";
+
+// spec: gate-sdk/SPEC.md §The bin/-tool contract — the member takes two exclusive options and no
+// positional, so any other token is a refusal before any knob resolves; usage itself lives on this
+// arm's own front-end `case` arm, which the class gives every member holding one.
+const USAGE: &str = "usage: --install-hooks [--refresh | --force]
   --refresh re-places the hooks of a clone already opted in and changes nothing else.
+  --force chains a foreign core.hooksPath that GATE_SDK_HOOKS_FOREIGN_PATH=refuse would refuse, this run only.
   Takes no other argument: the rest of the input is the GATE_SDK_* configuration.";
 
 pub fn run(args: &[String]) -> i32 {
@@ -127,6 +133,11 @@ fn dispatch(args: &[String]) -> Result<i32, Fault> {
             None => refresh(),
         };
     }
+    let force = args.first().map(String::as_str) == Some(FORCE);
+    let args = if force { &args[1..] } else { args };
+    if force && args.first().map(String::as_str) == Some(REFRESH) {
+        return Err(Fault::usage(format!("{} and {} are exclusive\n{}", FORCE, REFRESH, USAGE)));
+    }
     let surplus = super::file_survey::positionals(args, "argument")
         .map_err(|e| Fault::usage(format!("{}\n{}", e, USAGE)))?;
     if let Some(a) = surplus.first() {
@@ -137,6 +148,7 @@ fn dispatch(args: &[String]) -> Result<i32, Fault> {
     // before any write, so a configuration failure refuses without half-installing.
     let bin = walk::knob_scalar("GATE_SDK_NATIVE_BIN").map_err(Fault::refused)?;
     let gates_dir = walk::knob_scalar("GATE_SDK_GATES_DIR").map_err(Fault::refused)?;
+    let refuse = refuses_foreign(&walk::knob_scalar(FOREIGN_KNOB).map_err(Fault::refused)?, force)?;
     if !Path::new(&bin).is_file() {
         return Err(Fault::input(absent(&bin)));
     }
@@ -144,7 +156,7 @@ fn dispatch(args: &[String]) -> Result<i32, Fault> {
     let hooks_dir = hook_launcher::hooks_dir(&here).map_err(Fault::refused)?.ok_or_else(|| {
         Fault::refused("not inside a git repository — there is no clone to place the hooks in")
     })?;
-    let plan = plan(&here, &hooks_dir, &bin)?;
+    let plan = plan(&here, &hooks_dir, &bin, refuse)?;
 
     wire(Path::new(&bin), &hooks_dir, &plan)?;
     if let Some((dir, names)) = &plan.chained {
@@ -193,16 +205,20 @@ fn dispatch(args: &[String]) -> Result<i32, Fault> {
 // spec: gate-sdk/SPEC.md §install-hooks — a re-run keeps the record and re-places its forwarding
 // hooks; a first run records the prior directory, and over a live hook on native Windows it first
 // probes that this git can chain it
-fn plan(here: &str, hooks_dir: &Path, bin: &str) -> Result<Plan, Fault> {
+fn plan(here: &str, hooks_dir: &Path, bin: &str, refuse: bool) -> Result<Plan, Fault> {
     let top = walk::toplevel_in_opt(here).map_err(Fault::tool)?.unwrap_or_else(|| here.to_string());
-    let (dir, chained, replaced) = match prior_fault(here, hooks_dir)? {
+    let prior = prior_fault(here, hooks_dir)?;
+    if let (true, Prior::Quiet { set: Some(value), .. } | Prior::Live { set: Some(value), .. }) = (refuse, &prior) {
+        return Err(Fault::refused(foreign_refusal(value, &origin(&top), bin)));
+    }
+    let (dir, chained, replaced) = match prior {
         Prior::Own => {
             let chain = hook_launcher::read_chain(hooks_dir).map_err(Fault::input)?;
             let forwards = recorded_forwards(chain.as_ref())?;
             return Ok(Plan { record: None, forwards, chained: None, replaced: None, restore: chain });
         }
         Prior::Quiet { dir, set } => (dir, None, set),
-        Prior::Live { dir, names } => {
+        Prior::Live { dir, names, .. } => {
             if !chain_probe() {
                 return Err(Fault::refused(live_refusal(&dir, &names, bin)));
             }
@@ -395,7 +411,7 @@ fn not_utf8(subject: &str, unset: &str) -> String {
 pub(crate) enum Prior {
     Own,
     Quiet { dir: PathBuf, set: Option<String> },
-    Live { dir: PathBuf, names: Vec<String> },
+    Live { dir: PathBuf, names: Vec<String>, set: Option<String> },
 }
 
 pub(crate) fn prior(here: &str, hooks_dir: &Path) -> Result<Prior, String> {
@@ -458,7 +474,7 @@ fn prior_fault(here: &str, hooks_dir: &Path) -> Result<Prior, Fault> {
     if names.is_empty() {
         Ok(Prior::Quiet { dir, set })
     } else {
-        Ok(Prior::Live { dir, names })
+        Ok(Prior::Live { dir, names, set })
     }
 }
 
@@ -479,6 +495,35 @@ pub fn live_hooks(dir: &Path) -> Result<Vec<String>, String> {
 
 // spec: gate-sdk/SPEC.md §install-hooks — the native Windows capability refusal: the directory, the
 // hooks and the cause, then the routes
+// spec: gate-sdk/SPEC.md §Layout and configuration — the knob takes its two values only, so a
+// misspelt `refuse` refuses the run rather than reads as `chain`; `--force` lifts `refuse` alone
+fn refuses_foreign(value: &str, force: bool) -> Result<bool, Fault> {
+    match value {
+        "chain" => Ok(false),
+        "refuse" => Ok(!force),
+        other => Err(Fault::refused(format!("{} must be chain|refuse (got '{}')", FOREIGN_KNOB, other))),
+    }
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — the scope and file that set the effective value, as git
+// names them
+fn origin(top: &str) -> String {
+    let got = proc::run(&programs::GIT, &["-C", top, "config", "--show-scope", "--show-origin", "--get", "core.hooksPath"]);
+    let line = got.ok().and_then(|o| o.stdout().map(|s| String::from_utf8_lossy(s).into_owned())).unwrap_or_default();
+    let mut fields = line.splitn(3, '\t');
+    match (fields.next(), fields.next()) {
+        (Some(scope), Some(file)) if !scope.is_empty() => format!("the {} scope, {}", scope, file),
+        _ => "a scope git did not name".to_string(),
+    }
+}
+
+fn foreign_refusal(value: &str, origin: &str, bin: &str) -> String {
+    format!(
+        "core.hooksPath is set to '{}' at {}, and {}=refuse leaves a foreign hooks path alone — nothing placed\n  help: call the gates from that directory's own hooks — '{} --git-hook pre-commit' from its pre-commit and '{} --git-hook commit-msg \"$1\"' from its commit-msg — so the tool managing it keeps the path; or re-run --install-hooks --force to chain it this once; or unset core.hooksPath at that scope, then re-run --install-hooks.",
+        value, origin, FOREIGN_KNOB, bin, bin
+    )
+}
+
 fn live_refusal(dir: &Path, names: &[String], bin: &str) -> String {
     format!(
         "this clone runs hooks from {} ({}), which this git cannot chain ('git hook run --to-stdin' is not available) — nothing placed\n  help: upgrade git, or call the gates from your hook manager — '{} --git-hook pre-commit' from its pre-commit and '{} --git-hook commit-msg <message-file>' from its commit-msg — or move those hooks aside or unset core.hooksPath, then re-run --install-hooks.",
@@ -723,7 +768,11 @@ mod tests {
 
     // spec: gate-sdk/SPEC.md §install-hooks — a bare run's placement, record and config write
     fn bare_run(top: &str, hooks: &Path, bin: &Path) -> Result<Plan, Fault> {
-        let plan = plan(top, hooks, &bin.display().to_string())?;
+        bare_run_as(top, hooks, bin, false)
+    }
+
+    fn bare_run_as(top: &str, hooks: &Path, bin: &Path, refuse: bool) -> Result<Plan, Fault> {
+        let plan = plan(top, hooks, &bin.display().to_string(), refuse)?;
         wire(bin, hooks, &plan)?;
         proc::run(&programs::GIT, &["-C", top, "config", "core.hooksPath", &hooks.display().to_string()])
             .map_err(Fault::tool)?;
@@ -789,6 +838,71 @@ mod tests {
         assert_eq!(ran, Ok((vec!["pre-push".to_string()], None)));
         assert_eq!(record, Ok(Some(theirs)));
         assert!(forwarding, "no forwarding pre-push was placed");
+    }
+
+    fn hooks_path(top: &str) -> String {
+        let got = proc::run(&programs::GIT, &["-C", top, "config", "--get", "core.hooksPath"]).expect("git config");
+        String::from_utf8_lossy(got.stdout().unwrap_or_default()).trim_end().to_string()
+    }
+
+    // spec: gate-sdk/SPEC.md §install-hooks — under `refuse` a local core.hooksPath naming a
+    // directory with a live pre-push is refused at 2 naming the local scope, the key unchanged and
+    // nothing placed; lifted, the same repository chains as today
+    #[test]
+    fn a_foreign_hooks_path_is_refused_under_refuse_and_chained_when_lifted() {
+        let _knobs = crate::knobenv::lock();
+        let (d, top, hooks) = scratch_repo("foreign");
+        let theirs = d.join("managed").display().to_string();
+        proc::run(&programs::GIT, &["-C", &top, "config", "core.hooksPath", &theirs]).expect("git config");
+        plant(Path::new(&theirs), "pre-push", true);
+        let refused = bare_run_as(&top, &hooks, &binary(&d), true).map(|p| p.forwards);
+        let (key, placed) = (hooks_path(&top), hooks.exists());
+        let lifted = bare_run_as(&top, &hooks, &binary(&d), false).map(|p| p.forwards);
+        let record = hook_launcher::read_chain(&hooks).map(|r| r.map(|c| c.restore));
+        let _ = std::fs::remove_dir_all(&d);
+        let said = refused.expect_err("a foreign core.hooksPath was not refused under refuse");
+        assert_eq!(said.status(), exit::USAGE, "{}", said);
+        let lines: Vec<&str> = said.lines().collect();
+        assert!(lines[0].contains(&format!("'{}' at the local scope", theirs)) && lines[0].ends_with("nothing placed"), "{}", said);
+        assert!(lines[1].contains("--git-hook pre-commit") && lines[1].contains("--force") && lines[1].contains("unset core.hooksPath"), "{}", said);
+        assert_eq!(key, theirs);
+        assert!(!placed, "the hooks directory was created under a refusal");
+        assert_eq!(lifted, Ok(vec!["pre-push".to_string()]));
+        assert_eq!(record, Ok(Some(theirs)));
+    }
+
+    // spec: gate-sdk/SPEC.md §install-hooks — git's default directory is never foreign, and a key
+    // already naming the hooks directory re-runs as today, so `refuse` chains the one and keeps the
+    // other's record
+    #[test]
+    fn refuse_chains_the_default_directory_and_re_runs_an_opted_in_clone() {
+        let _knobs = crate::knobenv::lock();
+        let (d, top, hooks) = scratch_repo("refuse-default");
+        plant(&PathBuf::from(format!("{}/.git/hooks", top)), "pre-commit", true);
+        let first = bare_run_as(&top, &hooks, &binary(&d), true).map(|p| p.chained.map(|(_, n)| n));
+        let before = std::fs::read(hooks.join(hook_launcher::CHAIN)).ok();
+        let again = bare_run_as(&top, &hooks, &binary(&d), true).map(|p| p.record);
+        let after = std::fs::read(hooks.join(hook_launcher::CHAIN)).ok();
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(first, Ok(Some(vec!["pre-commit".to_string()])));
+        assert_eq!(again, Ok(None));
+        assert!(before.is_some() && before == after, "the re-run moved the record");
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — the knob takes chain|refuse, `--force`
+    // lifts `refuse` alone, any other value refuses at 2 naming the knob, and `--force` beside
+    // `--refresh` refuses with the usage
+    #[test]
+    fn the_foreign_path_knob_takes_two_values_and_force_lifts_refuse_alone() {
+        let _knobs = crate::knobenv::lock();
+        assert_eq!(refuses_foreign("chain", false).ok(), Some(false));
+        assert_eq!(refuses_foreign("chain", true).ok(), Some(false));
+        assert_eq!(refuses_foreign("refuse", false).ok(), Some(true));
+        assert_eq!(refuses_foreign("refuse", true).ok(), Some(false));
+        let bad = refuses_foreign("Refuse", false).expect_err("an unknown value must refuse");
+        assert!(bad.status() == exit::USAGE && bad.contains(FOREIGN_KNOB) && bad.contains("got 'Refuse'"), "{}", bad);
+        let err = dispatch(&[FORCE.to_string(), REFRESH.to_string()]).expect_err("--force --refresh must refuse");
+        assert!(err.status() == exit::USAGE && err.contains("exclusive") && err.contains(USAGE), "{}", err);
     }
 
     // spec: gate-sdk/SPEC.md §install-hooks — an effective value set to the empty string is refused

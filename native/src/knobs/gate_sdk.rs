@@ -288,6 +288,7 @@ pub const KIT: Kit = Kit {
         Row::scalar("GATE_SDK_EXEC_PRUNE", "gate-tests fixtures templates smoke").empty_takes_default().words(),
         Row::scalar("GATE_SDK_LINT_EXTRA_DIRS", "").empty_takes_default().words(),
         Row::scalar("GATE_SDK_POWERSHELL", ""),
+        Row::scalar("GATE_SDK_HOOKS_FOREIGN_PATH", "chain").empty_takes_default(),
         Row::scalar("GATE_SDK_PSSCRIPTANALYZER_EXCLUDE", "").words(),
         Row::scalar("GATE_SDK_GRAPH_EXTERNAL_REFS", "").empty_takes_default().words(),
         Row::derived("GATE_SDK_MSG_PATTERN_FILES", Shape::Scalar, msg_pattern_files, GATES).empty_takes_default().words(),

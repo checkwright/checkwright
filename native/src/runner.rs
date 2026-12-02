@@ -40,7 +40,7 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>]      run ev
        --run-config-variant <dir> [--keep]     rehearse a config change: the gates it moves
        --run-consumer-smoke [args]             prove the kits install into a scratch consumer
        --install-lifecycle [file]              install the lifecycle resident surfaces
-       --install-hooks [--refresh]             place this clone's git hooks (per-clone opt-in)
+       --install-hooks [--refresh | --force]   place this clone's git hooks (per-clone opt-in)
        --enter-stage <stage>                   stamp a stage entry (or --rename an iteration)
        --wait-probe <sub> [args]               the wait-primitive probe: 'sweep' is the reproducer
        --run-validate                          run the codified validate spine over the roster
@@ -207,8 +207,9 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>]      run ev
           re-places the served hooks and a forwarding hook for each live hook
           in the recorded directory, of a clone already opted in, printing
           'install-hooks: refreshed <hooks-dir>'; in a clone not opted in, or
-          off the work-tree top, it does nothing at exit 0. Takes no other
-          argument.
+          off the work-tree top, it does nothing at exit 0. With --force it
+          chains a foreign core.hooksPath that GATE_SDK_HOOKS_FOREIGN_PATH=refuse
+          would refuse, for that run only. Takes no other argument.
   --enter-stage  appends the invocation stamp that IS a stage transition, after
           running the entry pre-flight; `--simulate` runs everything up to the
           write and writes nothing, `--rename <name>` renames the iteration

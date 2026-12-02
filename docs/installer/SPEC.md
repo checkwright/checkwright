@@ -1494,7 +1494,7 @@ A second hook, `commit-msg`, is placed beside it and runs the gates registered a
 **What installing it changes in your clone.** `--install-hooks` changes no tracked file. It has four effects, and an audit of what it touches wants all four:
 
 - The two served hooks are written to `gate-hooks` under the clone's git directory, each a hard link to the gate binary, or a copy where the link cannot be made. Where the clone already ran hooks, a chain record and a forwarding hook for each other live hook are written beside them.
-- `core.hooksPath` is repointed at that directory. Where the clone already runs hooks, they keep running from the placed ones ([gate-sdk/SPEC.md §install-hooks](../gate-sdk/SPEC.md#install-hooks)). That config write is what makes the hooks fire at commit time.
+- `core.hooksPath` is repointed at that directory. Where the clone already runs hooks, they keep running from the placed ones ([gate-sdk/SPEC.md §install-hooks](../gate-sdk/SPEC.md#install-hooks)). A consumer may set `GATE_SDK_HOOKS_FOREIGN_PATH` to leave a `core.hooksPath` naming another directory alone, the opt-in refusing instead with its help naming the routes ([gate-sdk/SPEC.md §Layout and configuration](../gate-sdk/SPEC.md#layout-and-configuration)). That config write is what makes the hooks fire at commit time.
 - `blame.ignoreRevsFile` is set to `.git-blame-ignore-revs`, but only when the repo carries that file; a repo without one is left untouched.
 - `check-identity` runs once at opt-in, so a wrong-identity or wrong-remote mapping surfaces before your first commit. The gate's exit status becomes the installer's, so a failing identity check is visible to whatever ran it.
 

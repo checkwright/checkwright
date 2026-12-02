@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # spec: gate-sdk/SPEC.md §git-hook — the binary under a served hook's name is that hook's launcher: git starts it with no interpreter, a clean commit lands on the summary line, a red member refuses the commit by gate name, a registry with no commit-msg member leaves that hook silent, a binary that cannot be started refuses naming the path and both remedies, a knob naming a hook's own name is refused at 2, a knob-file line naming any other knob is skipped unread while one setting the launcher's own knob as no scalar is refused at 2, a registered member whose declaration resolves and cannot be read refuses either hook at 2, and beside the chain record a placed hook runs the prior hook of its name first, a failing one ending the hook with the gates unrun, while a forwarding hook runs the prior hook of its own name; a worktree whose registry is absent and untracked at HEAD commits with one note after its chained prior hook, and a staged deletion of a tracked registry is refused
-# spec: gate-sdk/SPEC.md §install-hooks — the arm places both hooks untracked in gate-hooks under the common git directory with an absolute core.hooksPath, so a linked worktree runs them, and its receipt states that reach; a re-run replaces both; an absent binary refuses at 3 and places nothing; a failed core.hooksPath write refuses at 3 ahead of the receipt; a failed blame.ignoreRevsFile write is reported with the status unmoved; a hook left behind by a replaced binary starts the binary now installed; --refresh re-places both hooks of an opted-in clone from a replaced binary with no config write, and places nothing off the work-tree top or in a clone not opted in; a clone already running hooks is chained, its live prior hooks named on stdout
+# spec: gate-sdk/SPEC.md §install-hooks — the arm places both hooks untracked in gate-hooks under the common git directory with an absolute core.hooksPath, so a linked worktree runs them, and its receipt states that reach; a re-run replaces both; an absent binary refuses at 3 and places nothing; a failed core.hooksPath write refuses at 3 ahead of the receipt; a failed blame.ignoreRevsFile write is reported with the status unmoved; a hook left behind by a replaced binary starts the binary now installed; --refresh re-places both hooks of an opted-in clone from a replaced binary with no config write, and places nothing off the work-tree top or in a clone not opted in; a clone already running hooks is chained, its live prior hooks named on stdout; under GATE_SDK_HOOKS_FOREIGN_PATH=refuse a foreign core.hooksPath is refused at 2 with nothing placed, and the help's route, its own pre-commit calling --git-hook, runs the gates
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
 
@@ -313,8 +313,33 @@ if [[ -z "$sfx" ]]; then
     grep -qF 'gate(s) passed.' <<<"$out" && note noreg-gates "the gates ran in a worktree with no registry: $out"
     [[ "$(cat "$runs" 2>/dev/null)" == $'pre-commit\npost-commit' ]] || note noreg-chain "want the prior pre-commit then post-commit to run, got: $(cat "$runs" 2>/dev/null)"
     gc worktree remove --force "$wt2"
+
+    # 20. under refuse a foreign core.hooksPath is refused with nothing placed, and its help's route — the managing directory's own pre-commit calling --git-hook — runs the gates with the key left pointing at it
+    routed="$SANDBOX/routed"
+    mkdir -p "$routed/gate-sdk" "$routed/scripts" "$routed/${bin_rel%/*}" "$routed/managed"
+    cp -R "$HERE/gate-sdk/bin" "$HERE/gate-sdk/lib" "$routed/gate-sdk/"
+    cp "$PINNED" "$routed/$bin_rel"
+    printf 'native/target/\n' >"$routed/.gitignore"
+    printf 'check-probe-word\n' >"$routed/scripts/gates.list"
+    cp "$repo/scripts/check-probe-word.sh" "$routed/scripts/"
+    git -C "$routed" init -q -b main
+    git -C "$routed" config core.hooksPath managed
+    printf '#!/bin/sh\nexec ./%s --git-hook pre-commit\n' "$bin_rel" >"$routed/managed/pre-commit"
+    chmod +x "$routed/managed/pre-commit"
+    gr() { git -C "$routed" -c user.email=t@example.invalid -c user.name=t "$@"; }
+    out="$( cd "$routed" && GATE_SDK_HOOKS_FOREIGN_PATH=refuse "./$bin_rel" --install-hooks 2>&1 )"; rc=$?
+    [[ "$rc" -eq 2 ]] || note route-refusal-status "want exit 2 from --install-hooks over a foreign core.hooksPath under refuse, got $rc -- $out"
+    grep -qF -- '--git-hook pre-commit' <<<"$out" || note route-refusal-help "the refusal's help does not name the --git-hook route: $out"
+    [[ ! -e "$routed/.git/gate-hooks" ]] || note route-refusal-placed "a refused opt-in placed the hooks directory"
+    [[ "$(git -C "$routed" config --get core.hooksPath)" == managed ]] || note route-refusal-key "a refused opt-in moved core.hooksPath"
+    printf 'a note\n' >"$routed/a.txt"
+    gr add -A
+    out="$(gr commit -m 'docs: through the managed hook' 2>&1)"; rc=$?
+    [[ "$rc" -eq 0 ]] || note route-status "a clean commit through the managed hook was refused ($rc): $out"
+    grep -qF 'pre-commit: 1 gate(s) passed.' <<<"$out" || note route-gates "the managed hook's --git-hook call did not run the gates: $out"
+    [[ "$(git -C "$routed" config --get core.hooksPath)" == managed ]] || note route-key "core.hooksPath no longer names the managed directory"
 fi
 
 [[ "$fails" -eq 0 ]] || { echo "native-git-hooks.test: $fails assertion(s) failed"; exit 1; }
-echo "native-git-hooks.test: clean (--install-hooks places both hooks untracked under the common git directory, absolute in core.hooksPath, refusing with nothing placed when the binary is absent; git starts the placed binary as each hook with no interpreter: a clean commit lands on the summary line, a red member refuses by gate name from the main checkout and from a linked worktree, the commit-msg hook is silent until a member registers at its tier and reaches one with no re-install; a hook outliving a replaced binary starts the installed one, an unstartable binary refuses naming the path and both remedies, a knob naming a hook is refused at 2, a re-run replaces both, a knob-file line naming a knob the launcher does not know is left to the installed build, --refresh re-places an opted-in clone's hooks and nothing else, a failed core.hooksPath write refuses at 3 with no receipt, a failed blame.ignoreRevsFile write is reported at exit 0, an unreadable resolved member refuses either hook at 3, and a clone already running hooks keeps them, a prior pre-commit ahead of the gates and a prior post-commit through its forwarding hook, a failing prior hook refusing the commit with the gates unrun; a linked worktree whose HEAD tracks no registry commits with one note after its prior hook, and a staged deletion of a tracked registry is refused)"
+echo "native-git-hooks.test: clean (--install-hooks places both hooks untracked under the common git directory, absolute in core.hooksPath, refusing with nothing placed when the binary is absent; git starts the placed binary as each hook with no interpreter: a clean commit lands on the summary line, a red member refuses by gate name from the main checkout and from a linked worktree, the commit-msg hook is silent until a member registers at its tier and reaches one with no re-install; a hook outliving a replaced binary starts the installed one, an unstartable binary refuses naming the path and both remedies, a knob naming a hook is refused at 2, a re-run replaces both, a knob-file line naming a knob the launcher does not know is left to the installed build, --refresh re-places an opted-in clone's hooks and nothing else, a failed core.hooksPath write refuses at 3 with no receipt, a failed blame.ignoreRevsFile write is reported at exit 0, an unreadable resolved member refuses either hook at 3, and a clone already running hooks keeps them, a prior pre-commit ahead of the gates and a prior post-commit through its forwarding hook, a failing prior hook refusing the commit with the gates unrun; a linked worktree whose HEAD tracks no registry commits with one note after its prior hook, and a staged deletion of a tracked registry is refused; under refuse a foreign core.hooksPath is refused with nothing placed while a managed pre-commit calling --git-hook runs the gates)"
 exit 0
