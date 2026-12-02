@@ -206,6 +206,10 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
         )
     };
     let (remove_set, keep, gone) = partition(rows, artifact.as_deref(), f.force);
+    // spec: installer/SPEC.md §The binary mode — no row of `files` names the untracked binary, so its
+    // directory goes by the mode the lock records
+    let bin_dir = format!("{}/{}", super::gates_dir()?, super::init::BIN_DIR);
+    let bin_dir = Some(bin_dir).filter(|d| manifest.field("binary") == super::init::UNTRACKED && root.join(d).is_dir());
 
     // spec: installer/SPEC.md §uninstall — the agent file is the one entry that is a span rather
     // than a file, so the branch keeping it still owes the doctrine block a removal: that block is
@@ -274,6 +278,9 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
             println!("{}", l);
         }
         println!("would then remove every directory those files empty.");
+        if let Some(d) = &bin_dir {
+            println!("would remove {}, the untracked gate binary's directory.", d);
+        }
         if !keep.is_empty() {
             println!(
                 "\nwould keep {} file(s) you have changed since init wrote them (--force to remove them anyway):",
@@ -351,6 +358,9 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
     for p in &remove_set {
         std::fs::remove_file(root.join(p))
             .map_err(|e| refuse(format!("could not remove {}: {}", p, e), "", exit::TOOL))?;
+    }
+    if let Some(d) = &bin_dir {
+        std::fs::remove_dir_all(root.join(d)).map_err(|e| refuse(format!("could not remove {}: {}", d, e), "", exit::TOOL))?;
     }
 
     // spec: installer/SPEC.md §uninstall — pruning is bottom-up and only ever removes a directory

@@ -22,6 +22,7 @@ mod report;
 mod roster;
 mod source_tree;
 mod staging;
+mod untracked;
 mod upgrade;
 mod user;
 

@@ -29,7 +29,7 @@ A row is a block line opening with `|` past the header, and not the delimiter ro
 
 ## The install-binary block
 
-The same section carries the `<!-- install-binary:begin -->` marker block, one sentence written from `--measure-commit`'s binary line at each release in the run that writes the commit-cost block, and held to the pin by `check-install-pin` invariant D. It is measured rather than derived: the binary is a per-target build product no tree derivation can size.
+The same section carries the `<!-- install-binary:begin -->` marker block, one sentence naming the `tracked` binary mode, written from `--measure-commit`'s binary line at each release in the run that writes the commit-cost block, and held to the pin by `check-install-pin` invariant D. It is measured rather than derived: the binary is a per-target build product no tree derivation can size.
 
 ## The remedy blocks
 

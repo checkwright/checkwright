@@ -15,8 +15,22 @@ pub const FILE: &str = "checkwright.lock";
 // the reader below joins them with, so one module holds both halves of the representation.
 const ARRAY_FIELDS: &[&str] = &["kits", "recipes"];
 
+pub const UNTRACKED: &str = "untracked";
+
 pub fn path(root: &Path) -> PathBuf {
     root.join(FILE)
+}
+
+// spec: installer/SPEC.md §The binary mode — the fetch a missing binary's refusal names when the
+// root's manifest records `untracked`, the doors' `gate_absent_bin_remedy` read in the crate
+pub fn untracked_fetch(root: &Path) -> Option<String> {
+    let m = Manifest::read(&path(root))?;
+    (m.field("binary") == UNTRACKED).then(|| {
+        format!(
+            "re-run init with CHECKWRIGHT_VERSION={} set before the one-line install",
+            m.field("version")
+        )
+    })
 }
 
 // spec: installer/SPEC.md §The manifest — git's object hash, never a SHA-256: macOS ships
@@ -151,6 +165,17 @@ impl Manifest {
         };
         (at("target"), at("digest"))
     }
+
+    // spec: installer/SPEC.md §The manifest — `artifact.digests`, every payload target's SHA-256
+    pub fn digests(&self) -> std::collections::BTreeMap<String, String> {
+        match self.doc.get("artifact").and_then(|a| a.get("digests")) {
+            Some(Value::Object(map)) => map
+                .iter()
+                .filter_map(|(k, v)| v.as_str().map(|d| (k.clone(), d.to_string())))
+                .collect(),
+            _ => std::collections::BTreeMap::new(),
+        }
+    }
 }
 
 // spec: installer/SPEC.md §The manifest — the single writer of the wire shape, so a second
@@ -161,6 +186,7 @@ type Arrays = Vec<(String, Vec<String>)>;
 pub struct Emit {
     idents: Vec<(String, String)>,
     artifact: Option<(String, String)>,
+    digests: Vec<(String, String)>,
     files: Vec<(String, String)>,
     lists: Vec<(String, Arrays)>,
 }
@@ -170,6 +196,7 @@ impl Emit {
         Emit {
             idents: Vec::new(),
             artifact: None,
+            digests: Vec::new(),
             files: Vec::new(),
             lists: Vec::new(),
         }
@@ -196,6 +223,11 @@ impl Emit {
 
     pub fn artifact(mut self, target: &str, digest: &str) -> Emit {
         self.artifact = Some((target.to_string(), digest.to_string()));
+        self
+    }
+
+    pub fn digests(mut self, rows: &[(String, String)]) -> Emit {
+        self.digests = rows.to_vec();
         self
     }
 
@@ -231,10 +263,17 @@ impl Emit {
             }
             doc.insert(key.clone(), Value::Object(o));
         }
+        let mut a = Map::new();
         if let Some((target, digest)) = &self.artifact {
-            let mut a = Map::new();
             a.insert("target".to_string(), Value::String(target.clone()));
             a.insert("digest".to_string(), Value::String(digest.clone()));
+        }
+        if !self.digests.is_empty() {
+            let rows: Map<String, Value> =
+                self.digests.iter().map(|(t, d)| (t.clone(), Value::String(d.clone()))).collect();
+            a.insert("digests".to_string(), Value::Object(rows));
+        }
+        if !a.is_empty() {
             doc.insert("artifact".to_string(), Value::Object(a));
         }
         // comment-tier-exempt: serde_json's map is a BTreeMap, so every nesting level is emitted in
@@ -274,6 +313,17 @@ mod tests {
         let with = Emit::new().artifact("t", "d").render();
         let doc: Value = serde_json::from_str(&with).expect("the emitted manifest is not JSON");
         assert_eq!(doc["artifact"]["target"], Value::String("t".to_string()));
+
+        // spec: installer/SPEC.md §The binary mode — an untracked install's `artifact` is its
+        // `digests` alone, read back row for row
+        let rows = vec![("b-target".to_string(), "db".to_string()), ("a-target".to_string(), "da".to_string())];
+        let untracked = Emit::new().ident("binary", "untracked").digests(&rows).render();
+        let m = Manifest::parse(&untracked).expect("the emitted manifest is not JSON");
+        assert_eq!(m.field("binary"), "untracked");
+        assert_eq!(m.artifact(), (String::new(), String::new()));
+        assert_eq!(m.digests().get("a-target").map(String::as_str), Some("da"));
+        assert_eq!(m.digests().len(), 2);
+        assert!(!Emit::new().digests(&[]).render().contains("artifact"), "an empty table was written");
 
         let (full, empty) = (vec!["b".to_string(), "a".to_string()], Vec::new());
         let listed = Emit::new().lists("selection", &[("z", &full), ("y", &empty)]).render();

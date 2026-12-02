@@ -46,8 +46,12 @@ pub fn run(args: &[String]) -> i32 {
     }
 }
 
+// spec: installer/SPEC.md §The binary mode — under an untracked binary the remedy is the fetch
 fn absent(bin: &str) -> String {
-    format!("no gate binary at {} — place or build the binary GATE_SDK_NATIVE_BIN names first", bin)
+    match crate::installer::lock::untracked_fetch(Path::new(".")) {
+        Some(f) => format!("no gate binary at {} — fetch the untracked binary first: {}", bin, f),
+        None => format!("no gate binary at {} — place or build the binary GATE_SDK_NATIVE_BIN names first", bin),
+    }
 }
 
 // spec: gate-sdk/SPEC.md §install-hooks — the hooks directory `--refresh` re-places into: `None`

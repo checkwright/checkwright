@@ -35,12 +35,15 @@ pub(super) struct Flags {
     // passed, which is what re-applies the recorded selection
     selection: Option<Selection>,
     doctrine_only: bool,
+    // spec: installer/SPEC.md §The binary mode — absent when `--binary` was not passed, which is
+    // what re-applies the recorded mode
+    binary: Option<String>,
     // spec: installer/SPEC.md §The doctrine-only install — the first flag passed that the mode
     // refuses beside it, read whether the mode was passed or read off the manifest
     beside: Option<String>,
 }
 
-pub(super) const USAGE: &str = "usage: checkwright init [--profile <name>] [--doctrine-only] [--recipe <name>]... [--no-recipe] [--with-kit <kit>]... [--without-kit <kit>]... [--with-gate <gate>]... [--without-gate <gate>]... [--without-seed <path>]... [--no-selection] [--dry-run] [--force] [--no-commit] [--personal] [--user <arm>]";
+pub(super) const USAGE: &str = "usage: checkwright init [--profile <name>] [--doctrine-only] [--recipe <name>]... [--no-recipe] [--with-kit <kit>]... [--without-kit <kit>]... [--with-gate <gate>]... [--without-gate <gate>]... [--without-seed <path>]... [--no-selection] [--binary <mode>] [--dry-run] [--force] [--no-commit] [--personal] [--user <arm>]";
 
 fn help(pkg: Option<&Package>) {
     println!("{}\n", USAGE);
@@ -69,6 +72,7 @@ pub(super) fn parse(args: &[String], pkg: Option<&Package>) -> Result<Option<Fla
         recipes: None,
         selection: None,
         doctrine_only: false,
+        binary: None,
         beside: None,
     };
     let mut cleared = false;
@@ -149,6 +153,14 @@ pub(super) fn parse(args: &[String], pkg: Option<&Package>) -> Result<Option<Fla
                 f.doctrine_only = true;
                 i += 1;
             }
+            _ if a == "--binary" || a.starts_with("--binary=") => {
+                let (mode, width) = match a.strip_prefix("--binary=") {
+                    Some(v) => (v.to_string(), 1),
+                    None => (args.get(i + 1).cloned().unwrap_or_default(), 2),
+                };
+                f.binary = Some(mode);
+                i += width;
+            }
             "-h" | "--help" => {
                 help(pkg);
                 return Ok(None);
@@ -194,7 +206,25 @@ const BESIDE_MODE: &[&str] = &[
     "--without-seed",
     "--no-selection",
     "--personal",
+    "--binary",
 ];
+
+// spec: installer/SPEC.md §The binary mode — `true` is `untracked`; any other name refuses at exit 2
+fn binary_mode(name: &str) -> Result<bool, Refusal> {
+    match name {
+        "tracked" => Ok(false),
+        UNTRACKED => Ok(true),
+        _ => Err(refuse(
+            format!("--binary takes tracked or untracked, not '{}'", name),
+            "pass --binary tracked to commit the gate binary, or --binary untracked to keep it out of git.",
+            exit::USAGE,
+        )),
+    }
+}
+
+pub(super) use super::lock::UNTRACKED;
+// spec: installer/SPEC.md §The binary mode — the directory the untracked mode places the binary in
+pub(super) const BIN_DIR: &str = ".checkwright-bin";
 
 // spec: installer/SPEC.md §The doctrine-only install — the manifest's reserved profile value
 const DOCTRINE_ONLY: &str = profile::RESERVED;
@@ -587,6 +617,34 @@ fn stamp(pkg: &Package) -> Result<(String, String), Refusal> {
     Ok((version, read_package_field(pkg, &["checkwright", "commit"])))
 }
 
+// spec: installer/SPEC.md §The binary mode — `digests` from the payload's own digest table: each
+// target directory's sidecar, the host's row the bytes this run hashed
+fn payload_digests(pkg: &Package, host_digest: &str) -> Result<Vec<(String, String)>, Refusal> {
+    let unread = |e: String| refuse(format!("could not read the payload's digest table: {}", e), "", exit::INPUT);
+    let mut rows: BTreeMap<String, String> = BTreeMap::new();
+    if let Some(dir) = pkg.artifact.parent().and_then(Path::parent) {
+        for (target, is_dir) in crate::walk::list_dir(dir).map_err(unread)? {
+            if !is_dir || target == pkg.target {
+                continue;
+            }
+            let at = dir.join(&target);
+            let side = crate::walk::list_dir(&at)
+                .map_err(unread)?
+                .into_iter()
+                .find(|(n, d)| !d && n.ends_with(".sha256"))
+                .ok_or_else(|| unread(format!("{} carries no .sha256 sidecar", at.display())))?;
+            let text = std::fs::read_to_string(at.join(&side.0)).map_err(|e| unread(e.to_string()))?;
+            let digest = text.split_whitespace().next().unwrap_or_default().to_ascii_lowercase();
+            if digest.len() != 64 || !digest.bytes().all(|b| b.is_ascii_hexdigit()) {
+                return Err(unread(format!("{} holds no SHA-256", side.0)));
+            }
+            rows.insert(target, digest);
+        }
+    }
+    rows.insert(pkg.target.clone(), host_digest.to_string());
+    Ok(rows.into_iter().collect())
+}
+
 // spec: installer/SPEC.md §The manifest — the recorded install, its schema known and its version no
 // newer than the payload's unless `--force` makes the rollback deliberate
 fn recorded(lock_path: &Path, version: &str, force: bool) -> Result<Option<lock::Manifest>, Refusal> {
@@ -678,6 +736,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     let mut profile_name = f.profile.clone();
     let mut recorded_recipes = String::new();
     let mut recorded_selection = Selection::default();
+    let (mut was_untracked, mut locked_digests, mut locked_version) = (false, BTreeMap::new(), String::new());
     if let Some(manifest) = recorded(&lock_path, &version, f.force)? {
         if profile_name.is_empty() {
             profile_name = manifest.field("profile");
@@ -685,7 +744,15 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         recorded_recipes = manifest.field("recipes");
         recorded_selection = Selection::from_lists(|k| manifest.nested_list("selection", k));
         prior = manifest.files().into_iter().collect();
+        was_untracked = manifest.field("binary") == UNTRACKED;
+        locked_digests = manifest.digests();
+        locked_version = manifest.field("version");
     }
+    // spec: installer/SPEC.md §The binary mode — a run passing no `--binary` re-applies the recorded mode
+    let untracked = match &f.binary {
+        Some(mode) => binary_mode(mode)?,
+        None => was_untracked,
+    };
 
     if profile_name.is_empty() {
         profile_name = "starter".to_string();
@@ -738,8 +805,22 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         .unwrap_or_default()
         .to_string_lossy()
         .into_owned();
-    let artifact_dest = format!("{}/{}", gates_dir, artifact_name);
+    let bin_dir = format!("{}/{}", gates_dir, BIN_DIR);
+    let artifact_dest = if untracked {
+        format!("{}/{}", bin_dir, artifact_name)
+    } else {
+        format!("{}/{}", gates_dir, artifact_name)
+    };
     let seam = format!("{}/{}", gates_dir, payload_recipe::PLACEMENT_SEAM);
+    // spec: installer/SPEC.md §The binary mode — an untracked re-run keeps the path the seam already
+    // names in the binary's directory, so a fetch on a host with another executable suffix rewrites
+    // no tracked file; a tracked binary the seam named leaves `files` and the index
+    let named = super::seam_named(&root, &seam);
+    let seam_bin = named
+        .clone()
+        .filter(|b| untracked && was_untracked && crate::walk::under(&bin_dir, b))
+        .unwrap_or_else(|| artifact_dest.clone());
+    let retired_bin = named.filter(|b| untracked && prior.contains_key(b) && *b != artifact_dest);
     // spec: installer/SPEC.md §The update notice — the upstream an installed tree probes is the
     // package's own repository URL, so the crate carries no project URL
     let upstream = read_package_field(pkg, &["repository", "url"]);
@@ -765,7 +846,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     }
     if !seam_add.is_empty() {
         let existing = std::fs::read_to_string(root.join(&seam)).ok();
-        let text = install::seam_text_with(existing.as_deref(), &artifact_dest, &declared, &seam_retire, &seam_add);
+        let text = install::seam_text_with(existing.as_deref(), &seam_bin, &declared, &seam_retire, &seam_add);
         payload_recipe::check_composed(payload_recipe::PLACEMENT_SEAM, &text, &recipes)?;
     }
 
@@ -785,6 +866,21 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     // and nothing hashes with an external tool.
     let artifact_digest = sha256::file_hex(&pkg.artifact)
         .map_err(|e| refuse(format!("could not hash the gate binary: {}", e), "", exit::INPUT))?;
+    // spec: installer/SPEC.md §The binary mode — the fetch: a re-run at the version an untracked lock
+    // records places only the artifact its row names, and the digest table is read before any write
+    if was_untracked && locked_version == version {
+        install::verify_locked(&locked_digests, &pkg.target, &artifact_digest).map_err(|e| {
+            refuse(
+                e,
+                format!(
+                    "nothing was written. Restore {} from your history if its digests were edited, or re-run the one-line install with CHECKWRIGHT_VERSION={} set.",
+                    lock::FILE, version
+                ),
+                exit::INPUT,
+            )
+        })?;
+    }
+    let digests = if untracked { payload_digests(pkg, &artifact_digest)? } else { Vec::new() };
 
     let gates_list = format!("{}/gates.list", gates_dir);
     if personal {
@@ -961,19 +1057,21 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         root: root.clone(),
         src: &src,
         dest: &artifact_dest,
+        seam_bin: &seam_bin,
         seam: &seam,
         declared: &declared,
         recipe_add: &seam_add,
         recipe_retire: &seam_retire,
         target: &pkg.target,
         digest: &artifact_digest,
+        untracked,
         force: f.force,
         dry: f.dry,
     };
     let recorded = install::Recorded::read(&lock_path).map_err(|e| refuse(e, "", exit::INPUT))?;
     if !prior.contains_key(&seam) {
         if let Ok(existing) = std::fs::read_to_string(root.join(&seam)) {
-            let text = install::seam_text_with(Some(&existing), &artifact_dest, &declared, &seam_retire, &seam_add);
+            let text = install::seam_text_with(Some(&existing), &seam_bin, &declared, &seam_retire, &seam_add);
             let set = merged_knobs(&existing, &text, &declared);
             if !set.is_empty() {
                 println!("\n{} was not written by init, so init merges its own knobs into it and keeps every other line:", seam);
@@ -1005,6 +1103,30 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
             }
             _ => {}
         }
+    }
+    // spec: installer/SPEC.md §The binary mode — the moves between modes and the local-overlay line
+    // a host whose suffix the seam's path lacks is owed
+    if let Some(b) = &retired_bin {
+        prior.remove(b);
+        if !f.dry {
+            if !personal {
+                super::git_batched(&root, &["rm", "--cached", "--quiet", "--ignore-unmatch"], std::slice::from_ref(b))
+                    .map_err(|e| refuse(format!("could not drop {} from the index: {}", b, e), "", exit::TOOL))?;
+            }
+            std::fs::remove_file(root.join(b))
+                .map_err(|e| refuse(format!("could not remove {}: {}", b, e), "", exit::TOOL))?;
+        }
+    }
+    let dropped_bin_dir = !untracked && was_untracked && root.join(&bin_dir).is_dir();
+    if dropped_bin_dir && !f.dry {
+        std::fs::remove_dir_all(root.join(&bin_dir))
+            .map_err(|e| refuse(format!("could not remove {}: {}", bin_dir, e), "", exit::TOOL))?;
+    }
+    if seam_bin != artifact_dest {
+        println!(
+            "\n{} names {}, and this host's gate binary is {} — set GATE_SDK_NATIVE_BIN = {} in {}/gate-sdk-config.local.knobs.",
+            seam, seam_bin, artifact_dest, artifact_dest, gates_dir
+        );
     }
 
     // spec: installer/SPEC.md §What init seeds — the scratch directory is made, self-ignored, once
@@ -1039,7 +1161,11 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         }
         // spec: installer/SPEC.md §The manifest — `selection` is absent, never empty, when none applies
         e = e.lists("selection", &chosen.lists());
-        e = e.artifact(&pkg.target, &artifact_digest);
+        e = if untracked {
+            e.ident("binary", UNTRACKED).digests(&digests)
+        } else {
+            e.artifact(&pkg.target, &artifact_digest)
+        };
         with_files(e, &root, r, f.dry)
     };
 
@@ -1090,6 +1216,15 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
             "\nwould place the {} gate binary at {} (digest verified against the payload sidecar)",
             pkg.target, artifact_dest
         );
+        if untracked {
+            println!("  untracked: {} ignores itself, so git never sees the binary", bin_dir);
+        }
+        if let Some(b) = &retired_bin {
+            println!("  would drop {} from the index and the tree", b);
+        }
+        if dropped_bin_dir {
+            println!("  would remove {}", bin_dir);
+        }
         report_kept_files(&r, true);
         print_outside_selection(&outside, &chosen);
         println!("\n{} that would be written:", lock::FILE);

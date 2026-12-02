@@ -121,10 +121,15 @@ pub fn missing(dir: &Path) -> Vec<String> {
     SERVED.iter().map(|h| file_name(h)).filter(|f| !dir.join(f).is_file()).collect()
 }
 
-fn refusal(hook: &str, bin: &str, cause: &str) -> String {
+// spec: installer/SPEC.md §The binary mode — under an untracked binary the remedy is the fetch
+fn refusal(hook: &str, bin: &str, cause: &str, fetch: Option<String>) -> String {
+    let remedy = match fetch {
+        Some(f) => format!("fetch the untracked binary: {}", f),
+        None => format!("place or build the binary {} names", BIN_KNOB),
+    };
     format!(
-        "{}: cannot start the gate binary at {} ({}) — the hook could not run; treating as failure (not clean)\n  help: place or build the binary {} names, or bypass once with: git commit --no-verify",
-        hook, bin, cause, BIN_KNOB
+        "{}: cannot start the gate binary at {} ({}) — the hook could not run; treating as failure (not clean)\n  help: {}, or bypass once with: git commit --no-verify",
+        hook, bin, cause, remedy
     )
 }
 
@@ -388,7 +393,7 @@ pub fn launch(hook: &str, started_as: &str, args: &[String]) -> i32 {
     match proc::run_to(&programs::CHECKWRIGHT_GATES.at(bin.clone()), &argv, &proc::Sink::Inherit) {
         Ok(code) => code,
         Err(e) => {
-            eprintln!("{}", refusal(hook, &bin, &e));
+            eprintln!("{}", refusal(hook, &bin, &e, crate::installer::lock::untracked_fetch(Path::new("."))));
             exit::TOOL
         }
     }
@@ -449,10 +454,27 @@ mod tests {
     // resolved path and both remedies
     #[test]
     fn the_refusal_names_the_path_and_both_remedies() {
-        let r = refusal("pre-commit", "scripts/absent", "no such file");
+        let r = refusal("pre-commit", "scripts/absent", "no such file", None);
         assert!(r.starts_with("pre-commit: cannot start the gate binary at scripts/absent"), "{}", r);
         assert!(r.contains("place or build the binary GATE_SDK_NATIVE_BIN names"), "{}", r);
         assert!(r.contains("git commit --no-verify"), "{}", r);
+    }
+
+    // spec: installer/SPEC.md §The binary mode — a lock recording `untracked` turns the remedy into
+    // the fetch at the lock's version
+    #[test]
+    fn an_untracked_lock_names_the_fetch_in_the_refusal() {
+        let d = scratch("untracked-fetch");
+        std::fs::write(d.join("checkwright.lock"), "{\n  \"binary\": \"untracked\",\n  \"version\": \"9.8.7\"\n}\n")
+            .expect("lock");
+        let fetch = crate::installer::lock::untracked_fetch(&d);
+        std::fs::write(d.join("checkwright.lock"), "{\n  \"version\": \"9.8.7\"\n}\n").expect("lock");
+        let tracked = crate::installer::lock::untracked_fetch(&d);
+        let _ = std::fs::remove_dir_all(&d);
+        let r = refusal("pre-commit", "scripts/absent", "no such file", fetch);
+        assert!(r.contains("fetch the untracked binary: re-run init with CHECKWRIGHT_VERSION=9.8.7 set"), "{}", r);
+        assert!(r.contains("git commit --no-verify"), "{}", r);
+        assert_eq!(tracked, None);
     }
 
     fn scratch(tag: &str) -> PathBuf {

@@ -56,6 +56,7 @@ pub const FLAGS: &[(&str, &[&str])] = &[
     ("--no-selection", &["init", "update"]),
     ("--user", &["init", "update", "uninstall"]),
     ("--doctrine-only", &["init", "update"]),
+    ("--binary", &["init", "update"]),
 ];
 
 // spec: installer/SPEC.md §What init seeds — the consumer-layout names the verbs write against,
@@ -108,6 +109,11 @@ pub fn files_under(dir: &Path) -> Result<Vec<String>, String> {
 // spec: installer/SPEC.md §The manifest — the gate binary's path is owned by the seam file's
 // `GATE_SDK_NATIVE_BIN`, never a stored copy, so every verb asking where the binary is reads it here.
 pub fn seam_binary(root: &std::path::Path, seam: &str) -> Option<String> {
+    seam_named(root, seam).filter(|rel| root.join(rel).is_file())
+}
+
+// spec: installer/SPEC.md §The binary mode — the path the seam names, whether or not a binary is there
+pub fn seam_named(root: &std::path::Path, seam: &str) -> Option<String> {
     if seam.is_empty() {
         return None;
     }
@@ -117,11 +123,7 @@ pub fn seam_binary(root: &std::path::Path, seam: &str) -> Option<String> {
         .into_iter()
         .find(|e| e.name == "GATE_SDK_NATIVE_BIN" && e.form == crate::knobfile::Form::Scalar)?
         .value;
-    let rel = rel.as_str();
-    if rel.is_empty() || !root.join(rel).is_file() {
-        return None;
-    }
-    Some(rel.to_string())
+    Some(rel).filter(|r| !r.is_empty())
 }
 
 // spec: installer/SPEC.md §What init seeds — the agent file is the consumer's `DOCTRINE_KIT_AGENT_FILE`,

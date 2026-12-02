@@ -374,16 +374,31 @@ if (-not $runnable -and $unavailable -eq 0) {
 if (-not $runnable) {
     # comment-tier-exempt: the dash is spelled by code point because Windows PowerShell 5.1 reads a BOM-less script in the ANSI code page, which would turn a literal one into three characters and the message into different bytes from the stub's
     $dash = [string][char]0x2014
+    # spec: gate-sdk/SPEC.md §lib/gate.sh — `gate_absent_bin_remedy`'s twin: the fetch re-run when the root's checkwright.lock records an untracked binary, else the build
+    $absentRemedy = 'Build it: bash gate-sdk/bin/build-native.sh'
+    $lockFile = Join-Path $here 'checkwright.lock'
+    if (Test-Path -LiteralPath $lockFile -PathType Leaf) {
+        $lockLines = @(Get-Content -LiteralPath $lockFile)
+        if ($lockLines | Where-Object { $_ -ceq '  "binary": "untracked"' -or $_ -ceq '  "binary": "untracked",' }) {
+            $lockVersion = ''
+            foreach ($l in $lockLines) {
+                if ($l.StartsWith('  "version": "', [System.StringComparison]::Ordinal)) {
+                    $lockVersion = $l.Substring(14).Split('"')[0]
+                }
+            }
+            $absentRemedy = "Fetch it: re-run init with CHECKWRIGHT_VERSION=$lockVersion set before the one-line install"
+        }
+    }
     $remedy = if ($why) {
         "In this linked worktree $why; run it in the main checkout rather than building here"
     } else {
-        'Build it: bash gate-sdk/bin/build-native.sh'
+        $absentRemedy
     }
     Write-StubError ("run-gates: $($argv[0]) dispatches to the native binary, but $bin is absent or not " +
         "executable $dash it could not run. $remedy")
     # spec: gate-sdk/SPEC.md §The harness-integration arm — exit-0 stderr reaches the harness's debug log alone, so the fail-open --hook decline speaks through the one envelope every hook event accepts
     if ($argv[0] -ceq '--hook') {
-        Write-StubLine -Text '{"systemMessage":"run-gates: the gate binary is absent or not executable, so every hook guard in this tree is off and each guarded call is allowed. Build it: bash gate-sdk/bin/build-native.sh"}'
+        Write-StubLine -Text ('{"systemMessage":"run-gates: the gate binary is absent or not executable, so every hook guard in this tree is off and each guarded call is allowed. ' + $absentRemedy + '"}')
     }
     exit $unavailable
 }

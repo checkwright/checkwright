@@ -1,0 +1,142 @@
+// spec: installer/SPEC.md §The consumer smoke — the untracked arm
+use super::consumer::{commits, digest_of, failed, find_line, git, git_out, head, is_file, out, path_set, porcelain, write, Lock, GATES_DIR};
+use super::profiles::{battery_green, commit_all};
+use super::{fail, merged_in, refuse, say, Outcome, Run, Step};
+use crate::programs;
+use std::collections::BTreeSet;
+
+const BIN_DIR: &str = ".checkwright-bin";
+
+fn untracked_bin(state: &Run) -> String {
+    format!("{}/{}/{}", GATES_DIR, BIN_DIR, state.bin_name)
+}
+
+// spec: installer/SPEC.md §The binary mode — the targets the packed payload carries, each a
+// directory holding a digest sidecar
+fn payload_targets(state: &Run) -> Result<BTreeSet<String>, Outcome> {
+    let root = std::path::Path::new(&state.pkg_root).join("payload").join("artifact");
+    let mut out = BTreeSet::new();
+    for (name, is_dir) in crate::walk::list_dir(&root).map_err(refuse)? {
+        let dir = root.join(&name);
+        let sidecar = is_dir
+            && crate::walk::list_dir(&dir)
+                .map_err(refuse)?
+                .iter()
+                .any(|(f, sub)| !sub && f.ends_with(".sha256"));
+        if sidecar {
+            out.insert(name);
+        }
+    }
+    Ok(out)
+}
+
+fn digests(lock: &Lock) -> Vec<(String, String)> {
+    lock.value()
+        .get("artifact")
+        .and_then(|a| a.get("digests"))
+        .and_then(|d| d.as_object())
+        .map(|m| m.iter().map(|(k, v)| (k.clone(), v.as_str().unwrap_or_default().to_string())).collect())
+        .unwrap_or_default()
+}
+
+// spec: installer/SPEC.md §The consumer smoke — a clone of the consumer's HEAD under its own
+// identity, which a later commit in it needs
+fn clone_of(state: &Run, c: &str, label: &str) -> Result<String, Outcome> {
+    let dst = format!("{}-{}", c, label);
+    git_out(&state.scratch, &["clone", "-q", c, &dst])?;
+    for args in [&["config", "user.email", "smoke@example.invalid"][..], &["config", "user.name", "smoke"]] {
+        git_out(&dst, args)?;
+    }
+    Ok(dst)
+}
+
+pub(super) fn untracked(state: &mut Run) -> Step {
+    let min = state.profile_min.clone();
+    let bin = untracked_bin(state);
+    let c = super::consumer::consumer(state, "untracked")?;
+    let m = state.verb(&c, &["init", "--profile", &min, "--binary", "untracked"])?;
+    if !m.succeeded() {
+        return Err(failed(&m, format!("untracked arm: init --profile {} --binary untracked failed", min)));
+    }
+    let lock = Lock::of(&c)?;
+    let listed = git_out(&c, &["ls-files", "--", &bin])?;
+    let ignored = git(&c, &["check-ignore", "-q", "--", &bin])?.succeeded();
+    if !is_file(&format!("{}/{}", c, bin)) || !listed.trim().is_empty() || !ignored || !porcelain(&c)?.is_empty() {
+        return Err(failed(&m, format!("untracked arm: {} is absent, tracked or not ignored, or the porcelain is not empty", bin)));
+    }
+    let rows = digests(&lock);
+    let targets: BTreeSet<String> = rows.iter().map(|(t, _)| t.clone()).collect();
+    let want = payload_targets(state)?;
+    let host_row = rows.iter().find(|(t, _)| *t == state.host).map(|(_, d)| d.clone()).unwrap_or_default();
+    if lock.top("binary") != "untracked" || targets != want || host_row != digest_of(&format!("{}/{}", c, bin)) || lock.has_file(&bin) {
+        return Err(fail(format!(
+            "untracked arm: the lock records binary '{}', digests rows {:?} against the payload's {:?}, a host row off the placed binary's digest, or the binary in files",
+            lock.top("binary"),
+            targets,
+            want
+        )));
+    }
+    battery_green(state, "untracked", &c)?;
+    say(&format!("install: {} untracked and ignored, porcelain empty, {} digests row(s) matching the payload's targets", bin, rows.len()));
+
+    let version = lock.top("version");
+    let fetch = format!("CHECKWRIGHT_VERSION={}", version);
+    let cl = clone_of(state, &c, "clone")?;
+    let door = state.front_end(&cl, &[])?;
+    let said = out(&door);
+    if door.code() != Some(crate::exit::TOOL) || find_line(&said, |l| l.contains("Fetch it: re-run init with ") && l.contains(&fetch)).is_none() {
+        return Err(failed(&door, format!("untracked arm: the clone's battery door exited {} without naming the fetch at {}", door.reported_code(), fetch)));
+    }
+    let (head0, n0) = (head(&cl)?, commits(&cl)?);
+    let m = state.verb(&cl, &["init"])?;
+    let placed = format!("{}/{}", cl, bin);
+    if !m.succeeded() || head(&cl)? != head0 || commits(&cl)? != n0 || !porcelain(&cl)?.is_empty() || digest_of(&placed) != host_row {
+        return Err(failed(&m, "untracked arm: the fetch re-run failed, committed, dirtied the clone, or placed a binary off the lock's row"));
+    }
+    say(&format!("fetch: the clone's door named {}; init placed the binary at the lock's digest and committed nothing", fetch));
+
+    let ed = clone_of(state, &c, "edited")?;
+    let mut doc = Lock::of(&ed)?.value().clone();
+    if let Some(row) = doc.pointer_mut(&format!("/artifact/digests/{}", state.host)) {
+        *row = serde_json::Value::String("0".repeat(64));
+    }
+    let body = serde_json::to_string_pretty(&doc).map_err(|e| refuse(e.to_string()))?;
+    write(&format!("{}/checkwright.lock", ed), &format!("{}\n", body))?;
+    commit_all(&ed, "chore: edit the lock's digest", "untracked arm: committing the edited lock failed")?;
+    let m = state.verb(&ed, &["init"])?;
+    if m.code() != Some(crate::exit::INPUT) || is_file(&format!("{}/{}", ed, bin)) || !porcelain(&ed)?.is_empty() {
+        return Err(failed(&m, format!("untracked arm: a fetch against an edited digest row exited {} or placed or wrote, where it refuses at 3 writing nothing", m.reported_code())));
+    }
+    say("refusal: a fetch against an edited digest row exit 3, nothing placed");
+
+    let set = path_set(&state.run_path);
+    let h = state.front_end(&cl, &["--install-hooks"])?;
+    let hooks = std::path::Path::new(&cl).join(".git").join(crate::emit::hook_launcher::DIR);
+    let missing = crate::emit::hook_launcher::missing(&hooks);
+    if !h.succeeded() || !missing.is_empty() {
+        return Err(failed(&h, format!("untracked arm: --install-hooks after the fetch failed or left {:?} unplaced", missing)));
+    }
+    write(&format!("{}/README.md", cl), "# a project\n")?;
+    git_out(&cl, &["add", "README.md"])?;
+    let r = merged_in(&programs::GIT, &["commit", "-m", "docs: add a readme"], &set, &cl)?;
+    let hooked = find_line(&out(&r), |l| l.starts_with("pre-commit: ") && l.ends_with(" gate(s) passed.")).is_some();
+    if !r.succeeded() || !hooked {
+        return Err(failed(&r, "untracked arm: a commit in the fetched clone did not run through the installed hooks"));
+    }
+    say("hooks: --install-hooks placed both hooks off the fetched binary, and a commit ran them");
+
+    let n = commits(&c)?;
+    let m = state.verb(&c, &["init", "--binary", "tracked"])?;
+    let lock = Lock::of(&c)?;
+    let tracked = seam_tracked(&c)?;
+    let staged = !git_out(&c, &["ls-files", "--", &tracked])?.trim().is_empty();
+    if !m.succeeded() || commits(&c)? != n + 1 || !staged || !lock.has_file(&tracked) || lock.has("binary") || is_file(&format!("{}/{}", c, bin)) {
+        return Err(failed(&m, format!("untracked arm: init --binary tracked did not commit {} into the index and files, drop the mode, and remove the untracked copy", tracked)));
+    }
+    say(&format!("reversal: init --binary tracked committed {} again and removed the untracked directory", tracked));
+    Ok(())
+}
+
+fn seam_tracked(c: &str) -> Result<String, Outcome> {
+    super::consumer::seam_of(c).ok_or_else(|| fail("untracked arm: the seam names no GATE_SDK_NATIVE_BIN after init --binary tracked"))
+}

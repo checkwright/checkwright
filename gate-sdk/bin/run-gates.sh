@@ -91,11 +91,11 @@ exec_arm() {
         if [[ -n "$why" ]]; then
             printf 'executable — it could not run. In this linked worktree %s; run it in the main checkout rather than building here\n' "$why" >&2
         else
-            printf 'executable — it could not run. Build it: bash gate-sdk/bin/build-native.sh\n' >&2
+            printf 'executable — it could not run. %s\n' "$(gate_absent_bin_remedy)" >&2
         fi
         # spec: gate-sdk/SPEC.md §The harness-integration arm — exit-0 stderr reaches the harness's debug log alone, so the fail-open --hook decline speaks through the one envelope every hook event accepts
         if [[ "$1" == --hook ]]; then
-            printf '%s\n' '{"systemMessage":"run-gates: the gate binary is absent or not executable, so every hook guard in this tree is off and each guarded call is allowed. Build it: bash gate-sdk/bin/build-native.sh"}'
+            printf '{"systemMessage":"run-gates: the gate binary is absent or not executable, so every hook guard in this tree is off and each guarded call is allowed. %s"}\n' "$(gate_absent_bin_remedy)"
         fi
         exit "$ARM_UNAVAILABLE_STATUS"
     fi

@@ -225,3 +225,28 @@ fn a_shell_member_starts_under_the_battery_and_the_fixture_runner() {
     assert!(done.status.success(), "{}", tests);
     assert!(tests.contains("GATE-TESTS: clean (1 pairs, 0 unit tests)"), "{}", tests);
 }
+
+// spec: installer/SPEC.md §The CI action — a shell member under `--run` is handed the running
+// binary over a knob file and an invoking environment that name another, so the CI run's member
+// reaches the verified binary in either binary mode
+#[test]
+fn a_shell_member_is_handed_the_running_binary_over_every_other_naming() {
+    let dir = consumer("shbin", &["check-shpass", "check-shfail"]);
+    let gates = dir.join("gates");
+    shell_member(&gates.join("check-shpass.sh"), SH_PASS);
+    shell_member(&gates.join("check-shfail.sh"), SH_FAIL);
+    std::fs::write(gates.join("gate-sdk-config.knobs"), "GATE_SDK_NATIVE_BIN=gates/committed-copy\n").expect("knob file");
+    let sdk = Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("repository root").join("gate-sdk");
+    let mut c = common::scrubbed(BIN);
+    c.arg("--run").current_dir(&dir).stdin(Stdio::null());
+    c.env("GATE_SDK_GATES_DIR", &gates)
+        .env("GATE_SDK_KIT_DIRS", sdk)
+        .env("GATE_SDK_TMP_DIR", dir.join(".tmp"))
+        .env("GATE_SDK_VERBOSE", "1")
+        .env("GATE_SDK_NATIVE_BIN", dir.join("exported-copy"))
+        .env("GIT_CEILING_DIRECTORIES", std::env::temp_dir());
+    let done = c.output().expect("cannot run the binary under test");
+    let out = format!("{}{}", String::from_utf8_lossy(&done.stdout), String::from_utf8_lossy(&done.stderr));
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_live(&out, "check-shpass", "check-shfail");
+}

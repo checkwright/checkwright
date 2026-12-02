@@ -42,18 +42,6 @@ Validate re-runs locally the suites CI just passed on the same commit, 24 minute
 
 **Cost while deferred:** every validate re-buys suite runs CI already judged. About one iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Owner lookup: `reuses CI`, `identical tree` in this file and the disposed-findings record, none; the icebox's [gate-battery-result-cache](#gate-battery-result-cache) and [validate-suite-wall-clock-unowned](#validate-suite-wall-clock-unowned) are adjacent; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
-### installer-untracked-binary
-
-[spec: SPEC-installer-untracked-binary.md]
-
-A tracked install commits the gate binary, 14.9 MB on `linux x86_64` at v0.61.0 (docs/requirements.md), so every upgrade adds about that much to the history every clone carries. Adopter-asked: a gitignored binary, fetched at the locked version and verified against the digest `checkwright.lock` records for it; a second adopter works around the same need with its own digest-pinned CI step.
-
-**Deliverable:** design-pending, a feature: an untracked-binary install mode, its fetch and verification on first use and after a fresh clone, and its hook and CI paths, with installer-smoke cases.
-
-**Cost while deferred:** each upgrade grows every clone for good, and an adopter avoiding that keeps its own fetch step. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading §The CI action's committed-binary sentence and the measured size. Owner lookup: `untracked binary`, `gitignored binary` in this file and the disposed-findings record, none; owner installer/SPEC.md §The gate binary.
-
-**Bundled for the next iteration (lead decision 2026-12-01, not a ruling):** with [install-hooks-linked-worktree](#install-hooks-linked-worktree) and [install-hooks-foreign-path](#install-hooks-foreign-path), since a placed hook links the binary this entry relocates.
-
 ### install-hooks-linked-worktree
 
 [spec: SPEC-install-hooks-linked-worktree.md]
@@ -1260,4 +1248,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - update-notice-limit-two-sided
 - declined-seed-line-on-disk
 - crate-close-sweep-tidy
+- installer-untracked-binary
 

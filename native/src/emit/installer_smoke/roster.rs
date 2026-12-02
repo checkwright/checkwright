@@ -115,6 +115,12 @@ pub(super) const ARMS: &[Row] = &[
     row("doctrine-only arm", "init --doctrine-only staged and re-run, refused beside a profile, then left at {min}", super::doctrine_only::doctrine_only, 3),
     row("queue-seed arm", "{min} with canon-kit seeds no queue, then workflow seeds one and re-seeds it once deleted", super::queue_seed::queue_seed, 3),
     row("selection arm", "{min} with a kit added, a gate dropped and one added", super::moves::selection, 3),
+    row(
+        "untracked arm",
+        "{min} under --binary untracked, a clone's door and fetch, an edited digest row, hooks, then --binary tracked",
+        super::untracked::untracked,
+        3,
+    ),
     row("artifact arm", "selection outcomes, on a mutated copy of the packed payload", super::artifact::artifact, 3),
 ];
 

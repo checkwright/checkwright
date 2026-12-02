@@ -329,6 +329,9 @@ pub struct Placement<'a> {
     pub root: PathBuf,
     pub src: &'a str,
     pub dest: &'a str,
+    // spec: installer/SPEC.md §The binary mode — the path the seam names, `dest` but where an
+    // untracked fetch on another host keeps the installing host's spelling
+    pub seam_bin: &'a str,
     pub seam: &'a str,
     // spec: installer/SPEC.md §The gate binary — the seam's declared lines: knob/value pairs the
     // install resolves rather than ships, supplied by the caller because the values are its own
@@ -339,8 +342,24 @@ pub struct Placement<'a> {
     pub recipe_retire: &'a [String],
     pub target: &'a str,
     pub digest: &'a str,
+    // spec: installer/SPEC.md §The binary mode — `dest` sits in a self-ignoring directory, is
+    // never an `own` record, and is copied only when its bytes are not the payload's
+    pub untracked: bool,
     pub force: bool,
     pub dry: bool,
+}
+
+// spec: installer/SPEC.md §The binary mode — a fetch places only an artifact the lock's row for its
+// target names: no row, or another digest, refuses before anything is written
+pub fn verify_locked(digests: &std::collections::BTreeMap<String, String>, target: &str, digest: &str) -> Result<(), String> {
+    match digests.get(target) {
+        None => Err(format!("checkwright.lock records no digest for {}, the target this host runs", target)),
+        Some(row) if !row.eq_ignore_ascii_case(digest) => Err(format!(
+            "the {} gate binary's SHA-256 is {}, and checkwright.lock records {}",
+            target, digest, row
+        )),
+        Some(_) => Ok(()),
+    }
 }
 
 // spec: installer/SPEC.md §The install boundary — the two stdout verbs, each with one reader in
@@ -354,19 +373,24 @@ pub fn place(p: &Placement, recorded: &Recorded) -> Result<Vec<String>, String> 
     // rule the seam below still runs, so a substituted binary is rewritten rather than kept and
     // the remedy §doctor prints is one a bare re-run performs.
     if !p.dry {
+        if p.untracked {
+            if let Some(dir) = dest_path.parent() {
+                crate::walk::make_scratch(dir).map_err(|e| format!("could not make {}: {}", dir.display(), e))?;
+            }
+        }
         // spec: installer/SPEC.md §The manifest — an on-disk artifact that still verifies
         // against the recorded digest is not rewritten, which is what makes a bare re-run
         // leave the tree byte-identical.
-        let stale = recorded.target != p.target
-            || recorded.digest != p.digest
-            || !dest_path.is_file()
-            || sha256::file_hex(&dest_path)? != p.digest;
+        let recorded_moved = !p.untracked && (recorded.target != p.target || recorded.digest != p.digest);
+        let stale = recorded_moved || !dest_path.is_file() || sha256::file_hex(&dest_path)? != p.digest;
         if stale {
             copy_atomically(Path::new(p.src), &dest_path, true)
                 .map_err(|e| format!("could not write {}: {}", p.dest, e))?;
         }
     }
-    records.push(format!("own\t{}", p.dest));
+    if !p.untracked {
+        records.push(format!("own\t{}", p.dest));
+    }
 
     match claim(&p.root, p.seam, recorded, p.force)? {
         Claim::Kept(h) => records.push(format!("kept\t{}\t{}", p.seam, h)),
@@ -383,7 +407,7 @@ pub fn place(p: &Placement, recorded: &Recorded) -> Result<Vec<String>, String> 
                 };
                 write_atomically(
                     &seam_path,
-                    seam_text_with(existing.as_deref(), p.dest, p.declared, p.recipe_retire, p.recipe_add).as_bytes(),
+                    seam_text_with(existing.as_deref(), p.seam_bin, p.declared, p.recipe_retire, p.recipe_add).as_bytes(),
                 )?;
             }
             records.push(format!("own\t{}", p.seam));
@@ -438,12 +462,14 @@ fn place_artifact(args: &[String]) -> i32 {
         root: PathBuf::from(&resolved[0]),
         src: &resolved[1],
         dest: &resolved[2],
+        seam_bin: &resolved[2],
         seam: &resolved[3],
         declared: &declared,
         recipe_add: &[],
         recipe_retire: &[],
         target: &resolved[4],
         digest: &resolved[5],
+        untracked: false,
         force: parsed.set("force"),
         dry: parsed.set("dry-run"),
     };
@@ -579,12 +605,14 @@ mod tests {
             root: root.to_path_buf(),
             src,
             dest: "scripts/checkwright-gates",
+            seam_bin: "scripts/checkwright-gates",
             seam: "scripts/gate-sdk-config.knobs",
             declared: &[],
             recipe_add: &[],
             recipe_retire: &[],
             target: "x86_64-unknown-linux-gnu",
             digest,
+            untracked: false,
             force: false,
             dry,
         }
@@ -789,6 +817,46 @@ mod tests {
             .expect("the dry run failed");
         assert_eq!(planned, owned);
         assert!(!dir.join(dest).exists(), "--dry-run wrote the artifact");
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    // spec: installer/SPEC.md §The binary mode — the fetch's check: the host's row passes in either
+    // hex case, and a missing row or another digest refuses naming both values
+    #[test]
+    fn a_fetch_places_only_what_the_locks_row_names() {
+        let rows: std::collections::BTreeMap<String, String> =
+            [("x86_64-unknown-linux-gnu".to_string(), "ab12".to_string())].into_iter().collect();
+        assert_eq!(verify_locked(&rows, "x86_64-unknown-linux-gnu", "ab12"), Ok(()));
+        assert_eq!(verify_locked(&rows, "x86_64-unknown-linux-gnu", "AB12"), Ok(()));
+        let moved = verify_locked(&rows, "x86_64-unknown-linux-gnu", "cd34").expect_err("another digest passed");
+        assert!(moved.contains("cd34") && moved.contains("ab12"), "{}", moved);
+        let absent = verify_locked(&rows, "aarch64-apple-darwin", "ab12").expect_err("a target with no row passed");
+        assert!(absent.contains("aarch64-apple-darwin"), "{}", absent);
+    }
+
+    // spec: installer/SPEC.md §The binary mode — an untracked placement makes its directory ignore
+    // itself, records no `own` for the binary, names `seam_bin` in the seam, and a re-run whose
+    // bytes already match copies nothing whatever the recorded target and digest say
+    #[test]
+    fn an_untracked_placement_ignores_itself_and_owns_only_the_seam() {
+        let dir = scratch("untracked");
+        let src = dir.join("payload-binary");
+        std::fs::write(&src, "artifact bytes\n").expect("cannot write the scratch artifact");
+        let digest = sha256::file_hex(&src).expect("cannot hash the scratch artifact");
+        let src_s = src.to_string_lossy().into_owned();
+        let mut p = placement(&dir, &src_s, &digest, false);
+        p.dest = "scripts/.checkwright-bin/checkwright-gates.exe";
+        p.seam_bin = "scripts/.checkwright-bin/checkwright-gates";
+        p.untracked = true;
+        let placed = place(&p, &Recorded::none()).expect("the untracked placement failed");
+        assert_eq!(placed, vec![format!("own\t{}", p.seam)]);
+        assert_eq!(std::fs::read_to_string(dir.join("scripts/.checkwright-bin/.gitignore")).expect("no self-ignore"), "*\n");
+        assert_eq!(sha256::file_hex(&dir.join(p.dest)).expect("no artifact was placed"), digest);
+        assert!(std::fs::read_to_string(dir.join(p.seam))
+            .expect("no seam was written")
+            .contains("GATE_SDK_NATIVE_BIN = scripts/.checkwright-bin/checkwright-gates\n"));
+        p.src = "/checkwright-no-such-source";
+        place(&p, &recorded("{}", "", "")).expect("a re-run over matching bytes copied");
         std::fs::remove_dir_all(&dir).ok();
     }
 

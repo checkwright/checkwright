@@ -110,6 +110,7 @@ const ABOVE: &[(&str, &str)] = &[("GIT_WORK_TREE", "../..")];
 const CEILING: &str = "GIT_CEILING_DIRECTORIES";
 const LOCAL: &str = "scripts/gate-sdk-config.local.knobs";
 const TRACKED: &str = "scripts/gate-sdk-config.knobs";
+const LOCK: &str = "checkwright.lock";
 
 const fn absent(
     name: &'static str,
@@ -274,6 +275,25 @@ const CORPUS: &[Case] = &[
         ABSENT,
     ),
     absent("binary absent, leading --emit", &[], &[], ABSENT),
+    absent(
+        "binary absent under a lock recording an untracked binary, which names the fetch",
+        &[],
+        &[(LOCK, "{\r\n  \"binary\": \"untracked\",\r\n  \"version\": \"9.8.7\"\r\n}\r\n")],
+        "could not run. Fetch it: re-run init with CHECKWRIGHT_VERSION=9.8.7 set before the one-line install",
+    ),
+    absent(
+        "binary absent under a lock recording no mode, which names the build",
+        &[],
+        &[(LOCK, "{\n  \"version\": \"9.8.7\"\n}\n")],
+        "could not run. Build it: bash gate-sdk/bin/build-native.sh",
+    ),
+    Case {
+        name: "binary absent under an untracked lock, leading --hook",
+        argv: &["--hook", "escalation-guard"],
+        expect_code: 0,
+        expect_stdout: Stdout::SystemMessage,
+        ..absent("", &[], &[(LOCK, "{\n  \"binary\": \"untracked\",\n  \"version\": \"9.8.7\"\n}\n")], "CHECKWRIGHT_VERSION=9.8.7")
+    },
     Case {
         name: "binary absent, leading --hook",
         argv: &["--hook", "escalation-guard"],

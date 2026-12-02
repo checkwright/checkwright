@@ -151,6 +151,7 @@ mod tests {
         ("src/emit/foreign_run.rs", 1, EMPTINESS),
         ("src/emit/installer_smoke/consumer.rs", 1, "an emptiness and equality test, a dirty set printed for a person"),
         ("src/emit/installer_smoke/roster.rs", 1, EMPTINESS),
+        ("src/emit/installer_smoke/untracked.rs", 2, EMPTINESS),
         ("src/installer/init.rs", 3, EMPTINESS),
         ("src/installer/uninstall.rs", 1, EMPTINESS),
     ];

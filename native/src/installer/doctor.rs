@@ -475,8 +475,20 @@ pub fn diagnose(selection: Option<&Selection>, caller: Caller, gates_dir: &str) 
             // spec: installer/SPEC.md §The gate binary — the recorded digest's second reader:
             // re-verifying in place is all that stands between a consumer and a binary swapped
             // after install, and the path comes from the knob that owns it, not a stored copy.
-            let (target, digest) = manifest.artifact();
-            if !target.is_empty() {
+            // spec: installer/SPEC.md §The binary mode — an untracked lock is re-verified against the
+            // row for the target this host runs
+            let untracked = manifest.field("binary") == super::init::UNTRACKED;
+            let (target, digest) = if untracked {
+                let host = env!("CHECKWRIGHT_TARGET").to_string();
+                let row = manifest.digests().get(&host).cloned().unwrap_or_default();
+                (host, row)
+            } else {
+                manifest.artifact()
+            };
+            if untracked && digest.is_empty() {
+                let _ = writeln!(out, "  {:<12} {} — {} records no digest for this host's target; re-run init", "artifact", target, lock::FILE);
+                artifact_finding = "the lock records no gate binary digest for this host".to_string();
+            } else if !target.is_empty() {
                 let seam = manifest.own_file(&format!("{}/gate-sdk-config.knobs", gates_dir));
                 let bin = super::seam_binary(&root, &seam);
                 // spec: installer/SPEC.md §doctor — an artifact finding reports without setting

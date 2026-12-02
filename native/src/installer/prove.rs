@@ -147,6 +147,11 @@ fn prove(scratch: &mut Scratch) -> Outcome {
     }
 
     let seam = manifest.own_file(&format!("{}/gate-sdk-config.knobs", gates_dir));
+    // spec: installer/SPEC.md §The binary mode — git carries no untracked binary into the clone, so
+    // prove copies the one this worktree fetched, held to the lock's row for this host
+    if manifest.field("binary") == super::init::UNTRACKED {
+        step!(carry_untracked(&root, &clone, &seam, &manifest));
+    }
     let Some(bin) = super::seam_binary(&clone, &seam) else {
         return refuse_with("HEAD carries no gate binary at the path GATE_SDK_NATIVE_BIN names", init_help);
     };
@@ -249,6 +254,25 @@ fn held_lock(text: Option<String>, absent: &str, named: &str, help: &str) -> Res
         return Err(refuse_with(format!("{} records no install, only files a removal kept", named), help));
     }
     Ok(manifest)
+}
+
+fn carry_untracked(root: &Path, clone: &Path, seam: &str, manifest: &lock::Manifest) -> Result<(), Outcome> {
+    let fetch = format!(
+        "fetch it: re-run init with CHECKWRIGHT_VERSION={} set before the one-line install.",
+        manifest.field("version")
+    );
+    let Some(rel) = super::seam_binary(root, seam) else {
+        return Err(refuse_with("this worktree has not fetched its untracked gate binary", fetch));
+    };
+    let host = env!("CHECKWRIGHT_TARGET");
+    let digest = crate::sha256::file_hex(&root.join(&rel)).map_err(|e| refuse(format!("could not hash {}: {}", rel, e)))?;
+    crate::install::verify_locked(&manifest.digests(), host, &digest).map_err(|e| refuse_with(e, fetch))?;
+    let dest = clone.join(&rel);
+    if let Some(dir) = dest.parent() {
+        crate::walk::make_scratch(dir).map_err(|e| refuse(format!("could not make {} in the clone: {}", rel, e)))?;
+    }
+    crate::install::copy_atomically(&root.join(&rel), &dest, true)
+        .map_err(|e| refuse(format!("could not copy {} into the clone: {}", rel, e)))
 }
 
 // spec: installer/SPEC.md §prove — a personal proof copies each recorded file the working tree holds
