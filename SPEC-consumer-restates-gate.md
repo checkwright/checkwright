@@ -43,7 +43,7 @@ Pairs `consumer-restates-gate`. Content-tiering's instruction-surface sentence s
 
 > …and is not gateable at large; the subset a consumer declares as patterns is gated over the surfaces it binds ([canon-kit/SPEC.md](../canon-kit/SPEC.md) §check-restatement-patterns).
 
-The rule's digest is unchanged. `doctrine-candidates-unit` edits the same file in other rules (SPEC-doctrine-candidates-unit.md), so the two land as separate hunks.
+The rule's digest is unchanged.
 
 ### (3) The registration and this repo's binding {mechanical}
 

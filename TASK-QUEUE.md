@@ -42,18 +42,6 @@ Validate re-runs locally the suites CI just passed on the same commit, 24 minute
 
 **Cost while deferred:** every validate re-buys suite runs CI already judged. About one iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Owner lookup: `reuses CI`, `identical tree` in this file and the disposed-findings record, none; the icebox's [gate-battery-result-cache](#gate-battery-result-cache) and [validate-suite-wall-clock-unowned](#validate-suite-wall-clock-unowned) are adjacent; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
-### doctrine-candidates-unit
-
-[spec: SPEC-doctrine-candidates-unit.md]
-
-Adopter-asked, target v0.65.0: land the twelve accepted doctrine candidates, as craft rules behind the link with *Stages:* trailers, extensions of Enforcement-first, Probe-before-assertion and Policy-as-choice that may move digests, and a new methodology rule, adopt-then-feed-back: adopt a capability a relied-on product owns, never rebuild it; send a gap to its owner as need, data-free repro and wanted outcome; file a local stopgap with its retirement trigger. The craft rule "A third-party tool's behavior is a configuration question first" gains a pointer to it, and it absorbs this repo's resident Existing-tool-first line in the same unit, so the resident surface stays flat.
-
-**Deliverable:** a doctrine change with its digest moves and the resident-line retirement, one unit.
-
-**The absorption's condition (lead decision 2026-12-01, not operator-class: it relocates the direction, never reverses it):** the absorbed rule keeps the Existing-tool-first direction's whole substance: the order (the infrastructure already run, then the tools already adopted), asking and negotiating with the owner and naming what was checked, building only where none fits, and routing another owner's job to that owner. The CLAUDE.md line retires in the commit the digest lands in.
-
-**Cost while deferred:** the asking adopter keeps the candidates outside the vendored doctrine. About one iteration, inferred. The candidate texts sit on no tracked surface; the lead hands spec the adopter's final accepted wording in its dispatch (lead decision 2026-12-01). Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Owner lookup: `candidate`, `adopt-then-feed-back` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §The doctrine deliverable.
-
 ### consumer-restates-gate
 
 [spec: SPEC-consumer-restates-gate.md]
@@ -1175,4 +1163,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - commit-msg-range-scan
 - commit-msg-width-knob
 - action-image-digest-pinning
+- doctrine-candidates-unit
 
