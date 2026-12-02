@@ -168,6 +168,36 @@ An adopter engine wants spend per task and per model with no lifecycle stage sta
 
 **Cost while deferred:** a validate crossing midnight re-runs every leg a still-valid record covers. About a third of a build session with a spec stage, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its baked-calibration audit, promoted at the next scope. Re-verified: the compare reads `f[7] == r.today`. Owner lookup: `REUSE_MAX_AGE`, `reuse window` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
+### kit-adopt-arms
+
+[spec: gate-sdk/SPEC-adopt-arm-roster.md] [roadmap: next/adoption] [roadmap-summary: Each kit writes the instructions its adoption needs as a gated block, so no adopter hand-maintains them.]
+
+Adopter-asked direction: every kit feature whose adoption needs instruction text ships an adopt arm writing that text as a marked, gated block, so an adopter's hand-written lines retire when it runs. Lands kit by kit. No target stated.
+
+**Deliverable:** design-pending: the roster of kits still owing an arm, each kit's arm its own later entry. The shared contract landed at ci-adopter-bundle-pass (gate-sdk/SPEC.md §The adopt-arm contract), and delegation-kit ships its arm on it; doctrine-kit's `--install-doctrine` and lifecycle-kit's `--install-lifecycle` predate it and keep their own.
+
+**Cost while deferred:** each adopter keeps hand-written instruction lines per kit. Unbounded across kits, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Owner lookup: `adopt arm`, `marked block` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §lib/inject.sh, the marker module.
+
+### adopter-practices-file-pattern
+
+[spec: gate-sdk/SPEC-practices-clause.md]
+
+Adopter-asked: a pattern for an adopter-practices file that each adopting project's agent files point at, which the adopter would follow rather than invent. The adopt-arm contract (gate-sdk/SPEC.md §The adopt-arm contract) already writes a kit's adoption text as marked blocks, so the pattern is a template and a pointer clause, not a new mechanism.
+
+**Deliverable:** design-pending, a feature: a practices-file template and the pointer clause an adopt arm installs, under that contract, with a smoke case.
+
+**Cost while deferred:** each adopter invents its own practices file and pointer. About a third of a build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Owner lookup: `practices file` in this file and the disposed-findings record, none beyond [kit-adopt-arms](#kit-adopt-arms), whose roster it rides; owner gate-sdk/SPEC.md §The adopt-arm contract.
+
+### backlog-per-item-verdict
+
+[spec: doctrine-kit/SPEC-backlog-verdict.md]
+
+A doctrine candidate, adopter-asked: a backlog shrinks only by a per-item verdict carrying its evidence (fixed, closed with evidence, or folded into a live item), never by a count target, a bulk park or an age sweep, and the lines folded into an item are judged again when it closes. The adopter's evidence: a keep-at-most-40 triage dropped 18 items under grouped reasons, and a bulk park of about 400 hid live work. It extends doctrine-kit/DOCTRINE.md's *Gap disposition* from a gap being deferred to a backlog being reduced. This repo already runs the per-item half as mechanism: the gap inbox's drain gives each bullet exactly one disposition and records a discard (lifecycle-kit/SPEC.md §The committed gap inbox, §The disposed-findings record), and an icebox eviction is age-gated but conserved, the slug staying live (queue-kit/SPEC.md §The icebox tier).
+
+**Deliverable:** design-pending, a feature: the rule text only, its placement (an extension of *Gap disposition* or its own rule, methodology or craft) and its *Enforced by* citing those mechanisms. The audit-plan gate is [backlog-verdict-plan-gate](#backlog-verdict-plan-gate).
+
+**Cost while deferred:** an adopter reducing a backlog has no doctrine line to cite against a count-driven sweep. About a fifth of a build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Owner lookup: `per-item verdict`, `bulk park`, `age sweep` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
+
 ## Technical Debt
 
 ### action-pinning-flow-comment
@@ -464,26 +494,6 @@ A consumer wanting the delivery doctrine resident without vendoring doctrine-kit
 
 **Cost while deferred:** such a consumer vendors the kit or copies the doctrine by hand. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: doctrine-kit/SPEC.md and installer/SPEC.md name no reference mode. Owner lookup: `reference mode`, `unvendored` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §install-doctrine. Read at ci-adopter-bundle-pass' spec, 2026-12-01, and demoted unsettled (the set record carries the grounds). A network fetch would break the gate's hermetic contract. The design left open is a digest table compiled into the binary, plus a pointer to a release-tag copy of `DOCTRINE.md` whose version must equal the binary's.
 
-### kit-adopt-arms
-
-[roadmap: next/adoption] [roadmap-summary: Each kit writes the instructions its adoption needs as a gated block, so no adopter hand-maintains them.] [cost: event/low] [surface: gate-sdk]
-
-Adopter-asked direction: every kit feature whose adoption needs instruction text ships an adopt arm writing that text as a marked, gated block, so an adopter's hand-written lines retire when it runs. Lands kit by kit. No target stated.
-
-**Deliverable:** design-pending: the roster of kits still owing an arm, each kit's arm its own later entry. The shared contract landed at ci-adopter-bundle-pass (gate-sdk/SPEC.md §The adopt-arm contract), and delegation-kit ships its arm on it; doctrine-kit's `--install-doctrine` and lifecycle-kit's `--install-lifecycle` predate it and keep their own.
-
-**Cost while deferred:** each adopter keeps hand-written instruction lines per kit. Unbounded across kits, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Owner lookup: `adopt arm`, `marked block` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §lib/inject.sh, the marker module.
-
-### backlog-per-item-verdict
-
-[cost: event/low] [surface: doctrine-kit]
-
-A doctrine candidate, adopter-asked: a backlog shrinks only by a per-item verdict carrying its evidence (fixed, closed with evidence, or folded into a live item), never by a count target, a bulk park or an age sweep, and the lines folded into an item are judged again when it closes. The adopter's evidence: a keep-at-most-40 triage dropped 18 items under grouped reasons, and a bulk park of about 400 hid live work. It extends doctrine-kit/DOCTRINE.md's *Gap disposition* from a gap being deferred to a backlog being reduced. This repo already runs the per-item half as mechanism: the gap inbox's drain gives each bullet exactly one disposition and records a discard (lifecycle-kit/SPEC.md §The committed gap inbox, §The disposed-findings record), and an icebox eviction is age-gated but conserved, the slug staying live (queue-kit/SPEC.md §The icebox tier).
-
-**Deliverable:** design-pending, a feature: the rule text only, its placement (an extension of *Gap disposition* or its own rule, methodology or craft) and its *Enforced by* citing those mechanisms. The audit-plan gate is [backlog-verdict-plan-gate](#backlog-verdict-plan-gate).
-
-**Cost while deferred:** an adopter reducing a backlog has no doctrine line to cite against a count-driven sweep. About a fifth of a build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Owner lookup: `per-item verdict`, `bulk park`, `age sweep` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
-
 ### backlog-verdict-plan-gate
 
 [cost: event/low] [surface: doctrine-kit]
@@ -493,16 +503,6 @@ The optional half of [backlog-per-item-verdict](#backlog-per-item-verdict)'s ask
 **Deliverable:** design-pending, a feature: the plan surface the check reads and its home kit, or a refusal recorded.
 
 **Cost while deferred:** the rule is enforced by judgment where no drain covers the backlog. Unsized, a spec stage first. Filed 2026-12-02 by scope from a lead-relayed adopter ask, held out of the set by lead decision. Owner lookup: `audit plan`, `plan check` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md.
-
-### adopter-practices-file-pattern
-
-[cost: event/low] [surface: gate-sdk]
-
-Adopter-asked: a pattern for an adopter-practices file that each adopting project's agent files point at, which the adopter would follow rather than invent. The adopt-arm contract (gate-sdk/SPEC.md §The adopt-arm contract) already writes a kit's adoption text as marked blocks, so the pattern is a template and a pointer clause, not a new mechanism.
-
-**Deliverable:** design-pending, a feature: a practices-file template and the pointer clause an adopt arm installs, under that contract, with a smoke case.
-
-**Cost while deferred:** each adopter invents its own practices file and pointer. About a third of a build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Owner lookup: `practices file` in this file and the disposed-findings record, none beyond [kit-adopt-arms](#kit-adopt-arms), whose roster it rides; owner gate-sdk/SPEC.md §The adopt-arm contract.
 
 ## Icebox
 
