@@ -14,6 +14,8 @@ pub(crate) fn tail(line: &str) -> Option<String> {
         "pass"
     } else if line.starts_with("  FAIL: ") {
         "fail"
+    } else if line.starts_with("  SKIP: ") {
+        "skipped"
     } else {
         return None;
     };
@@ -84,10 +86,10 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
 mod tests {
     use super::*;
 
-    // spec: evidence-kit/SPEC.md §Layout and configuration — the two-space-indented `PASS:` /
-    // `FAIL:` tail and its gate name, and nothing else
+    // spec: evidence-kit/SPEC.md §Layout and configuration — the two-space-indented `PASS:`,
+    // `FAIL:` or `SKIP:` tail and its gate name, and nothing else
     #[test]
-    fn both_tails_map_to_a_scenario_and_nothing_else_does() {
+    fn each_tail_maps_to_a_scenario_and_nothing_else_does() {
         assert_eq!(tail("  PASS: check-foo").as_deref(), Some("check-foo pass"));
         assert_eq!(
             tail("  FAIL: check-bar (exit 1)").as_deref(),
@@ -100,6 +102,10 @@ mod tests {
         assert_eq!(
             tail("  FAIL: check-qux (unresolved)").as_deref(),
             Some("check-qux fail")
+        );
+        assert_eq!(
+            tail("  SKIP: check-quux (after check-bar)").as_deref(),
+            Some("check-quux skipped")
         );
         assert_eq!(tail("PASS: check-foo"), None);
         assert_eq!(tail("    PASS: check-foo"), None);

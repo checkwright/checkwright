@@ -23,6 +23,7 @@ text and is validated:
 
 ```sh
 # graph: couples=scripts/gen.sh dir=one valve=none tier=precommit mode=staged
+# graph: couples=scripts/gen.sh dir=one valve=none tier=precommit after=check-a,check.b_c exclusive=heavy
 ```
 
 The same block as a list item:

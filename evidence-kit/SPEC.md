@@ -67,7 +67,7 @@ Knobs, this repo's surface names as defaults:
 
 **`parse-gates-log`** is the value `bash gate-sdk/bin/run-gates.sh --emit parse-gates-log`. It maps the verbose `run-gates` log to one scenario per registered gate. An existing gate turning red then diffs as a new failure even while a sibling gate is legitimately held red, which the whole-battery `exit-code` scenario cannot tell apart.
 
-- It reads the two-space-indented `PASS:` / `FAIL:` tail line and its gate name, and nothing else.
+- It reads the two-space-indented `PASS:`, `FAIL:` or `SKIP:` tail line and its gate name, and nothing else. A `SKIP:` line is a `skipped` scenario, never green, so a member skipped after a red prerequisite diffs against a baseline pass as a new failure.
 - A signalled child renders in the `(exit 128+n)` shape, never as a further tail spelling.
 - The battery flushes the lines in registry order, not completion order, so one run's scenario record diffs against another's (gate-sdk/SPEC.md §run-gates).
 

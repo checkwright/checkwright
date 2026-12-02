@@ -786,6 +786,12 @@ pub fn field(fields: &[(String, String)], key: &str) -> String {
         .unwrap_or_default()
 }
 
+// spec: gate-sdk/SPEC.md §The `# graph:` manifest — the token grammar of an `after=` name and an
+// `exclusive=` group, one reader for the runner and `check-graph`
+pub fn ordering_token(t: &str) -> bool {
+    !t.is_empty() && t.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'_' | b'-'))
+}
+
 // spec: gate-sdk/SPEC.md §run-gates — a member's effective trigger field: `trigger=`, else `couples=`
 pub fn effective_trigger(fields: &[(String, String)]) -> String {
     let trigger = field(fields, "trigger");

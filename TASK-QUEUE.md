@@ -42,16 +42,6 @@ Validate re-runs locally the suites CI just passed on the same commit, 24 minute
 
 **Cost while deferred:** every validate re-buys suite runs CI already judged. About one iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Owner lookup: `reuses CI`, `identical tree` in this file and the disposed-findings record, none; the icebox's [gate-battery-result-cache](#gate-battery-result-cache) and [validate-suite-wall-clock-unowned](#validate-suite-wall-clock-unowned) are adjacent; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
-### runner-member-ordering
-
-[spec: gate-sdk/SPEC-runner-member-ordering.md] [roadmap: next/adoption] [roadmap-summary: Runner members ordered and kept apart, so one runs only after another passes.]
-
-`gates.list` declares no dependency or exclusivity between members, and `GATE_SDK_JOBS` caps the whole pool, so a consumer wrapping compile-heavy steps as members cannot run release only after test passes, nor keep two members apart. Adopter-asked: a per-member `after:` dependency, its member skipped and reported skipped while the prerequisite is red, and an exclusive group, both on the member's descriptor. No target stated; `require-applicable-knob` asks for v0.64.0 beside it.
-
-**Deliverable:** design-pending, a feature: both descriptor fields, the summary count and the `--json` document accounting for a skipped member, with fixture cases.
-
-**Cost while deferred:** the consumer orders its heavy steps outside the runner. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: gate-sdk/SPEC.md names no `after:` or exclusive-group field. Owner lookup: `after:`, `exclusive`, `ordering` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
-
 ### commit-msg-range-scan
 
 [spec: SPEC-commit-msg-range-scan.md] [roadmap: next/reliability] [roadmap-summary: The commit-message gates run over a pushed range, catching a message no local hook saw.] [recurrence: 2026-12-01]
@@ -1213,4 +1203,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - install-hooks-foreign-path
 - runner-repo-locator-isolation
 - require-applicable-knob
+- runner-member-ordering
 

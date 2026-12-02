@@ -70,6 +70,8 @@ pub struct Member<'a> {
     pub failed: bool,
     pub tail: &'a str,
     pub output: &'a [u8],
+    // spec: gate-sdk/SPEC.md §run-gates — a member that never started: its `SKIP` line's parenthetical
+    pub skipped: Option<String>,
     pub invariant: Option<Invariant>,
     pub kit: Option<String>,
 }
@@ -294,6 +296,10 @@ pub fn render(run: &Run, members: &[Member], omissions: &[Omission], artifact: &
         let idx = rules.len();
         rules.push(rule(m.name, m.invariant.as_ref(), m.kit.as_deref()));
         let row = m.registry_line.map(|n| n as u64);
+        if let Some(reason) = &m.skipped {
+            results.push(result(idx, m.name, "notApplicable", reason, registry_at(&registry, row)));
+            continue;
+        }
         if !m.failed {
             let (kind, message) = green(m.output, m.tail);
             results.push(result(idx, m.name, kind, &message, registry_at(&registry, row)));
@@ -379,6 +385,7 @@ mod tests {
             failed,
             tail: if failed { "  FAIL: x (exit 1)" } else { "  PASS: x" },
             output: out,
+            skipped: None,
             invariant: None,
             kit: None,
         }
@@ -613,6 +620,21 @@ mod tests {
         assert_eq!(results[0]["message"]["text"], "A: clean (3 files)");
         assert_eq!(results[1]["locations"][0]["physicalLocation"]["region"]["startLine"], 2);
         assert_eq!(results[2]["message"]["text"], "PASS: x");
+    }
+
+    // spec: gate-sdk/SPEC.md §run-gates — a member skipped after its prerequisite is a
+    // `notApplicable` at its registry line, its `SKIP` line's parenthetical the message, at level `none`
+    #[test]
+    fn a_skipped_member_is_not_applicable_after_its_prerequisite() {
+        let mut b = member("check-b", Some(2), false, b"");
+        b.skipped = Some("after check-a".into());
+        let log = all(&[red("check-a", Some(1), b"a/b.md:4: bad thing\n"), b]);
+        let results = log["runs"][0]["results"].as_array().unwrap();
+        let skipped = results.iter().find(|r| r["ruleId"] == "check-b").unwrap();
+        assert_eq!(skipped["kind"], "notApplicable");
+        assert_eq!(skipped["level"], "none");
+        assert_eq!(skipped["message"]["text"], "after check-a");
+        assert_eq!(skipped["locations"][0]["physicalLocation"]["region"]["startLine"], 2);
     }
 
     // spec: gate-sdk/SPEC.md §run-gates — a declared omission is a `notApplicable` result at its own

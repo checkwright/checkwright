@@ -11,7 +11,7 @@ use crate::walk;
 use serde_json::{json, Map, Value};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Condvar, Mutex};
 use std::time::Instant;
 
 // spec: gate-sdk/SPEC.md §run-gates — the refusals keep the front-end's own name, because the
@@ -367,6 +367,8 @@ pub(crate) struct Outcome {
     // spec: gate-sdk/SPEC.md §run-gates — the clean line of a named member the requirement made an
     // error, its SARIF message
     required: Option<String>,
+    // spec: gate-sdk/SPEC.md §run-gates — the `after=` prerequisite a member that never started names
+    skipped: Option<String>,
     ms: u128,
 }
 
@@ -757,6 +759,58 @@ fn select_only(
         .collect())
 }
 
+// spec: gate-sdk/SPEC.md §run-gates — one member's declared start conditions: its `after=`
+// prerequisites as gate-set positions in declared order, and its `exclusive=` group
+#[derive(Default)]
+struct Order {
+    after: Vec<usize>,
+    exclusive: Option<String>,
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — the pre-run check, decided before any member runs: each
+// `after=` name registered above its member and each group in the token grammar; a prerequisite the
+// gate set leaves out imposes nothing
+fn ordering(selected: &[Selected], members: &[String], list: &str, resolve_dirs: &[String]) -> Result<Vec<Order>, exit::Fault> {
+    let mut out = Vec::with_capacity(selected.len());
+    for s in selected {
+        let mut order = Order::default();
+        if let Some(src) = registry::resolve(&s.name, resolve_dirs) {
+            let f = manifest(&src)?;
+            let at = members.iter().position(|m| *m == s.name).unwrap_or(members.len());
+            for name in registry::field(&f, "after").split(',').filter(|n| !n.is_empty()) {
+                if !members.iter().position(|m| m == name).is_some_and(|q| q < at) {
+                    return Err(exit::Fault::refused(format!(
+                        "{}'s after= names {}, which {} does not register above {}",
+                        s.name, name, list, s.name
+                    )));
+                }
+                if let Some(j) = selected.iter().position(|x| x.name == name) {
+                    order.after.push(j);
+                }
+            }
+            let group = registry::field(&f, "exclusive");
+            if !group.is_empty() {
+                if !registry::ordering_token(&group) {
+                    return Err(exit::Fault::refused(format!(
+                        "{}'s exclusive= group '{}' is not one [A-Za-z0-9._-]+ token",
+                        s.name, group
+                    )));
+                }
+                order.exclusive = Some(group);
+            }
+        }
+        out.push(order);
+    }
+    Ok(out)
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — the skipped member's verdict line and its parenthetical, the
+// SARIF message
+const SKIP_PREFIX: &str = "  SKIP: ";
+fn skip_reason(prerequisite: &str) -> String {
+    format!("after {}", prerequisite)
+}
+
 pub(crate) struct Dispatch<'a> {
     pub(crate) resolve_dirs: &'a [String],
     pub(crate) self_exe: &'a str,
@@ -862,6 +916,7 @@ pub(crate) fn dispatch_one(d: &Dispatch, idx: usize, sel: &Selected) -> Outcome 
         errored: true,
         exit: (tail == DISPATCH_TAIL).then_some(exit::TOOL),
         required: None,
+        skipped: None,
         ms,
     };
     let src = match registry::resolve(&sel.name, d.resolve_dirs) {
@@ -918,6 +973,7 @@ pub(crate) fn dispatch_one(d: &Dispatch, idx: usize, sel: &Selected) -> Outcome 
                     errored: false,
                     exit: Some(done.code),
                     required: None,
+                    skipped: None,
                     ms,
                 }
             } else {
@@ -933,6 +989,7 @@ pub(crate) fn dispatch_one(d: &Dispatch, idx: usize, sel: &Selected) -> Outcome 
                     errored: done.code != 1,
                     exit: Some(done.code),
                     required: None,
+                    skipped: None,
                     ms,
                 }
             }
@@ -1010,7 +1067,7 @@ fn writes_timings(only: &[String], paths: &[String], explicit: bool) -> bool {
 fn write_timings(path: &Path, order: &[Selected], outcomes: &[Outcome]) {
     let mut body = String::new();
     let mut total: u128 = 0;
-    for (s, o) in order.iter().zip(outcomes) {
+    for (s, o) in order.iter().zip(outcomes).filter(|(_, o)| o.skipped.is_none()) {
         body.push_str(&format!("{} {}\n", s.name, o.ms));
         total += o.ms;
     }
@@ -1236,6 +1293,10 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
     } else {
         bare(&members)
     };
+    let order = ordering(&selected, &members, &list, &resolve_dirs).map_err(|e| {
+        eprintln!("{}: {}", TOOL, e);
+        e.kind
+    })?;
 
     let tmp_dir = match knob("GATE_SDK_TMP_DIR") {
         Ok(v) => v,
@@ -1299,13 +1360,8 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
         .filter(|_| scope == sarif::Scope::Registry)
         .map(|_| provenance_of(scope, &selected, &resolve_dirs));
 
-    let mut outcomes = dispatch_all(&d, &selected);
+    let outcomes = dispatch_all(&d, &selected, &order, required);
     drop(scratch);
-    if required {
-        for (s, o) in selected.iter().zip(outcomes.iter_mut()) {
-            require(o, &s.name, invariant(&d, &s.name));
-        }
-    }
 
     if writes_timings(&parsed.only, &parsed.paths, explicit) {
         write_timings(
@@ -1317,7 +1373,7 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
 
     let verbose = std::env::var("GATE_SDK_VERBOSE").map(|v| !v.is_empty()).unwrap_or(false);
     for (s, o) in selected.iter().zip(&outcomes) {
-        if !o.failed && !verbose {
+        if !o.failed && o.skipped.is_none() && !verbose {
             continue;
         }
         let _ = write!(w, "\n===== {} =====\n", s.name);
@@ -1349,6 +1405,17 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
         );
         verdict_status(&outcomes)
     };
+    // spec: gate-sdk/SPEC.md §run-gates — the skipped list on a line of its own, so a reader of the
+    // `FAILED:` line never meets a skipped name
+    let skipped: Vec<&str> = selected
+        .iter()
+        .zip(&outcomes)
+        .filter(|(_, o)| o.skipped.is_some())
+        .map(|(s, _)| s.name.as_str())
+        .collect();
+    if !skipped.is_empty() {
+        let _ = writeln!(w, "{} skipped: {}", skipped.len(), skipped.join(" "));
+    }
     let _ = w.flush();
     let provenance =
         (!sarif_path.is_empty() || store.is_some() || json).then(|| provenance_of(scope, &selected, &resolve_dirs));
@@ -1365,6 +1432,7 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
                 failed: o.failed,
                 tail: &o.tail,
                 output: o.required.as_deref().map_or(&o.output[..], str::as_bytes),
+                skipped: o.skipped.as_deref().map(skip_reason),
                 invariant: declared(&d, &s.name),
                 kit: member_kit(&s.name, &resolve_dirs, &kit_roots),
             })
@@ -1397,10 +1465,12 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
     Ok((code, document))
 }
 
-// spec: gate-sdk/SPEC.md §run-gates — one member's entry: its kind, its status where it ran, and an
-// `error` member's cause, `refused` for an exit 2 or a member resolved nowhere and `tool` otherwise
+// spec: gate-sdk/SPEC.md §run-gates — one member's entry: its kind, its status where it ran, a
+// skipped member's prerequisite, and an `error` member's cause
 fn member_entry(name: &str, o: &Outcome) -> Value {
-    let kind = if !o.failed {
+    let kind = if o.skipped.is_some() {
+        "skipped"
+    } else if !o.failed {
         sarif::green(&o.output, &o.tail).0
     } else if !o.errored {
         "fail"
@@ -1412,6 +1482,9 @@ fn member_entry(name: &str, o: &Outcome) -> Value {
     m.insert("kind".into(), json!(kind));
     if let Some(c) = o.exit {
         m.insert("exit".into(), json!(c));
+    }
+    if let Some(p) = &o.skipped {
+        m.insert("after".into(), json!(p));
     }
     if o.failed && o.errored {
         let cause = match o.exit {
@@ -1575,35 +1648,68 @@ fn steer(tag: &str, arg: &str, configured_dir: &str) {
     }
 }
 
-// spec: gate-sdk/SPEC.md §run-gates — the worker pool: `std::thread` and `std::sync` only, no new
-// crate dependency, since §The adopter constraints makes footprint a cost paid per target on every
-// adopter's machine. Members are claimed off one shared cursor, so a slow member cannot starve the queue.
-fn dispatch_all(d: &Dispatch, selected: &[Selected]) -> Vec<Outcome> {
+// spec: gate-sdk/SPEC.md §run-gates — the worker pool on `std::thread` and `std::sync` alone, each
+// member claimed off one shared board in registry order once its start conditions hold
+fn dispatch_all(d: &Dispatch, selected: &[Selected], order: &[Order], required: bool) -> Vec<Outcome> {
     let n = selected.len();
     let slots: Vec<Mutex<Option<Outcome>>> = (0..n).map(|_| Mutex::new(None)).collect();
-    let cursor = Mutex::new(0usize);
+    let board = Mutex::new(Board {
+        step: vec![Step::Waiting; n],
+        held: Vec::new(),
+    });
+    let turn = Condvar::new();
     let workers = jobs().min(n.max(1));
     std::thread::scope(|s| {
         for _ in 0..workers {
             s.spawn(|| loop {
                 let i = {
-                    let mut c = cursor.lock().expect("the battery's work cursor is poisoned");
-                    if *c >= n {
-                        return;
+                    let mut b = board.lock().expect("the battery's board is poisoned");
+                    loop {
+                        match b.claim(order) {
+                            Claim::Run(i) => break i,
+                            Claim::Wait => b = turn.wait(b).expect("the battery's board is poisoned"),
+                            Claim::Drained => {
+                                turn.notify_all();
+                                return;
+                            }
+                        }
                     }
-                    let i = *c;
-                    *c += 1;
-                    i
                 };
-                let outcome = dispatch_one(d, i, &selected[i]);
-                *slots[i].lock().expect("a battery result slot is poisoned") = Some(outcome);
+                // spec: gate-sdk/SPEC.md §run-gates — a member's dispatch that panics still finishes
+                // on the board, so no member waiting on it waits forever
+                let done = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    let mut o = dispatch_one(d, i, &selected[i]);
+                    if required {
+                        require(&mut o, &selected[i].name, invariant(d, &selected[i].name));
+                    }
+                    o
+                }));
+                let passed = done.as_ref().is_ok_and(|o| !o.failed);
+                if let Ok(o) = done {
+                    *slots[i].lock().expect("a battery result slot is poisoned") = Some(o);
+                }
+                board.lock().expect("the battery's board is poisoned").finish(i, passed, order);
+                turn.notify_all();
             });
         }
     });
+    let step = board.into_inner().expect("the battery's board is poisoned").step;
     slots
         .into_iter()
         .enumerate()
         .map(|(i, m)| {
+            if let Step::Skipped(j) = step[i] {
+                return Outcome {
+                    tail: format!("{}{} ({})", SKIP_PREFIX, selected[i].name, skip_reason(&selected[j].name)),
+                    output: Vec::new(),
+                    failed: false,
+                    errored: false,
+                    exit: None,
+                    required: None,
+                    skipped: Some(selected[j].name.clone()),
+                    ms: 0,
+                };
+            }
             m.into_inner()
                 .expect("a battery result slot is poisoned")
                 .unwrap_or_else(|| Outcome {
@@ -1618,10 +1724,79 @@ fn dispatch_all(d: &Dispatch, selected: &[Selected]) -> Vec<Outcome> {
                     errored: true,
                     exit: Some(exit::TOOL),
                     required: None,
+                    skipped: None,
                     ms: 0,
                 })
         })
         .collect()
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Step {
+    Waiting,
+    Running,
+    Passed,
+    Failed,
+    // spec: gate-sdk/SPEC.md §run-gates — never started; the gate-set position of the prerequisite named
+    Skipped(usize),
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum Claim {
+    Run(usize),
+    Wait,
+    Drained,
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — the pool's start conditions, read and moved under one lock:
+// each member's step and the `exclusive=` groups a running member holds
+struct Board {
+    step: Vec<Step>,
+    held: Vec<String>,
+}
+
+impl Board {
+    // spec: gate-sdk/SPEC.md §run-gates — the first waiting member in registry order whose
+    // prerequisites have all finished and whose group is free, skipping on the way each one a
+    // finished prerequisite failed
+    fn claim(&mut self, order: &[Order]) -> Claim {
+        let mut waiting = false;
+        for (i, o) in order.iter().enumerate() {
+            if self.step[i] != Step::Waiting {
+                continue;
+            }
+            let after = &o.after;
+            if after.iter().any(|&j| matches!(self.step[j], Step::Waiting | Step::Running)) {
+                waiting = true;
+                continue;
+            }
+            if let Some(&j) = after.iter().find(|&&j| self.step[j] != Step::Passed) {
+                self.step[i] = Step::Skipped(j);
+                continue;
+            }
+            if let Some(g) = &o.exclusive {
+                if self.held.contains(g) {
+                    waiting = true;
+                    continue;
+                }
+                self.held.push(g.clone());
+            }
+            self.step[i] = Step::Running;
+            return Claim::Run(i);
+        }
+        if waiting {
+            Claim::Wait
+        } else {
+            Claim::Drained
+        }
+    }
+
+    fn finish(&mut self, i: usize, passed: bool, order: &[Order]) {
+        self.step[i] = if passed { Step::Passed } else { Step::Failed };
+        if let Some(g) = &order[i].exclusive {
+            self.held.retain(|h| h != g);
+        }
+    }
 }
 
 #[cfg(test)]
@@ -1804,6 +1979,7 @@ mod tests {
             errored,
             exit: None,
             required: None,
+            skipped: None,
             ms: 0,
         };
         assert_eq!(verdict_status(&[o(false, false), o(false, false)]), 0);
@@ -1827,6 +2003,7 @@ mod tests {
             errored: false,
             exit: Some(code),
             required: None,
+            skipped: None,
             ms: 0,
         };
         let mut na = ran(0, "M: clean (not applicable: M_GLOBS is unset)\n");
@@ -1842,6 +2019,70 @@ mod tests {
         }
     }
 
+    // spec: gate-sdk/SPEC.md §run-gates — a member starts only once each prerequisite has finished,
+    // is skipped naming the first in declared order that did not pass, and members sharing a group
+    // never hold it at once
+    #[test]
+    fn the_board_holds_the_start_conditions() {
+        let order = vec![
+            Order::default(),
+            Order { after: vec![0], exclusive: None },
+            Order { exclusive: Some("heavy".into()), ..Order::default() },
+            Order { exclusive: Some("heavy".into()), ..Order::default() },
+        ];
+        let mut b = Board { step: vec![Step::Waiting; 4], held: Vec::new() };
+        assert_eq!(b.claim(&order), Claim::Run(0));
+        assert_eq!(b.claim(&order), Claim::Run(2), "a member waits on its running prerequisite");
+        assert_eq!(b.claim(&order), Claim::Wait, "the group is held and the prerequisite runs");
+        b.finish(0, true, &order);
+        assert_eq!(b.claim(&order), Claim::Run(1));
+        b.finish(2, false, &order);
+        assert_eq!(b.claim(&order), Claim::Run(3), "a finished member releases its group");
+        b.finish(1, true, &order);
+        b.finish(3, true, &order);
+        assert_eq!(b.claim(&order), Claim::Drained);
+
+        let order = vec![Order::default(), Order::default(), Order { after: vec![1, 0], exclusive: None }];
+        let mut b = Board { step: vec![Step::Waiting; 3], held: Vec::new() };
+        assert_eq!(b.claim(&order), Claim::Run(0));
+        assert_eq!(b.claim(&order), Claim::Run(1));
+        b.finish(0, false, &order);
+        assert_eq!(b.claim(&order), Claim::Wait, "the verdict waits on every prerequisite");
+        b.finish(1, false, &order);
+        assert_eq!(b.claim(&order), Claim::Drained);
+        assert_eq!(b.step[2], Step::Skipped(1), "the first prerequisite in declared order is named");
+    }
+
+    // spec: gate-sdk/SPEC.md §run-gates — the pre-run check: a prerequisite registered at or below its
+    // member, or nowhere, refuses at exit 2 naming both; one the gate set leaves out imposes nothing
+    #[test]
+    fn an_after_name_not_registered_above_refuses() {
+        let dir = std::env::temp_dir().join(format!("checkwright-run-ordering-test.{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let gate = |name: &str, manifest: &str| {
+            std::fs::write(dir.join(format!("{}.sh", name)), format!("#!/bin/sh\n# graph: {}\n", manifest)).unwrap();
+        };
+        gate("a", "couples=x dir=one valve=none tier=precommit");
+        gate("b", "couples=x dir=one valve=none tier=precommit after=a exclusive=heavy");
+        gate("c", "couples=x dir=one valve=none tier=precommit after=d");
+        gate("d", "couples=x dir=one valve=none tier=precommit after=zz");
+        let dirs = vec![dir.to_string_lossy().into_owned()];
+        let members: Vec<String> = ["a", "b", "c", "d"].iter().map(|s| s.to_string()).collect();
+        let sel = |names: &[&str]| -> Vec<Selected> {
+            names.iter().map(|n| Selected { name: n.to_string(), args: Vec::new() }).collect()
+        };
+        let o = ordering(&sel(&["a", "b"]), &members, "gates.list", &dirs).unwrap();
+        assert_eq!(o[1].after, vec![0]);
+        assert_eq!(o[1].exclusive.as_deref(), Some("heavy"));
+        assert!(ordering(&sel(&["b"]), &members, "gates.list", &dirs).unwrap()[0].after.is_empty());
+        for (only, both) in [("c", "d"), ("d", "zz")] {
+            let e = ordering(&sel(&[only]), &members, "gates.list", &dirs).err().unwrap();
+            assert_eq!(e.kind, exit::Kind::Refused);
+            assert!(e.to_string().contains(only) && e.to_string().contains(both), "{}", e);
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     // spec: gate-sdk/SPEC.md §run-gates — the goldens are the documents byte for byte, each
     // kind, cause and scope carried by at least one
     #[test]
@@ -1854,6 +2095,7 @@ mod tests {
             errored: code != 0 && code != 1,
             exit: Some(code),
             required: None,
+            skipped: None,
             ms: 0,
         };
         let unjudged = |exit: Option<i32>| Outcome {
@@ -1863,23 +2105,34 @@ mod tests {
             errored: true,
             exit,
             required: None,
+            skipped: None,
             ms: 0,
         };
         let mut applies_not = ran(0, "CHECK-B: clean (not applicable: CHECK_B_GLOBS is unset)\n");
         require(&mut applies_not, "check-b", String::new());
-        let names = ["check-a", "check-b"];
-        let doc = |scope: sarif::Scope, outcomes: [Outcome; 2], omissions: &[sarif::Omission]| {
+        let skipped = Outcome {
+            tail: String::new(),
+            output: Vec::new(),
+            failed: false,
+            errored: false,
+            exit: None,
+            required: None,
+            skipped: Some("check-a".into()),
+            ms: 0,
+        };
+        let names = ["check-a", "check-b", "check-c"];
+        let doc = |scope: sarif::Scope, outcomes: Vec<Outcome>, omissions: &[sarif::Omission]| {
             let entries = names.iter().zip(&outcomes).map(|(n, o)| member_entry(n, o)).collect();
             document(verdict_status(&outcomes), scope, &p, entries, omissions)
         };
         let pass = doc(
             sarif::Scope::Registry,
-            [ran(0, "CHECK-A: clean (3 files)\n"), ran(0, "CHECK-B: clean (not applicable: CHECK_B_GLOBS is unset)\n")],
+            vec![ran(0, "CHECK-A: clean (3 files)\n"), ran(0, "CHECK-B: clean (not applicable: CHECK_B_GLOBS is unset)\n")],
             &[sarif::Omission { line: 3, name: "check-c", reason: "unshipped" }],
         );
-        let fail = doc(sarif::Scope::Only, [ran(1, "a.md:1: finding\n"), ran(2, "check-b: refused\n")], &[]);
-        let error = doc(sarif::Scope::For, [unjudged(None), unjudged(Some(exit::TOOL))], &[]);
-        let required = doc(sarif::Scope::Only, [ran(0, "CHECK-A: clean (3 files)\n"), applies_not], &[]);
+        let fail = doc(sarif::Scope::Only, vec![ran(1, "a.md:1: finding\n"), ran(2, "check-b: refused\n"), skipped], &[]);
+        let error = doc(sarif::Scope::For, vec![unjudged(None), unjudged(Some(exit::TOOL))], &[]);
+        let required = doc(sarif::Scope::Only, vec![ran(0, "CHECK-A: clean (3 files)\n"), applies_not], &[]);
         let refusal = exit::error_document(CONTRACT, exit::Kind::Refused);
         for (got, golden) in [
             (pass, include_str!("../../docs/contracts/run/v1/pass.json")),

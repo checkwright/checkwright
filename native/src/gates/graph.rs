@@ -211,7 +211,7 @@ fn validate_amend_manifest(file: &str, span: &str, errors: &mut Vec<String>) {
     let keyed = span.split_whitespace().any(|t| {
         matches!(
             t.split_once('='),
-            Some((k, _)) if matches!(k, "couples" | "dir" | "valve" | "tier" | "mode" | "trigger")
+            Some((k, _)) if matches!(k, "couples" | "dir" | "valve" | "tier" | "mode" | "trigger" | "after" | "exclusive")
         )
     });
     if !keyed {
@@ -222,6 +222,7 @@ fn validate_amend_manifest(file: &str, span: &str, errors: &mut Vec<String>) {
     let (mut mode, mut trigger) = (String::new(), String::new());
     let (mut have_couples, mut have_dir, mut have_valve, mut have_tier) = (false, false, false, false);
     let mut unknown: Vec<String> = Vec::new();
+    let mut ordering: Vec<(&str, &str)> = Vec::new();
     for tok in span.split_whitespace() {
         match tok.split_once('=') {
             Some(("couples", v)) => {
@@ -242,6 +243,7 @@ fn validate_amend_manifest(file: &str, span: &str, errors: &mut Vec<String>) {
             }
             Some(("mode", v)) => mode = v.to_string(),
             Some(("trigger", v)) => trigger = v.to_string(),
+            Some((k @ ("after" | "exclusive"), v)) => ordering.push((k, v)),
             _ => unknown.push(tok.to_string()),
         }
     }
@@ -317,6 +319,37 @@ fn validate_amend_manifest(file: &str, span: &str, errors: &mut Vec<String>) {
     for (key, token) in repeated_tokens("couples", &couples).into_iter().chain(repeated_tokens("trigger", &trigger)) {
         errors.push(format!("{}: {}", where_, repeated_finding(key, token)));
     }
+    for (key, value) in ordering {
+        for f in ordering_findings(key, value) {
+            errors.push(format!("{}: {}", where_, f));
+        }
+    }
+}
+
+// spec: gate-sdk/SPEC.md §The `# graph:` manifest — the ordering fields' grammar: `after=` a
+// comma-separated list of member names and `exclusive=` one group token
+fn ordering_findings(key: &str, value: &str) -> Vec<String> {
+    if value.is_empty() {
+        return vec![format!("{}= is empty", key)];
+    }
+    if key == "exclusive" {
+        return if registry::ordering_token(value) {
+            Vec::new()
+        } else {
+            vec![format!("exclusive= must be one group token [A-Za-z0-9._-]+ (got '{}')", value)]
+        };
+    }
+    let mut out: Vec<String> = value
+        .split(',')
+        .filter(|t| !registry::ordering_token(t))
+        .map(|t| format!("after token '{}' is not a member name [A-Za-z0-9._-]+", t))
+        .collect();
+    out.extend(
+        repeated_tokens("after", value)
+            .into_iter()
+            .map(|(k, t)| format!("{} token '{}' is repeated — a prerequisite is named once; drop the duplicate", k, t)),
+    );
+    out
 }
 
 // spec: gate-sdk/SPEC.md §The `# graph:` manifest — a token is authored once per field; each repeated
@@ -567,6 +600,11 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
                 Some(("tier", v)) => tier = v.to_string(),
                 Some(("mode", v)) => mode_f = v.to_string(),
                 Some(("trigger", v)) => trigger = v.to_string(),
+                Some((k @ ("after" | "exclusive"), v)) => {
+                    for f in ordering_findings(k, v) {
+                        errors.push(format!("MANIFEST: {} {}", script, f));
+                    }
+                }
                 Some(("gen", _)) => errors.push(format!(
                     "MANIFEST: {} carries gen=, which is retired — a hand-written hook region becomes a \
                      trigger=* shell gate that reads the staged set itself",
