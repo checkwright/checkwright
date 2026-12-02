@@ -164,6 +164,8 @@ Knobs:
 - `CANON_KIT_MDREF_EXCLUDE` — array of globs, default empty: manifest-set docs `check-md-refs` skips (a consumer's generated documentation whose links a build tool owns).
 - `CANON_KIT_UNWRAP_GLOBS` / `CANON_KIT_UNWRAP_EXCLUDE` — arrays of git pathspecs, default empty: the tracked markdown `check-md-unwrapped` holds to one line per paragraph, less the excluded paths. An empty include set is the clean skip, since which files a tree keeps unwrapped is its own editorial choice. `CANON_KIT_UNWRAP_DECLARATION_LEADS` — array of line leads, default empty: a line whose content starts with a member opens a block, so the gate never reds it and `--emit md-unwrap` never joins it. An empty member is malformed config (§check-md-unwrapped).
 - `CANON_KIT_RESTATEMENT_PAGES` — array of globs, default empty: the pages `check-docs-restatement-parity` holds to the `README.md` beside each.
+- `CANON_KIT_RESTATEMENT_PATTERN_GLOBS` — array of globs, default empty, naming the surfaces `check-restatement-patterns` reads.
+- `CANON_KIT_RESTATEMENT_PATTERNS` — array of POSIX EREs, default empty: the restatements those surfaces never carry.
 - `CANON_KIT_PAGE_REPEAT_PAGES` — the pages `check-docs-page-repeat` holds, an array of globs, empty by default.
 - `CANON_KIT_PAGE_REPEAT_MIN_WORDS` — default `8`: the shortest sentence `check-docs-page-repeat`'s arm B counts.
 - `CANON_KIT_PAGE_REPEAT_CHROME` — the site-chrome template files `check-docs-page-repeat`'s arm C reads as part of every declared page, as globs; empty, the default, turns the arm off.
@@ -1055,6 +1057,21 @@ Invariant: every arm token and kit-knob token a declared restating page carries 
 **Red** is one finding per missing token, naming the page, the line, the token and its source. The clean line counts pages and tokens, so an armed corpus whose pages carry no code tokens reads `0 token(s)` rather than passing unseen. `tier=precommit`: a drift is restorable in the commit that causes it, by editing the page. The descriptor couples `knob:CANON_KIT_RESTATEMENT_PAGES` and `*/README.md`, the sources. `install: zero-config`: the empty default scans nothing.
 
 **The honest limit.** The gate catches a renamed or removed arm or knob. It cannot catch a changed install *step* told in prose, which is why such prose is removed rather than left for a gate that cannot read it.
+
+### check-restatement-patterns
+
+Invariant: no line of a declared surface matches a restatement pattern the consumer declares. The doctrine's instruction-surface sentence is judgment at large. The restatements a consumer can spell, such as a mechanism's knob value copied into a template or a rule's grounds pasted into an agent definition, are the decidable subset, and this gate holds them.
+
+- **Corpus:** files matching `CANON_KIT_RESTATEMENT_PATTERN_GLOBS`, an array of globs expanded like every canon-kit glob knob, default empty.
+- **Patterns:** `CANON_KIT_RESTATEMENT_PATTERNS`, an array of POSIX EREs (gate-sdk/SPEC.md §The POSIX ERE matcher), default empty. Each is a case-sensitive search over one line. A pattern the engine refuses is malformed config, refused at exit 2 by the kit's table validator.
+- **Every line is read, fenced or not.** A restated command in a fence is a restatement. Two kinds of line are held out. Generated `<!-- name:begin -->`…`<!-- name:end -->` regions are byte-gated elsewhere. A line carrying the valve with a reason is a deliberate copy.
+- **Valve:** `restatement-exempt: <reason>` on the matching line or the one above, in the shared exempt window (§The shared spec adapters). The reason is mandatory, and a reasonless valve exempts nothing and is named in the finding.
+
+**Red** is one finding per matching line and pattern: `<file>:<line>: CANON_KIT_RESTATEMENT_PATTERNS[<n>]`, then a colon and the trimmed line, a reasonless valve's note before that colon. The help says: replace the restated text with a pointer to the surface that owns it, and keep a copy that must stay with a `restatement-exempt:` reason. The clean line counts files, lines and patterns. An empty corpus knob or an empty pattern knob is a clean skip, `not applicable: no surface declared` or `not applicable: no pattern declared`, the corpus read first. **Exit 3:** an unreadable file.
+
+`tier=precommit`, and the descriptor couples `knob:CANON_KIT_RESTATEMENT_PATTERN_GLOBS`. `install: zero-config`, since the empty default scans nothing, and one `# armed-by: CANON_KIT_RESTATEMENT_PATTERN_GLOBS` line, since the grammar takes one knob (gate-sdk/SPEC.md §The install disposition): an empty `CANON_KIT_RESTATEMENT_PATTERNS` is the clean line's own `not applicable: no pattern declared`.
+
+**Why a gate of its own.** `check-prose-tells`' phrase list is case-insensitive and literal, strips code, and arms six other assertions over the same surfaces. A consumer binding its instruction surfaces there would buy every prose tell with them. **Honest limit:** the gate holds what was declared. A restatement nobody spelt as a pattern, or one paraphrased past its pattern, stays the authoring read.
 
 ### check-docs-page-repeat
 

@@ -11,13 +11,13 @@
 10198cp .claude/commands/close.md
 2355cp .claude/commands/consult.md
 1451cp .claude/commands/economics.md
-7113cp .claude/commands/lead.md
+7080cp .claude/commands/lead.md
 714cp .claude/commands/release-sweep.md
 6970cp .claude/commands/scope.md
 1155cp .claude/commands/spec.md
 2414cp .claude/commands/validate.md
-13058cp CLAUDE.md
-295551cp canon-kit/SPEC.md
+12719cp CLAUDE.md
+298500cp canon-kit/SPEC.md
 5785cp canon-kit/templates/amendment.md
 29116cp companion/SPEC.md
 119887cp context-kit/SPEC.md

@@ -1,0 +1,3 @@
+templates/session.md:3: CANON_KIT_RESTATEMENT_PATTERNS[1]: Run the step once, because the hook runs first and owns the order.
+templates/session.md:6: CANON_KIT_RESTATEMENT_PATTERNS[0]: export RETRY_LIMIT=3
+templates/session.md:10: CANON_KIT_RESTATEMENT_PATTERNS[0] (its restatement-exempt valve carries no reason): Retry with RETRY_LIMIT=5 when the first pass fails.

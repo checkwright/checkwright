@@ -1,0 +1,4 @@
+# spec: canon-kit/SPEC.md §check-restatement-patterns — fixture consumer config: two restatement patterns over the templates
+CANON_KIT_RESTATEMENT_PATTERN_GLOBS[] = templates/*.md
+CANON_KIT_RESTATEMENT_PATTERNS[] = RETRY_LIMIT=[0-9]+
+CANON_KIT_RESTATEMENT_PATTERNS[] = because the hook runs first

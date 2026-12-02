@@ -58,6 +58,8 @@ pub const KIT: Kit = Kit {
         Row::indexed("CANON_KIT_UNWRAP_EXCLUDE", &[]),
         Row::indexed("CANON_KIT_UNWRAP_DECLARATION_LEADS", &[]),
         Row::indexed("CANON_KIT_RESTATEMENT_PAGES", &[]),
+        Row::indexed("CANON_KIT_RESTATEMENT_PATTERN_GLOBS", &[]),
+        Row::indexed("CANON_KIT_RESTATEMENT_PATTERNS", &[]),
         Row::indexed("CANON_KIT_PAGE_REPEAT_PAGES", &[]),
         Row::scalar("CANON_KIT_PAGE_REPEAT_MIN_WORDS", "8"),
         Row::indexed("CANON_KIT_PAGE_REPEAT_CHROME", &[]),
@@ -444,6 +446,7 @@ fn validate(v: &Values) -> Vec<String> {
         scalar(v, "CANON_KIT_PROCEDURE_STEPS_MAX"),
         indexed(v, "CANON_KIT_PROCEDURE_HEADINGS").unwrap_or(&[]),
     ));
+    errs.extend(restatement_pattern_refusals(indexed(v, "CANON_KIT_RESTATEMENT_PATTERNS").unwrap_or(&[])));
     errs.extend(duplicate_text_refusals(
         scalar(v, "CANON_KIT_DUPLICATE_TEXT_MIN_WORDS"),
         scalar(v, "CANON_KIT_DUPLICATE_TEXT_WITHIN_FILE"),
@@ -683,9 +686,31 @@ fn procedure_refusals(steps_max: Option<&str>, headings: &[String]) -> Vec<Strin
     errs
 }
 
+// spec: canon-kit/SPEC.md §check-restatement-patterns — each pattern compiles through the crate's
+// matcher
+fn restatement_pattern_refusals(patterns: &[String]) -> Vec<String> {
+    patterns
+        .iter()
+        .enumerate()
+        .filter_map(|(k, p)| {
+            crate::ere::Ere::compile(p)
+                .err()
+                .map(|e| format!("CANON_KIT_RESTATEMENT_PATTERNS[{}] = '{}' is not an ERE: {}", k, p, e))
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_restatement_pattern_the_engine_refuses_is_refused() {
+        assert!(restatement_pattern_refusals(&["^MAX_[A-Z]+=".to_string(), "x{2}".to_string()]).is_empty());
+        let e = restatement_pattern_refusals(&["ok".to_string(), "(unclosed".to_string()]);
+        assert_eq!(e.len(), 1);
+        assert!(e[0].starts_with("CANON_KIT_RESTATEMENT_PATTERNS[1] = '(unclosed'"), "{:?}", e);
+    }
 
     #[test]
     fn a_procedure_bound_or_heading_outside_its_grammar_is_refused() {

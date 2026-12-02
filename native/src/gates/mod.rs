@@ -38,6 +38,7 @@ pub mod docs_page_length;
 pub mod docs_page_repeat;
 pub mod docs_restatement_parity;
 pub mod duplicate_text;
+pub mod restatement_patterns;
 pub mod fence_command_head;
 pub mod fence_paste_unit;
 pub mod fence_run;
@@ -704,6 +705,20 @@ pub const REGISTRY: &[GateEntry] = &[
             "GATE_SDK_PRUNE_EXTRA_DIRS",
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_RESTATEMENT_PAGES",
+        ],
+        "canon-kit",
+        &[],
+    ),
+    // spec: canon-kit/SPEC.md §check-restatement-patterns — the read surfaces are the knob's glob walk
+    (
+        "check-restatement-patterns",
+        restatement_patterns::run,
+        &[(".", "glob:knob:CANON_KIT_RESTATEMENT_PATTERN_GLOBS", "", "")],
+        &[
+            "GATE_SDK_PRUNE_DIRS",
+            "GATE_SDK_PRUNE_EXTRA_DIRS",
+            "CANON_KIT_RESTATEMENT_PATTERN_GLOBS",
+            "CANON_KIT_RESTATEMENT_PATTERNS",
         ],
         "canon-kit",
         &[],

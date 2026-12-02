@@ -1,0 +1,4 @@
+# graph: couples=knob:CANON_KIT_RESTATEMENT_PATTERN_GLOBS dir=one valve=none tier=precommit
+# install: zero-config
+# armed-by: CANON_KIT_RESTATEMENT_PATTERN_GLOBS
+# spec: canon-kit/SPEC.md §check-restatement-patterns — no line of a declared surface matches a CANON_KIT_RESTATEMENT_PATTERNS member, with the restatement-exempt valve

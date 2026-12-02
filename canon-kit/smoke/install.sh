@@ -43,6 +43,7 @@ check-prose-bounds
 check-prose-enum
 check-prose-tells
 check-provenance-seam
+check-restatement-patterns
 check-rule-id-coverage
 check-spec-fence-balance
 check-spec-pointer

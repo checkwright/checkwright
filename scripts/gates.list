@@ -120,6 +120,7 @@ check-command-liveness
 check-docs-restatement-parity
 check-docs-page-repeat
 check-duplicate-text
+check-restatement-patterns
 check-docs-page-length
 check-citation-link
 check-fence-command-head

@@ -42,16 +42,6 @@ Validate re-runs locally the suites CI just passed on the same commit, 24 minute
 
 **Cost while deferred:** every validate re-buys suite runs CI already judged. About one iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Owner lookup: `reuses CI`, `identical tree` in this file and the disposed-findings record, none; the icebox's [gate-battery-result-cache](#gate-battery-result-cache) and [validate-suite-wall-clock-unowned](#validate-suite-wall-clock-unowned) are adjacent; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
-### consumer-restates-gate
-
-[spec: SPEC-consumer-restates-gate.md]
-
-Content-tiering's instruction-surface sentence is read at authoring and not gateable (doctrine-kit/DOCTRINE.md). Adopter-asked, target v0.65.0: a consumer lists the restatement patterns its own surfaces must never carry and a gate reds a match, gating the declared subset.
-
-**Deliverable:** design-pending, a feature: the pattern-list knob, the gate, its fixture pair, and the rule's *Enforced by* clause naming the declared subset.
-
-**Cost while deferred:** a restatement the consumer already names is caught by review alone. About one build session with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified by reading Content-tiering's *Enforced by* clause. Owner lookup: `restates`, `restatement pattern` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-docs-restatement-parity.
-
 ### stage-rules-remap-knob
 
 [spec: doctrine-kit/SPEC-stage-rules-remap-knob.md]
@@ -1164,4 +1154,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - commit-msg-width-knob
 - action-image-digest-pinning
 - doctrine-candidates-unit
+- consumer-restates-gate
 

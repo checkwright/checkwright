@@ -157,7 +157,7 @@ fn find_runs(docs: &[Doc], n: usize, within_file: bool) -> Vec<Finding> {
     out
 }
 
-fn expand(root: &str, globs: &[String]) -> Result<Vec<(String, String)>, Fault> {
+pub(crate) fn expand(root: &str, globs: &[String]) -> Result<Vec<(String, String)>, Fault> {
     let globs: Vec<String> = globs.iter().filter(|g| !g.is_empty()).cloned().collect();
     if globs.is_empty() {
         return Ok(Vec::new());
