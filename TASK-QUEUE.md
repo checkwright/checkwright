@@ -198,6 +198,16 @@ A doctrine candidate, adopter-asked: a backlog shrinks only by a per-item verdic
 
 **Cost while deferred:** an adopter reducing a backlog has no doctrine line to cite against a count-driven sweep. About a fifth of a build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Owner lookup: `per-item verdict`, `bulk park`, `age sweep` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
 
+### doctrine-reference-mode
+
+[spec: installer/SPEC-doctrine-reference.md]
+
+A consumer wanting the delivery doctrine resident without vendoring doctrine-kit has no supported form. Adopter-asked, design-bearing, target v0.65.0.
+
+**Deliverable:** design-pending, a feature: spec settles whether a pinned-URL or package-path reference with a digest block and a parity gate against the referenced release is viable, or records the refusal.
+
+**Cost while deferred:** such a consumer vendors the kit or copies the doctrine by hand. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: doctrine-kit/SPEC.md and installer/SPEC.md name no reference mode. Owner lookup: `reference mode`, `unvendored` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §install-doctrine. Read at ci-adopter-bundle-pass' spec, 2026-12-01, and demoted unsettled (the set record carries the grounds). A network fetch would break the gate's hermetic contract. The design left open is a digest table compiled into the binary, plus a pointer to a release-tag copy of `DOCTRINE.md` whose version must equal the binary's.
+
 ## Technical Debt
 
 ### action-pinning-flow-comment
@@ -483,16 +493,6 @@ An adopter engine's request, reply and inbox verbs carry the same protocol as li
 **Deliverable:** design-pending, negotiated with the adopter before any build: offer `peer-request v1` as the shared format, and spec whatever the adopter needs beyond it as a versioned revision.
 
 **Cost while deferred:** each side's requests reach the other by hand. Two owners, so the first step is the adopter's answer, not a session. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the channel's request grammar. Owner lookup: `wire format`, `peer-request v` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
-
-### doctrine-reference-mode
-
-[cost: event/low] [surface: doctrine-kit]
-
-A consumer wanting the delivery doctrine resident without vendoring doctrine-kit has no supported form. Adopter-asked, design-bearing, target v0.65.0.
-
-**Deliverable:** design-pending, a feature: spec settles whether a pinned-URL or package-path reference with a digest block and a parity gate against the referenced release is viable, or records the refusal.
-
-**Cost while deferred:** such a consumer vendors the kit or copies the doctrine by hand. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: doctrine-kit/SPEC.md and installer/SPEC.md name no reference mode. Owner lookup: `reference mode`, `unvendored` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §install-doctrine. Read at ci-adopter-bundle-pass' spec, 2026-12-01, and demoted unsettled (the set record carries the grounds). A network fetch would break the gate's hermetic contract. The design left open is a digest table compiled into the binary, plus a pointer to a release-tag copy of `DOCTRINE.md` whose version must equal the binary's.
 
 ### backlog-verdict-plan-gate
 
