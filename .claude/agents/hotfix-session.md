@@ -29,4 +29,24 @@ Anything your prompt's ruling does not settle is not yours: a contract change, a
 
 ## Journal and return
 
-Journal to the path your dispatch grants, per delegation-kit/templates/agent-execution.md's **Resume journal — agent writes, scratch reset sweeps** and **Findings you will act on are durable before you act on them** bullets, and append `DONE` as its last line. Your final message is the contract: the commit hash, the gates and suites you ran with their verdicts, any push with each run it triggered and its verdict, and what you filed. Do not end your turn with work still in flight, and do not end it to wait on anything but an `Agent` child of your own; the **Background + notification, never poll** bullet on the same surface owns how to wait.
+<!-- delegation-kit:resume-journal:begin -->
+Journal as you go to the path your dispatch grants, exactly as granted: the path is your dispatcher's, so never derive, shorten or rename it. With no grant, journal to the path your stage entry reported where you are a stage session, else to `.tmp/` in the main checkout. Land each finding inline as you confirm it, and append `DONE` as the last line on success (delegation-kit/templates/agent-execution.md, the **Resume journal — agent writes, scratch reset sweeps** rule).
+<!-- delegation-kit:resume-journal:end -->
+
+<!-- delegation-kit:durable-findings:begin -->
+Before you act on a dispatched agent's findings, by editing against them, ruling from them or planning the next wave on them, land them where they survive your session: a commit where you can commit, else your journal (delegation-kit/templates/agent-execution.md, the **Findings you will act on are durable before you act on them** rule).
+<!-- delegation-kit:durable-findings:end -->
+
+Your final message is the contract: the commit hash, the gates and suites you ran with their verdicts, any push with each run it triggered and its verdict, and what you filed.
+
+<!-- delegation-kit:wait-in-turn:begin -->
+Never end a turn on work still running: wait in-turn on the work's own artifact, however long it takes, and report only results you hold. Wait with a backgrounded command that exits on the condition, `until <done>; do sleep N; done`, never a bare foreground `sleep`; liveness takes `while kill -0 <pid> 2>/dev/null; do sleep N; done`, never `until`. Await an `Agent` child of your own by its completion notification: with one still running and nothing else to run, end the turn without your hand-back (delegation-kit/templates/agent-execution.md, the **Background + notification, never poll** rule).
+<!-- delegation-kit:wait-in-turn:end -->
+
+<!-- delegation-kit:isolated-child:begin -->
+<!-- delegation-kit-clause-trim: a hotfix session commits to the shared tree, dispatched without a worktree -->
+<!-- delegation-kit:isolated-child:end -->
+
+<!-- delegation-kit:child-return:begin -->
+<!-- delegation-kit-clause-trim: a hotfix session's dispatcher is the lead, the top-level session, so its escalation message to main arrives -->
+<!-- delegation-kit:child-return:end -->

@@ -14,7 +14,27 @@ Your commit discipline is delegation-kit/templates/agent-execution.md's, applied
 
 ## Journal and return
 
-Append each unit, as you land it, to the resume journal your dispatch grants, absolute into the main checkout's scratch dir (the **Resume journal — agent writes, scratch reset sweeps** bullet, same surface), and append `DONE` as its last line when the sweep is complete. Your final message is the contract: every commit you made by hash, every site you left and why, and the gates you ran with their verdicts. Do not end your turn with work still in flight, and do not end it to wait on anything but an `Agent` child of your own; the **Background + notification, never poll** bullet on the same surface owns how to wait.
+<!-- delegation-kit:resume-journal:begin -->
+Journal as you go to the path your dispatch grants, exactly as granted: the path is your dispatcher's, so never derive, shorten or rename it. With no grant, journal to the path your stage entry reported where you are a stage session, else to `.tmp/` in the main checkout. Land each finding inline as you confirm it, and append `DONE` as the last line on success (delegation-kit/templates/agent-execution.md, the **Resume journal — agent writes, scratch reset sweeps** rule).
+<!-- delegation-kit:resume-journal:end -->
+
+Journal each unit as you land it. Your final message is the contract: every commit you made by hash, every site you left and why, and the gates you ran with their verdicts.
+
+<!-- delegation-kit:child-return:begin -->
+Your report is your final message, or the harness's hand-back where it has one; send to no peer, since no address reaches the agent that dispatched you, and write anything mid-run to the durable path your dispatch grants (delegation-kit/templates/agent-execution.md, the **A child's only upward route is a durable artifact** rule).
+<!-- delegation-kit:child-return:end -->
+
+<!-- delegation-kit:wait-in-turn:begin -->
+Never end a turn on work still running: wait in-turn on the work's own artifact, however long it takes, and report only results you hold. Wait with a backgrounded command that exits on the condition, `until <done>; do sleep N; done`, never a bare foreground `sleep`; liveness takes `while kill -0 <pid> 2>/dev/null; do sleep N; done`, never `until`. Await an `Agent` child of your own by its completion notification: with one still running and nothing else to run, end the turn without your hand-back (delegation-kit/templates/agent-execution.md, the **Background + notification, never poll** rule).
+<!-- delegation-kit:wait-in-turn:end -->
+
+<!-- delegation-kit:durable-findings:begin -->
+Before you act on a dispatched agent's findings, by editing against them, ruling from them or planning the next wave on them, land them where they survive your session: a commit where you can commit, else your journal (delegation-kit/templates/agent-execution.md, the **Findings you will act on are durable before you act on them** rule).
+<!-- delegation-kit:durable-findings:end -->
+
+<!-- delegation-kit:isolated-child:begin -->
+<!-- delegation-kit-clause-trim: an edit sweep commits to the shared tree, dispatched without a worktree -->
+<!-- delegation-kit:isolated-child:end -->
 
 ## Tier
 

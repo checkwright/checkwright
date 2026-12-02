@@ -136,14 +136,6 @@ Under `init --binary untracked`, installer/SPEC.md §The binary mode tells a hos
 
 **Cost while deferred:** a mixed-host team's second host sees a false missing-binary verdict from the two verbs it would diagnose with. About a third of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its second-vendor review, promoted at the next scope. Re-verified: `seam_named` parses the seam file alone. Owner lookup: `seam_binary` in this file and the disposed-findings record, none; owner installer/SPEC.md §The binary mode.
 
-### delegation-clause-dogfood
-
-This repo's `.claude/agents` definitions carry hand-written delegation imperatives where `--install-delegation` now writes gated clause blocks. Dogfood the arm: bind `DELEGATION_KIT_CLAUSE_TARGETS` here and swap each definition's imperatives for installed blocks, trimming with a reason where a definition owes less.
-
-**Deliverable:** debt: the knob bound, the blocks installed, `check-delegation-clauses` registered and green.
-
-**Cost while deferred:** the five definitions the lead dispatches through restate clause text by hand, which can drift from `templates/clauses.md`. About half a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close from a build inbox bullet, held out of the install arm's unit by lead ruling since the swap touches every dispatch definition. Owner lookup: `clause`, `dogfood` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §install-delegation.
-
 ### glob-walk-non-utf8-names
 
 The shared glob walk skips an entry whose name is not UTF-8 without a word: `entry_path` and `expand` in `native/src/walk.rs` drop it, so a file matched by a glob is absent from the corpus. gate-sdk/SPEC.md §The crate's crosser says a path read from the working directory with no UTF-8 spelling is refused by name at exit 3, and the directory lister already refuses one.
@@ -1134,4 +1126,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - guard-consumer-rules-non-shell
 - brief-payload-reader
 - adopt-install-all-or-nothing
+- delegation-clause-dogfood
 

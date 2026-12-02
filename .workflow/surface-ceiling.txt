@@ -1,9 +1,9 @@
 # contract: context-kit/SPEC.md §The surface ratchet
-7774cp .claude/agents/audit-sweep.md
-1382cp .claude/agents/consult-session.md
-2167cp .claude/agents/edit-sweep.md
-3569cp .claude/agents/hotfix-session.md
-9877cp .claude/agents/stage-session.md
+7348cp .claude/agents/audit-sweep.md
+3359cp .claude/agents/consult-session.md
+4010cp .claude/agents/edit-sweep.md
+5204cp .claude/agents/hotfix-session.md
+9723cp .claude/agents/stage-session.md
 93cp .claude/commands/adopt.md
 1411cp .claude/commands/agent-execution.md
 551cp .claude/commands/align.md
