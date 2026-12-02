@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# The range mode of check-commit-msg and check-commit-subject, which a fixture
-# tree cannot hold: the mode reads a repository's history. A scratch repository
-# of three commits carries one leaking message and one subject that does not
-# parse; each gate must name its commit and nothing else, and the range edges
-# must take the exit gate-sdk/SPEC.md §check-commit-msg gives them.
+# The range mode of check-commit-msg, check-commit-subject and check-tree-terms,
+# which a fixture tree cannot hold: the mode reads a repository's history. A
+# scratch repository of three commits carries one leaking message and one subject
+# that does not parse; each gate must name its commit and nothing else, and the
+# range edges must take the exit gate-sdk/SPEC.md §check-commit-msg gives them.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -84,9 +84,48 @@ for gate in check-commit-msg check-commit-subject; do
     expect "$gate unresolvable" 2 "$out" "cannot resolve the range nope..HEAD"
 done
 
+# --- check-tree-terms: the lines each commit adds, in a second scratch repository ---
+# A term one commit adds and the next removes, a pure rename, a term under a pruned
+# directory and a binary change; only the adding commit's line reds.
+trepo="$tmp/trepo"
+mkdir -p "$trepo"
+git -C "$trepo" init -q
+git -C "$trepo" config user.email dev@example.com
+git -C "$trepo" config user.name dev
+git -C "$trepo" config core.abbrev 7
+tcommit() {  # $1=message; stages everything first
+    git -C "$trepo" add -A && git -C "$trepo" commit -q -m "$1"
+}
+printf '%s\n' 'a clean line' > "$trepo/a.txt"; tcommit 'feat: the root commit'
+troot="$(git -C "$trepo" rev-parse HEAD)"
+printf '%s\n' 'this line leaks leak-7' >> "$trepo/a.txt"; tcommit 'feat: add a line'
+added="$(git -C "$trepo" rev-parse --short HEAD)"
+printf '%s\n' 'a clean line' > "$trepo/a.txt"; tcommit 'fix: remove the line'
+removed="$(git -C "$trepo" rev-parse HEAD)"
+git -C "$trepo" mv a.txt b.txt; tcommit 'refactor: rename the file'
+mkdir -p "$trepo/gate-tests"; printf '%s\n' 'pruned leak-9' > "$trepo/gate-tests/x.txt"; tcommit 'test: a pruned file'
+printf 'leak-5\000\001' > "$trepo/b.dat"; tcommit 'feat: a binary file'
+
+run_in_trepo() {  # as run_in_repo, in the second repository
+    local out rc
+    out="$(cd "$trepo" && gate_run "$1" "$DIR/checks" "${@:2}" 2>&1)"; rc=$?
+    printf '%s\n%s\n' "$out" "$rc"
+}
+
+out="$(run_in_trepo check-tree-terms --range "$troot..HEAD" "$tmp/patterns.list")"
+expect "tree-terms names the adding commit" 1 "$out" "$added:a.txt:2: [TEXT-DENIED]" "git rebase -i <base>"
+[[ "$(grep -c ': \[' <<<"$out")" -eq 1 ]] || { echo "  FAIL [tree-terms one record]: $out"; fails=$((fails + 1)); }
+grep -qF 'leak-7' <<<"$out" && { echo "  FAIL [tree-terms no-echo]: the record printed the line: $out"; fails=$((fails + 1)); }
+out="$(run_in_trepo check-tree-terms --range "$removed..HEAD" "$tmp/patterns.list")"
+expect "tree-terms rename, pruned and binary clean" 0 "$out" "clean (3 commit(s) in $removed..HEAD" "1 binary change(s) unread"
+out="$(run_in_trepo check-tree-terms --range HEAD..HEAD "$tmp/patterns.list")"
+expect "tree-terms empty range" 0 "$out" "not applicable: 0 commits in HEAD..HEAD"
+out="$(run_in_trepo check-tree-terms --range -x "$tmp/patterns.list")"
+expect "tree-terms dash value" 2 "$out" "would read as an option"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "commit-msg-range.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "commit-msg-range.test: ok (leak record without its text; unparsed subject named; body width named; clean, empty, dash and unresolvable ranges)"
+echo "commit-msg-range.test: ok (leak record without its text; unparsed subject named; body width named; clean, empty, dash and unresolvable ranges; added lines per commit, rename, pruned and binary clean)"
 exit 0

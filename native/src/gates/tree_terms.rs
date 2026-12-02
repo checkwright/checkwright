@@ -4,15 +4,23 @@ use crate::ere::Ere;
 use crate::exit::{self, Fault};
 use crate::fresh;
 use crate::deny_terms::{self, Entry};
-use crate::gates::commit_msg::resolve_files;
+use crate::gates::commit_msg::{self, resolve_files, RANGE_FLAG};
 use crate::knobs::gate_sdk::{MSG_PATTERN_FILE, STRINGS_SHAPES_FILE};
+use crate::proc;
+use crate::programs;
 use crate::walk;
 use std::collections::BTreeSet;
 use std::path::Path;
 
+const GATE: &str = "check-tree-terms";
 
 pub fn run(args: &[String]) -> i32 {
-    match inner(args) {
+    let result = if args.first().map(String::as_str) == Some(RANGE_FLAG) {
+        run_range(&args[1..])
+    } else {
+        inner(args)
+    };
+    match result {
         Ok(code) => code,
         Err(fault) => {
             eprintln!("{}", fault);
@@ -70,19 +78,37 @@ fn read_patterns(files: &[String]) -> Result<Vec<(String, Option<String>)>, Faul
     Ok(out)
 }
 
-fn inner(args: &[String]) -> Result<i32, Fault> {
-    let scanroot = fresh::positional(args, 0, ".").to_string();
-
-    // spec: gate-sdk/SPEC.md §check-tree-terms — the tracked set is the subject, so a non-repo
-    // cwd is fail-closed before anything else: there is no listing to be clean about
-    if crate::walk::toplevel_opt().map_err(|e| Fault::tool(format!("check-tree-terms: {}", e)))?.is_none() {
+// spec: gate-sdk/SPEC.md §check-tree-terms — the tracked set is the subject, so a non-repo cwd is
+// fail-closed before anything else: there is no listing to be clean about
+fn require_repo() -> Result<(), Fault> {
+    if walk::toplevel_opt().map_err(|e| Fault::tool(format!("check-tree-terms: {}", e)))?.is_none() {
         return Err(Fault::refused(
             "check-tree-terms: not a git repository — cannot enumerate tracked files",
         ));
     }
+    Ok(())
+}
 
-    let files: Vec<String> = if args.len() > 1 {
-        args[1..].to_vec()
+// spec: gate-sdk/SPEC.md §check-tree-terms — what both modes judge by: the set compiled once for
+// the run, and the per-path filter both share
+struct Set {
+    compiled: Vec<Pattern>,
+    terms: Vec<Entry>,
+    exempt: Vec<String>,
+    prune: Vec<String>,
+}
+
+impl Set {
+    fn skips(&self, path: &str) -> bool {
+        walk::path_pruned(path, &self.prune) || self.exempt.iter().any(|e| e == path)
+    }
+}
+
+// spec: gate-sdk/SPEC.md §check-tree-terms — `None` is the empty set, which leaves the corpus
+// unchecked and clean
+fn prepare(positional: &[String]) -> Result<Option<Set>, Fault> {
+    let files: Vec<String> = if !positional.is_empty() {
+        positional.to_vec()
     } else {
         match resolve_files() {
             Ok(f) => f,
@@ -101,11 +127,10 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
     let term_files = deny_terms::files().map_err(|e| e.prefixed("check-tree-terms"))?;
     let terms = deny_terms::read(&term_files).map_err(|e| e.prefixed("check-tree-terms"))?;
 
-    // spec: gate-sdk/SPEC.md §check-tree-terms — an empty set leaves the tree unchecked and
-    // clean: the fail-closed obligation is on a missing pattern file, never on an empty one
+    // spec: gate-sdk/SPEC.md §check-tree-terms — the fail-closed obligation is on a missing
+    // pattern file, never on an empty one
     if patterns.is_empty() && terms.is_empty() {
-        println!("TREE-TERMS: clean (not applicable: 0 banned pattern(s) and 0 deny term(s) configured; tree unchecked)");
-        return Ok(0);
+        return Ok(None);
     }
 
     // spec: gate-sdk/SPEC.md §check-tree-terms — the GNU escape set is refused by name at
@@ -127,8 +152,8 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
 
     // spec: gate-sdk/SPEC.md §check-tree-terms — the pattern files the two knobs name, or the
     // positional list, the deny-term lists, and each kit's starter rosters
-    let mut named: Vec<String> = if args.len() > 1 {
-        args[1..].to_vec()
+    let mut named: Vec<String> = if !positional.is_empty() {
+        positional.to_vec()
     } else {
         let mut n = walk::knob_words("GATE_SDK_MSG_PATTERN_FILES").map_err(Fault::refused)?;
         n.extend(walk::knob_words("GATE_SDK_MSG_PATTERN_FILES_LOCAL").map_err(Fault::refused)?);
@@ -139,6 +164,18 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
         .map_err(|e| Fault::refused(format!("check-tree-terms: {}", e)))?;
 
     let prune = walk::prune_dirs().map_err(|e| Fault::refused(format!("check-tree-terms: {}", e)))?;
+    Ok(Some(Set { compiled, terms, exempt, prune }))
+}
+
+fn inner(args: &[String]) -> Result<i32, Fault> {
+    let scanroot = fresh::positional(args, 0, ".").to_string();
+    require_repo()?;
+    let Some(set) = prepare(args.get(1..).unwrap_or(&[]))? else {
+        println!("TREE-TERMS: clean (not applicable: 0 banned pattern(s) and 0 deny term(s) configured; tree unchecked)");
+        return Ok(0);
+    };
+    let (compiled, terms) = (&set.compiled, &set.terms);
+
     let listing = crate::listing::tracked(None, &[&scanroot])
         .map_err(|e| Fault::tool(format!("check-tree-terms: {}", e.text())))?;
 
@@ -147,7 +184,7 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
     // per file. A port recompiling per file is the regression the split exists to prevent.
     let mut paths: Vec<&str> = Vec::new();
     for path in listing.iter().map(String::as_str) {
-        if walk::path_pruned(path, &prune) || exempt.iter().any(|e| e == path) {
+        if set.skips(path) {
             continue;
         }
         if Path::new(path).is_file() {
@@ -166,7 +203,7 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
             // distinct id, and still reds
             let mut ids = BTreeSet::new();
             for line in fresh::file_lines(&text) {
-                ids.extend(line_ids(line, &compiled, &terms));
+                ids.extend(line_ids(line, compiled, terms));
             }
             hits.extend(ids.into_iter().map(|id| format!("{}: [{}]", path, id)));
             continue;
@@ -174,7 +211,7 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
         // spec: gate-sdk/SPEC.md §check-tree-terms — one record per matching line per distinct id,
         // never the line itself, and two identical lines are two records
         for (i, line) in fresh::file_lines(&text).iter().enumerate() {
-            for id in line_ids(line, &compiled, &terms) {
+            for id in line_ids(line, compiled, terms) {
                 hits.push(format!("{}:{}: [{}]", path, i + 1, id));
             }
         }
@@ -195,8 +232,177 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
         "TREE-TERMS: clean ({} tracked file(s) scanned under {}; none match the {} banned pattern(s) or {} deny term(s))",
         paths.len(),
         scanroot,
-        patterns.len(),
+        compiled.len(),
         terms.len()
+    );
+    Ok(0)
+}
+
+// spec: gate-sdk/SPEC.md §check-tree-terms — one line a commit adds: its path, its number in that
+// commit's version of the file, and its text
+#[derive(Debug, PartialEq, Eq)]
+struct Added<'a> {
+    path: String,
+    line: usize,
+    text: &'a str,
+}
+
+// spec: gate-sdk/SPEC.md §check-tree-terms — the new side's start of a hunk header
+// `@@ -<a>[,<b>] +<start>[,<n>] @@`
+fn hunk_start(header: &str) -> Option<usize> {
+    let rest = header.strip_prefix("@@ ")?;
+    let plus = rest.split(' ').find_map(|w| w.strip_prefix('+'))?;
+    plus.split(',').next()?.parse().ok()
+}
+
+// spec: gate-sdk/SPEC.md §check-tree-terms — a `+++` path as git prints it: `/dev/null` for a
+// deleted file, else `b/`-prefixed and C-quoted where it holds a byte git escapes
+fn diff_path(raw: &str) -> Option<String> {
+    if raw == "/dev/null" {
+        return None;
+    }
+    let bytes = match raw.strip_prefix('"').and_then(|r| r.strip_suffix('"')) {
+        Some(quoted) => c_unquote(quoted.as_bytes()),
+        None => raw.as_bytes().to_vec(),
+    };
+    let path = String::from_utf8_lossy(&bytes).into_owned();
+    Some(path.strip_prefix("b/").map(str::to_string).unwrap_or(path))
+}
+
+fn c_unquote(b: &[u8]) -> Vec<u8> {
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] != b'\\' || i + 1 >= b.len() {
+            out.push(b[i]);
+            i += 1;
+            continue;
+        }
+        if let Some(d) = b.get(i + 1..i + 4).filter(|d| d.iter().all(|x| (b'0'..=b'7').contains(x))) {
+            out.push(d.iter().fold(0u32, |n, x| n * 8 + u32::from(x - b'0')) as u8);
+            i += 4;
+            continue;
+        }
+        out.push(match b[i + 1] {
+            b'n' => b'\n',
+            b't' => b'\t',
+            b'r' => b'\r',
+            b'a' => 0x07,
+            b'b' => 0x08,
+            b'f' => 0x0c,
+            b'v' => 0x0b,
+            other => other,
+        });
+        i += 2;
+    }
+    out
+}
+
+// spec: gate-sdk/SPEC.md §check-tree-terms — every `+` line of a text hunk in one commit's patch,
+// and the count of binary changes, which carry no lines
+fn added_lines(patch: &str) -> (Vec<Added<'_>>, usize) {
+    let mut added = Vec::new();
+    let mut binary = 0;
+    let mut path: Option<String> = None;
+    let mut next: Option<usize> = None;
+    for line in fresh::file_lines(patch) {
+        if line.starts_with("diff --git ") {
+            path = None;
+            next = None;
+            continue;
+        }
+        if line.starts_with("@@ ") {
+            next = hunk_start(line);
+            continue;
+        }
+        let Some(n) = next else {
+            if let Some(raw) = line.strip_prefix("+++ ") {
+                path = diff_path(raw);
+            } else if line.starts_with("Binary files ") && line.ends_with(" differ") {
+                binary += 1;
+            }
+            continue;
+        };
+        match (line.strip_prefix('+'), &path) {
+            (Some(text), Some(p)) => {
+                added.push(Added { path: p.clone(), line: n, text });
+                next = Some(n + 1);
+            }
+            (None, _) if line.starts_with(' ') => next = Some(n + 1),
+            _ => {}
+        }
+    }
+    (added, binary)
+}
+
+// spec: gate-sdk/SPEC.md §check-tree-terms — one commit's patch against its first parent, renames
+// detected; a root commit against the empty tree, and a merge commit's own patch is empty
+fn commit_patch(short: &str) -> Result<String, Fault> {
+    let done = proc::run(&programs::GIT, &["diff-tree", "-p", "-U0", "-M", "--no-color", "--root", short])
+        .map_err(|e| Fault::tool(format!("check-tree-terms: {}", e)))?;
+    let Some(out) = done.stdout() else {
+        return Err(Fault::tool(format!(
+            "check-tree-terms: git cannot diff the commit {} ({})",
+            short,
+            done.failure_report().unwrap_or_default()
+        )));
+    };
+    Ok(String::from_utf8_lossy(out).into_owned())
+}
+
+fn run_range(args: &[String]) -> Result<i32, Fault> {
+    require_repo()?;
+    let range = match commit_msg::range_value(GATE, args) {
+        Ok(r) => r,
+        Err(code) => return Ok(code),
+    };
+    let set = prepare(&args[1..])?;
+    let commits = match commit_msg::read_range(GATE, "TREE-TERMS", range) {
+        Ok(c) => c,
+        Err(code) => return Ok(code),
+    };
+    if commits.is_empty() {
+        println!("TREE-TERMS: clean (not applicable: 0 commits in {})", range);
+        return Ok(0);
+    }
+    let Some(set) = set else {
+        println!(
+            "TREE-TERMS: clean (not applicable: 0 banned pattern(s) and 0 deny term(s) configured; {} commit(s) unchecked)",
+            commits.len()
+        );
+        return Ok(0);
+    };
+
+    let mut hits: Vec<String> = Vec::new();
+    let mut binary = 0;
+    for c in &commits {
+        let patch = commit_patch(&c.short)?;
+        let (added, unread) = added_lines(&patch);
+        binary += unread;
+        for a in added.iter().filter(|a| !set.skips(&a.path)) {
+            for id in line_ids(a.text, &set.compiled, &set.terms) {
+                hits.push(format!("{}:{}:{}: [{}]", c.short, a.path, a.line, id));
+            }
+        }
+    }
+
+    if !hits.is_empty() {
+        println!("check-tree-terms: a commit in {} adds a line matching a banned pattern or deny term (leaked local/private term):", range);
+        for h in &hits {
+            println!("{}", h);
+        }
+        println!("  help: remove the leaked term from the line each record names, in the commit that");
+        println!("        adds it; the record carries the rule id, never the term.");
+        commit_msg::print_rewrite_remedy();
+        return Ok(1);
+    }
+    println!(
+        "TREE-TERMS: clean ({} commit(s) in {} add no line matching the {} banned pattern(s) or {} deny term(s); {} binary change(s) unread)",
+        commits.len(),
+        range,
+        set.compiled.len(),
+        set.terms.len(),
+        binary
     );
     Ok(0)
 }
@@ -264,6 +470,57 @@ mod tests {
         assert!(!word_hit(b"the terms2 table", b"term"));
         assert!(!word_hit(b"determine", b"term"));
         assert!(!word_hit(b"ter", b"term"));
+    }
+
+    // spec: gate-sdk/SPEC.md §check-tree-terms — the new side's start, with its count or without
+    #[test]
+    fn a_hunk_header_sets_the_new_side_line_counter() {
+        assert_eq!(hunk_start("@@ -0,0 +1,3 @@"), Some(1));
+        assert_eq!(hunk_start("@@ -4 +5 @@ fn context()"), Some(5));
+        assert_eq!(hunk_start("@@ -7,2 +6,0 @@"), Some(6));
+        assert_eq!(hunk_start("not a header"), None);
+    }
+
+    // spec: gate-sdk/SPEC.md §check-tree-terms — each `+` line with its new-side number, a removed
+    // line advancing nothing, a deleted file and a binary change contributing no line
+    #[test]
+    fn a_patch_yields_its_added_lines_numbered_and_counts_its_binary_changes() {
+        let patch = "abc1234\n\
+            diff --git a/f.txt b/f.txt\n\
+            --- a/f.txt\n\
+            +++ b/f.txt\n\
+            @@ -2 +2,2 @@\n\
+            -old\n\
+            +new two\n\
+            ++++ plus-led\n\
+            @@ -9,0 +11 @@\n\
+            +eleven\n\
+            \\ No newline at end of file\n\
+            diff --git a/gone.txt b/gone.txt\n\
+            deleted file mode 100644\n\
+            --- a/gone.txt\n\
+            +++ /dev/null\n\
+            @@ -1 +0,0 @@\n\
+            -bye\n\
+            diff --git a/p.png b/p.png\n\
+            Binary files a/p.png and b/p.png differ\n\
+            diff --git \"a/sp ace\\303\\251\" \"b/sp ace\\303\\251\"\n\
+            --- \"a/sp ace\\303\\251\"\n\
+            +++ \"b/sp ace\\303\\251\"\n\
+            @@ -0,0 +1 @@\n\
+            +quoted\n";
+        let (added, binary) = added_lines(patch);
+        let got: Vec<(&str, usize, &str)> = added.iter().map(|a| (a.path.as_str(), a.line, a.text)).collect();
+        assert_eq!(
+            got,
+            vec![
+                ("f.txt", 2, "new two"),
+                ("f.txt", 3, "+++ plus-led"),
+                ("f.txt", 11, "eleven"),
+                ("sp ace\u{e9}", 1, "quoted"),
+            ]
+        );
+        assert_eq!(binary, 1);
     }
 
     #[test]

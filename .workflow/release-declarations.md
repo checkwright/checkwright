@@ -2,3 +2,6 @@
 
 ## Knob changes
 - `GATE_SDK_STRINGS_FLOOR` — new, default `derived` (the floor as before): the shortest run `check-binary-strings` reads as a string. `derived` takes the shortest deny term able to hit where it is under 4, and `strings` fixes the floor at 4, the `strings(1)` default, under which a short term still hits as a whole token inside a longer run and a run holding it alone is not read. Any other value exits 2, naming the knob. Nothing to do; set `strings` where a two- or three-byte term hits table bytes in a data section (gate-sdk/SPEC.md §check-binary-strings).
+
+## Behavior changes
+- **`check-tree-terms`' range mode** — `check-tree-terms` takes `--range <range> [<pattern-file>…]`, judging the lines each commit in the range adds, diffed against its first parent with renames detected, by the tip scan's patterns, terms, ids and path skips. A term one commit adds and a later one removes is caught, which the tip scan never sees. A record is `<short-sha>:<path>:<line>: [<ID>]`, never the line; a binary change is counted unread, a merge's own lines are not read, and the help names the rewrite. Nothing to do; to judge a push's added lines in CI, run it beside the message gates' range mode, `--run --only check-tree-terms -- --range <base>..<head>` (gate-sdk/SPEC.md §check-tree-terms).

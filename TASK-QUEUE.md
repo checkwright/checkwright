@@ -16,16 +16,6 @@
 
 ## New Features
 
-### tree-terms-range-mode
-
-[spec: SPEC-tree-terms-range.md]
-
-Adopter-asked beside the commit-message range mode, which covers messages alone: a range mode over a range's added lines, so an adopter's engine reuses the privacy patterns over diffs. `check-tree-terms` reads the whole tree at the tip and takes no range.
-
-**Deliverable:** design-pending, a feature: a `--range` arm on the tree-terms reader over `git diff` added lines, with a fixture case.
-
-**Cost while deferred:** a term added and removed inside a range never meets a tip scan, so an adopter diff-scanning keeps its own reader. About half a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close from a spec inbox bullet. Re-verified: `tree_terms.rs` carries no range. Owner lookup: `added lines`, `range` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
-
 ### action-runs-image-pinning
 
 [spec: SPEC-action-runs-image.md]
@@ -1241,4 +1231,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 ## Done
 
 - binary-strings-floor-policy
+- tree-terms-range-mode
 
