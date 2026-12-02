@@ -12,6 +12,9 @@ const BIN: &str = env!("CARGO_BIN_EXE_checkwright-gates");
 // off the roster rather than spelled here
 const SEED_KNOB: &str = "GATE_SDK_QUEUE_FILE";
 const ABSENT: &str = ".tmp/queue-census-absent/TASK-QUEUE.md";
+// spec: gate-sdk/SPEC.md §lib/test-hermetic.sh — every kit's gitignored overlay is pinned to one
+// empty file, so a seat's local knobs never reach the census
+const EMPTY_OVERLAY: &str = ".tmp/queue-census-overlay.knobs";
 // spec: gate-sdk/SPEC.md §The install disposition — a member whose input the census cannot reach
 // in this tree is named here, never passed silently
 const SKIP: &[&str] = &[];
@@ -20,12 +23,30 @@ fn repo() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("the crate sits under the repository").to_path_buf()
 }
 
-// spec: gate-sdk/SPEC.md §The install disposition — the knobs resolving to the seed path, every
-// row of the roster whose default is the seed knob's own
-fn queue_knobs(root: &Path) -> Vec<String> {
+fn roster(root: &Path) -> String {
     let out = common::scrubbed(BIN).args(["--emit", "knob-roster"]).current_dir(root).output().expect("cannot run the roster");
     assert!(out.status.success(), "--emit knob-roster failed");
-    let text = String::from_utf8_lossy(&out.stdout).into_owned();
+    String::from_utf8_lossy(&out.stdout).into_owned()
+}
+
+// spec: gate-sdk/SPEC.md §The knob file — each kit's prefix, read off the roster's names
+fn kit_prefixes(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = text
+        .lines()
+        .filter_map(|l| l.split('\t').next())
+        .filter_map(|n| {
+            let mut parts = n.splitn(3, '_');
+            Some(format!("{}_{}", parts.next()?, parts.next()?))
+        })
+        .collect();
+    out.sort();
+    out.dedup();
+    out
+}
+
+// spec: gate-sdk/SPEC.md §The install disposition — the knobs resolving to the seed path, every
+// row of the roster whose default is the seed knob's own
+fn queue_knobs(text: &str) -> Vec<String> {
     let rows: Vec<Vec<&str>> = text.lines().map(|l| l.split('\t').collect()).collect();
     let seed = rows
         .iter()
@@ -95,8 +116,14 @@ fn coupling_members(root: &Path, knobs: &[String]) -> Vec<Member> {
 fn a_member_requiring_the_queue_does_not_pass_without_it_and_a_zero_config_one_declaring_nothing_does() {
     let root = repo();
     assert!(!root.join(ABSENT).exists(), "the census path must be absent");
-    let knobs = queue_knobs(&root);
+    let text = roster(&root);
+    let knobs = queue_knobs(&text);
     assert!(knobs.iter().any(|k| k == SEED_KNOB), "the queue knobs were not read");
+    let overlay = root.join(EMPTY_OVERLAY);
+    std::fs::create_dir_all(overlay.parent().expect("the overlay sits in a directory")).expect("cannot make the overlay's directory");
+    std::fs::write(&overlay, "").expect("cannot write the empty overlay");
+    let prefixes = kit_prefixes(&text);
+    assert!(prefixes.iter().any(|p| SEED_KNOB.starts_with(p.as_str())), "the kit prefixes were not read");
     let members = coupling_members(&root, &knobs);
     assert!(members.iter().any(|m| m.requires), "no member declares a requirement, so the census holds nothing");
     let mut wrong = Vec::new();
@@ -108,6 +135,9 @@ fn a_member_requiring_the_queue_does_not_pass_without_it_and_a_zero_config_one_d
         cmd.arg(&m.name).current_dir(&root);
         for k in &knobs {
             cmd.env(k, ABSENT);
+        }
+        for p in &prefixes {
+            cmd.env(format!("{}_LOCAL_KNOB_FILE", p), &overlay);
         }
         let out = cmd.output().expect("cannot run a member");
         let passed = out.status.success();
