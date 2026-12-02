@@ -1,0 +1,2 @@
+GATE_SDK_IMAGE_PINNING = on
+GATE_SDK_DOCKERFILES = docker/Dockerfile

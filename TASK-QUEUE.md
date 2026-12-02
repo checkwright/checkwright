@@ -42,16 +42,6 @@ Validate re-runs locally the suites CI just passed on the same commit, 24 minute
 
 **Cost while deferred:** every validate re-buys suite runs CI already judged. About one iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Owner lookup: `reuses CI`, `identical tree` in this file and the disposed-findings record, none; the icebox's [gate-battery-result-cache](#gate-battery-result-cache) and [validate-suite-wall-clock-unowned](#validate-suite-wall-clock-unowned) are adjacent; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
-### action-image-digest-pinning
-
-[spec: gate-sdk/SPEC-action-image-digest-pinning.md]
-
-`check-action-pinning` holds a workflow's `uses:` refs to full SHAs and reads no image reference. Adopter-asked: `container:`, a service's `image:` and a consumer-named Dockerfile's `FROM` pinned by digest, in that gate or a sibling. No target stated.
-
-**Deliverable:** design-pending, a feature: the image-reference reading, its home, the Dockerfile knob, and a fixture pair.
-
-**Cost while deferred:** a mutable image tag in a workflow passes the pinning gate. Small, about half a build session, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: `action_pinning.rs` matches `uses:` lines alone. Owner lookup: `digest`, `image` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-action-pinning.
-
 ### doctrine-candidates-unit
 
 [spec: SPEC-doctrine-candidates-unit.md]
@@ -1184,4 +1174,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - runner-member-ordering
 - commit-msg-range-scan
 - commit-msg-width-knob
+- action-image-digest-pinning
 

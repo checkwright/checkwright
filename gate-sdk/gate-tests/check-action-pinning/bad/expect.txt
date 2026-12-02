@@ -1,1 +1,6 @@
 mutable action ref
+mutable image ref
+images.yml:5: node:20
+images.yml:8: postgres:16
+images.yml:10: docker://alpine:3.20
+Dockerfile:1: debian:bookworm

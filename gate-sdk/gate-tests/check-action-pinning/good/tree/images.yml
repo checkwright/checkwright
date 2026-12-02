@@ -1,0 +1,22 @@
+name: images pinned by digest
+on: push
+jobs:
+  string:
+    container: node:20@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    steps:
+      - uses: docker://alpine:3.20@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+  mapping:
+    container:
+      image: ghcr.io/owner/builder@sha256:fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210
+      options: --cpus 1
+    services:
+      db:
+        image: postgres:16@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    steps:
+      - run: echo ok
+  # Boundary: an expression cannot be read statically, so it is counted as
+  # unresolved and passes.
+  matrixed:
+    container: ${{ matrix.image }}
+    steps:
+      - run: echo ok

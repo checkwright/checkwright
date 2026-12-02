@@ -276,7 +276,7 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-action-pinning",
         action_pinning::run,
         &[(".", "ext:lit:yml,yaml", "", "")],
-        &["GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS"],
+        &["GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS", "GATE_SDK_IMAGE_PINNING", "GATE_SDK_DOCKERFILES"],
         "gate-sdk",
         &[],
     ),

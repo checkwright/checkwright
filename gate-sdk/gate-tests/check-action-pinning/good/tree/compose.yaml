@@ -1,0 +1,5 @@
+# Boundary: a compose file is no Actions workflow, so its tagged image: is not
+# this gate's to read.
+services:
+  web:
+    image: nginx:1.27

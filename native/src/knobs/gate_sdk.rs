@@ -333,6 +333,8 @@ pub const KIT: Kit = Kit {
             .empty_takes_default().words(),
         Row::scalar("GATE_SDK_COMMIT_SUBJECT_WIDTH", ""),
         Row::scalar("GATE_SDK_COMMIT_BODY_WIDTH", ""),
+        Row::scalar("GATE_SDK_IMAGE_PINNING", "off").empty_takes_default(),
+        Row::scalar("GATE_SDK_DOCKERFILES", "").words(),
         Row::indexed("GATE_SDK_JOB_REF_PATTERNS", &[]),
         Row::scalar("GATE_SDK_ASSERTION_STRENGTH_WINDOW", "8"),
         Row::scalar("GATE_SDK_UPDATE_CHECK", "weekly").empty_takes_default(),

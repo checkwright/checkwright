@@ -57,6 +57,12 @@ GATE_SDK_COMMIT_SUBJECT_WIDTH =
 # spec: gate-sdk/SPEC.md §check-commit-subject — this repo binds the shipped body width, no bound, for the same reason
 GATE_SDK_COMMIT_BODY_WIDTH =
 
+# spec: gate-sdk/SPEC.md §check-action-pinning — this repo binds the shipped image reading, off: it runs no container job, so a kit default's move moves no verdict here (Policy-as-choice)
+GATE_SDK_IMAGE_PINNING = off
+
+# spec: gate-sdk/SPEC.md §check-action-pinning — this repo binds the shipped Dockerfile roster, empty: it tracks no Dockerfile
+GATE_SDK_DOCKERFILES =
+
 # spec: gate-sdk/SPEC.md §check-hook-knobs-fresh — this repo's arm pages, one per tree-free session-hook member, on the public site
 GATE_SDK_HOOK_PAGES_DIR = docs/hooks
 
