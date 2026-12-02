@@ -103,10 +103,10 @@ pub fn arm_needs_queue(kit: &str) -> bool {
     kit == "lifecycle-kit"
 }
 
-// spec: gate-sdk/SPEC.md §The install disposition — a member requires the queue where its payload
-// declaration's `# requires:` names a knob resolving to the seed path; a member no selected kit
+// spec: gate-sdk/SPEC.md §The install disposition — a member requires a seed where its payload
+// declaration's `# requires:` names a knob resolving to the seed's path; a member no selected kit
 // ships is the consumer's own and declares nothing here
-fn member_requires_queue(payload: &Path, kits: &[String], member: &str, resolve: &dyn Fn(&str) -> Option<String>) -> bool {
+fn member_requires(payload: &Path, kits: &[String], member: &str, resolve: &dyn Fn(&str) -> Option<String>, seed: &str) -> bool {
     kits.iter().any(|kit| {
         let checks = crate::walk::child(&crate::walk::child(payload, kit), "checks");
         ["gate", "sh"].iter().any(|ext| {
@@ -117,11 +117,23 @@ fn member_requires_queue(payload: &Path, kits: &[String], member: &str, resolve:
                 crate::registry::requires_tokens(v).into_iter().any(|t| {
                     t.strip_prefix("knob:")
                         .and_then(resolve)
-                        .is_some_and(|p| p.trim_end_matches('/') == super::QUEUE_FILE)
+                        .is_some_and(|p| p.trim_end_matches('/') == seed.trim_end_matches('/'))
                 })
             })
         })
     })
+}
+
+// spec: installer/SPEC.md §What init seeds — the first registered member requiring the seed path, the
+// reader a create-once seed is keyed on and named by
+pub fn reader(
+    payload: &Path,
+    kits: &[String],
+    members: &[String],
+    resolve: &dyn Fn(&str) -> Option<String>,
+    seed: &str,
+) -> Option<String> {
+    members.iter().find(|m| member_requires(payload, kits, m, resolve, seed)).cloned()
 }
 
 // consumer-value-exempt: the queue template's name in a kit root (installer/SPEC.md §What init seeds)
@@ -140,11 +152,8 @@ pub fn queue_source(
     members: &[String],
     resolve: &dyn Fn(&str) -> Option<String>,
 ) -> Option<(String, String)> {
-    let reader = members
-        .iter()
-        .find(|m| member_requires_queue(payload, kits, m, resolve))
-        .or_else(|| kits.iter().find(|k| arm_needs_queue(k)))?
-        .clone();
+    let reader = reader(payload, kits, members, resolve, super::QUEUE_FILE)
+        .or_else(|| kits.iter().find(|k| arm_needs_queue(k)).cloned())?;
     let tpl = kits
         .iter()
         .map(|kit| queue_template(&crate::walk::child(payload, kit)))
@@ -185,18 +194,14 @@ fn skeleton(queue_file: &str) -> String {
     body
 }
 
-// spec: installer/SPEC.md §What init seeds — this asks whether the agent file must *exist* for a
-// kit's starting gates, a narrower question than which kit writes into it: reading this membership
-// as the seeding roster is the conflation that section's rule exists to settle.
-pub fn needs_agent_file(kit: &str) -> bool {
-    kit == "doctrine-kit"
-}
-
 // spec: installer/SPEC.md §init — the absence test is the one predicate the dry plan and the run
 // both read; `dry` withholds the write and nothing else.
 // spec: installer/SPEC.md §The personal install — a root of `None` is the empty tree, the plan
 // the process-record test reads off the kit alone
 fn seed_absent(root: Option<&Path>, rel: &str, body: &str, at: &At, out: &mut Vec<Seeded>) -> Result<(), String> {
+    if root.is_some() && !(at.required)(rel) {
+        return Ok(());
+    }
     if root.is_some_and(|r| r.join(rel).is_file()) {
         return Ok(());
     }
@@ -218,11 +223,13 @@ fn seed_absent(root: Option<&Path>, rel: &str, body: &str, at: &At, out: &mut Ve
 }
 
 // spec: installer/SPEC.md §init — `dry` withholds every write; `declined` is the selection's
-// declined seeds, which no write reaches; `agent` is the resolved agent file
+// declined seeds, which no write reaches; `agent` is the resolved agent file, empty where no
+// registered member requires it; `required` answers whether a registered member requires a path
 pub struct At<'a> {
     pub dry: bool,
     pub declined: &'a [String],
     pub agent: &'a str,
+    pub required: &'a dyn Fn(&str) -> bool,
 }
 
 pub fn seed(kit: &str, kit_payload: &Path, root: &Path, at: &At) -> Result<Vec<Seeded>, String> {
@@ -232,7 +239,7 @@ pub fn seed(kit: &str, kit_payload: &Path, root: &Path, at: &At) -> Result<Vec<S
 // spec: installer/SPEC.md §The personal install — the kit's seed plan over the empty tree, read off
 // the kit alone
 pub fn plan(kit: &str, kit_payload: &Path) -> Vec<Seeded> {
-    seed_in(kit, kit_payload, None, &At { dry: true, declined: &[], agent: "" }).unwrap_or_default()
+    seed_in(kit, kit_payload, None, &At { dry: true, declined: &[], agent: "", required: &|_| true }).unwrap_or_default()
 }
 
 // spec: installer/SPEC.md §The personal install — a kit commits a process record when its seed plan
@@ -293,11 +300,14 @@ fn seed_in(kit: &str, kit_payload: &Path, root: Option<&Path>, at: &At) -> Resul
                 &mut out,
             )?;
         }
-        // spec: installer/SPEC.md §What init seeds — this kit has an arm because a gate init
-        // registers reads the block it writes; that is the whole test.
+        // spec: installer/SPEC.md §What init seeds — the block is written where a registered member
+        // requires the agent file, the resolved path left empty everywhere else
         // spec: doctrine-kit/SPEC.md §install-doctrine — the block is the kit's own installer's to
         // write, and that installer is this binary's `--install-doctrine` arm, called in-process.
         "doctrine-kit" => {
+            if root.is_some() && at.agent.is_empty() {
+                return Ok(out);
+            }
             let Some(root) = root.filter(|_| !at.dry) else {
                 out.push(Seeded::Agent);
                 return Ok(out);
@@ -406,6 +416,39 @@ mod tests {
         std::fs::remove_dir_all(&dir).ok();
     }
 
+    // spec: installer/SPEC.md §What init seeds — each create-once seed is keyed on a registered
+    // member requiring its path: evidence-kit's two seeds land apart, and the doctrine block is
+    // withheld where no member requires the agent file
+    #[test]
+    fn a_seed_is_written_only_where_a_registered_member_requires_it() {
+        let _knobs = crate::knobenv::lock();
+        let dir = std::env::temp_dir().join(format!("cw-required-{}", std::process::id()));
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(dir.join("evidence-kit/checks")).expect("cannot make the tree");
+        std::fs::create_dir_all(dir.join("tree")).expect("cannot make the tree");
+        std::fs::write(
+            dir.join(format!("evidence-kit/checks/{}-m.gate", PREFIX)),
+            "# graph: couples=knob:EVIDENCE_KIT_MANIFEST_FILE\n# requires: knob:EVIDENCE_KIT_MANIFEST_FILE\n",
+        )
+        .expect("cannot write the scratch declaration");
+        let kits = ["evidence-kit".to_string()];
+        let m = format!("{}-m", PREFIX);
+        let manifest = at_default("EVIDENCE_KIT_MANIFEST_FILE").expect("the manifest knob has a default");
+        let baseline = at_default("EVIDENCE_KIT_BASELINE_FILE").expect("the baseline knob has a default");
+        assert_eq!(reader(&dir, &kits, std::slice::from_ref(&m), &at_default, &manifest), Some(m.clone()));
+        assert_eq!(reader(&dir, &kits, std::slice::from_ref(&m), &at_default, &baseline), None);
+        assert_eq!(reader(&dir, &kits, &[], &at_default, &manifest), None);
+        let required = |p: &str| reader(&dir, &kits, std::slice::from_ref(&m), &at_default, p).is_some();
+        let at = At { dry: false, declined: &[], agent: "", required: &required };
+        let tree = dir.join("tree");
+        let seeded = seed("evidence-kit", &dir.join("evidence-kit"), &tree, &at).expect("the seed refused");
+        assert!(matches!(seeded.as_slice(), [Seeded::Path(p)] if *p == manifest));
+        assert!(tree.join(&manifest).is_file());
+        assert!(!tree.join(&baseline).exists());
+        assert!(seed("doctrine-kit", &dir.join("doctrine-kit"), &tree, &at).expect("the arm refused").is_empty());
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
     // spec: installer/SPEC.md §Selecting kits and gates — a declined seed is reported only where
     // absent and written nowhere; one already on disk is left alone and reported by no line
     #[test]
@@ -415,7 +458,7 @@ mod tests {
         std::fs::create_dir_all(&dir).expect("cannot make the tree");
         std::fs::write(dir.join("present.md"), "mine\n").expect("cannot write the scratch seed");
         let declined = ["present.md".to_string(), "absent.md".to_string()];
-        let at = At { dry: false, declined: &declined, agent: "CLAUDE.md" };
+        let at = At { dry: false, declined: &declined, agent: "CLAUDE.md", required: &|_| true };
         let mut out = Vec::new();
         for rel in ["present.md", "absent.md"] {
             seed_absent(Some(&dir), rel, "seed\n", &at, &mut out).expect("the seed refused");

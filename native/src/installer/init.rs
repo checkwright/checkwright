@@ -3,7 +3,7 @@
 // committed, auditable source rather than something resolved at their build time.
 use crate::programs;
 use super::selection::{self, Selection};
-use super::{lock, payload_recipe, personal, profile, recipe, refuse, workflow, Package, Refusal, QUEUE_FILE, WORKFLOW_DIR};
+use super::{lock, payload_recipe, personal, profile, recipe, refuse, workflow, Package, Refusal, AGENT_KNOB, QUEUE_FILE, WORKFLOW_DIR};
 use crate::{exit, install, sha256, toolfloor};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
@@ -535,8 +535,8 @@ fn write_in(
 
 // spec: installer/SPEC.md §What init seeds — a linked agent file resolves before the first write,
 // so one resolving to no file, a directory, or outside the repository is never replaced by the seed
-fn agent_file_resolves(root: &Path, kits: &[String], agent: &str) -> Result<(), Refusal> {
-    if !kits.iter().any(|k| recipe::needs_agent_file(k)) {
+fn agent_file_resolves(root: &Path, agent: &str) -> Result<(), Refusal> {
+    if agent.is_empty() {
         return Ok(());
     }
     crate::marker::target(&root.join(agent).to_string_lossy()).map(|_| ()).map_err(|e| {
@@ -548,14 +548,22 @@ fn agent_file_resolves(root: &Path, kits: &[String], agent: &str) -> Result<(), 
     })
 }
 
-// spec: installer/SPEC.md §What init seeds — the knob is read only for a kit set that seeds the
-// agent file, so a set without doctrine-kit is never refused over a value it would not write
-fn agent_for(root: &Path, kits: &[String]) -> Result<String, Refusal> {
-    if kits.iter().any(|k| recipe::needs_agent_file(k)) {
-        super::agent_file(root)
-    } else {
-        Ok(String::new())
+// spec: installer/SPEC.md §What init seeds — the knob is held to a path only where a registered
+// member requires the file it names, so a set with no such reader is never refused over a value it
+// would not write
+fn agent_for(pkg: &Package, root: &Path, kits: &[String], members: &[String]) -> Result<String, Refusal> {
+    let resolve = |n: &str| knob_at(root, n).ok();
+    let seed = resolve(AGENT_KNOB).unwrap_or_default();
+    match recipe::reader(&pkg.payload, kits, members, &resolve, &seed) {
+        Some(_) => super::agent_file(root),
+        None => Ok(String::new()),
     }
+}
+
+// spec: installer/SPEC.md §What init seeds — a create-once seed is written where a registered member
+// requires its path
+fn requires_seed(pkg: &Package, root: &Path, kits: &[String], members: &[String], seed: &str) -> bool {
+    recipe::reader(&pkg.payload, kits, members, &|n| knob_at(root, n).ok(), seed).is_some()
 }
 
 fn file_name(dest: &str) -> &str {
@@ -781,7 +789,6 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     let chosen = f.selection.clone().unwrap_or(recorded_selection);
     let kits = selection::kit_set(&pkg.root, &profile_kits, &chosen);
     selection::check(&pkg.root, &root, &kits, &chosen)?;
-    let agent = agent_for(&root, &kits)?;
     let outside = outside_selection(pkg, &root, &kits);
     if personal {
         refuse_process_records(pkg, &kits)?;
@@ -799,6 +806,8 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         .collect();
     let dropped = selection::dropped(&payload_recipe::drops(&recipes), &chosen);
     let planned_registry = selection::adjust(&plan_gates(pkg, &kits, &profile_name), &dropped, &chosen);
+    let members = registered(&planned_registry);
+    let agent = agent_for(pkg, &root, &kits, &members)?;
     let artifact_name = pkg
         .artifact
         .file_name()
@@ -917,7 +926,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         }
     }
 
-    agent_file_resolves(&root, &kits, &agent)?;
+    agent_file_resolves(&root, &agent)?;
 
     let mut r = Roster::new();
     vendor_kits(pkg, &root, &kits, &format!("profile '{}'", profile_name), &prior, f, &mut r)?;
@@ -977,7 +986,8 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
                 None => copy_in(&root, Path::new(&src), &dest, &prior, Copied::EveryRun, f, &mut r)?,
             }
         }
-        seed_kit(&root, kit, &kit_payload, &agent, &chosen.without_seeds, &prior, f, &mut r)?;
+        let required = |p: &str| requires_seed(pkg, &root, &kits, &members, p);
+        seed_kit(&root, kit, &kit_payload, &agent, &chosen.without_seeds, &required, &prior, f, &mut r)?;
     }
 
     // spec: installer/SPEC.md §What init seeds — the queue seed runs here, once, over the whole
@@ -1349,11 +1359,12 @@ fn seed_kit(
     kit_payload: &Path,
     agent: &str,
     declined: &[String],
+    required: &dyn Fn(&str) -> bool,
     prior: &BTreeMap<String, String>,
     f: &Flags,
     r: &mut Roster,
 ) -> Result<(), Refusal> {
-    if recipe::needs_agent_file(kit) && !root.join(agent).is_file() && !r.is_written.contains(agent) {
+    if !agent.is_empty() && !root.join(agent).is_file() && !r.is_written.contains(agent) {
         // spec: installer/SPEC.md §What init seeds — the seeded agent file carries the section
         // heading context-kit's brevity gate reads by default, so the gate an adopter registers
         // with `--with-gate` has the surface it was pointed at from the first commit.
@@ -1370,7 +1381,7 @@ fn seed_kit(
         // body against a prior seed's hash and report it as the adopter's change.
         r.record(agent, None);
     }
-    let at = recipe::At { dry: f.dry, declined, agent };
+    let at = recipe::At { dry: f.dry, declined, agent, required };
     for seeded in recipe::seed(kit, kit_payload, root, &at).map_err(|e| refuse(e, "", exit::TOOL))? {
         match seeded {
             recipe::Seeded::Path(p) => r.record(&p, None),
@@ -1399,11 +1410,11 @@ fn vendor_doctrine(pkg: &Package, f: &Flags, root: &Path) -> Result<i32, Refusal
     for rel in &files {
         no_link(root, &format!("{}/{}", DOCTRINE_KIT, rel))?;
     }
-    agent_file_resolves(root, &kits, &agent)?;
+    agent_file_resolves(root, &agent)?;
 
     let mut r = Roster::new();
     vendor_kits(pkg, root, &kits, "the doctrine-only install", &prior, f, &mut r)?;
-    seed_kit(root, DOCTRINE_KIT, &kit_payload, &agent, &[], &prior, f, &mut r)?;
+    seed_kit(root, DOCTRINE_KIT, &kit_payload, &agent, &[], &|_| true, &prior, f, &mut r)?;
     let mut stage = carry_forward(root, &prior, &mut r);
     let text = with_files(identity(&version, &commit, DOCTRINE_ONLY, &kits), root, &r, f.dry);
 
@@ -1710,19 +1721,22 @@ fn planned_paths(pkg: &Package, root: &Path, members: &[String], kits: &[String]
     let mut out: Vec<String> = fixed.iter().map(|p| p.to_string()).collect();
     out.push(lock::FILE.to_string());
     let gates_dir = super::gates_dir()?;
-    let agent = agent_for(root, kits)?;
+    let agent = agent_for(pkg, root, kits, members)?;
+    let required = |p: &str| requires_seed(pkg, root, kits, members, p);
+    if !agent.is_empty() {
+        out.push(agent.clone());
+    }
     for kit in kits {
         let kit_payload = pkg.payload.join(kit);
         for rel in super::files_under(&kit_payload).map_err(|e| refuse(e, "", exit::INPUT))? {
             out.push(format!("{}/{}", kit, rel));
         }
         out.extend(recipe::config_seam_plan(&kit_payload, &gates_dir).into_iter().map(|(_, dest)| dest));
-        let at = recipe::At { dry: true, declined, agent: &agent };
+        let at = recipe::At { dry: true, declined, agent: &agent, required: &required };
         for s in recipe::seed(kit, &kit_payload, root, &at).map_err(|e| refuse(e, "", exit::TOOL))? {
             match s {
                 recipe::Seeded::Path(p) | recipe::Seeded::Plan(_, p) => out.push(p),
-                recipe::Seeded::Agent => out.push(agent.clone()),
-                recipe::Seeded::Declined(_) => {}
+                recipe::Seeded::Agent | recipe::Seeded::Declined(_) => {}
             }
         }
     }
@@ -1819,7 +1833,7 @@ mod tests {
 
     // spec: installer/SPEC.md §What init seeds — the preflight refuses a dangling or escaping
     // agent-file link at exit 3 and admits a resolving link, a regular file, an absent one, and any
-    // link where no selected kit needs the agent file
+    // link where no registered member requires the agent file
     #[cfg(unix)]
     #[test]
     fn a_dangling_or_escaping_agent_file_link_refuses_the_install() {
@@ -1831,23 +1845,22 @@ mod tests {
         std::fs::write(dir.join("outside.md"), "x\n").expect("cannot seed outside");
         std::fs::write(repo.join("AGENTS.md"), "x\n").expect("cannot seed the named file");
         let agent = repo.join("CLAUDE.md");
-        let doctrine = vec!["gate-sdk".to_string(), "doctrine-kit".to_string()];
-        let without = vec!["gate-sdk".to_string()];
-        let verdict = |kits: &[String]| agent_file_resolves(&repo, kits, "CLAUDE.md").map_err(|r| (r.code, r.message));
-        let absent = verdict(&doctrine);
+        let (doctrine, without) = ("CLAUDE.md", "");
+        let verdict = |agent: &str| agent_file_resolves(&repo, agent).map_err(|r| (r.code, r.message));
+        let absent = verdict(doctrine);
         std::fs::write(&agent, "x\n").expect("cannot seed the agent file");
-        let regular = verdict(&doctrine);
+        let regular = verdict(doctrine);
         let mut linked = Vec::new();
         for to in ["AGENTS.md", "missing.md", "../outside.md"] {
             std::fs::remove_file(&agent).expect("cannot clear the agent file");
             symlink(to, &agent).expect("cannot link");
-            linked.push((to, verdict(&doctrine), verdict(&without)));
+            linked.push((to, verdict(doctrine), verdict(without)));
         }
         let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(absent, Ok(()), "an absent agent file refused");
         assert_eq!(regular, Ok(()), "a regular agent file refused");
         for (to, with_doctrine, without_doctrine) in linked {
-            assert_eq!(without_doctrine, Ok(()), "a link to {} refused where no kit needs the agent file", to);
+            assert_eq!(without_doctrine, Ok(()), "a link to {} refused where no member requires the agent file", to);
             match to {
                 "AGENTS.md" => assert_eq!(with_doctrine, Ok(()), "the resolving link refused"),
                 _ => assert!(

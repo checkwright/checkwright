@@ -126,11 +126,14 @@ pub fn seam_named(root: &std::path::Path, seam: &str) -> Option<String> {
     Some(rel).filter(|r| !r.is_empty())
 }
 
+// spec: installer/SPEC.md §What init seeds — the knob naming the agent file
+pub const AGENT_KNOB: &str = "DOCTRINE_KIT_AGENT_FILE";
+
 // spec: installer/SPEC.md §What init seeds — the agent file is the consumer's `DOCTRINE_KIT_AGENT_FILE`,
 // resolved as the battery at the root resolves it, and held to a path inside the tree
 pub fn agent_file(root: &Path) -> Result<String, Refusal> {
     let gates = root.join(gates_dir()?).to_string_lossy().into_owned();
-    let name = "DOCTRINE_KIT_AGENT_FILE";
+    let name = AGENT_KNOB;
     let value = crate::knobs::wire_in(root, &gates, name)
         .map_err(|e| refuse(format!("{} does not resolve: {}", name, e), "", exit::REFUSED))?;
     tree_relative(name, &value)
