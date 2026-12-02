@@ -29,6 +29,9 @@ pub fn tracked(top: Option<&str>, pathspecs: &[&str]) -> Result<Vec<String>, Ref
     names(top, &argv)
 }
 
+// spec: gate-sdk/SPEC.md §Fail-closed contract — a submodule root's index mode: a tracked path that is no file
+pub const GITLINK: &str = "160000";
+
 // spec: gate-sdk/SPEC.md §Fail-closed contract — a listed name the working tree has deleted is absent, never unreadable
 pub fn on_disk(top: Option<&str>, names: Vec<String>) -> Vec<String> {
     names

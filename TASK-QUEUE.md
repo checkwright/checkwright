@@ -190,14 +190,6 @@ Adopter-asked, target v0.66.0, the first slice of [kit-adopt-arms](#kit-adopt-ar
 
 ## Technical Debt
 
-### crate-close-sweep-tidy
-
-Two crate tidy-ups installer-seed-pass' close audit found off-class: `native/src/emit/installer_smoke/consumer.rs` carries the scratch-consumer `spec:` comment stacked above the newly inserted `packed_repository`, leaving `consumer()` without its pointer; and `native/src/gates/audit_roster.rs` `GITLINK = "160000 "` restates `native/src/emit/install_size.rs` `GITLINK = "160000"`.
-
-**Deliverable:** debt: the comment moved to `consumer()` and one shared const.
-
-**Cost while deferred:** a misplaced pointer and a duplicated literal. Minutes, inferred. Filed 2026-12-01 by installer-seed-pass' close audit sweep, re-verified at both sites. Owner lookup: `GITLINK`, `packed_repository` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Porting a gate to the binary substrate.
-
 ### gate-tamper-seeded-path-limit
 
 `check-gate-tamper`'s meta set admits `.github/workflows/gates.yml` by path whoever wrote it, and the union is additive, so a consumer cannot remove it. delegation-kit/SPEC.md §Verify after every agent commit's honest limit says a workflow the installer did not seed is product code, which overclaims for a hand-authored file at the seeded path, a declined seed included.
@@ -1267,4 +1259,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - init-doctrine-only-mode
 - update-notice-limit-two-sided
 - declined-seed-line-on-disk
+- crate-close-sweep-tidy
 

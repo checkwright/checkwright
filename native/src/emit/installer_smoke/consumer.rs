@@ -205,8 +205,6 @@ pub(super) fn hash_in(c: &str, rel: &str) -> Result<String, Outcome> {
     Ok(git_out(c, &["hash-object", "--", rel])?.trim().to_string())
 }
 
-// spec: installer/SPEC.md §The consumer smoke — a fresh scratch consumer: one empty seed commit, a
-// local identity, and no background maintenance repacking .git while an arm copies it
 // spec: installer/SPEC.md §The consumer smoke — the packed `repository` URL every scratch consumer
 // names as its `origin`, never fetched; empty where the package names none
 pub(super) fn packed_repository(state: &Run) -> String {
@@ -219,6 +217,8 @@ pub(super) fn packed_repository(state: &Run) -> String {
     url.strip_prefix("git+").unwrap_or(url).to_string()
 }
 
+// spec: installer/SPEC.md §The consumer smoke — a fresh scratch consumer: one empty seed commit, a
+// local identity, and no background maintenance repacking .git while an arm copies it
 pub(super) fn consumer(state: &Run, label: &str) -> Result<String, Outcome> {
     let c = format!("{}/consumer-{}.{}", state.scratch, label, SEQ.fetch_add(1, Ordering::Relaxed));
     let made = || -> Result<(), Outcome> {

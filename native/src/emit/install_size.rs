@@ -14,7 +14,7 @@ pub const WITHHOLD_KNOB: &str = "GATE_SDK_PAYLOAD_WITHHOLD";
 const BEGIN: &str = "<!-- install-size:begin -->";
 const END: &str = "<!-- install-size:end -->";
 const GATE_TESTS: &str = "gate-tests";
-const GITLINK: &str = "160000";
+use crate::listing::GITLINK;
 
 #[derive(Clone, Copy, Default, Debug, PartialEq)]
 struct Tally {
