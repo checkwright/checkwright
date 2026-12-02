@@ -66,6 +66,36 @@ Adopter-asked beside the commit-message range mode, which covers messages alone:
 
 **Cost while deferred:** the adopter keeps its own width check beside the gate. About a fifth of a build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Re-verified by reading the bound's four exempt kinds of line. Owner lookup: `no space`, `every line` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-subject.
 
+### runner-member-env-prefix-strip
+
+[spec: SPEC-member-env-prefix.md]
+
+`GATE_SDK_MEMBER_GIT_ENV=strip` removes only the names in `proc::GIT_REPO_LOCATORS`. An adopter's wrapper clears every exported `GIT_*` and `TMPDIR`, `TMP`, `TEMP`, `XDG_CACHE_HOME` and `XDG_STATE_HOME`; its test plants an arbitrary `GIT_ZZ` and catches it reaching a member, so the wrapper cannot retire. Adopter-asked. `proc::scratch_env` already re-roots `TMPDIR` and `TMP` per member, and the runner sets `GIT_CEILING_DIRECTORIES` itself.
+
+**Deliverable:** design-pending, a feature: a `GIT_`-prefix strip mode keeping the hook arm's `GIT_INDEX_FILE` and work-tree pin and the runner's own ceiling, with each stripped name that git needs to run judged; and a consumer-selectable list of temp and cache variables to clear or re-root, off by default, stating what it adds beyond `scratch_env`. Fixture cases per mode, the repro an exported `GIT_ZZ=1` seen by a member under `strip`.
+
+**Cost while deferred:** the adopter keeps a wrapper around the runner. About one build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Re-verified: `scratch_env` sets `TMPDIR`, `TMP` and the ceiling only. Owner lookup: `MEMBER_GIT_ENV`, `GIT_ prefix` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
+
+### verdict-key-knob-files
+
+[spec: SPEC-verdict-key-knobs.md]
+
+An adopter finding, relayed by the lead from the orchestrator adopter and measured on v0.45.0: `--run` reads each kit's knob layers, the gitignored `<stem>-config.local.knobs` overlay among them, but the verdict key's `treeId` names tracked content only, and `worktree` reads `clean` past an untracked tracked-layer file (`--untracked-files=no`). A stored or carried pass can therefore rest on host-local knob values the key does not name. gate-sdk/SPEC.md §run-gates already states, at the verdict store's key, the limit (a knob set in the environment and an untracked file a member reads are in no key field), so widening the key is a feature, not a defect.
+
+**Deliverable:** design-pending, a feature: either a key field digesting every knob file the run read, or a refusal to store or emit a keyed verdict while an untracked knob layer is read, with the verdict-key goldens moved and a fixture per arm.
+
+**Cost while deferred:** a verdict looked up or carried between hosts can be a pass one host's local overlay bought. About one iteration with a spec stage, the key's contract version and goldens moving with it. Filed 2026-11-28 by install-link-safety-pass' close from the lead's relay. Re-verified by reading §run-gates' verdict store's key paragraph and the `worktree` row. Owner lookup: `verdict key`, `local.knobs`, `treeId` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates' verdict store.
+
+### hook-registryless-knob
+
+[spec: SPEC-hook-no-install-knob.md]
+
+The git hooks' launcher passes a worktree holding no install (`native/src/emit/hook_launcher.rs`, the no-registry path; gate-sdk/SPEC.md §git-hook, *A worktree holding no install commits ungated*) with no setting for an adopter who wants such a worktree refused. The override ledger holds no ruling on it, so the disposition is a design decision a knob may widen.
+
+**Deliverable:** design-pending, a feature: a `pass|refuse` knob, `pass` the default, with a fixture case per value.
+
+**Cost while deferred:** an adopter wanting every commit gated cannot refuse a worktree whose registry is missing. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its baked-calibration audit, promoted at the next scope. Re-verified: the launcher prints its no-registry notice and passes. Owner lookup: `no-registry`, `registry-less` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §git-hook.
+
 ## Technical Debt
 
 ### action-pinning-flow-comment
@@ -330,16 +360,6 @@ The String error funnels still collapse gate-sdk/SPEC.md §Output contract's abs
 
 **Cost while deferred:** a present-but-unreadable knob file exits 2 instead of 3 and a malformed finder knob 3 instead of 2, so an outside engine retrying on 3 misses one retry or takes a futile one; no in-tree reader branches 2 against 3. About one edit-sweep session, the bulk being some 520 `walk::knob_*` call sites. Split from `exit-status-site-unification` (lead decision 2026-11-25, not a ruling). Filed 2026-11-26 by content-checks-pass' close from its inbox bullet. Owner lookup: `exit::Fault`, `knob loader`, `funnel` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Output contract.
 
-### verdict-key-knob-files
-
-[cost: event/low] [surface: gate-sdk]
-
-An adopter finding, relayed by the lead from the orchestrator adopter and measured on v0.45.0: `--run` reads each kit's knob layers, the gitignored `<stem>-config.local.knobs` overlay among them, but the verdict key's `treeId` names tracked content only, and `worktree` reads `clean` past an untracked tracked-layer file (`--untracked-files=no`). A stored or carried pass can therefore rest on host-local knob values the key does not name. gate-sdk/SPEC.md §run-gates already states, at the verdict store's key, the limit (a knob set in the environment and an untracked file a member reads are in no key field), so widening the key is a feature, not a defect.
-
-**Deliverable:** design-pending, a feature: either a key field digesting every knob file the run read, or a refusal to store or emit a keyed verdict while an untracked knob layer is read, with the verdict-key goldens moved and a fixture per arm.
-
-**Cost while deferred:** a verdict looked up or carried between hosts can be a pass one host's local overlay bought. About one iteration with a spec stage, the key's contract version and goldens moving with it. Filed 2026-11-28 by install-link-safety-pass' close from the lead's relay. Re-verified by reading §run-gates' verdict store's key paragraph and the `worktree` row. Owner lookup: `verdict key`, `local.knobs`, `treeId` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates' verdict store.
-
 ### command-liveness-flags-fences
 
 [cost: event/low] [surface: canon-kit]
@@ -443,26 +463,6 @@ Adopter-asked direction: every kit feature whose adoption needs instruction text
 **Deliverable:** design-pending, a feature: a consumer-selectable age window, candidate `EVIDENCE_KIT_REUSE_MAX_AGE_DAYS` defaulting to today's behaviour, with a fixture case per value.
 
 **Cost while deferred:** a validate crossing midnight re-runs every leg a still-valid record covers. About a third of a build session with a spec stage, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its baked-calibration audit, promoted at the next scope. Re-verified: the compare reads `f[7] == r.today`. Owner lookup: `REUSE_MAX_AGE`, `reuse window` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §bin/run-validate.sh.
-
-### hook-registryless-knob
-
-[cost: event/low] [surface: gate-sdk]
-
-The git hooks' launcher passes a worktree holding no install (`native/src/emit/hook_launcher.rs`, the no-registry path; gate-sdk/SPEC.md §git-hook, *A worktree holding no install commits ungated*) with no setting for an adopter who wants such a worktree refused. The override ledger holds no ruling on it, so the disposition is a design decision a knob may widen.
-
-**Deliverable:** design-pending, a feature: a `pass|refuse` knob, `pass` the default, with a fixture case per value.
-
-**Cost while deferred:** an adopter wanting every commit gated cannot refuse a worktree whose registry is missing. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its baked-calibration audit, promoted at the next scope. Re-verified: the launcher prints its no-registry notice and passes. Owner lookup: `no-registry`, `registry-less` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §git-hook.
-
-### runner-member-env-prefix-strip
-
-[cost: event/low] [surface: gate-sdk]
-
-`GATE_SDK_MEMBER_GIT_ENV=strip` removes only the names in `proc::GIT_REPO_LOCATORS`. An adopter's wrapper clears every exported `GIT_*` and `TMPDIR`, `TMP`, `TEMP`, `XDG_CACHE_HOME` and `XDG_STATE_HOME`; its test plants an arbitrary `GIT_ZZ` and catches it reaching a member, so the wrapper cannot retire. Adopter-asked. `proc::scratch_env` already re-roots `TMPDIR` and `TMP` per member, and the runner sets `GIT_CEILING_DIRECTORIES` itself.
-
-**Deliverable:** design-pending, a feature: a `GIT_`-prefix strip mode keeping the hook arm's `GIT_INDEX_FILE` and work-tree pin and the runner's own ceiling, with each stripped name that git needs to run judged; and a consumer-selectable list of temp and cache variables to clear or re-root, off by default, stating what it adds beyond `scratch_env`. Fixture cases per mode, the repro an exported `GIT_ZZ=1` seen by a member under `strip`.
-
-**Cost while deferred:** the adopter keeps a wrapper around the runner. About one build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Re-verified: `scratch_env` sets `TMPDIR`, `TMP` and the ceiling only. Owner lookup: `MEMBER_GIT_ENV`, `GIT_ prefix` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
 
 ### release-changelog-in-payload
 
