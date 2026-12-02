@@ -6,6 +6,7 @@
 use super::close_surfaces;
 use crate::ere::Ere;
 use crate::exit;
+use crate::gates::release_bump as rb;
 use crate::proc::{self, Stderr};
 use crate::programs;
 use crate::walk;
@@ -19,6 +20,7 @@ pub const KNOBS: &[&str] = &[
     "GATE_SDK_NATIVE_BIN",
     "GATE_SDK_PAYLOAD_LICENSE",
     "GATE_SDK_PAYLOAD_RECIPES",
+    "GATE_SDK_PAYLOAD_NOTES",
     "GATE_SDK_PAYLOAD_WITHHOLD",
     "GATE_SDK_SPEC_BASE_URL",
     INSTALLER_KNOB,
@@ -219,6 +221,8 @@ fn pack(args: &[String], scratch: &mut Scratch) -> Result<String, Refusal> {
         }
         pack_tracked(&commit, dir, into, &[])?;
     }
+    let notes = release_notes(".", &commit, &walk::knob_scalar("GATE_SDK_PAYLOAD_NOTES").map_err(refuse)?)?;
+    place_notes(&asm, &notes)?;
 
     // spec: gate-sdk/SPEC.md §Consumer payload — one declared shape reaching every root the loop
     // yields, so the shipped set stays derived from the governed one; a per-kit roster would be the
@@ -426,6 +430,53 @@ fn recipe_plan(asm: &str, pairs: &[(String, String)]) -> Result<Vec<(String, Str
     Ok(out)
 }
 
+// spec: installer/SPEC.md §The packer — each tracked file directly in the directory whose
+// `release:` key the releases table's reader answers non-empty, by its own name; an empty knob
+// carries none, and a directory holding no note refuses
+fn release_notes(repo: &str, commit: &str, dir: &str) -> Result<Vec<(String, Vec<u8>)>, Refusal> {
+    let dir = dir.trim().trim_end_matches('/');
+    if dir.is_empty() {
+        return Ok(Vec::new());
+    }
+    // path-dialect-exempt: a git pathspec, whose trailing slash lists the tree's children
+    let listing = crate::listing::names(Some(repo), &["ls-tree", "-z", "--name-only", commit, "--", &format!("{}/", dir)])
+        .map_err(|e| fail(e.text_or(|code| format!("git ls-tree failed listing {} (exit {:?})", dir, code))))?;
+    let mut out = Vec::new();
+    for path in &listing {
+        let path = path.as_str();
+        let Some(bytes) = tracked_file(repo, commit, path)? else {
+            continue;
+        };
+        if rb::front_matter_release(&String::from_utf8_lossy(&bytes)).is_some_and(|v| !v.is_empty()) {
+            out.push((path.rsplit('/').next().unwrap_or(path).to_string(), bytes));
+        }
+    }
+    if out.is_empty() {
+        return Err(refuse_help(
+            format!(
+                "GATE_SDK_PAYLOAD_NOTES names {}, which holds no release note at {}.",
+                dir,
+                &commit[..12.min(commit.len())]
+            ),
+            &["a note is a file directly in the directory whose front matter carries a non-empty `release:` key: name the directory holding them, or set the knob empty to carry none."],
+        ));
+    }
+    Ok(out)
+}
+
+fn place_notes(asm: &str, notes: &[(String, Vec<u8>)]) -> Result<(), Refusal> {
+    if notes.is_empty() {
+        return Ok(());
+    }
+    let into = format!("{}/release-notes", asm);
+    mkdir(&into)?;
+    for (name, bytes) in notes {
+        let path = format!("{}/{}", into, name);
+        std::fs::write(&path, bytes).map_err(|e| fail(format!("cannot write {}: {}", path, e)))?;
+    }
+    Ok(())
+}
+
 fn tracked_under(commit: &str, dir: &str) -> Result<bool, Refusal> {
     if dir.is_empty() {
         return Ok(false);
@@ -579,6 +630,10 @@ fn footprint(root: &str, artifacts: &str, installer: &str) -> Result<Vec<String>
         if let Some(p) = inside(root, dir.trim().trim_end_matches('/')) {
             spec.push(p);
         }
+    }
+    let notes = walk::knob_scalar("GATE_SDK_PAYLOAD_NOTES").map_err(refuse)?;
+    if let Some(p) = inside(root, notes.trim().trim_end_matches('/')).filter(|_| !notes.trim().is_empty()) {
+        spec.push(p);
     }
     if !artifacts.is_empty() {
         let roster = walk::knob_scalar("GATE_SDK_NATIVE_TARGETS_FILE").map_err(refuse)?;
@@ -1204,6 +1259,38 @@ mod tests {
         assert!(!tracked_under("HEAD", "no-such-recipe-dir").expect("the probe failed"));
         assert!(!tracked_under("HEAD", "").expect("the probe failed"));
         assert!(tracked_under("HEAD", "src").expect("the probe failed"));
+    }
+
+    // spec: installer/SPEC.md §The packer — a note is a direct child with a non-empty `release:`
+    // key; a directory holding only a post without one refuses at 2, and an empty knob carries none
+    #[test]
+    fn the_notes_step_carries_keyed_files_alone_and_a_noteless_directory_refuses() {
+        let dir = std::env::temp_dir().join(format!("pack-installer-notes-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        for d in ["posts/nested", "bare"] {
+            std::fs::create_dir_all(dir.join(d)).expect("mk");
+        }
+        std::fs::write(dir.join("posts/2026-01-02-one.md"), "---\nrelease: v0.1.0\n---\n# One\n").expect("w");
+        std::fs::write(dir.join("posts/2026-01-01-intro.md"), "# Intro, no front matter\n").expect("w");
+        std::fs::write(dir.join("posts/2026-01-03-blank.md"), "---\nrelease:\n---\n").expect("w");
+        std::fs::write(dir.join("posts/nested/2026-01-04-deep.md"), "---\nrelease: v0.2.0\n---\n").expect("w");
+        std::fs::write(dir.join("bare/2026-01-01-post.md"), "---\ntitle: a post\n---\n").expect("w");
+        let repo = dir.display().to_string();
+        let git_in = |a: &[&str]| {
+            let mut v = vec!["-C", repo.as_str(), "-c", "user.email=t@t.invalid", "-c", "user.name=t"];
+            v.extend_from_slice(a);
+            proc::run(&programs::GIT, &v).expect("git").stdout().is_some()
+        };
+        assert!(git_in(&["init", "-q"]) && git_in(&["add", "posts", "bare"]) && git_in(&["commit", "-qm", "base"]));
+        let carried = release_notes(&repo, "HEAD", "posts/").map(|n| n.into_iter().map(|(name, _)| name).collect::<Vec<_>>());
+        let refused = release_notes(&repo, "HEAD", "bare").err();
+        let empty = release_notes(&repo, "HEAD", " ").map(|n| n.len());
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(carried.expect("posts carries"), vec!["2026-01-02-one.md".to_string()]);
+        let refused = refused.expect("a noteless directory refuses");
+        assert_eq!(refused.status, exit::REFUSED);
+        assert!(refused.cause.contains("GATE_SDK_PAYLOAD_NOTES names bare"), "{}", refused.cause);
+        assert_eq!(empty.expect("the empty knob refused"), 0);
     }
 
     // spec: installer/SPEC.md §The packer — a set knob naming no regular file tracked at the commit

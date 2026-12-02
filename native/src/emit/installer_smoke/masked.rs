@@ -23,6 +23,43 @@ pub(super) fn untouched(c: &str, seed: &str) -> Result<bool, Outcome> {
     Ok(tree(c)? == seed && porcelain(c)?.is_empty() && !is_file(&format!("{}/checkwright.lock", c)))
 }
 
+// spec: installer/SPEC.md §The packer — the carried set is exactly the bound directory's files
+// keyed `release:` non-empty, each byte-equal to its tracked copy; an empty binding carries none
+fn release_notes(state: &Run, carried: &str) -> Result<usize, Outcome> {
+    let dir = walk::knob_scalar("GATE_SDK_PAYLOAD_NOTES").map_err(fail)?;
+    let dir = dir.trim().trim_end_matches('/');
+    let mut want: Vec<(String, Vec<u8>)> = Vec::new();
+    if !dir.is_empty() {
+        let from = format!("{}/{}", state.root, dir);
+        for (name, is_dir) in walk::list_dir(Path::new(&from)).map_err(fail)? {
+            let bytes = if is_dir { None } else { std::fs::read(format!("{}/{}", from, name)).ok() };
+            let Some(bytes) = bytes else { continue };
+            if crate::gates::release_bump::front_matter_release(&String::from_utf8_lossy(&bytes)).is_some_and(|v| !v.is_empty()) {
+                want.push((name, bytes));
+            }
+        }
+    }
+    let got: Vec<String> = walk::list_dir(Path::new(carried)).unwrap_or_default().into_iter().map(|(n, _)| n).collect();
+    let mut names: Vec<&String> = want.iter().map(|(n, _)| n).collect();
+    names.sort();
+    let mut have: Vec<&String> = got.iter().collect();
+    have.sort();
+    if names != have {
+        return Err(fail(format!(
+            "the packed release-notes/ holds [{}] where {} keys [{}] — the packer carried a file that is no note, or dropped a note",
+            have.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(" "),
+            if dir.is_empty() { "an empty GATE_SDK_PAYLOAD_NOTES" } else { dir },
+            names.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(" ")
+        )));
+    }
+    for (name, bytes) in &want {
+        if std::fs::read(format!("{}/{}", carried, name)).ok().as_ref() != Some(bytes) {
+            return Err(fail(format!("the packed release note {} differs from its tracked copy — the packer rewrote it", name)));
+        }
+    }
+    Ok(want.len())
+}
+
 // spec: installer/SPEC.md §The consumer smoke — the artifact-less leg drives the packer's own
 // artifact-free output: the license placement read off it, then one bootstrap refusal for init,
 // doctor, diff and a bare invocation, naming the platform and writing nothing
@@ -67,6 +104,8 @@ pub(super) fn artifact_less(state: &mut Run) -> Step {
         return Err(fail("the packed payload carries no kit README, so the license assertion checked nothing"));
     }
     say(&format!("license: the package root and {} packed kit root(s) carry the repository's LICENSE", licensed));
+    let notes = release_notes(state, &format!("{}/package/release-notes", bare))?;
+    say(&format!("release notes: the package root carries the {} keyed note(s), byte for byte, and no other file", notes));
     let c = consumer(state, "artifact-less")?;
     let seed = tree(&c)?;
     let entry = Entry::Extracted(format!("{}/package", bare));

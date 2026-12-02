@@ -17,6 +17,7 @@
     "bin/",
     "payload/",
     "recipes/",
+    "release-notes/",
     "profiles.list",
     "README.md",
     "LICENSE"

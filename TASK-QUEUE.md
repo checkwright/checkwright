@@ -28,7 +28,7 @@
 
 ### release-changelog-in-payload
 
-[spec: SPEC-payload-release-notes.md]
+[spec: installer/SPEC.md]
 
 A release ships no changelog in its payload: the dated note is in-tree at the tag under `docs/posts/`, and its machine-readable twin is the GitHub Release body (installer/SPEC.md §The release body), so an adopter diffs the release post by hand. Adopter-asked. The record digests the Release's assets, so it cannot ride inside the payload it describes, while the note can.
 

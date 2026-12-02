@@ -20,6 +20,7 @@ GATE_SDK_PAYLOAD_RECIPES[openspec] = companion/openspec/recipe
 GATE_SDK_PAYLOAD_RECIPES[openspec-lifecycle] = companion/openspec/lifecycle
 GATE_SDK_PAYLOAD_RECIPES[openspec-overlap] = companion/openspec/overlap
 GATE_SDK_PAYLOAD_RECIPES[speckit] = companion/speckit/recipe
+GATE_SDK_PAYLOAD_NOTES = docs/posts
 
 # spec: gate-sdk/SPEC.md §check-shellcheck — this repo ships shell under no kit root: the installer's two bootstraps, its consumer smoke, and the hosted one-line install script `docs/install.sh`, the only direct `*.sh` member of `docs`; name them so the lint that governs every other script in the tree governs these too
 GATE_SDK_LINT_EXTRA_DIRS = installer/bin installer/consumer-smoke docs
