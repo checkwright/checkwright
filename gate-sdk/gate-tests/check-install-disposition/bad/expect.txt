@@ -2,5 +2,6 @@ check-delta.sh: 0 '# install:' line(s) where a gate declares exactly one
 check-eta.sh: armed-by names 'ALPHA_KIT_ARMING', which no static kit declares
 check-theta.sh: armed-by 'content' names no knob after it
 check-iota.sh: armed-by names GATE_SDK_MSG_PATTERN_FILES, a gate-sdk knob
+check-kappa.sh: requires names GATE_SDK_QUEUE_FILE, a gate-sdk knob
 check-zeta.gate: declares zero-config but alpha-kit/smoke/install.sh does not register it
 native/src/installer/recipe.rs:7: literal gate name

@@ -1,3 +1,4 @@
 INSTALL-DISPOSITION: clean
 2 arming declaration(s) naming their kit's own knob
+1 requirement declaration(s) naming a coupled knob of their kit's own
 recipe de-literalization checked: no

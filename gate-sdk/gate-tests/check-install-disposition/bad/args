@@ -5,5 +5,5 @@
 # check-zeta.gate does the same through the descriptor spelling (B), and the
 # stand-in recipe carries literal gate names beside a §-prefixed section
 # citation that registers nothing (C), and check-eta arms on a knob no static
-# kit declares (D).
+# kit declares (D), and check-kappa requires a path through another kit's knob (E).
 .

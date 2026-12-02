@@ -6,5 +6,6 @@
 # registered in its smoke roster, and the tree ships no installer at all, which
 # is the vendored-consumer shape assertion C skips and reports on the clean line.
 # The kit root is named for a static kit so check-omega's arming declaration can
-# name a knob that kit declares (D).
+# name a knob that kit declares (D), and check-rho's requirement a coupled knob
+# of that kit's own (E).
 .

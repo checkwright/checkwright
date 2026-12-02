@@ -42,16 +42,6 @@ Validate re-runs locally the suites CI just passed on the same commit, 24 minute
 
 **Cost while deferred:** every validate re-buys suite runs CI already judged. About one iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Owner lookup: `reuses CI`, `identical tree` in this file and the disposed-findings record, none; the icebox's [gate-battery-result-cache](#gate-battery-result-cache) and [validate-suite-wall-clock-unowned](#validate-suite-wall-clock-unowned) are adjacent; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
-### installer-queue-seed-keying
-
-[spec: SPEC-installer-queue-seed-keying.md]
-
-A defect, adopter-measured on v0.62.0: the queue seed is keyed on `needs_queue` (canon-kit, lifecycle-kit, queue-kit), yet canon-kit's gates read an absent queue as not applicable (canon-kit/SPEC.md §check-amendment-queue, *An absent queue file is an absent subject*), so a canon-kit selection without queue-kit is seeded a skeleton `TASK-QUEUE.md`.
-
-**Deliverable:** design-pending, a feature: the seed keyed on a gate registered at install that reads the file, as the agent-file block is keyed, and spec settles whether `update` re-creates a create-once seed the lock recorded and the adopter deleted, or reads the deletion as a decline. Installer-smoke cases.
-
-**Cost while deferred:** such an adopter deletes a seed it never wanted, and may meet it again at update. About half a build session with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Re-verified at `native/src/installer/recipe.rs` `needs_queue`. Owner lookup: `needs_queue`, `queue seed` in this file and the disposed-findings record, none; owner installer/SPEC.md §What init seeds.
-
 ### init-doctrine-only-mode
 
 [spec: SPEC-init-doctrine-only-mode.md] [roadmap: next/adoption] [roadmap-summary: Take the delivery doctrine alone, with no other kit, seed or commit.]
@@ -1306,4 +1296,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 - validate-concurrent-with-ci
 - init-agent-file-knob
+- installer-queue-seed-keying
 

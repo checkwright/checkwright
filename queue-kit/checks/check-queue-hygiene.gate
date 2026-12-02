@@ -1,3 +1,4 @@
 # graph: couples=knob:QUEUE_KIT_QUEUE_FILE dir=one valve=none tier=precommit
+# requires: knob:QUEUE_KIT_QUEUE_FILE
 # install: zero-config
 # spec: queue-kit/SPEC.md §check-queue-hygiene — the queue holds only tasks, tags, and structure: no HTML comments, no duplicate lines, no column-0 prose outside an entry, no line-number cites, no -S pickaxe on the queue, no malformed recurrence date

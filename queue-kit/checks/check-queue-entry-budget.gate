@@ -1,3 +1,4 @@
 # graph: couples=knob:QUEUE_KIT_QUEUE_FILE dir=one valve=none tier=precommit
+# requires: knob:QUEUE_KIT_QUEUE_FILE
 # install: on-surface
 # spec: queue-kit/SPEC.md §check-queue-entry-budget — a deferred entry is a costed filing: bounded above so it is not an inlined amendment, bounded below so it is not a flag-and-skip, and bounded in what it may displace; an icebox entry is its heading and one sentence
