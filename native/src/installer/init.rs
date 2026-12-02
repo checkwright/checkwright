@@ -1290,10 +1290,11 @@ fn vendor_doctrine(pkg: &Package, f: &Flags, root: &Path) -> Result<i32, Refusal
 
     // spec: installer/SPEC.md §The doctrine-only install — nothing to change is a manifest unchanged
     // and no written path differing from the index, so a staged prior run reads as unchanged
-    let paths: Vec<&str> = stage.iter().map(String::as_str).collect();
-    let status = crate::listing::status(Some(&root.to_string_lossy()), &paths)
+    let status = super::git_batched(root, &["status", "--porcelain", "-z", "--no-renames"], &stage)
+        .map_err(|e| refuse(format!("could not read the install's own status: {}", e), "", exit::TOOL))?;
+    let entries = crate::listing::decode(&status)
         .map_err(|e| refuse(format!("could not read the install's own status: {}", e.text()), "", exit::TOOL))?;
-    let moved = status.iter().any(|s| s.code.as_bytes().get(1).is_some_and(|b| *b != b' '));
+    let moved = entries.iter().any(|entry| entry.as_bytes().get(1).is_some_and(|b| *b != b' '));
     let changed = moved || std::fs::read(&lock_path).ok().as_deref() != Some(text.as_bytes());
     install::write_atomically(&lock_path, text.as_bytes())
         .map_err(|e| refuse(format!("could not write {}: {}", lock::FILE, e), "", exit::TOOL))?;
