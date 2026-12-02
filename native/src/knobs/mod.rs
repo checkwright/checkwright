@@ -277,7 +277,7 @@ fn is_suffix(s: &str) -> bool {
 }
 
 // spec: gate-sdk/SPEC.md §The knob file — what a kit validator reads: each row's resolved value beside
-// its origin
+// its origin, and each underived declared family's members keyed by suffix under its prefix
 pub type Values = BTreeMap<&'static str, (Value, Origin)>;
 
 pub type Validator = fn(&Values) -> Vec<String>;
@@ -1079,6 +1079,13 @@ fn validated(kit: &'static Kit) -> Result<(), String> {
         let mut values = Values::new();
         for row in kit.rows {
             values.insert(row.name, lookup(row.name)?);
+        }
+        for fam in kit.families.iter().filter(|f| f.derive.is_none()) {
+            let members = declared_family(kit, fam)?
+                .into_iter()
+                .filter_map(|(n, v)| n.strip_prefix(fam.prefix).map(|s| (s.to_string(), v)))
+                .collect();
+            values.insert(fam.prefix, (Value::Keyed(members), Origin::Default));
         }
         let findings = check(&values);
         if findings.is_empty() {

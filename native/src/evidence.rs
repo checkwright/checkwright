@@ -209,6 +209,58 @@ fn libtest_lines(text: &str) -> Vec<String> {
     out
 }
 
+// spec: evidence-kit/SPEC.md §The evidence adapters — `<seconds>`: digits, then an optional `.` and more digits
+pub fn is_decimal(s: &str) -> bool {
+    let (whole, frac) = s.split_once('.').unwrap_or((s, "0"));
+    is_digits(whole) && is_digits(frac)
+}
+
+// spec: evidence-kit/SPEC.md §The evidence adapters — a parsed line's scenario and status, its first
+// two fields
+pub fn scenario_status(line: &str) -> Option<(&str, &str)> {
+    let mut f = line.split_whitespace();
+    Some((f.next()?, f.next().unwrap_or("")))
+}
+
+// spec: evidence-kit/SPEC.md §The evidence adapters — the line's `time=` where its third field is of
+// the timing form, else none
+pub fn line_time(line: &str) -> Option<&str> {
+    line.split_whitespace().nth(2)?.strip_prefix("time=").filter(|t| is_decimal(t))
+}
+
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — the flake reading: each scenario whose status
+// differs across the runs, with its status per run in run order, `absent` where a run did not
+// observe it; within one run the last observation wins
+pub fn flaky(runs: &[Vec<String>]) -> Vec<(String, Vec<String>)> {
+    let mut names: Vec<&str> = Vec::new();
+    let statuses: Vec<Vec<(&str, &str)>> = runs
+        .iter()
+        .map(|lines| {
+            let mut seen: Vec<(&str, &str)> = Vec::new();
+            for (sc, st) in lines.iter().filter_map(|l| scenario_status(l)) {
+                if !names.contains(&sc) {
+                    names.push(sc);
+                }
+                match seen.iter_mut().find(|(k, _)| *k == sc) {
+                    Some(slot) => slot.1 = st,
+                    None => seen.push((sc, st)),
+                }
+            }
+            seen
+        })
+        .collect();
+    names
+        .into_iter()
+        .filter_map(|sc| {
+            let row: Vec<String> = statuses
+                .iter()
+                .map(|run| run.iter().find(|(k, _)| *k == sc).map_or("absent", |(_, s)| *s).to_string())
+                .collect();
+            row.iter().any(|s| *s != row[0]).then(|| (sc.to_string(), row))
+        })
+        .collect()
+}
+
 // spec: evidence-kit/SPEC.md §bin/diff-baseline.sh — the shared per-scenario diff's findings and its
 // verdict, non-zero the moment a new failure fires
 pub struct Diff {
@@ -1000,6 +1052,45 @@ mod tests {
         assert!(since.contains("collides with EVIDENCE_KIT_CONTROL_SINCE"), "{}", since);
         let missing = controls(&["gone".to_string()], &[], &["unit".to_string()]).1.join("; ");
         assert!(missing.contains("has no EVIDENCE_KIT_CONTROL_gone declaration"), "{}", missing);
+    }
+
+    // spec: evidence-kit/SPEC.md §The evidence adapters — a third field of the timing form is a time,
+    // any other carries none, and the diff reads a timed line as an untimed one
+    #[test]
+    fn a_time_field_is_read_only_in_its_form_and_never_by_the_diff() {
+        assert_eq!(line_time("t pass time=0.25"), Some("0.25"));
+        assert_eq!(line_time("t fail time=3"), Some("3"));
+        for bare in ["t pass", "t pass time=", "t pass time=.5", "t pass time=1.", "t pass time=-1", "t pass time=1e3", "t pass 0.5"] {
+            assert_eq!(line_time(bare), None, "{}", bare);
+        }
+        let base = "# b\nunit t pass\nunit u fail\n";
+        for observed in ["t pass time=9.5\nu pass time=0.1\n", "t pass\nu pass\n"] {
+            let d = diff(base, "unit", observed, "");
+            assert!(!d.new_failure && d.findings == vec!["recovery unit u".to_string()], "{:?}", d.findings);
+        }
+    }
+
+    // spec: evidence-kit/SPEC.md §bin/run-validate.sh — a scenario is flaky where its status differs
+    // across the runs, an unobserved one reads absent, and a steady one is no reading
+    #[test]
+    fn the_flake_reading_names_each_scenario_whose_status_differs() {
+        let run = |s: &[&str]| s.iter().map(|l| l.to_string()).collect::<Vec<_>>();
+        let got = flaky(&[
+            run(&["a pass time=1", "b fail", "c pass", "d pass"]),
+            run(&["a pass", "b pass", "c pass", "d fail", "d pass"]),
+            run(&["a pass", "b fail", "e ignore"]),
+        ]);
+        let want = |sc: &str, st: &[&str]| (sc.to_string(), st.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+        assert_eq!(
+            got,
+            vec![
+                want("b", &["fail", "pass", "fail"]),
+                want("c", &["pass", "pass", "absent"]),
+                want("d", &["pass", "pass", "absent"]),
+                want("e", &["absent", "absent", "ignore"]),
+            ]
+        );
+        assert!(flaky(&[run(&["a pass"])]).is_empty(), "one run has nothing to differ from");
     }
 
     #[test]

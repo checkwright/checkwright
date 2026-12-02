@@ -52,6 +52,7 @@ pub mod md_unwrap;
 pub mod merge_test_shards;
 pub mod merge_test_stack;
 pub mod parse_gates_log;
+pub mod parse_libtest_json;
 pub mod overhead_meter;
 pub mod pack_installer;
 pub mod parse_smoke_log;
@@ -869,9 +870,8 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         Arm::Emit(update_notice::emit, Grammar::Flags(&[])),
         update_notice::KNOBS,
     ),
-    // spec: evidence-kit/SPEC.md §Layout and configuration — the two parser adapters, reached as
-    // the *value* of `EVIDENCE_KIT_PARSER_<suite>` rather than as a named adapter spec: gate-
-    // sdk/SPEC.md §The non-gate arm — both rosters are empty of the `--emit-md-section` kind, not
+    // spec: evidence-kit/SPEC.md §Layout and configuration — the three parser arms, reached as the
+    // *value* of `EVIDENCE_KIT_PARSER_<suite>` rather than as a named adapter
     (
         "--emit-parse-gates-log",
         Arm::Emit(parse_gates_log::emit, Grammar::Parsed(parse_gates_log::USAGE)),
@@ -881,6 +881,11 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         "--emit-parse-smoke-log",
         Arm::Emit(parse_smoke_log::emit, Grammar::Parsed(parse_smoke_log::USAGE)),
         parse_smoke_log::KNOBS,
+    ),
+    (
+        "--emit-parse-libtest-json",
+        Arm::Emit(parse_libtest_json::emit, Grammar::Parsed(parse_libtest_json::USAGE)),
+        parse_libtest_json::KNOBS,
     ),
     // spec: context-kit/SPEC.md §bin/env-probe — an action that reports, so an `Arm::Emit`: both
     // its failures are already exit 2 or 3, which is the variant's own collapse. Its one declared knob

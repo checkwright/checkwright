@@ -59,6 +59,8 @@ Vendor the kit beside [gate-sdk](https://github.com/checkwright/checkwright/tree
 
 2. Test controls — to prove a recorded test can fail, name it in `EVIDENCE_KIT_CONTROLS` with an `EVIDENCE_KIT_CONTROL_<name> = <suite> <scenario> <VAR>=<value>` declaration whose assignments re-introduce the defect it catches, and register `check-test-control`. `--run-validate` then re-runs the suite under those assignments and records whether the test went red. See [SPEC.md §Test controls](SPEC.md#test-controls).
 
+3. Test-time hygiene — to read a suite's slow or flaky tests, set `EVIDENCE_KIT_TIME_BUDGET_<suite>` to a per-test ceiling in seconds, under a parser that emits `time=` (`--emit parse-libtest-json` for libtest's JSON form), and `EVIDENCE_KIT_FLAKE_RUNS_<suite>` to a number of observation re-runs. `--run-validate` prints each reading and, with `EVIDENCE_KIT_HYGIENE_ACTION = fail`, exits 1 on one. See [SPEC.md §bin/run-validate.sh](SPEC.md#binrun-validatesh).
+
 ## Test
 
 Run this arm with the gate binary `GATE_SDK_NATIVE_BIN` names, where `init` places it. In PowerShell, spell the line `./scripts/checkwright-gates <arm>` at the repository root, with `.exe` on native Windows:

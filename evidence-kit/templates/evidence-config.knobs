@@ -6,3 +6,10 @@
 
 # spec: evidence-kit/SPEC.md §check-test-control — the since commit where the state file carries no iteration start; default empty (the new-test assertion disarmed)
 # EVIDENCE_KIT_CONTROL_SINCE = <revision>
+
+# spec: evidence-kit/SPEC.md §bin/run-validate.sh — a suite's per-test time budget in seconds and its flake re-run count; default unset (no reading)
+# EVIDENCE_KIT_TIME_BUDGET_<suite> = <seconds>
+# EVIDENCE_KIT_FLAKE_RUNS_<suite> = <count>
+
+# spec: evidence-kit/SPEC.md §Layout and configuration — whether a hygiene reading reports or fails the run; default report
+# EVIDENCE_KIT_HYGIENE_ACTION = fail

@@ -26,7 +26,9 @@ The kit's table validator refuses at exit 2, so a broken config gates nothing, w
 - a `EVIDENCE_KIT_REUSE_IGNORE` element is no plain tree-relative pathspec: it is empty, or opens with `:`, magic the reuse read adds itself, or with `/`;
 - `EVIDENCE_KIT_IMPORTED_RUNS` is neither `refuse` nor `accept`;
 - `EVIDENCE_KIT_TREE_UNTRACKED` is neither `ignore` nor `count`;
-- a word of `EVIDENCE_KIT_VERIFY_REQUIRE` is neither `head` nor `verdict`.
+- a word of `EVIDENCE_KIT_VERIFY_REQUIRE` is neither `head` nor `verdict`;
+- an `EVIDENCE_KIT_TIME_BUDGET_<suite>` member is not a positive decimal, an `EVIDENCE_KIT_FLAKE_RUNS_<suite>` member not a positive integer, or `EVIDENCE_KIT_HYGIENE_ACTION` neither `report` nor `fail`;
+- a member of either hygiene family has a suffix naming no suite in `EVIDENCE_KIT_SUITES`, since a mistyped suite would otherwise arm nothing.
 
 Knobs, this repo's surface names as defaults:
 
@@ -35,7 +37,7 @@ Knobs, this repo's surface names as defaults:
 - `EVIDENCE_KIT_RUN_<suite>` — the command that runs a suite, captured to a log under `EVIDENCE_KIT_TMP_DIR`. A **declared family**: each fixture suite has a derived member, and every other suite's member is the consumer's to set. A file or exported member of the same name replaces a derived one.
   - The derived member reads the same three inputs and `GATE_SDK_NATIVE_BIN`. It is the fixture runner over the suite's tests directory and, when one exists, its checks directory, on the binary door: `<door> --run-gate-tests <tests-dir> <checks-dir>`, the door spelled by gate-sdk's `gate_native_bin_spelled` rule.
   - The directories are spelled relative to the working directory, and the door's relative value is read against it as the binary reads every relative knob. So `--run-validate` spawns the member in the one directory both are bound to, the tree's root: the toplevel a front end changes to, or a directory below it. A directory below the tree root reads as a root of its own, its manifest included.
-- `EVIDENCE_KIT_PARSER` — a parser adapter name or a consumer command mapping a captured log to `<scenario> <pass|fail|ignore>` lines; default `exit-code`.
+- `EVIDENCE_KIT_PARSER` — a parser adapter name or a consumer command mapping a captured log to `<scenario> <pass|fail|ignore> [time=<seconds>]` lines (§The evidence adapters); default `exit-code`.
 - `EVIDENCE_KIT_PARSER_<suite>` — a per-suite parser override with the same value grammar; a declared family with no derived member. An unset suite falls through to the global knob, and an override resolving *empty* falls through too. The parser rules follow the roster.
 - `EVIDENCE_KIT_SCENARIO_GLOBS` — optional per-suite globs; configuring one arms the manifest↔disk set-equality assertion for that suite.
 - `EVIDENCE_KIT_BASELINE_FILE` (default `${GATE_SDK_WORKFLOW_DIR:-.workflow}/validate-baseline.txt`), `EVIDENCE_KIT_MANIFEST_FILE` (default `${GATE_SDK_WORKFLOW_DIR:-.workflow}/validate-evidence.txt`), `EVIDENCE_KIT_SKIP_FILE` (default `${GATE_SDK_WORKFLOW_DIR:-.workflow}/validate-skips.txt`). The skip file is the side-channel a consumer harness writes when it self-skips a scenario (§bin/diff-baseline.sh).
@@ -54,14 +56,17 @@ Knobs, this repo's surface names as defaults:
 - `EVIDENCE_KIT_REUSE_IGNORE` (array of git pathspecs, default empty): the paths whose difference between a line's commit and `HEAD` does not stop a reuse. Empty requires identical content.
 - `EVIDENCE_KIT_CONTROLS` — the ordered test-control names (§Test controls); default empty, which runs no control and arms none of `check-test-control`'s assertions, so a consumer selects the feature by declaring one.
 - `EVIDENCE_KIT_CONTROL_<name>` — a control's declaration, `<suite> <scenario> <VAR>=<value> [<VAR>=<value> …]` (§Test controls); a declared family with no derived member.
+- `EVIDENCE_KIT_TIME_BUDGET_<suite>` — the per-test time budget, in seconds, as a positive decimal (§bin/run-validate.sh, *The time budget*). No member is derived, so a suite with none set reads no budget.
+- `EVIDENCE_KIT_FLAKE_RUNS_<suite>` — the number of observation re-runs, a positive integer (§bin/run-validate.sh, *The flake reading*). No member is derived, so a suite with none set is not re-run.
+- `EVIDENCE_KIT_HYGIENE_ACTION` — `report` or `fail`, default `report`: what an over-budget, no-timing or flaky reading does. Under `report` the reading prints in the verdict output and the exit is unchanged; under `fail` any such reading exits 1, as a control witnessing no red does. With the two families unset no reading is taken, so the selectable set is three settings: off, `report` and `fail`.
 - `EVIDENCE_KIT_CONTROL_SINCE` — the revision `check-test-control` (B) judges new tests against where the state file carries no iteration start (§check-test-control); default empty.
 - `EVIDENCE_KIT_PERMANENT_SLUGS` — blocking slugs that satisfy baseline liveness without a live queue task; default empty.
 - `EVIDENCE_KIT_DONE_SECTION` — the queue section whose entries are finished, so a blocking slug found only there is stale; default `Done` (queue-kit's).
 - `EVIDENCE_KIT_RUNNER_DOC` (default `README.md`, resolved against the git toplevel) — the doc whose battery-roster block `check-battery-roster` holds against the suite roster. It is gate-local: nothing in the validate run path reads it. The name mirrors gate-sdk's `GATE_SDK_RUNNER_DOC`, since in a tree vendoring both kits the two name the same physical doc for two different assertions.
 
-**The three declared families** are `EVIDENCE_KIT_RUN_<suite>`, `EVIDENCE_KIT_PARSER_<suite>` and `EVIDENCE_KIT_CONTROL_<name>`, the second named to mirror the first (gate-sdk/SPEC.md §The knob file). A family is a *resolution set, never a roster*: the suite roster is `EVIDENCE_KIT_SUITES` and the control roster `EVIDENCE_KIT_CONTROLS`, and the family answers *what is this member's value*. A declared row the prefix spells is excluded from its family. `EVIDENCE_KIT_RUN_ID` is the run-id row and never a member, so a suite literally named `ID` has no run member and `--run-validate` refuses it. `EVIDENCE_KIT_CONTROL_SINCE` is the since-commit row, so a control named `SINCE` has no member, and the declaration parser names that collision rather than reporting an unresolved member.
+**The five declared families** are `EVIDENCE_KIT_RUN_<suite>`, `EVIDENCE_KIT_PARSER_<suite>`, `EVIDENCE_KIT_CONTROL_<name>`, `EVIDENCE_KIT_TIME_BUDGET_<suite>` and `EVIDENCE_KIT_FLAKE_RUNS_<suite>`, the second named to mirror the first (gate-sdk/SPEC.md §The knob file). A family is a *resolution set, never a roster*: the suite roster is `EVIDENCE_KIT_SUITES` and the control roster `EVIDENCE_KIT_CONTROLS`, and the family answers *what is this member's value*. A declared row the prefix spells is excluded from its family. `EVIDENCE_KIT_RUN_ID` is the run-id row and never a member, so a suite literally named `ID` has no run member and `--run-validate` refuses it. `EVIDENCE_KIT_CONTROL_SINCE` is the since-commit row, so a control named `SINCE` has no member, and the declaration parser names that collision rather than reporting an unresolved member.
 
-**Suite granularity is a floor, not a ceiling.** A suite whose runner reports per-case results carries a parser that says so, while its siblings keep the global adapter. The kit ships two parser arms a consumer names in the knob instead of authoring a script, `--emit parse-gates-log` and `--emit parse-smoke-log`. Both declare an empty knob roster and read their operands off argv, so a consumer has no enabling configuration to forget (gate-sdk/SPEC.md §The non-gate arm). A log that does not resolve is exit 2 for either (3 where it is there and unreadable), and an argument vector the arm cannot parse is exit 2.
+**Suite granularity is a floor, not a ceiling.** A suite whose runner reports per-case results carries a parser that says so, while its siblings keep the global adapter. The kit ships three parser arms a consumer names in the knob instead of authoring a script, `--emit parse-gates-log`, `--emit parse-smoke-log` and `--emit parse-libtest-json`. Each declares an empty knob roster and reads its operands off argv, so a consumer has no enabling configuration to forget (gate-sdk/SPEC.md §The non-gate arm). A log that does not resolve is exit 2 for any of them (3 where it is there and unreadable), and an argument vector the arm cannot parse is exit 2.
 
 **A value naming neither bundled adapter stays a consumer command the tools word-split and spawn** (§The evidence adapters), so an adopter points the knob anywhere. The shipped arms are reached as such values. Compiling them in as adapters would privilege them over a consumer's own and make the `--emit parse-*` arms unreachable through the path documented here.
 
@@ -89,6 +94,16 @@ The log arrives **last**, after everything the knob value spells, which §The ev
 
 **The attribution leans on fail-fast, not on the verdict, and that is its honest limit.** An arm is judged failed when the log reaches its header and neither a later header nor the run's own clean line follows. A smoke that gained a *non-fatal* failure path would read that arm as passing. The suite's verdict would still be right, because the arms behind a real abort are absent either way, and the blame would be wrong.
 
+**`parse-libtest-json`** is the value `bash gate-sdk/bin/run-gates.sh --emit parse-libtest-json`. It maps libtest's JSON event stream (`--format json`) to one scenario per test.
+
+- It reads each line that parses as a JSON object with `"type": "test"` and a terminal `event`: `ok` is `pass`, `failed` and `timeout` are `fail`, and `ignored` is `ignore`.
+- It appends `time=` from the event's `exec_time` where the event carries one, which is under `--report-time`.
+- Every other line is skipped: a `suite` event, a `started` event, and cargo's own build output interleaved in the log.
+- A test is one line in first-seen order, its status its last terminal event, so a `timeout` the test outlives reads its final `ok`.
+- A log holding no test event is no error here; `--run-validate`'s produced-no-result guard owns it.
+
+**Honest limits.** libtest's JSON form and `--report-time` are unstable options (`-Z unstable-options`), so a consumer reaches them through a toolchain that admits them. A runner with a stable machine form, nextest's or a JUnit report, reaches the same field through a consumer command. A name two test binaries share collapses to its last event, as with `libtest`.
+
 ## Per-component contracts
 
 ### The evidence adapters
@@ -103,7 +118,7 @@ The two axes come from two surfaces: the queue header names the iteration, and t
 
 **The run key** is the queue header's iteration where it names one, else `EVIDENCE_KIT_RUN_ID`. lifecycle-kit's unnamed-iteration placeholder (lifecycle-kit/SPEC.md §check-stage-evidence) names none, so it never reaches a manifest line, and a run with no key is refused at the guards' exit 2 (§bin/run-validate.sh).
 
-**The parser adapters** map a captured log to `<scenario> <pass|fail|ignore>` lines:
+**The parser adapters** map a captured log to `<scenario> <pass|fail|ignore> [time=<seconds>]` lines. `<seconds>` is a non-negative decimal: digits, with an optional `.` and more digits. A line whose third field is not of that form carries no time, and the diff reads the first two fields alone, so a timed line diffs as an untimed one. The field is the kit's one timing format: a runner reaches it through whichever parser maps its output, and its one reader is the time budget (§bin/run-validate.sh). The adapters:
 
 - `libtest` reads per-test result lines (a Rust `cargo test` suite);
 - `exit-code` emits one scenario per suite, keyed off the suite command's exit status;
@@ -122,7 +137,7 @@ The two axes come from two surfaces: the queue header names the iteration, and t
 - The log path is **appended after everything the value spells**: a value carrying its own operands spells them first and the log arrives last.
 - Its exit status is not read: the scenario lines are its stdout whatever it exits with. A command that prints none, or cannot be spawned, leaves the produced-no-result guard to fail the run (§bin/run-validate.sh).
 
-**A third bare-name adapter beside `exit-code` and `libtest` is refused.** A kit-shipped parser is an `--emit` arm reached through the front-end, the convention gate-sdk/SPEC.md §The knob file names, which is how a parser value reaches `parse-gates-log` and `parse-smoke-log`. A consumer whose parser the kit does not ship keeps authoring a command, and that command extends the set rather than replacing a working default, since `exit-code` is the default.
+**A third bare-name adapter beside `exit-code` and `libtest` is refused.** A kit-shipped parser is an `--emit` arm reached through the front-end, the convention gate-sdk/SPEC.md §The knob file names, which is how a parser value reaches `parse-gates-log`, `parse-smoke-log` and `parse-libtest-json`. A consumer whose parser the kit does not ship keeps authoring a command, and that command extends the set rather than replacing a working default, since `exit-code` is the default.
 
 **Coverage.** Neither adapter is a gate, so their branches are covered by `gate-tests/evidence-lib.test.sh`, driven through the front-end. This repo's own wiring of the knob has a second suite, `scripts/gate-tests/evidence-parser-values.test.sh`, driven the same way. It drives the *configured value* rather than a hardcoded arm, so it notices a change that deletes a value's target.
 
@@ -292,10 +307,10 @@ A lock held by lifecycle-kit is refused. That kit would have to know this one's 
 The codified spine, bounded by the producer-liveness lock. In order:
 
 1. the guards, then the claim;
-2. per suite, first the reuse read where the consumer selects it (below), and only where it answers no, the optional pre-hook, then the suite run foreground, its log parsed and diffed per-scenario against the baseline's suite slice, then each of its test controls (§Test controls);
+2. per suite, first the reuse read where the consumer selects it (below). Only where it answers no does the suite run: the optional pre-hook, then the suite run foreground, its log parsed, diffed per-scenario against the baseline's suite slice and read against its time budget. Its flake re-runs follow, then each of its test controls (§Test controls);
 3. one evidence line per suite that ran, whose verdict is `clean` unless the diff finds a new failure, followed by one control line per control it ran.
 
-The lines batch under the tmp dir and reach the manifest in the single fold §Evidence manifest rules, so a suite never runs against a tree the spine has already written to. The spine never edits the baseline, never retries, and surfaces a non-zero suite exit verbatim. A log with no parseable result is a run failure, not an empty diff.
+The lines batch under the tmp dir and reach the manifest in the single fold §Evidence manifest rules, so a suite never runs against a tree the spine has already written to. The spine never edits the baseline and surfaces a non-zero suite exit verbatim. It never retries: a flake re-run observes and never decides (*The flake reading*, below). A log with no parseable result is a run failure, not an empty diff.
 
 **A suite may be reused instead of run.** Where `EVIDENCE_KIT_REUSE_SUITES` names the suite, the spine reads the manifest's line for it under the current run key, local or imported. It reuses that line when all of these hold:
 
@@ -304,7 +319,8 @@ The lines batch under the tmp dir and reach the manifest in the single fold §Ev
 - its `commit=` is `HEAD` or an ancestor of it;
 - `git diff --quiet <commit> HEAD -- .`, with one `:(exclude)<pathspec>` per `EVIDENCE_KIT_REUSE_IGNORE` element, exits 0 and the tracked worktree reads clean, so the content the suite would run on is the content that line judged outside the declared paths;
 - its date is the run's date;
-- no `EVIDENCE_KIT_CONTROLS` entry names the suite, since an imported line carries no control line and a reused one would leave the control unwitnessed.
+- no `EVIDENCE_KIT_CONTROLS` entry names the suite, since an imported line carries no control line and a reused one would leave the control unwitnessed;
+- no `EVIDENCE_KIT_TIME_BUDGET_<suite>` or `EVIDENCE_KIT_FLAKE_RUNS_<suite>` member is set for the suite, since a line carries neither reading and a suite carrying a budget or flake member is not reused: its readings are always taken from a run.
 
 Any condition unmet runs the suite. A `git` the read cannot start is exit 3, and a `git` answering non-zero is a condition unmet.
 
@@ -316,14 +332,27 @@ A reused suite is no suite the run covered. Its line stays where it is, it adds 
 
 **The reuse read's honest limit.** The date condition is conservative: a CI run dated the day before the run is not reused though §check-evidence-manifest's assertion A might accept it, and the suite re-runs. The command digest binds the argv and not the host or the environment, so a CI verdict reused here was judged on CI's host. That is the reuse the knob selects, and `origin=imported` keeps it visible.
 
-It is not a gate. It is a tool exercised end-to-end in `smoke/`, with the lock's own behavior pinned by `gate-tests/producer-lock.test.sh`, the pre-hook's ordering and abort by `gate-tests/pre-hook.test.sh`, and the control run by `gate-tests/test-control-run.test.sh`.
+**The time budget.** For a suite with an `EVIDENCE_KIT_TIME_BUDGET_<suite>` member, every scenario of the suite's own run whose `time=` exceeds the budget is an **over-budget** reading: `run-validate: <suite> <scenario> over budget: <time>s > <budget>s`. A budgeted suite whose parsed lines carry no `time=` at all reads `run-validate: <suite> no timing under EVIDENCE_KIT_TIME_BUDGET_<suite>`, so a budget never passes silently over a parser that cannot time. The budget is a per-test ceiling. It is not a trend, so a consumer sets it with the slowest machine that runs the suite in mind.
+
+**The flake reading observes; it never retries.** A suite with an `EVIDENCE_KIT_FLAKE_RUNS_<suite>` count is spawned that many more times straight after its own run and before its controls. Each re-run uses the suite's resolved argv and environment, and the pre-hook does not run, as for a control. The `k`th re-run's log is `validate-<suite>.rerun-<k>.log` under the tmp dir, which the suite's effective parser maps to `validate-<suite>.rerun-<k>.parsed`.
+
+- A scenario whose status differs across the runs is **flaky**: `run-validate: <suite> <scenario> flaky: <status>,<status>,…`. The statuses are listed in run order, each run's last observation of the scenario winning, and an unobserved scenario reads `absent`.
+- The suite's `verdict=`, its baseline diff, its counts and its log digest are the **first run's** alone. A re-run that passes never clears a first run that failed, which is what *never retries* holds.
+- The produced-no-result guard holds for a re-run as for its suite.
+- The budget reads the first run's times.
+
+**Cost.** Each re-run is a whole suite run, so a consumer observing a slow suite declares a narrower one, as §Test controls advises.
+
+**What a hygiene reading does** is `EVIDENCE_KIT_HYGIENE_ACTION`'s answer (§Layout and configuration): under `report` it prints and the exit is unchanged, and under `fail` the run exits 1 and says how many readings it took. A reading writes no manifest line and enters no Statement; a hygiene field is a minor addition to each when a reader asks for one, as §Test controls says of the predicate.
+
+It is not a gate. It is a tool exercised end-to-end in `smoke/`, with the lock's own behavior pinned by `gate-tests/producer-lock.test.sh`, the pre-hook's ordering and abort by `gate-tests/pre-hook.test.sh`, the control run by `gate-tests/test-control-run.test.sh`, and the hygiene readings by `gate-tests/hygiene-readings.test.sh`.
 
 **It is the arm-table member `--run-validate`**, reached through `bash gate-sdk/bin/run-gates.sh --run-validate` and dispatched to `native/src/emit/run_validate.rs`. The heading keeps the tool's file name because sibling sections and code directives cite it.
 
 **The exit contract is four-state, which is why the spelling is its own rather than `--emit-`:**
 
-- 0, every suite clean and every control witnessed red;
-- 1, a suite recorded `new-failures`, or a control witnessed no red: the verdict;
+- 0, every suite clean, every control witnessed red, and no hygiene reading taken under `fail`;
+- 1, a suite recorded `new-failures`, a control witnessed no red, or a hygiene reading was taken under `EVIDENCE_KIT_HYGIENE_ACTION=fail`: the verdict;
 - 2, a refused invocation, split from 3 by gate-sdk/SPEC.md §Output contract's cut. It covers a malformed or unset argument, knob or control declaration, a run with no key, an absent manifest, a held lock, a pre-hook that moved `HEAD`, and a Statement path whose directory does not exist;
 - 3, a run that could not start or could not finish its writes. It covers a manifest that cannot be read or whose header is neither major (§Evidence manifest), and a lock that does not parse or cannot be classified. It covers a failed pre-hook or suite spawn, a `git` the reuse read could not start, and a Statement that cannot be staged or published.
 
@@ -331,7 +360,7 @@ The `--emit-` family maps onto `exit(0)` for a document and 2 or 3 for a failure
 
 **It takes no positional argument at all.** Its whole input is the resolved `EVIDENCE_KIT_*` knobs, so the argv-shape refusal and the `--` escape have no free text to bind on. The `-h`/`--help` arm lives in the front-end, as it does for every member of the class. Any argument is refused at exit 2 before the lock is claimed, so a `--help` handed to the member starts no run. That settles this one member and rules nothing for another tool taking no positionals.
 
-**The declared knob roster** is the run's `EVIDENCE_KIT_SUITES`, `EVIDENCE_KIT_RUN_*`, `EVIDENCE_KIT_PARSER`, `EVIDENCE_KIT_PARSER_*`, `EVIDENCE_KIT_BASELINE_FILE`, `EVIDENCE_KIT_MANIFEST_FILE`, `EVIDENCE_KIT_SKIP_FILE`, `EVIDENCE_KIT_QUEUE_FILE`, `EVIDENCE_KIT_TMP_DIR`, `EVIDENCE_KIT_LOCK_FILE`, `EVIDENCE_KIT_RUN_ID`, `EVIDENCE_KIT_PRE_HOOK`, `EVIDENCE_KIT_STATEMENT_FILE`, `EVIDENCE_KIT_STATEMENT_WRITE_CMD`, `EVIDENCE_KIT_TREE_UNTRACKED`, `EVIDENCE_KIT_REUSE_SUITES`, `EVIDENCE_KIT_REUSE_IGNORE`, `EVIDENCE_KIT_CONTROLS` and `EVIDENCE_KIT_CONTROL_*`, with `GATE_SDK_KIT_DIRS`, the gate-sdk row the provenance block reads for the kit roots. It is a declared roster rather than a set of hardcoded flags because every value is the kit table's, resolved against the consumer's knob file. A hardcoded flag would resolve platform defaults and silently ignore every consumer override. Three of the names are the kit's declared families (gate-sdk/SPEC.md §The non-gate arm).
+**The declared knob roster** is the run's `EVIDENCE_KIT_SUITES`, `EVIDENCE_KIT_RUN_*`, `EVIDENCE_KIT_PARSER`, `EVIDENCE_KIT_PARSER_*`, `EVIDENCE_KIT_BASELINE_FILE`, `EVIDENCE_KIT_MANIFEST_FILE`, `EVIDENCE_KIT_SKIP_FILE`, `EVIDENCE_KIT_QUEUE_FILE`, `EVIDENCE_KIT_TMP_DIR`, `EVIDENCE_KIT_LOCK_FILE`, `EVIDENCE_KIT_RUN_ID`, `EVIDENCE_KIT_PRE_HOOK`, `EVIDENCE_KIT_STATEMENT_FILE`, `EVIDENCE_KIT_STATEMENT_WRITE_CMD`, `EVIDENCE_KIT_TREE_UNTRACKED`, `EVIDENCE_KIT_REUSE_SUITES`, `EVIDENCE_KIT_REUSE_IGNORE`, `EVIDENCE_KIT_CONTROLS`, `EVIDENCE_KIT_CONTROL_*`, `EVIDENCE_KIT_TIME_BUDGET_*`, `EVIDENCE_KIT_FLAKE_RUNS_*` and `EVIDENCE_KIT_HYGIENE_ACTION`, with `GATE_SDK_KIT_DIRS`, the gate-sdk row the provenance block reads for the kit roots. It is a declared roster rather than a set of hardcoded flags because every value is the kit table's, resolved against the consumer's knob file. A hardcoded flag would resolve platform defaults and silently ignore every consumer override. The five `*` names are the kit's declared families (gate-sdk/SPEC.md §The non-gate arm).
 
 **Two consumer seams word-split and spawn by design, and neither is an implementation detail:**
 
@@ -1155,6 +1184,9 @@ The validate stage records evidence on a commit later than the entry stamp (asse
 - **`EVIDENCE_KIT_STATEMENT_CMD`**, **`EVIDENCE_KIT_IMPORTED_RUNS`** and **`EVIDENCE_KIT_STATEMENT_WRITE_CMD`** — produced by consumer config; consumed by the verify and import arms, by the import arm alone, and by `--run-validate` alone, respectively. The run renders a Statement when the write knob or `EVIDENCE_KIT_STATEMENT_FILE` is set, and spawns the write command after the fold. **The store failure** it arms reaches the caller through exit 3 and the message naming the published destinations, the channel the failed rename uses.
 - **The reuse read** — produced by the spine per suite `EVIDENCE_KIT_REUSE_SUITES` names. Its inputs are the suite line, from either producer, the two reuse knobs and `git`. Consumed by the spine's run-or-skip decision, its stdout line and the Statement's suite set.
 - **`EVIDENCE_KIT_REUSE_SUITES`** and **`EVIDENCE_KIT_REUSE_IGNORE`** — produced by consumer config, else the empty defaults. The table validator checks them, and the reuse read alone acts on them.
+- **`time=`** — produced by the parser, whether `parse-libtest-json` or a consumer command. Consumed by the time budget; the diff ignores it.
+- **`EVIDENCE_KIT_TIME_BUDGET_<suite>`**, **`EVIDENCE_KIT_FLAKE_RUNS_<suite>`** and **`EVIDENCE_KIT_HYGIENE_ACTION`** — produced by consumer config, else unset and `report`. Consumed by the table validator, which holds each family suffix to `EVIDENCE_KIT_SUITES`, never to the reuse subset, by `--run-validate`'s budget, re-runs and exit, and by the reuse read, which a family member excludes the suite from.
+- **The hygiene readings** — produced by `--run-validate` per budgeted or re-run suite. Consumed by the run's reader through its stdout, and by the exit under `fail`. No manifest line or Statement carries one.
 - **`EVIDENCE_KIT_VERIFY_REQUIRE`** — produced by consumer config or the environment; consumed by the table validator and by the verify arm's check 6. Its findings reach the caller through exit 1 and the finding lines, as checks 2 to 5 do.
 - **`EVIDENCE_KIT_TREE_UNTRACKED`** — produced by consumer config or the environment; consumed by the table validator and `--run-validate`'s per-suite tree read. The `tree=` value it shapes is read by `check-evidence-manifest` for shape only, the Statement writer, and the verify and import arms, never the knob itself.
 - **The blank definition** (gate-sdk/SPEC.md §run-gates) — applied by the block's producer and the schema's pattern; consumed by both arms' check 1 and by third-party schema validators.

@@ -80,9 +80,18 @@ if grep -q '^new-failure' <<<"$out" || ! grep -qx 'rc=0' <<<"$out"; then
     echo "  FAIL: observed ignore absent from the baseline must stay silent — the rule is 'fail', not non-pass: $out"; fails=$((fails + 1))
 fi
 
+# F — a parsed line carrying `time=` diffs as one without it: the scenario is the first field, so a
+#     timed pass stays silent and a timed fail reds under its bare name.
+printf '#!/usr/bin/env bash\nprintf "known pass time=1.5\\nlate fail time=0.25\\n"\n' >"$tmp/timed.sh"
+printf '# fixture\ns known pass\ns late pass\n' >"$tmp/timed.txt"
+out="$(EVIDENCE_KIT_PARSER=exit-code EVIDENCE_KIT_PARSER_s="bash $tmp/timed.sh" _diff "$tmp/timed.txt" s "$tmp/log" 0)"
+if [[ "$(grep -c '^new-failure' <<<"$out")" -ne 1 ]] || ! grep -qx 'new-failure s late' <<<"$out" || ! grep -qx 'rc=1' <<<"$out"; then
+    echo "  FAIL: a timed line must diff as an untimed one — only 'late' reds, under its bare name: $out"; fails=$((fails + 1))
+fi
+
 if [[ "$fails" -gt 0 ]]; then
     echo "evidence-lib.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "evidence-lib.test: ok (per-suite parser dispatch with global fall-through; absent-from-baseline fail reds while pass and ignore stay silent)"
+echo "evidence-lib.test: ok (per-suite parser dispatch with global fall-through; absent-from-baseline fail reds while pass and ignore stay silent; a timed line diffs as an untimed one)"
 exit 0

@@ -11,7 +11,7 @@ use crate::walk;
 use std::io::Write;
 use std::path::Path;
 
-// spec: evidence-kit/SPEC.md §Layout and configuration — the declared roster, three of whose names
+// spec: evidence-kit/SPEC.md §Layout and configuration — the declared roster, five of whose names
 // are prefix families: a hardcoded top-level flag has no row to declare them on, so the knob-file derivation
 // could not see one of them, which is the forced-family test.
 pub const KNOBS: &[&str] = &[
@@ -34,6 +34,9 @@ pub const KNOBS: &[&str] = &[
     "EVIDENCE_KIT_REUSE_IGNORE",
     "EVIDENCE_KIT_CONTROLS",
     "EVIDENCE_KIT_CONTROL_*",
+    "EVIDENCE_KIT_TIME_BUDGET_*",
+    "EVIDENCE_KIT_FLAKE_RUNS_*",
+    "EVIDENCE_KIT_HYGIENE_ACTION",
     "GATE_SDK_KIT_DIRS",
 ];
 
@@ -93,6 +96,9 @@ struct Cfg {
     reuse_ignore: Vec<String>,
     controls: Vec<String>,
     control_family: Vec<(String, String)>,
+    budget_family: Vec<(String, String)>,
+    flake_family: Vec<(String, String)>,
+    action: String,
 }
 
 fn config() -> Result<Cfg, Refusal> {
@@ -117,6 +123,9 @@ fn config() -> Result<Cfg, Refusal> {
         reuse_ignore: walk::knob_array("EVIDENCE_KIT_REUSE_IGNORE").map_err(guard)?,
         controls: walk::knob_array("EVIDENCE_KIT_CONTROLS").map_err(guard)?,
         control_family: walk::knob_prefix(evidence::CONTROL_PREFIX).map_err(guard)?,
+        budget_family: walk::knob_prefix(crate::knobs::evidence_kit::BUDGET_PREFIX).map_err(guard)?,
+        flake_family: walk::knob_prefix(crate::knobs::evidence_kit::FLAKE_PREFIX).map_err(guard)?,
+        action: scalar("EVIDENCE_KIT_HYGIENE_ACTION")?,
     })
 }
 
@@ -213,10 +222,46 @@ struct Reuse<'a> {
     ignore: &'a [String],
 }
 
-// spec: evidence-kit/SPEC.md §bin/run-validate.sh — only a suite the consumer names is asked, and
-// never one a control names, whose control a reused line would leave unwitnessed
-fn asked(reuse: &[String], controls: &[evidence::Control], suite: &str) -> bool {
-    reuse.iter().any(|s| s == suite) && !controls.iter().any(|c| c.suite == suite)
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — only a suite the consumer names is asked, never
+// one a control names, whose control a reused line would leave unwitnessed, and never one carrying a
+// budget or flake member, whose readings are always taken from a run
+fn asked(reuse: &[String], controls: &[evidence::Control], hygiene: &[&str], suite: &str) -> bool {
+    reuse.iter().any(|s| s == suite) && !controls.iter().any(|c| c.suite == suite) && !hygiene.contains(&suite)
+}
+
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — the suites carrying a budget or flake member
+fn hygiene_suites(cfg: &Cfg) -> Vec<&str> {
+    cfg.suites
+        .iter()
+        .filter(|s| {
+            walk::knob_in_family(&cfg.budget_family, s).is_some() || walk::knob_in_family(&cfg.flake_family, s).is_some()
+        })
+        .map(String::as_str)
+        .collect()
+}
+
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — the time budget: each scenario over it, or the
+// no-timing reading where no line carries a time
+fn budget_readings(suite: &str, budget: &str, lines: &[String]) -> Vec<String> {
+    let limit: f64 = budget.parse().unwrap_or(f64::INFINITY);
+    let timed: Vec<(&str, &str)> = lines
+        .iter()
+        .filter_map(|l| Some((evidence::scenario_status(l)?.0, evidence::line_time(l)?)))
+        .collect();
+    if timed.is_empty() {
+        return vec![format!("run-validate: {} no timing under {}{}", suite, crate::knobs::evidence_kit::BUDGET_PREFIX, suite)];
+    }
+    timed
+        .into_iter()
+        .filter(|(_, t)| t.parse::<f64>().is_ok_and(|t| t > limit))
+        .map(|(sc, t)| format!("run-validate: {} {} over budget: {}s > {}s", suite, sc, t, budget))
+        .collect()
+}
+
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — a re-run's log and parse beside its suite's
+fn rerun_paths(tmpdir: &str, suite: &str, k: u32) -> (String, String) {
+    let stem = format!("{}/validate-{}.rerun-{}", tmpdir, suite, k);
+    (format!("{}.log", stem), format!("{}.parsed", stem))
 }
 
 // spec: evidence-kit/SPEC.md §bin/run-validate.sh — the reuse read: the short commit of the suite's
@@ -336,6 +381,8 @@ fn dispatch(args: &[String]) -> Result<i32, Refusal> {
     let manifest_text = read_or_empty(&cfg.manifest);
     let here = walk::cwd().map_err(failed)?;
     let reuse = Reuse { dir: &here, key: &key, today: &today, ignore: &cfg.reuse_ignore };
+    let hygiene = hygiene_suites(&cfg);
+    let mut readings = 0usize;
 
     for suite in &cfg.suites {
         let cmd = evidence::suite_cmd(&cfg.run_family, suite);
@@ -348,7 +395,7 @@ fn dispatch(args: &[String]) -> Result<i32, Refusal> {
 
         // spec: evidence-kit/SPEC.md §bin/run-validate.sh — asked before the pre-hook, so a reused
         // suite runs nothing and adds no line
-        if asked(&cfg.reuse, &controls, suite) {
+        if asked(&cfg.reuse, &controls, &hygiene, suite) {
             let digest = evidence::command_digest(&cmd, &evidence::parser_for(&cfg.parser_family, suite, &cfg.parser));
             if let Some(short) = reused(&reuse, &manifest_text, suite, &digest).map_err(failed)? {
                 println!(
@@ -410,9 +457,8 @@ fn dispatch(args: &[String]) -> Result<i32, Refusal> {
             });
         }
 
-        let npass = lines.iter().filter(|l| l.ends_with(" pass")).count();
-        let nfail = lines.iter().filter(|l| l.ends_with(" fail")).count();
-        let nignore = lines.iter().filter(|l| l.ends_with(" ignore")).count();
+        let count = |want: &str| lines.iter().filter(|l| evidence::scenario_status(l).is_some_and(|(_, st)| st == want)).count();
+        let (npass, nfail, nignore) = (count("pass"), count("fail"), count("ignore"));
 
         let observed = lines.join("\n") + "\n";
         let verdict = if evidence::diff(&baseline_text, suite, &observed, &skip_text).new_failure {
@@ -439,6 +485,42 @@ fn dispatch(args: &[String]) -> Result<i32, Refusal> {
             "run-validate: {} -> {} (pass={} fail={} ignore={})",
             suite, verdict, npass, nfail, nignore
         );
+
+        // spec: evidence-kit/SPEC.md §bin/run-validate.sh — the hygiene readings observe and never
+        // decide: the budget reads the first run's times, and each re-run is spawned as a control is,
+        // its statuses read beside the first run's and never folded into the suite's line
+        let mut found: Vec<String> = Vec::new();
+        if let Some(budget) = walk::knob_in_family(&cfg.budget_family, suite) {
+            found.extend(budget_readings(suite, &budget, &lines));
+        }
+        let reruns: u32 = walk::knob_in_family(&cfg.flake_family, suite).and_then(|n| n.parse().ok()).unwrap_or(0);
+        if reruns > 0 {
+            let mut runs = vec![lines.clone()];
+            for k in 1..=reruns {
+                let (rlog, rparsed) = rerun_paths(&cfg.tmpdir, suite, k);
+                let status = spawn("EVIDENCE_KIT_RUN_*", &cmd, None, &[], &proc::Sink::File(rlog.clone().into()))
+                    .map_err(failed)?;
+                let rlines = evidence::parse(suite, Path::new(&rlog), status, &parser).map_err(unreadable)?;
+                write_lines(&rparsed, &rlines).map_err(failed)?;
+                if rlines.is_empty() {
+                    return Err(Refusal {
+                        code: 1,
+                        message: format!(
+                            "parser '{}' produced no result for re-run {} of suite '{}' (log: {}) — a run failure, not an empty observation",
+                            parser, k, suite, rlog
+                        ),
+                    });
+                }
+                runs.push(rlines);
+            }
+            for (sc, statuses) in evidence::flaky(&runs) {
+                found.push(format!("run-validate: {} {} flaky: {}", suite, sc, statuses.join(",")));
+            }
+        }
+        for r in &found {
+            println!("{}", r);
+        }
+        readings += found.len();
 
         // spec: evidence-kit/SPEC.md §Test controls — each control re-spawns its suite's argv under
         // its assignments, on the tree the suite just ran on, so the pre-hook does not re-run
@@ -482,6 +564,13 @@ fn dispatch(args: &[String]) -> Result<i32, Refusal> {
             control_lines.push(line);
         }
         rows.push(row);
+    }
+
+    // spec: evidence-kit/SPEC.md §bin/run-validate.sh — under `fail` a hygiene reading is the run's
+    // verdict as a control witnessing no red is; under `report` it only prints
+    if readings > 0 && cfg.action == "fail" {
+        println!("run-validate: {} hygiene reading(s) under EVIDENCE_KIT_HYGIENE_ACTION=fail", readings);
+        overall = 1;
     }
 
     // spec: evidence-kit/SPEC.md §bin/run-validate.sh — a run whose every suite was reused ran
@@ -856,12 +945,31 @@ mod tests {
     fn only_a_named_uncontrolled_suite_is_asked() {
         let names = |n: &[&str]| n.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         let control = evidence::Control { name: "k".into(), suite: "b".into(), scenario: "s".into(), env: Vec::new() };
-        assert!(asked(&names(&["a", "b"]), &[], "a"));
-        assert!(!asked(&names(&["a"]), &[], "b"), "a suite outside the roster");
-        assert!(!asked(&names(&["a", "b"]), &[control], "b"), "a suite with a declared control");
+        assert!(asked(&names(&["a", "b"]), &[], &[], "a"));
+        assert!(!asked(&names(&["a"]), &[], &[], "b"), "a suite outside the roster");
+        assert!(!asked(&names(&["a", "b"]), &[control], &[], "b"), "a suite with a declared control");
+        assert!(!asked(&names(&["a", "b"]), &[], &["a"], "a"), "a suite carrying a budget or flake member");
+        assert!(asked(&names(&["a", "b"]), &[], &["a"], "b"), "a sibling of a hygiene suite");
         for s in ["a", "b", "c"] {
-            assert!(!asked(&[], &[], s), "an empty roster asks {}", s);
+            assert!(!asked(&[], &[], &[], s), "an empty roster asks {}", s);
         }
+    }
+
+    // spec: evidence-kit/SPEC.md §bin/run-validate.sh — a scenario over the budget is a reading, one at
+    // or under it is not, an untimed line is skipped, and a run carrying no time at all reads no timing
+    #[test]
+    fn the_budget_reads_each_scenario_over_it_and_a_run_with_no_timing() {
+        let lines = |s: &[&str]| s.iter().map(|l| l.to_string()).collect::<Vec<_>>();
+        assert_eq!(
+            budget_readings("unit", "1.5", &lines(&["a pass time=2", "b pass time=1.5", "c fail time=0.1", "d pass", "e fail time=12.25"])),
+            vec!["run-validate: unit a over budget: 2s > 1.5s", "run-validate: unit e over budget: 12.25s > 1.5s"]
+        );
+        assert_eq!(
+            budget_readings("unit", "1", &lines(&["a pass", "b fail time=x"])),
+            vec!["run-validate: unit no timing under EVIDENCE_KIT_TIME_BUDGET_unit"]
+        );
+        assert!(budget_readings("unit", "5", &lines(&["a pass time=4.9"])).is_empty());
+        assert_eq!(rerun_paths("t", "unit", 2), ("t/validate-unit.rerun-2.log".to_string(), "t/validate-unit.rerun-2.parsed".to_string()));
     }
 
     // spec: evidence-kit/SPEC.md §Evidence manifest — the fold's two halves, which no gate holds:

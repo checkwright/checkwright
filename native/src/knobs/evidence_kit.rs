@@ -1,6 +1,6 @@
-// spec: evidence-kit/SPEC.md §Layout and configuration — evidence-kit's static knob table, its three
+// spec: evidence-kit/SPEC.md §Layout and configuration — evidence-kit's static knob table, its five
 // declared families and its validator
-use super::{indexed, is_suffix, scalar, Family, Kit, Origin, Resolve, Row, Shape, Value, Values};
+use super::{indexed, is_suffix, keyed, scalar, Family, Kit, Origin, Resolve, Row, Shape, Value, Values};
 
 fn input_scalar(resolve: Resolve, name: &str) -> Result<(String, Origin), String> {
     resolve(name).map(|(v, o)| (v.wire(), o))
@@ -99,6 +99,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("EVIDENCE_KIT_REUSE_SUITES", &[]),
         Row::indexed("EVIDENCE_KIT_REUSE_IGNORE", &[]),
         Row::indexed("EVIDENCE_KIT_CONTROLS", &[]),
+        Row::scalar("EVIDENCE_KIT_HYGIENE_ACTION", "report"),
         Row::scalar("EVIDENCE_KIT_CONTROL_SINCE", ""),
         Row::scalar("EVIDENCE_KIT_RUNNER_DOC", "README.md"),
         Row::keyed("EVIDENCE_KIT_SCENARIO_GLOBS", &[]),
@@ -121,14 +122,18 @@ pub const KIT: Kit = Kit {
         },
         Family { prefix: "EVIDENCE_KIT_PARSER_", derive: None, inputs: &[] },
         Family { prefix: "EVIDENCE_KIT_CONTROL_", derive: None, inputs: &[] },
+        Family { prefix: BUDGET_PREFIX, derive: None, inputs: &[] },
+        Family { prefix: FLAKE_PREFIX, derive: None, inputs: &[] },
     ],
     retired: &[],
     env_only: &[],
 };
 
-// spec: evidence-kit/SPEC.md §Layout and configuration — the paths, the parser and the Done section
-// non-empty, suites and controls valid family suffixes, reuse suites in the roster, ignored paths
-// plain, and the import, untracked and verify selections known words
+pub const BUDGET_PREFIX: &str = "EVIDENCE_KIT_TIME_BUDGET_";
+pub const FLAKE_PREFIX: &str = "EVIDENCE_KIT_FLAKE_RUNS_";
+
+// spec: evidence-kit/SPEC.md §Layout and configuration — the table validator's refusals, one finding
+// per malformed knob or family member
 fn validate(v: &Values) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for name in [
@@ -177,7 +182,33 @@ fn validate(v: &Values) -> Vec<String> {
             out.push(format!("EVIDENCE_KIT_VERIFY_REQUIRE word '{}' is not one of head, verdict", word));
         }
     }
+    if let Some(sel) = scalar(v, "EVIDENCE_KIT_HYGIENE_ACTION").filter(|s| !["report", "fail"].contains(s)) {
+        out.push(format!("EVIDENCE_KIT_HYGIENE_ACTION is '{}' (want report or fail)", sel));
+    }
+    for (prefix, shape, admits) in [
+        (BUDGET_PREFIX, "a positive decimal", positive_decimal as fn(&str) -> bool),
+        (FLAKE_PREFIX, "a positive integer", positive_integer),
+    ] {
+        for (suite, value) in keyed(v, prefix).unwrap_or(&[]) {
+            if !suites.contains(suite) {
+                out.push(format!("{}{} names suite '{}', which EVIDENCE_KIT_SUITES does not", prefix, suite, suite));
+            }
+            if !admits(value) {
+                out.push(format!("{}{} is '{}' (want {})", prefix, suite, value, shape));
+            }
+        }
+    }
     out
+}
+
+// spec: evidence-kit/SPEC.md §Layout and configuration — a budget in seconds, the timing field's form
+// and above zero
+pub fn positive_decimal(s: &str) -> bool {
+    crate::evidence::is_decimal(s) && s.bytes().any(|b| matches!(b, b'1'..=b'9'))
+}
+
+pub fn positive_integer(s: &str) -> bool {
+    s.parse::<u32>().is_ok_and(|n| n > 0) && s.bytes().all(|b| b.is_ascii_digit())
 }
 
 pub const VERIFY_REQUIREMENTS: &[&str] = &["head", "verdict"];
@@ -246,5 +277,38 @@ mod tests {
         let e = arrays(&[("EVIDENCE_KIT_REUSE_IGNORE", &["", ":(glob)x", "/abs", "ok/"])]);
         assert_eq!(e.len(), 3, "{:?}", e);
         assert!(e.iter().all(|m| m.contains("no plain tree-relative pathspec")), "{:?}", e);
+    }
+
+    fn hygiene(suites: &[&str], budgets: &[(&str, &str)], flakes: &[(&str, &str)], action: &str) -> Vec<String> {
+        let mut v: Values = Values::new();
+        let pairs = |p: &[(&str, &str)]| p.iter().map(|(k, x)| (k.to_string(), x.to_string())).collect();
+        v.insert("EVIDENCE_KIT_SUITES", (Value::Indexed(suites.iter().map(|s| s.to_string()).collect()), Origin::Tracked));
+        v.insert(BUDGET_PREFIX, (Value::Keyed(pairs(budgets)), Origin::Default));
+        v.insert(FLAKE_PREFIX, (Value::Keyed(pairs(flakes)), Origin::Default));
+        v.insert("EVIDENCE_KIT_HYGIENE_ACTION", (Value::Scalar(action.to_string()), Origin::Tracked));
+        validate(&v)
+    }
+
+    // spec: evidence-kit/SPEC.md §Layout and configuration — a budget is a positive decimal, a re-run
+    // count a positive integer, the action one of two words, and each member's suffix a roster suite
+    #[test]
+    fn the_hygiene_knobs_admit_roster_suites_and_values_of_their_shape() {
+        let ok = hygiene(&["unit", "e2e"], &[("unit", "0.5"), ("e2e", "30")], &[("unit", "3")], "fail");
+        assert!(ok.is_empty(), "{:?}", ok);
+        for bad in ["", "0", "0.0", "-1", ".5", "1.", "1e3", "2s"] {
+            let e = hygiene(&["unit"], &[("unit", bad)], &[], "report");
+            assert!(e.len() == 1 && e[0].contains("want a positive decimal"), "{:?} -> {:?}", bad, e);
+        }
+        for bad in ["", "0", "-2", "1.5", "+3", "99999999999"] {
+            let e = hygiene(&["unit"], &[], &[("unit", bad)], "report");
+            assert!(e.len() == 1 && e[0].contains("want a positive integer"), "{:?} -> {:?}", bad, e);
+        }
+        for bad in ["off", "Report", ""] {
+            let e = hygiene(&["unit"], &[], &[], bad);
+            assert!(e.len() == 1 && e[0].contains("want report or fail"), "{:?} -> {:?}", bad, e);
+        }
+        let e = hygiene(&["unit"], &[("unti", "1")], &[("ghost", "2")], "report");
+        assert_eq!(e.len(), 2, "{:?}", e);
+        assert!(e[0].contains("'unti'") && e[1].contains("'ghost'") && e[0].contains("EVIDENCE_KIT_SUITES does not"), "{:?}", e);
     }
 }

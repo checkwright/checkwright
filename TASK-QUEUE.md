@@ -42,16 +42,6 @@ Validate re-runs locally the suites CI just passed on the same commit, 24 minute
 
 **Cost while deferred:** every validate re-buys suite runs CI already judged. About one iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Owner lookup: `reuses CI`, `identical tree` in this file and the disposed-findings record, none; the icebox's [gate-battery-result-cache](#gate-battery-result-cache) and [validate-suite-wall-clock-unowned](#validate-suite-wall-clock-unowned) are adjacent; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
-### suite-test-time-hygiene
-
-[spec: evidence-kit/SPEC-suite-test-time-hygiene.md]
-
-evidence-kit diffs a suite run against its baseline and never retries, so a slow test or a wall-clock flake gives no signal. Adopter-asked, target the release after next as asked, so v0.65.0: a per-test time budget and a flake reading over a suite run.
-
-**Deliverable:** design-pending, a feature: spec first settles the consumer runner's per-test timing format, libtest's JSON form one, then the budget and flake readings with fixture cases.
-
-**Cost while deferred:** a slowing or flaky test is found by reading logs. Medium to large, about one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: evidence-kit/SPEC.md names no timing budget or flake reading. Owner lookup: `flake`, `time budget` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §bin/diff-baseline.sh.
-
 ### delegation-install-arm
 
 [spec: SPEC-delegation-install-arm.md]
@@ -1146,4 +1136,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - doctrine-candidates-unit
 - consumer-restates-gate
 - stage-rules-remap-knob
+- suite-test-time-hygiene
 
