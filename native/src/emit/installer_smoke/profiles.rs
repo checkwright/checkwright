@@ -604,15 +604,17 @@ pub(super) fn kit_roots(state: &Run, c: &str) -> Result<Vec<String>, Outcome> {
 }
 
 // spec: installer/SPEC.md §What init seeds — the queue post-condition: the resolver init used,
-// through the --install queue-source read op, then the section floor dispatched by its payload
+// through the --install queue-source read op over the kit set and the written registry, then the section floor dispatched by its payload
 // descriptor to the consumer's own gate binary
 fn queue(state: &Run, profile: &str, c: &str, lock: &Lock, want_kits: &[String]) -> Step {
     let payload = format!("{}/payload", state.pkg_root);
     let kits = want_kits.join(",");
+    let registry = std::fs::read_to_string(format!("{}/{}", c, crate::registry::list_path(GATES_DIR))).unwrap_or_default();
+    let members = crate::registry::members(&registry).iter().map(|m| m.trim()).collect::<Vec<_>>().join(",");
     let m = super::consumer::entry_run(
         &state.installed(),
         &state.scratch,
-        &["--install", "queue-source", "--payload", &payload, "--kits", &kits],
+        &["--install", "queue-source", "--payload", &payload, "--kits", &kits, "--members", &members],
         &[],
     )?;
     if !m.succeeded() {
@@ -625,13 +627,13 @@ fn queue(state: &Run, profile: &str, c: &str, lock: &Lock, want_kits: &[String])
     let queue_path = format!("{}/{}", c, QUEUE_FILE);
     if out(&m).trim().is_empty() {
         if is_file(&queue_path) {
-            return Err(fail(format!("{}: no kit in its set reads the queue file, yet init seeded one", profile)));
+            return Err(fail(format!("{}: no reader in its selection requires the queue file, yet init seeded one", profile)));
         }
-        say("queue: none seeded, and none is owed to this kit set");
+        say("queue: none seeded, and none is owed to this selection");
         return Ok(());
     }
     if !is_file(&queue_path) {
-        return Err(fail(format!("{}: its kit set reads the queue file and init seeded none", profile)));
+        return Err(fail(format!("{}: a reader in its selection requires the queue file and init seeded none", profile)));
     }
     let seam = format!("{}/gate-sdk-config.knobs", GATES_DIR);
     let bin = if lock.has_file(&seam) { seam_bin(&format!("{}/{}", c, seam)).unwrap_or_default() } else { String::new() };

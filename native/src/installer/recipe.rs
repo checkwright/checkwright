@@ -97,8 +97,31 @@ pub fn gates(kit_payload: &Path, _profile: &str) -> Vec<String> {
     out
 }
 
-pub fn needs_queue(kit: &str) -> bool {
-    matches!(kit, "canon-kit" | "lifecycle-kit" | "queue-kit")
+// spec: installer/SPEC.md §What init seeds — the one kit whose own arm reads the queue outside the
+// registry and refuses its absence: lifecycle-kit's stage arm
+pub fn arm_needs_queue(kit: &str) -> bool {
+    kit == "lifecycle-kit"
+}
+
+// spec: gate-sdk/SPEC.md §The install disposition — a member requires the queue where its payload
+// declaration's `# requires:` names a knob resolving to the seed path; a member no selected kit
+// ships is the consumer's own and declares nothing here
+fn member_requires_queue(payload: &Path, kits: &[String], member: &str, resolve: &dyn Fn(&str) -> Option<String>) -> bool {
+    kits.iter().any(|kit| {
+        let checks = crate::walk::child(&crate::walk::child(payload, kit), "checks");
+        ["gate", "sh"].iter().any(|ext| {
+            let Ok(text) = std::fs::read_to_string(crate::walk::child(&checks, &format!("{}.{}", member, ext))) else {
+                return false;
+            };
+            crate::registry::requires(&text).iter().any(|v| {
+                crate::registry::requires_tokens(v).into_iter().any(|t| {
+                    t.strip_prefix("knob:")
+                        .and_then(resolve)
+                        .is_some_and(|p| p.trim_end_matches('/') == super::QUEUE_FILE)
+                })
+            })
+        })
+    })
 }
 
 // consumer-value-exempt: the queue template's name in a kit root (installer/SPEC.md §What init seeds)
@@ -108,25 +131,33 @@ fn queue_template(kit_dir: &Path) -> std::path::PathBuf {
     QUEUE_TEMPLATE.iter().fold(kit_dir.to_path_buf(), |d, seg| crate::walk::child(&d, seg))
 }
 
-// spec: installer/SPEC.md §What init seeds — the queue source is resolved once over the whole kit
-// set, never inside a per-kit call blind to the others: a kit declares itself the format's owner by
-// shipping `templates/TASK-QUEUE.md`, and `-` is the inline fallback.
-pub fn queue_source(payload: &Path, kits: &[String]) -> Option<String> {
-    let mut tpl = String::new();
-    let mut needs = false;
-    for kit in kits {
-        if needs_queue(kit) {
-            needs = true;
-        }
-        let candidate = queue_template(&crate::walk::child(payload, kit));
-        if tpl.is_empty() && candidate.is_file() {
-            tpl = candidate.to_string_lossy().into_owned();
-        }
-    }
-    if !needs {
-        return None;
-    }
-    Some(if tpl.is_empty() { "-".to_string() } else { tpl })
+// spec: installer/SPEC.md §What init seeds — the queue is seeded where a reader cannot pass without
+// it, a registered member requiring it or a selected kit's own arm, naming that reader beside the
+// source: the first kit shipping `templates/TASK-QUEUE.md`, else `-`, the inline fallback
+pub fn queue_source(
+    payload: &Path,
+    kits: &[String],
+    members: &[String],
+    resolve: &dyn Fn(&str) -> Option<String>,
+) -> Option<(String, String)> {
+    let reader = members
+        .iter()
+        .find(|m| member_requires_queue(payload, kits, m, resolve))
+        .or_else(|| kits.iter().find(|k| arm_needs_queue(k)))?
+        .clone();
+    let tpl = kits
+        .iter()
+        .map(|kit| queue_template(&crate::walk::child(payload, kit)))
+        .find(|c| c.is_file())
+        .map(|c| c.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "-".to_string());
+    Some((tpl, reader))
+}
+
+// spec: installer/SPEC.md §What init seeds — a knob at its kit default, the resolution a caller
+// holding no consumer tree reads a requirement through
+pub fn at_default(name: &str) -> Option<String> {
+    crate::knobs::default_of(name).ok().map(|(_, _, v)| v.wire())
 }
 
 // spec: installer/SPEC.md §What init seeds — the fallback carries the whole required set at the
@@ -341,23 +372,37 @@ mod tests {
         std::fs::remove_dir_all(&dir).ok();
     }
 
-    // spec: installer/SPEC.md §What init seeds — the queue source is resolved over the whole kit
-    // set: a set no member of which reads the queue seeds nothing, and one that does but ships no
-    // template takes the inline fallback.
+    // spec: installer/SPEC.md §What init seeds — the queue is keyed on its readers: a requiring
+    // member seeds and is named, a dropped or redirected one seeds nothing, lifecycle-kit's arm
+    // seeds with no member, and a set shipping no template takes the inline fallback
     #[test]
-    fn the_queue_source_is_resolved_over_the_whole_kit_set() {
+    fn the_queue_is_seeded_where_a_reader_requires_it() {
         let dir = std::env::temp_dir().join(format!("cw-queue-{}", std::process::id()));
+        std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(dir.join("queue-kit/templates")).expect("cannot make the tree");
+        std::fs::create_dir_all(dir.join("queue-kit/checks")).expect("cannot make the tree");
         std::fs::write(dir.join("queue-kit/templates/TASK-QUEUE.md"), "# q\n")
             .expect("cannot write the scratch template");
-        assert_eq!(queue_source(&dir, &["gate-sdk".to_string()]), None);
+        std::fs::write(
+            dir.join(format!("queue-kit/checks/{}-q.gate", PREFIX)),
+            "# graph: couples=knob:QUEUE_KIT_QUEUE_FILE\n# requires: knob:QUEUE_KIT_QUEUE_FILE\n",
+        )
+        .expect("cannot write the scratch declaration");
+        let v = |s: &[&str]| s.iter().map(|k| k.to_string()).collect::<Vec<_>>();
+        let q = format!("{}-q", PREFIX);
+        let elsewhere = |_: &str| Some("ELSEWHERE.md".to_string());
+        assert_eq!(queue_source(&dir, &v(&["gate-sdk"]), &[], &at_default), None);
+        assert_eq!(queue_source(&dir, &v(&["gate-sdk", "canon-kit"]), std::slice::from_ref(&q), &at_default), None);
+        assert_eq!(queue_source(&dir, &v(&["queue-kit"]), &v(&["reader-other"]), &at_default), None);
+        assert_eq!(queue_source(&dir, &v(&["queue-kit"]), std::slice::from_ref(&q), &elsewhere), None);
+        let (src, reader) = queue_source(&dir, &v(&["queue-kit"]), std::slice::from_ref(&q), &at_default)
+            .expect("a requiring member seeded nothing");
+        assert!(src.ends_with("queue-kit/templates/TASK-QUEUE.md"));
+        assert_eq!(reader, q);
         assert_eq!(
-            queue_source(&dir, &["gate-sdk".to_string(), "canon-kit".to_string()]),
-            Some("-".to_string())
+            queue_source(&dir, &v(&["gate-sdk", "lifecycle-kit"]), &[], &at_default),
+            Some(("-".to_string(), "lifecycle-kit".to_string()))
         );
-        assert!(queue_source(&dir, &["queue-kit".to_string()])
-            .expect("the template was not resolved")
-            .ends_with("queue-kit/templates/TASK-QUEUE.md"));
         std::fs::remove_dir_all(&dir).ok();
     }
 

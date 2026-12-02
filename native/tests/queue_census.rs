@@ -1,0 +1,128 @@
+// spec: gate-sdk/SPEC.md §The install disposition — the census holding the requirement declaration's
+// behaviour for the queue file: every kit member coupling a knob that resolves to the queue's seed
+// path runs in this tree with that path absent; a member declaring `# requires:` does not pass, and
+// a zero-config member declaring nothing does
+
+mod common;
+
+use std::path::{Path, PathBuf};
+
+const BIN: &str = env!("CARGO_BIN_EXE_checkwright-gates");
+// spec: installer/SPEC.md §What init seeds — the seed path is gate-sdk's queue knob's default, read
+// off the roster rather than spelled here
+const SEED_KNOB: &str = "GATE_SDK_QUEUE_FILE";
+const ABSENT: &str = ".tmp/queue-census-absent/TASK-QUEUE.md";
+// spec: gate-sdk/SPEC.md §The install disposition — a member whose input the census cannot reach
+// in this tree is named here, never passed silently
+const SKIP: &[&str] = &[];
+
+fn repo() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("the crate sits under the repository").to_path_buf()
+}
+
+// spec: gate-sdk/SPEC.md §The install disposition — the knobs resolving to the seed path, every
+// row of the roster whose default is the seed knob's own
+fn queue_knobs(root: &Path) -> Vec<String> {
+    let out = common::scrubbed(BIN).args(["--emit", "knob-roster"]).current_dir(root).output().expect("cannot run the roster");
+    assert!(out.status.success(), "--emit knob-roster failed");
+    let text = String::from_utf8_lossy(&out.stdout).into_owned();
+    let rows: Vec<Vec<&str>> = text.lines().map(|l| l.split('\t').collect()).collect();
+    let seed = rows
+        .iter()
+        .find(|r| r.first() == Some(&SEED_KNOB))
+        .and_then(|r| r.get(2))
+        .expect("the roster carries no seed knob")
+        .to_string();
+    rows.iter().filter(|r| r.get(2) == Some(&seed.as_str())).map(|r| r[0].to_string()).collect()
+}
+
+struct Member {
+    name: String,
+    requires: bool,
+    zero_config: bool,
+}
+
+// spec: gate-sdk/SPEC.md §The install disposition — every `checks/` member of a kit, both
+// spellings, whose `couples=` names one of the queue knobs
+fn coupling_members(root: &Path, knobs: &[String]) -> Vec<Member> {
+    let mut out = Vec::new();
+    let mut kits: Vec<PathBuf> = std::fs::read_dir(root)
+        .expect("cannot list the repository")
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.join("checks").is_dir())
+        .collect();
+    kits.sort();
+    for kit in kits {
+        let mut files: Vec<PathBuf> = std::fs::read_dir(kit.join("checks"))
+            .expect("cannot list a checks directory")
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .collect();
+        files.sort();
+        for f in files {
+            let base = f.file_name().unwrap_or_default().to_string_lossy().into_owned();
+            let Some(name) = base.strip_suffix(".gate").or_else(|| base.strip_suffix(".sh")) else {
+                continue;
+            };
+            if !name.starts_with("check-") {
+                continue;
+            }
+            let text = std::fs::read_to_string(&f).unwrap_or_default();
+            let couples = text
+                .lines()
+                .find(|l| l.starts_with("# graph: "))
+                .and_then(|l| l.split_whitespace().find_map(|kv| kv.strip_prefix("couples=")))
+                .unwrap_or_default();
+            let coupled = couples.split(',').any(|t| {
+                knobs.iter().any(|k| {
+                    let own = format!("knob:{}", k);
+                    t == own || t.strip_prefix(own.as_str()).is_some_and(|r| r.starts_with('/') || r.starts_with('.'))
+                })
+            });
+            if !coupled {
+                continue;
+            }
+            out.push(Member {
+                name: name.to_string(),
+                requires: text.lines().any(|l| l.starts_with("# requires:")),
+                zero_config: text.lines().any(|l| l.split_whitespace().collect::<Vec<_>>() == ["#", "install:", "zero-config"]),
+            });
+        }
+    }
+    out
+}
+
+#[test]
+fn a_member_requiring_the_queue_does_not_pass_without_it_and_a_zero_config_one_declaring_nothing_does() {
+    let root = repo();
+    assert!(!root.join(ABSENT).exists(), "the census path must be absent");
+    let knobs = queue_knobs(&root);
+    assert!(knobs.iter().any(|k| k == SEED_KNOB), "the queue knobs were not read");
+    let members = coupling_members(&root, &knobs);
+    assert!(members.iter().any(|m| m.requires), "no member declares a requirement, so the census holds nothing");
+    let mut wrong = Vec::new();
+    for m in members.iter().filter(|m| !SKIP.contains(&m.name.as_str())) {
+        if !m.requires && !m.zero_config {
+            continue;
+        }
+        let mut cmd = common::scrubbed(BIN);
+        cmd.arg(&m.name).current_dir(&root);
+        for k in &knobs {
+            cmd.env(k, ABSENT);
+        }
+        let out = cmd.output().expect("cannot run a member");
+        let passed = out.status.success();
+        if m.requires && passed {
+            wrong.push(format!("{} declares # requires: but passes with the queue absent", m.name));
+        }
+        if !m.requires && !passed {
+            wrong.push(format!(
+                "{} declares nothing but exits {:?} with the queue absent: {}{}",
+                m.name,
+                out.status.code(),
+                String::from_utf8_lossy(&out.stdout),
+                String::from_utf8_lossy(&out.stderr)
+            ));
+        }
+    }
+    assert!(wrong.is_empty(), "census:\n{}", wrong.join("\n"));
+}

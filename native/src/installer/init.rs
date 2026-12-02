@@ -710,10 +710,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     // or an empty kit set from being reported as a toolchain fault.
     // spec: installer/SPEC.md §doctor — the gate set unites the registry this run will write with
     // an on-disk registry
-    let mut gates: Vec<String> = crate::registry::members(&planned_registry)
-        .iter()
-        .map(|m| m.trim().to_string())
-        .collect();
+    let mut gates: Vec<String> = registered(&planned_registry);
     if let Ok(text) = std::fs::read_to_string(root.join(GATES_DIR).join("gates.list")) {
         gates.extend(crate::registry::members(&text).iter().map(|m| m.trim().to_string()));
     }
@@ -757,7 +754,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
 
     let gates_list = format!("{}/gates.list", GATES_DIR);
     if personal {
-        let planned = planned_paths(pkg, &root, &kits, &[&gates_list, &artifact_dest, &seam], &chosen.without_seeds)?;
+        let planned = planned_paths(pkg, &root, &registered(&planned_registry), &kits, &[&gates_list, &artifact_dest, &seam], &chosen.without_seeds)?;
         let tracked = personal::tracked(&root, &planned)
             .map_err(|e| refuse(format!("could not read which planned paths this repository tracks: {}", e), "", exit::TOOL))?;
         if !tracked.is_empty() {
@@ -784,7 +781,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     // reaching through a link is refused before the first write; a kit the payload lacks is the kit
     // loop's own refusal
     let carried: Vec<String> = kits.iter().filter(|k| pkg.payload.join(k).is_dir()).cloned().collect();
-    for dest in planned_paths(pkg, &root, &carried, &[&gates_list, &artifact_dest, &seam], &chosen.without_seeds)? {
+    for dest in planned_paths(pkg, &root, &registered(&planned_registry), &carried, &[&gates_list, &artifact_dest, &seam], &chosen.without_seeds)? {
         if !crate::walk::under(GATES_DIR, &dest) && !kits.iter().any(|k| crate::walk::under(k, &dest)) {
             continue;
         }
@@ -937,13 +934,18 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     }
 
     // spec: installer/SPEC.md §What init seeds — the queue seed runs here, once, over the whole
-    // resolved kit set: inside the loop above the first kit reached decided the source before any
-    // kit shipping a template got a turn. One resolver serves the dry plan and the run alike.
-    if let Some(src) = recipe::queue_source(&pkg.payload, &kits) {
+    // resolved kit set and the registry this run writes, one resolver serving the dry plan and the
+    // run alike
+    if let Some((src, reader)) = recipe::queue_source(&pkg.payload, &kits, &registered(&planned_registry), &|n| knob_at(&root, n).ok()) {
         let absent = !root.join(QUEUE_FILE).is_file();
         if absent && chosen.without_seeds.iter().any(|d| d == QUEUE_FILE) {
             println!("{}", selection::declined_line(QUEUE_FILE));
         } else if absent {
+            // spec: installer/SPEC.md §What init seeds — a recorded seed the adopter deleted is
+            // re-created, its reader and its decline named, never read as a decline
+            if prior.contains_key(QUEUE_FILE) {
+                println!("init: {} re-seeded — {} requires it; --without-seed {} declines it.", QUEUE_FILE, reader, QUEUE_FILE);
+            }
             if !f.dry {
                 recipe::write_queue(&src, &root, QUEUE_FILE).map_err(|e| refuse(e, "", exit::TOOL))?;
             }
@@ -1410,10 +1412,16 @@ fn refuse_process_records(pkg: &Package, kits: &[String]) -> Result<(), Refusal>
     ))
 }
 
+// spec: installer/SPEC.md §What init seeds — the members of the registry this run writes, the set
+// a requiring reader is looked for in
+fn registered(registry: &str) -> Vec<String> {
+    crate::registry::members(registry).iter().map(|m| m.trim().to_string()).collect()
+}
+
 // spec: installer/SPEC.md §The personal install — every path the run would write, read off the same
 // plans the run walks: each kit file, the gates-directory files, each create-once seed, the
 // projection and the manifest
-fn planned_paths(pkg: &Package, root: &Path, kits: &[String], fixed: &[&str], declined: &[String]) -> Result<Vec<String>, Refusal> {
+fn planned_paths(pkg: &Package, root: &Path, members: &[String], kits: &[String], fixed: &[&str], declined: &[String]) -> Result<Vec<String>, Refusal> {
     let mut out: Vec<String> = fixed.iter().map(|p| p.to_string()).collect();
     out.push(lock::FILE.to_string());
     let agent = agent_for(root, kits)?;
@@ -1433,7 +1441,7 @@ fn planned_paths(pkg: &Package, root: &Path, kits: &[String], fixed: &[&str], de
         }
     }
     let queue_declined = declined.iter().any(|d| d == QUEUE_FILE);
-    if recipe::queue_source(&pkg.payload, kits).is_some() && !root.join(QUEUE_FILE).is_file() && !queue_declined {
+    if recipe::queue_source(&pkg.payload, kits, members, &|n| knob_at(root, n).ok()).is_some() && !root.join(QUEUE_FILE).is_file() && !queue_declined {
         out.push(QUEUE_FILE.to_string());
     }
     if let Some(p) = in_tree(root, &knob_at(root, "GATE_SDK_GRAPH_ARTIFACT")?) {

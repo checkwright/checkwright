@@ -53,6 +53,50 @@ fn knob_finding(kit: &str, knob: &str) -> Option<String> {
     }
 }
 
+// spec: gate-sdk/SPEC.md §check-install-disposition — assertion E: at most one requirement line,
+// each token a `knob:` token naming a static knob of the gate's own kit that its raw `couples=`
+// names too, so the seed a reader requires is one the hook already ties the gate to
+fn requires_finding(kit: &str, values: &[String], couples: &str) -> Option<String> {
+    let [value] = values else {
+        return (values.len() > 1).then(|| {
+            format!(
+                "{} '{}' lines where a gate declares at most one",
+                values.len(),
+                crate::registry::REQUIRES
+            )
+        });
+    };
+    crate::registry::requires_tokens(value).into_iter().find_map(|tok| {
+        let Some(knob) = tok.strip_prefix("knob:") else {
+            return Some(format!(
+                "requires token '{}' is not a knob:<NAME> token",
+                if tok.is_empty() { "<empty>" } else { tok }
+            ));
+        };
+        match crate::knobs::static_owner(knob) {
+            Some(k) if k.root == kit => {}
+            Some(k) => {
+                return Some(format!(
+                    "requires names {}, a {} knob — a gate requires a path its own kit's knob names",
+                    knob, k.root
+                ))
+            }
+            None => {
+                return Some(format!(
+                    "requires names '{}', which no static kit declares",
+                    if knob.is_empty() { "<empty>" } else { knob }
+                ))
+            }
+        }
+        let own = format!("knob:{}", knob);
+        let covered = couples.split(',').any(|c| {
+            // path-dialect-exempt: the separator after a couples= knob token, never a filesystem location
+            c == own || c.strip_prefix(own.as_str()).is_some_and(|r| r.starts_with('/') || r.starts_with('.'))
+        });
+        (!covered).then(|| format!("requires names {}, which its own couples= does not", knob))
+    })
+}
+
 fn basename(p: &str) -> &str {
     p.rsplit_once('/').map(|(_, b)| b).unwrap_or(p)
 }
@@ -184,7 +228,7 @@ pub fn run(args: &[String]) -> i32 {
     }
 
     let mut findings: Vec<String> = Vec::new();
-    let (mut declared, mut zeroconf, mut smokeless, mut armed) = (0usize, 0usize, 0usize, 0usize);
+    let (mut declared, mut zeroconf, mut smokeless, mut armed, mut required) = (0usize, 0usize, 0usize, 0usize, 0usize);
     for abs in &kit_roots {
         let kit = basename(abs);
         if !Path::new(&format!("{}/checks", abs)).is_dir() {
@@ -249,6 +293,16 @@ pub fn run(args: &[String]) -> i32 {
             match armed_by_finding(kit, &arming) {
                 Some(f) => findings.push(format!("{}/checks/{}: {}", kit, fname, f)),
                 None => armed += arming.len(),
+            }
+            // assertion E: at most one requirement declaration, its tokens naming coupled knobs
+            // of this kit's own
+            let requiring = crate::registry::requires(&text);
+            let couples = crate::registry::manifest_line(&text)
+                .map(|m| crate::registry::field(&crate::registry::manifest_fields(m), "couples"))
+                .unwrap_or_default();
+            match requires_finding(kit, &requiring, &couples) {
+                Some(f) => findings.push(format!("{}/checks/{}: {}", kit, fname, f)),
+                None => required += requiring.len(),
             }
             if value != ZERO_CONFIG {
                 continue;
@@ -326,7 +380,12 @@ pub fn run(args: &[String]) -> i32 {
             crate::registry::ARMED_BY_CONTENT
         );
         println!(
-            "        declared knobs of the gate's own kit; and keep {} free of literal",
+            "        declared knobs of the gate's own kit; at most one '{} knob:<NAME>,…'",
+            crate::registry::REQUIRES
+        );
+        println!("        line, each knob its own kit's and named by its couples=; and keep");
+        println!(
+            "        {} free of literal",
             shown
         );
         println!("        gate names — it derives the roster (gate-sdk/SPEC.md §The install disposition).");
@@ -334,12 +393,13 @@ pub fn run(args: &[String]) -> i32 {
     }
 
     println!(
-        "INSTALL-DISPOSITION: clean ({} gate(s) declared, {} zero-config of which {} registrable in their kit's smoke and {} skipped for a kit shipping none; {} arming declaration(s) naming their kit's own knob; recipe de-literalization checked: {})",
+        "INSTALL-DISPOSITION: clean ({} gate(s) declared, {} zero-config of which {} registrable in their kit's smoke and {} skipped for a kit shipping none; {} arming declaration(s) naming their kit's own knob; {} requirement declaration(s) naming a coupled knob of their kit's own; recipe de-literalization checked: {})",
         declared,
         zeroconf,
         zeroconf - smokeless,
         smokeless,
         armed,
+        required,
         recipe_checked
     );
     0
@@ -398,6 +458,35 @@ mod tests {
         assert!(armed_by_finding("gate-sdk", &one("content PROBE_KIT_ARMING"))
             .unwrap()
             .contains("no static kit declares"));
+    }
+
+    // spec: gate-sdk/SPEC.md §check-install-disposition — assertion E passes an own-kit coupled
+    // knob and reds a second line, a non-knob token, a foreign or undeclared knob, and one its
+    // couples= does not name
+    #[test]
+    fn a_requirement_declaration_names_a_coupled_knob_of_its_own_kit() {
+        let one = |v: &str| vec![v.to_string()];
+        let couples = "kit:queue-kit/**,knob:QUEUE_KIT_QUEUE_FILE";
+        assert_eq!(requires_finding("queue-kit", &[], couples), None);
+        assert_eq!(requires_finding("queue-kit", &one("knob:QUEUE_KIT_QUEUE_FILE"), couples), None);
+        assert_eq!(
+            requires_finding("queue-kit", &one("knob:QUEUE_KIT_QUEUE_FILE"), "knob:QUEUE_KIT_QUEUE_FILE/x"),
+            None
+        );
+        assert!(requires_finding("queue-kit", &one("QUEUE_KIT_QUEUE_FILE"), couples)
+            .unwrap()
+            .contains("not a knob:<NAME> token"));
+        assert!(requires_finding("queue-kit", &one("knob:GATE_SDK_KIT_DIRS"), couples)
+            .unwrap()
+            .contains("a gate-sdk knob"));
+        assert!(requires_finding("queue-kit", &one(&format!("knob:{}_NOPE", "QUEUE_KIT")), couples)
+            .unwrap()
+            .contains("no static kit declares"));
+        assert!(requires_finding("queue-kit", &one("knob:QUEUE_KIT_QUEUE_FILE"), "kit:queue-kit/**")
+            .unwrap()
+            .contains("its own couples= does not"));
+        let two = vec!["knob:QUEUE_KIT_QUEUE_FILE".to_string(); 2];
+        assert!(requires_finding("queue-kit", &two, couples).unwrap().starts_with("2 '# requires:' lines"));
     }
 
     // spec: gate-sdk/SPEC.md §check-install-disposition — a `§`-prefixed occurrence is a

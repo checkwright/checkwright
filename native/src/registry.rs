@@ -449,6 +449,24 @@ pub fn projection(text: &str) -> Vec<String> {
         .collect()
 }
 
+// spec: gate-sdk/SPEC.md §The install disposition — the requirement declaration's one reader: the
+// value of every `# requires:` header line, in file order, so a count check and a lone read share it
+pub const REQUIRES: &str = "# requires:";
+
+pub fn requires(text: &str) -> Vec<String> {
+    fresh::file_lines(text)
+        .iter()
+        .filter_map(|l| l.strip_prefix(REQUIRES))
+        .map(|v| v.trim().to_string())
+        .collect()
+}
+
+// spec: gate-sdk/SPEC.md §The install disposition — one declaration value's tokens, comma-separated
+// and trimmed, an empty token kept so the verifier can name it
+pub fn requires_tokens(value: &str) -> Vec<&str> {
+    value.split(',').map(str::trim).collect()
+}
+
 pub fn is_slug_byte(c: u8) -> bool {
     c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-'
 }

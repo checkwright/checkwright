@@ -19,6 +19,7 @@ const SHELL_COLON: &[&str] = &[
     "install:",
     "armed-by:",
     "projection:",
+    "requires:",
     "knob:",
     "exception-list:",
     "exception:",

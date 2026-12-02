@@ -2597,7 +2597,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-install-disposition",
         install_disposition::run,
-        &[("?", "", "", "dynamic@src/gates/install_disposition.rs:197")],
+        &[("?", "", "", "dynamic@src/gates/install_disposition.rs:241")],
         &["GATE_SDK_KIT_DIRS", "GATE_SDK_NATIVE_SRC"],
         "gate-sdk",
         &[("git", "")],

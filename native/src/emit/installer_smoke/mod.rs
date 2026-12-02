@@ -16,6 +16,7 @@ mod masked;
 mod moves;
 mod personal;
 mod profiles;
+mod queue_seed;
 mod report;
 mod roster;
 mod source_tree;

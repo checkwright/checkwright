@@ -111,6 +111,7 @@ pub(super) const ARMS: &[Row] = &[
     row("seam arm", "same-version re-run, {max} profile", super::moves::seam, 3),
     row("narrowing arm", "{max} installed, re-run at {min}", super::moves::narrowing, 3),
     row("agent-file arm", "{min} with doctrine-kit on an AGENTS.md consumer, then a knob outside the tree", super::layout::agent_file, 3),
+    row("queue-seed arm", "{min} with canon-kit seeds no queue, then workflow seeds one and re-seeds it once deleted", super::queue_seed::queue_seed, 3),
     row("selection arm", "{min} with a kit added, a gate dropped and one added", super::moves::selection, 3),
     row("artifact arm", "selection outcomes, on a mutated copy of the packed payload", super::artifact::artifact, 3),
 ];

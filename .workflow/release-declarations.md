@@ -1,7 +1,13 @@
 # contract: gate-sdk/SPEC.md §upgrade-smoke — the accumulating release declaration surface; the note's declaration-bearing sections in the note's grammar, Platforms excepted since composition derives it, appended by the session landing a kit-shipped change or the one discovering its omission, composed into the release note and drained to this header at the tag.
 
+## New and tightened gates
+- `check-install-disposition` — new assertion E: a gate carries at most one `# requires:` line, each comma-separated token `knob:<NAME>` naming a static knob of the gate's own kit that its own `couples=` names too, so a line breaking that now reds. Nothing to do unless a gate of yours carries such a line; correct its token or its `couples=` (gate-sdk/SPEC.md §check-install-disposition).
+
 ## Knob changes
 - `EVIDENCE_KIT_REUSE_SUITES`, `EVIDENCE_KIT_REUSE_IGNORE` — new, default empty (off): the suites `--run-validate` may reuse instead of run, and the pathspecs its content check ignores. A named suite whose last evidence line is clean, recorded today on an ancestor of `HEAD` from a clean tree, under the command the run would spawn, with content equal outside the ignored paths, prints a reused line and does not run. Nothing to do; a knob file narrowing `EVIDENCE_KIT_SUITES` while naming the first knob restates it, or the validator exits 2 (evidence-kit/SPEC.md §bin/run-validate.sh).
+
+## Gate-authoring changes
+- **The `# requires:` header directive** — new: a gate declares the paths it cannot pass without, as `knob:<NAME>` tokens, and the installer seeds a create-once surface only where a member it registers, or a selected kit's own arm, requires it. queue-kit's ten queue-reading gates and lifecycle-kit's `check-stage-entry` and `check-stage-evidence` carry it. Nothing to do; a gate that reads an absent subject as not applicable declares nothing (gate-sdk/SPEC.md §The install disposition).
 
 ## Behavior changes
 - **The target-to-runner map** — a `GATE_SDK_NATIVE_RUNNERS_FILE` line takes an optional third token, its runner class: `binding`, the default when absent, or `advisory`. The new `gate_native_runner_class` in `gate-sdk/lib/gate.sh` reads it, and `gate_native_runner` still reads the runner alone. Nothing to do; a map with no class token reads every triple `binding` (gate-sdk/SPEC.md §Layout and configuration).

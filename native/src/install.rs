@@ -10,7 +10,7 @@ use serde_json::Value;
 use std::path::{Path, PathBuf};
 
 const USAGE: &str = "  usage: checkwright-gates --install place-artifact --root <dir> --src <file> --dest <path> --seam <path> --target <triple> --digest <sha256> [--lock <path>] [--kits <kit>[ <kit>…]] [--spec-base-url <url>] [--upstream <url>] [--force] [--dry-run]
-         checkwright-gates --install queue-source --payload <dir> --kits <kit>[,<kit>…]";
+         checkwright-gates --install queue-source --payload <dir> --kits <kit>[,<kit>…] [--members <member>[,<member>…]]";
 
 // spec: installer/SPEC.md §The install boundary — the closed op set an unknown `<op>` is refused
 // against, so a caller's typo exits 2 rather than reading as a step that did nothing.
@@ -476,22 +476,24 @@ fn place_artifact(args: &[String]) -> i32 {
 // spec: installer/SPEC.md §The install boundary — the family's one READ op: which template the
 // queue is seeded from is a derivation the package owns, so a caller outside the package boundary
 // reads it across this wire rather than carrying a second implementation of the rule.
-fn queue_source_records(payload: &str, kits: &str) -> Vec<String> {
-    let kits: Vec<String> = kits
-        .split(',')
-        .filter(|k| !k.is_empty())
-        .map(str::to_string)
-        .collect();
-    // spec: installer/SPEC.md §What init seeds — a kit set owed no queue emits no record, so an
-    // empty wire is the answer rather than a record whose field a caller must then interpret.
-    match crate::installer::recipe::queue_source(Path::new(payload), &kits) {
-        Some(src) => vec![format!("queue-source\t{}", src)],
+fn queue_source_records(payload: &str, kits: &str, members: &str) -> Vec<String> {
+    let list = |s: &str| -> Vec<String> { s.split(',').filter(|k| !k.is_empty()).map(str::to_string).collect() };
+    // spec: installer/SPEC.md §What init seeds — a selection owed no queue emits no record, so an
+    // empty wire is the answer rather than a record whose field a caller must then interpret; the
+    // op holds no consumer tree, so a requirement resolves at its kit default.
+    match crate::installer::recipe::queue_source(
+        Path::new(payload),
+        &list(kits),
+        &list(members),
+        &crate::installer::recipe::at_default,
+    ) {
+        Some((src, _)) => vec![format!("queue-source\t{}", src)],
         None => Vec::new(),
     }
 }
 
 fn queue_source(args: &[String]) -> i32 {
-    let parsed = match parse(args, &["payload", "kits"], &[]) {
+    let parsed = match parse(args, &["payload", "kits", "members"], &[]) {
         Ok(a) => a,
         Err(e) => return usage_error(&format!("queue-source: {}", e)),
     };
@@ -501,7 +503,7 @@ fn queue_source(args: &[String]) -> i32 {
         Ok(v) => v,
         Err(e) => return usage_error(&format!("queue-source: {}", e)),
     };
-    for r in queue_source_records(&resolved[0], &resolved[1]) {
+    for r in queue_source_records(&resolved[0], &resolved[1], parsed.get("members").unwrap_or_default()) {
         println!("{}", r);
     }
     0
@@ -538,11 +540,15 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("cw-qs-op-{}", std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(dir.join("queue-kit/templates")).expect("cannot make the tree");
+        std::fs::create_dir_all(dir.join("queue-kit/checks")).expect("cannot make the tree");
         std::fs::write(dir.join("queue-kit/templates/TASK-QUEUE.md"), "# q\n")
             .expect("cannot seed the template");
+        std::fs::write(dir.join("queue-kit/checks/check-q.gate"), "# requires: knob:QUEUE_KIT_QUEUE_FILE\n")
+            .expect("cannot seed the declaration");
         let p = dir.to_string_lossy().into_owned();
-        assert!(queue_source_records(&p, "gate-sdk").is_empty());
-        let owed = queue_source_records(&p, "gate-sdk,queue-kit");
+        assert!(queue_source_records(&p, "gate-sdk", "").is_empty());
+        assert!(queue_source_records(&p, "gate-sdk,queue-kit", "").is_empty());
+        let owed = queue_source_records(&p, "gate-sdk,queue-kit", "check-q");
         assert_eq!(owed.len(), 1);
         assert!(owed[0].starts_with("queue-source\t"));
         assert!(owed[0].ends_with("queue-kit/templates/TASK-QUEUE.md"));

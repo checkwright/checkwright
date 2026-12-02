@@ -17,9 +17,9 @@
 1155cp .claude/commands/spec.md
 2414cp .claude/commands/validate.md
 13058cp CLAUDE.md
-295472cp canon-kit/SPEC.md
+295551cp canon-kit/SPEC.md
 5785cp canon-kit/templates/amendment.md
-29101cp companion/SPEC.md
+29116cp companion/SPEC.md
 119887cp context-kit/SPEC.md
 2351cp context-kit/templates/close-brevity.md
 347085cp delegation-kit/SPEC.md
@@ -135,11 +135,11 @@
 2698cp drift-kit/templates/close-knowledge.md
 4680cp drift-kit/templates/economics.md
 203811cp evidence-kit/SPEC.md
-1228076cp gate-sdk/SPEC.md
+1230412cp gate-sdk/SPEC.md
 3130cp gate-sdk/templates/adopt.md
 364963cp guard-kit/SPEC.md
 4439cp guard-kit/templates/close-triage.md
-373598cp installer/SPEC.md
+376101cp installer/SPEC.md
 440577cp lifecycle-kit/SPEC.md
 8155cp lifecycle-kit/templates/consult.md
 1212cp lifecycle-kit/templates/frames/project-critique.md
