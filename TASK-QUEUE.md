@@ -16,6 +16,56 @@
 
 ## New Features
 
+### binary-strings-floor-policy
+
+[spec: SPEC-strings-floor-knob.md]
+
+`check-binary-strings` floors its run length at the shortest deny term, so a 2-character term reads 2-byte runs and floods on data-section table bytes: an adopter measured 8 false hits on a 19 MB release binary, each a NUL-bounded run. Adopter-asked, not blocking; the adopter runs an interim lint at floor 4 that retires when this ships.
+
+**Deliverable:** a feature: a knob selecting the floor, `derived` (today's, keeping the three-byte fixture) or a fixed 4, the `strings(1)` floor, under which a short term still hits as a whole token inside a longer run; fixture cases per value.
+
+**Cost while deferred:** an adopter with a short term keeps its interim lint. About a third of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close from a lead-filed inbox bullet. Re-verified: `binary_strings.rs` takes the minimum of 4 and the shortest term. Owner lookup: `floor`, `strings` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-binary-strings.
+
+### tree-terms-range-mode
+
+[spec: SPEC-tree-terms-range.md]
+
+Adopter-asked beside the commit-message range mode, which covers messages alone: a range mode over a range's added lines, so an adopter's engine reuses the privacy patterns over diffs. `check-tree-terms` reads the whole tree at the tip and takes no range.
+
+**Deliverable:** design-pending, a feature: a `--range` arm on the tree-terms reader over `git diff` added lines, with a fixture case.
+
+**Cost while deferred:** a term added and removed inside a range never meets a tip scan, so an adopter diff-scanning keeps its own reader. About half a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close from a spec inbox bullet. Re-verified: `tree_terms.rs` carries no range. Owner lookup: `added lines`, `range` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
+
+### action-runs-image-pinning
+
+[spec: SPEC-action-runs-image.md]
+
+`check-action-pinning` reads `container:`, a service's `image:` and a named Dockerfile's `FROM`, but not a Docker container action's `runs.image` (`runs: using: docker, image: docker://<ref>`), which pulls an image as `uses: docker://` does, so a tagged one passes under `GATE_SDK_IMAGE_PINNING=on`.
+
+**Deliverable:** a feature, a tightened gate: one more key path in `workflow_images`, a `bad/` fixture line, and its release declaration.
+
+**Cost while deferred:** an adopter pinning images keeps an unpinned action image unseen. Small, about a quarter of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close from a build inbox bullet. Re-verified: `workflow_images` matches no `runs` key path. Owner lookup: `runs.image`, `docker` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-action-pinning.
+
+### image-pinning-config-ref
+
+[spec: SPEC-image-ref-sources.md]
+
+`check-action-pinning` reads image refs from workflow YAML and from the Dockerfiles `GATE_SDK_DOCKERFILES` names, and an absent named Dockerfile exits 2. Adopter-asked, measured on its v0.64.0 adoption: its image ref lives in a CI config key and its Dockerfile is generated at run time, so neither source reaches the ref.
+
+**Deliverable:** design-pending, a feature: a declared `<file>:<key>` image-ref source held to a digest under `GATE_SDK_IMAGE_PINNING=on`, its key grammar settled at spec, preferred over reading a generated file, with the limit stated that a file generated at run time is absent at commit time and would need a build step. A fixture pair line per arm.
+
+**Cost while deferred:** the adopter's image ref goes unchecked, or it keeps its own check. About a third of a build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Owner lookup: `image ref`, `config key` in this file and the disposed-findings record, none beyond [action-runs-image-pinning](#action-runs-image-pinning), another image source of the same gate; owner gate-sdk/SPEC.md §check-action-pinning.
+
+### commit-width-every-line
+
+[spec: SPEC-commit-width-spaceless.md]
+
+`check-commit-subject`'s body width bound skips a line holding no space, since a URL or a path cannot be wrapped (gate-sdk/SPEC.md §check-commit-subject). Adopter-asked, measured on its v0.64.0 adoption: its own check judges every line, so it cannot retire that check.
+
+**Deliverable:** design-pending, a feature: a consumer-selectable setting judging no-space lines too, off by default so today's skip stays the default, with a fixture case per value.
+
+**Cost while deferred:** the adopter keeps its own width check beside the gate. About a fifth of a build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Re-verified by reading the bound's four exempt kinds of line. Owner lookup: `no space`, `every line` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-subject.
+
 ## Technical Debt
 
 ### action-pinning-flow-comment
@@ -384,36 +434,6 @@ Adopter-asked direction: every kit feature whose adoption needs instruction text
 
 **Cost while deferred:** each adopter keeps hand-written instruction lines per kit. Unbounded across kits, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Owner lookup: `adopt arm`, `marked block` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §lib/inject.sh, the marker module.
 
-### tree-terms-range-mode
-
-[cost: event/low] [surface: gate-sdk]
-
-Adopter-asked beside the commit-message range mode, which covers messages alone: a range mode over a range's added lines, so an adopter's engine reuses the privacy patterns over diffs. `check-tree-terms` reads the whole tree at the tip and takes no range.
-
-**Deliverable:** design-pending, a feature: a `--range` arm on the tree-terms reader over `git diff` added lines, with a fixture case.
-
-**Cost while deferred:** a term added and removed inside a range never meets a tip scan, so an adopter diff-scanning keeps its own reader. About half a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close from a spec inbox bullet. Re-verified: `tree_terms.rs` carries no range. Owner lookup: `added lines`, `range` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
-
-### binary-strings-floor-policy
-
-[cost: event/low] [surface: gate-sdk]
-
-`check-binary-strings` floors its run length at the shortest deny term, so a 2-character term reads 2-byte runs and floods on data-section table bytes: an adopter measured 8 false hits on a 19 MB release binary, each a NUL-bounded run. Adopter-asked, not blocking; the adopter runs an interim lint at floor 4 that retires when this ships.
-
-**Deliverable:** a feature: a knob selecting the floor, `derived` (today's, keeping the three-byte fixture) or a fixed 4, the `strings(1)` floor, under which a short term still hits as a whole token inside a longer run; fixture cases per value.
-
-**Cost while deferred:** an adopter with a short term keeps its interim lint. About a third of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close from a lead-filed inbox bullet. Re-verified: `binary_strings.rs` takes the minimum of 4 and the shortest term. Owner lookup: `floor`, `strings` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-binary-strings.
-
-### action-runs-image-pinning
-
-[cost: event/low] [surface: gate-sdk]
-
-`check-action-pinning` reads `container:`, a service's `image:` and a named Dockerfile's `FROM`, but not a Docker container action's `runs.image` (`runs: using: docker, image: docker://<ref>`), which pulls an image as `uses: docker://` does, so a tagged one passes under `GATE_SDK_IMAGE_PINNING=on`.
-
-**Deliverable:** a feature, a tightened gate: one more key path in `workflow_images`, a `bad/` fixture line, and its release declaration.
-
-**Cost while deferred:** an adopter pinning images keeps an unpinned action image unseen. Small, about a quarter of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close from a build inbox bullet. Re-verified: `workflow_images` matches no `runs` key path. Owner lookup: `runs.image`, `docker` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-action-pinning.
-
 ### run-validate-reuse-age-knob
 
 [cost: event/low] [surface: evidence-kit]
@@ -483,26 +503,6 @@ Adopter-asked: a pattern for an adopter-practices file that each adopting projec
 **Deliverable:** design-pending, a feature: a practices-file template and the pointer clause an adopt arm installs, under that contract, with a smoke case.
 
 **Cost while deferred:** each adopter invents its own practices file and pointer. About a third of a build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Owner lookup: `practices file` in this file and the disposed-findings record, none beyond [kit-adopt-arms](#kit-adopt-arms), whose roster it rides; owner gate-sdk/SPEC.md §The adopt-arm contract.
-
-### image-pinning-config-ref
-
-[cost: event/low] [surface: gate-sdk]
-
-`check-action-pinning` reads image refs from workflow YAML and from the Dockerfiles `GATE_SDK_DOCKERFILES` names, and an absent named Dockerfile exits 2. Adopter-asked, measured on its v0.64.0 adoption: its image ref lives in a CI config key and its Dockerfile is generated at run time, so neither source reaches the ref.
-
-**Deliverable:** design-pending, a feature: a declared `<file>:<key>` image-ref source held to a digest under `GATE_SDK_IMAGE_PINNING=on`, its key grammar settled at spec, preferred over reading a generated file, with the limit stated that a file generated at run time is absent at commit time and would need a build step. A fixture pair line per arm.
-
-**Cost while deferred:** the adopter's image ref goes unchecked, or it keeps its own check. About a third of a build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Owner lookup: `image ref`, `config key` in this file and the disposed-findings record, none beyond [action-runs-image-pinning](#action-runs-image-pinning), another image source of the same gate; owner gate-sdk/SPEC.md §check-action-pinning.
-
-### commit-width-every-line
-
-[cost: event/low] [surface: gate-sdk]
-
-`check-commit-subject`'s body width bound skips a line holding no space, since a URL or a path cannot be wrapped (gate-sdk/SPEC.md §check-commit-subject). Adopter-asked, measured on its v0.64.0 adoption: its own check judges every line, so it cannot retire that check.
-
-**Deliverable:** design-pending, a feature: a consumer-selectable setting judging no-space lines too, off by default so today's skip stays the default, with a fixture case per value.
-
-**Cost while deferred:** the adopter keeps its own width check beside the gate. About a fifth of a build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Re-verified by reading the bound's four exempt kinds of line. Owner lookup: `no space`, `every line` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-subject.
 
 ## Icebox
 
