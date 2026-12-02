@@ -33,10 +33,25 @@ pub struct SetMember {
     pub args: Vec<String>,
 }
 
-// spec: gate-sdk/SPEC.md §run-gates — `gateSet`: the digest of the gate set that judged
-pub fn gate_set(scope: &str, source_stamp: Option<&str>, members: &[SetMember]) -> String {
-    let mut body = format!("gate-set v1\n{}\n{}\n", scope, source_stamp.unwrap_or("-"));
-    for m in members {
+// spec: gate-sdk/SPEC.md §run-gates — one present knob layer as the gate-set digest reads it: its
+// kit's root name, `tracked` or `local`, and the SHA-256 of its file
+pub struct KnobLayer {
+    pub kit: String,
+    pub layer: String,
+    pub digest: String,
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — the selection and the knob layers it read, `gateSet`'s operands
+pub struct GateSet {
+    pub members: Vec<SetMember>,
+    pub layers: Vec<KnobLayer>,
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — `gateSet`: the digest of the gate set that judged and the
+// configuration it read
+pub fn gate_set(scope: &str, source_stamp: Option<&str>, set: &GateSet) -> String {
+    let mut body = format!("gate-set v2\n{}\n{}\n", scope, source_stamp.unwrap_or("-"));
+    for m in &set.members {
         let mut argv = Vec::new();
         for a in &m.args {
             argv.extend_from_slice(a.as_bytes());
@@ -48,6 +63,9 @@ pub fn gate_set(scope: &str, source_stamp: Option<&str>, members: &[SetMember]) 
             m.file.as_deref().unwrap_or("-"),
             crate::sha256::hex(&argv)
         ));
+    }
+    for l in &set.layers {
+        body.push_str(&format!("knob-file {} {} {}\n", l.kit, l.layer, l.digest));
     }
     crate::sha256::hex(body.as_bytes())
 }
@@ -166,7 +184,7 @@ pub fn kit_name(root: &str) -> String {
 // spec: gate-sdk/SPEC.md §run-gates — the block for the tree at the working directory, the kit
 // roots handed in as the caller spelled them relative to it, in `GATE_SDK_KIT_DIRS` order; `set` is
 // the `--run` arm's scope word and selection, the one producer of `gateSet`
-pub fn collect(kit_roots: &[String], set: Option<(&str, &[SetMember])>) -> Provenance {
+pub fn collect(kit_roots: &[String], set: Option<(&str, &GateSet)>) -> Provenance {
     let manifest = lock::Manifest::read(&lock::path(Path::new("."))).filter(lock::Manifest::schema_ok);
     let (release, vendored) = match &manifest {
         Some(m) => (m.field("version"), m.field("kits")),
@@ -189,7 +207,7 @@ pub fn collect(kit_roots: &[String], set: Option<(&str, &[SetMember])>) -> Prove
     let clean = commit.is_some() && worktree_clean() == Some(true);
     let tree_id = commit.as_deref().filter(|_| clean).and_then(tree_of);
     let source_stamp = present(env!("CHECKWRIGHT_SOURCE_STAMP"));
-    let gate_set = set.map(|(scope, members)| gate_set(scope, source_stamp.as_deref(), members));
+    let gate_set = set.map(|(scope, s)| gate_set(scope, source_stamp.as_deref(), s));
     Provenance {
         tool_version: present(env!("CHECKWRIGHT_RELEASE")),
         exact: !env!("CHECKWRIGHT_RELEASE_EXACT").is_empty(),
@@ -285,23 +303,33 @@ mod tests {
             args: args.iter().map(|a| a.to_string()).collect(),
         };
         let f = "f".repeat(64);
-        let base = [m("check-a", Some(&f), &[]), m("check-b", None, &["x", "y"])];
-        let d = gate_set("registry", Some("s"), &base);
+        let k = "k".repeat(64);
+        let layer = |digest: &str| KnobLayer {
+            kit: "gate-sdk".into(),
+            layer: "local".into(),
+            digest: digest.into(),
+        };
+        let set = |members: Vec<SetMember>, layers: Vec<KnobLayer>| GateSet { members, layers };
+        let base = || vec![m("check-a", Some(&f), &[]), m("check-b", None, &["x", "y"])];
+        let d = gate_set("registry", Some("s"), &set(base(), vec![layer(&k)]));
         let want = format!(
-            "gate-set v1\nregistry\ns\ncheck-a {} {}\ncheck-b - {}\n",
+            "gate-set v2\nregistry\ns\ncheck-a {} {}\ncheck-b - {}\nknob-file gate-sdk local {}\n",
             f,
             crate::sha256::hex(b""),
-            crate::sha256::hex(b"x\0y\0")
+            crate::sha256::hex(b"x\0y\0"),
+            k
         );
         assert_eq!(d, crate::sha256::hex(want.as_bytes()));
         assert!(crate::evidence::is_hex64(&d));
-        assert_ne!(d, gate_set("for", Some("s"), &base));
-        assert_ne!(d, gate_set("registry", None, &base));
-        assert_ne!(d, gate_set("registry", Some("s"), &base[..1]));
-        let joined = [m("check-a", Some(&f), &[]), m("check-b", None, &["xy"])];
-        assert_ne!(d, gate_set("registry", Some("s"), &joined), "the argv's word boundaries count");
-        let unresolved = [m("check-a", None, &[]), m("check-b", None, &["x", "y"])];
-        assert_ne!(d, gate_set("registry", Some("s"), &unresolved));
+        assert_ne!(d, gate_set("for", Some("s"), &set(base(), vec![layer(&k)])));
+        assert_ne!(d, gate_set("registry", None, &set(base(), vec![layer(&k)])));
+        assert_ne!(d, gate_set("registry", Some("s"), &set(vec![m("check-a", Some(&f), &[])], vec![layer(&k)])));
+        let joined = vec![m("check-a", Some(&f), &[]), m("check-b", None, &["xy"])];
+        assert_ne!(d, gate_set("registry", Some("s"), &set(joined, vec![layer(&k)])), "the argv's word boundaries count");
+        let unresolved = vec![m("check-a", None, &[]), m("check-b", None, &["x", "y"])];
+        assert_ne!(d, gate_set("registry", Some("s"), &set(unresolved, vec![layer(&k)])));
+        assert_ne!(d, gate_set("registry", Some("s"), &set(base(), vec![layer(&f)])), "a layer's content moved nothing");
+        assert_ne!(d, gate_set("registry", Some("s"), &set(base(), vec![])), "a present layer moved nothing");
         let mut p = bare();
         p.gate_set = Some(d.clone());
         assert_eq!(p.block()["gateSet"], json!(d));

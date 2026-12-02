@@ -26,16 +26,6 @@
 
 **Cost while deferred:** the adopter keeps a wrapper around the runner. About one build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Re-verified: `scratch_env` sets `TMPDIR`, `TMP` and the ceiling only. Owner lookup: `MEMBER_GIT_ENV`, `GIT_ prefix` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
 
-### verdict-key-knob-files
-
-[spec: SPEC-verdict-key-knobs.md]
-
-An adopter finding, relayed by the lead from the orchestrator adopter and measured on v0.45.0: `--run` reads each kit's knob layers, the gitignored `<stem>-config.local.knobs` overlay among them, but the verdict key's `treeId` names tracked content only, and `worktree` reads `clean` past an untracked tracked-layer file (`--untracked-files=no`). A stored or carried pass can therefore rest on host-local knob values the key does not name. gate-sdk/SPEC.md §run-gates already states, at the verdict store's key, the limit (a knob set in the environment and an untracked file a member reads are in no key field), so widening the key is a feature, not a defect.
-
-**Deliverable:** design-pending, a feature: either a key field digesting every knob file the run read, or a refusal to store or emit a keyed verdict while an untracked knob layer is read, with the verdict-key goldens moved and a fixture per arm.
-
-**Cost while deferred:** a verdict looked up or carried between hosts can be a pass one host's local overlay bought. About one iteration with a spec stage, the key's contract version and goldens moving with it. Filed 2026-11-28 by install-link-safety-pass' close from the lead's relay. Re-verified by reading §run-gates' verdict store's key paragraph and the `worktree` row. Owner lookup: `verdict key`, `local.knobs`, `treeId` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates' verdict store.
-
 ### hook-registryless-knob
 
 [spec: SPEC-hook-no-install-knob.md]
@@ -1198,4 +1188,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - image-pinning-config-ref
 - action-pinning-flow-comment
 - commit-width-every-line
+- verdict-key-knob-files
 

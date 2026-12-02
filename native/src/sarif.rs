@@ -9,7 +9,7 @@ pub const KNOB: &str = "GATE_SDK_SARIF_FILE";
 pub const RESULTS_KNOB: &str = "GATE_SDK_SARIF_RESULTS";
 
 // spec: gate-sdk/SPEC.md §run-gates — the verdict contract's version, raised by its migration rule
-pub const CONTRACT: &str = "1.2.0";
+pub const CONTRACT: &str = "1.3.0";
 
 // spec: gate-sdk/SPEC.md §run-gates — the fail result's fingerprint key, versioned with its recipe
 pub const FINGERPRINT: &str = "checkwright/v1";

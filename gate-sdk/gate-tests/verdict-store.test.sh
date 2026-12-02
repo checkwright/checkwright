@@ -2,7 +2,7 @@
 # spec: gate-sdk/SPEC.md §run-gates — the verdict store end to end through the front end: a
 # registry run on a clean tree keeps its verdict under the key its SARIF log's provenance carries,
 # --verdict-lookup answers it there and answers absent under another digest, --verdict-key prints
-# that key, a tree that moves while
+# that key, an untracked knob overlay moves gateSet and not treeId, a tree that moves while
 # members run or a modified tree keeps nothing, and an unset store is refused with its error
 # document. Run by the --run-gate-tests arm.
 set -uo pipefail
@@ -84,6 +84,26 @@ got="$(lookup GATE_SDK_VERDICT_STORE="$store")"; rc=$?
 got="$(verdict_key --json)"; rc=$?
 [[ "$rc" -eq 2 && "$got" == '{"contract":"1.0.0","error":"usage"}' ]] || fail "verdict-key operand" "exit $rc: $got"
 
+# spec: gate-sdk/SPEC.md §run-gates — an untracked knob overlay in the registry moves gateSet and not
+# treeId, so a verdict stored before it was written answers absent under the key read after
+overlay="$gates/gate-sdk-config.local.knobs"
+out="$(battery GATE_SDK_LOCAL_KNOB_FILE= GATE_SDK_VERDICT_STORE="$scratch/overlay")"; rc=$?
+[[ "$rc" -eq 0 ]] || fail "overlay run" "expected exit 0, got $rc" "$out"
+doc="$(GATE_SDK_LOCAL_KNOB_FILE='' verdict_key)"
+bare_tree="$(grep -oE '"treeId":"[0-9a-f]+"' <<<"$doc")" bare_set="$(grep -oE '"gateSet":"[0-9a-f]+"' <<<"$doc")"
+printf '# a host-local overlay\n' > "$overlay"
+doc="$(GATE_SDK_LOCAL_KNOB_FILE='' verdict_key)"
+over_tree="$(grep -oE '"treeId":"[0-9a-f]+"' <<<"$doc")" over_set="$(grep -oE '"gateSet":"[0-9a-f]+"' <<<"$doc")"
+[[ -n "$bare_set" && -n "$over_set" && "$bare_set" != "$over_set" ]] || fail "overlay key" "the overlay did not move gateSet: $bare_set vs $over_set" "$doc"
+[[ -n "$bare_tree" && "$bare_tree" == "$over_tree" ]] || fail "overlay key" "the overlay moved treeId: $bare_tree vs $over_tree"
+key=("${pass_key[0]}" "${pass_key[1]}" "$(grep -oE '[0-9a-f]{64}' <<<"$over_set")")
+got="$(lookup GATE_SDK_VERDICT_STORE="$scratch/overlay")"; rc=$?
+[[ "$rc" -eq 0 && "$got" == '{"contract":"1.0.0","verdict":"absent"}' ]] || fail "overlay lookup" "the key read after the overlay found the earlier verdict: exit $rc: $got"
+key[2]="$(grep -oE '[0-9a-f]{64}' <<<"$bare_set")"
+got="$(lookup GATE_SDK_VERDICT_STORE="$scratch/overlay")"; rc=$?
+[[ "$rc" -eq 0 && "$got" == '{"contract":"1.0.0","verdict":"pass"}' ]] || fail "overlay lookup" "the key read before the overlay lost its verdict: exit $rc: $got"
+rm -f "$overlay"
+
 printf 'r\n' > "$repo/red"
 git -C "$repo" add red
 git -C "$repo" -c user.name=t -c user.email=t@e.invalid commit -qm red
@@ -116,5 +136,5 @@ got="$(lookup)"; rc=$?
 [[ "$rc" -eq 2 && "$got" == '{"contract":"1.0.0","error":"refused"}' ]] || fail "unset store" "exit $rc: $got"
 
 [[ "$fails" -eq 0 ]] || { echo "verdict-store.test: $fails assertion(s) failed"; exit 1; }
-echo "verdict-store.test: clean (a registry run on a clean tree kept its pass and its fail under the SARIF log's key, --verdict-lookup answered each at exit 0 and absent under another digest, --verdict-key printed the stored key, refused a modified tree and an unknown operand at exit 2, a tree moved mid-run and a modified tree kept nothing, and an unset store was refused at exit 2 with its error document)"
+echo "verdict-store.test: clean (a registry run on a clean tree kept its pass and its fail under the SARIF log's key, --verdict-lookup answered each at exit 0 and absent under another digest, --verdict-key printed the stored key, an overlay moved gateSet alone so the earlier verdict answered absent under the later key, --verdict-key refused a modified tree and an unknown operand at exit 2, a tree moved mid-run and a modified tree kept nothing, and an unset store was refused at exit 2 with its error document)"
 exit 0

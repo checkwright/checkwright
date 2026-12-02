@@ -614,6 +614,23 @@ fn load(
             kit.knob_file_var()
         ));
     }
+    let (tracked_path, local_path) = layer_paths(kit, dir, knob_file, local_file, defaults)?;
+    Ok(Layers {
+        local: read_layer(kit, &local_path)?,
+        tracked: read_layer(kit, &tracked_path)?,
+    })
+}
+
+// spec: gate-sdk/SPEC.md §The knob file — the tracked and the local layer's file, empty where a
+// default locator does not open; a file a locator names must exist
+fn layer_paths(
+    kit: &'static Kit,
+    dir: &str,
+    knob_file: &str,
+    local_file: &str,
+    defaults: bool,
+) -> Result<(String, String), String> {
+    let stem = kit.stem();
     let tracked_path = if knob_file.is_empty() {
         if !defaults {
             String::new()
@@ -652,10 +669,36 @@ fn load(
         }
         local_file.to_string()
     };
-    Ok(Layers {
-        local: read_layer(kit, &local_path)?,
-        tracked: read_layer(kit, &tracked_path)?,
-    })
+    Ok((tracked_path, local_path))
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — one static kit's knob layer as `gateSet` reads it
+pub struct LayerFile {
+    pub kit: &'static str,
+    pub layer: &'static str,
+    pub path: String,
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — every static kit's knob layer files as `load` resolves them,
+// the kits in table order and `tracked` first; whether each exists is the reader's question
+pub fn layer_files() -> Result<Vec<LayerFile>, String> {
+    let mut out = Vec::new();
+    for kit in STATIC_KITS {
+        let (tracked, local) = match crate::hook::knob_file() {
+            Some(file) => (file, String::new()),
+            None => {
+                let (_, dir, knob_file, _, local_file, free, _) = cache_key(kit);
+                let defaults = !free || crate::walk::host_absolute(&dir);
+                layer_paths(kit, &dir, &knob_file, &local_file, defaults)?
+            }
+        };
+        for (layer, path) in [("tracked", tracked), ("local", local)] {
+            if !path.is_empty() {
+                out.push(LayerFile { kit: kit.root, layer, path });
+            }
+        }
+    }
+    Ok(out)
 }
 
 // spec: installer/SPEC.md §Payload recipes — a composed seam is refused before any write by the

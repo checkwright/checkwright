@@ -1612,10 +1612,11 @@ pub(crate) fn verdict_status(outcomes: &[Outcome]) -> i32 {
     }
 }
 
-// spec: gate-sdk/SPEC.md §run-gates — the selection as `gateSet` reads it, each member's resolved
-// file hashed; a resolved file the run cannot read leaves the set unfillable, so it is absent
-fn set_members(selected: &[Selected], resolve_dirs: &[String]) -> Option<Vec<crate::provenance::SetMember>> {
-    selected
+// spec: gate-sdk/SPEC.md §run-gates — the selection and the knob layers as `gateSet` reads them,
+// each member's resolved file and each present layer's file hashed; a file the run cannot read
+// leaves the set unfillable, so it is absent
+fn set_members(selected: &[Selected], resolve_dirs: &[String]) -> Option<crate::provenance::GateSet> {
+    let members = selected
         .iter()
         .map(|s| {
             let file = match registry::resolve(&s.name, resolve_dirs) {
@@ -1628,7 +1629,28 @@ fn set_members(selected: &[Selected], resolve_dirs: &[String]) -> Option<Vec<cra
                 args: s.args.clone(),
             })
         })
-        .collect()
+        .collect::<Option<Vec<_>>>()?;
+    let layers = knob_layers(&crate::knobs::layer_files().ok()?)?;
+    Some(crate::provenance::GateSet { members, layers })
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — a layer whose file is absent contributes no line, and one that
+// exists but cannot be read leaves the set unfillable
+fn knob_layers(files: &[crate::knobs::LayerFile]) -> Option<Vec<crate::provenance::KnobLayer>> {
+    let mut out = Vec::new();
+    for f in files {
+        let bytes = match std::fs::read(&f.path) {
+            Ok(b) => b,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(_) => return None,
+        };
+        out.push(crate::provenance::KnobLayer {
+            kit: f.kit.to_string(),
+            layer: f.layer.to_string(),
+            digest: crate::sha256::hex(&bytes),
+        });
+    }
+    Some(out)
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — the block collected once per run, for the log and the store
@@ -1636,7 +1658,7 @@ pub(crate) fn provenance_of(scope: sarif::Scope, selected: &[Selected], resolve_
     let set = set_members(selected, resolve_dirs);
     // spec: gate-sdk/SPEC.md §run-gates — the block's kit roots in their repo-relative spelling
     let roots_here = walk::kit_roots().unwrap_or_default();
-    crate::provenance::collect(&roots_here, set.as_deref().map(|m| (scope.word(), m)))
+    crate::provenance::collect(&roots_here, set.as_ref().map(|s| (scope.word(), s)))
 }
 
 fn write_log(
@@ -1897,6 +1919,28 @@ mod tests {
         cmd.get_envs()
             .map(|(k, v)| (k.to_string_lossy().into_owned(), v.map(|v| v.to_string_lossy().into_owned())))
             .collect()
+    }
+
+    // spec: gate-sdk/SPEC.md §run-gates — a knob layer's line carries its content's digest and not
+    // its path, and an absent layer contributes none
+    #[test]
+    fn a_knob_layer_line_digests_content_not_path() {
+        let dir = std::env::temp_dir().join(format!("checkwright-knob-layers-test.{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = |name: &str, body: &str| {
+            let p = dir.join(name);
+            std::fs::write(&p, body).unwrap();
+            crate::knobs::LayerFile { kit: "gate-sdk", layer: "local", path: p.display().to_string() }
+        };
+        let one = knob_layers(&[file("a.knobs", "# layer 1\n")]).unwrap();
+        let moved = knob_layers(&[file("b.knobs", "# layer 1\n")]).unwrap();
+        let edited = knob_layers(&[file("c.knobs", "# layer 2\n")]).unwrap();
+        assert_eq!(one[0].digest, moved[0].digest, "the layer's path moved its line");
+        assert_ne!(one[0].digest, edited[0].digest, "the layer's content did not move its line");
+        let absent = crate::knobs::LayerFile { kit: "gate-sdk", layer: "local", path: dir.join("none").display().to_string() };
+        assert!(knob_layers(&[absent]).unwrap().is_empty(), "an absent layer contributed a line");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     // spec: gate-sdk/SPEC.md §run-gates — a stripped `--run` member starts without each of git's
