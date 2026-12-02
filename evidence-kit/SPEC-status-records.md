@@ -24,7 +24,7 @@ Pairs `evidence-baseline-out-of-tree`. A consumer whose scenario results are `ke
 > - **A record** is a line whose whitespace-separated `<key>=<value>` tokens carry a non-empty value for every `--scenario` key. Any other line is skipped. Where a key repeats on a line, its last value counts.
 > - **The scenario** is the `--scenario` keys' values joined by `/`, in the order given. A scenario two records name is one line in first-seen order, its status the last record's.
 > - **The status** comes from the verdict where the record carries the `--verdict` key: an exact `--map` entry, else the entry for the value's part before its first `:`, so a `--map FAIL=fail` maps every `FAIL:<class>`. A record carrying no verdict key reads its `--rc` value through `--rc-map`. A `<status>` is `pass`, `fail` or `ignore`.
-> - **A value neither map reads is `fail`**, named on stderr, the arm still exiting 0. A record carrying a verdict the map does not know is `fail` even where its rc maps, so a new verdict class reds as a new failure rather than passing behind its exit code.
+> - **A value neither map reads is `fail`**, named on stderr, the arm still exiting 0. So is a record carrying neither the `--verdict` key nor the `--rc` key, named as carrying no status, so a log whose records stopped carrying one reds. A record carrying a verdict the map does not know is `fail` even where its rc maps, so a new verdict class reds as a new failure rather than passing behind its exit code.
 > - **An argument vector it cannot parse is exit 2**: no `--scenario`, a `--verdict` without `--map` or the reverse, the same for `--rc`, neither pair given, or a map entry whose status is not one of the three.
 >
 > - **Why an arm, not knobs.** Each parse arm reads its configuration off argv, so the parser value is the one place it lives and there is no enabling knob to forget. A consumer whose records outgrow the grammar keeps authoring its own command.
@@ -42,7 +42,7 @@ This repo binds no suite to the arm.
 
 ### (3) The cases {mechanical}
 
-**Not yet applied** — the module's crate tests cover each branch of delta 1: a record per verdict class, an exact entry beating the class-prefix one, the rc fall-back, an unmapped verdict over a mapped rc reading `fail`, a skipped non-record line, a repeated scenario keeping its last status, and each exit-2 argument shape. `gate-tests/evidence-lib.test.sh` gains the fixture pair: one fixture baseline holding a pass and a fail row for a records suite, a green records log matching it, and a red log in which the pass scenario's verdict maps to `fail`, read out of `--diff-baseline`'s findings as a new failure.
+**Not yet applied** — the module's crate tests cover each branch of delta 1: a record per verdict class, an exact entry beating the class-prefix one, the rc fall-back, an unmapped verdict over a mapped rc reading `fail`, a skipped non-record line, a repeated scenario keeping its last status, and a record carrying neither key reading `fail`, and each exit-2 argument shape. `gate-tests/evidence-lib.test.sh` gains the fixture pair: one fixture baseline holding a pass and a fail row for a records suite, a green records log matching it, and a red log in which the pass scenario's verdict maps to `fail`, read out of `--diff-baseline`'s findings as a new failure.
 
 ## Producers and consumers
 

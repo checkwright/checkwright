@@ -21,7 +21,7 @@ Pairs `brief-payload-reader`. `check-brief-authority` reads a brief only as a fi
 
 The order paragraph gains a sentence: *D7 runs after D6, since a dispatch whose shape is wrong is refused for that before its text is judged. Under `advise` its notes join D3's in one advisory.* A paragraph follows D6's:
 
-> **D7 reads the brief the dispatch carries.** The prompt is judged with §check-brief-authority's rule files, grammar and matcher, each line of the prompt a line of the brief, and its findings read as the gate's, the brief named `dispatch prompt`. `DELEGATION_KIT_BRIEF_PAYLOAD` picks what a finding does: `off`, the default, reads nothing; `advise` relays every finding and lets the dispatch through; `deny` blocks, the message carrying the findings and naming the two lawful shapes, rewording the brief or dispatching it through a file the gate has read. An empty `DELEGATION_KIT_BRIEF_RULES` leaves D7 inert under every value, as an empty roster leaves D2.
+> **D7 reads the brief the dispatch carries.** The prompt is judged with §check-brief-authority's rule files, grammar and matcher, each line of the prompt a line of the brief, and its findings read as the gate's, the brief named `dispatch prompt`. `DELEGATION_KIT_BRIEF_PAYLOAD` picks what a finding does: `off`, the default, reads nothing; `advise` relays every finding and lets the dispatch through; `deny` blocks, the message carrying the findings and naming the lawful shape, the brief reworded with every `require` section in the prompt itself, since D7 reads the prompt alone and a stub pointing at a file fails any `require` rule. An empty `DELEGATION_KIT_BRIEF_RULES` leaves D7 inert under every value, as an empty roster leaves D2.
 >
 > - **Why the class is the consumer's.** A rule set written for briefs on file can catch an inline brief no author wrote against it, and a block there stops a live dispatch. A consumer adopting the reader advises first and denies once its rules read clean on its own dispatches. The kit ships no one choice.
 > - **Why D7 may key on the prompt where D3 and D4 may not.** D3 and D4 judge a structural fact, which the prompt's wording would only approximate. D7 judges the wording itself, against patterns the consumer wrote for it. A dispatcher can reword around a pattern, which is the gate's lexical limit and the same here.
@@ -97,7 +97,7 @@ Roster probe: as point 2, over the tracked tree.
 ## Definition of Done
 
 - [ ] **Causal completeness** — every point of canon-kit/SPEC.md §The causal-completeness check holds for each new state, event, interface and obligation.
-- [ ] **Instruction surfaces: instruction only** — D7's block and advisory carry the findings and the lawful shapes, never the grounds.
+- [ ] **Instruction surfaces: instruction only** — D7's block and advisory carry the findings and the lawful shape, never the grounds, and the lawful shape is the prompt carrying every `require` section.
 - [ ] **Merged with no information lost** — the brief-authority paragraph and honest limit are rewritten, not appended to.
 - [ ] **Amendment deleted** — this file removed on merge (`ls delegation-kit/SPEC-*.md`).
 - [ ] **Removals propagated** — `## Retired spellings` holds.

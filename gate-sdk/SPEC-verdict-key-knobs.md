@@ -33,9 +33,9 @@ The block's honest-limits paragraph's last sentence is rewritten:
 
 The run reads each layer's digest beside its member files, before the first member and again after the last, so an overlay edited while the members run moves the second reading and the run stores nothing, as for any moved key.
 
-### (2) The verdict contract's version {mechanical}
+### (2) The verdict contract's version {design-bearing} {user-facing: the lead's ruling on the audit, 2026-12-02 — a widened key coverage is a minor, so the contract moves to `1.3.0` and a minor trigger names it}
 
-**Not yet applied** — the verdict contract moves to `1.3.0`, since `gateSet` now answers for the knob layers and a reader trusting a carried verdict can ask which logs promise that. The version paragraph's *`1.2.0` today* reads `1.3.0`, and its note list gains: *The note for `1.3.0`: `gateSet` digests every static kit's knob layer, so an overlay's content moves the key.* `sarif::CONTRACT`, the four `docs/contracts/verdict/v1/` goldens' `verdictContract` and their unit test move with it. The verdict-key and verdict-lookup documents keep `contract` `1.0.0` and their goldens, since their shape is unchanged and `gateSet` is an opaque operand to them.
+**Not yet applied** — the verdict contract moves to `1.3.0`, since `gateSet` now answers for the knob layers and a reader trusting a carried verdict can ask which logs promise that. §run-gates' version bullet *The **minor** rises when …* gains a trigger, *or a key field's coverage widens*, since no existing trigger licenses the bump: widening what a key names adds a promise and removes none, as an added field does. The version paragraph's *`1.2.0` today* reads `1.3.0`, and its note list gains: *The note for `1.3.0`: `gateSet` digests every static kit's knob layer, so an overlay's content moves the key.* `sarif::CONTRACT`, the four `docs/contracts/verdict/v1/` goldens' `verdictContract` and their unit test move with it. The verdict-key and verdict-lookup documents keep `contract` `1.0.0` and their goldens, since their shape is unchanged and `gateSet` is an opaque operand to them.
 
 ### (3) The layer resolution and the digest {design-bearing}
 
@@ -56,7 +56,7 @@ The run reads each layer's digest beside its member files, before the first memb
 
 Roster probe: as point 2, over the tracked tree.
 
-- `gate-sdk/SPEC.md` §run-gates — the `gateSet` row, *The two content keys*, *Why the key is the three fields*, the block's honest limits and the contract version note (deltas 1 and 2).
+- `gate-sdk/SPEC.md` §run-gates — the `gateSet` row, *The two content keys*, *Why the key is the three fields*, the block's honest limits, the minor bump's trigger and the contract version note (deltas 1 and 2).
 - `native/src/provenance.rs` — `gate_set` and its unit test (deltas 1 and 4).
 - `native/src/knobs/mod.rs` — the shared resolution and `layer_files` (delta 3).
 - `native/src/runner.rs` — `set_members` (delta 3).

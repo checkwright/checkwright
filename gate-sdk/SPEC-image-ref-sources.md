@@ -11,7 +11,7 @@ Pairs `image-pinning-config-ref`. `check-action-pinning` reads image refs from w
 
 ## What changes
 
-### (1) The declared sources {design-bearing} {user-facing: the lead's ruling on the entry, 2026-12-02 — a declared `<file>:<key>` source, preferred over reading a generated file, with the generated-file limit stated}
+### (1) The declared sources {design-bearing} {user-facing: the lead's ruling on the entry, 2026-12-02 — a declared `<file>:<key>` source, preferred over reading a generated file, with the generated-file limit stated, the key a dotted path of block-YAML mapping keys with a `*` segment matching any one key or list item, the three exit-2 refusals, and reading plain list scalars out of scope}
 
 **Not yet applied** — gate-sdk/SPEC.md §Layout and configuration gains a knob bullet after `GATE_SDK_DOCKERFILES`:
 
@@ -21,7 +21,7 @@ Pairs `image-pinning-config-ref`. `check-action-pinning` reads image refs from w
 
 > - **Each `<file>:<key>` source `GATE_SDK_IMAGE_REFS` names.** The file is a path relative to the scan root, and the key is everything after the entry's last `:`. A key is a dotted path of block-YAML mapping keys, `default.image` say, in which a `*` segment matches any one key or list item. Every scalar value the path reaches is an image ref, judged as a `FROM` ref is, so a value holding `$` is counted as unresolved. A source is read whatever `GATE_SDK_IMAGE_PINNING` holds, since naming it is the opt-in, as naming a Dockerfile is. A file the tree lacks refuses at exit 2, naming the entry, and so do an entry with no `:` and a key that reaches no scalar value. A stale declaration that read as clean would believe a ref governed that the gate never reads.
 >
-> **A file generated at run time is absent at commit time, so it cannot be named.** Name the source the generator reads, the config key its `FROM` is rendered from. Where a ref exists only in generated output, run the gate after the step that writes it, setting the knob in that step's environment for the one-gate form `bash gate-sdk/bin/run-gates.sh --only check-action-pinning`. **Honest limit:** a key in a flow mapping (`{ image: … }`) and a file in any format but block YAML are not read.
+> **A file generated at run time is absent at commit time, so it cannot be named.** Name the source the generator reads, the config key its `FROM` is rendered from. Where a ref exists only in generated output, run the gate after the step that writes it, setting the knob in that step's environment for the one-gate form `bash gate-sdk/bin/run-gates.sh --only check-action-pinning`. **Honest limit:** a key in a flow mapping (`{ image: … }`), a list of plain scalars (`- node:20@sha256:…`) and a file in any format but block YAML are not read. A source key that reaches only plain list scalars refuses as reaching no scalar value.
 
 The section's knob sentence names three image knobs, and its `# graph:` paragraph's honest limit widens. An edit to a named source does not trigger the member in the per-commit subset. The full battery reads it.
 

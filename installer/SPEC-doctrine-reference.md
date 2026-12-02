@@ -40,9 +40,9 @@ doctrine-kit/SPEC.md §install-doctrine's paragraph *The two paths are the block
 
 doctrine-kit/SPEC.md §Layout and configuration's *or alone under `init --doctrine-only`* is rephrased *or alone under `init --doctrine-only`, or not at all under `init --doctrine-reference` (installer/SPEC.md §The doctrine installs)*.
 
-### (2) The code {mechanical}
+### (2) The code {design-bearing} {user-facing: the lead's ruling on the audit, 2026-12-02 — `uninstall` trims the block on the reference profile name, the manifest recording no kit and an empty `files`}
 
-**Not yet applied** — `native/src/doctrine.rs`' `install_in` takes an optional link spelling apart from the read path. `native/src/installer/profile.rs`' `RESERVED` becomes the two names. `native/src/installer/mod.rs`' flag table, `init.rs` and `update.rs` take the mode: the link composed from the stamped `package.json`, the refusals, and the modes' mutual refusal. `uninstall`, `doctor` and `prove` read the second name as they read the first.
+**Not yet applied** — `native/src/doctrine.rs`' `install_in` takes an optional link spelling apart from the read path. `native/src/installer/profile.rs`' `RESERVED` becomes the two names. `native/src/installer/mod.rs`' flag table, `init.rs` and `update.rs` take the mode: the link composed from the stamped `package.json`, the refusals, and the modes' mutual refusal. The manifest this mode writes records no kit and an empty `files`, since nothing is vendored. The readers that branch on the profile name are `init` and `update`, which re-apply the recorded mode on a re-run, and the profile module's reserved-name drop, and each takes both names. `native/src/installer/uninstall.rs` trims the doctrine block today only where the manifest's `kits` holds `doctrine-kit`, so it gains a branch trimming it on the `doctrine-reference` profile name. `doctor` and `prove` branch on neither name (a grep of `native/src/installer` for the profile name finds `init`, `mod`, `profile` and `update` alone), and the smoke's uninstall assertion holds them to it.
 
 ### (3) The cases {mechanical}
 
@@ -51,7 +51,7 @@ doctrine-kit/SPEC.md §Layout and configuration's *or alone under `init --doctri
 ## Producers and consumers
 
 - **The link.** Producer: the mode (delta 1), from the stamped `package.json`. Consumers: a session reading the agent file. `check-doctrine-registration` does not run on such a tree.
-- **The reserved name.** Producer: the manifest write. Consumers: every verb reading `profile`, and the profile module's reserved-name drop.
+- **The reserved name.** Producer: the manifest write. Consumers: `init`, `update` and `uninstall`, which branch on `profile`, and the profile module's reserved-name drop.
 - **The stamp.** Producer: §The packer, unchanged. Consumer: the mode (delta 2).
 - **Point 2, roster-holding readers.** The flag table and its README table, read by `check-front-door-verbs`. The consumer smoke's roster. `RESERVED`. Roster probe: `git grep -n -l -e doctrine-only -e doctrine_only -- ':!docs/posts' ':!TASK-QUEUE.md'`.
 - **Point 5, narrowing.** None: no existing run reads differently.
@@ -75,6 +75,7 @@ Roster probe: as point 2, over the tracked tree.
 - `native/src/installer/init.rs` — the mode, and its `spec:` citations retitled (delta 2).
 - `native/src/emit/installer_smoke/doctrine_only.rs` — its `spec:` citations retitled (delta 3).
 - `native/src/installer/update.rs` — the mode and its usage (delta 2).
+- `native/src/installer/uninstall.rs` — the block trimmed on the reference profile name (delta 2).
 - `native/src/emit/installer_smoke/roster.rs` — the row (delta 3).
 - `native/src/emit/installer_smoke/doctrine_reference.rs` — the case (delta 3).
 - `native/src/emit/installer_smoke/mod.rs` — the module (delta 3).

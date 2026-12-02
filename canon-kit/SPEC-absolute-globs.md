@@ -21,6 +21,7 @@ Pairs `canon-glob-absolute-paths`. A glob knob's value is joined under the repos
 >
 > - **Why expand rather than refuse.** The consumer's files are where they are, and a gate exists to read them. A refusal would only force the symlink this replaces.
 > - **Honest limit, the host.** An absolute path names one host's files. Written in a tracked knob file, it matches nothing on another host, a clean pass over no files. It belongs in the gitignored `.local` overlay (§The knob file), where only the host it names reads it.
+> - **Behaviour, the leading slash.** A glob opening with `/` names the filesystem root, never the repository's. A spelling that once relied on the slash being dropped, `/docs/**` for the repository's `docs/`, matches nothing and passes clean, so it drops the slash. Which root a glob names never depends on whether a directory exists.
 > - **Honest limit, the triggers.** A file outside the tree is in no commit, so editing it stages nothing, and a selective run never selects its gate for that edit. It is also outside `treeId`, an untracked file in the verdict key's honest limit (§run-gates). A full `--run` reads it as it stands.
 
 canon-kit/SPEC.md §Layout and configuration's glob-array rule gains a sentence after its first:
@@ -40,7 +41,7 @@ canon-kit/SPEC.md §Layout and configuration's glob-array rule gains a sentence 
 - **An absolute glob.** Producer: the consumer's knob, typically its overlay (delta 1). Consumers: every reader of `glob_files`, `glob_files_pruned` and `glob_corpus` (delta 2).
 - **A hit's absolute spelling.** Producer: the walk (delta 2). Consumers: each reader's finding text and sort, through `rel_under`'s fallback.
 - **Point 2, roster-holding readers.** The knob bullets that spell a glob's anchor as repo-root-relative. Probe: `git grep -n 'repo-root-relative glob' -- canon-kit queue-kit` and the first bullet above.
-- **Point 5, narrowing.** None narrows. A glob that matched nothing now reads files, so a gate may report findings it could not before. That is the fix.
+- **Point 5, narrowing.** One glob shape narrows. `glob_files_pruned` drops empty components today, so a leading-slash glob such as `/docs/**` is repo-anchored and matches the repository's `docs/`. After the change it reads the filesystem root and matches nothing, a clean pass over no files, and a spelling that asks for the repository's directory must drop its slash. A directory-existence fallback, by which the meaning would depend on the host's tree, is refused. No tracked `*.knobs` file of this repo carries one. Every other change widens: a glob that matched nothing now reads files, so a gate may report findings it could not before. That is the fix.
 
 ## Existing sections updated
 
@@ -51,7 +52,7 @@ Roster probe: as the first bullet above, over the tracked tree.
 - `queue-kit/SPEC.md` §Layout and configuration — the two surface-glob bullets spelling `repo-root-relative` read `repo-root-relative or absolute` (delta 1).
 - `native/src/walk.rs` — the anchor and its unit tests (deltas 2 and 3).
 - `canon-kit/gate-tests/check-duplicate-text.test.sh` and `canon-kit/gate-tests/check-command-liveness.test.sh` — the cases (delta 3).
-- `.workflow/release-declarations.md` — a behaviour-change bullet: an absolute glob in any glob knob now expands (delta 1).
+- `.workflow/release-declarations.md` — a behaviour-change bullet: an absolute glob in any glob knob now expands (delta 1), and a second naming the narrowing, a leading-slash glob in an adopter's knobs changing meaning from repo-anchored to the filesystem root, which the adopter reconciles by dropping the slash (delta 2).
 - `docs/gate-sdk/SPEC.md`, `docs/canon-kit/SPEC.md` and `docs/queue-kit/SPEC.md` — the generated mirrors (all deltas).
 
 ## Retired spellings

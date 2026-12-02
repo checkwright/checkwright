@@ -6,7 +6,7 @@ Pairs `backlog-per-item-verdict`. *Gap disposition* governs a gap being deferred
 
 - doctrine-kit/DOCTRINE.md rule 10, *Gap disposition*, says a deferred gap is costed and filed, and that a bare flag-and-skip is the defect. Its *Enforced by* names judgment and the two capture surfaces. Its digest is *a gap you defer is costed and filed, never flagged-and-skipped*, held verbatim in this repo's `CLAUDE.md` by `check-doctrine-registration` assertion F.
 - No rule speaks to reducing a backlog: `git grep -n -i -e 'per-item' -e 'bulk' -e 'age sweep' -e 'count target' -- doctrine-kit/DOCTRINE.md` finds one hit, rule 30's per-item output, which is about a runner and not a backlog.
-- The per-item half runs as mechanism in three places, in part:
+- The queue names a ruled won't-do and a promotion as recognised exits (queue-kit/SPEC.md §The queue format, the done section, and the icebox's conserved moves). The per-item half runs as mechanism in three places, in part:
   - The gap inbox's drain gives each bullet exactly one disposition and records each discard with its grounds (lifecycle-kit/SPEC.md §The committed gap inbox, §The disposed-findings record).
   - `check-task-conservation` reds a live slug that vanishes from both the live pool and the done record. It holds that an exit is recorded, and the done exit needs no evidence, so it does not verify the verdict (queue-kit/SPEC.md §check-task-conservation).
   - The icebox evicts a dormant entry by age but keeps it live and promotable (queue-kit/SPEC.md §The icebox tier).
@@ -18,7 +18,7 @@ Pairs `backlog-per-item-verdict`. *Gap disposition* governs a gap being deferred
 
 **Not yet applied** — rule 10's statement paragraph keeps its text, and a paragraph follows it:
 
-> **A filed gap leaves the backlog only by its own verdict.** Reducing a backlog disposes of each item on evidence: fixed, closed with the evidence that it no longer holds, or folded into a live item that carries it. A count target, a bulk park and an age sweep each remove items no one judged, and so lose live work as surely as a skipped flag. A line folded into an item is judged again when that item closes, since closing the item need not settle every line folded into it. Age may move an item to a colder tier that keeps it live, but age alone never removes one.
+> **A filed gap leaves the backlog only by its own verdict.** Reducing a backlog disposes of each item on its own verdict: fixed; closed with the evidence that it no longer holds; folded into a live item that carries it; promoted into scope; or ruled won't-do by the ruler. A count target, a bulk park and an age sweep each remove items no one judged, and so lose live work as surely as a skipped flag. A line folded into an item is judged again when that item closes, since closing the item need not settle every line folded into it. Age may move an item to a colder tier that keeps it live, but age alone never removes one.
 
 Its *Under agent work* paragraph is rephrased:
 

@@ -14,19 +14,19 @@ Pairs `guard-consumer-rules-non-shell`. A consumer's rule command runs ahead of 
 
 ## What changes
 
-### (1) The member and its command {design-bearing} {user-facing: the entry's deliverable, a consumer rule stage on the non-shell tool hooks with its knob, its decision classes and its payload fields; settled as a separate member and a sibling knob, off until wired and set}
+### (1) The member and its command {design-bearing} {user-facing: the entry's deliverable, a consumer rule stage on the non-shell tool hooks with its knob, its decision classes and its payload fields; settled as a separate member and a sibling knob, off until wired and set, wired by the consumer from the README and never by the template or the plugin, and declining rather than blocking on a refused knob read}
 
 **Not yet applied** — guard-kit/SPEC.md §Consumer rules gains a subsection after its honest limits:
 
 > ### The tool guard
 >
-> **A consumer rule on any other tool is a second command, run by its own member.** `tool-guard` is a before-tool-call member that runs the argv `GUARD_KIT_TOOL_RULES_CMD` names on every call its registration routes to it, under the protocol above. Its matcher is the read, search, glob, edit, write and monitor tools, the set the wiring template prints. `init --user` registers tree-free members only and refuses this one. A consumer registering it on fewer or more tools edits its own entry's matcher, and the member reads whatever reaches it. The member is compiled and rule-free: it runs no generic ruleset, so the consumer's command is the whole decision. It runs inside a repository, as the shell guard does, since its command is the project's.
+> **A consumer rule on any other tool is a second command, run by its own member.** `tool-guard` is a before-tool-call member that runs the argv `GUARD_KIT_TOOL_RULES_CMD` names on every call its registration routes to it, under the protocol above. Its matcher is the read, search, glob, edit, write and monitor tools, the set guard-kit/README.md prints. `init --user` registers tree-free members only and refuses this one. A consumer registering it on fewer or more tools edits its own entry's matcher, and the member reads whatever reaches it. The member is compiled and rule-free: it runs no generic ruleset, so the consumer's command is the whole decision. It runs inside a repository, as the shell guard does, since its command is the project's.
 >
 > - **Exit 2** blocks, the child's stderr relayed verbatim.
 > - **Exit 0 with a JSON object on stdout** is relayed verbatim: an allow, an advise, a deny or an input rewrite, in whatever envelope the harness reads for that tool. `--guard-json advise` and `allow` print the first two.
 > - **Exit 0 with empty stdout** is no decision. The member prints nothing and exits 0, and the harness's own permission system decides.
 > - **A fault** is an advise naming the command and the fault, the shell guard's form for a call its ruleset leaves undecided. It never blocks, since a fault costs the consumer's rule for one call and nothing else.
-> - **An empty knob** runs nothing, and the member exits 0 with no output. **A refused knob read** blocks, as the shell guard's knob posture does.
+> - **An empty knob** runs nothing, and the member exits 0 with no output. **A refused knob read** declines: the member exits 0 with an advise naming the knob file and the refusal, and never blocks. Its matcher includes Edit and Write, so a block would stop the edit that repairs the config. The shell guard can block on its refusal because the repair tool is a call it never sees (§The shell guard).
 >
 > **The payload reaches the command as received.** A rule reads the tool's name, its input and the child id with `--guard-json field` (`.tool_name`, `.tool_input.file_path`, `.tool_input.pattern`, `.agent_id`). The child id is present only inside a dispatched session. A rule keyed to the task a child works on reads the consumer's own tracker through its own verb, which the kit does not ship.
 >
@@ -38,11 +38,11 @@ guard-kit/SPEC.md §Layout and configuration gains a knob bullet after `GUARD_KI
 
 > - `GUARD_KIT_TOOL_RULES_CMD` — the consumer's rule command for the tool guard (§The tool guard), a command knob like `GUARD_KIT_CONSUMER_RULES_CMD`; default empty, which runs nothing.
 
-`templates/settings-hooks.json` gains an optional block wiring `--hook tool-guard`, its matcher the member's, its comment naming the knob and stating that the block is dropped when no rule is wanted. `templates/guard-config.knobs` gains the knob's commented example beside the shell command's.
+**The wiring is documented in guard-kit/README.md and is no block of `templates/settings-hooks.json`.** The README's consumer-rules step prints the `--hook tool-guard` entry with its matcher, for a consumer to register in its own settings. The template and the plugin's hooks stay as they are, because the plugin's parity with the template (plugin/SPEC.md §The guards) would otherwise impose a six-tool hook on every repository that enables the plugin. `templates/guard-config.knobs` gains the knob's commented example beside the shell command's.
 
 This repo wires no tool guard and leaves the knob empty. Its non-shell rules are the kit's own members.
 
-### (2) The table lane {design-bearing} {user-facing: the entry's guard-tests rows per class, as a consumer table beside the shell one}
+### (2) The table lane {design-bearing} {user-facing: the entry's guard-tests rows per class, as a consumer table beside the shell one, its rows carrying a child-id column, where `-` is an absent id, and a JSON-object input cell taking the line's remainder}
 
 **Not yet applied** — guard-kit/SPEC.md §Testing's consumer lane gains:
 
@@ -56,7 +56,7 @@ The knob joins §Layout and configuration after `GUARD_KIT_CONSUMER_CASES`, a re
 
 ### (4) The cases {mechanical}
 
-**Not yet applied** — `gate-tests/consumer-rules.test.sh` drives the member with a scratch rule command per class: a block on a `Read` of a named path, an advise on a `Grep` pattern, an allow, a silent pass, a fault by a non-zero exit, a fault by stdout that is not a JSON object, an empty knob and a malformed knob. Each asserts the member's exit and output class. A rule keyed to `agent_id` blocks a row carrying the child id and passes one without it. The tool lane gains a green table of one row per class and a red table with one mismatched row, asserting exit 1 and the row's label.
+**Not yet applied** — `gate-tests/consumer-rules.test.sh` drives the member with a scratch rule command per class: a block on a `Read` of a named path, an advise on a `Grep` pattern, an allow, a silent pass, a fault by a non-zero exit, a fault by stdout that is not a JSON object, an empty knob and a malformed knob, which advises and exits 0. Each asserts the member's exit and output class. A rule keyed to `agent_id` blocks a row carrying the child id and passes one without it. The tool lane gains a green table of one row per class and a red table with one mismatched row, asserting exit 1 and the row's label.
 
 ## Producers and consumers
 
@@ -73,8 +73,9 @@ Roster probe: as point 2, over the tracked tree.
 - `guard-kit/SPEC.md` §Consumer rules — the new subsection (delta 1).
 - `guard-kit/SPEC.md` §Layout and configuration — the two knob bullets and the layout block's test lines (deltas 1 and 2).
 - `guard-kit/SPEC.md` §Testing — the tool lane and the declared roster (delta 2).
-- `guard-kit/README.md` — the consumer-rules step gains the tool command (delta 1).
-- `guard-kit/templates/settings-hooks.json` and `guard-kit/templates/guard-config.knobs` — the block and the example (delta 1).
+- `guard-kit/README.md` — the consumer-rules step gains the tool command and the member's wiring entry (delta 1).
+- `guard-kit/templates/guard-config.knobs` — the example (delta 1).
+- `guard-kit/SPEC.md` §The fail-open postures, the sentence naming the refused knob read and the control-byte refusal as the shell guard's two blocks — gains that the tool guard declines on its refused read instead (delta 1).
 - `native/src/hook/tool_guard.rs`, `native/src/hook/shell_guard.rs`, `native/src/hook/mod.rs` and `native/src/hook/binding.rs` — the member, the shared stage, the row and its tests, and the tool constants (delta 3).
 - `gate-sdk/SPEC.md` §The harness-integration arm and §The hook contract — the tree-bound roster, the `Tools:` bullet and the abstract list of the tools a matcher names (delta 3).
 - `native/src/knobs/guard_kit.rs`, `native/src/guard/host.rs` and `native/src/emit/run_guard_tests.rs` — the rows, the knob list and the lane (delta 3).
