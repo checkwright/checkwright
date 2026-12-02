@@ -44,14 +44,6 @@ Validate re-runs locally the suites CI just passed on the same commit, 24 minute
 
 ## Technical Debt
 
-### gate-tamper-seeded-path-limit
-
-`check-gate-tamper`'s meta set admits `.github/workflows/gates.yml` by path whoever wrote it, and the union is additive, so a consumer cannot remove it. delegation-kit/SPEC.md §Verify after every agent commit's honest limit says a workflow the installer did not seed is product code, which overclaims for a hand-authored file at the seeded path, a declined seed included.
-
-**Deliverable:** debt: the honest limit narrowed, or the path admitted only where `checkwright.lock` records it, with a case.
-
-**Cost while deferred:** a hand-authored workflow at that path escapes the tamper read while the SPEC says it does not. Small, inferred. Filed 2026-12-01 by installer-seed-pass' close from its second-vendor review, re-verified at `native/src/gates/gate_tamper.rs`; the v0.63.0 declaration was narrowed at the note. Owner lookup: `meta_set`, `seeded path` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §Verify after every agent commit.
-
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -1128,4 +1120,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - stage-rules-remap-knob
 - suite-test-time-hygiene
 - delegation-install-arm
+- gate-tamper-seeded-path-limit
 

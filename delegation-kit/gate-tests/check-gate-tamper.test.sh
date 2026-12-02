@@ -138,13 +138,23 @@ git -C "$d" add scripts/check-sample.sh product/checkwright.lock
 case_run "$d" a-nested-manifest-namesake-beside-a-gate-edit 1 "  product/checkwright.lock"
 
 #     The installer's seeded CI workflow is meta-layer on the same ground, as the install commit
-#     co-stages it with the gate files; a sibling workflow is not.
+#     co-stages it with the gate files, where the manifest records the seed; a workflow at that
+#     path the manifest does not record, and a sibling workflow, are not.
 d="$(new_repo seeded-workflow-beside-gate)"
 printf '# edited\n' >>"$d/scripts/check-sample.sh"
 mkdir -p "$d/.github/workflows"
 printf 'name: gates\n' >"$d/.github/workflows/gates.yml"
-git -C "$d" add scripts/check-sample.sh .github/workflows/gates.yml
+printf '{"files":{".github/workflows/gates.yml":"0"},"schema":"checkwright-lock v1"}\n' >"$d/checkwright.lock"
+git -C "$d" add scripts/check-sample.sh .github/workflows/gates.yml checkwright.lock
 case_run "$d" the-seeded-workflow-beside-a-gate-edit 0 "GATE-TAMPER: clean"
+
+d="$(new_repo unrecorded-workflow-beside-gate)"
+printf '# edited\n' >>"$d/scripts/check-sample.sh"
+mkdir -p "$d/.github/workflows"
+printf 'name: gates\n' >"$d/.github/workflows/gates.yml"
+printf '{"files":{},"schema":"checkwright-lock v1"}\n' >"$d/checkwright.lock"
+git -C "$d" add scripts/check-sample.sh .github/workflows/gates.yml checkwright.lock
+case_run "$d" an-unrecorded-workflow-at-the-seeded-path-beside-a-gate-edit 1 "  .github/workflows/gates.yml"
 
 d="$(new_repo other-workflow-beside-gate)"
 printf '# edited\n' >>"$d/scripts/check-sample.sh"

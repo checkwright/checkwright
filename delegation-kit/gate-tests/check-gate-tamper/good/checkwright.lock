@@ -1,0 +1,6 @@
+{
+  "files": {
+    ".github/workflows/gates.yml": "0000000000000000000000000000000000000000"
+  },
+  "schema": "checkwright-lock v1"
+}
