@@ -46,16 +46,6 @@ canon-kit's glob knobs (`CANON_KIT_DUPLICATE_TEXT_GLOBS`, `CANON_KIT_COMMAND_LIV
 
 **Cost while deferred:** an absolute glob is a clean pass over nothing, so a consumer believes files governed that no gate reads. About one build session, the shared walk's fan-out its cost. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading the expansion's path join. Owner lookup: `absolute glob`, `outside the repository root` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §Layout and configuration, the walk gate-sdk/SPEC.md §The crate's crosser.
 
-### evidence-baseline-out-of-tree
-
-[spec: SPEC-status-records.md]
-
-An adopter's scenario results live outside its tracked tree, on build hosts: one `key=value` status line per arm or step (rc, step, a verdict such as `PASS` or `HARNESS-FAULT:<class>`, arm, stage, a rendered-spec hash, per-side verdicts) under its own exit-code map. `check-evidence-baseline` reads a baseline in the tree, so its flip causation never sees them, and a kit-expectation drift surfaces in a release-candidate arm rather than at change time. Adopter-asked.
-
-**Deliverable:** design-pending, a feature: an ingest of out-of-tree status records into a baseline the consumer owns, the record grammar and exit-code map consumer-set, with a fixture pair.
-
-**Cost while deferred:** drift knowable at change time is found at the release candidate. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading §check-evidence-baseline's corpus; the record shape is the adopter's, inferred. Owner lookup: `out-of-tree`, `build host` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §check-evidence-baseline.
-
 ### stage-economics-task-key-join
 
 [spec: SPEC-task-key-join.md] [recurrence: 2026-12-01]
@@ -1120,4 +1110,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - adopt-install-all-or-nothing
 - delegation-clause-dogfood
 - glob-walk-non-utf8-names
+- evidence-baseline-out-of-tree
 

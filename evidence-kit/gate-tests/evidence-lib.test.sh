@@ -89,9 +89,28 @@ if [[ "$(grep -c '^new-failure' <<<"$out")" -ne 1 ]] || ! grep -qx 'new-failure 
     echo "  FAIL: a timed line must diff as an untimed one — only 'late' reds, under its bare name: $out"; fails=$((fails + 1))
 fi
 
+# G — a records suite through `parse-status-records`: a green log matching the baseline's pass and
+#     fail rows is silent, and a red log whose pass scenario's verdict class maps to `fail` reds it.
+printf '# fixture\nrec a/build pass\nrec b/build fail some-slug\n' >"$tmp/rec.txt"
+printf 'harness: start\nrc=0 arm=a stage=build verdict=PASS\nrc=1 arm=b stage=build verdict=FAIL:assert\n' >"$tmp/rec-green.log"
+printf 'rc=0 arm=a stage=build verdict=FAIL:regressed\nrc=1 arm=b stage=build verdict=FAIL:assert\n' >"$tmp/rec-red.log"
+_records() {
+    EVIDENCE_KIT_PARSER=exit-code \
+        EVIDENCE_KIT_PARSER_rec="bash $FE --emit parse-status-records --scenario arm,stage --verdict verdict --map PASS=pass,FAIL=fail --rc rc --rc-map 0=pass,1=fail" \
+        _diff "$tmp/rec.txt" rec "$1" 0
+}
+out="$(_records "$tmp/rec-green.log")"
+if grep -q '^new-failure' <<<"$out" || ! grep -qx 'rc=0' <<<"$out"; then
+    echo "  FAIL: a records log matching its baseline must be silent: $out"; fails=$((fails + 1))
+fi
+out="$(_records "$tmp/rec-red.log")"
+if [[ "$(grep -c '^new-failure' <<<"$out")" -ne 1 ]] || ! grep -qx 'new-failure rec a/build' <<<"$out" || ! grep -qx 'rc=1' <<<"$out"; then
+    echo "  FAIL: a records log whose pass scenario reads FAIL:<class> must red that scenario alone: $out"; fails=$((fails + 1))
+fi
+
 if [[ "$fails" -gt 0 ]]; then
     echo "evidence-lib.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "evidence-lib.test: ok (per-suite parser dispatch with global fall-through; absent-from-baseline fail reds while pass and ignore stay silent; a timed line diffs as an untimed one)"
+echo "evidence-lib.test: ok (per-suite parser dispatch with global fall-through; absent-from-baseline fail reds while pass and ignore stay silent; a timed line diffs as an untimed one; a status-records suite diffs per record)"
 exit 0

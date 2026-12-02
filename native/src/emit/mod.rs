@@ -57,6 +57,7 @@ pub mod parse_libtest_json;
 pub mod overhead_meter;
 pub mod pack_installer;
 pub mod parse_smoke_log;
+pub mod parse_status_records;
 pub mod peer_channel;
 pub mod pipefail_fix;
 pub mod projection_witness;
@@ -871,7 +872,7 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         Arm::Emit(update_notice::emit, Grammar::Flags(&[])),
         update_notice::KNOBS,
     ),
-    // spec: evidence-kit/SPEC.md §Layout and configuration — the three parser arms, reached as the
+    // spec: evidence-kit/SPEC.md §Layout and configuration — the four parser arms, reached as the
     // *value* of `EVIDENCE_KIT_PARSER_<suite>` rather than as a named adapter
     (
         "--emit-parse-gates-log",
@@ -887,6 +888,11 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         "--emit-parse-libtest-json",
         Arm::Emit(parse_libtest_json::emit, Grammar::Parsed(parse_libtest_json::USAGE)),
         parse_libtest_json::KNOBS,
+    ),
+    (
+        "--emit-parse-status-records",
+        Arm::Emit(parse_status_records::emit, Grammar::Parsed(parse_status_records::USAGE)),
+        parse_status_records::KNOBS,
     ),
     // spec: context-kit/SPEC.md §bin/env-probe — an action that reports, so an `Arm::Emit`: both
     // its failures are already exit 2 or 3, which is the variant's own collapse. Its one declared knob
