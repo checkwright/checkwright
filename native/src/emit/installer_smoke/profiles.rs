@@ -1497,12 +1497,18 @@ pub(super) fn summary(state: &Run) -> String {
         "the gate binary this run runs as, staged unrebuilt"
     };
     format!(
-        "{} profile(s) installed from the packed tarball with no registry access, each carrying {}, each put in front of a real prose defect (caught by {}) and each reversed back to its pre-init tree object, with gate rosters monotone across every comparable pair of the registries those installs wrote, plus the artifact-less {} leg driving a payload the packer itself produced with no artifact and asserting one refusal for init, doctor, diff and a bare invocation alike, naming the platform and writing nothing, the demo arm running checkwright demo green inside an installed consumer with its act 3 red read off a FAIL: line, the front-page proof block found in its output and that consumer unchanged and its scratch torn down, the prove arm holding checkwright prove not held on the lattice minimum and held at the payload-derived profile through the package and the placed binary alike with the consumer unchanged by each run, the companion arm applying each spec-toolkit recipe on its fixture tree green, holding checkwright prove on each install and complement line and catching each planted defect by its own gate, every complement line holding its left-out kits out, and the OpenSpec lifecycle layer firing check-stage-entry on a two-capability change and clearing on one, the extracted-tarball arm with node/npm masked and reversed the same way, the toolchain-free arm driving doctor and a full init with cargo/rustc masked, the jq-less arm asserting diff, uninstall and a lattice-minimum and a guard-kit init run clean with no jq on PATH, the installed guard hook answering a payload and doctor naming jq nowhere, the bash-less arm installing every profile that owes no bash and committing through its hooks clean and refused with no bash on PATH, the personal arm installing the lattice minimum untracked over a project of its own, committing through its hooks, refusing a process-record kit, a tracked path, --no-commit and a half-open block, and reversing to the pre-install exclude bytes, the two-hop cross-version upgrade arm carrying the relinquish and re-add, the cross-version reversal arm reversing an unedited consumer back to its pre-init tree object after those same three hops, the newer-verb reversal arm reversing a first-version install by the next version with no upgrade, the hooked move arm committing a profile move and an upgrade shipping a gate-library change through the installed hooks while check-gate-tamper still refuses a gate edit co-staged with product code, the same-version seam arm and the protection branch chained onto it over a tampered gate binary, the narrowing arm re-running init at a smaller profile so files[] outlives kits, the selection arm adding a kit and a gate and dropping one at the minimum profile and clearing them with --no-selection, and the artifact arm driving the selection outcomes on a mutated copy of that payload, with its refusals asserted to differ in message and remedy and its fallback cases run wherever the hand-off carries a foreign-architecture preferred artifact, and the bootstrap's shasum fallback verifying and refusing with sha256sum masked wherever the host carries shasum",
+        "{} profile(s) installed from the packed tarball with no registry access, each carrying {}, each put in front of a real prose defect (caught by {}) and each reversed back to its pre-init tree object, with gate rosters monotone across every comparable pair of the registries those installs wrote; then {}",
         state.profiles.len(),
         provenance,
         state.value_red.join(" "),
-        super::masked::BARE_PROFILE
+        arm_headers(state).join(", ")
     )
+}
+
+// spec: installer/SPEC.md §The consumer smoke — every arm past the setup, under its header, read
+// off the roster
+fn arm_headers(state: &Run) -> Vec<String> {
+    super::roster::ARMS.iter().filter(|r| r.part != 0).map(|r| super::roster::header(r, state)).collect()
 }
 
 pub(super) fn commits_since(c: &str, before: usize) -> Result<bool, Outcome> {
@@ -1530,6 +1536,16 @@ mod tests {
         assert!(!super::held_line("PROVE: held — caught at ; time to proof 3 min"));
         assert!(!super::held_line("PROVE: not held — the claim was not caught"));
         assert!(!super::held_line("PROVE: held — caught at abc1234; time to proof 3 mins"));
+    }
+
+    // spec: installer/SPEC.md §The consumer smoke — a whole run's clean line names every arm past
+    // the setup, so an arm the roster gains is named with no edit here
+    #[test]
+    fn the_whole_run_line_names_every_arm_past_the_setup() {
+        let line = summary(&Run::default());
+        for r in super::super::roster::ARMS {
+            assert_eq!(line.contains(&format!(", {}", r.name)) || line.contains(&format!("then {}", r.name)), r.part != 0, "{}", r.name);
+        }
     }
 
     // spec: installer/SPEC.md §init — the then: line after the block is not one of its commands

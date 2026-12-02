@@ -156,14 +156,6 @@ Under `init --binary untracked`, installer/SPEC.md §The binary mode tells a hos
 
 **Cost while deferred:** a mixed-host team's second host sees a false missing-binary verdict from the two verbs it would diagnose with. About a third of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its second-vendor review, promoted at the next scope. Re-verified: `seam_named` parses the seam file alone. Owner lookup: `seam_binary` in this file and the disposed-findings record, none; owner installer/SPEC.md §The binary mode.
 
-### smoke-summary-derived
-
-The installer smoke's whole-run clean line is a hand-kept sentence in `profiles::summary` naming the arms it ran, and it has fallen behind the roster: the user-install, source-tree, hand-vendored, agent-file, gates-dir, doctrine-only, queue-seed and untracked arms run and go unnamed. A part run's line is already derived off the roster's rows.
-
-**Deliverable:** debt: the whole-run line derived off the roster as the part line is, the hand-kept prose retired.
-
-**Cost while deferred:** the clean line under-reports what a green run proved, and each new arm widens the gap. About a quarter of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close from a build hand-back. Owner lookup: `summary`, `clean line` in this file and the disposed-findings record, none; owner installer/SPEC.md §The consumer smoke.
-
 ### adopt-install-all-or-nothing
 
 `--install-delegation`'s *All or nothing* (gate-sdk/SPEC.md §The adopt-arm contract) covers only the preflight's refusals, a missing or malformed target through `marker::installable`. A write failure on a later target or block (`native/src/adopt.rs` `install`, its sequential `install_block` calls) leaves the earlier targets rewritten.
@@ -1166,4 +1158,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - hook-registryless-knob
 - installer-seed-requires-keying
 - installer-seed-path-normalize
+- smoke-summary-derived
 
