@@ -9,3 +9,4 @@ ci-adopter-bundle-pass spec a101fe3f 2026-12-01 ecd548eff
 ci-adopter-bundle-pass align aaafddf4 2026-12-01 f18513853
 ci-adopter-bundle-pass build a7851036 2026-12-02 6d1444c96
 ci-adopter-bundle-pass build a7b17fb9 2026-12-02 3ff2a12d0
+ci-adopter-bundle-pass build ad803378 2026-12-02 80f898c29
