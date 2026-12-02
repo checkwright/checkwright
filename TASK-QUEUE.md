@@ -1134,28 +1134,3 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 ## Done
 
-- validate-concurrent-with-ci
-- init-agent-file-knob
-- installer-queue-seed-keying
-- init-gates-dir-knob
-- init-doctrine-only-mode
-- update-notice-limit-two-sided
-- declined-seed-line-on-disk
-- crate-close-sweep-tidy
-- installer-untracked-binary
-- install-hooks-linked-worktree
-- install-hooks-foreign-path
-- runner-repo-locator-isolation
-- require-applicable-knob
-- runner-member-ordering
-- commit-msg-range-scan
-- commit-msg-width-knob
-- action-image-digest-pinning
-- doctrine-candidates-unit
-- consumer-restates-gate
-- stage-rules-remap-knob
-- suite-test-time-hygiene
-- delegation-install-arm
-- gate-tamper-seeded-path-limit
-- macos-legs-non-blocking
-- validate-reuses-ci-verdicts
