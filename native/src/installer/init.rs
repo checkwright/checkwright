@@ -1373,6 +1373,11 @@ fn seed_kit(
             file_name(agent)
         );
         if !f.dry {
+            // spec: installer/SPEC.md §What init seeds — a nested agent file's absent parent is
+            // created, as every create-once seed's is
+            if let Some(parent) = root.join(agent).parent() {
+                std::fs::create_dir_all(parent).map_err(|e| refuse(format!("could not seed {}: {}", agent, e), "", exit::TOOL))?;
+            }
             install::write_atomically(&root.join(agent), body.as_bytes())
                 .map_err(|e| refuse(format!("could not seed {}: {}", agent, e), "", exit::TOOL))?;
         }

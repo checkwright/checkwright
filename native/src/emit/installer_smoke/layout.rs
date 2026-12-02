@@ -4,12 +4,12 @@ use super::consumer::{all_passed, failed, is_file, out, porcelain, tree, write, 
 use super::profiles::{battery_green, commit_all};
 use super::{fail, say, Run, Step};
 
-const AGENTS: &str = "AGENTS.md";
+const AGENTS: &str = ".instructions/AGENTS.md";
 const GATES_KNOB: &str = "GATE_SDK_GATES_DIR";
 const OWN_GATES: &str = "tools";
 
-// spec: installer/SPEC.md §What init seeds — an `AGENTS.md` consumer: the doctrine block lands in
-// the file its knob names, no `CLAUDE.md` appears, the battery is green, and a value naming no path
+// spec: installer/SPEC.md §What init seeds — an agent file in a directory the consumer lacks gets
+// the directory and the doctrine block, no `CLAUDE.md`, a green battery; a value naming no path
 // inside the tree refuses at exit 2 writing nothing
 pub(super) fn agent_file(state: &mut Run) -> Step {
     let min = state.profile_min.clone();
@@ -20,14 +20,14 @@ pub(super) fn agent_file(state: &mut Run) -> Step {
     commit_all(&c, "chore: name the agent file", "agent-file arm: committing the knob files failed")?;
     let m = state.verb(&c, &["init", "--profile", &min, "--with-kit", "doctrine-kit"])?;
     if !m.succeeded() {
-        return Err(failed(&m, "agent-file arm: init on an AGENTS.md consumer failed"));
+        return Err(failed(&m, "agent-file arm: init on a consumer naming a nested agent file failed"));
     }
     let body = std::fs::read_to_string(format!("{}/{}", c, AGENTS)).unwrap_or_default();
     if !body.contains("<!-- doctrine-kit:begin -->") {
         return Err(failed(&m, format!("agent-file arm: {} carries no doctrine block after init", AGENTS)));
     }
     if is_file(&format!("{}/CLAUDE.md", c)) {
-        return Err(failed(&m, "agent-file arm: init seeded CLAUDE.md on a consumer whose knob names AGENTS.md"));
+        return Err(failed(&m, "agent-file arm: init seeded CLAUDE.md on a consumer whose knob names another agent file"));
     }
     if !Lock::of(&c)?.has_file(AGENTS) {
         return Err(fail(format!("agent-file arm: the manifest does not record {}", AGENTS)));
