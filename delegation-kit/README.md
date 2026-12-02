@@ -19,6 +19,7 @@ Vendor the kit beside [gate-sdk](../gate-sdk/) (required), then:
    check-gate-tamper
    check-agent-tier-explicit   # every tracked agent definition states a model: tier
    check-brief-authority   # a brief names no forbidden grant and every required section
+   check-delegation-clauses   # every installed clause block holds its rendered clause or a trim with a reason
    ```
    <!-- gate-roster:end -->
 
@@ -40,6 +41,8 @@ Vendor the kit beside [gate-sdk](../gate-sdk/) (required), then:
 3. Wire the turn-end liveness hook: register the same binary as a hook's `command` under `SubagentStop` in your harness settings file (that event takes no matcher), with `--hook subagent-stop-liveness` as its `args`. It logs one line per subagent turn end saying whether any launch record named a live producer, and **refuses the turn end** — exit 2, its stderr the blocking reason — when that reading is a refusal verdict, or while the payload's live tasks show a running `shell` task of its own; it emits no hook JSON on either path, except an operator-notice warning when a knob it reads cannot resolve and the turn end went unguarded ([SPEC.md §The turn-end liveness hook](SPEC.md#the-turn-end-liveness-hook); the roles are [gate-sdk/SPEC.md §The hook contract](../gate-sdk/SPEC.md#the-hook-contract)'s). No knob turns the refusal off and none overrides it per dispatch: `DELEGATION_KIT_STOP_WAIT` picks the waiting policy, one member of which suits a harness that resumes a session when its own background task completes, and `DELEGATION_KIT_STOP_STALL_AGE`, in seconds, names a launch record older than it in the refusal and the log without changing any decision ([SPEC.md §Layout and configuration](SPEC.md#layout-and-configuration) owns both). To trial it first, add `--observe` after the member in `args`: it then logs each refusal it would have issued to `GATE_SDK_HOOK_OBSERVE_LOG` and allows every turn end, until you remove the flag. Unwiring is the valve. Where your sessions run outside any repository, set `GATE_SDK_TMP_DIR` and `DELEGATION_KIT_STOP_LOG` to absolute paths, or it declines with that notice. Unwired, it is inert; wiring it is a permission-surface change, so it is yours to make. <!-- harness-binding: a wiring instruction an adopter pastes -->
 
 4. Retune: copy `templates/delegation-config.knobs` into your gates dir and override the budget thresholds, the gate-file globs, or the meta-layer prefixes. Defaults are this repo's single-operator layout.
+
+5. Install the clauses: name each agent definition or agent file a dispatched agent loads in one `DELEGATION_KIT_CLAUSE_TARGETS[] = <path>` element of your delegation config, repo-root-relative or absolute, then run the gate binary `GATE_SDK_NATIVE_BIN` names with `--install-delegation`. It writes each clause of `templates/clauses.md` as its own marked block, and a re-run refreshes them; decline a clause in one target by replacing its block's content with `<!-- delegation-kit-clause-trim: <reason> -->`, which every re-run keeps. `--clauses <name>[,<name>…]` narrows a run and `--remove` takes the blocks out again; run it before removing the kit, since `uninstall` leaves them ([SPEC.md §install-delegation](SPEC.md#install-delegation)).
 
 ## Use
 

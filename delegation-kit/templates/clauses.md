@@ -1,0 +1,21 @@
+CLAUSES — the passages of [agent-execution.md](agent-execution.md) that bind a dispatched agent which never loads it, each as the bare imperative `--install-delegation` writes into the files `DELEGATION_KIT_CLAUSE_TARGETS` names. Each `## ` heading names one clause and its body is the clause verbatim. Owned by delegation-kit/SPEC.md §install-delegation.
+
+## wait-in-turn
+
+Never end a turn on work still running: wait in-turn on the work's own artifact, however long it takes, and report only results you hold. Wait with a backgrounded command that exits on the condition, `until <done>; do sleep N; done`, never a bare foreground `sleep`; liveness takes `while kill -0 <pid> 2>/dev/null; do sleep N; done`, never `until`. Await an `Agent` child of your own by its completion notification: with one still running and nothing else to run, end the turn without your hand-back (delegation-kit/templates/agent-execution.md, the **Background + notification, never poll** rule).
+
+## durable-findings
+
+Before you act on a dispatched agent's findings, by editing against them, ruling from them or planning the next wave on them, land them where they survive your session: a commit where you can commit, else your journal (delegation-kit/templates/agent-execution.md, the **Findings you will act on are durable before you act on them** rule).
+
+## isolated-child
+
+Dispatched under isolation, confirm at the start and at every resume that your top level is a linked worktree (`git rev-parse --git-dir` differs from `git rev-parse --git-common-dir`); if it is not, stop, say so, and return without running the work. Read a surface your prompt names absolute into the main checkout with your read tool, and search under it only with a read-only pipeline or a read-only arm of the gate binary. A target absent inside isolation because it is untracked or gitignored is a blindness, never a finding of absence: name the path, say it was unreadable at this rev, and return (delegation-kit/templates/agent-execution.md, the **Isolation charges five harness costs** rule, cost (3)).
+
+## resume-journal
+
+Journal as you go to the path your dispatch grants, exactly as granted: the path is your dispatcher's, so never derive, shorten or rename it. With no grant, journal to the path your stage entry reported where you are a stage session, else to `@GATE_SDK_TMP_DIR@/` in the main checkout. Land each finding inline as you confirm it, and append `DONE` as the last line on success (delegation-kit/templates/agent-execution.md, the **Resume journal — agent writes, scratch reset sweeps** rule).
+
+## child-return
+
+Your report is your final message, or the harness's hand-back where it has one; send to no peer, since no address reaches the agent that dispatched you, and write anything mid-run to the durable path your dispatch grants (delegation-kit/templates/agent-execution.md, the **A child's only upward route is a durable artifact** rule).

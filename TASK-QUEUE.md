@@ -42,16 +42,6 @@ Validate re-runs locally the suites CI just passed on the same commit, 24 minute
 
 **Cost while deferred:** every validate re-buys suite runs CI already judged. About one iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Owner lookup: `reuses CI`, `identical tree` in this file and the disposed-findings record, none; the icebox's [gate-battery-result-cache](#gate-battery-result-cache) and [validate-suite-wall-clock-unowned](#validate-suite-wall-clock-unowned) are adjacent; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
-### delegation-install-arm
-
-[spec: SPEC-delegation-install-arm.md]
-
-Adopter-asked, target v0.66.0, the first slice of [kit-adopt-arms](#kit-adopt-arms): `--install-delegation [--clauses resume-journal,...]` writes clause-granular marked blocks, with a doctrine-style trim directive, into the agent file and each agent definition a knob names, on the shared marker module, and a parity gate holds each block to the vendored clause text. A target may be a user-level agent definition outside any repository; the gate reaches it or states the limit. The journal clause names the path its dispatcher grants as opaque, the repo-local scratch default kept for a consumer with no dispatcher.
-
-**Deliverable:** design-pending, a feature: the arm, its knob, the parity gate and fixture pair.
-
-**Cost while deferred:** the adopter keeps hand-written delegation lines that drift from the kit. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: no `install-delegation` arm in the tree. Owner lookup: `install-delegation`, `clause` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §Resume journal — agent writes, scratch reset sweeps.
-
 ## Technical Debt
 
 ### gate-tamper-seeded-path-limit
@@ -364,9 +354,9 @@ A consumer wanting the delivery doctrine resident without vendoring doctrine-kit
 
 [roadmap: next/adoption] [roadmap-summary: Each kit writes the instructions its adoption needs as a gated block, so no adopter hand-maintains them.] [cost: event/low] [surface: gate-sdk]
 
-Adopter-asked direction: every kit feature whose adoption needs instruction text ships an adopt arm writing that text as a marked, gated block, so an adopter's hand-written lines retire when it runs. Lands kit by kit, [delegation-install-arm](#delegation-install-arm) first. No target stated.
+Adopter-asked direction: every kit feature whose adoption needs instruction text ships an adopt arm writing that text as a marked, gated block, so an adopter's hand-written lines retire when it runs. Lands kit by kit, `delegation-install-arm` first. No target stated.
 
-**Deliverable:** design-pending: the roster of kits owing an arm and the shared arm contract on the marker module, each kit's arm its own later entry. In ci-adopter-bundle-pass the shared contract lands inside [delegation-install-arm](#delegation-install-arm) and this entry stays deferred as the direction; close narrows this deliverable to the roster left (lead decision 2026-12-01).
+**Deliverable:** design-pending: the roster of kits owing an arm and the shared arm contract on the marker module, each kit's arm its own later entry. In ci-adopter-bundle-pass the shared contract lands inside `delegation-install-arm` and this entry stays deferred as the direction; close narrows this deliverable to the roster left (lead decision 2026-12-01).
 
 **Cost while deferred:** each adopter keeps hand-written instruction lines per kit. Unbounded across kits, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: only doctrine-kit ships such an arm. Owner lookup: `adopt arm`, `marked block` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §lib/inject.sh, the marker module.
 
@@ -1137,4 +1127,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - consumer-restates-gate
 - stage-rules-remap-knob
 - suite-test-time-hygiene
+- delegation-install-arm
 

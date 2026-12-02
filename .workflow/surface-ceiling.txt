@@ -22,8 +22,9 @@
 29116cp companion/SPEC.md
 119887cp context-kit/SPEC.md
 2351cp context-kit/templates/close-brevity.md
-347085cp delegation-kit/SPEC.md
-40657cp delegation-kit/templates/agent-execution.md
+352018cp delegation-kit/SPEC.md
+40489cp delegation-kit/templates/agent-execution.md
+2913cp delegation-kit/templates/clauses.md
 3397cp delegation-kit/templates/dispatch-checklists.md
 3468cp docs/agent-index.md
 2563cp docs/authoring-gates.md
@@ -124,7 +125,7 @@
 6236cp docs/posts/2026-12-01-checkwright-v0-63-0.md
 7064cp docs/projection-fan-outs.md
 1460cp docs/queue-kit/index.md
-8691cp docs/requirements.md
+8692cp docs/requirements.md
 7024cp docs/site-architecture.md
 2412cp docs/site-kit/index.md
 5463cp docs/spec-toolkits.md
@@ -135,7 +136,7 @@
 2698cp drift-kit/templates/close-knowledge.md
 4680cp drift-kit/templates/economics.md
 210469cp evidence-kit/SPEC.md
-1254804cp gate-sdk/SPEC.md
+1258217cp gate-sdk/SPEC.md
 3130cp gate-sdk/templates/adopt.md
 364963cp guard-kit/SPEC.md
 4439cp guard-kit/templates/close-triage.md

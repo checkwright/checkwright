@@ -35,6 +35,7 @@ pub mod git_hook;
 pub mod hook_launcher;
 pub mod graph;
 pub mod import_gate_run;
+pub mod install_delegation;
 pub mod install_evidence;
 pub mod install_hooks;
 pub mod install_lifecycle;
@@ -1047,6 +1048,14 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         "--install-doctrine",
         Arm::Run(crate::doctrine::run),
         crate::doctrine::KNOBS,
+    ),
+    // spec: delegation-kit/SPEC.md §install-delegation — the first member of the adopt-arm
+    // contract (gate-sdk/SPEC.md §The adopt-arm contract), an `Arm::Run` reading its target knob
+    // and the one token knob its clauses carry
+    (
+        "--install-delegation",
+        Arm::Run(install_delegation::run),
+        install_delegation::KNOBS,
     ),
     // spec: gate-sdk/SPEC.md §install-hooks — an `Arm::Run` because `check-identity`'s 1 surfaces
     // through this member's own status; it also declines the `--install <op>` family, whose

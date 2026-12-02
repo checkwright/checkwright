@@ -24,6 +24,7 @@ pub mod command_liveness;
 pub mod comment_tier;
 pub mod commit_subject;
 pub mod consumer_value_literal;
+pub mod delegation_clauses;
 pub mod dispatch_entry;
 pub mod disposed_findings;
 pub mod doctrine_registration;
@@ -2323,6 +2324,16 @@ pub const REGISTRY: &[GateEntry] = &[
         brief_authority::run,
         &[],
         &["DELEGATION_KIT_BRIEF_RULES"],
+        "delegation-kit",
+        &[],
+    ),
+    // spec: delegation-kit/SPEC.md §install-delegation — the targets are a knob's named files and
+    // the clause source one kit file, so nothing is walked; it reads the arm's own roster
+    (
+        "check-delegation-clauses",
+        delegation_clauses::run,
+        &[],
+        &["DELEGATION_KIT_CLAUSE_TARGETS", "GATE_SDK_TMP_DIR", "GATE_SDK_KIT_DIRS"],
         "delegation-kit",
         &[],
     ),

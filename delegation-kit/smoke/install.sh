@@ -17,6 +17,7 @@ cat >> scripts/gates.list <<'EOF'
 check-gate-tamper
 check-agent-tier-explicit
 check-brief-authority
+check-delegation-clauses
 EOF
 
 snap="$(mktemp)"
@@ -95,5 +96,59 @@ if [[ "$(grep -c . "$sp/probe.log")" -ne 1 ]]; then
     echo "delegation-kit/smoke: the hook wrote more than one line for one firing" >&2; exit 1
 fi
 rm -rf "$sp"
+
+# spec: delegation-kit/SPEC.md §install-delegation — the arm's round trip over an agent file, an agent definition and an absolute target outside the scratch repository, the targets bound through a per-invocation knob file since an indexed knob takes no environment override
+ad="$PWD/.tmp/adopt-smoke"
+rm -rf "$ad"; mkdir -p "$ad/agents"
+outside="$(mktemp -d)"
+case "$outside/" in
+    "$PWD"/*) echo "delegation-kit/smoke: the outside target landed inside the scratch repository" >&2; exit 1 ;;
+esac
+printf '# Agent file\n\nThe consumer prose outside the markers.\n' > "$ad/AGENTS.md"
+printf -- '---\nname: worker\n---\n\nA dispatched worker.\n' > "$ad/agents/worker.md"
+printf 'A user-level agent definition.\n' > "$outside/worker.md"
+targets=("$ad/AGENTS.md" "$ad/agents/worker.md" "$outside/worker.md")
+{
+    printf 'DELEGATION_KIT_CLAUSE_TARGETS[] = .tmp/adopt-smoke/AGENTS.md\n'
+    printf 'DELEGATION_KIT_CLAUSE_TARGETS[] = .tmp/adopt-smoke/agents/worker.md\n'
+    printf 'DELEGATION_KIT_CLAUSE_TARGETS[] = %s/worker.md\n' "$outside"
+} > "$ad/delegation.knobs"
+# shellcheck source=../../gate-sdk/lib/gate.sh
+source "$SDK/lib/gate.sh"
+gate_bin="$(gate_native_bin_spelled)"
+adopt() { DELEGATION_KIT_KNOB_FILE="$ad/delegation.knobs" bash "$SDK/bin/run-gates.sh" "$@"; }
+parity() { DELEGATION_KIT_KNOB_FILE="$ad/delegation.knobs" "$gate_bin" check-delegation-clauses; }
+snap() { for f in "${targets[@]}"; do cp "$f" "$f.$1"; done; }
+same() { for f in "${targets[@]}"; do cmp -s "$f" "$f.$1" || return 1; done; }
+fail() { echo "delegation-kit/smoke: install-delegation: $1" >&2; rm -rf "$ad" "$outside"; exit 1; }
+snap pre
+adopt --install-delegation >/dev/null || fail "the first install failed"
+grep -qx '<!-- delegation-kit:child-return:begin -->' "$outside/worker.md" || fail "the outside target was not written"
+snap once
+adopt --install-delegation >/dev/null || fail "the re-run failed"
+same once || fail "a re-run over unchanged input changed bytes"
+# spec: delegation-kit/SPEC.md §install-delegation — a trim declared inside one block is carried by the re-run and reads green
+trim='<!-- delegation-kit-clause-trim: the smoke declines this clause here -->'
+awk -v t="$trim" '/^<!-- delegation-kit:resume-journal:begin -->$/{print; print t; skip=1; next} /^<!-- delegation-kit:resume-journal:end -->$/{skip=0} !skip' \
+    "$ad/AGENTS.md" > "$ad/trimmed" && mv "$ad/trimmed" "$ad/AGENTS.md"
+adopt --install-delegation >/dev/null || fail "the re-run over a trim failed"
+grep -qxF "$trim" "$ad/AGENTS.md" || fail "the re-run dropped the declared trim"
+parity >/dev/null || fail "the parity gate reds on a trimmed install"
+# spec: delegation-kit/SPEC.md §install-delegation — an outside target that is absent is unreachable, never red
+mv "$outside/worker.md" "$outside/held"
+parity | grep -q '1 unreachable' || fail "an absent outside target did not read unreachable"
+# spec: gate-sdk/SPEC.md §The adopt-arm contract — all or nothing: a missing target refuses at exit 3 and no target is touched
+for f in "$ad/AGENTS.md" "$ad/agents/worker.md"; do cp "$f" "$f.held"; done
+adopt --install-delegation >/dev/null 2>&1 && rc=0 || rc=$?
+[[ "$rc" -eq 3 ]] || fail "a missing target: want exit 3, got $rc"
+for f in "$ad/AGENTS.md" "$ad/agents/worker.md"; do cmp -s "$f" "$f.held" || fail "a refused run wrote $f"; done
+mv "$outside/held" "$outside/worker.md"
+adopt --install-delegation --clauses no-such-clause >/dev/null 2>&1 && rc=0 || rc=$?
+[[ "$rc" -eq 2 ]] || fail "an unknown --clauses name: want exit 2, got $rc"
+# spec: gate-sdk/SPEC.md §The adopt-arm contract — --remove restores the pre-install bytes, and a second one is a quiet no-op
+adopt --install-delegation --remove >/dev/null || fail "the removal failed"
+same pre || fail "the removal did not restore the pre-install bytes"
+[[ -z "$(adopt --install-delegation --remove)" ]] || fail "a second removal was not quiet"
+rm -rf "$ad" "$outside"
 
 bash "$SDK/bin/run-gates.sh" --emit graph > scripts/CHECK-GRAPH.html

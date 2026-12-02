@@ -23,6 +23,7 @@ macro_rules! println {
 
 mod actions;
 mod actions_run;
+mod adopt;
 mod bashscan;
 mod count_baseline;
 mod declaration;

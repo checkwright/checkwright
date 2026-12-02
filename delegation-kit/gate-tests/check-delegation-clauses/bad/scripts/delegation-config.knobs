@@ -1,0 +1,2 @@
+# spec: delegation-kit/SPEC.md §install-delegation — the case binds one agent file; its resume-journal block names a scratch dir other than the one the run renders
+DELEGATION_KIT_CLAUSE_TARGETS[] = AGENTS.md
