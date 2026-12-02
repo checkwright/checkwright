@@ -90,6 +90,18 @@ jobs:
         with:
           sarif_file: ${{ runner.temp }}/gates.sarif
           category: checkwright-gates
+      # spec: gate-sdk/SPEC.md §check-commit-msg — the range mode over the push's or the pull request's commits; a branch's first push skips
+      - name: commit messages over the pushed range
+        if: ${{ github.event_name == 'pull_request' || github.event.before != '0000000000000000000000000000000000000000' }}
+        env:
+          RANGE_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          RANGE_HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: |
+          rc=0
+          for gate in check-commit-msg check-commit-subject; do
+            bash gate-sdk/bin/run-gates.sh --only "$gate" -- --range "$RANGE_BASE..$RANGE_HEAD" || rc=1
+          done
+          exit "$rc"
       # spec: evidence-kit/SPEC.md §import-gate-run — the fixture suites and the guard table through the validate spine, whose Statement validate imports; RUN_ID keys a run outside a named iteration
       - name: fixture suites and guard-kit decision table, through the validate spine
         env:

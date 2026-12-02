@@ -3,6 +3,8 @@
 use crate::ere::Ere;
 use crate::exit::{self, Fault};
 use crate::fresh;
+use crate::proc;
+use crate::programs;
 use crate::walk;
 use std::path::Path;
 
@@ -18,6 +20,173 @@ pub(super) fn print_reissue_remedy() {
     for line in REISSUE_REMEDY {
         println!("{}", line);
     }
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — the range mode's remedy, shared as the re-issue one
+// is: a judged commit already exists, so the repair is a rewrite
+pub(super) const REWRITE_REMEDY: [&str; 2] = [
+    "  next: reword each named commit before it is pushed (`git rebase -i <base>`); for a",
+    "        commit already pushed, follow the repository's own history-rewrite process.",
+];
+
+pub(super) fn print_rewrite_remedy() {
+    for line in REWRITE_REMEDY {
+        println!("{}", line);
+    }
+}
+
+pub(super) const RANGE_FLAG: &str = "--range";
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — one commit of a range: the abbreviated name its
+// records carry and its stored message
+pub(super) struct Commit {
+    pub short: String,
+    pub message: String,
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — the range value, refused where absent or where git
+// would read it as an option
+pub(super) fn range_value<'a>(gate: &str, args: &'a [String]) -> Result<&'a str, i32> {
+    match args.first() {
+        None => {
+            eprintln!("{}: {} needs a revision range", gate, RANGE_FLAG);
+            Err(exit::REFUSED)
+        }
+        Some(v) if v.starts_with('-') => {
+            eprintln!("{}: {} value opens '-', which git would read as an option: {}", gate, RANGE_FLAG, v);
+            Err(exit::REFUSED)
+        }
+        Some(v) => Ok(v),
+    }
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — every commit `git rev-list --reverse` lists for the
+// range, oldest first, each with its stored message: one spawn, NUL-fenced fields, since a
+// message cannot hold a NUL
+pub(super) fn read_range(gate: &str, label: &str, range: &str) -> Result<Vec<Commit>, i32> {
+    let done = proc::run(
+        &programs::GIT,
+        &["rev-list", "--reverse", "--format=%x00%h%x00%B%x00", range, "--"],
+    )
+    .map_err(|e| {
+        eprintln!("{}: {}", gate, e);
+        eprintln!("{}: {}", label, fresh::fail_closed("git", Some(exit::INPUT)));
+        exit::INPUT
+    })?;
+    let Some(out) = done.stdout() else {
+        eprintln!(
+            "{}: git cannot resolve the range {} ({})",
+            gate,
+            range,
+            done.failure_report().unwrap_or_default()
+        );
+        return Err(exit::REFUSED);
+    };
+    let text = String::from_utf8_lossy(out);
+    let fields: Vec<&str> = text.split('\0').collect();
+    Ok(fields
+        .get(1..)
+        .unwrap_or(&[])
+        .chunks(3)
+        .filter(|c| c.len() >= 2)
+        .map(|c| Commit { short: c[0].to_string(), message: c[1].to_string() })
+        .collect())
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — the pattern set either mode judges by: positional
+// files win, else the knobs' resolution; `Err` carries the exit its diagnostic already printed
+fn load_patterns(positional: &[String]) -> Result<Vec<Ere>, i32> {
+    let files: Vec<String> = if !positional.is_empty() {
+        positional.to_vec()
+    } else {
+        match resolve_files() {
+            Ok(f) => f,
+            Err(e) => {
+                eprintln!("{}", e.message);
+                eprintln!("COMMIT-MSG: {}", fresh::fail_closed("pattern-files", Some(e.status())));
+                return Err(e.status());
+            }
+        }
+    };
+
+    let Some(patterns) = live_patterns(&files) else {
+        eprintln!(
+            "COMMIT-MSG: {}",
+            fresh::fail_closed("grep-patterns", Some(exit::INPUT))
+        );
+        return Err(exit::INPUT);
+    };
+
+    let mut compiled: Vec<Ere> = Vec::new();
+    for p in &patterns {
+        match Ere::compile(p) {
+            Ok(e) => compiled.push(e),
+            Err(e) => {
+                eprintln!("check-commit-msg: {}: {}", p, e);
+                eprintln!("COMMIT-MSG: {}", fresh::fail_closed("grep", Some(exit::REFUSED)));
+                return Err(exit::REFUSED);
+            }
+        }
+    }
+    Ok(compiled)
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — a range record: the commit, the line and the first
+// matching pattern's 1-based position, never the line's text
+fn range_hits(commits: &[Commit], compiled: &[Ere]) -> Vec<String> {
+    let mut hits = Vec::new();
+    for c in commits {
+        for (i, line) in fresh::file_lines(&c.message).iter().enumerate() {
+            if let Some(p) = compiled.iter().position(|re| re.is_match(line)) {
+                hits.push(format!("{}:{}: pattern {}", c.short, i + 1, p + 1));
+            }
+        }
+    }
+    hits
+}
+
+fn run_range(args: &[String]) -> i32 {
+    let range = match range_value("check-commit-msg", args) {
+        Ok(r) => r,
+        Err(code) => return code,
+    };
+    let compiled = match load_patterns(&args[1..]) {
+        Ok(c) => c,
+        Err(code) => return code,
+    };
+    let commits = match read_range("check-commit-msg", "COMMIT-MSG", range) {
+        Ok(c) => c,
+        Err(code) => return code,
+    };
+    if commits.is_empty() {
+        println!("COMMIT-MSG: clean (not applicable: 0 commits in {})", range);
+        return 0;
+    }
+    if compiled.is_empty() {
+        println!(
+            "COMMIT-MSG: clean (not applicable: 0 banned pattern(s) configured; {} commit message(s) unchecked)",
+            commits.len()
+        );
+        return 0;
+    }
+    let hits = range_hits(&commits, &compiled);
+    if !hits.is_empty() {
+        println!("check-commit-msg: a commit message in {} matches a banned pattern (leaked local/private term):", range);
+        for h in &hits {
+            println!("{}", h);
+        }
+        println!("  help: rewrite the message to remove the leaked term; the pattern set is");
+        println!("        GATE_SDK_MSG_PATTERN_FILES (+ the local list), in that order.");
+        print_rewrite_remedy();
+        return 1;
+    }
+    println!(
+        "COMMIT-MSG: clean ({} commit message(s) in {} match none of {} banned pattern(s))",
+        commits.len(),
+        range,
+        compiled.len()
+    );
+    0
 }
 
 // spec: gate-sdk/SPEC.md §check-commit-msg — `gate_msg_pattern_files` with no positional: every
@@ -67,8 +236,11 @@ pub(crate) fn live_patterns(files: &[String]) -> Option<Vec<String>> {
 }
 
 pub fn run(args: &[String]) -> i32 {
+    if args.first().map(String::as_str) == Some(RANGE_FLAG) {
+        return run_range(&args[1..]);
+    }
     // spec: gate-sdk/SPEC.md §check-commit-msg — no-arg is a clean skip: the message is not a
-    // whole-tree surface and a history scan is deferred
+    // whole-tree surface, and the history scan is the range mode's
     let Some(msg) = args.first() else {
         println!("COMMIT-MSG: clean (not applicable: no message file argument — the commit-msg hook surface is not a whole-tree target; skipped)");
         return 0;
@@ -78,42 +250,13 @@ pub fn run(args: &[String]) -> i32 {
         return exit::REFUSED;
     }
 
-    let files: Vec<String> = if args.len() > 1 {
-        args[1..].to_vec()
-    } else {
-        match resolve_files() {
-            Ok(f) => f,
-            Err(e) => {
-                eprintln!("{}", e.message);
-                eprintln!("COMMIT-MSG: {}", fresh::fail_closed("pattern-files", Some(e.status())));
-                return e.status();
-            }
-        }
+    let compiled = match load_patterns(&args[1..]) {
+        Ok(c) => c,
+        Err(code) => return code,
     };
-
-    let Some(patterns) = live_patterns(&files) else {
-        eprintln!(
-            "COMMIT-MSG: {}",
-            fresh::fail_closed("grep-patterns", Some(exit::INPUT))
-        );
-        return exit::INPUT;
-    };
-
-    if patterns.is_empty() {
+    if compiled.is_empty() {
         println!("COMMIT-MSG: clean (not applicable: 0 banned pattern(s) configured; message unchecked)");
         return 0;
-    }
-
-    let mut compiled: Vec<Ere> = Vec::new();
-    for p in &patterns {
-        match Ere::compile(p) {
-            Ok(e) => compiled.push(e),
-            Err(e) => {
-                eprintln!("check-commit-msg: {}: {}", p, e);
-                eprintln!("COMMIT-MSG: {}", fresh::fail_closed("grep", Some(exit::REFUSED)));
-                return exit::REFUSED;
-            }
-        }
     }
 
     let Ok(bytes) = std::fs::read(msg) else {
@@ -143,7 +286,7 @@ pub fn run(args: &[String]) -> i32 {
 
     println!(
         "COMMIT-MSG: clean (message matches none of {} banned pattern(s))",
-        patterns.len()
+        compiled.len()
     );
     0
 }
@@ -160,6 +303,29 @@ mod tests {
         assert!(text.contains("re-issue `git commit`"));
         assert!(text.contains("NOT `git commit --amend`"));
         assert!(!text.contains("run `git commit --amend`"));
+    }
+
+    // spec: gate-sdk/SPEC.md §check-commit-msg — a range record names the commit, the line and the
+    // first matching pattern's position, and never carries the matched text
+    #[test]
+    fn a_range_record_names_commit_line_and_pattern_position_never_the_text() {
+        let compiled = vec![Ere::compile("alpha").unwrap(), Ere::compile("secret-[0-9]+").unwrap()];
+        let commits = vec![
+            Commit { short: "abc1234".into(), message: "feat: clean\n\nbody\n".into() },
+            Commit { short: "def5678".into(), message: "fix: x\n\nleaks secret-42 here\nalpha secret-7\n".into() },
+        ];
+        let hits = range_hits(&commits, &compiled);
+        assert_eq!(hits, vec!["def5678:3: pattern 2", "def5678:4: pattern 1"]);
+        assert!(hits.iter().all(|h| !h.contains("secret")));
+    }
+
+    // spec: gate-sdk/SPEC.md §check-commit-msg — the range value is refused where absent or where
+    // it opens '-', so git never reads it as an option
+    #[test]
+    fn the_range_value_refuses_absence_and_a_leading_dash() {
+        assert_eq!(range_value("g", &[]), Err(exit::REFUSED));
+        assert_eq!(range_value("g", &["-x".to_string()]), Err(exit::REFUSED));
+        assert_eq!(range_value("g", &["a..b".to_string()]), Ok("a..b"));
     }
 
     // spec: gate-sdk/SPEC.md §The POSIX ERE matcher — the live pattern shapes this gate ships

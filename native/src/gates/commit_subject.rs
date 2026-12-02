@@ -66,7 +66,68 @@ fn parses(subject: &str, roster: &str) -> bool {
         .any(|c| subject.starts_with(c))
 }
 
+// spec: gate-sdk/SPEC.md §check-commit-subject — the help both modes print, naming the roster and
+// never the subject
+fn print_help(roster: &str) {
+    println!("  help: open the subject with a roster type followed by ': ' and a summary");
+    println!("        (e.g. 'feat(scope): …'); the roster is GATE_SDK_COMMIT_TYPES");
+    println!("        (default: {}). git's own Merge/Revert/fixup!/squash! forms are", roster);
+    println!("        carve-outs — do not reword them.");
+}
+
+fn roster() -> Result<String, i32> {
+    walk::knob_scalar("GATE_SDK_COMMIT_TYPES").map_err(|e| {
+        eprintln!("check-commit-subject: {}", e);
+        exit::REFUSED
+    })
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — the range mode, judged by this gate's own rule
+fn run_range(args: &[String]) -> i32 {
+    use super::commit_msg::{range_value, read_range};
+    let range = match range_value("check-commit-subject", args) {
+        Ok(r) => r,
+        Err(code) => return code,
+    };
+    let roster = match roster() {
+        Ok(r) => r,
+        Err(code) => return code,
+    };
+    let commits = match read_range("check-commit-subject", "COMMIT-SUBJECT", range) {
+        Ok(c) => c,
+        Err(code) => return code,
+    };
+    if commits.is_empty() {
+        println!("COMMIT-SUBJECT: clean (not applicable: 0 commits in {})", range);
+        return 0;
+    }
+    let bad: Vec<&str> = commits
+        .iter()
+        .filter(|c| !parses(c.message.split('\n').next().unwrap_or(""), &roster))
+        .map(|c| c.short.as_str())
+        .collect();
+    if bad.is_empty() {
+        println!(
+            "COMMIT-SUBJECT: clean ({} subject(s) in {} parse against the {} roster or a git-generated carve-out)",
+            commits.len(),
+            range,
+            roster.replace(' ', ", ")
+        );
+        return 0;
+    }
+    println!("check-commit-subject: a subject in {} does not parse:", range);
+    for short in bad {
+        println!("{}: the subject does not parse as <type>(<scope>)?!?: <summary>", short);
+    }
+    print_help(&roster);
+    super::commit_msg::print_rewrite_remedy();
+    1
+}
+
 pub fn run(args: &[String]) -> i32 {
+    if args.first().map(String::as_str) == Some(super::commit_msg::RANGE_FLAG) {
+        return run_range(&args[1..]);
+    }
     // spec: gate-sdk/SPEC.md §check-commit-subject — no-arg is a clean skip: the message is not
     // a whole-tree surface, and the full battery runs the gate with no argument
     let Some(msg) = args.first() else {
@@ -78,12 +139,9 @@ pub fn run(args: &[String]) -> i32 {
         return exit::REFUSED;
     }
 
-    let roster = match walk::knob_scalar("GATE_SDK_COMMIT_TYPES") {
-        Ok(v) => v,
-        Err(e) => {
-            eprintln!("check-commit-subject: {}", e);
-            return exit::REFUSED;
-        }
+    let roster = match roster() {
+        Ok(r) => r,
+        Err(code) => return code,
     };
 
     let bytes = match std::fs::read(msg) {
@@ -112,10 +170,7 @@ pub fn run(args: &[String]) -> i32 {
 
     println!("check-commit-subject: subject line does not parse as <type>(<scope>)?!?: <summary>:");
     println!("  {}", subject);
-    println!("  help: open the subject with a roster type followed by ': ' and a summary");
-    println!("        (e.g. 'feat(scope): …'); the roster is GATE_SDK_COMMIT_TYPES");
-    println!("        (default: {}). git's own Merge/Revert/fixup!/squash! forms are", roster);
-    println!("        carve-outs — do not reword them.");
+    print_help(&roster);
     // spec: gate-sdk/SPEC.md §check-commit-msg — the sibling exports the remedy rather than this
     // module re-deriving it, the same cannot-drift-apart ground as the pattern-file resolver
     super::commit_msg::print_reissue_remedy();

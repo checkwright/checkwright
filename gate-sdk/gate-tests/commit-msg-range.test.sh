@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# The range mode of check-commit-msg and check-commit-subject, which a fixture
+# tree cannot hold: the mode reads a repository's history. A scratch repository
+# of three commits carries one leaking message and one subject that does not
+# parse; each gate must name its commit and nothing else, and the range edges
+# must take the exit gate-sdk/SPEC.md §check-commit-msg gives them.
+#
+# Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
+set -uo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/../lib/test-hermetic.sh"
+
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"   # gate-sdk/
+
+fails=0
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+repo="$tmp/repo"
+mkdir -p "$repo"
+printf '%s\n' '# a fixture pattern set' 'unused-[0-9]+' 'leak-[0-9]+' > "$tmp/patterns.list"
+
+commit() {  # $1=message
+    printf '%s\n' "$1" >> "$repo/f.txt"
+    git -C "$repo" add f.txt && git -C "$repo" commit -q -m "$1"
+}
+
+git -C "$repo" init -q
+git -C "$repo" config user.email dev@example.com
+git -C "$repo" config user.name dev
+git -C "$repo" config core.abbrev 7
+commit 'feat: the root commit'
+root="$(git -C "$repo" rev-parse HEAD)"
+commit "$(printf 'fix: carry a body\n\nthis line leaks leak-42 into history')"
+leaky="$(git -C "$repo" rev-parse --short HEAD)"
+commit 'no type on this subject'
+unparsed="$(git -C "$repo" rev-parse --short HEAD)"
+leaky_sub="$(git -C "$repo" rev-parse --short HEAD~1)"
+
+run_in_repo() {  # $1=gate  $2..=gate args; prints the gate's output, then its exit on the last line
+    local out rc
+    out="$(cd "$repo" && gate_run "$1" "$DIR/checks" "${@:2}" 2>&1)"; rc=$?
+    printf '%s\n%s\n' "$out" "$rc"
+}
+
+expect() {  # $1=label  $2=want-rc  $3=output (rc last)  $4..=substrings the output must hold
+    local label="$1" want="$2" out="$3" rc
+    rc="${out##*$'\n'}"
+    shift 3
+    if [[ "$rc" != "$want" ]]; then
+        echo "  FAIL [$label]: want exit $want, got $rc -- $out"; fails=$((fails + 1)); return
+    fi
+    local sub
+    for sub in "$@"; do
+        grep -qF -- "$sub" <<<"$out" || { echo "  FAIL [$label]: output lacks '$sub': $out"; fails=$((fails + 1)); }
+    done
+}
+
+# --- check-commit-msg: the leaking commit, its line and its pattern's position ---
+out="$(run_in_repo check-commit-msg --range "$root..HEAD" "$tmp/patterns.list")"
+expect "msg names the leak" 1 "$out" "$leaky:3: pattern 2"
+grep -qF 'leak-42' <<<"$out" && { echo "  FAIL [msg no-echo]: the record printed the matched text: $out"; fails=$((fails + 1)); }
+[[ "$(grep -c ': pattern ' <<<"$out")" -eq 1 ]] || { echo "  FAIL [msg one record]: $out"; fails=$((fails + 1)); }
+expect "msg names the rewrite" 1 "$out" "git rebase -i <base>"
+
+# --- check-commit-subject: the other commit, never its subject ---
+out="$(run_in_repo check-commit-subject --range "$root..HEAD")"
+expect "subject names the commit" 1 "$out" "$unparsed: the subject does not parse"
+grep -qF "$leaky_sub: the subject" <<<"$out" && { echo "  FAIL [subject one record]: $out"; fails=$((fails + 1)); }
+grep -qF 'no type on this subject' <<<"$out" && { echo "  FAIL [subject no-echo]: the record printed the subject: $out"; fails=$((fails + 1)); }
+
+# --- a clean range, an empty one, and the two refusals, for both gates ---
+for gate in check-commit-msg check-commit-subject; do
+    pats=()
+    [[ "$gate" == check-commit-msg ]] && pats=("$tmp/patterns.list")
+    out="$(run_in_repo "$gate" --range "$root" "${pats[@]}")"
+    expect "$gate clean range" 0 "$out" "clean (1 "
+    out="$(run_in_repo "$gate" --range HEAD..HEAD "${pats[@]}")"
+    expect "$gate empty range" 0 "$out" "not applicable: 0 commits in HEAD..HEAD"
+    out="$(run_in_repo "$gate" --range -x "${pats[@]}")"
+    expect "$gate dash value" 2 "$out" "would read as an option"
+    out="$(run_in_repo "$gate" --range nope..HEAD "${pats[@]}")"
+    expect "$gate unresolvable" 2 "$out" "cannot resolve the range nope..HEAD"
+done
+
+if [[ "$fails" -gt 0 ]]; then
+    echo "commit-msg-range.test: $fails assertion(s) failed"
+    exit 1
+fi
+echo "commit-msg-range.test: ok (leak record without its text; unparsed subject named; clean, empty, dash and unresolvable ranges)"
+exit 0

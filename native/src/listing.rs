@@ -200,6 +200,7 @@ mod tests {
 
     // spec: gate-sdk/SPEC.md §Fail-closed contract — the own-decode roster: a file, its NUL splits outside the shared decode, and the ground each keeps
     const OWN_DECODE: &[(&str, usize, &str)] = &[
+        ("src/gates/commit_msg.rs", 1, "commit messages, never a name: read lossily, as the hook mode reads a message file"),
         ("src/gates/docs_cmd.rs", 1, "a deleted name: refusing it would block its own deletion, and history's names never change"),
         ("src/queue.rs", 1, "a stem matched only against a kebab slug, which no replacement spelling equals"),
         ("src/spec.rs", 1, "the manifest set compares a name's bytes and never decodes one"),

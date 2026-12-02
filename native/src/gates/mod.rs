@@ -2339,7 +2339,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[],
         &["GATE_SDK_COMMIT_TYPES"],
         "gate-sdk",
-        &[],
+        &[("git", "")],
     ),
     // spec: lifecycle-kit/SPEC.md §check-stamp-subject — the message file plus the state file's
     // staged, `HEAD` and merge-parent blobs, read through git rather than walked: the empty-walk-root shape

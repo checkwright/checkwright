@@ -42,25 +42,13 @@ Validate re-runs locally the suites CI just passed on the same commit, 24 minute
 
 **Cost while deferred:** every validate re-buys suite runs CI already judged. About one iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Owner lookup: `reuses CI`, `identical tree` in this file and the disposed-findings record, none; the icebox's [gate-battery-result-cache](#gate-battery-result-cache) and [validate-suite-wall-clock-unowned](#validate-suite-wall-clock-unowned) are adjacent; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
-### commit-msg-range-scan
-
-[spec: SPEC-commit-msg-range-scan.md] [roadmap: next/reliability] [roadmap-summary: The commit-message gates run over a pushed range, catching a message no local hook saw.] [recurrence: 2026-12-01]
-
-`check-commit-msg` reads one prospective message, and gate-sdk/SPEC.md §check-commit-msg defers the history-scan backstop to the hosted-attestation rung. An adopter engine would point its privacy patterns at the gate's pattern-file knob and reuse a `--range <base>..<head>` mode over commit messages and added lines rather than build its own.
-
-**Deliverable:** design-pending, a feature: a range mode on `check-commit-msg` and `check-commit-subject`, their output and exit contracts unchanged and each record keeping the leak guard's no-echo rule in a CI log, with a fixture case per gate, and the deferral sentence in §check-commit-msg revised to name what the local mode covers.
-
-**Value case, adopter-asked again 2026-12-01 (lead-relayed), target the next release as asked, so v0.64.0, v0.63.0 shipping without it:** a consumer placing no hooks never runs either gate, both judging one message file at commit-msg tier. Own need beside it: a message a rebase or cherry-pick rewrites never meets the `commit-msg` hook. [commit-msg-width-knob](#commit-msg-width-knob) rides this unit.
-
-**Cost while deferred:** a leak in a pushed message is found by no local tool. About half a build session. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading §check-commit-msg's no-argument clause. Owner lookup: `history mode`, `commit-msg --range` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg.
-
 ### commit-msg-width-knob
 
 [spec: gate-sdk/SPEC-commit-msg-width-knob.md]
 
 No gate bounds a commit subject's or body line's width. Adopter-asked: a width knob on the commit-message members, off by default under Policy-as-choice, the adopter binding 72.
 
-**Deliverable:** a feature: the knob, its off default, and a fixture pair per bound member. Rides [commit-msg-range-scan](#commit-msg-range-scan), so its target is that unit's, v0.64.0.
+**Deliverable:** a feature: the knob, its off default, and a fixture pair per bound member. Rides `commit-msg-range-scan`, so its target is that unit's, v0.64.0.
 
 **Cost while deferred:** an adopter holding a width keeps its own check. Small, about a third of a build session, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: no width predicate in `commit_msg.rs` or `commit_subject.rs`. Owner lookup: `width`, `72` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-subject.
 
@@ -1204,4 +1192,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - runner-repo-locator-isolation
 - require-applicable-knob
 - runner-member-ordering
+- commit-msg-range-scan
 
