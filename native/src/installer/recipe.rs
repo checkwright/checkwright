@@ -117,11 +117,19 @@ fn member_requires(payload: &Path, kits: &[String], member: &str, resolve: &dyn 
                 crate::registry::requires_tokens(v).into_iter().any(|t| {
                     t.strip_prefix("knob:")
                         .and_then(resolve)
-                        .is_some_and(|p| p.trim_end_matches('/') == seed.trim_end_matches('/'))
+                        .is_some_and(|p| same_path(&p, seed))
                 })
             })
         })
     })
+}
+
+// spec: installer/SPEC.md §What init seeds — two spellings of one repository-relative path compare
+// equal: a `.` component and an empty one, from a leading `./` or a repeated or trailing separator,
+// are dropped before the compare
+fn same_path(a: &str, b: &str) -> bool {
+    let parts = |p: &str| p.split('/').filter(|c| !c.is_empty() && *c != ".").collect::<Vec<_>>().join("/");
+    parts(a) == parts(b)
 }
 
 // spec: installer/SPEC.md §What init seeds — the first registered member requiring the seed path, the
@@ -199,9 +207,6 @@ fn skeleton(queue_file: &str) -> String {
 // spec: installer/SPEC.md §The personal install — a root of `None` is the empty tree, the plan
 // the process-record test reads off the kit alone
 fn seed_absent(root: Option<&Path>, rel: &str, body: &str, at: &At, out: &mut Vec<Seeded>) -> Result<(), String> {
-    if root.is_some() && !(at.required)(rel) {
-        return Ok(());
-    }
     if root.is_some_and(|r| r.join(rel).is_file()) {
         return Ok(());
     }
@@ -273,23 +278,26 @@ fn seed_in(kit: &str, kit_payload: &Path, root: Option<&Path>, at: &At) -> Resul
                 ));
             }
         }
+        // spec: installer/SPEC.md §What init seeds — each evidence seed is keyed on a registered
+        // member requiring its path; the plan over the empty tree names both
         "evidence-kit" => {
-            seed_absent(
-                root,
-                // consumer-value-exempt: the layout init writes a new tree against (installer/SPEC.md §What init seeds)
-                ".workflow/validate-baseline.txt",
-                "# contract: evidence-kit/SPEC.md §Baseline manifest — held-constant validate baseline: <suite> <scenario> <status> [<slug> [reproduces-at=<rev>]]\n",
-                at,
-                &mut out,
-            )?;
-            seed_absent(
-                root,
-                // consumer-value-exempt: the layout init writes a new tree against (installer/SPEC.md §What init seeds)
-                ".workflow/validate-evidence.txt",
-                "# contract: evidence-manifest v2\n",
-                at,
-                &mut out,
-            )?;
+            let seeds = [
+                (
+                    // consumer-value-exempt: the layout init writes a new tree against (installer/SPEC.md §What init seeds)
+                    ".workflow/validate-baseline.txt",
+                    "# contract: evidence-kit/SPEC.md §Baseline manifest — held-constant validate baseline: <suite> <scenario> <status> [<slug> [reproduces-at=<rev>]]\n",
+                ),
+                (
+                    // consumer-value-exempt: the layout init writes a new tree against (installer/SPEC.md §What init seeds)
+                    ".workflow/validate-evidence.txt",
+                    "# contract: evidence-manifest v2\n",
+                ),
+            ];
+            for (rel, body) in seeds {
+                if root.is_none() || (at.required)(rel) {
+                    seed_absent(root, rel, body, at, &mut out)?;
+                }
+            }
         }
         "lifecycle-kit" => {
             seed_absent(
@@ -384,7 +392,7 @@ mod tests {
 
     // spec: installer/SPEC.md §What init seeds — the queue is keyed on its readers: a requiring
     // member seeds and is named, a dropped or redirected one seeds nothing, lifecycle-kit's arm
-    // seeds with no member, and a set shipping no template takes the inline fallback
+    // seeds with no member, a fallback stands in for a template, and any spelling compares
     #[test]
     fn the_queue_is_seeded_where_a_reader_requires_it() {
         let dir = std::env::temp_dir().join(format!("cw-queue-{}", std::process::id()));
@@ -409,6 +417,14 @@ mod tests {
             .expect("a requiring member seeded nothing");
         assert!(src.ends_with("queue-kit/templates/TASK-QUEUE.md"));
         assert_eq!(reader, q);
+        for spelt in ["./TASK-QUEUE.md", ".//TASK-QUEUE.md", "TASK-QUEUE.md/"] {
+            let other = |_: &str| Some(spelt.to_string());
+            assert!(
+                queue_source(&dir, &v(&["queue-kit"]), std::slice::from_ref(&q), &other).is_some(),
+                "the queue spelt {} seeded nothing",
+                spelt
+            );
+        }
         assert_eq!(
             queue_source(&dir, &v(&["gate-sdk", "lifecycle-kit"]), &[], &at_default),
             Some(("-".to_string(), "lifecycle-kit".to_string()))
@@ -417,8 +433,8 @@ mod tests {
     }
 
     // spec: installer/SPEC.md §What init seeds — each create-once seed is keyed on a registered
-    // member requiring its path: evidence-kit's two seeds land apart, and the doctrine block is
-    // withheld where no member requires the agent file
+    // member requiring its path: evidence-kit's two seeds land apart, the doctrine block is
+    // withheld where no member requires the agent file, and the unkeyed state file lands regardless
     #[test]
     fn a_seed_is_written_only_where_a_registered_member_requires_it() {
         let _knobs = crate::knobenv::lock();
@@ -446,6 +462,8 @@ mod tests {
         assert!(tree.join(&manifest).is_file());
         assert!(!tree.join(&baseline).exists());
         assert!(seed("doctrine-kit", &dir.join("doctrine-kit"), &tree, &at).expect("the arm refused").is_empty());
+        let state = seed("lifecycle-kit", &dir.join("lifecycle-kit"), &tree, &at).expect("the seed refused");
+        assert!(matches!(state.as_slice(), [Seeded::Path(p)] if p == STATE_FILE));
         std::fs::remove_dir_all(&dir).ok();
     }
 

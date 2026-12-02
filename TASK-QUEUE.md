@@ -140,22 +140,6 @@ A consumer wanting the delivery doctrine resident without vendoring doctrine-kit
 
 ## Technical Debt
 
-### installer-seed-requires-keying
-
-The queue seed is keyed on the `# requires:` directive, but two create-once seeds are still keyed by kit. `recipe::needs_agent_file` answers doctrine-kit, so a selection dropping `check-doctrine-registration` with `--without-gate` still seeds the agent file. evidence-kit's manifest and baseline are seeded whenever the kit is selected, while `check-evidence-manifest` and `check-evidence-baseline`, both `install: zero-config`, exit 1 on an absent path and declare no requirement.
-
-**Deliverable:** debt: both seeds keyed on their readers' `# requires:` lines, the two evidence gates declaring theirs, with a census case per seed beside the queue's.
-
-**Cost while deferred:** a narrowed selection seeds a file no registered member reads, and a zero-config evidence gate reds on a tree that never seeded its file. About half a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close from two build and validate inbox bullets. Re-verified: `recipe.rs` keys both seeds by kit, and both gates exit 1 with their path pointed at an absent file. Owner lookup: `needs_agent_file`, `requires` in this file and the disposed-findings record, none; owner installer/SPEC.md §What init seeds.
-
-### installer-seed-path-normalize
-
-The queue-seed predicate (`native/src/installer/recipe.rs` `member_requires_queue`) compares the resolved requires-knob path by string to the seed path, trimming only a trailing slash, so `QUEUE_KIT_QUEUE_FILE=./TASK-QUEUE.md`, the same file spelt otherwise, registers the requiring gates without seeding the queue, and they refuse.
-
-**Deliverable:** debt: a leading `./` and repeated separators normalized before the compare, with a census case.
-
-**Cost while deferred:** an adopter spelling the knob with `./` gets red gates on a fresh init. About a tenth of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its second-vendor review, promoted at the next scope. Re-verified: the compare is `trim_end_matches('/') == QUEUE_FILE`. Owner lookup: `member_requires_queue` in this file and the disposed-findings record, none; owner installer/SPEC.md §What init seeds.
-
 ### init-agent-file-parent-dir
 
 `init` seeds the agent file `DOCTRINE_KIT_AGENT_FILE` names with `install::write_atomically` (`native/src/installer/init.rs`, the `needs_agent_file` seed), which creates no parent directory, so a nested value such as `.instructions/AGENTS.md` whose directory is absent passes validation and fails the seed after other files are written. installer/SPEC.md §What init seeds states neither outcome.
@@ -1180,4 +1164,6 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - commit-width-every-line
 - verdict-key-knob-files
 - hook-registryless-knob
+- installer-seed-requires-keying
+- installer-seed-path-normalize
 
