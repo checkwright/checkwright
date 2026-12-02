@@ -1309,11 +1309,33 @@ impl<'a> Descent<'a> {
 // spec: gate-sdk/SPEC.md §The port-candidate criteria — one glob component, matched as bash
 // matches a pathname component: `*` and `?` never cross `/`, and a leading `.` is literal
 // unless the pattern spells it
-fn match_component(pat: &str, name: &str) -> bool {
-    if name.starts_with('.') && !pat.starts_with('.') {
+fn match_component(pat: &str, name: &[u8]) -> bool {
+    if name.first() == Some(&b'.') && !pat.starts_with('.') {
         return false;
     }
-    glob_here(pat.as_bytes(), name.as_bytes())
+    glob_here(pat.as_bytes(), name)
+}
+
+// spec: gate-sdk/SPEC.md §The crate's crosser — a name with no UTF-8 spelling, judged by the
+// matcher on its own bytes, or on Windows its lossy text, an unpaired surrogate having no byte
+#[cfg(not(windows))]
+fn name_bytes(s: &std::ffi::OsStr) -> std::borrow::Cow<'_, [u8]> {
+    use std::os::unix::ffi::OsStrExt;
+    std::borrow::Cow::Borrowed(s.as_bytes())
+}
+
+#[cfg(windows)]
+fn name_bytes(s: &std::ffi::OsStr) -> std::borrow::Cow<'_, [u8]> {
+    std::borrow::Cow::Owned(s.to_string_lossy().into_owned().into_bytes())
+}
+
+// spec: gate-sdk/SPEC.md §The crate's crosser — the glob walk's refusal: the entry it would read,
+// escaped, and the remedy
+fn unspelled_entry(dir: &Path, name: &std::ffi::OsStr) -> String {
+    format!(
+        "a glob reaches '{}', whose name is not UTF-8, and this binary reads a repository path in UTF-8 alone — the corpus would omit it\n  help: rename it to a UTF-8 name, or narrow the glob so it does not reach it",
+        child(dir, &escaped_os(name)).display()
+    )
 }
 
 // spec: gate-sdk/SPEC.md §The port-candidate criteria — the whole-string form of the same matcher,
@@ -1498,8 +1520,12 @@ fn expand(
     let mut names: Vec<PathBuf> = Vec::new();
     for ent in rd {
         let ent = ent.map_err(|e| format!("cannot read entry in {}: {}", base.display(), e))?;
-        if let Some(p) = entry_path(base, &ent) {
-            names.push(p);
+        match entry_path(base, &ent) {
+            Some(p) => names.push(p),
+            None if match_component(head, &name_bytes(&ent.file_name())) => {
+                return Err(unspelled_entry(base, &ent.file_name()));
+            }
+            None => {}
         }
     }
     names.sort();
@@ -1508,7 +1534,7 @@ fn expand(
             Some(n) => n,
             None => continue,
         };
-        if match_component(head, name) {
+        if match_component(head, name.as_bytes()) {
             expand(&p, rest, skip, out)?;
         }
     }
@@ -1569,7 +1595,7 @@ fn expand_entries(prefix: &str, comps: &[&str], out: &mut Vec<String>) {
     }
     names.sort();
     for n in names {
-        if match_component(head, &n) {
+        if match_component(head, n.as_bytes()) {
             expand_entries(&glob_join(prefix, &n), rest, out);
         }
     }
@@ -1591,6 +1617,11 @@ fn subdirs(base: &Path, skip: &Descent) -> Result<Vec<PathBuf>, String> {
     for ent in rd {
         let ent = ent.map_err(|e| format!("cannot read entry in {}: {}", base.display(), e))?;
         let Some(p) = entry_path(base, &ent) else {
+            let name = ent.file_name();
+            let descended = ent.file_type().is_ok_and(|t| t.is_dir()) && name_bytes(&name).first() != Some(&b'.');
+            if descended {
+                return Err(unspelled_entry(base, &name));
+            }
             continue;
         };
         if p.file_name().and_then(|n| n.to_str()).is_some_and(skip.name) {
@@ -2094,6 +2125,34 @@ mod tests {
         make_scratch("").expect("an empty spelling is accepted");
         make_scratch(".").expect("the working directory is accepted");
         assert_eq!(Path::new(".gitignore").exists(), before, "the working directory was told to ignore itself");
+    }
+
+    // spec: gate-sdk/SPEC.md §The crate's crosser — the glob walk refuses a name with no UTF-8
+    // spelling that a component matches or a `**` descends, and passes one it never reaches
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_glob_walk_refuses_a_name_it_reaches_that_is_not_utf8() {
+        use std::os::unix::ffi::OsStrExt;
+        let _knobs = crate::knobenv::lock();
+        let base = std::env::temp_dir().join(format!("walk-glob-not-utf8-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let odd = |dir: &str, name: &[u8]| base.join(dir).join(std::ffi::OsStr::from_bytes(name));
+        fs::create_dir_all(base.join("docs")).expect("scratch");
+        fs::write(base.join("docs/a.md"), "x\n").expect("write");
+        fs::write(odd("docs", b"h\xffk.md"), "x\n").expect("write");
+        fs::create_dir_all(odd("deep", b"d\xfe")).expect("scratch");
+        fs::write(odd("deep", b"d\xfe").join("x.md"), "x\n").expect("write");
+        fs::create_dir_all(odd("hid", b".h\xfe")).expect("scratch");
+        let run = |g: &str| glob_files(&base, &[g.to_string()]);
+        let (matched, unmatched, descended, hidden) =
+            (run("docs/*.md"), run("docs/a.*"), run("deep/**/*.md"), run("hid/**/*.md"));
+        let _ = fs::remove_dir_all(&base);
+        let refused = matched.expect_err("a matched name that is not UTF-8 refuses");
+        assert!(refused.contains("/docs/h\\xffk.md'"), "{}", refused);
+        assert_eq!(unmatched.expect("an unmatched name is never read"), vec![child(&base.join("docs"), "a.md")]);
+        let refused = descended.expect_err("a descended directory that is not UTF-8 refuses");
+        assert!(refused.contains("/deep/d\\xfe'"), "{}", refused);
+        assert_eq!(hidden.expect("a hidden directory is never descended"), Vec::<PathBuf>::new());
     }
 
     // spec: gate-sdk/SPEC.md §Layout and configuration — the tmp dir is pruned by its resolved path
