@@ -170,14 +170,6 @@ A consumer wanting the delivery doctrine resident without vendoring doctrine-kit
 
 ## Technical Debt
 
-### action-pinning-flow-comment
-
-`check-action-pinning`'s `flow_image` (`native/src/gates/action_pinning.rs`) strips the closing brace from the raw value with its trailing comment still on, so `container: { image: node:20 } # runtime` yields no image and a mutable image passes under `GATE_SDK_IMAGE_PINNING=on`, where gate-sdk/SPEC.md §check-action-pinning promises the mapping's image child.
-
-**Deliverable:** debt: the ` #` comment stripped by the scalar's rule before the brace test, with a `bad/` fixture line.
-
-**Cost while deferred:** a flow-mapping container image carrying a trailing comment is never read. About a tenth of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its second-vendor review, promoted at the next scope. Re-verified: `flow_image` trims and strips `}` with no comment cut. Owner lookup: `flow_image`, `trailing comment` in this file and the disposed-findings record, none beyond `action-runs-image-pinning`, another key path of the same gate; owner gate-sdk/SPEC.md §check-action-pinning.
-
 ### installer-seed-requires-keying
 
 The queue seed is keyed on the `# requires:` directive, but two create-once seeds are still keyed by kit. `recipe::needs_agent_file` answers doctrine-kit, so a selection dropping `check-doctrine-registration` with `--without-gate` still seeds the agent file. evidence-kit's manifest and baseline are seeded whenever the kit is selected, while `check-evidence-manifest` and `check-evidence-baseline`, both `install: zero-config`, exit 1 on an absent path and declare no requirement.
@@ -1214,4 +1206,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - tree-terms-range-mode
 - action-runs-image-pinning
 - image-pinning-config-ref
+- action-pinning-flow-comment
 

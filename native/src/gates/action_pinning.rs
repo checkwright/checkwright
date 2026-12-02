@@ -81,18 +81,18 @@ fn digest_pinned(r: &str) -> bool {
     }
 }
 
+fn uncommented(raw: &str) -> &str {
+    raw.find(" #").map_or(raw, |c| &raw[..c])
+}
+
 fn scalar(raw: &str) -> &str {
-    let v = match raw.find(" #") {
-        Some(c) => &raw[..c],
-        None => raw,
-    };
-    v.trim().trim_matches(|c| c == '\'' || c == '"')
+    uncommented(raw).trim().trim_matches(|c| c == '\'' || c == '"')
 }
 
 // spec: gate-sdk/SPEC.md §check-action-pinning — a flow mapping's `image:` entry, the one
 // spelling of `container:` or a service that is not a block mapping or a string
 fn flow_image(v: &str) -> Option<&str> {
-    let inner = v.strip_prefix('{')?.trim_end().strip_suffix('}')?;
+    let inner = uncommented(v).strip_prefix('{')?.trim_end().strip_suffix('}')?;
     inner.split(',').find_map(|kv| kv.trim().strip_prefix("image:").map(scalar))
 }
 
@@ -522,12 +522,15 @@ mod tests {
             "    services:\n",
             "      db:\n",
             "        image: postgres:16\n",
-            "      cache: { image: redis:7, ports: [6379] }\n",
+            "      cache: { image: redis:7, ports: [6379] } # store\n",
+            "  c:\n",
+            "    container: { image: node:22 } # runtime\n",
             "image: top-level-not-a-position\n",
         );
         let got: Vec<(usize, String)> = workflow_images(text);
-        let want: Vec<(usize, String)> =
-            [(3, "node:20"), (10, "alpine:3"), (13, "postgres:16"), (14, "redis:7")].map(|(n, r)| (n, r.to_string())).to_vec();
+        let want: Vec<(usize, String)> = [(3, "node:20"), (10, "alpine:3"), (13, "postgres:16"), (14, "redis:7"), (16, "node:22")]
+            .map(|(n, r)| (n, r.to_string()))
+            .to_vec();
         assert_eq!(got, want);
     }
 
