@@ -42,16 +42,6 @@ Validate re-runs locally the suites CI just passed on the same commit, 24 minute
 
 **Cost while deferred:** every validate re-buys suite runs CI already judged. About one iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Owner lookup: `reuses CI`, `identical tree` in this file and the disposed-findings record, none; the icebox's [gate-battery-result-cache](#gate-battery-result-cache) and [validate-suite-wall-clock-unowned](#validate-suite-wall-clock-unowned) are adjacent; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
-### commit-msg-width-knob
-
-[spec: gate-sdk/SPEC-commit-msg-width-knob.md]
-
-No gate bounds a commit subject's or body line's width. Adopter-asked: a width knob on the commit-message members, off by default under Policy-as-choice, the adopter binding 72.
-
-**Deliverable:** a feature: the knob, its off default, and a fixture pair per bound member. Rides `commit-msg-range-scan`, so its target is that unit's, v0.64.0.
-
-**Cost while deferred:** an adopter holding a width keeps its own check. Small, about a third of a build session, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: no width predicate in `commit_msg.rs` or `commit_subject.rs`. Owner lookup: `width`, `72` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-subject.
-
 ### action-image-digest-pinning
 
 [spec: gate-sdk/SPEC-action-image-digest-pinning.md]
@@ -1193,4 +1183,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - require-applicable-knob
 - runner-member-ordering
 - commit-msg-range-scan
+- commit-msg-width-knob
 

@@ -1,1 +1,2 @@
 does not parse as
+msg.txt:5: 73 characters, over the body width 72

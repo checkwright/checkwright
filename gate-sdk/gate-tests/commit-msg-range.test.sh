@@ -66,6 +66,10 @@ expect "subject names the commit" 1 "$out" "$unparsed: the subject does not pars
 grep -qF "$leaky_sub: the subject" <<<"$out" && { echo "  FAIL [subject one record]: $out"; fails=$((fails + 1)); }
 grep -qF 'no type on this subject' <<<"$out" && { echo "  FAIL [subject no-echo]: the record printed the subject: $out"; fails=$((fails + 1)); }
 
+# --- check-commit-subject: a body bound names the commit and the stored line ---
+out="$(GATE_SDK_COMMIT_BODY_WIDTH=20 run_in_repo check-commit-subject --range "$root..HEAD")"
+expect "subject body width" 1 "$out" "$leaky_sub:3: 36 characters, over the body width 20"
+
 # --- a clean range, an empty one, and the two refusals, for both gates ---
 for gate in check-commit-msg check-commit-subject; do
     pats=()
@@ -84,5 +88,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "commit-msg-range.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "commit-msg-range.test: ok (leak record without its text; unparsed subject named; clean, empty, dash and unresolvable ranges)"
+echo "commit-msg-range.test: ok (leak record without its text; unparsed subject named; body width named; clean, empty, dash and unresolvable ranges)"
 exit 0

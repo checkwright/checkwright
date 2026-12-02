@@ -2337,7 +2337,7 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-commit-subject",
         commit_subject::run,
         &[],
-        &["GATE_SDK_COMMIT_TYPES"],
+        &["GATE_SDK_COMMIT_TYPES", "GATE_SDK_COMMIT_SUBJECT_WIDTH", "GATE_SDK_COMMIT_BODY_WIDTH"],
         "gate-sdk",
         &[("git", "")],
     ),

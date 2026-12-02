@@ -59,8 +59,12 @@ fn parses(subject: &str, roster: &str) -> bool {
             }
         }
     }
-    // spec: gate-sdk/SPEC.md §check-commit-subject — the git-generated carve-outs: git authors
-    // these subjects itself, so rejecting them would red on commits no author wrote
+    carve_out(subject)
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-subject — the git-generated carve-outs: git authors
+// these subjects itself, so rejecting them, by parse or by width, would red on commits no author wrote
+fn carve_out(subject: &str) -> bool {
     ["Merge ", "Revert ", "fixup! ", "squash! "]
         .iter()
         .any(|c| subject.starts_with(c))
@@ -75,11 +79,129 @@ fn print_help(roster: &str) {
     println!("        carve-outs — do not reword them.");
 }
 
+fn print_width_help() {
+    println!("  help: rewrap each named line within its bound; the bounds are");
+    println!("        GATE_SDK_COMMIT_SUBJECT_WIDTH and GATE_SDK_COMMIT_BODY_WIDTH.");
+}
+
 fn roster() -> Result<String, i32> {
     walk::knob_scalar("GATE_SDK_COMMIT_TYPES").map_err(|e| {
         eprintln!("check-commit-subject: {}", e);
         exit::REFUSED
     })
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-subject — the two width bounds, `None` where unset
+#[derive(Clone, Copy, Default)]
+struct Bounds {
+    subject: Option<usize>,
+    body: Option<usize>,
+}
+
+impl Bounds {
+    fn read() -> Result<Self, i32> {
+        Ok(Bounds {
+            subject: width_knob("GATE_SDK_COMMIT_SUBJECT_WIDTH")?,
+            body: width_knob("GATE_SDK_COMMIT_BODY_WIDTH")?,
+        })
+    }
+
+    fn clean_note(&self) -> String {
+        let mut parts = Vec::new();
+        if let Some(w) = self.subject {
+            parts.push(format!("subject width {}", w));
+        }
+        if let Some(w) = self.body {
+            parts.push(format!("body width {}", w));
+        }
+        if parts.is_empty() {
+            String::new()
+        } else {
+            format!("; within the {}", parts.join(" and the "))
+        }
+    }
+}
+
+fn width_knob(name: &str) -> Result<Option<usize>, i32> {
+    let raw = walk::knob_scalar(name).map_err(|e| {
+        eprintln!("check-commit-subject: {}", e);
+        exit::REFUSED
+    })?;
+    width_value(&raw).map_err(|v| {
+        eprintln!("check-commit-subject: {} must be a positive integer or empty, not '{}'", name, v);
+        exit::REFUSED
+    })
+}
+
+fn width_value(raw: &str) -> Result<Option<usize>, &str> {
+    let v = raw.trim();
+    if v.is_empty() {
+        return Ok(None);
+    }
+    match v.parse::<usize>() {
+        Ok(n) if n > 0 && v.bytes().all(|b| b.is_ascii_digit()) => Ok(Some(n)),
+        _ => Err(v),
+    }
+}
+
+const SCISSORS: &str = "# ------------------------ >8 ------------------------";
+
+// spec: gate-sdk/SPEC.md §check-commit-subject — a trailer-shaped line, `<Token>: <value>`
+fn trailer_shaped(line: &str) -> bool {
+    match line.split_once(": ") {
+        Some((token, value)) => {
+            !value.is_empty()
+                && token.bytes().next().is_some_and(|b| b.is_ascii_alphanumeric())
+                && token.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        }
+        None => false,
+    }
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-subject — each line over its bound, as `(line, width, kind,
+// bound)`; `hook` is the hook mode, whose `#` lines and scissors cut git's cleanup strips later
+fn width_findings(text: &str, b: Bounds, hook: bool) -> Vec<(usize, usize, &'static str, usize)> {
+    let mut out = Vec::new();
+    let lines: Vec<&str> = text.split('\n').map(|l| l.strip_suffix('\r').unwrap_or(l)).collect();
+    let Some(subject) = lines.first() else { return out };
+    if let Some(w) = b.subject {
+        let n = subject.chars().count();
+        if n > w && !carve_out(subject) {
+            out.push((1, n, "subject", w));
+        }
+    }
+    let Some(w) = b.body else { return out };
+    let mut judged: Vec<(usize, &str)> = Vec::new();
+    let mut in_body = false;
+    for (i, line) in lines.iter().enumerate().skip(1) {
+        if hook && *line == SCISSORS {
+            break;
+        }
+        if hook && line.starts_with('#') {
+            continue;
+        }
+        if !in_body {
+            in_body = line.trim().is_empty();
+            continue;
+        }
+        judged.push((i + 1, line));
+    }
+    while judged.last().is_some_and(|(_, l)| l.trim().is_empty()) {
+        judged.pop();
+    }
+    let trailers_from = judged.iter().rposition(|(_, l)| l.trim().is_empty()).map_or(0, |p| p + 1);
+    for (k, (no, line)) in judged.iter().enumerate() {
+        let n = line.chars().count();
+        if n <= w || !line.contains(' ') || (k >= trailers_from && trailer_shaped(line)) {
+            continue;
+        }
+        out.push((*no, n, "body", w));
+    }
+    out
+}
+
+fn width_record(at: &str, f: &(usize, usize, &str, usize)) -> String {
+    format!("{}:{}: {} characters, over the {} width {}", at, f.0, f.1, f.2, f.3)
 }
 
 // spec: gate-sdk/SPEC.md §check-commit-msg — the range mode, judged by this gate's own rule
@@ -93,6 +215,10 @@ fn run_range(args: &[String]) -> i32 {
         Ok(r) => r,
         Err(code) => return code,
     };
+    let bounds = match Bounds::read() {
+        Ok(b) => b,
+        Err(code) => return code,
+    };
     let commits = match read_range("check-commit-subject", "COMMIT-SUBJECT", range) {
         Ok(c) => c,
         Err(code) => return code,
@@ -101,25 +227,37 @@ fn run_range(args: &[String]) -> i32 {
         println!("COMMIT-SUBJECT: clean (not applicable: 0 commits in {})", range);
         return 0;
     }
-    let bad: Vec<&str> = commits
-        .iter()
-        .filter(|c| !parses(c.message.split('\n').next().unwrap_or(""), &roster))
-        .map(|c| c.short.as_str())
-        .collect();
-    if bad.is_empty() {
+    let (mut records, mut unparsed, mut wide) = (Vec::new(), false, false);
+    for c in &commits {
+        if !parses(c.message.split('\n').next().unwrap_or(""), &roster) {
+            unparsed = true;
+            records.push(format!("{}: the subject does not parse as <type>(<scope>)?!?: <summary>", c.short));
+        }
+        for f in width_findings(&c.message, bounds, false) {
+            wide = true;
+            records.push(width_record(&c.short, &f));
+        }
+    }
+    if records.is_empty() {
         println!(
-            "COMMIT-SUBJECT: clean ({} subject(s) in {} parse against the {} roster or a git-generated carve-out)",
+            "COMMIT-SUBJECT: clean ({} subject(s) in {} parse against the {} roster or a git-generated carve-out{})",
             commits.len(),
             range,
-            roster.replace(' ', ", ")
+            roster.replace(' ', ", "),
+            bounds.clean_note()
         );
         return 0;
     }
-    println!("check-commit-subject: a subject in {} does not parse:", range);
-    for short in bad {
-        println!("{}: the subject does not parse as <type>(<scope>)?!?: <summary>", short);
+    println!("check-commit-subject: a commit message in {} breaks the message-shape rule:", range);
+    for r in &records {
+        println!("{}", r);
     }
-    print_help(&roster);
+    if unparsed {
+        print_help(&roster);
+    }
+    if wide {
+        print_width_help();
+    }
     super::commit_msg::print_rewrite_remedy();
     1
 }
@@ -143,6 +281,10 @@ pub fn run(args: &[String]) -> i32 {
         Ok(r) => r,
         Err(code) => return code,
     };
+    let bounds = match Bounds::read() {
+        Ok(b) => b,
+        Err(code) => return code,
+    };
 
     let bytes = match std::fs::read(msg) {
         Ok(b) => b,
@@ -159,18 +301,30 @@ pub fn run(args: &[String]) -> i32 {
     // split on the newline alone, since a `lines()` that also strips a trailing CR would hand the
     // grammar a shorter summary than the shell form reads
     let subject = text.split('\n').next().unwrap_or("");
+    let parsed = parses(subject, &roster);
+    let wide = width_findings(&text, bounds, true);
 
-    if parses(subject, &roster) {
+    if parsed && wide.is_empty() {
         println!(
-            "COMMIT-SUBJECT: clean (subject parses against the {} roster or a git-generated carve-out)",
-            roster.replace(' ', ", ")
+            "COMMIT-SUBJECT: clean (subject parses against the {} roster or a git-generated carve-out{})",
+            roster.replace(' ', ", "),
+            bounds.clean_note()
         );
         return 0;
     }
 
-    println!("check-commit-subject: subject line does not parse as <type>(<scope>)?!?: <summary>:");
-    println!("  {}", subject);
-    print_help(&roster);
+    if !parsed {
+        println!("check-commit-subject: subject line does not parse as <type>(<scope>)?!?: <summary>:");
+        println!("  {}", subject);
+        print_help(&roster);
+    }
+    if !wide.is_empty() {
+        println!("check-commit-subject: the message is over its width bound:");
+        for f in &wide {
+            println!("{}", width_record(msg, f));
+        }
+        print_width_help();
+    }
     // spec: gate-sdk/SPEC.md §check-commit-msg — the sibling exports the remedy rather than this
     // module re-deriving it, the same cannot-drift-apart ground as the pattern-file resolver
     super::commit_msg::print_reissue_remedy();
@@ -216,5 +370,65 @@ mod tests {
     fn the_roster_selects_which_types_parse() {
         assert!(parses("epic: land the milestone", "feat fix epic"));
         assert!(!parses("feat: add a thing", "fix"));
+    }
+
+    const AT_10: Bounds = Bounds { subject: Some(10), body: Some(10) };
+
+    fn lines_over(text: &str, hook: bool) -> Vec<(usize, &'static str)> {
+        width_findings(text, AT_10, hook).into_iter().map(|f| (f.0, f.2)).collect()
+    }
+
+    // spec: gate-sdk/SPEC.md §check-commit-subject — a width is scalar values, never bytes, and a
+    // carriage return is no character of the line
+    #[test]
+    fn a_width_counts_scalar_values_and_excludes_the_carriage_return() {
+        assert!(lines_over("fix: ééééé\r\n\nab cd éfgh\r\n", true).is_empty());
+        assert_eq!(lines_over("fix: éééééé\n\nab cd éfghi\n", true), vec![(1, "subject"), (3, "body")]);
+    }
+
+    #[test]
+    fn the_four_carve_outs_pass_the_subject_bound() {
+        for s in ["Merge branch 'long-name'", "Revert \"fix: x y z\"", "fixup! fix: a long one", "squash! fix: a long one"] {
+            assert!(lines_over(s, true).is_empty(), "carve-out over the bound: {}", s);
+        }
+        assert_eq!(lines_over("fix: a long one", true), vec![(1, "subject")]);
+    }
+
+    // spec: gate-sdk/SPEC.md §check-commit-subject — the skipped kinds: a spaceless line, a trailer
+    // after the body's last blank line, and the hook mode's `#` lines
+    #[test]
+    fn each_skipped_kind_of_line_is_not_judged() {
+        let msg = "fix: a\n\nhttps://example.com/a/long/path\n\nSigned-off-by: A Long Name\n";
+        assert!(lines_over(msg, false).is_empty());
+        assert!(lines_over("fix: a\n\nSigned-off-by: A Long Name\n\nmore text here\n", false)
+            .contains(&(3, "body")));
+        assert!(lines_over("fix: a\n\n# a long comment line\n", true).is_empty());
+    }
+
+    #[test]
+    fn a_comment_line_over_the_bound_is_judged_in_the_range_mode() {
+        assert_eq!(lines_over("fix: a\n\n# a long comment line\n", false), vec![(3, "body")]);
+    }
+
+    #[test]
+    fn the_scissors_cut_is_the_hook_modes_alone() {
+        let msg = format!("fix: a\n\nshort\n{}\ndiff --git a b over\n", SCISSORS);
+        assert!(lines_over(&msg, true).is_empty());
+        assert!(lines_over(&msg, false).contains(&(5, "body")));
+    }
+
+    #[test]
+    fn an_unset_bound_judges_nothing() {
+        let msg = "fix: a subject far over any bound\n\na body line far over any bound\n";
+        assert!(width_findings(msg, Bounds::default(), true).is_empty());
+    }
+
+    #[test]
+    fn a_width_knob_refuses_zero_and_a_non_integer() {
+        assert_eq!(width_value("0"), Err("0"));
+        assert_eq!(width_value("x"), Err("x"));
+        assert_eq!(width_value("+7"), Err("+7"));
+        assert_eq!(width_value(" 72 "), Ok(Some(72)));
+        assert_eq!(width_value(""), Ok(None));
     }
 }

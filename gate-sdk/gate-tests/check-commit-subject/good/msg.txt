@@ -1,5 +1,8 @@
-refactor(gate-sdk)!: split the subject-shape assertion off check-commit-msg
+refactor(gate-sdk)!: split the subject-shape assertion off the leak gate
 
 The leak guard keeps its single job; subject grammar is a sibling gate.
+A line at the bound passes and so does each kind of line the bound skips
+https://example.com/a/very/long/path/that/cannot/be/wrapped/at/any/column/at/all
 
-Co-Authored-By: A Contributor <noreply@example.com>
+# Please enter the commit message for your changes. Lines starting with '#' will be ignored.
+Co-Authored-By: A Contributor With A Name Long Enough To Pass The Bound <noreply@example.com>

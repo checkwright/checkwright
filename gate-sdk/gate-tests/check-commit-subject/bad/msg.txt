@@ -1,4 +1,5 @@
 feature: tighten the resize path
 
 'feature' is not a roster type (feat is), and this line would also fail
-the ': ' grammar were the prefix dropped.
+the ': ' grammar were the prefix dropped. The next line is one character
+over the body bound of seventy-two that this case's knob file binds here.
