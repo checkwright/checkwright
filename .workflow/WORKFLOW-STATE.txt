@@ -16,3 +16,4 @@ ci-adopter-bundle-pass build a246e32a 2026-12-02 0823ffc29
 ci-adopter-bundle-pass build a9c8378f 2026-12-02 06f786ac7
 ci-adopter-bundle-pass build ab5e8a10 2026-12-02 6e0c8c3f9
 ci-adopter-bundle-pass validate a27e9d94 2026-12-02 32a800d0e
+ci-adopter-bundle-pass close a4f26a2e 2026-12-02 f1b11f546
