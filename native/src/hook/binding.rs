@@ -15,6 +15,10 @@ pub const TOOL_DISPATCH: &str = "Agent";
 pub const TOOL_MESSAGE: &str = "SendMessage";
 pub const TOOL_WAKE: &str = "ScheduleWakeup";
 pub const TOOL_CRON: &str = "CronCreate";
+pub const TOOL_READ: &str = "Read";
+pub const TOOL_GREP: &str = "Grep";
+pub const TOOL_GLOB: &str = "Glob";
+pub const TOOL_MONITOR: &str = "Monitor";
 
 pub const EVENT_NAME: &str = "hook_event_name";
 pub const SESSION_ID: &str = "session_id";
@@ -85,8 +89,6 @@ pub const DECISION_BLOCK: &str = "block";
 #[cfg_attr(not(test), allow(dead_code))]
 pub const UNREAD: &[&str] = &[
     "Stop",
-    "Glob",
-    "Grep",
     "transcript_path",
     "permission_mode",
     "prompt_id",

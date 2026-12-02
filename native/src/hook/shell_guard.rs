@@ -16,8 +16,9 @@ const NAME: &str = "shell-guard";
 const KNOB: &str = "GUARD_KIT_CONSUMER_RULES_CMD";
 
 // spec: guard-kit/SPEC.md §Consumer rules — what the consumer stage returned: nothing to say, a
-// decision relayed as its bytes, or a fault the generic ruleset's answer carries.
-enum Stage {
+// decision relayed as its bytes, or a fault naming the command and what it did, which each member
+// words for its own fallback.
+pub(crate) enum Stage {
     Pass,
     Block(Vec<u8>),
     Decide(Vec<u8>),
@@ -30,7 +31,7 @@ pub fn run(payload: &Payload) -> i32 {
         Ok(a) => a,
         Err(e) => return refused(&e),
     };
-    let fault = match consumer_stage(&argv, payload.bytes()) {
+    let fault = match consumer_stage("GUARD_KIT_CONSUMER_RULES_CMD", &argv, payload.bytes()) {
         Stage::Pass => None,
         Stage::Block(err) => {
             let _ = std::io::stderr().write_all(&err);
@@ -40,7 +41,10 @@ pub fn run(payload: &Payload) -> i32 {
             let _ = std::io::stdout().write_all(&out);
             return 0;
         }
-        Stage::Fault(f) => Some(f),
+        Stage::Fault(f) => Some(format!(
+            "the consumer rule command {}, so its rules did not run on this call and only guard-kit's generic rules decided it. Fix the command {} names.",
+            f, KNOB
+        )),
     };
     let fault = fault.as_deref();
     let selected = p.get(TOOL_NAME).and_then(Value::as_str).and_then(crate::guard::reader_for);
@@ -119,17 +123,13 @@ fn control_byte_block(c: u8, fault: Option<&str>) -> i32 {
 
 // spec: guard-kit/SPEC.md §Consumer rules — the harness's own hook protocol, spoken by the consumer's
 // command: the payload bytes on stdin as received, the working directory and environment inherited.
-fn consumer_stage(argv: &[String], input: &[u8]) -> Stage {
+// spec: guard-kit/SPEC.md §The tool guard — one stage for both members, each naming its own knob.
+pub(crate) fn consumer_stage(knob: &'static str, argv: &[String], input: &[u8]) -> Stage {
     let Some((head, rest)) = argv.split_first() else { return Stage::Pass };
     let args: Vec<&str> = rest.iter().map(String::as_str).collect();
-    let program = programs::Program::consumer("GUARD_KIT_CONSUMER_RULES_CMD", head.as_str());
+    let program = programs::Program::consumer(knob, head.as_str());
     let named = argv.join(" ");
-    let fault = |what: String| {
-        Stage::Fault(format!(
-            "the consumer rule command `{}` {}, so its rules did not run on this call and only guard-kit's generic rules decided it. Fix the command {} names.",
-            named, what, KNOB
-        ))
-    };
+    let fault = |what: String| Stage::Fault(format!("`{}` {}", named, what));
     let done = match proc::run_with_stdin_in(&program, &args, input, &proc::ChildEnv::default()) {
         Ok(d) => d,
         Err(e) => return fault(format!("could not run: {}", e)),
@@ -178,7 +178,7 @@ mod tests {
     // spec: guard-kit/SPEC.md §Consumer rules — no configured command is no consumer stage
     #[test]
     fn an_empty_consumer_command_passes() {
-        assert!(matches!(consumer_stage(&[], b"{}"), Stage::Pass));
+        assert!(matches!(consumer_stage(KNOB, &[], b"{}"), Stage::Pass));
     }
 
     // spec: guard-kit/SPEC.md §The shell guard — a raw control byte and a refused knob read both

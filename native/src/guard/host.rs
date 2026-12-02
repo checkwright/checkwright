@@ -86,6 +86,12 @@ pub fn consumer_cmd() -> Result<Vec<String>, String> {
     list("GUARD_KIT_CONSUMER_RULES_CMD")
 }
 
+// spec: guard-kit/SPEC.md §The tool guard — the tool guard's command, kept out of `KNOBS`, the shell
+// guard's own slice
+pub fn tool_cmd() -> Result<Vec<String>, String> {
+    list("GUARD_KIT_TOOL_RULES_CMD")
+}
+
 impl Host {
     // spec: guard-kit/SPEC.md §The shell guard — the knob load: every value resolved from the
     // static table and the consumer's knob file, with no spawn; the first refusal is the answer.

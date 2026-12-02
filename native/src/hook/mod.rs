@@ -17,6 +17,7 @@ pub mod session_context;
 pub mod shell_guard;
 pub mod statusline;
 pub mod stop_liveness;
+pub mod tool_guard;
 pub mod usage;
 pub mod verdict;
 pub mod wakeup;
@@ -131,6 +132,23 @@ pub const HOOKS: &[Row] = &[
         false,
         binding::EVENT_BEFORE_TOOL_CALL,
         &[binding::TOOL_BASH, binding::TOOL_POWERSHELL],
+    ),
+    // spec: gate-sdk/SPEC.md §The harness-integration arm — tree-bound: its command is the project's
+    (
+        "tool-guard",
+        tool_guard::run,
+        &["GUARD_KIT_TOOL_RULES_CMD"],
+        "guard-kit",
+        false,
+        binding::EVENT_BEFORE_TOOL_CALL,
+        &[
+            binding::TOOL_READ,
+            binding::TOOL_GREP,
+            binding::TOOL_GLOB,
+            binding::TOOL_EDIT,
+            binding::TOOL_WRITE,
+            binding::TOOL_MONITOR,
+        ],
     ),
     (
         "wakeup-guard",
@@ -758,9 +776,9 @@ mod tests {
     }
 
     // spec: gate-sdk/SPEC.md §The harness-integration arm — every row weighed: five members read
-    // nothing a repository holds, and three read the tree, each row's comment saying why
+    // nothing a repository holds, and four read the tree, each row's comment saying why
     #[test]
-    fn five_members_are_tree_free_and_three_read_the_tree() {
+    fn five_members_are_tree_free_and_four_read_the_tree() {
         let mut free = tree_free_members();
         free.sort_unstable();
         assert_eq!(
@@ -769,7 +787,7 @@ mod tests {
         );
         let mut bound: Vec<&str> = HOOKS.iter().filter(|r| !r.4).map(|r| r.0).collect();
         bound.sort_unstable();
-        assert_eq!(bound, ["session-context", "shell-guard", "workflow-state-guard"]);
+        assert_eq!(bound, ["session-context", "shell-guard", "tool-guard", "workflow-state-guard"]);
     }
 
     // spec: gate-sdk/SPEC.md §The harness-integration arm — a before-tool-call row names the tools it
@@ -780,6 +798,7 @@ mod tests {
             assert_eq!(*event == binding::EVENT_BEFORE_TOOL_CALL, !tools.is_empty(), "{}'s matcher", name);
         }
         assert_eq!(matcher("wakeup-guard").as_deref(), Some("ScheduleWakeup|CronCreate"));
+        assert_eq!(matcher("tool-guard").as_deref(), Some("Read|Grep|Glob|Edit|Write|Monitor"));
         assert_eq!(matcher("subagent-stop-liveness").as_deref(), Some(""));
     }
 
@@ -853,6 +872,7 @@ mod tests {
             ("escalation-guard", include_str!("escalation.rs")),
             ("session-context", include_str!("session_context.rs")),
             ("shell-guard", include_str!("shell_guard.rs")),
+            ("tool-guard", include_str!("tool_guard.rs")),
             ("wakeup-guard", include_str!("wakeup.rs")),
             ("workflow-state-guard", include_str!("workflow_state.rs")),
         ];

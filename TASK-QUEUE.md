@@ -36,16 +36,6 @@ A release ships no changelog in its payload: the dated note is in-tree at the ta
 
 **Cost while deferred:** an adopter reads what an upgrade changes off the site rather than the payload it installed. About half a build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Re-verified: the v0.64.0 note is `docs/posts/2026-12-02-checkwright-v0-64-0.md`, and installer/SPEC.md names no changelog. Owner lookup: `changelog` in this file and the disposed-findings record, none; owner installer/SPEC.md §Payload recipes.
 
-### guard-consumer-rules-non-shell
-
-[spec: SPEC-tool-consumer-rules.md]
-
-`GUARD_KIT_CONSUMER_RULES_CMD` runs ahead of the shell guard alone (guard-kit/SPEC.md §Consumer rules), so a consumer has no rule stage for a non-shell tool call. Adopter-asked; its owner ruled by lead decision 2026-12-01 after an existing-tool check, since the adopter's engine runs only fixed-rule hooks: allow, deny or advise over a tool's input (path, pattern, command) for Read, Grep, Edit, Monitor or any tool, a sibling of that knob, a task-keyed rule reading the adopter's tracker through its own read verb and the payload's `agent_id`. It would retire the adopter's own context, edit, grep-advise and spawn guard arms.
-
-**Deliverable:** design-pending, a feature: a consumer rule stage on the non-shell tool hooks, its knob, decision classes and payload fields, with guard-tests rows per class.
-
-**Cost while deferred:** the adopter keeps its own guard arms beside the kit's. It moves the decision the guard returns for a non-shell tool call from allow to a consumer's deny or advise, so it lands in a build, never at a close. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading §Consumer rules. Owner lookup: `non-shell`, `CONSUMER_RULES` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Consumer rules.
-
 ### brief-payload-reader
 
 [spec: SPEC-brief-payload-reader.md]
@@ -1159,4 +1149,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - installer-seed-requires-keying
 - installer-seed-path-normalize
 - smoke-summary-derived
+- guard-consumer-rules-non-shell
 

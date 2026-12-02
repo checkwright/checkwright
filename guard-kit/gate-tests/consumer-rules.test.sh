@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Direct test of the shell guard's consumer stage, of --guard-json, the toolkit a consumer rule
-# command calls, and of --run-guard-tests' consumer lane, its derivation and its limits-table read. Each stage case drives the shell-guard member from a scratch checkout under a
+# command calls, of the tool guard, and of --run-guard-tests' consumer and tool lanes, the consumer lane's derivation and its limits-table read. Each stage case drives the shell-guard member from a scratch checkout under a
 # sandbox knob file naming a scratch rule command, so the command's exit, stdout and stderr are the
 # case's input and the member's relay of them is what is asserted.
 #
@@ -283,9 +283,84 @@ eq "limits-transform-status" "$(lane "$tmp/lane-off.knobs" "$(limits transform '
 eq "limits-twice-status" "$(lane "$tmp/lane-off.knobs" "$(limits twice 'allow\tcd_compound\tsq-lead' 'fallthrough\tcd_compound\tsq-lead')")" 3
 eq "limits-missing-status" "$(lane "$tmp/lane-off.knobs" "$tmp/no-such-limits.tsv")" 2
 
+# --- the tool guard: the tool rule command on a non-shell call, under the consumer protocol and
+#     with no generic ruleset behind it; the rule reads the tool, its input and the child id
+cat >"$tmp/tool-rule.sh" <<'EOF'
+#!/usr/bin/env bash
+p="$(cat)"
+field() { printf '%s' "$p" | "$GATE_SDK_NATIVE_BIN" --guard-json field "$1"; }
+case "${1:-rules}" in
+    exit1) exit 1 ;;
+    garbage) echo "not json"; exit 0 ;;
+esac
+tool="$(field .tool_name)"
+case "$tool" in
+    Read) [[ "$(field .tool_input.file_path)" == */secret.env ]] && { echo "tool: secret.env stays unread" >&2; exit 2; } ;;
+    Grep) [[ "$(field .tool_input.pattern)" == TODO ]] && { "$GATE_SDK_NATIVE_BIN" --guard-json advise "tool: read the queue instead"; exit 0; } ;;
+    Edit) "$GATE_SDK_NATIVE_BIN" --guard-json allow "tool: edits granted"; exit 0 ;;
+    Write) [[ -n "$(field .agent_id)" ]] && { echo "tool: a child writes nothing" >&2; exit 2; } ;;
+esac
+exit 0
+EOF
+tool_knobs() {  # $1=name [$2=mode] — a knob file naming the tool rule command, its path echoed
+    printf 'GUARD_KIT_TOOL_RULES_CMD[] = bash\nGUARD_KIT_TOOL_RULES_CMD[] = %s\n' "$tmp/tool-rule.sh" >"$tmp/$1.knobs"
+    [[ -n "${2:-}" ]] && printf 'GUARD_KIT_TOOL_RULES_CMD[] = %s\n' "$2" >>"$tmp/$1.knobs"
+    printf '%s' "$tmp/$1.knobs"
+}
+tool_member() {  # $1=knob file $2=payload — the tool-guard member from the scratch checkout
+    (cd "$tmp/cwd" && printf '%s' "$2" | GUARD_KIT_KNOB_FILE="$1" GATE_SDK_NATIVE_BIN="$BIN" "$BIN" --hook tool-guard >"$tmp/out" 2>"$tmp/err")
+    echo $?
+}
+read_secret='{"hook_event_name":"PreToolUse","tool_name":"Read","tool_input":{"file_path":"/x/secret.env"}}'
+eq "tool-block-status" "$(tool_member "$(tool_knobs rules)" "$read_secret")" 2
+has "tool-block-relayed" "$tmp/err" "tool: secret.env stays unread"
+eq "tool-advise-status" "$(tool_member "$(tool_knobs rules)" '{"tool_name":"Grep","tool_input":{"pattern":"TODO"}}')" 0
+has "tool-advise-relayed" "$tmp/out" '"additionalContext":"tool: read the queue instead"'
+eq "tool-allow-status" "$(tool_member "$(tool_knobs rules)" '{"tool_name":"Edit","tool_input":{"file_path":"a.md"}}')" 0
+has "tool-allow-relayed" "$tmp/out" "tool: edits granted"
+eq "tool-pass-status" "$(tool_member "$(tool_knobs rules)" '{"tool_name":"Read","tool_input":{"file_path":"a.md"}}')" 0
+eq "tool-pass-silent" "$(wc -c <"$tmp/out" | tr -d ' ')" 0
+eq "tool-child-status" "$(tool_member "$(tool_knobs rules)" '{"tool_name":"Write","agent_id":"c1","tool_input":{"file_path":"a.md"}}')" 2
+eq "tool-parent-status" "$(tool_member "$(tool_knobs rules)" '{"tool_name":"Write","tool_input":{"file_path":"a.md"}}')" 0
+eq "tool-exit1-status" "$(tool_member "$(tool_knobs exit1 exit1)" "$read_secret")" 0
+has "tool-exit1-advised" "$tmp/out" "exited 1"
+has "tool-exit1-knob" "$tmp/out" "GUARD_KIT_TOOL_RULES_CMD"
+eq "tool-garbage-status" "$(tool_member "$(tool_knobs garbage garbage)" "$read_secret")" 0
+has "tool-garbage-advised" "$tmp/out" "not a JSON object"
+eq "tool-none-status" "$(tool_member "$tmp/none.knobs" "$read_secret")" 0
+eq "tool-none-silent" "$(wc -c <"$tmp/out" | tr -d ' ')" 0
+printf 'GUARD_KIT_TOOL_RULES_CMD = bash\n' >"$tmp/tool-malformed.knobs"
+eq "tool-malformed-status" "$(tool_member "$tmp/tool-malformed.knobs" "$read_secret")" 0
+has "tool-malformed-advised" "$tmp/out" "additionalContext"
+has "tool-malformed-knob" "$tmp/out" "GUARD_KIT_TOOL_RULES_CMD"
+
+# --- the tool lane: the consumer's tool rows against its tool command, a child id column and a
+#     JSON input cell taking the line's remainder
+tool_lane_knobs() {  # $1=name $2=cases path — a knob file naming the tool command and table, its path echoed
+    printf 'GUARD_KIT_TOOL_RULES_CMD[] = bash\nGUARD_KIT_TOOL_RULES_CMD[] = %s\nGUARD_KIT_TOOL_CASES = %s\n' "$tmp/tool-rule.sh" "$2" >"$tmp/$1.knobs"
+    printf '%s' "$tmp/$1.knobs"
+}
+printf '%s\n' \
+    'block	Read	-	{"file_path": "@ROOT@/secret.env"}' \
+    'advise	Grep	-	{"pattern": "TODO"}' \
+    'allow	Edit	-	{"file_path": "a.md"}' \
+    'fallthrough	Read	-	{"file_path": "a.md"}' \
+    'block	Write	c1	{"file_path": "a.md"}' \
+    'fallthrough	Write	-	{"file_path": "a.md"}' >"$tmp/cwd/tool.tsv"
+eq "tool-lane-green-status" "$(lane "$(tool_lane_knobs tool-lane tool.tsv)")" 0
+has "tool-lane-green-count" "$tmp/out" "6 tool case(s) from tool.tsv"
+printf '%s\n' 'fallthrough	Write	c1	{"file_path": "a.md"}' >"$tmp/cwd/tool-red.tsv"
+eq "tool-lane-red-status" "$(lane "$(tool_lane_knobs tool-red tool-red.tsv)")" 1
+has "tool-lane-red-named" "$tmp/out" "want 'fallthrough', got 'block' -- [tool bash $tmp/tool-rule.sh] [Write] [agent_id=c1] {\"file_path\": \"a.md\"}"
+printf 'GUARD_KIT_TOOL_CASES = tool.tsv\n' >"$tmp/tool-lane-nocmd.knobs"
+eq "tool-lane-nocmd-status" "$(lane "$tmp/tool-lane-nocmd.knobs")" 2
+eq "tool-lane-nofile-status" "$(lane "$(tool_lane_knobs tool-nofile no-such.tsv)")" 2
+printf '%s\n' 'block	Read	-	[1]' >"$tmp/cwd/tool-bad.tsv"
+eq "tool-lane-input-status" "$(lane "$(tool_lane_knobs tool-bad tool-bad.tsv)")" 3
+
 if [[ "$fails" -gt 0 ]]; then
     echo "consumer-rules.test: $fails of $checks assertion(s) failed"
     exit 1
 fi
-echo "consumer-rules.test: ok ($checks assertions; the consumer command reads the payload bytes as received with the working directory and environment inherited, a block and a decision are relayed verbatim ahead of the generic ruleset, an empty result falls through to it, a fault — non-zero-non-2 exit, unparseable or non-object stdout, a command that cannot start — rides the ruleset's own answer and never silences it, an empty knob runs no stage; --guard-json field reads bytes verbatim, view prints the named view through the tool's reader, nothing for a tool no reader serves, and words prints the word read's values a segment a line, nothing where the read answers nothing, and refuses an operand; a raw control byte is blocked by name before any rule; --run-guard-tests' consumer lane drives the consumer's rows against its command from the arm's working directory, reds a mismatch either way, is silent where no table is named, and refuses a table with no command or no file at exit 2, and derives its rows' re-spellings only under a named limits table, held from both sides and refused with no cases table or no table file at exit 2 and with an unparseable table at exit 3; its variant lane counts the four tables' derived rows, reds a limit row nothing needs and refuses a limits table with no file at exit 2 and one it cannot parse at exit 3)"
+echo "consumer-rules.test: ok ($checks assertions; the consumer command reads the payload bytes as received with the working directory and environment inherited, a block and a decision are relayed verbatim ahead of the generic ruleset, an empty result falls through to it, a fault — non-zero-non-2 exit, unparseable or non-object stdout, a command that cannot start — rides the ruleset's own answer and never silences it, an empty knob runs no stage; --guard-json field reads bytes verbatim, view prints the named view through the tool's reader, nothing for a tool no reader serves, and words prints the word read's values a segment a line, nothing where the read answers nothing, and refuses an operand; a raw control byte is blocked by name before any rule; --run-guard-tests' consumer lane drives the consumer's rows against its command from the arm's working directory, reds a mismatch either way, is silent where no table is named, and refuses a table with no command or no file at exit 2, and derives its rows' re-spellings only under a named limits table, held from both sides and refused with no cases table or no table file at exit 2 and with an unparseable table at exit 3; its variant lane counts the four tables' derived rows, reds a limit row nothing needs and refuses a limits table with no file at exit 2 and one it cannot parse at exit 3; the tool guard relays the tool command's block, advise and allow, passes silently on no decision and on an empty knob, reads the child id, and advises rather than blocks on a fault or a malformed knob; its tool lane greens a row per class, reds a mismatch by its label, and refuses a table with no command or no file at exit 2 and an input that is no JSON object at exit 3)"
 exit 0

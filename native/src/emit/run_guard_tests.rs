@@ -13,10 +13,19 @@ use crate::walk;
 use std::path::Path;
 
 // spec: guard-kit/SPEC.md §Testing — the declared roster and its omissions are ruled there.
-pub const KNOBS: &[&str] =
-    &["GATE_SDK_KIT_DIRS", "GATE_SDK_TMP_DIR", "GUARD_KIT_CONSUMER_RULES_CMD", "GUARD_KIT_CONSUMER_CASES", LIMITS_KNOB];
+pub const KNOBS: &[&str] = &[
+    "GATE_SDK_KIT_DIRS",
+    "GATE_SDK_TMP_DIR",
+    "GUARD_KIT_CONSUMER_RULES_CMD",
+    "GUARD_KIT_CONSUMER_CASES",
+    LIMITS_KNOB,
+    TOOL_CMD_KNOB,
+    TOOL_CASES_KNOB,
+];
 
 const CASES_KNOB: &str = "GUARD_KIT_CONSUMER_CASES";
+const TOOL_CMD_KNOB: &str = "GUARD_KIT_TOOL_RULES_CMD";
+const TOOL_CASES_KNOB: &str = "GUARD_KIT_TOOL_CASES";
 const LIMITS_KNOB: &str = "GUARD_KIT_CONSUMER_VARIANT_LIMITS";
 
 const NAME: &str = "run-guard-tests";
@@ -120,6 +129,7 @@ fn execute(args: &[String]) -> Result<i32, Fault> {
     let tables = [(cases.as_str(), false, TOOL_BASH), (bg_cases.as_str(), true, TOOL_BASH), (ps_cases.as_str(), false, TOOL_POWERSHELL), (ps_bg_cases.as_str(), true, TOOL_POWERSHELL)];
     let (derived, limit_rows) = variant_lane(&mut tally, &sandbox.root, &log, &tables, &limits)?;
     let consumer = consumer_lane(&mut tally)?;
+    let tool = tool_lane(&mut tally)?;
     if tally.fails > 0 {
         println!(
             "{}: {}/{} case(s) failed",
@@ -133,9 +143,10 @@ fn execute(args: &[String]) -> Result<i32, Fault> {
         });
         format!(", and {} consumer case(s) from {}{}", c.rows, c.table, derived_note)
     });
+    let tool_note = tool.map_or(String::new(), |(n, table)| format!(", and {} tool case(s) from {}", n, table));
     println!(
-        "{}: ok ({} cases across the generic ruleset, the backgrounding arm, the PowerShell reader and its backgrounding arm, and {} derived row(s) of the four tables under {} limit row(s){})",
-        NAME, kit_ran, derived, limit_rows, consumer_note
+        "{}: ok ({} cases across the generic ruleset, the backgrounding arm, the PowerShell reader and its backgrounding arm, and {} derived row(s) of the four tables under {} limit row(s){}{})",
+        NAME, kit_ran, derived, limit_rows, consumer_note, tool_note
     );
     Ok(0)
 }
@@ -300,6 +311,68 @@ fn consumer_lane(tally: &mut Tally) -> Result<Option<Consumer>, Fault> {
     }
     tally.ran += ledger.len();
     Ok(Some(Consumer { rows: base.len(), table, derived: Some((derived, ledger.len(), limits)) }))
+}
+
+// spec: guard-kit/SPEC.md §Testing — the tool lane: each row fed to the tool rule command as a
+// before-tool-call payload of its tool, input and child id; `None` where no table is named.
+fn tool_lane(tally: &mut Tally) -> Result<Option<(usize, String)>, Fault> {
+    let table = crate::walk::knob_scalar(TOOL_CASES_KNOB).map_err(Fault::refused)?;
+    if table.is_empty() {
+        return Ok(None);
+    }
+    let argv = crate::guard::host::tool_cmd().map_err(Fault::refused)?;
+    let Some((head, rest)) = argv.split_first() else {
+        return Err(Fault::refused(format!(
+            "{}: {} names {} but {} is empty, so there is no command for its rows to drive",
+            NAME, TOOL_CASES_KNOB, table, TOOL_CMD_KNOB
+        )));
+    };
+    if !Path::new(&table).is_file() {
+        return Err(Fault::refused(format!("{}: {} names {}, which is not a readable file", NAME, TOOL_CASES_KNOB, table)));
+    }
+    let root = walk::cwd().map_err(|e| Fault::tool(format!("{}: {}", NAME, e)))?;
+    let set = [("GATE_SDK_NATIVE_BIN".to_string(), running_binary()?)];
+    let env = proc::ChildEnv { set: &set, unset: &[], cwd: None };
+    let program = programs::Program::consumer("GUARD_KIT_TOOL_RULES_CMD", head.as_str());
+    let args: Vec<&str> = rest.iter().map(String::as_str).collect();
+    let label = format!("[tool {}]", argv.join(" "));
+    let base = rows(&table, 4)?;
+    for row in &base {
+        let body = tool_payload(&row[1], &row[2], &row[3], &root)
+            .map_err(|e| Fault::input(format!("{}: {}: {}", NAME, table, e)))?;
+        let done = proc::run_with_stdin_in(&program, &args, body.as_bytes(), &env).map_err(Fault::tool)?;
+        let out = String::from_utf8_lossy(done.streams().0).into_owned();
+        let got = classify(done.reported_code(), out.trim_end_matches('\n'));
+        tally.check(&row[0], &got, &format!("{} [{}] [agent_id={}] {}", label, row[1], row[2], row[3]));
+    }
+    Ok(Some((base.len(), table)))
+}
+
+// spec: guard-kit/SPEC.md §Testing — the tool lane's payload: the input cell a JSON object whose
+// string values take the substitutions, `-` an absent child id
+fn tool_payload(tool: &str, child: &str, input: &str, root: &str) -> Result<String, String> {
+    use crate::hook::binding::{CHILD_ID, TOOL_INPUT, TOOL_NAME};
+    use serde_json::Value;
+    let mut parsed: Value = serde_json::from_str(input).map_err(|_| format!("the input cell is no JSON object: {}", input))?;
+    if !parsed.is_object() {
+        return Err(format!("the input cell is no JSON object: {}", input));
+    }
+    fn walk_strings(v: &mut Value, root: &str) {
+        match v {
+            Value::String(s) => *s = substitute(s, root),
+            Value::Array(a) => a.iter_mut().for_each(|e| walk_strings(e, root)),
+            Value::Object(o) => o.values_mut().for_each(|e| walk_strings(e, root)),
+            _ => {}
+        }
+    }
+    walk_strings(&mut parsed, root);
+    let mut doc = serde_json::Map::new();
+    doc.insert(TOOL_NAME.to_string(), Value::String(tool.to_string()));
+    doc.insert(TOOL_INPUT.to_string(), parsed);
+    if child != "-" {
+        doc.insert(CHILD_ID.to_string(), Value::String(child.to_string()));
+    }
+    Ok(Value::Object(doc).to_string())
 }
 
 // spec: guard-kit/SPEC.md §Testing — the guard reads its knobs from the binary, and the
@@ -622,6 +695,19 @@ mod tests {
             r#"{"tool_input":{"command":"ls","run_in_background":true},"tool_name":"Bash"}"#
         );
         assert_eq!(payload("ls", None, TOOL_POWERSHELL), r#"{"tool_input":{"command":"ls"},"tool_name":"PowerShell"}"#);
+    }
+
+    // spec: guard-kit/SPEC.md §Testing — the tool lane's payload: substitutions on string values,
+    // the child id only where given, and an input that is no JSON object refused
+    #[test]
+    fn a_tool_row_builds_its_payload_or_is_refused() {
+        let p = tool_payload("Read", "-", r#"{"file_path":"@ROOT@/a"}"#, "/r").unwrap();
+        assert_eq!(p, r#"{"tool_input":{"file_path":"/r/a"},"tool_name":"Read"}"#);
+        let c = tool_payload("Grep", "c1", r#"{"pattern":"x"}"#, "/r").unwrap();
+        assert_eq!(c, r#"{"agent_id":"c1","tool_input":{"pattern":"x"},"tool_name":"Grep"}"#);
+        for bad in ["[1]", "x", ""] {
+            assert!(tool_payload("Read", "-", bad, "/r").is_err(), "{:?}", bad);
+        }
     }
 
     // spec: guard-kit/SPEC.md §Testing — every line the Windows leg parses is a transform, an

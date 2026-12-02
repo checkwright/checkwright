@@ -52,6 +52,8 @@ pub const KIT: Kit = Kit {
         Row::indexed("GUARD_KIT_CONSUMER_RULES_CMD", &[]),
         Row::scalar("GUARD_KIT_CONSUMER_CASES", ""),
         Row::scalar("GUARD_KIT_CONSUMER_VARIANT_LIMITS", ""),
+        Row::indexed("GUARD_KIT_TOOL_RULES_CMD", &[]),
+        Row::scalar("GUARD_KIT_TOOL_CASES", ""),
     ],
     validate: Some(("guard config", validate)),
     open_family: false,
