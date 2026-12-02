@@ -271,6 +271,28 @@ gate_resolve() {
     return 1
 }
 
+# spec: gate-sdk/SPEC.md §lib/gate.sh — the missing-binary remedy: the fetch re-run when the root's checkwright.lock records an untracked binary, else the build
+gate_absent_bin_remedy() {
+    local line version='' untracked=''
+    if [[ -f checkwright.lock ]]; then
+        while IFS= read -r line || [[ -n "$line" ]]; do
+            line="${line%$'\r'}"
+            case "$line" in
+                '  "binary": "untracked"' | '  "binary": "untracked",') untracked=1 ;;
+                '  "version": "'*)
+                    version="${line#'  "version": "'}"
+                    version="${version%%\"*}"
+                    ;;
+            esac
+        done <checkwright.lock
+    fi
+    if [[ -n "$untracked" ]]; then
+        printf 'Fetch it: re-run init with CHECKWRIGHT_VERSION=%s set before the one-line install\n' "$version"
+    else
+        printf 'Build it: bash gate-sdk/bin/build-native.sh\n'
+    fi
+}
+
 # spec: gate-sdk/SPEC.md §lib/gate.sh — resolve a gate name to its *invocation argv*, one element per line; a `.gate` declaration's is the binary's `--emit gate-argv` answer. An absent or non-executable binary is a tool error at exit 3, and the arm's own refusal or error exits at its status — never a skip and never a pass (§Fail-closed contract).
 gate_command() {
     local g="$1" d bin
@@ -285,7 +307,7 @@ gate_command() {
             if [[ ! -x "$bin" ]]; then
                 printf 'gate_command: %s dispatches to the native binary, but %s is ' "$g" "$bin" >&2
                 printf 'absent or not executable — the gate could not run; treating as ' >&2
-                printf 'failure (not clean). Build it: bash gate-sdk/bin/build-native.sh\n' >&2
+                printf 'failure (not clean). %s\n' "$(gate_absent_bin_remedy)" >&2
                 exit 3
             fi
             "$bin" --emit gate-argv "$d/$g.gate" || exit
