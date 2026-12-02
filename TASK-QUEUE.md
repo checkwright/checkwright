@@ -190,14 +190,6 @@ Adopter-asked, target v0.66.0, the first slice of [kit-adopt-arms](#kit-adopt-ar
 
 ## Technical Debt
 
-### update-notice-limit-two-sided
-
-installer/SPEC.md §The update notice's honest limit says an `insteadOf` rewrite or ssh alias errs toward no probe, but it errs both ways: a remote configured on github.com and rewritten to an internal host still admits the probe, since `native/src/remote_host.rs` reads the configured URL. The same one-sided wording sits in §What init seeds for the CI seed.
-
-**Deliverable:** debt: both limits stated two-sided, or the effective URL read (`git ls-remote --get-url`) with a case.
-
-**Cost while deferred:** a reader trusts a limit that misses the probing direction. Small, inferred. Filed 2026-12-01 by installer-seed-pass' close from its second-vendor review, re-verified by reading both modules. Owner lookup: `insteadOf` in this file and the disposed-findings record, none; owner installer/SPEC.md §The update notice.
-
 ### declined-seed-line-on-disk
 
 installer/SPEC.md §Selecting kits and gates (*A declined seed*) says the report and the `--dry-run` plan each print `init: <path> not seeded — declined by the selection.`, but `seed_absent` in `native/src/installer/recipe.rs` and `init.rs`'s queue and CI branches print it only for an absent path, so declining a seed already on disk prints nothing.
@@ -1281,4 +1273,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - installer-queue-seed-keying
 - init-gates-dir-knob
 - init-doctrine-only-mode
+- update-notice-limit-two-sided
 
