@@ -96,6 +96,16 @@ The git hooks' launcher passes a worktree holding no install (`native/src/emit/h
 
 **Cost while deferred:** an adopter wanting every commit gated cannot refuse a worktree whose registry is missing. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its baked-calibration audit, promoted at the next scope. Re-verified: the launcher prints its no-registry notice and passes. Owner lookup: `no-registry`, `registry-less` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §git-hook.
 
+### release-changelog-in-payload
+
+[spec: SPEC-payload-release-notes.md]
+
+A release ships no changelog in its payload: the dated note is in-tree at the tag under `docs/posts/`, and its machine-readable twin is the GitHub Release body (installer/SPEC.md §The release body), so an adopter diffs the release post by hand. Adopter-asked. The record digests the Release's assets, so it cannot ride inside the payload it describes, while the note can.
+
+**Deliverable:** design-pending, a feature: the payload carries the release's notes, derived from the composed notes rather than maintained, its name, scope (this release's note or every note) and whether a machine-readable form rides beside it settled at spec, with a smoke case.
+
+**Cost while deferred:** an adopter reads what an upgrade changes off the site rather than the payload it installed. About half a build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Re-verified: the v0.64.0 note is `docs/posts/2026-12-02-checkwright-v0-64-0.md`, and installer/SPEC.md names no changelog. Owner lookup: `changelog` in this file and the disposed-findings record, none; owner installer/SPEC.md §Payload recipes.
+
 ## Technical Debt
 
 ### action-pinning-flow-comment
@@ -463,16 +473,6 @@ Adopter-asked direction: every kit feature whose adoption needs instruction text
 **Deliverable:** design-pending, a feature: a consumer-selectable age window, candidate `EVIDENCE_KIT_REUSE_MAX_AGE_DAYS` defaulting to today's behaviour, with a fixture case per value.
 
 **Cost while deferred:** a validate crossing midnight re-runs every leg a still-valid record covers. About a third of a build session with a spec stage, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its baked-calibration audit, promoted at the next scope. Re-verified: the compare reads `f[7] == r.today`. Owner lookup: `REUSE_MAX_AGE`, `reuse window` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §bin/run-validate.sh.
-
-### release-changelog-in-payload
-
-[cost: event/low] [surface: installer]
-
-A release ships no changelog in its payload: the dated note is in-tree at the tag under `docs/posts/`, and its machine-readable twin is the GitHub Release body (installer/SPEC.md §The release body), so an adopter diffs the release post by hand. Adopter-asked. The record digests the Release's assets, so it cannot ride inside the payload it describes, while the note can.
-
-**Deliverable:** design-pending, a feature: the payload carries the release's notes, derived from the composed notes rather than maintained, its name, scope (this release's note or every note) and whether a machine-readable form rides beside it settled at spec, with a smoke case.
-
-**Cost while deferred:** an adopter reads what an upgrade changes off the site rather than the payload it installed. About half a build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Re-verified: the v0.64.0 note is `docs/posts/2026-12-02-checkwright-v0-64-0.md`, and installer/SPEC.md names no changelog. Owner lookup: `changelog` in this file and the disposed-findings record, none; owner installer/SPEC.md §Payload recipes.
 
 ### backlog-per-item-verdict
 
