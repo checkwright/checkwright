@@ -2811,7 +2811,7 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-binary-strings",
         binary_strings::run,
         &[],
-        &["GATE_SDK_STRINGS_FILES", "GATE_SDK_STRINGS_SHAPES", "GATE_SDK_DENY_TERMS"],
+        &["GATE_SDK_STRINGS_FILES", "GATE_SDK_STRINGS_SHAPES", "GATE_SDK_STRINGS_FLOOR", "GATE_SDK_DENY_TERMS"],
         "gate-sdk",
         &[],
     ),

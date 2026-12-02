@@ -1,3 +1,4 @@
 GATE_SDK_STRINGS_FILES = out/app.elf out/notes.bin out/short.bin
 GATE_SDK_STRINGS_SHAPES = shapes.list
+GATE_SDK_STRINGS_FLOOR = derived
 GATE_SDK_DENY_TERMS = terms.list

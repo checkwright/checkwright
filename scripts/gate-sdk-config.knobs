@@ -63,6 +63,9 @@ GATE_SDK_IMAGE_PINNING = off
 # spec: gate-sdk/SPEC.md §check-action-pinning — this repo binds the shipped Dockerfile roster, empty: it tracks no Dockerfile
 GATE_SDK_DOCKERFILES =
 
+# spec: gate-sdk/SPEC.md §check-binary-strings — this repo binds the shipped string floor, derived: its member names no output, so a kit default's move moves no verdict here (Policy-as-choice)
+GATE_SDK_STRINGS_FLOOR = derived
+
 # spec: gate-sdk/SPEC.md §check-hook-knobs-fresh — this repo's arm pages, one per tree-free session-hook member, on the public site
 GATE_SDK_HOOK_PAGES_DIR = docs/hooks
 

@@ -33,9 +33,28 @@ fn token_byte(b: u8) -> bool {
     b.is_ascii_alphanumeric() || b == b'.' || b == b'_' || b == b'-'
 }
 
-// spec: gate-sdk/SPEC.md §check-binary-strings — the floor is `MIN_RUN`, or the shortest term
-// able to hit if that is shorter
-fn floor(terms: &[Entry]) -> usize {
+// spec: gate-sdk/SPEC.md §check-binary-strings — `GATE_SDK_STRINGS_FLOOR`'s two values; any other
+// is refused rather than read as either
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Floor {
+    Derived,
+    Strings,
+}
+
+fn floor_policy(raw: &str) -> Result<Floor, String> {
+    match raw.trim() {
+        "derived" => Ok(Floor::Derived),
+        "strings" => Ok(Floor::Strings),
+        v => Err(format!("check-binary-strings: GATE_SDK_STRINGS_FLOOR must be derived or strings, not '{}'", v)),
+    }
+}
+
+// spec: gate-sdk/SPEC.md §check-binary-strings — the floor is `MIN_RUN`, lowered under `derived`
+// to the shortest term able to hit if that is shorter
+fn floor(policy: Floor, terms: &[Entry]) -> usize {
+    if policy == Floor::Strings {
+        return MIN_RUN;
+    }
     terms
         .iter()
         .filter(|t| !t.text.is_empty() && t.text.bytes().all(token_byte))
@@ -94,9 +113,15 @@ struct Hit {
     id: String,
 }
 
-fn scan(bytes: &[u8], ranges: Vec<std::ops::Range<usize>>, terms: &[Entry], shapes: &[(Ere, Entry)]) -> Vec<Hit> {
+fn scan(
+    bytes: &[u8],
+    ranges: Vec<std::ops::Range<usize>>,
+    policy: Floor,
+    terms: &[Entry],
+    shapes: &[(Ere, Entry)],
+) -> Vec<Hit> {
     let mut hits = Vec::new();
-    let floor = floor(terms);
+    let floor = floor(policy, terms);
     for range in ranges {
         for (start, s) in strings(bytes, range, floor) {
             for (off, tok) in tokens(s) {
@@ -121,6 +146,9 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
             "check-binary-strings: takes no arguments — name the build outputs in GATE_SDK_STRINGS_FILES",
         ));
     }
+    let policy = walk::knob_scalar("GATE_SDK_STRINGS_FLOOR")
+        .and_then(|v| floor_policy(&v))
+        .map_err(Fault::refused)?;
     let outputs = walk::knob_words("GATE_SDK_STRINGS_FILES").map_err(Fault::refused)?;
     if outputs.is_empty() {
         println!("BINARY-STRINGS: clean (not applicable: no build output named)");
@@ -158,7 +186,7 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
         // spec: gate-sdk/SPEC.md §check-binary-strings — a record locates the hit and names the
         // list and position, never the string, the term or the shape
         records.extend(
-            scan(&bytes, ranges, &terms, &shapes)
+            scan(&bytes, ranges, policy, &terms, &shapes)
                 .into_iter()
                 .map(|h| format!("{}@{}: [{}] {} {}", path, h.offset, h.id, h.list, h.position)),
         );
@@ -196,29 +224,50 @@ mod tests {
     fn a_term_hits_a_whole_token_and_never_one_it_only_opens() {
         let bytes = b"\x00\x00the zephyr/cfg path\x00zephyrine\x00zephyr.cfg\x00Zephyr\x00";
         let whole = 0..bytes.len();
-        let hits = scan(bytes, vec![whole], &[entry("zephyr", 1)], &[]);
+        let hits = scan(bytes, vec![whole], Floor::Derived, &[entry("zephyr", 1)], &[]);
         let offsets: Vec<usize> = hits.iter().map(|h| h.offset).collect();
         assert_eq!(offsets, vec![6, 43]);
     }
 
-    // spec: gate-sdk/SPEC.md §check-binary-strings — the floor is 4, lowered only by a term able
-    // to hit, and a run shorter than it is no string
+    // spec: gate-sdk/SPEC.md §check-binary-strings — the floor is 4, lowered under `derived` only
+    // by a term able to hit, and a run shorter than it is no string
     #[test]
     fn the_string_floor_derives_from_the_shortest_term() {
-        assert_eq!(floor(&[entry("zephyr", 1)]), 4);
-        assert_eq!(floor(&[entry("zephyr", 1), entry("qux", 2)]), 3);
-        assert_eq!(floor(&[entry("zephyr", 1), entry("a/b", 2)]), 4);
+        assert_eq!(floor(Floor::Derived, &[entry("zephyr", 1)]), 4);
+        assert_eq!(floor(Floor::Derived, &[entry("zephyr", 1), entry("qux", 2)]), 3);
+        assert_eq!(floor(Floor::Derived, &[entry("zephyr", 1), entry("a/b", 2)]), 4);
         assert!(strings(b"\x00abc\x00", 0..5, 4).is_empty());
         assert_eq!(strings(b"\x00abcd\x00", 0..6, 4), vec![(1, "abcd")]);
         assert_eq!(strings(b"\x00ab\x00abc\x00", 0..8, 3), vec![(4, "abc")]);
         let whole = 0..5;
-        assert_eq!(scan(b"\x00qux\x00", vec![whole], &[entry("zephyr", 1), entry("qux", 2)], &[]).len(), 1);
+        assert_eq!(scan(b"\x00qux\x00", vec![whole], Floor::Derived, &[entry("zephyr", 1), entry("qux", 2)], &[]).len(), 1);
+    }
+
+    // spec: gate-sdk/SPEC.md §check-binary-strings — under `strings` the floor is 4 whatever the
+    // terms, so a short term alone in its run is unread and one inside a longer run still hits
+    #[test]
+    fn the_strings_floor_is_four_whatever_the_terms() {
+        assert_eq!(floor(Floor::Strings, &[entry("zephyr", 1), entry("qux", 2)]), 4);
+        assert_eq!(floor(Floor::Strings, &[entry("ab", 1)]), 4);
+        let bytes = b"\x00ab\x00x ab y\x00";
+        let whole = 0..bytes.len();
+        let hits = scan(bytes, vec![whole.clone()], Floor::Strings, &[entry("ab", 1)], &[]);
+        assert_eq!(hits.iter().map(|h| h.offset).collect::<Vec<_>>(), vec![6]);
+        let hits = scan(bytes, vec![whole], Floor::Derived, &[entry("ab", 1)], &[]);
+        assert_eq!(hits.iter().map(|h| h.offset).collect::<Vec<_>>(), vec![1, 6]);
+    }
+
+    #[test]
+    fn the_floor_knob_refuses_a_value_outside_its_two() {
+        assert_eq!(floor_policy("derived"), Ok(Floor::Derived));
+        assert_eq!(floor_policy(" strings "), Ok(Floor::Strings));
+        assert!(floor_policy("3").is_err());
     }
 
     #[test]
     fn an_executable_section_is_never_read() {
         let img = image(&[(1, 0x6, b"\x00zephyr\x00"), (1, 0x3, b"\x00quiet data\x00")]);
         let ranges = elf::scan_ranges(&img).unwrap();
-        assert!(scan(&img, ranges, &[entry("zephyr", 1)], &[]).is_empty());
+        assert!(scan(&img, ranges, Floor::Derived, &[entry("zephyr", 1)], &[]).is_empty());
     }
 }

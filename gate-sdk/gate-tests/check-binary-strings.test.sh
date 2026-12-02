@@ -66,9 +66,29 @@ elif [[ "$got" != "$want" ]]; then
     fails=$((fails + 1))
 fi
 
+# --- the floor knob over a non-ELF file holding a two-byte term alone in a NUL-bounded
+# two-byte run (offset 1) and the same term as a token inside a longer run (offset 6).
+printf '\000zq\000x zq y\000' > "$SANDBOX/repo/short.bin"
+printf 'zq\n' > "$SANDBOX/repo/short.list"
+for policy in derived strings; do
+    out="$( cd "$SANDBOX/repo" && gate_env GATE_SDK_STRINGS_FILES=short.bin GATE_SDK_DENY_TERMS=short.list \
+        GATE_SDK_STRINGS_FLOOR="$policy" && gate_run check-binary-strings "$CHECKS" 2>&1 )"; rc=$?
+    got="$(grep -E '^short\.bin@' <<<"$out" | tr '\n' ' ')"
+    case "$policy" in
+        derived) want='short.bin@1: [STRINGS-DENIED] term 1 short.bin@6: [STRINGS-DENIED] term 1 ' ;;
+        strings) want='short.bin@6: [STRINGS-DENIED] term 1 ' ;;
+    esac
+    if [[ "$rc" -ne 1 || "$got" != "$want" ]]; then
+        echo "  FAIL [floor-$policy]: want exit 1 and '$want', got $rc '$got' -- $out"; fails=$((fails + 1))
+    fi
+done
+out="$( cd "$SANDBOX/repo" && gate_env GATE_SDK_STRINGS_FILES=short.bin GATE_SDK_STRINGS_FLOOR=3 \
+    && gate_run check-binary-strings "$CHECKS" 2>&1 )"; rc=$?
+expect floor-refused 2 'GATE_SDK_STRINGS_FLOOR must be derived or strings' "$rc" "$out"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-binary-strings.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-binary-strings.test.sh: clean (the arms a case dir cannot reach: an absent named output, a truncated ELF header, a GNU escape in a shape list, and the record order across outputs — 4 cases)"
+echo "check-binary-strings.test.sh: clean (the arms a case dir cannot reach: an absent named output, a truncated ELF header, a GNU escape in a shape list, the record order across outputs, and the string floor's two values and its refusal — 7 cases)"
 exit 0

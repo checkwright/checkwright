@@ -16,16 +16,6 @@
 
 ## New Features
 
-### binary-strings-floor-policy
-
-[spec: SPEC-strings-floor-knob.md]
-
-`check-binary-strings` floors its run length at the shortest deny term, so a 2-character term reads 2-byte runs and floods on data-section table bytes: an adopter measured 8 false hits on a 19 MB release binary, each a NUL-bounded run. Adopter-asked, not blocking; the adopter runs an interim lint at floor 4 that retires when this ships.
-
-**Deliverable:** a feature: a knob selecting the floor, `derived` (today's, keeping the three-byte fixture) or a fixed 4, the `strings(1)` floor, under which a short term still hits as a whole token inside a longer run; fixture cases per value.
-
-**Cost while deferred:** an adopter with a short term keeps its interim lint. About a third of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close from a lead-filed inbox bullet. Re-verified: `binary_strings.rs` takes the minimum of 4 and the shortest term. Owner lookup: `floor`, `strings` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-binary-strings.
-
 ### tree-terms-range-mode
 
 [spec: SPEC-tree-terms-range.md]
@@ -1249,4 +1239,6 @@ Tree-bound hook arms have no docs/hooks page.
 The manual-install PowerShell attestation-verify block has not been run on a Windows host.
 
 ## Done
+
+- binary-strings-floor-policy
 

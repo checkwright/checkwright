@@ -1,1 +1,4 @@
 # contract: gate-sdk/SPEC.md §upgrade-smoke — the accumulating release declaration surface; the note's declaration-bearing sections in the note's grammar, Platforms excepted since composition derives it, appended by the session landing a kit-shipped change or the one discovering its omission, composed into the release note and drained to this header at the tag.
+
+## Knob changes
+- `GATE_SDK_STRINGS_FLOOR` — new, default `derived` (the floor as before): the shortest run `check-binary-strings` reads as a string. `derived` takes the shortest deny term able to hit where it is under 4, and `strings` fixes the floor at 4, the `strings(1)` default, under which a short term still hits as a whole token inside a longer run and a run holding it alone is not read. Any other value exits 2, naming the knob. Nothing to do; set `strings` where a two- or three-byte term hits table bytes in a data section (gate-sdk/SPEC.md §check-binary-strings).
