@@ -791,7 +791,7 @@ A set mixing plans or commits has no single run to judge.
 
 **It reads as the verdict-contract rule has a reader read.** A contract major other than 1 is an input fault, and a field the contract does not name is ignored ([gate-sdk/SPEC.md §run-gates](../gate-sdk/SPEC.md#run-gates)). **It reads strictly** within what the contract names. A plan or a result over the read cap, that cannot be read, or breaks its contract's schema or a rule stated above, an order among them, is an `input` error at exit 3 naming the file and the rule. So is a plan whose `args` are not the split's for their target, whose assignment is not the split's hash of its own units, or whose `units` is not their count: the merge recomputes the plan rather than trusting it. So is a plan holding no unit, which the schema's `units` minimum of 1 refuses and the split never writes: a merge over it would be a pass with nothing run.
 
-**The stage is read strictly**, one of the four shapes above. A plan at contract `1.0.x` has no stage and is read as `{"kind":"none"}`, so a plan a `1.0.0` split wrote still merges. A plan at `1.1.0` or above with no stage is an `input` error. A count or an id is read as any integral number the schema's `integer` admits, so `1.0` reads as 1, and a number with a fraction is refused.
+**The stage is read strictly**, one of the four shapes above. A plan at contract `1.0.x` has no stage and is read as `{"kind":"none"}`, so a plan a `1.0.0` split wrote still merges. A plan at `1.1.0` or above with no stage is an `input` error. A count or an id is read as any integral number the schema's `integer` admits, so `1.0` reads as 1, and a number with a fraction is refused. The number is judged on its own text, so a fraction too small for a float to keep is refused all the same.
 
 **Each plan shard is judged once:**
 
@@ -828,7 +828,7 @@ The document's keys, their types, the value sets and the orders are the contract
 **The published contracts** sit beside `docs/contracts/test-scope-plan/v1/` and follow its conventions, each served at its `/contracts/<name>/v1/`. The plan's and the verdict's are at `1.1.0`, each the `1.0.0` shape with the stage added, a minor rise a `1.0.0` reader ignores; the result's stays at `1.0.0`, its shape unmoved:
 
 - `docs/contracts/test-shard-plan/v1/`:
-  - `schema.json` for the plan.
+  - `schema.json` for the plan, requiring `inputs.stage` only past contract `1.0.x`, so a plan the merge still reads holds to it.
   - `list.jsonl`, a fixed list in canonical key order holding units of a `lib`, a `test` and a `doc` target over two packages, and `plan.json`, its plan at three shards, one of them empty, with the stage `none`.
   - `scoped.json`, the same list split at three shards with `--scope` over `docs/contracts/test-scope-plan/v1/plan.json`, its `unowned` and `mapped` empty and its `root` `.`, since that plan holds no unowned path, no map and no root; and `full.json`, the same list split with `--full`. A plan with an unowned path has no golden, since no scope plan golden holds one; the arm's unit test builds it.
   - `key-escaping.jsonl`, a one-line list whose key holds a non-ASCII character, a double quote, a tab and U+001F, spelled as the canonical form above writes them. The non-ASCII character is its literal UTF-8 bytes, the quote `\"`, the tab `\t` and U+001F `\u001f`. A writer byte-compares its escaping against it.
@@ -969,10 +969,10 @@ The keys, their types, the value sets and the orders are the contract; a finding
 **The published contracts** sit beside the test shards' on the same conventions, each served at its `/contracts/<name>/v1/`. Their goldens are rendered from one fixed four-head stack:
 
 - `docs/contracts/test-stack-plan/v1/`:
-  - `schema.json`, holding each `status`'s companions to its own: `proven` to `verdict` and `plan`, `derived` to `verdict`, `from`, `depth` and `scoped`, `unproven` to none.
+  - `schema.json`, holding each `status`'s companions to its own: `proven` to `verdict` and `plan`, `derived` to `verdict`, `from`, `depth` and `scoped`, `unproven` to none. A derived base's `depth` is 1 from a `proven` one and 2 or more from a `derived` one.
   - `plan.json`, with a base proven by the shard verdict contract's `full.json`; `unproven.json`; and `derived.json`, over two heads above the stack verdict contract's `pass.json`'s `land`, with that verdict as the base verdict.
   - `error.json`, the error document for a `gap`, at exit 2.
-  - `malformed/`: `contract-major.json`; `chain-break.json`, a `gap`; `proven-without-verdict.json`; `derived-without-depth.json`; `derived-without-scoped.json`; `derived-from-unproven.json`, a `from` outside `proven` and `derived`; `bisect-off-midpoint.json`.
+  - `malformed/`: `contract-major.json`; `chain-break.json`, a `gap`; `proven-without-verdict.json`; `derived-without-depth.json`; `derived-without-scoped.json`; `derived-from-unproven.json`, a `from` outside `proven` and `derived`; `derived-proven-past-depth-1.json`; `derived-derived-at-depth-1.json`; `bisect-off-midpoint.json`.
 - `docs/contracts/test-stack-verdict/v1/`:
   - `schema.json`, its `base` and probe definitions the plan schema's.
   - `pass.json`, a parallel stack every head of which passes, one by a scope plan over an empty change, the one change such a plan passes cleanly.

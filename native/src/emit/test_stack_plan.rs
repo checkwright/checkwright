@@ -652,6 +652,8 @@ mod tests {
         ("derived-without-depth.json", "derived.json", "/properties/base/$ref/else/then/required", |v| drop(v["base"].as_object_mut().unwrap().remove("depth"))),
         ("derived-without-scoped.json", "derived.json", "/properties/base/$ref/else/then/required", |v| drop(v["base"].as_object_mut().unwrap().remove("scoped"))),
         ("derived-from-unproven.json", "derived.json", "/properties/base/$ref/properties/from/enum", |v| v["base"]["from"] = json!("unproven")),
+        ("derived-proven-past-depth-1.json", "derived.json", "/properties/base/$ref/else/then/else/properties/depth/maximum", |v| v["base"]["depth"] = json!(2)),
+        ("derived-derived-at-depth-1.json", "derived.json", "/properties/base/$ref/else/then/then/properties/depth/minimum", |v| v["base"]["from"] = json!("derived")),
         ("bisect-off-midpoint.json", "plan.json", BISECT_RULE, |v| v["bisect"]["head"] = v["heads"][2]["head"].clone()),
     ];
 

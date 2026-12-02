@@ -76,9 +76,25 @@ pub(crate) fn hex_of(s: &str, lens: &[usize]) -> bool {
 }
 
 // spec: evidence-kit/SPEC.md §The test shards — a count or id is any integral number the schema's
-// `integer` admits, `1.0` among them
+// `integer` admits, `1.0` among them, judged on the number's own text so no fraction rounds away
 pub fn integral(v: &Value) -> Option<u64> {
-    v.as_u64().or_else(|| v.as_f64().filter(|f| f.fract() == 0.0 && (0.0..18_446_744_073_709_551_616.0).contains(f)).map(|f| f as u64))
+    let text = v.as_number()?.as_str();
+    let (digits, exp) = text.split_once(['e', 'E']).map_or((text, "0"), |(m, e)| (m, e));
+    let exp: i64 = exp.strip_prefix('+').unwrap_or(exp).parse().ok()?;
+    let (negative, digits) = digits.strip_prefix('-').map_or((false, digits), |d| (true, d));
+    let (int, frac) = digits.split_once('.').unwrap_or((digits, ""));
+    let mantissa = format!("{}{}", int, frac);
+    let significant = mantissa.trim_end_matches('0');
+    let scale = exp.checked_sub(frac.len() as i64)?.checked_add((mantissa.len() - significant.len()) as i64)?;
+    let significant = significant.trim_start_matches('0');
+    if significant.is_empty() {
+        return Some(0);
+    }
+    if negative || scale < 0 {
+        return None;
+    }
+    let base: u64 = significant.parse().ok()?;
+    10u64.checked_pow(u32::try_from(scale).ok()?).and_then(|p| base.checked_mul(p))
 }
 
 fn name<'a>(o: &'a Map<String, Value>, k: &str) -> Result<&'a str, String> {
@@ -831,6 +847,36 @@ mod tests {
         let e = merged("fractional", &plan, &[bytes(&half)]).expect_err("a fraction");
         assert_eq!((e.kind, e.status()), (exit::Kind::Input, 3), "{}", e.message);
         assert_eq!([integral(&json!(-1.0)), integral(&json!(2.5)), integral(&json!(4)), integral(&json!(4.0))], [None, None, Some(4), Some(4)]);
+    }
+
+    // spec: evidence-kit/SPEC.md §The test shards — the number's own text is judged, so a fraction
+    // too small for a float to keep is still refused, and an exponent reaching an integer reads
+    #[test]
+    fn a_count_is_judged_on_its_text_not_its_float() {
+        let read = |t: &str| integral(&serde_json::from_str::<Value>(t).unwrap());
+        let cases = [
+            ("1.00000000000000001", None),
+            ("9007199254740993.5", None),
+            ("1e-1", None),
+            ("-1", None),
+            ("-0", Some(0)),
+            ("0.000", Some(0)),
+            ("1e2", Some(100)),
+            ("1.5E+1", Some(15)),
+            ("250e-1", Some(25)),
+            ("18446744073709551615", Some(u64::MAX)),
+            ("18446744073709551616", None),
+            ("1.8446744073709551616e19", None),
+        ];
+        for (text, want) in cases {
+            assert_eq!(read(text), want, "{}", text);
+        }
+        let mut plan: Value = serde_json::from_slice(&golden_plan()).unwrap();
+        plan["units"] = json!(0);
+        let text = String::from_utf8(bytes(&plan)).unwrap().replace("\"units\":0", "\"units\":7.00000000000000001");
+        let plan = text.into_bytes();
+        let e = merged("lossy", &plan, &against(&plan, pass_results(), HEAD)).expect_err("a fraction a float rounds away");
+        assert_eq!((e.kind, e.status()), (exit::Kind::Input, 3), "{}", e.message);
     }
 
     const RESULT_MALFORMED: &[(&str, &str)] = &[

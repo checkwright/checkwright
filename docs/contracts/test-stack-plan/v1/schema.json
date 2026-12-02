@@ -58,7 +58,13 @@
       "then": { "required": ["plan", "verdict"], "properties": { "depth": false, "from": false, "scoped": false } },
       "else": {
         "if": { "properties": { "status": { "const": "derived" } } },
-        "then": { "required": ["depth", "from", "scoped", "verdict"], "properties": { "plan": false } },
+        "then": {
+          "required": ["depth", "from", "scoped", "verdict"],
+          "properties": { "plan": false },
+          "if": { "properties": { "from": { "const": "derived" } } },
+          "then": { "properties": { "depth": { "minimum": 2 } } },
+          "else": { "properties": { "depth": { "maximum": 1 } } }
+        },
         "else": { "properties": { "depth": false, "from": false, "plan": false, "scoped": false, "verdict": false } }
       }
     }

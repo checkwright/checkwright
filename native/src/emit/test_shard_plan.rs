@@ -815,6 +815,19 @@ mod tests {
         }
     }
 
+    // spec: evidence-kit/SPEC.md §The test shards — a `1.0.x` plan, which the merge still reads, holds
+    // to the schema with no stage, and a later minor without one breaks the stage's requirement
+    #[test]
+    fn the_stage_is_required_past_contract_1_0() {
+        let schema = contract_json(C, "schema.json");
+        let mut old = contract_json(C, "plan.json");
+        old["contract"] = serde_json::json!("1.0.0");
+        old["inputs"].as_object_mut().unwrap().remove("stage");
+        assert_eq!(plan_failures(&schema, &old), Vec::<String>::new());
+        old["contract"] = serde_json::json!("1.1.0");
+        assert_eq!(plan_failures(&schema, &old), vec!["/else/properties/inputs/required".to_string()]);
+    }
+
     // spec: evidence-kit/SPEC.md §The test shards — the schema's property names and `required` sets
     // are the fields the split writes
     #[test]
@@ -825,7 +838,9 @@ mod tests {
         let required = |s: &Value| s["required"].as_array().unwrap().iter().map(|x| x.as_str().unwrap().to_string()).collect::<BTreeSet<String>>();
         assert_eq!((keys(&schema["properties"]), required(&schema)), (keys(&p), keys(&p)), "the plan's keys");
         let inputs = &schema["properties"]["inputs"];
-        assert_eq!((keys(&inputs["properties"]), required(inputs)), (keys(&p["inputs"]), keys(&p["inputs"])), "inputs");
+        let past_1_0 = required(&schema["else"]["properties"]["inputs"]);
+        assert_eq!((keys(&inputs["properties"]), &required(inputs) | &past_1_0), (keys(&p["inputs"]), keys(&p["inputs"])), "inputs");
+        assert_eq!(past_1_0, BTreeSet::from(["stage".to_string()]), "only the stage waits on the contract minor");
         let stage = &schema["$defs"]["stage"];
         let (mut s_union, mut s_common): (BTreeSet<String>, Option<BTreeSet<String>>) = (BTreeSet::new(), None);
         for name in GOLDENS {

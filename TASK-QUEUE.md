@@ -114,14 +114,6 @@ Under `init --binary untracked`, installer/SPEC.md §The binary mode tells a hos
 
 **Cost while deferred:** a mixed-host team's second host sees a false missing-binary verdict from the two verbs it would diagnose with. About a third of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its second-vendor review, promoted at the next scope. Re-verified: `seam_named` parses the seam file alone. Owner lookup: `seam_binary` in this file and the disposed-findings record, none; owner installer/SPEC.md §The binary mode.
 
-### evidence-schema-strictness
-
-Three holds the stacked-head-pass close's second-vendor review found, each re-verified by reading. The shard merge's integral read (`integral` in `native/src/emit/merge_test_shards.rs`) converts a JSON number to `f64` before judging its fraction, so `1.00000000000000001` reads as 1 where evidence-kit/SPEC.md §The test shards refuses a fraction. `docs/contracts/test-shard-plan/v1/schema.json` requires `inputs.stage` while its contract pattern admits `1.0.x`, so a 1.0.0 plan the merge still reads fails the published schema. The test-stack-plan and test-stack-verdict schemas admit a derived base with `from` proven at depth 2, or derived at depth 1, which the reader refuses and §The test stack's base row rules out.
-
-**Deliverable:** debt: the integral judged on the number's own text, a `required` conditional on the contract minor, and an `if`/`then` on `from`, each with a case, the schema edits weighed against each contract's versioning rule.
-
-**Cost while deferred:** a malformed count or base passes where the SPEC refuses it, and a valid old plan fails the published schema. About half a build session. Filed 2026-11-30 by stacked-head-pass' close as three gap bullets, promoted at the next scope. Owner lookup: `integral`, `inputs.stage`, `derived base` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The test shards and §The test stack.
-
 ### openspec-pin-major
 
 `companion/toolkits.list` pins OpenSpec at 1.13.2, while OpenSpec is at 2.2.0. Its 2.0.0 moved the skills it installs to `.agents/skills/` and removed its `/opsx:*` commands, so a tree an OpenSpec 2 user writes may carry files the recipe's prune and prose globs were never proven on.
@@ -1100,4 +1092,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - glob-walk-non-utf8-names
 - evidence-baseline-out-of-tree
 - stage-economics-task-key-join
+- evidence-schema-strictness
 

@@ -14,7 +14,7 @@
     "inputs": {
       "description": "What the plan was computed from.",
       "type": "object",
-      "required": ["list", "shards", "stage"],
+      "required": ["list", "shards"],
       "properties": {
         "list": { "description": "The SHA-256 of the test list's bytes as read.", "$ref": "#/$defs/sha256" },
         "shards": { "description": "The shard count the split was asked for.", "type": "integer", "minimum": 1, "maximum": 1024 },
@@ -35,6 +35,8 @@
     },
     "units": { "description": "The count of units the list held, every shard's together.", "type": "integer", "minimum": 1 }
   },
+  "if": { "properties": { "contract": { "pattern": "^1\\.0\\." } } },
+  "else": { "properties": { "inputs": { "required": ["stage"] } } },
   "$defs": {
     "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
     "commit": { "type": "string", "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$" },
