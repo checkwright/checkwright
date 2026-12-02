@@ -4,4 +4,4 @@
 
 ---
 
-— scope a6a5b64f 2026-12-02 ac59525f2
+adopter-retire-pass scope a6a5b64f 2026-12-02 ac59525f2

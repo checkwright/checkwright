@@ -1,14 +1,110 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: adopter-retire-pass
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
+
+  **Set record**
+
+  **The unit set (2026-12-02, scope, lead decision under the operator's standing direction of one big set released once per iteration, not a ruling):** 30 units, the adopter asks first with their same-surface rides, one release. Eleven debts are promoted here; spec authors and promotes the nineteen features: `binary-strings-floor-policy`, `tree-terms-range-mode`, `action-runs-image-pinning`, `image-pinning-config-ref`, `commit-width-every-line`, `runner-member-env-prefix-strip`, `verdict-key-knob-files`, `hook-registryless-knob`, `release-changelog-in-payload`, `guard-consumer-rules-non-shell`, `brief-payload-reader`, `canon-glob-absolute-paths`, `evidence-baseline-out-of-tree`, `stage-economics-task-key-join`, `run-validate-reuse-age-knob`, `kit-adopt-arms` (the roster of kits owing an arm, each arm filed as its own deferred entry), `adopter-practices-file-pattern` (a template and a pointer clause under the adopt-arm contract), `backlog-per-item-verdict` (the rule text only) and `doctrine-reference-mode`. `backlog-verdict-plan-gate` and `peer-request-wire-negotiation` stay deferred, the latter raised with the adopter by the lead outside this set.
+
+  **The build order (2026-12-02, lead decision):** each batch lands test- and doc-complete, so a budget pause between batches leaves a releasable prefix; spec authors in the same order. 1, gate-sdk gates: `binary-strings-floor-policy`, `tree-terms-range-mode`, `action-runs-image-pinning`, `image-pinning-config-ref`, `action-pinning-flow-comment`, `commit-width-every-line`. 2, runner: `runner-member-env-prefix-strip`, `verdict-key-knob-files`, `hook-registryless-knob`. 3, installer: `installer-seed-requires-keying`, `installer-seed-path-normalize`, `init-agent-file-parent-dir`, `untracked-binary-overlay`, `smoke-summary-derived`, `release-changelog-in-payload`. 4, guard and delegation: `guard-consumer-rules-non-shell` with `brief-payload-reader`, `adopt-install-all-or-nothing`, then `delegation-clause-dogfood`. 5, walk: `glob-walk-non-utf8-names`, then `canon-glob-absolute-paths`. 6, evidence and drift: `evidence-baseline-out-of-tree`, `stage-economics-task-key-join`, `evidence-schema-strictness`, `run-validate-reuse-age-knob`. 7, companion: `openspec-pin-major`. 8, adoption and doctrine: `kit-adopt-arms`, `adopter-practices-file-pattern`, `backlog-per-item-verdict`. 9, last: `doctrine-reference-mode`, settled at spec or demoted to deferred with its grounds recorded here.
+
+  **The pushes (2026-12-02, scope, inside the budget):** push need 2 against 2. One build-end push serves `untracked-binary-overlay` and `init-agent-file-parent-dir`, which the hosted Windows leg runs first, `runner-member-env-prefix-strip` on the hosted platform legs, and `openspec-pin-major`, whose oracle is the `companion-toolkits` job; validate reads its run, and the v0.64.0 post-tag drain rides it. Then the closing push.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### action-pinning-flow-comment
+
+`check-action-pinning`'s `flow_image` (`native/src/gates/action_pinning.rs`) strips the closing brace from the raw value with its trailing comment still on, so `container: { image: node:20 } # runtime` yields no image and a mutable image passes under `GATE_SDK_IMAGE_PINNING=on`, where gate-sdk/SPEC.md §check-action-pinning promises the mapping's image child.
+
+**Deliverable:** debt: the ` #` comment stripped by the scalar's rule before the brace test, with a `bad/` fixture line.
+
+**Cost while deferred:** a flow-mapping container image carrying a trailing comment is never read. About a tenth of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its second-vendor review, promoted at the next scope. Re-verified: `flow_image` trims and strips `}` with no comment cut. Owner lookup: `flow_image`, `trailing comment` in this file and the disposed-findings record, none beyond [action-runs-image-pinning](#action-runs-image-pinning), another key path of the same gate; owner gate-sdk/SPEC.md §check-action-pinning.
+
+### installer-seed-requires-keying
+
+The queue seed is keyed on the `# requires:` directive, but two create-once seeds are still keyed by kit. `recipe::needs_agent_file` answers doctrine-kit, so a selection dropping `check-doctrine-registration` with `--without-gate` still seeds the agent file. evidence-kit's manifest and baseline are seeded whenever the kit is selected, while `check-evidence-manifest` and `check-evidence-baseline`, both `install: zero-config`, exit 1 on an absent path and declare no requirement.
+
+**Deliverable:** debt: both seeds keyed on their readers' `# requires:` lines, the two evidence gates declaring theirs, with a census case per seed beside the queue's.
+
+**Cost while deferred:** a narrowed selection seeds a file no registered member reads, and a zero-config evidence gate reds on a tree that never seeded its file. About half a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close from two build and validate inbox bullets. Re-verified: `recipe.rs` keys both seeds by kit, and both gates exit 1 with their path pointed at an absent file. Owner lookup: `needs_agent_file`, `requires` in this file and the disposed-findings record, none; owner installer/SPEC.md §What init seeds.
+
+### installer-seed-path-normalize
+
+The queue-seed predicate (`native/src/installer/recipe.rs` `member_requires_queue`) compares the resolved requires-knob path by string to the seed path, trimming only a trailing slash, so `QUEUE_KIT_QUEUE_FILE=./TASK-QUEUE.md`, the same file spelt otherwise, registers the requiring gates without seeding the queue, and they refuse.
+
+**Deliverable:** debt: a leading `./` and repeated separators normalized before the compare, with a census case.
+
+**Cost while deferred:** an adopter spelling the knob with `./` gets red gates on a fresh init. About a tenth of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its second-vendor review, promoted at the next scope. Re-verified: the compare is `trim_end_matches('/') == QUEUE_FILE`. Owner lookup: `member_requires_queue` in this file and the disposed-findings record, none; owner installer/SPEC.md §What init seeds.
+
+### init-agent-file-parent-dir
+
+`init` seeds the agent file `DOCTRINE_KIT_AGENT_FILE` names with `install::write_atomically` (`native/src/installer/init.rs`, the `needs_agent_file` seed), which creates no parent directory, so a nested value such as `.instructions/AGENTS.md` whose directory is absent passes validation and fails the seed after other files are written. installer/SPEC.md §What init seeds states neither outcome.
+
+**Deliverable:** debt: the parent created, or the value refused in the pre-write validation, the choice stated in that section, with a case.
+
+**Cost while deferred:** an adopter naming a nested agent file gets a half-written init. About a fifth of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its second-vendor review, promoted at the next scope. Owner lookup: `write_atomically`, `nested` in this file and the disposed-findings record, none; owner installer/SPEC.md §What init seeds.
+
+### untracked-binary-overlay
+
+Under `init --binary untracked`, installer/SPEC.md §The binary mode tells a host whose suffix differs from the installing host's to set `GATE_SDK_NATIVE_BIN` in `<gates-dir>/gate-sdk-config.local.knobs`, but `doctor` and `prove` locate the binary through `installer::seam_binary`, which reads the tracked seam file only (`seam_named` in `native/src/installer/mod.rs`). On that host `doctor` reports the binary missing and `prove` refuses while the battery runs.
+
+**Deliverable:** debt: the knob resolved through the local overlay as the battery resolves it, with a case per verb.
+
+**Cost while deferred:** a mixed-host team's second host sees a false missing-binary verdict from the two verbs it would diagnose with. About a third of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its second-vendor review, promoted at the next scope. Re-verified: `seam_named` parses the seam file alone. Owner lookup: `seam_binary` in this file and the disposed-findings record, none; owner installer/SPEC.md §The binary mode.
+
+### smoke-summary-derived
+
+The installer smoke's whole-run clean line is a hand-kept sentence in `profiles::summary` naming the arms it ran, and it has fallen behind the roster: the user-install, source-tree, hand-vendored, agent-file, gates-dir, doctrine-only, queue-seed and untracked arms run and go unnamed. A part run's line is already derived off the roster's rows.
+
+**Deliverable:** debt: the whole-run line derived off the roster as the part line is, the hand-kept prose retired.
+
+**Cost while deferred:** the clean line under-reports what a green run proved, and each new arm widens the gap. About a quarter of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close from a build hand-back. Owner lookup: `summary`, `clean line` in this file and the disposed-findings record, none; owner installer/SPEC.md §The consumer smoke.
+
+### adopt-install-all-or-nothing
+
+`--install-delegation`'s *All or nothing* (gate-sdk/SPEC.md §The adopt-arm contract) covers only the preflight's refusals, a missing or malformed target through `marker::installable`. A write failure on a later target or block (`native/src/adopt.rs` `install`, its sequential `install_block` calls) leaves the earlier targets rewritten.
+
+**Deliverable:** debt: every target's text staged and published only after all succeed, or the I/O-failure limit stated honestly in that section, with a crate case.
+
+**Cost while deferred:** an I/O failure mid-run leaves a partly installed clause set the contract says cannot exist. About a third of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its second-vendor review, promoted at the next scope. Re-verified: `install` calls `install_block` per target in sequence after the preflight. Owner lookup: `All or nothing`, `install_block` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The adopt-arm contract.
+
+### delegation-clause-dogfood
+
+This repo's `.claude/agents` definitions carry hand-written delegation imperatives where `--install-delegation` now writes gated clause blocks. Dogfood the arm: bind `DELEGATION_KIT_CLAUSE_TARGETS` here and swap each definition's imperatives for installed blocks, trimming with a reason where a definition owes less.
+
+**Deliverable:** debt: the knob bound, the blocks installed, `check-delegation-clauses` registered and green.
+
+**Cost while deferred:** the five definitions the lead dispatches through restate clause text by hand, which can drift from `templates/clauses.md`. About half a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close from a build inbox bullet, held out of the install arm's unit by lead ruling since the swap touches every dispatch definition. Owner lookup: `clause`, `dogfood` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §install-delegation.
+
+### glob-walk-non-utf8-names
+
+The shared glob walk skips an entry whose name is not UTF-8 without a word: `entry_path` and `expand` in `native/src/walk.rs` drop it, so a file matched by a glob is absent from the corpus. gate-sdk/SPEC.md §The crate's crosser says a path read from the working directory with no UTF-8 spelling is refused by name at exit 3, and the directory lister already refuses one.
+
+**Deliverable:** debt: the glob walk refuses such a name as the crosser rule states, or the rule states the walk's exception and why, with a unix-only crate case.
+
+**Cost while deferred:** every glob-armed gate passes a file it never read where the name is not UTF-8. About one build session, the fan-out the cost: the walk sits under every glob gate, so every kit's fixture suite reruns, and a tree holding such a name goes from clean to exit 3. Filed 2026-11-28 at foreign-run-metrics-pass' scope, split from `duplicate-text-lossy-identity`, a bullet duplicate-text-reader-pass' close filed. Owner lookup: `non-UTF-8`, `glob` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The crate's crosser.
+
+### evidence-schema-strictness
+
+Three holds the stacked-head-pass close's second-vendor review found, each re-verified by reading. The shard merge's integral read (`integral` in `native/src/emit/merge_test_shards.rs`) converts a JSON number to `f64` before judging its fraction, so `1.00000000000000001` reads as 1 where evidence-kit/SPEC.md §The test shards refuses a fraction. `docs/contracts/test-shard-plan/v1/schema.json` requires `inputs.stage` while its contract pattern admits `1.0.x`, so a 1.0.0 plan the merge still reads fails the published schema. The test-stack-plan and test-stack-verdict schemas admit a derived base with `from` proven at depth 2, or derived at depth 1, which the reader refuses and §The test stack's base row rules out.
+
+**Deliverable:** debt: the integral judged on the number's own text, a `required` conditional on the contract minor, and an `if`/`then` on `from`, each with a case, the schema edits weighed against each contract's versioning rule.
+
+**Cost while deferred:** a malformed count or base passes where the SPEC refuses it, and a valid old plan fails the published schema. About half a build session. Filed 2026-11-30 by stacked-head-pass' close as three gap bullets, promoted at the next scope. Owner lookup: `integral`, `inputs.stage`, `derived base` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The test shards and §The test stack.
+
+### openspec-pin-major
+
+`companion/toolkits.list` pins OpenSpec at 1.13.2, while OpenSpec is at 2.2.0. Its 2.0.0 moved the skills it installs to `.agents/skills/` and removed its `/opsx:*` commands, so a tree an OpenSpec 2 user writes may carry files the recipe's prune and prose globs were never proven on.
+
+**Deliverable:** debt: the `openspec` line moved to the current release, with the recipe and fixture tree changes the companion job demands.
+
+**Cost while deferred:** an OpenSpec 2 adopter's battery may red on the toolkit's own skill files where the recipe was proven only on 1.x. Unmeasured until the job runs; about half a build session. Filed 2026-12-01 by scope beside `speckit-pin-current`; it gates no catalog submission. Owner lookup: as that entry's, none; owner companion/SPEC.md §The toolkit legs.
 
 ## Deferred
 
@@ -194,16 +290,6 @@ An adopter finding, relayed by the lead from the orchestrator adopter and measur
 
 **Cost while deferred:** a verdict looked up or carried between hosts can be a pass one host's local overlay bought. About one iteration with a spec stage, the key's contract version and goldens moving with it. Filed 2026-11-28 by install-link-safety-pass' close from the lead's relay. Re-verified by reading §run-gates' verdict store's key paragraph and the `worktree` row. Owner lookup: `verdict key`, `local.knobs`, `treeId` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates' verdict store.
 
-### glob-walk-non-utf8-names
-
-[cost: event/low] [surface: gate-sdk]
-
-The shared glob walk skips an entry whose name is not UTF-8 without a word: `entry_path` and `expand` in `native/src/walk.rs` drop it, so a file matched by a glob is absent from the corpus. gate-sdk/SPEC.md §The crate's crosser says a path read from the working directory with no UTF-8 spelling is refused by name at exit 3, and the directory lister already refuses one.
-
-**Deliverable:** debt: the glob walk refuses such a name as the crosser rule states, or the rule states the walk's exception and why, with a unix-only crate case.
-
-**Cost while deferred:** every glob-armed gate passes a file it never read where the name is not UTF-8. About one build session, the fan-out the cost: the walk sits under every glob gate, so every kit's fixture suite reruns, and a tree holding such a name goes from clean to exit 3. Filed 2026-11-28 at foreign-run-metrics-pass' scope, split from `duplicate-text-lossy-identity`, a bullet duplicate-text-reader-pass' close filed. Owner lookup: `non-UTF-8`, `glob` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The crate's crosser.
-
 ### command-liveness-flags-fences
 
 [cost: event/low] [surface: canon-kit]
@@ -226,16 +312,6 @@ The release job's branch for a Release that already exists, the byte-exact compa
 
 **Cost while deferred:** a defect in that branch surfaces only on a re-run, as a failed job or a stale body left in place. One log read when the run exists. Filed 2026-11-29 by workspace-release-edges-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `release-body`, `compare`, `existing Release` in this file and the disposed-findings record, none; owner installer/SPEC.md §The release body.
 
-### evidence-schema-strictness
-
-[cost: event/low] [surface: evidence-kit]
-
-Three holds the stacked-head-pass close's second-vendor review found, each re-verified by reading. The shard merge's integral read (`integral` in `native/src/emit/merge_test_shards.rs`) converts a JSON number to `f64` before judging its fraction, so `1.00000000000000001` reads as 1 where evidence-kit/SPEC.md §The test shards refuses a fraction. `docs/contracts/test-shard-plan/v1/schema.json` requires `inputs.stage` while its contract pattern admits `1.0.x`, so a 1.0.0 plan the merge still reads fails the published schema. The test-stack-plan and test-stack-verdict schemas admit a derived base with `from` proven at depth 2, or derived at depth 1, which the reader refuses and §The test stack's base row rules out.
-
-**Deliverable:** debt: the integral judged on the number's own text, a `required` conditional on the contract minor, and an `if`/`then` on `from`, each with a case, the schema edits weighed against each contract's versioning rule.
-
-**Cost while deferred:** a malformed count or base passes where the SPEC refuses it, and a valid old plan fails the published schema. About half a build session. Filed 2026-11-30 by stacked-head-pass' close as three gap bullets, promoted at the next scope. Owner lookup: `integral`, `inputs.stage`, `derived base` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The test shards and §The test stack.
-
 ### stage-economics-task-key-join
 
 [cost: event/low] [surface: drift-kit] [recurrence: 2026-12-01]
@@ -257,16 +333,6 @@ An adopter engine's request, reply and inbox verbs carry the same protocol as li
 **Deliverable:** design-pending, negotiated with the adopter before any build: offer `peer-request v1` as the shared format, and spec whatever the adopter needs beyond it as a versioned revision.
 
 **Cost while deferred:** each side's requests reach the other by hand. Two owners, so the first step is the adopter's answer, not a session. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the channel's request grammar. Owner lookup: `wire format`, `peer-request v` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
-
-### openspec-pin-major
-
-[cost: event/low] [surface: companion]
-
-`companion/toolkits.list` pins OpenSpec at 1.13.2, while OpenSpec is at 2.2.0. Its 2.0.0 moved the skills it installs to `.agents/skills/` and removed its `/opsx:*` commands, so a tree an OpenSpec 2 user writes may carry files the recipe's prune and prose globs were never proven on.
-
-**Deliverable:** debt: the `openspec` line moved to the current release, with the recipe and fixture tree changes the companion job demands.
-
-**Cost while deferred:** an OpenSpec 2 adopter's battery may red on the toolkit's own skill files where the recipe was proven only on 1.x. Unmeasured until the job runs; about half a build session. Filed 2026-12-01 by scope beside `speckit-pin-current`; it gates no catalog submission. Owner lookup: as that entry's, none; owner companion/SPEC.md §The toolkit legs.
 
 ### canon-glob-absolute-paths
 
@@ -318,16 +384,6 @@ Adopter-asked direction: every kit feature whose adoption needs instruction text
 
 **Cost while deferred:** each adopter keeps hand-written instruction lines per kit. Unbounded across kits, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Owner lookup: `adopt arm`, `marked block` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §lib/inject.sh, the marker module.
 
-### installer-seed-requires-keying
-
-[cost: event/low] [surface: installer]
-
-The queue seed is keyed on the `# requires:` directive, but two create-once seeds are still keyed by kit. `recipe::needs_agent_file` answers doctrine-kit, so a selection dropping `check-doctrine-registration` with `--without-gate` still seeds the agent file. evidence-kit's manifest and baseline are seeded whenever the kit is selected, while `check-evidence-manifest` and `check-evidence-baseline`, both `install: zero-config`, exit 1 on an absent path and declare no requirement.
-
-**Deliverable:** debt: both seeds keyed on their readers' `# requires:` lines, the two evidence gates declaring theirs, with a census case per seed beside the queue's.
-
-**Cost while deferred:** a narrowed selection seeds a file no registered member reads, and a zero-config evidence gate reds on a tree that never seeded its file. About half a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close from two build and validate inbox bullets. Re-verified: `recipe.rs` keys both seeds by kit, and both gates exit 1 with their path pointed at an absent file. Owner lookup: `needs_agent_file`, `requires` in this file and the disposed-findings record, none; owner installer/SPEC.md §What init seeds.
-
 ### tree-terms-range-mode
 
 [cost: event/low] [surface: gate-sdk]
@@ -348,16 +404,6 @@ Adopter-asked beside the commit-message range mode, which covers messages alone:
 
 **Cost while deferred:** an adopter with a short term keeps its interim lint. About a third of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close from a lead-filed inbox bullet. Re-verified: `binary_strings.rs` takes the minimum of 4 and the shortest term. Owner lookup: `floor`, `strings` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-binary-strings.
 
-### delegation-clause-dogfood
-
-[cost: event/low] [surface: .claude]
-
-This repo's `.claude/agents` definitions carry hand-written delegation imperatives where `--install-delegation` now writes gated clause blocks. Dogfood the arm: bind `DELEGATION_KIT_CLAUSE_TARGETS` here and swap each definition's imperatives for installed blocks, trimming with a reason where a definition owes less.
-
-**Deliverable:** debt: the knob bound, the blocks installed, `check-delegation-clauses` registered and green.
-
-**Cost while deferred:** the five definitions the lead dispatches through restate clause text by hand, which can drift from `templates/clauses.md`. About half a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close from a build inbox bullet, held out of the install arm's unit by lead ruling since the swap touches every dispatch definition. Owner lookup: `clause`, `dogfood` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §install-delegation.
-
 ### action-runs-image-pinning
 
 [cost: event/low] [surface: gate-sdk]
@@ -367,66 +413,6 @@ This repo's `.claude/agents` definitions carry hand-written delegation imperativ
 **Deliverable:** a feature, a tightened gate: one more key path in `workflow_images`, a `bad/` fixture line, and its release declaration.
 
 **Cost while deferred:** an adopter pinning images keeps an unpinned action image unseen. Small, about a quarter of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close from a build inbox bullet. Re-verified: `workflow_images` matches no `runs` key path. Owner lookup: `runs.image`, `docker` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-action-pinning.
-
-### smoke-summary-derived
-
-[cost: event/low] [surface: native]
-
-The installer smoke's whole-run clean line is a hand-kept sentence in `profiles::summary` naming the arms it ran, and it has fallen behind the roster: the user-install, source-tree, hand-vendored, agent-file, gates-dir, doctrine-only, queue-seed and untracked arms run and go unnamed. A part run's line is already derived off the roster's rows.
-
-**Deliverable:** debt: the whole-run line derived off the roster as the part line is, the hand-kept prose retired.
-
-**Cost while deferred:** the clean line under-reports what a green run proved, and each new arm widens the gap. About a quarter of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close from a build hand-back. Owner lookup: `summary`, `clean line` in this file and the disposed-findings record, none; owner installer/SPEC.md §The consumer smoke.
-
-### action-pinning-flow-comment
-
-[cost: event/low] [surface: gate-sdk]
-
-`check-action-pinning`'s `flow_image` (`native/src/gates/action_pinning.rs`) strips the closing brace from the raw value with its trailing comment still on, so `container: { image: node:20 } # runtime` yields no image and a mutable image passes under `GATE_SDK_IMAGE_PINNING=on`, where gate-sdk/SPEC.md §check-action-pinning promises the mapping's image child.
-
-**Deliverable:** debt: the ` #` comment stripped by the scalar's rule before the brace test, with a `bad/` fixture line.
-
-**Cost while deferred:** a flow-mapping container image carrying a trailing comment is never read. About a tenth of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its second-vendor review, promoted at the next scope. Re-verified: `flow_image` trims and strips `}` with no comment cut. Owner lookup: `flow_image`, `trailing comment` in this file and the disposed-findings record, none beyond [action-runs-image-pinning](#action-runs-image-pinning), another key path of the same gate; owner gate-sdk/SPEC.md §check-action-pinning.
-
-### adopt-install-all-or-nothing
-
-[cost: event/low] [surface: gate-sdk]
-
-`--install-delegation`'s *All or nothing* (gate-sdk/SPEC.md §The adopt-arm contract) covers only the preflight's refusals, a missing or malformed target through `marker::installable`. A write failure on a later target or block (`native/src/adopt.rs` `install`, its sequential `install_block` calls) leaves the earlier targets rewritten.
-
-**Deliverable:** debt: every target's text staged and published only after all succeed, or the I/O-failure limit stated honestly in that section, with a crate case.
-
-**Cost while deferred:** an I/O failure mid-run leaves a partly installed clause set the contract says cannot exist. About a third of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its second-vendor review, promoted at the next scope. Re-verified: `install` calls `install_block` per target in sequence after the preflight. Owner lookup: `All or nothing`, `install_block` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The adopt-arm contract.
-
-### installer-seed-path-normalize
-
-[cost: event/low] [surface: installer]
-
-The queue-seed predicate (`native/src/installer/recipe.rs` `member_requires_queue`) compares the resolved requires-knob path by string to the seed path, trimming only a trailing slash, so `QUEUE_KIT_QUEUE_FILE=./TASK-QUEUE.md`, the same file spelt otherwise, registers the requiring gates without seeding the queue, and they refuse.
-
-**Deliverable:** debt: a leading `./` and repeated separators normalized before the compare, with a census case.
-
-**Cost while deferred:** an adopter spelling the knob with `./` gets red gates on a fresh init. About a tenth of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its second-vendor review, promoted at the next scope. Re-verified: the compare is `trim_end_matches('/') == QUEUE_FILE`. Owner lookup: `member_requires_queue` in this file and the disposed-findings record, none; owner installer/SPEC.md §What init seeds.
-
-### untracked-binary-overlay
-
-[cost: event/low] [surface: installer]
-
-Under `init --binary untracked`, installer/SPEC.md §The binary mode tells a host whose suffix differs from the installing host's to set `GATE_SDK_NATIVE_BIN` in `<gates-dir>/gate-sdk-config.local.knobs`, but `doctor` and `prove` locate the binary through `installer::seam_binary`, which reads the tracked seam file only (`seam_named` in `native/src/installer/mod.rs`). On that host `doctor` reports the binary missing and `prove` refuses while the battery runs.
-
-**Deliverable:** debt: the knob resolved through the local overlay as the battery resolves it, with a case per verb.
-
-**Cost while deferred:** a mixed-host team's second host sees a false missing-binary verdict from the two verbs it would diagnose with. About a third of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its second-vendor review, promoted at the next scope. Re-verified: `seam_named` parses the seam file alone. Owner lookup: `seam_binary` in this file and the disposed-findings record, none; owner installer/SPEC.md §The binary mode.
-
-### init-agent-file-parent-dir
-
-[cost: event/low] [surface: installer]
-
-`init` seeds the agent file `DOCTRINE_KIT_AGENT_FILE` names with `install::write_atomically` (`native/src/installer/init.rs`, the `needs_agent_file` seed), which creates no parent directory, so a nested value such as `.instructions/AGENTS.md` whose directory is absent passes validation and fails the seed after other files are written. installer/SPEC.md §What init seeds states neither outcome.
-
-**Deliverable:** debt: the parent created, or the value refused in the pre-write validation, the choice stated in that section, with a case.
-
-**Cost while deferred:** an adopter naming a nested agent file gets a half-written init. About a fifth of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its second-vendor review, promoted at the next scope. Owner lookup: `write_atomically`, `nested` in this file and the disposed-findings record, none; owner installer/SPEC.md §What init seeds.
 
 ### run-validate-reuse-age-knob
 
@@ -467,6 +453,56 @@ A release ships no changelog in its payload: the dated note is in-tree at the ta
 **Deliverable:** design-pending, a feature: the payload carries the release's notes, derived from the composed notes rather than maintained, its name, scope (this release's note or every note) and whether a machine-readable form rides beside it settled at spec, with a smoke case.
 
 **Cost while deferred:** an adopter reads what an upgrade changes off the site rather than the payload it installed. About half a build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Re-verified: the v0.64.0 note is `docs/posts/2026-12-02-checkwright-v0-64-0.md`, and installer/SPEC.md names no changelog. Owner lookup: `changelog` in this file and the disposed-findings record, none; owner installer/SPEC.md §Payload recipes.
+
+### backlog-per-item-verdict
+
+[cost: event/low] [surface: doctrine-kit]
+
+A doctrine candidate, adopter-asked: a backlog shrinks only by a per-item verdict carrying its evidence (fixed, closed with evidence, or folded into a live item), never by a count target, a bulk park or an age sweep, and the lines folded into an item are judged again when it closes. The adopter's evidence: a keep-at-most-40 triage dropped 18 items under grouped reasons, and a bulk park of about 400 hid live work. It extends doctrine-kit/DOCTRINE.md's *Gap disposition* from a gap being deferred to a backlog being reduced. This repo already runs the per-item half as mechanism: the gap inbox's drain gives each bullet exactly one disposition and records a discard (lifecycle-kit/SPEC.md §The committed gap inbox, §The disposed-findings record), and an icebox eviction is age-gated but conserved, the slug staying live (queue-kit/SPEC.md §The icebox tier).
+
+**Deliverable:** design-pending, a feature: the rule text only, its placement (an extension of *Gap disposition* or its own rule, methodology or craft) and its *Enforced by* citing those mechanisms. The audit-plan gate is [backlog-verdict-plan-gate](#backlog-verdict-plan-gate).
+
+**Cost while deferred:** an adopter reducing a backlog has no doctrine line to cite against a count-driven sweep. About a fifth of a build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Owner lookup: `per-item verdict`, `bulk park`, `age sweep` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
+
+### backlog-verdict-plan-gate
+
+[cost: event/low] [surface: doctrine-kit]
+
+The optional half of [backlog-per-item-verdict](#backlog-per-item-verdict)'s ask: a check refusing an audit plan whose verdict lacks per-item evidence. doctrine-kit ships no plan check today (doctrine-kit/SPEC.md names none), so it needs a home and a plan grammar first.
+
+**Deliverable:** design-pending, a feature: the plan surface the check reads and its home kit, or a refusal recorded.
+
+**Cost while deferred:** the rule is enforced by judgment where no drain covers the backlog. Unsized, a spec stage first. Filed 2026-12-02 by scope from a lead-relayed adopter ask, held out of the set by lead decision. Owner lookup: `audit plan`, `plan check` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md.
+
+### adopter-practices-file-pattern
+
+[cost: event/low] [surface: gate-sdk]
+
+Adopter-asked: a pattern for an adopter-practices file that each adopting project's agent files point at, which the adopter would follow rather than invent. The adopt-arm contract (gate-sdk/SPEC.md §The adopt-arm contract) already writes a kit's adoption text as marked blocks, so the pattern is a template and a pointer clause, not a new mechanism.
+
+**Deliverable:** design-pending, a feature: a practices-file template and the pointer clause an adopt arm installs, under that contract, with a smoke case.
+
+**Cost while deferred:** each adopter invents its own practices file and pointer. About a third of a build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Owner lookup: `practices file` in this file and the disposed-findings record, none beyond [kit-adopt-arms](#kit-adopt-arms), whose roster it rides; owner gate-sdk/SPEC.md §The adopt-arm contract.
+
+### image-pinning-config-ref
+
+[cost: event/low] [surface: gate-sdk]
+
+`check-action-pinning` reads image refs from workflow YAML and from the Dockerfiles `GATE_SDK_DOCKERFILES` names, and an absent named Dockerfile exits 2. Adopter-asked, measured on its v0.64.0 adoption: its image ref lives in a CI config key and its Dockerfile is generated at run time, so neither source reaches the ref.
+
+**Deliverable:** design-pending, a feature: a declared `<file>:<key>` image-ref source held to a digest under `GATE_SDK_IMAGE_PINNING=on`, its key grammar settled at spec, preferred over reading a generated file, with the limit stated that a file generated at run time is absent at commit time and would need a build step. A fixture pair line per arm.
+
+**Cost while deferred:** the adopter's image ref goes unchecked, or it keeps its own check. About a third of a build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Owner lookup: `image ref`, `config key` in this file and the disposed-findings record, none beyond [action-runs-image-pinning](#action-runs-image-pinning), another image source of the same gate; owner gate-sdk/SPEC.md §check-action-pinning.
+
+### commit-width-every-line
+
+[cost: event/low] [surface: gate-sdk]
+
+`check-commit-subject`'s body width bound skips a line holding no space, since a URL or a path cannot be wrapped (gate-sdk/SPEC.md §check-commit-subject). Adopter-asked, measured on its v0.64.0 adoption: its own check judges every line, so it cannot retire that check.
+
+**Deliverable:** design-pending, a feature: a consumer-selectable setting judging no-space lines too, off by default so today's skip stays the default, with a fixture case per value.
+
+**Cost while deferred:** the adopter keeps its own width check beside the gate. About a fifth of a build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Re-verified by reading the bound's four exempt kinds of line. Owner lookup: `no space`, `every line` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-subject.
 
 ## Icebox
 
