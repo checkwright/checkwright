@@ -406,6 +406,26 @@ mod tests {
         std::fs::remove_dir_all(&dir).ok();
     }
 
+    // spec: installer/SPEC.md §Selecting kits and gates — a declined seed is reported only where
+    // absent and written nowhere; one already on disk is left alone and reported by no line
+    #[test]
+    fn a_declined_seed_is_reported_only_where_absent() {
+        let dir = std::env::temp_dir().join(format!("cw-declined-{}", std::process::id()));
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(&dir).expect("cannot make the tree");
+        std::fs::write(dir.join("present.md"), "mine\n").expect("cannot write the scratch seed");
+        let declined = ["present.md".to_string(), "absent.md".to_string()];
+        let at = At { dry: false, declined: &declined, agent: "CLAUDE.md" };
+        let mut out = Vec::new();
+        for rel in ["present.md", "absent.md"] {
+            seed_absent(Some(&dir), rel, "seed\n", &at, &mut out).expect("the seed refused");
+        }
+        assert!(matches!(out.as_slice(), [Seeded::Declined(p)] if p == "absent.md"));
+        assert!(!dir.join("absent.md").exists());
+        assert_eq!(std::fs::read_to_string(dir.join("present.md")).ok().as_deref(), Some("mine\n"));
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
     // spec: installer/SPEC.md §The personal install — the process-record test reads the kit alone:
     // a workflow-directory seed or the queue template marks the kit, and a kit seeding elsewhere or
     // reading the queue it does not ship passes

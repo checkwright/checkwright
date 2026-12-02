@@ -190,14 +190,6 @@ Adopter-asked, target v0.66.0, the first slice of [kit-adopt-arms](#kit-adopt-ar
 
 ## Technical Debt
 
-### declined-seed-line-on-disk
-
-installer/SPEC.md §Selecting kits and gates (*A declined seed*) says the report and the `--dry-run` plan each print `init: <path> not seeded — declined by the selection.`, but `seed_absent` in `native/src/installer/recipe.rs` and `init.rs`'s queue and CI branches print it only for an absent path, so declining a seed already on disk prints nothing.
-
-**Deliverable:** debt: the sentence scoped to an absent path, or the line printed, with a case.
-
-**Cost while deferred:** a reader expects a line the run never prints. Small, inferred. Filed 2026-12-01 by installer-seed-pass' close from its second-vendor review, re-verified by reading the three branches. Owner lookup: `declined by the selection` in this file and the disposed-findings record, none; owner installer/SPEC.md §Selecting kits and gates.
-
 ### crate-close-sweep-tidy
 
 Two crate tidy-ups installer-seed-pass' close audit found off-class: `native/src/emit/installer_smoke/consumer.rs` carries the scratch-consumer `spec:` comment stacked above the newly inserted `packed_repository`, leaving `consumer()` without its pointer; and `native/src/gates/audit_roster.rs` `GITLINK = "160000 "` restates `native/src/emit/install_size.rs` `GITLINK = "160000"`.
@@ -1274,4 +1266,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - init-gates-dir-knob
 - init-doctrine-only-mode
 - update-notice-limit-two-sided
+- declined-seed-line-on-disk
 
