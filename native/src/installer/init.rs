@@ -3,7 +3,7 @@
 // committed, auditable source rather than something resolved at their build time.
 use crate::programs;
 use super::selection::{self, Selection};
-use super::{lock, payload_recipe, personal, profile, recipe, refuse, workflow, Package, Refusal, GATES_DIR, QUEUE_FILE, WORKFLOW_DIR};
+use super::{lock, payload_recipe, personal, profile, recipe, refuse, workflow, Package, Refusal, QUEUE_FILE, WORKFLOW_DIR};
 use crate::{exit, install, sha256, toolfloor};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
@@ -354,13 +354,14 @@ fn unlisted_members(
     kept: &str,
     planned: &str,
     dropped: &BTreeSet<String>,
+    gates_dir: &str,
 ) -> Vec<payload_recipe::Unlisted> {
     let payload_kits = profile::payload_kits(&pkg.root);
     let roots: Vec<String> = payload_kits
         .iter()
         .map(|k| pkg.payload.join(k).to_string_lossy().into_owned())
         .collect();
-    let dirs = crate::registry::resolve_dirs(&root.join(GATES_DIR).to_string_lossy(), &roots);
+    let dirs = crate::registry::resolve_dirs(&root.join(gates_dir).to_string_lossy(), &roots);
     payload_recipe::unlisted(kept, planned, dropped)
         .into_iter()
         .map(|gate| match crate::registry::resolve_at(&gate, &dirs) {
@@ -537,6 +538,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     let root = super::required_root(
         "the vendored source is meant to be committed, which is what makes it auditable. Run 'git init' first, or run init inside the repository you want governed.",
     )?;
+    let gates_dir = super::gates_dir()?;
     if let Some(reason) = source_tree(&root, &profile::payload_kits(&pkg.root)) {
         return Err(refuse(
             reason,
@@ -674,8 +676,8 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         .unwrap_or_default()
         .to_string_lossy()
         .into_owned();
-    let artifact_dest = format!("{}/{}", GATES_DIR, artifact_name);
-    let seam = format!("{}/{}", GATES_DIR, payload_recipe::PLACEMENT_SEAM);
+    let artifact_dest = format!("{}/{}", gates_dir, artifact_name);
+    let seam = format!("{}/{}", gates_dir, payload_recipe::PLACEMENT_SEAM);
     // spec: installer/SPEC.md §The update notice — the upstream an installed tree probes is the
     // package's own repository URL, so the crate carries no project URL
     let upstream = read_package_field(pkg, &["repository", "url"]);
@@ -688,7 +690,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     let seam_retire = payload_recipe::lines_for(&prior_recipes, payload_recipe::PLACEMENT_SEAM);
     let mut composed: Vec<(String, String)> = Vec::new();
     for kit in &kits {
-        for (src, dest) in recipe::config_seam_plan(&pkg.payload.join(kit), GATES_DIR) {
+        for (src, dest) in recipe::config_seam_plan(&pkg.payload.join(kit), &gates_dir) {
             if payload_recipe::touches(&recipes, file_name(&dest)).is_empty() {
                 continue;
             }
@@ -711,7 +713,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     // spec: installer/SPEC.md §doctor — the gate set unites the registry this run will write with
     // an on-disk registry
     let mut gates: Vec<String> = registered(&planned_registry);
-    if let Ok(text) = std::fs::read_to_string(root.join(GATES_DIR).join("gates.list")) {
+    if let Ok(text) = std::fs::read_to_string(root.join(&gates_dir).join("gates.list")) {
         gates.extend(crate::registry::members(&text).iter().map(|m| m.trim().to_string()));
     }
     // spec: installer/SPEC.md §init — doctor is the last precondition and nothing is vendored yet,
@@ -736,7 +738,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         gates,
         derived,
     };
-    let verdict = super::doctor::diagnose(Some(&selection), super::doctor::Caller::Init);
+    let verdict = super::doctor::diagnose(Some(&selection), super::doctor::Caller::Init, &gates_dir);
     if verdict.code != 0 {
         eprint!("{}{}", verdict.out, verdict.err);
         return Err(refuse(
@@ -752,7 +754,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     let artifact_digest = sha256::file_hex(&pkg.artifact)
         .map_err(|e| refuse(format!("could not hash the gate binary: {}", e), "", exit::INPUT))?;
 
-    let gates_list = format!("{}/gates.list", GATES_DIR);
+    let gates_list = format!("{}/gates.list", gates_dir);
     if personal {
         let planned = planned_paths(pkg, &root, &registered(&planned_registry), &kits, &[&gates_list, &artifact_dest, &seam], &chosen.without_seeds)?;
         let tracked = personal::tracked(&root, &planned)
@@ -782,7 +784,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     // loop's own refusal
     let carried: Vec<String> = kits.iter().filter(|k| pkg.payload.join(k).is_dir()).cloned().collect();
     for dest in planned_paths(pkg, &root, &registered(&planned_registry), &carried, &[&gates_list, &artifact_dest, &seam], &chosen.without_seeds)? {
-        if !crate::walk::under(GATES_DIR, &dest) && !kits.iter().any(|k| crate::walk::under(k, &dest)) {
+        if !crate::walk::under(&gates_dir, &dest) && !kits.iter().any(|k| crate::walk::under(k, &dest)) {
             continue;
         }
         let link = super::link_below(&root, &dest).map_err(|e| refuse(format!("could not read where {} lands: {}", dest, e), "", exit::INPUT))?;
@@ -841,7 +843,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     }
 
     if !f.dry {
-        let _ = std::fs::create_dir_all(root.join(GATES_DIR));
+        let _ = std::fs::create_dir_all(root.join(&gates_dir));
         if !personal {
             let _ = std::fs::create_dir_all(root.join(WORKFLOW_DIR));
         }
@@ -874,14 +876,14 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
                 &add,
                 &drops,
                 &[],
-                &unlisted_members(pkg, &root, &kits, &kept, &planned_registry, &dropped),
+                &unlisted_members(pkg, &root, &kits, &kept, &planned_registry, &dropped, &gates_dir),
             );
         }
     }
 
     for kit in &kits {
         let kit_payload = pkg.payload.join(kit);
-        for (src, dest) in recipe::config_seam_plan(&kit_payload, GATES_DIR) {
+        for (src, dest) in recipe::config_seam_plan(&kit_payload, &gates_dir) {
             // spec: installer/SPEC.md §Payload recipes — a seam a recipe writes into lands as the
             // text composed and checked above; a kept one is reported with the lines it lacks
             match composed.iter().find(|(d, _)| *d == dest) {
@@ -1243,7 +1245,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         println!("  help: re-run with --force to take the packaged version.\n");
     }
     print_outside_selection(&outside, &chosen);
-    update_check_statement(&root);
+    update_check_statement(&root, &gates_dir);
 
     let phrase = profile_phrase(&profile_name, &profile_kits, &kits);
     if personal {
@@ -1424,13 +1426,14 @@ fn registered(registry: &str) -> Vec<String> {
 fn planned_paths(pkg: &Package, root: &Path, members: &[String], kits: &[String], fixed: &[&str], declined: &[String]) -> Result<Vec<String>, Refusal> {
     let mut out: Vec<String> = fixed.iter().map(|p| p.to_string()).collect();
     out.push(lock::FILE.to_string());
+    let gates_dir = super::gates_dir()?;
     let agent = agent_for(root, kits)?;
     for kit in kits {
         let kit_payload = pkg.payload.join(kit);
         for rel in super::files_under(&kit_payload).map_err(|e| refuse(e, "", exit::INPUT))? {
             out.push(format!("{}/{}", kit, rel));
         }
-        out.extend(recipe::config_seam_plan(&kit_payload, GATES_DIR).into_iter().map(|(_, dest)| dest));
+        out.extend(recipe::config_seam_plan(&kit_payload, &gates_dir).into_iter().map(|(_, dest)| dest));
         let at = recipe::At { dry: true, declined, agent: &agent };
         for s in recipe::seed(kit, &kit_payload, root, &at).map_err(|e| refuse(e, "", exit::TOOL))? {
             match s {
@@ -1452,15 +1455,15 @@ fn planned_paths(pkg: &Package, root: &Path, members: &[String], kits: &[String]
 
 // spec: installer/SPEC.md §The update notice — the check is stated on every run that leaves it probing,
 // read off the seam this run wrote, since that is what the installed tree will resolve
-fn update_check_statement(root: &Path) {
-    let gates = root.join(GATES_DIR).display().to_string();
+fn update_check_statement(root: &Path, gates_dir: &str) {
+    let gates = root.join(gates_dir).display().to_string();
     let s = crate::emit::update_notice::Settings::resolve(|k| crate::knobs::wire_in(root, &gates, k));
     if s.probes(root) {
         println!(
             "update check: {}, with git ls-remote against {}, which shows that host your IP address; set GATE_SDK_UPDATE_CHECK = off in {}/{} to turn it off.\n",
             s.interval_word,
             s.upstream,
-            GATES_DIR,
+            gates_dir,
             payload_recipe::PLACEMENT_SEAM
         );
     }
@@ -1513,7 +1516,7 @@ fn run_vendored(
 // spec: installer/SPEC.md §init — a projection's path is its knob's, resolved from the gates
 // directory's knob files as the battery run at the root resolves it
 fn knob_at(root: &Path, knob: &str) -> Result<String, Refusal> {
-    let gates = root.join(GATES_DIR).to_string_lossy().into_owned();
+    let gates = root.join(super::gates_dir()?).to_string_lossy().into_owned();
     crate::knobs::wire_in(root, &gates, knob).map_err(|e| refuse(format!("{} does not resolve: {}", knob, e), "", exit::REFUSED))
 }
 
@@ -1715,7 +1718,8 @@ mod tests {
     }
 
     // spec: installer/SPEC.md §init — a re-run writes and records the projection where the
-    // consumer's knob file puts it, the payload's layout answering only while no file sets one
+    // consumer's knob file puts it, the payload's layout answering only while no file sets one, and
+    // that file is read under the gates directory `GATE_SDK_GATES_DIR` names, never a rooted one
     #[test]
     fn a_projection_lands_at_the_consumers_knob_and_owns_only_a_tree_path() {
         let env = crate::knobenv::lock();
@@ -1725,17 +1729,28 @@ mod tests {
         }
         let root = std::env::temp_dir().join(format!("cw-init-knob-{}", std::process::id()));
         std::fs::remove_dir_all(&root).ok();
-        std::fs::create_dir_all(root.join(GATES_DIR)).expect("cannot make the scratch gates dir");
+        std::fs::create_dir_all(root.join(crate::installer::GATES_DIR)).expect("cannot make the scratch gates dir");
         let at = |k: &str| knob_at(&root, k).ok();
 
         let default = at(knob).unwrap_or_else(|| panic!("{} did not resolve", knob));
-        assert!(crate::walk::under(GATES_DIR, &default), "{} defaulted to {}", knob, default);
+        assert!(crate::walk::under(crate::installer::GATES_DIR, &default), "{} defaulted to {}", knob, default);
         std::fs::write(
-            root.join(GATES_DIR).join("gate-sdk-config.knobs"),
+            root.join(crate::installer::GATES_DIR).join("gate-sdk-config.knobs"),
             "GATE_SDK_GRAPH_ARTIFACT = docs/graph.html\n",
         )
         .expect("cannot write the scratch knob file");
         assert_eq!(at(knob), Some("docs/graph.html".to_string()));
+        std::fs::create_dir_all(root.join("tools")).expect("cannot make the configured gates dir");
+        std::fs::write(root.join("tools").join("gate-sdk-config.knobs"), "GATE_SDK_GRAPH_ARTIFACT = site/graph.html\n")
+            .expect("cannot write the configured knob file");
+        env.set("GATE_SDK_GATES_DIR", "tools/");
+        assert_eq!(super::super::gates_dir().ok().as_deref(), Some("tools"));
+        assert_eq!(at(knob), Some("site/graph.html".to_string()));
+        for bad in ["/abs", "../up"] {
+            env.set("GATE_SDK_GATES_DIR", bad);
+            assert!(super::super::gates_dir().is_err(), "{} was taken as a gates dir", bad);
+        }
+        env.remove("GATE_SDK_GATES_DIR");
 
         assert_eq!(in_tree(&root, "docs/graph.html"), Some("docs/graph.html".to_string()));
         let inside = root.join("docs").join("graph.html").to_string_lossy().into_owned();

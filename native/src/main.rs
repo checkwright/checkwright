@@ -305,8 +305,8 @@ fn main() {
     }
 
     // spec: installer/SPEC.md §The verbs — the adopter verbs, resolved before the registry
-    // lookup and absent from `--list` like the arms around them. Each takes every value as argv and
-    // reads no knob: the caller is the bootstrap, not assumed to be a POSIX shell.
+    // lookup and absent from `--list` like the arms around them. Each takes its options as argv,
+    // never a shell variable: the caller is the bootstrap, not assumed to be a POSIX shell.
     if let Some(verb) = installer::VERBS.iter().find(|(flag, _)| *flag == first) {
         exit(verb.1(&argv[1..]));
     }

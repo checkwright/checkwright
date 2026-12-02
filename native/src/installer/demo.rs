@@ -1,7 +1,7 @@
 // spec: installer/SPEC.md §demo — the adoption arc run out of the package's own payload into a
 // scratch repository of its own: install, a clean battery, a caught done claim, the claim
 // withdrawn. Exit status is the verdict: 0 every act held, 1 an act did not, 2 no harness.
-use super::{GATES_DIR, Package, QUEUE_FILE, STATE_FILE};
+use super::{Package, QUEUE_FILE, STATE_FILE};
 use crate::exit;
 use crate::walkthrough::{self as show, banner, ends_with_newline, say, Scratch};
 use crate::{proc, programs};
@@ -308,7 +308,7 @@ fn install(pkg: &Package, repo: &Path) -> Result<(), Outcome> {
 // spawned there: the subject is the installed consumer's own door, not this process's registry
 fn battery(pkg: &Package, repo: &Path) -> Result<(i32, String), Outcome> {
     let name = pkg.artifact.file_name().unwrap_or_default().to_string_lossy().into_owned();
-    let door = repo.join(GATES_DIR).join(name);
+    let door = repo.join(super::gates_dir().map_err(|r| refuse(r.message))?).join(name);
     let m = proc::run_merged_in(
         &programs::CHECKWRIGHT_GATES.at(door.to_string_lossy().into_owned()),
         &["--run"],

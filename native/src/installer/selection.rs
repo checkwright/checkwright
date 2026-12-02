@@ -1,6 +1,6 @@
 // spec: installer/SPEC.md §Selecting kits and gates — the adopter's adjustments to a profile's kit
 // set and registry, read from argv or the manifest as data, so no kit or gate name enters the crate
-use super::{payload_recipe, profile, recipe, refuse, workflow, Refusal, GATES_DIR, QUEUE_FILE};
+use super::{payload_recipe, profile, recipe, refuse, workflow, Refusal, QUEUE_FILE};
 use crate::exit;
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -105,12 +105,12 @@ pub fn kit_set(pkg_root: &Path, profile_kits: &[String], s: &Selection) -> Vec<S
         .collect()
 }
 
-fn resolve_dirs(pkg_root: &Path, root: &Path, kits: &[String]) -> Vec<String> {
+fn resolve_dirs(pkg_root: &Path, root: &Path, gates_dir: &str, kits: &[String]) -> Vec<String> {
     let roots: Vec<String> = kits
         .iter()
         .map(|k| pkg_root.join("payload").join(k).to_string_lossy().into_owned())
         .collect();
-    crate::registry::resolve_dirs(&root.join(GATES_DIR).to_string_lossy(), &roots)
+    crate::registry::resolve_dirs(&root.join(gates_dir).to_string_lossy(), &roots)
 }
 
 fn shipped_gates(pkg_root: &Path, kits: &[String]) -> Vec<String> {
@@ -167,12 +167,13 @@ pub fn check(pkg_root: &Path, root: &Path, kits: &[String], s: &Selection) -> Re
             exit::REFUSED,
         ));
     }
-    let dirs = resolve_dirs(pkg_root, root, kits);
+    let gates_dir = super::gates_dir()?;
+    let dirs = resolve_dirs(pkg_root, root, &gates_dir, kits);
     let carried = || {
         format!(
             "the selected kits ship: {} — or add a gate of your own to {}/",
             shipped_gates(pkg_root, kits).join(" "),
-            GATES_DIR
+            gates_dir
         )
     };
     for g in &s.with_gates {
@@ -196,7 +197,7 @@ pub fn check(pkg_root: &Path, root: &Path, kits: &[String], s: &Selection) -> Re
     }
     if let Some(g) = s.without_gates.iter().find(|g| crate::registry::resolve(g, &dirs).is_none()) {
         return Err(refuse(
-            format!("--without-gate {} names no gate a selected kit ships or {}/ carries", g, GATES_DIR),
+            format!("--without-gate {} names no gate a selected kit ships or {}/ carries", g, gates_dir),
             carried(),
             exit::REFUSED,
         ));
@@ -306,7 +307,7 @@ mod tests {
     fn a_selection_the_run_cannot_honour_is_refused_at_exit_2() {
         let dir = package("refuse");
         let root = dir.join("consumer");
-        write(&root, &format!("{}/{}.sh", GATES_DIR, gate("mine")), "#!/bin/sh\n");
+        write(&root, &format!("{}/{}.sh", crate::installer::GATES_DIR, gate("mine")), "#!/bin/sh\n");
         let kits = names(&["a-kit", "b-kit"]);
         let refused = |s: Selection| check(&dir, &root, &kits, &s).expect_err("a selection passed").code;
         let sel = |wk: &[&str], wok: &[&str], wg: &[String], wog: &[String]| Selection {

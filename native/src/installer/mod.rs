@@ -58,10 +58,9 @@ pub const FLAGS: &[(&str, &[&str])] = &[
 ];
 
 // spec: installer/SPEC.md §What init seeds — the consumer-layout names the verbs write against,
-// which are the owning kits' own defaults, held here because a second verb reads what init wrote:
-// uninstall trims the agent file, demo stages its claim in the queue and state file.
-// consumer-value-exempt: the layout init writes a new tree against (installer/SPEC.md §What init seeds)
-pub const GATES_DIR: &str = "scripts";
+// the owning kits' defaults, held here because a second verb reads what init wrote; the gates
+// directory here is a scratch consumer's, and a verb on a real tree reads `gates_dir`
+pub const GATES_DIR: &str = crate::knobs::GATES_DIR_DEFAULT;
 // spec: installer/SPEC.md §Profiles — the payload's one reserved sibling of the kit roots: the
 // packer writes the prebuilt binaries there, so it is a payload directory that is not a kit
 pub const ARTIFACT_DIR: &str = "artifact";
@@ -127,11 +126,17 @@ pub fn seam_binary(root: &std::path::Path, seam: &str) -> Option<String> {
 // spec: installer/SPEC.md §What init seeds — the agent file is the consumer's `DOCTRINE_KIT_AGENT_FILE`,
 // resolved as the battery at the root resolves it, and held to a path inside the tree
 pub fn agent_file(root: &Path) -> Result<String, Refusal> {
-    let gates = root.join(GATES_DIR).to_string_lossy().into_owned();
+    let gates = root.join(gates_dir()?).to_string_lossy().into_owned();
     let name = "DOCTRINE_KIT_AGENT_FILE";
     let value = crate::knobs::wire_in(root, &gates, name)
         .map_err(|e| refuse(format!("{} does not resolve: {}", name, e), "", exit::REFUSED))?;
     tree_relative(name, &value)
+}
+
+// spec: installer/SPEC.md §What init seeds — the gates directory is the consumer's
+// `GATE_SDK_GATES_DIR`, read from the environment as the battery reads it, held inside the tree
+pub fn gates_dir() -> Result<String, Refusal> {
+    tree_relative("GATE_SDK_GATES_DIR", &crate::knobs::gates_dir())
 }
 
 // spec: installer/SPEC.md §What init seeds — a layout knob names a path inside the tree, so an

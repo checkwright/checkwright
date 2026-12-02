@@ -200,14 +200,6 @@ Adopter-asked, target v0.66.0, the first slice of [kit-adopt-arms](#kit-adopt-ar
 
 ## Technical Debt
 
-### init-gates-dir-knob
-
-`init` writes its registry under the installer's fixed `GATES_DIR`, `scripts/`, ignoring `GATE_SDK_GATES_DIR`, so a consumer with its own gates dir gets a second registry. Adopter-asked, target v0.64.0.
-
-**Deliverable:** debt: init resolves the gates dir through the consumer's knob, with an installer-smoke case. Pairs with `init-agent-file-knob`.
-
-**Cost while deferred:** such a consumer merges two registries by hand. About half a build session, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: `GATES_DIR` is a constant every init path joins, the knob read only to clear it in a test. Owner lookup: `GATES_DIR`, `gates dir` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
-
 ### update-notice-limit-two-sided
 
 installer/SPEC.md §The update notice's honest limit says an `insteadOf` rewrite or ssh alias errs toward no probe, but it errs both ways: a remote configured on github.com and rewritten to an internal host still admits the probe, since `native/src/remote_host.rs` reads the configured URL. The same one-sided wording sits in §What init seeds for the CI seed.
@@ -1297,4 +1289,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - validate-concurrent-with-ci
 - init-agent-file-knob
 - installer-queue-seed-keying
+- init-gates-dir-knob
 

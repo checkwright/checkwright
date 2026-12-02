@@ -1,7 +1,7 @@
 // spec: installer/SPEC.md §What init seeds — the crate's owner of the per-kit install recipe:
 // the starting gate roster a kit registers in a fresh consumer, and the seam surfaces those gates
 // need. Two output channels, and the difference between them is who writes the file.
-use super::{GATES_DIR, STATE_FILE, WORKFLOW_DIR};
+use super::{STATE_FILE, WORKFLOW_DIR};
 use std::path::Path;
 
 // spec: installer/SPEC.md §What init seeds — seed what is absent, plan what must be claimed: a
@@ -262,7 +262,7 @@ fn seed_in(kit: &str, kit_payload: &Path, root: Option<&Path>, at: &At) -> Resul
             if src.is_file() {
                 out.push(Seeded::Plan(
                     src.to_string_lossy().into_owned(),
-                    format!("{}/msg-patterns.list", GATES_DIR),
+                    format!("{}/msg-patterns.list", super::gates_dir().map_err(|r| r.message)?),
                 ));
             }
         }

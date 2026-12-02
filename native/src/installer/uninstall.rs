@@ -1,7 +1,7 @@
 // spec: installer/SPEC.md §uninstall — reverses an install against the roster init recorded and
 // nothing else: an entry still at what init wrote is removed, one edited since is kept and
 // reported, and the manifest is narrowed over the survivors rather than deleted.
-use super::{lock, refuse, Refusal, GATES_DIR};
+use super::{lock, refuse, Refusal};
 use crate::exit;
 use std::collections::BTreeSet;
 
@@ -202,7 +202,7 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
     } else {
         super::seam_binary(
             &root,
-            &manifest.own_file(&format!("{}/gate-sdk-config.knobs", GATES_DIR)),
+            &manifest.own_file(&format!("{}/gate-sdk-config.knobs", super::gates_dir()?)),
         )
     };
     let (remove_set, keep, gone) = partition(rows, artifact.as_deref(), f.force);

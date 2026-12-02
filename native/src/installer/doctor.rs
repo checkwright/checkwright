@@ -1,7 +1,7 @@
 // spec: installer/SPEC.md §doctor — renders the toolchain floor as an exit status so `init` and a
 // CI step can gate on the verdict without parsing a report. The roster is the crate's own
 // (context-kit/SPEC.md §bin/env-probe), because at init time nothing is vendored in the tree yet.
-use super::{lock, GATES_DIR};
+use super::lock;
 use crate::exit;
 use crate::toolfloor::{self, Owing, Selection, Verdict as Floor};
 use crate::{proc, programs, sha256};
@@ -284,8 +284,8 @@ fn here() -> std::path::PathBuf {
 }
 
 // spec: installer/SPEC.md §The manifest — the registry a battery under `base` runs from: the recorded row, else `<gates-dir>/gates.list` on disk, an exact path and never a search; the flag is whether init recorded it
-pub(super) fn registry_path(manifest: &lock::Manifest, base: &std::path::Path) -> Option<(String, bool)> {
-    let rel = format!("{}/gates.list", GATES_DIR);
+pub(super) fn registry_path(manifest: &lock::Manifest, base: &std::path::Path, gates_dir: &str) -> Option<(String, bool)> {
+    let rel = format!("{}/gates.list", gates_dir);
     let list = manifest.own_file(&rel);
     if !list.is_empty() {
         return Some((list, true));
@@ -295,12 +295,12 @@ pub(super) fn registry_path(manifest: &lock::Manifest, base: &std::path::Path) -
 
 // spec: installer/SPEC.md §doctor — bare doctor's selection is the install's own: the manifest's
 // kit set and the members of its registry. No install, or a residue, selects nothing.
-fn installed_selection(root: &std::path::Path) -> Option<Selection> {
+fn installed_selection(root: &std::path::Path, gates_dir: &str) -> Option<Selection> {
     let manifest = lock::Manifest::read(&lock::path(root)).filter(lock::Manifest::schema_ok)?;
     if manifest.field("version").is_empty() {
         return None;
     }
-    let gates = match registry_path(&manifest, root) {
+    let gates = match registry_path(&manifest, root, gates_dir) {
         None => Vec::new(),
         Some((list, _)) => std::fs::read_to_string(root.join(&list))
             .map(|t| crate::registry::members(&t).iter().map(|m| m.trim().to_string()).collect())
@@ -373,7 +373,7 @@ pub(super) fn hooks_finding(read: &Result<(bool, Vec<String>), String>) -> Strin
     }
 }
 
-pub fn diagnose(selection: Option<&Selection>, caller: Caller) -> Report {
+pub fn diagnose(selection: Option<&Selection>, caller: Caller, gates_dir: &str) -> Report {
     let mut out = String::new();
     let mut err = String::new();
     let mut artifact_finding = String::new();
@@ -454,7 +454,7 @@ pub fn diagnose(selection: Option<&Selection>, caller: Caller) -> Report {
             // spec: installer/SPEC.md §doctor — the registry this tree's battery runs from is
             // named rather than left implicit: it is the one install fact the identity fields do
             // not carry, and a report resolving the wrong file would say nothing about which.
-            let registry = registry_path(&manifest, &root);
+            let registry = registry_path(&manifest, &root, gates_dir);
             match &registry {
                 None => {
                     let _ = writeln!(out, "  {:<12} none recorded — re-run init", "registry");
@@ -477,7 +477,7 @@ pub fn diagnose(selection: Option<&Selection>, caller: Caller) -> Report {
             // after install, and the path comes from the knob that owns it, not a stored copy.
             let (target, digest) = manifest.artifact();
             if !target.is_empty() {
-                let seam = manifest.own_file(&format!("{}/gate-sdk-config.knobs", GATES_DIR));
+                let seam = manifest.own_file(&format!("{}/gate-sdk-config.knobs", gates_dir));
                 let bin = super::seam_binary(&root, &seam);
                 // spec: installer/SPEC.md §doctor — an artifact finding reports without setting
                 // the verdict, deliberately: the status is the toolchain contract init gates on, so
@@ -539,7 +539,11 @@ pub fn run(args: &[String]) -> i32 {
     if let Some(outcome) = super::help_only(args, USAGE) {
         return super::finish("doctor", outcome);
     }
-    let r = diagnose(installed_selection(&here()).as_ref(), Caller::Bare);
+    let gates_dir = match super::gates_dir() {
+        Ok(g) => g,
+        Err(r) => return super::finish("doctor", Err(r)),
+    };
+    let r = diagnose(installed_selection(&here(), &gates_dir).as_ref(), Caller::Bare, &gates_dir);
     print!("{}", r.out);
     if !r.err.is_empty() {
         eprint!("{}", r.err);

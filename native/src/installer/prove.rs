@@ -1,7 +1,7 @@
 // spec: installer/SPEC.md §prove — demo's done claim made on the adopter's own `HEAD`, in a clone of
 // its own: what the install configures, enforces and leaves inactive, the battery, the claim, and
 // the verdict as the exit status and the last line of stdout.
-use super::{demo, doctor, lock, workflow, GATES_DIR, QUEUE_FILE, STATE_FILE};
+use super::{demo, doctor, lock, workflow, QUEUE_FILE, STATE_FILE};
 use crate::exit;
 use crate::gates::task_path_claim::LISTS_KNOB;
 use crate::walkthrough::{self as show, Scratch};
@@ -112,6 +112,7 @@ fn prove(scratch: &mut Scratch) -> Outcome {
     // spec: installer/SPEC.md §prove — the preconditions, each refusing at exit 2 before the clone
     let root = step!(super::required_root("prove reads the repository it is run in; run it inside the repository `init` installed into.")
         .map_err(|r| refuse_with(r.message, r.help)));
+    let gates_dir = step!(super::gates_dir().map_err(|r| refuse_with(r.message, r.help)));
     let Ok(sha) = git(&root, &["rev-parse", "--verify", "-q", "HEAD^{commit}"]) else {
         return refuse_with("HEAD names no commit", "prove reads HEAD; run init and commit before proving.");
     };
@@ -145,7 +146,7 @@ fn prove(scratch: &mut Scratch) -> Outcome {
         step!(copy_install(&root, &clone, &manifest));
     }
 
-    let seam = manifest.own_file(&format!("{}/gate-sdk-config.knobs", GATES_DIR));
+    let seam = manifest.own_file(&format!("{}/gate-sdk-config.knobs", gates_dir));
     let Some(bin) = super::seam_binary(&clone, &seam) else {
         return refuse_with("HEAD carries no gate binary at the path GATE_SDK_NATIVE_BIN names", init_help);
     };
@@ -160,7 +161,7 @@ fn prove(scratch: &mut Scratch) -> Outcome {
 
     // spec: installer/SPEC.md §prove — the report: configured, enforced, inactive, then the note
     let door = super::init::command_token(&bin);
-    print!("{}", report(&root, &clone, &manifest, &door, personal));
+    print!("{}", report(&root, &clone, &manifest, &door, personal, &gates_dir));
 
     // spec: installer/SPEC.md §prove — both battery runs read the claim's files at the paths resolved
     // here, so an absolute knob rebased onto the clone is the file the battery reads
@@ -475,10 +476,10 @@ fn personal_not_held_help(manifest: &lock::Manifest) -> String {
     }
 }
 
-fn report(root: &Path, clone: &Path, manifest: &lock::Manifest, door: &str, personal: bool) -> String {
+fn report(root: &Path, clone: &Path, manifest: &lock::Manifest, door: &str, personal: bool, gates_dir: &str) -> String {
     let mut out = String::new();
     let kits: Vec<String> = manifest.field("kits").split_whitespace().map(String::from).collect();
-    let registry = doctor::registry_path(manifest, clone);
+    let registry = doctor::registry_path(manifest, clone, gates_dir);
     let list_text = registry.as_ref().and_then(|(list, _)| std::fs::read_to_string(clone.join(list)).ok());
     out.push_str("configured\n");
     let _ = writeln!(out, "  {:<12} {}", "profile", manifest.field("profile"));

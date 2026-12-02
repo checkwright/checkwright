@@ -109,8 +109,14 @@ impl Run {
     // spec: installer/SPEC.md §The consumer smoke — the battery or a front-end arm of the consumer
     // itself, through its vendored front-end under the arm's PATH
     pub(super) fn front_end(&self, cwd: &str, args: &[&str]) -> Result<proc::Merged, Outcome> {
+        self.front_end_with(cwd, args, &[])
+    }
+
+    pub(super) fn front_end_with(&self, cwd: &str, args: &[&str], extra: &[(String, String)]) -> Result<proc::Merged, Outcome> {
         let (program, argv) = front_end_argv(args);
-        merged_in(&program, &argv, &path_set(&self.run_path), cwd)
+        let mut set = path_set(&self.run_path);
+        set.extend(extra.iter().cloned());
+        merged_in(&program, &argv, &set, cwd)
     }
 }
 
