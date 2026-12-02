@@ -20,7 +20,7 @@
 
 ### macos-legs-non-blocking
 
-[spec: installer/SPEC.md]
+[spec: installer/SPEC.md] [drain-exempt: awaits the read of the 8cdf14a5d push's runs]
 
 A macOS arm64 runner-capacity stall, a job no hosted runner acquires, blocks every install-smoke leg: each leg `needs` the whole `native-artifacts` matrix, `aarch64-apple-darwin` included, so the stall holds the push-done read. On 2026-12-01 it cost three reruns on one run and one each on three more. Operator direction, 2026-12-01.
 
@@ -32,7 +32,7 @@ A macOS arm64 runner-capacity stall, a job no hosted runner acquires, blocks eve
 
 ### validate-reuses-ci-verdicts
 
-[spec: evidence-kit/SPEC.md] [roadmap: next/reliability] [roadmap-summary: A validate run reuses CI's suite verdicts for an identical tree instead of re-running them.]
+[spec: evidence-kit/SPEC.md] [roadmap: next/reliability] [roadmap-summary: A validate run reuses CI's suite verdicts for an identical tree instead of re-running them.] [drain-exempt: awaits the read of the 8cdf14a5d push's runs]
 
 Validate re-runs locally the suites CI just passed on the same commit, 24 minutes in installer-seed-pass. Operator-authorized, 2026-12-01: key each suite verdict on the tree and let `--run-validate` accept a green CI verdict for an identical tree instead of re-running the suite.
 
