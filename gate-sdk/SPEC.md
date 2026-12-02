@@ -123,6 +123,7 @@ The kit set defaults to gate-sdk plus every sibling directory holding a `checks/
 - `GATE_SDK_COMMIT_TYPES` (default `feat fix refactor perf docs test build ci chore style`): the shared commit-type roster (§check-commit-subject).
 - `GATE_SDK_COMMIT_SUBJECT_WIDTH` (default empty, no bound): the most characters a commit subject may carry (§check-commit-subject).
 - `GATE_SDK_COMMIT_BODY_WIDTH` (default empty, no bound): the most characters a commit body line may carry (§check-commit-subject).
+- `GATE_SDK_COMMIT_WIDTH_SPACELESS` (default `skip`): whether the body width bound skips a line holding no space (`skip`) or judges it (`judge`); a third value is refused (§check-commit-subject).
 - `GATE_SDK_IMAGE_PINNING` (default `off`): `on` holds a workflow's `container:` and service `image:` refs and a Docker action's `runs.image` to a digest, and a value other than the two refuses (§check-action-pinning).
 - `GATE_SDK_DOCKERFILES` (default empty): space-separated Dockerfile paths, relative to the scan root, whose `FROM` refs are held to a digest (§check-action-pinning).
 - `GATE_SDK_IMAGE_REFS` (default empty): space-separated `<file>:<key>` sources whose values are image refs held to a digest (§check-action-pinning).
@@ -4913,19 +4914,19 @@ It rides the `commit-msg` hook (`tier=commit-msg`) beside §check-commit-msg, ea
 
 The roster is `GATE_SDK_COMMIT_TYPES` (default `feat fix refactor perf docs test build ci chore style`), a whitespace-list row of gate-sdk's table. This gate and the evidence classifiers both key off commit types, ruled *share the roster, keep the mappings*. The roster's single home is gate-sdk's table, while drift-kit's kpi-task-split and the trajectory arm keep their own class mapping (feat against fix+refactor), a classification over roster tokens rather than a second roster.
 
-**Each bound, where set, holds the message's width.** The bounds are `GATE_SDK_COMMIT_SUBJECT_WIDTH` and `GATE_SDK_COMMIT_BODY_WIDTH`, each empty by default, which bounds nothing; a consumer sets the widths it holds, such as 72 and 72, and both modes apply them. A width is counted in Unicode scalar values, with the line feed and any carriage return excluded. The subject is the first line, and its bound exempts the four carve-outs the parse already passes. The body is every line after the first blank line, except four kinds of line:
+**Each bound, where set, holds the message's width.** The bounds are `GATE_SDK_COMMIT_SUBJECT_WIDTH` and `GATE_SDK_COMMIT_BODY_WIDTH`, each empty by default, which bounds nothing; a consumer sets the widths it holds, such as 72 and 72, and both modes apply them. A width is counted in Unicode scalar values, with the line feed and any carriage return excluded. The subject is the first line, and its bound exempts the four carve-outs the parse already passes. The body is every line after the first blank line, except these kinds of line:
 
 - **In hook mode, a line opening `#`**, since git's default cleanup strips it after the hook has read it. The range mode judges the stored message as it is, since a `-m` or `-F` commit keeps its `#` lines.
-- **A line holding no space**, since a URL or a path cannot be wrapped.
+- **A line holding no space, under `GATE_SDK_COMMIT_WIDTH_SPACELESS=skip`, the default**, since a URL or a path cannot be wrapped. Under `judge` such a line is bounded like any other, for a consumer whose convention moves a long URL to a reference line rather than exempting it. The setting changes nothing while `GATE_SDK_COMMIT_BODY_WIDTH` is empty, and the subject bound has no spaceless skip for it to reach.
 - **A trailer-shaped line (`<Token>: <value>`) after the body's last blank line**, the one under the subject where the body has no other, since git trailers are one line by definition.
 - **In hook mode, everything from a scissors line (`# ------------------------ >8 ------------------------`) on.** The range mode reads no scissors line.
 
-Each line over its bound is one finding, `<file>:<line>: <n> characters, over the <subject|body> width <w>`, and `<short-sha>:<line>: …` in the range mode; the help names the two knobs. A value that is not a positive integer refuses at exit 2, naming the knob.
+Each line over its bound is one finding, `<file>:<line>: <n> characters, over the <subject|body> width <w>`, and `<short-sha>:<line>: …` in the range mode; the help names the two width knobs and the spaceless setting. A width that is not a positive integer refuses at exit 2, naming the knob, and so does a spaceless setting other than `skip` or `judge`, before any line is judged.
 
 - **Why two knobs.** Common conventions bound the subject tighter than the body, and a consumer may hold one without the other.
 - **Why on this gate.** It is the message-shape gate, and `check-commit-msg` is the leak guard. Shape findings belong beside the parse.
 
-This repo binds both knobs empty in `scripts/gate-sdk-config.knobs`, as it binds the roster, so a move of a kit default moves no verdict here.
+This repo binds both widths empty and the spaceless setting to `skip` in `scripts/gate-sdk-config.knobs`, as it binds the roster, so a move of a kit default moves no verdict here.
 
 Edges match §check-commit-msg: a no-argument run is a clean skip, and a missing message-file argument is fail-closed (exit 2). The trigger is the roster's config home, gate-sdk's knob file as a derived couple (§The `# graph:` manifest), not a tree path.
 

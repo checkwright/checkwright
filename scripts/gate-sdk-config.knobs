@@ -57,6 +57,9 @@ GATE_SDK_COMMIT_SUBJECT_WIDTH =
 # spec: gate-sdk/SPEC.md §check-commit-subject — this repo binds the shipped body width, no bound, for the same reason
 GATE_SDK_COMMIT_BODY_WIDTH =
 
+# spec: gate-sdk/SPEC.md §check-commit-subject — this repo binds the shipped spaceless setting, skip: a kit default's move moves no verdict here (Policy-as-choice)
+GATE_SDK_COMMIT_WIDTH_SPACELESS = skip
+
 # spec: gate-sdk/SPEC.md §check-action-pinning — this repo binds the shipped image reading, off: it runs no container job, so a kit default's move moves no verdict here (Policy-as-choice)
 GATE_SDK_IMAGE_PINNING = off
 

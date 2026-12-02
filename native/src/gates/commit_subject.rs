@@ -81,7 +81,8 @@ fn print_help(roster: &str) {
 
 fn print_width_help() {
     println!("  help: rewrap each named line within its bound; the bounds are");
-    println!("        GATE_SDK_COMMIT_SUBJECT_WIDTH and GATE_SDK_COMMIT_BODY_WIDTH.");
+    println!("        GATE_SDK_COMMIT_SUBJECT_WIDTH and GATE_SDK_COMMIT_BODY_WIDTH, and");
+    println!("        GATE_SDK_COMMIT_WIDTH_SPACELESS selects whether a line holding no space is judged.");
 }
 
 fn roster() -> Result<String, i32> {
@@ -91,11 +92,13 @@ fn roster() -> Result<String, i32> {
     })
 }
 
-// spec: gate-sdk/SPEC.md §check-commit-subject — the two width bounds, `None` where unset
+// spec: gate-sdk/SPEC.md §check-commit-subject — the two width bounds, `None` where unset, and
+// whether the body bound judges a line holding no space
 #[derive(Clone, Copy, Default)]
 struct Bounds {
     subject: Option<usize>,
     body: Option<usize>,
+    judge_spaceless: bool,
 }
 
 impl Bounds {
@@ -103,6 +106,7 @@ impl Bounds {
         Ok(Bounds {
             subject: width_knob("GATE_SDK_COMMIT_SUBJECT_WIDTH")?,
             body: width_knob("GATE_SDK_COMMIT_BODY_WIDTH")?,
+            judge_spaceless: spaceless_knob()?,
         })
     }
 
@@ -131,6 +135,25 @@ fn width_knob(name: &str) -> Result<Option<usize>, i32> {
         eprintln!("check-commit-subject: {} must be a positive integer or empty, not '{}'", name, v);
         exit::REFUSED
     })
+}
+
+fn spaceless_knob() -> Result<bool, i32> {
+    let raw = walk::knob_scalar("GATE_SDK_COMMIT_WIDTH_SPACELESS").map_err(|e| {
+        eprintln!("check-commit-subject: {}", e);
+        exit::REFUSED
+    })?;
+    spaceless_value(&raw).map_err(|v| {
+        eprintln!("check-commit-subject: GATE_SDK_COMMIT_WIDTH_SPACELESS must be skip or judge, not '{}'", v);
+        exit::REFUSED
+    })
+}
+
+fn spaceless_value(raw: &str) -> Result<bool, &str> {
+    match raw.trim() {
+        "skip" => Ok(false),
+        "judge" => Ok(true),
+        v => Err(v),
+    }
 }
 
 fn width_value(raw: &str) -> Result<Option<usize>, &str> {
@@ -192,7 +215,7 @@ fn width_findings(text: &str, b: Bounds, hook: bool) -> Vec<(usize, usize, &'sta
     let trailers_from = judged.iter().rposition(|(_, l)| l.trim().is_empty()).map_or(0, |p| p + 1);
     for (k, (no, line)) in judged.iter().enumerate() {
         let n = line.chars().count();
-        if n <= w || !line.contains(' ') || (k >= trailers_from && trailer_shaped(line)) {
+        if n <= w || (!b.judge_spaceless && !line.contains(' ')) || (k >= trailers_from && trailer_shaped(line)) {
             continue;
         }
         out.push((*no, n, "body", w));
@@ -372,7 +395,7 @@ mod tests {
         assert!(!parses("feat: add a thing", "fix"));
     }
 
-    const AT_10: Bounds = Bounds { subject: Some(10), body: Some(10) };
+    const AT_10: Bounds = Bounds { subject: Some(10), body: Some(10), judge_spaceless: false };
 
     fn lines_over(text: &str, hook: bool) -> Vec<(usize, &'static str)> {
         width_findings(text, AT_10, hook).into_iter().map(|f| (f.0, f.2)).collect()
@@ -394,12 +417,15 @@ mod tests {
         assert_eq!(lines_over("fix: a long one", true), vec![(1, "subject")]);
     }
 
-    // spec: gate-sdk/SPEC.md §check-commit-subject — the skipped kinds: a spaceless line, a trailer
-    // after the body's last blank line, and the hook mode's `#` lines
+    // spec: gate-sdk/SPEC.md §check-commit-subject — the skipped kinds: a spaceless line under
+    // `skip`, a trailer after the body's last blank line, and the hook mode's `#` lines
     #[test]
     fn each_skipped_kind_of_line_is_not_judged() {
         let msg = "fix: a\n\nhttps://example.com/a/long/path\n\nSigned-off-by: A Long Name\n";
         assert!(lines_over(msg, false).is_empty());
+        let judged: Vec<usize> =
+            width_findings(msg, Bounds { judge_spaceless: true, ..AT_10 }, false).into_iter().map(|f| f.0).collect();
+        assert_eq!(judged, vec![3]);
         assert!(lines_over("fix: a\n\nSigned-off-by: A Long Name\n\nmore text here\n", false)
             .contains(&(3, "body")));
         assert!(lines_over("fix: a\n\n# a long comment line\n", true).is_empty());
@@ -430,5 +456,8 @@ mod tests {
         assert_eq!(width_value("+7"), Err("+7"));
         assert_eq!(width_value(" 72 "), Ok(Some(72)));
         assert_eq!(width_value(""), Ok(None));
+        assert_eq!(spaceless_value(" judge "), Ok(true));
+        assert_eq!(spaceless_value("skip"), Ok(false));
+        assert_eq!(spaceless_value("x"), Err("x"));
     }
 }

@@ -16,16 +16,6 @@
 
 ## New Features
 
-### commit-width-every-line
-
-[spec: SPEC-commit-width-spaceless.md]
-
-`check-commit-subject`'s body width bound skips a line holding no space, since a URL or a path cannot be wrapped (gate-sdk/SPEC.md §check-commit-subject). Adopter-asked, measured on its v0.64.0 adoption: its own check judges every line, so it cannot retire that check.
-
-**Deliverable:** design-pending, a feature: a consumer-selectable setting judging no-space lines too, off by default so today's skip stays the default, with a fixture case per value.
-
-**Cost while deferred:** the adopter keeps its own width check beside the gate. About a fifth of a build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Re-verified by reading the bound's four exempt kinds of line. Owner lookup: `no space`, `every line` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-subject.
-
 ### runner-member-env-prefix-strip
 
 [spec: SPEC-member-env-prefix.md]
@@ -1207,4 +1197,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - action-runs-image-pinning
 - image-pinning-config-ref
 - action-pinning-flow-comment
+- commit-width-every-line
 
