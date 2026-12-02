@@ -11,3 +11,4 @@ adopter-retire-pass align a5ee5984 2026-12-02 989d0d6be
 adopter-retire-pass build a4dfc580 2026-12-02 8dd13a59e
 adopter-retire-pass build ad5607a8 2026-12-02 52570854c
 adopter-retire-pass build aa307187 2026-12-02 c0e8ef31c
+adopter-retire-pass build a4de32e7 2026-12-02 5e87196bb
