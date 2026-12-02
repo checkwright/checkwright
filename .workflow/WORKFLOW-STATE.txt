@@ -8,3 +8,4 @@ adopter-retire-pass scope a6a5b64f 2026-12-02 ac59525f2
 adopter-retire-pass spec a5401129 2026-12-02 0f16fc7c0
 adopter-retire-pass spec a81b7cb6 2026-12-02 0906133d7
 adopter-retire-pass align a5ee5984 2026-12-02 989d0d6be
+adopter-retire-pass build a4dfc580 2026-12-02 8dd13a59e
