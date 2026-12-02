@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# spec: gate-sdk/SPEC.md §run-gates — `GATE_SDK_MEMBER_GIT_ENV` end to end through the front end: a
-# run aimed from outside the tree with GIT_DIR and GIT_WORK_TREE keeps a member's own repository its
-# own under `strip`, keeps today's leak under `inherit`, refuses a git directory discovery cannot
-# find, and refuses an unknown value. Run by the --run-gate-tests arm.
+# spec: gate-sdk/SPEC.md §run-gates — `GATE_SDK_MEMBER_GIT_ENV` and `GATE_SDK_MEMBER_TMP_ENV` end to
+# end through the front end: a run aimed from outside the tree with GIT_DIR and GIT_WORK_TREE keeps a
+# member's own repository its own under `strip`, keeps today's leak under `inherit`, drops every
+# `GIT_` name under `prefix`, refuses a git directory discovery cannot find, and refuses an unknown
+# value; a named temp variable lands under the run scratch and a `GIT_` one refuses. Run by the
+# --run-gate-tests arm.
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
 
@@ -16,8 +18,8 @@ trap 'rm -rf "$scratch"' EXIT
 fails=0
 fail() { echo "FAIL [$1]: $2"; [[ -n "${3:-}" ]] && printf '%s\n' "$3"; fails=$((fails + 1)); }
 
-repo="$scratch/repo" gates="$scratch/gates" away="$scratch/away"
-mkdir -p "$repo" "$gates" "$away"
+repo="$scratch/repo" gates="$scratch/gates" zgates="$scratch/zgates" away="$scratch/away"
+mkdir -p "$repo" "$gates" "$zgates" "$away"
 printf 'a\n' > "$repo/a.txt"
 git -C "$repo" init -q
 git -C "$repo" add -A
@@ -32,16 +34,28 @@ git -C "$repo" -c user.name=t -c user.email=t@e.invalid commit -qm base
   printf 'echo "own=$(git -C "$own" rev-parse --absolute-git-dir)"\n'
   printf 'echo "M: clean (committed)"\n'
 } > "$gates/m.sh"
-chmod +x "$gates/m.sh"
-printf 'm\n' > "$gates/gates.list"
+# spec: gate-sdk/SPEC.md §run-gates — the second member writes nothing to git, since `prefix` drops
+# the suite's hermetic git configuration
+{ printf '#!/usr/bin/env bash\n'
+  printf '# graph: couples=a.txt dir=one valve=none tier=precommit\n'
+  printf 'touch "%s/ran"\n' "$scratch"
+  printf 'echo "zz=${GIT_ZZ-unset}"\n'
+  printf 'echo "cache=${XDG_CACHE_HOME-unset}"\n'
+  printf 'echo "Z: clean (printed)"\n'
+} > "$zgates/z.sh"
+cp "$zgates/z.sh" "$gates/z.sh"
+chmod +x "$gates/m.sh" "$gates/z.sh" "$zgates/z.sh"
+printf 'm\nz\n' > "$gates/gates.list"
+printf 'z\n' > "$zgates/gates.list"
 
-# spec: gate-sdk/SPEC.md §run-gates — the front end aimed from $away by the two locators, and its
-# stdout+stderr in $out
+# spec: gate-sdk/SPEC.md §run-gates — the front end aimed from $away by the two locators with GIT_ZZ
+# exported, over the registry in $4 (default $gates) under the temp list in $5, its stdout+stderr in $out
 aimed() {
-    local dir="$1" tree="$2" value="$3"
+    local dir="$1" tree="$2" value="$3" reg="${4:-$gates}" tmp_env="${5:-}"
     rm -f "$scratch/ran"
-    out="$(cd "$away" && env GIT_DIR="$dir" GIT_WORK_TREE="$tree" GATE_SDK_MEMBER_GIT_ENV="$value" GATE_SDK_VERBOSE=1 \
-        GATE_SDK_GATES_DIR="$gates" GATE_SDK_KIT_DIRS="$gates" GATE_SDK_TMP_DIR="$scratch/tmp" bash "$RUN" --run 2>&1)"
+    out="$(cd "$away" && env GIT_DIR="$dir" GIT_WORK_TREE="$tree" GIT_ZZ=1 GATE_SDK_MEMBER_GIT_ENV="$value" \
+        GATE_SDK_MEMBER_TMP_ENV="$tmp_env" GATE_SDK_VERBOSE=1 \
+        GATE_SDK_GATES_DIR="$reg" GATE_SDK_KIT_DIRS="$reg" GATE_SDK_TMP_DIR="$scratch/tmp" bash "$RUN" --run 2>&1)"
 }
 
 objects() { find "$repo/.git/objects" -type f | grep -c ''; }
@@ -53,6 +67,22 @@ aimed "$repo/.git" "$repo" strip; rc=$?
 [[ "$(git -C "$repo" log -1 --format=%s)" == base ]] || fail "strip" "the aimed repository gained the member's commit"
 [[ ! -e "$repo/.git/index.lock" ]] || fail "strip" "the aimed repository holds an index.lock"
 [[ "$(objects)" -eq "$before" ]] || fail "strip" "the aimed repository gained an object"
+[[ "$out" == *"zz=1"* ]] || fail "strip" "strip removed a GIT_ name outside the locators" "$out"
+
+aimed "$repo/.git" "$repo" prefix "$zgates"; rc=$?
+[[ "$rc" -eq 0 ]] || fail "prefix" "expected exit 0, got $rc" "$out"
+[[ "$out" == *"zz=unset"* ]] || fail "prefix" "an exported GIT_ZZ reached the member" "$out"
+[[ "$(git -C "$repo" log -1 --format=%s)" == base && "$(objects)" -eq "$before" ]] \
+    || fail "prefix" "the aimed repository moved" "$out"
+
+aimed "$repo/.git" "$repo" inherit "$zgates" XDG_CACHE_HOME; rc=$?
+[[ "$rc" -eq 0 ]] || fail "tmp-env" "expected exit 0, got $rc" "$out"
+[[ "$out" == *"cache=$scratch/tmp/"* ]] || fail "tmp-env" "XDG_CACHE_HOME does not lie under the run scratch" "$out"
+
+aimed "$repo/.git" "$repo" inherit "$zgates" GIT_DIR; rc=$?
+[[ "$rc" -eq 2 ]] || fail "tmp-env-git" "expected exit 2, got $rc" "$out"
+[[ "$out" == *"GATE_SDK_MEMBER_TMP_ENV names GIT_DIR"* ]] || fail "tmp-env-git" "the refusal does not name the knob" "$out"
+[[ ! -e "$scratch/ran" ]] || fail "tmp-env-git" "a member ran before the refusal"
 
 aimed "$repo/.git" "$repo" inherit; rc=$?
 [[ "$rc" -eq 0 ]] || fail "inherit" "expected exit 0, got $rc" "$out"
@@ -70,9 +100,9 @@ aimed "$bare" "$wt" strip; rc=$?
 
 aimed "$repo/.git" "$repo" strpi; rc=$?
 [[ "$rc" -eq 2 ]] || fail "value" "expected exit 2, got $rc" "$out"
-[[ "$out" == *"GATE_SDK_MEMBER_GIT_ENV must be inherit|strip (got 'strpi')"* ]] || fail "value" "the refusal does not name the knob" "$out"
+[[ "$out" == *"GATE_SDK_MEMBER_GIT_ENV must be inherit|strip|prefix (got 'strpi')"* ]] || fail "value" "the refusal does not name the knob" "$out"
 [[ ! -e "$scratch/ran" ]] || fail "value" "a member ran before the refusal"
 
 [[ "$fails" -eq 0 ]] || { echo "run-locators.test: $fails assertion(s) failed"; exit 1; }
-echo "run-locators.test: clean (strip kept the member's commit in its own repository and the aimed one untouched, inherit passed the locators through, a bare git directory and an unknown value refused at exit 2 with no member run)"
+echo "run-locators.test: clean (strip kept the member's commit in its own repository and the aimed one untouched and let GIT_ZZ through, prefix dropped it, a named temp variable landed under the run scratch and a GIT_ one refused, inherit passed the locators through, a bare git directory and an unknown value refused at exit 2 with no member run)"
 exit 0

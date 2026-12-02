@@ -9,6 +9,7 @@ use crate::registry;
 use crate::sarif;
 use crate::walk;
 use serde_json::{json, Map, Value};
+use std::ffi::OsString;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Condvar, Mutex};
@@ -327,8 +328,10 @@ GATE_SDK_VERDICT_STORE names an absolute directory a registry run on a clean
 tree keeps its pass or fail verdict in for --verdict-lookup (exit 3 when it
 cannot be written);
 GATE_SDK_MEMBER_GIT_ENV=strip starts each member without git's repository
-locators, refusing (exit 2) where discovery at the toplevel finds another git
-directory; inherit (default) passes them through.
+locators and prefix without every GIT_ variable, each refusing (exit 2) where
+discovery at the toplevel finds another git directory; inherit (default) passes
+them through; GATE_SDK_MEMBER_TMP_ENV names further variables each member starts
+with set to its private directory, beside TMPDIR and TMP.
 Per-gate timings of an unfiltered run land in $GATE_SDK_TMP_DIR/gate-timings.txt (default .tmp/)."#;
 
 // spec: gate-sdk/SPEC.md §The non-gate arm — the arm's own reads, plus the sentinel standing for
@@ -340,6 +343,7 @@ pub const KNOBS: &[&str] = &[
     "GATE_SDK_SPEC_BASE_URL",
     "GATE_SDK_POWERSHELL",
     MEMBER_GIT_ENV,
+    MEMBER_TMP_ENV,
     REQUIRE_APPLICABLE,
     crate::emit::EVERY_REGISTERED_KNOB,
 ];
@@ -503,34 +507,71 @@ fn parse_into(args: &[String], out: &mut Args) -> Result<(), Refusal> {
     Ok(())
 }
 
-// spec: gate-sdk/SPEC.md §Layout and configuration — which of git's repository locators a member
-// starts with
+// spec: gate-sdk/SPEC.md §Layout and configuration — which `GIT_` variables a member starts with
 pub(crate) const MEMBER_GIT_ENV: &str = "GATE_SDK_MEMBER_GIT_ENV";
 
+// spec: gate-sdk/SPEC.md §Layout and configuration — the further variables a member starts with set
+// to its private directory
+pub(crate) const MEMBER_TMP_ENV: &str = "GATE_SDK_MEMBER_TMP_ENV";
+
 // spec: gate-sdk/SPEC.md §run-gates — the names each member starts without: none under `inherit`, git's
-// locators under `strip`, a hook arm's keeping the commit's own `GIT_INDEX_FILE`
-pub(crate) fn member_unset(hook: bool) -> Result<Vec<&'static str>, String> {
-    stripped(&walk::knob_scalar(MEMBER_GIT_ENV)?, hook)
+// locators under `strip`, every `GIT_` name the runner holds under `prefix`, a hook arm's keeping the
+// commit's own `GIT_INDEX_FILE`
+pub(crate) fn member_unset(hook: bool) -> Result<Vec<OsString>, String> {
+    stripped(&walk::knob_scalar(MEMBER_GIT_ENV)?, hook, std::env::vars_os().map(|(k, _)| k))
 }
 
-fn stripped(value: &str, hook: bool) -> Result<Vec<&'static str>, String> {
-    match value {
-        "inherit" => Ok(Vec::new()),
-        "strip" => Ok(proc::GIT_REPO_LOCATORS
-            .iter()
-            .copied()
-            .filter(|n| !(hook && *n == "GIT_INDEX_FILE"))
-            .collect()),
-        other => Err(format!("{} must be inherit|strip (got '{}')", MEMBER_GIT_ENV, other)),
+fn stripped(value: &str, hook: bool, held: impl Iterator<Item = OsString>) -> Result<Vec<OsString>, String> {
+    let names: Vec<OsString> = match value {
+        "inherit" => return Ok(Vec::new()),
+        "strip" => proc::GIT_REPO_LOCATORS.iter().map(OsString::from).collect(),
+        "prefix" => held.filter(|n| leads_with(n, "GIT_")).collect(),
+        other => return Err(format!("{} must be inherit|strip|prefix (got '{}')", MEMBER_GIT_ENV, other)),
+    };
+    Ok(names
+        .into_iter()
+        .filter(|n| !(hook && n.len() == "GIT_INDEX_FILE".len() && leads_with(n, "GIT_INDEX_FILE")))
+        .collect())
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — a variable name's head, matched ignoring case on native Windows
+// as the host's variable lookup does
+#[cfg(unix)]
+fn leads_with(name: &std::ffi::OsStr, head: &str) -> bool {
+    use std::os::unix::ffi::OsStrExt;
+    name.as_bytes().starts_with(head.as_bytes())
+}
+
+#[cfg(windows)]
+fn leads_with(name: &std::ffi::OsStr, head: &str) -> bool {
+    let name = name.to_string_lossy();
+    name.len() >= head.len() && name.as_bytes()[..head.len()].eq_ignore_ascii_case(head.as_bytes())
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — the names each member's private directory is also set under
+pub(crate) fn member_tmp_env() -> Result<Vec<String>, String> {
+    let names = walk::knob_words(MEMBER_TMP_ENV)?;
+    for n in &names {
+        let mut chars = n.chars();
+        let shaped = chars.next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+            && chars.all(|c| c.is_ascii_alphanumeric() || c == '_');
+        if !shaped || leads_with(std::ffi::OsStr::new(n), "GIT_") {
+            return Err(format!(
+                "{} names {}: write variable names matching [A-Za-z_][A-Za-z0-9_]*, none beginning GIT_",
+                MEMBER_TMP_ENV, n
+            ));
+        }
     }
+    Ok(names)
 }
 
-// spec: gate-sdk/SPEC.md §run-gates — under `strip`, the repository git discovers at the toplevel
-// with no locator set is the one the runner was aimed at, or the run refuses with nothing run
-fn locators_agree() -> Result<(), String> {
+// spec: gate-sdk/SPEC.md §run-gates — with the strip set removed, the repository git discovers at the
+// toplevel is the one the runner was aimed at, or the run refuses with nothing run
+fn locators_agree(unset: &[OsString]) -> Result<(), String> {
+    let value = walk::knob_scalar(MEMBER_GIT_ENV)?;
     let top = walk::toplevel()?;
     let aimed = absolute_git_dir(&top, &[]);
-    let found = absolute_git_dir(&top, proc::GIT_REPO_LOCATORS);
+    let found = absolute_git_dir(&top, unset);
     let same = match (&aimed, &found) {
         (Some(a), Some(f)) => walk::canonicalize(a).is_some_and(|a| walk::canonicalize(f).is_some_and(|f| a == f)),
         _ => false,
@@ -539,8 +580,9 @@ fn locators_agree() -> Result<(), String> {
         return Ok(());
     }
     Err(format!(
-        "{}=strip, but the runner is aimed at the git directory {} and a member starting at {} with no locator set finds {}\n  help: run from the tree with no locator exported, or keep {}=inherit",
+        "{}={}, but the runner is aimed at the git directory {} and a member starting at {} without the names it strips finds {}\n  help: run from the tree with no locator exported, or keep {}=inherit",
         MEMBER_GIT_ENV,
+        value,
         aimed.as_deref().unwrap_or("none"),
         top,
         found.as_deref().unwrap_or("none"),
@@ -548,7 +590,7 @@ fn locators_agree() -> Result<(), String> {
     ))
 }
 
-fn absolute_git_dir(top: &str, unset: &[&str]) -> Option<String> {
+fn absolute_git_dir(top: &str, unset: &[OsString]) -> Option<String> {
     let m = proc::run_merged_without(&crate::programs::GIT, &["-C", top, "rev-parse", "--absolute-git-dir"], unset).ok()?;
     if !m.succeeded() {
         return None;
@@ -823,7 +865,9 @@ pub(crate) struct Dispatch<'a> {
     // spec: gate-sdk/SPEC.md §git-hook — added to each child's environment; the battery adds nothing
     pub(crate) env: &'a [(String, String)],
     // spec: gate-sdk/SPEC.md §run-gates — removed from each child's environment, `member_unset`'s answer
-    pub(crate) unset: &'a [&'static str],
+    pub(crate) unset: &'a [OsString],
+    // spec: gate-sdk/SPEC.md §run-gates — set to each child's private directory, `member_tmp_env`'s answer
+    pub(crate) tmp_env: &'a [String],
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — the invariant line's reserved prefix, held here because the
@@ -948,6 +992,9 @@ pub(crate) fn dispatch_one(d: &Dispatch, idx: usize, sel: &Selected) -> Outcome 
     }
 
     let tmpdir = d.scratch.join(format!("t{}", idx));
+    for name in d.tmp_env {
+        env.push((name.clone(), tmpdir.display().to_string()));
+    }
     if let Err(e) = std::fs::create_dir_all(&tmpdir) {
         return fail(
             DISPATCH_TAIL,
@@ -1240,7 +1287,7 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
             return Err(e.kind);
         }
     };
-    let unset = match member_unset(false) {
+    let (unset, tmp_env) = match member_unset(false).and_then(|u| Ok((u, member_tmp_env()?))) {
         Ok(u) => u,
         Err(e) => {
             eprintln!("{}: {}", TOOL, e);
@@ -1248,7 +1295,7 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
         }
     };
     if !unset.is_empty() {
-        if let Err(e) = locators_agree() {
+        if let Err(e) = locators_agree(&unset) {
             eprintln!("{}: {}", TOOL, e);
             return Err(exit::Kind::Refused);
         }
@@ -1340,6 +1387,7 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
         spec_base_url: &spec_base_url,
         env: &[],
         unset: &unset,
+        tmp_env: &tmp_env,
     };
 
     let (scope, omissions) = if !parsed.only.is_empty() {
@@ -1841,8 +1889,9 @@ mod tests {
         let _ = std::fs::remove_dir_all(&here);
     }
 
-    fn member_envs(hook: bool, pin: &[(String, String)]) -> Vec<(String, Option<String>)> {
-        let unset = stripped("strip", hook).unwrap();
+    fn member_envs(value: &str, hook: bool, pin: &[(String, String)]) -> Vec<(String, Option<String>)> {
+        let held = ["GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE", "GIT_ZZ", "HOME"].map(OsString::from);
+        let unset = stripped(value, hook, held.into_iter()).unwrap();
         let mut cmd = std::process::Command::new("member");
         proc::member_env(&mut cmd, Path::new("/t"), Path::new("/s"), pin, &unset);
         cmd.get_envs()
@@ -1855,22 +1904,40 @@ mod tests {
     // work-tree pin
     #[test]
     fn a_stripped_member_starts_without_the_locators_a_hook_member_keeping_its_index() {
-        let run = member_envs(false, &[]);
+        let run = member_envs("strip", false, &[]);
         let get = |envs: &[(String, Option<String>)], k: &str| envs.iter().find(|(n, _)| n == k).map(|(_, v)| v.clone());
         for name in proc::GIT_REPO_LOCATORS {
             assert_eq!(get(&run, name), Some(None), "a --run member keeps {}", name);
         }
         assert_eq!(get(&run, "TMPDIR"), Some(Some("/t".to_string())));
         let pin = vec![("GIT_WORK_TREE".to_string(), "/top".to_string())];
-        let hook = member_envs(true, &pin);
+        assert_eq!(get(&run, "GIT_ZZ"), None, "strip removed a name outside the locators");
+        let hook = member_envs("strip", true, &pin);
         assert_eq!(get(&hook, "GIT_INDEX_FILE"), None, "a hook member loses the commit's own index");
         for name in ["GIT_DIR", "GIT_PREFIX", "GIT_COMMON_DIR"] {
             assert_eq!(get(&hook, name), Some(None), "a hook member keeps {}", name);
         }
         assert_eq!(get(&hook, "GIT_WORK_TREE"), Some(Some("/top".to_string())), "the work-tree pin was stripped");
-        assert_eq!(stripped("inherit", false).unwrap(), Vec::<&str>::new());
-        let refused = stripped("strpi", true).expect_err("a misspelt value read as a setting");
-        assert!(refused.contains(MEMBER_GIT_ENV) && refused.contains("strpi"), "{}", refused);
+
+        let prefixed = member_envs("prefix", true, &pin);
+        assert_eq!(get(&prefixed, "GIT_ZZ"), Some(None), "prefix kept an invented GIT_ name");
+        assert_eq!(get(&prefixed, "GIT_DIR"), Some(None));
+        assert_eq!(get(&prefixed, "HOME"), None, "prefix removed a name outside GIT_");
+        assert_eq!(get(&prefixed, "GIT_INDEX_FILE"), None, "a hook member loses the commit's own index under prefix");
+        assert_eq!(get(&prefixed, "GIT_WORK_TREE"), Some(Some("/top".to_string())), "the pin did not survive prefix");
+        assert_eq!(
+            get(&prefixed, "GIT_CEILING_DIRECTORIES").map(|v| v.is_some()),
+            Some(true),
+            "the ceiling is set after the strip"
+        );
+
+        assert_eq!(stripped("inherit", false, std::iter::empty()).unwrap(), Vec::<OsString>::new());
+        let refused = stripped("strpi", true, std::iter::empty()).expect_err("a misspelt value read as a setting");
+        assert!(
+            refused.contains(MEMBER_GIT_ENV) && refused.contains("strpi") && refused.contains("inherit|strip|prefix"),
+            "{}",
+            refused
+        );
     }
 
     // spec: gate-sdk/SPEC.md §run-gates — the write predicate over a bare run and the three

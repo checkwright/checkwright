@@ -18,7 +18,7 @@
 
 ### runner-member-env-prefix-strip
 
-[spec: SPEC-member-env-prefix.md]
+[spec: gate-sdk/SPEC.md]
 
 `GATE_SDK_MEMBER_GIT_ENV=strip` removes only the names in `proc::GIT_REPO_LOCATORS`. An adopter's wrapper clears every exported `GIT_*` and `TMPDIR`, `TMP`, `TEMP`, `XDG_CACHE_HOME` and `XDG_STATE_HOME`; its test plants an arbitrary `GIT_ZZ` and catches it reaching a member, so the wrapper cannot retire. Adopter-asked. `proc::scratch_env` already re-roots `TMPDIR` and `TMP` per member, and the runner sets `GIT_CEILING_DIRECTORIES` itself.
 

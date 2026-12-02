@@ -563,8 +563,9 @@ pub const GIT_REPO_LOCATORS: &[&str] = &["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_
 
 // spec: gate-sdk/SPEC.md §check-crate-arms — `run_merged` with names stripped from the child's
 // environment, the one shape it cannot carry: a suite spawned under a hook must not inherit it
-pub fn run_merged_without(program: &Program, args: &[&str], unset: &[&str]) -> Result<Merged, String> {
-    merged(program, args, &[], None, false, unset)
+pub fn run_merged_without<S: AsRef<std::ffi::OsStr>>(program: &Program, args: &[&str], unset: &[S]) -> Result<Merged, String> {
+    let unset: Vec<&std::ffi::OsStr> = unset.iter().map(AsRef::as_ref).collect();
+    merged(program, args, &[], None, false, &unset)
 }
 
 // spec: gate-sdk/SPEC.md §run-gate-tests — `run_merged` with the child's own working directory and
@@ -588,7 +589,7 @@ pub fn run_merged_scrubbed(
     cwd: &std::path::Path,
     unset: &[String],
 ) -> Result<Merged, String> {
-    let unset: Vec<&str> = unset.iter().map(String::as_str).collect();
+    let unset: Vec<&std::ffi::OsStr> = unset.iter().map(std::ffi::OsStr::new).collect();
     merged(program, args, env, Some(cwd), false, &unset)
 }
 
@@ -609,7 +610,7 @@ fn merged(
     env: &[(String, String)],
     cwd: Option<&std::path::Path>,
     isolated: bool,
-    unset: &[&str],
+    unset: &[&std::ffi::OsStr],
 ) -> Result<Merged, String> {
     #[cfg(test)]
     recorder::note(program.invocation());
@@ -2004,7 +2005,7 @@ pub fn dispatch(
     run_scratch: &std::path::Path,
     capture: &std::path::Path,
     env: &[(String, String)],
-    unset: &[&str],
+    unset: &[std::ffi::OsString],
 ) -> Result<Dispatched, String> {
     let io_err = |what: &str, e: std::io::Error| {
         format!(
@@ -2033,7 +2034,7 @@ pub(crate) fn member_env(
     tmpdir: &std::path::Path,
     run_scratch: &std::path::Path,
     env: &[(String, String)],
-    unset: &[&str],
+    unset: &[std::ffi::OsString],
 ) {
     for name in unset {
         cmd.env_remove(name);
