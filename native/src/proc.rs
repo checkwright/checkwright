@@ -1995,7 +1995,8 @@ pub fn ceiling_ahead(dir: &std::path::Path) -> (String, std::ffi::OsString) {
 // spec: gate-sdk/SPEC.md §run-gates — stdin is `/dev/null`: under a worker pool an inherited
 // terminal is a shared resource two concurrent members could both read from.
 // spec: gate-sdk/SPEC.md §git-hook — `env` is added to the child's environment, never the process's,
-// which is how the hook arm's work-tree pin reaches a member
+// which is how the hook arm's work-tree pin reaches a member; `unset` is removed first, so the pin
+// survives a stripped locator of the same name
 pub fn dispatch(
     program: &Program,
     args: &[String],
@@ -2003,6 +2004,7 @@ pub fn dispatch(
     run_scratch: &std::path::Path,
     capture: &std::path::Path,
     env: &[(String, String)],
+    unset: &[&str],
 ) -> Result<Dispatched, String> {
     let io_err = |what: &str, e: std::io::Error| {
         format!(
@@ -2016,17 +2018,30 @@ pub fn dispatch(
     cmd.args(args)
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::from(out))
-        .stderr(std::process::Stdio::from(err))
-        .envs(scratch_env(tmpdir, run_scratch));
-    for (k, v) in env {
-        cmd.env(k, v);
-    }
+        .stderr(std::process::Stdio::from(err));
+    member_env(&mut cmd, tmpdir, run_scratch, env, unset);
     let status = cmd.status().map_err(|e| io_err("spawn", e))?;
     let output = std::fs::read(capture).map_err(|e| io_err("read the capture file", e))?;
     Ok(Dispatched {
         code: exit_code(&status),
         output,
     })
+}
+
+pub(crate) fn member_env(
+    cmd: &mut Command,
+    tmpdir: &std::path::Path,
+    run_scratch: &std::path::Path,
+    env: &[(String, String)],
+    unset: &[&str],
+) {
+    for name in unset {
+        cmd.env_remove(name);
+    }
+    cmd.envs(scratch_env(tmpdir, run_scratch));
+    for (k, v) in env {
+        cmd.env(k, v);
+    }
 }
 
 #[cfg(test)]

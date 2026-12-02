@@ -42,16 +42,6 @@ Validate re-runs locally the suites CI just passed on the same commit, 24 minute
 
 **Cost while deferred:** every validate re-buys suite runs CI already judged. About one iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Owner lookup: `reuses CI`, `identical tree` in this file and the disposed-findings record, none; the icebox's [gate-battery-result-cache](#gate-battery-result-cache) and [validate-suite-wall-clock-unowned](#validate-suite-wall-clock-unowned) are adjacent; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
-### runner-repo-locator-isolation
-
-[spec: gate-sdk/SPEC-runner-repo-locator-isolation.md] [precondition-ok: the TMPDIR report is carried as the amendment's inferred honest limit, and no build step waits on it]
-
-Adopter-measured, data-free repro: a caller exporting `GIT_DIR` and `GIT_WORK_TREE` to point the runner at a tree passes both to every member. A consumer gate running `cargo test` then has each test-made repository inherit them: `git init --bare` fails, commits land in the caller's git dir and leave an `index.lock`, and discovery resolves to the read-only tree, 460 failures across 15 targets. The crate strips `proc::GIT_REPO_LOCATORS` per gate, never in the runner, which reads `GIT_DIR` itself (`native/src/walk.rs`). Pending the adopter's confirmation: the runner's private `TMPDIR` per member failed two lock-taking tests on a bind-mounted tree.
-
-**Deliverable:** design-pending, a feature, opt-in: the runner resolves the tree from the locators or a `--git-dir` option, then starts each member with them removed; spec settles whether it covers `TMPDIR` or the knob docs state a command gate gets it. Fixture cases.
-
-**Cost while deferred:** the adopter keeps its own wrapper. About one build session with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Owner lookup: `GIT_REPO_LOCATORS`, `GIT_DIR` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
-
 ### require-applicable-knob
 
 [spec: gate-sdk/SPEC-require-applicable-knob.md]
@@ -1231,4 +1221,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - installer-untracked-binary
 - install-hooks-linked-worktree
 - install-hooks-foreign-path
+- runner-repo-locator-isolation
 

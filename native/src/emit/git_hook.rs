@@ -5,7 +5,13 @@ use crate::runner::{self, Dispatch, Selected};
 use crate::{proc, programs, registry, walk};
 use std::path::{Path, PathBuf};
 
-pub const KNOBS: &[&str] = &["GATE_SDK_GATES_DIR", "GATE_SDK_KIT_DIRS", "GATE_SDK_POWERSHELL", "GATE_SDK_TMP_DIR"];
+pub const KNOBS: &[&str] = &[
+    "GATE_SDK_GATES_DIR",
+    "GATE_SDK_KIT_DIRS",
+    "GATE_SDK_POWERSHELL",
+    "GATE_SDK_TMP_DIR",
+    runner::MEMBER_GIT_ENV,
+];
 
 pub const USAGE: &str = "usage: --git-hook pre-commit | commit-msg <message-file>";
 
@@ -150,6 +156,7 @@ fn run_over(hook: &Hook, paths: &[String]) -> Result<(i32, String, usize), Fault
         return Ok((0, String::new(), 0));
     }
     let env = pin().map_err(Fault::tool)?;
+    let unset = runner::member_unset(true).map_err(Fault::refused)?;
     let gates_dir = walk::knob_scalar("GATE_SDK_GATES_DIR").map_err(Fault::refused)?;
     let list = registry::list_path(&gates_dir);
     let text = crate::exit::read_configured(&list, "registry")?;
@@ -183,6 +190,7 @@ fn run_over(hook: &Hook, paths: &[String]) -> Result<(i32, String, usize), Fault
         scratch: &scratch,
         spec_base_url: "",
         env: &env,
+        unset: &unset,
     };
     let verbose = std::env::var("GATE_SDK_VERBOSE").is_ok_and(|v| !v.is_empty());
     let mut out = String::new();
@@ -562,7 +570,7 @@ mod tests {
         }
         let dirs = vec![checks.display().to_string()];
         let scratch = base.join("scratch");
-        let d = Dispatch { resolve_dirs: &dirs, self_exe: "", list: "gates.list", scratch: &scratch, spec_base_url: "", env: &[] };
+        let d = Dispatch { resolve_dirs: &dirs, self_exe: "", list: "gates.list", scratch: &scratch, spec_base_url: "", env: &[], unset: &[] };
         let sel = |n: &[&str]| -> Vec<Selected> {
             n.iter().map(|s| Selected { name: s.to_string(), args: Vec::new() }).collect()
         };
