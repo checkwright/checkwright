@@ -378,6 +378,96 @@ The installer smoke's whole-run clean line is a hand-kept sentence in `profiles:
 
 **Cost while deferred:** the clean line under-reports what a green run proved, and each new arm widens the gap. About a quarter of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close from a build hand-back. Owner lookup: `summary`, `clean line` in this file and the disposed-findings record, none; owner installer/SPEC.md §The consumer smoke.
 
+### action-pinning-flow-comment
+
+[cost: event/low] [surface: gate-sdk]
+
+`check-action-pinning`'s `flow_image` (`native/src/gates/action_pinning.rs`) strips the closing brace from the raw value with its trailing comment still on, so `container: { image: node:20 } # runtime` yields no image and a mutable image passes under `GATE_SDK_IMAGE_PINNING=on`, where gate-sdk/SPEC.md §check-action-pinning promises the mapping's image child.
+
+**Deliverable:** debt: the ` #` comment stripped by the scalar's rule before the brace test, with a `bad/` fixture line.
+
+**Cost while deferred:** a flow-mapping container image carrying a trailing comment is never read. About a tenth of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its second-vendor review, promoted at the next scope. Re-verified: `flow_image` trims and strips `}` with no comment cut. Owner lookup: `flow_image`, `trailing comment` in this file and the disposed-findings record, none beyond [action-runs-image-pinning](#action-runs-image-pinning), another key path of the same gate; owner gate-sdk/SPEC.md §check-action-pinning.
+
+### adopt-install-all-or-nothing
+
+[cost: event/low] [surface: gate-sdk]
+
+`--install-delegation`'s *All or nothing* (gate-sdk/SPEC.md §The adopt-arm contract) covers only the preflight's refusals, a missing or malformed target through `marker::installable`. A write failure on a later target or block (`native/src/adopt.rs` `install`, its sequential `install_block` calls) leaves the earlier targets rewritten.
+
+**Deliverable:** debt: every target's text staged and published only after all succeed, or the I/O-failure limit stated honestly in that section, with a crate case.
+
+**Cost while deferred:** an I/O failure mid-run leaves a partly installed clause set the contract says cannot exist. About a third of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its second-vendor review, promoted at the next scope. Re-verified: `install` calls `install_block` per target in sequence after the preflight. Owner lookup: `All or nothing`, `install_block` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The adopt-arm contract.
+
+### installer-seed-path-normalize
+
+[cost: event/low] [surface: installer]
+
+The queue-seed predicate (`native/src/installer/recipe.rs` `member_requires_queue`) compares the resolved requires-knob path by string to the seed path, trimming only a trailing slash, so `QUEUE_KIT_QUEUE_FILE=./TASK-QUEUE.md`, the same file spelt otherwise, registers the requiring gates without seeding the queue, and they refuse.
+
+**Deliverable:** debt: a leading `./` and repeated separators normalized before the compare, with a census case.
+
+**Cost while deferred:** an adopter spelling the knob with `./` gets red gates on a fresh init. About a tenth of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its second-vendor review, promoted at the next scope. Re-verified: the compare is `trim_end_matches('/') == QUEUE_FILE`. Owner lookup: `member_requires_queue` in this file and the disposed-findings record, none; owner installer/SPEC.md §What init seeds.
+
+### untracked-binary-overlay
+
+[cost: event/low] [surface: installer]
+
+Under `init --binary untracked`, installer/SPEC.md §The binary mode tells a host whose suffix differs from the installing host's to set `GATE_SDK_NATIVE_BIN` in `<gates-dir>/gate-sdk-config.local.knobs`, but `doctor` and `prove` locate the binary through `installer::seam_binary`, which reads the tracked seam file only (`seam_named` in `native/src/installer/mod.rs`). On that host `doctor` reports the binary missing and `prove` refuses while the battery runs.
+
+**Deliverable:** debt: the knob resolved through the local overlay as the battery resolves it, with a case per verb.
+
+**Cost while deferred:** a mixed-host team's second host sees a false missing-binary verdict from the two verbs it would diagnose with. About a third of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its second-vendor review, promoted at the next scope. Re-verified: `seam_named` parses the seam file alone. Owner lookup: `seam_binary` in this file and the disposed-findings record, none; owner installer/SPEC.md §The binary mode.
+
+### init-agent-file-parent-dir
+
+[cost: event/low] [surface: installer]
+
+`init` seeds the agent file `DOCTRINE_KIT_AGENT_FILE` names with `install::write_atomically` (`native/src/installer/init.rs`, the `needs_agent_file` seed), which creates no parent directory, so a nested value such as `.instructions/AGENTS.md` whose directory is absent passes validation and fails the seed after other files are written. installer/SPEC.md §What init seeds states neither outcome.
+
+**Deliverable:** debt: the parent created, or the value refused in the pre-write validation, the choice stated in that section, with a case.
+
+**Cost while deferred:** an adopter naming a nested agent file gets a half-written init. About a fifth of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its second-vendor review, promoted at the next scope. Owner lookup: `write_atomically`, `nested` in this file and the disposed-findings record, none; owner installer/SPEC.md §What init seeds.
+
+### run-validate-reuse-age-knob
+
+[cost: event/low] [surface: evidence-kit]
+
+`--run-validate`'s reuse read (`native/src/emit/run_validate.rs`, the `f[7] == today` compare; evidence-kit/SPEC.md §bin/run-validate.sh, *its date is the run's date*) bakes a same-calendar-day window with no knob, while content equality, the command digest and the ancestor test already carry the contract and `check-evidence-manifest` accepts a wider window.
+
+**Deliverable:** design-pending, a feature: a consumer-selectable age window, candidate `EVIDENCE_KIT_REUSE_MAX_AGE_DAYS` defaulting to today's behaviour, with a fixture case per value.
+
+**Cost while deferred:** a validate crossing midnight re-runs every leg a still-valid record covers. About a third of a build session with a spec stage, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its baked-calibration audit, promoted at the next scope. Re-verified: the compare reads `f[7] == r.today`. Owner lookup: `REUSE_MAX_AGE`, `reuse window` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §bin/run-validate.sh.
+
+### hook-registryless-knob
+
+[cost: event/low] [surface: gate-sdk]
+
+The git hooks' launcher passes a worktree holding no install (`native/src/emit/hook_launcher.rs`, the no-registry path; gate-sdk/SPEC.md §git-hook, *A worktree holding no install commits ungated*) with no setting for an adopter who wants such a worktree refused. The override ledger holds no ruling on it, so the disposition is a design decision a knob may widen.
+
+**Deliverable:** design-pending, a feature: a `pass|refuse` knob, `pass` the default, with a fixture case per value.
+
+**Cost while deferred:** an adopter wanting every commit gated cannot refuse a worktree whose registry is missing. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its baked-calibration audit, promoted at the next scope. Re-verified: the launcher prints its no-registry notice and passes. Owner lookup: `no-registry`, `registry-less` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §git-hook.
+
+### runner-member-env-prefix-strip
+
+[cost: event/low] [surface: gate-sdk]
+
+`GATE_SDK_MEMBER_GIT_ENV=strip` removes only the names in `proc::GIT_REPO_LOCATORS`. An adopter's wrapper clears every exported `GIT_*` and `TMPDIR`, `TMP`, `TEMP`, `XDG_CACHE_HOME` and `XDG_STATE_HOME`; its test plants an arbitrary `GIT_ZZ` and catches it reaching a member, so the wrapper cannot retire. Adopter-asked. `proc::scratch_env` already re-roots `TMPDIR` and `TMP` per member, and the runner sets `GIT_CEILING_DIRECTORIES` itself.
+
+**Deliverable:** design-pending, a feature: a `GIT_`-prefix strip mode keeping the hook arm's `GIT_INDEX_FILE` and work-tree pin and the runner's own ceiling, with each stripped name that git needs to run judged; and a consumer-selectable list of temp and cache variables to clear or re-root, off by default, stating what it adds beyond `scratch_env`. Fixture cases per mode, the repro an exported `GIT_ZZ=1` seen by a member under `strip`.
+
+**Cost while deferred:** the adopter keeps a wrapper around the runner. About one build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Re-verified: `scratch_env` sets `TMPDIR`, `TMP` and the ceiling only. Owner lookup: `MEMBER_GIT_ENV`, `GIT_ prefix` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
+
+### release-changelog-in-payload
+
+[cost: event/low] [surface: installer]
+
+A release ships no changelog in its payload: the dated note is in-tree at the tag under `docs/posts/`, and its machine-readable twin is the GitHub Release body (installer/SPEC.md §The release body), so an adopter diffs the release post by hand. Adopter-asked. The record digests the Release's assets, so it cannot ride inside the payload it describes, while the note can.
+
+**Deliverable:** design-pending, a feature: the payload carries the release's notes, derived from the composed notes rather than maintained, its name, scope (this release's note or every note) and whether a machine-readable form rides beside it settled at spec, with a smoke case.
+
+**Cost while deferred:** an adopter reads what an upgrade changes off the site rather than the payload it installed. About half a build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Re-verified: the v0.64.0 note is `docs/posts/2026-12-02-checkwright-v0-64-0.md`, and installer/SPEC.md names no changelog. Owner lookup: `changelog` in this file and the disposed-findings record, none; owner installer/SPEC.md §Payload recipes.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).

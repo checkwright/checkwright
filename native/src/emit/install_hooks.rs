@@ -493,8 +493,6 @@ pub fn live_hooks(dir: &Path) -> Result<Vec<String>, String> {
     Ok(names)
 }
 
-// spec: gate-sdk/SPEC.md §install-hooks — the native Windows capability refusal: the directory, the
-// hooks and the cause, then the routes
 // spec: gate-sdk/SPEC.md §Layout and configuration — the knob takes its two values only, so a
 // misspelt `refuse` refuses the run rather than reads as `chain`; `--force` lifts `refuse` alone
 fn refuses_foreign(value: &str, force: bool) -> Result<bool, Fault> {
@@ -524,6 +522,8 @@ fn foreign_refusal(value: &str, origin: &str, bin: &str) -> String {
     )
 }
 
+// spec: gate-sdk/SPEC.md §install-hooks — the native Windows capability refusal: the directory, the
+// hooks and the cause, then the routes
 fn live_refusal(dir: &Path, names: &[String], bin: &str) -> String {
     format!(
         "this clone runs hooks from {} ({}), which this git cannot chain ('git hook run --to-stdin' is not available) — nothing placed\n  help: upgrade git, or call the gates from your hook manager — '{} --git-hook pre-commit' from its pre-commit and '{} --git-hook commit-msg <message-file>' from its commit-msg — or move those hooks aside or unset core.hooksPath, then re-run --install-hooks.",
