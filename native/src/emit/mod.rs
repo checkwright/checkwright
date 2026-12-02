@@ -87,6 +87,7 @@ pub mod stage_contract;
 pub mod stage_rules;
 pub mod statistics;
 pub mod support_table;
+pub mod task_economics;
 pub mod test_scope_plan;
 pub mod test_shard_plan;
 pub mod test_stack_plan;
@@ -962,6 +963,13 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         Arm::Run(price_coverage::run),
         price_coverage::KNOBS,
     ),
+    // spec: drift-kit/SPEC.md §The task-economics arm — an `Arm::Run` for `--price-coverage`'s
+    // reason: it spawns a consumer's key source
+    (
+        "--task-economics",
+        Arm::Run(task_economics::run),
+        task_economics::KNOBS,
+    ),
     // spec: drift-kit/SPEC.md §The agent-selection probe — an `Arm::Run` for `--price-coverage`'s
     // reason: it spawns a consumer's agent programs, which reach the network
     (
@@ -1342,8 +1350,8 @@ mod tests {
     // spec: gate-sdk/SPEC.md §The harness-integration arm — a renamed or deleted fail-open arm reds
     // here, before a stub's copy can name an arm the binary no longer dispatches
     // spec: gate-sdk/SPEC.md §The non-gate arm — the crate's network spawners, the arms reaching
-    // `curl`, `npm`, `docker`, a consumer's page fetch, its agent CLIs and a foreign adapter, are
-    // never fence-safe: admitting one reds here rather than in an adopter's scratch
+    // `curl`, `npm`, `docker`, a consumer's page fetch, its key source, its agent CLIs and a
+    // foreign adapter, are never fence-safe: admitting one reds here rather than in an adopter's scratch
     #[test]
     fn no_network_spawning_arm_is_fence_safe() {
         const NETWORK_ARMS: &[&str] = &[
@@ -1352,6 +1360,7 @@ mod tests {
             "--installer-smoke",
             "--with-foreign-shells",
             "--price-coverage",
+            "--task-economics",
             "--selection-probe",
             "--foreign-run",
             "--foreign-resume",

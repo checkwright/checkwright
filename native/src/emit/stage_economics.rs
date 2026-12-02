@@ -29,7 +29,7 @@ pub struct Tokens {
 }
 
 impl Tokens {
-    fn add(&mut self, o: Tokens) {
+    pub fn add(&mut self, o: Tokens) {
         self.input += o.input;
         self.output += o.output;
         self.cache_read += o.cache_read;
@@ -90,11 +90,14 @@ impl<V> Ordered<V> {
 // spec: drift-kit/SPEC.md §The stage-economics meter — one transcript line read as an assistant
 // record: its message id, model, usage and top-level effort. A line that is not one, or carries no
 // usage, is none. The meter and delegation-kit's `--model-verdict` both read records through this.
+// spec: drift-kit/SPEC.md §The task-economics arm — `day` is the ISO day of the line's timestamp,
+// none where the line carries none
 pub struct Record {
     pub id: String,
     pub model: String,
     pub tokens: Tokens,
     pub effort: Option<String>,
+    pub day: Option<String>,
 }
 
 pub fn record(line: &str) -> Option<Record> {
@@ -115,6 +118,12 @@ pub fn record(line: &str) -> Option<Record> {
             cache_write: n("cache_creation_input_tokens"),
         },
         effort: v.get("effort").and_then(|x| x.as_str()).filter(|e| !e.is_empty()).map(str::to_string),
+        day: v
+            .get("timestamp")
+            .and_then(|x| x.as_str())
+            .and_then(|t| t.get(..10))
+            .filter(|d| super::kpi::is_iso_day(d))
+            .map(str::to_string),
     })
 }
 
@@ -122,15 +131,25 @@ pub fn record(line: &str) -> Option<Record> {
 // across lines with input and cache constant and output growing, so the **last** record per id is
 // kept and raw lines are never summed; an unreadable line is skipped rather than fatal.
 pub fn usage_by_model(body: &str) -> Vec<(String, Tokens)> {
+    usage_dated(body).0
+}
+
+// spec: drift-kit/SPEC.md §The task-economics arm — the same usage read, with the latest day any
+// usage-bearing line carries
+pub fn usage_dated(body: &str) -> (Vec<(String, Tokens)>, Option<String>) {
     let mut ids: Ordered<(String, Tokens)> = Ordered::default();
+    let mut latest: Option<String> = None;
     for r in body.lines().filter_map(record) {
+        if r.day.as_deref() > latest.as_deref() {
+            latest = r.day.clone();
+        }
         ids.set(&r.id, (r.model, r.tokens));
     }
     let mut by_model: Ordered<Tokens> = Ordered::default();
     for (_, (model, t)) in ids.iter() {
         by_model.entry_mut(model, Tokens::default()).add(*t);
     }
-    by_model.iter().map(|(m, t)| (m.clone(), *t)).collect()
+    (by_model.iter().map(|(m, t)| (m.clone(), *t)).collect(), latest)
 }
 
 // spec: drift-kit/SPEC.md §The stage-economics meter — the apportionment key: an integer split in
@@ -357,20 +376,7 @@ impl Run {
             tokens: t,
             cost,
         });
-        // spec: drift-kit/SPEC.md §The stage-economics meter — the trend log: replace in place: the key's first line is
-        // rewritten where it stands and a later duplicate dropped, so an unchanged re-run is
-        // byte-identical; only a key new to the log appends.
-        match self.kept.iter().position(|l| logged_under(l, &marker)) {
-            Some(at) => {
-                self.kept[at] = line;
-                let mut n = 0usize;
-                self.kept.retain(|l| {
-                    n += 1;
-                    n <= at + 1 || !logged_under(l, &marker)
-                });
-            }
-            None => self.kept.push(line),
-        }
+        replace_in_place(&mut self.kept, &marker, line);
         self.rows += 1;
     }
 
@@ -437,6 +443,43 @@ pub fn parse_row(line: &str) -> Option<LogRow> {
 // as a prefix of the remainder terminated by ` in=`, never as a free substring.
 fn logged_under(line: &str, marker: &str) -> bool {
     matches!(line.split_once(' '), Some((_, rest)) if rest.starts_with(marker))
+}
+
+// spec: drift-kit/SPEC.md §The stage-economics meter — the trend log: replace in place: the key's
+// first line is rewritten where it stands and a later duplicate dropped, so an unchanged re-run is
+// byte-identical; only a key new to the log appends.
+pub fn replace_in_place(kept: &mut Vec<String>, marker: &str, line: String) {
+    match kept.iter().position(|l| logged_under(l, marker)) {
+        Some(at) => {
+            kept[at] = line;
+            let mut n = 0usize;
+            kept.retain(|l| {
+                n += 1;
+                n <= at + 1 || !logged_under(l, marker)
+            });
+        }
+        None => kept.push(line),
+    }
+}
+
+// spec: drift-kit/SPEC.md §The stage-economics meter — Degradation: the price table's two notices,
+// an absent table and its skipped rows
+pub fn price_notices(prices: &Prices, price_table: &str) -> String {
+    let mut out = String::new();
+    if !prices.present {
+        out.push_str(&format!(
+            "  no price table ({}) — token-only, cost=n/a (degraded, not failed)\n",
+            price_table
+        ));
+    }
+    if !prices.malformed.is_empty() {
+        out.push_str(&format!(
+            "  {} price-table row(s) skipped — short of four numeric price cells or an \
+             effective_from that is not an ISO day, so they price nothing\n",
+            prices.malformed.len()
+        ));
+    }
+    out
 }
 
 fn knob(name: &str) -> Result<String, Fault> {
@@ -520,19 +563,7 @@ fn measure(r: &mut Run, state_file: &str, price_table: &str) -> Result<String, F
         ));
     }
     head.push_str(&format!("stage-economics: {}\n", r.today));
-    if !r.prices.present {
-        head.push_str(&format!(
-            "  no price table ({}) — token-only, cost=n/a (degraded, not failed)\n",
-            price_table
-        ));
-    }
-    if !r.prices.malformed.is_empty() {
-        head.push_str(&format!(
-            "  {} price-table row(s) skipped — short of four numeric price cells or an \
-             effective_from that is not an ISO day, so they price nothing\n",
-            r.prices.malformed.len()
-        ));
-    }
+    head.push_str(&price_notices(&r.prices, price_table));
 
     // spec: drift-kit/SPEC.md §The stage-economics meter — the attribution invariant: one
     // transcript, one (iteration, stage). The stamp pass keys on the **session**, not the stamp, so
@@ -891,6 +922,90 @@ fn apportion(t: Tokens, counts: &[u64]) -> Vec<Tokens> {
 // spec: drift-kit/SPEC.md §The stage-economics meter — the fan-out row: the path cannot carry the
 // parent edge, so it comes from the harness's sibling meta record and the walk stops at the
 // **nearest** anchor, bounded by a visited set and by the transcript population.
+// spec: drift-kit/SPEC.md §The task-economics arm — the task join walks the same edges
+pub struct ParentWalk {
+    parent: HashMap<String, String>,
+    have: std::collections::HashSet<String>,
+    nested: usize,
+}
+
+// spec: drift-kit/SPEC.md §The task-economics arm — an agent id resolves in one `subagents/`
+// directory, `agent-<id>` first and the bare id the fallback
+pub fn agent_transcript(sub: &str, id: &str) -> Option<String> {
+    [format!("{}/agent-{}{}", sub, id, TRANSCRIPT_SUFFIX), format!("{}/{}{}", sub, id, TRANSCRIPT_SUFFIX)]
+        .into_iter()
+        .find(|p| std::path::Path::new(p).is_file())
+}
+
+pub fn subagent_dirs(dir: &str) -> Vec<String> {
+    crate::walk::glob_entries(&format!("{}/*/{}", dir, SUBAGENTS_DIR))
+}
+
+impl ParentWalk {
+    pub fn read(dir: &str) -> ParentWalk {
+        let mut walk = ParentWalk {
+            parent: HashMap::new(),
+            have: std::collections::HashSet::new(),
+            nested: 0,
+        };
+        for sub in subagent_dirs(dir) {
+            let metas = crate::walk::glob_entries(&format!("{}/*{}", sub, META_SUFFIX));
+            walk.nested += crate::walk::glob_entries(&format!("{}/*{}", sub, TRANSCRIPT_SUFFIX)).len();
+            for meta in metas {
+                let Some(stem) = meta.strip_suffix(META_SUFFIX) else {
+                    continue;
+                };
+                let transcript = format!("{}{}", stem, TRANSCRIPT_SUFFIX);
+                walk.have.insert(transcript.clone());
+                let pid = std::fs::read_to_string(&meta)
+                    .ok()
+                    .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+                    .and_then(|v| {
+                        v.get(PARENT_AGENT_ID)
+                            .and_then(|x| x.as_str())
+                            .map(str::to_string)
+                    })
+                    .unwrap_or_default();
+                // spec: drift-kit/SPEC.md §The stage-economics meter — an absent `parentAgentId`
+                // means a direct child of the root session; a named agent with no transcript is
+                // counted, never guessed, so the edge is left empty and the walk fails at it.
+                let resolved = if pid.is_empty() {
+                    format!("{}{}", sub.trim_end_matches(&format!("/{}", SUBAGENTS_DIR)), TRANSCRIPT_SUFFIX)
+                } else {
+                    agent_transcript(&sub, &pid).unwrap_or_default()
+                };
+                walk.parent.insert(transcript, resolved);
+            }
+        }
+        walk
+    }
+
+    // spec: drift-kit/SPEC.md §The stage-economics meter — Degradation: nested transcripts with no
+    // meta record beside any of them
+    pub fn no_meta(&self) -> bool {
+        self.nested > 0 && self.have.is_empty()
+    }
+
+    pub fn nearest(&self, from: &str, is_anchor: impl Fn(&str) -> bool) -> Option<String> {
+        let mut cur = from.to_string();
+        let mut hops = 0usize;
+        let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+        loop {
+            if is_anchor(&cur) {
+                return Some(cur);
+            }
+            hops += 1;
+            if hops > self.nested || !seen.insert(cur.clone()) || !self.have.contains(&cur) {
+                return None;
+            }
+            match self.parent.get(&cur) {
+                Some(p) if !p.is_empty() => cur = p.clone(),
+                _ => return None,
+            }
+        }
+    }
+}
+
 fn fanout_pass(
     r: &mut Run,
     suffix_collision: bool,
@@ -910,67 +1025,11 @@ fn fanout_pass(
         return (0, 0, false);
     }
     let dir = crate::sessions::sessions_dir(&r.inputs);
-    let mut parent: HashMap<String, String> = HashMap::new();
-    let mut have: std::collections::HashSet<String> = std::collections::HashSet::new();
-    let mut nested = 0usize;
-    for sub in crate::walk::glob_entries(&format!("{}/*/{}", dir, SUBAGENTS_DIR)) {
-        let metas = crate::walk::glob_entries(&format!("{}/*{}", sub, META_SUFFIX));
-        nested += crate::walk::glob_entries(&format!("{}/*{}", sub, TRANSCRIPT_SUFFIX)).len();
-        if metas.is_empty() {
-            continue;
-        }
-        for meta in metas {
-            let Some(stem) = meta.strip_suffix(META_SUFFIX) else {
-                continue;
-            };
-            let transcript = format!("{}{}", stem, TRANSCRIPT_SUFFIX);
-            have.insert(transcript.clone());
-            let pid = std::fs::read_to_string(&meta)
-                .ok()
-                .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
-                .and_then(|v| {
-                    v.get(PARENT_AGENT_ID)
-                        .and_then(|x| x.as_str())
-                        .map(str::to_string)
-                })
-                .unwrap_or_default();
-            // spec: drift-kit/SPEC.md §The stage-economics meter — an absent `parentAgentId` means
-            // a direct child of the root session; a named agent with no transcript is counted,
-            // never guessed, so the edge is left empty and the walk fails at it.
-            let resolved = if pid.is_empty() {
-                format!("{}{}", sub.trim_end_matches(&format!("/{}", SUBAGENTS_DIR)), TRANSCRIPT_SUFFIX)
-            } else if std::path::Path::new(&format!("{}/agent-{}{}", sub, pid, TRANSCRIPT_SUFFIX)).is_file() {
-                format!("{}/agent-{}{}", sub, pid, TRANSCRIPT_SUFFIX)
-            } else if std::path::Path::new(&format!("{}/{}{}", sub, pid, TRANSCRIPT_SUFFIX)).is_file() {
-                format!("{}/{}{}", sub, pid, TRANSCRIPT_SUFFIX)
-            } else {
-                String::new()
-            };
-            parent.insert(transcript, resolved);
-        }
-    }
-    if nested > 0 && have.is_empty() {
+    let walk = ParentWalk::read(&dir);
+    if walk.no_meta() {
         return (0, 0, true);
     }
-
-    let walk_anchor = |from: &str, anchors: &Ordered<Anchor>| -> Option<String> {
-        let mut cur = from.to_string();
-        let mut hops = 0usize;
-        let mut seen: std::collections::HashSet<String> = std::collections::HashSet::new();
-        loop {
-            if anchors.contains(&cur) {
-                return Some(cur);
-            }
-            hops += 1;
-            if hops > nested || !seen.insert(cur.clone()) || !have.contains(&cur) {
-                return None;
-            }
-            match parent.get(&cur) {
-                Some(p) if !p.is_empty() => cur = p.clone(),
-                _ => return None,
-            }
-        }
-    };
+    let walk_anchor = |from: &str, anchors: &Ordered<Anchor>| walk.nearest(from, |t| anchors.contains(t));
 
     let mut unresolved = 0usize;
     let mut fanout: Ordered<Tokens> = Ordered::default();

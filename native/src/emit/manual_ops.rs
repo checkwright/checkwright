@@ -188,11 +188,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
     }
     let state_file = crate::walk::knob_scalar("DRIFT_KIT_STATE_FILE").map_err(Fault::refused)?;
     let log = crate::walk::knob_scalar("DRIFT_KIT_MANUAL_OPS_LOG").map_err(Fault::refused)?;
-    let ignore = crate::walk::knob_array("DRIFT_KIT_MANUAL_OPS_IGNORE").map_err(Fault::refused)?;
-    let top_raw = crate::walk::knob_scalar("DRIFT_KIT_MANUAL_OPS_TOP").map_err(Fault::refused)?;
-    let top: usize = top_raw.parse().map_err(|_| {
-        Fault::refused(format!("DRIFT_KIT_MANUAL_OPS_TOP '{}' is not a positive integer", top_raw))
-    })?;
+    let ranking = Ranking::knobs()?;
 
     let Some(iteration) = given.first().cloned().or_else(|| last_stamped(&state_file)) else {
         return Ok(format!(
@@ -210,69 +206,108 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
         ));
     }
 
-    let top_dir = crate::walk::toplevel_opt().ok().flatten();
-    let mut tally: HashMap<(Kind, String), Tally> = HashMap::new();
-    let (mut transcripts, mut counted) = (0usize, 0u64);
-    for a in super::stage_economics::attribution()? {
-        if !a.iterations.contains(&iteration) {
-            continue;
-        }
-        transcripts += 1;
-        let Ok(body) = std::fs::read(&a.transcript) else {
-            continue;
-        };
-        for (kind, key) in calls(&String::from_utf8_lossy(&body), top_dir.as_deref()) {
-            let t = tally.entry((kind, key)).or_default();
-            t.calls += 1;
-            t.sessions.insert(a.transcript.clone());
-            t.rows.insert(a.row.clone());
-            counted += 1;
-        }
-    }
-    let mut out = format!(
-        "manual-ops: {} — {} call(s) in {} transcript(s)\n",
-        iteration, counted, transcripts
-    );
-    let printed = ranked(&tally, &ignore, top);
-    if printed.is_empty() {
-        out.push_str("  no candidate — nothing logged\n");
-        return Ok(out);
+    let sessions: Vec<(String, String)> = super::stage_economics::attribution()?
+        .into_iter()
+        .filter(|a| a.iterations.contains(&iteration))
+        .map(|a| (a.transcript, a.row))
+        .collect();
+    ranking.report(&iteration, &sessions, &log, true)
+}
+
+// spec: drift-kit/SPEC.md §The manual-operation meter — the ranking's two knobs, read before any
+// notice so a bad value refuses on every path
+pub struct Ranking {
+    ignore: Vec<String>,
+    top: usize,
+}
+
+impl Ranking {
+    pub fn knobs() -> Result<Ranking, Fault> {
+        let ignore = crate::walk::knob_array("DRIFT_KIT_MANUAL_OPS_IGNORE").map_err(Fault::refused)?;
+        let top_raw = crate::walk::knob_scalar("DRIFT_KIT_MANUAL_OPS_TOP").map_err(Fault::refused)?;
+        let top: usize = top_raw.parse().map_err(|_| {
+            Fault::refused(format!("DRIFT_KIT_MANUAL_OPS_TOP '{}' is not a positive integer", top_raw))
+        })?;
+        Ok(Ranking { ignore, top })
     }
 
-    let at = crate::walk::capture_path(&log);
-    let kept: Vec<String> = std::fs::read(&at)
-        .map(|b| String::from_utf8_lossy(&b).lines().map(str::to_string).collect())
-        .unwrap_or_default();
-    let fresh: Vec<String> = printed
-        .iter()
-        .map(|(kind, key)| format!("{} {} {}", iteration, kind.name(), key))
-        .collect();
-    let body = rewritten(&kept, &iteration, &fresh);
-    for (kind, key) in &printed {
-        let t = &tally[&(*kind, key.clone())];
-        let rows: Vec<&str> = t.rows.iter().map(String::as_str).collect();
+    // spec: drift-kit/SPEC.md §The manual-operation meter — the ranking over the given sessions,
+    // each `(transcript, row)`, logged under `subject`; §The task-economics arm prints no `<rows>`
+    pub fn report(
+        &self,
+        subject: &str,
+        sessions: &[(String, String)],
+        log: &str,
+        show_rows: bool,
+    ) -> Result<String, Fault> {
+        let top_dir = crate::walk::toplevel_opt().ok().flatten();
+        let mut tally: HashMap<(Kind, String), Tally> = HashMap::new();
+        let mut counted = 0u64;
+        for (transcript, row) in sessions {
+            let Ok(body) = std::fs::read(transcript) else {
+                continue;
+            };
+            for (kind, key) in calls(&String::from_utf8_lossy(&body), top_dir.as_deref()) {
+                let t = tally.entry((kind, key)).or_default();
+                t.calls += 1;
+                t.sessions.insert(transcript.clone());
+                t.rows.insert(row.clone());
+                counted += 1;
+            }
+        }
+        let mut out = format!(
+            "manual-ops: {} — {} call(s) in {} transcript(s)\n",
+            subject,
+            counted,
+            sessions.len()
+        );
+        let printed = ranked(&tally, &self.ignore, self.top);
+        if printed.is_empty() {
+            out.push_str("  no candidate — nothing logged\n");
+            return Ok(out);
+        }
+
+        let at = crate::walk::capture_path(log);
+        let kept: Vec<String> = std::fs::read(&at)
+            .map(|b| String::from_utf8_lossy(&b).lines().map(str::to_string).collect())
+            .unwrap_or_default();
+        let fresh: Vec<String> = printed
+            .iter()
+            .map(|(kind, key)| format!("{} {} {}", subject, kind.name(), key))
+            .collect();
+        let body = rewritten(&kept, subject, &fresh);
+        for (kind, key) in &printed {
+            let t = &tally[&(*kind, key.clone())];
+            let rows: Vec<&str> = t.rows.iter().map(String::as_str).collect();
+            let rows = if show_rows {
+                format!(" [{}]", rows.join(","))
+            } else {
+                String::new()
+            };
+            out.push_str(&format!(
+                "  {} {} {} {} {}{}\n",
+                t.calls,
+                t.sessions.len(),
+                iterations_ranked(&body, *kind, key),
+                kind.name(),
+                key,
+                rows
+            ));
+        }
         out.push_str(&format!(
-            "  {} {} {} {} {} [{}]\n",
-            t.calls,
-            t.sessions.len(),
-            iterations_ranked(&body, *kind, key),
-            kind.name(),
-            key,
-            rows.join(",")
+            "  (calls sessions iterations kind key{} — a candidate, never a verdict: a high count \
+             can be the work itself)\n",
+            if show_rows { " [rows]" } else { "" }
         ));
+        if let Some(parent) = std::path::Path::new(&at).parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let mut text = body.join("\n");
+        text.push('\n');
+        std::fs::write(&at, text).map_err(|e| Fault::tool(format!("cannot write {}: {}", log, e)))?;
+        out.push_str(&format!("  logged: {} ({} key(s))\n", log, printed.len()));
+        Ok(out)
     }
-    out.push_str(
-        "  (calls sessions iterations kind key [rows] — a candidate, never a verdict: a high count \
-         can be the work itself)\n",
-    );
-    if let Some(parent) = std::path::Path::new(&at).parent() {
-        let _ = std::fs::create_dir_all(parent);
-    }
-    let mut text = body.join("\n");
-    text.push('\n');
-    std::fs::write(&at, text).map_err(|e| Fault::tool(format!("cannot write {}: {}", log, e)))?;
-    out.push_str(&format!("  logged: {} ({} key(s))\n", log, printed.len()));
-    Ok(out)
 }
 
 #[cfg(test)]

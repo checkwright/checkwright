@@ -74,6 +74,14 @@ fn manual_ops_log(resolve: Resolve) -> Result<Value, String> {
     under(resolve, "DRIFT_KIT_METRIC_DIR", "manual-ops-log.txt")
 }
 
+fn task_economics_log(resolve: Resolve) -> Result<Value, String> {
+    under(resolve, "DRIFT_KIT_METRIC_DIR", "task-economics-log.txt")
+}
+
+fn manual_ops_task_log(resolve: Resolve) -> Result<Value, String> {
+    under(resolve, "DRIFT_KIT_METRIC_DIR", "manual-ops-task-log.txt")
+}
+
 fn install_record(resolve: Resolve) -> Result<Value, String> {
     under(resolve, "DRIFT_KIT_METRIC_DIR", "install-observations.log")
 }
@@ -158,6 +166,19 @@ pub const KIT: Kit = Kit {
         Row::derived("DRIFT_KIT_MANUAL_OPS_LOG", Shape::Scalar, manual_ops_log, &["DRIFT_KIT_METRIC_DIR"]),
         Row::indexed("DRIFT_KIT_MANUAL_OPS_IGNORE", &[]),
         Row::scalar("DRIFT_KIT_MANUAL_OPS_TOP", "10"),
+        Row::indexed("DRIFT_KIT_TASK_KEY_CMD", &[]),
+        Row::derived(
+            "DRIFT_KIT_TASK_ECONOMICS_LOG",
+            Shape::Scalar,
+            task_economics_log,
+            &["DRIFT_KIT_METRIC_DIR"],
+        ),
+        Row::derived(
+            "DRIFT_KIT_MANUAL_OPS_TASK_LOG",
+            Shape::Scalar,
+            manual_ops_task_log,
+            &["DRIFT_KIT_METRIC_DIR"],
+        ),
         Row::derived("DRIFT_KIT_PRICE_TABLE", Shape::Scalar, price_table, &["GATE_SDK_GATES_DIR"]),
         Row::scalar("DRIFT_KIT_PRICE_COVERAGE_DAYS", "7"),
         Row::indexed("DRIFT_KIT_PRICE_PAGE_CMD", &[]),

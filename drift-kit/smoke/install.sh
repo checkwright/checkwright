@@ -1114,6 +1114,67 @@ grep -q '^manual-ops: no sessions dir ' <<<"$(MO_DIR="$work/no-such-sessions" mo
     || fail "manual-ops with no sessions dir did not print its notice"
 [[ ! -e "$molog" ]] || fail "a manual-ops notice run wrote the log"
 
+# spec: drift-kit/SPEC.md §Testing — the task-keyed fixture set: a lead, two named agents, one with a
+# child whose meta record names it, an unnamed agent, and a key source printing a malformed line.
+tedir="$work/te-sessions"; tesub="$tedir/telead0001dead/subagents"; mkdir -p "$tesub"
+cat > "$tedir/telead0001dead.jsonl" <<'EOF'
+{"type":"assistant","timestamp":"2025-03-01T09:00:00Z","message":{"id":"L1","model":"test-model","usage":{"input_tokens":2,"output_tokens":3,"cache_read_input_tokens":4,"cache_creation_input_tokens":5}}}
+EOF
+cat > "$tesub/agent-teaaaa1111.jsonl" <<'EOF'
+{"type":"assistant","timestamp":"2025-03-01T10:00:00Z","cwd":"/te-root","message":{"id":"A1","model":"test-model","content":[{"type":"tool_use","id":"t1","name":"Edit","input":{"file_path":"/te-root/alpha.md"}}],"usage":{"input_tokens":4,"output_tokens":8,"cache_read_input_tokens":12,"cache_creation_input_tokens":16}}}
+{"type":"assistant","timestamp":"2025-03-04T10:00:00Z","message":{"id":"A2","model":"test-model","usage":{"input_tokens":6,"output_tokens":12,"cache_read_input_tokens":18,"cache_creation_input_tokens":24}}}
+EOF
+cat > "$tesub/agent-tebbbb2222.jsonl" <<'EOF'
+{"type":"assistant","timestamp":"2025-03-02T10:00:00Z","message":{"id":"B1","model":"test-model","usage":{"input_tokens":5,"output_tokens":6,"cache_read_input_tokens":7,"cache_creation_input_tokens":8}}}
+EOF
+cat > "$tesub/agent-tecccc3333.jsonl" <<'EOF'
+{"type":"assistant","timestamp":"2025-03-05T10:00:00Z","message":{"id":"C1","model":"test-model","usage":{"input_tokens":1,"output_tokens":2,"cache_read_input_tokens":3,"cache_creation_input_tokens":4}}}
+EOF
+cat > "$tesub/agent-tedddd4444.jsonl" <<'EOF'
+{"type":"assistant","timestamp":"2025-03-06T10:00:00Z","message":{"id":"D1","model":"test-model","usage":{"input_tokens":100,"output_tokens":100,"cache_read_input_tokens":100,"cache_creation_input_tokens":100}}}
+EOF
+printf '{"agentType":"worker","spawnDepth":1}\n' > "$tesub/agent-teaaaa1111.meta.json"
+printf '{"agentType":"worker","spawnDepth":1}\n' > "$tesub/agent-tebbbb2222.meta.json"
+printf '{"agentType":"Explore","parentAgentId":"teaaaa1111","spawnDepth":2}\n' > "$tesub/agent-tecccc3333.meta.json"
+printf '{"agentType":"worker","spawnDepth":1}\n' > "$tesub/agent-tedddd4444.meta.json"
+printf '#!/usr/bin/env bash\nprintf "agent-teaaaa1111 task-1\\ntebbbb2222 task-2\\nnot a key line\\n"\n' > "$work/te-keys.sh"
+printf 'DRIFT_KIT_TASK_KEY_CMD[] = bash\nDRIFT_KIT_TASK_KEY_CMD[] = %s\n' "$work/te-keys.sh" > "$work/te.knobs"
+printf '2025-01-01 smoke build test-model in=1 out=1 cr=1 cw=1 cost=1.0000\n' > "$work/te-stage-log.txt"
+cp "$work/te-stage-log.txt" "$work/te-stage-log.first"
+telog="$work/te-log.txt"; temolog="$work/te-mo-log.txt"
+tecon() { DRIFT_KIT_KNOB_FILE="${TE_KNOBS:-$work/te.knobs}" DRIFT_KIT_SESSIONS_DIR="$tedir" \
+    DRIFT_KIT_PRICE_TABLE="$work/se-prices.tsv" DRIFT_KIT_TASK_ECONOMICS_LOG="$telog" \
+    DRIFT_KIT_MANUAL_OPS_TASK_LOG="$temolog" DRIFT_KIT_STAGE_ECONOMICS_LOG="$work/te-stage-log.txt" \
+    bash "$DRIFT_ARM" --task-economics "$@"; }
+
+set +e
+teout="$(tecon)"; terc=$?
+set -e
+[[ "$terc" -eq 0 ]] || fail "task-economics exited $terc (advisory arm must exit 0): $teout"
+[[ "$(cat "$telog")" == "$(printf '2025-03-05 task-1 test-model in=11 out=22 cr=33 cw=44 cost=330.0000\n2025-03-02 task-2 test-model in=5 out=6 cr=7 cw=8 cost=70.0000')" ]] \
+    || fail "task-economics rows wrong — one per (key, model), the child folded into its parent's row, each dated by its latest timestamped turn: $(cat "$telog")"
+grep -q '^  1 key-source line(s) not `<agent-id> <key>` (skipped)$' <<<"$teout" \
+    || fail "the malformed key-source line was not counted: $teout"
+grep -q '^  2 transcript(s) in the sessions dir reach no named agent' <<<"$teout" \
+    || fail "the lead and the unnamed agent are not in the under-count bound: $teout"
+cp "$telog" "$work/te-log.first"
+tecon >/dev/null
+cmp -s "$work/te-log.first" "$telog" || fail "a task-economics re-run was not byte-identical: $(cat "$telog")"
+cmp -s "$work/te-stage-log.first" "$work/te-stage-log.txt" || fail "task-economics touched the stage-economics log"
+
+temo="$(tecon --manual-ops task-1)"
+grep -q '^  1 1 1 edit alpha.md$' <<<"$temo" || fail "task-economics --manual-ops did not rank the task's edit without a rows column: $temo"
+[[ "$(cat "$temolog")" == 'task-1 edit alpha.md' ]] \
+    || fail "the task manual-ops log does not hold <task> <kind> <key>: $(cat "$temolog")"
+
+: > "$work/te-empty.knobs"
+grep -q '^task-economics: DRIFT_KIT_TASK_KEY_CMD is empty' <<<"$(TE_KNOBS="$work/te-empty.knobs" tecon)" \
+    || fail "an empty DRIFT_KIT_TASK_KEY_CMD did not print its notice"
+set +e
+tecon --manual-ops >/dev/null 2>&1; teurc=$?
+set -e
+[[ "$teurc" -eq 2 ]] || fail "--task-economics --manual-ops with no task exited $teurc, not the usage error's 2"
+
 # spec: drift-kit/SPEC.md §Testing — four stub agents through the front end, each argv
 # `bash <script>` since an argv word carries no blank, under a throwaway temporary directory below a
 # git ceiling, so the run is cold wherever the smoke itself runs.

@@ -46,18 +46,6 @@ canon-kit's glob knobs (`CANON_KIT_DUPLICATE_TEXT_GLOBS`, `CANON_KIT_COMMAND_LIV
 
 **Cost while deferred:** an absolute glob is a clean pass over nothing, so a consumer believes files governed that no gate reads. About one build session, the shared walk's fan-out its cost. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading the expansion's path join. Owner lookup: `absolute glob`, `outside the repository root` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §Layout and configuration, the walk gate-sdk/SPEC.md §The crate's crosser.
 
-### stage-economics-task-key-join
-
-[spec: SPEC-task-key-join.md] [recurrence: 2026-12-01]
-
-An adopter engine wants spend per task and per model with no lifecycle stage stamps. drift-kit/SPEC.md §The stage-economics meter maps each session to the `(iteration, stage)` of its last stamp, so a session no stamp names yields no row.
-
-**Deliverable:** design-pending, a feature: a join keyed by a consumer key-source command beside the stamp join, for the meter and `--emit manual-ops` both, its rows kept apart from the stamp-keyed trend log, the stamp keying the default, with a fixture case.
-
-**Value case restored, adopter-asked 2026-12-01 under installer-only adoption (operator direction, 2026-12-01, lead-relayed):** an adopter wants both meters keyed on its external tracker's task, item and kind, through a knob naming a command that emits `agent_id -> task, item, kind` rows. Join offered: the tracker records each sub-agent task's spawning `tool_use` id and agent id, which the harness's `subagents/agent-<agent_id>.jsonl` transcript and its `.meta.json` `toolUseId` carry too; the main session's own turns carry no task. Inferred, not run: the transcript layout is the adopter's report.
-
-**Cost while deferred:** a consumer without stage stamps prices nothing through the meter and builds its own join. About one spec and one build batch. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the join's attribution rule. Owner lookup: `task key`, `transcript list` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The stage-economics meter.
-
 ### run-validate-reuse-age-knob
 
 [spec: SPEC-reuse-age-window.md]
@@ -1111,4 +1099,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - delegation-clause-dogfood
 - glob-walk-non-utf8-names
 - evidence-baseline-out-of-tree
+- stage-economics-task-key-join
 
