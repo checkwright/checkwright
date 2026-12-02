@@ -106,6 +106,26 @@ A release ships no changelog in its payload: the dated note is in-tree at the ta
 
 **Cost while deferred:** an adopter reads what an upgrade changes off the site rather than the payload it installed. About half a build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Re-verified: the v0.64.0 note is `docs/posts/2026-12-02-checkwright-v0-64-0.md`, and installer/SPEC.md names no changelog. Owner lookup: `changelog` in this file and the disposed-findings record, none; owner installer/SPEC.md §Payload recipes.
 
+### guard-consumer-rules-non-shell
+
+[spec: SPEC-tool-consumer-rules.md]
+
+`GUARD_KIT_CONSUMER_RULES_CMD` runs ahead of the shell guard alone (guard-kit/SPEC.md §Consumer rules), so a consumer has no rule stage for a non-shell tool call. Adopter-asked; its owner ruled by lead decision 2026-12-01 after an existing-tool check, since the adopter's engine runs only fixed-rule hooks: allow, deny or advise over a tool's input (path, pattern, command) for Read, Grep, Edit, Monitor or any tool, a sibling of that knob, a task-keyed rule reading the adopter's tracker through its own read verb and the payload's `agent_id`. It would retire the adopter's own context, edit, grep-advise and spawn guard arms.
+
+**Deliverable:** design-pending, a feature: a consumer rule stage on the non-shell tool hooks, its knob, decision classes and payload fields, with guard-tests rows per class.
+
+**Cost while deferred:** the adopter keeps its own guard arms beside the kit's. It moves the decision the guard returns for a non-shell tool call from allow to a consumer's deny or advise, so it lands in a build, never at a close. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading §Consumer rules. Owner lookup: `non-shell`, `CONSUMER_RULES` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Consumer rules.
+
+### brief-payload-reader
+
+[spec: SPEC-brief-payload-reader.md]
+
+`check-brief-authority` reads a brief only as a file operand, so a brief passed inline to the harness's `Agent` tool reaches the agent unread (delegation-kit/SPEC.md §check-brief-authority, its honest limit *A dispatch payload is not read*); `native/src/hook/dispatch.rs` reads no brief.
+
+**Deliverable:** feature: a rule on `agent-dispatch-guard` reading the dispatch prompt through the same `DELEGATION_KIT_BRIEF_RULES` grammar and matcher, with its own decision class (advise or deny) and its own resolution of the rule file where the hook runs with no repository.
+
+**Cost while deferred:** every inline dispatch, the common form and this repo's stage dispatches included, is linted only if the dispatcher writes it out and runs the gate first. Filed 2026-11-25 at adopter-followthrough-pass' close from two inbox bullets, the spec session's and build batch 4's. Owner lookup: `payload`, `inline`, `agent-dispatch-guard` in this file, none; owner delegation-kit/SPEC.md §check-brief-authority and §The delegation model.
+
 ## Technical Debt
 
 ### action-pinning-flow-comment
@@ -338,16 +358,6 @@ A declared mode where an outside tool renders the queue file and the iteration h
 
 **Cost while deferred:** an outside state owner keeps the queue and stamps in step by hand. Surfaced 2026-11-15 by a design review the operator relayed at this scope. Owner lookup: `state owner`, `rendered by` in this file, none; owner lifecycle-kit/SPEC.md §The state machine.
 
-### brief-payload-reader
-
-[cost: event/high] [surface: delegation-kit]
-
-`check-brief-authority` reads a brief only as a file operand, so a brief passed inline to the harness's `Agent` tool reaches the agent unread (delegation-kit/SPEC.md §check-brief-authority, its honest limit *A dispatch payload is not read*); `native/src/hook/dispatch.rs` reads no brief.
-
-**Deliverable:** feature: a rule on `agent-dispatch-guard` reading the dispatch prompt through the same `DELEGATION_KIT_BRIEF_RULES` grammar and matcher, with its own decision class (advise or deny) and its own resolution of the rule file where the hook runs with no repository.
-
-**Cost while deferred:** every inline dispatch, the common form and this repo's stage dispatches included, is linted only if the dispatcher writes it out and runs the gate first. Filed 2026-11-25 at adopter-followthrough-pass' close from two inbox bullets, the spec session's and build batch 4's. Owner lookup: `payload`, `inline`, `agent-dispatch-guard` in this file, none; owner delegation-kit/SPEC.md §check-brief-authority and §The delegation model.
-
 ### manifest-name-deny-terms
 
 [cost: event/low] [surface: gate-sdk]
@@ -433,16 +443,6 @@ An adopter's scenario results live outside its tracked tree, on build hosts: one
 **Deliverable:** design-pending, a feature: an ingest of out-of-tree status records into a baseline the consumer owns, the record grammar and exit-code map consumer-set, with a fixture pair.
 
 **Cost while deferred:** drift knowable at change time is found at the release candidate. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading §check-evidence-baseline's corpus; the record shape is the adopter's, inferred. Owner lookup: `out-of-tree`, `build host` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §check-evidence-baseline.
-
-### guard-consumer-rules-non-shell
-
-[cost: event/low] [surface: guard-kit]
-
-`GUARD_KIT_CONSUMER_RULES_CMD` runs ahead of the shell guard alone (guard-kit/SPEC.md §Consumer rules), so a consumer has no rule stage for a non-shell tool call. Adopter-asked; its owner ruled by lead decision 2026-12-01 after an existing-tool check, since the adopter's engine runs only fixed-rule hooks: allow, deny or advise over a tool's input (path, pattern, command) for Read, Grep, Edit, Monitor or any tool, a sibling of that knob, a task-keyed rule reading the adopter's tracker through its own read verb and the payload's `agent_id`. It would retire the adopter's own context, edit, grep-advise and spawn guard arms.
-
-**Deliverable:** design-pending, a feature: a consumer rule stage on the non-shell tool hooks, its knob, decision classes and payload fields, with guard-tests rows per class.
-
-**Cost while deferred:** the adopter keeps its own guard arms beside the kit's. It moves the decision the guard returns for a non-shell tool call from allow to a consumer's deny or advise, so it lands in a build, never at a close. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading §Consumer rules. Owner lookup: `non-shell`, `CONSUMER_RULES` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Consumer rules.
 
 ### doctrine-reference-mode
 
