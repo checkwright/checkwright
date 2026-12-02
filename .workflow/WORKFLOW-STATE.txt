@@ -4,16 +4,4 @@
 
 ---
 
-ci-adopter-bundle-pass scope ab615654 2026-12-01 8c7ecb5d8
-ci-adopter-bundle-pass spec a101fe3f 2026-12-01 ecd548eff
-ci-adopter-bundle-pass align aaafddf4 2026-12-01 f18513853
-ci-adopter-bundle-pass build a7851036 2026-12-02 6d1444c96
-ci-adopter-bundle-pass build a7b17fb9 2026-12-02 3ff2a12d0
-ci-adopter-bundle-pass build ad803378 2026-12-02 80f898c29
-ci-adopter-bundle-pass build aa7bea14 2026-12-02 bc288a7b7
-ci-adopter-bundle-pass build a8a7bb2b 2026-12-02 51863d483
-ci-adopter-bundle-pass build a246e32a 2026-12-02 0823ffc29
-ci-adopter-bundle-pass build a9c8378f 2026-12-02 06f786ac7
-ci-adopter-bundle-pass build ab5e8a10 2026-12-02 6e0c8c3f9
-ci-adopter-bundle-pass validate a27e9d94 2026-12-02 32a800d0e
-ci-adopter-bundle-pass close a4f26a2e 2026-12-02 f1b11f546
+— scope a6a5b64f 2026-12-02 ac59525f2

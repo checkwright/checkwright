@@ -1,18 +1,8 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: ci-adopter-bundle-pass
+## Iteration: —
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
-
-  **Set record**
-
-  **The unit set (2026-12-01, scope, composed under operator direction, 2026-12-01, lead-relayed: one bundled iteration and one release, the three CI-efficiency units in front, no wait for the budget reset; the composition a lead decision, not a ruling):** 26 units, the adopter asks once planned as v0.64.0, v0.65.0 and v0.66.0 bundled with the carried inbox. Six debts are promoted here; spec authors and promotes the twenty features. `kit-adopt-arms` stays deferred as the roadmap direction, its shared contract landing inside `delegation-install-arm`. The rest of the adopter-asked pool stays deferred.
-
-  **The build order (2026-12-01, lead decision):** each batch lands test- and doc-complete, so a budget pause between batches leaves a coherent, releasable prefix; spec authors in the same order. 1, CI: `macos-legs-non-blocking`, `validate-concurrent-with-ci`, `validate-reuses-ci-verdicts`. 2, installer: `init-agent-file-knob`, `installer-queue-seed-keying`, `init-gates-dir-knob`, `init-doctrine-only-mode`, `update-notice-limit-two-sided`, `declined-seed-line-on-disk`, `crate-close-sweep-tidy`, then `installer-untracked-binary`, `install-hooks-linked-worktree`, `install-hooks-foreign-path`. 3, runner: `runner-repo-locator-isolation`, `require-applicable-knob`, `runner-member-ordering`. 4, gate-sdk gates: `commit-msg-range-scan`, `commit-msg-width-knob`, `action-image-digest-pinning`. 5, doctrine: `doctrine-candidates-unit`, `consumer-restates-gate`, `stage-rules-remap-knob`. 6, evidence: `suite-test-time-hygiene`. 7, delegation: `delegation-install-arm`, `gate-tamper-seeded-path-limit`. 8, last: `doctrine-reference-mode`, settled at spec or its refusal recorded; where spec cannot settle it inside this iteration it is demoted to deferred and this record says so.
-
-  **`doctrine-reference-mode` demoted (2026-12-01, spec):** it stays deferred, unsettled. A parity gate that is hermetic needs the gate binary to carry its own release's doctrine digest, and the block's pointer needs a release-pinned published copy. Neither exists: the binary reads `DOCTRINE.md` from disk, and the site serves master. So the unit spans the release pipeline, the installer and doctrine-kit, which is more than this spec stage can settle. `init-doctrine-only-mode` narrows the ask to a consumer that vendors no file at all.
-
-  **The pushes (2026-12-01, scope, inside the budget):** push need 2 against 2. One build-end push serves `macos-legs-non-blocking`, `validate-reuses-ci-verdicts` and the init changes the hosted Windows leg runs first, and validate reads its run; then the closing push. No early push after batch 1.
 
 ---
 
