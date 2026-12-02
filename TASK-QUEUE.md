@@ -322,11 +322,71 @@ A consumer wanting the delivery doctrine resident without vendoring doctrine-kit
 
 [roadmap: next/adoption] [roadmap-summary: Each kit writes the instructions its adoption needs as a gated block, so no adopter hand-maintains them.] [cost: event/low] [surface: gate-sdk]
 
-Adopter-asked direction: every kit feature whose adoption needs instruction text ships an adopt arm writing that text as a marked, gated block, so an adopter's hand-written lines retire when it runs. Lands kit by kit, `delegation-install-arm` first. No target stated.
+Adopter-asked direction: every kit feature whose adoption needs instruction text ships an adopt arm writing that text as a marked, gated block, so an adopter's hand-written lines retire when it runs. Lands kit by kit. No target stated.
 
-**Deliverable:** design-pending: the roster of kits owing an arm and the shared arm contract on the marker module, each kit's arm its own later entry. In ci-adopter-bundle-pass the shared contract lands inside `delegation-install-arm` and this entry stays deferred as the direction; close narrows this deliverable to the roster left (lead decision 2026-12-01).
+**Deliverable:** design-pending: the roster of kits still owing an arm, each kit's arm its own later entry. The shared contract landed at ci-adopter-bundle-pass (gate-sdk/SPEC.md §The adopt-arm contract), and doctrine-kit and delegation-kit ship arms on it.
 
-**Cost while deferred:** each adopter keeps hand-written instruction lines per kit. Unbounded across kits, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: only doctrine-kit ships such an arm. Owner lookup: `adopt arm`, `marked block` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §lib/inject.sh, the marker module.
+**Cost while deferred:** each adopter keeps hand-written instruction lines per kit. Unbounded across kits, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Owner lookup: `adopt arm`, `marked block` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §lib/inject.sh, the marker module.
+
+### installer-seed-requires-keying
+
+[cost: event/low] [surface: installer]
+
+The queue seed is keyed on the `# requires:` directive, but two create-once seeds are still keyed by kit. `recipe::needs_agent_file` answers doctrine-kit, so a selection dropping `check-doctrine-registration` with `--without-gate` still seeds the agent file. evidence-kit's manifest and baseline are seeded whenever the kit is selected, while `check-evidence-manifest` and `check-evidence-baseline`, both `install: zero-config`, exit 1 on an absent path and declare no requirement.
+
+**Deliverable:** debt: both seeds keyed on their readers' `# requires:` lines, the two evidence gates declaring theirs, with a census case per seed beside the queue's.
+
+**Cost while deferred:** a narrowed selection seeds a file no registered member reads, and a zero-config evidence gate reds on a tree that never seeded its file. About half a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close from two build and validate inbox bullets. Re-verified: `recipe.rs` keys both seeds by kit, and both gates exit 1 with their path pointed at an absent file. Owner lookup: `needs_agent_file`, `requires` in this file and the disposed-findings record, none; owner installer/SPEC.md §What init seeds.
+
+### tree-terms-range-mode
+
+[cost: event/low] [surface: gate-sdk]
+
+Adopter-asked beside the commit-message range mode, which covers messages alone: a range mode over a range's added lines, so an adopter's engine reuses the privacy patterns over diffs. `check-tree-terms` reads the whole tree at the tip and takes no range.
+
+**Deliverable:** design-pending, a feature: a `--range` arm on the tree-terms reader over `git diff` added lines, with a fixture case.
+
+**Cost while deferred:** a term added and removed inside a range never meets a tip scan, so an adopter diff-scanning keeps its own reader. About half a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close from a spec inbox bullet. Re-verified: `tree_terms.rs` carries no range. Owner lookup: `added lines`, `range` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
+
+### binary-strings-floor-policy
+
+[cost: event/low] [surface: gate-sdk]
+
+`check-binary-strings` floors its run length at the shortest deny term, so a 2-character term reads 2-byte runs and floods on data-section table bytes: an adopter measured 8 false hits on a 19 MB release binary, each a NUL-bounded run. Adopter-asked, not blocking; the adopter runs an interim lint at floor 4 that retires when this ships.
+
+**Deliverable:** a feature: a knob selecting the floor, `derived` (today's, keeping the three-byte fixture) or a fixed 4, the `strings(1)` floor, under which a short term still hits as a whole token inside a longer run; fixture cases per value.
+
+**Cost while deferred:** an adopter with a short term keeps its interim lint. About a third of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close from a lead-filed inbox bullet. Re-verified: `binary_strings.rs` takes the minimum of 4 and the shortest term. Owner lookup: `floor`, `strings` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-binary-strings.
+
+### delegation-clause-dogfood
+
+[cost: event/low] [surface: .claude]
+
+This repo's `.claude/agents` definitions carry hand-written delegation imperatives where `--install-delegation` now writes gated clause blocks. Dogfood the arm: bind `DELEGATION_KIT_CLAUSE_TARGETS` here and swap each definition's imperatives for installed blocks, trimming with a reason where a definition owes less.
+
+**Deliverable:** debt: the knob bound, the blocks installed, `check-delegation-clauses` registered and green.
+
+**Cost while deferred:** the five definitions the lead dispatches through restate clause text by hand, which can drift from `templates/clauses.md`. About half a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close from a build inbox bullet, held out of the install arm's unit by lead ruling since the swap touches every dispatch definition. Owner lookup: `clause`, `dogfood` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §install-delegation.
+
+### action-runs-image-pinning
+
+[cost: event/low] [surface: gate-sdk]
+
+`check-action-pinning` reads `container:`, a service's `image:` and a named Dockerfile's `FROM`, but not a Docker container action's `runs.image` (`runs: using: docker, image: docker://<ref>`), which pulls an image as `uses: docker://` does, so a tagged one passes under `GATE_SDK_IMAGE_PINNING=on`.
+
+**Deliverable:** a feature, a tightened gate: one more key path in `workflow_images`, a `bad/` fixture line, and its release declaration.
+
+**Cost while deferred:** an adopter pinning images keeps an unpinned action image unseen. Small, about a quarter of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close from a build inbox bullet. Re-verified: `workflow_images` matches no `runs` key path. Owner lookup: `runs.image`, `docker` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-action-pinning.
+
+### smoke-summary-derived
+
+[cost: event/low] [surface: native]
+
+The installer smoke's whole-run clean line is a hand-kept sentence in `profiles::summary` naming the arms it ran, and it has fallen behind the roster: the user-install, source-tree, hand-vendored, agent-file, gates-dir, doctrine-only, queue-seed and untracked arms run and go unnamed. A part run's line is already derived off the roster's rows.
+
+**Deliverable:** debt: the whole-run line derived off the roster as the part line is, the hand-kept prose retired.
+
+**Cost while deferred:** the clean line under-reports what a green run proved, and each new arm widens the gap. About a quarter of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close from a build hand-back. Owner lookup: `summary`, `clean line` in this file and the disposed-findings record, none; owner installer/SPEC.md §The consumer smoke.
 
 ## Icebox
 

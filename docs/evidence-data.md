@@ -344,3 +344,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | scheduled-audits-pass | sc sp a b v c | 1f/5d | 1 · ≤0d | 21s clean | 175 |
 | installer-adoption-pass | sc sp a b v c | 1f/4d | 1 · ≤0d | 21s clean | 175 |
 | installer-seed-pass | sc sp a b v c | 6f/1d | 4 · ≤0d | 21s clean | 175 |
+| ci-adopter-bundle-pass | sc sp a b v c | 33f/6d | 19 · ≤1d | 22s 1✗ | 177 |
