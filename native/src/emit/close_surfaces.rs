@@ -29,7 +29,12 @@ fn not_a_repo() -> Fault {
     Fault::refused("not a git repository — the capture tier is underivable")
 }
 
+// spec: gate-sdk/SPEC.md §The port-candidate criteria — an absolute glob's hit outside the root
+// keeps its absolute spelling, so it is read where it is rather than joined under the base
 fn joined(base: &str, rel: &str) -> String {
+    if walk::path_root(rel).is_some() {
+        return rel.to_string();
+    }
     format!("{}/{}", base, rel)
 }
 

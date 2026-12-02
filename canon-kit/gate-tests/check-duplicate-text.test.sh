@@ -2,8 +2,8 @@
 # Behavioral test of the arms the one-pair good/bad harness cannot hold: the
 # within-file switch turned on, the exclude knob dropping a file from the
 # comparison, a symlink alias compared once, two links to distinct non-UTF-8
-# targets compared as two files, and the exit-3 refusal of an unreadable
-# declared file.
+# targets compared as two files, an absolute glob reading a corpus outside the
+# root, and the exit-3 refusal of an unreadable declared file.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -92,6 +92,21 @@ else
     check_case "non-utf8-targets-are-two-files" 1 "odd-b.md:3: a run of 13 words first stated at odd-a.md:3" "$out" "$rc"
 fi
 rm -f "$SANDBOX/odd-a.md" "$SANDBOX/odd-b.md" "$SANDBOX/$odd_a" "$SANDBOX/$odd_b"
+
+# An absolute glob in the overlay reads a corpus outside the root, and a finding
+# names each file by its absolute path. Under Git Bash the binary is a native
+# Windows program, so the scratch path is spelled in the mixed dialect it reads.
+spell() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
+AWAY="$(spell "$(mktemp -d)")"
+trap 'chmod -R u+rwx "$SANDBOX" 2>/dev/null; rm -rf "$SANDBOX" "$AWAY"' EXIT
+printf '%s\n' "CANON_KIT_DUPLICATE_TEXT_GLOBS[] = $AWAY/*.md" >"$SANDBOX/away.local.knobs"
+cp "$SANDBOX/a.md" "$AWAY/x.md"
+cp "$SANDBOX/a.md" "$AWAY/y.md"
+out="$(run CANON_KIT_LOCAL_KNOB_FILE="$SANDBOX/away.local.knobs")"; rc=$?
+check_case "absolute-glob-red" 1 "$AWAY/y.md:3: a run of 9 words first stated at $AWAY/x.md:3" "$out" "$rc"
+cp "$SANDBOX/b.md" "$AWAY/y.md"
+out="$(run CANON_KIT_LOCAL_KNOB_FILE="$SANDBOX/away.local.knobs")"; rc=$?
+check_case "absolute-glob-green" 0 "DUPLICATE-TEXT: clean (2 file(s)" "$out" "$rc"
 
 # A tree where the sandbox owner can read what it just made unreadable proves
 # nothing, so the refusal is probed before it is asserted.

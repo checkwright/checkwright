@@ -1293,7 +1293,9 @@ impl<'a> Descent<'a> {
     fn at(root: &Path, name: &'a dyn Fn(&str) -> bool) -> Result<Self, String> {
         let here = cwd()?;
         let tmp = abs_against(&here, &knob_scalar("GATE_SDK_TMP_DIR")?);
-        let tmp = under(&abs_against(&here, &root.display().to_string()), &tmp).then_some(tmp);
+        let root = abs_against(&here, &root.display().to_string());
+        let bare = segments(&root).next().is_none() && path_root(&root) == path_root(&tmp);
+        let tmp = (bare || under(&root, &tmp)).then_some(tmp);
         Ok(Descent { name, here, tmp })
     }
 
@@ -1473,13 +1475,39 @@ pub fn glob_files_pruned(
     let skip = Descent::at(root, prune)?;
     let mut out = Vec::new();
     for g in globs {
-        let comps: Vec<&str> = g.split('/').filter(|c| !c.is_empty()).collect();
         let mut hits: Vec<PathBuf> = Vec::new();
-        expand(root, &comps, &skip, &mut hits)?;
+        match glob_root(g, cfg!(windows)) {
+            Some((start, comps)) => {
+                let lit = comps.iter().take_while(|c| !has_meta(c)).count();
+                let base = comps[..lit].iter().fold(PathBuf::from(start), |b, c| child(&b, c));
+                #[cfg(test)]
+                recorder::note(&base.display().to_string());
+                expand(&base, &comps[lit..], &Descent::at(&base, prune)?, &mut hits)?;
+            }
+            None => {
+                let comps: Vec<&str> = g.split('/').filter(|c| !c.is_empty()).collect();
+                expand(root, &comps, &skip, &mut hits)?;
+            }
+        }
         hits.sort();
         out.extend(hits);
     }
     Ok(out)
+}
+
+// spec: gate-sdk/SPEC.md §The port-candidate criteria — an absolute glob's own root and its
+// components, `None` for a glob expanded from the walk's root; on Windows a lone leading separator
+// names the current drive's root, and `\` separates too
+fn glob_root(g: &str, windows: bool) -> Option<(String, Vec<&str>)> {
+    let root = path_root(g)?;
+    if !(absolute_on(g, windows) || (windows && root.is_empty())) {
+        return None;
+    }
+    let rest = &g[root.len()..];
+    let sep = |c: char| c == '/' || (windows && c == '\\');
+    let unc = windows && root.is_empty() && rest.chars().nth(1).is_some_and(sep);
+    let start = if unc { "//".to_string() } else { format!("{}/", root) };
+    Some((start, rest.split(sep).filter(|c| !c.is_empty()).collect()))
 }
 
 // spec: gate-sdk/SPEC.md §The port-candidate criteria — a corpus reader's expansion of a
@@ -2153,6 +2181,50 @@ mod tests {
         let refused = descended.expect_err("a descended directory that is not UTF-8 refuses");
         assert!(refused.contains("/deep/d\\xfe'"), "{}", refused);
         assert_eq!(hidden.expect("a hidden directory is never descended"), Vec::<PathBuf>::new());
+    }
+
+    // spec: gate-sdk/SPEC.md §The port-candidate criteria — which globs expand from their own root,
+    // on each host: a drive or a leading separator on Windows, a leading `/` on POSIX
+    #[test]
+    fn an_absolute_glob_names_its_own_root_on_each_host() {
+        let posix = |g: &'static str| glob_root(g, false);
+        let windows = |g: &'static str| glob_root(g, true);
+        assert_eq!(posix("/srv/notes/**/*.md"), Some(("/".to_string(), vec!["srv", "notes", "**", "*.md"])));
+        assert_eq!(posix("//srv/*.md"), Some(("/".to_string(), vec!["srv", "*.md"])));
+        assert_eq!(posix("docs/*.md"), None);
+        assert_eq!(posix("C:/docs/*.md"), None);
+        assert_eq!(posix("\\docs\\*.md"), None);
+        assert_eq!(windows("C:\\Users\\a/*.md"), Some(("C:/".to_string(), vec!["Users", "a", "*.md"])));
+        assert_eq!(windows("/docs/*.md"), Some(("/".to_string(), vec!["docs", "*.md"])));
+        assert_eq!(windows("\\\\host\\share\\*.md"), Some(("//".to_string(), vec!["host", "share", "*.md"])));
+        assert_eq!(windows("docs\\*.md"), None);
+    }
+
+    // spec: gate-sdk/SPEC.md §The port-candidate criteria — an absolute glob reads files outside the
+    // walk's root, its `**` bounded by the prune set, and a leading slash never names the walk's root
+    #[test]
+    fn an_absolute_glob_expands_from_its_own_root() {
+        let _knobs = crate::knobenv::lock();
+        let tag = format!("walk-abs-glob-{}", std::process::id());
+        let (root, away) = (std::env::temp_dir().join(format!("{}-root", tag)), std::env::temp_dir().join(&tag));
+        let _ = (fs::remove_dir_all(&root), fs::remove_dir_all(&away));
+        for f in ["a.md", "deep/b.md", "skip/c.md", "deep/d.txt"] {
+            let p = away.join(f);
+            fs::create_dir_all(p.parent().expect("parent")).expect("scratch");
+            fs::write(&p, "x\n").expect("write");
+        }
+        fs::create_dir_all(root.join(&tag)).expect("scratch");
+        fs::write(root.join(&tag).join("e.md"), "x\n").expect("write");
+        let at = normalize_abs(&away.display().to_string());
+        let abs = format!("{}/**/*.md", away.display());
+        let hits = glob_files_pruned(&root, &[abs], &|n| n == "skip");
+        let slashed = glob_files(&root, &[format!("/{}/*.md", tag)]);
+        let relative = glob_files(&root, &[format!("{}/*.md", tag)]);
+        let _ = (fs::remove_dir_all(&root), fs::remove_dir_all(&away));
+        let spelled = |v: Vec<PathBuf>| v.iter().map(|p| p.display().to_string()).collect::<Vec<_>>();
+        assert_eq!(spelled(hits.expect("expands")), vec![format!("{}/a.md", at), format!("{}/deep/b.md", at)]);
+        assert_eq!(slashed.expect("expands"), Vec::<PathBuf>::new());
+        assert_eq!(relative.expect("expands"), vec![child(&child(&root, &tag), "e.md")]);
     }
 
     // spec: gate-sdk/SPEC.md §Layout and configuration — the tmp dir is pruned by its resolved path

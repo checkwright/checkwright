@@ -4,7 +4,8 @@
 # element passed as it stands, an argv of empty elements alone read as no
 # source, non-zero, timed out, non-UTF-8 output), a
 # source declaring no path, an absent verb
-# file, both sources set, and a corpus with no resolver.
+# file, both sources set, a corpus with no resolver, and an absolute glob
+# reading a corpus outside the root.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -109,6 +110,21 @@ check_case "both-sources-refused" 2 "both set" "$out" "$rc"
 knobs
 out="$(run)"; rc=$?
 check_case "no-resolver-refused" 2 "nothing would judge" "$out" "$rc"
+
+# An absolute glob in the overlay reads a corpus outside the root, and a finding
+# names the file by its absolute path. Under Git Bash the binary is a native
+# Windows program, so the scratch path is spelled in the mixed dialect it reads.
+spell() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
+AWAY="$(spell "$(mktemp -d)")"
+trap 'rm -rf "$SANDBOX" "$AWAY"' EXIT
+printf '%s\n' "CANON_KIT_COMMAND_LIVENESS_GLOBS[] = $AWAY/*.md" >"$SANDBOX/away.local.knobs"
+knobs 'CANON_KIT_COMMAND_LIVENESS_VERBS_FILE = verbs.txt' 'CANON_KIT_COMMAND_LIVENESS_PATH = all'
+printf '# Away\n\nRun `checkwright-no-such-program` here.\n' >"$AWAY/far.md"
+out="$(run CANON_KIT_LOCAL_KNOB_FILE="$SANDBOX/away.local.knobs")"; rc=$?
+check_case "absolute-glob-red" 1 "$AWAY/far.md:3: \`checkwright-no-such-program\`: no PATH directory holds" "$out" "$rc"
+printf '# Away\n\nRun `tool job` here.\n' >"$AWAY/far.md"
+out="$(run CANON_KIT_LOCAL_KNOB_FILE="$SANDBOX/away.local.knobs")"; rc=$?
+check_case "absolute-glob-green" 0 "1 span(s) read by the verb tree (list verbs.txt)" "$out" "$rc"
 
 if [[ "$fails" -gt 0 ]]; then
     echo "check-command-liveness.test.sh: $fails case(s) failed"

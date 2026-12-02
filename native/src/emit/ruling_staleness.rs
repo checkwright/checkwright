@@ -345,7 +345,10 @@ fn citing_rows(base: &str, corpus: &[String], name: &str) -> Vec<String> {
     let needle = name.to_lowercase();
     let mut rows: Vec<String> = Vec::new();
     for rel in corpus {
-        let text = match std::fs::read(format!("{}/{}", base, rel)) {
+        // spec: gate-sdk/SPEC.md §The port-candidate criteria — an absolute glob's hit outside the
+        // root keeps its absolute spelling, so it is read where it is rather than joined under the base
+        let at = if walk::path_root(rel).is_some() { rel.clone() } else { format!("{}/{}", base, rel) };
+        let text = match std::fs::read(at) {
             Ok(b) => String::from_utf8_lossy(&b).into_owned(),
             Err(_) => continue,
         };

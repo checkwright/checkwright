@@ -24,6 +24,16 @@ fn under_templates(p: &str) -> bool {
     p.contains("/templates/")
 }
 
+// spec: gate-sdk/SPEC.md §The port-candidate criteria — a hit's remainder under the root, its
+// absolute spelling read against the absolute root; `None` is an absolute glob's hit outside it
+fn rel_in<'a>(root: &str, abs_root: &str, p: &'a str) -> Option<&'a str> {
+    match walk::rel_under(root, p) {
+        Some(r) => Some(r),
+        None if walk::path_root(p).is_some() => walk::rel_under(abs_root, p),
+        None => Some(p),
+    }
+}
+
 // spec: canon-kit/SPEC.md §check-spec-pointer — a prose-surface candidate joins the
 // manifest set iff slot-free. That pattern is a kit literal rather than consumer config,
 // so the port hand-writes the two shapes and owes no regex engine.
@@ -227,8 +237,8 @@ pub fn manifest_files(root: &str) -> Result<Vec<PathBuf>, String> {
 }
 
 // spec: canon-kit/SPEC.md §The shared spec adapters — the manifest set is the tracked set inside a
-// work tree and the walk outside one; `None` is the walk
-struct Tracked(Option<std::collections::HashSet<Vec<u8>>>);
+// work tree and the walk outside one; `None` is the walk, and the string is the root made absolute
+struct Tracked(Option<(std::collections::HashSet<Vec<u8>>, String)>);
 
 impl Tracked {
     fn at(root: &str) -> Result<Tracked, String> {
@@ -240,15 +250,17 @@ impl Tracked {
             Some(o) => o,
             None => return Err(format!("git ls-files failed in {} — the tracked set is unknown", root)),
         };
-        Ok(Tracked(Some(raw.split(|b| *b == 0).filter(|s| !s.is_empty()).map(<[u8]>::to_vec).collect())))
+        let set = raw.split(|b| *b == 0).filter(|s| !s.is_empty()).map(<[u8]>::to_vec).collect();
+        Ok(Tracked(Some((set, walk::abs_against(&walk::cwd()?, root)))))
     }
 
     // spec: canon-kit/SPEC.md §The shared spec adapters — byte-exact against the index, the
-    // separator folded only where `\` is one
+    // separator folded only where `\` is one; an absolute hit outside the root is no index's to judge
     fn keeps(&self, root: &str, f: &Path) -> bool {
-        let Some(set) = &self.0 else { return true };
+        let Some((set, abs_root)) = &self.0 else { return true };
         let p = f.display().to_string();
-        let rel = strip_dot_slash(walk::rel_under(root, &p).unwrap_or(&p));
+        let Some(rel) = rel_in(root, abs_root, &p) else { return true };
+        let rel = strip_dot_slash(rel);
         let rel = if cfg!(windows) { rel.replace('\\', "/") } else { rel };
         set.contains(rel.as_bytes())
     }
@@ -262,19 +274,21 @@ impl Tracked {
 // both branches pass through all five of them
 pub fn comment_surface(root: &str, with_templates: bool) -> Result<Vec<String>, String> {
     let rootp = Path::new(root);
+    let abs_root = walk::abs_against(&walk::cwd()?, root);
     let globs = knob_array("CANON_KIT_COMMENT_SURFACE")?;
     let actions = comment_actions()?;
     let mut selected: Vec<PathBuf> = if globs.is_empty() {
         walk::find_files(rootp, &["sh", "gate"])?
     } else {
         // spec: canon-kit/SPEC.md §check-comment-tier — the prune set bounds the `**` descent and
-        // then the result, the second for a glob that names a pruned directory outright
+        // then the result, the second for a glob that names a pruned directory outright, read
+        // under the scan root alone
         let prune = walk::prune_dirs()?;
         walk::glob_files_pruned(rootp, &globs, &|n| prune.iter().any(|d| d == n))?
             .into_iter()
             .filter(|f| {
                 let p = f.display().to_string();
-                f.is_file() && !walk::path_pruned(walk::rel_under(root, &p).unwrap_or(&p), &prune)
+                f.is_file() && !rel_in(root, &abs_root, &p).is_some_and(|r| walk::path_pruned(r, &prune))
             })
             .collect()
     };
@@ -287,7 +301,10 @@ pub fn comment_surface(root: &str, with_templates: bool) -> Result<Vec<String>, 
     }
     let found: Vec<PathBuf> = selected
         .into_iter()
-        .filter(|p| with_templates || !under_templates(&p.display().to_string()))
+        .filter(|p| {
+            let p = p.display().to_string();
+            with_templates || rel_in(root, &abs_root, &p).is_none() || !under_templates(&p)
+        })
         .collect();
     // spec: gate-sdk/SPEC.md §lib/gate.sh — a byte sort where the shell pipes through `sort`:
     // the kit-roots cohort's ruling that the compiled form implements the contract's set
@@ -2421,6 +2438,34 @@ mod tests {
         }
         assert_eq!(found(&tree), Ok(vec!["a/README.md".to_string()]));
         finder_done(&env, &d);
+    }
+
+    // spec: canon-kit/SPEC.md §The shared spec adapters — an absolute glob's hit outside the work
+    // tree is kept, no index speaking for it, while one into the tree still answers to the index
+    #[test]
+    fn an_absolute_manifest_outside_the_tree_is_kept() {
+        let env = crate::knobenv::lock();
+        let (d, tree) = finder_sandbox(&env, "absolute", "");
+        let away = d.join("away");
+        std::fs::create_dir_all(&away).expect("scratch");
+        std::fs::write(away.join("notes.md"), "# n\n").expect("write");
+        for f in ["kept.md", "dropped.md"] {
+            std::fs::write(tree.join(f), "# r\n").expect("write");
+        }
+        git_in(&tree, &["init", "-q"]);
+        git_in(&tree, &["add", "kept.md"]);
+        let knobs = format!(
+            "CANON_KIT_MANIFEST_FILES[] = {}/*.md\nCANON_KIT_MANIFEST_FILES[] = {}/*.md\n",
+            away.display(),
+            walk::abs_against(&walk::cwd().expect("cwd"), &tree.display().to_string())
+        );
+        std::fs::write(d.join("gates/canon-config.knobs"), knobs).expect("write");
+        crate::knobs::reset(&env);
+        let at = walk::normalize_abs(&away.display().to_string());
+        let result = found(&tree);
+        finder_done(&env, &d);
+        let result = result.expect("found");
+        assert_eq!(result, vec![format!("{}/notes.md", at), "kept.md".to_string()]);
     }
 
     // spec: canon-kit/SPEC.md §The shared spec adapters — the tracked filter runs before the

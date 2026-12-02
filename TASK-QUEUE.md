@@ -38,7 +38,7 @@ A release ships no changelog in its payload: the dated note is in-tree at the ta
 
 ### canon-glob-absolute-paths
 
-[spec: SPEC-absolute-globs.md]
+[spec: gate-sdk/SPEC.md]
 
 canon-kit's glob knobs (`CANON_KIT_DUPLICATE_TEXT_GLOBS`, `CANON_KIT_COMMAND_LIVENESS_GLOBS` and their siblings) never reach a file outside the repository root. The shared expansion (gate-sdk/SPEC.md §The crate's crosser) joins every glob under the root, so an absolute glob matches nothing and the gate passes as not applicable, while context-kit's `CONTEXT_KIT_SURFACES` takes an absolute path. Adopter-asked, probed on v0.61.0: an adopter whose always-loaded instruction files live untracked outside any repository it owns symlinks each into the root.
 
