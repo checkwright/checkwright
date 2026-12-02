@@ -21,7 +21,7 @@ const TOOL: &str = "run-gates";
 // spec: gate-sdk/SPEC.md §run-gates — the one usage text, the stdout body of a help request and the
 // stderr body of an unrecognized-option refusal, per §The bin/-tool contract. It lives beside the
 // arm table it describes, because it grows by a paragraph per configured arm.
-pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>]      run every registered gate
+pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>] [--require-applicable]  run every registered gate
        --only <name> [<name>...]               run only the named gates
        --only <name> -- <arg>...               run one named gate, forwarding <arg>...
        --for <path> [<path>...]                run only gates coupling to those paths
@@ -83,6 +83,11 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>]      run ev
           status, and the declared omissions. The transcript moves to stderr
           and the exit status is unchanged; a refused or failed run prints
           the error document instead.
+  --require-applicable  leads the selector as --json does: a --only member
+          reporting not applicable is an error, so the run exits 3 where it
+          would pass. GATE_SDK_REQUIRE_APPLICABLE=on (default off) requires it
+          of every --only run. Under --for or a bare run neither changes
+          anything.
   --emit  dispatches the named non-gate arm of the native binary, handing it
           every remaining argument.
   --hook  dispatches the named harness hook member: the harness payload passes
@@ -335,6 +340,7 @@ pub const KNOBS: &[&str] = &[
     "GATE_SDK_SPEC_BASE_URL",
     "GATE_SDK_POWERSHELL",
     MEMBER_GIT_ENV,
+    REQUIRE_APPLICABLE,
     crate::emit::EVERY_REGISTERED_KNOB,
 ];
 
@@ -358,6 +364,9 @@ pub(crate) struct Outcome {
     // spec: gate-sdk/SPEC.md §run-gates — the member's status: its own where it ran, 3 where it could
     // not be started, as its dispatch tail reads, and none where it resolved nowhere
     exit: Option<i32>,
+    // spec: gate-sdk/SPEC.md §run-gates — the clean line of a named member the requirement made an
+    // error, its SARIF message
+    required: Option<String>,
     ms: u128,
 }
 
@@ -374,6 +383,7 @@ struct Args {
     only_args: Option<Vec<String>>,
     help: bool,
     json: bool,
+    require_applicable: bool,
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — a refusal decidable from argv alone, and whether the usage
@@ -408,6 +418,7 @@ fn parse(args: &[String]) -> Result<Args, (Refusal, bool)> {
         only_args: None,
         help: false,
         json: false,
+        require_applicable: false,
     };
     match parse_into(args, &mut out) {
         Ok(()) => Ok(out),
@@ -427,6 +438,10 @@ fn parse_into(args: &[String], out: &mut Args) -> Result<(), Refusal> {
             // token after them, so it is read only before a selector
             "--json" => {
                 out.json = true;
+                i += 1;
+            }
+            "--require-applicable" => {
+                out.require_applicable = true;
                 i += 1;
             }
             "--gates-dir" => {
@@ -846,6 +861,7 @@ pub(crate) fn dispatch_one(d: &Dispatch, idx: usize, sel: &Selected) -> Outcome 
         failed: true,
         errored: true,
         exit: (tail == DISPATCH_TAIL).then_some(exit::TOOL),
+        required: None,
         ms,
     };
     let src = match registry::resolve(&sel.name, d.resolve_dirs) {
@@ -901,6 +917,7 @@ pub(crate) fn dispatch_one(d: &Dispatch, idx: usize, sel: &Selected) -> Outcome 
                     failed: false,
                     errored: false,
                     exit: Some(done.code),
+                    required: None,
                     ms,
                 }
             } else {
@@ -915,6 +932,7 @@ pub(crate) fn dispatch_one(d: &Dispatch, idx: usize, sel: &Selected) -> Outcome 
                     failed: true,
                     errored: done.code != 1,
                     exit: Some(done.code),
+                    required: None,
                     ms,
                 }
             }
@@ -1004,7 +1022,7 @@ fn write_timings(path: &Path, order: &[Selected], outcomes: &[Outcome]) {
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — the `--json` document's version, under the verdict-contract rule
-const CONTRACT: &str = "1.0.0";
+const CONTRACT: &str = "1.1.0";
 
 pub fn run(args: &[String]) -> i32 {
     let parsed = match parse(args) {
@@ -1178,6 +1196,13 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
             return Err(exit::Kind::Refused);
         }
     }
+    let required = match require_applicable() {
+        Ok(on) => (on || parsed.require_applicable) && !parsed.only.is_empty(),
+        Err(e) => {
+            eprintln!("{}: {}", TOOL, e);
+            return Err(exit::Kind::Refused);
+        }
+    };
 
     let selected: Vec<Selected> = if !parsed.only.is_empty() {
         select_only(&members, &list, &resolve_dirs, &parsed.only, parsed.only_args.as_deref())?
@@ -1274,8 +1299,13 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
         .filter(|_| scope == sarif::Scope::Registry)
         .map(|_| provenance_of(scope, &selected, &resolve_dirs));
 
-    let outcomes = dispatch_all(&d, &selected);
+    let mut outcomes = dispatch_all(&d, &selected);
     drop(scratch);
+    if required {
+        for (s, o) in selected.iter().zip(outcomes.iter_mut()) {
+            require(o, &s.name, invariant(&d, &s.name));
+        }
+    }
 
     if writes_timings(&parsed.only, &parsed.paths, explicit) {
         write_timings(
@@ -1334,7 +1364,7 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
                 registry_line: lines.iter().find(|(_, n)| *n == s.name).map(|(l, _)| *l),
                 failed: o.failed,
                 tail: &o.tail,
-                output: &o.output,
+                output: o.required.as_deref().map_or(&o.output[..], str::as_bytes),
                 invariant: declared(&d, &s.name),
                 kit: member_kit(&s.name, &resolve_dirs, &kit_roots),
             })
@@ -1385,13 +1415,47 @@ fn member_entry(name: &str, o: &Outcome) -> Value {
     }
     if o.failed && o.errored {
         let cause = match o.exit {
-            None => exit::Kind::Refused,
-            Some(c) if c == exit::REFUSED => exit::Kind::Refused,
-            Some(_) => exit::Kind::Tool,
+            _ if o.required.is_some() => REQUIRED_CAUSE,
+            None => exit::Kind::Refused.word(),
+            Some(c) if c == exit::REFUSED => exit::Kind::Refused.word(),
+            Some(_) => exit::Kind::Tool.word(),
         };
-        m.insert("error".into(), json!(cause.word()));
+        m.insert("error".into(), json!(cause));
     }
     Value::Object(m)
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — the requirement's knob, its `error` value and its verdict tail
+pub(crate) const REQUIRE_APPLICABLE: &str = "GATE_SDK_REQUIRE_APPLICABLE";
+const REQUIRED_CAUSE: &str = "notApplicable";
+const REQUIRED_TAIL: &str = "not applicable, required";
+
+fn require_applicable() -> Result<bool, String> {
+    requirement(&walk::knob_scalar(REQUIRE_APPLICABLE)?)
+}
+
+fn requirement(value: &str) -> Result<bool, String> {
+    match value {
+        "off" => Ok(false),
+        "on" => Ok(true),
+        other => Err(format!("{} must be off|on (got '{}')", REQUIRE_APPLICABLE, other)),
+    }
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — a named member reporting not applicable becomes an error that
+// still ran: its exit stays 0, and its clean line is kept as its SARIF message
+fn require(o: &mut Outcome, name: &str, invariant: String) {
+    if o.failed {
+        return;
+    }
+    let (kind, line) = sarif::green(&o.output, &o.tail);
+    if kind != "notApplicable" {
+        return;
+    }
+    o.tail = format!("  FAIL: {} ({}){}", name, REQUIRED_TAIL, invariant);
+    o.failed = true;
+    o.errored = true;
+    o.required = Some(line);
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — the `--json` document: one object, keys sorted, no
@@ -1553,6 +1617,7 @@ fn dispatch_all(d: &Dispatch, selected: &[Selected]) -> Vec<Outcome> {
                     failed: true,
                     errored: true,
                     exit: Some(exit::TOOL),
+                    required: None,
                     ms: 0,
                 })
         })
@@ -1738,6 +1803,7 @@ mod tests {
             failed,
             errored,
             exit: None,
+            required: None,
             ms: 0,
         };
         assert_eq!(verdict_status(&[o(false, false), o(false, false)]), 0);
@@ -1747,7 +1813,36 @@ mod tests {
         assert_eq!(verdict_status(&[]), 0);
     }
 
-    // spec: gate-sdk/SPEC.md §run-gates — the four goldens are the documents byte for byte, each
+    // spec: gate-sdk/SPEC.md §run-gates — the requirement reads off and on, refuses any other value
+    // naming its knob, and makes only a not-applicable green member an error
+    #[test]
+    fn the_requirement_refuses_an_unknown_value_and_reaches_only_a_not_applicable_member() {
+        assert_eq!(requirement("off"), Ok(false));
+        assert_eq!(requirement("on"), Ok(true));
+        assert_eq!(requirement("yes"), Err("GATE_SDK_REQUIRE_APPLICABLE must be off|on (got 'yes')".to_string()));
+        let ran = |code: i32, output: &str| Outcome {
+            tail: "  PASS: m".to_string(),
+            output: output.as_bytes().to_vec(),
+            failed: code != 0,
+            errored: false,
+            exit: Some(code),
+            required: None,
+            ms: 0,
+        };
+        let mut na = ran(0, "M: clean (not applicable: M_GLOBS is unset)\n");
+        require(&mut na, "m", String::new());
+        assert_eq!(na.tail, "  FAIL: m (not applicable, required)");
+        assert!(na.failed && na.errored && na.exit == Some(0));
+        assert_eq!(na.required.as_deref(), Some("M: clean (not applicable: M_GLOBS is unset)"));
+        for mut o in [ran(0, "M: clean (3 files)\n"), ran(1, "a.md:1: finding\n")] {
+            let before = (o.tail.clone(), o.failed);
+            require(&mut o, "m", String::new());
+            assert_eq!((o.tail, o.failed), before);
+            assert!(o.required.is_none());
+        }
+    }
+
+    // spec: gate-sdk/SPEC.md §run-gates — the goldens are the documents byte for byte, each
     // kind, cause and scope carried by at least one
     #[test]
     fn the_goldens_are_the_documents() {
@@ -1758,6 +1853,7 @@ mod tests {
             failed: code != 0,
             errored: code != 0 && code != 1,
             exit: Some(code),
+            required: None,
             ms: 0,
         };
         let unjudged = |exit: Option<i32>| Outcome {
@@ -1766,8 +1862,11 @@ mod tests {
             failed: true,
             errored: true,
             exit,
+            required: None,
             ms: 0,
         };
+        let mut applies_not = ran(0, "CHECK-B: clean (not applicable: CHECK_B_GLOBS is unset)\n");
+        require(&mut applies_not, "check-b", String::new());
         let names = ["check-a", "check-b"];
         let doc = |scope: sarif::Scope, outcomes: [Outcome; 2], omissions: &[sarif::Omission]| {
             let entries = names.iter().zip(&outcomes).map(|(n, o)| member_entry(n, o)).collect();
@@ -1780,9 +1879,11 @@ mod tests {
         );
         let fail = doc(sarif::Scope::Only, [ran(1, "a.md:1: finding\n"), ran(2, "check-b: refused\n")], &[]);
         let error = doc(sarif::Scope::For, [unjudged(None), unjudged(Some(exit::TOOL))], &[]);
+        let required = doc(sarif::Scope::Only, [ran(0, "CHECK-A: clean (3 files)\n"), applies_not], &[]);
         let refusal = exit::error_document(CONTRACT, exit::Kind::Refused);
         for (got, golden) in [
             (pass, include_str!("../../docs/contracts/run/v1/pass.json")),
+            (required, include_str!("../../docs/contracts/run/v1/required.json")),
             (fail, include_str!("../../docs/contracts/run/v1/fail.json")),
             (error, include_str!("../../docs/contracts/run/v1/error.json")),
             (refusal, include_str!("../../docs/contracts/run/v1/refusal.json")),

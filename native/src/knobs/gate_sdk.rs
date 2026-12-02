@@ -290,6 +290,7 @@ pub const KIT: Kit = Kit {
         Row::scalar("GATE_SDK_POWERSHELL", ""),
         Row::scalar("GATE_SDK_HOOKS_FOREIGN_PATH", "chain").empty_takes_default(),
         Row::scalar("GATE_SDK_MEMBER_GIT_ENV", "inherit").empty_takes_default(),
+    Row::scalar("GATE_SDK_REQUIRE_APPLICABLE", "off").empty_takes_default(),
         Row::scalar("GATE_SDK_PSSCRIPTANALYZER_EXCLUDE", "").words(),
         Row::scalar("GATE_SDK_GRAPH_EXTERNAL_REFS", "").empty_takes_default().words(),
         Row::derived("GATE_SDK_MSG_PATTERN_FILES", Shape::Scalar, msg_pattern_files, GATES).empty_takes_default().words(),

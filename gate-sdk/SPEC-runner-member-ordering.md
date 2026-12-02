@@ -29,7 +29,7 @@ The run document's `kind` set gains `skipped`. A skipped member carries `after`,
 
 ### (2) The document's version {mechanical}
 
-**Not yet applied** — the run document's `contract` takes a minor version for the `skipped` kind and the `after` key. If `require-applicable-knob`'s amendment (gate-sdk/SPEC-require-applicable-knob.md) lands in the same release, both additions share that one minor version, `1.1.0`. `fail.json` gains a member skipped after its failing one.
+**Not yet applied** — the run document's `contract` takes a minor version for the `skipped` kind and the `after` key. If `require-applicable-knob`'s change (merged into gate-sdk/SPEC.md §run-gates at `1.1.0`) lands in the same release, both additions share that one minor version, `1.1.0`. `fail.json` gains a member skipped after its failing one.
 
 ### (3) The cases {design-bearing}
 

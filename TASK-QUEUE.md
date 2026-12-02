@@ -42,21 +42,11 @@ Validate re-runs locally the suites CI just passed on the same commit, 24 minute
 
 **Cost while deferred:** every validate re-buys suite runs CI already judged. About one iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Owner lookup: `reuses CI`, `identical tree` in this file and the disposed-findings record, none; the icebox's [gate-battery-result-cache](#gate-battery-result-cache) and [validate-suite-wall-clock-unowned](#validate-suite-wall-clock-unowned) are adjacent; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
-### require-applicable-knob
-
-[spec: gate-sdk/SPEC-require-applicable-knob.md]
-
-Adopter-asked, opt-in, target v0.64.0 beside [runner-member-ordering](#runner-member-ordering): under `GATE_SDK_REQUIRE_APPLICABLE` plus a flag, a member named in `--only` that reports notApplicable becomes kind error, the run verdict error, exit 2; declared omissions are untouched. An additive kind mapping, so the run contract stays 1.x.
-
-**Deliverable:** a feature: the knob and flag, spec settling whether it reaches registry runs (default `--only` only), with fixture cases.
-
-**Cost while deferred:** a named member that silently does not apply reads as a pass. About half a build session, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: no such knob in the tree. Owner lookup: `REQUIRE_APPLICABLE`, `notApplicable` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
-
 ### runner-member-ordering
 
 [spec: gate-sdk/SPEC-runner-member-ordering.md] [roadmap: next/adoption] [roadmap-summary: Runner members ordered and kept apart, so one runs only after another passes.]
 
-`gates.list` declares no dependency or exclusivity between members, and `GATE_SDK_JOBS` caps the whole pool, so a consumer wrapping compile-heavy steps as members cannot run release only after test passes, nor keep two members apart. Adopter-asked: a per-member `after:` dependency, its member skipped and reported skipped while the prerequisite is red, and an exclusive group, both on the member's descriptor. No target stated; [require-applicable-knob](#require-applicable-knob) asks for v0.64.0 beside it.
+`gates.list` declares no dependency or exclusivity between members, and `GATE_SDK_JOBS` caps the whole pool, so a consumer wrapping compile-heavy steps as members cannot run release only after test passes, nor keep two members apart. Adopter-asked: a per-member `after:` dependency, its member skipped and reported skipped while the prerequisite is red, and an exclusive group, both on the member's descriptor. No target stated; `require-applicable-knob` asks for v0.64.0 beside it.
 
 **Deliverable:** design-pending, a feature: both descriptor fields, the summary count and the `--json` document accounting for a skipped member, with fixture cases.
 
@@ -1222,4 +1212,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - install-hooks-linked-worktree
 - install-hooks-foreign-path
 - runner-repo-locator-isolation
+- require-applicable-knob
 

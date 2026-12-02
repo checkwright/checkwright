@@ -100,8 +100,8 @@ out="$(cd "$repo" && container GATE_SDK_TMP_DIR="$scratch/run" "$BIN" --run "$ga
 assert_rc "run, bare dir alias" "$rc" 0 "$out"
 out="$(container "$BIN" --run --help 2>&1)"; rc=$?
 assert_rc "run, help" "$rc" 0 "$out"
-head -n1 <<<"$out" | grep -qF -- '--run [--json] [--gates-dir <dir>]' \
-    || { echo "FAIL [run, help]: the usage line does not spell --gates-dir <dir>"; head -n1 <<<"$out"; fails=$((fails + 1)); }
+head -n1 <<<"$out" | grep -qF -- '--run [--json] [--gates-dir <dir>] [--require-applicable]' \
+    || { echo "FAIL [run, help]: the usage line does not spell --gates-dir <dir> and --require-applicable"; head -n1 <<<"$out"; fails=$((fails + 1)); }
 
 # spec: gate-sdk/SPEC.md §Output contract — outside a git repository the run is refused at 2, its
 # document the error one, rather than a pass carrying no tree
