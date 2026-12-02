@@ -34,15 +34,20 @@ pub(super) struct Flags {
     // spec: installer/SPEC.md §Selecting kits and gates — absent when no selection flag was
     // passed, which is what re-applies the recorded selection
     selection: Option<Selection>,
+    doctrine_only: bool,
+    // spec: installer/SPEC.md §The doctrine-only install — the first flag passed that the mode
+    // refuses beside it, read whether the mode was passed or read off the manifest
+    beside: Option<String>,
 }
 
-pub(super) const USAGE: &str = "usage: checkwright init [--profile <name>] [--recipe <name>]... [--no-recipe] [--with-kit <kit>]... [--without-kit <kit>]... [--with-gate <gate>]... [--without-gate <gate>]... [--without-seed <path>]... [--no-selection] [--dry-run] [--force] [--no-commit] [--personal] [--user <arm>]";
+pub(super) const USAGE: &str = "usage: checkwright init [--profile <name>] [--doctrine-only] [--recipe <name>]... [--no-recipe] [--with-kit <kit>]... [--without-kit <kit>]... [--with-gate <gate>]... [--without-gate <gate>]... [--without-seed <path>]... [--no-selection] [--dry-run] [--force] [--no-commit] [--personal] [--user <arm>]";
 
 fn help(pkg: Option<&Package>) {
     println!("{}\n", USAGE);
     println!("Vendors pinned kit source into this repository and commits it.");
     println!("Nothing is fetched: the source comes from this package.");
-    println!("--user <arm> installs one session-hook arm for this user instead; see 'checkwright init --user --help'.\n");
+    println!("--user <arm> installs one session-hook arm for this user instead; see 'checkwright init --user --help'.");
+    println!("--doctrine-only vendors doctrine-kit alone and stages it, committing nothing.\n");
     let names = match pkg {
         Some(p) => profile::names(&p.root).join(" "),
         None => String::new(),
@@ -63,11 +68,17 @@ pub(super) fn parse(args: &[String], pkg: Option<&Package>) -> Result<Option<Fla
         personal: false,
         recipes: None,
         selection: None,
+        doctrine_only: false,
+        beside: None,
     };
     let mut cleared = false;
     let mut i = 0;
     while i < args.len() {
         let a = args[i].as_str();
+        let head = a.split('=').next().unwrap_or(a);
+        if f.beside.is_none() && BESIDE_MODE.contains(&head) {
+            f.beside = Some(head.to_string());
+        }
         // spec: installer/SPEC.md §Selecting kits and gates — the five operand flags, each
         // repeatable and each in both spellings
         let operand = [
@@ -134,6 +145,10 @@ pub(super) fn parse(args: &[String], pkg: Option<&Package>) -> Result<Option<Fla
                 f.personal = true;
                 i += 1;
             }
+            "--doctrine-only" => {
+                f.doctrine_only = true;
+                i += 1;
+            }
             "-h" | "--help" => {
                 help(pkg);
                 return Ok(None);
@@ -156,8 +171,35 @@ pub(super) fn parse(args: &[String], pkg: Option<&Package>) -> Result<Option<Fla
     if f.personal && !f.commit {
         return Err(no_commit_beside_personal());
     }
+    if let Some(flag) = f.beside.as_ref().filter(|_| f.doctrine_only) {
+        return Err(refuse(
+            format!("--doctrine-only beside {}", flag),
+            "the doctrine-only install vendors doctrine-kit alone and is the whole selection; pass --doctrine-only alone, or a profile without it.",
+            exit::USAGE,
+        ));
+    }
     Ok(Some(f))
 }
+
+// spec: installer/SPEC.md §The doctrine-only install — the flags the mode is the whole selection
+// against; `--user` routes to its own parser first, which refuses the mode as any flag of `FLAGS`
+const BESIDE_MODE: &[&str] = &[
+    "--profile",
+    "--recipe",
+    "--no-recipe",
+    "--with-kit",
+    "--without-kit",
+    "--with-gate",
+    "--without-gate",
+    "--without-seed",
+    "--no-selection",
+    "--personal",
+];
+
+// spec: installer/SPEC.md §The doctrine-only install — the manifest's reserved profile value
+const DOCTRINE_ONLY: &str = profile::RESERVED;
+
+const DOCTRINE_KIT: &str = "doctrine-kit";
 
 // spec: installer/SPEC.md §The personal install — `--no-commit` stages and a personal install stages
 // nothing, so the two never run together, whether the mode was passed or read off the block
@@ -531,6 +573,51 @@ pub(super) fn read_package_field(pkg: &Package, path: &[&str]) -> String {
     cur.as_str().unwrap_or_default().to_string()
 }
 
+// spec: installer/SPEC.md §The manifest — the package's version and commit stamps, a package
+// without a version refused as not assembled by the pack step
+fn stamp(pkg: &Package) -> Result<(String, String), Refusal> {
+    let version = read_package_field(pkg, &["version"]);
+    if version.is_empty() {
+        return Err(refuse(
+            "this package carries no version stamp",
+            "the version is stamped at pack time from the release tag; a package without one was not assembled by the pack step.",
+            exit::INPUT,
+        ));
+    }
+    Ok((version, read_package_field(pkg, &["checkwright", "commit"])))
+}
+
+// spec: installer/SPEC.md §The manifest — the recorded install, its schema known and its version no
+// newer than the payload's unless `--force` makes the rollback deliberate
+fn recorded(lock_path: &Path, version: &str, force: bool) -> Result<Option<lock::Manifest>, Refusal> {
+    if !lock_path.is_file() {
+        return Ok(None);
+    }
+    let manifest = lock::Manifest::read(lock_path).filter(lock::Manifest::schema_ok).ok_or_else(|| {
+        refuse(
+            format!("{} carries a schema this build does not know", lock::FILE),
+            "this manifest was written by a different Checkwright release. Upgrade the installer rather than letting it guess at a shape it was not built for.",
+            exit::INPUT,
+        )
+    })?;
+    let prior_version = manifest.field("version");
+    // spec: context-kit/SPEC.md §bin/env-probe — the comparator is the floor predicate's, so the
+    // install path and the floor cannot disagree about version order; a version outside its
+    // digit-run grammar is unordered and never reads as a downgrade.
+    let downgrading = !force
+        && !prior_version.is_empty()
+        && prior_version != version
+        && toolfloor::floor_met(&prior_version, version) == Some(false);
+    if downgrading {
+        return Err(refuse(
+            format!("this package is {} but {} records {} — refusing a silent downgrade", version, lock::FILE, prior_version),
+            "run the release you already have, or pass --force if rolling back is what you meant.",
+            1,
+        ));
+    }
+    Ok(Some(manifest))
+}
+
 fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     // spec: installer/SPEC.md §init — the five preconditions all refuse rather than warn, and
     // all five are checked before any file is written: a partial install is the outcome none of
@@ -545,6 +632,22 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
             "init would overwrite the kits this package was built from. Run init in a scratch repository instead; in a checkout, build the gate binary with gate-sdk/bin/build-native.sh.",
             exit::REFUSED,
         ));
+    }
+
+    // spec: installer/SPEC.md §The doctrine-only install — a run passing neither the mode nor
+    // `--profile` re-applies the mode the manifest records, refusing what the mode refuses beside it
+    let recorded_mode = f.profile.is_empty()
+        && lock::Manifest::read(&lock::path(&root)).is_some_and(|m| m.field("profile") == DOCTRINE_ONLY);
+    if f.doctrine_only || recorded_mode {
+        let beside = f.beside.clone().or_else(|| personal::is_personal(&root).then(|| "--personal".to_string()));
+        if let Some(flag) = beside {
+            return Err(refuse(
+                format!("the doctrine-only install beside {}", flag),
+                "a run passing no profile re-applies the doctrine-only install, which is the whole selection; pass --profile <name> to leave it.",
+                exit::USAGE,
+            ));
+        }
+        return vendor_doctrine(pkg, f, &root);
     }
 
     // spec: installer/SPEC.md §The personal install — a run passing no `--personal` re-applies the
@@ -569,54 +672,13 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         super::identity_or_refuse(&mut std::io::stderr(), &root, "the vendoring")?;
     }
 
-    let version = read_package_field(pkg, &["version"]);
-    let commit = read_package_field(pkg, &["checkwright", "commit"]);
-    if version.is_empty() {
-        return Err(refuse(
-            "this package carries no version stamp",
-            "the version is stamped at pack time from the release tag; a package without one was not assembled by the pack step.",
-            exit::INPUT,
-        ));
-    }
-
+    let (version, commit) = stamp(pkg)?;
     let lock_path = lock::path(&root);
     let mut prior: BTreeMap<String, String> = BTreeMap::new();
     let mut profile_name = f.profile.clone();
     let mut recorded_recipes = String::new();
     let mut recorded_selection = Selection::default();
-    if lock_path.is_file() {
-        let manifest = lock::Manifest::read(&lock_path)
-            .filter(lock::Manifest::schema_ok)
-            .ok_or_else(|| {
-                refuse(
-                    format!("{} carries a schema this build does not know", lock::FILE),
-                    "this manifest was written by a different Checkwright release. Upgrade the installer rather than letting it guess at a shape it was not built for.",
-                    exit::INPUT,
-                )
-            })?;
-        let prior_version = manifest.field("version");
-        // spec: installer/SPEC.md §The manifest — the version field's re-run reader: a payload
-        // older than the recorded install is a silent downgrade, so it refuses, and `--force` is
-        // what makes a rollback deliberate.
-        // spec: context-kit/SPEC.md §bin/env-probe — the comparator is the floor predicate's, so the
-        // install path and the floor cannot disagree about version order; a version outside its
-        // digit-run grammar is unordered and never reads as a downgrade.
-        let downgrading = !f.force
-            && !prior_version.is_empty()
-            && prior_version != version
-            && toolfloor::floor_met(&prior_version, &version) == Some(false);
-        if downgrading {
-            return Err(refuse(
-                format!(
-                    "this package is {} but {} records {} — refusing a silent downgrade",
-                    version,
-                    lock::FILE,
-                    prior_version
-                ),
-                "run the release you already have, or pass --force if rolling back is what you meant.",
-                1,
-            ));
-        }
+    if let Some(manifest) = recorded(&lock_path, &version, f.force)? {
         if profile_name.is_empty() {
             profile_name = manifest.field("profile");
         }
@@ -716,37 +778,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     if let Ok(text) = std::fs::read_to_string(root.join(&gates_dir).join("gates.list")) {
         gates.extend(crate::registry::members(&text).iter().map(|m| m.trim().to_string()));
     }
-    // spec: installer/SPEC.md §init — doctor is the last precondition and nothing is vendored yet,
-    // so the derived audience is resolved over the PAYLOAD's kit roots; against the tree it would
-    // resolve to nothing and stop `bash` binding at the one moment it has to.
-    // spec: context-kit/SPEC.md §bin/env-probe — every payload kit, not the selected ones: the
-    // audience is a fact about the kits, and the selection is what `owed` intersects it with
-    let payload = pkg.root.join("payload");
-    let payload_roots: Vec<String> = profile::payload_kits(&pkg.root)
-        .iter()
-        .map(|k| payload.join(k).display().to_string())
-        .collect();
-    let derived = toolfloor::derived_audience_at(
-        &payload.display().to_string(),
-        &payload_roots,
-        &crate::walk::sdk_root(),
-        None,
-    )
-    .map_err(|e| refuse(format!("could not derive the bash audience: {}", e), "", exit::TOOL))?;
-    let selection = toolfloor::Selection {
-        kits: kits.clone(),
-        gates,
-        derived,
-    };
-    let verdict = super::doctor::diagnose(Some(&selection), super::doctor::Caller::Init, &gates_dir);
-    if verdict.code != 0 {
-        eprint!("{}{}", verdict.out, verdict.err);
-        return Err(refuse(
-            "the toolchain is below contract — refusing to install",
-            "the floors above are what the gate battery needs to run, so installing first would leave you a vendored tree that cannot be checked. Fix them and re-run.",
-            verdict.code,
-        ));
-    }
+    floor(pkg, &kits, gates, &gates_dir)?;
 
     // spec: installer/SPEC.md §The install boundary — the artifact is the binary this arm runs
     // from: the bootstrap resolved and verified it at step 4, so nothing here re-selects a platform
@@ -784,63 +816,15 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     // loop's own refusal
     let carried: Vec<String> = kits.iter().filter(|k| pkg.payload.join(k).is_dir()).cloned().collect();
     for dest in planned_paths(pkg, &root, &registered(&planned_registry), &carried, &[&gates_list, &artifact_dest, &seam], &chosen.without_seeds)? {
-        if !crate::walk::under(&gates_dir, &dest) && !kits.iter().any(|k| crate::walk::under(k, &dest)) {
-            continue;
-        }
-        let link = super::link_below(&root, &dest).map_err(|e| refuse(format!("could not read where {} lands: {}", dest, e), "", exit::INPUT))?;
-        if let Some(at) = link {
-            return Err(refuse(
-                format!("{} reaches through a link at {}", dest, at),
-                "init writes each file at its own path, never through a link or junction, which could land it outside this repository. Replace the link with the directory or file itself, or remove it, then re-run.",
-                exit::REFUSED,
-            ));
+        if crate::walk::under(&gates_dir, &dest) || kits.iter().any(|k| crate::walk::under(k, &dest)) {
+            no_link(&root, &dest)?;
         }
     }
 
     agent_file_resolves(&root, &kits, &agent)?;
 
     let mut r = Roster::new();
-
-    // spec: installer/SPEC.md §The manifest — the kit files' hashes are taken before the first kit copy
-    let kit_prior: Vec<(String, PathBuf)> = prior
-        .keys()
-        .filter(|p| kits.iter().any(|k| crate::walk::under(k, p)))
-        .map(|p| (p.clone(), root.join(p)))
-        .filter(|(_, file)| file.is_file())
-        .collect();
-    let kit_files: Vec<PathBuf> = kit_prior.iter().map(|(_, file)| file.clone()).collect();
-    let known: BTreeMap<String, String> = kit_prior
-        .into_iter()
-        .map(|(p, _)| p)
-        .zip(lock::hash_all(&kit_files))
-        .collect();
-
-    for kit in &kits {
-        let kit_payload = pkg.payload.join(kit);
-        if !kit_payload.is_dir() {
-            return Err(refuse(
-                format!("profile '{}' names {}, which this payload does not carry", profile_name, kit),
-                "the payload's kit set is derived from the source tree at pack time; a profile naming a kit that is not there is a roster that has drifted.",
-                exit::REFUSED,
-            ));
-        }
-        // spec: installer/SPEC.md §What init seeds — the count is asserted rather than trusted:
-        // a failed enumeration and an empty kit reach this loop identically, so the next construct
-        // that fails on an untested host would again install a tree silently missing a kit.
-        let files = super::files_under(&kit_payload).map_err(|e| refuse(e, "", exit::INPUT))?;
-        if files.is_empty() {
-            return Err(refuse(
-                format!("the payload carries {} but enumerating its files produced nothing", kit),
-                format!("a kit directory this payload ships is never empty, so either the package is damaged or this host refused the walk. Re-install the package; if it still refuses, report what this prints: ls -R {}", kit_payload.display()),
-                exit::INPUT,
-            ));
-        }
-        for rel in files {
-            let dest = format!("{}/{}", kit, rel);
-            let hashed = known.get(&dest).map(String::as_str);
-            copy_in(&root, &kit_payload.join(&rel), &dest, &prior, Copied::Kit(hashed), f, &mut r)?;
-        }
-    }
+    vendor_kits(pkg, &root, &kits, &format!("profile '{}'", profile_name), &prior, f, &mut r)?;
 
     if !f.dry {
         let _ = std::fs::create_dir_all(root.join(&gates_dir));
@@ -897,42 +881,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
                 None => copy_in(&root, Path::new(&src), &dest, &prior, Copied::EveryRun, f, &mut r)?,
             }
         }
-        // spec: installer/SPEC.md §init — `--dry-run` walks the same seam plan and the same seeding
-        // arms the real run does, each arm withholding its write under `dry`: a second prediction of
-        // what the arms write is the divergence that rule exists to prevent.
-        // spec: installer/SPEC.md §What init seeds — the agent file is seeded once over the whole
-        // kit set rather than once per kit that needs it, because its guard is the file's absence.
-        let seeds_agent = recipe::needs_agent_file(kit)
-            && !root.join(&agent).is_file()
-            && !r.is_written.contains(&agent);
-        if seeds_agent {
-            // spec: installer/SPEC.md §What init seeds — the seeded agent file carries the
-            // section heading context-kit's brevity gate reads by default, so the gate an adopter
-            // registers with `--with-gate` has the surface it was pointed at from the first commit.
-            let body = format!(
-                "# {}\n\nResident instructions for agent sessions in this repository.\n\n## Shared conventions\n\n- **Terse:** one line per rule here; the mechanism behind the pointer.\n",
-                file_name(&agent)
-            );
-            if !f.dry {
-                install::write_atomically(&root.join(&agent), body.as_bytes())
-                    .map_err(|e| refuse(format!("could not seed {}: {}", agent, e), "", exit::TOOL))?;
-            }
-            // spec: installer/SPEC.md §What init seeds — a seed-once surface is written only where
-            // absent, so it is recorded unclaimed: a claim after the write would read init's own
-            // fresh body against a prior seed's hash and report it as the adopter's change.
-            r.record(&agent, None);
-        }
-        let at = recipe::At { dry: f.dry, declined: &chosen.without_seeds, agent: &agent };
-        for seeded in recipe::seed(kit, &kit_payload, &root, &at).map_err(|e| refuse(e, "", exit::TOOL))? {
-            match seeded {
-                recipe::Seeded::Path(p) => r.record(&p, None),
-                recipe::Seeded::Agent => r.record(&agent, None),
-                recipe::Seeded::Declined(p) => println!("{}", selection::declined_line(&p)),
-                recipe::Seeded::Plan(src, dest) => {
-                    copy_in(&root, Path::new(&src), &dest, &prior, Copied::EveryRun, f, &mut r)?
-                }
-            }
-        }
+        seed_kit(&root, kit, &kit_payload, &agent, &chosen.without_seeds, &prior, f, &mut r)?;
     }
 
     // spec: installer/SPEC.md §What init seeds — the queue seed runs here, once, over the whole
@@ -1080,37 +1029,10 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         }
     }
 
-    // spec: installer/SPEC.md §The manifest — the roster's exit condition, and the whole rule:
-    // init owns a path because it wrote the file there, so ownership ends when the file leaves the
-    // tree and at no other moment — a payload that stops shipping one is not that moment.
-    for (p, h) in &prior {
-        if r.is_written.contains(p) || !root.join(p).is_file() {
-            continue;
-        }
-        r.record(p, Some(h));
-    }
-
-    // spec: installer/SPEC.md §The manifest — what init wrote this run is a subset of the roster
-    // it records, and staging takes the written set: folding an adopter's file into the vendoring
-    // commit is what the clean-worktree precondition exists to prevent.
-    let mut stage: Vec<String> = r
-        .written
-        .iter()
-        .filter(|p| !r.carried.contains_key(*p))
-        .cloned()
-        .collect();
+    let mut stage = carry_forward(&root, &prior, &mut r);
 
     let manifest_text = |r: &Roster| -> String {
-        let mut e = lock::Emit::new()
-            .ident("version", &version)
-            .ident("profile", &profile_name)
-            .ident("kits", &kits.join(" "));
-        // spec: installer/SPEC.md §The manifest — an identity field is present exactly when the
-        // caller supplied it; an empty commit written as "" would be a placeholder standing in for
-        // an omission.
-        if !commit.is_empty() {
-            e = e.ident("commit", &commit);
-        }
+        let mut e = identity(&version, &commit, &profile_name, &kits);
         // spec: installer/SPEC.md §The manifest — `recipes` is absent, never empty, when none applies
         if !recipe_names.is_empty() {
             e = e.ident("recipes", &recipe_names.join(" "));
@@ -1118,28 +1040,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         // spec: installer/SPEC.md §The manifest — `selection` is absent, never empty, when none applies
         e = e.lists("selection", &chosen.lists());
         e = e.artifact(&pkg.target, &artifact_digest);
-        let pending: Vec<bool> = r
-            .written
-            .iter()
-            .map(|p| f.dry && !root.join(p).is_file())
-            .collect();
-        let fresh: Vec<PathBuf> = r
-            .written
-            .iter()
-            .zip(&pending)
-            .filter(|(p, pend)| !r.carried.contains_key(*p) && !**pend)
-            .map(|(p, _)| root.join(p))
-            .collect();
-        let mut hashes = lock::hash_all(&fresh).into_iter();
-        for (p, pend) in r.written.iter().zip(&pending) {
-            let h = match r.carried.get(p) {
-                Some(h) => h.clone(),
-                None if *pend => "(pending)".to_string(),
-                None => hashes.next().unwrap_or_default(),
-            };
-            e = e.file(p, &h);
-        }
-        e.render()
+        with_files(e, &root, r, f.dry)
     };
 
     if f.dry {
@@ -1189,24 +1090,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
             "\nwould place the {} gate binary at {} (digest verified against the payload sidecar)",
             pkg.target, artifact_dest
         );
-        if !r.changed.is_empty() {
-            println!(
-                "\nwould leave {} changed file(s) alone (--force to overwrite):",
-                r.changed.len()
-            );
-            for p in &r.changed {
-                println!("  {}", p);
-            }
-        }
-        if !r.unwritten.is_empty() {
-            println!(
-                "\nwould keep {} file(s) init did not write (--force to overwrite):",
-                r.unwritten.len()
-            );
-            for p in &r.unwritten {
-                println!("  {}", p);
-            }
-        }
+        report_kept_files(&r, true);
         print_outside_selection(&outside, &chosen);
         println!("\n{} that would be written:", lock::FILE);
         print!("{}", manifest_text(&r));
@@ -1227,23 +1111,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     r.written.push(lock::FILE.to_string());
     stage.push(lock::FILE.to_string());
 
-    if !r.changed.is_empty() {
-        println!(
-            "\n{} file(s) have changed since init wrote them and were left alone:",
-            r.changed.len()
-        );
-        for p in &r.changed {
-            println!("  {}", p);
-        }
-        println!("  help: review the differences; re-run with --force to take the packaged version.\n");
-    }
-    if !r.unwritten.is_empty() {
-        println!("\n{} file(s) init did not write were kept:", r.unwritten.len());
-        for p in &r.unwritten {
-            println!("  {}", p);
-        }
-        println!("  help: re-run with --force to take the packaged version.\n");
-    }
+    report_kept_files(&r, false);
     print_outside_selection(&outside, &chosen);
     update_check_statement(&root, &gates_dir);
 
@@ -1332,6 +1200,285 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
 
     follow_up(&mut std::io::stdout(), &artifact_dest, false);
     Ok(0)
+}
+
+// spec: installer/SPEC.md §init — `--dry-run` walks the same seeding arms the real run does, each
+// arm withholding its write under `dry`: a second prediction of what the arms write is the
+// divergence that rule exists to prevent.
+// spec: installer/SPEC.md §What init seeds — the agent file is seeded once over the whole kit set
+// rather than once per kit that needs it, because its guard is the file's absence.
+#[allow(clippy::too_many_arguments)]
+fn seed_kit(
+    root: &Path,
+    kit: &str,
+    kit_payload: &Path,
+    agent: &str,
+    declined: &[String],
+    prior: &BTreeMap<String, String>,
+    f: &Flags,
+    r: &mut Roster,
+) -> Result<(), Refusal> {
+    if recipe::needs_agent_file(kit) && !root.join(agent).is_file() && !r.is_written.contains(agent) {
+        // spec: installer/SPEC.md §What init seeds — the seeded agent file carries the section
+        // heading context-kit's brevity gate reads by default, so the gate an adopter registers
+        // with `--with-gate` has the surface it was pointed at from the first commit.
+        let body = format!(
+            "# {}\n\nResident instructions for agent sessions in this repository.\n\n## Shared conventions\n\n- **Terse:** one line per rule here; the mechanism behind the pointer.\n",
+            file_name(agent)
+        );
+        if !f.dry {
+            install::write_atomically(&root.join(agent), body.as_bytes())
+                .map_err(|e| refuse(format!("could not seed {}: {}", agent, e), "", exit::TOOL))?;
+        }
+        // spec: installer/SPEC.md §What init seeds — a seed-once surface is written only where
+        // absent, so it is recorded unclaimed: a claim after the write would read init's own fresh
+        // body against a prior seed's hash and report it as the adopter's change.
+        r.record(agent, None);
+    }
+    let at = recipe::At { dry: f.dry, declined, agent };
+    for seeded in recipe::seed(kit, kit_payload, root, &at).map_err(|e| refuse(e, "", exit::TOOL))? {
+        match seeded {
+            recipe::Seeded::Path(p) => r.record(&p, None),
+            recipe::Seeded::Agent => r.record(agent, None),
+            recipe::Seeded::Declined(p) => println!("{}", selection::declined_line(&p)),
+            recipe::Seeded::Plan(src, dest) => copy_in(root, Path::new(&src), &dest, prior, Copied::EveryRun, f, r)?,
+        }
+    }
+    Ok(())
+}
+
+// spec: installer/SPEC.md §The doctrine-only install — doctrine-kit alone, its agent-file block
+// and the manifest, staged and never committed; nothing else init writes is written
+fn vendor_doctrine(pkg: &Package, f: &Flags, root: &Path) -> Result<i32, Refusal> {
+    let (version, commit) = stamp(pkg)?;
+    let lock_path = lock::path(root);
+    let prior: BTreeMap<String, String> = match recorded(&lock_path, &version, f.force)? {
+        Some(m) => m.files().into_iter().collect(),
+        None => BTreeMap::new(),
+    };
+    let kits = vec![DOCTRINE_KIT.to_string()];
+    floor(pkg, &kits, Vec::new(), &super::gates_dir()?)?;
+    let agent = super::agent_file(root)?;
+    let kit_payload = pkg.payload.join(DOCTRINE_KIT);
+    let files = super::files_under(&kit_payload).unwrap_or_default();
+    for rel in &files {
+        no_link(root, &format!("{}/{}", DOCTRINE_KIT, rel))?;
+    }
+    agent_file_resolves(root, &kits, &agent)?;
+
+    let mut r = Roster::new();
+    vendor_kits(pkg, root, &kits, "the doctrine-only install", &prior, f, &mut r)?;
+    seed_kit(root, DOCTRINE_KIT, &kit_payload, &agent, &[], &prior, f, &mut r)?;
+    let mut stage = carry_forward(root, &prior, &mut r);
+    let text = with_files(identity(&version, &commit, DOCTRINE_ONLY, &kits), root, &r, f.dry);
+
+    if f.dry {
+        println!("checkwright init --dry-run ({}, version: {})\n", DOCTRINE_ONLY, version);
+        println!("would vendor 1 kit(s): {}", DOCTRINE_KIT);
+        println!("would write {} file(s), including:", stage.len() + 1);
+        println!("  {}", lock::FILE);
+        println!("  {}/ ({} files)", DOCTRINE_KIT, files.len());
+        if stage.contains(&agent) {
+            println!("  {}", agent);
+        }
+        report_kept_files(&r, true);
+        println!("\n{} that would be written:", lock::FILE);
+        print!("{}", text);
+        println!("\nDRY RUN: nothing was written.");
+        return Ok(0);
+    }
+
+    // spec: installer/SPEC.md §The doctrine-only install — nothing to change is a manifest unchanged
+    // and no written path differing from the index, so a staged prior run reads as unchanged
+    let paths: Vec<&str> = stage.iter().map(String::as_str).collect();
+    let status = crate::listing::status(Some(&root.to_string_lossy()), &paths)
+        .map_err(|e| refuse(format!("could not read the install's own status: {}", e.text()), "", exit::TOOL))?;
+    let moved = status.iter().any(|s| s.code.as_bytes().get(1).is_some_and(|b| *b != b' '));
+    let changed = moved || std::fs::read(&lock_path).ok().as_deref() != Some(text.as_bytes());
+    install::write_atomically(&lock_path, text.as_bytes())
+        .map_err(|e| refuse(format!("could not write {}: {}", lock::FILE, e), "", exit::TOOL))?;
+    stage.push(lock::FILE.to_string());
+    report_kept_files(&r, false);
+    super::git_batched(root, &["add"], &stage)
+        .map_err(|e| refuse(format!("could not stage the vendored files: {}", e), "", exit::TOOL))?;
+    if !changed {
+        println!(
+            "INIT: already at the {} install (v{}) — {} file(s) checked, nothing to change.",
+            DOCTRINE_ONLY,
+            version,
+            r.written.len() + 1
+        );
+        return Ok(0);
+    }
+    println!("INIT: vendored {} (v{}) as the {} install and staged it.", DOCTRINE_KIT, version, DOCTRINE_ONLY);
+    println!("init: {} — staged, not committed; commit it under your own message.", DOCTRINE_ONLY);
+    Ok(0)
+}
+
+// spec: installer/SPEC.md §The manifest — ownership ends when the file leaves the tree and at no
+// other moment; the staged set is what this run wrote, never a carried file, which would fold an
+// adopter's file into the vendoring commit
+fn carry_forward(root: &Path, prior: &BTreeMap<String, String>, r: &mut Roster) -> Vec<String> {
+    for (p, h) in prior {
+        if !r.is_written.contains(p) && root.join(p).is_file() {
+            r.record(p, Some(h));
+        }
+    }
+    r.written.iter().filter(|p| !r.carried.contains_key(*p)).cloned().collect()
+}
+
+// spec: installer/SPEC.md §The manifest — an identity field is present exactly when the caller
+// supplied it; an empty commit written as "" would be a placeholder standing in for an omission
+fn identity(version: &str, commit: &str, profile_name: &str, kits: &[String]) -> lock::Emit {
+    let e = lock::Emit::new().ident("version", version).ident("profile", profile_name).ident("kits", &kits.join(" "));
+    if commit.is_empty() {
+        e
+    } else {
+        e.ident("commit", commit)
+    }
+}
+
+// spec: installer/SPEC.md §The manifest — each roster row at the hash init wrote, a carried one at
+// its recorded hash and a dry run's unwritten one pending
+fn with_files(mut e: lock::Emit, root: &Path, r: &Roster, dry: bool) -> String {
+    let pending: Vec<bool> = r.written.iter().map(|p| dry && !root.join(p).is_file()).collect();
+    let fresh: Vec<PathBuf> = r
+        .written
+        .iter()
+        .zip(&pending)
+        .filter(|(p, pend)| !r.carried.contains_key(*p) && !**pend)
+        .map(|(p, _)| root.join(p))
+        .collect();
+    let mut hashes = lock::hash_all(&fresh).into_iter();
+    for (p, pend) in r.written.iter().zip(&pending) {
+        let h = match r.carried.get(p) {
+            Some(h) => h.clone(),
+            None if *pend => "(pending)".to_string(),
+            None => hashes.next().unwrap_or_default(),
+        };
+        e = e.file(p, &h);
+    }
+    e.render()
+}
+
+// spec: installer/SPEC.md §init — the files a run kept, each under its own heading with `--force`
+// as the remedy, the dry plan's from the same walk
+fn report_kept_files(r: &Roster, dry: bool) {
+    if !r.changed.is_empty() {
+        if dry {
+            println!("\nwould leave {} changed file(s) alone (--force to overwrite):", r.changed.len());
+        } else {
+            println!("\n{} file(s) have changed since init wrote them and were left alone:", r.changed.len());
+        }
+        for p in &r.changed {
+            println!("  {}", p);
+        }
+        if !dry {
+            println!("  help: review the differences; re-run with --force to take the packaged version.\n");
+        }
+    }
+    if !r.unwritten.is_empty() {
+        if dry {
+            println!("\nwould keep {} file(s) init did not write (--force to overwrite):", r.unwritten.len());
+        } else {
+            println!("\n{} file(s) init did not write were kept:", r.unwritten.len());
+        }
+        for p in &r.unwritten {
+            println!("  {}", p);
+        }
+        if !dry {
+            println!("  help: re-run with --force to take the packaged version.\n");
+        }
+    }
+}
+
+// spec: installer/SPEC.md §init — a destination reaching through a link is refused before the first write
+fn no_link(root: &Path, dest: &str) -> Result<(), Refusal> {
+    let link = super::link_below(root, dest).map_err(|e| refuse(format!("could not read where {} lands: {}", dest, e), "", exit::INPUT))?;
+    match link {
+        None => Ok(()),
+        Some(at) => Err(refuse(
+            format!("{} reaches through a link at {}", dest, at),
+            "init writes each file at its own path, never through a link or junction, which could land it outside this repository. Replace the link with the directory or file itself, or remove it, then re-run.",
+            exit::REFUSED,
+        )),
+    }
+}
+
+// spec: installer/SPEC.md §init — the kit directories copied in on their claims; `named` is what
+// the refusal of a kit the payload lacks says names it
+fn vendor_kits(
+    pkg: &Package,
+    root: &Path,
+    kits: &[String],
+    named: &str,
+    prior: &BTreeMap<String, String>,
+    f: &Flags,
+    r: &mut Roster,
+) -> Result<(), Refusal> {
+    // spec: installer/SPEC.md §The manifest — the kit files' hashes are taken before the first kit copy
+    let kit_prior: Vec<(String, PathBuf)> = prior
+        .keys()
+        .filter(|p| kits.iter().any(|k| crate::walk::under(k, p)))
+        .map(|p| (p.clone(), root.join(p)))
+        .filter(|(_, file)| file.is_file())
+        .collect();
+    let kit_files: Vec<PathBuf> = kit_prior.iter().map(|(_, file)| file.clone()).collect();
+    let known: BTreeMap<String, String> = kit_prior.into_iter().map(|(p, _)| p).zip(lock::hash_all(&kit_files)).collect();
+    for kit in kits {
+        let kit_payload = pkg.payload.join(kit);
+        if !kit_payload.is_dir() {
+            return Err(refuse(
+                format!("{} names {}, which this payload does not carry", named, kit),
+                "the payload's kit set is derived from the source tree at pack time; a profile naming a kit that is not there is a roster that has drifted.",
+                exit::REFUSED,
+            ));
+        }
+        // spec: installer/SPEC.md §What init seeds — the count is asserted rather than trusted:
+        // a failed enumeration and an empty kit reach this loop identically, so the next construct
+        // that fails on an untested host would again install a tree silently missing a kit.
+        let files = super::files_under(&kit_payload).map_err(|e| refuse(e, "", exit::INPUT))?;
+        if files.is_empty() {
+            return Err(refuse(
+                format!("the payload carries {} but enumerating its files produced nothing", kit),
+                format!("a kit directory this payload ships is never empty, so either the package is damaged or this host refused the walk. Re-install the package; if it still refuses, report what this prints: ls -R {}", kit_payload.display()),
+                exit::INPUT,
+            ));
+        }
+        for rel in files {
+            let dest = format!("{}/{}", kit, rel);
+            let hashed = known.get(&dest).map(String::as_str);
+            copy_in(root, &kit_payload.join(&rel), &dest, prior, Copied::Kit(hashed), f, r)?;
+        }
+    }
+    Ok(())
+}
+
+// spec: installer/SPEC.md §init — the `doctor` precondition over the kit set and gate set the run resolved
+fn floor(pkg: &Package, kits: &[String], gates: Vec<String>, gates_dir: &str) -> Result<(), Refusal> {
+    // spec: installer/SPEC.md §init — doctor is the last precondition and nothing is vendored yet,
+    // so the derived audience is resolved over the PAYLOAD's kit roots; against the tree it would
+    // resolve to nothing and stop `bash` binding at the one moment it has to.
+    // spec: context-kit/SPEC.md §bin/env-probe — every payload kit, not the selected ones: the
+    // audience is a fact about the kits, and the selection is what `owed` intersects it with
+    let payload = pkg.root.join("payload");
+    let payload_roots: Vec<String> = profile::payload_kits(&pkg.root)
+        .iter()
+        .map(|k| payload.join(k).display().to_string())
+        .collect();
+    let derived = toolfloor::derived_audience_at(&payload.display().to_string(), &payload_roots, &crate::walk::sdk_root(), None)
+        .map_err(|e| refuse(format!("could not derive the bash audience: {}", e), "", exit::TOOL))?;
+    let selection = toolfloor::Selection { kits: kits.to_vec(), gates, derived };
+    let verdict = super::doctor::diagnose(Some(&selection), super::doctor::Caller::Init, gates_dir);
+    if verdict.code != 0 {
+        eprint!("{}{}", verdict.out, verdict.err);
+        return Err(refuse(
+            "the toolchain is below contract — refusing to install",
+            "the floors above are what the gate battery needs to run, so installing first would leave you a vendored tree that cannot be checked. Fix them and re-run.",
+            verdict.code,
+        ));
+    }
+    Ok(())
 }
 
 // spec: installer/SPEC.md §init — the vendoring commit: `None` once made, else the exit status
@@ -1671,6 +1818,26 @@ mod tests {
         assert_eq!(cleared.recipes, Some(Vec::new()));
         assert!(parse(&["--nope".to_string()], None).is_err());
         assert!(parse(&["--help".to_string()], None).expect("help refused").is_none());
+    }
+
+    // spec: installer/SPEC.md §The doctrine-only install — the mode beside a profile, a recipe, a
+    // selection flag or `--personal` refuses at exit 2 in either order, and the run-shape flags pass
+    #[test]
+    fn the_doctrine_only_mode_refuses_a_selection_beside_it() {
+        let args = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        for beside in [&["--profile", "starter"][..], &["--profile=full"], &["--recipe", "a"], &["--no-recipe"],
+            &["--with-kit", "a"], &["--without-kit=a"], &["--with-gate", "a"], &["--without-gate", "a"],
+            &["--without-seed", "a"], &["--no-selection"], &["--personal"]]
+        {
+            for argv in [[&["--doctrine-only"][..], beside].concat(), [beside, &["--doctrine-only"][..]].concat()] {
+                let refused = parse(&args(&argv), None).err().unwrap_or_else(|| panic!("{:?} was accepted", argv));
+                assert_eq!(refused.code, exit::USAGE, "{:?} refused off exit 2", argv);
+            }
+        }
+        let shaped = parse(&args(&["--doctrine-only", "--no-commit", "--dry-run", "--force"]), None)
+            .expect("the run-shape flags were refused beside the mode")
+            .expect("--help was taken for a flag");
+        assert!(shaped.doctrine_only && shaped.dry && shaped.force && !shaped.commit);
     }
 
     // spec: installer/SPEC.md §What init seeds — the registry a fresh consumer receives carries

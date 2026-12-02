@@ -65,6 +65,7 @@ Roster probe: as point 2, over the tracked tree.
 
 - `installer/SPEC.md` §The gate binary — the binary-mode subsection (delta 1).
 - `installer/SPEC.md` §The manifest — the `binary` and `artifact` rows (delta 1).
+- `installer/SPEC.md` §The doctrine-only install — `--binary` joins the flags refused beside the mode, at exit 2, since the mode places no binary (the lead's ruling on `init-doctrine-only-mode`); `native/src/installer/init.rs`'s `BESIDE_MODE` gains it (delta 1).
 - `installer/SPEC.md` §uninstall, §doctor — the directory's removal and the report (delta 1).
 - `installer/SPEC.md` §The CI action — the deleted limit (delta 2). §What runs behind the invoke and §Parity between the two bootstraps — unchanged: no export is added. <!-- update-target-exempt: the runner already hands the binary, so the bootstraps are unchanged -->
 - `installer/SPEC.md` §The consumer smoke — the untracked arm (delta 4).

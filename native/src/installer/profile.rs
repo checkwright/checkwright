@@ -7,6 +7,9 @@ use std::path::Path;
 // spec: installer/SPEC.md §Profiles — the derived profile is never a row in `profiles.list`; a
 // hand-maintained "all the kits" roster is drift the day a kit lands.
 pub const DERIVED: &str = "full";
+// spec: installer/SPEC.md §The doctrine-only install — the manifest's name for the mode, which no
+// roster row may take: a profile of that name would read back as the mode on the next run
+pub const RESERVED: &str = "doctrine-only";
 
 // spec: installer/SPEC.md §Profiles — every payload directory EXCEPT the reserved artifact
 // sibling, which is a payload directory and not a kit; a declared kit root is admitted with no disk
@@ -40,7 +43,7 @@ fn rows_in(text: &str) -> Vec<(String, String)> {
                 return None;
             }
             let (p, k) = body.split_once('\t')?;
-            Some((p.trim().to_string(), k.trim().to_string()))
+            Some((p.trim().to_string(), k.trim().to_string())).filter(|(p, _)| p != RESERVED)
         })
         .collect()
 }
@@ -141,5 +144,14 @@ mod tests {
         assert!(kits(&dir, "nope").is_empty());
         assert!(known(&dir, DERIVED) && known(&dir, "small") && !known(&dir, "nope"));
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    // spec: installer/SPEC.md §The doctrine-only install — a roster row taking the mode's name is
+    // dropped, so the name is never a known or selectable profile
+    #[test]
+    fn the_reserved_name_is_never_a_profile() {
+        let text = format!("{}\ta-kit\nsmall\ta-kit\n", RESERVED);
+        assert_eq!(names_in(&text), vec!["small".to_string(), DERIVED.to_string()]);
+        assert!(kits_among(&text, RESERVED, vec!["a-kit".to_string()]).is_empty());
     }
 }

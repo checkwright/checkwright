@@ -55,6 +55,7 @@ pub const FLAGS: &[(&str, &[&str])] = &[
     ("--without-seed", &["init", "update"]),
     ("--no-selection", &["init", "update"]),
     ("--user", &["init", "update", "uninstall"]),
+    ("--doctrine-only", &["init", "update"]),
 ];
 
 // spec: installer/SPEC.md §What init seeds — the consumer-layout names the verbs write against,

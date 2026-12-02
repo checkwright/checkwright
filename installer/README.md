@@ -62,8 +62,11 @@ The flags each verb takes, owned by the binary as the verbs are:
 | `--without-seed` | `init`, `update` | decline this create-once seed; repeats |
 | `--no-selection` | `init`, `update` | clear the recorded kit and gate selection |
 | `--user` | `init`, `update`, `uninstall` | manage one session-hook arm installed for you, not for a repository |
+| `--doctrine-only` | `init`, `update` | vendor the delivery doctrine alone, staged and not committed |
 
 `init --user <arm>` installs one session-hook arm with no repository at all: the gate binary and the arm's knob file go in your per-user data dir (`~/.local/share/checkwright`, or `%LOCALAPPDATA%\checkwright`), the arm's scratch and log in your per-user state dir, and the harness settings entry for the arm is printed for you to merge, never written. `update --user` re-places every arm it recorded, and `uninstall --user` removes them, keeping the state dir and any knob file you edited ([`installer/SPEC.md` §The user install](SPEC.md#the-user-install)).
+
+`init --doctrine-only` vendors doctrine-kit alone, with its block in your agent file, and stages it for you to commit: no gate battery, registry or binary ([`installer/SPEC.md` §The doctrine-only install](SPEC.md#the-doctrine-only-install)).
 
 ## Choosing a profile
 

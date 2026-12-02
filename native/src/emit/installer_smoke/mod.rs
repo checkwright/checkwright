@@ -9,6 +9,7 @@ mod artifact;
 mod carry;
 mod companion;
 mod consumer;
+mod doctrine_only;
 mod hand_vendored;
 mod layout;
 mod lines;

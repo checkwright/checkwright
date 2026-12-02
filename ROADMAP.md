@@ -29,7 +29,6 @@ Adoption evidence, mostly. A rung promotes when someone hits the friction it des
 ### next
 
 - [validate-reuses-ci-verdicts](TASK-QUEUE.md#validate-reuses-ci-verdicts) *(reliability)* — A validate run reuses CI's suite verdicts for an identical tree instead of re-running them.
-- [init-doctrine-only-mode](TASK-QUEUE.md#init-doctrine-only-mode) *(adoption)* — Take the delivery doctrine alone, with no other kit, seed or commit.
 - [runner-member-ordering](TASK-QUEUE.md#runner-member-ordering) *(adoption)* — Runner members ordered and kept apart, so one runs only after another passes.
 - [commit-msg-range-scan](TASK-QUEUE.md#commit-msg-range-scan) *(reliability)* — The commit-message gates run over a pushed range, catching a message no local hook saw.
 - [kit-adopt-arms](TASK-QUEUE.md#kit-adopt-arms) *(adoption)* — Each kit writes the instructions its adoption needs as a gated block, so no adopter hand-maintains them.

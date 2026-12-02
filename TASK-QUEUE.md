@@ -42,16 +42,6 @@ Validate re-runs locally the suites CI just passed on the same commit, 24 minute
 
 **Cost while deferred:** every validate re-buys suite runs CI already judged. About one iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Owner lookup: `reuses CI`, `identical tree` in this file and the disposed-findings record, none; the icebox's [gate-battery-result-cache](#gate-battery-result-cache) and [validate-suite-wall-clock-unowned](#validate-suite-wall-clock-unowned) are adjacent; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
-### init-doctrine-only-mode
-
-[spec: SPEC-init-doctrine-only-mode.md] [roadmap: next/adoption] [roadmap-summary: Take the delivery doctrine alone, with no other kit, seed or commit.]
-
-`init` vendors a profile and commits it, so a consumer cannot take doctrine-kit alone. Adopter-asked, target v0.64.0: vendor doctrine-kit with no other seeds and no commit.
-
-**Deliverable:** a feature: the mode's flag or profile, its no-commit and no-seed paths, and installer-smoke cases.
-
-**Cost while deferred:** a doctrine-only consumer runs the whole profile and unwinds it. About half a build session with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: installer/SPEC.md §init and §Profiles name no doctrine-only form. Owner lookup: `doctrine-only` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
-
 ### installer-untracked-binary
 
 [spec: SPEC-installer-untracked-binary.md]
@@ -1290,4 +1280,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - init-agent-file-knob
 - installer-queue-seed-keying
 - init-gates-dir-knob
+- init-doctrine-only-mode
 
