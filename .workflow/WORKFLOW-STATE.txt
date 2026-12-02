@@ -9,3 +9,4 @@ adopter-retire-pass spec a5401129 2026-12-02 0f16fc7c0
 adopter-retire-pass spec a81b7cb6 2026-12-02 0906133d7
 adopter-retire-pass align a5ee5984 2026-12-02 989d0d6be
 adopter-retire-pass build a4dfc580 2026-12-02 8dd13a59e
+adopter-retire-pass build ad5607a8 2026-12-02 52570854c
