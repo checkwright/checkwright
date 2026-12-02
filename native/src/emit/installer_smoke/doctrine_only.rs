@@ -1,6 +1,6 @@
 // spec: installer/SPEC.md §The doctrine-only install — the doctrine-only arm: doctrine-kit alone,
 // staged and never committed, re-applied by a bare re-run, refused beside a profile, and left by one
-use super::consumer::{commits, failed, head, is_file, out, porcelain, Lock};
+use super::consumer::{commits, failed, head, out, porcelain, Lock};
 use super::profiles::{commit_all, commits_since, last};
 use super::{fail, say, Run, Step};
 
@@ -67,7 +67,9 @@ pub(super) fn doctrine_only(state: &mut Run) -> Step {
     commit_all(&c, "chore: adopt the doctrine", "doctrine-only arm: committing the staged install failed")?;
     let n = commits(&c)?;
     let m = state.verb(&c, &["init", "--profile", &min])?;
-    if !m.succeeded() || !commits_since(&c, n)? || !is_file(&format!("{}/gate-sdk/SPEC.md", c)) || Lock::of(&c)?.top("profile") != min {
+    let lock = Lock::of(&c)?;
+    let vendored = lock.keys().iter().any(|k| k.starts_with("gate-sdk/"));
+    if !m.succeeded() || !commits_since(&c, n)? || !vendored || lock.top("profile") != min {
         return Err(failed(&m, format!("doctrine-only arm: init --profile {} did not leave the mode and commit gate-sdk", min)));
     }
     say(&format!("doctrine only: init --profile {} left the mode, vendored gate-sdk and committed", min));
