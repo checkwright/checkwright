@@ -136,6 +136,38 @@ canon-kit's glob knobs (`CANON_KIT_DUPLICATE_TEXT_GLOBS`, `CANON_KIT_COMMAND_LIV
 
 **Cost while deferred:** an absolute glob is a clean pass over nothing, so a consumer believes files governed that no gate reads. About one build session, the shared walk's fan-out its cost. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading the expansion's path join. Owner lookup: `absolute glob`, `outside the repository root` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §Layout and configuration, the walk gate-sdk/SPEC.md §The crate's crosser.
 
+### evidence-baseline-out-of-tree
+
+[spec: SPEC-status-records.md]
+
+An adopter's scenario results live outside its tracked tree, on build hosts: one `key=value` status line per arm or step (rc, step, a verdict such as `PASS` or `HARNESS-FAULT:<class>`, arm, stage, a rendered-spec hash, per-side verdicts) under its own exit-code map. `check-evidence-baseline` reads a baseline in the tree, so its flip causation never sees them, and a kit-expectation drift surfaces in a release-candidate arm rather than at change time. Adopter-asked.
+
+**Deliverable:** design-pending, a feature: an ingest of out-of-tree status records into a baseline the consumer owns, the record grammar and exit-code map consumer-set, with a fixture pair.
+
+**Cost while deferred:** drift knowable at change time is found at the release candidate. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading §check-evidence-baseline's corpus; the record shape is the adopter's, inferred. Owner lookup: `out-of-tree`, `build host` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §check-evidence-baseline.
+
+### stage-economics-task-key-join
+
+[spec: SPEC-task-key-join.md] [recurrence: 2026-12-01]
+
+An adopter engine wants spend per task and per model with no lifecycle stage stamps. drift-kit/SPEC.md §The stage-economics meter maps each session to the `(iteration, stage)` of its last stamp, so a session no stamp names yields no row.
+
+**Deliverable:** design-pending, a feature: a join keyed by a consumer key-source command beside the stamp join, for the meter and `--emit manual-ops` both, its rows kept apart from the stamp-keyed trend log, the stamp keying the default, with a fixture case.
+
+**Value case restored, adopter-asked 2026-12-01 under installer-only adoption (operator direction, 2026-12-01, lead-relayed):** an adopter wants both meters keyed on its external tracker's task, item and kind, through a knob naming a command that emits `agent_id -> task, item, kind` rows. Join offered: the tracker records each sub-agent task's spawning `tool_use` id and agent id, which the harness's `subagents/agent-<agent_id>.jsonl` transcript and its `.meta.json` `toolUseId` carry too; the main session's own turns carry no task. Inferred, not run: the transcript layout is the adopter's report.
+
+**Cost while deferred:** a consumer without stage stamps prices nothing through the meter and builds its own join. About one spec and one build batch. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the join's attribution rule. Owner lookup: `task key`, `transcript list` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The stage-economics meter.
+
+### run-validate-reuse-age-knob
+
+[spec: SPEC-reuse-age-window.md]
+
+`--run-validate`'s reuse read (`native/src/emit/run_validate.rs`, the `f[7] == today` compare; evidence-kit/SPEC.md §bin/run-validate.sh, *its date is the run's date*) bakes a same-calendar-day window with no knob, while content equality, the command digest and the ancestor test already carry the contract and `check-evidence-manifest` accepts a wider window.
+
+**Deliverable:** design-pending, a feature: a consumer-selectable age window, candidate `EVIDENCE_KIT_REUSE_MAX_AGE_DAYS` defaulting to today's behaviour, with a fixture case per value.
+
+**Cost while deferred:** a validate crossing midnight re-runs every leg a still-valid record covers. About a third of a build session with a spec stage, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its baked-calibration audit, promoted at the next scope. Re-verified: the compare reads `f[7] == r.today`. Owner lookup: `REUSE_MAX_AGE`, `reuse window` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §bin/run-validate.sh.
+
 ## Technical Debt
 
 ### action-pinning-flow-comment
@@ -412,18 +444,6 @@ The release job's branch for a Release that already exists, the byte-exact compa
 
 **Cost while deferred:** a defect in that branch surfaces only on a re-run, as a failed job or a stale body left in place. One log read when the run exists. Filed 2026-11-29 by workspace-release-edges-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `release-body`, `compare`, `existing Release` in this file and the disposed-findings record, none; owner installer/SPEC.md §The release body.
 
-### stage-economics-task-key-join
-
-[cost: event/low] [surface: drift-kit] [recurrence: 2026-12-01]
-
-An adopter engine wants spend per task and per model with no lifecycle stage stamps. drift-kit/SPEC.md §The stage-economics meter maps each session to the `(iteration, stage)` of its last stamp, so a session no stamp names yields no row.
-
-**Deliverable:** design-pending, a feature: a join keyed by a consumer key-source command beside the stamp join, for the meter and `--emit manual-ops` both, its rows kept apart from the stamp-keyed trend log, the stamp keying the default, with a fixture case.
-
-**Value case restored, adopter-asked 2026-12-01 under installer-only adoption (operator direction, 2026-12-01, lead-relayed):** an adopter wants both meters keyed on its external tracker's task, item and kind, through a knob naming a command that emits `agent_id -> task, item, kind` rows. Join offered: the tracker records each sub-agent task's spawning `tool_use` id and agent id, which the harness's `subagents/agent-<agent_id>.jsonl` transcript and its `.meta.json` `toolUseId` carry too; the main session's own turns carry no task. Inferred, not run: the transcript layout is the adopter's report.
-
-**Cost while deferred:** a consumer without stage stamps prices nothing through the meter and builds its own join. About one spec and one build batch. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the join's attribution rule. Owner lookup: `task key`, `transcript list` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The stage-economics meter.
-
 ### peer-request-wire-negotiation
 
 [cost: event/low] [surface: lifecycle-kit]
@@ -433,16 +453,6 @@ An adopter engine's request, reply and inbox verbs carry the same protocol as li
 **Deliverable:** design-pending, negotiated with the adopter before any build: offer `peer-request v1` as the shared format, and spec whatever the adopter needs beyond it as a versioned revision.
 
 **Cost while deferred:** each side's requests reach the other by hand. Two owners, so the first step is the adopter's answer, not a session. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the channel's request grammar. Owner lookup: `wire format`, `peer-request v` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
-
-### evidence-baseline-out-of-tree
-
-[cost: event/low] [surface: evidence-kit]
-
-An adopter's scenario results live outside its tracked tree, on build hosts: one `key=value` status line per arm or step (rc, step, a verdict such as `PASS` or `HARNESS-FAULT:<class>`, arm, stage, a rendered-spec hash, per-side verdicts) under its own exit-code map. `check-evidence-baseline` reads a baseline in the tree, so its flip causation never sees them, and a kit-expectation drift surfaces in a release-candidate arm rather than at change time. Adopter-asked.
-
-**Deliverable:** design-pending, a feature: an ingest of out-of-tree status records into a baseline the consumer owns, the record grammar and exit-code map consumer-set, with a fixture pair.
-
-**Cost while deferred:** drift knowable at change time is found at the release candidate. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading §check-evidence-baseline's corpus; the record shape is the adopter's, inferred. Owner lookup: `out-of-tree`, `build host` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §check-evidence-baseline.
 
 ### doctrine-reference-mode
 
@@ -463,16 +473,6 @@ Adopter-asked direction: every kit feature whose adoption needs instruction text
 **Deliverable:** design-pending: the roster of kits still owing an arm, each kit's arm its own later entry. The shared contract landed at ci-adopter-bundle-pass (gate-sdk/SPEC.md §The adopt-arm contract), and delegation-kit ships its arm on it; doctrine-kit's `--install-doctrine` and lifecycle-kit's `--install-lifecycle` predate it and keep their own.
 
 **Cost while deferred:** each adopter keeps hand-written instruction lines per kit. Unbounded across kits, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Owner lookup: `adopt arm`, `marked block` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §lib/inject.sh, the marker module.
-
-### run-validate-reuse-age-knob
-
-[cost: event/low] [surface: evidence-kit]
-
-`--run-validate`'s reuse read (`native/src/emit/run_validate.rs`, the `f[7] == today` compare; evidence-kit/SPEC.md §bin/run-validate.sh, *its date is the run's date*) bakes a same-calendar-day window with no knob, while content equality, the command digest and the ancestor test already carry the contract and `check-evidence-manifest` accepts a wider window.
-
-**Deliverable:** design-pending, a feature: a consumer-selectable age window, candidate `EVIDENCE_KIT_REUSE_MAX_AGE_DAYS` defaulting to today's behaviour, with a fixture case per value.
-
-**Cost while deferred:** a validate crossing midnight re-runs every leg a still-valid record covers. About a third of a build session with a spec stage, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its baked-calibration audit, promoted at the next scope. Re-verified: the compare reads `f[7] == r.today`. Owner lookup: `REUSE_MAX_AGE`, `reuse window` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
 ### backlog-per-item-verdict
 
