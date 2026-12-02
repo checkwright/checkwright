@@ -14,7 +14,7 @@ When filing a finding, place it by kind: nameable deliverable + done-state ⇒ q
 
 **Record the evidence.** Append one line per suite to your per-iteration evidence manifest, in its contract's fields, and commit it at validate completion — the evidence does not exist at the entry stamp, so it rides a later commit, not the entry stamp. An iteration with a validate stamp but no evidence line is the recorded-nothing gap the manifest closes. If your kit provides a codified validate spine — a `run-validate` tool that runs each suite, diffs the held-constant baseline, and appends the evidence line — invoke it here rather than hand-running the suites and hand-writing the manifest.
 
-**Read a handed-forward run before your successor's entry.** For each active entry whose `[drain-exempt:]` reason names a push's runs, read those runs as the consumer's binding names the push read, while or after your suites run, and land the entry's Done move once they are green. A red run is a validate red: triage it as one. An entry still active when you run `--enter-stage --simulate` for the successor is refused there, which names the read you still owe.
+**Read a handed-forward run before your successor's entry.** For each active entry whose `[drain-exempt:]` reason names a push's runs, read those runs as the consumer's binding names the push read, while or after your suites run, and land the entry's Done move once they are green. A red run is a validate red: triage it as one.
 
 Do not declare validate complete until the baseline diff is clean: no item that passed at the iteration start is held red without a recorded reproduction outside the iteration, every held-constant red still carries a live blocking slug, and any recovered item has been promoted to pass.
 

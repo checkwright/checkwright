@@ -324,7 +324,7 @@ A consumer wanting the delivery doctrine resident without vendoring doctrine-kit
 
 Adopter-asked direction: every kit feature whose adoption needs instruction text ships an adopt arm writing that text as a marked, gated block, so an adopter's hand-written lines retire when it runs. Lands kit by kit. No target stated.
 
-**Deliverable:** design-pending: the roster of kits still owing an arm, each kit's arm its own later entry. The shared contract landed at ci-adopter-bundle-pass (gate-sdk/SPEC.md §The adopt-arm contract), and doctrine-kit and delegation-kit ship arms on it.
+**Deliverable:** design-pending: the roster of kits still owing an arm, each kit's arm its own later entry. The shared contract landed at ci-adopter-bundle-pass (gate-sdk/SPEC.md §The adopt-arm contract), and delegation-kit ships its arm on it; doctrine-kit's `--install-doctrine` and lifecycle-kit's `--install-lifecycle` predate it and keep their own.
 
 **Cost while deferred:** each adopter keeps hand-written instruction lines per kit. Unbounded across kits, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Owner lookup: `adopt arm`, `marked block` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §lib/inject.sh, the marker module.
 

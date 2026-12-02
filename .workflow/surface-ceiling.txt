@@ -22,7 +22,7 @@
 29116cp companion/SPEC.md
 119887cp context-kit/SPEC.md
 2351cp context-kit/templates/close-brevity.md
-352643cp delegation-kit/SPEC.md
+352649cp delegation-kit/SPEC.md
 40489cp delegation-kit/templates/agent-execution.md
 2913cp delegation-kit/templates/clauses.md
 3397cp delegation-kit/templates/dispatch-checklists.md
@@ -123,7 +123,7 @@
 8325cp docs/posts/2026-12-01-checkwright-v0-61-0.md
 5694cp docs/posts/2026-12-01-checkwright-v0-62-0.md
 6236cp docs/posts/2026-12-01-checkwright-v0-63-0.md
-21458cp docs/posts/2026-12-02-checkwright-v0-64-0.md
+21764cp docs/posts/2026-12-02-checkwright-v0-64-0.md
 7064cp docs/projection-fan-outs.md
 1460cp docs/queue-kit/index.md
 8692cp docs/requirements.md
@@ -137,7 +137,7 @@
 2698cp drift-kit/templates/close-knowledge.md
 4680cp drift-kit/templates/economics.md
 210469cp evidence-kit/SPEC.md
-1258217cp gate-sdk/SPEC.md
+1257664cp gate-sdk/SPEC.md
 3130cp gate-sdk/templates/adopt.md
 364963cp guard-kit/SPEC.md
 4439cp guard-kit/templates/close-triage.md
@@ -155,7 +155,7 @@
 24771cp lifecycle-kit/templates/stages/close.md
 21574cp lifecycle-kit/templates/stages/scope.md
 10536cp lifecycle-kit/templates/stages/spec.md
-6981cp lifecycle-kit/templates/stages/validate.md
+6847cp lifecycle-kit/templates/stages/validate.md
 2830cp lifecycle-kit/templates/upgrade.md
 25230cp plugin/SPEC.md
 160137cp queue-kit/SPEC.md

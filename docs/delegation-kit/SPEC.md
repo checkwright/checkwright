@@ -545,7 +545,7 @@ The unions are the working tree's, so a gate registered only inside the range is
 
 ## install-delegation
 
-`--install-delegation [--clauses <name>[,<name>…]] [--remove]` is delegation-kit's adopt arm ([gate-sdk/SPEC.md §The adopt-arm contract](../gate-sdk/SPEC.md#the-adopt-arm-contract)). It is an `Arm::Run`, the clause source `templates/clauses.md`, the marker kit name `delegation-kit`, and its targets are `DELEGATION_KIT_CLAUSE_TARGETS`. Its declared roster is that knob and `GATE_SDK_TMP_DIR`, the one token a clause carries.
+`--install-delegation [--clauses <name>[,<name>…]] [--remove]` is delegation-kit's adopt arm ([gate-sdk/SPEC.md §The adopt-arm contract](../gate-sdk/SPEC.md#the-adopt-arm-contract)). It is an `Arm::Run`, the clause source `templates/clauses.md`, the marker kit name `delegation-kit`, and its targets are `DELEGATION_KIT_CLAUSE_TARGETS`. Its declared roster is the knobs it reads ([gate-sdk/SPEC.md §The non-gate arm](../gate-sdk/SPEC.md#the-non-gate-arm)).
 
 The clauses are the passages [§Operative residency](#operative-residency) sanctions: `wait-in-turn`, `durable-findings`, `isolated-child`, `resume-journal` and `child-return`. Each is the bare imperative of its passage and ends citing the template rule it restates. `resume-journal` takes a dispatcher-granted path as opaque, and renders `GATE_SDK_TMP_DIR` as the repo-local scratch default for a consumer with no dispatcher.
 
@@ -553,7 +553,7 @@ The clauses are the passages [§Operative residency](#operative-residency) sanct
 
 **Where each clause goes is the consumer's call, made by trim.** Operative residency's (a) licenses one restatement and not one per reader ([§Operative residency](#operative-residency)), so the kit names no target by default. The consumer binds each file that is the one restatement a dispatched agent loads: a clause binding a dispatched agent belongs in the agent definitions such agents load, and the always-loaded agent file carries it only where the consumer's own dispatched sessions load nothing else. A consumer narrows a target by trimming the clauses it should not carry, with the reason.
 
-**Honest limits.** `uninstall` leaves these blocks, since `init` never wrote them ([installer/SPEC.md §uninstall](../installer/SPEC.md#uninstall)). A consumer removing the kit runs `--install-delegation --remove` first, or each block's citation names a template its tree does not vendor. A user-level target is held only on a machine that has it. One that is a symlink with no repository above it refuses at exit 3 (`marker::target`), and the all-or-nothing preflight then writes no target at all. A consumer whose dotfile manager links its agent definition names the link's real path.
+**Honest limits.** `uninstall` leaves these blocks, since `init` never wrote them ([installer/SPEC.md §uninstall](../installer/SPEC.md#uninstall)). A consumer removing the kit runs `--install-delegation --remove` first, or each block's citation names a template its tree does not vendor. A user-level target is held only on a machine that has it. One that is a symlink with no repository above it refuses at exit 3 ([gate-sdk/SPEC.md §lib/inject.sh](../gate-sdk/SPEC.md#libinjectsh)), and the all-or-nothing preflight then writes no target at all. A consumer whose dotfile manager links its agent definition names the link's real path.
 
 ## The tier binding
 
