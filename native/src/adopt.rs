@@ -3,7 +3,7 @@
 // `marker`
 use crate::exit::Fault;
 use crate::marker;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub struct Clause {
     pub name: String,
@@ -187,40 +187,77 @@ pub fn select(roster: &[Clause], arg: Option<&str>) -> Result<Vec<String>, Fault
     Ok(out)
 }
 
-fn read_target(path: &str) -> Result<String, Fault> {
-    marker::target(path).map_err(Fault::input)?;
+fn read_target(path: &str) -> Result<(PathBuf, Vec<u8>), Fault> {
+    let file = marker::target(path).map_err(Fault::input)?;
     if !Path::new(path).is_file() {
         return Err(Fault::input(format!("target not found: {} — the arm edits instruction surfaces and never mints one", path)));
     }
-    let bytes = std::fs::read(path).map_err(|e| Fault::input(format!("cannot read {}: {}", path, e)))?;
-    Ok(String::from_utf8_lossy(&bytes).into_owned())
+    let bytes = std::fs::read(&file).map_err(|e| Fault::input(format!("cannot read {}: {}", path, e)))?;
+    Ok((file, bytes))
 }
 
-// spec: gate-sdk/SPEC.md §The adopt-arm contract — all or nothing: every target is read and every
-// block it would write checked well-formed before the first write
-fn preflight(kit: &str, targets: &[String], names: &[String]) -> Result<Vec<String>, Fault> {
-    let mut texts: Vec<String> = Vec::new();
-    for t in targets {
-        let text = read_target(t)?;
-        for n in names {
-            marker::installable(t, &begin(kit, n), &end(kit, n)).map_err(Fault::input)?;
-        }
-        for b in blocks(kit, &text) {
-            if !names.contains(&b.name) {
-                continue;
-            }
-            if let Some(r) = b.content.as_deref().and_then(|c| trim_reason(kit, c)) {
-                if r.is_empty() {
-                    return Err(Fault::input(format!(
-                        "{}:{}: clause '{}' is trimmed with an empty reason — give the trim its reason",
-                        t, b.line, b.name
-                    )));
+// spec: gate-sdk/SPEC.md §The adopt-arm contract — every target read before any text is computed,
+// so a missing one refuses first
+fn read_all(targets: &[String]) -> Result<Vec<(PathBuf, Vec<u8>)>, Fault> {
+    targets.iter().map(|t| read_target(t)).collect()
+}
+
+struct Rewrite {
+    target: String,
+    file: PathBuf,
+    before: Vec<u8>,
+    after: Vec<u8>,
+}
+
+// spec: gate-sdk/SPEC.md §The adopt-arm contract — all or nothing: every changed target is staged
+// before any is published, a staging failure removes what was staged, and a publish failure
+// restores the targets already published from the bytes read
+fn commit(
+    plan: &[Rewrite],
+    stage: &mut dyn FnMut(&Rewrite) -> Result<PathBuf, String>,
+    publish: &mut dyn FnMut(&Path, &Path) -> std::io::Result<()>,
+) -> Result<(), String> {
+    let changed: Vec<&Rewrite> = plan.iter().filter(|r| r.after != r.before).collect();
+    let mut staged: Vec<PathBuf> = Vec::new();
+    for r in &changed {
+        match stage(r) {
+            Ok(tmp) => staged.push(tmp),
+            Err(e) => {
+                for tmp in &staged {
+                    let _ = std::fs::remove_file(tmp);
                 }
+                return Err(format!("{} — no target was written", e));
             }
         }
-        texts.push(text);
     }
-    Ok(texts)
+    for (i, (r, tmp)) in changed.iter().zip(&staged).enumerate() {
+        let Err(e) = publish(tmp, &r.file) else {
+            continue;
+        };
+        for tmp in &staged[i + 1..] {
+            let _ = std::fs::remove_file(tmp);
+        }
+        let unrestored: Vec<&str> = changed[..i]
+            .iter()
+            .filter(|w| crate::install::rewrite_atomically(&w.file, &w.before).is_err())
+            .map(|w| w.target.as_str())
+            .collect();
+        return Err(if unrestored.is_empty() {
+            format!("cannot write {}: {} — no target was left written", r.target, e)
+        } else {
+            format!(
+                "cannot write {}: {} — restoring {} failed too, so it carries the new text",
+                r.target,
+                e,
+                unrestored.join(", ")
+            )
+        });
+    }
+    Ok(())
+}
+
+fn publish_plan(plan: &[Rewrite]) -> Result<(), Fault> {
+    commit(plan, &mut |r| crate::install::stage_rewrite(&r.file, &r.after), &mut crate::install::publish).map_err(Fault::input)
 }
 
 pub struct Written {
@@ -233,58 +270,67 @@ pub struct Written {
 // spec: gate-sdk/SPEC.md §The adopt-arm contract — each selected clause rendered fresh into its
 // block, a well-formed trim carried verbatim, a missing block appended in roster order
 pub fn install(kit: &str, targets: &[String], clauses: &[Clause], names: &[String]) -> Result<Vec<Written>, Fault> {
-    let texts = preflight(kit, targets, names)?;
+    let read = read_all(targets)?;
+    let mut plan: Vec<Rewrite> = Vec::new();
     let mut out: Vec<Written> = Vec::new();
-    for (t, text) in targets.iter().zip(&texts) {
-        let present = blocks(kit, text);
+    for (t, (file, before)) in targets.iter().zip(read) {
+        let present = blocks(kit, &String::from_utf8_lossy(&before));
+        let mut after = before.clone();
         let (mut appended, mut trims) = (0, 0);
         for c in clauses.iter().filter(|c| names.contains(&c.name)) {
-            let held = present.iter().find(|b| b.name == c.name).and_then(|b| b.content.clone());
-            let body = match held.as_deref().and_then(|h| trim_reason(kit, h).map(|_| h.trim().to_string())) {
-                Some(trim) => {
+            let held = present.iter().find(|b| b.name == c.name).and_then(|b| b.content.as_deref().map(|h| (b.line, h)));
+            let body = match held.and_then(|(line, h)| trim_reason(kit, h).map(|r| (line, r, h.trim().to_string()))) {
+                Some((line, r, _)) if r.is_empty() => {
+                    return Err(Fault::input(format!(
+                        "{}:{}: clause '{}' is trimmed with an empty reason — give the trim its reason",
+                        t, line, c.name
+                    )));
+                }
+                Some((_, _, trim)) => {
                     trims += 1;
                     trim
                 }
                 None => c.body.clone(),
             };
-            let action = marker::install_block(t, &begin(kit, &c.name), &end(kit, &c.name), &format!("{}\n", body))
+            let (next, action) = marker::installed(t, &after, &begin(kit, &c.name), &end(kit, &c.name), &format!("{}\n", body))
                 .map_err(Fault::input)?;
+            after = next;
             if action == "appended" {
                 appended += 1;
             }
         }
+        plan.push(Rewrite { target: t.clone(), file, before, after });
         out.push(Written { target: t.clone(), blocks: names.len(), appended, trims });
     }
+    publish_plan(&plan)?;
     Ok(out)
 }
 
 // spec: gate-sdk/SPEC.md §The adopt-arm contract — `--remove`: every block of the kit, narrowed by
 // the selection, through the installer's inverse; a target carrying none is a quiet no-op
 pub fn remove(kit: &str, targets: &[String], names: Option<&[String]>) -> Result<Vec<(String, usize)>, Fault> {
-    let mut plan: Vec<Vec<String>> = Vec::new();
-    for t in targets {
-        let text = read_target(t)?;
+    let read = read_all(targets)?;
+    let mut plan: Vec<Rewrite> = Vec::new();
+    let mut out: Vec<(String, usize)> = Vec::new();
+    for (t, (file, before)) in targets.iter().zip(read) {
         let mut here: Vec<String> = Vec::new();
-        for b in blocks(kit, &text) {
+        for b in blocks(kit, &String::from_utf8_lossy(&before)) {
             if names.map_or(true, |n| n.contains(&b.name)) && !here.contains(&b.name) {
                 here.push(b.name);
             }
         }
-        for n in &here {
-            marker::installable(t, &begin(kit, n), &end(kit, n)).map_err(Fault::input)?;
-        }
-        plan.push(here);
-    }
-    let mut out: Vec<(String, usize)> = Vec::new();
-    for (t, here) in targets.iter().zip(plan) {
+        let mut after = before.clone();
         let mut n = 0;
         for name in &here {
-            if marker::uninstall_block(t, &begin(kit, name), &end(kit, name)).map_err(Fault::input)? {
+            if let Some(next) = marker::uninstalled(t, &after, &begin(kit, name), &end(kit, name)).map_err(Fault::input)? {
+                after = next;
                 n += 1;
             }
         }
+        plan.push(Rewrite { target: t.clone(), file, before, after });
         out.push((t.clone(), n));
     }
+    publish_plan(&plan)?;
     Ok(out)
 }
 
@@ -404,5 +450,89 @@ y
             ["t.md:8: clause 'c' differs from its rendering", "t.md:11: block names clause 'zz', which the clause roster lacks"]
         );
         assert_eq!((held, trims), (3, 1));
+    }
+
+    fn three_targets(tag: &str) -> (PathBuf, Vec<Rewrite>) {
+        let dir = std::env::temp_dir().join(format!("cw-adopt-commit-{}-{}", tag, std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("mkdir");
+        let plan = ["a.md", "b.md", "c.md"]
+            .iter()
+            .map(|n| {
+                let file = dir.join(n);
+                std::fs::write(&file, format!("{} before\n", n)).expect("seed");
+                Rewrite {
+                    target: n.to_string(),
+                    file,
+                    before: format!("{} before\n", n).into_bytes(),
+                    after: format!("{} after\n", n).into_bytes(),
+                }
+            })
+            .collect();
+        (dir, plan)
+    }
+
+    fn settled(dir: &Path) -> Vec<String> {
+        let left = crate::walk::find_files(dir, &["tmp"]).expect("walk");
+        assert!(left.is_empty(), "a temporary was left behind: {:?}", left);
+        ["a.md", "b.md", "c.md"]
+            .iter()
+            .map(|n| format!("{}={}", n, std::fs::read_to_string(dir.join(n)).expect("read").trim()))
+            .collect()
+    }
+
+    // spec: gate-sdk/SPEC.md §The adopt-arm contract — a staging failure on a later target leaves
+    // every target as it was read and no temporary behind
+    #[test]
+    fn a_staging_failure_writes_no_target() {
+        let _knobs = crate::knobenv::lock();
+        let (dir, plan) = three_targets("stage");
+        let err = commit(
+            &plan,
+            &mut |r| {
+                if r.target == "b.md" {
+                    return Err("cannot write b.md.tmp: disk full".to_string());
+                }
+                crate::install::stage_rewrite(&r.file, &r.after)
+            },
+            &mut crate::install::publish,
+        )
+        .expect_err("refused");
+        assert!(err.ends_with("no target was written"), "{}", err);
+        assert_eq!(settled(&dir), ["a.md=a.md before", "b.md=b.md before", "c.md=c.md before"]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // spec: gate-sdk/SPEC.md §The adopt-arm contract — a publish failure restores the targets
+    // already published and removes the temporaries still staged
+    #[test]
+    fn a_publish_failure_restores_the_targets_already_published() {
+        let _knobs = crate::knobenv::lock();
+        let (dir, plan) = three_targets("publish");
+        let err = commit(&plan, &mut |r| crate::install::stage_rewrite(&r.file, &r.after), &mut |tmp, file| {
+            if file.ends_with("b.md") {
+                let _ = std::fs::remove_file(tmp);
+                return Err(std::io::Error::other("sharing violation"));
+            }
+            crate::install::publish(tmp, file)
+        })
+        .expect_err("refused");
+        assert!(err.starts_with("cannot write b.md: sharing violation"), "{}", err);
+        assert!(err.ends_with("no target was left written"), "{}", err);
+        assert_eq!(settled(&dir), ["a.md=a.md before", "b.md=b.md before", "c.md=c.md before"]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // spec: gate-sdk/SPEC.md §The adopt-arm contract — a clean run publishes every changed target and
+    // leaves an unchanged one untouched
+    #[test]
+    fn a_clean_commit_publishes_every_changed_target() {
+        let _knobs = crate::knobenv::lock();
+        let (dir, mut plan) = three_targets("clean");
+        plan[2].after = plan[2].before.clone();
+        commit(&plan, &mut |r| crate::install::stage_rewrite(&r.file, &r.after), &mut crate::install::publish)
+            .expect("published");
+        assert_eq!(settled(&dir), ["a.md=a.md after", "b.md=b.md after", "c.md=c.md before"]);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

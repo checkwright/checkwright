@@ -136,14 +136,6 @@ Under `init --binary untracked`, installer/SPEC.md §The binary mode tells a hos
 
 **Cost while deferred:** a mixed-host team's second host sees a false missing-binary verdict from the two verbs it would diagnose with. About a third of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its second-vendor review, promoted at the next scope. Re-verified: `seam_named` parses the seam file alone. Owner lookup: `seam_binary` in this file and the disposed-findings record, none; owner installer/SPEC.md §The binary mode.
 
-### adopt-install-all-or-nothing
-
-`--install-delegation`'s *All or nothing* (gate-sdk/SPEC.md §The adopt-arm contract) covers only the preflight's refusals, a missing or malformed target through `marker::installable`. A write failure on a later target or block (`native/src/adopt.rs` `install`, its sequential `install_block` calls) leaves the earlier targets rewritten.
-
-**Deliverable:** debt: every target's text staged and published only after all succeed, or the I/O-failure limit stated honestly in that section, with a crate case.
-
-**Cost while deferred:** an I/O failure mid-run leaves a partly installed clause set the contract says cannot exist. About a third of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its second-vendor review, promoted at the next scope. Re-verified: `install` calls `install_block` per target in sequence after the preflight. Owner lookup: `All or nothing`, `install_block` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The adopt-arm contract.
-
 ### delegation-clause-dogfood
 
 This repo's `.claude/agents` definitions carry hand-written delegation imperatives where `--install-delegation` now writes gated clause blocks. Dogfood the arm: bind `DELEGATION_KIT_CLAUSE_TARGETS` here and swap each definition's imperatives for installed blocks, trimming with a reason where a definition owes less.
@@ -1141,4 +1133,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - smoke-summary-derived
 - guard-consumer-rules-non-shell
 - brief-payload-reader
+- adopt-install-all-or-nothing
 

@@ -289,12 +289,16 @@ pub fn write_atomically(file: &Path, body: &[u8]) -> Result<(), String> {
 // spec: installer/SPEC.md §The install boundary — a rewrite of an existing file keeps that file's
 // permissions, set on the temporary before the rename
 pub fn rewrite_atomically(file: &Path, body: &[u8]) -> Result<(), String> {
+    let tmp = stage_rewrite(file, body)?;
+    publish(&tmp, file).map_err(|e| format!("cannot write {}: {}", file.display(), e))
+}
+
+pub fn stage_rewrite(file: &Path, body: &[u8]) -> Result<PathBuf, String> {
     let perms = std::fs::metadata(file).map_err(|e| format!("cannot stat {}: {}", file.display(), e))?.permissions();
-    let tmp = stage(file, |f| {
+    stage(file, |f| {
         std::io::Write::write_all(f, body)?;
         f.set_permissions(perms)
-    })?;
-    publish(&tmp, file).map_err(|e| format!("cannot write {}: {}", file.display(), e))
+    })
 }
 
 // spec: installer/SPEC.md §The install boundary — a kit file keeps its source's permissions, as the

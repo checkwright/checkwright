@@ -42,7 +42,7 @@ pub fn read_block(text: &str, begin: &str, end: &str) -> String {
 
 // spec: gate-sdk/SPEC.md §lib/inject.sh — every writer reads and rewrites the file as bytes, so a
 // byte outside the block that is not UTF-8 is written back as it was read
-fn read_bytes(path: &str) -> Result<(PathBuf, Vec<u8>), String> {
+pub fn read_bytes(path: &str) -> Result<(PathBuf, Vec<u8>), String> {
     let file = target(path)?;
     let text = std::fs::read(&file).map_err(|_| fresh::fail_closed("cat", Some(1)))?;
     Ok((file, text))
@@ -218,7 +218,15 @@ pub fn write_block(path: &str, begin: &str, end: &str, body: &str) -> Result<(),
 // because the caller reports it; the begin-without-end refusal is exit 3 at that caller.
 pub fn install_block(path: &str, begin: &str, end: &str, body: &str) -> Result<String, String> {
     let (file, text) = read_bytes(path)?;
-    let lines = byte_lines(&text);
+    let (out, action) = installed(path, &text, begin, end, body)?;
+    write_bytes(&file, &out)?;
+    Ok(action.to_string())
+}
+
+// spec: gate-sdk/SPEC.md §The adopt-arm contract — `install_block`'s rewrite over bytes already
+// read, so a caller writing several targets can compute every one before it writes any
+pub fn installed(path: &str, text: &[u8], begin: &str, end: &str, body: &str) -> Result<(Vec<u8>, &'static str), String> {
+    let lines = byte_lines(text);
     paired(path, &lines, begin, end)?;
     let mut block: Vec<u8> = Vec::new();
     block.extend_from_slice(begin.as_bytes());
@@ -234,11 +242,10 @@ pub fn install_block(path: &str, begin: &str, end: &str, body: &str) -> Result<S
     // stated rule; the shell form gated the same replace on a substring grep, so a marker
     // occurring inside prose sent it down a replace path that matched nothing and reported it
     if !has_line(&lines, begin) {
-        let mut out = text.clone();
+        let mut out = text.to_vec();
         out.push(b'\n');
         out.extend_from_slice(&block);
-        write_bytes(&file, &out)?;
-        return Ok("appended".to_string());
+        return Ok((out, "appended"));
     }
 
     let mut out: Vec<u8> = Vec::new();
@@ -258,11 +265,10 @@ pub fn install_block(path: &str, begin: &str, end: &str, body: &str) -> Result<S
             out.push(b'\n');
         }
     }
-    if !terminated(&text) {
+    if !terminated(text) {
         out.pop();
     }
-    write_bytes(&file, &out)?;
-    Ok("replaced".to_string())
+    Ok((out, "replaced"))
 }
 
 // spec: gate-sdk/SPEC.md §lib/inject.sh — a rebuild ends terminated iff its input did, so a block
@@ -321,9 +327,19 @@ pub fn remove_block(path: &str, begin: &str, end: &str) -> Result<bool, String> 
 // installer appended to reads its pre-install bytes again
 pub fn uninstall_block(path: &str, begin: &str, end: &str) -> Result<bool, String> {
     let (file, text) = read_bytes(path)?;
-    let lines = byte_lines(&text);
-    let Some(b) = lines.iter().position(|l| is_line(l, begin)) else {
+    let Some(out) = uninstalled(path, &text, begin, end)? else {
         return Ok(false);
+    };
+    write_bytes(&file, &out)?;
+    Ok(true)
+}
+
+// spec: gate-sdk/SPEC.md §The adopt-arm contract — `uninstall_block`'s rewrite over bytes already
+// read, `None` where no begin marker stands
+pub fn uninstalled(path: &str, text: &[u8], begin: &str, end: &str) -> Result<Option<Vec<u8>>, String> {
+    let lines = byte_lines(text);
+    let Some(b) = lines.iter().position(|l| is_line(l, begin)) else {
+        return Ok(None);
     };
     paired(path, &lines, begin, end)?;
     let head = if b > 0 && bare_bytes(lines[b - 1]).is_empty() { b - 1 } else { b };
@@ -353,11 +369,10 @@ pub fn uninstall_block(path: &str, begin: &str, end: &str) -> Result<bool, Strin
                 out.pop();
             }
         }
-    } else if !terminated(&text) {
+    } else if !terminated(text) {
         out.pop();
     }
-    write_bytes(&file, &out)?;
-    Ok(true)
+    Ok(Some(out))
 }
 
 #[cfg(test)]
