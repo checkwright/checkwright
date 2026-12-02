@@ -1,2 +1,2 @@
-ACTION-PINNING: clean (6 uses: ref(s) across 7 YAML file(s)
-6 image ref(s) across the YAML and 1 Dockerfile(s) pinned by digest, 1 unresolved
+ACTION-PINNING: clean (6 uses: ref(s) across 8 YAML file(s)
+9 image ref(s) across the YAML and 1 Dockerfile(s) pinned by digest, 1 unresolved

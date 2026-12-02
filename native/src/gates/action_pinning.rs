@@ -96,14 +96,21 @@ fn flow_image(v: &str) -> Option<&str> {
     inner.split(',').find_map(|kv| kv.trim().strip_prefix("image:").map(scalar))
 }
 
-// spec: gate-sdk/SPEC.md §check-action-pinning — a job's container and service images and a Docker
-// action's `docker://` `runs.image`, as `(line, ref)`, read by key path: a list item opens a step
-// and holds none of them, and a block scalar's body is no key
-fn workflow_images(text: &str) -> Vec<(usize, String)> {
+// spec: gate-sdk/SPEC.md §check-action-pinning — one block-YAML key: its 1-based line, its key path
+// with a list item as a `-` segment, and its raw value
+struct Key<'a> {
+    line: usize,
+    path: Vec<String>,
+    raw: &'a str,
+}
+
+// spec: gate-sdk/SPEC.md §check-action-pinning — every key outside a block scalar's body, read by
+// indentation
+fn yaml_keys(text: &str) -> Vec<Key<'_>> {
     let mut out = Vec::new();
     let mut path: Vec<(usize, String)> = Vec::new();
     let mut block: Option<usize> = None;
-    for (n, line) in records(text).iter().enumerate() {
+    for (n, line) in records(text).into_iter().enumerate() {
         let line = line.strip_suffix('\r').unwrap_or(line);
         let body = line.trim_start();
         let mut indent = line.len() - body.len();
@@ -128,19 +135,8 @@ fn workflow_images(text: &str) -> Vec<(usize, String)> {
         let key = scalar(&body[..colon]).to_string();
         let raw = Some(body[colon + 1..].trim()).filter(|r| !r.starts_with('#')).unwrap_or("");
         path.retain(|(i, _)| *i < indent);
-        let keys: Vec<&str> = path.iter().map(|(_, k)| k.as_str()).chain([key.as_str()]).collect();
-        let value = scalar(raw);
-        let image = match keys.as_slice() {
-            ["jobs", _, "container"] if raw.starts_with('{') => flow_image(raw),
-            ["jobs", _, "container"] => Some(value),
-            ["jobs", _, "services", _] => flow_image(raw),
-            ["jobs", _, "container", "image"] | ["jobs", _, "services", _, "image"] => Some(value),
-            ["runs", "image"] if value.starts_with("docker://") => Some(value),
-            _ => None,
-        };
-        if let Some(r) = image.filter(|r| !r.is_empty()) {
-            out.push((n + 1, r.to_string()));
-        }
+        let keys: Vec<String> = path.iter().map(|(_, k)| k.clone()).chain([key.clone()]).collect();
+        out.push(Key { line: n + 1, path: keys, raw });
         if raw.starts_with('|') || raw.starts_with('>') {
             block = Some(indent);
         } else if raw.is_empty() {
@@ -148,6 +144,78 @@ fn workflow_images(text: &str) -> Vec<(usize, String)> {
         }
     }
     out
+}
+
+// spec: gate-sdk/SPEC.md §check-action-pinning — a job's container and service images and a Docker
+// action's `docker://` `runs.image`, as `(line, ref)`, read by key path: a list item opens a step
+// and holds none of them, and a block scalar's body is no key
+fn workflow_images(text: &str) -> Vec<(usize, String)> {
+    let mut out = Vec::new();
+    for k in yaml_keys(text) {
+        let keys: Vec<&str> = k.path.iter().map(String::as_str).collect();
+        let value = scalar(k.raw);
+        let image = match keys.as_slice() {
+            ["jobs", _, "container"] if k.raw.starts_with('{') => flow_image(k.raw),
+            ["jobs", _, "container"] => Some(value),
+            ["jobs", _, "services", _] => flow_image(k.raw),
+            ["jobs", _, "container", "image"] | ["jobs", _, "services", _, "image"] => Some(value),
+            ["runs", "image"] if value.starts_with("docker://") => Some(value),
+            _ => None,
+        };
+        if let Some(r) = image.filter(|r| !r.is_empty()) {
+            out.push((k.line, r.to_string()));
+        }
+    }
+    out
+}
+
+// spec: gate-sdk/SPEC.md §check-action-pinning — the scalar values a dotted key path reaches, a `*`
+// segment matching any one key or list item; a flow collection and a block scalar are no scalar
+fn source_values(text: &str, key: &str) -> Vec<(usize, String)> {
+    let want: Vec<&str> = key.split('.').collect();
+    yaml_keys(text)
+        .into_iter()
+        .filter(|k| k.path.len() == want.len() && k.path.iter().zip(&want).all(|(got, w)| *w == "*" || got == w))
+        .filter(|k| !k.raw.starts_with(['|', '>', '{', '[']))
+        .map(|k| (k.line, scalar(k.raw).to_string()))
+        .filter(|(_, v)| !v.is_empty())
+        .collect()
+}
+
+type SourceRef = (String, usize, String);
+
+// spec: gate-sdk/SPEC.md §check-action-pinning — each `<file>:<key>` source, split at its last `:`,
+// as `(file, line, ref)`; an entry with no `:`, a file the tree lacks and a key reaching no scalar
+// refuse the run
+fn named_sources(root: &Path, entries: &[String]) -> Result<Vec<SourceRef>, (i32, String)> {
+    let mut out = Vec::new();
+    for entry in entries {
+        let Some((name, key)) = entry.rsplit_once(':') else {
+            return Err((exit::REFUSED, format!("GATE_SDK_IMAGE_REFS entry {} names no key: write it <file>:<key>", entry)));
+        };
+        let p = root.join(name);
+        if !p.is_file() {
+            return Err((
+                exit::REFUSED,
+                format!("GATE_SDK_IMAGE_REFS entry {} names {}, which is not a file under {}", entry, name, root.display()),
+            ));
+        }
+        let text = std::fs::read_to_string(&p).map_err(|e| {
+            (
+                exit::INPUT,
+                format!("cannot read {} ({}) — the check could not run; treating as failure (not clean)", p.display(), e),
+            )
+        })?;
+        let values = source_values(&text, key);
+        if values.is_empty() {
+            return Err((
+                exit::REFUSED,
+                format!("GATE_SDK_IMAGE_REFS entry {}: the key {} reaches no scalar value in {}", entry, key, p.display()),
+            ));
+        }
+        out.extend(values.into_iter().map(|(n, r)| (p.display().to_string(), n, r)));
+    }
+    Ok(out)
 }
 
 // spec: gate-sdk/SPEC.md §check-action-pinning — each `FROM` ref of a Dockerfile, as `(line,
@@ -244,6 +312,16 @@ pub fn run(args: &[String]) -> i32 {
             return code;
         }
     };
+    let sources = match walk::knob_words("GATE_SDK_IMAGE_REFS")
+        .map_err(|e| (exit::REFUSED, e))
+        .and_then(|entries| named_sources(root, &entries))
+    {
+        Ok(s) => s,
+        Err((code, e)) => {
+            eprintln!("check-action-pinning: {}", e);
+            return code;
+        }
+    };
 
     let files = match walk::find_files(root, &["yml", "yaml"]) {
         Ok(f) => f,
@@ -253,7 +331,7 @@ pub fn run(args: &[String]) -> i32 {
         }
     };
 
-    if files.is_empty() && dockerfiles.is_empty() {
+    if files.is_empty() && dockerfiles.is_empty() && sources.is_empty() {
         println!(
             "ACTION-PINNING: clean (not applicable: no YAML under {} — 0 uses: refs to pin)",
             scanroot
@@ -270,6 +348,12 @@ pub fn run(args: &[String]) -> i32 {
             if is_finding(&r, "$", &mut unresolved) {
                 stray_images.push(format!("{}:{}: {}", path, n, r));
             }
+        }
+    }
+    for (path, n, r) in &sources {
+        images += 1;
+        if is_finding(r, "$", &mut unresolved) {
+            stray_images.push(format!("{}:{}: {}", path, n, r));
         }
     }
     for f in &files {
@@ -337,7 +421,7 @@ pub fn run(args: &[String]) -> i32 {
         return 1;
     }
 
-    let image_note = if pinning || !dockerfiles.is_empty() {
+    let image_note = if pinning || !dockerfiles.is_empty() || !sources.is_empty() {
         format!(
             "; {} image ref(s) across the YAML and {} Dockerfile(s) pinned by digest, {} unresolved",
             images,
@@ -457,6 +541,58 @@ mod tests {
         assert!(workflow_images(built).is_empty());
         let elsewhere = concat!("inputs:\n", "  image: docker://alpine:3\n");
         assert!(workflow_images(elsewhere).is_empty());
+    }
+
+    // spec: gate-sdk/SPEC.md §check-action-pinning — a declared key path reaches block scalars only,
+    // a `*` segment matching one key or one list item, and never a plain list scalar
+    #[test]
+    fn a_source_key_reaches_the_scalars_its_path_names() {
+        let text = concat!(
+            "default:\n",
+            "  image: node:20 # runtime\n",
+            "jobs:\n",
+            "  lint:\n",
+            "    image: alpine:3\n",
+            "  test:\n",
+            "    image: ${IMAGE}\n",
+            "  flow: { image: not-read }\n",
+            "images:\n",
+            "  - ref: busybox:1\n",
+            "plain:\n",
+            "  - node:20\n",
+        );
+        let at = |key: &str| source_values(text, key);
+        assert_eq!(at("default.image"), vec![(2, "node:20".to_string())]);
+        assert_eq!(at("jobs.*.image"), vec![(5, "alpine:3".to_string()), (7, "${IMAGE}".to_string())]);
+        assert_eq!(at("images.*.ref"), vec![(10, "busybox:1".to_string())]);
+        assert!(at("jobs.flow").is_empty());
+        assert!(at("plain.*").is_empty());
+        assert!(at("default").is_empty());
+        let mut unresolved = 0;
+        assert!(!is_finding("${IMAGE}", "$", &mut unresolved));
+        assert_eq!(unresolved, 1);
+    }
+
+    // spec: gate-sdk/SPEC.md §check-action-pinning — the entry splits at its last `:`, and each of the
+    // three malformed declarations refuses at exit 2
+    #[test]
+    fn a_source_entry_splits_at_its_last_colon_and_refuses_three_ways() {
+        let refused = |root: &Path, entry: &str| match named_sources(root, &[entry.to_string()]) {
+            Err((code, msg)) => (code, msg),
+            Ok(v) => panic!("{} read {} value(s) rather than refusing", entry, v.len()),
+        };
+        let (code, msg) = refused(Path::new("no-such-scan-root"), "a:b.yml:default.image");
+        assert_eq!(code, exit::REFUSED);
+        assert!(msg.contains("names a:b.yml,"), "{}", msg);
+        assert_eq!(refused(Path::new("."), "no-colon.yml").0, exit::REFUSED);
+        let good = walk::fixture_case_dirs("check-action-pinning")
+            .into_iter()
+            .find(|d| d.ends_with("good"))
+            .expect("the check-action-pinning pair has no good case")
+            .join("tree");
+        assert_eq!(refused(&good, "ci.yml:default.nope").0, exit::REFUSED);
+        let read = named_sources(&good, &["ci.yml:pipelines.*.image".to_string()]).expect("the good source reads");
+        assert_eq!(read.len(), 2);
     }
 
     // spec: gate-sdk/SPEC.md §check-action-pinning — `scratch` and an earlier stage's alias are

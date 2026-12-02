@@ -16,16 +16,6 @@
 
 ## New Features
 
-### image-pinning-config-ref
-
-[spec: SPEC-image-ref-sources.md]
-
-`check-action-pinning` reads image refs from workflow YAML and from the Dockerfiles `GATE_SDK_DOCKERFILES` names, and an absent named Dockerfile exits 2. Adopter-asked, measured on its v0.64.0 adoption: its image ref lives in a CI config key and its Dockerfile is generated at run time, so neither source reaches the ref.
-
-**Deliverable:** design-pending, a feature: a declared `<file>:<key>` image-ref source held to a digest under `GATE_SDK_IMAGE_PINNING=on`, its key grammar settled at spec, preferred over reading a generated file, with the limit stated that a file generated at run time is absent at commit time and would need a build step. A fixture pair line per arm.
-
-**Cost while deferred:** the adopter's image ref goes unchecked, or it keeps its own check. About a third of a build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Owner lookup: `image ref`, `config key` in this file and the disposed-findings record, none beyond `action-runs-image-pinning`, another image source of the same gate; owner gate-sdk/SPEC.md §check-action-pinning.
-
 ### commit-width-every-line
 
 [spec: SPEC-commit-width-spaceless.md]
@@ -1223,4 +1213,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - binary-strings-floor-policy
 - tree-terms-range-mode
 - action-runs-image-pinning
+- image-pinning-config-ref
 

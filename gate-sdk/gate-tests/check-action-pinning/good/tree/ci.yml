@@ -1,0 +1,7 @@
+default:
+  image: node:20@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+pipelines:
+  lint:
+    image: alpine:3@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+  test:
+    image: python:3@sha256:fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210
