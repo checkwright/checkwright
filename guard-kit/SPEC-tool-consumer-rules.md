@@ -20,7 +20,7 @@ Pairs `guard-consumer-rules-non-shell`. A consumer's rule command runs ahead of 
 
 > ### The tool guard
 >
-> **A consumer rule on any other tool is a second command, run by its own member.** `tool-guard` is a before-tool-call member that runs the argv `GUARD_KIT_TOOL_RULES_CMD` names on every call its registration routes to it, under the protocol above. Its matcher is the read, search, glob, edit, write and monitor tools, the set the wiring template and `init --user` print. A consumer registering it on fewer or more tools edits its own entry's matcher, and the member reads whatever reaches it. The member is compiled and rule-free: it runs no generic ruleset, so the consumer's command is the whole decision. It runs inside a repository, as the shell guard does, since its command is the project's.
+> **A consumer rule on any other tool is a second command, run by its own member.** `tool-guard` is a before-tool-call member that runs the argv `GUARD_KIT_TOOL_RULES_CMD` names on every call its registration routes to it, under the protocol above. Its matcher is the read, search, glob, edit, write and monitor tools, the set the wiring template prints. `init --user` registers tree-free members only and refuses this one. A consumer registering it on fewer or more tools edits its own entry's matcher, and the member reads whatever reaches it. The member is compiled and rule-free: it runs no generic ruleset, so the consumer's command is the whole decision. It runs inside a repository, as the shell guard does, since its command is the project's.
 >
 > - **Exit 2** blocks, the child's stderr relayed verbatim.
 > - **Exit 0 with a JSON object on stdout** is relayed verbatim: an allow, an advise, a deny or an input rewrite, in whatever envelope the harness reads for that tool. `--guard-json advise` and `allow` print the first two.
@@ -52,7 +52,7 @@ The knob joins §Layout and configuration after `GUARD_KIT_CONSUMER_CASES`, a re
 
 ### (3) The code {mechanical}
 
-**Not yet applied** — `native/src/hook/tool_guard.rs` is the member, sharing the shell guard's consumer-stage spawn and its outcome reading, factored out of `shell_guard.rs` into one function both members call. Its `HOOKS` row names guard-kit its owner, the tool knob its knob slice, the before-tool-call event, and `tree_free` false with a row comment saying its command is the project's. Its matcher is spelled from binding constants, `native/src/hook/binding.rs` gaining `TOOL_READ`, `TOOL_GREP`, `TOOL_GLOB` and `TOOL_MONITOR`, and `Grep` and `Glob` leaving `UNREAD`. gate-sdk/SPEC.md §The harness-integration arm's `tree_free` paragraph names four tree-bound members, the new one with its reason, and §The hook contract's Claude Code tool-call bullet names the four tools. `native/src/knobs/guard_kit.rs` gains `Row::indexed("GUARD_KIT_TOOL_RULES_CMD", &[])` and the cases row. `native/src/guard/host.rs` lists the command knob beside its sibling. `run_guard_tests.rs` gains the tool lane.
+**Not yet applied** — `native/src/hook/tool_guard.rs` is the member, sharing the shell guard's consumer-stage spawn and its outcome reading, factored out of `shell_guard.rs` into one function both members call. Its `HOOKS` row names guard-kit its owner, the tool knob its knob slice, the before-tool-call event, and `tree_free` false with a row comment saying its command is the project's. Its matcher is spelled from binding constants, `native/src/hook/binding.rs` gaining `TOOL_READ`, `TOOL_GREP`, `TOOL_GLOB` and `TOOL_MONITOR`, and `Grep` and `Glob` leaving `UNREAD`. gate-sdk/SPEC.md §The harness-integration arm's `tree_free` paragraph names four tree-bound members, the new one with its reason, and §The hook contract's Claude Code `Tools:` bullet names the four tools, its abstract list *The tools a matcher names* gaining the read and monitor classes. `native/src/knobs/guard_kit.rs` gains `Row::indexed("GUARD_KIT_TOOL_RULES_CMD", &[])` and the cases row. `native/src/guard/host.rs` gains a `tool_cmd()` reader beside `consumer_cmd()`, and the knob stays out of `host::KNOBS`, the shell guard's own slice. `run_guard_tests.rs` gains the tool lane.
 
 ### (4) The cases {mechanical}
 
@@ -76,7 +76,7 @@ Roster probe: as point 2, over the tracked tree.
 - `guard-kit/README.md` — the consumer-rules step gains the tool command (delta 1).
 - `guard-kit/templates/settings-hooks.json` and `guard-kit/templates/guard-config.knobs` — the block and the example (delta 1).
 - `native/src/hook/tool_guard.rs`, `native/src/hook/shell_guard.rs`, `native/src/hook/mod.rs` and `native/src/hook/binding.rs` — the member, the shared stage, the row and its tests, and the tool constants (delta 3).
-- `gate-sdk/SPEC.md` §The harness-integration arm and §The hook contract — the tree-bound roster and the tool-call bullet (delta 3).
+- `gate-sdk/SPEC.md` §The harness-integration arm and §The hook contract — the tree-bound roster, the `Tools:` bullet and the abstract list of the tools a matcher names (delta 3).
 - `native/src/knobs/guard_kit.rs`, `native/src/guard/host.rs` and `native/src/emit/run_guard_tests.rs` — the rows, the knob list and the lane (delta 3).
 - `guard-kit/gate-tests/consumer-rules.test.sh` — the cases (delta 4).
 - `.workflow/release-declarations.md` — a knobs bullet for each knob and a behaviour-change bullet for the member (deltas 1 and 2).

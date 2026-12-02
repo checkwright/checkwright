@@ -7,7 +7,7 @@ Pairs `stage-economics-task-key-join`. Both meters key a session by the stamp th
 - §The stage-economics meter joins stamps, transcripts and the price table on the session, attributing a session to the `(iteration, stage)` of its last stamp. A transcript no stamp names is counted in the under-count bound and takes no row. `--emit stage-economics` reads no operand (`emit(_args)` in `native/src/emit/stage_economics.rs`).
 - §The manual-operation meter's sessions are the transcripts the stage-economics attribution gives one iteration's row keys, and its usage is `--emit manual-ops [iteration]` (`USAGE` in `native/src/emit/manual_ops.rs`).
 - The fan-out row's parent walk already resolves a bare agent id against `agent-<id>.jsonl` in a `subagents/` directory, `<id>.jsonl` the fallback, and walks a nested transcript to its nearest anchor through the meta record's parent id.
-- Each transcript line the harness writes carries an ISO `timestamp` (898 of the lines of one local dispatched transcript). Neither meter reads it today: `git grep -n timestamp -- native/src/sessions.rs native/src/emit/stage_economics.rs` finds nothing.
+- Each usage-bearing transcript line the harness writes carries an ISO `timestamp`, a coupling probed on one local dispatched transcript, where the lines lacking it (the request blobs among them) carry no usage. Neither meter reads it today: `git grep -n timestamp -- native/src/sessions.rs native/src/emit/stage_economics.rs` finds nothing.
 - `DRIFT_KIT_PRICE_PAGE_CMD` is the kit's command-knob precedent: one `[] = word` line per argv element, spawned with no shell, default empty (`Row::indexed` in `native/src/knobs/drift_kit.rs`).
 - `smoke/install.sh` is the stage-economics meter's behavioural oracle, over fixture sets of its own.
 
@@ -37,9 +37,9 @@ Pairs `stage-economics-task-key-join`. Both meters key a session by the stamp th
 >
 > **Readers.** The arm's own dedup, and the consumer reading per-task spend. No kit reader takes the log, `/economics`, the statistics view and `kpi-stage-economics-lag` keeping the stage log alone.
 
-§The manual-operation meter's usage `--emit manual-ops [iteration]` is rephrased as `--emit manual-ops [<iteration> | --by task <key>]`, and its *The sessions* bullet gains a sentence:
+§The manual-operation meter's usage `--emit manual-ops [iteration]` is rephrased as `--emit manual-ops [<iteration> | --by task <task>]`, and its *The sessions* bullet gains a sentence:
 
-> Under `--by task <key>`, the transcripts are those the task join (§The task join) attributes to `<key>`, through the same attribution run, and the log is `DRIFT_KIT_MANUAL_OPS_TASK_LOG`, its lines `<key> <kind> <op-key>`, its recurrence column counting the logged keys in which an operation ranked. `<rows>` is not printed, since every session is the one key's. The operand is required under `--by task`, a usage error at exit 2 where absent.
+> Under `--by task <task>`, the transcripts are those the task join (§The task join) attributes to the task key `<task>`, through the same attribution run, and the log is `DRIFT_KIT_MANUAL_OPS_TASK_LOG`, its lines `<task> <kind> <key>`, its iterations column counting the logged task keys in which an operation ranked. `<rows>` is not printed, since every session is the one task's. The task operand is required under `--by task`, a usage error at exit 2 where absent.
 
 §Layout and configuration gains three knob bullets after `DRIFT_KIT_MANUAL_OPS_LOG`:
 
@@ -51,7 +51,7 @@ This repo leaves the key source empty.
 
 ### (2) The code {mechanical}
 
-**Not yet applied** — `native/src/emit/stage_economics.rs` reads the `--by` operand and runs the task join: the key source spawned through the command-knob helper `DRIFT_KIT_PRICE_PAGE_CMD` uses, resolution and the parent walk through `native/src/sessions.rs`' existing readers, the timestamp read added to its transcript reader, and the writer parameterized by its log and key. `native/src/emit/manual_ops.rs` takes `--by task <key>` and its log. `native/src/knobs/drift_kit.rs` gains `Row::indexed("DRIFT_KIT_TASK_KEY_CMD", &[])` and the two derived log rows, and both arms' declared rosters gain the knobs they read.
+**Not yet applied** — `native/src/emit/stage_economics.rs` reads the `--by` operand and runs the task join: the key source spawned through the command-knob helper `DRIFT_KIT_PRICE_PAGE_CMD` uses, resolution through `native/src/sessions.rs`' `find` and the parent walk reused from `fanout_pass`, where it lives inline today, the timestamp read added to the module's own usage reader, and the writer parameterized by its log and key. The stage-economics row in `native/src/emit/mod.rs`' `ARMS` becomes `Grammar::Parsed` with a `USAGE`, as manual-ops' is, since its `Grammar::Flags(&[])` refuses any token before the arm runs. `native/src/emit/manual_ops.rs` takes `--by task <task>` and its log. `native/src/knobs/drift_kit.rs` gains `Row::indexed("DRIFT_KIT_TASK_KEY_CMD", &[])` and the two derived log rows, and both arms' declared rosters gain the knobs they read.
 
 ### (3) The fixture case {mechanical}
 
@@ -75,7 +75,8 @@ Roster probe: as point 2, over the tracked tree.
 - `drift-kit/SPEC.md` §Testing — the smoke's fixture sets gain the task-keyed one (delta 3).
 - `native/src/emit/stage_economics.rs` — the join and the writer's parameters (delta 2).
 - `native/src/emit/manual_ops.rs` — the task scope and its usage (delta 2).
-- `native/src/sessions.rs` — the timestamp read (delta 2).
+- `native/src/emit/mod.rs` — the stage-economics row's grammar and its `USAGE`, and the two comments counting the meters' knobs, which read the new ones (delta 2).
+- `drift-kit/SPEC.md` §The stage-economics meter and §The manual-operation meter, on the lines that list the metric-dir members and count the smoke's fixture sets (six, which reads seven) (deltas 1 and 3).
 - `native/src/knobs/drift_kit.rs` — the rows (delta 2).
 - `drift-kit/smoke/install.sh` — the fixture case (delta 3).
 - `drift-kit/README.md` — the manual-ops usage line, and a stage-economics line naming `--by task` (delta 1).
@@ -85,7 +86,7 @@ Roster probe: as point 2, over the tracked tree.
 
 ## Retired spellings
 
-- `--emit manual-ops [iteration]`, the usage, becomes `--emit manual-ops [<iteration> | --by task <key>]` (delta 1).
+- `--emit manual-ops [iteration]`, the usage, becomes `--emit manual-ops [<iteration> | --by task <task>]` (delta 1).
 
 ## Definition of Done
 

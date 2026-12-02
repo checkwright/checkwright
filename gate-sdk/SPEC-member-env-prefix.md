@@ -34,7 +34,7 @@ This repo leaves the knob at `inherit`.
 
 ### (2) The strip set read at run time {design-bearing}
 
-**Not yet applied** — `stripped` returns owned names. Under `prefix` it collects every name in `std::env::vars_os` whose bytes begin `GIT_`, matched ignoring ASCII case on Windows, with `GIT_INDEX_FILE` dropped for the hook arm as under `strip`. `Dispatch.unset` and `proc::member_env` take the owned set. `locators_agree` takes the set `member_unset` returned, instead of naming `proc::GIT_REPO_LOCATORS`, so the agreement check removes what the members lose. The refusal reads `must be inherit|strip|prefix`.
+**Not yet applied** — `stripped` returns owned names. Under `prefix` it collects every name in `std::env::vars_os` whose bytes begin `GIT_`, matched ignoring ASCII case on Windows, with `GIT_INDEX_FILE` dropped for the hook arm as under `strip`. `Dispatch.unset` and `proc::member_env` take the owned set. `locators_agree` takes the set `member_unset` returned, instead of naming `proc::GIT_REPO_LOCATORS`, so the agreement check removes what the members lose. The refusal reads `must be inherit|strip|prefix`. The agreement refusal in `runner.rs` names the configured value where it now prints `strip`, since it fires under `prefix` too.
 
 ### (3) The temp-variable knob {design-bearing} {user-facing: the entry's adopter ask, a consumer-selectable list of temp and cache variables, off by default, stating what it adds beyond `scratch_env`}
 
@@ -48,7 +48,7 @@ This repo leaves the knob at `inherit`.
 
 ### (4) The cases {mechanical}
 
-**Not yet applied** — `gate-tests/run-locators.test.sh` exports `GIT_ZZ=1` to the front end, and a second member prints `zz=${GIT_ZZ-unset}` and `cache=$XDG_CACHE_HOME` and makes no commit, since `prefix` drops the suite's own hermetic git configuration. New cases: under `strip`, the member prints `zz=1`, the adopter's repro. Under `prefix` it prints `zz=unset`, the aimed repository is untouched and the run exits 0. Under `GATE_SDK_MEMBER_TMP_ENV=XDG_CACHE_HOME` the printed value lies under the run scratch. `GATE_SDK_MEMBER_TMP_ENV=GIT_DIR` refuses at 2 with no member run. The unit test `member_envs` gains a `prefix` row holding `GIT_INDEX_FILE` under the hook arm and the pin set after the strip. The `bare` and `value` cases keep their assertions, with the refusal text naming three values.
+**Not yet applied** — `gate-tests/run-locators.test.sh` exports `GIT_ZZ=1` to the front end, and a second member prints `zz=${GIT_ZZ-unset}` and `cache=$XDG_CACHE_HOME` and makes no commit, since `prefix` drops the suite's own hermetic git configuration. New cases: under `strip`, the member prints `zz=1`, the adopter's repro. Under `prefix` it prints `zz=unset`, the aimed repository is untouched and the run exits 0. Under `GATE_SDK_MEMBER_TMP_ENV=XDG_CACHE_HOME` the printed value lies under the run scratch. `GATE_SDK_MEMBER_TMP_ENV=GIT_DIR` refuses at 2 with no member run. The unit test `member_envs` gains a `prefix` row holding `GIT_INDEX_FILE` under the hook arm and the pin set after the strip. The `bare` case keeps its assertion, and the `value` case's assertion moves to the refusal text naming three values.
 
 ## Producers and consumers
 

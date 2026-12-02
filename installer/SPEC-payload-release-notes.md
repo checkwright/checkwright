@@ -6,7 +6,7 @@ Pairs `release-changelog-in-payload`. A release's package carries kits, recipes,
 
 - `installer/package.json`'s `files` roster is `bin/`, `payload/`, `recipes/`, `profiles.list`, `README.md` and `LICENSE`. installer/SPEC.md §Layout names no note, and `git grep -n -i changelog -- installer native/src/emit/pack_installer.rs` finds none.
 - `pack` in `native/src/emit/pack_installer.rs` extracts each `GATE_SDK_PAYLOAD_RECIPES` directory from the stamped commit with `git archive` (`recipe_plan`, `tracked_under`), refusing a directory with no tracked file. It places the license text from the commit's bytes (`license_text`).
-- A note is a file under the posts directory carrying a non-empty `release:` key, read through `front_matter_release` (`notes` in `native/src/emit/release_table.rs`). This repo's posts directory, `docs/posts` (`GATE_LOCAL_RELEASE_POSTS_DIR`), holds 65 notes and one post that is not a note. Together they are 920 kB, or 225 kB gzipped (`du`, `gzip -9` over the corpus).
+- A note is a file under the posts directory carrying a non-empty `release:` key, read through `front_matter_release` (`notes` in `native/src/emit/release_table.rs`). This repo's posts directory, `docs/posts` (`GATE_LOCAL_RELEASE_POSTS_DIR`), holds 65 notes and one post that is not a note. Together they are 809 kB, or 225 kB gzipped (`cat docs/posts/*.md | wc -c`, and `gzip -9` over the same stream).
 - The release body cannot ride the package, since it digests the Release's assets, the package among them (installer/SPEC.md §The release body).
 - Six of the notes' links are relative paths reaching outside the posts directory, such as `../installer/SPEC.md` (a grep of the notes for a markdown link opening with neither `#` nor `h`).
 - The consumer smoke holds the package-root license in `native/src/emit/installer_smoke/masked.rs`.
@@ -64,6 +64,7 @@ Roster probe: as point 2, over the tracked tree.
 
 - `gate-sdk/SPEC.md` §Layout and configuration and §Consumer payload — the knob bullet and the paragraph (delta 1).
 - `installer/SPEC.md` §Layout and §The packer — the bullet, the rewritten paragraph, its bullets and the footprint member (delta 1).
+- `gate-sdk/SPEC.md` bullet *Partial, on the same ground* — `--pack-installer`'s declared-knob list gains `GATE_SDK_PAYLOAD_NOTES` (delta 2).
 - `installer/package.json` — the `files` entry (delta 1).
 - `scripts/gate-sdk-config.knobs` — this repo's binding (delta 1).
 - `native/src/emit/pack_installer.rs` — the notes step, the footprint and the unit tests (deltas 2 and 3).

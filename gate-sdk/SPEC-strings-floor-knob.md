@@ -49,7 +49,9 @@ Roster probe: as point 2, over the tracked tree.
 - `gate-sdk/SPEC.md` §Layout and configuration — the knob bullet (delta 1).
 - `gate-sdk/SPEC.md` §check-binary-strings — the rewritten string paragraph and the widened honest limit (delta 1).
 - `native/src/knobs/gate_sdk.rs` — the row (delta 2).
+- `native/src/gates/mod.rs` — the member's declared-knob row gains the knob (delta 2).
 - `native/src/gates/binary_strings.rs` — the policy in `floor` and its read (delta 2), the unit rows (delta 3).
+- `.workflow/release-declarations.md` — a knobs bullet (delta 1).
 - `gate-sdk/gate-tests/check-binary-strings/` — each case's knob file binds `derived` (delta 3).
 - `gate-sdk/gate-tests/check-binary-strings.test.sh` — the three cases (delta 3).
 - `scripts/gate-sdk-config.knobs` — the `derived` binding (delta 1).

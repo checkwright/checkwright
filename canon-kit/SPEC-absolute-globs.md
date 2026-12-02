@@ -7,7 +7,7 @@ Pairs `canon-glob-absolute-paths`. A glob knob's value is joined under the repos
 - `glob_files_pruned` in `native/src/walk.rs` splits each glob on `/`, drops the empty components and expands the rest from `root`, so `/abs/dir/*.md` expands as `<root>/abs/dir/*.md`. `glob_corpus` and `glob_files` both call it, and about forty modules call those (`git grep -n -e glob_corpus -e glob_files_pruned -e 'glob_files(' -- native/src`).
 - `glob_entries`, the expansion `check-memory-off` reads, already anchors a glob opening with `/` at the filesystem root, and `CONTEXT_KIT_SURFACES` takes an absolute path.
 - The canon gates relativize a hit through `walk::rel_under`, and keep the full spelling where it answers none (`expand` in `native/src/gates/duplicate_text.rs`). No caller of the expansion unwraps a hit's strip under the root outside `walk.rs`' own tests (a grep of the callers for `strip_prefix(` beside `unwrap()` or `expect(`).
-- `walk::path_root` reads a path's root: `/`, a drive's `C:/` or `C:\`, or a UNC prefix. `walk::host_absolute` asks it.
+- `walk::path_root` reads a path's root, answering in both dialects: `Some("")` for `/`, `\` and a UNC prefix, and `Some("C:")` for a drive. `walk::host_absolute` asks the host's own question instead, which gate-sdk/SPEC.md §The crate's crosser holds for a value opened as given.
 - gate-sdk/SPEC.md §The port-candidate criteria commits the glob semantics once for every port, and canon-kit/SPEC.md §Layout and configuration's glob-array rule points every canon glob knob at `walk::glob_files`.
 - The verdict key's honest limit already names an untracked file a member reads as outside `treeId` (gate-sdk/SPEC.md §run-gates).
 
@@ -17,7 +17,7 @@ Pairs `canon-glob-absolute-paths`. A glob knob's value is joined under the repos
 
 **Not yet applied** — gate-sdk/SPEC.md §The port-candidate criteria's paragraph *Glob semantics, committed once here* gains, after its globstar sentence:
 
-> **An absolute glob is expanded from its own root**, the root `walk::path_root` reads off it, and a relative one from the walk's root. A glob knob may so name files outside the repository, as a path knob may. A hit outside the walk's root keeps its absolute spelling wherever a reader would print a root-relative one. The prune set and the scratch directory's prune bound its `**` as they bound a relative glob's.
+> **An absolute glob is expanded from its own root**, a glob `walk::host_absolute` answers for, and a relative one from the walk's root. A glob knob may so name files outside the repository, as a path knob may. A hit outside the walk's root keeps its absolute spelling wherever a reader would print a root-relative one. The prune set and the scratch directory's prune bound its `**` as they bound a relative glob's.
 >
 > - **Why expand rather than refuse.** The consumer's files are where they are, and a gate exists to read them. A refusal would only force the symlink this replaces.
 > - **Honest limit, the host.** An absolute path names one host's files. Written in a tracked knob file, it matches nothing on another host, a clean pass over no files. It belongs in the gitignored `.local` overlay (§The knob file), where only the host it names reads it.
@@ -29,7 +29,7 @@ canon-kit/SPEC.md §Layout and configuration's glob-array rule gains a sentence 
 
 ### (2) The walk {mechanical}
 
-**Not yet applied** — `glob_files_pruned` reads each glob's root with `walk::path_root`. Where it answers, the expansion starts from that root and takes the components after it, and the prune bound applies unchanged. A relative glob's expansion is as today.
+**Not yet applied** — `glob_files_pruned` asks `walk::host_absolute` of each glob. Where it holds, the expansion splits the root off with `walk::path_root`, starts from that root and takes the components after it. The `Descent` is built per glob root rather than once per call, so the scratch directory's prune bounds an absolute glob's `**` as it bounds a relative one's (gate-sdk/SPEC.md §Layout and configuration, on the resolved directory). A relative glob's expansion is as today.
 
 ### (3) The cases {mechanical}
 
@@ -39,7 +39,7 @@ canon-kit/SPEC.md §Layout and configuration's glob-array rule gains a sentence 
 
 - **An absolute glob.** Producer: the consumer's knob, typically its overlay (delta 1). Consumers: every reader of `glob_files`, `glob_files_pruned` and `glob_corpus` (delta 2).
 - **A hit's absolute spelling.** Producer: the walk (delta 2). Consumers: each reader's finding text and sort, through `rel_under`'s fallback.
-- **Point 2, roster-holding readers.** None: no roster lists glob anchors. Probe: as the first bullet above.
+- **Point 2, roster-holding readers.** The knob bullets that spell a glob's anchor as repo-root-relative. Probe: `git grep -n 'repo-root-relative glob' -- canon-kit queue-kit` and the first bullet above.
 - **Point 5, narrowing.** None narrows. A glob that matched nothing now reads files, so a gate may report findings it could not before. That is the fix.
 
 ## Existing sections updated
@@ -47,11 +47,12 @@ canon-kit/SPEC.md §Layout and configuration's glob-array rule gains a sentence 
 Roster probe: as the first bullet above, over the tracked tree.
 
 - `gate-sdk/SPEC.md` §The port-candidate criteria — the sentence and its bullets (delta 1).
-- `canon-kit/SPEC.md` §Layout and configuration — the glob-array rule's sentence (delta 1).
+- `canon-kit/SPEC.md` §Layout and configuration — the glob-array rule's sentence (delta 1), and the three knob bullets spelling their globs `repo-root-relative` (`CANON_KIT_SEAM_SURFACE_GLOBS`, `CANON_KIT_PROSE_TELL_GLOBS`, `CANON_KIT_PROSE_TELL_ABSENCE_GLOBS`), which read `repo-root-relative or absolute` (delta 1).
+- `queue-kit/SPEC.md` §Layout and configuration — the two surface-glob bullets spelling `repo-root-relative` read `repo-root-relative or absolute` (delta 1).
 - `native/src/walk.rs` — the anchor and its unit tests (deltas 2 and 3).
 - `canon-kit/gate-tests/check-duplicate-text.test.sh` and `canon-kit/gate-tests/check-command-liveness.test.sh` — the cases (delta 3).
 - `.workflow/release-declarations.md` — a behaviour-change bullet: an absolute glob in any glob knob now expands (delta 1).
-- `docs/gate-sdk/SPEC.md` and `docs/canon-kit/SPEC.md` — the generated mirrors (all deltas).
+- `docs/gate-sdk/SPEC.md`, `docs/canon-kit/SPEC.md` and `docs/queue-kit/SPEC.md` — the generated mirrors (all deltas).
 
 ## Retired spellings
 

@@ -20,7 +20,7 @@ Pairs `hook-registryless-knob`. A placed git hook passes a worktree holding no i
 
 §git-hook's launcher paragraph sentence *The launcher reads no knob beyond …* is rewritten:
 
-> The launcher reads `GATE_SDK_NATIVE_BIN`, `GATE_SDK_GATES_DIR` from the environment alone, and `GATE_SDK_HOOKS_NO_INSTALL` only in a worktree holding no install. It reads nothing beyond the knob files, the chain record, the registry's presence and `HEAD`.
+> The launcher reads `GATE_SDK_NATIVE_BIN` and `GATE_SDK_GATES_DIR`, the second from the environment alone, and `GATE_SDK_HOOKS_NO_INSTALL` only in a worktree holding no install. It reads nothing beyond the knob files, the chain record, the registry's presence and `HEAD`.
 
 §git-hook's paragraph *A worktree holding no install commits ungated* is retitled *A worktree holding no install commits ungated by default*, and its sentence from *The launcher then runs any chained prior hook* is rewritten:
 

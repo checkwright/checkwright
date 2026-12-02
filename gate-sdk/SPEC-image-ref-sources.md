@@ -48,10 +48,12 @@ This repo binds `GATE_SDK_IMAGE_REFS =` empty in `scripts/gate-sdk-config.knobs`
 Roster probe: as point 2, over the tracked tree.
 
 - `gate-sdk/SPEC.md` §Layout and configuration — the knob bullet (delta 1).
-- `gate-sdk/SPEC.md` §check-action-pinning — the fourth position, the generated-file limit, the knob sentence and the trigger limit (delta 1).
+- `gate-sdk/SPEC.md` §check-action-pinning — the fourth position, the generated-file limit, the knob sentence and the trigger limit (delta 1). The sentences the new position stales are rewritten with them: the image reading's two knobs and its two off-by-default knobs, `Three positions are read`, the list of refs counted as unresolved, and `binds both defaults explicitly` (delta 1).
 - `native/src/gates/action_pinning.rs` — the shared walker and `named_sources` (delta 2), the unit tests (delta 3).
 - `native/src/knobs/gate_sdk.rs` — the row (delta 2).
+- `native/src/gates/mod.rs` — the member's declared-knob row gains the knob (delta 2).
 - `gate-sdk/gate-tests/check-action-pinning/` — the pair's knob files and sources (delta 3).
+- `.workflow/release-declarations.md` — a knobs bullet (delta 1), and a gates bullet for `check-action-pinning`, whose `bad/expect.txt` grows (delta 3).
 - `scripts/gate-sdk-config.knobs` — the empty binding (delta 1).
 - `docs/gate-sdk/SPEC.md` — the generated mirror (all deltas).
 

@@ -30,8 +30,9 @@ A section follows §The adopt-arm contract:
 >
 > **`check-gate-sdk-clauses`** is its parity gate, on the contract's terms. `tier=precommit`; it couples `knob:GATE_SDK_CLAUSE_TARGETS`, `knob:GATE_SDK_PRACTICES_FILE` and the clause file. `install: zero-config`, since with no target declared it reads clean before it renders.
 >
+> - **A declared target's practices file must exist.** With at least one target declared, the gate also reds when `GATE_SDK_PRACTICES_FILE` names a file that is absent or zero bytes, since the block would tell the agent to read a dangling path. The red names the path and the knob file that set it. A repo-relative path is resolved against the repo root, and an absolute path is checked as written, on the host that declares it. An empty value stays the render's exit-2 refusal, which this check does not change.
 > - **The path may be absolute.** A practices file shared across projects often lives outside every repository. The path is rendered as written, never resolved, so a repo-relative path stays one.
-> - **Honest limit, where the knob is set.** An absolute path names one host's file. A tracked agent file carrying it publishes the path and points at nothing on another host. So the knob goes in the knob file that holds the targets carrying its block: the tracked file for a repo-relative path and in-tree targets, the `.local` overlay for an absolute path and user-level targets. A host without the overlay then declares no target and renders nothing.
+> - **Honest limit, where the knob is set.** An absolute path names one host's file. A tracked agent file carrying it publishes the path and points at nothing on another host. So the knob goes in the knob file that holds the targets carrying its block: the tracked file for a repo-relative path and in-tree targets, the `.local` overlay for an absolute path and user-level targets. A host without the overlay then declares no target and renders nothing, and the existence check never runs there.
 > - **Honest limit, removal.** `uninstall` leaves these blocks, since `init` never wrote them (installer/SPEC.md §uninstall). A consumer removing the kit runs `--install-gate-sdk --remove` first.
 
 §Layout and configuration's knob roster gains two bullets after `GATE_SDK_AGENT_FILE`:
@@ -47,13 +48,13 @@ This repo declares no target and leaves the path empty.
 
 ### (3) The cases {mechanical}
 
-**Not yet applied** — `adopt.rs`' unit tests gain an empty token value refused with its knob named. `gate-sdk/gate-tests/check-gate-sdk-clauses/` holds the fixture pair: `good/` a knob file naming one in-tree target holding the rendered block, `bad/` the same target with an edit inside the block. `gate-sdk/smoke/install.sh` gains the round trip over a scratch consumer: an install, a byte-identical re-run, a trim carried and green, an empty path refused with no target written, an absolute path rendered as written, and `--remove`.
+**Not yet applied** — `adopt.rs`' unit tests gain an empty token value refused with its knob named. `gate-sdk/gate-tests/check-gate-sdk-clauses/` holds the fixture pair: `good/` a knob file naming one in-tree target holding the rendered block, `bad/` the same target with an edit inside the block, and a second target holding the intact block whose practices path names no file, each planted violation a line of `expect.txt`, since a gate's fixture pair holds one `bad/` case. `gate-sdk/smoke/install.sh` gains the round trip over a scratch consumer: an install, a byte-identical re-run, a trim carried and green, an empty path refused with no target written, a declared target whose practices path is absent read red naming the path and its knob file, an absolute path rendered as written, and `--remove`.
 
 ## Producers and consumers
 
 - **`GATE_SDK_CLAUSE_TARGETS` and `GATE_SDK_PRACTICES_FILE`.** Producer: the consumer's knob file or its overlay (delta 1). Consumers: the arm and the gate (delta 2).
 - **The `practices` block.** Producer: the arm. Consumers: the agent reading the target, and the gate.
-- **The practices file.** Producer: the adopter, from the template. Consumer: the agent, through the block. No gate reads it.
+- **The practices file.** Producer: the adopter, from the template. Consumers: the agent, through the block, and `check-gate-sdk-clauses`, which reds a declared target whose practices path is absent or zero bytes (delta 1).
 - **The empty-token refusal.** Producer: the shared render (delta 2). Consumers: every member, delegation-kit's included, whose token cannot be empty by default.
 - **Point 2, roster-holding readers.** The knob table and the SPEC's knob roster, read by `check-knob-citation` and `check-knob-default-coupling`. `ARMS`, read by `check-front-door-verbs`. The gate registry, `scripts/gates.list` and the generated rosters: gate-sdk/README.md's gate-roster block, `docs/enforcement.md`, `docs/check-graph.html` and `docs/llms-full.txt`. Roster probe: `git grep -n -l -e install-delegation -e check-delegation-clauses -- ':!docs/posts' ':!TASK-QUEUE.md'`.
 - **Point 5, narrowing.** The empty-token refusal narrows a render that would have written a block missing its value. No member reaches it at its defaults.

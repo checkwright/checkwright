@@ -19,11 +19,11 @@ Pairs `evidence-baseline-out-of-tree`. A consumer whose scenario results are `ke
 
 > **`parse-status-records`** maps a log of status records to one scenario per record. Its value spells the record grammar, so a consumer's whole configuration lives in its `EVIDENCE_KIT_PARSER_<suite>` value:
 >
-> `bash gate-sdk/bin/run-gates.sh --emit parse-status-records --scenario <key>[,<key>…] [--verdict <key> --map <value>=<status>[,…]] [--rc <key> --rc-map <code>=<status>[,…]]`
+> `bash gate-sdk/bin/run-gates.sh --emit parse-status-records --scenario <key>[,<key>…] [--verdict <key> --map <value>=<status>[,…]] [--rc <key> --rc-map <code>=<status>[,…]] <log>`, the log appended last as every parser value's is (§The evidence adapters).
 >
 > - **A record** is a line whose whitespace-separated `<key>=<value>` tokens carry a non-empty value for every `--scenario` key. Any other line is skipped. Where a key repeats on a line, its last value counts.
 > - **The scenario** is the `--scenario` keys' values joined by `/`, in the order given. A scenario two records name is one line in first-seen order, its status the last record's.
-> - **The status** comes from the verdict where the record carries the `--verdict` key: an exact `--map` entry, else the entry for the value's part before its first `:`, so `HARNESS-FAULT=…` maps every `HARNESS-FAULT:<class>`. A record carrying no verdict key reads its `--rc` value through `--rc-map`. A `<status>` is `pass`, `fail` or `ignore`.
+> - **The status** comes from the verdict where the record carries the `--verdict` key: an exact `--map` entry, else the entry for the value's part before its first `:`, so a `--map FAIL=fail` maps every `FAIL:<class>`. A record carrying no verdict key reads its `--rc` value through `--rc-map`. A `<status>` is `pass`, `fail` or `ignore`.
 > - **A value neither map reads is `fail`**, named on stderr, the arm still exiting 0. A record carrying a verdict the map does not know is `fail` even where its rc maps, so a new verdict class reds as a new failure rather than passing behind its exit code.
 > - **An argument vector it cannot parse is exit 2**: no `--scenario`, a `--verdict` without `--map` or the reverse, the same for `--rc`, neither pair given, or a map entry whose status is not one of the three.
 >
@@ -48,7 +48,7 @@ This repo binds no suite to the arm.
 
 - **The status records.** Producer: the consumer's harness, on its own hosts. Consumer: the arm (delta 1).
 - **The scenario lines.** Producer: the arm (delta 2). Consumers: `--diff-baseline` and `--run-validate` through the parser dispatch, unchanged. The time budget reads none, since the arm emits no `time=`.
-- **Point 2, roster-holding readers.** The sentences naming the parse arms in evidence-kit/SPEC.md §Layout and configuration and §The evidence adapters and in gate-sdk/SPEC.md §The non-gate arm. The `ARMS` table and its reader `check-front-door-verbs` (installer/SPEC.md §The front door's verbs), which holds every advertised arm to the pinned release or a pending declaration. Roster probe: `git grep -n -l -e parse-smoke-log -e parse_smoke_log -- ':!docs/posts'`.
+- **Point 2, roster-holding readers.** The sentences naming the parse arms in evidence-kit/SPEC.md §Layout and configuration and §The evidence adapters and in gate-sdk/SPEC.md §The non-gate arm. The `ARMS` table and its reader `check-front-door-verbs` (installer/SPEC.md §The front door's verbs), which holds every arm a front-door page advertises in an inline code span to the pinned release, or admits it pending (installer/SPEC.md §The pending admission). Roster probe: `git grep -n -l -e parse-smoke-log -e parse_smoke_log -- ':!docs/posts'`.
 - **Point 5, narrowing.** None: a suite not bound to the arm reads as today.
 
 ## Existing sections updated
@@ -58,7 +58,7 @@ Roster probe: as point 2, over the tracked tree.
 - `evidence-kit/SPEC.md` §Layout and configuration — the arm count and the arm's paragraph (delta 1).
 - `evidence-kit/SPEC.md` §The evidence adapters — the arm sentence (delta 1).
 - `gate-sdk/SPEC.md` §The non-gate arm — the parse-arm sentence (delta 1).
-- `native/src/emit/parse_status_records.rs` and `native/src/emit/mod.rs` — the arm and its row (delta 2).
+- `native/src/emit/parse_status_records.rs` and `native/src/emit/mod.rs` — the arm and its row (delta 2), and the `mod.rs` comment that counts *the three parser arms*, which reads four.
 - `evidence-kit/gate-tests/evidence-lib.test.sh` — the fixture pair (delta 3).
 - `.workflow/release-declarations.md` — a new-arm bullet (delta 1).
 - `docs/evidence-kit/SPEC.md` and `docs/gate-sdk/SPEC.md` — the generated mirrors (all deltas).

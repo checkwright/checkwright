@@ -25,7 +25,7 @@ The section's invariant sentence gains *and, in the range mode, no line a commit
 
 ### (2) The reader {design-bearing}
 
-**Not yet applied** — `native/src/gates/tree_terms.rs` dispatches `--range` as `commit_msg.rs` does. It reuses `range_value` and `read_range`, the commit list read with no message, and reads each commit's diff with one `git diff-tree -p -U0 -M --no-color --root <commit>` spawn. A hunk header `@@ … +<start>[,<n>] @@` sets the line counter, and `Binary files … differ` counts a binary change. The pattern set is compiled once for the run, the tip scan's split. The per-path filter (prune dirs, the self-exempt set) is the tip scan's, factored into one function both modes call.
+**Not yet applied** — `native/src/gates/tree_terms.rs` dispatches `--range` as `commit_msg.rs` does. It reuses `range_value` and `read_range`, the commit list, whose message field the reader leaves unread, and reads each commit's diff with one `git diff-tree -p -U0 -M --no-color --root <commit>` spawn. A hunk header `@@ … +<start>[,<n>] @@` sets the line counter, and `Binary files … differ` counts a binary change. The pattern set is compiled once for the run, the tip scan's split. The per-path filter (prune dirs, the self-exempt set) is the tip scan's, factored into one function both modes call.
 
 ### (3) This repo binds the mode {mechanical}
 
@@ -47,7 +47,7 @@ The section's invariant sentence gains *and, in the range mode, no line a commit
 Roster probe: as point 2, over the tracked tree.
 
 - `gate-sdk/SPEC.md` §check-tree-terms — the range paragraph and the widened invariant (delta 1).
-- `gate-sdk/SPEC.md` §check-commit-msg — the binding paragraph names the third gate (delta 3).
+- `gate-sdk/SPEC.md` §check-commit-msg — the binding paragraph names the third gate (delta 3). The range-mode sentences that name the mode's members are widened with it: the opening that says it judges every commit message, `Both gates print it from the one function`, and `It covers the two members that judge a message alone` (delta 3).
 - `native/src/gates/tree_terms.rs` — the range arm and the shared path filter (delta 2), the unit tests (delta 4).
 - `.github/workflows/gates.yml` — the range step's loop (delta 3).
 - `gate-sdk/gate-tests/commit-msg-range.test.sh` — the tree-terms cases (delta 4).

@@ -40,9 +40,11 @@ The knob changes nothing while `GATE_SDK_COMMIT_BODY_WIDTH` is empty. The subjec
 Roster probe: as point 2, over the tracked tree.
 
 - `gate-sdk/SPEC.md` §Layout and configuration — the knob bullet (delta 1).
-- `gate-sdk/SPEC.md` §check-commit-subject — the rewritten skipped kind and this repo's binding sentence (delta 1).
+- `gate-sdk/SPEC.md` §check-commit-subject — the rewritten skipped kind and this repo's binding sentence (delta 1), and the two sentences it stales, `except four kinds of line` (a count of skipped kinds, three under `judge`) and `the help names the two knobs` (delta 2 makes it three).
 - `native/src/gates/commit_subject.rs` — the read, the conditional skip and the help (delta 2), the unit row (delta 3).
 - `native/src/knobs/gate_sdk.rs` — the row (delta 2).
+- `native/src/gates/mod.rs` — the member's declared-knob row gains the knob (delta 2).
+- `.workflow/release-declarations.md` — a knobs bullet (delta 1).
 - `gate-sdk/gate-tests/check-commit-subject/` — the pair's knob files bind `skip` (delta 3).
 - `gate-sdk/gate-tests/check-commit-subject.test.sh` — the `judge` and refusal cases (delta 3).
 - `scripts/gate-sdk-config.knobs` — the `skip` binding (delta 1).

@@ -20,7 +20,7 @@ Pairs `run-validate-reuse-age-knob`. `--run-validate` reuses a suite's line only
 
 The honest limit's sentence *The date condition is conservative …* is rewritten:
 
-> The date condition is conservative at its default. With `EVIDENCE_KIT_REUSE_MAX_AGE_DAYS` at `0`, a CI line dated the day before the run is not reused, and the suite re-runs. A wider window reuses it, but never below assertion (A)'s floor, since a reused line (A) refuses would cost the close entry a suite the run could have covered. Past that floor, the window only bites where validate's own runs cross midnight.
+> The date condition is conservative at its default. With `EVIDENCE_KIT_REUSE_MAX_AGE_DAYS` at `0`, a CI line dated the day before the run is not reused, and the suite re-runs. A wider window reuses it, but never below assertion (A)'s floor, since a reused line (A) refuses would cost the close entry a suite the run could have covered. Where the cursor yields a floor, the window past it only bites where validate's own runs cross midnight, and with no cursor the window alone bounds it.
 
 §Layout and configuration gains a knob bullet after `EVIDENCE_KIT_REUSE_IGNORE`:
 
@@ -32,11 +32,11 @@ This repo leaves the knob at `0`.
 
 ### (2) The read {mechanical}
 
-**Not yet applied** — `civil_days` becomes `pub(crate)`. `Reuse` gains the window and the floor: the window from the knob table, the floor from `evidence::earliest_validate` over the state file, empty where the cursor yields none. The date compare reads both days through `civil_days`, and an unparseable line date is a condition unmet. `native/src/knobs/evidence_kit.rs` gains `Row::scalar("EVIDENCE_KIT_REUSE_MAX_AGE_DAYS", "0")` and its validator line.
+**Not yet applied** — `civil_days` becomes `pub(crate)`. `Reuse` gains the window and the floor: the window from the knob table, the floor from `evidence::earliest_validate` over the state file `EVIDENCE_KIT_STATE_FILE` names, the file assertion (A) reads, empty where the cursor yields none. `run_validate.rs`' `KNOBS` roster and its `config()` read neither the state file knob nor the window today, so both join them, and §bin/run-validate.sh's declared knob roster in evidence-kit/SPEC.md gains both. The date compare reads both days through `civil_days`, and an unparseable line date is a condition unmet. `native/src/knobs/evidence_kit.rs` gains `Row::scalar("EVIDENCE_KIT_REUSE_MAX_AGE_DAYS", "0")` and its validator line.
 
 ### (3) The cases {mechanical}
 
-**Not yet applied** — the reuse unit test in `run_validate.rs` gains rows: at `0`, a line dated the day before is not reused; at `1`, it is, and one dated two days before is not; a line dated after the run's date is not; a line dated before a set floor is not, under any window. The validator's unit test gains a refused `-1` and `x`. The reuse read has no shell case today (`git grep -n 'reused —'` finds the unit test alone), and the rows above are the case per value.
+**Not yet applied** — the reuse unit test in `run_validate.rs` gains rows: at `0`, a line dated the day before is not reused; at `1`, it is, and one dated two days before is not; a line dated after the run's date is not; a line dated before a set floor is not, under any window. The validator's unit test gains a refused `-1` and `x`. The shell case of the reuse read is `evidence-kit/smoke/install.sh`' same-day reuse assertion, which keeps asserting the default. The unit rows above are the case per value, since a windowed line needs a dated line the smoke does not stage.
 
 ## Producers and consumers
 
@@ -51,8 +51,9 @@ Roster probe: as point 2, over the tracked tree.
 
 - `evidence-kit/SPEC.md` §bin/run-validate.sh — the date condition and the honest limit (delta 1).
 - `evidence-kit/SPEC.md` §Layout and configuration — the knob bullet and the validator's refusal (delta 1).
-- `evidence-kit/SPEC.md` §Producers and consumers — the reuse knobs bullet (delta 1).
-- `native/src/emit/run_validate.rs` and `native/src/emit/kpi/mod.rs` — the read and the day reader (delta 2).
+- `evidence-kit/SPEC.md` §Producers and consumers — the reuse knobs bullet, and *The reuse read*'s inputs sentence, `the two reuse knobs and git`, which gains the window and the state file (delta 1).
+- `evidence-kit/SPEC.md` §bin/run-validate.sh — the declared knob roster gains the window and `EVIDENCE_KIT_STATE_FILE` (delta 2).
+- `native/src/emit/run_validate.rs` and `native/src/emit/kpi/mod.rs` — the read, its `KNOBS` roster and `config()`, and the day reader (delta 2).
 - `native/src/knobs/evidence_kit.rs` — the row and the validator (delta 2).
 - `native/src/emit/run_validate.rs`' reuse unit test and `native/src/knobs/evidence_kit.rs`' validator test — the cases (delta 3).
 - `.workflow/release-declarations.md` — a knobs bullet (delta 1).

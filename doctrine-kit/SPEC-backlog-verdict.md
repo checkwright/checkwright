@@ -6,9 +6,9 @@ Pairs `backlog-per-item-verdict`. *Gap disposition* governs a gap being deferred
 
 - doctrine-kit/DOCTRINE.md rule 10, *Gap disposition*, says a deferred gap is costed and filed, and that a bare flag-and-skip is the defect. Its *Enforced by* names judgment and the two capture surfaces. Its digest is *a gap you defer is costed and filed, never flagged-and-skipped*, held verbatim in this repo's `CLAUDE.md` by `check-doctrine-registration` assertion F.
 - No rule speaks to reducing a backlog: `git grep -n -i -e 'per-item' -e 'bulk' -e 'age sweep' -e 'count target' -- doctrine-kit/DOCTRINE.md` finds one hit, rule 30's per-item output, which is about a runner and not a backlog.
-- The per-item half already runs as mechanism in three places:
+- The per-item half runs as mechanism in three places, in part:
   - The gap inbox's drain gives each bullet exactly one disposition and records each discard with its grounds (lifecycle-kit/SPEC.md §The committed gap inbox, §The disposed-findings record).
-  - `check-task-conservation` reds a live slug that leaves the queue other than by a recognised exit (queue-kit/SPEC.md §check-task-conservation).
+  - `check-task-conservation` reds a live slug that vanishes from both the live pool and the done record. It holds that an exit is recorded, and the done exit needs no evidence, so it does not verify the verdict (queue-kit/SPEC.md §check-task-conservation).
   - The icebox evicts a dormant entry by age but keeps it live and promotable (queue-kit/SPEC.md §The icebox tier).
 - The digest is the methodology register's, so a change to it reaches every consumer's agent file through `--install-doctrine` (doctrine-kit/SPEC.md §install-doctrine). Assertion F reds a consumer's stale bullet at its next commit after a re-vendor, and a re-run of the arm clears it.
 
@@ -26,7 +26,7 @@ Its *Under agent work* paragraph is rephrased:
 
 Its *Enforced by* paragraph is rephrased:
 
-> *Enforced by:* judgment, where the session costs a remedy or reduces a backlog no drain covers: neither leaves anything for a scanner to read. The capture surfaces are the queue's Deferred section for design gaps and the knowledge-friction log ([drift-kit/SPEC.md](../drift-kit/SPEC.md) §The knowledge-friction loop) for fact gaps. The per-item exit runs as mechanism where a backlog has one: the gap inbox's drain gives each bullet one disposition and records each discard ([lifecycle-kit/SPEC.md](../lifecycle-kit/SPEC.md) §The committed gap inbox, §The disposed-findings record), a queue entry leaves only by a recognised exit ([queue-kit/SPEC.md](../queue-kit/SPEC.md) §check-task-conservation), and the icebox evicts by age while keeping the entry live ([queue-kit/SPEC.md](../queue-kit/SPEC.md) §The icebox tier).
+> *Enforced by:* judgment, where the session costs a remedy or reduces a backlog no drain covers: neither leaves anything for a scanner to read. The capture surfaces are the queue's Deferred section for design gaps and the knowledge-friction log ([drift-kit/SPEC.md](../drift-kit/SPEC.md) §The knowledge-friction loop) for fact gaps. The per-item exit runs as mechanism where a backlog has one: the gap inbox's drain gives each bullet one disposition and records each discard ([lifecycle-kit/SPEC.md](../lifecycle-kit/SPEC.md) §The committed gap inbox, §The disposed-findings record), a queue entry cannot leave unrecorded, the gate holding that a slug is not lost and never that its verdict was sound ([queue-kit/SPEC.md](../queue-kit/SPEC.md) §check-task-conservation), and the icebox evicts by age while keeping the entry live ([queue-kit/SPEC.md](../queue-kit/SPEC.md) §The icebox tier).
 
 Its digest is rephrased:
 
@@ -41,7 +41,7 @@ This repo's agent-file block is re-derived by `--install-doctrine`.
 
 - **The rule.** Producer: delta 1. Consumers: every session reducing a backlog, through the digest and the doctrine link.
 - **The digest bullet.** Producer: the rule's trailer. Consumers: `--install-doctrine`, which derives the bullet, and assertion F, which holds it verbatim.
-- **Point 2, roster-holding readers.** The agent-file digest, which `--install-doctrine` derives, and the doctrine's site mirror. Roster probe: `git grep -n -l flagged-and-skipped`, whose other hits cite the phrase as prose and read no digest.
+- **Point 2, roster-holding readers.** The agent-file digest, which `--install-doctrine` derives, and the doctrine's site mirror. Roster probe: `git grep -n -l flagged-and-skipped`, whose other hits cite the phrase as prose and read no digest, bar `native/src/gates/queue_entry_budget.rs`, which prints the old digest verbatim in its help. That is a prefix of the new digest, so it stays true and needs no edit.
 - **Point 5, narrowing.** None at a gate. A consumer whose digest is stale reds at assertion F until it re-runs the arm, the upgrade path every digest change takes.
 
 ## Existing sections updated

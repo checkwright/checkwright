@@ -32,7 +32,7 @@ The *Honest limit* bullet's *a hand edit to either drifts unnoticed* is rephrase
 
 > - **Honest limit:** no gate holds the block on such a tree. `update` rewrites the block with the doctrine its payload carries, so the two agree after every run of it. A hand edit to the block, or to a vendored `DOCTRINE.md`, drifts unnoticed until the adopter registers `check-doctrine-registration`, which needs a profile.
 
-§The verbs' flag table gains `--doctrine-reference` beside `--doctrine-only`, for `init` and `update`.
+`--doctrine-reference` joins `--doctrine-only` in `FLAGS` and the front-door flag table, for `init` and `update`, and §The binary mode's sentence *`--doctrine-only` beside it refuses* names both flags.
 
 doctrine-kit/SPEC.md §install-doctrine's paragraph *The two paths are the block's spelling as well as its operands* gains a sentence after its last:
 
@@ -61,7 +61,7 @@ doctrine-kit/SPEC.md §Layout and configuration's *or alone under `init --doctri
 Roster probe: as point 2, over the tracked tree.
 
 - `installer/SPEC.md` §The doctrine-only install — retitled, the opening, the mode's paragraph and the honest limit (delta 1).
-- `installer/SPEC.md` §The verbs — the flag (delta 1).
+- `installer/SPEC.md` §The binary mode — the refusal sentence names both flags (delta 1).
 - `installer/SPEC.md` §The manifest — the `profile` row's citation, naming both reserved names (delta 1).
 - `installer/SPEC.md` §The consumer smoke — the doctrine-only arm's citation, and the doctrine-reference arm beside it (deltas 1 and 3).
 - `doctrine-kit/SPEC.md` §install-doctrine — the link-spelling sentence (delta 1).

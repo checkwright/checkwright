@@ -27,7 +27,7 @@ The order paragraph gains a sentence: *D7 runs after D6, since a dispatch whose 
 > - **Why D7 may key on the prompt where D3 and D4 may not.** D3 and D4 judge a structural fact, which the prompt's wording would only approximate. D7 judges the wording itself, against patterns the consumer wrote for it. A dispatcher can reword around a pattern, which is the gate's lexical limit and the same here.
 > - **Honest limit, the resume.** A message-tool resume carries new instructions to a child the guard does not see, as D2's resume limit states. D7 reads the dispatch's prompt alone.
 
-The degradation table gains three rows:
+The degradation table's payload-unparseable row and the validator-fault bullet each name D7 beside D2, D4, D5 and D6 among the rules left unenforced, and the table gains three rows:
 
 > | `DELEGATION_KIT_BRIEF_PAYLOAD` or `DELEGATION_KIT_BRIEF_RULES` fails its own read, or a rule file is missing or malformed | advisory naming D7 unenforced and the fault; the other rules unaffected |
 > | the run has no repository and a `DELEGATION_KIT_BRIEF_RULES` word is not absolute | advisory naming D7 unenforced, the fault `hook::tree_free_path` words |
@@ -45,7 +45,7 @@ and its honest limit *A dispatch payload is not read* is rewritten:
 
 > - `DELEGATION_KIT_BRIEF_PAYLOAD` — D7's decision class (§The delegation model), `off`, `advise` or `deny`; default `off`, in which case D7 is inert. The table validator refuses any other value.
 
-`templates/delegation-config.knobs` gains the knob's commented example beside the rules knob's.
+`templates/delegation-config.knobs` gains the commented examples of both knobs, since it carries none for `DELEGATION_KIT_BRIEF_RULES` today.
 
 This repo leaves D7 `off`, since it binds no rule file.
 
@@ -76,6 +76,7 @@ Roster probe: as point 2, over the tracked tree.
 
 - `delegation-kit/SPEC.md` §The delegation model — the D7 row, the order sentence, the paragraph and its bullets, the degradation rows (delta 1).
 - `delegation-kit/SPEC.md` §check-brief-authority — the rewritten paragraph and honest limit (delta 1).
+- `delegation-kit/SPEC.md` §The delegation model's degradation table, its payload-unparseable row and its validator-fault bullet, and `native/src/hook/dispatch.rs`' `degraded()` list — D7 joins the rules named unenforced (deltas 1 and 3).
 - `delegation-kit/SPEC.md` §Layout and configuration — the knob bullet (delta 1).
 - `delegation-kit/SPEC.md` §Testing — D7's firing and non-firing pair (delta 4).
 - `delegation-kit/README.md` — the brief-authority paragraph names D7 (delta 1).
@@ -83,6 +84,8 @@ Roster probe: as point 2, over the tracked tree.
 - `gate-sdk/SPEC.md` §The hook contract — the Claude Code tool-call bullet (delta 2).
 - `native/src/hook/binding.rs` — the row (delta 2).
 - `native/src/gates/brief_authority.rs`, `native/src/hook/dispatch.rs` and `native/src/knobs/delegation_kit.rs` — the shared loader, D7 and the row (delta 3).
+- `native/src/hook/mod.rs` — the `agent-dispatch-guard` row's knob slice gains the two knobs (delta 3).
+- `docs/hooks/agent-dispatch-guard.md` and `gate-sdk/gate-tests/check-hook-knobs-fresh/good/hooks/agent-dispatch-guard.md` — the generated knob table, the rule list and the `What it reads` line, which `check-hook-knobs-fresh` holds byte-equal to the arm's rendering (deltas 1 and 3).
 - `.workflow/release-declarations.md` — a knobs bullet and a behaviour-change bullet for D7 (delta 1).
 - `docs/delegation-kit/SPEC.md` and `docs/gate-sdk/SPEC.md` — the generated mirrors (all deltas).
 
