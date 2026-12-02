@@ -94,6 +94,7 @@ pub(super) fn untracked(state: &mut Run) -> Step {
         return Err(failed(&m, "untracked arm: the fetch re-run failed, committed, dirtied the clone, or placed a binary off the lock's row"));
     }
     say(&format!("fetch: the clone's door named {}; init placed the binary at the lock's digest and committed nothing", fetch));
+    host_path(state, &cl, &bin)?;
 
     let ed = clone_of(state, &c, "edited")?;
     let mut doc = Lock::of(&ed)?.value().clone();
@@ -134,6 +135,32 @@ pub(super) fn untracked(state: &mut Run) -> Step {
         return Err(failed(&m, format!("untracked arm: init --binary tracked did not commit {} into the index and files, drop the mode, and remove the untracked copy", tracked)));
     }
     say(&format!("reversal: init --binary tracked committed {} again and removed the untracked directory", tracked));
+    Ok(())
+}
+
+// spec: installer/SPEC.md §The binary mode — a host whose binary sits off the seam's path, named in
+// the local overlay: doctor verifies it in place and prove carries it into its battery
+fn host_path(state: &Run, cl: &str, bin: &str) -> Step {
+    let moved = format!("{}/{}/host/{}", GATES_DIR, BIN_DIR, state.bin_name);
+    let overlay = format!("{}/{}/gate-sdk-config.local.knobs", cl, GATES_DIR);
+    let (at, to) = (format!("{}/{}", cl, bin), format!("{}/{}", cl, moved));
+    std::fs::create_dir_all(format!("{}/{}/{}/host", cl, GATES_DIR, BIN_DIR))
+        .and_then(|_| std::fs::rename(&at, &to))
+        .map_err(|e| refuse(format!("untracked arm: could not move the fetched binary: {}", e)))?;
+    write(&overlay, &format!("GATE_SDK_NATIVE_BIN = {}\n", moved))?;
+    let d = state.verb(cl, &["doctor"])?;
+    if find_line(&out(&d), |l| l.starts_with("  artifact") && l.ends_with("(verified in place)")).is_none() {
+        return Err(failed(&d, format!("untracked arm: doctor did not verify the binary the local overlay names at {}", moved)));
+    }
+    let scratch = format!("{}/untracked-prove", state.scratch);
+    std::fs::create_dir_all(&scratch).map_err(|e| refuse(format!("untracked arm: could not make the prove scratch: {}", e)))?;
+    let p = state.verb_with(cl, &["prove"], &[("DEMO_TMP_DIR".to_string(), scratch)])?;
+    if p.code() != Some(1) || find_line(&out(&p), |l| l == "battery at HEAD").is_none() {
+        return Err(failed(&p, format!("untracked arm: prove exited {} without running its battery off the binary the local overlay names", p.reported_code())));
+    }
+    std::fs::rename(&to, &at).map_err(|e| refuse(format!("untracked arm: could not restore the fetched binary: {}", e)))?;
+    std::fs::remove_file(&overlay).map_err(|e| refuse(format!("untracked arm: could not remove the overlay: {}", e)))?;
+    say(&format!("host path: with the binary at {} and the local overlay naming it, doctor verified it in place and prove ran its battery", moved));
     Ok(())
 }
 

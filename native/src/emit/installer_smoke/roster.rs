@@ -117,7 +117,7 @@ pub(super) const ARMS: &[Row] = &[
     row("selection arm", "{min} with a kit added, a gate dropped and one added", super::moves::selection, 3),
     row(
         "untracked arm",
-        "{min} under --binary untracked, a clone's door and fetch, an edited digest row, hooks, then --binary tracked",
+        "{min} under --binary untracked, a clone's door and fetch, its binary at an overlay's path, an edited digest row, hooks, then --binary tracked",
         super::untracked::untracked,
         3,
     ),

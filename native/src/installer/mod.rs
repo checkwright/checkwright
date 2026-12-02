@@ -117,13 +117,26 @@ pub fn seam_named(root: &std::path::Path, seam: &str) -> Option<String> {
     if seam.is_empty() {
         return None;
     }
-    let text = std::fs::read_to_string(root.join(seam)).ok()?;
-    let rel = crate::knobfile::parse(&text, seam)
+    native_bin_in(root, seam)
+}
+
+fn native_bin_in(root: &std::path::Path, file: &str) -> Option<String> {
+    let text = std::fs::read_to_string(root.join(file)).ok()?;
+    let rel = crate::knobfile::parse(&text, file)
         .ok()?
         .into_iter()
         .find(|e| e.name == "GATE_SDK_NATIVE_BIN" && e.form == crate::knobfile::Form::Scalar)?
         .value;
     Some(rel).filter(|r| !r.is_empty())
+}
+
+// spec: installer/SPEC.md §The binary mode — an untracked binary is where this host placed it: the
+// seam's local overlay names it over the seam, the two files the battery reads
+pub fn host_binary(root: &std::path::Path, seam: &str) -> Option<String> {
+    let overlay = seam.strip_suffix(".knobs").map(|s| format!("{}.local.knobs", s))?;
+    native_bin_in(root, &overlay)
+        .or_else(|| seam_named(root, seam))
+        .filter(|rel| root.join(rel).is_file())
 }
 
 // spec: installer/SPEC.md §What init seeds — the knob naming the agent file
@@ -552,6 +565,27 @@ mod tests {
         for bad in ["", "  ", "/etc/x", "../x", "a/../../x", "a\\..\\x"] {
             assert_eq!(tree_relative("K", bad).err().map(|r| r.code), Some(exit::REFUSED), "'{}' passed", bad);
         }
+    }
+
+    // spec: installer/SPEC.md §The binary mode — the local overlay's binary is this host's over the
+    // seam's, the seam's stands without an overlay, and a path naming no file is no binary
+    #[test]
+    fn the_host_binary_reads_the_local_overlay_over_the_seam() {
+        let dir = std::env::temp_dir().join(format!("cw-host-bin-{}", std::process::id()));
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(dir.join("g/bin")).expect("cannot make the tree");
+        for f in ["g/bin/seam", "g/bin/host"] {
+            std::fs::write(dir.join(f), "").expect("cannot write a scratch binary");
+        }
+        let seam = "g/gate-sdk-config.knobs";
+        std::fs::write(dir.join(seam), "GATE_SDK_NATIVE_BIN = g/bin/seam\n").expect("cannot write the seam");
+        assert_eq!(host_binary(&dir, seam).as_deref(), Some("g/bin/seam"));
+        std::fs::write(dir.join("g/gate-sdk-config.local.knobs"), "GATE_SDK_NATIVE_BIN = g/bin/host\n").expect("cannot write the overlay");
+        assert_eq!(host_binary(&dir, seam).as_deref(), Some("g/bin/host"));
+        assert_eq!(seam_binary(&dir, seam).as_deref(), Some("g/bin/seam"));
+        std::fs::remove_file(dir.join("g/bin/host")).expect("cannot remove the scratch binary");
+        assert_eq!(host_binary(&dir, seam), None);
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     // spec: installer/SPEC.md §init — a link at a directory component or at the file itself is

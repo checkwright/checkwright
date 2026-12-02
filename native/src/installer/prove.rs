@@ -148,11 +148,14 @@ fn prove(scratch: &mut Scratch) -> Outcome {
 
     let seam = manifest.own_file(&format!("{}/gate-sdk-config.knobs", gates_dir));
     // spec: installer/SPEC.md §The binary mode — git carries no untracked binary into the clone, so
-    // prove copies the one this worktree fetched, held to the lock's row for this host
-    if manifest.field("binary") == super::init::UNTRACKED {
-        step!(carry_untracked(&root, &clone, &seam, &manifest));
-    }
-    let Some(bin) = super::seam_binary(&clone, &seam) else {
+    // prove copies the one this worktree fetched, held to the lock's row for this host, to the path
+    // this worktree resolves, which the clone's battery is handed
+    let carried = if manifest.field("binary") == super::init::UNTRACKED {
+        Some(step!(carry_untracked(&root, &clone, &seam, &manifest)))
+    } else {
+        None
+    };
+    let Some(bin) = carried.clone().or_else(|| super::seam_binary(&clone, &seam)) else {
         return refuse_with("HEAD carries no gate binary at the path GATE_SDK_NATIVE_BIN names", init_help);
     };
     let gates = doctor::tree_decl_dirs(&clone)
@@ -172,11 +175,12 @@ fn prove(scratch: &mut Scratch) -> Outcome {
     // here, so an absolute knob rebased onto the clone is the file the battery reads
     let queue = resolved(&root, &clone, &gates, QUEUE_KNOB, QUEUE_FILE);
     let state = resolved(&root, &clone, &gates, STATE_KNOB, STATE_FILE);
-    let claim_env = claim_env(&[&queue, &state]);
+    let mut battery_env = claim_env(&[&queue, &state]);
+    battery_env.extend(carried.map(|rel| ("GATE_SDK_NATIVE_BIN".to_string(), rel)));
 
     // spec: installer/SPEC.md §prove — the battery at HEAD; a red one does not stop the run
     println!("\nbattery at HEAD");
-    let (_, out) = step!(battery(&clone, &bin, &claim_env));
+    let (_, out) = step!(battery(&clone, &bin, &battery_env));
     show::say(&summary(&out));
 
     // spec: installer/SPEC.md §prove — the claim, over the files a battery at the clone's root reads
@@ -192,7 +196,7 @@ fn prove(scratch: &mut Scratch) -> Outcome {
     step!(git_step(&clone, &add));
     step!(git_step(&clone, &["commit", "-q", "--no-verify", "-m", &format!("done: {}", demo::TASK)]));
     show::say(&claim.said);
-    let (rc, out) = step!(battery(&clone, &bin, &claim_env));
+    let (rc, out) = step!(battery(&clone, &bin, &battery_env));
     let quoted = if rc == 0 { None } else { demo::caught(&out, &claim.named) };
     let Some(quoted) = quoted else {
         show::say(&summary(&out));
@@ -256,12 +260,12 @@ fn held_lock(text: Option<String>, absent: &str, named: &str, help: &str) -> Res
     Ok(manifest)
 }
 
-fn carry_untracked(root: &Path, clone: &Path, seam: &str, manifest: &lock::Manifest) -> Result<(), Outcome> {
+fn carry_untracked(root: &Path, clone: &Path, seam: &str, manifest: &lock::Manifest) -> Result<String, Outcome> {
     let fetch = format!(
         "fetch it: re-run init with CHECKWRIGHT_VERSION={} set before the one-line install.",
         manifest.field("version")
     );
-    let Some(rel) = super::seam_binary(root, seam) else {
+    let Some(rel) = super::host_binary(root, seam) else {
         return Err(refuse_with("this worktree has not fetched its untracked gate binary", fetch));
     };
     let host = env!("CHECKWRIGHT_TARGET");
@@ -272,7 +276,8 @@ fn carry_untracked(root: &Path, clone: &Path, seam: &str, manifest: &lock::Manif
         crate::walk::make_scratch(dir).map_err(|e| refuse(format!("could not make {} in the clone: {}", rel, e)))?;
     }
     crate::install::copy_atomically(&root.join(&rel), &dest, true)
-        .map_err(|e| refuse(format!("could not copy {} into the clone: {}", rel, e)))
+        .map_err(|e| refuse(format!("could not copy {} into the clone: {}", rel, e)))?;
+    Ok(rel)
 }
 
 // spec: installer/SPEC.md §prove — a personal proof copies each recorded file the working tree holds

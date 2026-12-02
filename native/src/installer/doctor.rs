@@ -490,7 +490,7 @@ pub fn diagnose(selection: Option<&Selection>, caller: Caller, gates_dir: &str) 
                 artifact_finding = "the lock records no gate binary digest for this host".to_string();
             } else if !target.is_empty() {
                 let seam = manifest.own_file(&format!("{}/gate-sdk-config.knobs", gates_dir));
-                let bin = super::seam_binary(&root, &seam);
+                let bin = if untracked { super::host_binary(&root, &seam) } else { super::seam_binary(&root, &seam) };
                 // spec: installer/SPEC.md §doctor — an artifact finding reports without setting
                 // the verdict, deliberately: the status is the toolchain contract init gates on, so
                 // failing it here would block the re-run that is this finding's own remedy.
