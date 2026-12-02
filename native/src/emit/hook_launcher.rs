@@ -133,21 +133,45 @@ fn refusal(hook: &str, bin: &str, cause: &str, fetch: Option<String>) -> String 
     )
 }
 
-// spec: gate-sdk/SPEC.md §git-hook — the launcher's read of its one knob: a scalar's precedence over
-// the two knob files, each parsed only on the lines naming it, so a name this build's table lacks is
-// the started build's to judge
-fn bin_knob() -> Result<String, String> {
+// spec: gate-sdk/SPEC.md §Layout and configuration — what a placed hook does in a worktree holding
+// no install
+pub const NO_INSTALL_KNOB: &str = "GATE_SDK_HOOKS_NO_INSTALL";
+
+// spec: gate-sdk/SPEC.md §git-hook — whether a worktree holding no install refuses the commit, empty
+// taking the default `pass`
+pub fn no_install_refuses(value: &str) -> Result<bool, String> {
+    match value {
+        "" | "pass" => Ok(false),
+        "refuse" => Ok(true),
+        other => Err(format!("{} must be pass|refuse (got '{}')", NO_INSTALL_KNOB, other)),
+    }
+}
+
+// spec: gate-sdk/SPEC.md §git-hook — the launcher's read of a knob: a scalar's precedence over the
+// two knob files, each parsed only on the lines naming it, so a name this build's table lacks is the
+// started build's to judge; unset or empty is `None`, each knob's default its caller's
+fn knob_read(knob: &str) -> Result<Option<String>, String> {
     let set = |var: String| std::env::var(var).ok().filter(|v| !v.is_empty());
     let named = set(gate_sdk::KIT.knob_file_var());
     let local = set(gate_sdk::KIT.local_knob_file_var());
-    bin_from(std::env::var(BIN_KNOB).ok(), &knobs::gates_dir(), named.as_deref(), local.as_deref())
+    knob_from(knob, std::env::var(knob).ok(), &knobs::gates_dir(), named.as_deref(), local.as_deref())
 }
 
-fn bin_from(env: Option<String>, dir: &str, named: Option<&str>, local: Option<&str>) -> Result<String, String> {
+fn bin_knob() -> Result<String, String> {
+    Ok(knob_read(BIN_KNOB)?.unwrap_or_else(gate_sdk::host_native_bin))
+}
+
+fn knob_from(
+    knob: &str,
+    env: Option<String>,
+    dir: &str,
+    named: Option<&str>,
+    local: Option<&str>,
+) -> Result<Option<String>, String> {
     let stem = gate_sdk::KIT.stem();
     let layer = |locator: Option<&str>, var: String, infix: &str| match locator {
-        Some(f) => in_file(f, Some(&var)),
-        None => in_file(&format!("{}/{}-config{}.knobs", dir, stem, infix), None),
+        Some(f) => in_file(knob, f, Some(&var)),
+        None => in_file(knob, &format!("{}/{}-config{}.knobs", dir, stem, infix), None),
     };
     let set = match env {
         Some(v) => Some(v),
@@ -156,29 +180,29 @@ fn bin_from(env: Option<String>, dir: &str, named: Option<&str>, local: Option<&
             None => layer(named, gate_sdk::KIT.knob_file_var(), "")?,
         },
     };
-    Ok(set.filter(|v| !v.is_empty()).unwrap_or_else(gate_sdk::host_native_bin))
+    Ok(set.filter(|v| !v.is_empty()))
 }
 
-fn in_file(path: &str, named_by: Option<&str>) -> Result<Option<String>, String> {
+fn in_file(knob: &str, path: &str, named_by: Option<&str>) -> Result<Option<String>, String> {
     if !Path::new(path).is_file() {
         if let Some(var) = named_by {
-            return Err(format!("{} names {}, which does not exist, so {} cannot be read", var, path, BIN_KNOB));
+            return Err(format!("{} names {}, which does not exist, so {} cannot be read", var, path, knob));
         }
         return Ok(None);
     }
     let text = std::fs::read_to_string(path).map_err(|e| format!("cannot read {}: {}", path, e))?;
     let mut found: Option<String> = None;
-    for (idx, line) in text.lines().enumerate().filter(|(_, l)| knobfile::names(l, BIN_KNOB)) {
+    for (idx, line) in text.lines().enumerate().filter(|(_, l)| knobfile::names(l, knob)) {
         let lno = idx + 1;
         match knobfile::parse_line(line, path, lno)? {
             Some(e) if e.form == knobfile::Form::Scalar && found.is_none() => found = Some(e.value),
             Some(e) if e.form == knobfile::Form::Scalar => {
-                return Err(format!("{}:{}: {} is given twice — keep one line for it", path, lno, BIN_KNOB));
+                return Err(format!("{}:{}: {} is given twice — keep one line for it", path, lno, knob));
             }
             _ => {
                 return Err(format!(
                     "{}:{}: {} is a scalar and this line is not that form — write `{} = value`",
-                    path, lno, BIN_KNOB, BIN_KNOB
+                    path, lno, knob, knob
                 ));
             }
         }
@@ -405,8 +429,24 @@ pub fn launch(hook: &str, started_as: &str, args: &[String]) -> i32 {
     }
     let list = crate::registry::list_path(&knobs::gates_dir());
     if holds_no_install(Path::new("."), &list) {
-        eprintln!("{}: no registry at {} in this worktree — no gate ran (the hooks serve every worktree of this clone)", hook, list);
-        return 0;
+        let refuses = knob_read(NO_INSTALL_KNOB).and_then(|v| no_install_refuses(v.as_deref().unwrap_or("")));
+        return match refuses {
+            Ok(false) => {
+                eprintln!("{}: no registry at {} in this worktree — no gate ran (the hooks serve every worktree of this clone)", hook, list);
+                0
+            }
+            Ok(true) => {
+                eprintln!(
+                    "{}: no registry at {} in this worktree, and {} is refuse — the commit is refused\n  help: install in this worktree, or bypass once with: git commit --no-verify",
+                    hook, list, NO_INSTALL_KNOB
+                );
+                exit::REFUSED
+            }
+            Err(e) => {
+                eprintln!("{}: {} — the hook could not run; treating as failure (not clean)", hook, e);
+                exit::REFUSED
+            }
+        };
     }
     let mut argv: Vec<&str> = vec!["--git-hook", hook];
     argv.extend(args.iter().map(String::as_str));
@@ -541,7 +581,44 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
     }
 
-    // spec: gate-sdk/SPEC.md §git-hook — the launcher reads its one knob by name: a line naming any
+    // spec: gate-sdk/SPEC.md §git-hook — the binary's knob as `bin_knob` reads it, its computed default
+    // where unset
+    fn bin_from(env: Option<String>, dir: &str, named: Option<&str>, local: Option<&str>) -> Result<String, String> {
+        knob_from(BIN_KNOB, env, dir, named, local).map(|v| v.unwrap_or_else(gate_sdk::host_native_bin))
+    }
+
+    // spec: gate-sdk/SPEC.md §git-hook — the no-install knob reads past a line naming the binary's,
+    // under the same precedence, and its value is `pass`, `refuse` or a refusal naming it
+    #[test]
+    fn the_no_install_knob_reads_past_the_binary_line_and_takes_two_values() {
+        let d = scratch("no-install");
+        let dir = d.display().to_string();
+        let read = |env: Option<&str>| knob_from(NO_INSTALL_KNOB, env.map(str::to_string), &dir, None, None);
+        let unset = read(None);
+        std::fs::write(
+            d.join("gate-sdk-config.knobs"),
+            format!("{} = bin/tracked\n{} = refuse\n", BIN_KNOB, NO_INSTALL_KNOB),
+        )
+        .expect("write");
+        let tracked = read(None);
+        let from_bin = bin_from(None, &dir, None, None);
+        std::fs::write(d.join("gate-sdk-config.local.knobs"), format!("{} = pass\n", NO_INSTALL_KNOB)).expect("write");
+        let local = read(None);
+        let env = read(Some("refsue"));
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(unset, Ok(None));
+        assert_eq!(tracked, Ok(Some("refuse".to_string())));
+        assert_eq!(from_bin, Ok("bin/tracked".to_string()));
+        assert_eq!(local, Ok(Some("pass".to_string())));
+        assert_eq!(env, Ok(Some("refsue".to_string())));
+        assert_eq!(no_install_refuses(""), Ok(false));
+        assert_eq!(no_install_refuses("pass"), Ok(false));
+        assert_eq!(no_install_refuses("refuse"), Ok(true));
+        let e = no_install_refuses("refsue").expect_err("an unknown value");
+        assert!(e.contains(NO_INSTALL_KNOB) && e.contains("pass|refuse") && e.contains("refsue"), "{}", e);
+    }
+
+    // spec: gate-sdk/SPEC.md §git-hook — the launcher reads its knobs by name: a line naming any
     // other knob, a name no table holds and a line no grammar admits among them, is skipped unread
     #[test]
     fn the_read_returns_the_named_binary_past_lines_no_table_holds() {

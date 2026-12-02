@@ -26,16 +26,6 @@
 
 **Cost while deferred:** the adopter keeps a wrapper around the runner. About one build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Re-verified: `scratch_env` sets `TMPDIR`, `TMP` and the ceiling only. Owner lookup: `MEMBER_GIT_ENV`, `GIT_ prefix` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
 
-### hook-registryless-knob
-
-[spec: SPEC-hook-no-install-knob.md]
-
-The git hooks' launcher passes a worktree holding no install (`native/src/emit/hook_launcher.rs`, the no-registry path; gate-sdk/SPEC.md §git-hook, *A worktree holding no install commits ungated*) with no setting for an adopter who wants such a worktree refused. The override ledger holds no ruling on it, so the disposition is a design decision a knob may widen.
-
-**Deliverable:** design-pending, a feature: a `pass|refuse` knob, `pass` the default, with a fixture case per value.
-
-**Cost while deferred:** an adopter wanting every commit gated cannot refuse a worktree whose registry is missing. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its baked-calibration audit, promoted at the next scope. Re-verified: the launcher prints its no-registry notice and passes. Owner lookup: `no-registry`, `registry-less` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §git-hook.
-
 ### release-changelog-in-payload
 
 [spec: SPEC-payload-release-notes.md]
@@ -1189,4 +1179,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - action-pinning-flow-comment
 - commit-width-every-line
 - verdict-key-knob-files
+- hook-registryless-knob
 

@@ -2,6 +2,7 @@
 // the registry at commit time, run serially to the first failure
 use crate::exit::{self, Fault};
 use crate::runner::{self, Dispatch, Selected};
+use crate::emit::hook_launcher;
 use crate::{proc, programs, registry, walk};
 use std::path::{Path, PathBuf};
 
@@ -12,6 +13,7 @@ pub const KNOBS: &[&str] = &[
     "GATE_SDK_TMP_DIR",
     runner::MEMBER_GIT_ENV,
     runner::MEMBER_TMP_ENV,
+    hook_launcher::NO_INSTALL_KNOB,
 ];
 
 pub const USAGE: &str = "usage: --git-hook pre-commit | commit-msg <message-file>";
@@ -143,6 +145,10 @@ fn hook_run(hook: &Hook) -> Result<(i32, String), Fault> {
     walk::toplevel_opt()
         .map_err(Fault::tool)?
         .ok_or_else(|| Fault::refused("not inside a git repository"))?;
+    // spec: gate-sdk/SPEC.md §Layout and configuration — a mistyped value refuses in an installed
+    // worktree too, where the launcher never reads it
+    let no_install = walk::knob_scalar(hook_launcher::NO_INSTALL_KNOB).map_err(Fault::refused)?;
+    hook_launcher::no_install_refuses(&no_install).map_err(Fault::refused)?;
     let paths = match hook {
         Hook::PreCommit => staged().map_err(Fault::tool)?,
         Hook::CommitMsg(_) => Vec::new(),
