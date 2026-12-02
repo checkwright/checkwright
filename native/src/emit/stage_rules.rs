@@ -8,9 +8,10 @@ use crate::emit;
 use crate::exit::Fault;
 use crate::walk;
 
-// spec: gate-sdk/SPEC.md §The non-gate arm — one declared knob: a hardcoded top-level flag would
+// spec: gate-sdk/SPEC.md §The non-gate arm — the declared knobs: a hardcoded top-level flag would
 // hide the read from the knob-file derivation
-pub const KNOBS: &[&str] = &["DOCTRINE_KIT_DOCTRINE_FILE"];
+pub const KNOBS: &[&str] = &["DOCTRINE_KIT_DOCTRINE_FILE", "DOCTRINE_KIT_STAGE_MAP"];
+const MAP_KNOB: &str = "DOCTRINE_KIT_STAGE_MAP";
 pub const USAGE: &str = "usage: --emit stage-rules <stage> [doctrine-file]";
 
 // spec: doctrine-kit/SPEC.md §stage-rules — kit mechanism (the kit ships `DOCTRINE.md`), never
@@ -69,10 +70,52 @@ fn stages_trailer(line: &str) -> Option<Vec<String>> {
     )
 }
 
+// spec: doctrine-kit/SPEC.md §stage-rules — the map's entry grammar, one parse for the kit's table
+// validator and the emitter: `<phase>=<stage>[,<stage>…]`, each side trimmed, every malformed
+// entry named
+pub(crate) fn parse_map(entries: &[String]) -> Result<Vec<(String, Vec<String>)>, Vec<String>> {
+    let mut map: Vec<(String, Vec<String>)> = Vec::new();
+    let mut errs = Vec::new();
+    for (k, e) in entries.iter().enumerate() {
+        let at = |why: &str| format!("{}[{}] = '{}' {}", MAP_KNOB, k, e, why);
+        let Some((phase, list)) = e.split_once('=') else {
+            errs.push(at("has no '=': an entry is <phase>=<stage>[,<stage>…]"));
+            continue;
+        };
+        let phase = phase.trim();
+        let stages: Vec<String> = list.split(',').map(|s| s.trim().to_string()).collect();
+        if phase.is_empty() {
+            errs.push(at("has an empty phase"));
+        } else if list.trim().is_empty() {
+            errs.push(at("has an empty stage list"));
+        } else if stages.iter().any(String::is_empty) {
+            errs.push(at("has an empty stage"));
+        } else if map.iter().any(|(p, _)| p == phase) {
+            errs.push(at(&format!("names the phase '{}' a second time", phase)));
+        } else {
+            map.push((phase.to_string(), stages));
+        }
+    }
+    if errs.is_empty() {
+        Ok(map)
+    } else {
+        Err(errs)
+    }
+}
+
+// spec: doctrine-kit/SPEC.md §stage-rules — a mapped phase stands for its entry's stages, an
+// unmapped one for itself
+fn resolve(map: &[(String, Vec<String>)], stage: &str) -> Vec<String> {
+    map.iter()
+        .find(|(p, _)| p == stage)
+        .map(|(_, s)| s.clone())
+        .unwrap_or_else(|| vec![stage.to_string()])
+}
+
 // spec: doctrine-kit/SPEC.md §stage-rules — an unknown stage and an absent craft section each yield
-// **empty output at exit 0**, graceful by design: a consumer with a renamed stage set gets no
-// routing rather than wrong routing, and that honest limit is preserved rather than closed
-pub fn render(text: &str, stage: &str, path: &str) -> String {
+// **empty output at exit 0**, graceful by design; a rule any of the stages names is printed once,
+// in doctrine order
+pub fn render(text: &str, stages: &[String], path: &str) -> String {
     let mut out = String::new();
     let mut insec = false;
     let mut start_lvl = 0usize;
@@ -95,7 +138,7 @@ pub fn render(text: &str, stage: &str, path: &str) -> String {
             cur_num = num;
             cur_name = name;
         } else if let Some(toks) = stages_trailer(line) {
-            if toks.iter().any(|t| t == stage) {
+            if toks.iter().any(|t| stages.contains(t)) {
                 out.push_str(&format!("  • {}. {} — {}\n", cur_num, cur_name, path));
             }
         }
@@ -117,9 +160,12 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
         Some(p) => p.clone(),
         None => walk::knob_scalar("DOCTRINE_KIT_DOCTRINE_FILE").map_err(Fault::refused)?,
     };
+    // spec: doctrine-kit/SPEC.md §stage-rules — the kit's table validator refuses a malformed entry
+    // before this read, so a parse failure here is a validator bug
+    let map = parse_map(&walk::knob_array(MAP_KNOB).map_err(Fault::refused)?).map_err(|e| Fault::refused(e.join("\n")))?;
     let text = emit::read_text(&path)
         .map_err(|_| Fault::reading(&path, format!("doctrine file not found: {} — treating as failure", path)))?;
-    Ok(render(&text, &stage, &path))
+    Ok(render(&text, &resolve(&map, &stage), &path))
 }
 
 #[cfg(test)]
@@ -148,14 +194,26 @@ mod tests {
    *Stages:* build
 ";
 
+    fn one(s: &str) -> Vec<String> {
+        vec![s.to_string()]
+    }
+
+    fn entries(xs: &[&str]) -> Vec<String> {
+        xs.iter().map(|s| s.to_string()).collect()
+    }
+
+    fn routed(map: &[&str], phase: &str) -> String {
+        render(DOC, &resolve(&parse_map(&entries(map)).expect("parses"), phase), "DOCTRINE.md")
+    }
+
     #[test]
     fn a_routed_stage_gets_one_pointer_line_per_rule_and_a_deeper_heading_does_not_close() {
         assert_eq!(
-            render(DOC, "build", "DOCTRINE.md"),
+            render(DOC, &one("build"), "DOCTRINE.md"),
             "  • 1. Alpha rule — DOCTRINE.md\n  • 3. Gamma rule — DOCTRINE.md\n"
         );
         assert_eq!(
-            render(DOC, "close", "DOCTRINE.md"),
+            render(DOC, &one("close"), "DOCTRINE.md"),
             "  • 2. Beta rule — DOCTRINE.md\n"
         );
     }
@@ -164,9 +222,50 @@ mod tests {
     // an idiomatic rewrite would make either an error: both are empty output, never a diagnostic
     #[test]
     fn an_unknown_stage_and_an_absent_craft_section_are_both_empty_output() {
-        assert_eq!(render(DOC, "no-such-stage", "DOCTRINE.md"), "");
-        assert_eq!(render("# Doctrine\n\n## Other\n\n1. **X.**\n   *Stages:* build\n", "build", "d.md"), "");
-        assert_eq!(render("", "build", "d.md"), "");
+        assert_eq!(render(DOC, &one("no-such-stage"), "DOCTRINE.md"), "");
+        assert_eq!(render("# Doctrine\n\n## Other\n\n1. **X.**\n   *Stages:* build\n", &one("build"), "d.md"), "");
+        assert_eq!(render("", &one("build"), "d.md"), "");
+    }
+
+    // spec: doctrine-kit/SPEC.md §stage-rules — a phase mapped to several stages takes every rule
+    // either names, each once and in doctrine order
+    #[test]
+    fn a_phase_mapped_to_two_stages_prints_each_rule_once_in_doctrine_order() {
+        assert_eq!(
+            routed(&["implement=close, build"], "implement"),
+            "  • 1. Alpha rule — DOCTRINE.md\n  • 2. Beta rule — DOCTRINE.md\n  • 3. Gamma rule — DOCTRINE.md\n"
+        );
+        assert_eq!(routed(&["implement=build,validate"], "implement"), routed(&[], "build"));
+    }
+
+    // spec: doctrine-kit/SPEC.md §stage-rules — an unmapped phase routes as itself, a stage no
+    // trailer names yields nothing, and the empty map is the identity
+    #[test]
+    fn an_unmapped_phase_routes_as_itself_and_the_empty_map_is_the_identity() {
+        assert_eq!(routed(&["implement=build"], "close"), "  • 2. Beta rule — DOCTRINE.md\n");
+        assert_eq!(routed(&["ship=deploy"], "ship"), "");
+        for stage in ["build", "close", "validate", "no-such-stage"] {
+            assert_eq!(routed(&[], stage), render(DOC, &one(stage), "DOCTRINE.md"));
+        }
+    }
+
+    // spec: doctrine-kit/SPEC.md §stage-rules — each malformed entry form is refused, named by its
+    // index
+    #[test]
+    fn a_malformed_map_entry_is_refused_by_its_index() {
+        for (bad, why) in [
+            ("implement", "has no '='"),
+            ("=build", "has an empty phase"),
+            ("implement=", "has an empty stage list"),
+            ("implement=build,,validate", "has an empty stage"),
+            ("implement=build, ", "has an empty stage"),
+        ] {
+            let e = parse_map(&entries(&["ok=build", bad])).expect_err(bad);
+            assert_eq!(e.len(), 1, "{:?}", e);
+            assert!(e[0].starts_with(&format!("DOCTRINE_KIT_STAGE_MAP[1] = '{}' {}", bad, why)), "{:?}", e);
+        }
+        let e = parse_map(&entries(&["implement=build", "implement=validate"])).expect_err("twice");
+        assert_eq!(e, vec!["DOCTRINE_KIT_STAGE_MAP[1] = 'implement=validate' names the phase 'implement' a second time"]);
     }
 
     // spec: doctrine-kit/SPEC.md §stage-rules — the arm bakes no stage vocabulary: the token is

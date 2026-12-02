@@ -42,16 +42,6 @@ Validate re-runs locally the suites CI just passed on the same commit, 24 minute
 
 **Cost while deferred:** every validate re-buys suite runs CI already judged. About one iteration with a spec stage, inferred. Filed 2026-12-01 by the lead after installer-seed-pass' close; the bullet's date. Owner lookup: `reuses CI`, `identical tree` in this file and the disposed-findings record, none; the icebox's [gate-battery-result-cache](#gate-battery-result-cache) and [validate-suite-wall-clock-unowned](#validate-suite-wall-clock-unowned) are adjacent; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
-### stage-rules-remap-knob
-
-[spec: doctrine-kit/SPEC-stage-rules-remap-knob.md]
-
-`--emit stage-rules` matches *Stages:* trailers against the kit-default stage names, and doctrine-kit/SPEC.md §stage-rules defers a remap until a consumer with renamed stages exists; an adopter now asks for one. Target v0.65.0.
-
-**Deliverable:** a feature: a knob mapping consumer phases onto kit stages, spec settling whether one phase may map to many, with fixture cases.
-
-**Cost while deferred:** a consumer with its own phase names gets no stage routing. About half a build session with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified by reading §stage-rules' honest limit. Owner lookup: `remap`, `stage-rules` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §stage-rules.
-
 ### suite-test-time-hygiene
 
 [spec: evidence-kit/SPEC-suite-test-time-hygiene.md]
@@ -1155,4 +1145,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - action-image-digest-pinning
 - doctrine-candidates-unit
 - consumer-restates-gate
+- stage-rules-remap-knob
 
