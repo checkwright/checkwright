@@ -26,7 +26,7 @@ The tail paragraph's list gains `(stalled N min, exit 3)`.
 
 ### (2) The run document's cause {design-bearing} {user-facing: the entry's deliverable, the stop named in the `--json` verdict, a minor contract bump}
 
-**Not yet applied** — §run-gates' `members` paragraph adds a fourth `error` cause: `stalled`, for a member stopped by the stall bound, whose `exit` is 3. The `contract` row's version becomes `1.2.0`, a minor, since a value is added. `docs/contracts/run/v1/error.json` gains a stalled member, and its bytes move with the version.
+**Not yet applied** — §run-gates' `members` paragraph adds a fourth `error` cause: `stalled`, for a member stopped by the stall bound, whose `exit` is 3. The `contract` row's version becomes `1.2.0`, a minor, since a value is added. Every golden in `docs/contracts/run/v1/` carries the version, so all five move to `1.2.0`, and `error.json` also gains a stalled member. §run-gates' *The goldens* paragraph names the members of `error.json`, and gains the stalled one.
 
 ### (3) The knob row {mechanical}
 
@@ -36,7 +36,7 @@ The tail paragraph's list gains `(stalled N min, exit 3)`.
 
 - **The knob.** Producer: a consumer's knob file, or an exported scalar, set by an adopter whose battery has wedged. Consumers: `--run`'s dispatcher and the hook arm's, which spawn under the bound (delta 1).
 - **The stalled verdict.** Producer: the runner's stop. Consumers: the transcript's verdict line and its tail grammar, read by `--emit-parse-gates-log`, which reads `(…, exit 3)` tails by their exit; the `--json` document's `error` cause (delta 2); and the SARIF log, which writes an errored member as `fail` and takes no change.
-- **Point 2, roster-holding readers.** The tail list in §run-gates and the run document's cause set (deltas 1 and 2). `--emit-parse-gates-log` parses tails by their closing `exit N)`. Probe: `git grep -n "dispatch harness error" -- native/src gate-sdk` over the crate and the kit, read for tail parsers. The goldens in `docs/contracts/run/v1/` (delta 2).
+- **Point 2, roster-holding readers.** The tail list in §run-gates and the run document's cause set (deltas 1 and 2). `--emit-parse-gates-log` parses tails by their closing `exit N)`. Probe: `git grep -n "dispatch harness error" -- native/src gate-sdk` over the crate and the kit, read for tail parsers. The five goldens in `docs/contracts/run/v1/` (delta 2). Probe: `grep -c '"contract":"1.1.0"' docs/contracts/run/v1/*.json` counts one in each.
 - **Point 5, narrowing.** None by default. Under a set bound, a member that would have hung forever now errors at exit 3 instead.
 - **Fields.** The knob's value, read by the dispatcher. The cause `stalled`, read by a `--json` caller that branches on `error`.
 
@@ -47,7 +47,8 @@ Roster probe: `git grep -n -e "dispatch harness error" -e "1\.1\.0" -- gate-sdk/
 - `gate-sdk/SPEC.md` §run-gates — the stall paragraph, the tail list (delta 1), the cause and the contract version (delta 2).
 - `gate-sdk/SPEC.md` §git-hook — the hook arm's dispatch applies the bound (delta 1).
 - `gate-sdk/SPEC.md` §Layout and configuration — the knob bullet (delta 3).
-- `docs/contracts/run/v1/error.json` — the golden gains the stalled member (delta 2).
+- `gate-sdk/SPEC.md` §run-gates' *The goldens* paragraph — `error.json`'s member list gains the stalled member (delta 2).
+- `docs/contracts/run/v1/` — all five goldens carry the version, so each moves to `1.2.0`, and `error.json` gains the stalled member (delta 2). `native/src/runner.rs`' `CONTRACT` and `gate-sdk/gate-tests/run-json.test.sh`' two `1.1.0` literals move with them (delta 2).
 - `native/src/proc.rs` unit tests — a child that sleeps without output, stopped after a short bound through the same stop function, on every host the crate tests run on, Windows included (delta 1). `gate-sdk/gate-tests/run-ordering.test.sh` — a refused bound at exit 2 (delta 3).
 - `docs/gate-sdk/SPEC.md` — the generated mirror (all deltas).
 

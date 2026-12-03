@@ -108,7 +108,9 @@ Roster probe: `git grep -n -e "tool-guard" -e "tree-free" -- guard-kit/SPEC.md g
 
 - `guard-kit/SPEC.md` — the new section (deltas 1 and 3), the roster item and its grounds (delta 2), and the knob bullets (delta 4). §The generic ruleset's bash-only classes name the rule among the blocks whose vocabulary is a bash utility's (delta 2).
 - `gate-sdk/SPEC.md` §The harness-integration arm — the fifth-column paragraph (delta 5).
+- `gate-sdk/SPEC.md` §The hook contract — the payload role's tool-input list and the Claude Code row's tool-call line gain the search calls' `path` and `pattern`, and `native/src/hook/binding.rs` their spellings, since that module's unit test holds the table and the module to one set (delta 3). Probe: `grep -n "WRITTEN_PATH" native/src/hook/binding.rs` finds the one path spelling the module holds, `file_path`.
 - `guard-kit/README.md`, `guard-kit/templates/settings-hooks.json`, `plugin/hooks/hooks.json` — the wiring (delta 5).
+- `plugin/SPEC.md` §The guards — the Antigravity rendering's sentence naming the wake group as the group left out gains the read group, and `plugin/hooks.json` is unchanged, since gate-sdk/SPEC.md §The hook contract's Antigravity table names no read or search tool (delta 5). `check-plugin-parity` assertion C holds both files to the template. Probe: `grep -n "Tools:" gate-sdk/SPEC.md` over the Antigravity binding table.
 - `guard-kit/guard-tests/cases.tsv`, `guard-kit/gate-tests/guard-config-knobs.test.sh`, `guard-kit/gate-tests/untrusted-read-guard.test.sh` (delta 6).
 - `docs/guard-kit/SPEC.md` and `docs/gate-sdk/SPEC.md` — the generated mirrors (all deltas).
 
