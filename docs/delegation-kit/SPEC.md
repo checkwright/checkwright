@@ -189,7 +189,7 @@ The harness fires every hook registered on a matcher and any exit 2 blocks, so t
 | `DELEGATION_KIT_TIER_MODEL` fails its own read | advisory naming D6 unenforced; the other rules unaffected |
 | the gate binary's door fails its read where D6 blocks | D6 blocks; its message names the fault in place of the door |
 | `DELEGATION_KIT_BRIEF_PAYLOAD` or `DELEGATION_KIT_BRIEF_RULES` fails its own read, or a rule file is missing or malformed | advisory naming D7 unenforced and the fault; the other rules unaffected |
-| the run has no repository and a `DELEGATION_KIT_BRIEF_RULES` word is not absolute | advisory naming D7 unenforced, the fault `hook::tree_free_path` words |
+| the run has no repository and a `DELEGATION_KIT_BRIEF_RULES` word is not absolute | advisory naming D7 unenforced and the tree-free path fault |
 | the prompt absent from a parseable payload | D7 reads an empty brief, so only `require` rules can fire |
 
 Two implementation facts those rows force:

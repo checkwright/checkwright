@@ -2,4 +2,4 @@ CLAUSES — the pointer `--install-gate-sdk` writes into the files `GATE_SDK_CLA
 
 ## practices
 
-Before your first edit in a session, read the practices file at `@GATE_SDK_PRACTICES_FILE@`: the practices every one of this adopter's projects follows. Where it and this project's agent file disagree, the agent file wins, since a project's own rule is the narrower one.
+Before your first edit in a session, read the practices file at `@GATE_SDK_PRACTICES_FILE@`: the practices every one of this adopter's projects follows. Where it and this project's agent file disagree, the agent file wins.
