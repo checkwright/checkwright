@@ -37,7 +37,7 @@ and the override paragraph gains:
 
 The `error` arm's decision does not move.
 
-**Pending the lead:** whether the `error` arm keeps allowing, drafted at the recommended answer above, or refuses once under the loop guard as `unresolved` does.
+**Decision (lead, 2026-12-03, not a ruling):** the `error` arm keeps allowing. The template puts the fail-closed choice on the reader, which exits 3 on a failed sample.
 
 ### (3) The roster and the test {mechanical}
 

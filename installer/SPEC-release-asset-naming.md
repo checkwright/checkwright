@@ -4,7 +4,7 @@ Pairs `release-asset-naming-contract`. An adopter fetching a release by URL deri
 
 **Direction (lead, 2026-12-03, not a ruling):** the check runs at pack time over the packer's own asset names, both locally and in the consumer smoke, so no publish run observes it; the repository identity stays config.
 
-**Pending the lead:** where the archives are produced, drafted at the recommended answer, the packer (delta 2). The alternative keeps the archives in `publish.yml`'s shell and holds only the tarball and its sidecar at pack time.
+**Decision (lead, 2026-12-03, not a ruling):** archive cutting and sidecar hashing move into `--pack-installer --artifacts`, the packer being the single hashing site (delta 2). The companion archive stays checked by `--dist` at publish.
 
 **What the tree does today**, each bullet with the probe that settled it:
 

@@ -4,7 +4,7 @@ Pairs `heredoc-data-bundle-read`. Rule `untrusted_bundle_read` judges every read
 
 **Direction (lead decision, not a ruling):** judge a heredoc body only where the program is an interpreter, or where the body is the program's stdin with no output redirect. A pipe into an interpreter stays judged. The amendment carries the narrowing as asserted behavior; it does not widen the rule anywhere else.
 
-**Pending the lead:** two readings the direction does not settle are drafted at their recommended answer in delta 1: a here-string takes the same narrowing, and an `xargs`-led segment's body stays judged whatever its redirects.
+**Decision (lead, 2026-12-03, not a ruling):** two readings the direction left open, as delta 1 states them: a here-string takes the same narrowing, since the rule follows the stdin channel rather than the operator, and an `xargs`-led segment's body stays judged whatever its redirects.
 
 **What the tree does today**, each bullet with the probe that settled it:
 
