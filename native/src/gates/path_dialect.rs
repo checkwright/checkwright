@@ -649,6 +649,10 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
         println!("        `# path-dialect-exempt: <reason>`");
         return Ok(1);
     }
+    if shell.is_empty() && rust_files == 0 {
+        println!("PATH-DIALECT: clean (not applicable: no shell or Rust file in the corpus — 0 producer(s) to read)");
+        return Ok(0);
+    }
     println!(
         "PATH-DIALECT: clean ({} shell file(s), {} Rust file(s) scanned; {} producer occurrence(s) — {} in `cd` position, {} `Path`-typed, {} inside the crate's crosser, {} by recorded verdict, {} presence probe(s) binding no value; {} primitive spelling(s) — {} inside the crate's speller, {} declared out of the filesystem namespace; {} shell absoluteness test(s) — {} inside gate_path_rooted, {} declared out of the filesystem namespace; {} two-root file(s) anchored)",
         shell.len(), rust_files, t.total, t.cd, t.typed, t.crosser, t.verdict, t.probe, t.prim, t.local, t.namespace,

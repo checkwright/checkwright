@@ -65,6 +65,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         println!("  help: the file says both: make the pending sentence past, or drop it; a deliberate pair takes '<!-- pendency-exempt: <reason> -->' on the binding's line or the one above (a reason is mandatory)");
         return Ok(1);
     }
+    if files.is_empty() {
+        println!("PENDENCY-CONTRADICTION: clean (not applicable: no manifest file — 0 binding(s) to compare)");
+        return Ok(0);
+    }
     println!(
         "PENDENCY-CONTRADICTION: clean ({} manifest file(s), {} pending and {} landed binding(s); no code span bound both ways in one file)",
         files.len(),

@@ -116,6 +116,10 @@ pub fn run(args: &[String]) -> i32 {
         return 1;
     }
 
+    if swept == 0 {
+        println!("SMOKE-ENTRY-GUARD: clean (not applicable: no mutating smoke script under any kit root — 0 guard(s) to read)");
+        return 0;
+    }
     println!(
         "SMOKE-ENTRY-GUARD: clean ({} mutating smoke script(s) carry the entry-point guard)",
         swept

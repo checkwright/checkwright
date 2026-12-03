@@ -131,6 +131,10 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
         println!("        the signal the pipeline's status (gate-sdk/SPEC.md §check-pipe-membership)");
         return Ok(1);
     }
+    if shell.is_empty() && suites.is_empty() {
+        println!("PIPE-MEMBERSHIP: clean (not applicable: no shell file and no suite — 0 pipeline(s) to read)");
+        return Ok(0);
+    }
     println!(
         "PIPE-MEMBERSHIP: clean ({} shell file(s) and {} suite(s) scanned, {} under `pipefail`; {} pipeline(s) into a short-circuiting reader, none fed by a set)",
         shell.len(),

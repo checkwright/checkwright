@@ -88,6 +88,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         );
         return Ok(1);
     }
+    if pages.is_empty() {
+        println!("DOCS-PAGE-REPEAT: clean (not applicable: no declared page — 0 sentence(s) to compare)");
+        return Ok(0);
+    }
     println!(
         "DOCS-PAGE-REPEAT: clean ({} page(s), {} link(s), {} sentence(s) of {} word(s) or more, none stated twice on one page; {} chrome file(s), none restated on a page)",
         pages.len(),

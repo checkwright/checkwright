@@ -391,6 +391,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         println!("  help: give every amendment a '{}' section — '- None — <reason>' where no delta retires a spelling, otherwise one bullet per spelling opening with the backticked spelling and citing the delta that retired it ('delta 3', 'deltas 2 and 4', 'all deltas'). For a survivor that is a deliberate mention rather than a missed site, either name its path in a '{}' bullet or tag '<!-- retired-spelling-exempt: <reason> -->' on the bullet's first line or the one above (a reason is mandatory); '{}' holds a consumer's history-bearing surfaces out of the corpus.", RETIRED, UPDATED, EXCLUDE_KNOB);
         return Ok(1);
     }
+    if files.is_empty() {
+        println!("AMENDMENT-RETIRED-SPELLING: clean (not applicable: no amendment in the corpus — 0 spelling(s) to read)");
+        return Ok(0);
+    }
     println!(
         "AMENDMENT-RETIRED-SPELLING: clean ({} amendment(s), {} spelling(s) declared, {} taking the negative form)",
         files.len(),

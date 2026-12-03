@@ -231,6 +231,10 @@ pub fn run(args: &[String]) -> i32 {
         return 1;
     }
 
+    if registries == 0 && skipped == 0 {
+        println!("TEMPLATE-REGISTRY-PARITY: clean (not applicable: no shipped .list template under any kit root — 0 registry(ies) to compare)");
+        return 0;
+    }
     println!(
         "TEMPLATE-REGISTRY-PARITY: clean ({} shipped registry template(s) in name-set parity with the sibling directory each registers; {} .list template(s) with neither a sibling directory nor native dispatch skipped)",
         registries, skipped

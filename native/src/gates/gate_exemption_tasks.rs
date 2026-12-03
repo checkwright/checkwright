@@ -304,6 +304,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         println!("        lands and the entry moves to Done, the declaration is dropped rather than left behind");
         return Ok(1);
     }
+    if arrays == 0 && described == 0 && headers == 0 && skipped == 0 {
+        println!("GATE-EXEMPTION-TASKS: clean (not applicable: no exemption array, descriptor exemption or '# port-until:' header field — 0 declaration(s) to resolve)");
+        return Ok(0);
+    }
     println!(
         "GATE-EXEMPTION-TASKS: clean ({} exemption array(s), {} descriptor exemption(s), {} '# port-until:' header field(s), {} kit-shipped declaration(s) out of scope, {} live task slug(s); every in-scope element declares until-with-live-task or permanent-with-reason and every in-scope held declaration names a live entry)",
         arrays, described, headers, skipped, live.len()

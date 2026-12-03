@@ -118,6 +118,10 @@ pub fn run(args: &[String]) -> i32 {
         return 1;
     }
 
+    if count == 0 && dcount == 0 {
+        println!("EXEC-BIT: clean (not applicable: no by-path-invoked script and no .gate descriptor — 0 mode(s) to read)");
+        return 0;
+    }
     println!(
         "EXEC-BIT: clean ({} by-path-invoked script(s) at index mode 100755; {} .gate descriptor(s) non-executable)",
         count, dcount

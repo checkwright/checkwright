@@ -147,6 +147,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         println!("  help: declare the surface with a full-line 'close-surface: <path> <mode> [reclaim=<command>]' directive in the section that owns the surface — never a central list; for an undeclared kit-owned log in a vendored tree, run `update`. <mode> is 'advisory' (no forcing function; a skip is a visible judgment) or 'forced=<owner-path>.md §<section>' naming the structural forcing function. A gitignored capture surface names the drain that empties it as the trailing reclaim=<command>, a rotation: '<gate binary> --emit capture-drain <path>'.");
         return Ok(1);
     }
+    if declarations == 0 {
+        println!("CLOSE-SURFACES: clean (not applicable: the derived roster holds no surface — 0 declaration(s) to read)");
+        return Ok(0);
+    }
     println!(
         "CLOSE-SURFACES: clean ({} declared surface(s), {} capture-tier; every capture member declared, every declaration moded, every capture-tier declaration reclaimed by rotation)",
         declarations, captures

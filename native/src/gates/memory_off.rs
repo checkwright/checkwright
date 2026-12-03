@@ -118,6 +118,7 @@ pub fn run(args: &[String]) -> i32 {
 
     let mut polluted: Vec<String> = Vec::new();
     let mut overrides: Vec<String> = Vec::new();
+    let mut read_local = false;
 
     // spec: context-kit/SPEC.md §check-memory-off — content is any regular file that is not the
     // dir-preserving .gitkeep
@@ -150,6 +151,7 @@ pub fn run(args: &[String]) -> i32 {
     // re-enable what the tracked pin disabled; the hermetic gate cannot see it, this one can
     if std::path::Path::new(&local_settings).is_file() {
         if let Ok(pins_text) = std::fs::read_to_string(&pins_file) {
+            read_local = true;
             let text = match std::fs::read_to_string(&local_settings) {
                 Ok(t) => t,
                 Err(_) => {
@@ -219,6 +221,10 @@ pub fn run(args: &[String]) -> i32 {
 
     // spec: context-kit/SPEC.md §check-memory-off — CI-neutral: an absent dir proves nothing
     // about another clone (fail-open on absent, stated here)
+    if mem_dirs.is_empty() && !read_local {
+        println!("MEMORY-OFF: clean (not applicable: no memory dir present and no local settings file — an absent dir proves nothing about another clone)");
+        return 0;
+    }
     println!(
         "MEMORY-OFF: clean ({} memory dir(s) present, all empty; an absent dir proves nothing about another clone)",
         mem_dirs.len()

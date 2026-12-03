@@ -435,6 +435,10 @@ pub fn run(args: &[String]) -> i32 {
         return 1;
     }
 
+    if scanned == 0 {
+        println!("ASSERTION-STRENGTH: clean (not applicable: no script in the corpus — 0 guard(s) to read)");
+        return 0;
+    }
     println!(
         "ASSERTION-STRENGTH: clean ({} script(s) scanned; {} call(s) to a script with a declared exit contract)",
         scanned, scan.declaring

@@ -62,6 +62,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         println!("  help: the source README is the owner — re-spell the page's code to the arm or knob the README now names, or drop the token from the page; the page may carry a subset, never a token its source lacks.");
         return Ok(1);
     }
+    if pairs.is_empty() {
+        println!("DOCS-RESTATEMENT-PARITY: clean (not applicable: no restating page with a sibling {} — 0 token(s) to hold)", SOURCE);
+        return Ok(0);
+    }
     println!(
         "DOCS-RESTATEMENT-PARITY: clean ({} page(s), {} token(s) held to their sibling {})",
         pairs.len(),

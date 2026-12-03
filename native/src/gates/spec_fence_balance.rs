@@ -55,6 +55,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         return Ok(1);
     }
 
+    if scanned == 0 {
+        println!("SPEC-FENCE-BALANCE: clean (not applicable: no governed markdown file — 0 fence(s) to read)");
+        return Ok(0);
+    }
     println!(
         "SPEC-FENCE-BALANCE: clean ({} governed markdown file(s), every fence closed)",
         scanned

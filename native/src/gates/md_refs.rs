@@ -123,6 +123,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         println!("        #anchor to a real heading slug. External URLs are out of scope.");
         return Ok(1);
     }
+    if files.is_empty() {
+        println!("MD-REFS: clean (not applicable: the governed doc set is empty — 0 link(s) to resolve)");
+        return Ok(0);
+    }
     println!(
         "MD-REFS: clean ({} doc(s), {} internal link(s) all resolve; {} self-repo reference link(s))",
         files.len(),

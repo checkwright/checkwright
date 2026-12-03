@@ -215,14 +215,14 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     };
     let meta = meta_set(meta_knob, &kit_roots, records_seed(&lock_at));
 
-    let (findings, read) = match corpus {
+    let (findings, read, empty) = match corpus {
         Corpus::Index => {
             let (staged, added) = collect_live(&globs).map_err(Fault::tool)?;
-            (vec![judge(&staged, &added, &globs, &meta, None)], format!("{} staged path(s)", staged.len()))
+            (vec![judge(&staged, &added, &globs, &meta, None)], format!("{} staged path(s)", staged.len()), staged.is_empty())
         }
         Corpus::Fixture(d) => {
             let (staged, added) = collect_fixture(&d).map_err(Fault::refused)?;
-            (vec![judge(&staged, &added, &globs, &meta, None)], format!("{} staged path(s)", staged.len()))
+            (vec![judge(&staged, &added, &globs, &meta, None)], format!("{} staged path(s)", staged.len()), staged.is_empty())
         }
         Corpus::Range(r) => {
             let (base, head) = parse_range(&r).map_err(Fault::usage)?;
@@ -234,9 +234,13 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
                 let (changed, added) = collect_commit(c, &globs).map_err(Fault::tool)?;
                 findings.push(judge(&changed, &added, &globs, &meta, Some(c)));
             }
-            (findings, format!("{} commit(s) in {}; {} merge(s) not judged", commits.len(), r, merges))
+            (findings, format!("{} commit(s) in {}; {} merge(s) not judged", commits.len(), r, merges), commits.is_empty())
         }
     };
+    if empty {
+        println!("GATE-TAMPER: clean (not applicable: {} — no change to judge)", read);
+        return Ok(0);
+    }
     Ok(verdict(&findings, &declared, &meta, &read, derived.len()))
 }
 

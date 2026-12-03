@@ -333,6 +333,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         println!("        the added token and says why the copy needs it.");
         return Ok(1);
     }
+    if pairs == 0 {
+        println!("TEMPLATE-COPY-PARITY: clean (not applicable: no template<->copy pair across {} kit root(s) — 0 pair(s) to compare)", kit_roots.len());
+        return Ok(0);
+    }
     println!(
         "TEMPLATE-COPY-PARITY: clean ({} template<->copy pair(s) agree on spec: target, template-declared surface present, copy additions declared; {} kit root(s) read)",
         pairs,

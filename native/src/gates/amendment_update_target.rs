@@ -262,6 +262,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         println!("  help: give each '{}' entry a '(delta <N>)' citation naming the delta under '{}' that owns it — 'deltas 2, 3' and 'all deltas' are citations too; number deltas '### (<N>) <title>', 1..n with no gap or repeat, moving every citation with a renumbered delta. For a target deliberately owned by no delta, tag '<!-- update-target-exempt: <reason> -->' on the bullet's first line or the one above (a reason is mandatory).", UPDATED, WHAT_CHANGES);
         return Ok(1);
     }
+    if files.is_empty() {
+        println!("AMENDMENT-UPDATE-TARGET: clean (not applicable: no amendment in the corpus — 0 update target(s) to read)");
+        return Ok(0);
+    }
     println!(
         "AMENDMENT-UPDATE-TARGET: clean ({} amendment(s), {} delta(s) defined; {} update target(s), each citing a delta the same amendment defines)",
         files.len(),

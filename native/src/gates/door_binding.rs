@@ -483,6 +483,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
 
     // spec: guard-kit/SPEC.md §check-door-binding — all three counts on the clean line, so a corpus
     // that silently shrank to nothing is visible on green rather than passing vacuously
+    if swept == 0 && configured_swept == 0 {
+        println!("DOOR-BINDING: clean (not applicable: no kit-shipped or configured surface — 0 door(s) to read)");
+        return Ok(0);
+    }
     println!(
         "DOOR-BINDING: clean ({} kit-shipped surface(s) name no front-end door, {} of them template file(s) naming no path to the binary, {} configured surface(s) swept)",
         swept, templates, configured_swept

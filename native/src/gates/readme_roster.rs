@@ -222,6 +222,10 @@ pub fn run(args: &[String]) -> i32 {
         return 1;
     }
 
+    if swept == 0 {
+        println!("README-ROSTER: clean (not applicable: no kit root carries checks/ — {} root(s) skipped, 0 roster(s) to compare)", skipped);
+        return 0;
+    }
     println!(
         "README-ROSTER: clean ({} kit README roster(s) in name-set parity with checks/; {} root(s) without checks/ skipped)",
         swept, skipped

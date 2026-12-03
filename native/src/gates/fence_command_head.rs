@@ -95,6 +95,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         println!("        into a shell takes another info string (text, console).");
         return Ok(1);
     }
+    if files.is_empty() {
+        println!("FENCE-COMMAND-HEAD: clean (not applicable: the governed doc set is empty — 0 fence(s) to read)");
+        return Ok(0);
+    }
     println!(
         "FENCE-COMMAND-HEAD: clean ({} doc(s); {} shell fence(s); {} command head(s) can run)",
         files.len(),

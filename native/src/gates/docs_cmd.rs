@@ -150,6 +150,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         println!("        CANON_KIT_TEMPORAL_EXEMPT_PATHS.");
         return Ok(1);
     }
+    if files.is_empty() {
+        println!("DOCS-CMD: clean (not applicable: the governed doc set is empty — 0 path(s) or knob(s) to resolve)");
+        return Ok(0);
+    }
     let shallow = if tree.shallow {
         " (shallow clone: retirements limited to fetched history)"
     } else {

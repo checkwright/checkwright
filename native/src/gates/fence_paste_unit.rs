@@ -85,6 +85,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         println!("  help: a fence shown for reading rather than running takes another info string (text, console).");
         return Ok(1);
     }
+    if pages.is_empty() {
+        println!("FENCE-PASTE-UNIT: clean (not applicable: no declared page — 0 fence(s) to read)");
+        return Ok(0);
+    }
     println!(
         "FENCE-PASTE-UNIT: clean ({} page(s); {} shell fence(s); {} PowerShell fence(s))",
         pages.len(),

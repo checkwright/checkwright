@@ -33,7 +33,7 @@ check_case() {  # $1=label  $2=want-rc  $3=want-substring  $4=scan root
 # It is *only* safe to call clean because the finder below refuses rather than
 # returning empty when the walk fails.
 mkdir -p "$SANDBOX/empty"
-check_case "no-amendment-is-clean" 0 "0 amendment(s)" "$SANDBOX/empty"
+check_case "no-amendment-is-clean" 0 "clean (not applicable: no amendment" "$SANDBOX/empty"
 
 # A scan root that is not a directory at all.
 mkdir -p "$SANDBOX/notdir"

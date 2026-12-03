@@ -243,6 +243,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         println!("        fence not meant to run drops its marker.");
         return Ok(1);
     }
+    if nmarked == 0 {
+        println!("FENCE-RUN: clean (not applicable: no marked fence across {} doc(s) — 0 command(s) to execute)", files.len());
+        return Ok(0);
+    }
     println!(
         "FENCE-RUN: clean ({} doc(s); {} marked fence(s); {} command(s) executed in {} scratch(es))",
         files.len(),

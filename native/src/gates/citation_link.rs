@@ -77,6 +77,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         );
         return Ok(1);
     }
+    if pages.is_empty() {
+        println!("CITATION-LINK: clean (not applicable: no declared page — 0 citation(s) to read)");
+        return Ok(0);
+    }
     println!(
         "CITATION-LINK: clean ({} page(s), {} linked citation(s), {} admitted later mention(s), {} valved; every section citation links its section)",
         pages.len(),

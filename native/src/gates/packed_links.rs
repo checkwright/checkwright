@@ -215,6 +215,10 @@ pub fn run(args: &[String]) -> i32 {
         return 1;
     }
 
+    if swept == 0 {
+        println!("PACKED-LINKS: clean (not applicable: no kit root carries a README — {} root(s) skipped, 0 link(s) to read)", skipped);
+        return 0;
+    }
     println!(
         "PACKED-LINKS: clean ({} packed kit README(s) carry no withheld link target; {} SPEC link(s) resolved to the published location; {} kit root(s) without a README skipped)",
         swept, resolved, skipped

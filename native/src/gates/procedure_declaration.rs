@@ -344,6 +344,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         }
         return Ok(1);
     }
+    if files.is_empty() {
+        println!("PROCEDURE-DECLARATION: clean (not applicable: no file in the corpus — 0 procedure(s) to read)");
+        return Ok(0);
+    }
     let source = resolvers.as_ref().map_or("no command declared", |(_, v)| v.source.as_str());
     println!(
         "PROCEDURE-DECLARATION: clean ({} file(s); {} command procedure(s), {} steps procedure(s); {} judged by the path check, {} by the arm check ({}))",

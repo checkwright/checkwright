@@ -183,6 +183,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         println!("  help: a spec:/contract: directive and a free-prose <path>.md §<heading> citation each bind a site to the requirement that governs it — the binding is only live if it resolves. Fix the <path> (repo-relative, tracked) or the §<heading> to name the current target, or drop the § fragment for a file-only pointer; a § with no path must name a heading some governed file carries{}. A renamed heading updates every inbound pointer and citation in the same commit.", rename);
         return Ok(1);
     }
+    if scanned == 0 && manifests == 0 {
+        println!("SPEC-POINTER: clean (not applicable: no governed source and no manifest file — 0 pointer(s) to resolve)");
+        return Ok(0);
+    }
     let once = if title_once {
         ", no title carried twice in one file"
     } else {

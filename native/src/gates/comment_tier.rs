@@ -407,6 +407,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         println!("  help: code is the WHAT, its SPEC the WHY — lead the block with a bare 'spec: <SPEC> §<section>' pointer (or another roster directive), delete prose that restates the code or paraphrases the SPEC it points at, or tag '# comment-tier-exempt: <reason>' for a genuinely-local fact below SPEC altitude. A directive blesses only its own window (its line plus continuations up to CANON_KIT_COMMENT_RUN_CAP={} physical comment lines, blank '#' lines included); prose beyond the window re-anchors on its own directive, trims, or exempts. A 'restated collection total' is flagged inside a directive window too — a directive's blessing covers its own wording, never a pinned total: delete the count or cite the owning collection. Not-yet-swept components ride the COMMENT_TIER_WHITELIST with a '# until:' drain task.", cap);
         return Ok(1);
     }
+    if scanned == 0 {
+        println!("COMMENT-TIER: clean (not applicable: no governed source — 0 comment(s) to read)");
+        return Ok(0);
+    }
     println!(
         "COMMENT-TIER: clean ({} governed source(s); every full-line comment is a directive, rides a directive window, is exempt, or justifies a positional construct)",
         scanned
