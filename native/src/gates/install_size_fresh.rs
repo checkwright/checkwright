@@ -31,7 +31,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             page, blk.line, source
         );
         fresh::print_capped_diff(&blk.actual, &want);
-        println!("  help: regenerate — {}", super::door_command("--emit install-size --write").map_err(Fault::refused)?);
+        println!("  help: stage the commit's paths, then regenerate — {}", super::door_command("--emit install-size --write").map_err(Fault::refused)?);
         return Ok(1);
     }
     println!("INSTALL-SIZE-FRESH: clean ({} carries the figure {} derives)", page, source);
