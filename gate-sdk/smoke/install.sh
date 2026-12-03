@@ -60,6 +60,7 @@ check-action-run-path
 check-action-gh-repo
 check-action-permissions
 check-action-job-ref
+check-gate-sdk-clauses
 # spec: gate-sdk/SPEC.md §check-gate-substrate-parity — assertion I's own declaration
 # grammar (a sibling of §The install disposition's `# smoke-unregistered:`, on a second
 # roster): gate-sdk-owned subcommands this leg's minimal registry deliberately omits,
@@ -381,6 +382,50 @@ for t in a-unknown a-extra a-bare a-absent; do
 done
 [ "$(rrunner a-advisory)" = r3 ] || { echo "smoke(runner-class): the runner reader did not ignore the class token" >&2; rm -f "$rmap"; exit 1; }
 rm -f "$rmap"
+
+# spec: gate-sdk/SPEC.md §install-gate-sdk — the arm's round trip over a scratch agent file, bound through a per-invocation knob file since an indexed knob takes no environment override
+gs="$PWD/.tmp/practices-smoke"
+rm -rf "$gs"; mkdir -p "$gs"
+gs_out="$(mktemp -d)"
+printf '# Agent file\n\nThe consumer prose outside the markers.\n' > "$gs/AGENTS.md"
+cp "$gs/AGENTS.md" "$gs/AGENTS.md.pre"
+gs_bin="$( source "$SDK/lib/gate.sh" >/dev/null 2>&1; gate_native_bin_spelled )"
+gs_knobs() { printf 'GATE_SDK_CLAUSE_TARGETS[] = .tmp/practices-smoke/AGENTS.md\nGATE_SDK_PRACTICES_FILE = %s\n' "$1" > "$gs/gate-sdk.knobs"; }
+gs_arm() { GATE_SDK_KNOB_FILE="$gs/gate-sdk.knobs" bash "$SDK/bin/run-gates.sh" --install-gate-sdk "$@"; }
+gs_gate() { GATE_SDK_KNOB_FILE="$gs/gate-sdk.knobs" "$gs_bin" check-gate-sdk-clauses; }
+gs_fail() { echo "smoke(install-gate-sdk): $1" >&2; rm -rf "$gs" "$gs_out"; exit 1; }
+gs_knobs ""
+gs_arm >/dev/null 2>&1 && rc=0 || rc=$?
+[[ "$rc" -eq 2 ]] || gs_fail "an empty practices path: want exit 2, got $rc"
+cmp -s "$gs/AGENTS.md" "$gs/AGENTS.md.pre" || gs_fail "an empty practices path wrote the target"
+gs_knobs .tmp/practices-smoke/PRACTICES.md
+gs_arm >/dev/null || gs_fail "the first install failed"
+grep -qF '`.tmp/practices-smoke/PRACTICES.md`' "$gs/AGENTS.md" || gs_fail "the block does not carry the practices path"
+gs_gate > "$gs/red" && rc=0 || rc=$?
+[[ "$rc" -eq 1 ]] || gs_fail "an absent practices file: want exit 1, got $rc"
+grep -qF ".tmp/practices-smoke/PRACTICES.md: the practices file GATE_SDK_PRACTICES_FILE names no file (set in $gs/gate-sdk.knobs)" "$gs/red" ||
+    gs_fail "the red did not name the path and its knob file: $(cat "$gs/red")"
+cp "$SDK/templates/practices.md" "$gs/PRACTICES.md"
+gs_gate >/dev/null || gs_fail "the gate reds on an intact install whose practices file exists"
+cp "$gs/AGENTS.md" "$gs/AGENTS.md.once"
+gs_arm >/dev/null || gs_fail "the re-run failed"
+cmp -s "$gs/AGENTS.md" "$gs/AGENTS.md.once" || gs_fail "a re-run over unchanged input changed bytes"
+# spec: gate-sdk/SPEC.md §install-gate-sdk — an absolute path is rendered as written and checked as written
+cp "$SDK/templates/practices.md" "$gs_out/PRACTICES.md"
+gs_knobs "$gs_out/PRACTICES.md"
+gs_arm >/dev/null || gs_fail "the install over an absolute path failed"
+grep -qF "\`$gs_out/PRACTICES.md\`" "$gs/AGENTS.md" || gs_fail "the absolute path was not rendered as written"
+gs_gate >/dev/null || gs_fail "the gate reds on an absolute practices path that exists"
+# spec: gate-sdk/SPEC.md §The adopt-arm contract — a trim declared inside the block is carried by the re-run and reads green
+trim='<!-- gate-sdk-clause-trim: the smoke declines this clause here -->'
+awk -v t="$trim" '/^<!-- gate-sdk:practices:begin -->$/{print; print t; skip=1; next} /^<!-- gate-sdk:practices:end -->$/{skip=0} !skip' \
+    "$gs/AGENTS.md" > "$gs/trimmed" && mv "$gs/trimmed" "$gs/AGENTS.md"
+gs_arm >/dev/null || gs_fail "the re-run over a trim failed"
+grep -qxF "$trim" "$gs/AGENTS.md" || gs_fail "the re-run dropped the declared trim"
+gs_gate >/dev/null || gs_fail "the gate reds on a trimmed install"
+gs_arm --remove >/dev/null || gs_fail "the removal failed"
+cmp -s "$gs/AGENTS.md" "$gs/AGENTS.md.pre" || gs_fail "the removal did not restore the pre-install bytes"
+rm -rf "$gs" "$gs_out"
 
 # spec: gate-sdk/SPEC.md §Consumer smoke — the leg's last act: its graph artifact describes every vendored kit root, the tree the battery reads, so it is regenerated outside this leg's narrowing once the narrowed hook exercise above is done
 env -u GATE_SDK_KIT_DIRS bash "$SDK/bin/run-gates.sh" --emit graph > scripts/CHECK-GRAPH.html

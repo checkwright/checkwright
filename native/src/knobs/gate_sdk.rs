@@ -236,6 +236,8 @@ pub const KIT: Kit = Kit {
         Row::scalar("GATE_SDK_HOOK_PAGES_DIR", "").words(),
         Row::scalar("GATE_SDK_QUEUE_FILE", "TASK-QUEUE.md"),
         Row::scalar("GATE_SDK_AGENT_FILE", "CLAUDE.md"),
+        Row::indexed("GATE_SDK_CLAUSE_TARGETS", &[]),
+        Row::scalar("GATE_SDK_PRACTICES_FILE", ""),
         Row::scalar("GATE_SDK_REGISTRY_DOC", "README.md"),
         Row::scalar("GATE_SDK_RUNNER_DOC", "README.md"),
         Row::scalar("GATE_SDK_ENFORCE_SCAN_DIR", "."),

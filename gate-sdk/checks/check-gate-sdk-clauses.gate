@@ -1,0 +1,3 @@
+# graph: couples=knob:GATE_SDK_CLAUSE_TARGETS,knob:GATE_SDK_PRACTICES_FILE,kit:templates/clauses.md dir=one valve=none tier=precommit
+# install: zero-config
+# spec: gate-sdk/SPEC.md §install-gate-sdk — every gate-sdk clause block in a declared target holds its rendered clause or a trim with a reason, and the practices file it points at exists

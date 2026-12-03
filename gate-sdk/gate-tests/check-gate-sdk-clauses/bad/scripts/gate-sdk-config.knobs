@@ -1,0 +1,4 @@
+# spec: gate-sdk/SPEC.md §install-gate-sdk — the case binds two targets and a practices path naming no file
+GATE_SDK_CLAUSE_TARGETS[] = AGENTS.md
+GATE_SDK_CLAUSE_TARGETS[] = agents/worker.md
+GATE_SDK_PRACTICES_FILE = PRACTICES.md

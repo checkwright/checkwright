@@ -46,6 +46,7 @@ pub mod fence_run;
 pub mod gate_assertions;
 pub mod gate_exemption_tasks;
 pub mod gate_fail_closed;
+pub mod gate_sdk_clauses;
 pub mod gate_binary_fresh;
 pub mod gate_substrate_parity;
 pub mod gate_fixture_coverage;
@@ -2335,6 +2336,16 @@ pub const REGISTRY: &[GateEntry] = &[
         &[],
         &["DELEGATION_KIT_CLAUSE_TARGETS", "GATE_SDK_TMP_DIR", "GATE_SDK_KIT_DIRS"],
         "delegation-kit",
+        &[],
+    ),
+    // spec: gate-sdk/SPEC.md §install-gate-sdk — the targets are a knob's named files, the clause
+    // source one kit file and the practices path one knob, so nothing is walked
+    (
+        "check-gate-sdk-clauses",
+        gate_sdk_clauses::run,
+        &[],
+        &["GATE_SDK_CLAUSE_TARGETS", "GATE_SDK_PRACTICES_FILE", "GATE_SDK_KIT_DIRS"],
+        "gate-sdk",
         &[],
     ),
     // spec: gate-sdk/SPEC.md §The first cohort, and the rule that selects the next — the two

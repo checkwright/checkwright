@@ -1,0 +1,2 @@
+AGENTS.md:3: clause 'practices' differs from its rendering
+PRACTICES.md: the practices file GATE_SDK_PRACTICES_FILE names no file (set in scripts/gate-sdk-config.knobs)

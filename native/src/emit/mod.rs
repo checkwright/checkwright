@@ -37,6 +37,7 @@ pub mod graph;
 pub mod import_gate_run;
 pub mod install_delegation;
 pub mod install_evidence;
+pub mod install_gate_sdk;
 pub mod install_hooks;
 pub mod install_lifecycle;
 pub mod install_size;
@@ -1070,6 +1071,13 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         "--install-delegation",
         Arm::Run(install_delegation::run),
         install_delegation::KNOBS,
+    ),
+    // spec: gate-sdk/SPEC.md §install-gate-sdk — a member of the adopt-arm contract, an `Arm::Run`
+    // reading its target knob and the practices path its one clause carries
+    (
+        "--install-gate-sdk",
+        Arm::Run(install_gate_sdk::run),
+        install_gate_sdk::KNOBS,
     ),
     // spec: gate-sdk/SPEC.md §install-hooks — an `Arm::Run` because `check-identity`'s 1 surfaces
     // through this member's own status; it also declines the `--install <op>` family, whose

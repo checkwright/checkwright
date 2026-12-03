@@ -57,8 +57,9 @@ pub fn roster(source: &str, text: &str) -> Result<Vec<Clause>, String> {
 }
 
 // spec: gate-sdk/SPEC.md §The adopt-arm contract — one render for the arm and the gate: each
-// `@<KNOB>@` the declared roster names takes the knob's value, and any other is refused
-pub fn render(body: &str, values: &[(String, String)]) -> Result<String, String> {
+// `@<KNOB>@` the declared roster names takes the knob's value, an undeclared one is input, and a
+// knob resolving empty is refused, since its block would be missing its value
+pub fn render(body: &str, values: &[(String, String)]) -> Result<String, Fault> {
     let mut out = String::new();
     let mut rest = body;
     while let Some(at) = rest.find('@') {
@@ -72,7 +73,10 @@ pub fn render(body: &str, values: &[(String, String)]) -> Result<String, String>
                 let (_, v) = values
                     .iter()
                     .find(|(k, _)| k == t)
-                    .ok_or_else(|| format!("token @{}@ names no knob the arm declares", t))?;
+                    .ok_or_else(|| Fault::input(format!("token @{}@ names no knob the arm declares", t)))?;
+                if v.is_empty() {
+                    return Err(Fault::refused(format!("token @{0}@ cannot render: {0} is empty — set it in your knob file", t)));
+                }
                 out.push_str(v);
                 rest = &after[t.len() + 1..];
             }
@@ -156,7 +160,7 @@ pub fn rendered(kit: &str, rel: &str, tokens: &[&str]) -> Result<Vec<Clause>, Fa
     }
     let mut out = roster(&name, &text).map_err(Fault::input)?;
     for c in &mut out {
-        c.body = render(&c.body, &values).map_err(|e| Fault::input(format!("{}: clause '{}': {}", name, c.name, e)))?;
+        c.body = render(&c.body, &values).map_err(|e| e.prefixed(&format!("{}: clause '{}'", name, c.name)))?;
     }
     Ok(out)
 }
@@ -376,6 +380,99 @@ pub fn parity(kit: &str, target: &str, text: &str, clauses: &[Clause]) -> (Vec<S
     (findings, held, trims)
 }
 
+// spec: gate-sdk/SPEC.md §The adopt-arm contract — one member's four names, which its arm and its
+// parity gate both read
+pub struct Member {
+    pub kit: &'static str,
+    pub source: &'static str,
+    pub targets: &'static str,
+    pub tokens: &'static [&'static str],
+}
+
+impl Member {
+    // spec: gate-sdk/SPEC.md §The adopt-arm contract — `--install-<kit> [--clauses <name>[,<name>…]]
+    // [--remove]`
+    pub fn arm(&self, args: &[String]) -> Result<Vec<String>, Fault> {
+        let (mut removing, mut picked): (bool, Option<String>) = (false, None);
+        let mut it = args.iter();
+        while let Some(a) = it.next() {
+            match a.as_str() {
+                "--remove" => removing = true,
+                "--clauses" => {
+                    picked =
+                        Some(it.next().cloned().ok_or_else(|| Fault::usage("--clauses takes a comma-separated clause list"))?)
+                }
+                other => return Err(Fault::usage(format!("unknown argument: {}", other))),
+            }
+        }
+        let clauses = rendered(self.kit, self.source, self.tokens)?;
+        let names = select(&clauses, picked.as_deref())?;
+        let targets = targets(self.targets)?;
+        if targets.is_empty() {
+            return Err(Fault::refused(format!("no target declared — set {} to the files the clauses go into", self.targets)));
+        }
+        if removing {
+            let narrowed = picked.as_ref().map(|_| names.as_slice());
+            return Ok(remove(self.kit, &targets, narrowed)?
+                .into_iter()
+                .filter(|(_, n)| *n > 0)
+                .map(|(t, n)| format!("removed {} clause block(s) from {}", n, t))
+                .collect());
+        }
+        Ok(install(self.kit, &targets, &clauses, &names)?
+            .into_iter()
+            .map(|w| format!("wrote {} clause block(s) into {} ({} appended, {} trim(s) carried)", w.blocks, w.target, w.appended, w.trims))
+            .collect())
+    }
+
+    pub fn run(&self, verb: &str, args: &[String]) -> i32 {
+        match self.arm(args) {
+            Ok(lines) => {
+                for l in &lines {
+                    println!("{}: {}", verb, l);
+                }
+                0
+            }
+            Err(e) => {
+                eprintln!("{}: {}", verb, e);
+                e.status()
+            }
+        }
+    }
+
+    // spec: gate-sdk/SPEC.md §The adopt-arm contract — the parity gate's walk over declared targets:
+    // an absent target outside the tree is held on the machine that has it, an absent one inside
+    // names nothing
+    pub fn parity(&self, targets: &[String]) -> Result<Parity, Fault> {
+        let clauses = rendered(self.kit, self.source, self.tokens)?;
+        let mut p = Parity { findings: Vec::new(), read: 0, held: 0, trims: 0, unreachable: 0 };
+        for t in targets {
+            if !Path::new(t).is_file() {
+                if outside(t) {
+                    p.unreachable += 1;
+                    continue;
+                }
+                return Err(Fault::refused(format!("target not found: {} ({} names nothing)", t, self.targets)));
+            }
+            let bytes = std::fs::read(t).map_err(|e| Fault::input(format!("cannot read {}: {}", t, e)))?;
+            let (f, h, tr) = parity(self.kit, t, &String::from_utf8_lossy(&bytes), &clauses);
+            p.findings.extend(f);
+            p.held += h;
+            p.trims += tr;
+            p.read += 1;
+        }
+        Ok(p)
+    }
+}
+
+pub struct Parity {
+    pub findings: Vec<String>,
+    pub read: usize,
+    pub held: usize,
+    pub trims: usize,
+    pub unreachable: usize,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -414,8 +511,18 @@ Keep going.
     fn a_declared_token_renders_an_undeclared_one_refuses_and_a_bare_at_stays() {
         let v = vec![("TMP_DIR".to_string(), "scratch".to_string())];
         assert_eq!(render("to `@TMP_DIR@/` and a@b", &v).expect("renders"), "to `scratch/` and a@b");
-        assert!(render("@OTHER_KNOB@", &v).expect_err("refused").contains("@OTHER_KNOB@"));
+        let undeclared = render("@OTHER_KNOB@", &v).expect_err("refused");
+        assert!(undeclared.to_string().contains("@OTHER_KNOB@") && undeclared.status() == 3);
         assert_eq!(render("mail me @ noon @", &v).expect("renders"), "mail me @ noon @");
+    }
+
+    #[test]
+    fn a_token_whose_knob_resolves_empty_is_refused_at_exit_2_naming_the_knob() {
+        let v = vec![("PRACTICES_FILE".to_string(), String::new()), ("TMP_DIR".to_string(), "scratch".to_string())];
+        let empty = render("read @PRACTICES_FILE@ first", &v).expect_err("refused");
+        assert_eq!(empty.status(), 2);
+        assert!(empty.to_string().contains("PRACTICES_FILE is empty"), "{}", empty);
+        assert_eq!(render("to `@TMP_DIR@/`", &v).expect("an unused empty knob refuses nothing"), "to `scratch/`");
     }
 
     #[test]

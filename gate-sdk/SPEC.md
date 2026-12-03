@@ -71,6 +71,8 @@ The kit set defaults to gate-sdk plus every sibling directory holding a `checks/
 
 - `GATE_SDK_QUEUE_FILE` (default `TASK-QUEUE.md`): a compiled member valving the queue out of its corpus declares this knob.
 - `GATE_SDK_AGENT_FILE` (default `CLAUDE.md`): the always-loaded agent file a consumer's harness reads. Set it to `AGENTS.md` under an agent-file harness, and `check-root-tiering`'s built-in allowlist accepts that file at root.
+- `GATE_SDK_CLAUSE_TARGETS` (array, default empty): the files `--install-gate-sdk` writes its clause blocks into and `check-gate-sdk-clauses` reads (§install-gate-sdk), each repo-root-relative or absolute.
+- `GATE_SDK_PRACTICES_FILE` (default empty): the practices file the `practices` clause points at, rendered as written (§install-gate-sdk). Empty refuses the clause.
 - `GATE_SDK_ENFORCEMENT_FILE` (default `docs/enforcement.md`): the committed enforcement-map page §check-enforcement-fresh compares; an explicit positional still wins.
 - `GATE_SDK_ENFORCE_SCAN_DIR` (default `.`): the enforcement map's monitor-marker scan root (§enforcement-map).
 - `GATE_SDK_HOOK_PAGES_DIR` (default **empty**): a word list of the directories holding hook-arm pages, each relative to the work-tree top, whose knob blocks `--emit hook-knobs` writes and §check-hook-knobs-fresh holds. Empty is the off member: the arm and the gate govern no page. It is a word list rather than a scalar so that the gate's rooted `# graph:` token expands an empty value to no root (§The `# graph:` manifest).
@@ -2444,7 +2446,7 @@ It has no gate surface of its own and is exercised end-to-end wherever an instal
 An **adopt arm** writes a kit's adoption text into a consumer's instruction surfaces as marked blocks, so no adopter hand-maintains it. Every member keeps to this contract, and the shared half is `native/src/adopt.rs`, riding §lib/inject.sh.
 
 - **The clause source is vendored text.** The kit ships one file whose `## <clause>` sections are its clauses, each body the clause verbatim. The clause roster is derived from those headings and never listed elsewhere. A clause name is `[a-z0-9-]`.
-- **Tokens are rendered, never hand-filled.** A clause body may carry `@<KNOB>@` for a knob the arm's declared roster names, which may be another kit's (delegation-kit's one token is gate-sdk's `GATE_SDK_TMP_DIR`). The arm and the gate render it with one function, so a consumer's value reaches both.
+- **Tokens are rendered, never hand-filled.** A clause body may carry `@<KNOB>@` for a knob the arm's declared roster names, which may be another kit's (delegation-kit's one token is gate-sdk's `GATE_SDK_TMP_DIR`). The arm and the gate render it with one function, so a consumer's value reaches both. A token whose knob resolves empty cannot render: the one render refuses at exit 2 naming the knob, so the arm writes nothing and the gate, once a target is declared, reads the refusal rather than a block missing its path.
 - **One block per clause per target**, bounded by `<!-- <kit>:<clause>:begin -->` and `<!-- <kit>:<clause>:end -->`. A re-run replaces each block where it stands and appends a missing one, so re-running never duplicates and unchanged input is byte-identical output.
 - **The declared trim is the whole block.** A block whose content is exactly `<!-- <kit>-clause-trim: <reason> -->`, the reason non-empty, is carried verbatim by every re-run. So a target can decline one clause and keep it declined. A selected clause is otherwise rendered fresh, and an edit inside a block is reverted. Everything outside the markers is the consumer's.
 - **Targets come from the kit's knob.** It is an array of paths, repo-root-relative or absolute, expanded by nothing. An absolute path outside the tree is admitted: a user-level agent definition is a real target.
@@ -2458,6 +2460,21 @@ An **adopt arm** writes a kit's adoption text into a consumer's instruction surf
 
 - **Two kinds of step are not instruction text.** Creating a file the adopter then owns, such as a skill's binding shim, is held by that file's own gates. An edit to harness settings is a permission surface the adopter applies.
 - **No gate holds the criterion.** Telling an instruction step from a description is a judgment. A gate matching a README's wording would be the noisy gate Enforcement-first warns against.
+
+### install-gate-sdk
+
+`--install-gate-sdk [--clauses <name>[,<name>…]] [--remove]` is gate-sdk's adopt arm, on §The adopt-arm contract. It is an `Arm::Run` whose clause source is `templates/clauses.md`, whose marker kit name is `gate-sdk`, and whose targets are `GATE_SDK_CLAUSE_TARGETS`. Its declared roster is the knobs it reads (§The non-gate arm).
+
+**Its one clause, `practices`,** points an agent file at the adopter's practices file, the file every one of the adopter's projects follows. The clause renders `GATE_SDK_PRACTICES_FILE` as that file's path. It tells the reader to read the file before a session's first edit, and that the project's own agent file wins where the two disagree. A local rule is narrower than a shared one, so a project can depart from a practice without editing the file the others read.
+
+**The template.** `templates/practices.md` is the file an adopter copies to the path the knob names. It holds a title, one paragraph saying what the file is for, the authoring rules (one practice per bullet with its grounds, and a practice a gate already enforces cited by that gate rather than restated), and an empty `## Practices` heading. The arm never writes the practices file, which is the adopter's content, as the contract never mints a target.
+
+**`check-gate-sdk-clauses`** is its parity gate, on the contract's terms. `tier=precommit`; it couples `knob:GATE_SDK_CLAUSE_TARGETS`, `knob:GATE_SDK_PRACTICES_FILE` and the clause file. `install: zero-config`, since with no target declared it reads clean before it renders.
+
+- **A declared target's practices file must exist.** With at least one target declared, the gate also reds when `GATE_SDK_PRACTICES_FILE` names a file that is absent or zero bytes, since the block would tell the agent to read a dangling path. The red names the path and the knob file that set it. A repo-relative path is resolved against the repo root, and an absolute path is checked as written, on the host that declares it. An empty value stays the render's exit-2 refusal, which this check does not change.
+- **The path may be absolute.** A practices file shared across projects often lives outside every repository. The path is rendered as written, never resolved, so a repo-relative path stays one.
+- **Honest limit, where the knob is set.** An absolute path names one host's file. A tracked agent file carrying it publishes the path and points at nothing on another host. So the knob goes in the knob file that holds the targets carrying its block: the tracked file for a repo-relative path and in-tree targets, the `.local` overlay for an absolute path and user-level targets. A host without the overlay then declares no target and renders nothing, and the existence check never runs there.
+- **Honest limit, removal.** `uninstall` leaves these blocks, since `init` never wrote them (installer/SPEC.md §uninstall). A consumer removing the kit runs `--install-gate-sdk --remove` first.
 
 ### lib/declaration.sh
 

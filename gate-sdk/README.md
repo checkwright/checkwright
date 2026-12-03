@@ -12,7 +12,7 @@ A **gate** is a small program checking one invariant across one or more governed
 - the `--install-hooks` arm — places the `pre-commit` and `commit-msg` hooks in a clone, each the gate binary under the hook's name, which git starts with no shell; what a hook runs is read at commit from per-gate `# graph:` coupling manifests (`tier=precommit` vs `tier=commit-msg`), so adding a gate to a hook is manifest-only and hook membership cannot drift. A manifest's trigger reach is read with `--for`, never off the field ([SPEC.md §Reading a `couples=` field's reach](SPEC.md#reading-a-couples-fields-reach)).
 - `bin/build-native.sh` — the one spelling of the crate build for the binary substrate: resolves the crate from `GATE_SDK_NATIVE_CRATE`, passes trailing arguments to cargo (so a per-target build reuses it), and returns cargo's own exit code. Every reader of that command cites this script rather than copying it.
 - `checks/` — the meta-gates that hold the family to its own standard: ShellCheck self-lint, the output contract, the fail-closed contract, fixture coverage, SPEC↔code assertion coupling, exemption-list hygiene, and manifest / graph-artifact freshness (`check-graph`).
-- `templates/check-skeleton.sh` — the copy-paste skeleton a new gate starts from; `templates/gates-workflow.yml` — the CI workflow a consumer copies to `.github/workflows/gates.yml`; `templates/adopt.md` — the walk an agent follows after `init`: knobs fitted to your layout, first reds triaged.
+- `templates/check-skeleton.sh` — the copy-paste skeleton a new gate starts from; `templates/gates-workflow.yml` — the CI workflow a consumer copies to `.github/workflows/gates.yml`; `templates/adopt.md` — the walk an agent follows after `init`: knobs fitted to your layout, first reds triaged; `templates/practices.md` — the practices file your agent files point at ([A practices file](#a-practices-file)).
 
 Enforcement runs in three concentric tiers, each an outer backstop for the one inside it: the `pre-commit` hook, the local and bypassable inner tier; `run-gates.sh`'s pre-push full battery, whole-tree before the work leaves the machine; and the CI workflow, the server-side backstop that catches a `--no-verify` or a clone that never opted in. Only CI is a guarantee — see [SPEC.md §Enforcement tiers](SPEC.md#enforcement-tiers) for the full definition, including the deferred hosted-attestation rung beyond these three (so CI cannot be edited away in the same change) that is out of scope here.
 
@@ -56,6 +56,10 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 ```
 
 Write your first gate by copying `gate-sdk/templates/check-skeleton.sh` to `scripts/check-<area>.sh`, editing it, adding `check-<area>` to `scripts/gates.list`, and shipping a `scripts/gate-tests/check-<area>/{good,bad}/` fixture pair. To write it in PowerShell, write a `scripts/check-<area>.gate` descriptor whose `# exec: check-<area>.ps1` line names the script `scripts/check-<area>.ps1` beside it, and set `GATE_SDK_POWERSHELL`; or let the `# exec:` line name a program you build, with no extension, such as a gate written in Rust ([SPEC.md §The gate-authoring surface](SPEC.md#the-gate-authoring-surface)). The meta-gates will hold you to the rest.
+
+## A practices file
+
+Practices that hold in every one of your projects live once, in a practices file each project's agent file points at. Copy `gate-sdk/templates/practices.md` to where you keep it, set `GATE_SDK_PRACTICES_FILE` to its path, name each agent file that should point at it in one `GATE_SDK_CLAUSE_TARGETS[] = <path>` element, then run the gate binary with `--install-gate-sdk`. It writes the `practices` clause of `templates/clauses.md` as a marked block, and `check-gate-sdk-clauses` holds the block and the file it names. An absolute path names one host's file, so set it, and the targets carrying it, in the gitignored `.local` overlay ([SPEC.md §install-gate-sdk](SPEC.md#install-gate-sdk)).
 
 ## Gates
 
@@ -111,6 +115,7 @@ check-portability-floor
 check-projection-roster
 check-template-copy-parity
 check-template-registry-parity
+check-gate-sdk-clauses
 ```
 <!-- gate-roster:end -->
 
