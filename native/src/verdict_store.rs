@@ -42,6 +42,12 @@ fn fields(p: &Provenance) -> Result<(&str, &str, &str), (&'static str, &'static 
     Ok((tree, version, set))
 }
 
+// spec: gate-sdk/SPEC.md §run-gates — the records knob resolves empty, so the message gates judged
+// nothing outside the tree id; a knob that cannot resolve counts as set
+pub fn records_unset() -> bool {
+    crate::walk::knob_scalar(crate::gates::commit_msg::RECORDS_KNOB).is_ok_and(|v| v.trim().is_empty())
+}
+
 fn key(p: &Provenance) -> Option<String> {
     fields(p).ok().map(|(tree, version, set)| file_name(tree, version, set))
 }
@@ -53,7 +59,7 @@ pub fn steady(before: &Provenance, after: &Provenance) -> bool {
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — a run is kept only where its scope is the registry, it judged
-// (`pass` or `fail`), and its provenance carries all three key fields
+// (`pass` or `fail`), and its provenance carries all three key fields; the runner asks `records_unset`
 pub fn entry(scope: Scope, status: i32, p: &Provenance) -> Option<(String, String)> {
     let verdict = match status {
         0 => "pass",

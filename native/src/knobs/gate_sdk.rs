@@ -300,6 +300,7 @@ pub const KIT: Kit = Kit {
         Row::derived("GATE_SDK_MSG_PATTERN_FILES", Shape::Scalar, msg_pattern_files, GATES).empty_takes_default().words(),
         Row::derived("GATE_SDK_MSG_PATTERN_FILES_LOCAL", Shape::Scalar, msg_pattern_files_local, GATES)
             .empty_takes_default().words(),
+        Row::scalar("GATE_SDK_COMMIT_MSG_RECORDS", ""),
         Row::derived("GATE_SDK_DENY_TERMS", Shape::Scalar, deny_terms, GATES).empty_takes_default().words(),
         Row::scalar("GATE_SDK_STRINGS_FILES", "").empty_takes_default().words(),
         Row::derived("GATE_SDK_STRINGS_SHAPES", Shape::Scalar, strings_shapes, GATES).empty_takes_default().words(),

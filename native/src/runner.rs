@@ -1491,8 +1491,8 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
         }
     }
     // spec: gate-sdk/SPEC.md §run-gates — the store follows the log, keeping a judged registry run
-    // whose key did not move while its members ran
-    if let (Some(dir), Some(provenance)) = (&store, &provenance) {
+    // whose key did not move while its members ran and that judged no message records
+    if let (Some(dir), Some(provenance), true) = (&store, &provenance, crate::verdict_store::records_unset()) {
         if let Some((name, body)) = crate::verdict_store::entry(scope, code, provenance) {
             if !before.as_ref().is_some_and(|b| crate::verdict_store::steady(b, provenance)) {
                 let _ = writeln!(w, "verdict store: the tree or the gate set moved while members ran; nothing stored");

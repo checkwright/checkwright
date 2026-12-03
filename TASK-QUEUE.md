@@ -20,16 +20,6 @@
 
 ## New Features
 
-### commit-msg-historyless-records
-
-[spec: SPEC-message-records.md]
-
-`check-commit-msg` and `check-commit-subject` judge only a hook message file or a `--range` git resolves, so a `--run` battery over a parentless or exported tree judges nothing. Adopter-asked. Distinct from [fixture-suites-never-run-history-less](#fixture-suites-never-run-history-less), which is about the fixture legs, not the message gates' corpus.
-
-**Deliverable:** feature: a knob naming a host-written file of NUL-separated `<sha>` newline `<message>` records, read by both gates (the width-only form included) in a plain `--run`, records reported in the range mode's redacted form.
-
-**Cost while deferred:** a host that exports trees before gating them checks no message. About half a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `historyless`, `history-less`, `message records` in this file and the disposed-findings record, [fixture-suites-never-run-history-less](#fixture-suites-never-run-history-less) (distinct, above); owner gate-sdk/SPEC.md §check-commit-msg.
-
 ### msg-patterns-exceptions-scopes
 
 [spec: SPEC-rule-attributes.md]
@@ -1148,4 +1138,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 - commit-subject-width-only
 - commit-trailer-block-ban
+- commit-msg-historyless-records
 

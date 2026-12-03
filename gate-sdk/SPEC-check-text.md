@@ -4,7 +4,7 @@ Pairs `check-text-shape-arm`. No arm judges arbitrary text against a shape list,
 
 **What the tree does today**, each bullet with the probe that settled it:
 
-- A 272-character title passes everything a consumer can run on it today. Probe: `git grep -n -e "max length" -e "shape list" -- gate-sdk/SPEC.md` finds no arm judging a caller's text. The message gates judge a commit message, a range or (gate-sdk/SPEC-message-records.md) a records file, never a text a caller names.
+- A 272-character title passes everything a consumer can run on it today. Probe: `git grep -n -e "max length" -e "shape list" -- gate-sdk/SPEC.md` finds no arm judging a caller's text. The message gates judge a commit message, a range or (gate-sdk/SPEC.md §check-commit-msg) a records file, never a text a caller names.
 - A gate subcommand runs with no repository. `native/src/main.rs` dispatches `checkwright-gates <gate> …` through `gates::lookup` with no toplevel lookup. `bin/run-gates.sh` exits 2 outside a repository, so the outside-a-clone form is the binary's direct form (docs/binary-only.md, *Running one gate*).
 - The class grammar `[A-Z][A-Z0-9_-]*` refuses the id `title-shape`. Probe: §The deny-term list, which takes the §Output contract's class grammar for `# rule:` ids.
 - The binary-only recipe already has a hermetic oracle outside any checkout. `gate-sdk/gate-tests/binary-only-recipe.test.sh` runs the binary under `env -i` with `GIT_CEILING_DIRECTORIES` set to its scratch directory.

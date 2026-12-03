@@ -145,6 +145,77 @@ fn range_hits(commits: &[Commit], compiled: &[Ere]) -> Vec<String> {
     hits
 }
 
+pub(crate) const RECORDS_KNOB: &str = "GATE_SDK_COMMIT_MSG_RECORDS";
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — the records a no-argument run judges: `None` while
+// the knob is empty, else the file as named and its records, each cut to the range mode's
+// abbreviated name; `Err` carries the exit its diagnostic already printed
+pub(super) fn read_records(gate: &str, label: &str) -> Result<Option<(String, Vec<Commit>)>, i32> {
+    let named = walk::knob_scalar(RECORDS_KNOB).map_err(|e| {
+        eprintln!("{}: {}", gate, e);
+        exit::REFUSED
+    })?;
+    let named = named.trim();
+    if named.is_empty() {
+        return Ok(None);
+    }
+    let path = if walk::host_absolute(named) {
+        std::path::PathBuf::from(named)
+    } else {
+        match walk::toplevel_opt() {
+            Ok(Some(top)) => Path::new(&top).join(named),
+            Ok(None) => std::path::PathBuf::from(named),
+            Err(e) => {
+                eprintln!("{}: {}", gate, e);
+                eprintln!("{}: {}", label, fresh::fail_closed("git", Some(exit::INPUT)));
+                return Err(exit::INPUT);
+            }
+        }
+    };
+    if !path.is_file() {
+        eprintln!("{}: {} names a records file that is not there: {}", gate, RECORDS_KNOB, named);
+        return Err(exit::REFUSED);
+    }
+    let bytes = std::fs::read(&path).map_err(|e| {
+        eprintln!(
+            "{}: cannot read the records file {} ({}) — the check could not run; treating as failure (not clean)",
+            gate, named, e
+        );
+        exit::INPUT
+    })?;
+    let text = String::from_utf8_lossy(&bytes);
+    match parse_records(&text) {
+        Ok(records) => Ok(Some((named.to_string(), records))),
+        Err(n) => {
+            eprintln!(
+                "{}: {}: record {} does not open with a sha of 4 to 64 lowercase hex digits and a line feed",
+                gate, named, n
+            );
+            Err(exit::REFUSED)
+        }
+    }
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — `git log -z --format=%H%n%B`'s bytes: NUL-separated
+// records of a sha, a line feed and the message, a trailing NUL or line feed allowed; `Err` is the
+// 1-based ordinal of the first record whose sha is malformed
+fn parse_records(text: &str) -> Result<Vec<Commit>, usize> {
+    let mut pieces: Vec<&str> = text.split('\0').collect();
+    if pieces.last().is_some_and(|p| p.is_empty() || *p == "\n") {
+        pieces.pop();
+    }
+    let mut out = Vec::new();
+    for (i, piece) in pieces.iter().enumerate() {
+        let Some((sha, message)) = piece.split_once('\n') else { return Err(i + 1) };
+        let shaped = (4..=64).contains(&sha.len()) && sha.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'));
+        if !shaped {
+            return Err(i + 1);
+        }
+        out.push(Commit { short: sha[..sha.len().min(7)].to_string(), message: message.to_string() });
+    }
+    Ok(out)
+}
+
 fn run_range(args: &[String]) -> i32 {
     let range = match range_value("check-commit-msg", args) {
         Ok(r) => r,
@@ -162,6 +233,26 @@ fn run_range(args: &[String]) -> i32 {
         println!("COMMIT-MSG: clean (not applicable: 0 commits in {})", range);
         return 0;
     }
+    judge_commits(&commits, range, &compiled)
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — the no-argument run under the records knob, each
+// record judged as the range mode judges a commit
+fn run_records(file: &str, commits: &[Commit]) -> i32 {
+    if commits.is_empty() {
+        println!("COMMIT-MSG: clean (not applicable: 0 records in {})", file);
+        return 0;
+    }
+    let compiled = match load_patterns(&[]) {
+        Ok(c) => c,
+        Err(code) => return code,
+    };
+    judge_commits(commits, file, &compiled)
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — the range mode's judgment of a commit list, which
+// `source` names in its lines
+fn judge_commits(commits: &[Commit], source: &str, compiled: &[Ere]) -> i32 {
     if compiled.is_empty() {
         println!(
             "COMMIT-MSG: clean (not applicable: 0 banned pattern(s) configured; {} commit message(s) unchecked)",
@@ -169,9 +260,9 @@ fn run_range(args: &[String]) -> i32 {
         );
         return 0;
     }
-    let hits = range_hits(&commits, &compiled);
+    let hits = range_hits(commits, compiled);
     if !hits.is_empty() {
-        println!("check-commit-msg: a commit message in {} matches a banned pattern (leaked local/private term):", range);
+        println!("check-commit-msg: a commit message in {} matches a banned pattern (leaked local/private term):", source);
         for h in &hits {
             println!("{}", h);
         }
@@ -183,7 +274,7 @@ fn run_range(args: &[String]) -> i32 {
     println!(
         "COMMIT-MSG: clean ({} commit message(s) in {} match none of {} banned pattern(s))",
         commits.len(),
-        range,
+        source,
         compiled.len()
     );
     0
@@ -239,9 +330,14 @@ pub fn run(args: &[String]) -> i32 {
     if args.first().map(String::as_str) == Some(RANGE_FLAG) {
         return run_range(&args[1..]);
     }
-    // spec: gate-sdk/SPEC.md §check-commit-msg — no-arg is a clean skip: the message is not a
-    // whole-tree surface, and the history scan is the range mode's
+    // spec: gate-sdk/SPEC.md §check-commit-msg — no-arg is a clean skip unless the records knob
+    // names a file: the message is not a whole-tree surface, and the history scan is the range mode's
     let Some(msg) = args.first() else {
+        match read_records("check-commit-msg", "COMMIT-MSG") {
+            Ok(Some((file, commits))) => return run_records(&file, &commits),
+            Ok(None) => {}
+            Err(code) => return code,
+        }
         println!("COMMIT-MSG: clean (not applicable: no message file argument — the commit-msg hook surface is not a whole-tree target; skipped)");
         return 0;
     };
@@ -326,6 +422,22 @@ mod tests {
         assert_eq!(range_value("g", &[]), Err(exit::REFUSED));
         assert_eq!(range_value("g", &["-x".to_string()]), Err(exit::REFUSED));
         assert_eq!(range_value("g", &["a..b".to_string()]), Ok("a..b"));
+    }
+
+    // spec: gate-sdk/SPEC.md §check-commit-msg — the records file is `git log -z --format=%H%n%B`'s
+    // bytes, each sha cut to seven digits, and a malformed sha is refused by its ordinal
+    #[test]
+    fn records_parse_as_git_log_writes_them() {
+        let sha = "0123456789abcdef0123456789abcdef01234567";
+        let recs = parse_records(&format!("{}\nfix: a\n\nbody\n\0abcd\nfeat: b\n\0", sha)).unwrap();
+        assert_eq!(recs.len(), 2);
+        assert_eq!((recs[0].short.as_str(), recs[0].message.as_str()), ("0123456", "fix: a\n\nbody\n"));
+        assert_eq!(recs[1].short, "abcd");
+        assert_eq!(parse_records("").unwrap().len(), 0);
+        assert_eq!(parse_records("abcd\nx\n\0\n").unwrap().len(), 1);
+        assert_eq!(parse_records("abcd\nx\0ABCD\ny").err(), Some(2));
+        assert_eq!(parse_records("abc\nx").err(), Some(1));
+        assert_eq!(parse_records("abcd").err(), Some(1));
     }
 
     // spec: gate-sdk/SPEC.md §The POSIX ERE matcher — the live pattern shapes this gate ships

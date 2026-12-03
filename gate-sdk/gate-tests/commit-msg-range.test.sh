@@ -96,6 +96,52 @@ grep -qF "Reviewed-by" <<<"$out" && { echo "  FAIL [trailer no-echo]: the record
 out="$(run_in_repo check-commit-subject --range HEAD~1..HEAD)"
 expect "subject trailers any" 0 "$out" "clean (1 "
 
+# --- the records knob: a tree with no history, judged through a battery run ---
+# The acceptance case: in a tree with no history, `--run --only check-commit-msg`, with the knob
+# naming a message that carries a banned pattern, yields a finding.
+hrepo="$tmp/hrepo" hgates="$tmp/hgates"
+mkdir -p "$hrepo" "$hgates"
+git -C "$hrepo" init -q
+printf '%s
+' check-commit-msg check-commit-subject > "$hgates/gates.list"
+rsha=0123456789abcdef0123456789abcdef01234567
+printf '%s
+fix: carry a body
+
+this line leaks leak-42 into history
+\0' "$rsha" > "$tmp/records.bin"
+run_history_free() {  # $1=gate  $2=records file; prints the battery output, then its exit on the last line
+    local out rc
+    out="$(cd "$hrepo" && env GATE_SDK_GATES_DIR="$hgates" GATE_SDK_KIT_DIRS="$DIR" GATE_SDK_TMP_DIR="$tmp/htmp" \
+        GATE_SDK_MSG_PATTERN_FILES="$tmp/patterns.list" GATE_SDK_COMMIT_MSG_RECORDS="$2" \
+        GATE_SDK_COMMIT_SUBJECT_GRAMMAR=off GATE_SDK_COMMIT_SUBJECT_WIDTH=10 \
+        bash "$DIR/bin/run-gates.sh" --run --only "$1" 2>&1)"; rc=$?
+    printf '%s
+%s
+' "$out" "$rc"
+}
+out="$(run_history_free check-commit-msg "$tmp/records.bin")"
+expect "records msg finding" 1 "$out" "0123456:3: pattern 2"
+grep -qF 'leak-42' <<<"$out" && { echo "  FAIL [records no-echo]: the record printed the matched text: $out"; fails=$((fails + 1)); }
+out="$(run_history_free check-commit-subject "$tmp/records.bin")"
+expect "records subject width" 1 "$out" "0123456:1: 17 characters, over the subject width 10"
+: > "$tmp/empty.bin"
+out="$(run_history_free check-commit-msg "$tmp/empty.bin")"
+expect "records empty" 0 "$out"
+out="$(cd "$hrepo" && GATE_SDK_COMMIT_MSG_RECORDS="$tmp/empty.bin" gate_run check-commit-msg "$DIR/checks" 2>&1; echo $?)"
+expect "records empty line" 0 "$out" "not applicable: 0 records in $tmp/empty.bin"
+printf '%s
+fix: a
+\0XYZ
+fix: b
+' "$rsha" > "$tmp/malformed.bin"
+for gate in check-commit-msg check-commit-subject; do
+    out="$(cd "$hrepo" && GATE_SDK_MSG_PATTERN_FILES="$tmp/patterns.list" GATE_SDK_COMMIT_MSG_RECORDS="$tmp/malformed.bin" gate_run "$gate" "$DIR/checks" 2>&1; echo $?)"
+    expect "$gate records malformed sha" 2 "$out" "record 2 does not open with a sha"
+    out="$(cd "$hrepo" && GATE_SDK_MSG_PATTERN_FILES="$tmp/patterns.list" GATE_SDK_COMMIT_MSG_RECORDS=absent.bin gate_run "$gate" "$DIR/checks" 2>&1; echo $?)"
+    expect "$gate records absent" 2 "$out" "not there: absent.bin"
+done
+
 # --- check-tree-terms: the lines each commit adds, in a second scratch repository ---
 # A term one commit adds and the next removes, a pure rename, a term under a pruned
 # directory and a binary change; only the adding commit's line reds.
@@ -139,5 +185,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "commit-msg-range.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "commit-msg-range.test: ok (leak record without its text; unparsed subject named; body width named; trailer outside the permitted keys named; clean, empty, dash and unresolvable ranges; added lines per commit, rename, pruned and binary clean)"
+echo "commit-msg-range.test: ok (leak record without its text; unparsed subject named; body width named; trailer outside the permitted keys named; records judged in a tree with no history, with their empty, malformed and absent edges; clean, empty, dash and unresolvable ranges; added lines per commit, rename, pruned and binary clean)"
 exit 0
