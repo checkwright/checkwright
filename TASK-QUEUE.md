@@ -62,14 +62,6 @@ An adopter reading a release note hand-checks each bullet against its own `gates
 
 ## Technical Debt
 
-### task-economics-exit-contract
-
-`--task-economics` exits non-zero beyond its usage error: a failed log write is a tool fault at exit 3 and a knob-resolution failure exits 2 with valid argv (native/src/emit/task_economics.rs), while drift-kit/SPEC.md §The task-economics arm calls the usage error the arm's one non-zero exit.
-
-**Deliverable:** debt: the SPEC states the write fault at exit 3 and the knob fault at exit 2, as §The statistics view states its write fault, rather than the arm degrading a fault to a pass (lead decision 2026-12-03, not a ruling).
-
-**Cost while deferred:** a caller reading the SPEC treats exit 3 as impossible. A tenth of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a second-vendor review finding, source-verified by this scope reading the SPEC sentence. Owner lookup: `task-economics`, `one non-zero exit` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
-
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -1078,4 +1070,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - action-pinning-tab-comment
 - runner-stall-bound
 - guard-running-binary-overwrite
+- task-economics-exit-contract
 
