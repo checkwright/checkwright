@@ -46,3 +46,6 @@
 
 # spec: guard-kit/SPEC.md §Layout and configuration — the PowerShell host the scratch runner hands a .ps1 body to (default empty, which is off); name pwsh or powershell, bare or as a path
 # GUARD_KIT_SCRATCH_POWERSHELL = pwsh
+
+# spec: guard-kit/SPEC.md §The rule roster — rule `exec_in_place_write`'s selector (default block); advise notes the in-place write over an executable and lets it run, off declines
+# GUARD_KIT_EXEC_OVERWRITE = advise

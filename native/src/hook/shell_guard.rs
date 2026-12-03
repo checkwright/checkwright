@@ -56,10 +56,11 @@ pub fn run(payload: &Payload) -> i32 {
     }
     let flag = p.get(TOOL_INPUT).and_then(|i| i.get(BACKGROUND));
     let background = matches!(flag, Some(Value::Bool(true))) || flag.and_then(Value::as_str) == Some("true");
-    let host = match Host::load(background) {
+    let mut host = match Host::load(background) {
         Ok(h) => h,
         Err(e) => return refused(&e),
     };
+    host.payload_cwd = p.get(WORKING_DIR).and_then(Value::as_str).map(String::from);
     let note = match shell {
         engine::Shell::Bash => prior_art::note(&host, cmd, p.get(WORKING_DIR).and_then(Value::as_str)),
         engine::Shell::PowerShell => None,

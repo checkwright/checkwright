@@ -5,6 +5,7 @@ use super::host::Host;
 use super::reader::{View, Word};
 use super::text::{self, grep_q, head_word, statement_amp, trim, trim_blank_start, trim_start, words};
 
+mod exec;
 mod grants;
 mod liveness;
 mod reach;
@@ -51,6 +52,12 @@ pub static TABLE: &[Rule] = &[
         test: reach::commit_only_paths,
     },
     Rule { name: "git_stash", shells: BOTH, views: &[Raw, SqDqHd, Dequoted], test: reach::git_stash },
+    Rule {
+        name: "exec_in_place_write",
+        shells: BASH,
+        views: &[Raw, SqDqHd, Dequoted],
+        test: exec::exec_in_place_write,
+    },
     Rule { name: "truncate_scratch", shells: BASH, views: &[SqDqHd], test: grants::truncate_scratch },
     Rule { name: "append_scratch", shells: BASH, views: &[Raw, Hdq, SqDqHd, Dequoted], test: grants::append_scratch },
     Rule { name: "ro_pipeline", shells: BASH, views: &[Raw, SqDqHd, Dequoted], test: grants::ro_pipeline },
@@ -977,10 +984,10 @@ mod tests {
     #[test]
     fn the_table_rows_are_distinct_and_their_views_spell() {
         let mut names: Vec<&str> = TABLE.iter().map(|r| r.name).collect();
-        assert_eq!(names.len(), 32);
+        assert_eq!(names.len(), 33);
         names.sort();
         names.dedup();
-        assert_eq!(names.len(), 32);
+        assert_eq!(names.len(), 33);
         for r in TABLE {
             let mut spelt: Vec<&str> = r.views.iter().map(|v| v.spelling()).collect();
             let n = spelt.len();

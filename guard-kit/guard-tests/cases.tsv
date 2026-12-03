@@ -513,6 +513,13 @@ fallthrough	git stash2>.tmp/o
 # a heredoc beside the call leaves its words read by value
 block	git 'stash' <<'EOF'@NL@x@NL@EOF
 
+# rule `exec_in_place_write` — a `cp` or `install` onto an existing executable regular file is
+#           blocked; its verdict reads a file's mode on the host, so the firing rows and the
+#           knob's values live in gate-tests/exec-overwrite.test.sh. An absent target keeps
+#           its classification on every host
+fallthrough	cp a b
+fallthrough	install -m 755 a absent
+
 # rule `truncate_scratch` — `: > file` truncation auto-allowed iff every target is gitignored
 allow	: > scratch.txt
 fallthrough	: > tracked.txt

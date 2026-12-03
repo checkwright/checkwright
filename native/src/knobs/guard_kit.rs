@@ -49,6 +49,7 @@ pub const KIT: Kit = Kit {
         ),
         Row::scalar("GUARD_KIT_WORKTREE_READS", "read-only"),
         Row::scalar("GUARD_KIT_SCRATCH_POWERSHELL", ""),
+        Row::scalar("GUARD_KIT_EXEC_OVERWRITE", "block").empty_takes_default(),
         Row::indexed("GUARD_KIT_CONSUMER_RULES_CMD", &[]),
         Row::scalar("GUARD_KIT_CONSUMER_CASES", ""),
         Row::scalar("GUARD_KIT_CONSUMER_VARIANT_LIMITS", ""),
@@ -62,13 +63,16 @@ pub const KIT: Kit = Kit {
     env_only: &[],
 };
 
-// spec: guard-kit/SPEC.md §Layout and configuration — guard-kit rule `worktree_confinement`'s admission selector takes its two
-// values only, so a misspelt `off` refuses rather than reads as the default; the PowerShell host is
-// empty or a program named `pwsh` or `powershell`, read as `PATH` names it
+// spec: guard-kit/SPEC.md §Layout and configuration — each rule selector takes its own values only, so
+// a misspelt `off` refuses rather than reads as the default; the PowerShell host is empty or a
+// program named `pwsh` or `powershell`, read as `PATH` names it
 fn validate(v: &Values) -> Vec<String> {
     let mut errs: Vec<String> = Vec::new();
     if let Some(s) = scalar(v, "GUARD_KIT_WORKTREE_READS").filter(|s| !matches!(*s, "read-only" | "off")) {
         errs.push(format!("GUARD_KIT_WORKTREE_READS must be read-only|off (got '{}')", s));
+    }
+    if let Some(s) = scalar(v, "GUARD_KIT_EXEC_OVERWRITE").filter(|s| !matches!(*s, "block" | "advise" | "off" | "")) {
+        errs.push(format!("GUARD_KIT_EXEC_OVERWRITE must be block|advise|off (got '{}')", s));
     }
     let host = scalar(v, "GUARD_KIT_SCRATCH_POWERSHELL");
     errs.extend(host.and_then(|s| crate::substrate::host_refusal("GUARD_KIT_SCRATCH_POWERSHELL", s)));

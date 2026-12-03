@@ -50,16 +50,6 @@ Host-side reads of untrusted downloads go unrefused: an agent parsed downloaded 
 
 **Cost while deferred:** a misspelled stage silently loses its craft rules; the adopter's stopgap is a per-phase empty-output check in its CI, retired when this ships. About a quarter of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `STAGE_MAP`, `unvalidated` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §stage-rules.
 
-### guard-running-binary-overwrite
-
-[spec: SPEC-exec-overwrite.md]
-
-A write over a running executable path (`cp` or `install` onto an in-use binary) fails ETXTBSY or corrupts on some hosts. Adopter-asked; repro: `cp new-bin ./running-bin` while it runs.
-
-**Deliverable:** feature: a generic rule refusing an in-place `cp` or `install` onto an existing executable regular file and steering write-to-temp then rename, a consumer-selectable calibration with `off` among it (the spec escalations record).
-
-**Cost while deferred:** a failed or corrupt binary swap mid-session. About a third of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask; a verdict-moving guard change, so promoted rather than landed at a close. Owner lookup: `ETXTBSY`, `running executable` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
-
 ### upgrade-impact-preview
 
 [spec: SPEC-upgrade-impact.md]
@@ -1087,4 +1077,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - walk-non-utf8-pruned-find
 - action-pinning-tab-comment
 - runner-stall-bound
+- guard-running-binary-overwrite
 
