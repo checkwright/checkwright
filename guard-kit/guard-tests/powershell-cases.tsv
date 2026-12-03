@@ -128,3 +128,16 @@ fallthrough	Get-ChildItem | Select-Object -First 3
 fallthrough	sleep 5
 fallthrough	bash -c 'ls'
 fallthrough	$x = 1; git status
+
+# rule `untrusted_bundle_read` — a reader cmdlet or alias, the call and dot-source operators and a pipe
+# binding; a handler cmdlet passes, matched without regard to case
+block	Get-Content ~/Downloads/a.json
+block	gc ~/Downloads/a.json
+block	Expand-Archive ~/Downloads/a.json -DestinationPath C:\box
+block	& ~/Downloads/x.ps1
+block	. ~/Downloads/env.ps1
+block	Get-ChildItem ~/Downloads | Get-Content
+fallthrough	Get-ChildItem ~/Downloads
+fallthrough	Copy-Item ~/Downloads/a.json C:\box\
+fallthrough	Get-FileHash ~/Downloads/b.tgz
+fallthrough	get-childitem ~/Downloads

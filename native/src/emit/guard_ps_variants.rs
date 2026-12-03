@@ -13,8 +13,11 @@ const CONTROL_LETTERS: &[u8] = b"abefnrtuv";
 // built-in aliases; an entry with no alias is legal, and the crate test holds the roster to the
 // tables.
 const ALIASES: &[(&str, &[&str])] = &[
+    ("Copy-Item", &["copy", "cp", "cpi"]),
+    ("Expand-Archive", &[]),
     ("Get-ChildItem", &["dir", "gci", "ls"]),
     ("Get-Content", &["cat", "gc", "type"]),
+    ("Get-FileHash", &[]),
     ("Remove-Item", &["del", "erase", "rd", "ri", "rm", "rmdir"]),
     ("Select-Object", &["select"]),
     ("Set-Content", &["sc"]),

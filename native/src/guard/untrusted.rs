@@ -30,11 +30,16 @@ impl Config {
         Ok(Config { roots: members(ROOTS)?, prefixes: members(PREFIXES)?, handlers: members(HANDLERS)? })
     }
 
-    // spec: guard-kit/SPEC.md §Untrusted downloads — a program is compared by its command word's
-    // last path component
-    pub fn handler(&self, program: &str) -> bool {
-        let base = program.rsplit('/').next().unwrap_or(program);
-        self.handlers.iter().any(|h| h == base)
+    // spec: guard-kit/SPEC.md §Layout and configuration — a program is compared by its command word's
+    // last path component, and under PowerShell without regard to case and less a trailing `.exe`
+    pub fn handler(&self, program: &str, powershell: bool) -> bool {
+        if !powershell {
+            let base = program.rsplit('/').next().unwrap_or(program);
+            return self.handlers.iter().any(|h| h == base);
+        }
+        let base = program.rsplit(['/', '\\']).next().unwrap_or(program).to_ascii_lowercase();
+        let base = base.strip_suffix(".exe").unwrap_or(&base);
+        self.handlers.iter().any(|h| h.eq_ignore_ascii_case(base))
     }
 }
 
@@ -163,6 +168,7 @@ mod tests {
         let b = Bundles::new(&c, &AT);
         assert!(b.off() && b.path("/hm/u/Downloads/a").is_none());
         let h = Config { handlers: vec!["cp".into()], ..Config::default() };
-        assert!(h.handler("/usr/bin/cp") && !h.handler("jq"));
+        assert!(h.handler("/usr/bin/cp", false) && !h.handler("jq", false));
+        assert!(!h.handler("CP", false) && h.handler("CP", true) && h.handler("C:\\bin\\cp.EXE", true));
     }
 }

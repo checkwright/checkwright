@@ -2,7 +2,7 @@
 // program that may interpret its bytes, on the command line, in code text, through an input redirect,
 // or through `find -exec` and `xargs`.
 use super::{command_read, escape_char, names_command, passed_words, pipe_members, plain_word};
-use crate::guard::engine::{Ctx, Decided, Verdict};
+use crate::guard::engine::{Ctx, Decided, Shell, Verdict};
 use crate::guard::prior_art::Anchors;
 use crate::guard::reader::{View::SqDqHd, Word};
 use crate::guard::text;
@@ -19,7 +19,7 @@ fn reader(cfg: &Config, b: &Bundles, program: &str) -> Option<Option<Hit>> {
             return Some(Some(h));
         }
     }
-    (!cfg.handler(program)).then_some(None)
+    (!cfg.handler(program, false)).then_some(None)
 }
 
 fn word_hit(b: &Bundles, ws: &[Word]) -> Option<Hit> {
@@ -155,6 +155,71 @@ fn upstream(members: &Option<Vec<Vec<(usize, String)>>>, i: usize) -> Vec<usize>
     }
 }
 
+// spec: guard-kit/SPEC.md §The rule roster — under PowerShell a word holding an expansion is
+// declined: a `$` outside a single-quoted span, unescaped.
+fn ps_expands(spelling: &str) -> bool {
+    let b = spelling.as_bytes();
+    let mut i = 0usize;
+    while i < b.len() {
+        match b[i] {
+            b'`' => i += 2,
+            b'\'' => {
+                i += 1;
+                while i < b.len() && !(b[i] == b'\'' && b.get(i + 1) != Some(&b'\'')) {
+                    i += if b[i] == b'\'' { 2 } else { 1 };
+                }
+                i += 1;
+            }
+            b'$' => return true,
+            _ => i += 1,
+        }
+    }
+    false
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — under PowerShell a word is read by the literal path
+// its value spells, an expansion declined.
+fn ps_word_hit(b: &Bundles, w: &Word) -> Option<Hit> {
+    (!ps_expands(&w.spelling)).then(|| b.word(&w.value)).flatten()
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — the PowerShell arm: each pipe member's program, past the
+// call or dot-source operator, judged by its own path, its words, and its pipeline's earlier members.
+fn powershell_read(ctx: &Ctx, cfg: &Config, b: &Bundles) -> Result<Option<Hit>, crate::guard::engine::Fault> {
+    let c = ctx.cmd();
+    let s = ctx.view(c, SqDqHd)?;
+    let segs = ctx.segments(&s);
+    let read = ctx.word_read(c)?;
+    let passed: Vec<Vec<Word>> = segs
+        .iter()
+        .enumerate()
+        .map(|(i, seg)| match read.as_ref().and_then(|r| r.get(i)) {
+            Some(ws) => passed_words(ws, '`'),
+            None => passed_words(&text::all_words(seg).into_iter().map(plain_word).collect::<Vec<Word>>(), '`'),
+        })
+        .collect();
+    let members = pipe_members(ctx, &s);
+    for (i, ws) in passed.iter().enumerate() {
+        let lead = ws.first().is_some_and(|w| matches!(w.value.as_str(), "&" | "."));
+        let Some((program, rest)) = ws[usize::from(lead)..].split_first() else { continue };
+        let pathed = program.value.contains(['/', '\\']);
+        if let Some(h) = pathed.then(|| ps_word_hit(b, program)).flatten() {
+            return Ok(Some(h));
+        }
+        if cfg.handler(&program.value, true) {
+            continue;
+        }
+        let hit = rest
+            .iter()
+            .find_map(|w| ps_word_hit(b, w))
+            .or_else(|| upstream(&members, i).into_iter().find_map(|j| passed[j].iter().find_map(|w| ps_word_hit(b, w))));
+        if hit.is_some() {
+            return Ok(hit);
+        }
+    }
+    Ok(None)
+}
+
 pub fn untrusted_bundle_read(ctx: &Ctx) -> Decided {
     let host = ctx.host();
     let cfg = &host.untrusted;
@@ -164,6 +229,9 @@ pub fn untrusted_bundle_read(ctx: &Ctx) -> Decided {
     let b = Bundles::new(cfg, &Anchors { home: home.as_deref(), top: &top, cwd });
     if b.off() {
         return Ok(None);
+    }
+    if ctx.shell() == Shell::PowerShell {
+        return Ok(powershell_read(ctx, cfg, &b)?.map(|h| Verdict::Block(message(&h))));
     }
     let c = ctx.cmd();
     let s = ctx.view(c, SqDqHd)?;
@@ -195,7 +263,7 @@ pub fn untrusted_bundle_read(ctx: &Ctx) -> Decided {
             || program.as_deref().is_some_and(|p| interpreter(ctx, p))
             || !output_redirect(&full[i], escape);
         let hit = match program {
-            Some(p) if names_find(&p) && cfg.handler(&p) => find_hit(cfg, &b, rest),
+            Some(p) if names_find(&p) && cfg.handler(&p, false) => find_hit(cfg, &b, rest),
             p => match p.map_or(Some(None), |p| reader(cfg, &b, &p)) {
                 None => None,
                 Some(Some(h)) => Some(h),

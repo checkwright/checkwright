@@ -16,16 +16,6 @@
 
 ## New Features
 
-### powershell-untrusted-read
-
-[spec: SPEC-powershell-untrusted-read.md]
-
-The shell guard's `untrusted_bundle_read` rule (guard-kit/SPEC.md §Untrusted downloads) judges bash only, so a PowerShell call that reads a download, such as `Get-Content`, `ConvertFrom-Json` or `Expand-Archive` on a Downloads path, meets no block.
-
-**Deliverable:** design-pending, a feature: the rule judges a PowerShell call by the same two-part test, narrowed (lead decision 2026-12-03, not a ruling) to the cmdlet and alias roster and the invocation grammar, a root matched as a literal absolute path; the home anchors, here-strings, subexpressions, script blocks and `*>` are deferred to a separate entry. Verdict it moves: a PowerShell read of a literal download root goes from allow to block.
-
-**Cost while deferred:** a session on the PowerShell tool reads untrusted bytes unchecked. About a third of a build session, inferred. Filed 2026-12-03 by message-shape-pass' close from an inbox bullet of its build. Not fixed at the drain: it moves a guard verdict, which a close files and never lands. Owner lookup: `untrusted_bundle_read`, `PowerShell` in this file and the disposed-findings record, none on this rule; owner guard-kit/SPEC.md §The generic ruleset, the two-part test.
-
 ### untrusted-read-tree-free
 
 [spec: SPEC-untrusted-read-tree-free.md]
@@ -1054,4 +1044,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - trailer-renamed-key
 - validate-red-entry-stamp
 - heredoc-data-bundle-read
+- powershell-untrusted-read
 

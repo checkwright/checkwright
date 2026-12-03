@@ -21,7 +21,7 @@ use View::{Dequoted, Hdq, Raw, Sq, SqDqHd, SqDqHdq, SqHdq};
 pub static TABLE: &[Rule] = &[
     Rule {
         name: "untrusted_bundle_read",
-        shells: BASH,
+        shells: BOTH,
         views: &[Raw, SqDqHd, Dequoted, View::Body],
         test: bundle::untrusted_bundle_read,
     },
