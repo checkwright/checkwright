@@ -10,7 +10,9 @@
 
   **The build order (2026-12-03, lead decision):** each batch lands test- and doc-complete; spec authors in the same order. 1, message gates: `commit-subject-width-only`, `commit-trailer-block-ban`, `commit-msg-historyless-records`, then `msg-patterns-exceptions-scopes` and `check-text-shape-arm` on one grammar. 2, tree walk: `tree-terms-prune-by-path`, `walk-non-utf8-pruned-find`, `action-pinning-tab-comment`. 3, runner: `runner-stall-bound`. 4, guard: the three guard rules. 5, `upgrade-impact-preview`. 6, `task-economics-exit-contract`, `stage-map-unknown-refusal`.
 
-  **The pushes (2026-12-03, scope, inside the budget):** push need 2 against 2. One build-end push serves `runner-stall-bound`, and `guard-running-binary-overwrite` if spec makes its running-state detection per-host; then the closing push.
+  **The pushes (2026-12-03, scope, inside the budget):** push need 2 against 2. One build-end push serves `runner-stall-bound` alone, since spec's detection for `guard-running-binary-overwrite` reads no host state (the spec escalations record below); then the closing push.
+
+  **The spec escalations (2026-12-03, spec, lead decision):** four answers. `guard-running-binary-overwrite`: refuse an in-place `cp`/`install` onto any existing executable regular file and steer to temp-then-`mv`, wider than running on the ground that the swap is correct either way, a consumer-selectable calibration with `off` among it. `guard-untrusted-download-reads`: the handler allowlist as authored, the own member and the two filed gaps stand. `upgrade-impact-preview`: a new `impact` verb taking `--target <unpacked package dir>`, `npx checkwright@X impact` documented as the short path; a hermetic synthetic target package for the fixture pair, and the adopter's v0.65.0 case a validate witness against the published Release tarball, digest-verified, the per-ref tag build the fallback. The scratch is a shared clone under a consumer-chosen location defaulting to `GATE_SDK_TMP_DIR`, removed on exit, its path printed on failure, the current battery's reds on the same tree subtracted; the lead tells the adopter the shared clone stands in for the worktree.
 
   **The roadmap (2026-12-03, lead, status quo pending the operator's word, not a ruling):** `next` stays empty and `backlog-verdict-plan-gate` untagged; close re-asks, the guard trio the candidate `next` line if it defers.
 
@@ -119,6 +121,26 @@ Host-side reads of untrusted downloads go unrefused: an agent parsed downloaded 
 **Deliverable:** feature: refuse at exit 2, wherever the knob file loads, a mapped stage outside the token set the doctrine file's `*Stages:*` trailers name (derivable, no lifecycle-kit dependency), amending the unvalidated-names bullet, with a red case and a fixture.
 
 **Cost while deferred:** a misspelled stage silently loses its craft rules; the adopter's stopgap is a per-phase empty-output check in its CI, retired when this ships. About a quarter of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `STAGE_MAP`, `unvalidated` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §stage-rules.
+
+### guard-running-binary-overwrite
+
+[spec: SPEC-exec-overwrite.md]
+
+A write over a running executable path (`cp` or `install` onto an in-use binary) fails ETXTBSY or corrupts on some hosts. Adopter-asked; repro: `cp new-bin ./running-bin` while it runs.
+
+**Deliverable:** feature: a generic rule refusing an in-place `cp` or `install` onto an existing executable regular file and steering write-to-temp then rename, a consumer-selectable calibration with `off` among it (the spec escalations record).
+
+**Cost while deferred:** a failed or corrupt binary swap mid-session. About a third of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask; a verdict-moving guard change, so promoted rather than landed at a close. Owner lookup: `ETXTBSY`, `running executable` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
+### upgrade-impact-preview
+
+[spec: SPEC-upgrade-impact.md]
+
+An adopter reading a release note hand-checks each bullet against its own `gates.list` and knobs: `update --dry-run` prints the file plan only, and `--upgrade-smoke` runs from a source clone only. Adopter-asked.
+
+**Deliverable:** feature: an arm (the `impact` verb, `--target <unpacked package dir>`, the spec escalations record) taking a target version that prints only the changes reaching this consumer, each `red-until-fixed` or `silent` with its fix line, exiting non-zero on any `red-until-fixed`. The red half by oracle: the target's battery over the consumer tree in a scratch shared clone, its location consumer-chosen (`GATE_SDK_TMP_DIR` the default), removed on exit, its path printed on failure. The silent half: the note's declaration-bearing bullets filtered by the registered gates, set knobs and glob values, read off their lead tokens (§The upgrade contract's role table). Acceptance: the v0.65.0 note over a consumer registering no substrate-parity gate, image pinning off, no leading-slash glob and doctrine-kit vendored prints only `check-doctrine-registration` as `red-until-fixed`.
+
+**Cost while deferred:** each adopter upgrade pays a hand reconciliation of the note. One spec and one build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask, promoted from the gap inbox at the next scope. Owner lookup: `upgrade-impact`, `impact preview`, `update --dry-run` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract.
 
 ## Technical Debt
 
@@ -401,26 +423,6 @@ The producer-record half of the Background + notification, never poll rule (the 
 **Deliverable:** feature: a clause for it in the clause template, rendered by `--install-delegation` into both carriers.
 
 **Cost while deferred:** the two copies drift unseen. About a fifth of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its build; re-verified by listing the template's five clause headings. Not fixed at the drain: the clause adds a governed name. Owner lookup: `producer record`, `clauses.md` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §Operative residency.
-
-### guard-running-binary-overwrite
-
-[cost: event/low] [surface: guard-kit]
-
-A write over a running executable path (`cp` or `install` onto an in-use binary) fails ETXTBSY or corrupts on some hosts. Adopter-asked; repro: `cp new-bin ./running-bin` while it runs.
-
-**Deliverable:** design-pending, a feature: a generic rule refusing the write and steering write-to-temp then rename; detecting the running state is the design question.
-
-**Cost while deferred:** a failed or corrupt binary swap mid-session. About a third of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask; a verdict-moving guard change, so promoted rather than landed at a close. Owner lookup: `ETXTBSY`, `running executable` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
-
-### upgrade-impact-preview
-
-[cost: event/low] [surface: installer]
-
-An adopter reading a release note hand-checks each bullet against its own `gates.list` and knobs: `update --dry-run` prints the file plan only, and `--upgrade-smoke` runs from a source clone only. Adopter-asked.
-
-**Deliverable:** feature: an arm taking a target version that prints only the changes reaching this consumer, each `red-until-fixed` or `silent` with its fix line, exiting non-zero on any `red-until-fixed`. The red half by oracle: the target's battery over the consumer tree in a scratch worktree, its location consumer-chosen (weigh `GATE_SDK_TMP_DIR` as the default over system temp), removed on exit, its path printed on failure. The silent half: the note's declaration-bearing bullets filtered by the registered gates, set knobs and glob values, read off their lead tokens (§The upgrade contract's role table). Acceptance: the v0.65.0 note over a consumer registering no substrate-parity gate, image pinning off, no leading-slash glob and doctrine-kit vendored prints only `check-doctrine-registration` as `red-until-fixed`.
-
-**Cost while deferred:** each adopter upgrade pays a hand reconciliation of the note. One spec and one build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask, promoted from the gap inbox at the next scope. Owner lookup: `upgrade-impact`, `impact preview`, `update --dry-run` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract.
 
 ## Icebox
 
