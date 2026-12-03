@@ -29,7 +29,7 @@ This file ships in the installer payload; what that payload withholds, and where
 
 ## Quick start
 
-Vendor the kit into your repo at `gate-sdk/`. Never edit a vendored kit file: configuration lives outside it, so an upgrade replaces the directory losslessly. Then:
+Vendor the kit into your repo at `gate-sdk/`. Never edit a vendored kit file: configuration lives outside it, so an upgrade replaces the directory losslessly. Vendor each other kit beside it, where the kit set is derived. A kit vendored elsewhere, such as under `vendor/`, is declared: set `GATE_SDK_KIT_DIRS` to `gate-sdk vendor/<kit>`, in your environment or in `scripts/gate-sdk-config.knobs`. The knob replaces the derived set whole, so list `gate-sdk` and every kit you vendored, beside it or not ([SPEC.md §Layout and configuration](SPEC.md#layout-and-configuration)). Then:
 
 ```bash
 mkdir -p scripts                     # your gates dir (GATE_SDK_GATES_DIR to relocate)

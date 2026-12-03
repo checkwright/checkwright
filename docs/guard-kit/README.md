@@ -19,7 +19,7 @@ Most of what guard-kit ships is not a gate: its surfaces are hook members of the
 
 Procedure: steps
 
-Vendor the kit beside [gate-sdk](https://github.com/checkwright/checkwright/tree/master/gate-sdk/), then:
+Vendor the kit beside [gate-sdk](https://github.com/checkwright/checkwright/tree/master/gate-sdk/) or elsewhere [with the kit set declared](../gate-sdk/README.md#quick-start), then:
 
 1. Copy the config template into your gates dir (default `scripts/`):
 

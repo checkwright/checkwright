@@ -12,7 +12,7 @@ drift-kit registers **no gates**: its surface is a set of advisory `--emit` arms
 
 Procedure: steps
 
-Vendor the kit beside [gate-sdk](../gate-sdk/), then:
+Vendor the kit beside [gate-sdk](../gate-sdk/) or elsewhere [with the kit set declared](../gate-sdk/README.md#quick-start), then:
 
 1. Copy the registry and config into your gates dir (default `scripts/`):
 

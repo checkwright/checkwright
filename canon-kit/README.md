@@ -10,7 +10,7 @@ This file ships in the installer payload; what that payload withholds, and where
 
 Procedure: steps
 
-Vendor the kit beside [gate-sdk](../gate-sdk/) (required); the queue-facing gate reads the tag syntax [queue-kit](../queue-kit/) defines.
+Vendor the kit beside [gate-sdk](../gate-sdk/), which it requires, or elsewhere [with the kit set declared](../gate-sdk/README.md#quick-start); the queue-facing gate reads the tag syntax [queue-kit](../queue-kit/) defines.
 
 1. Register the gates — add to your `gates.list`, **each where its surface exists**:
 

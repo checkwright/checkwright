@@ -78,14 +78,6 @@ installer/SPEC.md promises only that each printed download URL carries its versi
 
 ## Technical Debt
 
-### nested-vendored-kit-root
-
-A kit vendored under a prefix, such as `vendor/doctrine-kit/` beside a root-level gate-sdk, is no derived kit root, since the derivation admits only gate-sdk's siblings (gate-sdk/SPEC.md §Layout and configuration). `check-md-refs` then governs its README and reds its two `../gate-sdk/` links, which do dangle in that layout. The README's hand-vendoring step says to vendor beside gate-sdk, and a received tree declares its set in `GATE_SDK_KIT_DIRS` (gate-sdk/SPEC.md §Consumer payload), yet no step tells a hand-vendoring adopter so, and the override replaces the set: `GATE_SDK_KIT_DIRS=vendor/doctrine-kit` alone drops gate-sdk from it.
-
-**Deliverable:** debt (lead decision 2026-12-03, not a ruling): gate-sdk/README.md's hand-vendoring step states the declaration once, in its gate-sdk-included form, `GATE_SDK_KIT_DIRS="gate-sdk vendor/<kit>"`, and the nine other kit READMEs' vendoring steps point at it rather than restating it (lead decision 2026-12-03, not a ruling), and `check-md-refs`' red names that knob when the linking file sits in an undeclared directory holding `checks/` or `smoke/`. Refused: deriving nested roots, which §Consumer payload leaves to the authoring repository and which would take an adopter's own `checks/` for a kit.
-
-**Cost while deferred:** an adopter vendoring under a prefix meets a red on a dependency's README and reaches for a prune that hides it. About a fifth of a build session, inferred. Filed 2026-12-03 after message-shape-pass' close from an adopter report with a reproducing shape, promoted at the next scope, which re-ran the repro in a scratch repository. Owner lookup: `kit root`, `doctrine-only` in this file and the disposed-findings record, one discarded record this repro re-files; owner gate-sdk/SPEC.md §Layout and configuration.
-
 ### trailer-renamed-key
 
 `check-commit-subject`'s trailer ban skips a trailer whose key the repository's trailer configuration renames. It maps each key `git interpret-trailers --parse` prints back to a message line by that key, so under `trailer.foo.key=Reviewed-by` a `foo: value` trailer parses as `Reviewed-by`, finds no line, and is never judged, even under `ban` with no key permitted. Probed: git prints `Reviewed-by: value` for `foo: value` under that configuration.
@@ -1086,4 +1078,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 - impact-artifact-containment
 - declaration-surface-parse
+- nested-vendored-kit-root
 

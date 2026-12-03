@@ -21,6 +21,9 @@
 # 3. The finder's tracked set. Its two cases differ only in whether one README
 #    is in the index, over the same tree, so they share the prune tree above.
 #
+# 4. The undeclared-kit-root hint. Its cases differ only in GATE_SDK_KIT_DIRS
+#    over one tree holding a kit vendored under a prefix, the same shape as 2.
+#
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
@@ -142,9 +145,45 @@ prune_case "untracked-unscanned" 0 "clean (1 doc(s)" GATE_SDK_KIT_DIRS=vendored-
 git -C "$PRUNE_SB" add vendor/lib/README.md
 prune_case "staged-scanned" 1 "vendor/lib/README.md" GATE_SDK_KIT_DIRS=vendored-kit
 
+# A red file under a directory holding no checks/ or smoke/ names no knob: the
+# hint is for a kit, never for any vendored tree.
+out="$(cd "$PRUNE_SB" && gate_env GATE_SDK_KIT_DIRS=vendored-kit && gate_run check-md-refs "$DIR/checks" 2>&1)"
+if grep -qF GATE_SDK_KIT_DIRS <<<"$out"; then
+    echo "  FAIL [no-kit-no-hint]: a red outside any kit-shaped directory names the knob:"; printf '    %s\n' "$out"
+    fails=$((fails + 1))
+fi
+
+# A kit vendored under a prefix, beside a root-level gate-sdk, is no derived
+# kit root: its README is governed and its `../gate-sdk/` link dangles. The red
+# names the knob; declared there with gate-sdk, the README is pruned.
+NEST_SB="$(mktemp -d)"
+trap 'rm -rf "$PRUNE_SB" "$NEST_SB"' EXIT
+mkdir -p "$NEST_SB/gate-sdk/checks" "$NEST_SB/vendor/doctrine-kit/smoke"
+git -C "$NEST_SB" init -q
+git -C "$NEST_SB" config user.email t@example.com
+git -C "$NEST_SB" config user.name test
+printf '# consumer\n\nProse.\n' >"$NEST_SB/README.md"
+printf 'check-md-refs\n' >"$NEST_SB/gate-sdk/checks/registry.txt"
+printf '#!/usr/bin/env bash\n' >"$NEST_SB/vendor/doctrine-kit/smoke/install.sh"
+printf '# doctrine-kit\n\nVendor beside [gate-sdk](../gate-sdk/).\n' >"$NEST_SB/vendor/doctrine-kit/README.md"
+git -C "$NEST_SB" add -A
+
+nest_case() {  # $1=label  $2=want-rc  $3=want-substring  $4..=env assignments
+    local label="$1" want="$2" sub="$3"; shift 3
+    local out rc
+    out="$(cd "$NEST_SB" && gate_env "$@" && gate_run check-md-refs "$DIR/checks" 2>&1)"; rc=$?
+    if [[ "$rc" -ne "$want" ]] || ! grep -qF -- "$sub" <<<"$out"; then
+        echo "  FAIL [$label]: want exit $want and '$sub', got $rc -- $out"; fails=$((fails + 1))
+    fi
+}
+
+nest_case "nested-undeclared" 1 "vendor/doctrine-kit/ holds checks/ or smoke/ yet is no kit root"
+nest_case "nested-names-knob" 1 "GATE_SDK_KIT_DIRS"
+nest_case "nested-declared" 0 "clean (1 doc(s)" "GATE_SDK_KIT_DIRS=gate-sdk vendor/doctrine-kit"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-md-refs.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-md-refs.test.sh: clean (self-repo pass: git@/https identity, dangle, bad anchor, no-origin skip, ref knob; README-finder kit-root prune: default + knob re-include; tracked set: untracked unscanned, staged scanned — 10 cases)"
+echo "check-md-refs.test.sh: clean (self-repo pass: git@/https identity, dangle, bad anchor, no-origin skip, ref knob; README-finder kit-root prune: default + knob re-include; tracked set: untracked unscanned, staged scanned; undeclared kit root: no hint off a kit, hint naming the knob, declared and pruned — 14 cases)"
 exit 0

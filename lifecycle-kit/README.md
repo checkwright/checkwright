@@ -12,7 +12,7 @@ The linear stage walk is the default; the gate-legal ways to leave it — abando
 
 Procedure: steps
 
-Vendor the kit beside [gate-sdk](../gate-sdk/) (required), then:
+Vendor the kit beside [gate-sdk](../gate-sdk/), which it requires, or elsewhere [with the kit set declared](../gate-sdk/README.md#quick-start), then:
 
 1. Register the gates — add to your `gates.list`:
 

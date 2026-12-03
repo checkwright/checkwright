@@ -48,11 +48,13 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let mut bad: Vec<String> = Vec::new();
     let mut links = 0usize;
     let mut selfrepo = 0usize;
+    let mut red_files: Vec<&str> = Vec::new();
 
     for f in &files {
         if !Path::new(f).is_file() {
             continue;
         }
+        let found = bad.len();
         let base = dirname(f);
         let text = spec::read_text(Path::new(f)).map_err(Fault::input)?;
         for tgt in link_targets(&text) {
@@ -112,6 +114,9 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
                 ));
             }
         }
+        if bad.len() > found {
+            red_files.push(f);
+        }
     }
 
     if !bad.is_empty() {
@@ -121,6 +126,11 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         }
         println!("  help: fix the path (relative to the linking file), track the target, or fix the");
         println!("        #anchor to a real heading slug. External URLs are out of scope.");
+        for d in undeclared_kit_dirs(&red_files).map_err(Fault::refused)? {
+            println!("  help: {}/ holds checks/ or smoke/ yet is no kit root, so its docs are governed as yours;", d);
+            println!("        declare a kit vendored away from gate-sdk's siblings in GATE_SDK_KIT_DIRS, which");
+            println!("        replaces the derived set whole, so list gate-sdk in it too.");
+        }
         return Ok(1);
     }
     if files.is_empty() {
@@ -134,6 +144,28 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         selfrepo
     );
     Ok(0)
+}
+
+// spec: canon-kit/SPEC.md §check-md-refs — the nearest ancestor of a red file holding `checks/` or
+// `smoke/`, kept where it is no kit root: the shape of a kit vendored under a prefix
+fn undeclared_kit_dirs(files: &[&str]) -> Result<Vec<String>, String> {
+    let norm = |p: &str| spec::strip_dot_slash(p).trim_end_matches('/').to_string();
+    let roots: Vec<String> = walk::kit_roots()?.iter().map(|r| norm(r)).collect();
+    let mut out: Vec<String> = Vec::new();
+    for f in files {
+        let mut d = dirname(&norm(&spec::relative_to_cwd(f)));
+        while d != "." && d != "/" && !d.is_empty() && !d.starts_with("..") {
+            let dir = Path::new(&d);
+            if dir.join("checks").is_dir() || dir.join("smoke").is_dir() {
+                if !roots.contains(&d) && !out.contains(&d) {
+                    out.push(d);
+                }
+                break;
+            }
+            d = dirname(&d);
+        }
+    }
+    Ok(out)
 }
 
 fn excluded(globs: &[String], rel: &str) -> bool {
