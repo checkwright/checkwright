@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # spec: doctrine-kit/SPEC.md §stage-rules — the stage map through the arm: a phase mapped to two
 # stages takes the pointer set of both, an unmapped phase routes as itself, and a malformed entry
-# refuses at exit 2 naming it
+# or a stage no craft trailer names refuses at exit 2 naming it
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -62,9 +62,18 @@ if [[ "$rc" -ne 2 ]] || ! grep -qF "DOCTRINE_KIT_STAGE_MAP[0] = 'implement' has 
     fails=$((fails + 1))
 fi
 
+out="$(printf '%s\n' 'DOCTRINE_KIT_STAGE_MAP[] = implement=biuld' >"$SANDBOX/doctrine-config.knobs" \
+    && cd "$SANDBOX" && gate_env DOCTRINE_KIT_KNOB_FILE="$SANDBOX/doctrine-config.knobs" \
+    && gate_arm_run --emit stage-rules implement DOCTRINE.md 2>&1)"; rc=$?
+if [[ "$rc" -ne 2 ]] || ! grep -qF "DOCTRINE_KIT_STAGE_MAP[0] = 'implement=biuld' maps the stage 'biuld'" <<<"$out" \
+    || ! grep -qF "map the phase to one of: build, close, validate" <<<"$out"; then
+    echo "  FAIL [unknown-stage-refused]: want exit 2 naming the entry and the known stages, got $rc -- $out"
+    fails=$((fails + 1))
+fi
+
 if [[ "$fails" -gt 0 ]]; then
     echo "stage-rules-map.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "stage-rules-map.test.sh: clean (phase-to-two-stages + unmapped-phase + empty-map identity + malformed-entry refusal, 4 cases)"
+echo "stage-rules-map.test.sh: clean (phase-to-two-stages + unmapped-phase + empty-map identity + malformed-entry refusal + unknown-stage refusal, 5 cases)"
 exit 0

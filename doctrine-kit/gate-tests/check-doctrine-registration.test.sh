@@ -8,7 +8,8 @@
 # untagged and malformed), the digest-trailer cases (assertion E: untrailered,
 # doubled and empty), the bullet-text cases (assertion F: a hand-edited summary,
 # and the rule assertion E already owns being skipped rather than double-reported),
-# and the four fail-closed exits.
+# the four fail-closed exits, and a stage map naming a stage no craft trailer routes
+# to, which the kit validator refuses before the gate reads a file.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -324,9 +325,19 @@ if grep -qF "digest bullet's text is not its rule's" <<<"$out"; then
     printf '    %s\n' "$out"; fails=$((fails + 1))
 fi
 
+# --- a stage map naming a stage no craft trailer routes to refuses the gate over a clean tree ---
+s="$SANDBOX/stage-map"; mkdir -p "$s"; cp "$DIR/gate-tests/check-doctrine-registration/good/"*.md "$s/"
+printf '%s\n' 'DOCTRINE_KIT_DOCTRINE_FILE = DOCTRINE.md' 'DOCTRINE_KIT_STAGE_MAP[] = code=biuld' >"$SANDBOX/stage-map.knobs"
+out="$(cd "$s" && gate_env DOCTRINE_KIT_KNOB_FILE="$SANDBOX/stage-map.knobs" \
+    && gate_run check-doctrine-registration "$DIR/checks" AGENT.md DOCTRINE.md 2>&1)"; rc=$?
+if [[ "$rc" -ne 2 ]] || ! grep -qF "DOCTRINE_KIT_STAGE_MAP[0] = 'code=biuld' maps the stage 'biuld'" <<<"$out"; then
+    echo "  FAIL [stage-map-unknown-stage]: want exit 2 naming the entry, got $rc -- $out"
+    fails=$((fails + 1))
+fi
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-doctrine-registration.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-doctrine-registration.test.sh: clean (extra-line + declared-trim + link-absent + craft-untagged + craft-malformed + meth-untrailered + meth-double-trailer + meth-empty-trailer + digest-text-diverges + untrailered-text-not-double-reported + 4 fail-closed, 14 cases)"
+echo "check-doctrine-registration.test.sh: clean (extra-line + declared-trim + link-absent + craft-untagged + craft-malformed + meth-untrailered + meth-double-trailer + meth-empty-trailer + digest-text-diverges + untrailered-text-not-double-reported + 4 fail-closed + stage-map-unknown-stage, 15 cases)"
 exit 0

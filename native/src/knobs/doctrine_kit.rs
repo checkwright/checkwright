@@ -1,10 +1,15 @@
 // spec: doctrine-kit/SPEC.md §Knob defaults — doctrine-kit's static knob table
-use super::{indexed, Default, Kit, Row, Shape, Values};
+use super::{indexed, scalar, Default, Kit, Row, Shape, Values};
 
-// spec: doctrine-kit/SPEC.md §stage-rules — the stage map's entry grammar, refused at exit 2 with
-// the entry named
+// spec: doctrine-kit/SPEC.md §stage-rules — the stage map's entry grammar and its mapped stages
+// against the doctrine file's trailers, refused at exit 2 with the entry named
 fn validate(v: &Values) -> Vec<String> {
-    crate::emit::stage_rules::parse_map(indexed(v, "DOCTRINE_KIT_STAGE_MAP").unwrap_or(&[])).err().unwrap_or_default()
+    use crate::emit::stage_rules;
+    let entries = indexed(v, "DOCTRINE_KIT_STAGE_MAP").unwrap_or(&[]);
+    match stage_rules::parse_map(entries) {
+        Err(e) => e,
+        Ok(_) => stage_rules::unknown_in_file(entries, scalar(v, "DOCTRINE_KIT_DOCTRINE_FILE").unwrap_or_default()),
+    }
 }
 
 pub const KIT: Kit = Kit {

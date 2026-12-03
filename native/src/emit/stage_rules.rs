@@ -103,6 +103,76 @@ pub(crate) fn parse_map(entries: &[String]) -> Result<Vec<(String, Vec<String>)>
     }
 }
 
+// spec: doctrine-kit/SPEC.md §stage-rules — the craft section's lines, a deeper heading inside it
+// and a same-or-shallower heading closing it; `None` where the text opens no craft section
+fn craft_lines(text: &str) -> Option<Vec<&str>> {
+    let mut lines = Vec::new();
+    let mut found = false;
+    let mut insec = false;
+    let mut start_lvl = 0usize;
+    for line in text.lines() {
+        let lvl = hlevel(line);
+        if !insec {
+            if lvl > 0 && line.starts_with(CRAFT_SECTION) {
+                insec = true;
+                found = true;
+                start_lvl = lvl;
+            }
+            continue;
+        }
+        if lvl > 0 && lvl <= start_lvl {
+            insec = false;
+            continue;
+        }
+        lines.push(line);
+    }
+    found.then_some(lines)
+}
+
+// spec: doctrine-kit/SPEC.md §stage-rules — the known stages, every token a craft trailer names
+// with `—` excluded; `None` where the text has no craft section, which skips the check
+fn known_stages(text: &str) -> Option<Vec<String>> {
+    let mut known: Vec<String> = craft_lines(text)?
+        .into_iter()
+        .filter_map(stages_trailer)
+        .flatten()
+        .filter(|t| !t.is_empty() && t != "—")
+        .collect();
+    known.sort();
+    known.dedup();
+    Some(known)
+}
+
+// spec: doctrine-kit/SPEC.md §stage-rules — each well-formed entry mapping a stage outside the known
+// set, named by its index with the known stages listed
+pub(crate) fn unknown_stages(entries: &[String], text: &str, path: &str) -> Vec<String> {
+    let (Ok(map), Some(known)) = (parse_map(entries), known_stages(text)) else { return Vec::new() };
+    let mut errs = Vec::new();
+    for (k, (e, (_, stages))) in entries.iter().zip(&map).enumerate() {
+        for s in stages.iter().filter(|s| !known.contains(s)) {
+            errs.push(format!(
+                "{}[{}] = '{}' maps the stage '{}', which no *Stages:* trailer in {} names — map the phase to one of: {}",
+                MAP_KNOB,
+                k,
+                e,
+                s,
+                path,
+                known.join(", ")
+            ));
+        }
+    }
+    errs
+}
+
+// spec: doctrine-kit/SPEC.md §stage-rules — the kit validator's half: the doctrine file the knob
+// names, unread where it is missing, since the arm reading it owns that failure
+pub(crate) fn unknown_in_file(entries: &[String], path: &str) -> Vec<String> {
+    if entries.is_empty() {
+        return Vec::new();
+    }
+    emit::read_text(path).map_or_else(|_| Vec::new(), |text| unknown_stages(entries, &text, path))
+}
+
 // spec: doctrine-kit/SPEC.md §stage-rules — a mapped phase stands for its entry's stages, an
 // unmapped one for itself
 fn resolve(map: &[(String, Vec<String>)], stage: &str) -> Vec<String> {
@@ -117,23 +187,9 @@ fn resolve(map: &[(String, Vec<String>)], stage: &str) -> Vec<String> {
 // in doctrine order
 pub fn render(text: &str, stages: &[String], path: &str) -> String {
     let mut out = String::new();
-    let mut insec = false;
-    let mut start_lvl = 0usize;
     let mut cur_num = String::new();
     let mut cur_name = String::new();
-    for line in text.lines() {
-        let lvl = hlevel(line);
-        if !insec {
-            if lvl > 0 && line.starts_with(CRAFT_SECTION) {
-                insec = true;
-                start_lvl = lvl;
-            }
-            continue;
-        }
-        if lvl > 0 && lvl <= start_lvl {
-            insec = false;
-            continue;
-        }
+    for line in craft_lines(text).unwrap_or_default() {
         if let Some((num, name)) = rule_head(line) {
             cur_num = num;
             cur_name = name;
@@ -162,9 +218,14 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
     };
     // spec: doctrine-kit/SPEC.md §stage-rules — the kit's table validator refuses a malformed entry
     // before this read, so a parse failure here is a validator bug
-    let map = parse_map(&walk::knob_array(MAP_KNOB).map_err(Fault::refused)?).map_err(|e| Fault::refused(e.join("\n")))?;
+    let entries = walk::knob_array(MAP_KNOB).map_err(Fault::refused)?;
+    let map = parse_map(&entries).map_err(|e| Fault::refused(e.join("\n")))?;
     let text = emit::read_text(&path)
         .map_err(|_| Fault::reading(&path, format!("doctrine file not found: {} — treating as failure", path)))?;
+    let unknown = unknown_stages(&entries, &text, &path);
+    if !unknown.is_empty() {
+        return Err(Fault::refused(unknown.join("\n")));
+    }
     Ok(render(&text, &resolve(&map, &stage), &path))
 }
 
@@ -188,10 +249,13 @@ mod tests {
 3. **Gamma rule.**
    *Stages:* build
 
+5. **Epsilon rule.** Routed to no stage.
+   *Stages:* —
+
 ## A sibling heading does close it
 
 4. **Delta rule.**
-   *Stages:* build
+   *Stages:* build, deploy
 ";
 
     fn one(s: &str) -> Vec<String> {
@@ -238,15 +302,31 @@ mod tests {
         assert_eq!(routed(&["implement=build,validate"], "implement"), routed(&[], "build"));
     }
 
-    // spec: doctrine-kit/SPEC.md §stage-rules — an unmapped phase routes as itself, a stage no
-    // trailer names yields nothing, and the empty map is the identity
+    // spec: doctrine-kit/SPEC.md §stage-rules — an unmapped phase routes as itself, and the empty map
+    // is the identity
     #[test]
     fn an_unmapped_phase_routes_as_itself_and_the_empty_map_is_the_identity() {
         assert_eq!(routed(&["implement=build"], "close"), "  • 2. Beta rule — DOCTRINE.md\n");
-        assert_eq!(routed(&["ship=deploy"], "ship"), "");
         for stage in ["build", "close", "validate", "no-such-stage"] {
             assert_eq!(routed(&[], stage), render(DOC, &one(stage), "DOCTRINE.md"));
         }
+    }
+
+    // spec: doctrine-kit/SPEC.md §stage-rules — a mapped stage no craft trailer names is refused, by
+    // its entry's index with the known stages listed: one outside the section, one named only by a
+    // `—` trailer, a misspelling; a missing craft section skips the check
+    #[test]
+    fn a_mapped_stage_no_craft_trailer_names_is_refused() {
+        let unknown = |map: &[&str]| unknown_stages(&entries(map), DOC, "DOCTRINE.md");
+        assert!(unknown(&["implement=build, validate", "wrap=close"]).is_empty());
+        assert_eq!(
+            unknown(&["implement=build", "ship=deploy"]),
+            vec!["DOCTRINE_KIT_STAGE_MAP[1] = 'ship=deploy' maps the stage 'deploy', which no *Stages:* trailer in DOCTRINE.md names — map the phase to one of: build, close, validate"]
+        );
+        assert_eq!(unknown(&["none=—"]).len(), 1);
+        assert_eq!(unknown(&["code=biuld, validate"]).len(), 1);
+        assert!(unknown(&["implement"]).is_empty());
+        assert!(unknown_stages(&entries(&["code=biuld"]), "# Doctrine\n\n## Other\n", "d.md").is_empty());
     }
 
     // spec: doctrine-kit/SPEC.md §stage-rules — each malformed entry form is refused, named by its
