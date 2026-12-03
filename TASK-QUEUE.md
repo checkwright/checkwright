@@ -346,6 +346,16 @@ A validate session that ends red without an evidence line leaves the next stage'
 
 **Cost while deferred:** one re-composition per malformed bullet at release. About a tenth of a build session, inferred. Filed 2026-12-03 by message-shape-pass' close, met while composing the v0.66.0 note and fixed there in both files. Not fixed at the drain: it moves a gate verdict. Owner lookup: `release-declarations`, `does not parse` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §upgrade-smoke, the surface's contract.
 
+### nested-vendored-kit-root
+
+[cost: event/low] [surface: gate-sdk]
+
+A kit vendored under a prefix, such as `vendor/doctrine-kit/` beside a root-level gate-sdk, is no derived kit root, since the derivation admits only gate-sdk's siblings (gate-sdk/SPEC.md §Layout and configuration). `check-md-refs` then governs its README and reds its two `../gate-sdk/` links, which do dangle in that layout. The README's hand-vendoring step says to vendor beside gate-sdk, and a received tree declares its set in `GATE_SDK_KIT_DIRS` (gate-sdk/SPEC.md §Consumer payload), yet no step tells a hand-vendoring adopter so, and the override replaces the set: `GATE_SDK_KIT_DIRS=vendor/doctrine-kit` alone drops gate-sdk from it.
+
+**Deliverable:** shape ruled with the set: state the declaration in the hand-vendoring steps, gate-sdk listed in it, and name the knob in `check-md-refs`' red when the linking file sits in an undeclared kit-shaped directory; or derive nested kit roots.
+
+**Cost while deferred:** an adopter vendoring under a prefix meets a red on a dependency's README and reaches for a prune that hides it. About a fifth of a build session, inferred. Filed 2026-12-03 after message-shape-pass' close from an adopter report with a reproducing shape, promoted at the next scope, which re-ran the repro in a scratch repository. Owner lookup: `kit root`, `doctrine-only` in this file and the disposed-findings record, one discarded record this repro re-files; owner gate-sdk/SPEC.md §Layout and configuration.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
