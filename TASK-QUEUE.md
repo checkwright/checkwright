@@ -1142,35 +1142,3 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 ## Done
 
-- binary-strings-floor-policy
-- tree-terms-range-mode
-- action-runs-image-pinning
-- image-pinning-config-ref
-- action-pinning-flow-comment
-- commit-width-every-line
-- verdict-key-knob-files
-- hook-registryless-knob
-- installer-seed-requires-keying
-- installer-seed-path-normalize
-- smoke-summary-derived
-- guard-consumer-rules-non-shell
-- brief-payload-reader
-- adopt-install-all-or-nothing
-- delegation-clause-dogfood
-- glob-walk-non-utf8-names
-- evidence-baseline-out-of-tree
-- stage-economics-task-key-join
-- evidence-schema-strictness
-- run-validate-reuse-age-knob
-- kit-adopt-arms
-- adopter-practices-file-pattern
-- backlog-per-item-verdict
-- doctrine-reference-mode
-- runner-member-env-prefix-strip
-- release-changelog-in-payload
-- canon-glob-absolute-paths
-- init-agent-file-parent-dir
-- untracked-binary-overlay
-- openspec-pin-major
-- manifest-name-deny-terms
-
