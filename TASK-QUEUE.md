@@ -20,16 +20,6 @@
 
 ## New Features
 
-### upgrade-impact-preview
-
-[spec: SPEC-upgrade-impact.md]
-
-An adopter reading a release note hand-checks each bullet against its own `gates.list` and knobs: `update --dry-run` prints the file plan only, and `--upgrade-smoke` runs from a source clone only. Adopter-asked.
-
-**Deliverable:** feature: an arm (the `impact` verb, `--target <unpacked package dir>`, the spec escalations record) taking a target version that prints only the changes reaching this consumer, each `red-until-fixed` or `silent` with its fix line, exiting non-zero on any `red-until-fixed`. The red half by oracle: the target's battery over the consumer tree in a scratch shared clone, its location consumer-chosen (`GATE_SDK_TMP_DIR` the default), removed on exit, its path printed on failure. The silent half: the note's declaration-bearing bullets filtered by the registered gates, set knobs and glob values, read off their lead tokens (§The upgrade contract's role table). Acceptance: the v0.65.0 note over a consumer registering no substrate-parity gate, image pinning off, no leading-slash glob and doctrine-kit vendored prints only `check-doctrine-registration` as `red-until-fixed`.
-
-**Cost while deferred:** each adopter upgrade pays a hand reconciliation of the note. One spec and one build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask, promoted from the gap inbox at the next scope. Owner lookup: `upgrade-impact`, `impact preview`, `update --dry-run` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract.
-
 ## Technical Debt
 
 ## Deferred
@@ -1044,4 +1034,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - stage-map-unknown-refusal
 - guard-untrusted-download-reads
 - guard-grep-binary-count-advise
+- upgrade-impact-preview
 

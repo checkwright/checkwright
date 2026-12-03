@@ -152,6 +152,7 @@ const TOP_LEVEL_FLAGS: &[&str] = &[
     "--uninstall",
     "--demo",
     "--prove",
+    "--impact",
     "--reads",
     "--needs",
 ];

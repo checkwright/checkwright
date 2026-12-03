@@ -4,10 +4,12 @@
 pub mod demo;
 pub mod diff;
 pub mod doctor;
+pub mod impact;
 pub mod init;
 pub mod lock;
 pub mod payload_recipe;
 pub mod personal;
+pub mod phase_a;
 pub mod profile;
 pub mod prove;
 pub mod recipe;
@@ -35,6 +37,7 @@ pub const VERBS: &[(&str, Verb)] = &[
     ("--uninstall", uninstall::run),
     ("--demo", demo::run),
     ("--prove", prove::run),
+    ("--impact", impact::run),
 ];
 
 // spec: installer/SPEC.md §The verbs — the same ownership for each verb's flags: a flag is
@@ -58,6 +61,7 @@ pub const FLAGS: &[(&str, &[&str])] = &[
     ("--doctrine-only", &["init", "update"]),
     ("--doctrine-reference", &["init", "update"]),
     ("--binary", &["init", "update"]),
+    ("--target", &["impact"]),
 ];
 
 // spec: installer/SPEC.md §What init seeds — the consumer-layout names the verbs write against,
@@ -553,6 +557,7 @@ mod tests {
             "diff" => diff::usage()[0].clone(),
             "demo" => demo::USAGE[0].to_string(),
             "prove" => prove::USAGE[0].to_string(),
+            "impact" => impact::USAGE[0].to_string(),
             other => panic!("VERBS carries `{}`, which this test reads no usage line for", other),
         }
     }
@@ -750,12 +755,13 @@ mod tests {
     }
 
     // spec: installer/SPEC.md §The verbs — `update` forwards its argv to `init` verbatim, so its
-    // parser is init's; `doctor`, `diff`, `demo` and `prove` take no flag and answer only through `run`
+    // parser is init's; `impact` has its own parser; `doctor`, `diff`, `demo` and `prove` take no flag and answer only through `run`
     fn refused_at(verb: &str, args: &[String]) -> Option<i32> {
         match verb {
             "init" | "update" | "uninstall" if user::routes(args) => user::parse(verb, args).err().map(|r| r.code),
             "init" | "update" => init::parse(args, None).err().map(|r| r.code),
             "uninstall" => uninstall::parse(args).err().map(|r| r.code),
+            "impact" => impact::parse(args).err().map(|r| r.code),
             _ => {
                 let (_, run) = VERBS.iter().find(|(v, _)| v.trim_start_matches("--") == verb)?;
                 Some(run(args)).filter(|c| *c != 0)

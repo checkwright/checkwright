@@ -15,6 +15,11 @@ fn hook_observe_log(resolve: Resolve) -> Result<Value, String> {
     input_scalar(resolve, "GATE_SDK_TMP_DIR").map(|d| Value::Scalar(format!("{}/hook-observe.log", d)))
 }
 
+// spec: gate-sdk/SPEC.md §Layout and configuration — the impact preview's clone defaults to the scratch dir
+fn impact_dir(resolve: Resolve) -> Result<Value, String> {
+    input_scalar(resolve, "GATE_SDK_TMP_DIR").map(Value::Scalar)
+}
+
 // spec: gate-sdk/SPEC.md §lib/gate.sh — the crate root is normalized where the row resolves, once
 fn crate_root(resolve: Resolve) -> Result<String, String> {
     input_scalar(resolve, "GATE_SDK_NATIVE_CRATE").map(|c| c.trim_end_matches('/').to_string())
@@ -237,6 +242,7 @@ pub const KIT: Kit = Kit {
         Row::scalar("GATE_SDK_WORKFLOW_DIR", ".workflow"),
         Row::scalar("GATE_SDK_TMP_DIR", ".tmp"),
         Row::derived("GATE_SDK_HOOK_OBSERVE_LOG", Shape::Scalar, hook_observe_log, &["GATE_SDK_TMP_DIR"]),
+        Row::derived("GATE_SDK_IMPACT_DIR", Shape::Scalar, impact_dir, &["GATE_SDK_TMP_DIR"]),
         Row::scalar("GATE_SDK_HOOK_PAGES_DIR", "").words(),
         Row::scalar("GATE_SDK_QUEUE_FILE", "TASK-QUEUE.md"),
         Row::scalar("GATE_SDK_AGENT_FILE", "CLAUDE.md"),

@@ -46,8 +46,9 @@ Re-running is idempotent and non-destructive. `init` reads the per-file hash `ch
 | `uninstall` | reverse the install, keeping anything I have edited |
 | `demo` | show me the adoption arc without touching my repository |
 | `prove` | is a done claim caught on my own tree, and what here is enforced? |
+| `impact` | what does upgrading to this release change here, and what must I fix? |
 
-`doctor` and `diff` write nothing, so neither takes a `--dry-run`, and nor do `demo` and `prove`, whose only writes are to a scratch repository each removes. Every verb that does write takes one, and it means the same thing in each: print the plan, write nothing, exit 0.
+`doctor` and `diff` write nothing, so neither takes a `--dry-run`, and nor do `demo`, `prove` and `impact`, whose only writes are to a scratch repository each removes. Every verb that does write takes one, and it means the same thing in each: print the plan, write nothing, exit 0.
 
 `uninstall` reverses an install against the roster `init` recorded, keeping and reporting any file you edited rather than removing it — which is what lets an evaluation you decide against leave nothing of its own behind.
 
@@ -72,12 +73,15 @@ The flags each verb takes, owned by the binary as the verbs are:
 | `--doctrine-only` | `init`, `update` | vendor the delivery doctrine alone, staged and not committed |
 | `--doctrine-reference` | `init`, `update` | write the doctrine block alone, linking the doctrine at the package's commit, staged and not committed |
 | `--binary` | `init`, `update` | commit the gate binary (`tracked`, the default) or keep it out of git (`untracked`) |
+| `--target` | `impact` | preview the upgrade to the package unpacked in this directory |
 
 `init --user <arm>` installs one session-hook arm with no repository at all: the gate binary and the arm's knob file go in your per-user data dir (`~/.local/share/checkwright`, or `%LOCALAPPDATA%\checkwright`), the arm's scratch and log in your per-user state dir, and the harness settings entry for the arm is printed for you to merge, never written. `update --user` re-places every arm it recorded, and `uninstall --user` removes them, keeping the state dir and any knob file you edited ([`installer/SPEC.md` §The user install](SPEC.md#the-user-install)).
 
 `init --doctrine-only` vendors doctrine-kit alone, with its block in your agent file, and stages it for you to commit: no gate battery, registry or binary. `init --doctrine-reference` writes the block alone, its link naming the doctrine at the commit this package was built from, and vendors nothing of the kit ([`installer/SPEC.md` §The doctrine installs](SPEC.md#the-doctrine-installs)).
 
 `init --binary untracked` keeps the gate binary out of git: it goes in an ignored directory and the lock records every target's digest. A fresh clone gets its binary by running the one-line install's `init` with `CHECKWRIGHT_VERSION` set to the lock's `version`, which verifies the binary against the lock and commits nothing ([`installer/SPEC.md` §The binary mode](SPEC.md#the-binary-mode)).
+
+`npx checkwright@<version> impact` previews the upgrade to that release over a scratch clone of your `HEAD`: each gate it reds, as `red-until-fixed` with the release-note bullets that name it as fix lines, and each note bullet reaching your registry or knobs as `silent`. It exits 1 while any gate reds. Pass `--target <dir>` to preview an unpacked package instead ([`installer/SPEC.md` §impact](SPEC.md#impact)).
 
 ## Choosing a profile
 

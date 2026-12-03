@@ -12,6 +12,7 @@ mod consumer;
 mod doctrine_only;
 mod doctrine_reference;
 mod hand_vendored;
+mod impact;
 mod layout;
 mod lines;
 mod masked;

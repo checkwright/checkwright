@@ -7,7 +7,7 @@ use crate::gates::task_path_claim::LISTS_KNOB;
 use crate::walkthrough::{self as show, Scratch};
 use crate::{proc, programs};
 use std::fmt::Write as _;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 const VERDICT: &str = "PROVE";
 const QUEUE_KNOB: &str = "LIFECYCLE_KIT_QUEUE_FILE";
@@ -45,10 +45,6 @@ macro_rules! step {
 
 fn refuse(cause: impl Into<String>) -> Outcome {
     Outcome::Refuse { cause: cause.into(), help: String::new() }
-}
-
-fn refuse_with(cause: impl Into<String>, help: impl Into<String>) -> Outcome {
-    Outcome::Refuse { cause: cause.into(), help: help.into() }
 }
 
 pub fn run(args: &[String]) -> i32 {
@@ -108,64 +104,135 @@ fn git_step(dir: &Path, args: &[&str]) -> Result<String, Outcome> {
     git(dir, args).map_err(refuse)
 }
 
-fn prove(scratch: &mut Scratch) -> Outcome {
-    // spec: installer/SPEC.md §prove — the preconditions, each refusing at exit 2 before the clone
-    let root = step!(super::required_root("prove reads the repository it is run in; run it inside the repository `init` installed into.")
-        .map_err(|r| refuse_with(r.message, r.help)));
-    let gates_dir = step!(super::gates_dir().map_err(|r| refuse_with(r.message, r.help)));
+// spec: installer/SPEC.md §prove — the words a refusal's help names the verb by, so a verb taking
+// prove's preconditions and clone by reference refuses in its own name
+pub(super) struct Words {
+    pub verb: &'static str,
+    pub gerund: &'static str,
+}
+
+const WORDS: Words = Words { verb: "prove", gerund: "proving" };
+
+// spec: installer/SPEC.md §prove — what the preconditions established, before any clone
+pub(super) struct Held {
+    pub root: PathBuf,
+    pub gates_dir: String,
+    pub sha: String,
+    pub manifest: lock::Manifest,
+    pub personal: bool,
+    pub init_help: String,
+}
+
+// spec: installer/SPEC.md §prove — the clone and what it resolved: its abbreviated HEAD, the
+// untracked binary carried in, the door the batteries run, and its gates directory
+pub(super) struct Cloned {
+    pub clone: PathBuf,
+    pub head: String,
+    pub carried: Option<String>,
+    pub bin: String,
+    pub gates: String,
+}
+
+// spec: installer/SPEC.md §prove — a refused precondition or a failed step, with its help
+pub(super) struct Refused {
+    pub cause: String,
+    pub help: String,
+}
+
+fn refused(cause: impl Into<String>, help: impl Into<String>) -> Refused {
+    Refused { cause: cause.into(), help: help.into() }
+}
+
+impl From<Refused> for Outcome {
+    fn from(r: Refused) -> Outcome {
+        Outcome::Refuse { cause: r.cause, help: r.help }
+    }
+}
+
+// spec: installer/SPEC.md §prove — the preconditions, each refusing at exit 2 before the clone
+pub(super) fn preconditions(words: &Words) -> Result<Held, Refused> {
+    let root = super::required_root(&format!(
+        "{} reads the repository it is run in; run it inside the repository `init` installed into.",
+        words.verb
+    ))
+    .map_err(|r| refused(r.message, r.help))?;
+    let gates_dir = super::gates_dir().map_err(|r| refused(r.message, r.help))?;
     let Ok(sha) = git(&root, &["rev-parse", "--verify", "-q", "HEAD^{commit}"]) else {
-        return refuse_with("HEAD names no commit", "prove reads HEAD; run init and commit before proving.");
+        return Err(refused(
+            "HEAD names no commit",
+            format!("{} reads HEAD; run init and commit before {}.", words.verb, words.gerund),
+        ));
     };
     let sha = sha.trim().to_string();
     let init_help = format!(
-        "run checkwright init here and commit what it writes; prove reads the {} HEAD carries.",
+        "run checkwright init here and commit what it writes; {} reads the {} HEAD carries.",
+        words.verb,
         lock::FILE
     );
     let committed = git(&root, &["show", &format!("HEAD:{}", lock::FILE)]).ok();
     let personal = committed.is_none() && super::personal::is_personal(&root);
-    let manifest = step!(if personal {
+    let manifest = if personal {
         let named = format!("this worktree's {}", lock::FILE);
         let absent = format!("this worktree carries no {}", lock::FILE);
-        held_lock(std::fs::read_to_string(lock::path(&root)).ok(), &absent, &named, PERSONAL_HELP)
+        held_lock(std::fs::read_to_string(lock::path(&root)).ok(), &absent, &named, &personal_help(words))?
     } else {
         let absent = format!("HEAD carries no {}", lock::FILE);
-        held_lock(committed, &absent, &format!("the {} at HEAD", lock::FILE), &init_help)
-    });
+        held_lock(committed, &absent, &format!("the {} at HEAD", lock::FILE), &init_help)?
+    };
+    Ok(Held { root, gates_dir, sha, manifest, personal, init_help })
+}
 
-    // spec: installer/SPEC.md §prove — the clone, under demo's base and with demo's local settings,
-    // checked out detached at HEAD's commit
-    let clone = step!(demo::make_scratch(scratch, "checkwright-prove").map_err(refuse));
-    let (source, target) = (root.to_string_lossy().into_owned(), clone.to_string_lossy().into_owned());
-    step!(git_step(&root, &clone_argv(&source, &target)));
+// spec: installer/SPEC.md §prove — the clone at `clone`, an empty directory the caller made, with
+// demo's local settings, checked out detached at HEAD's commit, the personal install copied in, the
+// gate binary found and the scratch directory made; `flags` go to `git clone` before the paths
+pub(super) fn clone_into(words: &Words, held: &Held, clone: PathBuf, flags: &[&str]) -> Result<Cloned, Refused> {
+    let (source, target) = (held.root.to_string_lossy().into_owned(), clone.to_string_lossy().into_owned());
+    let mut argv: Vec<&str> = vec!["clone", "-q"];
+    argv.extend_from_slice(flags);
+    argv.extend_from_slice(&clone_argv(&source, &target)[2..]);
+    git_refused(&held.root, &argv)?;
     for (k, v) in demo::SCRATCH_CONFIG {
-        step!(git_step(&clone, &["config", k, v]));
+        git_refused(&clone, &["config", k, v])?;
     }
-    step!(git_step(&clone, &["checkout", "-q", "--detach", &sha]));
-    let head = step!(git_step(&clone, &["rev-parse", "--short", "HEAD"])).trim().to_string();
-    if personal {
-        step!(copy_install(&root, &clone, &manifest));
+    git_refused(&clone, &["checkout", "-q", "--detach", &held.sha])?;
+    let head = git_refused(&clone, &["rev-parse", "--short", "HEAD"])?.trim().to_string();
+    if held.personal {
+        copy_install(words, &held.root, &clone, &held.manifest)?;
     }
 
-    let seam = manifest.own_file(&format!("{}/gate-sdk-config.knobs", gates_dir));
+    let seam = held.manifest.own_file(&format!("{}/gate-sdk-config.knobs", held.gates_dir));
     // spec: installer/SPEC.md §The binary mode — git carries no untracked binary into the clone, so
     // prove copies the one this worktree fetched, held to the lock's row for this host, to the path
     // this worktree resolves, which the clone's battery is handed
-    let carried = if manifest.field("binary") == super::init::UNTRACKED {
-        Some(step!(carry_untracked(&root, &clone, &seam, &manifest)))
+    let carried = if held.manifest.field("binary") == super::init::UNTRACKED {
+        Some(carry_untracked(&held.root, &clone, &seam, &held.manifest)?)
     } else {
         None
     };
     let Some(bin) = carried.clone().or_else(|| super::seam_binary(&clone, &seam)) else {
-        return refuse_with("HEAD carries no gate binary at the path GATE_SDK_NATIVE_BIN names", init_help);
+        return Err(refused("HEAD carries no gate binary at the path GATE_SDK_NATIVE_BIN names", held.init_help.clone()));
     };
     let gates = doctor::tree_decl_dirs(&clone)
         .map(|(g, _)| g)
         .unwrap_or_else(|| clone.join(crate::knobs::gates_dir()).display().to_string());
     if let Ok(tmp) = crate::knobs::wire_in(&clone, &gates, "GATE_SDK_TMP_DIR") {
-        if let Some(rel) = in_clone(&root, &clone, &tmp) {
+        if let Some(rel) = in_clone(&held.root, &clone, &tmp) {
             let _ = crate::walk::make_scratch(clone.join(rel));
         }
     }
+    Ok(Cloned { clone, head, carried, bin, gates })
+}
+
+fn git_refused(dir: &Path, args: &[&str]) -> Result<String, Refused> {
+    git(dir, args).map_err(|e| refused(e, ""))
+}
+
+fn prove(scratch: &mut Scratch) -> Outcome {
+    let held = step!(preconditions(&WORDS).map_err(Outcome::from));
+    // spec: installer/SPEC.md §prove — the clone, under demo's base
+    let at = step!(demo::make_scratch(scratch, "checkwright-prove").map_err(refuse));
+    let Cloned { clone, head, carried, bin, gates } = step!(clone_into(&WORDS, &held, at, &[]).map_err(Outcome::from));
+    let Held { root, gates_dir, manifest, personal, .. } = held;
 
     // spec: installer/SPEC.md §prove — the report: configured, enforced, inactive, then the note
     let door = super::init::command_token(&bin);
@@ -242,65 +309,70 @@ fn held_line(head: &str, minutes: Option<i64>) -> String {
     }
 }
 
-const PERSONAL_HELP: &str =
-    "this worktree holds no personal install; run init --personal here, or prove from the worktree that holds one.";
+fn personal_help(words: &Words) -> String {
+    format!(
+        "this worktree holds no personal install; run init --personal here, or run {} from the worktree that holds one.",
+        words.verb
+    )
+}
 
 // spec: installer/SPEC.md §prove — the lock a proof reads, held to three tests: present, a schema
 // this build knows, and a version
-fn held_lock(text: Option<String>, absent: &str, named: &str, help: &str) -> Result<lock::Manifest, Outcome> {
+fn held_lock(text: Option<String>, absent: &str, named: &str, help: &str) -> Result<lock::Manifest, Refused> {
     let Some(text) = text else {
-        return Err(refuse_with(absent, help));
+        return Err(refused(absent, help));
     };
     let Some(manifest) = lock::Manifest::parse(&text).filter(lock::Manifest::schema_ok) else {
-        return Err(refuse_with(format!("{} carries a schema this build does not know", named), help));
+        return Err(refused(format!("{} carries a schema this build does not know", named), help));
     };
     if manifest.field("version").is_empty() {
-        return Err(refuse_with(format!("{} records no install, only files a removal kept", named), help));
+        return Err(refused(format!("{} records no install, only files a removal kept", named), help));
     }
     Ok(manifest)
 }
 
-fn carry_untracked(root: &Path, clone: &Path, seam: &str, manifest: &lock::Manifest) -> Result<String, Outcome> {
+fn carry_untracked(root: &Path, clone: &Path, seam: &str, manifest: &lock::Manifest) -> Result<String, Refused> {
     let fetch = format!(
         "fetch it: re-run init with CHECKWRIGHT_VERSION={} set before the one-line install.",
         manifest.field("version")
     );
     let Some(rel) = super::host_binary(root, seam) else {
-        return Err(refuse_with("this worktree has not fetched its untracked gate binary", fetch));
+        return Err(refused("this worktree has not fetched its untracked gate binary", fetch));
     };
     let host = env!("CHECKWRIGHT_TARGET");
-    let digest = crate::sha256::file_hex(&root.join(&rel)).map_err(|e| refuse(format!("could not hash {}: {}", rel, e)))?;
-    crate::install::verify_locked(&manifest.digests(), host, &digest).map_err(|e| refuse_with(e, fetch))?;
+    let digest = crate::sha256::file_hex(&root.join(&rel)).map_err(|e| refused(format!("could not hash {}: {}", rel, e), ""))?;
+    crate::install::verify_locked(&manifest.digests(), host, &digest).map_err(|e| refused(e, fetch))?;
     let dest = clone.join(&rel);
     if let Some(dir) = dest.parent() {
-        crate::walk::make_scratch(dir).map_err(|e| refuse(format!("could not make {} in the clone: {}", rel, e)))?;
+        crate::walk::make_scratch(dir).map_err(|e| refused(format!("could not make {} in the clone: {}", rel, e), ""))?;
     }
     crate::install::copy_atomically(&root.join(&rel), &dest, true)
-        .map_err(|e| refuse(format!("could not copy {} into the clone: {}", rel, e)))?;
+        .map_err(|e| refused(format!("could not copy {} into the clone: {}", rel, e), ""))?;
     Ok(rel)
 }
 
 // spec: installer/SPEC.md §prove — a personal proof copies each recorded file the working tree holds
 // and the lock into the clone, refusing a destination through a link in HEAD's tree and a path HEAD
 // tracks before the first write, then writes the install's exclude block into the clone's own
-fn copy_install(root: &Path, clone: &Path, manifest: &lock::Manifest) -> Result<(), Outcome> {
+fn copy_install(words: &Words, root: &Path, clone: &Path, manifest: &lock::Manifest) -> Result<(), Refused> {
     let regular = |rel: &str| std::fs::symlink_metadata(root.join(rel)).is_ok_and(|m| m.is_file());
     let recorded: Vec<String> = manifest.files().into_iter().map(|(p, _)| p).filter(|p| regular(p)).collect();
     let mut set = recorded.clone();
     set.push(lock::FILE.to_string());
     for rel in &set {
-        let link = super::link_below(clone, rel).map_err(|e| refuse(format!("could not read where {} lands in the clone: {}", rel, e)))?;
+        let link = super::link_below(clone, rel)
+            .map_err(|e| refused(format!("could not read where {} lands in the clone: {}", rel, e), ""))?;
         if let Some(at) = link {
-            return Err(refuse(format!(
-                "{} reaches through a link in HEAD's tree at {}; prove writes nothing outside its clone",
-                rel, at
-            )));
+            return Err(refused(
+                format!("{} reaches through a link in HEAD's tree at {}; {} writes nothing outside its clone", rel, at, words.verb),
+                "",
+            ));
         }
     }
     let tracked = super::personal::tracked(clone, &set)
-        .map_err(|e| refuse(format!("could not read which install paths HEAD tracks: {}", e)))?;
+        .map_err(|e| refused(format!("could not read which install paths HEAD tracks: {}", e), ""))?;
     if !tracked.is_empty() {
-        return Err(refuse_with(
+        return Err(refused(
             format!(
                 "HEAD tracks {} path(s) this clone's personal install wrote:{}",
                 tracked.len(),
@@ -312,13 +384,13 @@ fn copy_install(root: &Path, clone: &Path, manifest: &lock::Manifest) -> Result<
     for rel in &set {
         let dest = clone.join(rel);
         if let Some(dir) = dest.parent() {
-            std::fs::create_dir_all(dir).map_err(|e| refuse(format!("cannot create {} in the clone: {}", dir.display(), e)))?;
+            std::fs::create_dir_all(dir).map_err(|e| refused(format!("cannot create {} in the clone: {}", dir.display(), e), ""))?;
         }
-        std::fs::copy(root.join(rel), &dest).map_err(|e| refuse(format!("cannot copy {} into the clone: {}", rel, e)))?;
+        std::fs::copy(root.join(rel), &dest).map_err(|e| refused(format!("cannot copy {} into the clone: {}", rel, e), ""))?;
     }
     let kits: Vec<String> = manifest.field("kits").split_whitespace().map(String::from).collect();
     super::personal::write(clone, &recorded, &kits)
-        .map_err(|e| refuse(format!("cannot write the personal install's exclude block in the clone: {}", e)))?;
+        .map_err(|e| refused(format!("cannot write the personal install's exclude block in the clone: {}", e), ""))?;
     Ok(())
 }
 
@@ -548,21 +620,25 @@ fn report(root: &Path, clone: &Path, manifest: &lock::Manifest, door: &str, pers
     out
 }
 
-// spec: installer/SPEC.md §prove — the battery is the clone's own door, spawned in the clone
 fn battery(clone: &Path, bin: &str, claim_env: &[(String, String)]) -> Result<(i32, String), Outcome> {
+    door_run(clone, bin, &["--run"], claim_env).map(|(code, out)| (code, String::from_utf8_lossy(&out).into_owned())).map_err(refuse)
+}
+
+// spec: installer/SPEC.md §prove — the battery is the clone's own door, spawned in the clone, its two
+// streams merged
+pub(super) fn door_run(clone: &Path, bin: &str, args: &[&str], env: &[(String, String)]) -> Result<(i32, Vec<u8>), String> {
     let door = clone.join(bin);
     let mut set = vec![("GIT_TERMINAL_PROMPT".to_string(), "0".to_string())];
-    set.extend_from_slice(claim_env);
+    set.extend_from_slice(env);
     let unset: Vec<String> = proc::GIT_REPO_LOCATORS.iter().map(|s| s.to_string()).collect();
     let m = proc::run_merged_scrubbed(
         &programs::CHECKWRIGHT_GATES.at(door.to_string_lossy().into_owned()),
-        &["--run"],
+        args,
         &set,
         clone,
         &unset,
-    )
-    .map_err(refuse)?;
-    Ok((m.reported_code(), String::from_utf8_lossy(m.output()).into_owned()))
+    )?;
+    Ok((m.reported_code(), m.output().to_vec()))
 }
 
 // spec: installer/SPEC.md §prove — the battery's own summary line, or its last line where it printed
@@ -819,8 +895,8 @@ mod tests {
         std::fs::create_dir_all(clone.join("scripts")).expect("scratch");
         std::fs::write(clone.join("scripts/gates.list"), "theirs\n").expect("write");
         git_in(&clone, &["add", "scripts/gates.list"]);
-        let got = super::copy_install(&root, &clone, &lock);
-        let Err(super::Outcome::Refuse { cause, help }) = got else { panic!("a tracked roster path must refuse") };
+        let got = super::copy_install(&super::WORDS, &root, &clone, &lock);
+        let Err(super::Refused { cause, help }) = got else { panic!("a tracked roster path must refuse") };
         assert!(cause.starts_with("HEAD tracks 1 path(s) this clone's personal install wrote:"), "{}", cause);
         assert!(cause.contains("scripts/gates.list") && help.contains("init --personal"), "{} / {}", cause, help);
         assert_eq!(std::fs::read_to_string(clone.join("scripts/gates.list")).expect("reads"), "theirs\n");
@@ -836,8 +912,8 @@ mod tests {
         let (root, clone, lock) = personal_pair(&t);
         std::os::unix::fs::symlink("../outside", clone.join("scripts")).expect("symlink");
         git_in(&clone, &["add", "scripts"]);
-        let got = super::copy_install(&root, &clone, &lock);
-        let Err(super::Outcome::Refuse { cause, .. }) = got else { panic!("a linked destination must refuse") };
+        let got = super::copy_install(&super::WORDS, &root, &clone, &lock);
+        let Err(super::Refused { cause, .. }) = got else { panic!("a linked destination must refuse") };
         assert_eq!(cause, "scripts/gates.list reaches through a link in HEAD's tree at scripts; prove writes nothing outside its clone");
         assert!(!t.0.join("outside/gates.list").exists(), "the copy wrote through the link");
         assert!(untouched(&clone));
@@ -849,7 +925,7 @@ mod tests {
     fn the_copy_carries_the_install_and_its_exclude_block() {
         let t = Tree::new("copy");
         let (root, clone, lock) = personal_pair(&t);
-        assert!(super::copy_install(&root, &clone, &lock).is_ok());
+        assert!(super::copy_install(&super::WORDS, &root, &clone, &lock).is_ok());
         assert_eq!(std::fs::read_to_string(clone.join("scripts/gates.list")).expect("copied"), "check-x\n");
         assert!(clone.join("vendored.txt").is_file() && clone.join("checkwright.lock").is_file());
         let ignored = super::git(&clone, &["check-ignore", "vendored.txt", "checkwright.lock", "scripts/gates.list"]).expect("ignored");

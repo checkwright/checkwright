@@ -9,6 +9,7 @@
 | `uninstall` | reverse | the manifest |
 | `demo` | show | the payload |
 | `prove` | prove | the head |
+| `impact` | impact | the head |
 
 | flag | verbs | means |
 | --- | --- | --- |
@@ -29,3 +30,4 @@
 | `--doctrine-only` | `init`, `update` | vendor the doctrine alone |
 | `--doctrine-reference` | `init`, `update` | link the doctrine alone |
 | `--binary` | `init`, `update` | commit the gate binary or keep it out of git |
+| `--target` | `impact` | preview the upgrade to this package |

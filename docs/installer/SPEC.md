@@ -115,8 +115,9 @@ Every verb answers `-h`/`--help` on its own, before any precondition and from an
 | `uninstall` | reverse the install, keeping anything I have edited | the manifest's `files` roster, against the tree |
 | `demo` | show me the adoption arc without touching my repository | the payload, in a scratch repository of its own |
 | `prove` | is a done claim caught on my own tree, and what here is enforced? | `HEAD`, through a clone of its own, and the hook state of this clone |
+| `impact` | what does upgrading to this release change here, and what must I fix? | `HEAD`, through a clone of its own, and the target package's payload and notes |
 
-**The classifier is writes / does not write, and it decides `--dry-run`.** `doctor` and `diff` write nothing, and `demo` and `prove` write only into a scratch repository each makes and removes ([§demo](#demo), [§prove](#prove)), so none of the four takes one. Every verb that writes does, with one meaning: print the plan, write nothing, exit 0. [§The consumer smoke](#the-consumer-smoke) asserts it behaviorally: `init`, `update` and `uninstall --dry-run` each leave the tree object and the worktree unchanged over a consumer the real run would change.
+**The classifier is writes / does not write, and it decides `--dry-run`.** `doctor` and `diff` write nothing, and `demo`, `prove` and `impact` write only into a scratch repository each makes and removes ([§demo](#demo), [§prove](#prove), [§impact](#impact)), so none of the five takes one. Every verb that writes does, with one meaning: print the plan, write nothing, exit 0. [§The consumer smoke](#the-consumer-smoke) asserts it behaviorally: `init`, `update` and `uninstall --dry-run` each leave the tree object and the worktree unchanged over a consumer the real run would change.
 
 **`diff` is a verb of its own, not a widening of `doctor`**, on two independent grounds:
 
@@ -845,6 +846,55 @@ It makes a done claim with no evidence behind it in a clone of your `HEAD`, runs
 
 **Honest limits.** It proves `HEAD`, never uncommitted work, with a personal install as the working tree holds it, and a gate reading a file git ignores reads that file's absence in the clone, except the files a personal proof copies in. Its time runs from the install commit to the run, so it omits the install command's own run and counts any wait before the run. A gate red for another reason whose block prints the queue header, or the task claim's path, would read as a catch. A tree narrowed from a profile that kept both lifecycle files keeps them on disk ([§Selecting kits and gates](#selecting-kits-and-gates)), so it stages the stage claim, which a battery without the stage gates does not catch. A task list whose last fence is unclosed can hide the appended task from the gate, and the claim then reads as not caught. A tree vendored without the installer carries no lock and is refused.
 
+## impact
+
+`checkwright impact [<version>] [--target <dir>]` answers *what does upgrading to this release change here, and what must I fix?*
+
+It previews the upgrade to a target package over a scratch copy of your `HEAD`, and prints only the changes that reach this consumer, each `red-until-fixed` or `silent`, with a fix line. It writes nothing to your worktree, index, refs or object store.
+
+**The target is a package.** `--target` names an unpacked package directory: the tarball's root, or an npm install's package directory. Without it, the target is the package the running binary sits in, so `npx checkwright@<version> impact` is the short path for a release that ships the verb. A directory that holds no `payload/` with a version stamp, or not exactly one binary for this host's target under `payload/artifact/`, is refused at exit 2. `<version>`, when given, must equal the target's version stamp, else exit 2, a guard against previewing a package you did not mean. The verb fetches nothing.
+
+**Preconditions, each refusing at exit 2:** [§prove](#prove)'s first three, a lock carrying a `version` included, and a target version above the lock's. A target at or below the lock's version has no upgrade to preview, and the refusal names the two versions.
+
+**The scratch** is a shared clone of `HEAD` (`git clone --shared --no-checkout`, then [§prove](#prove)'s detached checkout and settings). It is placed under `GATE_SDK_IMPACT_DIR`, resolved in your tree. A drop guard removes it on every exit path that returns, and a removal that fails prints the path, with a `help:` line naming it for deletion. It is a shared clone and not a linked worktree, which would register itself in your `.git/worktrees/`, and Rust runs no destructor on a signal ([gate-sdk/SPEC.md §upgrade-smoke](../gate-sdk/SPEC.md#upgrade-smoke), the same ground).
+
+**The red half, by oracle.**
+
+1. **The current battery.** Your own gate binary, found as [§prove](#prove) finds it, runs `--run` in the clone. Its red gates are the **baseline reds**.
+2. **Phase A.** [§The upgrade contract](#the-upgrade-contract)'s phase A runs in the clone, as [gate-sdk/SPEC.md §upgrade-smoke](../gate-sdk/SPEC.md#upgrade-smoke) runs it. Each vendored kit directory the lock names and the target's `payload/` carries is replaced with that kit root, and each shell config those kits replaced is retired. The target's binary is placed at `GATE_SDK_NATIVE_BIN`'s path in the clone, and the regen runs with it. A path that is absolute or climbs out of the clone refuses at exit 2. The retire and regenerate steps are the routine the upgrade smoke runs, and only the kit-root source differs: the arm extracts the roots from a git ref, and the verb takes them from the target's `payload/`.
+3. **Phase B.** The target's binary runs `--run` in the clone. Its red gates, minus the baseline reds, are the **upgrade reds**, in registry order. A red run printing no summary line is refused at exit 2.
+
+The verb previews the contract, not `update`. `update` also re-runs the installers, which the verb does not, so a gate an installer re-run would clear still prints, and its fix line says so where the notes do.
+
+**The silent half, by the notes.** The notes are the target's `release-notes/` files whose `release:` lies above the lock's version and at or below the target's. They are read through the declaration holder under the running tree's `GATE_SDK_RELEASE_SECTIONS` and its aliases, as the upgrade smoke reads an archived note. A note's declaration-bearing bullet **reaches** this consumer when one of these holds:
+
+- its lead token, or a code span in its text, names a gate the consumer's registry resolves, read in the clone after phase A;
+- it names a knob the consumer sets, by the knob resolver's set origin, read in the clone before phase A;
+- it holds a glob-shaped code span (one carrying `*`, `?` or `[`) whose anchor class, absolute (opening `/` or `~`) or relative, is shared by an element of any knob the consumer sets.
+
+A reaching bullet whose named gates hold no upgrade red is `silent`.
+
+**The output** is one entry per change, upgrade reds first:
+
+- `red-until-fixed <gate>`, then one indented `fix: <bullet text>` line for every bullet that names the gate, as a lead token or as a code span, newest note first and a note's bullets in its own order. A gate named by two bullets prints two fix lines, since the bullet that carries the remedy is not always the first to name the gate. Where no bullet names it, the one fix line is the gate's own first finding line, marked `(undeclared in the notes)`.
+- `silent <lead token> — <bullet text>`, once per reaching bullet whose gates hold no upgrade red.
+
+The last line of stdout is `IMPACT: <n> red-until-fixed, <m> silent — v<lock> → v<target>`. A target carrying no `release-notes/` reads no notes, and a `note:` line says the silent half is empty for that reason.
+
+**The exit status** is 0 on no `red-until-fixed`, 1 on any, and 2 for a usage error, a refused precondition, a clone that could not be made, a failed `git`, a phase A step that failed, or a binary that could not be spawned. A refusal past the usage check names itself in an `IMPACT: FAIL(env) — <cause>` line on stderr.
+
+**What it spawns:** `git`, your gate binary and the target's, as [§prove](#prove) spawns them, so it adds no member to the tool-floor roster. Each child is spawned with stdin closed and `GIT_TERMINAL_PROMPT=0`.
+
+**Its oracle** is the consumer smoke's impact arm ([§The consumer smoke](#the-consumer-smoke)).
+
+**Honest limits.**
+
+- It previews `HEAD`, never uncommitted work.
+- A gate red at baseline and differently red after the upgrade reads as no change.
+- The reach filter reads names and one glob class. A change conditioned on a knob's value, such as a gate reading an image only with its pinning on, reaches every consumer that names the knob, and prints `silent` where the oracle reds nothing. A change whose reach is a value shape other than the anchor class reaches no consumer by the filter, and only the oracle speaks for it.
+- A shared clone borrows your object store. A `git gc` in your repository while the verb runs can prune an object the clone reads, which fails the run at exit 2, never a wrong verdict.
+- A run killed by a signal leaves its clone under `GATE_SDK_IMPACT_DIR`, which defaults inside your scratch directory, so your own scratch sweep reclaims it.
+
 ## The CI action
 
 `installer/action.yml` is a composite GitHub Action. A workflow runs the battery of a tree `init` installed with one step, `uses: <owner>/<repo>/installer@<commit>`, where `<owner>/<repo>` is `package.json`'s `repository` and `<commit>` is a release's tagged commit. [§What init seeds](#what-init-seeds) writes that step. Its inputs are `path`, the installed tree relative to the workspace or absolute (default `.`), `version`, and `upload-sarif` (default `true`); its output `sarif` is the log's path under `$RUNNER_TEMP`.
@@ -1108,7 +1158,14 @@ A verb that ran green and left its scratch behind, or wrote into the invoking tr
 - the consumer's tree object and `git status --porcelain` identical before and after each run, and the `DEMO_TMP_DIR` directory empty afterwards;
 - `checkwright prove extra` refused at exit 2 with the usage line.
 
-**The companion arm** runs after the prove arm and proves each payload recipe on its fixture tree ([companion/SPEC.md](../companion/SPEC.md#recipes)), one header per toolkit, so each is its own scenario. Each toolkit's install line is its `companion-install` block, `docs/openspec.md`'s for OpenSpec and the extension's install command's for Spec Kit, and the line's words from `init` to its end are the arguments. Its `companion-full` block is read from the same file the same way. The arm refuses an absent or empty block, an install line carrying no `--recipe`, or a full line not carrying `--profile full`, rather than skipping it. The Spec Kit page's `companion-full` line must carry the command's words from `init`, and the arm fails naming both when it does not. For each toolkit it:
+**The impact arm** runs after the prove arm. It is hermetic and fetches nothing. Its consumer sets `GATE_SDK_IMPACT_DIR` to a path inside its tree and is installed at the lattice minimum with doctrine-kit, so it registers `check-doctrine-registration`. Its **synthetic target package** is this tree's package copied, with its version stamp bumped past the lock's and its `release-notes/` replaced with one synthetic note. The arm invokes `checkwright impact` by the package's entry point, and each assertion below fails on a line naming it:
+
+- **silent:** with an unchanged payload, a note carrying a gates bullet for a gate the consumer does not register and a Knob changes bullet naming the knob the consumer sets, `impact <version> --target <dir>` exits 0. Its only entry is that bullet as `silent`, and its last line is the `IMPACT:` grammar's `0 red-until-fixed, 1 silent`;
+- **red:** with a `*Digest:*` trailer of the target's doctrine-kit `DOCTRINE.md` changed, so `check-doctrine-registration` reds after phase A, and a note naming the gate only in two Behavior changes bullets beside the same gates bullet, the verb exits 1. Its only entries are `red-until-fixed check-doctrine-registration` and two fix lines, those two bullets' texts in the note's order;
+- a `<version>` unequal to the target's stamp, a target at the lock's version, and a target directory with no payload, each refused at exit 2 with its `IMPACT: FAIL(env)` line;
+- each run leaving the consumer's `HEAD` tree and `git status --porcelain` as it found them, and `GATE_SDK_IMPACT_DIR` holding no clone.
+
+**The companion arm** runs after the impact arm and proves each payload recipe on its fixture tree ([companion/SPEC.md](../companion/SPEC.md#recipes)), one header per toolkit, so each is its own scenario. Each toolkit's install line is its `companion-install` block, `docs/openspec.md`'s for OpenSpec and the extension's install command's for Spec Kit, and the line's words from `init` to its end are the arguments. Its `companion-full` block is read from the same file the same way. The arm refuses an absent or empty block, an install line carrying no `--recipe`, or a full line not carrying `--profile full`, rather than skipping it. The Spec Kit page's `companion-full` line must carry the command's words from `init`, and the arm fails naming both when it does not. For each toolkit it:
 
 1. asserts that the installed package carries `recipes/<toolkit>/`, so the knob covers every recipe directory under `companion/*/recipe/`;
 2. makes a scratch consumer, commits `companion/fixtures/<toolkit>/layout/` into it, runs `init` with the line's arguments from the packed tarball, turns the hooks on, and asserts one commit, a clean worktree, and the manifest's `recipes` equal to the line's;
@@ -1641,7 +1698,7 @@ An upgrade runs in two phases.
 
 **Phase B — gate-driven.** Run the full battery. The set of gates that go red *is* your migration worklist: each red gate names the surface that moved, and the release note supplies the intent behind the move. Reconcile the red set and you are current.
 
-Two shipped tools carry this contract. The upgrade smoke ([gate-sdk/SPEC.md §upgrade-smoke](../gate-sdk/SPEC.md#upgrade-smoke)) is its executable proof: it drives both phases against a scratch consumer and asserts the phase-A sync is deterministic. It also asserts the red set stays within `TO`'s gates-section declaration, the target note's when `TO` is a tag and the release declaration surface in `TO`'s own tree when it is not. The upgrade skill ([lifecycle-kit/SPEC.md §templates/upgrade.md](../lifecycle-kit/SPEC.md#templatesupgrademd)) is the phase-B disposition ritual a consumer runs to register the note's newly declared gates and disposition each red.
+Three shipped tools carry this contract. `checkwright impact` ([§impact](#impact)) is the consumer's preview of phase B before it upgrades: it runs phase A in a scratch clone and prints the reds and the reaching notes. The upgrade smoke ([gate-sdk/SPEC.md §upgrade-smoke](../gate-sdk/SPEC.md#upgrade-smoke)) is its executable proof: it drives both phases against a scratch consumer and asserts the phase-A sync is deterministic. It also asserts the red set stays within `TO`'s gates-section declaration, the target note's when `TO` is a tag and the release declaration surface in `TO`'s own tree when it is not. The upgrade skill ([lifecycle-kit/SPEC.md §templates/upgrade.md](../lifecycle-kit/SPEC.md#templatesupgrademd)) is the phase-B disposition ritual a consumer runs to register the note's newly declared gates and disposition each red.
 
 Release notes are dated posts under `docs/posts/`. Each carries a `release: vX.Y.Z` key in its front matter, read as [canon-kit/SPEC.md §The shared spec adapters](../canon-kit/SPEC.md#the-shared-spec-adapters)' front-matter span, the key that resolves a version to its note, and the sections the roster names. [§The release body](#the-release-body) is the machine-readable twin of the note's declaration-bearing sections, one `item` line per bullet.
 

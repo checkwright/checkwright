@@ -1063,6 +1063,30 @@ pub fn wire_in(anchor: &Path, gates_dir: &str, name: &str) -> Result<String, Str
     wire_in_value(anchor, gates_dir, name).map(|(v, _)| v.wire())
 }
 
+// spec: installer/SPEC.md §impact — every static knob the tree rooted at `anchor` sets, by the set
+// origin, with its elements: a scalar's value, an indexed knob's elements, a keyed knob's values; a
+// row that does not resolve there is read as unset
+pub fn set_in(anchor: &Path, gates_dir: &str) -> Vec<(&'static str, Vec<String>)> {
+    let mut out = Vec::new();
+    for kit in STATIC_KITS {
+        for row in kit.rows {
+            let Ok((value, origin)) = wire_in_value(anchor, gates_dir, row.name) else {
+                continue;
+            };
+            if !origin.is_set() {
+                continue;
+            }
+            let els = match value {
+                Value::Scalar(s) => vec![s],
+                Value::Indexed(e) => e,
+                Value::Keyed(m) => m.into_iter().map(|(_, v)| v).collect(),
+            };
+            out.push((row.name, els.into_iter().filter(|e| !e.is_empty()).collect()));
+        }
+    }
+    out
+}
+
 // spec: installer/SPEC.md §doctor — a derived default's static siblings resolve in that tree too, and
 // a relative file locator opens against its root, where that battery runs, never this process's
 fn wire_in_value(anchor: &Path, gates_dir: &str, name: &str) -> Result<(Value, Origin), String> {

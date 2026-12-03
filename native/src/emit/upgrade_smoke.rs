@@ -5,7 +5,7 @@ use crate::declaration::{self, SectionVerdict, TokenRule};
 use crate::emit::csmoke;
 use crate::ere::Ere;
 use crate::exit;
-use crate::installer::{recipe, GATES_DIR};
+use crate::installer::{phase_a, recipe, GATES_DIR};
 use crate::proc::{self, Sink, Stderr};
 use crate::programs;
 use crate::release_sections;
@@ -435,39 +435,10 @@ fn seed_config_seam(consumer: &Path, roots: &[String]) -> Result<Vec<String>, Fa
     Ok(seeded)
 }
 
-// spec: gate-sdk/SPEC.md §upgrade-smoke — phase A, step 2 of 3: a stem TO's kits template only as
-// `.knobs` has its shell spellings deleted, because the regen reads knob values and the loader
-// refuses a shell config left beside a knob file
 fn retire_shell_configs(consumer: &Path, to_roots: &[String]) -> Result<Vec<String>, Fail> {
-    let mut retired: Vec<String> = Vec::new();
-    for r in to_roots {
-        let plan: Vec<String> = recipe::config_seam_plan(Path::new(r), GATES_DIR)
-            .into_iter()
-            .map(|(_, dest)| dest)
-            .collect();
-        for dest in &plan {
-            let Some(stem) = dest.strip_suffix("-config.knobs") else {
-                continue;
-            };
-            if plan.iter().any(|d| *d == format!("{}-config.sh", stem)) {
-                continue;
-            }
-            for legacy in [
-                format!("{}-config.sh", stem),
-                format!("{}-config.local.sh", stem),
-            ] {
-                let target = consumer.join(&legacy);
-                if target.symlink_metadata().is_err() {
-                    continue;
-                }
-                std::fs::remove_file(&target).map_err(|e| {
-                    broken(one(format!("{}: cannot retire {}: {}", NAME, legacy, e)))
-                })?;
-                retired.push(legacy);
-            }
-        }
-    }
-    Ok(retired)
+    let roots: Vec<&Path> = to_roots.iter().map(Path::new).collect();
+    phase_a::retire_shell_configs(consumer, &roots, GATES_DIR)
+        .map_err(|(legacy, e)| broken(one(format!("{}: cannot retire {}: {}", NAME, legacy, e))))
 }
 
 // spec: gate-sdk/SPEC.md §upgrade-smoke — the seeded copies ride the baseline commit itself, so the
@@ -677,46 +648,30 @@ fn stage_all(consumer: &str) -> Result<(), Fail> {
 }
 
 // spec: gate-sdk/SPEC.md §upgrade-smoke — phase A, step 3 of 3: the regen runs *after* the sync has
-// been judged, and the artifact's path is resolved against the **consumer's** knob files rather than
-// this process's, because the host's value is a different tree's.
+// been judged, through the vendored front end, and the installers re-run after it
 fn regenerate(consumer: &str, to: &str) -> Result<(), Fail> {
-    let resolved = bash(
-        // door-contributor: a source-clone smoke drives the vendored front end on purpose; executed, never printed
-        r#"cd "$1" && export GATE_SDK_ROOT="$1/gate-sdk" && exec bash gate-sdk/bin/run-gates.sh --emit knob-values GATE_SDK_GRAPH_ARTIFACT"#,
-        &[consumer],
-        Stderr::Inherit,
-    )?;
-    let artifact = String::from_utf8_lossy(resolved.stdout())
-        .trim_end_matches('\n')
-        .splitn(3, '\t')
-        .nth(2)
-        .unwrap_or("")
-        .to_string();
-    if resolved.code() != 0 {
-        return Err(broken(one(format!(
-            "{}: could not resolve the graph artifact path at TO ({})",
-            NAME, to
-        ))));
-    }
-    if artifact.is_empty() {
-        return Err(broken(one(format!(
-            "{}: the consumer's knob files resolved an empty graph artifact path at TO ({})",
-            NAME, to
-        ))));
-    }
-
-    let emitted = bash(
-        // door-contributor: a source-clone smoke drives the vendored front end on purpose; executed, never printed
-        r#"cd "$1" && export GATE_SDK_ROOT="$1/gate-sdk" && exec bash gate-sdk/bin/run-gates.sh --emit graph > "$2""#,
-        &[consumer, &artifact],
-        Stderr::Inherit,
-    )?;
-    if emitted.code() != 0 {
-        return Err(broken(one(format!(
-            "{}: phase A graph emit failed at TO ({})",
-            NAME, to
-        ))));
-    }
+    let arm = |args: &[&str]| -> Result<(i32, Vec<u8>), String> {
+        let mut argv: Vec<&str> = vec![
+            "-c",
+            // door-contributor: a source-clone smoke drives the vendored front end on purpose; executed, never printed
+            r#"d="$1"; shift; cd "$d" && export GATE_SDK_ROOT="$d/gate-sdk" && exec bash gate-sdk/bin/run-gates.sh "$@""#,
+            "bash",
+            consumer,
+        ];
+        argv.extend_from_slice(args);
+        let done = proc::run_streamed(&programs::BASH, &argv, b"", Stderr::Inherit)?;
+        Ok((done.code(), done.stdout().to_vec()))
+    };
+    phase_a::regenerate(Path::new(consumer), &arm).map_err(|f| {
+        broken(one(match f {
+            phase_a::RegenFail::Spawn(e) => format!("{}: {}", NAME, e),
+            phase_a::RegenFail::Unresolved => format!("{}: could not resolve the graph artifact path at TO ({})", NAME, to),
+            phase_a::RegenFail::Empty => {
+                format!("{}: the consumer's knob files resolved an empty graph artifact path at TO ({})", NAME, to)
+            }
+            phase_a::RegenFail::Emit => format!("{}: phase A graph emit failed at TO ({})", NAME, to),
+        }))
+    })?;
 
     // spec: doctrine-kit/SPEC.md §install-doctrine — the guard asks whether the *kit* is vendored
     // rather than whether a shell entry point is on disk: one naming the relocated script would go
