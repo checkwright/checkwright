@@ -323,7 +323,7 @@ fn seed_in(kit: &str, kit_payload: &Path, root: Option<&Path>, at: &At) -> Resul
             // spec: doctrine-kit/SPEC.md §install-doctrine — the consumer root goes over as the BASE
             // and the two paths as consumer-relative spellings, because resolving them here would
             // commit this machine's absolute path into the adopter's own agent file.
-            let report = crate::doctrine::install_in(root, at.agent, "doctrine-kit/DOCTRINE.md")
+            let report = crate::doctrine::install_in(root, at.agent, "doctrine-kit/DOCTRINE.md", None)
                 .map_err(|e| format!("could not seed {}: {}", at.agent, e))?;
             // spec: doctrine-kit/SPEC.md §install-doctrine — findings go to stderr, the one channel
             // the install path does not discard, so a reconciliation the consumer owes is never

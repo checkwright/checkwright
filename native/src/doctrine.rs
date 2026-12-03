@@ -149,16 +149,17 @@ pub struct Report {
 }
 
 pub fn install(agent_file: &str, doctrine_file: &str) -> Result<Report, String> {
-    install_in(std::path::Path::new(""), agent_file, doctrine_file)
+    install_in(std::path::Path::new(""), agent_file, doctrine_file, None)
 }
 
 // spec: doctrine-kit/SPEC.md §install-doctrine — the two paths are the block's SPELLING as well as
 // its operands, so a caller installing into a tree it is not standing in passes the base separately
-// and the two spellings unresolved.
+// and the two spellings unresolved; `link` is a spelling apart from the path read
 pub fn install_in(
     base: &std::path::Path,
     agent_file: &str,
     doctrine_file: &str,
+    link: Option<&str>,
 ) -> Result<Report, String> {
     let agent_at = base.join(agent_file).to_string_lossy().into_owned();
     let doctrine_at = base.join(doctrine_file).to_string_lossy().into_owned();
@@ -225,7 +226,8 @@ pub fn install_in(
             .map(|(_, l)| l.clone())
     };
 
-    let body_lines = digest(doctrine_file, &rules);
+    let link = link.unwrap_or(doctrine_file);
+    let body_lines = digest(link, &rules);
     let orphans: Vec<String> = order
         .iter()
         .filter(|n| !rules.iter().any(|r| r.name == **n))
@@ -281,7 +283,7 @@ pub fn install_in(
             "{} the doctrine reference block in {} (link → {}); {} declared trim(s) carried{}",
             action,
             agent_file,
-            doctrine_file,
+            link,
             order.len(),
             tail
         ),
@@ -403,10 +405,28 @@ mod tests {
         std::fs::create_dir_all(dir.join("doctrine-kit")).expect("cannot make the kit dir");
         std::fs::write(dir.join("doctrine-kit/DOCTRINE.md"), DOCTRINE).expect("cannot seed doctrine");
         std::fs::write(dir.join("CLAUDE.md"), "# CLAUDE.md\n\nx\n").expect("cannot seed the agent file");
-        install_in(&dir, "CLAUDE.md", "doctrine-kit/DOCTRINE.md").expect("the install refused");
+        install_in(&dir, "CLAUDE.md", "doctrine-kit/DOCTRINE.md", None).expect("the install refused");
         let got = std::fs::read_to_string(dir.join("CLAUDE.md")).expect("cannot read the agent file");
         assert!(got.contains("[doctrine-kit/DOCTRINE.md](doctrine-kit/DOCTRINE.md)"));
         assert!(!got.contains(&dir.to_string_lossy().into_owned()));
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    // spec: doctrine-kit/SPEC.md §install-doctrine — a link spelling apart from the read path is what
+    // the block links, the digest still derived from the file read
+    #[test]
+    fn a_link_spelling_apart_from_the_read_path_is_what_the_block_links() {
+        let dir = scratch("linked");
+        let read = dir.join("payload-DOCTRINE.md");
+        std::fs::write(&read, DOCTRINE).expect("cannot seed doctrine");
+        std::fs::write(dir.join("CLAUDE.md"), "# CLAUDE.md\n").expect("cannot seed the agent file");
+        let url = "https://example.invalid/blob/abc/doctrine-kit/DOCTRINE.md";
+        let report = install_in(&dir, "CLAUDE.md", &read.to_string_lossy(), Some(url)).expect("the install refused");
+        let got = std::fs::read_to_string(dir.join("CLAUDE.md")).expect("cannot read the agent file");
+        assert!(got.contains(&format!("[{}]({})", url, url)), "{}", got);
+        assert!(got.contains("- **First rule** —"), "{}", got);
+        assert!(!got.contains(&read.to_string_lossy().into_owned()), "{}", got);
+        assert!(report.line.contains(url), "{}", report.line);
         std::fs::remove_dir_all(&dir).ok();
     }
 
@@ -422,11 +442,11 @@ mod tests {
         std::fs::write(dir.join("AGENTS.md"), "# AGENTS.md\n").expect("cannot seed the agent file");
         std::os::unix::fs::symlink("AGENTS.md", dir.join("CLAUDE.md")).expect("cannot link");
         std::os::unix::fs::symlink("gone.md", dir.join("GONE.md")).expect("cannot link");
-        install_in(&dir, "CLAUDE.md", "doctrine-kit/DOCTRINE.md").expect("the install refused");
+        install_in(&dir, "CLAUDE.md", "doctrine-kit/DOCTRINE.md", None).expect("the install refused");
         assert!(std::fs::symlink_metadata(dir.join("CLAUDE.md")).expect("stat").file_type().is_symlink());
         let got = std::fs::read_to_string(dir.join("AGENTS.md")).expect("cannot read the agent file");
         assert!(got.contains(BEGIN), "{}", got);
-        let Err(err) = install_in(&dir, "GONE.md", "doctrine-kit/DOCTRINE.md") else {
+        let Err(err) = install_in(&dir, "GONE.md", "doctrine-kit/DOCTRINE.md", None) else {
             panic!("a dangling link installed");
         };
         assert!(err.contains("resolves to no file"), "{}", err);

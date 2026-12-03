@@ -216,9 +216,13 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
     // prose you did not write, pointing at a doctrine file this verb just removed.
     // spec: installer/SPEC.md §uninstall — the block is trimmed out of the file the consumer's
     // agent-file knob names, the one init wrote it into
-    let doctrine = kits.iter().any(|k| k == "doctrine-kit");
+    // spec: installer/SPEC.md §uninstall — under the doctrine-reference install the agent file is no
+    // row, so the profile name, not the roster, says init wrote its block
+    let reference = profile == super::profile::DOCTRINE_REFERENCE;
+    let doctrine = reference || kits.iter().any(|k| k == "doctrine-kit");
     let agent = if doctrine { super::agent_file(&root)? } else { String::new() };
-    let trim_agent = doctrine && keep.iter().any(|(p, _)| *p == agent);
+    let unrostered = reference && !roster.contains(&agent) && root.join(&agent).is_file();
+    let trim_agent = doctrine && (unrostered || keep.iter().any(|(p, _)| *p == agent));
 
     // spec: installer/SPEC.md §uninstall — the placed hooks directory is this tool's own and is
     // removed; the opt-in is reported, not rewritten, git config being outside the ownership roster
@@ -238,7 +242,7 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
     // spec: installer/SPEC.md §uninstall — a run with nothing to remove says so and exits 0: the
     // install is still there, so narrowing the manifest here would disown an install that has not
     // ended.
-    if remove_set.is_empty() {
+    if remove_set.is_empty() && !unrostered {
         println!(
             "UNINSTALL: nothing to remove — of {} recorded file(s), {} have changed since init wrote them and {} are already gone.",
             keep.len() + gone.len(),
@@ -273,11 +277,13 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
             "checkwright uninstall --dry-run (profile: {}, version: {})\n",
             profile, version
         );
-        println!("would remove {} file(s):", remove_set.len());
-        for l in by_top_dir(&remove_set) {
-            println!("{}", l);
+        if !remove_set.is_empty() {
+            println!("would remove {} file(s):", remove_set.len());
+            for l in by_top_dir(&remove_set) {
+                println!("{}", l);
+            }
+            println!("would then remove every directory those files empty.");
         }
-        println!("would then remove every directory those files empty.");
         if let Some(d) = &bin_dir {
             println!("would remove {}, the untracked gate binary's directory.", d);
         }

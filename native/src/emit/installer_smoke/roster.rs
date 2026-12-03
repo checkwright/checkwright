@@ -113,6 +113,7 @@ pub(super) const ARMS: &[Row] = &[
     row("agent-file arm", "{min} with doctrine-kit on a consumer naming a nested agent file, then a knob outside the tree", super::layout::agent_file, 3),
     row("gates-dir arm", "{min} under an exported GATE_SDK_GATES_DIR, then a rooted value", super::layout::gates_dir, 3),
     row("doctrine-only arm", "init --doctrine-only staged and re-run, refused beside a profile, then left at {min}", super::doctrine_only::doctrine_only, 3),
+    row("doctrine-reference arm", "init --doctrine-reference staged and re-run, refused by --doctrine-only, then uninstalled", super::doctrine_reference::doctrine_reference, 3),
     row("queue-seed arm", "{min} with canon-kit seeds no queue, then workflow seeds one and re-seeds it once deleted", super::queue_seed::queue_seed, 3),
     row("selection arm", "{min} with a kit added, a gate dropped and one added", super::moves::selection, 3),
     row(

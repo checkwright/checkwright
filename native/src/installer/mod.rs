@@ -56,6 +56,7 @@ pub const FLAGS: &[(&str, &[&str])] = &[
     ("--no-selection", &["init", "update"]),
     ("--user", &["init", "update", "uninstall"]),
     ("--doctrine-only", &["init", "update"]),
+    ("--doctrine-reference", &["init", "update"]),
     ("--binary", &["init", "update"]),
 ];
 

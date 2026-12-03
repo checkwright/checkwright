@@ -27,4 +27,5 @@
 | `--no-selection` | `init`, `update` | clear the selection |
 | `--user` | `init`, `update`, `uninstall` | install one arm for the user |
 | `--doctrine-only` | `init`, `update` | vendor the doctrine alone |
+| `--doctrine-reference` | `init`, `update` | link the doctrine alone |
 | `--binary` | `init`, `update` | commit the gate binary or keep it out of git |

@@ -23,7 +23,7 @@ The doctrine ships the rule *statements* only. Each kit's SPEC owns its mechanis
 
 Procedure: steps
 
-`checkwright init --doctrine-only` vendors the kit alone and writes the block below for you, staged and uncommitted ([installer/SPEC.md §The doctrine-only install](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#the-doctrine-only-install)). To vendor it by hand, vendor it beside [gate-sdk](https://github.com/checkwright/checkwright/tree/master/gate-sdk/), then:
+`checkwright init --doctrine-only` vendors the kit alone and writes the block below for you, staged and uncommitted; `checkwright init --doctrine-reference` writes the block alone, linking the doctrine at the installed release's commit, and vendors nothing ([installer/SPEC.md §The doctrine installs](https://github.com/checkwright/checkwright/blob/master/installer/SPEC.md#the-doctrine-installs)). To vendor it by hand, vendor it beside [gate-sdk](https://github.com/checkwright/checkwright/tree/master/gate-sdk/), then:
 
 1. Install the reference block — with your always-loaded agent file present, run this arm with the gate binary `GATE_SDK_NATIVE_BIN` names, where `init` places it. In PowerShell, spell the line `./scripts/checkwright-gates <arm>` at the repository root, with `.exe` on native Windows:
 

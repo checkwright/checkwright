@@ -1,4 +1,4 @@
-// spec: installer/SPEC.md §The doctrine-only install — the doctrine-only arm: doctrine-kit alone,
+// spec: installer/SPEC.md §The doctrine installs — the doctrine-only arm: doctrine-kit alone,
 // staged and never committed, re-applied by a bare re-run, refused beside a profile, and left by one
 use super::consumer::{commits, failed, head, out, porcelain, Lock};
 use super::profiles::{commit_all, commits_since, last};
@@ -10,7 +10,7 @@ const AGENT: &str = "CLAUDE.md";
 const LOCK: &str = "checkwright.lock";
 const CLOSING: &str = "init: doctrine-only — staged, not committed; commit it under your own message.";
 
-// spec: installer/SPEC.md §The doctrine-only install — every porcelain line staged with an
+// spec: installer/SPEC.md §The doctrine installs — every porcelain line staged with an
 // untouched worktree column, each under the kit root or the agent file or the manifest, and all
 // three groups present
 fn staged_groups(porcelain: &str) -> Result<(), String> {
@@ -80,7 +80,7 @@ pub(super) fn doctrine_only(state: &mut Run) -> Step {
 mod tests {
     use super::*;
 
-    // spec: installer/SPEC.md §The doctrine-only install — the porcelain predicate takes the three
+    // spec: installer/SPEC.md §The doctrine installs — the porcelain predicate takes the three
     // staged groups and refuses an unstaged, an outside or a missing one
     #[test]
     fn the_staged_groups_are_the_kit_the_agent_file_and_the_manifest() {

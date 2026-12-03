@@ -10,7 +10,7 @@ One page per kit.
 
 ## The kits
 
-Start with gate-sdk. Its binary is the runner, the registry, the git hooks and the commands the other kits call, so every profile carries it; only the doctrine-only install vendors doctrine-kit without it. The rest follow in reading order, not dependency order: each installs beside gate-sdk alone.
+Start with gate-sdk. Its binary is the runner, the registry, the git hooks and the commands the other kits call, so every profile carries it; only the doctrine installs carry doctrine-kit without it, vendoring it alone or linking its doctrine. The rest follow in reading order, not dependency order: each installs beside gate-sdk alone.
 
 - [gate-sdk](gate-sdk/index.md) — the lint framework the other kits register into.
 - [lifecycle-kit](lifecycle-kit/index.md) — the iteration stage state machine for stateless sessions.

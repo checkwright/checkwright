@@ -70,11 +70,12 @@ The flags each verb takes, owned by the binary as the verbs are:
 | `--no-selection` | `init`, `update` | clear the recorded kit and gate selection |
 | `--user` | `init`, `update`, `uninstall` | manage one session-hook arm installed for you, not for a repository |
 | `--doctrine-only` | `init`, `update` | vendor the delivery doctrine alone, staged and not committed |
+| `--doctrine-reference` | `init`, `update` | write the doctrine block alone, linking the doctrine at the package's commit, staged and not committed |
 | `--binary` | `init`, `update` | commit the gate binary (`tracked`, the default) or keep it out of git (`untracked`) |
 
 `init --user <arm>` installs one session-hook arm with no repository at all: the gate binary and the arm's knob file go in your per-user data dir (`~/.local/share/checkwright`, or `%LOCALAPPDATA%\checkwright`), the arm's scratch and log in your per-user state dir, and the harness settings entry for the arm is printed for you to merge, never written. `update --user` re-places every arm it recorded, and `uninstall --user` removes them, keeping the state dir and any knob file you edited ([`installer/SPEC.md` §The user install](SPEC.md#the-user-install)).
 
-`init --doctrine-only` vendors doctrine-kit alone, with its block in your agent file, and stages it for you to commit: no gate battery, registry or binary ([`installer/SPEC.md` §The doctrine-only install](SPEC.md#the-doctrine-only-install)).
+`init --doctrine-only` vendors doctrine-kit alone, with its block in your agent file, and stages it for you to commit: no gate battery, registry or binary. `init --doctrine-reference` writes the block alone, its link naming the doctrine at the commit this package was built from, and vendors nothing of the kit ([`installer/SPEC.md` §The doctrine installs](SPEC.md#the-doctrine-installs)).
 
 `init --binary untracked` keeps the gate binary out of git: it goes in an ignored directory and the lock records every target's digest. A fresh clone gets its binary by running the one-line install's `init` with `CHECKWRIGHT_VERSION` set to the lock's `version`, which verifies the binary against the lock and commits nothing ([`installer/SPEC.md` §The binary mode](SPEC.md#the-binary-mode)).
 

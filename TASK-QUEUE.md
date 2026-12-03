@@ -48,7 +48,7 @@ canon-kit's glob knobs (`CANON_KIT_DUPLICATE_TEXT_GLOBS`, `CANON_KIT_COMMAND_LIV
 
 ### doctrine-reference-mode
 
-[spec: installer/SPEC-doctrine-reference.md]
+[spec: installer/SPEC.md]
 
 A consumer wanting the delivery doctrine resident without vendoring doctrine-kit has no supported form. Adopter-asked, design-bearing, target v0.65.0.
 

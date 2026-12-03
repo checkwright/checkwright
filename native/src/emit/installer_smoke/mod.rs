@@ -10,6 +10,7 @@ mod carry;
 mod companion;
 mod consumer;
 mod doctrine_only;
+mod doctrine_reference;
 mod hand_vendored;
 mod layout;
 mod lines;

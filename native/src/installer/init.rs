@@ -34,23 +34,25 @@ pub(super) struct Flags {
     // spec: installer/SPEC.md §Selecting kits and gates — absent when no selection flag was
     // passed, which is what re-applies the recorded selection
     selection: Option<Selection>,
-    doctrine_only: bool,
+    // spec: installer/SPEC.md §The doctrine installs — the mode passed, by its manifest name
+    doctrine: Option<&'static str>,
     // spec: installer/SPEC.md §The binary mode — absent when `--binary` was not passed, which is
     // what re-applies the recorded mode
     binary: Option<String>,
-    // spec: installer/SPEC.md §The doctrine-only install — the first flag passed that the mode
-    // refuses beside it, read whether the mode was passed or read off the manifest
+    // spec: installer/SPEC.md §The doctrine installs — the first flag passed that the mode refuses
+    // beside it, read whether the mode was passed or read off the manifest
     beside: Option<String>,
 }
 
-pub(super) const USAGE: &str = "usage: checkwright init [--profile <name>] [--doctrine-only] [--recipe <name>]... [--no-recipe] [--with-kit <kit>]... [--without-kit <kit>]... [--with-gate <gate>]... [--without-gate <gate>]... [--without-seed <path>]... [--no-selection] [--binary <mode>] [--dry-run] [--force] [--no-commit] [--personal] [--user <arm>]";
+pub(super) const USAGE: &str = "usage: checkwright init [--profile <name>] [--doctrine-only] [--doctrine-reference] [--recipe <name>]... [--no-recipe] [--with-kit <kit>]... [--without-kit <kit>]... [--with-gate <gate>]... [--without-gate <gate>]... [--without-seed <path>]... [--no-selection] [--binary <mode>] [--dry-run] [--force] [--no-commit] [--personal] [--user <arm>]";
 
 fn help(pkg: Option<&Package>) {
     println!("{}\n", USAGE);
     println!("Vendors pinned kit source into this repository and commits it.");
     println!("Nothing is fetched: the source comes from this package.");
     println!("--user <arm> installs one session-hook arm for this user instead; see 'checkwright init --user --help'.");
-    println!("--doctrine-only vendors doctrine-kit alone and stages it, committing nothing.\n");
+    println!("--doctrine-only vendors doctrine-kit alone and stages it, committing nothing.");
+    println!("--doctrine-reference writes the doctrine block alone, linking the doctrine at this package's commit, and stages it.\n");
     let names = match pkg {
         Some(p) => profile::names(&p.root).join(" "),
         None => String::new(),
@@ -71,7 +73,7 @@ pub(super) fn parse(args: &[String], pkg: Option<&Package>) -> Result<Option<Fla
         personal: false,
         recipes: None,
         selection: None,
-        doctrine_only: false,
+        doctrine: None,
         binary: None,
         beside: None,
     };
@@ -149,8 +151,12 @@ pub(super) fn parse(args: &[String], pkg: Option<&Package>) -> Result<Option<Fla
                 f.personal = true;
                 i += 1;
             }
-            "--doctrine-only" => {
-                f.doctrine_only = true;
+            "--doctrine-only" | "--doctrine-reference" => {
+                let mode = if a == "--doctrine-only" { DOCTRINE_ONLY } else { DOCTRINE_REFERENCE };
+                if f.doctrine.is_some_and(|m| m != mode) {
+                    return Err(modes_beside());
+                }
+                f.doctrine = Some(mode);
                 i += 1;
             }
             _ if a == "--binary" || a.starts_with("--binary=") => {
@@ -183,17 +189,26 @@ pub(super) fn parse(args: &[String], pkg: Option<&Package>) -> Result<Option<Fla
     if f.personal && !f.commit {
         return Err(no_commit_beside_personal());
     }
-    if let Some(flag) = f.beside.as_ref().filter(|_| f.doctrine_only) {
+    if let (Some(flag), Some(mode)) = (f.beside.as_ref(), f.doctrine) {
         return Err(refuse(
-            format!("--doctrine-only beside {}", flag),
-            "the doctrine-only install vendors doctrine-kit alone and is the whole selection; pass --doctrine-only alone, or a profile without it.",
+            format!("--{} beside {}", mode, flag),
+            format!("the {} install is the whole selection; pass --{} alone, or a profile without it.", mode, mode),
             exit::USAGE,
         ));
     }
     Ok(Some(f))
 }
 
-// spec: installer/SPEC.md §The doctrine-only install — the flags the mode is the whole selection
+// spec: installer/SPEC.md §The doctrine installs — the two modes refuse each other in one run
+fn modes_beside() -> Refusal {
+    refuse(
+        "--doctrine-only beside --doctrine-reference",
+        "the two doctrine installs refuse each other; pass one of them.",
+        exit::USAGE,
+    )
+}
+
+// spec: installer/SPEC.md §The doctrine installs — the flags each mode is the whole selection
 // against; `--user` routes to its own parser first, which refuses the mode as any flag of `FLAGS`
 const BESIDE_MODE: &[&str] = &[
     "--profile",
@@ -226,8 +241,7 @@ pub(super) use super::lock::UNTRACKED;
 // spec: installer/SPEC.md §The binary mode — the directory the untracked mode places the binary in
 pub(super) const BIN_DIR: &str = ".checkwright-bin";
 
-// spec: installer/SPEC.md §The doctrine-only install — the manifest's reserved profile value
-const DOCTRINE_ONLY: &str = profile::RESERVED;
+use profile::{DOCTRINE_ONLY, DOCTRINE_REFERENCE};
 
 const DOCTRINE_KIT: &str = "doctrine-kit";
 
@@ -700,18 +714,37 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         ));
     }
 
-    // spec: installer/SPEC.md §The doctrine-only install — a run passing neither the mode nor
-    // `--profile` re-applies the mode the manifest records, refusing what the mode refuses beside it
-    let recorded_mode = f.profile.is_empty()
-        && lock::Manifest::read(&lock::path(&root)).is_some_and(|m| m.field("profile") == DOCTRINE_ONLY);
-    if f.doctrine_only || recorded_mode {
+    // spec: installer/SPEC.md §The doctrine installs — a run passing neither mode nor `--profile`
+    // re-applies the mode the manifest records, refusing what the mode refuses beside it, and a mode
+    // passed over the other's manifest is refused
+    let on_disk = lock::Manifest::read(&lock::path(&root)).map(|m| m.field("profile")).unwrap_or_default();
+    let recorded_mode = profile::RESERVED.iter().copied().find(|m| *m == on_disk);
+    if let (Some(asked), Some(recorded)) = (f.doctrine, recorded_mode) {
+        if asked != recorded {
+            return Err(refuse(
+                format!("--{} over the {} install", asked, recorded),
+                format!(
+                    "the two doctrine installs refuse each other; leave the {} install with 'checkwright uninstall', then run a fresh init.",
+                    recorded
+                ),
+                exit::USAGE,
+            ));
+        }
+    }
+    if let Some(mode) = f.doctrine.or(recorded_mode.filter(|_| f.profile.is_empty())) {
         let beside = f.beside.clone().or_else(|| personal::is_personal(&root).then(|| "--personal".to_string()));
         if let Some(flag) = beside {
             return Err(refuse(
-                format!("the doctrine-only install beside {}", flag),
-                "a run passing no profile re-applies the doctrine-only install, which is the whole selection; pass --profile <name> to leave it.",
+                format!("the {} install beside {}", mode, flag),
+                format!(
+                    "a run passing no profile re-applies the {} install, which is the whole selection; pass --profile <name> to leave it.",
+                    mode
+                ),
                 exit::USAGE,
             ));
+        }
+        if mode == DOCTRINE_REFERENCE {
+            return reference_doctrine(pkg, f, &root);
         }
         return vendor_doctrine(pkg, f, &root);
     }
@@ -1364,23 +1397,7 @@ fn seed_kit(
     f: &Flags,
     r: &mut Roster,
 ) -> Result<(), Refusal> {
-    if !agent.is_empty() && !root.join(agent).is_file() && !r.is_written.contains(agent) {
-        // spec: installer/SPEC.md §What init seeds — the seeded agent file carries the section
-        // heading context-kit's brevity gate reads by default, so the gate an adopter registers
-        // with `--with-gate` has the surface it was pointed at from the first commit.
-        let body = format!(
-            "# {}\n\nResident instructions for agent sessions in this repository.\n\n## Shared conventions\n\n- **Terse:** one line per rule here; the mechanism behind the pointer.\n",
-            file_name(agent)
-        );
-        if !f.dry {
-            // spec: installer/SPEC.md §What init seeds — a nested agent file's absent parent is
-            // created, as every create-once seed's is
-            if let Some(parent) = root.join(agent).parent() {
-                std::fs::create_dir_all(parent).map_err(|e| refuse(format!("could not seed {}: {}", agent, e), "", exit::TOOL))?;
-            }
-            install::write_atomically(&root.join(agent), body.as_bytes())
-                .map_err(|e| refuse(format!("could not seed {}: {}", agent, e), "", exit::TOOL))?;
-        }
+    if !r.is_written.contains(agent) && seed_agent(root, agent, f.dry)? {
         // spec: installer/SPEC.md §What init seeds — a seed-once surface is written only where
         // absent, so it is recorded unclaimed: a claim after the write would read init's own fresh
         // body against a prior seed's hash and report it as the adopter's change.
@@ -1398,7 +1415,7 @@ fn seed_kit(
     Ok(())
 }
 
-// spec: installer/SPEC.md §The doctrine-only install — doctrine-kit alone, its agent-file block
+// spec: installer/SPEC.md §The doctrine installs — doctrine-kit alone, its agent-file block
 // and the manifest, staged and never committed; nothing else init writes is written
 fn vendor_doctrine(pkg: &Package, f: &Flags, root: &Path) -> Result<i32, Refusal> {
     let (version, commit) = stamp(pkg)?;
@@ -1439,7 +1456,7 @@ fn vendor_doctrine(pkg: &Package, f: &Flags, root: &Path) -> Result<i32, Refusal
         return Ok(0);
     }
 
-    // spec: installer/SPEC.md §The doctrine-only install — nothing to change is a manifest unchanged
+    // spec: installer/SPEC.md §The doctrine installs — nothing to change is a manifest unchanged
     // and no written path differing from the index, so a staged prior run reads as unchanged
     let status = super::git_batched(root, &["status", "--porcelain", "-z", "--no-renames"], &stage)
         .map_err(|e| refuse(format!("could not read the install's own status: {}", e), "", exit::TOOL))?;
@@ -1464,6 +1481,141 @@ fn vendor_doctrine(pkg: &Package, f: &Flags, root: &Path) -> Result<i32, Refusal
     }
     println!("INIT: vendored {} (v{}) as the {} install and staged it.", DOCTRINE_KIT, version, DOCTRINE_ONLY);
     println!("init: {} — staged, not committed; commit it under your own message.", DOCTRINE_ONLY);
+    Ok(0)
+}
+
+// spec: installer/SPEC.md §What init seeds — the agent file seeded where absent, `true` when this
+// run seeds it
+fn seed_agent(root: &Path, agent: &str, dry: bool) -> Result<bool, Refusal> {
+    if agent.is_empty() || root.join(agent).is_file() {
+        return Ok(false);
+    }
+    // spec: installer/SPEC.md §What init seeds — the seeded agent file carries the section heading
+    // context-kit's brevity gate reads by default, so the gate an adopter registers with
+    // `--with-gate` has the surface it was pointed at from the first commit.
+    let body = format!(
+        "# {}\n\nResident instructions for agent sessions in this repository.\n\n## Shared conventions\n\n- **Terse:** one line per rule here; the mechanism behind the pointer.\n",
+        file_name(agent)
+    );
+    if !dry {
+        // spec: installer/SPEC.md §What init seeds — a nested agent file's absent parent is created,
+        // as every create-once seed's is
+        if let Some(parent) = root.join(agent).parent() {
+            std::fs::create_dir_all(parent).map_err(|e| refuse(format!("could not seed {}: {}", agent, e), "", exit::TOOL))?;
+        }
+        install::write_atomically(&root.join(agent), body.as_bytes())
+            .map_err(|e| refuse(format!("could not seed {}: {}", agent, e), "", exit::TOOL))?;
+    }
+    Ok(true)
+}
+
+// spec: installer/SPEC.md §The doctrine installs — the block's link: the payload's `DOCTRINE.md` at
+// the stamped commit on the package's repository, `git+` and `.git` dropped
+const REFERENCED: &str = "doctrine-kit/DOCTRINE.md";
+const LINK_HOST: &str = "https://github.com/";
+
+fn reference_link(url: &str, commit: &str) -> Result<String, Refusal> {
+    let elsewhere = "--doctrine-only vendors the doctrine instead.";
+    if url.is_empty() {
+        return Err(refuse(
+            "this package's package.json carries no repository.url",
+            format!("--doctrine-reference links the doctrine on the package's own repository, and this package names none; {}", elsewhere),
+            exit::REFUSED,
+        ));
+    }
+    let repo = url.strip_prefix("git+").unwrap_or(url);
+    let repo = repo.strip_suffix(".git").unwrap_or(repo).trim_end_matches('/');
+    if !repo.strip_prefix(LINK_HOST).is_some_and(|rest| !rest.is_empty()) {
+        return Err(refuse(
+            format!("this package's repository.url, {}, is no {} repository", url, LINK_HOST),
+            format!("/blob/<commit>/ is that host's spelling of a file at a commit, and another forge spells it its own way; {}", elsewhere),
+            exit::REFUSED,
+        ));
+    }
+    if commit.is_empty() {
+        return Err(refuse(
+            "this package carries no commit stamp",
+            format!("the link names the commit the pack step stamps, and a package without one was not assembled by it; {}", elsewhere),
+            exit::REFUSED,
+        ));
+    }
+    Ok(format!("{}/blob/{}/{}", repo, commit, REFERENCED))
+}
+
+// spec: installer/SPEC.md §The doctrine installs — the agent file's block alone and the manifest,
+// staged and never committed; nothing of doctrine-kit is vendored
+fn reference_doctrine(pkg: &Package, f: &Flags, root: &Path) -> Result<i32, Refusal> {
+    let (version, commit) = stamp(pkg)?;
+    let link = reference_link(&read_package_field(pkg, &["repository", "url"]), &commit)?;
+    let doctrine = pkg.payload.join(REFERENCED);
+    if !doctrine.is_file() {
+        return Err(refuse(
+            format!("this package's payload carries no {}", REFERENCED),
+            "the block's digest is derived from the payload's own doctrine; a payload without one was not assembled by the pack step.",
+            exit::INPUT,
+        ));
+    }
+    let lock_path = lock::path(root);
+    let prior: BTreeMap<String, String> = match recorded(&lock_path, &version, f.force)? {
+        Some(m) => m.files().into_iter().collect(),
+        None => BTreeMap::new(),
+    };
+    floor(pkg, &[], Vec::new(), &super::gates_dir()?)?;
+    let agent = super::agent_file(root)?;
+    agent_file_resolves(root, &agent)?;
+
+    let seeded = seed_agent(root, &agent, f.dry)?;
+    if !f.dry {
+        // spec: doctrine-kit/SPEC.md §install-doctrine — the digest from the payload's file, the
+        // link its published copy; findings go to stderr, as every install of the block reports them
+        let report = crate::doctrine::install_in(root, &agent, &doctrine.to_string_lossy(), Some(&link))
+            .map_err(|e| refuse(format!("could not write the doctrine block into {}: {}", agent, e), "", exit::TOOL))?;
+        for finding in &report.findings {
+            eprintln!("install-doctrine: {}", finding);
+        }
+    }
+    let mut r = Roster::new();
+    carry_forward(root, &prior, &mut r);
+    let text = with_files(identity(&version, &commit, DOCTRINE_REFERENCE, &[]), root, &r, f.dry);
+
+    if f.dry {
+        println!("checkwright init --dry-run ({}, version: {})\n", DOCTRINE_REFERENCE, version);
+        println!("would vendor no kit; the doctrine block would link {}", link);
+        println!("would write 2 file(s):");
+        println!("  {}", lock::FILE);
+        let how = if seeded { "seeded, then its doctrine block" } else { "its doctrine block" };
+        println!("  {} ({})", agent, how);
+        println!("\n{} that would be written:", lock::FILE);
+        print!("{}", text);
+        println!("\nDRY RUN: nothing was written.");
+        return Ok(0);
+    }
+
+    // spec: installer/SPEC.md §The doctrine installs — nothing to change is a manifest unchanged and
+    // neither written path differing from the index, so a staged prior run reads as unchanged
+    let mut stage = vec![agent.clone()];
+    let status = super::git_batched(root, &["status", "--porcelain", "-z", "--no-renames"], &stage)
+        .map_err(|e| refuse(format!("could not read the install's own status: {}", e), "", exit::TOOL))?;
+    let entries = crate::listing::decode(&status)
+        .map_err(|e| refuse(format!("could not read the install's own status: {}", e.text()), "", exit::TOOL))?;
+    let moved = entries.iter().any(|entry| entry.as_bytes().get(1).is_some_and(|b| *b != b' '));
+    let changed = moved || std::fs::read(&lock_path).ok().as_deref() != Some(text.as_bytes());
+    install::write_atomically(&lock_path, text.as_bytes())
+        .map_err(|e| refuse(format!("could not write {}: {}", lock::FILE, e), "", exit::TOOL))?;
+    stage.push(lock::FILE.to_string());
+    super::git_batched(root, &["add"], &stage)
+        .map_err(|e| refuse(format!("could not stage the doctrine block: {}", e), "", exit::TOOL))?;
+    if !changed {
+        println!(
+            "INIT: already at the {} install (v{}) — {} file(s) checked, nothing to change.",
+            DOCTRINE_REFERENCE,
+            version,
+            stage.len()
+        );
+        return Ok(0);
+    }
+    println!("INIT: wrote the doctrine block into {} (v{}) as the {} install and staged it.", agent, version, DOCTRINE_REFERENCE);
+    println!("init: {} — staged, not committed; commit it under your own message.", DOCTRINE_REFERENCE);
     Ok(0)
 }
 
@@ -1974,24 +2126,54 @@ mod tests {
         assert!(parse(&["--help".to_string()], None).expect("help refused").is_none());
     }
 
-    // spec: installer/SPEC.md §The doctrine-only install — the mode beside a profile, a recipe, a
+    // spec: installer/SPEC.md §The doctrine installs — either mode beside a profile, a recipe, a
     // selection flag or `--personal` refuses at exit 2 in either order, and the run-shape flags pass
     #[test]
-    fn the_doctrine_only_mode_refuses_a_selection_beside_it() {
+    fn the_doctrine_modes_refuse_a_selection_beside_them() {
         let args = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         for beside in [&["--profile", "starter"][..], &["--profile=full"], &["--recipe", "a"], &["--no-recipe"],
             &["--with-kit", "a"], &["--without-kit=a"], &["--with-gate", "a"], &["--without-gate", "a"],
             &["--without-seed", "a"], &["--no-selection"], &["--personal"]]
         {
-            for argv in [[&["--doctrine-only"][..], beside].concat(), [beside, &["--doctrine-only"][..]].concat()] {
-                let refused = parse(&args(&argv), None).err().unwrap_or_else(|| panic!("{:?} was accepted", argv));
-                assert_eq!(refused.code, exit::USAGE, "{:?} refused off exit 2", argv);
+            for mode in ["--doctrine-only", "--doctrine-reference"] {
+                for argv in [[&[mode][..], beside].concat(), [beside, &[mode][..]].concat()] {
+                    let refused = parse(&args(&argv), None).err().unwrap_or_else(|| panic!("{:?} was accepted", argv));
+                    assert_eq!(refused.code, exit::USAGE, "{:?} refused off exit 2", argv);
+                }
             }
         }
-        let shaped = parse(&args(&["--doctrine-only", "--no-commit", "--dry-run", "--force"]), None)
-            .expect("the run-shape flags were refused beside the mode")
-            .expect("--help was taken for a flag");
-        assert!(shaped.doctrine_only && shaped.dry && shaped.force && !shaped.commit);
+        for (mode, name) in [("--doctrine-only", DOCTRINE_ONLY), ("--doctrine-reference", DOCTRINE_REFERENCE)] {
+            let shaped = parse(&args(&[mode, "--no-commit", "--dry-run", "--force"]), None)
+                .expect("the run-shape flags were refused beside the mode")
+                .expect("--help was taken for a flag");
+            assert!(shaped.doctrine == Some(name) && shaped.dry && shaped.force && !shaped.commit);
+        }
+    }
+
+    // spec: installer/SPEC.md §The doctrine installs — the two modes refuse each other in one run, in
+    // either order, at exit 2
+    #[test]
+    fn the_two_doctrine_modes_refuse_each_other() {
+        let args = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        for argv in [["--doctrine-only", "--doctrine-reference"], ["--doctrine-reference", "--doctrine-only"]] {
+            let refused = parse(&args(&argv), None).err().unwrap_or_else(|| panic!("{:?} was accepted", argv));
+            assert_eq!(refused.code, exit::USAGE, "{:?} refused off exit 2", argv);
+        }
+    }
+
+    // spec: installer/SPEC.md §The doctrine installs — the link drops `git+` and `.git`, and a package
+    // naming no repository, a host other than github.com or no commit stamp is refused at exit 2
+    #[test]
+    fn the_reference_link_names_the_payload_doctrine_at_the_stamped_commit() {
+        let at = "https://github.com/o/r/blob/abc123/doctrine-kit/DOCTRINE.md";
+        assert_eq!(reference_link("git+https://github.com/o/r.git", "abc123").ok().as_deref(), Some(at));
+        assert_eq!(reference_link("https://github.com/o/r", "abc123").ok().as_deref(), Some(at));
+        for (url, commit) in [("", "abc123"), ("https://gitlab.com/o/r.git", "abc123"), ("https://github.com/", "abc123"),
+            ("https://github.com/o/r", "")]
+        {
+            let refused = reference_link(url, commit).err().unwrap_or_else(|| panic!("{:?} was accepted", (url, commit)));
+            assert_eq!(refused.code, exit::REFUSED, "{:?} refused off exit 2", (url, commit));
+        }
     }
 
     // spec: installer/SPEC.md §What init seeds — the registry a fresh consumer receives carries
