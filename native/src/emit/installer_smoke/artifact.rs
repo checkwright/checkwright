@@ -85,6 +85,31 @@ fn executable(_file: &str) -> Result<(), Outcome> {
     Ok(())
 }
 
+// spec: installer/SPEC.md §The packer — `--out` holds one archive per roster line the pack packed,
+// each beside a sidecar whose digest is the archive's own
+fn archives(state: &Run, art: &str) -> Step {
+    let out = Path::new(&state.tarball).parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+    let listed = std::fs::read_to_string(format!("{}/targets.list", art))
+        .map_err(|e| fail(format!("could not read the packed roster: {}", e)))?;
+    let targets = crate::registry::members(&listed);
+    let entries = crate::walk::list_dir(Path::new(&out)).map_err(fail)?;
+    for target in &targets {
+        let suffix = format!("-{}.tar.gz", target);
+        let cut: Vec<&String> = entries.iter().filter(|(n, d)| !d && n.ends_with(&suffix)).map(|(n, _)| n).collect();
+        let [archive] = cut.as_slice() else {
+            return Err(fail(format!("the pack's output holds {} archive(s) for {}, where it holds exactly one", cut.len(), target)));
+        };
+        let path = format!("{}/{}", out, archive);
+        let digest = crate::sha256::file_hex(Path::new(&path)).map_err(fail)?;
+        let side = std::fs::read_to_string(format!("{}.sha256", path)).unwrap_or_default();
+        if side != format!("{}  {}\n", digest, archive) {
+            return Err(fail(format!("{} carries no sidecar holding its own digest beside it", archive)));
+        }
+    }
+    say(&format!("the pack wrote {} per-target archive(s), each beside its own digest", targets.len()));
+    Ok(())
+}
+
 fn roster(art: &str, body: &str) -> Step {
     std::fs::write(format!("{}/targets.list", art), body).map_err(|e| fail(format!("could not write the payload roster: {}", e)))
 }
@@ -105,6 +130,7 @@ pub(super) fn artifact(state: &mut Run) -> Step {
         "the packed payload carries {} for {} with the sidecar the build leg emitted",
         state.bin_name, state.host
     ));
+    archives(state, &art)?;
     state.entry = Entry::Extracted(format!("{}/package", artp));
     state.run_path = None;
     let c = consumer(state, "artifact")?;

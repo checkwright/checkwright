@@ -16,16 +16,6 @@
 
 ## New Features
 
-### release-asset-naming-contract
-
-[spec: SPEC-release-asset-naming.md]
-
-installer/SPEC.md promises only that each printed download URL carries its version, yet adopters derive the URLs from the pinned version. Adopter ask: state the naming as a contract, the payload at `releases/download/v<ver>/checkwright-<ver>.tgz` and each binary at `releases/download/v<ver>/checkwright-gates-<ver>-<target>.tar.gz` with its `.sha256` sidecar, and a check that fails a release whose asset names break it. The repository identity stays config, never a kit literal.
-
-**Deliverable:** design-pending, a feature: the naming stated in the owner section and a check on the release's asset names, run at pack time over the packer's own names (lead decision 2026-12-03, not a ruling), so no publish run observes it.
-
-**Cost while deferred:** an adopter deriving a URL rides an unstated shape that a packer change could break silently. About a third of a build session, inferred. Filed 2026-12-03 by message-shape-pass' close from an inbox bullet of its build. Not fixed at the drain: it states a new contract and adds a check. Owner lookup: `asset nam`, `checkwright-gates-` in this file and the disposed-findings record, none; owner installer/SPEC.md §The gate binary.
-
 ## Technical Debt
 
 ## Deferred
@@ -1027,4 +1017,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - powershell-untrusted-read
 - untrusted-read-tree-free
 - liveness-reader-template
+- release-asset-naming-contract
 

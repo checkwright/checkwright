@@ -58,6 +58,7 @@ mod provenance;
 mod queue;
 mod registry;
 mod release_body;
+mod release_decl;
 mod remote_host;
 mod release_sections;
 mod rule_blocks;

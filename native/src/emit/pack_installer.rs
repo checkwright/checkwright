@@ -9,6 +9,7 @@ use crate::exit;
 use crate::gates::release_bump as rb;
 use crate::proc::{self, Stderr};
 use crate::programs;
+use crate::release_decl::{declarations, expand, template_fault, DEFAULT_DOC, SIDECAR};
 use crate::walk;
 
 // spec: gate-sdk/SPEC.md §The non-gate arm — the declared names, each defined in gate-sdk's knob
@@ -195,6 +196,8 @@ fn pack(args: &[String], scratch: &mut Scratch) -> Result<String, Refusal> {
         return Err(refuse(format!("scratch base not a directory: {}", base)));
     }
     let asm = make_scratch(&base, scratch)?;
+    let mut staging = Scratch { dir: String::new() };
+    let stage = make_scratch(&base, &mut staging)?;
     let out = if f.out.is_empty() { base } else { f.out };
     if !std::path::Path::new(&out).is_dir() {
         return Err(refuse(format!("output directory not found: {}", out)));
@@ -278,11 +281,25 @@ fn pack(args: &[String], scratch: &mut Scratch) -> Result<String, Refusal> {
     stamp(&asm, &version, &commit, &spec_base_url)?;
 
     let tarball = npm_pack(&asm)?;
-    let landed = format!("{}/{}", out.trim_end_matches('/'), tarball);
+    let out = out.trim_end_matches('/');
+    let landed = format!("{}/{}", out, tarball);
     move_file(&format!("{}/{}", asm, tarball), &landed)?;
 
+    // spec: installer/SPEC.md §The packer — into `--out` the assets the pack produces, each beside
+    // its sidecar, and then their names held to the release-assets declaration
+    let mut written = vec![tarball.clone()];
+    written.push(write_sidecar(out, &tarball)?);
+    for (target, binary) in &artifacts {
+        let archive = cut_archive(&asm, &stage, out, &version, target, binary)?;
+        written.push(write_sidecar(out, &archive)?);
+        written.push(archive);
+    }
+    let targets: Vec<String> = artifacts.iter().map(|(t, _)| t.clone()).collect();
+    let doc = tracked_file(".", &commit, DEFAULT_DOC)?.map(|b| String::from_utf8_lossy(&b).into_owned());
+    let held = hold_names(DEFAULT_DOC, doc.as_deref(), &written, &tarball, &version, &targets)?;
+
     Ok(format!(
-        "PACK: {} (version {}, commit {}, root {}, {} kit(s) in payload, {} README link(s) resolved to the published SPEC, {} close-surface declaration(s) carried, {} prebuilt gate binary/binaries)",
+        "PACK: {} (version {}, commit {}, root {}, {} kit(s) in payload, {} README link(s) resolved to the published SPEC, {} close-surface declaration(s) carried, {} prebuilt gate binary/binaries, {} per-target archive(s) cut, {})",
         landed,
         version,
         &commit[..12],
@@ -290,8 +307,96 @@ fn pack(args: &[String], scratch: &mut Scratch) -> Result<String, Refusal> {
         packed,
         rewritten,
         carried,
-        artifacts
+        artifacts.len(),
+        artifacts.len(),
+        held
     ))
+}
+
+// spec: installer/SPEC.md §The packer — `<asset>.sha256` beside the asset, one `sha256sum -c` line
+// hashed in process at the one site that wrote the asset; returns the sidecar's name
+fn write_sidecar(dir: &str, asset: &str) -> Result<String, Refusal> {
+    let path = format!("{}/{}", dir, asset);
+    let digest = crate::sha256::file_hex(std::path::Path::new(&path)).map_err(unreadable)?;
+    let name = format!("{}{}", asset, SIDECAR);
+    std::fs::write(format!("{}/{}", dir, name), format!("{}  {}\n", digest, asset))
+        .map_err(|e| fail(format!("cannot write the sidecar {}/{}: {}", dir, name, e)))?;
+    Ok(name)
+}
+
+// spec: installer/SPEC.md §The packer — one target's archive, `<binary>-<version>-<target>.tar.gz`
+// holding that directory, cut from the assembled payload so it carries the bytes and mode placed
+// there; `tar` runs in the staging scratch on relative names, so no host path reaches its `-f`
+fn cut_archive(asm: &str, stage: &str, out: &str, version: &str, target: &str, binary: &str) -> Result<String, Refusal> {
+    let dir = format!("{}-{}-{}", binary.strip_suffix(".exe").unwrap_or(binary), version, target);
+    let from = format!("{}/payload/artifact/{}", asm, target);
+    let into = format!("{}/{}", stage, dir);
+    mkdir(&into)?;
+    for leaf in [binary.to_string(), format!("{}{}", binary, SIDECAR)] {
+        copy(&format!("{}/{}", from, leaf), &format!("{}/{}", into, leaf))?;
+    }
+    let archive = format!("{}.tar.gz", dir);
+    let done = proc::run_with_env_in(&programs::TAR, &["-czf", &archive, &dir], &[], Some(std::path::Path::new(stage)))
+        .map_err(fail)?;
+    if let Some(report) = done.failure_report() {
+        return Err(fail(format!("tar could not cut {} in {} — {}", archive, stage, report)));
+    }
+    move_file(&format!("{}/{}", stage, archive), &format!("{}/{}", out, archive))?;
+    Ok(archive)
+}
+
+// spec: installer/SPEC.md §The packer — every written name expands from a declared template, and
+// every expansion of a template the pack owns was written: the tarball's template, every `{target}`
+// template, and the sidecar template of each
+fn hold_names(
+    doc: &str,
+    text: Option<&str>,
+    written: &[String],
+    tarball: &str,
+    version: &str,
+    targets: &[String],
+) -> Result<String, Refusal> {
+    let decls = text.map(declarations).unwrap_or_default();
+    if decls.is_empty() {
+        let why = if text.is_some() { "carries no release-assets line" } else { "is absent from the packed tree" };
+        return Ok(format!("asset names checked against nothing: {} {}", doc, why));
+    }
+    let templates: Vec<(usize, &str)> = decls
+        .iter()
+        .flat_map(|(n, ts)| ts.iter().map(move |t| (*n, *t)))
+        .filter(|(_, t)| template_fault(t).is_none())
+        .collect();
+    let expands = |t: &str| expand(&[t], version, targets);
+    let mut findings = Vec::new();
+    for name in written {
+        if !templates.iter().any(|(_, t)| expands(t).contains(name)) {
+            let at: Vec<String> = decls.iter().map(|(n, _)| format!("{}:{}", doc, n)).collect();
+            findings.push(format!("'{}' is written and expands from no template of the declaration at {}", name, at.join(", ")));
+        }
+    }
+    let stems: Vec<&str> = templates
+        .iter()
+        .map(|(_, t)| *t)
+        .filter(|t| t.contains("{target}") || (!t.ends_with(SIDECAR) && expands(t).contains(tarball)))
+        .collect();
+    let owned = templates
+        .iter()
+        .filter(|(_, t)| stems.iter().any(|s| t == s || t.strip_suffix(SIDECAR) == Some(*s)));
+    for (n, t) in owned {
+        for name in expands(t) {
+            if !written.contains(&name) {
+                findings.push(format!("'{}' at {}:{} expands to '{}', which this pack did not write", t, doc, n, name));
+            }
+        }
+    }
+    if findings.is_empty() {
+        return Ok(format!("{} asset name(s) held to {}'s release-assets declaration", written.len(), doc));
+    }
+    Err(Refusal {
+        cause: format!("the assets this pack wrote disagree with the release-assets declaration:\n  {}", findings.join("\n  ")),
+        help: vec!["make what the pack writes and the declaration name the same files; an edit to the declaration is declared under Behavior changes, led by the old template (installer/SPEC.md §The release asset addresses).".to_string()],
+        status: 1,
+    })
 }
 
 // spec: gate-sdk/SPEC.md §Consumer payload — a packed README's link to any packed kit's SPEC is
@@ -845,9 +950,9 @@ fn pack_tracked(commit: &str, src: &str, dst: &str, withhold: &[String]) -> Resu
 // spec: gate-sdk/SPEC.md §Consumer payload — the prebuilt binaries ride beside the kit roots, one
 // directory per roster target with the sidecar its build leg emitted; the arm never builds one, so
 // a locally-built binary can never substitute for a released one
-fn pack_artifacts(dir: &str, asm: &str) -> Result<usize, Refusal> {
+fn pack_artifacts(dir: &str, asm: &str) -> Result<Vec<(String, String)>, Refusal> {
     if dir.is_empty() {
-        return Ok(0);
+        return Ok(Vec::new());
     }
     if !std::path::Path::new(dir).is_dir() {
         return Err(refuse(format!("artifact directory not found: {}", dir)));
@@ -869,7 +974,7 @@ fn pack_artifacts(dir: &str, asm: &str) -> Result<usize, Refusal> {
         )));
     }
     mkdir(&format!("{}/payload/artifact", asm))?;
-    let mut packed = 0usize;
+    let mut packed = Vec::new();
     for target in &targets {
         let src = format!("{}/{}", dir.trim_end_matches('/'), target);
         if !std::path::Path::new(&src).is_dir() {
@@ -898,7 +1003,7 @@ fn pack_artifacts(dir: &str, asm: &str) -> Result<usize, Refusal> {
         // workflow: this is the one seam both artifact transports reach. Set absolutely, so this
         // process's umask cannot decide what an adopter receives
         set_mode_755(&placed)?;
-        packed += 1;
+        packed.push((target.to_string(), binary));
     }
     // spec: gate-sdk/SPEC.md §Consumer payload — the roster's one publication, copied verbatim,
     // never regenerated or filtered
@@ -1044,6 +1149,55 @@ fn move_file(from: &str, to: &str) -> Result<(), Refusal> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const DECL: &str = "# doc\n<!-- release-assets: p-{version}.tgz p-{version}.tgz.sha256 g-{version}-{target}.tar.gz g-{version}-{target}.tar.gz.sha256 c-{version}.zip c-{version}.zip.sha256 -->\n";
+
+    fn names(v: &[&str]) -> Vec<String> {
+        v.iter().map(|x| x.to_string()).collect()
+    }
+
+    fn written_for(targets: &[&str]) -> Vec<String> {
+        let mut w = names(&["p-1.0.0.tgz", "p-1.0.0.tgz.sha256"]);
+        for t in targets {
+            w.push(format!("g-1.0.0-{}.tar.gz", t));
+            w.push(format!("g-1.0.0-{}.tar.gz.sha256", t));
+        }
+        w
+    }
+
+    // spec: installer/SPEC.md §The packer — the full owned set held, and the companion archive, a
+    // template another producer owns, demanded of no pack
+    #[test]
+    fn an_unowned_template_absent_passes() {
+        let held = hold_names("d.md", Some(DECL), &written_for(&["t1", "t2"]), "p-1.0.0.tgz", "1.0.0", &names(&["t1", "t2"]));
+        assert!(held.unwrap().starts_with("6 asset name(s) held to d.md"));
+    }
+
+    #[test]
+    fn a_written_name_no_template_expands_to_refuses() {
+        let mut w = written_for(&["t1"]);
+        w.push("stray-1.0.0.bin".to_string());
+        let r = hold_names("d.md", Some(DECL), &w, "p-1.0.0.tgz", "1.0.0", &names(&["t1"])).unwrap_err();
+        assert_eq!(r.status, 1);
+        assert!(r.cause.contains("'stray-1.0.0.bin' is written") && r.cause.contains("d.md:2"));
+    }
+
+    #[test]
+    fn an_owned_target_expansion_missing_for_one_roster_line_refuses() {
+        let r = hold_names("d.md", Some(DECL), &written_for(&["t1"]), "p-1.0.0.tgz", "1.0.0", &names(&["t1", "t2"])).unwrap_err();
+        assert_eq!(r.status, 1);
+        assert!(r.cause.contains("'g-1.0.0-t2.tar.gz'") && r.cause.contains("'g-1.0.0-t2.tar.gz.sha256'"));
+        assert!(!r.cause.contains("c-1.0.0.zip"));
+    }
+
+    #[test]
+    fn a_tree_with_no_declaring_doc_passes_and_says_so() {
+        let w = written_for(&[]);
+        let none = hold_names("d.md", None, &w, "p-1.0.0.tgz", "1.0.0", &[]).unwrap();
+        assert!(none.contains("checked against nothing") && none.contains("absent from the packed tree"));
+        let bare = hold_names("d.md", Some("# doc\n"), &w, "p-1.0.0.tgz", "1.0.0", &[]).unwrap();
+        assert!(bare.contains("checked against nothing") && bare.contains("carries no release-assets line"));
+    }
 
     // spec: installer/SPEC.md §The packer — the flag roster's unknown-argument refusal survives
     // the cut, and `--help` is no longer one of the four: its one-tier rule retired with the file.

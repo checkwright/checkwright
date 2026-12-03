@@ -322,7 +322,8 @@ pub(super) fn one_tarball(packed: &proc::Merged, out: &str, which: &str) -> Resu
 }
 
 // spec: installer/SPEC.md §The consumer smoke — INSTALLER_SMOKE_TARBALL_OUT receives the packed
-// tarball and a digest sidecar before the scratch teardown
+// tarball and the packer's own sidecar before the scratch teardown, the packer being the digest's
+// one producer
 fn hand_out(state: &Run) -> Step {
     let Some(dir) = undeclared("INSTALLER_SMOKE_TARBALL_OUT") else {
         return Ok(());
@@ -332,9 +333,11 @@ fn hand_out(state: &Run) -> Step {
     }
     let name = Path::new(&state.tarball).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let out = format!("{}/{}", dir.trim_end_matches(['/', '\\']), name);
-    std::fs::copy(&state.tarball, &out)
-        .map_err(|e| fail(format!("could not hand the packed tarball out to {}: {}", dir, e)))?;
-    sidecar(&out)
+    for (from, to) in [(state.tarball.clone(), out.clone()), (format!("{}.sha256", state.tarball), format!("{}.sha256", out))] {
+        std::fs::copy(&from, &to)
+            .map_err(|e| fail(format!("could not hand {} out to {}: {}", from, dir, e)))?;
+    }
+    Ok(())
 }
 
 // spec: installer/SPEC.md §The consumer smoke — the declared-target-with-no-artifact refusal,

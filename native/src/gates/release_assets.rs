@@ -1,14 +1,11 @@
 // spec: gate-sdk/SPEC.md §check-release-assets — what a Release carries, each asset's sidecar and
 // its attestation subject are declared once and held at the tag, before the Release exists
 use crate::exit::Fault;
+use crate::release_decl::{declarations, expand, template_fault, CLOSE, DEFAULT_DOC, OPEN, SIDECAR};
 use crate::{fresh, proc, programs, registry, sha256, walk};
 use std::collections::BTreeSet;
 use std::path::Path;
 
-pub(crate) const DEFAULT_DOC: &str = "gate-sdk/SPEC.md";
-const OPEN: &str = "<!-- release-assets:";
-const CLOSE: &str = "-->";
-const SIDECAR: &str = ".sha256";
 const ATTEST_ACTIONS: [&str; 2] = ["actions/attest-build-provenance", "actions/attest"];
 const USAGE: &str = "usage: check-release-assets [<doc> <workflow>] [--dist <dir> <version>]";
 
@@ -61,41 +58,6 @@ fn parse(args: &[String]) -> Result<Args, String> {
     })
 }
 
-// spec: gate-sdk/SPEC.md §check-release-assets — a declaration is a full line, opened at column
-// zero and closed at its end; its templates are the whitespace-separated words between
-pub(crate) fn declaration(line: &str) -> Option<Vec<&str>> {
-    let body = line.trim_end().strip_prefix(OPEN)?.strip_suffix(CLOSE)?;
-    Some(body.split_whitespace().collect())
-}
-
-fn template_fault(t: &str) -> Option<&'static str> {
-    if t.contains('/') {
-        return Some("carries a '/', and an asset name is flat");
-    }
-    if t.replace("{version}", "").replace("{target}", "").contains(['{', '}']) {
-        return Some("carries a placeholder other than {version} and {target}");
-    }
-    if !t.contains("{version}") {
-        return Some("lacks the required {version}");
-    }
-    None
-}
-
-fn expand(templates: &[&str], version: &str, targets: &[String]) -> BTreeSet<String> {
-    let mut out = BTreeSet::new();
-    for t in templates {
-        let v = t.replace("{version}", version);
-        if v.contains("{target}") {
-            for target in targets {
-                out.insert(v.replace("{target}", target));
-            }
-        } else {
-            out.insert(v);
-        }
-    }
-    out
-}
-
 fn version_fault(v: &str) -> Option<&'static str> {
     if v.is_empty() {
         Some("the version is empty")
@@ -129,11 +91,7 @@ fn is_call(line: &str) -> bool {
 // spec: gate-sdk/SPEC.md §check-release-assets — the battery half: one declaration, every template
 // well-formed and unique; the returned set is every well-formed template the publish half expands
 fn battery_half<'a>(doc: &str, text: &'a str, findings: &mut Vec<String>) -> Vec<&'a str> {
-    let decls: Vec<(usize, Vec<&str>)> = fresh::file_lines(text)
-        .iter()
-        .enumerate()
-        .filter_map(|(n, l)| declaration(l).map(|t| (n + 1, t)))
-        .collect();
+    let decls = declarations(text);
     if decls.is_empty() {
         findings.push(format!(
             "{}: no '{} <template>... {}' declaration line, so nothing owns the Release's asset set",
@@ -632,31 +590,6 @@ mod tests {
         v.iter().map(|x| x.to_string()).collect()
     }
 
-    // spec: gate-sdk/SPEC.md §check-release-assets — the declaration is a full line; a quoted or
-    // indented spelling is not one
-    #[test]
-    fn only_a_full_line_comment_is_a_declaration() {
-        assert_eq!(
-            declaration("<!-- release-assets: a-{version}.tgz b-{version} -->"),
-            Some(vec!["a-{version}.tgz", "b-{version}"])
-        );
-        assert_eq!(declaration("<!-- release-assets: -->  "), Some(vec![]));
-        assert_eq!(declaration("`<!-- release-assets: a-{version} -->`"), None);
-        assert_eq!(declaration("  <!-- release-assets: a-{version} -->"), None);
-        assert_eq!(declaration("<!-- release-assets: a-{version}"), None);
-    }
-
-    #[test]
-    fn a_template_admits_only_version_and_target_and_needs_version() {
-        assert_eq!(template_fault("x-{version}-{target}.tar.gz"), None);
-        assert_eq!(template_fault("x-{version}.tgz"), None);
-        assert!(template_fault("x.tgz").unwrap().contains("{version}"));
-        assert!(template_fault("x-{target}.tgz").unwrap().contains("{version}"));
-        assert!(template_fault("x-{version}-{arch}").unwrap().contains("placeholder"));
-        assert!(template_fault("x-{version").unwrap().contains("placeholder"));
-        assert!(template_fault("dir/x-{version}").unwrap().contains("'/'"));
-    }
-
     // spec: gate-sdk/SPEC.md §check-release-assets — a doc with no declaration is a finding, not a
     // refusal
     #[test]
@@ -676,14 +609,6 @@ mod tests {
         assert_eq!(kept, vec!["a-{version}", "b-{version}"]);
         assert!(f.iter().any(|l| l.contains("2 declaration lines (lines 1, 2)")));
         assert!(f.iter().any(|l| l.contains("d.md:1: template 'a-{version}' is declared twice")));
-    }
-
-    #[test]
-    fn a_target_template_expands_once_per_roster_line() {
-        let got = expand(&["p-{version}.tgz", "g-{version}-{target}.tar.gz"], "1.2.3", &s(&["t1", "t2"]));
-        let want: BTreeSet<String> =
-            s(&["p-1.2.3.tgz", "g-1.2.3-t1.tar.gz", "g-1.2.3-t2.tar.gz"]).into_iter().collect();
-        assert_eq!(got, want);
     }
 
     #[test]

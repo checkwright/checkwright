@@ -159,22 +159,6 @@ jobs:
 
           echo "packed $(basename "$tarball") at version $packed"
 
-          # spec: gate-sdk/SPEC.md §Consumer payload — one archive per roster target, drawn from the packed payload so the packer's mode restore reaches it
-          stage="$RUNNER_TEMP/release-archives"
-          archives=()
-          while IFS= read -r target; do
-            name="$binary$(gate_exe_suffix "$target")"
-            dir="$binary-$version-$target"
-            mkdir -p "$stage/$dir"
-            tar -xzpf "$tarball" -C "$stage/$dir" --strip-components=4 \
-              "package/payload/artifact/$target/$name" "package/payload/artifact/$target/$name.sha256"
-            tar -czf "$out/$dir.tar.gz" -C "$stage" "$dir"
-            archives+=("$dir.tar.gz")
-          done < <(gate_native_targets)
-
-          # spec: gate-sdk/SPEC.md §Consumer payload — each digest, computed where the bytes are produced
-          ( cd "$out" && for f in "$(basename "$tarball")" "${archives[@]}"; do sha256sum "$f" > "$f.sha256"; done )
-
           # spec: companion/SPEC.md §Packing the extension — the Spec Kit extension's archive and sidecar, stamped with the tag's version
           bash scripts/ci-pack-extension.sh "$version" "$out"
 

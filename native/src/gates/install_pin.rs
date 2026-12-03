@@ -2,7 +2,7 @@
 // is the newest release (B), every fetch surface spells only the pinned release's asset names (C),
 // and the install pages' release-measured figures are the pin's (D)
 use super::install_docs::{self, Member};
-use super::release_assets::{declaration, DEFAULT_DOC};
+use crate::release_decl::{declaration, DEFAULT_DOC};
 use super::release_channel_parity::newest_tag;
 use crate::exit::Fault;
 use crate::{fresh, proc, programs};
