@@ -110,6 +110,16 @@ Host-side reads of untrusted downloads go unrefused: an agent parsed downloaded 
 
 **Cost while deferred:** untrusted bytes reach a host parser or interpreter unchecked, paid at each download an agent touches. About one build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask; a verdict-moving guard change, so promoted rather than landed at a close. Owner lookup: `Downloads`, `untrusted download`, `bundle path` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
 
+### stage-map-unknown-refusal
+
+[spec: SPEC-stage-map-refusal.md]
+
+`DOCTRINE_KIT_STAGE_MAP` accepts a mapped stage no doctrine trailer names, so `code=biuld` passes every gate and yields no pointer: the table validator checks entry grammar only, and doctrine-kit/SPEC.md §stage-rules keeps stage names unvalidated on assertion D's ground. Adopter-asked.
+
+**Deliverable:** feature: refuse at exit 2, wherever the knob file loads, a mapped stage outside the token set the doctrine file's `*Stages:*` trailers name (derivable, no lifecycle-kit dependency), amending the unvalidated-names bullet, with a red case and a fixture.
+
+**Cost while deferred:** a misspelled stage silently loses its craft rules; the adopter's stopgap is a per-phase empty-output check in its CI, retired when this ships. About a quarter of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `STAGE_MAP`, `unvalidated` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §stage-rules.
+
 ## Technical Debt
 
 ### walk-non-utf8-pruned-find
@@ -381,18 +391,6 @@ This repo's agent file hand-writes the gap-capture, recurrence-stamping and surv
 **Deliverable:** feature: the three lines rendered into `--install-lifecycle`'s derived block, which predates the adopt-arm contract, with its parity case.
 
 **Cost while deferred:** an adopter's non-stage sessions edit the queue or lose findings instead of filing them. About a third of a build session with a spec stage, inferred. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its spec; re-verified by reading the README's Use block. Owner lookup: `capture line`, `file-gap` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The committed gap inbox.
-
-### stage-map-unknown-refusal
-
-[cost: event/low] [surface: doctrine-kit]
-
-`DOCTRINE_KIT_STAGE_MAP` accepts a mapped stage no doctrine trailer names, so `code=biuld` passes every gate and yields no pointer: the table validator checks entry grammar only, and doctrine-kit/SPEC.md §stage-rules keeps stage names unvalidated on assertion D's ground. Adopter-asked.
-
-**Deliverable:** feature: refuse at exit 2, wherever the knob file loads, a mapped stage outside the token set the doctrine file's `*Stages:*` trailers name (derivable, no lifecycle-kit dependency), amending the unvalidated-names bullet, with a red case and a fixture.
-
-**Inferred, not run:** `code=biuld` passes every gate — `DOCTRINE_KIT_STAGE_MAP[] = code=biuld` then `--emit stage-rules code` and `--run`.
-
-**Cost while deferred:** a misspelled stage silently loses its craft rules; the adopter's stopgap is a per-phase empty-output check in its CI, retired when this ships. About a quarter of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `STAGE_MAP`, `unvalidated` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §stage-rules.
 
 ### producer-record-clause
 
