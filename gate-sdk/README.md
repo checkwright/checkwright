@@ -102,6 +102,7 @@ check-action-permissions
 check-action-job-ref
 check-commit-msg
 check-commit-subject
+check-text
 check-tree-terms
 check-path-names
 check-binary-strings

@@ -84,6 +84,17 @@ printf '# a\n\n## What changes\n\n### (1) x\n\ny\n\n## Retired spellings\n\n- `o
 out="$(cd "$scratch/nogit" && container "$BIN" check-amendment-retired-spelling 2>&1)"; rc=$?
 assert_rc "no worktree" "$rc" 2 "$out"
 
+# spec: gate-sdk/SPEC.md §check-text — a text judged outside any checkout and with no knob file, given
+# only the named list: a fitting title on stdin passes, and the 272-character one is refused
+mkdir -p "$scratch/text"
+printf '# rule: title-shape\n# rule-max: 100\n^[a-z0-9-]+: [a-z]\n' > "$scratch/text/shapes.list"
+out="$(cd "$scratch/text" && printf 'gate-sdk: a title that fits\n' | container "$BIN" check-text --shapes shapes.list --id title-shape 2>&1)"; rc=$?
+assert_rc "check-text outside a clone" "$rc" 0 "$out"
+out="$(cd "$scratch/text" && container "$BIN" check-text --shapes shapes.list --id title-shape "$SRC/gate-sdk/gate-tests/check-text/bad/title.txt" 2>&1)"; rc=$?
+assert_rc "check-text outside a clone, long title" "$rc" 1 "$out"
+grep -qF 'title-shape: 272 characters, over the max 100' <<<"$out" \
+    || { echo "FAIL [check-text outside a clone, long title]: no length finding"; printf '%s\n' "$out"; fails=$((fails + 1)); }
+
 # ---- a set with a SARIF verdict, through a registry outside the checkout ---------
 gates="$scratch/gates"
 mkdir -p "$gates"
@@ -136,5 +147,5 @@ grep -qF '(unresolved)' <<<"$out" || { echo "FAIL [run, no descriptor]: no membe
 assert_clean "run, no descriptor"
 
 [[ "$fails" -eq 0 ]] || { echo "binary-only-recipe.test: $fails assertion(s) failed"; exit 1; }
-echo "binary-only-recipe.test: clean (the direct form's four kit-free gates green on a read-only checkout, a finding at exit 1, a missing knob file and a worktree-less tree at exit 2, the root positional narrowing an action gate's scan to the owned directory, a knob file outside the checkout read, a top-level checks/ directory scanned once GATE_SDK_KIT_DIRS names the kit set, and --run over an out-of-tree registry writing its SARIF log outside a checkout left clean, the bare dir its alias, its usage spelling --gates-dir <dir>, refused at exit 2 outside a worktree, an action gate scoped there by a member of the adopter's own, its members unresolved once its descriptors are gone)"
+echo "binary-only-recipe.test: clean (the direct form's four kit-free gates green on a read-only checkout, a finding at exit 1, a missing knob file and a worktree-less tree at exit 2, check-text judging a title outside any clone with no knob file, the root positional narrowing an action gate's scan to the owned directory, a knob file outside the checkout read, a top-level checks/ directory scanned once GATE_SDK_KIT_DIRS names the kit set, and --run over an out-of-tree registry writing its SARIF log outside a checkout left clean, the bare dir its alias, its usage spelling --gates-dir <dir>, refused at exit 2 outside a worktree, an action gate scoped there by a member of the adopter's own, its members unresolved once its descriptors are gone)"
 exit 0

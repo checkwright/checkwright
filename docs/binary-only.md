@@ -68,6 +68,8 @@ These gates need neither a kit nor a knob:
 - `check-amendment-retired-spelling`: a spelling an amendment retires survives only where its roster says ([`canon-kit/SPEC.md` §check-amendment-retired-spelling](canon-kit/SPEC.md#check-amendment-retired-spelling)).
 - `check-spec-fence-balance`: no governed markdown file ends inside an open code fence ([`canon-kit/SPEC.md` §check-spec-fence-balance](canon-kit/SPEC.md#check-spec-fence-balance)).
 
+`check-text` needs no checkout at all. `"$cwg" check-text --shapes shapes.list --id title-shape < title.txt` judges the title against the shapes the list names under `title-shape`, from any directory ([`gate-sdk/SPEC.md` §check-text](gate-sdk/SPEC.md#check-text)).
+
 A gate that scans for YAML takes the directory to scan as its argument, so `"$cwg" check-action-pinning ci` reads `ci` and nothing outside it ([`gate-sdk/SPEC.md` §check-action-pinning](gate-sdk/SPEC.md#check-action-pinning)).
 
 ## Running a set with a SARIF verdict

@@ -68,9 +68,11 @@ check-gate-sdk-clauses
 # unregistered: check-root-tiering — its subject is the consumer-curated root manifest, which no kit install can author: the vendored root set is per-adoption and gate-sdk installs first, before that set exists
 # unregistered: check-enforcement-fresh — compares docs/enforcement.md against its emitter; the scratch consumer vendors no docs/ site
 # unregistered: check-kit-registration — checks a root README kit-registry table and a fixture-runner doc; the scratch consumer vendors neither
+# unregistered: check-text — the arm judges a text a caller names and no tree path, so a battery run could only skip it
 EOF
 
 # smoke-unregistered: check-root-tiering — its subject is the consumer-curated root manifest GATE_SDK_ROOT_ALLOWLIST (default scripts/root-allowlist.list), which no kit install can author: the vendored root set is per-adoption and gate-sdk installs first, before that set exists
+# smoke-unregistered: check-text — the arm judges a text a caller names and no tree path, so a registered run over the scratch consumer could only skip it
 # spec: gate-sdk/SPEC.md §Consumer smoke — ship the tracked default pattern list; the local companion is absent, exercising the fresh-clone path
 cp "$SDK/templates/msg-patterns.list" scripts/msg-patterns.list
 

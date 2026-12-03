@@ -549,10 +549,10 @@ A repository install commits the profile's kit files, the gate binary under the 
 
 | Profile | Kits | Files | Of which gate-tests | Size |
 | --- | --- | --- | --- | --- |
-| `starter` | 1 | 790 | 730 | 600 kB |
-| `workflow` | 3 | 1,100 | 980 | 1.1 MB |
-| `delegation` | 8 | 1,300 | 1,200 | 1.7 MB |
-| `prose` | 2 | 1,300 | 1,200 | 850 kB |
+| `starter` | 1 | 800 | 740 | 600 kB |
+| `workflow` | 3 | 1,100 | 990 | 1.1 MB |
+| `delegation` | 8 | 1,400 | 1,200 | 1.7 MB |
+| `prose` | 2 | 1,300 | 1,200 | 860 kB |
 | `full` | 11 | 1,900 | 1,700 | 2.0 MB |
 
 | Kit | Files | Of which gate-tests | Size |
@@ -563,7 +563,7 @@ A repository install commits the profile's kit files, the gate binary under the 
 | doctrine-kit | 13 | 10 | 77 kB |
 | drift-kit | 6 | 0 | 24 kB |
 | evidence-kit | 70 | 63 | 100 kB |
-| gate-sdk | 790 | 730 | 600 kB |
+| gate-sdk | 800 | 740 | 600 kB |
 | guard-kit | 42 | 30 | 230 kB |
 | lifecycle-kit | 220 | 190 | 430 kB |
 | queue-kit | 84 | 70 | 94 kB |
@@ -778,6 +778,8 @@ These gates need neither a kit nor a knob:
 - `check-amendment-update-target`: each amendment's update targets cite deltas it defines ([`canon-kit/SPEC.md` §check-amendment-update-target](https://checkwright.dev/canon-kit/SPEC.html#check-amendment-update-target)).
 - `check-amendment-retired-spelling`: a spelling an amendment retires survives only where its roster says ([`canon-kit/SPEC.md` §check-amendment-retired-spelling](https://checkwright.dev/canon-kit/SPEC.html#check-amendment-retired-spelling)).
 - `check-spec-fence-balance`: no governed markdown file ends inside an open code fence ([`canon-kit/SPEC.md` §check-spec-fence-balance](https://checkwright.dev/canon-kit/SPEC.html#check-spec-fence-balance)).
+
+`check-text` needs no checkout at all. `"$cwg" check-text --shapes shapes.list --id title-shape < title.txt` judges the title against the shapes the list names under `title-shape`, from any directory ([`gate-sdk/SPEC.md` §check-text](https://checkwright.dev/gate-sdk/SPEC.html#check-text)).
 
 A gate that scans for YAML takes the directory to scan as its argument, so `"$cwg" check-action-pinning ci` reads `ci` and nothing outside it ([`gate-sdk/SPEC.md` §check-action-pinning](https://checkwright.dev/gate-sdk/SPEC.html#check-action-pinning)).
 

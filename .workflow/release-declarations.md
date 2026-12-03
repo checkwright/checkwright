@@ -7,6 +7,7 @@
 - `GATE_SDK_COMMIT_TRAILER_KEYS` — new, default empty: the whitespace list of trailer keys `ban` permits, compared case-insensitively. Nothing to do; list the keys you keep, such as `Signed-off-by`, when you set `ban` (gate-sdk/SPEC.md §check-commit-subject).
 
 ## New and tightened gates
+- `check-text` — new, `install: never`: `check-text --shapes <file> --id <id> [<text-file>]` judges one text, stdin when no file is named, against the shapes, the `# rule-max:` length and the `# rule-upper:` terms one id names in a shape list, exiting 0, 1 with `<id>: <why>` lines, 2 on usage and 3 on an unreadable or malformed list. It reads no knob and needs no repository. Nothing to do; wire it where your host or CI checks a pull-request title or body (gate-sdk/SPEC.md §check-text).
 - `check-commit-msg` — now refuses at exit 2 a malformed `# rule:` line in a pattern file, as `check-tree-terms` already did on the same files. Nothing to do; a tree whose battery is green carries none (gate-sdk/SPEC.md §The deny-term list).
 - `check-tree-terms`, `check-path-names`, `check-binary-strings` — a `# rule-<key>:` line a list's reader does not take, or one before any `# rule:` line, is refused at exit 2, naming the file and line and never the value; a term list or a shape list takes no key. Nothing to do; no shipped list carries such a line (gate-sdk/SPEC.md §The deny-term list).
 

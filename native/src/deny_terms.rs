@@ -104,6 +104,12 @@ pub fn parse(text: &str) -> Result<Vec<(String, Option<String>)>, Bad> {
 // spec: gate-sdk/SPEC.md §The deny-term list — one list read under a reader's grammar: its live
 // entries, and each attribute line's values added to `attrs` under the id in force above it
 pub fn parse_with(text: &str, g: &Grammar, attrs: &mut Attrs) -> Result<Vec<(String, Option<String>)>, Bad> {
+    Ok(parse_lines(text, g, attrs)?.into_iter().map(|(_, body, id)| (body, id)).collect())
+}
+
+// spec: gate-sdk/SPEC.md §check-text — `parse_with` with each live entry's 1-based line, and every
+// id a `# rule:` line opens keyed in `attrs`, so a reader can tell an id the list defines
+pub fn parse_lines(text: &str, g: &Grammar, attrs: &mut Attrs) -> Result<Vec<(usize, String, Option<String>)>, Bad> {
     let mut id: Option<String> = None;
     let mut out = Vec::new();
     for (i, line) in crate::fresh::file_lines(text).into_iter().enumerate() {
@@ -114,6 +120,7 @@ pub fn parse_with(text: &str, g: &Grammar, attrs: &mut Attrs) -> Result<Vec<(Str
             if !(g.id_ok)(token) {
                 return Err(bad(Why::Id));
             }
+            attrs.entry(token.to_string()).or_default();
             id = Some(token.to_string());
             continue;
         }
@@ -136,7 +143,7 @@ pub fn parse_with(text: &str, g: &Grammar, attrs: &mut Attrs) -> Result<Vec<(Str
         if body.is_empty() || body.starts_with('#') {
             continue;
         }
-        out.push((body.to_string(), id.clone()));
+        out.push((i + 1, body.to_string(), id.clone()));
     }
     Ok(out)
 }

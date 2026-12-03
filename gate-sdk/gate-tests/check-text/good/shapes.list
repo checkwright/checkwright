@@ -1,0 +1,4 @@
+# rule: title-shape
+# rule-max: 100
+# rule-upper: Rust
+^[a-z0-9-]+: [a-z]

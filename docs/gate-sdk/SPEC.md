@@ -5010,6 +5010,30 @@ This repo binds both widths empty, the spaceless setting to `skip`, the grammar 
 
 Edges match [§check-commit-msg](#check-commit-msg): a no-argument run is a clean skip unless the records knob names a file ([§check-commit-msg](#check-commit-msg)), and a missing message-file argument is fail-closed (exit 2). The trigger is the roster's config home, gate-sdk's knob file as a derived couple ([§The `# graph:` manifest](#the--graph-manifest)), not a tree path.
 
+### check-text
+
+`checks/check-text.gate` (binary-dispatched, `install: never`). Invariant: a text a caller hands it fits the shapes, the maximum length and the uppercase allowance one id names in a shape list. It is the arm for text no other gate reads, such as a pull-request title or a body a host checks before it posts it, run outside any checkout as readily as inside one.
+
+**The form is `check-text --shapes <file> --id <id> [<text-file>]`.** The text is the file when one is named and stdin otherwise, with one trailing line feed removed, and a carriage return before it, so `echo "$title" |` hands the title as typed. The gate reads no knob, no registry and no repository, so it runs in any directory with only the list it is given. A no-argument run is a clean skip, `TEXT: clean (not applicable: no shape list named)`. That is how the battery calls a registered member, and why this repo's registry and gate-sdk's install smoke each declare it unregistered.
+
+**The shape list is its own file, in [§The deny-term list](#the-deny-term-list)'s grammar with the attribute syntax.** A `# rule: <id>` line opens an id, and each live line after it is one shape, a POSIX ERE. Two attributes serve this reader. `# rule-max: <n>` is a positive integer and single-valued, so a second `# rule-max:` under one id is a malformed list. `# rule-upper: <term>…` holds whitespace-separated terms and is list-valued. The ids follow a wider grammar here, `[A-Za-z][A-Za-z0-9_-]*`, since an id here is an argument a caller types, never a finding class. A shape before the first `# rule:` line is malformed, since no caller can name it.
+
+**The judgment.** For the id named:
+
+- **The maximum length** counts the text in Unicode scalar values. A text over it prints `<id>: <n> characters, over the max <m>`.
+- **The allowed-uppercase terms** each stand for themselves. Before the shapes are matched, each occurrence of a term is lowercased where it is bounded on both sides by a character that is not a letter or a digit, an end of the text counting as such a bound. A rule `^[a-z0-9-]+: [a-z]` then passes `gate-sdk: Rust port` when `Rust` is listed, and still refuses `gate-sdk: Port`.
+- **Each shape** is matched against the whole text as one string, `^` and `$` meaning its ends. A text matching no occurrence prints `<id>: does not match <shape>`.
+
+Every failing check prints its line, so one run names every defect, and a `help:` line names the id and the list. Text that is not UTF-8 prints `<id>: the text is not UTF-8` and judges nothing else.
+
+**The exit contract is the arm's own.** 0 means every check passes, and 1 that a check failed, each printed as `<id>: <why>`. 2 is a usage error: a missing or repeated option, an unknown option, a second text file, a text file that cannot be read, or an `--id` the list does not define. A usage error also prints the form, the exit contract and the list grammar. 3 is a shape list that is unreadable or malformed, the second covering an id, an attribute, a shape that is not a valid ERE, or a shape outside any id; it names the file and line.
+
+- **Why a file apart from msg-patterns.** The polarity is opposite. A deny line's match is a leak, and a shape line's non-match is a defect. One file holding both would make every line's meaning depend on a mode.
+- **Why the list is named and never resolved.** A caller outside a checkout has no gates dir to resolve a knob from. A list that is always named makes the run the same in a clone, in a container and on a host that has only the binary.
+- **Why the max length does not hold commit widths.** It bounds one text whole. [§check-commit-subject](#check-commit-subject)'s width bounds judge each line under the commit-message exemptions, in the hook, range and records modes.
+
+The pair runs the file form: `good/` holds a list naming `Rust` as an uppercase term and a title that fits, and `bad/` the 272-character title that fits the shape, whose one finding is its length. `check-text.test.sh` carries the residue. The text on stdin passes, and a second good title opening the listed term passes, while its unlisted twin and the term inside a longer word are refused. An undefined `--id` and a missing option exit 2. An unreadable list and one malformed four ways (an attribute before any id, an unknown key, a repeated `max`, an invalid ERE) exit 3, each naming its line. `binary-only-recipe.test.sh` runs the binary from a directory with no repository above it and no knob file anywhere, a fitting title on stdin exiting 0 and the long title 1.
+
 ### check-tree-terms
 
 `checks/check-tree-terms.gate` (`precommit`, binary-dispatched). Invariant: no tracked file matches the banned-pattern set or carries a deny term, and, in the range mode, no line a commit in the range adds does. It is the tracked-files half of the leak ban, sharing one pattern source with [§check-commit-msg](#check-commit-msg) (`gate_msg_pattern_files`) so the two halves cannot drift apart. It runs over `git ls-files` (scan root the optional first argument, default `.`; pattern-file overrides follow) at `tier=precommit` with `trigger=*`, since any tracked file can carry a leak.

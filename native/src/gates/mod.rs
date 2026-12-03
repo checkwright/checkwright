@@ -85,6 +85,7 @@ pub mod guard_registration;
 pub mod kit_ref_liveness;
 pub mod npm_publish_spec;
 pub mod release_channel_parity;
+pub mod text;
 pub mod trajectory_fresh;
 pub mod value_rollup_fresh;
 pub mod product_statement_fresh;
@@ -2386,6 +2387,15 @@ pub const REGISTRY: &[GateEntry] = &[
         ],
         "gate-sdk",
         &[("git", "")],
+    ),
+    // spec: gate-sdk/SPEC.md §check-text — no walk root: the shape list and the text are operands
+    (
+        "check-text",
+        text::run,
+        &[],
+        &[],
+        "gate-sdk",
+        &[],
     ),
     // spec: lifecycle-kit/SPEC.md §check-stamp-subject — the message file plus the state file's
     // staged, `HEAD` and merge-parent blobs, read through git rather than walked: the empty-walk-root shape

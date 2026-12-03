@@ -1,0 +1,3 @@
+# graph: couples=native/src/gates/text.rs dir=one valve=none tier=precommit
+# install: never
+# spec: gate-sdk/SPEC.md §check-text — a text a caller hands it fits the shapes, the maximum length and the uppercase allowance one id names in a shape list

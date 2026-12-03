@@ -20,16 +20,6 @@
 
 ## New Features
 
-### check-text-shape-arm
-
-[spec: SPEC-check-text.md]
-
-No arm judges arbitrary text (stdin or a file) against a shape list, so a caller outside any checkout has nothing to run. Two adopters asked; repro: rule title-shape, max 100, `^[a-z0-9-]+: [a-z]`, a 272-char input passes today.
-
-**Deliverable:** feature: `check-text --shapes FILE --id ID`, the list its own file in the msg-patterns grammar (`# rule:` ids, POSIX ERE) plus a max length per id and a per-id allowed-uppercase term list; exit 0 pass, 1 `<id>: <why>`, 2 usage, 3 unreadable or malformed list; it runs with no repo and no knob files when the list is named (a smoke case outside a clone). A separate file from msg-patterns on polarity: a deny line's match is a leak, a shape line's non-match is a defect.
-
-**Cost while deferred:** each adopter scripts its own title and body shape check. One spec and half a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `check-text`, `shape list` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg.
-
 ### tree-terms-prune-by-path
 
 [spec: SPEC-tree-terms-prune-paths.md]
@@ -1130,4 +1120,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - commit-trailer-block-ban
 - commit-msg-historyless-records
 - msg-patterns-exceptions-scopes
+- check-text-shape-arm
 

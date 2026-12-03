@@ -28,7 +28,7 @@
 3397cp delegation-kit/templates/dispatch-checklists.md
 3468cp docs/agent-index.md
 2563cp docs/authoring-gates.md
-8576cp docs/binary-only.md
+8841cp docs/binary-only.md
 1308cp docs/canon-kit/index.md
 6022cp docs/choosing.md
 1677cp docs/context-kit/index.md
@@ -138,7 +138,7 @@
 2698cp drift-kit/templates/close-knowledge.md
 4680cp drift-kit/templates/economics.md
 214977cp evidence-kit/SPEC.md
-1285564cp gate-sdk/SPEC.md
+1290044cp gate-sdk/SPEC.md
 3130cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md
