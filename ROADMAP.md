@@ -28,8 +28,6 @@ Adoption evidence, mostly. A rung promotes when someone hits the friction it des
 
 ### next
 
-- [kit-adopt-arms](TASK-QUEUE.md#kit-adopt-arms) *(adoption)* — Each kit writes the instructions its adoption needs as a gated block, so no adopter hand-maintains them.
-
 ### later
 
 - [benchmark-ab-experiment](TASK-QUEUE.md#benchmark-ab-experiment) *(adoption)* — A controlled experiment measuring drift with and without governance.

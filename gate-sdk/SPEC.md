@@ -2452,7 +2452,12 @@ An **adopt arm** writes a kit's adoption text into a consumer's instruction surf
 - **The argv:** `--install-<kit> [--clauses <name>[,<name>…]] [--remove]`. `--clauses` selects the clauses this run writes, default every clause, and a name outside the roster is exit 2. A block of an unselected clause is left where it stands. `--remove` uninstalls every block of the kit from every target with `marker::uninstall_block`, the selection narrowing it, and a target carrying none is a quiet no-op.
 - **Its parity gate** reads every target and holds each of the kit's blocks to its rendered clause or to a well-formed trim. A block naming no clause in the roster, a trim with an empty reason, and a block differing from its rendering are findings. A target outside the tree that is absent is counted as `unreachable` on the clean line, never red: such a target is held on the machine that has it, and a CI host has no user home. An absent in-tree target is exit 2, a knob naming nothing. A target with no block of the kit is not a finding, since installing is the consumer's opt-in.
 
-`--install-doctrine` predates the contract and keeps its own: its block is a digest derived from rules, not a set of clauses. **Honest limit:** a block deleted by hand is invisible to the gate. The trim is the way to decline a clause and have it stay declined.
+`--install-doctrine` and `--install-lifecycle` predate the contract and keep their own: each block is derived, a digest from the doctrine's rules and a roster from the stage config, not a set of verbatim clauses. **Honest limit:** a block deleted by hand is invisible to the gate. The trim is the way to decline a clause and have it stay declined.
+
+**Which kits owe an arm.** A kit owes one when an install step asks the adopter to write instruction text into a surface the adopter already keeps, a line in the always-loaded file or a block in an agent definition. Where the arm exists, that step names the arm rather than spelling the text. A kit with its own derived block carries such text in that block instead.
+
+- **Two kinds of step are not instruction text.** Creating a file the adopter then owns, such as a skill's binding shim, is held by that file's own gates. An edit to harness settings is a permission surface the adopter applies.
+- **No gate holds the criterion.** Telling an instruction step from a description is a judgment. A gate matching a README's wording would be the noisy gate Enforcement-first warns against.
 
 ### lib/declaration.sh
 
