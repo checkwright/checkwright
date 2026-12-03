@@ -2,6 +2,16 @@
 
 ## New and tightened gates
 
+- `check-gamma` — landed new, well-formed.
+
+## Knob changes
+
+- `GATE_SDK_EXAMPLE` — a backticked lead, the knobs rule.
+
+## Gate-authoring changes
+
+- **skeleton** — a bolded lead, the authoring rule.
+
 ## Behavior changes
 
-- **guard-kit rule `git_c_root`** — an accumulating surface whose gates section is still empty.
+- **guard-kit rule `git_c_root`** — an accumulating surface whose every section reads.

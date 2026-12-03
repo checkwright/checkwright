@@ -56,16 +56,6 @@ A validate session that ends red without an evidence line leaves the next stage'
 
 **Cost while deferred:** a red validate's successor commits nothing until the evidence line is written by hand or the stamp is reverted. About a quarter of a build session, inferred. Filed 2026-12-03 by message-shape-pass' close from an inbox bullet of its build. Not fixed at the drain: the refusal's placement is a design choice across two kits. Owner lookup: `check-evidence-manifest`, `uncommittable` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §check-evidence-manifest, with lifecycle-kit/SPEC.md §bin/enter-stage.sh.
 
-### declaration-surface-parse
-
-[spec: SPEC-declaration-surface-parse.md]
-
-`.workflow/release-declarations.md` admitted a Behavior changes bullet with no bold lead token, which the note grammar refuses: `check-release-declaration-parity` parses only the note, so the defect surfaced at the close's composition, as a section that does not parse, and not at the commit that appended it.
-
-**Deliverable:** a feature: parse the surface by the note grammar at its own commit, so a malformed declaration reds where it is appended. Verdict it moves: such a surface commit goes from pass to red.
-
-**Cost while deferred:** one re-composition per malformed bullet at release. About a tenth of a build session, inferred. Filed 2026-12-03 by message-shape-pass' close, met while composing the v0.66.0 note and fixed there in both files. Not fixed at the drain: it moves a gate verdict. Owner lookup: `release-declarations`, `does not parse` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §upgrade-smoke, the surface's contract.
-
 ### liveness-reader-template
 
 [spec: SPEC-liveness-reader-template.md] [recurrence: 2026-12-03]
@@ -1095,4 +1085,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 ## Done
 
 - impact-artifact-containment
+- declaration-surface-parse
 

@@ -91,18 +91,12 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         ),
     };
     let surface_read = Path::new(&surface).exists();
+    let mut surface_sections = 0usize;
     if surface_read {
         let text = read_text(&surface).map_err(Fault::input)?;
-        if let SectionVerdict::Unparsed(b) = declaration::section_tokens(&text, &names, TokenRule::GateName) {
-            for line in b.iter().filter(|l| l.trim_start().starts_with(['-', '*'])) {
-                errors.push(format!(
-                    "{}: '{}' bullet's lead token is unreadable: {}",
-                    surface,
-                    section,
-                    line.chars().take(72).collect::<String>()
-                ));
-            }
-        }
+        let (found, read) = surface_findings(&surface, &text, &roster);
+        errors.extend(found);
+        surface_sections = read;
     } else if args.get(1).is_some_and(|a| !a.is_empty()) {
         return Err(Fault::refused(format!("declaration surface not found: {}", surface)));
     }
@@ -115,7 +109,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         for e in &errors {
             println!("  {}", e);
         }
-        println!("  help: a '{}' bullet's lead token is a backticked, unbolded bare gate name directly after the bullet marker (- `check-foo` — …); strip any bold emphasis and add the backticks. A release that landed or tightened no gate states a bare \"None.\" body instead. installer/SPEC.md §The upgrade contract owns the grammar; a mechanical consumer reads these tokens as the release's allowed-red set, so a section that parses to nothing disarms it silently.", section);
+        println!("  help: a '{}' bullet's lead token is a backticked, unbolded bare gate name directly after the bullet marker (- `check-foo` — …); strip any bold emphasis and add the backticks. A release that landed or tightened no gate states a bare \"None.\" body instead. The surface's other sections take their own rule: {}. installer/SPEC.md §The upgrade contract owns the grammar; a mechanical consumer reads these tokens as the release's allowed-red set, so a section that parses to nothing disarms it silently.", section, surface_rules(&roster));
         return Ok(1);
     }
     println!(
@@ -125,9 +119,56 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         none,
         tokens,
         surface,
-        if surface_read { "read" } else { "absent" }
+        if surface_read { format!("read: {} section(s)", surface_sections) } else { "absent".to_string() }
     );
     Ok(0)
+}
+
+// spec: installer/SPEC.md §The upgrade contract — the surface carries every declaration-bearing section
+// but Platforms, which composition derives, so a section the roster gives no rule or gives Platforms is not read
+fn surface_roles(roster: &[release_sections::Section]) -> impl Iterator<Item = (&release_sections::Section, TokenRule)> {
+    roster
+        .iter()
+        .filter(|s| s.role != release_sections::Role::Platforms)
+        .filter_map(|s| s.role.token_rule().map(|r| (s, r)))
+}
+
+fn rule_words(rule: TokenRule) -> &'static str {
+    match rule {
+        TokenRule::GateName => "a backticked bare gate name",
+        TokenRule::Backticked => "a backticked token",
+        TokenRule::Bolded => "a bolded token",
+    }
+}
+
+fn surface_rules(roster: &[release_sections::Section]) -> String {
+    surface_roles(roster).map(|(s, r)| format!("'{}' takes {}", s.heading, rule_words(r))).collect::<Vec<_>>().join("; ")
+}
+
+// spec: installer/SPEC.md §The upgrade contract — each surface section's bullets, read by its role's
+// lead-token rule; an absent or empty section is accumulation. Returns the findings and the sections read.
+fn surface_findings(surface: &str, text: &str, roster: &[release_sections::Section]) -> (Vec<String>, usize) {
+    let mut errors = Vec::new();
+    let mut read = 0usize;
+    for (s, rule) in surface_roles(roster) {
+        match declaration::section_tokens(text, &s.names(), rule) {
+            SectionVerdict::Absent => {}
+            SectionVerdict::Unparsed(b) => {
+                read += 1;
+                for line in b.iter().filter(|l| l.trim_start().starts_with(['-', '*'])) {
+                    errors.push(format!(
+                        "{}: '{}' bullet's lead token is unreadable: {} (takes {})",
+                        surface,
+                        s.heading,
+                        line.chars().take(72).collect::<String>(),
+                        rule_words(rule)
+                    ));
+                }
+            }
+            SectionVerdict::ExplicitNone | SectionVerdict::Tokens(_) => read += 1,
+        }
+    }
+    (errors, read)
 }
 
 #[cfg(test)]
@@ -143,5 +184,22 @@ mod tests {
         assert!(is_note("---\nrelease: v1.2.3\n...\n"));
         assert!(!is_note("---\ntitle: x\n...\nrelease: v1.2.3\n---\n"));
         assert!(!is_note("---\ntitle: x\n---\n\nrelease: v1.2.3\n"));
+    }
+
+    // spec: installer/SPEC.md §The upgrade contract — each surface section, under its heading or an
+    // alias, is read by its role's rule; Platforms is not read and an absent section is accumulation
+    #[test]
+    fn a_surface_section_is_read_by_its_roles_rule_under_an_alias_heading() {
+        let roster = release_sections::parse(
+            &["gates: G", "knobs: K", "authoring: A", "platforms: P", "behavior: B"].map(String::from),
+            &["behavior: Old B".to_string()],
+        )
+        .expect("roster");
+        let text = "## G\n\n- `check-ok` — fine.\n\n## K\n\n- unticked — bad.\n\n## Old B\n\n- **lead** — fine.\n- no lead — bad.\n\n## P\n\n- bare — never read.\n";
+        let (found, read) = surface_findings("s.md", text, &roster);
+        assert_eq!(read, 3, "{:?}", found);
+        assert_eq!(found.len(), 2, "{:?}", found);
+        assert!(found[0].contains("'K'") && found[0].contains("a backticked token"), "{:?}", found);
+        assert!(found[1].contains("'B'") && found[1].contains("no lead") && found[1].contains("a bolded token"), "{:?}", found);
     }
 }

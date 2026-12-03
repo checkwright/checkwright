@@ -1,2 +1,4 @@
 lead token is unreadable
 release-declarations.md: 'New and tightened gates' bullet's lead token is unreadable: - **guard-kit rule `git_c_root`**
+release-declarations.md: 'Knob changes' bullet's lead token is unreadable: - GATE_SDK_EXAMPLE
+release-declarations.md: 'Behavior changes' bullet's lead token is unreadable: - a behavior bullet with no bold lead token at all.
