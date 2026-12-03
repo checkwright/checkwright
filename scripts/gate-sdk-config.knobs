@@ -64,6 +64,10 @@ GATE_SDK_COMMIT_WIDTH_SPACELESS = skip
 # spec: gate-sdk/SPEC.md §check-commit-subject — this repo binds the shipped subject grammar, conventional: the trajectory arm reads its subjects' types
 GATE_SDK_COMMIT_SUBJECT_GRAMMAR = conventional
 
+# spec: gate-sdk/SPEC.md §check-commit-subject — this repo binds the shipped trailer setting, any, with no permitted key: a kit default's move moves no verdict here (Policy-as-choice)
+GATE_SDK_COMMIT_TRAILERS = any
+GATE_SDK_COMMIT_TRAILER_KEYS =
+
 # spec: gate-sdk/SPEC.md §check-action-pinning — this repo binds the shipped image reading, off: it runs no container job, so a kit default's move moves no verdict here (Policy-as-choice)
 GATE_SDK_IMAGE_PINNING = off
 

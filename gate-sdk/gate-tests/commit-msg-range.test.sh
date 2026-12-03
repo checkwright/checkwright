@@ -84,6 +84,18 @@ for gate in check-commit-msg check-commit-subject; do
     expect "$gate unresolvable" 2 "$out" "cannot resolve the range nope..HEAD"
 done
 
+# --- check-commit-subject: a trailer outside the permitted keys, under ban ---
+commit "$(printf 'fix: carry trailers
+
+Signed-off-by: A <a@example.com>
+Reviewed-by: B <b@example.com>')"
+trailed="$(git -C "$repo" rev-parse --short HEAD)"
+out="$(GATE_SDK_COMMIT_TRAILERS=ban GATE_SDK_COMMIT_TRAILER_KEYS=Signed-off-by run_in_repo check-commit-subject --range HEAD~1..HEAD)"
+expect "subject trailer ban" 1 "$out" "$trailed:4: a trailer outside the permitted keys"
+grep -qF "Reviewed-by" <<<"$out" && { echo "  FAIL [trailer no-echo]: the record printed the key: $out"; fails=$((fails + 1)); }
+out="$(run_in_repo check-commit-subject --range HEAD~1..HEAD)"
+expect "subject trailers any" 0 "$out" "clean (1 "
+
 # --- check-tree-terms: the lines each commit adds, in a second scratch repository ---
 # A term one commit adds and the next removes, a pure rename, a term under a pruned
 # directory and a binary change; only the adding commit's line reds.
@@ -127,5 +139,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "commit-msg-range.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "commit-msg-range.test: ok (leak record without its text; unparsed subject named; body width named; clean, empty, dash and unresolvable ranges; added lines per commit, rename, pruned and binary clean)"
+echo "commit-msg-range.test: ok (leak record without its text; unparsed subject named; body width named; trailer outside the permitted keys named; clean, empty, dash and unresolvable ranges; added lines per commit, rename, pruned and binary clean)"
 exit 0

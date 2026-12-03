@@ -2380,6 +2380,8 @@ pub const REGISTRY: &[GateEntry] = &[
             "GATE_SDK_COMMIT_BODY_WIDTH",
             "GATE_SDK_COMMIT_WIDTH_SPACELESS",
             "GATE_SDK_COMMIT_SUBJECT_GRAMMAR",
+            "GATE_SDK_COMMIT_TRAILERS",
+            "GATE_SDK_COMMIT_TRAILER_KEYS",
         ],
         "gate-sdk",
         &[("git", "")],

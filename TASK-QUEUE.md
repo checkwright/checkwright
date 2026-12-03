@@ -20,16 +20,6 @@
 
 ## New Features
 
-### commit-trailer-block-ban
-
-[spec: SPEC-trailer-block-ban.md]
-
-Banning trailers needs each key listed as an anchored pattern, so `Reviewed-by: x` in a final block passes unless listed. Adopter-asked.
-
-**Deliverable:** feature: an option that reds any trailer block in the git-interpret-trailers sense, with a permitted-key allowlist empty by default, in hook and range modes.
-
-**Cost while deferred:** a trailer key nobody listed ships. About half a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `trailer` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg.
-
 ### commit-msg-historyless-records
 
 [spec: SPEC-message-records.md]
@@ -1157,4 +1147,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 ## Done
 
 - commit-subject-width-only
+- commit-trailer-block-ban
 

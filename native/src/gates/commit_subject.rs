@@ -2,6 +2,9 @@
 // parses as <type>(<scope>)?!?: <summary> with <type> in the shared roster, or matches a
 // git-generated carve-out; under either grammar setting each set width bound holds
 use crate::exit;
+use crate::fresh;
+use crate::proc;
+use crate::programs;
 use crate::walk;
 use std::path::Path;
 
@@ -167,6 +170,129 @@ impl Bounds {
     }
 }
 
+// spec: gate-sdk/SPEC.md §check-commit-subject — the trailer setting: `None` under `any`, which
+// never asks git, else the permitted keys, ASCII-lowercased as git compares them
+fn trailer_setting() -> Result<Option<Vec<String>>, i32> {
+    let knob_err = |e: String| {
+        eprintln!("check-commit-subject: {}", e);
+        exit::REFUSED
+    };
+    let raw = walk::knob_scalar("GATE_SDK_COMMIT_TRAILERS").map_err(knob_err)?;
+    match raw.trim() {
+        "any" => Ok(None),
+        "ban" => Ok(Some(
+            walk::knob_words("GATE_SDK_COMMIT_TRAILER_KEYS")
+                .map_err(knob_err)?
+                .iter()
+                .map(|k| k.to_ascii_lowercase())
+                .collect(),
+        )),
+        v => {
+            eprintln!("check-commit-subject: GATE_SDK_COMMIT_TRAILERS must be any or ban, not '{}'", v);
+            Err(exit::REFUSED)
+        }
+    }
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-subject — a trailer key as git reads one, the leading run
+// of letters, digits and hyphens before its separator
+fn trailer_key(line: &str) -> &str {
+    let end = line.find(|c: char| !(c.is_ascii_alphanumeric() || c == '-')).unwrap_or(line.len());
+    &line[..end]
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-subject — the lines git's cleanup keeps in hook mode, with
+// their 1-based numbers in the message file; the range and records modes keep every line
+fn kept_lines(text: &str, hook: bool) -> Vec<(usize, &str)> {
+    let mut out = Vec::new();
+    for (i, line) in text.split('\n').enumerate() {
+        let line = line.strip_suffix('\r').unwrap_or(line);
+        if hook && line == SCISSORS {
+            break;
+        }
+        if hook && line.starts_with('#') {
+            continue;
+        }
+        out.push((i + 1, line));
+    }
+    out
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-subject — each trailer of the block `git interpret-trailers
+// --parse` reads whose key is not permitted, as `(line, key)`: git's trailers, in block order,
+// are matched to the lines their keys open, searched upward from the message's end
+fn trailer_findings(text: &str, hook: bool, permitted: &[String]) -> Result<Vec<(usize, String)>, i32> {
+    let kept = kept_lines(text, hook);
+    let mut body: String = kept.iter().map(|(_, l)| *l).collect::<Vec<_>>().join("\n");
+    body.push('\n');
+    let done = proc::run_with_stdin_in(
+        &programs::GIT,
+        &["interpret-trailers", "--parse"],
+        body.as_bytes(),
+        &proc::ChildEnv::default(),
+    )
+    .map_err(|e| {
+        eprintln!("check-commit-subject: {}", e);
+        eprintln!("COMMIT-SUBJECT: {}", fresh::fail_closed("git", Some(exit::INPUT)));
+        exit::INPUT
+    })?;
+    let Some(out) = done.stdout() else {
+        eprintln!(
+            "check-commit-subject: git interpret-trailers failed ({})",
+            done.failure_report().unwrap_or_default()
+        );
+        eprintln!("COMMIT-SUBJECT: {}", fresh::fail_closed("git", Some(exit::INPUT)));
+        return Err(exit::INPUT);
+    };
+    let keys: Vec<String> = String::from_utf8_lossy(out).lines().map(|l| trailer_key(l).to_string()).collect();
+    let mut found = Vec::new();
+    let mut upto = kept.len();
+    for key in keys.iter().rev() {
+        let at = kept[..upto].iter().rposition(|(_, l)| {
+            let k = trailer_key(l);
+            !k.is_empty() && k.eq_ignore_ascii_case(key)
+        });
+        let Some(at) = at else { continue };
+        upto = at;
+        if !permitted.iter().any(|p| p.eq_ignore_ascii_case(key)) {
+            found.push((kept[at].0, key.clone()));
+        }
+    }
+    found.reverse();
+    Ok(found)
+}
+
+fn print_trailer_help() {
+    println!("  help: remove each named trailer, or rewrite a closing paragraph git reads as a trailer");
+    println!("        block; GATE_SDK_COMMIT_TRAILERS=ban refuses every trailer whose key");
+    println!("        GATE_SDK_COMMIT_TRAILER_KEYS does not permit.");
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-subject — every setting a message is judged under, read
+// once before any message
+struct Settings {
+    roster: Option<String>,
+    bounds: Bounds,
+    trailers: Option<Vec<String>>,
+}
+
+impl Settings {
+    fn read() -> Result<Self, i32> {
+        let roster = grammar()?;
+        let bounds = Bounds::read()?;
+        let trailers = trailer_setting()?;
+        Ok(Settings { roster, bounds, trailers })
+    }
+
+    fn clean_note(&self) -> String {
+        let mut note = self.bounds.clean_note();
+        if let Some(keys) = &self.trailers {
+            note.push_str(&format!("; no trailer outside the {} permitted key(s)", keys.len()));
+        }
+        note
+    }
+}
+
 fn width_knob(name: &str) -> Result<Option<usize>, i32> {
     let raw = walk::knob_scalar(name).map_err(|e| {
         eprintln!("check-commit-subject: {}", e);
@@ -275,52 +401,68 @@ fn run_range(args: &[String]) -> i32 {
         Ok(r) => r,
         Err(code) => return code,
     };
-    let roster = match grammar() {
-        Ok(r) => r,
-        Err(code) => return code,
-    };
-    let bounds = match Bounds::read() {
-        Ok(b) => b,
+    let settings = match Settings::read() {
+        Ok(s) => s,
         Err(code) => return code,
     };
     let commits = match read_range("check-commit-subject", "COMMIT-SUBJECT", range) {
         Ok(c) => c,
         Err(code) => return code,
     };
+    judge_commits(&commits, range, &settings)
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — each stored message of a commit list, judged as the
+// range mode judges a commit and reported in its redacted records; `source` names the list
+fn judge_commits(commits: &[super::commit_msg::Commit], source: &str, s: &Settings) -> i32 {
     if commits.is_empty() {
-        println!("COMMIT-SUBJECT: clean (not applicable: 0 commits in {})", range);
+        println!("COMMIT-SUBJECT: clean (not applicable: 0 commits in {})", source);
         return 0;
     }
-    let (mut records, mut unparsed, mut wide) = (Vec::new(), false, false);
-    for c in &commits {
-        if !subject_ok(c.message.split('\n').next().unwrap_or(""), roster.as_deref()) {
+    let (mut records, mut unparsed, mut wide, mut trailed) = (Vec::new(), false, false, false);
+    for c in commits {
+        if !subject_ok(c.message.split('\n').next().unwrap_or(""), s.roster.as_deref()) {
             unparsed = true;
             records.push(format!("{}: the subject does not parse as <type>(<scope>)?!?: <summary>", c.short));
         }
-        for f in width_findings(&c.message, bounds, false) {
+        for f in width_findings(&c.message, s.bounds, false) {
             wide = true;
             records.push(width_record(&c.short, &f));
+        }
+        if let Some(keys) = &s.trailers {
+            match trailer_findings(&c.message, false, keys) {
+                Ok(found) => {
+                    for (line, _) in found {
+                        trailed = true;
+                        records.push(format!("{}:{}: a trailer outside the permitted keys", c.short, line));
+                    }
+                }
+                Err(code) => return code,
+            }
         }
     }
     if records.is_empty() {
         println!(
             "COMMIT-SUBJECT: clean ({} subject(s) in {} {}{})",
             commits.len(),
-            range,
-            clean_judged(roster.as_deref()),
-            bounds.clean_note()
+            source,
+            clean_judged(s.roster.as_deref()),
+            s.clean_note()
         );
         return 0;
     }
-    println!("check-commit-subject: a commit message in {} breaks the message-shape rule:", range);
+    println!("check-commit-subject: a commit message in {} breaks the message-shape rule:", source);
     for r in &records {
         println!("{}", r);
     }
-    if let (true, Some(r)) = (unparsed, roster.as_deref()) {
+    if let (true, Some(r)) = (unparsed, s.roster.as_deref()) {
         print_help(r);
     }
     if wide {
         print_width_help();
+    }
+    if trailed {
+        print_trailer_help();
     }
     super::commit_msg::print_rewrite_remedy();
     1
@@ -341,12 +483,8 @@ pub fn run(args: &[String]) -> i32 {
         return exit::REFUSED;
     }
 
-    let roster = match grammar() {
-        Ok(r) => r,
-        Err(code) => return code,
-    };
-    let bounds = match Bounds::read() {
-        Ok(b) => b,
+    let s = match Settings::read() {
+        Ok(s) => s,
         Err(code) => return code,
     };
 
@@ -365,15 +503,22 @@ pub fn run(args: &[String]) -> i32 {
     // split on the newline alone, since a `lines()` that also strips a trailing CR would hand the
     // grammar a shorter summary than the shell form reads
     let subject = text.split('\n').next().unwrap_or("");
-    let parsed = subject_ok(subject, roster.as_deref());
-    let wide = width_findings(&text, bounds, true);
+    let parsed = subject_ok(subject, s.roster.as_deref());
+    let wide = width_findings(&text, s.bounds, true);
+    let trailed = match &s.trailers {
+        Some(keys) => match trailer_findings(&text, true, keys) {
+            Ok(found) => found,
+            Err(code) => return code,
+        },
+        None => Vec::new(),
+    };
 
-    if parsed && wide.is_empty() {
-        println!("COMMIT-SUBJECT: clean (subject {}{})", clean_judged(roster.as_deref()), bounds.clean_note());
+    if parsed && wide.is_empty() && trailed.is_empty() {
+        println!("COMMIT-SUBJECT: clean (subject {}{})", clean_judged(s.roster.as_deref()), s.clean_note());
         return 0;
     }
 
-    if let (false, Some(r)) = (parsed, roster.as_deref()) {
+    if let (false, Some(r)) = (parsed, s.roster.as_deref()) {
         println!("check-commit-subject: subject line does not parse as <type>(<scope>)?!?: <summary>:");
         println!("  {}", subject);
         print_help(r);
@@ -384,6 +529,13 @@ pub fn run(args: &[String]) -> i32 {
             println!("{}", width_record(msg, f));
         }
         print_width_help();
+    }
+    if !trailed.is_empty() {
+        println!("check-commit-subject: the message carries a trailer outside the permitted keys:");
+        for (line, key) in &trailed {
+            println!("{}:{}: trailer {} is not permitted", msg, line, key);
+        }
+        print_trailer_help();
     }
     // spec: gate-sdk/SPEC.md §check-commit-msg — the sibling exports the remedy rather than this
     // module re-deriving it, the same cannot-drift-apart ground as the pattern-file resolver
@@ -509,5 +661,23 @@ mod tests {
         assert!(!subject_ok("ci.sh: x", Some(ROSTER)));
         assert_eq!(lines_over("ci.sh: a long one", true), vec![(1, "subject")]);
         assert!(clean_judged(None).contains("no subject grammar"));
+    }
+
+    // spec: gate-sdk/SPEC.md §check-commit-subject — a key is the leading run git reads, and hook
+    // mode hands git the message its cleanup keeps, numbered as the file numbers it
+    #[test]
+    fn trailer_keys_and_kept_lines_follow_git() {
+        assert_eq!(trailer_key("Reviewed-by: B"), "Reviewed-by");
+        assert_eq!(trailer_key("Note : x"), "Note");
+        let text = format!("fix: a
+# comment
+
+Signed-off-by: A
+{}
+Reviewed-by: B
+", SCISSORS);
+        assert_eq!(kept_lines(&text, true), vec![(1, "fix: a"), (3, ""), (4, "Signed-off-by: A")]);
+        assert_eq!(kept_lines("a
+# b", false).len(), 2);
     }
 }

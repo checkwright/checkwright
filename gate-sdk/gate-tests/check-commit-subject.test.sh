@@ -88,6 +88,28 @@ rc="$(run_subject 'ci.sh: x')"
 rc="$(run_subject 'fix: a' GATE_SDK_COMMIT_SUBJECT_GRAMMAR=x)"
 [[ "$rc" -eq 2 ]] || { echo "  FAIL: GATE_SDK_COMMIT_SUBJECT_GRAMMAR=x should refuse (exit 2), exited $rc"; fails=$((fails + 1)); }
 
+# --- the trailer setting: the final block as git reads it, never a middle paragraph ---
+trailed=$'fix: a
+
+Signed-off-by: A <a@example.com>
+Reviewed-by: B <b@example.com>'
+rc="$(run_subject "$trailed" GATE_SDK_COMMIT_TRAILERS=ban GATE_SDK_COMMIT_TRAILER_KEYS=Signed-off-by)"
+[[ "$rc" -eq 1 ]] || { echo "  FAIL: under ban, Reviewed-by beside a permitted Signed-off-by should red, exited $rc"; fails=$((fails + 1)); }
+
+rc="$(run_subject "$trailed")"
+[[ "$rc" -eq 0 ]] || { echo "  FAIL: under the default any, a trailer block should pass, exited $rc"; fails=$((fails + 1)); }
+
+rc="$(run_subject $'fix: a
+
+Note: a middle paragraph
+that goes on
+
+the closing paragraph' GATE_SDK_COMMIT_TRAILERS=ban)"
+[[ "$rc" -eq 0 ]] || { echo "  FAIL: under ban, a Note: line in a middle paragraph should pass, exited $rc"; fails=$((fails + 1)); }
+
+rc="$(run_subject 'fix: a' GATE_SDK_COMMIT_TRAILERS=x)"
+[[ "$rc" -eq 2 ]] || { echo "  FAIL: GATE_SDK_COMMIT_TRAILERS=x should refuse (exit 2), exited $rc"; fails=$((fails + 1)); }
+
 # --- edge behavior mirroring check-commit-msg ---------------------------------
 (gate_run check-commit-subject "$DIR/checks" >/dev/null 2>&1); rc=$?
 [[ "$rc" -eq 0 ]] || { echo "  FAIL: no-arg run should clean-skip (exit 0), exited $rc"; fails=$((fails + 1)); }
@@ -99,5 +121,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-commit-subject.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "check-commit-subject.test: ok (config roster; carve-outs; valid shapes; rejections; spaceless setting; grammar setting; edge behavior)"
+echo "check-commit-subject.test: ok (config roster; carve-outs; valid shapes; rejections; spaceless setting; grammar setting; trailer setting; edge behavior)"
 exit 0
