@@ -11,3 +11,4 @@ adopter-edges-pass build a2f0cebf 2026-12-03 0e95dd556
 adopter-edges-pass build aee5f962 2026-12-03 fed8f1be4
 adopter-edges-pass build a30c7ec3 2026-12-03 f31c65980
 adopter-edges-pass build a921b85e 2026-12-04 48a03a086
+adopter-edges-pass validate ab68af63 2026-12-04 c81a1eef1
