@@ -9,3 +9,4 @@ message-shape-pass spec a29f45cb 2026-12-03 5912c36a9
 message-shape-pass align afdfe3d2 2026-12-03 78ff85a56
 message-shape-pass build a06ccf05 2026-12-03 1100270b8
 message-shape-pass build a968863d 2026-12-03 da4e6e3a4
+message-shape-pass build a58d610f 2026-12-03 b0162fb73
