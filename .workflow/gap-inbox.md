@@ -1,1 +1,2 @@
 # contract: lifecycle-kit/SPEC.md §The committed gap inbox — append-only mid-iteration gap capture, close-drained; one `- <YYYY-MM-DD> — <gap>` bullet per gap below (filed via run-gates.sh --emit file-gap).
+- 2026-12-03 — Rule untrusted_bundle_read blocked a python3 heredoc editing a spec-stage amendment because the body named the default download root as text; the heredoc-data-bundle-read narrowing covers it (interpreter body stays judged by design), workaround was the Edit tool.
