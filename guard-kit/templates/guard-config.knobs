@@ -49,3 +49,13 @@
 
 # spec: guard-kit/SPEC.md §The rule roster — rule `exec_in_place_write`'s selector (default block); advise notes the in-place write over an executable and lets it run, off declines
 # GUARD_KIT_EXEC_OVERWRITE = advise
+
+# spec: guard-kit/SPEC.md §Untrusted downloads — the roots whose contents a host-side reader may not take (default ~/Downloads); an added private directory belongs in the .local overlay, and this and the prefixes both empty turn the rule and the member off
+# GUARD_KIT_UNTRUSTED_ROOTS[] = ~/Downloads
+# GUARD_KIT_UNTRUSTED_ROOTS[] = ~/inbox
+
+# spec: guard-kit/SPEC.md §Untrusted downloads — component prefixes whose directories hold unpacked bundles (default empty); a member holds no '/'
+# GUARD_KIT_UNTRUSTED_PREFIXES = bundle-
+
+# spec: guard-kit/SPEC.md §The rule roster — the programs rule `untrusted_bundle_read` lets take a bundle path; a value replaces the default roster whole
+# GUARD_KIT_UNTRUSTED_HANDLERS = ls cp mv rm ln mkdir rmdir touch chmod stat du find xargs cd pushd test [ [[ echo printf realpath readlink basename dirname rsync cksum md5sum b2sum sha1sum sha224sum sha256sum sha384sum sha512sum shasum

@@ -5,6 +5,7 @@ use super::host::Host;
 use super::reader::{View, Word};
 use super::text::{self, grep_q, head_word, statement_amp, trim, trim_blank_start, trim_start, words};
 
+mod bundle;
 mod exec;
 mod grants;
 mod liveness;
@@ -18,6 +19,12 @@ const BOTH: &[Shell] = &[Shell::Bash, Shell::PowerShell];
 use View::{Dequoted, Hdq, Raw, Sq, SqDqHd, SqDqHdq, SqHdq};
 
 pub static TABLE: &[Rule] = &[
+    Rule {
+        name: "untrusted_bundle_read",
+        shells: BASH,
+        views: &[Raw, SqDqHd, Dequoted, View::Body],
+        test: bundle::untrusted_bundle_read,
+    },
     Rule { name: "cd_compound", shells: BOTH, views: &[Raw, SqDqHd, Dequoted], test: spelling::cd_compound },
     Rule { name: "git_c_root", shells: BASH, views: &[Raw, SqDqHd, Dequoted], test: spelling::git_c_root },
     Rule { name: "scratch_redirect", shells: BOTH, views: &[Raw, SqDqHd, Dequoted], test: spelling::scratch_redirect },
@@ -984,10 +991,10 @@ mod tests {
     #[test]
     fn the_table_rows_are_distinct_and_their_views_spell() {
         let mut names: Vec<&str> = TABLE.iter().map(|r| r.name).collect();
-        assert_eq!(names.len(), 33);
+        assert_eq!(names.len(), 34);
         names.sort();
         names.dedup();
-        assert_eq!(names.len(), 33);
+        assert_eq!(names.len(), 34);
         for r in TABLE {
             let mut spelt: Vec<&str> = r.views.iter().map(|v| v.spelling()).collect();
             let n = spelt.len();

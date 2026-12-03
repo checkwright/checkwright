@@ -160,6 +160,24 @@ want "malformed-knob-file" "$tmp/malformed.knobs" "cat README.md" 2 "malformed.k
 checks=$((checks + 1))
 grep -qF "Read tool" "$tmp/err" && { echo "  FAIL [no-rule-on-refusal]: a rule ran under a refused config: $(cat "$tmp/err")"; fails=$((fails + 1)); }
 
+# --- rule `untrusted_bundle_read`: the default root resolves against HOME, a prefix knob matches any
+#     component, a consumer-added handler is let through, both path knobs empty turn the rule off, and
+#     a prefix holding '/' refuses
+mkdir -p "$tmp/home/Downloads"
+printf 'GUARD_KIT_UNTRUSTED_PREFIXES = bundle- drop\n' >"$tmp/ut-prefix.knobs"
+printf 'GUARD_KIT_UNTRUSTED_HANDLERS = ls curl\n' >"$tmp/ut-handler.knobs"
+printf 'GUARD_KIT_UNTRUSTED_ROOTS =\nGUARD_KIT_UNTRUSTED_PREFIXES =\n' >"$tmp/ut-off.knobs"
+printf 'GUARD_KIT_UNTRUSTED_PREFIXES = a/b\n' >"$tmp/ut-bad.knobs"
+ut_note="lies under the untrusted root '~/Downloads'"
+HOME="$tmp/home" want "ut-absolute"      "$tmp/defaults.knobs"   "jq . $tmp/home/Downloads/a.json" 2 "$ut_note"
+HOME="$tmp/home" want "ut-elsewhere"     "$tmp/defaults.knobs"   "wc -c /srv/a.json | sort" 0
+HOME="$tmp/home" want "ut-prefix"        "$tmp/ut-prefix.knobs"  "jq . /srv/bundle-7/a.json" 2 "opens the untrusted prefix 'bundle-'"
+HOME="$tmp/home" want "ut-prefix-none"   "$tmp/ut-prefix.knobs"  "wc -c /srv/rebundle-7/a.json | sort" 0
+HOME="$tmp/home" want "ut-handler"       "$tmp/ut-handler.knobs" "curl -o ~/Downloads/a.json https://example.invalid/a" 0
+HOME="$tmp/home" want "ut-handler-unset" "$tmp/defaults.knobs"   "curl -o ~/Downloads/a.json https://example.invalid/a" 2 "$ut_note"
+HOME="$tmp/home" want "ut-off"           "$tmp/ut-off.knobs"     "jq . ~/Downloads/a.json" 0
+HOME="$tmp/home" want "ut-prefix-refused" "$tmp/ut-bad.knobs"    "git status" 2 "GUARD_KIT_UNTRUSTED_PREFIXES members are component prefixes and hold no '/' (got 'a/b')"
+
 # --- the prior-art advisory: a word under a root and another word holding a mapped verb carry the
 #     note of the section owning the verb's procedure on whatever verdict decides, and never change it
 mkdir -p "$tmp/home/old"
@@ -239,5 +257,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "guard-config-knobs.test: $fails of $checks assertion(s) failed"
     exit 1
 fi
-echo "guard-config-knobs.test: ok ($checks assertions; GUARD_KIT_SEARCH_TOOLS fires rules \`find_glob\` and \`git_grep\` on its own member each and leaves them inert when empty, and each firing corrective names its bare fallback; GUARD_KIT_RO_FORMS grants an added roster member only once declared, and a consumer entry replaces the kit's declaration; an empty GUARD_KIT_WRITE_BINS withholds the write utilities and keeps the bounded redirect, and a member the grammar lacks is withheld; rule \`git_c_root\`'s arm (d) fires on a respelled path naming the knob's resolved file and not on a differing one; GUARD_KIT_SCRATCH_POWERSHELL steers a PowerShell scratch body to the runner's PowerShell path when set, to a bash body when empty, and refuses a value naming no PowerShell host; the prior-art advisory notes a call holding a root word and a mapped verb with its section's declaration on the verdict that decides it, a declared command ending on a multibyte character included, ~/-led and relative roots resolving, logs each fired key's root, verb and section and no word of the call, and a map value with no § refuses; the member blocks with the refusal on a missing or malformed knob file and runs no rule; the steer door is gate_native_bin_spelled's spelling)"
+echo "guard-config-knobs.test: ok ($checks assertions; GUARD_KIT_SEARCH_TOOLS fires rules \`find_glob\` and \`git_grep\` on its own member each and leaves them inert when empty, and each firing corrective names its bare fallback; GUARD_KIT_RO_FORMS grants an added roster member only once declared, and a consumer entry replaces the kit's declaration; an empty GUARD_KIT_WRITE_BINS withholds the write utilities and keeps the bounded redirect, and a member the grammar lacks is withheld; rule \`git_c_root\`'s arm (d) fires on a respelled path naming the knob's resolved file and not on a differing one; GUARD_KIT_SCRATCH_POWERSHELL steers a PowerShell scratch body to the runner's PowerShell path when set, to a bash body when empty, and refuses a value naming no PowerShell host; the prior-art advisory notes a call holding a root word and a mapped verb with its section's declaration on the verdict that decides it, a declared command ending on a multibyte character included, ~/-led and relative roots resolving, logs each fired key's root, verb and section and no word of the call, and a map value with no § refuses; rule \`untrusted_bundle_read\` blocks a reader of a path under a HOME-resolved root or a prefixed component, lets a consumer-added handler through, is off with both path knobs empty, and a prefix holding / refuses; the member blocks with the refusal on a missing or malformed knob file and runs no rule; the steer door is gate_native_bin_spelled's spelling)"
 exit 0

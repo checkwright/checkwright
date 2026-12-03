@@ -8,6 +8,7 @@ pub mod prior_art;
 pub mod reader;
 mod rules;
 pub mod text;
+pub mod untrusted;
 
 // spec: drift-kit/SPEC.md §Bundled KPIs — the kit-relative file whose presence *is* guard-kit being
 // vendored, which is how `kpi-prompt-friction` witnesses the kit.

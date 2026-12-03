@@ -4,6 +4,26 @@
 # Every generic rule (guard-kit/SPEC.md §The generic ruleset) has a firing + a
 # non-firing case. Columns are tab-separated; # and blank lines are ignored.
 
+# rule `untrusted_bundle_read` — a reader taking a bundle path under the default root: a path
+#          operand, a file run or sourced, interpreter code text, a heredoc body, an input
+#          redirect, and the programs `find -exec` and `xargs` run. A handler keeps the
+#          classification the later rules give it, rule `find_glob`'s steer among them
+block	jq . ~/Downloads/a.json
+block	bash ~/Downloads/x/install.sh
+block	python3 -I -c "import json; json.load(open('~/Downloads/a.json'))"
+block	python3 - <<EOF@NL@import json; json.load(open('~/Downloads/a.json'))@NL@EOF
+block	. ~/Downloads/env.sh
+block	tar xf ~/Downloads/b.tgz
+block	find ~/Downloads -name '*.json' -exec jq . {} +
+block	find ~/Downloads -type f | xargs jq .
+block	jq . < ~/Downloads/a.json
+block	~/Downloads/x/run
+fallthrough	ls ~/Downloads
+fallthrough	cp ~/Downloads/a.json /tmp/box/
+fallthrough	sha256sum ~/Downloads/b.tgz
+block	find ~/Downloads -name '*.json'
+fallthrough	find ~/Downloads -type f | xargs sha256sum
+
 # rule `cd_compound` — cd in a compound command
 block	cd deploy && ls
 fallthrough	cd deploy

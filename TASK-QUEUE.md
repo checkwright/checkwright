@@ -30,16 +30,6 @@ A grep count or existence test (`-c`, `-q`, `-l`, `-L`, their long forms, or gre
 
 **Cost while deferred:** a count on a binary-tainted log reads 0 and a session concludes absence. About a third of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask; a verdict-moving guard change, so promoted rather than landed at a close. Owner lookup: `grep -c`, `binary-files`, `NUL` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
 
-### guard-untrusted-download-reads
-
-[spec: SPEC-untrusted-reads.md]
-
-Host-side reads of untrusted downloads go unrefused: an agent parsed downloaded manifests on the host with an isolated interpreter, a real adopter incident. Adopter-asked.
-
-**Deliverable:** feature: a generic block rule plus a tool-guard lane. Refuse readers, parsers and archivers given a bundle path; a bundle file run or sourced; an interpreter whose command text names a bundle path (`-c` code or heredoc); `find BUNDLE -exec READER`; `xargs READER` fed a bundle path; Read and Grep tool calls on a bundle path. A bundle path is under a home Downloads directory, or has a component matching a consumer-knob prefix. Fires: `jq . ~/Downloads/a.json`, `bash ~/Downloads/x/install.sh`, `python3 -I -c` opening a Downloads path, a Read of a Downloads file. Silent: `ls`, `cp` to a sandbox, `sha256sum`.
-
-**Cost while deferred:** untrusted bytes reach a host parser or interpreter unchecked, paid at each download an agent touches. About one build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask; a verdict-moving guard change, so promoted rather than landed at a close. Owner lookup: `Downloads`, `untrusted download`, `bundle path` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
-
 ### upgrade-impact-preview
 
 [spec: SPEC-upgrade-impact.md]
@@ -1062,4 +1052,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - guard-running-binary-overwrite
 - task-economics-exit-contract
 - stage-map-unknown-refusal
+- guard-untrusted-download-reads
 

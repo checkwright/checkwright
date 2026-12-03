@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# spec: guard-kit/SPEC.md §Untrusted downloads — the untrusted-read-guard member driven with Read, Grep and Glob payloads under a sandbox HOME, which no decision-table row can carry: each read field under the root blocks, a read elsewhere passes, and both path knobs empty pass every call
+set -uo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
+
+BIN="$GATE_SDK_NATIVE_BIN"
+[[ -x "$BIN" ]] || { echo "untrusted-read-guard.test: the gate binary $BIN is absent — build it first"; exit 2; }
+BIN="$(cd "$(dirname "$BIN")" && pwd -P)/$(basename "$BIN")"
+
+SANDBOX="$(cd "$(mktemp -d)" && pwd -P)"
+trap 'rm -rf "$SANDBOX"' EXIT
+
+fails=0
+checks=0
+
+home="$SANDBOX/home"
+repo="$SANDBOX/repo"
+mkdir -p "$home/Downloads/b" "$repo"
+git -C "$repo" init -q
+: >"$SANDBOX/defaults.knobs"
+printf 'GUARD_KIT_UNTRUSTED_ROOTS =\nGUARD_KIT_UNTRUSTED_PREFIXES =\n' >"$SANDBOX/off.knobs"
+
+# $1=label $2=knob file $3=want rc $4=payload [$5=text the block carries]
+want() {
+    checks=$((checks + 1))
+    local rc
+    (cd "$repo" && printf '%s' "$4" | HOME="$home" GUARD_KIT_KNOB_FILE="$2" "$BIN" --hook untrusted-read-guard >"$SANDBOX/out" 2>"$SANDBOX/err")
+    rc=$?
+    if [[ "$rc" != "$3" ]]; then
+        echo "  FAIL [$1]: rc=$rc, want $3 — $(cat "$SANDBOX/out" "$SANDBOX/err")"
+        fails=$((fails + 1))
+    elif [[ -n "${5:-}" ]] && ! grep -qF -- "$5" "$SANDBOX/err"; then
+        echo "  FAIL [$1]: the block did not carry '$5': $(cat "$SANDBOX/err")"
+        fails=$((fails + 1))
+    fi
+}
+
+read_under="{\"tool_name\":\"Read\",\"tool_input\":{\"file_path\":\"$home/Downloads/a.json\"}}"
+grep_under='{"tool_name":"Grep","tool_input":{"pattern":"x","path":"~/Downloads/b"}}'
+glob_under="{\"tool_name\":\"Glob\",\"tool_input\":{\"pattern\":\"$home/Downloads/**/*.json\"}}"
+grep_cwd="{\"tool_name\":\"Grep\",\"cwd\":\"$home/Downloads/b\",\"tool_input\":{\"pattern\":\"x\"}}"
+read_else="{\"tool_name\":\"Read\",\"tool_input\":{\"file_path\":\"$repo/a.json\"}}"
+note="lies under the untrusted root '~/Downloads'"
+
+want "read-under"    "$SANDBOX/defaults.knobs" 2 "$read_under" "$note"
+want "grep-under"    "$SANDBOX/defaults.knobs" 2 "$grep_under" "$note"
+want "glob-under"    "$SANDBOX/defaults.knobs" 2 "$glob_under" "$note"
+want "grep-cwd"      "$SANDBOX/defaults.knobs" 2 "$grep_cwd" "$note"
+want "read-else"     "$SANDBOX/defaults.knobs" 0 "$read_else"
+for p in "$read_under" "$grep_under" "$glob_under" "$grep_cwd" "$read_else"; do
+    want "off" "$SANDBOX/off.knobs" 0 "$p"
+done
+
+if [[ "$fails" -gt 0 ]]; then
+    echo "untrusted-read-guard.test: $fails of $checks assertion(s) failed"
+    exit 1
+fi
+echo "untrusted-read-guard.test: ok ($checks assertions; a Read, a Grep path, a Glob pattern and a pathless Grep from a working directory under the root block, a Read elsewhere passes, and both path knobs empty pass every call)"
+exit 0

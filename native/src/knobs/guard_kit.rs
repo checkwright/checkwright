@@ -50,6 +50,13 @@ pub const KIT: Kit = Kit {
         Row::scalar("GUARD_KIT_WORKTREE_READS", "read-only"),
         Row::scalar("GUARD_KIT_SCRATCH_POWERSHELL", ""),
         Row::scalar("GUARD_KIT_EXEC_OVERWRITE", "block").empty_takes_default(),
+        Row::indexed("GUARD_KIT_UNTRUSTED_ROOTS", &["~/Downloads"]),
+        Row::scalar("GUARD_KIT_UNTRUSTED_PREFIXES", "").words(),
+        Row::scalar(
+            "GUARD_KIT_UNTRUSTED_HANDLERS",
+            "ls cp mv rm ln mkdir rmdir touch chmod stat du find xargs cd pushd test [ [[ echo printf realpath readlink basename dirname rsync cksum md5sum b2sum sha1sum sha224sum sha256sum sha384sum sha512sum shasum",
+        )
+        .words(),
         Row::indexed("GUARD_KIT_CONSUMER_RULES_CMD", &[]),
         Row::scalar("GUARD_KIT_CONSUMER_CASES", ""),
         Row::scalar("GUARD_KIT_CONSUMER_VARIANT_LIMITS", ""),
@@ -64,8 +71,8 @@ pub const KIT: Kit = Kit {
 };
 
 // spec: guard-kit/SPEC.md §Layout and configuration — each rule selector takes its own values only, so
-// a misspelt `off` refuses rather than reads as the default; the PowerShell host is empty or a
-// program named `pwsh` or `powershell`, read as `PATH` names it
+// a misspelt `off` refuses rather than reads as the default; an untrusted prefix is one component;
+// the PowerShell host is empty or a program named `pwsh` or `powershell`, read as `PATH` names it
 fn validate(v: &Values) -> Vec<String> {
     let mut errs: Vec<String> = Vec::new();
     if let Some(s) = scalar(v, "GUARD_KIT_WORKTREE_READS").filter(|s| !matches!(*s, "read-only" | "off")) {
@@ -73,6 +80,10 @@ fn validate(v: &Values) -> Vec<String> {
     }
     if let Some(s) = scalar(v, "GUARD_KIT_EXEC_OVERWRITE").filter(|s| !matches!(*s, "block" | "advise" | "off" | "")) {
         errs.push(format!("GUARD_KIT_EXEC_OVERWRITE must be block|advise|off (got '{}')", s));
+    }
+    let prefixes = scalar(v, "GUARD_KIT_UNTRUSTED_PREFIXES").unwrap_or_default();
+    if let Some(p) = prefixes.split_whitespace().find(|p| p.contains('/')) {
+        errs.push(format!("GUARD_KIT_UNTRUSTED_PREFIXES members are component prefixes and hold no '/' (got '{}')", p));
     }
     let host = scalar(v, "GUARD_KIT_SCRATCH_POWERSHELL");
     errs.extend(host.and_then(|s| crate::substrate::host_refusal("GUARD_KIT_SCRATCH_POWERSHELL", s)));

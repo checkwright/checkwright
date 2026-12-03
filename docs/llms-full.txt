@@ -564,7 +564,7 @@ A repository install commits the profile's kit files, the gate binary under the 
 | drift-kit | 6 | 0 | 24 kB |
 | evidence-kit | 70 | 63 | 100 kB |
 | gate-sdk | 810 | 740 | 600 kB |
-| guard-kit | 43 | 31 | 240 kB |
+| guard-kit | 44 | 32 | 250 kB |
 | lifecycle-kit | 220 | 190 | 430 kB |
 | queue-kit | 84 | 70 | 94 kB |
 | site-kit | 74 | 66 | 64 kB |

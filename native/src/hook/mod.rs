@@ -18,6 +18,7 @@ pub mod shell_guard;
 pub mod statusline;
 pub mod stop_liveness;
 pub mod tool_guard;
+pub mod untrusted_read;
 pub mod usage;
 pub mod verdict;
 pub mod wakeup;
@@ -151,6 +152,17 @@ pub const HOOKS: &[Row] = &[
             binding::TOOL_WRITE,
             binding::TOOL_MONITOR,
         ],
+    ),
+    // spec: gate-sdk/SPEC.md §The harness-integration arm — tree-bound: its roots default `~/`-led,
+    // and it reads the project knob file its shell half reads
+    (
+        "untrusted-read-guard",
+        untrusted_read::run,
+        crate::guard::untrusted::KNOBS,
+        "guard-kit",
+        false,
+        binding::EVENT_BEFORE_TOOL_CALL,
+        &[binding::TOOL_READ, binding::TOOL_GREP, binding::TOOL_GLOB],
     ),
     (
         "wakeup-guard",
@@ -778,9 +790,9 @@ mod tests {
     }
 
     // spec: gate-sdk/SPEC.md §The harness-integration arm — every row weighed: five members read
-    // nothing a repository holds, and four read the tree, each row's comment saying why
+    // nothing a repository holds, and five read the tree, each row's comment saying why
     #[test]
-    fn five_members_are_tree_free_and_four_read_the_tree() {
+    fn five_members_are_tree_free_and_five_read_the_tree() {
         let mut free = tree_free_members();
         free.sort_unstable();
         assert_eq!(
@@ -789,7 +801,7 @@ mod tests {
         );
         let mut bound: Vec<&str> = HOOKS.iter().filter(|r| !r.4).map(|r| r.0).collect();
         bound.sort_unstable();
-        assert_eq!(bound, ["session-context", "shell-guard", "tool-guard", "workflow-state-guard"]);
+        assert_eq!(bound, ["session-context", "shell-guard", "tool-guard", "untrusted-read-guard", "workflow-state-guard"]);
     }
 
     // spec: gate-sdk/SPEC.md §The harness-integration arm — a before-tool-call row names the tools it
@@ -875,6 +887,7 @@ mod tests {
             ("session-context", include_str!("session_context.rs")),
             ("shell-guard", include_str!("shell_guard.rs")),
             ("tool-guard", include_str!("tool_guard.rs")),
+            ("untrusted-read-guard", include_str!("untrusted_read.rs")),
             ("wakeup-guard", include_str!("wakeup.rs")),
             ("workflow-state-guard", include_str!("workflow_state.rs")),
         ];
