@@ -4,7 +4,7 @@ Pairs `release-asset-naming-contract`. An adopter fetching a release by URL deri
 
 **Direction (lead, 2026-12-03, not a ruling):** the check runs at pack time over the packer's own asset names, both locally and in the consumer smoke, so no publish run observes it; the repository identity stays config.
 
-**Decision (lead, 2026-12-03, not a ruling):** archive cutting and sidecar hashing move into `--pack-installer --artifacts`, the packer being the single hashing site (delta 2). The companion archive stays checked by `--dist` at publish.
+**Decision (lead, 2026-12-03, not a ruling):** archive cutting and sidecar hashing move into `--pack-installer --artifacts`, the packer being the single hashing site for what it writes (delta 2), the extension packer still hashing its own archive's sidecar as gate-sdk/SPEC.md §Consumer payload's one-producer paragraph says. The companion archive stays checked by `--dist` at publish.
 
 **What the tree does today**, each bullet with the probe that settled it:
 
@@ -51,7 +51,7 @@ gate-sdk/SPEC.md §Consumer payload's one-producer paragraph changes from "The `
 
 ### (3) The release path and the smoke follow {mechanical}
 
-**Not yet applied.** In `publish.yml`'s `pack` job, the archive loop and the `sha256sum` line are deleted. The job keeps the version-stamp check, the extension packer and the `--dist` call. The `--dist` call still holds the whole set, the companion archive included, as the last read before attestation.
+**Not yet applied.** In `publish.yml`'s `pack` job, the archive loop and the `sha256sum` line are deleted. The job keeps the version-stamp check, the extension packer and the `--dist` call. The `--dist` call still holds the whole set, the companion archive included, as the last read before attestation. The job's own shell then holds no hasher beside the extension packer's, so §check-gate-substrate-parity assertion F, which reads each workflow's text for hashing sites, is run over the edit and must stay green.
 
 In the consumer smoke, the tarball hand-out under `INSTALLER_SMOKE_TARBALL_OUT` copies the packer's sidecar rather than emitting its own, since the packer is now the digest's one producer. Every smoke pack that passes `--artifacts` runs both assertions.
 

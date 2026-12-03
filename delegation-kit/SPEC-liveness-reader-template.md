@@ -35,13 +35,13 @@ and the override paragraph gains:
 
 > A consumer whose producers run off the host starts from `templates/liveness-reader.md`, which composes this gate with its own records and states the failure contract every override owes.
 
-The `error` arm's decision does not move.
+The `error` arm's decision does not move. A reader's exit 3 is read as `unresolved` over no `*.run` record, which refuses once under the loop guard as the section's `unresolved` paragraph rules, and as `corrupt` over some, which refuses until the record is gone, so the template's "refuses" is at least that first refusal.
 
 **Decision (lead, 2026-12-03, not a ruling):** the `error` arm keeps allowing. The template puts the fail-closed choice on the reader, which exits 3 on a failed sample.
 
 ### (3) The roster and the test {mechanical}
 
-**Not yet applied** — delegation-kit/SPEC.md's layout block lists the template beside `dispatch-checklists.md`. delegation-kit/README.md's knob step for `DELEGATION_KIT_LIVENESS_CMD` points at it. The member's cases in `native/src/hook/stop_liveness.rs` gain a reader that sleeps past the bound, pinning `error`, and the worked POSIX reader is run in `delegation-kit/smoke/` against a stub `gh` answering each mapped status and an unmapped one, asserting exits 0, 1 and 3.
+**Not yet applied** — delegation-kit/SPEC.md's layout block lists the template beside `dispatch-checklists.md`. delegation-kit/README.md's step 3, the turn-end liveness hook's wiring, which names no override today, gains one sentence pointing at it. The member's cases in `native/src/hook/stop_liveness.rs` gain a reader that sleeps past the bound, pinning `error`, and the worked POSIX reader is run in `delegation-kit/smoke/` against a stub `gh` answering each mapped status and an unmapped one, asserting exits 0, 1 and 3.
 
 ## The seam
 
@@ -52,7 +52,7 @@ Kit mechanism: the template, its contract and the stated bound. Consumer config:
 - **The template.** Producer: the kit. Consumer: a consumer writing an override, who copies it out.
 - **The off-host record.** Producer: the consumer's launch step, under its own extension. Consumer: the copied reader alone; the hook and the gate read no such file, and the hook's `*.run` count stays the gate's.
 - **The reader's exit 3 on a failed sample.** Producer: the copied reader. Consumer: the hook, which reads `unresolved` over no `*.run` records and `corrupt` over some, and refuses either.
-- **Point 2, roster-holding readers.** The layout block and the README knob step (delta 3). Probe: `grep -n "dispatch-checklists.md" delegation-kit/SPEC.md delegation-kit/README.md`.
+- **Point 2, roster-holding readers.** The layout block and the README's hook-wiring step (delta 3). Probe: `grep -n "dispatch-checklists.md" delegation-kit/SPEC.md`, which finds the layout block and no README line, and `grep -n "LIVENESS_CMD" delegation-kit/README.md`, which finds none.
 - **Point 5, no narrowing.** No arm's decision moves.
 - **Fields.** The off-host record's kind and id, read by the copied reader.
 
@@ -62,7 +62,7 @@ Roster probe: `git grep -n -e "DELEGATION_KIT_LIVENESS_CMD" -e "wait bound" -- d
 
 - `delegation-kit/SPEC.md` §The turn-end liveness hook — the bound and the override paragraphs (delta 2).
 - `delegation-kit/templates/liveness-reader.md`, new (delta 1).
-- `delegation-kit/SPEC.md` layout block, `delegation-kit/README.md`, `native/src/hook/stop_liveness.rs` and `delegation-kit/smoke/` (delta 3).
+- `delegation-kit/SPEC.md` layout block, `delegation-kit/README.md` step 3, `native/src/hook/stop_liveness.rs` and `delegation-kit/smoke/` (delta 3).
 - `.workflow/release-declarations.md` — a Behavior changes bullet led by the template's path (delta 1).
 - `docs/delegation-kit/SPEC.md` — the generated mirror (all deltas).
 

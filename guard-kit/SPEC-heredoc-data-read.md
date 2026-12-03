@@ -37,7 +37,7 @@ The rule's honest limits gain:
 
 > Its readers are arm (b)'s trigger, rule `worktree_confinement`'s program-bearing exclusion and rule `untrusted_bundle_read`'s heredoc arm, and each reads the same fact: a member's program lives in text, here a body, that the call carries as data.
 
-The rule's program-bearing read is the one `native/src/guard/rules/mod.rs` already holds, named once and called from both rules, never a second roster.
+The shared read is `program_bearing` in `native/src/guard/rules/mod.rs`, which holds the walker rows and the knob's members and is called from both rules, never a second roster. It holds neither the shell hosts (`bash`, `sh`, a PowerShell host), `source` nor `.`, which are no walker row and no knob member, so the heredoc arm layers those over the shared call in `bundle.rs` and the shared read gains none of them: rule `worktree_confinement` reads it as a program whose write form lives in its text, a different fact from a program whose input is code.
 
 ### (3) The cases {mechanical}
 
@@ -57,7 +57,7 @@ Kit mechanism: the narrowed arm and its definitions. Consumer config: the interp
 ## Producers and consumers
 
 - **The narrowed arm.** Producer: the rule, at every bash call. Consumer: the session, which meets no block on a data heredoc to a file.
-- **The interpreter predicate.** Producer: rule `script_interpreter`'s host match and `GUARD_KIT_SCRIPT_INTERPRETERS`, which this repo's `scripts/guard-config.knobs` leaves at its default. Consumers: the three rules delta 2 names, through one function.
+- **The interpreter predicate.** Producer: rule `script_interpreter`'s host match and `GUARD_KIT_SCRIPT_INTERPRETERS`, which this repo's `scripts/guard-config.knobs` leaves at its default. Consumers: the three rules delta 2 names, the walker rows and the knob's members through `program_bearing` and the shell hosts, `source` and `.` through the arm's own layer over it.
 - **Point 2, roster-holding readers.** The knob bullet's reader roster (delta 2). Probe: `git grep -n "SCRIPT_INTERPRETERS" -- guard-kit native/src/guard` over the kit and the guard module.
 - **Point 5, narrowing.** The corpus of judged heredoc and here-string bodies narrows. The red condition that leaves: a reader's body naming a bundle path on a segment carrying an output redirect, the program no interpreter. The red conditions that stay: an interpreter's body, and a body on a segment with no output redirect, pipes included. Row 14 of `cases.tsv`, the one existing heredoc row, is an interpreter's and keeps its block.
 - **Fields.** None added.

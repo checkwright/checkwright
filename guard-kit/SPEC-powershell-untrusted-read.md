@@ -7,6 +7,7 @@ Pairs `powershell-untrusted-read`. Rule `untrusted_bundle_read` judges bash alon
 - The rule's item carries no shells clause, so it applies to bash alone, and §The generic ruleset lists it among the tool and discipline steers that read a bash utility's vocabulary. Probe: `grep -n "untrusted_bundle_read" guard-kit/SPEC.md`, the roster item and the bash-only class list.
 - The handler roster is compared by a basename cut at `/` and case-sensitively. Probe: `grep -n "fn handler" native/src/guard/untrusted.rs`.
 - A path-shaped run opens `/` or `~/`, and a run is cut at `:`, so `~\Downloads`, `$HOME\Downloads` and `$env:USERPROFILE\Downloads` name no bundle path. Probe: `grep -n "fn runs\|fn run_break" native/src/guard/untrusted.rs`, and the prior-art root read, `grep -n "fn resolve" native/src/guard/prior_art.rs`, which takes no `~\`.
+- The PowerShell reader answers no heredoc opener or body, since a here-string is a value inside its statement, and gives a here-string word the placeholder as its value and live faces, its text kept in the spelling face alone. Probe: `grep -n "fn heredoc_openers" -A2 native/src/guard/powershell.rs` and `grep -n "HD_MARK" native/src/guard/powershell.rs`, the word read's here-string arm.
 - The PowerShell cases carry no bundle row. Probe: `grep -n -i "downloads" guard-kit/guard-tests/powershell-cases.tsv` finds none.
 - On Windows the home is `USERPROFILE`. Probe: `grep -n "HOME_VAR" native/src/sessions.rs`.
 
@@ -18,7 +19,7 @@ Pairs `powershell-untrusted-read`. Rule `untrusted_bundle_read` judges bash alon
 
 > Under PowerShell the rule takes the PowerShell reader's segments, pipe members and words, and fires when a member's program is a reader and any of these hold:
 >
-> - a word's value, through the word read, is a bundle path or holds a path-shaped run that is one, a here-string argument and a host's `-Command` text included;
+> - a word's value, through the word read, is a bundle path or holds a path-shaped run that is one, a host's `-Command` text included, and a here-string argument read by its spelling, since its value face holds the placeholder rather than its text;
 > - a here-string heads a pipeline and the member it is piped to is an interpreter, or is a reader whose member carries no output redirect, as the heredoc arm reads its body under bash;
 > - the program itself is a bundle path, a command word in path position or after the call operator `&` or the dot-source operator `.`;
 > - an earlier member of the same pipeline names a bundle path in any word, since a PowerShell pipe binds what it carries to the next member's parameters as `xargs` binds words.

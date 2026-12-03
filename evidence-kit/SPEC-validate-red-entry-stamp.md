@@ -49,7 +49,7 @@ Kit mechanism: (C) itself and the integration paragraph's recommended keys. Cons
 
 Roster probe: `git grep -n -e "ENTRY_PREFLIGHT" -e "close entry" -- evidence-kit lifecycle-kit scripts` over both kits and this repo's config.
 
-- `evidence-kit/SPEC.md` §lifecycle-kit integration (delta 1).
+- `evidence-kit/SPEC.md` §lifecycle-kit integration (delta 1), and its producers-and-consumers bullet for the evidence line, whose "by close-stage entry via that gate" becomes "by every entry past validate via that gate" (delta 1).
 - `lifecycle-kit/SPEC.md` §bin/enter-stage.sh (delta 1).
 - `evidence-kit/README.md` Optional step 1 (delta 2).
 - `scripts/lifecycle-config.knobs` and `lifecycle-kit/gate-tests/preflight-valve.test.sh` (delta 3).
