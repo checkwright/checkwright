@@ -46,16 +46,6 @@ canon-kit's glob knobs (`CANON_KIT_DUPLICATE_TEXT_GLOBS`, `CANON_KIT_COMMAND_LIV
 
 **Cost while deferred:** an absolute glob is a clean pass over nothing, so a consumer believes files governed that no gate reads. About one build session, the shared walk's fan-out its cost. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading the expansion's path join. Owner lookup: `absolute glob`, `outside the repository root` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §Layout and configuration, the walk gate-sdk/SPEC.md §The crate's crosser.
 
-### backlog-per-item-verdict
-
-[spec: doctrine-kit/SPEC-backlog-verdict.md]
-
-A doctrine candidate, adopter-asked: a backlog shrinks only by a per-item verdict carrying its evidence (fixed, closed with evidence, or folded into a live item), never by a count target, a bulk park or an age sweep, and the lines folded into an item are judged again when it closes. The adopter's evidence: a keep-at-most-40 triage dropped 18 items under grouped reasons, and a bulk park of about 400 hid live work. It extends doctrine-kit/DOCTRINE.md's *Gap disposition* from a gap being deferred to a backlog being reduced. This repo already runs the per-item half as mechanism: the gap inbox's drain gives each bullet exactly one disposition and records a discard (lifecycle-kit/SPEC.md §The committed gap inbox, §The disposed-findings record), and an icebox eviction is age-gated but conserved, the slug staying live (queue-kit/SPEC.md §The icebox tier).
-
-**Deliverable:** design-pending, a feature: the rule text only, its placement (an extension of *Gap disposition* or its own rule, methodology or craft) and its *Enforced by* citing those mechanisms. The audit-plan gate is [backlog-verdict-plan-gate](#backlog-verdict-plan-gate).
-
-**Cost while deferred:** an adopter reducing a backlog has no doctrine line to cite against a count-driven sweep. About a fifth of a build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Owner lookup: `per-item verdict`, `bulk park`, `age sweep` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
-
 ### doctrine-reference-mode
 
 [spec: installer/SPEC-doctrine-reference.md]
@@ -292,7 +282,7 @@ An adopter engine's request, reply and inbox verbs carry the same protocol as li
 
 [cost: event/low] [surface: doctrine-kit]
 
-The optional half of [backlog-per-item-verdict](#backlog-per-item-verdict)'s ask: a check refusing an audit plan whose verdict lacks per-item evidence. doctrine-kit ships no plan check today (doctrine-kit/SPEC.md names none), so it needs a home and a plan grammar first.
+The optional half of `backlog-per-item-verdict`'s ask: a check refusing an audit plan whose verdict lacks per-item evidence. doctrine-kit ships no plan check today (doctrine-kit/SPEC.md names none), so it needs a home and a plan grammar first.
 
 **Deliverable:** design-pending, a feature: the plan surface the check reads and its home kit, or a refusal recorded.
 
@@ -1066,4 +1056,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - run-validate-reuse-age-knob
 - kit-adopt-arms
 - adopter-practices-file-pattern
+- backlog-per-item-verdict
 
