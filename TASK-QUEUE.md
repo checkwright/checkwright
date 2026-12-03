@@ -1,14 +1,46 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: adopter-edges-pass
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
+
+  **Set record**
+
+  **The unit set (2026-12-03, scope, lead decision, not a ruling):** 10 units, the adopter asks first, one bundled release. Three debts are promoted here: `nested-vendored-kit-root`, `impact-artifact-containment` and `trailer-renamed-key`. Spec authors and promotes the seven features: `release-asset-naming-contract`, `declaration-surface-parse`, `validate-red-entry-stamp`, `heredoc-data-bundle-read`, `powershell-untrusted-read`, `untrusted-read-tree-free` and `liveness-reader-template`. Ground for the narrow set, drain 10 against inflow 11.6: the shared weekly budget runs short before its reset, and a wider set risks stalling mid-build. `agent-execution-pointer-clause` and `producer-record-clause` stay deferred as the next fill. `peer-request-wire-negotiation` stays out until the adopter answers whether `peer-request v1` serves both sides.
+
+  **The build order (2026-12-03, lead decision):** debts first, then the features; `heredoc-data-bundle-read` lands before `powershell-untrusted-read`, whose PowerShell judgment ports the narrowed test. `validate-red-entry-stamp` spans lifecycle-kit and evidence-kit, so align runs before build.
+
+  **The pushes (2026-12-03, scope, inside the budget):** push need 2 against 2. The build-end push carries the two unpushed close commits and gives `untrusted-read-tree-free`'s `HOME` resolution and `powershell-untrusted-read` their first Windows crate-test run; then the closing push.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### nested-vendored-kit-root
+
+A kit vendored under a prefix, such as `vendor/doctrine-kit/` beside a root-level gate-sdk, is no derived kit root, since the derivation admits only gate-sdk's siblings (gate-sdk/SPEC.md §Layout and configuration). `check-md-refs` then governs its README and reds its two `../gate-sdk/` links, which do dangle in that layout. The README's hand-vendoring step says to vendor beside gate-sdk, and a received tree declares its set in `GATE_SDK_KIT_DIRS` (gate-sdk/SPEC.md §Consumer payload), yet no step tells a hand-vendoring adopter so, and the override replaces the set: `GATE_SDK_KIT_DIRS=vendor/doctrine-kit` alone drops gate-sdk from it.
+
+**Deliverable:** debt (lead decision 2026-12-03, not a ruling): the README's hand-vendoring step states the declaration in its gate-sdk-included form, `GATE_SDK_KIT_DIRS="gate-sdk vendor/<kit>"`, and `check-md-refs`' red names that knob when the linking file sits in an undeclared directory holding `checks/` or `smoke/`. Refused: deriving nested roots, which §Consumer payload leaves to the authoring repository and which would take an adopter's own `checks/` for a kit.
+
+**Cost while deferred:** an adopter vendoring under a prefix meets a red on a dependency's README and reaches for a prune that hides it. About a fifth of a build session, inferred. Filed 2026-12-03 after message-shape-pass' close from an adopter report with a reproducing shape, promoted at the next scope, which re-ran the repro in a scratch repository. Owner lookup: `kit root`, `doctrine-only` in this file and the disposed-findings record, one discarded record this repro re-files; owner gate-sdk/SPEC.md §Layout and configuration.
+
+### impact-artifact-containment
+
+`checkwright impact` can write outside its scratch clone. Phase A's regenerate step writes the emitted graph to the clone joined with the path `GATE_SDK_GRAPH_ARTIFACT` resolves to, with no containment check, so an absolute value, from the environment or a knob file, or one climbing with `..` lands in the invoking worktree, against installer/SPEC.md §impact's "It writes nothing to your worktree". The binary's own path is already checked this way; the artifact's is not.
+
+**Deliverable:** a defect fix: refuse an absolute or climbing artifact path before the write, at exit 2 in `impact` and as a broken consumer in the upgrade smoke, which shares the step.
+
+**Cost while deferred:** a preview under such a knob overwrites the real graph file. About a fifth of a build session, inferred. Filed 2026-12-03 by message-shape-pass' close from its second-vendor review; source-verified, not reproduced. Not fixed at the drain: the refusal is a new failure in a routine two arms share. Owner lookup: `GATE_SDK_GRAPH_ARTIFACT`, `containment` in this file and the disposed-findings record, none; owner installer/SPEC.md §impact, with gate-sdk/SPEC.md §upgrade-smoke.
+
+### trailer-renamed-key
+
+`check-commit-subject`'s trailer ban skips a trailer whose key the repository's trailer configuration renames. It maps each key `git interpret-trailers --parse` prints back to a message line by that key, so under `trailer.foo.key=Reviewed-by` a `foo: value` trailer parses as `Reviewed-by`, finds no line, and is never judged, even under `ban` with no key permitted. Probed: git prints `Reviewed-by: value` for `foo: value` under that configuration.
+
+**Deliverable:** a defect fix: locate each parsed trailer's line by its place in the block rather than by its key. Verdict it moves: such a trailer goes from pass to finding under `ban`.
+
+**Cost while deferred:** a renamed-key trailer passes a ban. About a fifth of a build session, inferred. Filed 2026-12-03 by message-shape-pass' close from its second-vendor review. Not fixed at the drain: it moves a gate verdict. Owner lookup: `interpret-trailers`, `trailer` in this file and the disposed-findings record, none on this mapping; owner gate-sdk/SPEC.md §check-commit-subject.
 
 ## Deferred
 
@@ -292,7 +324,7 @@ The shell guard's `untrusted_bundle_read` rule (guard-kit/SPEC.md §Untrusted do
 
 `untrusted_bundle_read` blocks a data heredoc fed to a writer-shaped reader, such as a `cat` or `tee` heredoc redirected into a file whose text names a download root: the rule judges any reader's heredoc body as code text, so writing docs or config that mention the root through the shell is refused. Measured live in the build; the Edit tool is the workaround.
 
-**Deliverable:** design-pending, a feature: judge a heredoc body only where the program is an interpreter, or where the body is the program's stdin with no output redirect. It narrows asserted behavior, so it needs a ruling at its spec. Verdict it moves: a data heredoc naming a root goes from block to allow.
+**Deliverable:** design-pending, a feature: judge a heredoc body only where the program is an interpreter, or where the body is the program's stdin with no output redirect. It narrows asserted behavior: lead decision 2026-12-03, not a ruling, to narrow, landed on the amendment as a direction at its spec. Verdict it moves: a data heredoc naming a root goes from block to allow.
 
 **Cost while deferred:** one re-issue through Edit or Write per occurrence. About a fifth of a build session, inferred. Filed 2026-12-03 by message-shape-pass' close from an inbox bullet of its build. Not fixed at the drain: it moves a guard verdict and narrows asserted behavior. Owner lookup: `heredoc`, `untrusted_bundle_read` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Untrusted downloads.
 
@@ -302,7 +334,7 @@ The shell guard's `untrusted_bundle_read` rule (guard-kit/SPEC.md §Untrusted do
 
 installer/SPEC.md promises only that each printed download URL carries its version, yet adopters derive the URLs from the pinned version. Adopter ask: state the naming as a contract, the payload at `releases/download/v<ver>/checkwright-<ver>.tgz` and each binary at `releases/download/v<ver>/checkwright-gates-<ver>-<target>.tar.gz` with its `.sha256` sidecar, and a check that fails a release whose asset names break it. The repository identity stays config, never a kit literal.
 
-**Deliverable:** design-pending, a feature: the naming stated in the owner section and a check on the release's asset names.
+**Deliverable:** design-pending, a feature: the naming stated in the owner section and a check on the release's asset names, run at pack time over the packer's own names (lead decision 2026-12-03, not a ruling), so no publish run observes it.
 
 **Cost while deferred:** an adopter deriving a URL rides an unstated shape that a packer change could break silently. About a third of a build session, inferred. Filed 2026-12-03 by message-shape-pass' close from an inbox bullet of its build. Not fixed at the drain: it states a new contract and adds a check. Owner lookup: `asset nam`, `checkwright-gates-` in this file and the disposed-findings record, none; owner installer/SPEC.md §The gate binary.
 
@@ -316,26 +348,6 @@ A validate session that ends red without an evidence line leaves the next stage'
 
 **Cost while deferred:** a red validate's successor commits nothing until the evidence line is written by hand or the stamp is reverted. About a quarter of a build session, inferred. Filed 2026-12-03 by message-shape-pass' close from an inbox bullet of its build. Not fixed at the drain: the refusal's placement is a design choice across two kits. Owner lookup: `check-evidence-manifest`, `uncommittable` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §check-evidence-manifest, with lifecycle-kit/SPEC.md §bin/enter-stage.sh.
 
-### impact-artifact-containment
-
-[cost: event/low] [surface: installer]
-
-`checkwright impact` can write outside its scratch clone. Phase A's regenerate step writes the emitted graph to the clone joined with the path `GATE_SDK_GRAPH_ARTIFACT` resolves to, with no containment check, so an absolute value, from the environment or a knob file, or one climbing with `..` lands in the invoking worktree, against installer/SPEC.md §impact's "It writes nothing to your worktree". The binary's own path is already checked this way; the artifact's is not.
-
-**Deliverable:** a defect fix: refuse an absolute or climbing artifact path before the write, at exit 2 in `impact` and as a broken consumer in the upgrade smoke, which shares the step.
-
-**Cost while deferred:** a preview under such a knob overwrites the real graph file. About a fifth of a build session, inferred. Filed 2026-12-03 by message-shape-pass' close from its second-vendor review; source-verified, not reproduced. Not fixed at the drain: the refusal is a new failure in a routine two arms share. Owner lookup: `GATE_SDK_GRAPH_ARTIFACT`, `containment` in this file and the disposed-findings record, none; owner installer/SPEC.md §impact, with gate-sdk/SPEC.md §upgrade-smoke.
-
-### trailer-renamed-key
-
-[cost: event/low] [surface: gate-sdk]
-
-`check-commit-subject`'s trailer ban skips a trailer whose key the repository's trailer configuration renames. It maps each key `git interpret-trailers --parse` prints back to a message line by that key, so under `trailer.foo.key=Reviewed-by` a `foo: value` trailer parses as `Reviewed-by`, finds no line, and is never judged, even under `ban` with no key permitted. Probed: git prints `Reviewed-by: value` for `foo: value` under that configuration.
-
-**Deliverable:** a defect fix: locate each parsed trailer's line by its place in the block rather than by its key. Verdict it moves: such a trailer goes from pass to finding under `ban`.
-
-**Cost while deferred:** a renamed-key trailer passes a ban. About a fifth of a build session, inferred. Filed 2026-12-03 by message-shape-pass' close from its second-vendor review. Not fixed at the drain: it moves a gate verdict. Owner lookup: `interpret-trailers`, `trailer` in this file and the disposed-findings record, none on this mapping; owner gate-sdk/SPEC.md §check-commit-subject.
-
 ### declaration-surface-parse
 
 [cost: event/low] [surface: gate-sdk]
@@ -345,16 +357,6 @@ A validate session that ends red without an evidence line leaves the next stage'
 **Deliverable:** a feature: parse the surface by the note grammar at its own commit, so a malformed declaration reds where it is appended. Verdict it moves: such a surface commit goes from pass to red.
 
 **Cost while deferred:** one re-composition per malformed bullet at release. About a tenth of a build session, inferred. Filed 2026-12-03 by message-shape-pass' close, met while composing the v0.66.0 note and fixed there in both files. Not fixed at the drain: it moves a gate verdict. Owner lookup: `release-declarations`, `does not parse` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §upgrade-smoke, the surface's contract.
-
-### nested-vendored-kit-root
-
-[cost: event/low] [surface: gate-sdk]
-
-A kit vendored under a prefix, such as `vendor/doctrine-kit/` beside a root-level gate-sdk, is no derived kit root, since the derivation admits only gate-sdk's siblings (gate-sdk/SPEC.md §Layout and configuration). `check-md-refs` then governs its README and reds its two `../gate-sdk/` links, which do dangle in that layout. The README's hand-vendoring step says to vendor beside gate-sdk, and a received tree declares its set in `GATE_SDK_KIT_DIRS` (gate-sdk/SPEC.md §Consumer payload), yet no step tells a hand-vendoring adopter so, and the override replaces the set: `GATE_SDK_KIT_DIRS=vendor/doctrine-kit` alone drops gate-sdk from it.
-
-**Deliverable:** shape ruled with the set: state the declaration in the hand-vendoring steps, gate-sdk listed in it, and name the knob in `check-md-refs`' red when the linking file sits in an undeclared kit-shaped directory; or derive nested kit roots.
-
-**Cost while deferred:** an adopter vendoring under a prefix meets a red on a dependency's README and reaches for a prune that hides it. About a fifth of a build session, inferred. Filed 2026-12-03 after message-shape-pass' close from an adopter report with a reproducing shape, promoted at the next scope, which re-ran the repro in a scratch repository. Owner lookup: `kit root`, `doctrine-only` in this file and the disposed-findings record, one discarded record this repro re-files; owner gate-sdk/SPEC.md §Layout and configuration.
 
 ## Icebox
 

@@ -4,4 +4,4 @@
 
 ---
 
-— scope aad52d80 2026-12-03 22ed76ae9
+adopter-edges-pass scope aad52d80 2026-12-03 22ed76ae9
