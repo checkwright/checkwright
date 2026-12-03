@@ -10,3 +10,5 @@ jobs:
       - uses: docker://alpine:3.20
   test:
     container: { image: node:22 } # runtime
+  lint:
+    container: { image: node:19 }	# runtime

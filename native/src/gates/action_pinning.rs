@@ -81,8 +81,13 @@ fn digest_pinned(r: &str) -> bool {
     }
 }
 
+// spec: gate-sdk/SPEC.md §check-action-pinning — YAML opens a comment at a `#` after any
+// whitespace, a tab as much as a space
 fn uncommented(raw: &str) -> &str {
-    raw.find(" #").map_or(raw, |c| &raw[..c])
+    raw.as_bytes()
+        .windows(2)
+        .position(|w| matches!(w[0], b' ' | b'\t') && w[1] == b'#')
+        .map_or(raw, |c| &raw[..c])
 }
 
 fn scalar(raw: &str) -> &str {

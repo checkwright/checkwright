@@ -84,14 +84,6 @@ An adopter reading a release note hand-checks each bullet against its own `gates
 
 ## Technical Debt
 
-### action-pinning-tab-comment
-
-`uncommented()` in native/src/gates/action_pinning.rs splits only on ` #`, so `container: { image: node:20 }` followed by a tab and `# runtime` keeps its comment, `flow_image()` cannot strip the closing brace, and the unpinned image yields no finding under `GATE_SDK_IMAGE_PINNING=on`, against gate-sdk/SPEC.md §check-action-pinning's "a trailing comment falls away from either". Distinct from the landed flow-mapping trailing-comment fix, which handled the space spelling only.
-
-**Deliverable:** debt: a comment after any whitespace falls away, with a tab-spelled bad case.
-
-**Cost while deferred:** a tab-commented unpinned image passes. A tenth of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a second-vendor review finding; reproduced at the next scope, a scratch bad case holding a tab-commented `{ image: node:19 }` drawing no finding. Owner lookup: `uncommented`, `flow_image` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-action-pinning.
-
 ### task-economics-exit-contract
 
 `--task-economics` exits non-zero beyond its usage error: a failed log write is a tool fault at exit 3 and a knob-resolution failure exits 2 with valid argv (native/src/emit/task_economics.rs), while drift-kit/SPEC.md §The task-economics arm calls the usage error the arm's one non-zero exit.
@@ -1105,4 +1097,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - check-text-shape-arm
 - tree-terms-prune-by-path
 - walk-non-utf8-pruned-find
+- action-pinning-tab-comment
 
