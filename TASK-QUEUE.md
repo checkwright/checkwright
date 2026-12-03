@@ -68,6 +68,16 @@ No arm judges arbitrary text (stdin or a file) against a shape list, so a caller
 
 **Cost while deferred:** each adopter scripts its own title and body shape check. One spec and half a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `check-text`, `shape list` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg.
 
+### tree-terms-prune-by-path
+
+[spec: SPEC-tree-terms-prune-paths.md]
+
+`check-tree-terms` prunes by basename only (`GATE_SDK_PRUNE_DIRS`, `GATE_SDK_PRUNE_EXTRA_DIRS`), so a re-vendor commit adding a kit's own lines under its vendored directory fails a consumer deny term naming the kit product. Adopter-asked. Distinct from `tree-terms-range-mode`, which added the range scan this would apply in.
+
+**Deliverable:** feature: a knob naming directories by repo path, applied in the tip scan and `--range`, with a fixture case.
+
+**Cost while deferred:** a consumer drops the deny term or the vendored directory's basename everywhere. About a third of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask; re-verified by reading gate-sdk/SPEC.md's prune knobs, both basename sets. Owner lookup: `prune by path`, `PRUNE_DIRS` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
+
 ## Technical Debt
 
 ### walk-non-utf8-pruned-find
@@ -403,16 +413,6 @@ A write over a running executable path (`cp` or `install` onto an in-use binary)
 **Deliverable:** design-pending, a feature: a generic rule refusing the write and steering write-to-temp then rename; detecting the running state is the design question.
 
 **Cost while deferred:** a failed or corrupt binary swap mid-session. About a third of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask; a verdict-moving guard change, so promoted rather than landed at a close. Owner lookup: `ETXTBSY`, `running executable` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
-
-### tree-terms-prune-by-path
-
-[cost: event/low] [surface: gate-sdk]
-
-`check-tree-terms` prunes by basename only (`GATE_SDK_PRUNE_DIRS`, `GATE_SDK_PRUNE_EXTRA_DIRS`), so a re-vendor commit adding a kit's own lines under its vendored directory fails a consumer deny term naming the kit product. Adopter-asked. Distinct from `tree-terms-range-mode`, which added the range scan this would apply in.
-
-**Deliverable:** feature: a knob naming directories by repo path, applied in the tip scan and `--range`, with a fixture case.
-
-**Cost while deferred:** a consumer drops the deny term or the vendored directory's basename everywhere. About a third of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask; re-verified by reading gate-sdk/SPEC.md's prune knobs, both basename sets. Owner lookup: `prune by path`, `PRUNE_DIRS` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
 
 ### upgrade-impact-preview
 
