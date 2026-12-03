@@ -794,17 +794,26 @@ impl Tree {
     // before the spawn, so none lands between the group's start and its handler; a caught disposition
     // reverts to the default at the child's exec, so the child inherits what it would have
     fn spawn_stopped(cmd: Command) -> std::io::Result<Tree> {
+        Tree::spawn_caught(cmd, true)
+    }
+
+    // spec: gate-sdk/SPEC.md §run-gates — `sweep` off is the stall bound's tree: caught as a stopped
+    // one is, but what its program leaves running at its exit outlives it, as it does unbounded, so a
+    // Windows job of its own does not end its processes at its close
+    fn spawn_caught(cmd: Command, sweep: bool) -> std::io::Result<Tree> {
         #[cfg(unix)]
         {
+            let _ = sweep;
             let held = interrupt::hold();
             let mut tree = Tree::spawn(cmd)?;
+            interrupt::enter(tree.child.id());
             tree.held = Some(held);
             Ok(tree)
         }
         #[cfg(windows)]
         {
             jobs::install();
-            let tree = Tree::joined(cmd, jobs::closing)?;
+            let tree = if sweep { Tree::joined(cmd, jobs::closing)? } else { Tree::spawn(cmd)? };
             jobs::enter(tree.job);
             Ok(tree)
         }
@@ -812,8 +821,14 @@ impl Tree {
 
     // spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: the program's end and the
     // instant its clock stops: its exit, the wait error, or on expiry its leader's reap
-    #[cfg(unix)]
     fn wait_stopped(&mut self, deadline: Option<std::time::Instant>, stop: Stop) -> (Ended, std::time::Instant) {
+        self.wait_until(&mut || past(deadline), stop, true)
+    }
+
+    // spec: gate-sdk/SPEC.md §run-gates — the wait ends where `due` first answers true, which the
+    // stall bound reads off its capture; `sweep` stops the tree at its program's exit as well
+    #[cfg(unix)]
+    fn wait_until(&mut self, due: &mut dyn FnMut() -> bool, stop: Stop, sweep: bool) -> (Ended, std::time::Instant) {
         loop {
             if let Some(sig) = interrupt::caught() {
                 let _ = self.stop(sig, stop.grace);
@@ -822,7 +837,7 @@ impl Tree {
             match self.observe() {
                 Ok(true) => {
                     let at = std::time::Instant::now();
-                    let (status, _) = self.stop(libc::SIGTERM, stop.grace);
+                    let status = if sweep { self.stop(libc::SIGTERM, stop.grace).0 } else { self.child.wait() };
                     interrupt::end_if_caught();
                     return (status.map_or_else(Ended::Lost, Ended::Exited), at);
                 }
@@ -836,7 +851,7 @@ impl Tree {
                     return (Ended::Lost(e), at);
                 }
             }
-            if past(deadline) {
+            if due() {
                 let (_, at) = self.stop(libc::SIGTERM, stop.grace);
                 interrupt::end_if_caught();
                 return (Ended::TimedOut, at);
@@ -846,12 +861,14 @@ impl Tree {
     }
 
     #[cfg(windows)]
-    fn wait_stopped(&mut self, deadline: Option<std::time::Instant>, _: Stop) -> (Ended, std::time::Instant) {
+    fn wait_until(&mut self, due: &mut dyn FnMut() -> bool, _: Stop, sweep: bool) -> (Ended, std::time::Instant) {
         loop {
             match self.child.try_wait() {
                 Ok(Some(status)) => {
                     let at = std::time::Instant::now();
-                    self.terminate();
+                    if sweep {
+                        self.terminate();
+                    }
                     return (Ended::Exited(status), at);
                 }
                 Ok(None) => {}
@@ -861,7 +878,7 @@ impl Tree {
                     return (Ended::Lost(e), at);
                 }
             }
-            if past(deadline) {
+            if due() {
                 self.kill();
                 return (Ended::TimedOut, std::time::Instant::now());
             }
@@ -998,6 +1015,8 @@ mod interrupt {
 
     static SAVED: std::sync::Mutex<Saved> = std::sync::Mutex::new(Saved(0, Vec::new()));
 
+    static GROUPS: std::sync::Mutex<Vec<libc::pid_t>> = std::sync::Mutex::new(Vec::new());
+
     extern "C" fn record(sig: libc::c_int) {
         CAUGHT.store(sig, Ordering::SeqCst);
     }
@@ -1046,6 +1065,14 @@ mod interrupt {
         }
     }
 
+    pub fn enter(leader: u32) {
+        GROUPS.lock().unwrap_or_else(|e| e.into_inner()).push(leader as libc::pid_t);
+    }
+
+    pub fn leave(leader: u32) {
+        GROUPS.lock().unwrap_or_else(|e| e.into_inner()).retain(|g| *g != leader as libc::pid_t);
+    }
+
     pub fn caught() -> Option<libc::c_int> {
         match CAUGHT.load(Ordering::SeqCst) {
             0 => None,
@@ -1061,12 +1088,30 @@ mod interrupt {
 
     // spec: delegation-kit/SPEC.md §The foreign-vendor run — **The stop**: the process ends by the
     // signal it caught, as its caller's shell reads any interrupted command
+    // spec: gate-sdk/SPEC.md §run-gates — every live group is sent it first, so a tree another
+    // thread still waits on is not left running past the process
     pub fn end_by(sig: libc::c_int) -> ! {
+        for group in GROUPS.lock().unwrap_or_else(|e| e.into_inner()).iter() {
+            // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — a group
+            // is entered only while its tree lives, so it names no reused process
+            unsafe {
+                libc::kill(-*group, sig);
+            }
+        }
         unsafe {
             libc::signal(sig, libc::SIG_DFL);
             libc::raise(sig);
         }
         std::process::exit(128 + sig)
+    }
+}
+
+#[cfg(unix)]
+impl Drop for Tree {
+    fn drop(&mut self) {
+        if self.held.is_some() {
+            interrupt::leave(self.child.id());
+        }
     }
 }
 
@@ -1948,6 +1993,15 @@ pub mod recorder {
 pub struct Dispatched {
     pub code: i32,
     pub output: Vec<u8>,
+    pub stalled: bool,
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — the stall bound: how long the capture may go without growth,
+// and the stop its tree then takes
+#[derive(Clone, Copy)]
+pub struct Stall {
+    pub after: std::time::Duration,
+    pub stop: Stop,
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — a child killed by a signal reports `128 + n`, the spelling
@@ -1998,6 +2052,7 @@ pub fn ceiling_ahead(dir: &std::path::Path) -> (String, std::ffi::OsString) {
 // spec: gate-sdk/SPEC.md §git-hook — `env` is added to the child's environment, never the process's,
 // which is how the hook arm's work-tree pin reaches a member; `unset` is removed first, so the pin
 // survives a stripped locator of the same name
+#[allow(clippy::too_many_arguments)]
 pub fn dispatch(
     program: &Program,
     args: &[String],
@@ -2006,6 +2061,7 @@ pub fn dispatch(
     capture: &std::path::Path,
     env: &[(String, String)],
     unset: &[std::ffi::OsString],
+    stall: Option<Stall>,
 ) -> Result<Dispatched, String> {
     let io_err = |what: &str, e: std::io::Error| {
         format!(
@@ -2015,18 +2071,36 @@ pub fn dispatch(
     };
     let out = std::fs::File::create(capture).map_err(|e| io_err("create the capture file", e))?;
     let err = out.try_clone().map_err(|e| io_err("share the capture file", e))?;
+    let probe = out.try_clone().map_err(|e| io_err("share the capture file", e))?;
     let mut cmd = command(program, program.invocation());
     cmd.args(args)
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::from(out))
         .stderr(std::process::Stdio::from(err));
     member_env(&mut cmd, tmpdir, run_scratch, env, unset);
-    let status = cmd.status().map_err(|e| io_err("spawn", e))?;
+    let (code, stalled) = match stall {
+        None => (exit_code(&cmd.status().map_err(|e| io_err("spawn", e))?), false),
+        Some(stall) => {
+            let mut tree = Tree::spawn_caught(cmd, false).map_err(|e| io_err("spawn", e))?;
+            // spec: gate-sdk/SPEC.md §run-gates — the size is read through the runner's own handle on
+            // the capture, so no path is reopened while the member writes it
+            let (mut size, mut grew) = (0, std::time::Instant::now());
+            let mut due = || {
+                let now = probe.metadata().map_or(size, |m| m.len());
+                if now != size {
+                    (size, grew) = (now, std::time::Instant::now());
+                }
+                grew.elapsed() >= stall.after
+            };
+            match tree.wait_until(&mut due, stall.stop, false).0 {
+                Ended::Exited(status) => (exit_code(&status), false),
+                Ended::TimedOut => (crate::exit::TOOL, true),
+                Ended::Lost(e) => return Err(io_err("wait", e)),
+            }
+        }
+    };
     let output = std::fs::read(capture).map_err(|e| io_err("read the capture file", e))?;
-    Ok(Dispatched {
-        code: exit_code(&status),
-        output,
-    })
+    Ok(Dispatched { code, output, stalled })
 }
 
 pub(crate) fn member_env(
@@ -2285,6 +2359,92 @@ pub(crate) mod tests {
         let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
         while !dir.join("late").exists() {
             assert!(std::time::Instant::now() < end, "the writer was stopped at the clean exit");
+            std::thread::sleep(POLL);
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn stall_scratch(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("cw-stall-{}-{}", name, std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("t")).expect("scratch");
+        dir
+    }
+
+    fn stalled_dispatch(dir: &Path, script: &str, after_ms: u64, grace: u64) -> (Dispatched, std::time::Duration) {
+        let args: Vec<String> = ["-c", script].iter().map(|s| s.to_string()).collect();
+        let stall = Stall { after: std::time::Duration::from_millis(after_ms), stop: Stop { grace } };
+        let started = std::time::Instant::now();
+        let done = dispatch(&BASH, &args, &dir.join("t"), dir, &dir.join("c"), &[], &[], Some(stall)).expect("bash spawns");
+        (done, started.elapsed())
+    }
+
+    // spec: gate-sdk/SPEC.md §run-gates — a member silent past the bound has its whole tree stopped
+    // and is reported stalled at exit 3, on every host the crate's tests run on; the backgrounded
+    // writer is the grandchild a stop reaching the shell alone would leave running
+    #[test]
+    fn a_member_silent_past_the_stall_bound_is_stopped_and_reported_stalled() {
+        let dir = stall_scratch("silent");
+        let marker = dir.join("late").to_string_lossy().replace('\\', "/");
+        let script = format!("echo started; (sleep 2; echo late > '{}') >/dev/null 2>&1 & sleep 60", marker);
+        let (done, took) = stalled_dispatch(&dir, &script, 1000, 30);
+        assert!(done.stalled, "the silent member was not reported stalled");
+        assert_eq!(done.code, crate::exit::TOOL);
+        assert!(took < std::time::Duration::from_secs(30), "the stop waited out the member: {:?}", took);
+        assert!(took >= std::time::Duration::from_millis(1000), "the stop landed before the bound: {:?}", took);
+        assert_eq!(String::from_utf8_lossy(&done.output).trim_end(), "started", "the capture before the stall was lost");
+        std::thread::sleep(std::time::Duration::from_secs(3));
+        assert!(!dir.join("late").exists(), "the stop left the member's grandchild running");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // spec: gate-sdk/SPEC.md §run-gates — growth resets the bound, so a member that keeps printing
+    // runs past it, and its exit is its own
+    #[test]
+    fn a_member_whose_output_grows_runs_past_the_stall_bound() {
+        let dir = stall_scratch("growing");
+        let (done, took) = stalled_dispatch(&dir, "for i in 1 2 3 4 5 6; do echo $i; sleep 0.2; done; exit 1", 700, 30);
+        assert!(!done.stalled, "a member still printing was stopped");
+        assert_eq!(done.code, 1);
+        assert!(took >= std::time::Duration::from_millis(1000), "the member did not run past the bound: {:?}", took);
+        assert_eq!(String::from_utf8_lossy(&done.output).lines().count(), 6);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // spec: gate-sdk/SPEC.md §run-gates — the stop reaches the member's whole tree: a grandchild that
+    // shrugs off the first signal is killed at the grace's end and holds nothing past it
+    #[cfg(unix)]
+    #[test]
+    fn the_stall_stop_reaches_a_grandchild_that_ignores_the_first_signal() {
+        let dir = stall_scratch("grandchild");
+        let pid = dir.join("pid").to_string_lossy().into_owned();
+        let script = format!("bash -c 'trap \"\" TERM; echo $$ > {}; exec sleep 60' & wait", pid);
+        let (done, took) = stalled_dispatch(&dir, &script, 1500, 1);
+        assert!(done.stalled);
+        assert!(took < std::time::Duration::from_secs(20), "the grace did not end in SIGKILL: {:?}", took);
+        let grandchild: libc::pid_t = std::fs::read_to_string(&pid).expect("the grandchild wrote its pid").trim().parse().expect("a pid");
+        // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — a null
+        // signal only probes the process, which stays answerable until its new parent reaps it
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while unsafe { libc::kill(grandchild, 0) } == 0 {
+            assert!(std::time::Instant::now() < end, "the grandchild outlived the stop");
+            std::thread::sleep(POLL);
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // spec: gate-sdk/SPEC.md §run-gates — under the bound a member's exit stops nothing it left
+    // running, as unbounded
+    #[test]
+    fn a_bounded_members_exit_leaves_what_it_backgrounded() {
+        let dir = stall_scratch("leftover");
+        let marker = dir.join("late").to_string_lossy().replace('\\', "/");
+        let script = format!("(sleep 1; echo late > '{}') >/dev/null 2>&1 &", marker);
+        let (done, _) = stalled_dispatch(&dir, &script, 60_000, 30);
+        assert!(!done.stalled && done.code == 0);
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        while !dir.join("late").exists() {
+            assert!(std::time::Instant::now() < end, "the bounded member's exit stopped its writer");
             std::thread::sleep(POLL);
         }
         let _ = std::fs::remove_dir_all(&dir);

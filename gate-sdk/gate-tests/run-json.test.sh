@@ -54,7 +54,7 @@ run_json
 [[ "$rc" -eq 1 ]] || fail "status" "expected exit 1, got $rc" "$err"
 lines="$(printf '%s\n' "$out" | grep -c '')"
 [[ "$lines" -eq 1 ]] || fail "one document" "stdout holds $lines lines, not the document alone" "$out"
-[[ "$out" == '{"contract":"1.1.0",'*'}' ]] || fail "one document" "stdout is not one contract 1.1.0 object" "$out"
+[[ "$out" == '{"contract":"1.2.0",'*'}' ]] || fail "one document" "stdout is not one contract 1.2.0 object" "$out"
 [[ "$out" == *'"members":[{"exit":0,"kind":"pass","name":"a"},{"exit":1,"kind":"fail","name":"b"},{"exit":0,"kind":"notApplicable","name":"n"}],"omitted":[],'* ]] \
     || fail "members" "the members are not a pass, a fail and a notApplicable in gate-set order" "$out"
 [[ "$out" == *'"scope":"registry","verdict":"fail"}' ]] || fail "verdict" "the verdict is not fail on a registry run" "$out"
@@ -76,5 +76,5 @@ run_json GATE_SDK_REQUIRE_APPLICABLE=on --for n.txt
     || fail "for" "the knob reached a --for run (exit $rc)" "$out"
 
 [[ "$fails" -eq 0 ]] || { echo "run-json.test: $fails assertion(s) failed"; exit 1; }
-echo "run-json.test: clean (--run --json printed one contract 1.1.0 document with a pass, a fail and a notApplicable member at verdict fail and exit 1, the transcript on stderr; a required named member was an error at exit 3, unrequired it passed, and the knob left a --for run at exit 0)"
+echo "run-json.test: clean (--run --json printed one contract 1.2.0 document with a pass, a fail and a notApplicable member at verdict fail and exit 1, the transcript on stderr; a required named member was an error at exit 3, unrequired it passed, and the knob left a --for run at exit 0)"
 exit 0

@@ -20,18 +20,6 @@
 
 ## New Features
 
-### runner-stall-bound
-
-[spec: SPEC-runner-stall.md]
-
-`--run` hangs on a member whose output stops growing. Adopter-asked; repro: a member that sleeps without output.
-
-**Deliverable:** feature: a per-member stall bound, a knob naming N minutes of no log growth, after which the step is stopped and the run exits 3 naming it.
-
-**Push need (2026-12-03, inside the budget):** the build-end push, the hosted Windows leg being the first run of its member-stop path.
-
-**Cost while deferred:** a wedged member stalls the battery and any session expecting its verdict, and a manual kill is the only way out. About half a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `stall`, `no log growth` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
-
 ### guard-grep-binary-count-advise
 
 [spec: SPEC-grep-binary-note.md]
@@ -1098,4 +1086,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - tree-terms-prune-by-path
 - walk-non-utf8-pruned-find
 - action-pinning-tab-comment
+- runner-stall-bound
 

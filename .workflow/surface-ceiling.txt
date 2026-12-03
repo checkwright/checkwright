@@ -134,11 +134,11 @@
 3183cp docs/speckit.md
 2522cp docs/value.md
 35124cp doctrine-kit/SPEC.md
-158755cp drift-kit/SPEC.md
+158969cp drift-kit/SPEC.md
 2698cp drift-kit/templates/close-knowledge.md
 4680cp drift-kit/templates/economics.md
 214977cp evidence-kit/SPEC.md
-1292160cp gate-sdk/SPEC.md
+1295094cp gate-sdk/SPEC.md
 3130cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md

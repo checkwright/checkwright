@@ -3,7 +3,8 @@
 # through the front end: a member after a failing one is skipped and named apart from the FAILED
 # list, a member after a passing one starts once it ended, two members of one group never overlap
 # under four workers, `--only` leaves a prerequisite out, and an `after=` naming a member below or
-# none refuses at exit 2 with nothing run. Run by the --run-gate-tests arm.
+# none refuses at exit 2 with nothing run, as does a stall bound that is not a positive integer,
+# while a set one runs the battery as before. Run by the --run-gate-tests arm.
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
 
@@ -80,6 +81,15 @@ run_json GATE_SDK_JOBS=4
 ran b && ran c || fail "exclusive" "a group member did not run"
 saw b c.running || saw c b.running && fail "exclusive" "two members of one group overlapped"
 
+run_json GATE_SDK_JOBS=4 GATE_SDK_STALL_MINUTES=5
+[[ "$rc" -eq 0 ]] || fail "bounded" "expected exit 0 under a stall bound, got $rc" "$err"
+ran a && ran b && ran c || fail "bounded" "a member did not run under the bound"
+
+run_json GATE_SDK_STALL_MINUTES=0
+[[ "$rc" -eq 2 ]] || fail "stall" "expected exit 2, got $rc" "$err"
+[[ "$err" == *"GATE_SDK_STALL_MINUTES must be a positive integer"* ]] || fail "stall" "the refusal does not name the knob" "$err"
+[[ -z "$(ls -A "$stamps")" ]] || fail "stall" "a member ran before the refusal"
+
 member a ' after=b' 'echo "A: clean (one file)"'
 run_json
 [[ "$rc" -eq 2 ]] || fail "below" "expected exit 2, got $rc" "$err"
@@ -93,5 +103,5 @@ run_json
 [[ -z "$(ls -A "$stamps")" ]] || fail "unregistered" "a member ran before the refusal"
 
 [[ "$fails" -eq 0 ]] || { echo "run-ordering.test: $fails assertion(s) failed"; exit 1; }
-echo "run-ordering.test: clean (a member after a failing one was skipped on its own line after FAILED and in the document, one after a passing one started once it ended, two members of one group never overlapped under four workers, --only left the prerequisite out, and an after= naming a member below or none refused at exit 2 with nothing run)"
+echo "run-ordering.test: clean (a member after a failing one was skipped on its own line after FAILED and in the document, one after a passing one started once it ended, two members of one group never overlapped under four workers, --only left the prerequisite out, an after= naming a member below or none refused at exit 2 with nothing run, a stall bound of 5 ran every member to exit 0 and one of 0 refused at exit 2 naming the knob with nothing run)"
 exit 0

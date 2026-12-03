@@ -153,6 +153,10 @@ fn floor_refusals(v: &Values) -> Vec<String> {
             errs.push(format!("{} must be a positive integer (got '{}')", name, s));
         }
     }
+    // spec: gate-sdk/SPEC.md §run-gates — empty is no bound, so only a set value is a count
+    if let Some(s) = scalar(v, crate::runner::STALL_KNOB).filter(|s| !s.is_empty() && positive(s).is_none()) {
+        errs.push(format!("{} must be a positive integer, or empty for no bound (got '{}')", crate::runner::STALL_KNOB, s));
+    }
     let letters = scalar(v, "GATE_SDK_STALE_LITERAL_LETTERS");
     if let Some(s) = letters.filter(|s| count(s).is_none()) {
         errs.push(format!("GATE_SDK_STALE_LITERAL_LETTERS must be a non-negative integer (got '{}')", s));
@@ -296,6 +300,7 @@ pub const KIT: Kit = Kit {
         Row::scalar("GATE_SDK_MEMBER_GIT_ENV", "inherit").empty_takes_default(),
         Row::scalar("GATE_SDK_MEMBER_TMP_ENV", "").empty_takes_default().words(),
         Row::scalar("GATE_SDK_REQUIRE_APPLICABLE", "off").empty_takes_default(),
+        Row::scalar("GATE_SDK_STALL_MINUTES", ""),
         Row::scalar("GATE_SDK_PSSCRIPTANALYZER_EXCLUDE", "").words(),
         Row::scalar("GATE_SDK_GRAPH_EXTERNAL_REFS", "").empty_takes_default().words(),
         Row::derived("GATE_SDK_MSG_PATTERN_FILES", Shape::Scalar, msg_pattern_files, GATES).empty_takes_default().words(),
@@ -450,8 +455,12 @@ mod tests {
             (&[("GATE_SDK_STALE_LITERAL_CHARS", "3"), ("GATE_SDK_STALE_LITERAL_LETTERS", "2")], true),
             (&[("GATE_SDK_STALE_LITERAL_LETTERS", "0")], true),
             (&[("GATE_SDK_STALE_LITERAL_LETTERS", "-1")], false),
+            (&[("GATE_SDK_STALL_MINUTES", "")], true),
+            (&[("GATE_SDK_STALL_MINUTES", "5")], true),
+            (&[("GATE_SDK_STALL_MINUTES", "0")], false),
+            (&[("GATE_SDK_STALL_MINUTES", "1.5")], false),
         ];
-        let names = ["GATE_SDK_PIPEFAIL_WAIVER_MIN", "GATE_SDK_STALE_LITERAL_CHARS", "GATE_SDK_STALE_LITERAL_LETTERS"];
+        let names = ["GATE_SDK_PIPEFAIL_WAIVER_MIN", "GATE_SDK_STALE_LITERAL_CHARS", "GATE_SDK_STALE_LITERAL_LETTERS", "GATE_SDK_STALL_MINUTES"];
         for (set, ok) in cases {
             for (n, value) in *set {
                 env.set(n, value);
