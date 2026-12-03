@@ -1,4 +1,3 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
-message-shape-pass release v0.66.0 — lead decision: adopters need check-text, the impact verb, GATE_SDK_STALL_MINUTES and GATE_SDK_TREE_TERMS_PRUNE_PATHS at one version they can pin

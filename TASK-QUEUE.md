@@ -1,20 +1,8 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: message-shape-pass
+## Iteration: —
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
-
-  **Set record**
-
-  **The unit set (2026-12-03, scope, lead decision under the standing grant of adopter-requested features, not a ruling):** 15 units, the adopter asks first, one release. Three debts are promoted here; spec authors and promotes the twelve features: `check-text-shape-arm`, `commit-msg-historyless-records`, `commit-subject-width-only`, `commit-trailer-block-ban`, `tree-terms-prune-by-path`, `upgrade-impact-preview`, `runner-stall-bound`, `msg-patterns-exceptions-scopes`, `guard-grep-binary-count-advise`, `guard-untrusted-download-reads`, `guard-running-binary-overwrite` and `stage-map-unknown-refusal`. Spec designs one `# rule:` attribute syntax for `check-text-shape-arm` and `msg-patterns-exceptions-scopes`, and rules whether check-text's per-id max length carries the width-only case. The acceptance cases on `check-text-shape-arm` (no repo, no knob files, a smoke outside a clone; the 272-char title refused) and `upgrade-impact-preview` (the scratch worktree) are adopter-confirmed.
-
-  **The build order (2026-12-03, lead decision):** each batch lands test- and doc-complete; spec authors in the same order. 1, message gates: `commit-subject-width-only`, `commit-trailer-block-ban`, `commit-msg-historyless-records`, then `msg-patterns-exceptions-scopes` and `check-text-shape-arm` on one grammar. 2, tree walk: `tree-terms-prune-by-path`, `walk-non-utf8-pruned-find`, `action-pinning-tab-comment`. 3, runner: `runner-stall-bound`. 4, guard: the three guard rules. 5, `upgrade-impact-preview`. 6, `task-economics-exit-contract`, `stage-map-unknown-refusal`.
-
-  **The pushes (2026-12-03, scope, inside the budget):** push need 2 against 2. One build-end push serves `runner-stall-bound` alone, since spec's detection for `guard-running-binary-overwrite` reads no host state (the spec escalations record below); then the closing push.
-
-  **The spec escalations (2026-12-03, spec, lead decision):** four answers. `guard-running-binary-overwrite`: refuse an in-place `cp`/`install` onto any existing executable regular file and steer to temp-then-`mv`, wider than running on the ground that the swap is correct either way, a consumer-selectable calibration with `off` among it. `guard-untrusted-download-reads`: the handler allowlist as authored, the own member and the two filed gaps stand. `upgrade-impact-preview`: a new `impact` verb taking `--target <unpacked package dir>`, `npx checkwright@X impact` documented as the short path; a hermetic synthetic target package for the fixture pair, and the adopter's v0.65.0 case a validate witness against the published Release tarball, digest-verified, the per-ref tag build the fallback. The scratch is a shared clone under a consumer-chosen location defaulting to `GATE_SDK_TMP_DIR`, removed on exit, its path printed on failure, the current battery's reds on the same tree subtracted; the lead tells the adopter the shared clone stands in for the worktree.
-
-  **The roadmap (2026-12-03, lead, status quo pending the operator's word, not a ruling):** `next` stays empty and `backlog-verdict-plan-gate` untagged. Close re-asked, the trio having landed: the lead kept both, pending the operator's word.
 
 ---
 

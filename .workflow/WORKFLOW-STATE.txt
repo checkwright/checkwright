@@ -4,13 +4,4 @@
 
 ---
 
-message-shape-pass scope a3ab999f 2026-12-03 9ceac825d
-message-shape-pass spec a29f45cb 2026-12-03 5912c36a9
-message-shape-pass align afdfe3d2 2026-12-03 78ff85a56
-message-shape-pass build a06ccf05 2026-12-03 1100270b8
-message-shape-pass build a968863d 2026-12-03 da4e6e3a4
-message-shape-pass build a58d610f 2026-12-03 b0162fb73
-message-shape-pass build a65b4c5d 2026-12-03 bc253d9f9
-message-shape-pass validate af27b1a6 2026-12-03 ba198fad6
-message-shape-pass validate aa91d4f3 2026-12-03 0c71689df
-message-shape-pass close abff0459 2026-12-03 94968c86f
+— scope aad52d80 2026-12-03 22ed76ae9
