@@ -90,6 +90,26 @@ No arm judges arbitrary text (stdin or a file) against a shape list, so a caller
 
 **Cost while deferred:** a wedged member stalls the battery and any session expecting its verdict, and a manual kill is the only way out. About half a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `stall`, `no log growth` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
 
+### guard-grep-binary-count-advise
+
+[spec: SPEC-grep-binary-note.md]
+
+A grep count or existence test (`-c`, `-q`, `-l`, `-L`, their long forms, or grep piped to `wc -l`) with no `-a`, `--text` or `--binary-files` silently reads 0 on input holding a NUL byte under a harness grep that skips binary input. Adopter-asked.
+
+**Deliverable:** feature: a generic advise rule. Fires: `grep -c ERROR app.log`, `grep -q needle data.bin && echo hit`. Silent: `grep -ac ERROR app.log`, `command grep -c`, an absolute grep path, `grep -n foo f`, the remote payload of `ssh host grep -c`. With its decision-table rows.
+
+**Cost while deferred:** a count on a binary-tainted log reads 0 and a session concludes absence. About a third of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask; a verdict-moving guard change, so promoted rather than landed at a close. Owner lookup: `grep -c`, `binary-files`, `NUL` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
+### guard-untrusted-download-reads
+
+[spec: SPEC-untrusted-reads.md]
+
+Host-side reads of untrusted downloads go unrefused: an agent parsed downloaded manifests on the host with an isolated interpreter, a real adopter incident. Adopter-asked.
+
+**Deliverable:** feature: a generic block rule plus a tool-guard lane. Refuse readers, parsers and archivers given a bundle path; a bundle file run or sourced; an interpreter whose command text names a bundle path (`-c` code or heredoc); `find BUNDLE -exec READER`; `xargs READER` fed a bundle path; Read and Grep tool calls on a bundle path. A bundle path is under a home Downloads directory, or has a component matching a consumer-knob prefix. Fires: `jq . ~/Downloads/a.json`, `bash ~/Downloads/x/install.sh`, `python3 -I -c` opening a Downloads path, a Read of a Downloads file. Silent: `ls`, `cp` to a sandbox, `sha256sum`.
+
+**Cost while deferred:** untrusted bytes reach a host parser or interpreter unchecked, paid at each download an agent touches. About one build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask; a verdict-moving guard change, so promoted rather than landed at a close. Owner lookup: `Downloads`, `untrusted download`, `bundle path` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
 ## Technical Debt
 
 ### walk-non-utf8-pruned-find
@@ -383,26 +403,6 @@ The producer-record half of the Background + notification, never poll rule (the 
 **Deliverable:** feature: a clause for it in the clause template, rendered by `--install-delegation` into both carriers.
 
 **Cost while deferred:** the two copies drift unseen. About a fifth of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its build; re-verified by listing the template's five clause headings. Not fixed at the drain: the clause adds a governed name. Owner lookup: `producer record`, `clauses.md` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §Operative residency.
-
-### guard-grep-binary-count-advise
-
-[cost: event/low] [surface: guard-kit]
-
-A grep count or existence test (`-c`, `-q`, `-l`, `-L`, their long forms, or grep piped to `wc -l`) with no `-a`, `--text` or `--binary-files` silently reads 0 on input holding a NUL byte under a harness grep that skips binary input. Adopter-asked.
-
-**Deliverable:** feature: a generic advise rule. Fires: `grep -c ERROR app.log`, `grep -q needle data.bin && echo hit`. Silent: `grep -ac ERROR app.log`, `command grep -c`, an absolute grep path, `grep -n foo f`, the remote payload of `ssh host grep -c`. With its decision-table rows.
-
-**Cost while deferred:** a count on a binary-tainted log reads 0 and a session concludes absence. About a third of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask; a verdict-moving guard change, so promoted rather than landed at a close. Owner lookup: `grep -c`, `binary-files`, `NUL` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
-
-### guard-untrusted-download-reads
-
-[cost: event/high] [surface: guard-kit]
-
-Host-side reads of untrusted downloads go unrefused: an agent parsed downloaded manifests on the host with an isolated interpreter, a real adopter incident. Adopter-asked.
-
-**Deliverable:** feature: a generic block rule plus a tool-guard lane. Refuse readers, parsers and archivers given a bundle path; a bundle file run or sourced; an interpreter whose command text names a bundle path (`-c` code or heredoc); `find BUNDLE -exec READER`; `xargs READER` fed a bundle path; Read and Grep tool calls on a bundle path. A bundle path is under a home Downloads directory, or has a component matching a consumer-knob prefix. Fires: `jq . ~/Downloads/a.json`, `bash ~/Downloads/x/install.sh`, `python3 -I -c` opening a Downloads path, a Read of a Downloads file. Silent: `ls`, `cp` to a sandbox, `sha256sum`.
-
-**Cost while deferred:** untrusted bytes reach a host parser or interpreter unchecked, paid at each download an agent touches. About one build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask; a verdict-moving guard change, so promoted rather than landed at a close. Owner lookup: `Downloads`, `untrusted download`, `bundle path` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
 
 ### guard-running-binary-overwrite
 
