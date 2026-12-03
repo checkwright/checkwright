@@ -5,3 +5,4 @@
 ---
 
 adopter-edges-pass scope aad52d80 2026-12-03 22ed76ae9
+adopter-edges-pass spec a425ed10 2026-12-03 8f3d3ef89
