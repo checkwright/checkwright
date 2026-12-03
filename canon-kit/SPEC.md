@@ -1137,7 +1137,7 @@ Invariant: on a declared page, every section citation sits in a link's text, and
 
 Invariant: every command in a `bash`, `sh` or `shell` fence of the governed doc set starts with a word that can run when the fence is pasted, as written, into a shell at the repository root. A reader copies a shell fence whole, so a line opening on an arm's flag, the binary's name left to the prose above, fails at the reader's prompt. `check-docs-cmd` (A) resolves an invoked script path and says nothing of a head that is no path, and §check-command-liveness reads only a command named outside every fence; this gate holds the heads.
 
-**Command position is the crate's shell scanner's**, the one the port report reads (gate-sdk/SPEC.md §port-blockers). A head is the first word of each command after `;`, `&`, `|`, `&&`, `||`, a newline, or a subshell or group opener, and after a resuming reserved word (`if`, `then`, `do`, `!`, …) or an assignment prefix. A heredoc body, a `case` pattern, a continuation line and a quoted word are never a head; a command inside `$(…)` is, judged like any other. **A head runs when it is** one of these, in order:
+**Command position is the crate's shell scanner's**, the one the port report reads (gate-sdk/SPEC.md §port-blockers). A head is the first word of each command after `;`, `&`, `|`, `&&`, `||`, a newline, or a subshell or group opener, and after a resuming reserved word (`if`, `then`, `do`, `!`, …) or an assignment prefix. A redirection's fused `&` or `|` (`2>&1`, `>|`) is the operator's, never a separator. A heredoc body, a `case` pattern, a continuation line and a quoted word are never a head; a command inside `$(…)` is, judged like any other. **A head runs when it is** one of these, in order:
 
 - a word beginning with `-` **never** runs: a flag names no command, and no valve below admits it;
 - an **expansion** — a `$`-led or backquoted word, quoted or bare — whose value the fence's reader holds, so `"$gates"` and `"$(tool)"` both run;
@@ -1149,7 +1149,7 @@ Invariant: every command in a `bash`, `sh` or `shell` fence of the governed doc 
 
 Anything else reds, a bare program name the configured set lacks included, which is what catches a binary named by its basename with nothing putting it on `PATH`. A copied prompt (`$ cmd`) reds by the same rule, because the `$` is the head.
 
-**The fence shape** is the fence reader's (§The shared spec adapters), shared by every reader of this gate's fences, `check-fence-paste-unit` and `check-fence-run` among them. The info string's first word, case-folded, is the fence's language.
+**The fence shape** is the fence reader's (§The shared spec adapters). The info string's first word, case-folded, is the fence's language.
 
 **The valve is the info string.** A fence written to be read rather than pasted — output, a transcript, a grammar sketch — takes another language (`text`, `console`), which is also what renders it truthfully; there is no line marker and no path knob. The corpus is `check-md-refs`' governed doc set, the same one (A) reads, and the one knob pair is a vocabulary rather than a walk filter, so it takes no `knob:` couples token (gate-sdk/SPEC.md §The `# graph:` manifest).
 

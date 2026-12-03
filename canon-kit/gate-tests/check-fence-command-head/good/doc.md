@@ -34,6 +34,14 @@ case "$1" in
 esac
 ```
 
+A redirect's target is never a command head, whatever operator names it:
+
+```sh
+ls 2>&1
+ls >&2 <&0
+ls >| notes.txt
+```
+
 A fence opening on a list item's marker is read like any other:
 
 1. ```sh

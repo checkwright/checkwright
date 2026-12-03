@@ -817,10 +817,15 @@ fn scan(text: &str, pair_ticks: bool) -> Scan {
                 i += 1;
                 continue;
             }
+            // spec: canon-kit/SPEC.md §check-fence-command-head — an `&` or `|` fused to a
+            // redirection operator (`2>&1`, `<&0`, `>|`) is that operator's, never a separator
             if c == b'>' || c == b'<' {
                 s.endword();
                 s.cmdpos = false;
                 i += 1;
+                if matches!(at(b, i), b'&' | b'|') {
+                    i += 1;
+                }
                 continue;
             }
 
@@ -1033,6 +1038,16 @@ mod tests {
             .map(|(w, s, t, b)| (w.to_string(), *s, *t, *b))
             .collect();
         assert_eq!(got, want);
+    }
+
+    // spec: canon-kit/SPEC.md §check-fence-command-head — a redirection's fused `&` or `|` places no head
+    #[test]
+    fn a_fused_redirection_operator_places_no_head() {
+        let heads: Vec<String> = command_heads("ls 2>&1 >&2 <&0 >| f\nwc -l\n")
+            .into_iter()
+            .map(|t| t.word)
+            .collect();
+        assert_eq!(heads, vec!["ls", "wc"]);
     }
 
     // spec: gate-sdk/SPEC.md §check-gate-substrate-parity — a command carries its own operands and
