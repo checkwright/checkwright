@@ -78,14 +78,6 @@ installer/SPEC.md promises only that each printed download URL carries its versi
 
 ## Technical Debt
 
-### trailer-renamed-key
-
-`check-commit-subject`'s trailer ban skips a trailer whose key the repository's trailer configuration renames. It maps each key `git interpret-trailers --parse` prints back to a message line by that key, so under `trailer.foo.key=Reviewed-by` a `foo: value` trailer parses as `Reviewed-by`, finds no line, and is never judged, even under `ban` with no key permitted. Probed: git prints `Reviewed-by: value` for `foo: value` under that configuration.
-
-**Deliverable:** a defect fix: locate each parsed trailer's line by its place in the block rather than by its key. Verdict it moves: such a trailer goes from pass to finding under `ban`.
-
-**Cost while deferred:** a renamed-key trailer passes a ban. About a fifth of a build session, inferred. Filed 2026-12-03 by message-shape-pass' close from its second-vendor review. Not fixed at the drain: it moves a gate verdict. Owner lookup: `interpret-trailers`, `trailer` in this file and the disposed-findings record, none on this mapping; owner gate-sdk/SPEC.md §check-commit-subject.
-
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -1079,4 +1071,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - impact-artifact-containment
 - declaration-surface-parse
 - nested-vendored-kit-root
+- trailer-renamed-key
 

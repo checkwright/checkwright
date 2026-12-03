@@ -107,6 +107,25 @@ that goes on
 the closing paragraph' GATE_SDK_COMMIT_TRAILERS=ban)"
 [[ "$rc" -eq 0 ]] || { echo "  FAIL: under ban, a Note: line in a middle paragraph should pass, exited $rc"; fails=$((fails + 1)); }
 
+# A key the repository's trailer configuration renames: git prints the configured
+# key where the line spells its own name, so the line is found by its place.
+repo="$tmp/repo"; mkdir -p "$repo"
+git -C "$repo" init -q
+git -C "$repo" config trailer.foo.key Reviewed-by
+git -C "$repo" config trailer.separators ':#'
+printf 'fix: a\n\nfoo: value\nbar# x\n' > "$repo/msg.txt"
+renamed_case() {  # $1=label  $2=want-rc  $3=want-substring  $4..=NAME=VALUE
+    local label="$1" want="$2" sub="$3"; shift 3
+    local out rc
+    out="$(cd "$repo" && gate_env "$@" && gate_run check-commit-subject "$DIR/checks" msg.txt 2>&1)"; rc=$?
+    if [[ "$rc" -ne "$want" ]] || ! grep -qF -- "$sub" <<<"$out"; then
+        echo "  FAIL [$label]: want exit $want and '$sub', got $rc -- $out"; fails=$((fails + 1))
+    fi
+}
+renamed_case "renamed-key-banned" 1 "msg.txt:3: trailer Reviewed-by is not permitted" GATE_SDK_COMMIT_TRAILERS=ban
+renamed_case "configured-separator" 1 "msg.txt:4: trailer bar is not permitted" GATE_SDK_COMMIT_TRAILERS=ban
+renamed_case "renamed-key-permitted" 0 "COMMIT-SUBJECT: clean" GATE_SDK_COMMIT_TRAILERS=ban "GATE_SDK_COMMIT_TRAILER_KEYS=Reviewed-by bar"
+
 rc="$(run_subject 'fix: a' GATE_SDK_COMMIT_TRAILERS=x)"
 [[ "$rc" -eq 2 ]] || { echo "  FAIL: GATE_SDK_COMMIT_TRAILERS=x should refuse (exit 2), exited $rc"; fails=$((fails + 1)); }
 
@@ -121,5 +140,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-commit-subject.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "check-commit-subject.test: ok (config roster; carve-outs; valid shapes; rejections; spaceless setting; grammar setting; trailer setting; edge behavior)"
+echo "check-commit-subject.test: ok (config roster; carve-outs; valid shapes; rejections; spaceless setting; grammar setting; trailer setting; renamed key and configured separator; edge behavior)"
 exit 0

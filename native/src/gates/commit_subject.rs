@@ -170,9 +170,15 @@ impl Bounds {
     }
 }
 
+struct TrailerBan {
+    permitted: Vec<String>,
+    separators: String,
+}
+
 // spec: gate-sdk/SPEC.md §check-commit-subject — the trailer setting: `None` under `any`, which
-// never asks git, else the permitted keys, ASCII-lowercased as git compares them
-fn trailer_setting() -> Result<Option<Vec<String>>, i32> {
+// never asks git, else the permitted keys, ASCII-lowercased as git compares them, and the
+// separators git reads a trailer line by
+fn trailer_setting() -> Result<Option<TrailerBan>, i32> {
     let knob_err = |e: String| {
         eprintln!("check-commit-subject: {}", e);
         exit::REFUSED
@@ -180,17 +186,44 @@ fn trailer_setting() -> Result<Option<Vec<String>>, i32> {
     let raw = walk::knob_scalar("GATE_SDK_COMMIT_TRAILERS").map_err(knob_err)?;
     match raw.trim() {
         "any" => Ok(None),
-        "ban" => Ok(Some(
-            walk::knob_words("GATE_SDK_COMMIT_TRAILER_KEYS")
+        "ban" => Ok(Some(TrailerBan {
+            permitted: walk::knob_words("GATE_SDK_COMMIT_TRAILER_KEYS")
                 .map_err(knob_err)?
                 .iter()
                 .map(|k| k.to_ascii_lowercase())
                 .collect(),
-        )),
+            separators: trailer_separators()?,
+        })),
         v => {
             eprintln!("check-commit-subject: GATE_SDK_COMMIT_TRAILERS must be any or ban, not '{}'", v);
             Err(exit::REFUSED)
         }
+    }
+}
+
+fn git_fault(what: &str) -> i32 {
+    eprintln!("check-commit-subject: {}", what);
+    eprintln!("COMMIT-SUBJECT: {}", fresh::fail_closed("git", Some(exit::INPUT)));
+    exit::INPUT
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-subject — the repository's `trailer.separators`, `:` where
+// it is unset, git's own default
+fn trailer_separators() -> Result<String, i32> {
+    let done = proc::run_with_stdin_in(
+        &programs::GIT,
+        &["config", "--get", "trailer.separators"],
+        b"",
+        &proc::ChildEnv::default(),
+    )
+    .map_err(|e| git_fault(&e))?;
+    match (done.stdout(), done.code()) {
+        (Some(out), _) => Ok(String::from_utf8_lossy(out).trim_end_matches(['\n', '\r']).to_string()),
+        (None, Some(1)) => Ok(":".to_string()),
+        (None, _) => Err(git_fault(&format!(
+            "git config failed ({})",
+            done.failure_report().unwrap_or_default()
+        ))),
     }
 }
 
@@ -199,6 +232,26 @@ fn trailer_setting() -> Result<Option<Vec<String>>, i32> {
 fn trailer_key(line: &str) -> &str {
     let end = line.find(|c: char| !(c.is_ascii_alphanumeric() || c == '-')).unwrap_or(line.len());
     &line[..end]
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-subject — a line git opens a trailer at: unindented, a key,
+// optional blanks, then one of the separators
+fn opens_trailer(line: &str, separators: &str) -> bool {
+    let key = trailer_key(line);
+    !key.is_empty()
+        && line[key.len()..].trim_start_matches([' ', '\t']).chars().next().is_some_and(|c| separators.contains(c))
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-subject — the kept-line span of the message's last
+// paragraph as git bounds it: ended at a `---` divider line, trailing blank and `#` lines dropped
+fn final_paragraph(kept: &[(usize, &str)]) -> std::ops::Range<usize> {
+    let divider = |l: &str| l.strip_prefix("---").is_some_and(|v| v.chars().next().map_or(true, char::is_whitespace));
+    let mut end = kept.iter().position(|(_, l)| divider(l)).unwrap_or(kept.len());
+    while end > 0 && (kept[end - 1].1.trim().is_empty() || kept[end - 1].1.starts_with('#')) {
+        end -= 1;
+    }
+    let start = kept[..end].iter().rposition(|(_, l)| l.trim().is_empty()).map_or(0, |p| p + 1);
+    start..end
 }
 
 // spec: gate-sdk/SPEC.md §check-commit-subject — the lines git's cleanup keeps in hook mode, with
@@ -219,9 +272,9 @@ fn kept_lines(text: &str, hook: bool) -> Vec<(usize, &str)> {
 }
 
 // spec: gate-sdk/SPEC.md §check-commit-subject — each trailer of the block `git interpret-trailers
-// --parse` reads whose key is not permitted, as `(line, key)`: git's trailers, in block order,
-// are matched to the lines their keys open, searched upward from the message's end
-fn trailer_findings(text: &str, hook: bool, permitted: &[String]) -> Result<Vec<(usize, String)>, i32> {
+// --parse` reads whose key is not permitted, as `(line, key)` under git's key, each trailer paired
+// by place with a line of the final paragraph that opens one, never by key
+fn trailer_findings(text: &str, hook: bool, ban: &TrailerBan) -> Result<Vec<(usize, String)>, i32> {
     let kept = kept_lines(text, hook);
     let mut body: String = kept.iter().map(|(_, l)| *l).collect::<Vec<_>>().join("\n");
     body.push('\n');
@@ -231,35 +284,34 @@ fn trailer_findings(text: &str, hook: bool, permitted: &[String]) -> Result<Vec<
         body.as_bytes(),
         &proc::ChildEnv::default(),
     )
-    .map_err(|e| {
-        eprintln!("check-commit-subject: {}", e);
-        eprintln!("COMMIT-SUBJECT: {}", fresh::fail_closed("git", Some(exit::INPUT)));
-        exit::INPUT
-    })?;
+    .map_err(|e| git_fault(&e))?;
     let Some(out) = done.stdout() else {
-        eprintln!(
-            "check-commit-subject: git interpret-trailers failed ({})",
+        return Err(git_fault(&format!(
+            "git interpret-trailers failed ({})",
             done.failure_report().unwrap_or_default()
-        );
-        eprintln!("COMMIT-SUBJECT: {}", fresh::fail_closed("git", Some(exit::INPUT)));
-        return Err(exit::INPUT);
+        )));
     };
     let keys: Vec<String> = String::from_utf8_lossy(out).lines().map(|l| trailer_key(l).to_string()).collect();
-    let mut found = Vec::new();
-    let mut upto = kept.len();
-    for key in keys.iter().rev() {
-        let at = kept[..upto].iter().rposition(|(_, l)| {
-            let k = trailer_key(l);
-            !k.is_empty() && k.eq_ignore_ascii_case(key)
-        });
-        let Some(at) = at else { continue };
-        upto = at;
-        if !permitted.iter().any(|p| p.eq_ignore_ascii_case(key)) {
-            found.push((kept[at].0, key.clone()));
-        }
+    if keys.is_empty() {
+        return Ok(Vec::new());
     }
-    found.reverse();
-    Ok(found)
+    let lines: Vec<usize> = kept[final_paragraph(&kept)]
+        .iter()
+        .filter(|(_, l)| opens_trailer(l, &ban.separators))
+        .map(|(n, _)| *n)
+        .collect();
+    if lines.len() != keys.len() {
+        return Err(git_fault(&format!(
+            "git read {} trailer(s) where the final paragraph opens {}; the block cannot be located line by line",
+            keys.len(),
+            lines.len()
+        )));
+    }
+    Ok(lines
+        .into_iter()
+        .zip(keys)
+        .filter(|(_, key)| !ban.permitted.iter().any(|p| p.eq_ignore_ascii_case(key)))
+        .collect())
 }
 
 fn print_trailer_help() {
@@ -273,7 +325,7 @@ fn print_trailer_help() {
 struct Settings {
     roster: Option<String>,
     bounds: Bounds,
-    trailers: Option<Vec<String>>,
+    trailers: Option<TrailerBan>,
 }
 
 impl Settings {
@@ -286,8 +338,8 @@ impl Settings {
 
     fn clean_note(&self) -> String {
         let mut note = self.bounds.clean_note();
-        if let Some(keys) = &self.trailers {
-            note.push_str(&format!("; no trailer outside the {} permitted key(s)", keys.len()));
+        if let Some(ban) = &self.trailers {
+            note.push_str(&format!("; no trailer outside the {} permitted key(s)", ban.permitted.len()));
         }
         note
     }
@@ -441,8 +493,8 @@ fn judge_commits(commits: &[super::commit_msg::Commit], source: &str, s: &Settin
             wide = true;
             records.push(width_record(&c.short, &f));
         }
-        if let Some(keys) = &s.trailers {
-            match trailer_findings(&c.message, false, keys) {
+        if let Some(ban) = &s.trailers {
+            match trailer_findings(&c.message, false, ban) {
                 Ok(found) => {
                     for (line, _) in found {
                         trailed = true;
@@ -524,7 +576,7 @@ pub fn run(args: &[String]) -> i32 {
     let parsed = subject_ok(subject, s.roster.as_deref());
     let wide = width_findings(&text, s.bounds, true);
     let trailed = match &s.trailers {
-        Some(keys) => match trailer_findings(&text, true, keys) {
+        Some(ban) => match trailer_findings(&text, true, ban) {
             Ok(found) => found,
             Err(code) => return code,
         },
@@ -697,5 +749,22 @@ Reviewed-by: B
         assert_eq!(kept_lines(&text, true), vec![(1, "fix: a"), (3, ""), (4, "Signed-off-by: A")]);
         assert_eq!(kept_lines("a
 # b", false).len(), 2);
+    }
+
+    // spec: gate-sdk/SPEC.md §check-commit-subject — a trailer's line is found by its place in the
+    // final paragraph: a separator-less line, a continuation, a `---` divider and its tail open none
+    #[test]
+    fn trailer_lines_are_placed_in_the_final_paragraph() {
+        assert!(opens_trailer("foo: value", ":"));
+        assert!(opens_trailer("Note : x", ":"));
+        assert!(opens_trailer("bar# x", ":#"));
+        assert!(!opens_trailer("bar# x", ":"));
+        assert!(!opens_trailer("foo value", ":"));
+        assert!(!opens_trailer(" cont: x", ":"));
+        let kept = kept_lines("fix: a\n\nbody: one\n\nfoo: v\n more\nSigned-off-by: A\n\n---\nx: y\n", false);
+        let span = final_paragraph(&kept);
+        let opened: Vec<usize> =
+            kept[span].iter().filter(|(_, l)| opens_trailer(l, ":")).map(|(n, _)| *n).collect();
+        assert_eq!(opened, vec![5, 7]);
     }
 }
