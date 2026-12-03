@@ -328,6 +328,36 @@ A validate session that ends red without an evidence line leaves the next stage'
 
 **Cost while deferred:** a red validate's successor commits nothing until the evidence line is written by hand or the stamp is reverted. About a quarter of a build session, inferred. Filed 2026-12-03 by message-shape-pass' close from an inbox bullet of its build. Not fixed at the drain: the refusal's placement is a design choice across two kits. Owner lookup: `check-evidence-manifest`, `uncommittable` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §check-evidence-manifest, with lifecycle-kit/SPEC.md §bin/enter-stage.sh.
 
+### impact-artifact-containment
+
+[cost: event/low] [surface: installer]
+
+`checkwright impact` can write outside its scratch clone. Phase A's regenerate step writes the emitted graph to the clone joined with the path `GATE_SDK_GRAPH_ARTIFACT` resolves to, with no containment check, so an absolute value, from the environment or a knob file, or one climbing with `..` lands in the invoking worktree, against installer/SPEC.md §impact's "It writes nothing to your worktree". The binary's own path is already checked this way; the artifact's is not.
+
+**Deliverable:** a defect fix: refuse an absolute or climbing artifact path before the write, at exit 2 in `impact` and as a broken consumer in the upgrade smoke, which shares the step.
+
+**Cost while deferred:** a preview under such a knob overwrites the real graph file. About a fifth of a build session, inferred. Filed 2026-12-03 by message-shape-pass' close from its second-vendor review; source-verified, not reproduced. Not fixed at the drain: the refusal is a new failure in a routine two arms share. Owner lookup: `GATE_SDK_GRAPH_ARTIFACT`, `containment` in this file and the disposed-findings record, none; owner installer/SPEC.md §impact, with gate-sdk/SPEC.md §upgrade-smoke.
+
+### trailer-renamed-key
+
+[cost: event/low] [surface: gate-sdk]
+
+`check-commit-subject`'s trailer ban skips a trailer whose key the repository's trailer configuration renames. It maps each key `git interpret-trailers --parse` prints back to a message line by that key, so under `trailer.foo.key=Reviewed-by` a `foo: value` trailer parses as `Reviewed-by`, finds no line, and is never judged, even under `ban` with no key permitted. Probed: git prints `Reviewed-by: value` for `foo: value` under that configuration.
+
+**Deliverable:** a defect fix: locate each parsed trailer's line by its place in the block rather than by its key. Verdict it moves: such a trailer goes from pass to finding under `ban`.
+
+**Cost while deferred:** a renamed-key trailer passes a ban. About a fifth of a build session, inferred. Filed 2026-12-03 by message-shape-pass' close from its second-vendor review. Not fixed at the drain: it moves a gate verdict. Owner lookup: `interpret-trailers`, `trailer` in this file and the disposed-findings record, none on this mapping; owner gate-sdk/SPEC.md §check-commit-subject.
+
+### declaration-surface-parse
+
+[cost: event/low] [surface: gate-sdk]
+
+`.workflow/release-declarations.md` admitted a Behavior changes bullet with no bold lead token, which the note grammar refuses: `check-release-declaration-parity` parses only the note, so the defect surfaced at the close's composition, as a section that does not parse, and not at the commit that appended it.
+
+**Deliverable:** a feature: parse the surface by the note grammar at its own commit, so a malformed declaration reds where it is appended. Verdict it moves: such a surface commit goes from pass to red.
+
+**Cost while deferred:** one re-composition per malformed bullet at release. About a tenth of a build session, inferred. Filed 2026-12-03 by message-shape-pass' close, met while composing the v0.66.0 note and fixed there in both files. Not fixed at the drain: it moves a gate verdict. Owner lookup: `release-declarations`, `does not parse` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §upgrade-smoke, the surface's contract.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
