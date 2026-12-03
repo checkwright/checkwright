@@ -44,11 +44,12 @@
 4937cp docs/hooks/agent-dispatch-guard.md
 3272cp docs/hooks/escalation-guard.md
 7312cp docs/hooks/subagent-stop-liveness.md
+5259cp docs/hooks/untrusted-read-guard.md
 4316cp docs/hooks/wakeup-guard.md
 5308cp docs/index.md
 9838cp docs/install-block-contracts.md
 8916cp docs/install-parity-contracts.md
-10622cp docs/install.md
+10671cp docs/install.md
 1608cp docs/kits.md
 1458cp docs/lifecycle-kit/index.md
 3833cp docs/maintenance.md
@@ -139,11 +140,11 @@
 2698cp drift-kit/templates/close-knowledge.md
 4680cp drift-kit/templates/economics.md
 215360cp evidence-kit/SPEC.md
-1296430cp gate-sdk/SPEC.md
+1296439cp gate-sdk/SPEC.md
 3130cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md
-387303cp guard-kit/SPEC.md
+387996cp guard-kit/SPEC.md
 4439cp guard-kit/templates/close-triage.md
 403073cp installer/SPEC.md
 440591cp lifecycle-kit/SPEC.md

@@ -921,7 +921,7 @@ mod tests {
         let s = Scratch::new("members");
         let d = s.dirs();
         let members: Vec<&str> = crate::hook::HOOKS.iter().filter(|r| r.4).map(|r| r.0).collect();
-        assert_eq!(members.len(), 5, "{:?}", members);
+        assert_eq!(members.len(), 6, "{:?}", members);
         for m in members {
             let mut out = Vec::new();
             init_one(&d, &s.source("1.2.0"), m, &flags(false, false), &mut out).expect("init");

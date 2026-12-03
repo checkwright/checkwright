@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec: guard-kit/SPEC.md §Untrusted downloads — the untrusted-read-guard member driven with Read, Grep and Glob payloads under a sandbox HOME, which no decision-table row can carry: each read field under the root blocks, a read elsewhere passes, and both path knobs empty pass every call
+# spec: guard-kit/SPEC.md §Untrusted downloads — the untrusted-read-guard member driven with Read, Grep and Glob payloads under a sandbox HOME, which no decision-table row can carry: each read field under the root blocks, a read elsewhere passes, both path knobs empty pass every call, and the tree-free reading holds outside a repository
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
 
@@ -51,9 +51,31 @@ for p in "$read_under" "$grep_under" "$glob_under" "$grep_cwd" "$read_else"; do
     want "off" "$SANDBOX/off.knobs" 0 "$p"
 done
 
+# $1=label $2=knob file text $3=want rc $4=payload $5=text stderr carries [$6=HOME, default the sandbox's]
+tree_free() {
+    checks=$((checks + 1))
+    local rc
+    printf '%s' "$2" >"$SANDBOX/user.knobs"
+    (cd "$outside" && printf '%s' "$4" | env -u GUARD_KIT_KNOB_FILE HOME="${6-$home}" "$BIN" --hook untrusted-read-guard --knobs "$SANDBOX/user.knobs" >"$SANDBOX/out" 2>"$SANDBOX/err")
+    rc=$?
+    if [[ "$rc" != "$3" ]]; then
+        echo "  FAIL [$1]: rc=$rc, want $3 — $(cat "$SANDBOX/out" "$SANDBOX/err")"
+        fails=$((fails + 1))
+    elif ! grep -qF -- "$5" "$SANDBOX/out" "$SANDBOX/err"; then
+        echo "  FAIL [$1]: the output did not carry '$5': $(cat "$SANDBOX/out" "$SANDBOX/err")"
+        fails=$((fails + 1))
+    fi
+}
+
+outside="$SANDBOX/outside"
+mkdir -p "$outside"
+tree_free "tree-free-default"  "" 2 "$read_under" "$note"
+tree_free "tree-free-relative" "GUARD_KIT_UNTRUSTED_ROOTS[] = drop" 0 "$read_under" "GUARD_KIT_UNTRUSTED_ROOTS is 'drop'"
+tree_free "tree-free-no-home"  "" 0 "$read_under" "is unset" ""
+
 if [[ "$fails" -gt 0 ]]; then
     echo "untrusted-read-guard.test: $fails of $checks assertion(s) failed"
     exit 1
 fi
-echo "untrusted-read-guard.test: ok ($checks assertions; a Read, a Grep path, a Glob pattern and a pathless Grep from a working directory under the root block, a Read elsewhere passes, and both path knobs empty pass every call)"
+echo "untrusted-read-guard.test: ok ($checks assertions; a Read, a Grep path, a Glob pattern and a pathless Grep from a working directory under the root block, a Read elsewhere passes, and both path knobs empty pass every call; outside a repository under --knobs a read under the home's root blocks, and a relative root or an unset home declines naming the knob)"
 exit 0

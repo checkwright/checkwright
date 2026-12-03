@@ -158,6 +158,6 @@ Its last line is the verdict, and its exit status says the same: `PROVE: held`, 
 - **Every step of the install**, run by hand: [Manual steps](manual-install.md).
 - **Managing, uninstalling and upgrading**: [Maintenance](maintenance.md).
 - **CI from the binary alone**: [Binary-only CI](binary-only.md).
-- **One session hook**, no repository: the [turn-end](hooks/subagent-stop-liveness.md), [wakeup](hooks/wakeup-guard.md), [escalation](hooks/escalation-guard.md), [budget](hooks/agent-budget-guard.md) or [dispatch](hooks/agent-dispatch-guard.md) hook.
+- **One session hook**, no repository: the [turn-end](hooks/subagent-stop-liveness.md), [wakeup](hooks/wakeup-guard.md), [escalation](hooks/escalation-guard.md), [budget](hooks/agent-budget-guard.md), [dispatch](hooks/agent-dispatch-guard.md) or [untrusted-read](hooks/untrusted-read-guard.md) hook.
 
 Back to the [kit map](index.md#the-kits) or [why Checkwright](methodology.md).

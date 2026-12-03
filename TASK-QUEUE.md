@@ -16,16 +16,6 @@
 
 ## New Features
 
-### untrusted-read-tree-free
-
-[spec: SPEC-untrusted-read-tree-free.md]
-
-`untrusted-read-guard` (guard-kit/SPEC.md §Untrusted downloads) is tree-bound: its roots default to `~/`-led paths, which the tree-free path rule refuses, so a session outside a repository gets no Read or Grep block on a download.
-
-**Deliverable:** design-pending, a feature: resolve `~/` against `HOME` under the mark, then mark the row tree-free. Verdict it moves: a tree-free Read or Grep of a download goes from no block to block.
-
-**Cost while deferred:** user-scope sessions read downloads unchecked. About a quarter of a build session, inferred. Filed 2026-12-03 by message-shape-pass' close from an inbox bullet of its build. Not fixed at the drain: it moves a guard verdict, which a close files and never lands. Owner lookup: `untrusted-read-guard`, `tree-free` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The harness-integration arm.
-
 ### liveness-reader-template
 
 [spec: SPEC-liveness-reader-template.md] [recurrence: 2026-12-03]
@@ -1045,4 +1035,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - validate-red-entry-stamp
 - heredoc-data-bundle-read
 - powershell-untrusted-read
+- untrusted-read-tree-free
 

@@ -153,14 +153,14 @@ pub const HOOKS: &[Row] = &[
             binding::TOOL_MONITOR,
         ],
     ),
-    // spec: gate-sdk/SPEC.md §The harness-integration arm — tree-bound: its roots default `~/`-led,
-    // and it reads the project knob file its shell half reads
+    // spec: guard-kit/SPEC.md §Untrusted downloads — tree-free: the payload and its roots, a `~/`-led
+    // root resolved against the home
     (
         "untrusted-read-guard",
         untrusted_read::run,
         crate::guard::untrusted::KNOBS,
         "guard-kit",
-        false,
+        true,
         binding::EVENT_BEFORE_TOOL_CALL,
         &[binding::TOOL_READ, binding::TOOL_GREP, binding::TOOL_GLOB],
     ),
@@ -560,6 +560,7 @@ pub fn knob_reads(member: &str) -> Result<(), String> {
         "wakeup-guard" => wakeup::record_target().map(drop),
         "agent-budget-guard" => verdict::config_fault().map_or(Ok(()), Err),
         "agent-dispatch-guard" => dispatch::tier_inputs().map(drop),
+        "untrusted-read-guard" => untrusted_read::inputs().map(drop),
         other => panic!("tree-free member {} names no knob read in this function", other),
     }
 }
@@ -789,19 +790,26 @@ mod tests {
         assert_eq!(decline("m", "r", None), 0);
     }
 
-    // spec: gate-sdk/SPEC.md §The harness-integration arm — every row weighed: five members read
-    // nothing a repository holds, and five read the tree, each row's comment saying why
+    // spec: gate-sdk/SPEC.md §The harness-integration arm — every row weighed: six members read
+    // nothing a repository holds, and four read the tree, each row's comment saying why
     #[test]
-    fn five_members_are_tree_free_and_five_read_the_tree() {
+    fn six_members_are_tree_free_and_four_read_the_tree() {
         let mut free = tree_free_members();
         free.sort_unstable();
         assert_eq!(
             free,
-            ["agent-budget-guard", "agent-dispatch-guard", "escalation-guard", "subagent-stop-liveness", "wakeup-guard"]
+            [
+                "agent-budget-guard",
+                "agent-dispatch-guard",
+                "escalation-guard",
+                "subagent-stop-liveness",
+                "untrusted-read-guard",
+                "wakeup-guard"
+            ]
         );
         let mut bound: Vec<&str> = HOOKS.iter().filter(|r| !r.4).map(|r| r.0).collect();
         bound.sort_unstable();
-        assert_eq!(bound, ["session-context", "shell-guard", "tool-guard", "untrusted-read-guard", "workflow-state-guard"]);
+        assert_eq!(bound, ["session-context", "shell-guard", "tool-guard", "workflow-state-guard"]);
     }
 
     // spec: gate-sdk/SPEC.md §The harness-integration arm — a before-tool-call row names the tools it

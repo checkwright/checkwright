@@ -2,22 +2,52 @@
 // search and glob tools to the bundle path predicate the shell rule reads.
 use crate::exit;
 use crate::guard::prior_art::Anchors;
-use crate::guard::untrusted::{message, Bundles, Config, Hit};
+use crate::guard::untrusted::{message, Bundles, Config, Hit, ROOTS};
 use crate::hook::binding::{SEARCH_PATH, SEARCH_PATTERN, TOOL_INPUT, WORKING_DIR, WRITTEN_PATH};
 use crate::hook::{self, Payload};
+use crate::sessions::HOME_VAR;
 use crate::walk;
 use serde_json::Value;
 
 const NAME: &str = "untrusted-read-guard";
 
+fn home() -> Option<String> {
+    std::env::var(HOME_VAR).ok().filter(|h| !h.is_empty())
+}
+
+// spec: guard-kit/SPEC.md §Untrusted downloads — the knobs as the run takes them; under the
+// tree-free mark a `~/`-led root resolves against the home and every root is then held to the
+// mark's absolute rule, an unset home the fault.
+pub fn inputs() -> Result<Config, String> {
+    let cfg = Config::load().map_err(|e| format!("{}. Repair the knob file", e))?;
+    if hook::tree_free() {
+        let home = home();
+        for r in &cfg.roots {
+            marked_root(r, home.as_deref())?;
+        }
+    }
+    Ok(cfg)
+}
+
+fn marked_root(root: &str, home: Option<&str>) -> Result<(), String> {
+    let Some(rest) = root.strip_prefix("~/") else { return hook::tree_free_path(ROOTS, root) };
+    let Some(h) = home else {
+        return Err(format!(
+            "{} is '{}', and {} is unset, so the root names no directory — set {} or make the root absolute",
+            ROOTS, root, HOME_VAR, HOME_VAR
+        ));
+    };
+    hook::tree_free_path(ROOTS, &format!("{}/{}", h, rest))
+}
+
 pub fn run(payload: &Payload) -> i32 {
     let Some(p) = payload.value() else { return 0 };
-    let cfg = match Config::load() {
+    let cfg = match inputs() {
         Ok(c) => c,
         Err(e) => return refused(&e, payload),
     };
     let top = walk::cwd().unwrap_or_default();
-    let home = std::env::var(crate::sessions::HOME_VAR).ok();
+    let home = home();
     let cwd = p.get(WORKING_DIR).and_then(Value::as_str).filter(|c| walk::path_root(c).is_some()).unwrap_or(&top);
     let b = Bundles::new(&cfg, &Anchors { home: home.as_deref(), top: &top, cwd });
     if b.off() {
@@ -48,7 +78,7 @@ fn hit(b: &Bundles, input: Option<&Value>, cwd: &str) -> Option<Hit> {
 fn refused(e: &str, payload: &Payload) -> i32 {
     hook::decline(
         NAME,
-        &format!("guard-kit could not read its untrusted-download knobs, so this read was not checked — {}. Repair the knob file", e),
+        &format!("guard-kit could not use its untrusted-download knobs, so this read was not checked — {}", e),
         payload.value(),
     )
 }
@@ -74,6 +104,37 @@ mod tests {
         assert!(judged(serde_json::json!({"pattern": "x"}), "/hm/u/Downloads/b"));
         assert!(!judged(serde_json::json!({"file_path": "/repo/a.json"}), "/repo"));
         assert!(!judged(serde_json::json!({"pattern": "Downloads/*"}), "/repo"));
+    }
+
+    // spec: guard-kit/SPEC.md §Untrusted downloads — under the tree-free mark a `~/` root resolves
+    // against the home, and a relative root or an unset home is a fault naming the knob
+    #[test]
+    fn a_root_under_the_mark_resolves_against_the_home_or_faults() {
+        let home = if cfg!(windows) { "C:/hm/u" } else { "/hm/u" };
+        let m = crate::hook::Marked::new("untrusted-roots", Some(&format!("{}[] = drop\n", ROOTS)));
+        let resolved = marked_root("~/Downloads", Some(home));
+        let unset = marked_root("~/Downloads", None);
+        let relative = inputs().map(drop);
+        drop(m);
+        assert_eq!(resolved, Ok(()));
+        let e = unset.expect_err("an unset home under the mark");
+        assert!(e.contains("GUARD_KIT_UNTRUSTED_ROOTS is '~/Downloads'") && e.contains("is unset"), "{}", e);
+        let e = relative.expect_err("a relative root under the mark");
+        assert!(e.contains("GUARD_KIT_UNTRUSTED_ROOTS is 'drop'") && e.contains("absolute paths only"), "{}", e);
+    }
+
+    // spec: guard-kit/SPEC.md §Untrusted downloads — with no repository and its own knob file the
+    // member blocks a read under an absolute root
+    #[test]
+    fn a_tree_free_read_under_a_root_is_blocked() {
+        let root = std::env::temp_dir().join("checkwright-untrusted-tf").display().to_string();
+        let knobs = format!("{}[] = {}\n", ROOTS, root);
+        let input = serde_json::json!({"tool_name": "Read", "tool_input": {"file_path": format!("{}/a.json", root)}});
+        let payload = Payload { bytes: Vec::new(), value: Some(input) };
+        let m = crate::hook::Marked::new("untrusted-tf", Some(&knobs));
+        let rc = run(&payload);
+        drop(m);
+        assert_eq!(rc, exit::HOOK_BLOCK);
     }
 
     // spec: guard-kit/SPEC.md §Untrusted downloads — a call with no parseable payload exits 0 before
