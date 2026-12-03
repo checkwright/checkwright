@@ -1020,19 +1020,3 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 ## Done
 
-- commit-subject-width-only
-- commit-trailer-block-ban
-- commit-msg-historyless-records
-- msg-patterns-exceptions-scopes
-- check-text-shape-arm
-- tree-terms-prune-by-path
-- walk-non-utf8-pruned-find
-- action-pinning-tab-comment
-- runner-stall-bound
-- guard-running-binary-overwrite
-- task-economics-exit-contract
-- stage-map-unknown-refusal
-- guard-untrusted-download-reads
-- guard-grep-binary-count-advise
-- upgrade-impact-preview
-
