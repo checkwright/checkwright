@@ -9,3 +9,4 @@ adopter-edges-pass spec a425ed10 2026-12-03 8f3d3ef89
 adopter-edges-pass align aa114a5d 2026-12-03 1b950731b
 adopter-edges-pass build a2f0cebf 2026-12-03 0e95dd556
 adopter-edges-pass build aee5f962 2026-12-03 fed8f1be4
+adopter-edges-pass build a30c7ec3 2026-12-03 f31c65980
