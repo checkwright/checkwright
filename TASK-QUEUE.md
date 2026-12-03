@@ -1,6 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: message-shape-pass
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
 
@@ -391,6 +391,38 @@ Banning trailers needs each key listed as an anchored pattern, so `Reviewed-by: 
 **Inferred, not run:** a historyless tree reads clean — `--run --only check-commit-msg` in a tree with no history, the knob naming a message with a banned pattern.
 
 **Cost while deferred:** a host that exports trees before gating them checks no message. About half a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `historyless`, `history-less`, `message records` in this file and the disposed-findings record, [fixture-suites-never-run-history-less](#fixture-suites-never-run-history-less) (distinct, above); owner gate-sdk/SPEC.md §check-commit-msg.
+
+### upgrade-impact-preview
+
+[cost: event/low] [surface: installer]
+
+An adopter reading a release note hand-checks each bullet against its own `gates.list` and knobs: `update --dry-run` prints the file plan only, and `--upgrade-smoke` runs from a source clone only. Adopter-asked.
+
+**Deliverable:** feature: an arm taking a target version that prints only the changes reaching this consumer, each `red-until-fixed` or `silent` with its fix line, exiting non-zero on any `red-until-fixed`. The red half by oracle: the target's battery over the consumer tree in a scratch worktree, its location consumer-chosen (weigh `GATE_SDK_TMP_DIR` as the default over system temp), removed on exit, its path printed on failure. The silent half: the note's declaration-bearing bullets filtered by the registered gates, set knobs and glob values, read off their lead tokens (§The upgrade contract's role table). Acceptance: the v0.65.0 note over a consumer registering no substrate-parity gate, image pinning off, no leading-slash glob and doctrine-kit vendored prints only `check-doctrine-registration` as `red-until-fixed`.
+
+**Cost while deferred:** each adopter upgrade pays a hand reconciliation of the note. One spec and one build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask, promoted from the gap inbox at the next scope. Owner lookup: `upgrade-impact`, `impact preview`, `update --dry-run` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract.
+
+### action-pinning-tab-comment
+
+[cost: event/low] [surface: gate-sdk]
+
+`uncommented()` in native/src/gates/action_pinning.rs splits only on ` #`, so `container: { image: node:20 }` followed by a tab and `# runtime` keeps its comment, `flow_image()` cannot strip the closing brace, and the unpinned image yields no finding under `GATE_SDK_IMAGE_PINNING=on`, against gate-sdk/SPEC.md §check-action-pinning's "a trailing comment falls away from either". Distinct from the landed flow-mapping trailing-comment fix, which handled the space spelling only.
+
+**Deliverable:** debt: a comment after any whitespace falls away, with a tab-spelled bad case.
+
+**Inferred, not run:** the miss — a workflow carrying that line with the knob on, then `--run --only check-action-pinning`.
+
+**Cost while deferred:** a tab-commented unpinned image passes. A tenth of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a second-vendor review finding, source-verified by this scope reading the function. Owner lookup: `uncommented`, `flow_image` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-action-pinning.
+
+### task-economics-exit-contract
+
+[cost: event/low] [surface: drift-kit]
+
+`--task-economics` exits non-zero beyond its usage error: a failed log write is a tool fault at exit 3 and a knob-resolution failure exits 2 with valid argv (native/src/emit/task_economics.rs), while drift-kit/SPEC.md §The task-economics arm calls the usage error the arm's one non-zero exit.
+
+**Deliverable:** debt: the SPEC states the write fault at exit 3 and the knob fault at exit 2, as §The statistics view states its write fault, rather than the arm degrading a fault to a pass.
+
+**Cost while deferred:** a caller reading the SPEC treats exit 3 as impossible. A tenth of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a second-vendor review finding, source-verified by this scope reading the SPEC sentence. Owner lookup: `task-economics`, `one non-zero exit` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
 
 ## Icebox
 

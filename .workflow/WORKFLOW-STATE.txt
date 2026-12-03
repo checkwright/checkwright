@@ -4,4 +4,4 @@
 
 ---
 
-— scope a3ab999f 2026-12-03 9ceac825d
+message-shape-pass scope a3ab999f 2026-12-03 9ceac825d
