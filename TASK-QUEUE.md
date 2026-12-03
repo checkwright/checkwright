@@ -1,16 +1,8 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: adopter-retire-pass
+## Iteration: —
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
-
-  **Set record**
-
-  **The unit set (2026-12-02, scope, lead decision under the operator's standing direction of one big set released once per iteration, not a ruling):** 30 units, the adopter asks first with their same-surface rides, one release. Eleven debts are promoted here; spec authors and promotes the nineteen features: `binary-strings-floor-policy`, `tree-terms-range-mode`, `action-runs-image-pinning`, `image-pinning-config-ref`, `commit-width-every-line`, `runner-member-env-prefix-strip`, `verdict-key-knob-files`, `hook-registryless-knob`, `release-changelog-in-payload`, `guard-consumer-rules-non-shell`, `brief-payload-reader`, `canon-glob-absolute-paths`, `evidence-baseline-out-of-tree`, `stage-economics-task-key-join`, `run-validate-reuse-age-knob`, `kit-adopt-arms` (the roster of kits owing an arm, each arm filed as its own deferred entry), `adopter-practices-file-pattern` (a template and a pointer clause under the adopt-arm contract), `backlog-per-item-verdict` (the rule text only) and `doctrine-reference-mode`. `backlog-verdict-plan-gate` and `peer-request-wire-negotiation` stay deferred, the latter raised with the adopter by the lead outside this set.
-
-  **The build order (2026-12-02, lead decision):** each batch lands test- and doc-complete, so a budget pause between batches leaves a releasable prefix; spec authors in the same order. 1, gate-sdk gates: `binary-strings-floor-policy`, `tree-terms-range-mode`, `action-runs-image-pinning`, `image-pinning-config-ref`, `action-pinning-flow-comment`, `commit-width-every-line`. 2, runner: `runner-member-env-prefix-strip`, `verdict-key-knob-files`, `hook-registryless-knob`. 3, installer: `installer-seed-requires-keying`, `installer-seed-path-normalize`, `init-agent-file-parent-dir`, `untracked-binary-overlay`, `smoke-summary-derived`, `release-changelog-in-payload`. 4, guard and delegation: `guard-consumer-rules-non-shell` with `brief-payload-reader`, `adopt-install-all-or-nothing`, then `delegation-clause-dogfood`. 5, walk: `glob-walk-non-utf8-names`, then `canon-glob-absolute-paths`. 6, evidence and drift: `evidence-baseline-out-of-tree`, `stage-economics-task-key-join`, `evidence-schema-strictness`, `run-validate-reuse-age-knob`. 7, companion: `openspec-pin-major`. 8, adoption and doctrine: `kit-adopt-arms`, `adopter-practices-file-pattern`, `backlog-per-item-verdict`. 9, last: `doctrine-reference-mode`, settled at spec or demoted to deferred with its grounds recorded here.
-
-  **The pushes (2026-12-02, scope, inside the budget):** push need 2 against 2. One build-end push serves `untracked-binary-overlay` and `init-agent-file-parent-dir`, which the hosted Windows leg runs first, `runner-member-env-prefix-strip` on the hosted platform legs, and `openspec-pin-major`, whose oracle is the `companion-toolkits` job; validate reads its run, and the v0.64.0 post-tag drain rides it. Then the closing push.
 
 ---
 

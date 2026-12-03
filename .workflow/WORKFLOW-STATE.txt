@@ -4,20 +4,4 @@
 
 ---
 
-adopter-retire-pass scope a6a5b64f 2026-12-02 ac59525f2
-adopter-retire-pass spec a5401129 2026-12-02 0f16fc7c0
-adopter-retire-pass spec a81b7cb6 2026-12-02 0906133d7
-adopter-retire-pass align a5ee5984 2026-12-02 989d0d6be
-adopter-retire-pass build a4dfc580 2026-12-02 8dd13a59e
-adopter-retire-pass build ad5607a8 2026-12-02 52570854c
-adopter-retire-pass build aa307187 2026-12-02 c0e8ef31c
-adopter-retire-pass build a4de32e7 2026-12-02 5e87196bb
-adopter-retire-pass build ab89df81 2026-12-02 dc070572c
-adopter-retire-pass build ade609e8 2026-12-03 592bfc1fb
-adopter-retire-pass build ae0933a4 2026-12-03 ffc54be98
-adopter-retire-pass build ae714fe4 2026-12-03 4484a9b72
-adopter-retire-pass build abf649c5 2026-12-03 28eb25b57
-adopter-retire-pass build aa375e5a 2026-12-03 d2fee467e
-adopter-retire-pass build a3dfcbcd 2026-12-03 c9752085c
-adopter-retire-pass validate ac73eb06 2026-12-03 d52924016
-adopter-retire-pass close a30f3df8 2026-12-03 522f8cc18
+— scope a3ab999f 2026-12-03 9ceac825d
