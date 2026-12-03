@@ -4,11 +4,45 @@
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
 
+  **Set record**
+
+  **The unit set (2026-12-03, scope, lead decision under the standing grant of adopter-requested features, not a ruling):** 15 units, the adopter asks first, one release. Three debts are promoted here; spec authors and promotes the twelve features: `check-text-shape-arm`, `commit-msg-historyless-records`, `commit-subject-width-only`, `commit-trailer-block-ban`, `tree-terms-prune-by-path`, `upgrade-impact-preview`, `runner-stall-bound`, `msg-patterns-exceptions-scopes`, `guard-grep-binary-count-advise`, `guard-untrusted-download-reads`, `guard-running-binary-overwrite` and `stage-map-unknown-refusal`. Spec designs one `# rule:` attribute syntax for `check-text-shape-arm` and `msg-patterns-exceptions-scopes`, and rules whether check-text's per-id max length carries the width-only case. The acceptance cases on `check-text-shape-arm` (no repo, no knob files, a smoke outside a clone; the 272-char title refused) and `upgrade-impact-preview` (the scratch worktree) are adopter-confirmed.
+
+  **The build order (2026-12-03, lead decision):** each batch lands test- and doc-complete; spec authors in the same order. 1, message gates: `commit-subject-width-only`, `commit-trailer-block-ban`, `commit-msg-historyless-records`, then `msg-patterns-exceptions-scopes` and `check-text-shape-arm` on one grammar. 2, tree walk: `tree-terms-prune-by-path`, `walk-non-utf8-pruned-find`, `action-pinning-tab-comment`. 3, runner: `runner-stall-bound`. 4, guard: the three guard rules. 5, `upgrade-impact-preview`. 6, `task-economics-exit-contract`, `stage-map-unknown-refusal`.
+
+  **The pushes (2026-12-03, scope, inside the budget):** push need 2 against 2. One build-end push serves `runner-stall-bound`, and `guard-running-binary-overwrite` if spec makes its running-state detection per-host; then the closing push.
+
+  **The roadmap (2026-12-03, lead, status quo pending the operator's word, not a ruling):** `next` stays empty and `backlog-verdict-plan-gate` untagged; close re-asks, the guard trio the candidate `next` line if it defers.
+
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### walk-non-utf8-pruned-find
+
+The pruned find walk (`walk_pruned` in native/src/walk.rs, under `find_files`, `find_with_prune` and `find_link_entries_with_prune`) and `glob_entries`' `expand_entries` drop a directory entry whose name is not UTF-8 without a word, which gate-sdk/SPEC.md §The crate's crosser refuses by name at exit 3. Distinct from `glob-walk-non-utf8-names`, which brought the glob walk alone under the rule; these are the other walks the rule covers.
+
+**Deliverable:** debt: both walks refuse such a name at exit 3, the find walk judging its extension and name filters at byte level so an unread name is no refusal, with a case per walk.
+
+**Cost while deferred:** a whole-tree member, and `check-memory-off`'s expansion, pass a file they never read where its name is not UTF-8. About half a build session, inferred; every kit's fixture suite reruns. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its build; re-verified by reading both sites' `continue` and `if let Some` drops. Not fixed at the drain: the byte-level filter is a design call, not a mechanical fix. Owner lookup: `walk_pruned`, `expand_entries`, `non-utf8` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The crate's crosser.
+
+### action-pinning-tab-comment
+
+`uncommented()` in native/src/gates/action_pinning.rs splits only on ` #`, so `container: { image: node:20 }` followed by a tab and `# runtime` keeps its comment, `flow_image()` cannot strip the closing brace, and the unpinned image yields no finding under `GATE_SDK_IMAGE_PINNING=on`, against gate-sdk/SPEC.md §check-action-pinning's "a trailing comment falls away from either". Distinct from the landed flow-mapping trailing-comment fix, which handled the space spelling only.
+
+**Deliverable:** debt: a comment after any whitespace falls away, with a tab-spelled bad case.
+
+**Cost while deferred:** a tab-commented unpinned image passes. A tenth of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a second-vendor review finding; reproduced at the next scope, a scratch bad case holding a tab-commented `{ image: node:19 }` drawing no finding. Owner lookup: `uncommented`, `flow_image` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-action-pinning.
+
+### task-economics-exit-contract
+
+`--task-economics` exits non-zero beyond its usage error: a failed log write is a tool fault at exit 3 and a knob-resolution failure exits 2 with valid argv (native/src/emit/task_economics.rs), while drift-kit/SPEC.md §The task-economics arm calls the usage error the arm's one non-zero exit.
+
+**Deliverable:** debt: the SPEC states the write fault at exit 3 and the knob fault at exit 2, as §The statistics view states its write fault, rather than the arm degrading a fault to a pass (lead decision 2026-12-03, not a ruling).
+
+**Cost while deferred:** a caller reading the SPEC treats exit 3 as impossible. A tenth of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a second-vendor review finding, source-verified by this scope reading the SPEC sentence. Owner lookup: `task-economics`, `one non-zero exit` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
 
 ## Deferred
 
@@ -278,16 +312,6 @@ The producer-record half of the Background + notification, never poll rule (the 
 
 **Cost while deferred:** the two copies drift unseen. About a fifth of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its build; re-verified by listing the template's five clause headings. Not fixed at the drain: the clause adds a governed name. Owner lookup: `producer record`, `clauses.md` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §Operative residency.
 
-### walk-non-utf8-pruned-find
-
-[cost: event/low] [surface: native]
-
-The pruned find walk (`walk_pruned` in native/src/walk.rs, under `find_files`, `find_with_prune` and `find_link_entries_with_prune`) and `glob_entries`' `expand_entries` drop a directory entry whose name is not UTF-8 without a word, which gate-sdk/SPEC.md §The crate's crosser refuses by name at exit 3. Distinct from `glob-walk-non-utf8-names`, which brought the glob walk alone under the rule; these are the other walks the rule covers.
-
-**Deliverable:** debt: both walks refuse such a name at exit 3, the find walk judging its extension and name filters at byte level so an unread name is no refusal, with a case per walk.
-
-**Cost while deferred:** a whole-tree member, and `check-memory-off`'s expansion, pass a file they never read where its name is not UTF-8. About half a build session, inferred; every kit's fixture suite reruns. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its build; re-verified by reading both sites' `continue` and `if let Some` drops. Not fixed at the drain: the byte-level filter is a design call, not a mechanical fix. Owner lookup: `walk_pruned`, `expand_entries`, `non-utf8` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The crate's crosser.
-
 ### guard-grep-binary-count-advise
 
 [cost: event/low] [surface: guard-kit]
@@ -315,6 +339,8 @@ Host-side reads of untrusted downloads go unrefused: an agent parsed downloaded 
 `--run` hangs on a member whose output stops growing. Adopter-asked; repro: a member that sleeps without output.
 
 **Deliverable:** feature: a per-member stall bound, a knob naming N minutes of no log growth, after which the step is stopped and the run exits 3 naming it.
+
+**Push need (2026-12-03, inside the budget):** the build-end push, the hosted Windows leg being the first run of its member-stop path.
 
 **Cost while deferred:** a wedged member holds the battery, and the session waiting on it, until someone kills it. About half a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `stall`, `no log growth` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
 
@@ -401,28 +427,6 @@ An adopter reading a release note hand-checks each bullet against its own `gates
 **Deliverable:** feature: an arm taking a target version that prints only the changes reaching this consumer, each `red-until-fixed` or `silent` with its fix line, exiting non-zero on any `red-until-fixed`. The red half by oracle: the target's battery over the consumer tree in a scratch worktree, its location consumer-chosen (weigh `GATE_SDK_TMP_DIR` as the default over system temp), removed on exit, its path printed on failure. The silent half: the note's declaration-bearing bullets filtered by the registered gates, set knobs and glob values, read off their lead tokens (§The upgrade contract's role table). Acceptance: the v0.65.0 note over a consumer registering no substrate-parity gate, image pinning off, no leading-slash glob and doctrine-kit vendored prints only `check-doctrine-registration` as `red-until-fixed`.
 
 **Cost while deferred:** each adopter upgrade pays a hand reconciliation of the note. One spec and one build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask, promoted from the gap inbox at the next scope. Owner lookup: `upgrade-impact`, `impact preview`, `update --dry-run` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract.
-
-### action-pinning-tab-comment
-
-[cost: event/low] [surface: gate-sdk]
-
-`uncommented()` in native/src/gates/action_pinning.rs splits only on ` #`, so `container: { image: node:20 }` followed by a tab and `# runtime` keeps its comment, `flow_image()` cannot strip the closing brace, and the unpinned image yields no finding under `GATE_SDK_IMAGE_PINNING=on`, against gate-sdk/SPEC.md §check-action-pinning's "a trailing comment falls away from either". Distinct from the landed flow-mapping trailing-comment fix, which handled the space spelling only.
-
-**Deliverable:** debt: a comment after any whitespace falls away, with a tab-spelled bad case.
-
-**Inferred, not run:** the miss — a workflow carrying that line with the knob on, then `--run --only check-action-pinning`.
-
-**Cost while deferred:** a tab-commented unpinned image passes. A tenth of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a second-vendor review finding, source-verified by this scope reading the function. Owner lookup: `uncommented`, `flow_image` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-action-pinning.
-
-### task-economics-exit-contract
-
-[cost: event/low] [surface: drift-kit]
-
-`--task-economics` exits non-zero beyond its usage error: a failed log write is a tool fault at exit 3 and a knob-resolution failure exits 2 with valid argv (native/src/emit/task_economics.rs), while drift-kit/SPEC.md §The task-economics arm calls the usage error the arm's one non-zero exit.
-
-**Deliverable:** debt: the SPEC states the write fault at exit 3 and the knob fault at exit 2, as §The statistics view states its write fault, rather than the arm degrading a fault to a pass.
-
-**Cost while deferred:** a caller reading the SPEC treats exit 3 as impossible. A tenth of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a second-vendor review finding, source-verified by this scope reading the SPEC sentence. Owner lookup: `task-economics`, `one non-zero exit` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
 
 ## Icebox
 
