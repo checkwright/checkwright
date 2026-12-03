@@ -3,6 +3,8 @@
 # and blank lines are ignored. Copy to your gates dir as msg-patterns.list
 # (tracked, generic) and keep private term lists in msg-patterns.local.list
 # (gitignored). The pattern files this gate resolves are self-exempt.
+# Under a '# rule: <ID>' line, '# rule-except: <ERE>' excuses a match it spans
+# whole, and '# rule-scope: <glob>...' holds the id to the paths its globs match.
 
 # Absolute home paths — leak the local filesystem layout into a public surface.
 /(home|Users)/[A-Za-z0-9._-]+

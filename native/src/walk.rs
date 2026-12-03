@@ -553,10 +553,18 @@ pub fn toplevel_in(dir: &str) -> Result<String, String> {
     toplevel_args(Some(dir))?.ok_or_else(|| "not a git repository".to_string())
 }
 
+// spec: gate-sdk/SPEC.md §The crate's crosser — the working directory's path under the work tree's
+// root as git prints it, `/`-ended, empty at the root, which turns a listed path root-relative
+pub fn cwd_prefix() -> Result<String, String> {
+    let c = crate::proc::run(&programs::GIT, &["rev-parse", "--show-prefix"])?;
+    let out = c.stdout().ok_or_else(|| c.failure_report().unwrap_or_else(|| "git rev-parse --show-prefix failed".to_string()))?;
+    Ok(String::from_utf8_lossy(out).trim().to_string())
+}
+
 // spec: gate-sdk/SPEC.md §The crate's crosser — the producer's three refusals kept apart, for the
 // callers that report a dead `git` and a refused repository differently from a directory outside
 // a work tree
-pub fn toplevel_opt() -> Result<Option<String>, String> {
+pub fn toplevel_opt()-> Result<Option<String>, String> {
     toplevel_args(None)
 }
 

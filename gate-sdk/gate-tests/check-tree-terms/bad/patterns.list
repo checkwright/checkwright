@@ -8,3 +8,8 @@ claude\.com/claude-code
 # A rule id names every pattern after it; the ones above take the default id.
 # rule: HOME-PATH
 /(home|Users)/[A-Za-z0-9._-]+
+
+# An exception excuses the one synthetic placeholder, never a span beside it.
+# rule: SYNTHETIC-USER
+# rule-except: user-0000
+user-[0-9]{4}

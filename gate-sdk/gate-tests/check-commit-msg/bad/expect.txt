@@ -1,2 +1,3 @@
 matches a banned pattern
 GATE_SDK_MSG_PATTERN_FILES (+ the local list).
+msg.txt:8:It signed in as user-0000, then as user-4242.

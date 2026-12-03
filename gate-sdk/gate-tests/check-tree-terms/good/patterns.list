@@ -8,3 +8,13 @@ claude\.ai/
 # Account-identification class — a handle-shaped backticked token near an
 # account noun. Cite the role, never the account; a CLI name is not a handle.
 (^|[^A-Za-z])(accounts?|logins?|usernames?|handles?)[^A-Za-z`-][^`]{0,6}`([a-z]*[0-9A-Z][A-Za-z0-9_.-]*|[a-z]+[_.-][A-Za-z0-9_.-]*|[_.-]+[A-Za-z0-9][A-Za-z0-9_.-]*|[a-z]{6,})`|`([a-z]*[0-9A-Z][A-Za-z0-9_.-]*|[a-z]+[_.-][A-Za-z0-9_.-]*|[_.-]+[A-Za-z0-9][A-Za-z0-9_.-]*|[a-z]{6,})`[^A-Za-z`][^`]{0,6}(accounts?|logins?|usernames?|handles?)([^A-Za-z-]|$)
+
+# An exception excuses the one synthetic placeholder the shape would ban.
+# rule: SYNTHETIC-USER
+# rule-except: user-0000
+user-[0-9]{4}
+
+# A scoped id judges only markdown paths; its shape sits in a text file.
+# rule: DOC-ONLY
+# rule-scope: *.md
+draft-only wording

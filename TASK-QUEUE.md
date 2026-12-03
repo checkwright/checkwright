@@ -20,16 +20,6 @@
 
 ## New Features
 
-### msg-patterns-exceptions-scopes
-
-[spec: SPEC-rule-attributes.md]
-
-The msg-patterns lists are bare POSIX ERE, so an exception (a placeholder user, a synthetic UUID, an allowed org) cannot be expressed, and no pattern can be scoped to a file class such as markdown only. Adopter-asked; repro: a pattern banning a user-path shape that must allow one placeholder.
-
-**Deliverable:** feature: a per-rule-id exception list and a per-id file-class scope, read by both `check-commit-msg` and `check-tree-terms`.
-
-**Cost while deferred:** a consumer widens or drops a pattern to pass its placeholders. About one spec and one build batch, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `msg-patterns`, `exception`, `file class` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg.
-
 ### check-text-shape-arm
 
 [spec: SPEC-check-text.md]
@@ -1139,4 +1129,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - commit-subject-width-only
 - commit-trailer-block-ban
 - commit-msg-historyless-records
+- msg-patterns-exceptions-scopes
 

@@ -1,0 +1,2 @@
+The fixture signs in as user-0000, the placeholder its pattern excuses.
+This text file carries draft-only wording, which only a markdown path is judged for.

@@ -319,12 +319,6 @@ fn read_list(path: &str) -> Result<Option<Vec<(String, Ere)>>, Fault> {
     Ok(Some(out))
 }
 
-fn prefix() -> Result<String, Fault> {
-    let c = proc::run(&programs::GIT, &["rev-parse", "--show-prefix"]).map_err(Fault::tool)?;
-    let out = c.stdout().ok_or_else(|| Fault::tool(c.failure_report().unwrap_or_else(|| "git rev-parse --show-prefix failed".to_string())))?;
-    Ok(String::from_utf8_lossy(out).trim().to_string())
-}
-
 fn under(paths: Vec<String>, dir_top: &str) -> Vec<String> {
     paths.into_iter().map(|p| walk::rel_under(dir_top, &p).map_or_else(|| p.clone(), str::to_string)).collect()
 }
@@ -484,7 +478,7 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
     let top = walk::toplevel_opt()
         .map_err(Fault::tool)?
         .ok_or_else(|| Fault::refused("not a git repository — there is no working tree to read migrations from"))?;
-    let dir_top = format!("{}{}", prefix()?, dir);
+    let dir_top = format!("{}{}", walk::cwd_prefix().map_err(Fault::tool)?, dir);
     let work = files(&dir, working(&top, &dir_top)?)?;
 
     let (base, edited, drift, tip, refs, what, clash, skipped) = match against {

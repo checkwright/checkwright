@@ -1,0 +1,1 @@
+It signed in as user-0000, then as user-4242.

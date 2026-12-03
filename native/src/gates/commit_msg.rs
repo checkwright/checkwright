@@ -1,6 +1,6 @@
 // spec: gate-sdk/SPEC.md §check-commit-msg — the commit message matches no banned pattern, the
 // leak guard for the message surface the pre-commit hook never sees
-use crate::ere::Ere;
+use crate::deny_terms::{self, Rule};
 use crate::exit::{self, Fault};
 use crate::fresh;
 use crate::proc;
@@ -94,8 +94,9 @@ pub(super) fn read_range(gate: &str, label: &str, range: &str) -> Result<Vec<Com
 }
 
 // spec: gate-sdk/SPEC.md §check-commit-msg — the pattern set either mode judges by: positional
-// files win, else the knobs' resolution; `Err` carries the exit its diagnostic already printed
-fn load_patterns(positional: &[String]) -> Result<Vec<Ere>, i32> {
+// files win, else the knobs' resolution, each read under §The deny-term list's grammar with its
+// ids and attributes; `Err` carries the exit its diagnostic already printed
+fn load_patterns(positional: &[String]) -> Result<Vec<Rule>, i32> {
     let files: Vec<String> = if !positional.is_empty() {
         positional.to_vec()
     } else {
@@ -109,18 +110,26 @@ fn load_patterns(positional: &[String]) -> Result<Vec<Ere>, i32> {
         }
     };
 
-    let Some(patterns) = live_patterns(&files) else {
-        eprintln!(
-            "COMMIT-MSG: {}",
-            fresh::fail_closed("grep-patterns", Some(exit::INPUT))
-        );
-        return Err(exit::INPUT);
-    };
+    let mut attrs = deny_terms::Attrs::new();
+    let mut patterns = Vec::new();
+    for f in &files {
+        let Ok(bytes) = std::fs::read(f) else {
+            eprintln!("COMMIT-MSG: {}", fresh::fail_closed("grep-patterns", Some(exit::INPUT)));
+            return Err(exit::INPUT);
+        };
+        match deny_terms::parse_with(&String::from_utf8_lossy(&bytes), &deny_terms::PATTERNS, &mut attrs) {
+            Ok(p) => patterns.extend(p),
+            Err(bad) => {
+                eprintln!("check-commit-msg: {}", deny_terms::described(f, bad, &deny_terms::PATTERNS));
+                return Err(exit::REFUSED);
+            }
+        }
+    }
 
-    let mut compiled: Vec<Ere> = Vec::new();
-    for p in &patterns {
-        match Ere::compile(p) {
-            Ok(e) => compiled.push(e),
+    let mut compiled: Vec<Rule> = Vec::new();
+    for (p, id) in patterns {
+        match Rule::compile(&p, id, &attrs) {
+            Ok(r) => compiled.push(r),
             Err(e) => {
                 eprintln!("check-commit-msg: {}: {}", p, e);
                 eprintln!("COMMIT-MSG: {}", fresh::fail_closed("grep", Some(exit::REFUSED)));
@@ -131,13 +140,19 @@ fn load_patterns(positional: &[String]) -> Result<Vec<Ere>, i32> {
     Ok(compiled)
 }
 
-// spec: gate-sdk/SPEC.md §check-commit-msg — a range record: the commit, the line and the first
-// matching pattern's 1-based position, never the line's text
-fn range_hits(commits: &[Commit], compiled: &[Ere]) -> Vec<String> {
+// spec: gate-sdk/SPEC.md §check-commit-msg — whether a message line hits a pattern: an id scoped to
+// paths judges no message, and an excused span is no hit
+fn message_hit(rule: &Rule, line: &str) -> bool {
+    rule.reaches(None) && rule.hits(line)
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — a range record: the commit, the line and the 1-based
+// position of the first pattern with an unexcused span, never the line's text
+fn range_hits(commits: &[Commit], compiled: &[Rule]) -> Vec<String> {
     let mut hits = Vec::new();
     for c in commits {
         for (i, line) in fresh::file_lines(&c.message).iter().enumerate() {
-            if let Some(p) = compiled.iter().position(|re| re.is_match(line)) {
+            if let Some(p) = compiled.iter().position(|r| message_hit(r, line)) {
                 hits.push(format!("{}:{}: pattern {}", c.short, i + 1, p + 1));
             }
         }
@@ -252,7 +267,7 @@ fn run_records(file: &str, commits: &[Commit]) -> i32 {
 
 // spec: gate-sdk/SPEC.md §check-commit-msg — the range mode's judgment of a commit list, which
 // `source` names in its lines
-fn judge_commits(commits: &[Commit], source: &str, compiled: &[Ere]) -> i32 {
+fn judge_commits(commits: &[Commit], source: &str, compiled: &[Rule]) -> i32 {
     if compiled.is_empty() {
         println!(
             "COMMIT-MSG: clean (not applicable: 0 banned pattern(s) configured; {} commit message(s) unchecked)",
@@ -365,7 +380,7 @@ pub fn run(args: &[String]) -> i32 {
     let hits: Vec<String> = fresh::file_lines(&text)
         .iter()
         .enumerate()
-        .filter(|(_, line)| compiled.iter().any(|re| re.is_match(line)))
+        .filter(|(_, line)| compiled.iter().any(|r| message_hit(r, line)))
         .map(|(i, line)| format!("{}:{}:{}", msg, i + 1, line))
         .collect();
 
@@ -405,7 +420,8 @@ mod tests {
     // first matching pattern's position, and never carries the matched text
     #[test]
     fn a_range_record_names_commit_line_and_pattern_position_never_the_text() {
-        let compiled = vec![Ere::compile("alpha").unwrap(), Ere::compile("secret-[0-9]+").unwrap()];
+        let none = deny_terms::Attrs::new();
+        let compiled = vec![Rule::compile("alpha", None, &none).unwrap(), Rule::compile("secret-[0-9]+", None, &none).unwrap()];
         let commits = vec![
             Commit { short: "abc1234".into(), message: "feat: clean\n\nbody\n".into() },
             Commit { short: "def5678".into(), message: "fix: x\n\nleaks secret-42 here\nalpha secret-7\n".into() },
@@ -413,6 +429,35 @@ mod tests {
         let hits = range_hits(&commits, &compiled);
         assert_eq!(hits, vec!["def5678:3: pattern 2", "def5678:4: pattern 1"]);
         assert!(hits.iter().all(|h| !h.contains("secret")));
+    }
+
+    // spec: gate-sdk/SPEC.md §check-commit-msg — an excused span is no hit while an unexcused one
+    // beside it still is, and an id scoped to paths judges no message
+    #[test]
+    fn an_exception_excuses_a_whole_span_and_a_scoped_id_skips_the_message() {
+        let mut attrs = deny_terms::Attrs::new();
+        let text = "# rule: USER
+# rule-except: user-0
+# rule-except: user-[a-z]
+user-[a-z0-9]+
+# rule: DOC
+# rule-scope: *.md
+secret
+";
+        let parsed = deny_terms::parse_with(text, &deny_terms::PATTERNS, &mut attrs).unwrap();
+        let compiled: Vec<Rule> = parsed.into_iter().map(|(p, id)| Rule::compile(&p, id, &attrs).unwrap()).collect();
+        let commits = vec![Commit {
+            short: "abc1234".into(),
+            message: "fix: a
+
+user-0 and user-x
+user-0 beside user-77
+secret here
+user-01
+".into(),
+        }];
+        assert_eq!(range_hits(&commits, &compiled), vec!["abc1234:4: pattern 1", "abc1234:6: pattern 1"]);
+        assert!(compiled[1].reaches(Some("docs/a.md")) && !compiled[1].reaches(Some("a.txt")));
     }
 
     // spec: gate-sdk/SPEC.md §check-commit-msg — the range value is refused where absent or where
@@ -449,10 +494,10 @@ mod tests {
         let tpl = Path::new(env!("CARGO_MANIFEST_DIR")).join("../gate-sdk/templates/msg-patterns.list");
         let text = std::fs::read_to_string(&tpl)
             .unwrap_or_else(|e| panic!("cannot read {}: {}", tpl.display(), e));
-        let res: Vec<Ere> = text
+        let res: Vec<crate::ere::Ere> = text
             .lines()
             .filter(|l| fresh::live_line(l))
-            .map(|p| Ere::compile(p).expect("a shipped pattern failed to compile"))
+            .map(|p| crate::ere::Ere::compile(p).expect("a shipped pattern failed to compile"))
             .collect();
         let hit = |s: &str| res.iter().any(|r| r.is_match(s));
         // spec: gate-sdk/SPEC.md §check-tree-terms — the leaking shape is composed rather than

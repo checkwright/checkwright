@@ -1,6 +1,6 @@
 # SPEC amendment: check-text
 
-Pairs `check-text-shape-arm`. No arm judges arbitrary text against a shape list, so a caller outside any checkout has nothing to run. The cases are a pull-request title checked by a host, or a body checked before it is posted. This amendment adds `check-text`, a gate subcommand. It judges one text against the shapes one id names in a list file, plus that id's maximum length and its allowed-uppercase terms. It needs no repository and no knob file. The list uses gate-sdk/SPEC-rule-attributes.md's `# rule:` attribute syntax, so the two features share one grammar.
+Pairs `check-text-shape-arm`. No arm judges arbitrary text against a shape list, so a caller outside any checkout has nothing to run. The cases are a pull-request title checked by a host, or a body checked before it is posted. This amendment adds `check-text`, a gate subcommand. It judges one text against the shapes one id names in a list file, plus that id's maximum length and its allowed-uppercase terms. It needs no repository and no knob file. The list uses gate-sdk/SPEC.md §The deny-term list's `# rule:` attribute syntax, so the two features share one grammar.
 
 **What the tree does today**, each bullet with the probe that settled it:
 
@@ -19,7 +19,7 @@ Pairs `check-text-shape-arm`. No arm judges arbitrary text against a shape list,
 >
 > **The form is `check-text --shapes <file> --id <id> [<text-file>]`.** The text is the file when one is named and stdin otherwise, with one trailing line feed removed, and a carriage return before it, so `echo "$title" |` hands the title as typed. The gate reads no knob, no registry and no repository, so it runs in any directory with only the list it is given. A no-argument run is a clean skip, `(not applicable: no shape list named)`. That is how the battery calls a registered member, and why this repo declares it `# unregistered:`.
 >
-> **The shape list is its own file, in §The deny-term list's grammar with the attribute syntax.** A `# rule: <id>` line opens an id, and each live line after it is one shape, a POSIX ERE. Two attributes serve this reader: `# rule-max: <n>`, a positive integer and single-valued, so a second `# rule-max:` under one id is a malformed list (gate-sdk/SPEC-rule-attributes.md), and `# rule-upper: <term>…`, whitespace-separated terms and list-valued. The ids follow a wider grammar here, `[A-Za-z][A-Za-z0-9_-]*`, since an id here is an argument a caller types, never a finding class. A shape before the first `# rule:` line is malformed, since no caller can name it.
+> **The shape list is its own file, in §The deny-term list's grammar with the attribute syntax.** A `# rule: <id>` line opens an id, and each live line after it is one shape, a POSIX ERE. Two attributes serve this reader: `# rule-max: <n>`, a positive integer and single-valued, so a second `# rule-max:` under one id is a malformed list (§The deny-term list), and `# rule-upper: <term>…`, whitespace-separated terms and list-valued. The ids follow a wider grammar here, `[A-Za-z][A-Za-z0-9_-]*`, since an id here is an argument a caller types, never a finding class. A shape before the first `# rule:` line is malformed, since no caller can name it.
 >
 > **The judgment.** For the id named:
 >

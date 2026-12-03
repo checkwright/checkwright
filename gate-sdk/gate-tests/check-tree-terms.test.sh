@@ -109,6 +109,21 @@ expect malformed-rule-id 2 'badrule.list:2:' "$rc" "$out"
 if grep -qF 'not-upper' <<<"$out"; then
     echo "  FAIL [malformed-rule-id]: the refusal must not print the id -- $out"; fails=$((fails + 1))
 fi
+
+# --- an attribute line before any '# rule:' line, and one whose key the pattern
+# files do not take, are each refused at 2 by file and line, the value unprinted.
+printf '# rule-except: orphan-value\na-pattern\n' > "$SANDBOX/repo/orphan.list"
+out="$( cd "$SANDBOX/repo" && gate_run check-tree-terms "$CHECKS" . orphan.list 2>&1 )"; rc=$?
+expect attribute-before-rule 2 'orphan.list:1:' "$rc" "$out"
+if grep -qF 'orphan-value' <<<"$out"; then
+    echo "  FAIL [attribute-before-rule]: the refusal must not print the value -- $out"; fails=$((fails + 1))
+fi
+printf '# rule: KEYED\n# rule-max: unknown-value\na-pattern\n' > "$SANDBOX/repo/unknown.list"
+out="$( cd "$SANDBOX/repo" && gate_run check-tree-terms "$CHECKS" . unknown.list 2>&1 )"; rc=$?
+expect unknown-attribute-key 2 'unknown.list:2:' "$rc" "$out"
+if grep -qF 'unknown-value' <<<"$out"; then
+    echo "  FAIL [unknown-attribute-key]: the refusal must not print the value -- $out"; fails=$((fails + 1))
+fi
 mkdir -p "$SANDBOX/repo/terms-dir.list"
 out="$( cd "$SANDBOX/repo" \
     && gate_env GATE_SDK_DENY_TERMS="$SANDBOX/repo/terms-dir.list" \
@@ -130,6 +145,7 @@ want="$(printf '%s\n' \
     'tree/multi.txt:1: [HOME-PATH]' \
     'tree/multi.txt:3: [HOME-PATH]' \
     'tree/multi.txt:4: [HOME-PATH]' \
+    'tree/placeholders.txt:1: [SYNTHETIC-USER]' \
     'tree/second-leak.txt:2: [TEXT-DENIED]' \
     'tree/terms.txt:1: [CODENAME]' \
     'tree/terms.txt:1: [HOME-PATH]' \
@@ -147,8 +163,8 @@ if [[ "$fails" -gt 0 ]]; then
     exit 1
 fi
 if [[ "$link_arm" == run ]]; then
-    echo "check-tree-terms.test.sh: clean (the arms a case dir cannot reach or may not ship: a non-repository cwd, the env-knob resolution path through a missing required pattern file, an empty pattern set leaving the tree unchecked, a banned shape inside a tracked binary yielding a path-only record, a tracked dangling symlink skipped rather than scanned, a malformed rule id refused without printing it, a deny-term list that is no regular file, and the bad pair's record order — 11 assertions over 8 cases)"
+    echo "check-tree-terms.test.sh: clean (the arms a case dir cannot reach or may not ship: a non-repository cwd, the env-knob resolution path through a missing required pattern file, an empty pattern set leaving the tree unchecked, a banned shape inside a tracked binary yielding a path-only record, a tracked dangling symlink skipped rather than scanned, a malformed rule id, an attribute line before any rule and an unknown attribute key each refused without printing it, a deny-term list that is no regular file, and the bad pair's record order — 15 assertions over 10 cases)"
 else
-    echo "check-tree-terms.test.sh: clean (the arms a case dir cannot reach: a non-repository cwd, the env-knob resolution path through a missing required pattern file, an empty pattern set leaving the tree unchecked, a banned shape inside a tracked binary yielding a path-only record, a malformed rule id refused without printing it, a deny-term list that is no regular file, and the bad pair's record order — 9 assertions over 7 cases; the dangling-symlink arm declared a skip above, this host refusing ln -s)"
+    echo "check-tree-terms.test.sh: clean (the arms a case dir cannot reach: a non-repository cwd, the env-knob resolution path through a missing required pattern file, an empty pattern set leaving the tree unchecked, a banned shape inside a tracked binary yielding a path-only record, a malformed rule id, an attribute line before any rule and an unknown attribute key each refused without printing it, a deny-term list that is no regular file, and the bad pair's record order — 13 assertions over 9 cases; the dangling-symlink arm declared a skip above, this host refusing ln -s)"
 fi
 exit 0

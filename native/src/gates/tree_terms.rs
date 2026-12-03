@@ -1,9 +1,8 @@
 // spec: gate-sdk/SPEC.md §check-tree-terms — no tracked file matches the banned-pattern set (the
 // tracked-files half of the leak guard; the pattern files and their templates are self-exempt)
-use crate::ere::Ere;
 use crate::exit::{self, Fault};
 use crate::fresh;
-use crate::deny_terms::{self, Entry};
+use crate::deny_terms::{self, Attrs, Entry, Rule, PATTERNS};
 use crate::gates::commit_msg::{self, resolve_files, RANGE_FLAG};
 use crate::knobs::gate_sdk::{MSG_PATTERN_FILE, STRINGS_SHAPES_FILE};
 use crate::proc;
@@ -32,11 +31,6 @@ pub fn run(args: &[String]) -> i32 {
 // spec: gate-sdk/SPEC.md §check-tree-terms — the id a hit takes when no `# rule:` line names one
 const DEFAULT_ID: &str = "TEXT-DENIED";
 
-struct Pattern {
-    re: Ere,
-    id: Option<String>,
-}
-
 // spec: gate-sdk/SPEC.md §The deny-term list — a term hits where it occurs with no ASCII letter or
 // digit on either side, ASCII case folded
 fn word_hit(line: &[u8], term: &[u8]) -> bool {
@@ -50,10 +44,11 @@ fn word_hit(line: &[u8], term: &[u8]) -> bool {
     })
 }
 
-// spec: gate-sdk/SPEC.md §check-tree-terms — every distinct id hitting one line, ordered
-fn line_ids<'a>(line: &str, patterns: &'a [Pattern], terms: &'a [Entry]) -> BTreeSet<&'a str> {
+// spec: gate-sdk/SPEC.md §check-tree-terms — every distinct id hitting one line, ordered, among
+// the patterns whose id judges the line's path
+fn line_ids<'a>(line: &str, patterns: &[&'a Rule], terms: &'a [Entry]) -> BTreeSet<&'a str> {
     let mut ids = BTreeSet::new();
-    for p in patterns.iter().filter(|p| p.re.is_match(line)) {
+    for p in patterns.iter().filter(|p| p.hits(line)) {
         ids.insert(p.id.as_deref().unwrap_or(DEFAULT_ID));
     }
     for t in terms.iter().filter(|t| word_hit(line.as_bytes(), t.text.as_bytes())) {
@@ -62,10 +57,13 @@ fn line_ids<'a>(line: &str, patterns: &'a [Pattern], terms: &'a [Entry]) -> BTre
     ids
 }
 
+type Line = (String, Option<String>);
+
 // spec: gate-sdk/SPEC.md §check-tree-terms — each resolved pattern file's live lines with the
-// `# rule:` id in force above each, under §The deny-term list's grammar
-fn read_patterns(files: &[String]) -> Result<Vec<(String, Option<String>)>, Fault> {
+// `# rule:` id in force above each, and every id's attributes, under §The deny-term list's grammar
+fn read_patterns(files: &[String]) -> Result<(Vec<Line>, Attrs), Fault> {
     let mut out = Vec::new();
+    let mut attrs = Attrs::new();
     for f in files {
         let bytes = std::fs::read(f).map_err(|e| {
             let fault = Fault::reading(f, format!("check-tree-terms: cannot read the pattern file {}: {}", f, e));
@@ -73,9 +71,10 @@ fn read_patterns(files: &[String]) -> Result<Vec<(String, Option<String>)>, Faul
             Fault { message: format!("{}\nTREE-TERMS: {}", fault.message, closed), ..fault }
         })?;
         let text = String::from_utf8_lossy(&bytes).into_owned();
-        out.extend(deny_terms::parse(&text).map_err(|line| deny_terms::malformed(f, line).prefixed("check-tree-terms"))?);
+        let parsed = deny_terms::parse_with(&text, &PATTERNS, &mut attrs);
+        out.extend(parsed.map_err(|bad| deny_terms::malformed(f, bad, &PATTERNS).prefixed("check-tree-terms"))?);
     }
-    Ok(out)
+    Ok((out, attrs))
 }
 
 // spec: gate-sdk/SPEC.md §check-tree-terms — the tracked set is the subject, so a non-repo cwd is
@@ -92,21 +91,30 @@ fn require_repo() -> Result<(), Fault> {
 // spec: gate-sdk/SPEC.md §check-tree-terms — what both modes judge by: the set compiled once for
 // the run, and the per-path filter both share
 struct Set {
-    compiled: Vec<Pattern>,
+    compiled: Vec<Rule>,
     terms: Vec<Entry>,
     exempt: Vec<String>,
     prune: Vec<String>,
+    prefix: String,
 }
 
 impl Set {
-    fn skips(&self, path: &str) -> bool {
-        walk::path_pruned(path, &self.prune) || self.exempt.iter().any(|e| e == path)
+    // spec: gate-sdk/SPEC.md §check-tree-terms — the patterns judging a path: none where a prune
+    // dir or the self-exempt paths skip it, else those whose id's scope reaches it, a scope's
+    // globs matching the path made relative to the repository root
+    fn judging(&self, path: &str) -> Option<Vec<&Rule>> {
+        if walk::path_pruned(path, &self.prune) || self.exempt.iter().any(|e| e == path) {
+            return None;
+        }
+        let rooted = format!("{}{}", self.prefix, path);
+        Some(self.compiled.iter().filter(|r| r.reaches(Some(&rooted))).collect())
     }
 }
 
 // spec: gate-sdk/SPEC.md §check-tree-terms — `None` is the empty set, which leaves the corpus
-// unchecked and clean
-fn prepare(positional: &[String]) -> Result<Option<Set>, Fault> {
+// unchecked and clean; `prefix` is the working directory under the root, which a tip listing's
+// paths are relative to and a patch's never are
+fn prepare(positional: &[String], prefix: String) -> Result<Option<Set>, Fault> {
     let files: Vec<String> = if !positional.is_empty() {
         positional.to_vec()
     } else {
@@ -123,7 +131,7 @@ fn prepare(positional: &[String]) -> Result<Option<Set>, Fault> {
         }
     };
 
-    let patterns = read_patterns(&files)?;
+    let (patterns, attrs) = read_patterns(&files)?;
     let term_files = deny_terms::files().map_err(|e| e.prefixed("check-tree-terms"))?;
     let terms = deny_terms::read(&term_files).map_err(|e| e.prefixed("check-tree-terms"))?;
 
@@ -136,10 +144,10 @@ fn prepare(positional: &[String]) -> Result<Option<Set>, Fault> {
     // spec: gate-sdk/SPEC.md §check-tree-terms — the GNU escape set is refused by name at
     // compile, which is exit 2: a pattern the compiled engine cannot honour must not read as a
     // tree with nothing in it
-    let mut compiled: Vec<Pattern> = Vec::new();
+    let mut compiled: Vec<Rule> = Vec::new();
     for (p, id) in &patterns {
-        match Ere::compile(p) {
-            Ok(re) => compiled.push(Pattern { re, id: id.clone() }),
+        match Rule::compile(p, id.clone(), &attrs) {
+            Ok(r) => compiled.push(r),
             Err(e) => {
                 eprintln!("check-tree-terms: {}: {}", p, e);
                 return Err(Fault::refused(format!(
@@ -164,17 +172,18 @@ fn prepare(positional: &[String]) -> Result<Option<Set>, Fault> {
         .map_err(|e| Fault::refused(format!("check-tree-terms: {}", e)))?;
 
     let prune = walk::prune_dirs().map_err(|e| Fault::refused(format!("check-tree-terms: {}", e)))?;
-    Ok(Some(Set { compiled, terms, exempt, prune }))
+    Ok(Some(Set { compiled, terms, exempt, prune, prefix }))
 }
 
 fn inner(args: &[String]) -> Result<i32, Fault> {
     let scanroot = fresh::positional(args, 0, ".").to_string();
     require_repo()?;
-    let Some(set) = prepare(args.get(1..).unwrap_or(&[]))? else {
+    let prefix = walk::cwd_prefix().map_err(|e| Fault::tool(format!("check-tree-terms: {}", e)))?;
+    let Some(set) = prepare(args.get(1..).unwrap_or(&[]), prefix)? else {
         println!("TREE-TERMS: clean (not applicable: 0 banned pattern(s) and 0 deny term(s) configured; tree unchecked)");
         return Ok(0);
     };
-    let (compiled, terms) = (&set.compiled, &set.terms);
+    let terms = &set.terms;
 
     let listing = crate::listing::tracked(None, &[&scanroot])
         .map_err(|e| Fault::tool(format!("check-tree-terms: {}", e.text())))?;
@@ -182,18 +191,18 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
     // spec: gate-sdk/SPEC.md §check-tree-terms — the cheap-filter-then-match split: the per-path
     // filter costs no process, and the pattern set is compiled once for the whole walk rather than
     // per file. A port recompiling per file is the regression the split exists to prevent.
-    let mut paths: Vec<&str> = Vec::new();
+    let mut paths: Vec<(&str, Vec<&Rule>)> = Vec::new();
     for path in listing.iter().map(String::as_str) {
-        if set.skips(path) {
+        let Some(rules) = set.judging(path) else {
             continue;
-        }
+        };
         if Path::new(path).is_file() {
-            paths.push(path);
+            paths.push((path, rules));
         }
     }
 
     let mut hits: Vec<String> = Vec::new();
-    for path in &paths {
+    for (path, rules) in &paths {
         let Ok(bytes) = std::fs::read(path) else {
             continue;
         };
@@ -203,7 +212,7 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
             // distinct id, and still reds
             let mut ids = BTreeSet::new();
             for line in fresh::file_lines(&text) {
-                ids.extend(line_ids(line, compiled, terms));
+                ids.extend(line_ids(line, rules, terms));
             }
             hits.extend(ids.into_iter().map(|id| format!("{}: [{}]", path, id)));
             continue;
@@ -211,7 +220,7 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
         // spec: gate-sdk/SPEC.md §check-tree-terms — one record per matching line per distinct id,
         // never the line itself, and two identical lines are two records
         for (i, line) in fresh::file_lines(&text).iter().enumerate() {
-            for id in line_ids(line, compiled, terms) {
+            for id in line_ids(line, rules, terms) {
                 hits.push(format!("{}:{}: [{}]", path, i + 1, id));
             }
         }
@@ -232,7 +241,7 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
         "TREE-TERMS: clean ({} tracked file(s) scanned under {}; none match the {} banned pattern(s) or {} deny term(s))",
         paths.len(),
         scanroot,
-        compiled.len(),
+        set.compiled.len(),
         terms.len()
     );
     Ok(0)
@@ -356,7 +365,7 @@ fn run_range(args: &[String]) -> Result<i32, Fault> {
         Ok(r) => r,
         Err(code) => return Ok(code),
     };
-    let set = prepare(&args[1..])?;
+    let set = prepare(&args[1..], String::new())?;
     let commits = match commit_msg::read_range(GATE, "TREE-TERMS", range) {
         Ok(c) => c,
         Err(code) => return Ok(code),
@@ -379,8 +388,11 @@ fn run_range(args: &[String]) -> Result<i32, Fault> {
         let patch = commit_patch(&c.short)?;
         let (added, unread) = added_lines(&patch);
         binary += unread;
-        for a in added.iter().filter(|a| !set.skips(&a.path)) {
-            for id in line_ids(a.text, &set.compiled, &set.terms) {
+        for a in &added {
+            let Some(rules) = set.judging(&a.path) else {
+                continue;
+            };
+            for id in line_ids(a.text, &rules, &set.terms) {
                 hits.push(format!("{}:{}:{}: [{}]", c.short, a.path, a.line, id));
             }
         }
@@ -419,25 +431,26 @@ mod tests {
 
     // spec: gate-sdk/SPEC.md §check-tree-terms — the test corpus is the gate's own fixture pair,
     // never the consumer's tracked pattern list
-    fn fixture_patterns(case: &str) -> Vec<Ere> {
+    fn fixture_patterns(case: &str) -> Vec<Rule> {
         let dir = walk::fixture_case_dirs("check-tree-terms")
             .into_iter()
             .find(|d| d.ends_with(case))
             .expect("the check-tree-terms fixture pair is missing a case dir");
         let text = std::fs::read_to_string(dir.join("patterns.list"))
             .expect("the fixture case has no patterns.list");
-        fresh::file_lines(&text)
+        let mut attrs = Attrs::new();
+        let parsed = deny_terms::parse_with(&text, &PATTERNS, &mut attrs).expect("the fixture list is malformed");
+        parsed
             .into_iter()
-            .filter(|l| fresh::live_line(l))
-            .map(|p| Ere::compile(p).expect("a fixture pattern failed to compile"))
+            .map(|(p, id)| Rule::compile(&p, id, &attrs).expect("a fixture pattern failed to compile"))
             .collect()
     }
 
     #[test]
     fn the_fixture_patterns_compile_and_the_anchored_shape_stays_anchored() {
         let res = fixture_patterns("good");
-        assert_eq!(res.len(), 5, "the good case's blank lines and comments are not patterns");
-        let hit = |s: &str| res.iter().any(|r| r.is_match(s));
+        assert_eq!(res.len(), 7, "the good case's blank lines and comments are not patterns");
+        let hit = |s: &str| res.iter().any(|r| r.reaches(None) && r.hits(s));
         assert!(hit(&banned_home_path()));
         let uuid = "3f2504e0-4f89-41d3-9a0c-0305e82c3301";
         assert!(hit(&format!("Session-Id: {}", uuid)));
@@ -453,7 +466,7 @@ mod tests {
     // refused by name at compile, which the caller turns into exit 2 rather than an empty set
     #[test]
     fn a_gnu_escape_is_refused_by_name_rather_than_silently_accepted() {
-        let err = match Ere::compile("\\bparcel\\b") {
+        let err = match crate::ere::Ere::compile("\\bparcel\\b") {
             Ok(_) => panic!("a GNU escape must not compile"),
             Err(e) => e,
         };

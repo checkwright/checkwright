@@ -181,9 +181,22 @@ expect "tree-terms empty range" 0 "$out" "not applicable: 0 commits in HEAD..HEA
 out="$(run_in_trepo check-tree-terms --range -x "$tmp/patterns.list")"
 expect "tree-terms dash value" 2 "$out" "would read as an option"
 
+# --- a scoped id judges only the paths its globs match, in the range mode too ---
+printf '%s\n' '# rule: DOC-ONLY' '# rule-scope: *.md' 'draft-[0-9]+' > "$tmp/scoped.list"
+printf '%s\n' 'draft-1' > "$trepo/c.txt"; printf '%s\n' 'draft-2' > "$trepo/d.md"; tcommit 'docs: a scoped shape'
+scoped="$(git -C "$trepo" rev-parse --short HEAD)"
+out="$(run_in_trepo check-tree-terms --range HEAD~1..HEAD "$tmp/scoped.list")"
+expect "tree-terms scoped range" 1 "$out" "$scoped:d.md:1: [DOC-ONLY]"
+grep -qF 'c.txt' <<<"$out" && { echo "  FAIL [tree-terms scope]: an unscoped path was judged: $out"; fails=$((fails + 1)); }
+
+# --- check-commit-msg reads the ids, so a malformed one is refused at 2 by file and line ---
+printf '%s\n' 'leak-[0-9]+' '# rule: lower' > "$tmp/badrule.list"
+out="$(run_in_repo check-commit-msg --range "$root..HEAD" "$tmp/badrule.list")"
+expect "msg malformed rule" 2 "$out" "badrule.list:2:"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "commit-msg-range.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "commit-msg-range.test: ok (leak record without its text; unparsed subject named; body width named; trailer outside the permitted keys named; records judged in a tree with no history, with their empty, malformed and absent edges; clean, empty, dash and unresolvable ranges; added lines per commit, rename, pruned and binary clean)"
+echo "commit-msg-range.test: ok (leak record without its text; unparsed subject named; body width named; trailer outside the permitted keys named; records judged in a tree with no history, with their empty, malformed and absent edges; clean, empty, dash and unresolvable ranges; added lines per commit, rename, pruned and binary clean; a scoped id judging its paths alone; a malformed rule id refused)"
 exit 0
