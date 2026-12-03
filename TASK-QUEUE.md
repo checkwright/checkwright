@@ -16,61 +16,7 @@
 
 ## New Features
 
-### runner-member-env-prefix-strip
-
-[spec: gate-sdk/SPEC.md]
-
-`GATE_SDK_MEMBER_GIT_ENV=strip` removes only the names in `proc::GIT_REPO_LOCATORS`. An adopter's wrapper clears every exported `GIT_*` and `TMPDIR`, `TMP`, `TEMP`, `XDG_CACHE_HOME` and `XDG_STATE_HOME`; its test plants an arbitrary `GIT_ZZ` and catches it reaching a member, so the wrapper cannot retire. Adopter-asked. `proc::scratch_env` already re-roots `TMPDIR` and `TMP` per member, and the runner sets `GIT_CEILING_DIRECTORIES` itself.
-
-**Deliverable:** design-pending, a feature: a `GIT_`-prefix strip mode keeping the hook arm's `GIT_INDEX_FILE` and work-tree pin and the runner's own ceiling, with each stripped name that git needs to run judged; and a consumer-selectable list of temp and cache variables to clear or re-root, off by default, stating what it adds beyond `scratch_env`. Fixture cases per mode, the repro an exported `GIT_ZZ=1` seen by a member under `strip`.
-
-**Cost while deferred:** the adopter keeps a wrapper around the runner. About one build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Re-verified: `scratch_env` sets `TMPDIR`, `TMP` and the ceiling only. Owner lookup: `MEMBER_GIT_ENV`, `GIT_ prefix` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
-
-### release-changelog-in-payload
-
-[spec: installer/SPEC.md]
-
-A release ships no changelog in its payload: the dated note is in-tree at the tag under `docs/posts/`, and its machine-readable twin is the GitHub Release body (installer/SPEC.md §The release body), so an adopter diffs the release post by hand. Adopter-asked. The record digests the Release's assets, so it cannot ride inside the payload it describes, while the note can.
-
-**Deliverable:** design-pending, a feature: the payload carries the release's notes, derived from the composed notes rather than maintained, its name, scope (this release's note or every note) and whether a machine-readable form rides beside it settled at spec, with a smoke case.
-
-**Cost while deferred:** an adopter reads what an upgrade changes off the site rather than the payload it installed. About half a build session with a spec stage, inferred. Filed 2026-12-02 by scope from a lead-relayed adopter ask. Re-verified: the v0.64.0 note is `docs/posts/2026-12-02-checkwright-v0-64-0.md`, and installer/SPEC.md names no changelog. Owner lookup: `changelog` in this file and the disposed-findings record, none; owner installer/SPEC.md §Payload recipes.
-
-### canon-glob-absolute-paths
-
-[spec: gate-sdk/SPEC.md]
-
-canon-kit's glob knobs (`CANON_KIT_DUPLICATE_TEXT_GLOBS`, `CANON_KIT_COMMAND_LIVENESS_GLOBS` and their siblings) never reach a file outside the repository root. The shared expansion (gate-sdk/SPEC.md §The crate's crosser) joins every glob under the root, so an absolute glob matches nothing and the gate passes as not applicable, while context-kit's `CONTEXT_KIT_SURFACES` takes an absolute path. Adopter-asked, probed on v0.61.0: an adopter whose always-loaded instruction files live untracked outside any repository it owns symlinks each into the root.
-
-**Deliverable:** design-pending, a feature: an absolute glob expanded where it points, or refused by name rather than read as empty, the choice stated in canon-kit/SPEC.md §Layout and configuration, with a fixture pair per changed arm.
-
-**Cost while deferred:** an absolute glob is a clean pass over nothing, so a consumer believes files governed that no gate reads. About one build session, the shared walk's fan-out its cost. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading the expansion's path join. Owner lookup: `absolute glob`, `outside the repository root` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §Layout and configuration, the walk gate-sdk/SPEC.md §The crate's crosser.
-
 ## Technical Debt
-
-### init-agent-file-parent-dir
-
-`init` seeds the agent file `DOCTRINE_KIT_AGENT_FILE` names with `install::write_atomically` (`native/src/installer/init.rs`, the `needs_agent_file` seed), which creates no parent directory, so a nested value such as `.instructions/AGENTS.md` whose directory is absent passes validation and fails the seed after other files are written. installer/SPEC.md §What init seeds states neither outcome.
-
-**Deliverable:** debt: the parent created, or the value refused in the pre-write validation, the choice stated in that section, with a case.
-
-**Cost while deferred:** an adopter naming a nested agent file gets a half-written init. About a fifth of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its second-vendor review, promoted at the next scope. Owner lookup: `write_atomically`, `nested` in this file and the disposed-findings record, none; owner installer/SPEC.md §What init seeds.
-
-### untracked-binary-overlay
-
-Under `init --binary untracked`, installer/SPEC.md §The binary mode tells a host whose suffix differs from the installing host's to set `GATE_SDK_NATIVE_BIN` in `<gates-dir>/gate-sdk-config.local.knobs`, but `doctor` and `prove` locate the binary through `installer::seam_binary`, which reads the tracked seam file only (`seam_named` in `native/src/installer/mod.rs`). On that host `doctor` reports the binary missing and `prove` refuses while the battery runs.
-
-**Deliverable:** debt: the knob resolved through the local overlay as the battery resolves it, with a case per verb.
-
-**Cost while deferred:** a mixed-host team's second host sees a false missing-binary verdict from the two verbs it would diagnose with. About a third of a build session, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its second-vendor review, promoted at the next scope. Re-verified: `seam_named` parses the seam file alone. Owner lookup: `seam_binary` in this file and the disposed-findings record, none; owner installer/SPEC.md §The binary mode.
-
-### openspec-pin-major
-
-`companion/toolkits.list` pins OpenSpec at 1.13.2, while OpenSpec is at 2.2.0. Its 2.0.0 moved the skills it installs to `.agents/skills/` and removed its `/opsx:*` commands, so a tree an OpenSpec 2 user writes may carry files the recipe's prune and prose globs were never proven on.
-
-**Deliverable:** debt: the `openspec` line moved to the current release, with the recipe and fixture tree changes the companion job demands.
-
-**Cost while deferred:** an OpenSpec 2 adopter's battery may red on the toolkit's own skill files where the recipe was proven only on 1.x. Unmeasured until the job runs; about half a build session. Filed 2026-12-01 by scope beside `speckit-pin-current`; it gates no catalog submission. Owner lookup: as that entry's, none; owner companion/SPEC.md §The toolkit legs.
 
 ## Deferred
 
@@ -1048,4 +994,10 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - adopter-practices-file-pattern
 - backlog-per-item-verdict
 - doctrine-reference-mode
+- runner-member-env-prefix-strip
+- release-changelog-in-payload
+- canon-glob-absolute-paths
+- init-agent-file-parent-dir
+- untracked-binary-overlay
+- openspec-pin-major
 
