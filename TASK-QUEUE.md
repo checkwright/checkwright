@@ -234,7 +234,9 @@ An adopter engine's request, reply and inbox verbs carry the same protocol as li
 
 **Deliverable:** design-pending, negotiated with the adopter before any build: offer `peer-request v1` as the shared format, and spec whatever the adopter needs beyond it as a versioned revision.
 
-**Cost while deferred:** each side's requests reach the other by hand. Two owners, so the first step is the adopter's answer, not a session. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the channel's request grammar. Owner lookup: `wire format`, `peer-request v` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
+**The adopter's answer (2026-12-03, lead-relayed):** yes to `peer-request v1`; the body grammar fits as is. Three gaps it names for the revision: the `shipped` and peer-ready compares read semver only, so an adopter shipping by commit needs a sha operand read by ancestry, or a release scheme the receiver declares, without which peer-ready prints `unknown`; no receiver-to-peer question exists, wanted as an `asked <one line>` state legal from received and filed, answered by a follow-up request naming the first id; and `landed` takes no operand, wanted as `landed <sha> [<install-note path>]`. Held out of adopter-edges-pass on the budget ground and first candidate for the next set (lead decision, not a ruling).
+
+**Cost while deferred:** each side's requests reach the other by hand. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the channel's request grammar. Owner lookup: `wire format`, `peer-request v` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
 
 ### backlog-verdict-plan-gate
 
