@@ -124,6 +124,7 @@
 5694cp docs/posts/2026-12-01-checkwright-v0-62-0.md
 6236cp docs/posts/2026-12-01-checkwright-v0-63-0.md
 21760cp docs/posts/2026-12-02-checkwright-v0-64-0.md
+21790cp docs/posts/2026-12-03-checkwright-v0-65-0.md
 7064cp docs/projection-fan-outs.md
 1460cp docs/queue-kit/index.md
 8692cp docs/requirements.md
@@ -137,7 +138,7 @@
 2698cp drift-kit/templates/close-knowledge.md
 4680cp drift-kit/templates/economics.md
 214977cp evidence-kit/SPEC.md
-1276537cp gate-sdk/SPEC.md
+1276526cp gate-sdk/SPEC.md
 3130cp gate-sdk/templates/adopt.md
 499cp gate-sdk/templates/clauses.md
 440cp gate-sdk/templates/practices.md
