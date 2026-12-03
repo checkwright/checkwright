@@ -2371,12 +2371,25 @@ pub(crate) mod tests {
         dir
     }
 
+    // spec: gate-sdk/SPEC.md §The gate-authoring surface — `dispatch` is a raw spawn, so bash is
+    // resolved first as `registry::invocation` resolves it; a bare name reaches System32's WSL launcher
     fn stalled_dispatch(dir: &Path, script: &str, after_ms: u64, grace: u64) -> (Dispatched, std::time::Duration) {
         let args: Vec<String> = ["-c", script].iter().map(|s| s.to_string()).collect();
         let stall = Stall { after: std::time::Duration::from_millis(after_ms), stop: Stop { grace } };
+        let bash = BASH.at(spawn_target(BASH.invocation()).expect("bash resolves").into_owned());
         let started = std::time::Instant::now();
-        let done = dispatch(&BASH, &args, &dir.join("t"), dir, &dir.join("c"), &[], &[], Some(stall)).expect("bash spawns");
+        let done = dispatch(&bash, &args, &dir.join("t"), dir, &dir.join("c"), &[], &[], Some(stall)).expect("bash spawns");
         (done, started.elapsed())
+    }
+
+    fn told(done: &Dispatched, took: std::time::Duration) -> String {
+        format!(
+            "stalled={} code={} after {:?}; output: {:?}",
+            done.stalled,
+            done.code,
+            took,
+            String::from_utf8_lossy(&done.output)
+        )
     }
 
     // spec: gate-sdk/SPEC.md §run-gates — a member silent past the bound has its whole tree stopped
@@ -2388,11 +2401,11 @@ pub(crate) mod tests {
         let marker = dir.join("late").to_string_lossy().replace('\\', "/");
         let script = format!("echo started; (sleep 2; echo late > '{}') >/dev/null 2>&1 & sleep 60", marker);
         let (done, took) = stalled_dispatch(&dir, &script, 1000, 30);
-        assert!(done.stalled, "the silent member was not reported stalled");
-        assert_eq!(done.code, crate::exit::TOOL);
-        assert!(took < std::time::Duration::from_secs(30), "the stop waited out the member: {:?}", took);
-        assert!(took >= std::time::Duration::from_millis(1000), "the stop landed before the bound: {:?}", took);
-        assert_eq!(String::from_utf8_lossy(&done.output).trim_end(), "started", "the capture before the stall was lost");
+        assert!(done.stalled, "the silent member was not reported stalled: {}", told(&done, took));
+        assert_eq!(done.code, crate::exit::TOOL, "{}", told(&done, took));
+        assert!(took < std::time::Duration::from_secs(30), "the stop waited out the member: {}", told(&done, took));
+        assert!(took >= std::time::Duration::from_millis(1000), "the stop landed before the bound: {}", told(&done, took));
+        assert_eq!(String::from_utf8_lossy(&done.output).trim_end(), "started", "the capture before the stall was lost: {}", told(&done, took));
         std::thread::sleep(std::time::Duration::from_secs(3));
         assert!(!dir.join("late").exists(), "the stop left the member's grandchild running");
         let _ = std::fs::remove_dir_all(&dir);
@@ -2404,10 +2417,10 @@ pub(crate) mod tests {
     fn a_member_whose_output_grows_runs_past_the_stall_bound() {
         let dir = stall_scratch("growing");
         let (done, took) = stalled_dispatch(&dir, "for i in 1 2 3 4 5 6; do echo $i; sleep 0.2; done; exit 1", 700, 30);
-        assert!(!done.stalled, "a member still printing was stopped");
-        assert_eq!(done.code, 1);
-        assert!(took >= std::time::Duration::from_millis(1000), "the member did not run past the bound: {:?}", took);
-        assert_eq!(String::from_utf8_lossy(&done.output).lines().count(), 6);
+        assert!(!done.stalled, "a member still printing was stopped: {}", told(&done, took));
+        assert_eq!(done.code, 1, "{}", told(&done, took));
+        assert!(took >= std::time::Duration::from_millis(1000), "the member did not run past the bound: {}", told(&done, took));
+        assert_eq!(String::from_utf8_lossy(&done.output).lines().count(), 6, "{}", told(&done, took));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -2440,8 +2453,8 @@ pub(crate) mod tests {
         let dir = stall_scratch("leftover");
         let marker = dir.join("late").to_string_lossy().replace('\\', "/");
         let script = format!("(sleep 1; echo late > '{}') >/dev/null 2>&1 &", marker);
-        let (done, _) = stalled_dispatch(&dir, &script, 60_000, 30);
-        assert!(!done.stalled && done.code == 0);
+        let (done, took) = stalled_dispatch(&dir, &script, 60_000, 30);
+        assert!(!done.stalled && done.code == 0, "{}", told(&done, took));
         let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
         while !dir.join("late").exists() {
             assert!(std::time::Instant::now() < end, "the bounded member's exit stopped its writer");
