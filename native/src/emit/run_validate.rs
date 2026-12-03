@@ -32,6 +32,8 @@ pub const KNOBS: &[&str] = &[
     "EVIDENCE_KIT_TREE_UNTRACKED",
     "EVIDENCE_KIT_REUSE_SUITES",
     "EVIDENCE_KIT_REUSE_IGNORE",
+    "EVIDENCE_KIT_REUSE_MAX_AGE_DAYS",
+    "EVIDENCE_KIT_STATE_FILE",
     "EVIDENCE_KIT_CONTROLS",
     "EVIDENCE_KIT_CONTROL_*",
     "EVIDENCE_KIT_TIME_BUDGET_*",
@@ -94,6 +96,8 @@ struct Cfg {
     untracked: String,
     reuse: Vec<String>,
     reuse_ignore: Vec<String>,
+    reuse_max_age: i64,
+    state: String,
     controls: Vec<String>,
     control_family: Vec<(String, String)>,
     budget_family: Vec<(String, String)>,
@@ -121,6 +125,13 @@ fn config() -> Result<Cfg, Refusal> {
         untracked: scalar("EVIDENCE_KIT_TREE_UNTRACKED")?,
         reuse: walk::knob_array("EVIDENCE_KIT_REUSE_SUITES").map_err(guard)?,
         reuse_ignore: walk::knob_array("EVIDENCE_KIT_REUSE_IGNORE").map_err(guard)?,
+        reuse_max_age: {
+            let v = scalar("EVIDENCE_KIT_REUSE_MAX_AGE_DAYS")?;
+            crate::knobs::evidence_kit::non_negative_integer(&v).map(i64::from).ok_or_else(|| {
+                guard(format!("EVIDENCE_KIT_REUSE_MAX_AGE_DAYS '{}' is not a non-negative decimal integer", v))
+            })?
+        },
+        state: scalar("EVIDENCE_KIT_STATE_FILE")?,
         controls: walk::knob_array("EVIDENCE_KIT_CONTROLS").map_err(guard)?,
         control_family: walk::knob_prefix(evidence::CONTROL_PREFIX).map_err(guard)?,
         budget_family: walk::knob_prefix(crate::knobs::evidence_kit::BUDGET_PREFIX).map_err(guard)?,
@@ -214,12 +225,26 @@ fn own_write(path: &str, tmpdir: &str, statement: Option<&str>) -> bool {
 }
 
 // spec: evidence-kit/SPEC.md §bin/run-validate.sh — the reuse read's inputs fixed for the run;
-// `dir` is the directory the run's `.` and the ignored pathspecs read against
+// `dir` is the directory the run's `.` and the ignored pathspecs read against, `floor` the
+// earliest validate stamp's date assertion (A) reads, empty where the cursor yields none
 struct Reuse<'a> {
     dir: &'a str,
     key: &'a str,
     today: &'a str,
+    max_age: i64,
+    floor: &'a str,
     ignore: &'a [String],
+}
+
+// spec: evidence-kit/SPEC.md §bin/run-validate.sh — the date condition: no later than the run's
+// date, within the window, and not before the floor; an unreadable day is a condition unmet
+fn in_window(r: &Reuse, date: &str) -> bool {
+    use crate::emit::kpi::civil_days;
+    let (Some(d), Some(t)) = (civil_days(date), civil_days(r.today)) else {
+        return false;
+    };
+    let floor_ok = r.floor.is_empty() || civil_days(r.floor).is_some_and(|f| d >= f);
+    d <= t && t - d <= r.max_age && floor_ok
 }
 
 // spec: evidence-kit/SPEC.md §bin/run-validate.sh — only a suite the consumer names is asked, never
@@ -279,7 +304,7 @@ fn reused(r: &Reuse, manifest_text: &str, suite: &str, cmd: &str) -> Result<Opti
     let judged = f[6] == "verdict=clean"
         && f[9] == "tree=clean"
         && f[10].strip_prefix("cmd=") == Some(cmd)
-        && f[7] == r.today
+        && in_window(r, &f[7])
         && crate::provenance::object_id(commit);
     if !judged {
         return Ok(None);
@@ -380,7 +405,12 @@ fn dispatch(args: &[String]) -> Result<i32, Refusal> {
     };
     let manifest_text = read_or_empty(&cfg.manifest);
     let here = walk::cwd().map_err(failed)?;
-    let reuse = Reuse { dir: &here, key: &key, today: &today, ignore: &cfg.reuse_ignore };
+    let floor = queue_text
+        .as_deref()
+        .and_then(evidence::queue_iteration)
+        .and_then(|iter| evidence::earliest_validate(&read_or_empty(&cfg.state), &iter))
+        .unwrap_or_default();
+    let reuse = Reuse { dir: &here, key: &key, today: &today, max_age: cfg.reuse_max_age, floor: &floor, ignore: &cfg.reuse_ignore };
     let hygiene = hygiene_suites(&cfg);
     let mut readings = 0usize;
 
@@ -916,15 +946,27 @@ mod tests {
         let (cmd, today) = ("c".repeat(64), "2026-12-02");
         let ignore = vec![".workflow/".to_string()];
         let top = dir.display().to_string();
-        let r = Reuse { dir: &top, key: "iter", today, ignore: &ignore };
+        let r = Reuse { dir: &top, key: "iter", today, max_age: 0, floor: "", ignore: &ignore };
         let ask = |line: &str| reused(&r, &format!("# contract: evidence-manifest v2\n{}\n", line), "unit", &cmd).unwrap();
         let short = Some(base[..7].to_string());
+
+        let windowed = |max_age: i64, floor: &str, date: &str| {
+            let r = Reuse { dir: &top, key: "iter", today, max_age, floor, ignore: &ignore };
+            let text = format!("# contract: evidence-manifest v2\n{}\n", suite_row(&base, "clean", date, "clean", &cmd));
+            reused(&r, &text, "unit", &cmd).unwrap()
+        };
+        assert_eq!(windowed(1, "", "2026-12-01"), short, "the day before, inside a one-day window");
+        assert_eq!(windowed(1, "", "2026-11-30"), None, "two days before, outside a one-day window");
+        assert_eq!(windowed(1, "", "2026-12-03"), None, "a date after the run's");
+        assert_eq!(windowed(5, "2026-12-02", "2026-12-01"), None, "a date before the floor");
+        assert_eq!(windowed(5, "2026-12-01", "2026-12-01"), short, "a date on the floor");
+        assert_eq!(windowed(5, "", "2026-12-1"), None, "an unreadable date");
 
         assert_eq!(ask(&suite_row(&base, "clean", today, "clean", &cmd)), short, "a clean line at HEAD");
         assert_eq!(ask(&suite_row(&base, "clean", today, "clean", &"d".repeat(64))), None, "a cmd= mismatch");
         assert_eq!(ask(&suite_row(&base, "clean", today, "modified", &cmd)), None, "a tree=modified line");
         assert_eq!(ask(&suite_row(&base, "new-failures", today, "clean", &cmd)), None, "a new-failures line");
-        assert_eq!(ask(&suite_row(&base, "clean", "2026-12-01", "clean", &cmd)), None, "an earlier date");
+        assert_eq!(ask(&suite_row(&base, "clean", "2026-12-01", "clean", &cmd)), None, "the day before, at a zero window");
         assert_eq!(ask(&suite_row(&base, "clean", today, "clean", &cmd).replacen("iter", "other", 1)), None, "another key");
         assert_eq!(ask(&suite_row(&"e".repeat(40), "clean", today, "clean", &cmd)), None, "a commit not here");
 

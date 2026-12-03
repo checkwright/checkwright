@@ -134,7 +134,7 @@ pub fn date_epoch(s: &str) -> Option<i64> {
     }
 }
 
-fn civil_days(day: &str) -> Option<i64> {
+pub(crate) fn civil_days(day: &str) -> Option<i64> {
     if !is_iso_day(day) {
         return None;
     }

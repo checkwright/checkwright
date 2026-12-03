@@ -46,16 +46,6 @@ canon-kit's glob knobs (`CANON_KIT_DUPLICATE_TEXT_GLOBS`, `CANON_KIT_COMMAND_LIV
 
 **Cost while deferred:** an absolute glob is a clean pass over nothing, so a consumer believes files governed that no gate reads. About one build session, the shared walk's fan-out its cost. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading the expansion's path join. Owner lookup: `absolute glob`, `outside the repository root` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §Layout and configuration, the walk gate-sdk/SPEC.md §The crate's crosser.
 
-### run-validate-reuse-age-knob
-
-[spec: SPEC-reuse-age-window.md]
-
-`--run-validate`'s reuse read (`native/src/emit/run_validate.rs`, the `f[7] == today` compare; evidence-kit/SPEC.md §bin/run-validate.sh, *its date is the run's date*) bakes a same-calendar-day window with no knob, while content equality, the command digest and the ancestor test already carry the contract and `check-evidence-manifest` accepts a wider window.
-
-**Deliverable:** design-pending, a feature: a consumer-selectable age window, candidate `EVIDENCE_KIT_REUSE_MAX_AGE_DAYS` defaulting to today's behaviour, with a fixture case per value.
-
-**Cost while deferred:** a validate crossing midnight re-runs every leg a still-valid record covers. About a third of a build session with a spec stage, inferred. Filed 2026-12-02 by ci-adopter-bundle-pass' close as a gap bullet from its baked-calibration audit, promoted at the next scope. Re-verified: the compare reads `f[7] == r.today`. Owner lookup: `REUSE_MAX_AGE`, `reuse window` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §bin/run-validate.sh.
-
 ### kit-adopt-arms
 
 [spec: gate-sdk/SPEC-adopt-arm-roster.md] [roadmap: next/adoption] [roadmap-summary: Each kit writes the instructions its adoption needs as a gated block, so no adopter hand-maintains them.]
@@ -1093,4 +1083,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - evidence-baseline-out-of-tree
 - stage-economics-task-key-join
 - evidence-schema-strictness
+- run-validate-reuse-age-knob
 

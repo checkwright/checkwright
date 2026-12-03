@@ -98,6 +98,7 @@ pub const KIT: Kit = Kit {
         Row::scalar("EVIDENCE_KIT_IMPORTED_RUNS", "refuse"),
         Row::indexed("EVIDENCE_KIT_REUSE_SUITES", &[]),
         Row::indexed("EVIDENCE_KIT_REUSE_IGNORE", &[]),
+        Row::scalar("EVIDENCE_KIT_REUSE_MAX_AGE_DAYS", "0"),
         Row::indexed("EVIDENCE_KIT_CONTROLS", &[]),
         Row::scalar("EVIDENCE_KIT_HYGIENE_ACTION", "report"),
         Row::scalar("EVIDENCE_KIT_CONTROL_SINCE", ""),
@@ -171,6 +172,9 @@ fn validate(v: &Values) -> Vec<String> {
             ));
         }
     }
+    if let Some(days) = scalar(v, "EVIDENCE_KIT_REUSE_MAX_AGE_DAYS").filter(|s| non_negative_integer(s).is_none()) {
+        out.push(format!("EVIDENCE_KIT_REUSE_MAX_AGE_DAYS '{}' is not a non-negative decimal integer", days));
+    }
     if let Some(sel) = scalar(v, "EVIDENCE_KIT_IMPORTED_RUNS").filter(|s| !["refuse", "accept"].contains(s)) {
         out.push(format!("EVIDENCE_KIT_IMPORTED_RUNS is '{}' (want refuse or accept)", sel));
     }
@@ -209,6 +213,11 @@ pub fn positive_decimal(s: &str) -> bool {
 
 pub fn positive_integer(s: &str) -> bool {
     s.parse::<u32>().is_ok_and(|n| n > 0) && s.bytes().all(|b| b.is_ascii_digit())
+}
+
+// spec: evidence-kit/SPEC.md §Layout and configuration — the reuse window, decimal digits alone
+pub fn non_negative_integer(s: &str) -> Option<u32> {
+    s.parse().ok().filter(|_| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
 }
 
 pub const VERIFY_REQUIREMENTS: &[&str] = &["head", "verdict"];
@@ -277,6 +286,18 @@ mod tests {
         let e = arrays(&[("EVIDENCE_KIT_REUSE_IGNORE", &["", ":(glob)x", "/abs", "ok/"])]);
         assert_eq!(e.len(), 3, "{:?}", e);
         assert!(e.iter().all(|m| m.contains("no plain tree-relative pathspec")), "{:?}", e);
+    }
+
+    // spec: evidence-kit/SPEC.md §Layout and configuration — the reuse window is decimal digits alone
+    #[test]
+    fn the_reuse_window_admits_only_a_non_negative_integer() {
+        for ok in ["0", "1", "30"] {
+            assert!(one("EVIDENCE_KIT_REUSE_MAX_AGE_DAYS", ok).is_empty(), "{:?}", ok);
+        }
+        for bad in ["-1", "x", "", "+1", "1.5", "99999999999"] {
+            let e = one("EVIDENCE_KIT_REUSE_MAX_AGE_DAYS", bad);
+            assert!(e.len() == 1 && e[0].contains("EVIDENCE_KIT_REUSE_MAX_AGE_DAYS") && e[0].contains("non-negative decimal integer"), "{:?} -> {:?}", bad, e);
+        }
     }
 
     fn hygiene(suites: &[&str], budgets: &[(&str, &str)], flakes: &[(&str, &str)], action: &str) -> Vec<String> {
