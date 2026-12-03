@@ -10,12 +10,15 @@ const VALVE: &str = "retired-citation-exempt:";
 
 // spec: queue-kit/SPEC.md §check-queue-slug-liveness — the membership claim: a markdown link whose
 // target resolves, relative to the citing page, to the queue file and whose fragment is slug-shaped
-fn queue_claims<'a>(line: &'a str, page_dir: &str, queue: &str) -> Vec<&'a str> {
-    let want = walk::abs_against("/", queue);
+fn queue_claims<'a>(line: &'a str, here: &str, page_dir: &str, queue: &str) -> Vec<&'a str> {
+    let want = walk::abs_against(here, queue);
     queue::md_links(line)
         .into_iter()
         .filter(|l| !l.path.is_empty() && queue::is_slug(l.frag))
-        .filter(|l| walk::abs_against("/", &format!("{}/{}", page_dir, l.path)) == want)
+        .filter(|l| {
+            let page = if page_dir.is_empty() { "." } else { page_dir };
+            walk::abs_against(here, &format!("{}/{}", page, l.path)) == want
+        })
         .map(|l| l.frag)
         .collect()
 }
@@ -221,12 +224,13 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let cell: std::cell::OnceCell<Result<Vec<String>, String>> = std::cell::OnceCell::new();
     let retired = || cell.get_or_init(|| queue::retired_set(&qfile, &live)).clone();
 
+    let here = walk::cwd().map_err(Fault::input)?;
     let mut dead: Vec<String> = Vec::new();
     for f in &prose {
         let text = read(f).map_err(Fault::input)?;
         let dir = f.parent().map(|d| d.display().to_string()).unwrap_or_default();
         for (i, line) in text.lines().enumerate() {
-            for tok in queue_claims(line, &dir, &qfile) {
+            for tok in queue_claims(line, &here, &dir, &qfile) {
                 if !live.iter().any(|s| s == tok) {
                     dead.push(format!("{}:{}:{}", f.display(), i + 1, tok));
                 }
@@ -314,9 +318,19 @@ mod tests {
     #[test]
     fn a_claim_is_a_link_into_the_queue_file_with_a_slug_fragment() {
         let l = "see [a-b](../TASK-QUEUE.md#a-b), [c](other.md#c), [d](../TASK-QUEUE.md#Not) and **`e`**";
-        assert_eq!(queue_claims(l, "docs", "TASK-QUEUE.md"), vec!["a-b"]);
-        assert_eq!(queue_claims("[x](TASK-QUEUE.md#x)", "", "TASK-QUEUE.md"), vec!["x"]);
-        assert!(queue_claims("[x](TASK-QUEUE.md#x)", "docs", "TASK-QUEUE.md").is_empty());
+        assert_eq!(queue_claims(l, "/r", "docs", "TASK-QUEUE.md"), vec!["a-b"]);
+        assert_eq!(queue_claims("[x](TASK-QUEUE.md#x)", "/r", "", "TASK-QUEUE.md"), vec!["x"]);
+        assert!(queue_claims("[x](TASK-QUEUE.md#x)", "/r", "docs", "TASK-QUEUE.md").is_empty());
+    }
+
+    // spec: queue-kit/SPEC.md §check-queue-slug-liveness — an absolute page directory and a relative
+    // queue path resolve against one base, so a page an absolute glob reaches still claims
+    #[test]
+    fn an_absolute_page_dir_claims_against_a_relative_queue() {
+        let l = "[a-b](../TASK-QUEUE.md#a-b)";
+        assert_eq!(queue_claims(l, "/r", "/r/docs", "TASK-QUEUE.md"), vec!["a-b"]);
+        assert_eq!(queue_claims(l, "/r", "/r/docs", "/r/TASK-QUEUE.md"), vec!["a-b"]);
+        assert!(queue_claims(l, "/r", "/elsewhere/docs", "TASK-QUEUE.md").is_empty());
     }
 
     #[test]

@@ -341,17 +341,16 @@ fn cite_corpus(base: &str, record: &str) -> Result<Vec<String>, Fault> {
 // spec: lifecycle-kit/SPEC.md §The ruling-staleness probe — the citing line is quoted verbatim so a
 // reader judges the claim rather than the match: past evidence and a live restatement have no
 // syntactic tell, so the arm never says a citation is wrong.
-fn citing_rows(base: &str, corpus: &[String], name: &str) -> Vec<String> {
+fn citing_rows(base: &str, corpus: &[String], name: &str) -> Result<Vec<String>, Fault> {
     let needle = name.to_lowercase();
     let mut rows: Vec<String> = Vec::new();
     for rel in corpus {
         // spec: gate-sdk/SPEC.md §The port-candidate criteria — an absolute glob's hit outside the
         // root keeps its absolute spelling, so it is read where it is rather than joined under the base
         let at = if walk::path_root(rel).is_some() { rel.clone() } else { format!("{}/{}", base, rel) };
-        let text = match std::fs::read(at) {
-            Ok(b) => String::from_utf8_lossy(&b).into_owned(),
-            Err(_) => continue,
-        };
+        let text = std::fs::read(&at)
+            .map(|b| String::from_utf8_lossy(&b).into_owned())
+            .map_err(|e| Fault::input(format!("cannot read citing file {}: {}", at, e)))?;
         for (i, line) in text.lines().enumerate() {
             if line.to_lowercase().contains(&needle) {
                 rows.push(format!(
@@ -364,7 +363,7 @@ fn citing_rows(base: &str, corpus: &[String], name: &str) -> Vec<String> {
             }
         }
     }
-    rows
+    Ok(rows)
 }
 
 fn timeout_secs() -> Result<u64, Fault> {
@@ -461,7 +460,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
             .cloned()
             .unwrap_or_else(|| vec![s.clone()]);
         for n in names {
-            rows.extend(citing_rows(&base, &corpus, &n));
+            rows.extend(citing_rows(&base, &corpus, &n)?);
         }
     }
     if rows.is_empty() {
@@ -682,8 +681,10 @@ mod tests {
         .unwrap();
         let base = dir.display().to_string();
         let corpus = vec!["past.md".to_string(), "live.md".to_string()];
-        let rows = citing_rows(&base, &corpus, "port-only run");
+        let rows = citing_rows(&base, &corpus, "port-only run").unwrap();
         assert_eq!(rows.len(), 2);
+        let gone = vec!["past.md".to_string(), "absent.md".to_string()];
+        assert_eq!(citing_rows(&base, &gone, "port-only run").unwrap_err().status(), 3);
         assert!(rows.iter().all(|r| r.starts_with("port-only run\t")));
         let _ = std::fs::remove_dir_all(&dir);
     }

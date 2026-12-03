@@ -148,6 +148,16 @@ The site, served from master, documents behaviour no release ships yet. `hookspa
 
 **Cost while deferred:** between a landing and its release, an adopter reading the site is told the published binary does what it does not. Surfaced 2026-10-25 at restore-line-marker-tail-pass' close; filed at the next scope. Owner lookup: `unreleased`, `site` in this file, none; owner docs/site-architecture.md.
 
+### liveness-reader-template
+
+[cost: event/low] [surface: delegation-kit] [recurrence: 2026-12-03]
+
+`DELEGATION_KIT_LIVENESS_CMD` lets a consumer read liveness beyond PIDs, and only the SPEC explains it: no template shows a reader over a batch-scheduler job or a remote CI run. Joined to it, on consult advice of 2026-11-14: a reader that ran and did not answer allows the turn end today, so the template's failure contract states the exit classes the hook reads and reports a failed sample as a tool error, never as nothing running. An adopter's reader maps exit code and first output token to live, dead or unknown, unknown refusing, and reads a CI run with `gh run view <id> --json status`. Refused there: a heartbeat grammar and a stale-watcher audit, since an age policy on a liveness record is refused where the record is defined (evidence-kit/SPEC.md §The producer-liveness lock).
+
+**Deliverable:** design-pending, a feature: the template, its failure contract and the hook's read of an unanswered reader.
+
+**Cost while deferred:** a consumer whose work runs off-host either writes its reader from the SPEC or leaves the hook blind to that work. Surfaced 2026-11-14 by a production adopter's handoff (ask 3); filed at liveness-arm-adoption-pass' scope. Owner lookup: `adapter template`, `LIVENESS_CMD` in this file, none; owner delegation-kit/SPEC.md §The turn-end liveness hook. Thawed 2026-12-03 at adopter-retire-pass' close on an adopter repro: a remote batch-scheduler step log stops growing while the job still holds its allocation, and no liveness signal reaches the session, since the local subagent-stop liveness record cannot see off-host work.
+
 ### external-state-owner-mode
 
 [cost: event/low] [surface: lifecycle-kit] [not-icebox-eligible: 2026-11-25 carries the operator direction, 2026-11-25, keeping the entry deferred, held only in this entry]
@@ -159,18 +169,6 @@ A declared mode where an outside tool renders the queue file and the iteration h
 **Deliverable:** design-pending, a feature, on reopening.
 
 **Cost while deferred:** an outside state owner keeps the queue and stamps in step by hand. Surfaced 2026-11-15 by a design review the operator relayed at this scope. Owner lookup: `state owner`, `rendered by` in this file, none; owner lifecycle-kit/SPEC.md §The state machine.
-
-### manifest-name-deny-terms
-
-[cost: event/low] [surface: gate-sdk]
-
-`check-path-names` reads tracked paths against `GATE_SDK_DENY_TERMS`, so a manifest's package and binary names (the `name` fields of `Cargo.toml` and `package.json`) are outside its corpus.
-
-**Value case void:** re-polled 2026-12-01 (lead-relayed), the adopter that called the arm welcome built its own check and the other wants none, and this repo's manifest names are its public reserved names, so no own need is left; close's eviction weighs it.
-
-**Deliverable:** feature: a manifest-name reading against the deny-term list, its home a `check-path-names` arm or a sibling, with its fixture pair.
-
-**Cost while deferred:** a deny term spelled only in a package or binary name publishes with the package. Filed 2026-11-26 by content-checks-pass' close from an inbox bullet of its build. Owner lookup: `manifest-name`, `package name`, `Cargo.toml` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-path-names.
 
 ### exit-status-funnel-typing
 
@@ -223,6 +221,184 @@ The optional half of `backlog-per-item-verdict`'s ask: a check refusing an audit
 **Deliverable:** design-pending, a feature: the plan surface the check reads and its home kit, or a refusal recorded.
 
 **Cost while deferred:** the rule is enforced by judgment where no drain covers the backlog. Unsized, a spec stage first. Filed 2026-12-02 by scope from a lead-relayed adopter ask, held out of the set by lead decision. Owner lookup: `audit plan`, `plan check` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md.
+
+### hook-no-install-clone-carrier
+
+[cost: event/low] [surface: gate-sdk]
+
+`GATE_SDK_HOOKS_NO_INSTALL=refuse` reaches a worktree holding no install only from the environment or an env-named knob file, since the tracked knob file sits beside the absent registry and the overlay is per worktree, so one setting cannot refuse every sibling worktree of a clone.
+
+**Deliverable:** design-pending, a feature: a carrier the clone itself holds, a git config key the launcher reads or a line beside the chain record in the hooks directory, with its fixture case.
+
+**Inferred, not run:** the knob reaches no sibling worktree through the tracked knob file — `GATE_SDK_HOOKS_NO_INSTALL=refuse` in the tracked file, then a commit in a fresh linked worktree holding no install.
+
+**Cost while deferred:** an adopter wanting every worktree refused exports the knob in each committing shell or harness. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its build. Owner lookup: `HOOKS_NO_INSTALL`, `clone-wide` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §git-hook.
+
+### drift-kit-adopt-arm
+
+[cost: event/low] [surface: drift-kit]
+
+drift-kit/README.md's knowledge-friction step has the adopter add the capture bullet to the always-loaded file by hand, so the bullet drifts from the log path. One of the arms the roster `kit-adopt-arms` named, filed as its own entry as that roster asks.
+
+**Deliverable:** feature: an `--install-drift` arm on gate-sdk/SPEC.md §The adopt-arm contract, its clause the bullet with the log path rendered from `DRIFT_KIT_KNOWLEDGE_LOG`, its parity gate `check-drift-clauses`.
+
+**Cost while deferred:** each adopter of the loop keeps the bullet by hand. About half a build session with a spec stage, inferred. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its spec; re-verified by reading the README's step 1. Owner lookup: `install-drift`, `capture bullet` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The knowledge-friction loop.
+
+### agent-execution-pointer-clause
+
+[cost: event/low] [surface: delegation-kit]
+
+delegation-kit/README.md step 2 has the adopter hand-write a `### Agent execution` block, a pre-authorization sentence and the `/agent-execution` pointer. One of the arms the roster `kit-adopt-arms` named, filed as its own entry.
+
+**Deliverable:** feature: a clause on `--install-delegation` carrying the pointer, the pre-authorization sentence staying the consumer's own outside the block or riding a token, the always-loaded target placed by trim as delegation-kit/SPEC.md §install-delegation rules.
+
+**Cost while deferred:** each adopter keeps the pointer block by hand. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its spec; re-verified by reading the README's step 2. Owner lookup: `Agent execution` block, `agent-execution` clause in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §One template, a resident pointer.
+
+### lifecycle-capture-lines-clause
+
+[cost: event/low] [surface: lifecycle-kit]
+
+This repo's agent file hand-writes the gap-capture, recurrence-stamping and survey-capture lines, and lifecycle-kit/README.md lists the arms but asks no adopter for the lines, so an adopter's mid-iteration sessions are never told the channels exist. One of the arms the roster `kit-adopt-arms` named, filed as its own entry.
+
+**Deliverable:** feature: the three lines rendered into `--install-lifecycle`'s derived block, which predates the adopt-arm contract, with its parity case.
+
+**Cost while deferred:** an adopter's non-stage sessions edit the queue or lose findings instead of filing them. About a third of a build session with a spec stage, inferred. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its spec; re-verified by reading the README's Use block. Owner lookup: `capture line`, `file-gap` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The committed gap inbox.
+
+### stage-map-unknown-refusal
+
+[cost: event/low] [surface: doctrine-kit]
+
+`DOCTRINE_KIT_STAGE_MAP` accepts a mapped stage no doctrine trailer names, so `code=biuld` passes every gate and yields no pointer: the table validator checks entry grammar only, and doctrine-kit/SPEC.md §stage-rules keeps stage names unvalidated on assertion D's ground. Adopter-asked.
+
+**Deliverable:** feature: refuse at exit 2, wherever the knob file loads, a mapped stage outside the token set the doctrine file's `*Stages:*` trailers name (derivable, no lifecycle-kit dependency), amending the unvalidated-names bullet, with a red case and a fixture.
+
+**Inferred, not run:** `code=biuld` passes every gate — `DOCTRINE_KIT_STAGE_MAP[] = code=biuld` then `--emit stage-rules code` and `--run`.
+
+**Cost while deferred:** a misspelled stage silently loses its craft rules; the adopter's stopgap is a per-phase empty-output check in its CI, retired when this ships. About a quarter of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `STAGE_MAP`, `unvalidated` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §stage-rules.
+
+### producer-record-clause
+
+[cost: event/low] [surface: delegation-kit]
+
+The producer-record half of the Background + notification, never poll rule (the `pid=<n> run=<key>` record, the observer exemption, the record-falsifies-my-condition check, delete-after-exit and the harness-moved call) rides two hand-written carriers, `.claude/agents/stage-session.md` and `.claude/agents/audit-sweep.md`, beside the installed wait-in-turn block. delegation-kit/templates/clauses.md has no clause for it, so `--install-delegation` cannot render it and the copies can drift.
+
+**Deliverable:** feature: a clause for it in the clause template, rendered by `--install-delegation` into both carriers.
+
+**Cost while deferred:** the two copies drift unseen. About a fifth of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its build; re-verified by listing the template's five clause headings. Not fixed at the drain: the clause adds a governed name. Owner lookup: `producer record`, `clauses.md` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §Operative residency.
+
+### walk-non-utf8-pruned-find
+
+[cost: event/low] [surface: native]
+
+The pruned find walk (`walk_pruned` in native/src/walk.rs, under `find_files`, `find_with_prune` and `find_link_entries_with_prune`) and `glob_entries`' `expand_entries` drop a directory entry whose name is not UTF-8 without a word, which gate-sdk/SPEC.md §The crate's crosser refuses by name at exit 3. Distinct from `glob-walk-non-utf8-names`, which brought the glob walk alone under the rule; these are the other walks the rule covers.
+
+**Deliverable:** debt: both walks refuse such a name at exit 3, the find walk judging its extension and name filters at byte level so an unread name is no refusal, with a case per walk.
+
+**Cost while deferred:** a whole-tree member, and `check-memory-off`'s expansion, pass a file they never read where its name is not UTF-8. About half a build session, inferred; every kit's fixture suite reruns. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its build; re-verified by reading both sites' `continue` and `if let Some` drops. Not fixed at the drain: the byte-level filter is a design call, not a mechanical fix. Owner lookup: `walk_pruned`, `expand_entries`, `non-utf8` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The crate's crosser.
+
+### guard-grep-binary-count-advise
+
+[cost: event/low] [surface: guard-kit]
+
+A grep count or existence test (`-c`, `-q`, `-l`, `-L`, their long forms, or grep piped to `wc -l`) with no `-a`, `--text` or `--binary-files` silently reads 0 on input holding a NUL byte under a harness grep that skips binary input. Adopter-asked.
+
+**Deliverable:** feature: a generic advise rule. Fires: `grep -c ERROR app.log`, `grep -q needle data.bin && echo hit`. Silent: `grep -ac ERROR app.log`, `command grep -c`, an absolute grep path, `grep -n foo f`, the remote payload of `ssh host grep -c`. With its decision-table rows.
+
+**Cost while deferred:** a count on a binary-tainted log reads 0 and a session concludes absence. About a third of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask; a verdict-moving guard change, so promoted rather than landed at a close. Owner lookup: `grep -c`, `binary-files`, `NUL` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
+### guard-untrusted-download-reads
+
+[cost: event/high] [surface: guard-kit]
+
+Host-side reads of untrusted downloads go unrefused: an agent parsed downloaded manifests on the host with an isolated interpreter, a real adopter incident. Adopter-asked.
+
+**Deliverable:** feature: a generic block rule plus a tool-guard lane. Refuse readers, parsers and archivers given a bundle path; a bundle file run or sourced; an interpreter whose command text names a bundle path (`-c` code or heredoc); `find BUNDLE -exec READER`; `xargs READER` fed a bundle path; Read and Grep tool calls on a bundle path. A bundle path is under a home Downloads directory, or has a component matching a consumer-knob prefix. Fires: `jq . ~/Downloads/a.json`, `bash ~/Downloads/x/install.sh`, `python3 -I -c` opening a Downloads path, a Read of a Downloads file. Silent: `ls`, `cp` to a sandbox, `sha256sum`.
+
+**Cost while deferred:** untrusted bytes reach a host parser or interpreter unchecked, paid at each download an agent touches. About one build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask; a verdict-moving guard change, so promoted rather than landed at a close. Owner lookup: `Downloads`, `untrusted download`, `bundle path` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
+### runner-stall-bound
+
+[cost: event/low] [surface: gate-sdk]
+
+`--run` hangs on a member whose output stops growing. Adopter-asked; repro: a member that sleeps without output.
+
+**Deliverable:** feature: a per-member stall bound, a knob naming N minutes of no log growth, after which the step is stopped and the run exits 3 naming it.
+
+**Cost while deferred:** a wedged member holds the battery, and the session waiting on it, until someone kills it. About half a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `stall`, `no log growth` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
+
+### msg-patterns-exceptions-scopes
+
+[cost: event/low] [surface: gate-sdk]
+
+The msg-patterns lists are bare POSIX ERE, so an exception (a placeholder user, a synthetic UUID, an allowed org) cannot be expressed, and no pattern can be scoped to a file class such as markdown only. Adopter-asked; repro: a pattern banning a user-path shape that must allow one placeholder.
+
+**Deliverable:** feature: a per-rule-id exception list and a per-id file-class scope, read by both `check-commit-msg` and `check-tree-terms`.
+
+**Cost while deferred:** a consumer widens or drops a pattern to pass its placeholders. About one spec and one build batch, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `msg-patterns`, `exception`, `file class` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg.
+
+### guard-running-binary-overwrite
+
+[cost: event/low] [surface: guard-kit]
+
+A write over a running executable path (`cp` or `install` onto an in-use binary) fails ETXTBSY or corrupts on some hosts. Adopter-asked; repro: `cp new-bin ./running-bin` while it runs.
+
+**Deliverable:** design-pending, a feature: a generic rule refusing the write and steering write-to-temp then rename; detecting the running state is the design question.
+
+**Cost while deferred:** a failed or corrupt binary swap mid-session. About a third of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask; a verdict-moving guard change, so promoted rather than landed at a close. Owner lookup: `ETXTBSY`, `running executable` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
+
+### tree-terms-prune-by-path
+
+[cost: event/low] [surface: gate-sdk]
+
+`check-tree-terms` prunes by basename only (`GATE_SDK_PRUNE_DIRS`, `GATE_SDK_PRUNE_EXTRA_DIRS`), so a re-vendor commit adding a kit's own lines under its vendored directory fails a consumer deny term naming the kit product. Adopter-asked. Distinct from `tree-terms-range-mode`, which added the range scan this would apply in.
+
+**Deliverable:** feature: a knob naming directories by repo path, applied in the tip scan and `--range`, with a fixture case.
+
+**Cost while deferred:** a consumer drops the deny term or the vendored directory's basename everywhere. About a third of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask; re-verified by reading gate-sdk/SPEC.md's prune knobs, both basename sets. Owner lookup: `prune by path`, `PRUNE_DIRS` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
+
+### check-text-shape-arm
+
+[cost: event/low] [surface: gate-sdk]
+
+No arm judges arbitrary text (stdin or a file) against a shape list, so a caller outside any checkout has nothing to run. Two adopters asked; repro: rule title-shape, max 100, `^[a-z0-9-]+: [a-z]`, a 272-char input passes today.
+
+**Deliverable:** feature: `check-text --shapes FILE --id ID`, the list its own file in the msg-patterns grammar (`# rule:` ids, POSIX ERE) plus a max length per id and a per-id allowed-uppercase term list; exit 0 pass, 1 `<id>: <why>`, 2 usage, 3 unreadable or malformed list; it runs with no repo and no knob files when the list is named (a smoke case outside a clone). A separate file from msg-patterns on polarity: a deny line's match is a leak, a shape line's non-match is a defect.
+
+**Cost while deferred:** each adopter scripts its own title and body shape check. One spec and half a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `check-text`, `shape list` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg.
+
+### commit-subject-width-only
+
+[cost: event/low] [surface: gate-sdk]
+
+`check-commit-subject` reds on the subject grammar before any width is judged, so a consumer not on conventional commits cannot hold widths. Adopter-asked, measured 15 of 300 subjects with a path or crate prefix such as `ci.sh: x`. Distinct from `commit-width-every-line`, which widened the width read and kept the grammar.
+
+**Deliverable:** feature: a knob turning the subject grammar off while the width bounds hold, or a width-only gate.
+
+**Inferred, not run:** the grammar reds first — `GATE_SDK_COMMIT_BODY_WIDTH=72` on a commit whose subject is `ci.sh: x`.
+
+**Cost while deferred:** such a consumer holds no width at all. About a third of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `check-commit-subject`, `width-only` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-subject.
+
+### commit-trailer-block-ban
+
+[cost: event/low] [surface: gate-sdk]
+
+Banning trailers needs each key listed as an anchored pattern, so `Reviewed-by: x` in a final block passes unless listed. Adopter-asked.
+
+**Deliverable:** feature: an option that reds any trailer block in the git-interpret-trailers sense, with a permitted-key allowlist empty by default, in hook and range modes.
+
+**Cost while deferred:** a trailer key nobody listed ships. About half a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `trailer` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg.
+
+### commit-msg-historyless-records
+
+[cost: event/low] [surface: gate-sdk]
+
+`check-commit-msg` and `check-commit-subject` judge only a hook message file or a `--range` git resolves, so a `--run` battery over a parentless or exported tree judges nothing. Adopter-asked. Distinct from [fixture-suites-never-run-history-less](#fixture-suites-never-run-history-less), which is about the fixture legs, not the message gates' corpus.
+
+**Deliverable:** feature: a knob naming a host-written file of NUL-separated `<sha>` newline `<message>` records, read by both gates (the width-only form included) in a plain `--run`, records reported in the range mode's redacted form.
+
+**Inferred, not run:** a historyless tree reads clean — `--run --only check-commit-msg` in a tree with no history, the knob naming a message with a banned pattern.
+
+**Cost while deferred:** a host that exports trees before gating them checks no message. About half a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `historyless`, `history-less`, `message records` in this file and the disposed-findings record, [fixture-suites-never-run-history-less](#fixture-suites-never-run-history-less) (distinct, above); owner gate-sdk/SPEC.md §check-commit-msg.
 
 ## Icebox
 
@@ -924,10 +1100,6 @@ Cursor and Muse Code's plugin/SPEC.md §The harnesses rows rest on vendor docs a
 
 No arm exports a developer's workflow commits off a vendored tree they do not own, so the workflow half of a personal adoption is stripped by hand before an upstream pull request.
 
-### liveness-reader-template
-
-No template shows a liveness reader for off-host work, such as a batch job or a CI run.
-
 ### turn-end-context-size-check
 
 No check holds an agent to handing off past a context size its consumer sets.
@@ -1000,4 +1172,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - init-agent-file-parent-dir
 - untracked-binary-overlay
 - openspec-pin-major
+- manifest-name-deny-terms
 
