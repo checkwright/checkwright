@@ -1,1 +1,1 @@
-TREE-TERMS: clean (5 tracked file(s) scanned under tree; none match the 7 banned pattern(s) or 1 deny term(s))
+TREE-TERMS: clean (6 tracked file(s) scanned under tree; none match the 7 banned pattern(s) or 1 deny term(s))

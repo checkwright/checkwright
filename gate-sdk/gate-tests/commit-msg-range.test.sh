@@ -189,6 +189,15 @@ out="$(run_in_trepo check-tree-terms --range HEAD~1..HEAD "$tmp/scoped.list")"
 expect "tree-terms scoped range" 1 "$out" "$scoped:d.md:1: [DOC-ONLY]"
 grep -qF 'c.txt' <<<"$out" && { echo "  FAIL [tree-terms scope]: an unscoped path was judged: $out"; fails=$((fails + 1)); }
 
+# --- a term added under a pruned path stays clean; the same term under the same
+# basename outside that path reds, so the prune is by path and never by basename ---
+mkdir -p "$trepo/vendor/kit" "$trepo/docs/kit"
+printf '%s\n' 'leak-3' > "$trepo/vendor/kit/n.txt"; printf '%s\n' 'leak-4' > "$trepo/docs/kit/n.txt"; tcommit 'chore: vendor a kit'
+vendored="$(git -C "$trepo" rev-parse --short HEAD)"
+out="$(GATE_SDK_TREE_TERMS_PRUNE_PATHS=vendor/kit run_in_trepo check-tree-terms --range HEAD~1..HEAD "$tmp/patterns.list")"
+expect "tree-terms pruned path range" 1 "$out" "$vendored:docs/kit/n.txt:1: [TEXT-DENIED]"
+grep -qF 'vendor/kit' <<<"$out" && { echo "  FAIL [tree-terms pruned path]: a pruned path was judged: $out"; fails=$((fails + 1)); }
+
 # --- check-commit-msg reads the ids, so a malformed one is refused at 2 by file and line ---
 printf '%s\n' 'leak-[0-9]+' '# rule: lower' > "$tmp/badrule.list"
 out="$(run_in_repo check-commit-msg --range "$root..HEAD" "$tmp/badrule.list")"
@@ -198,5 +207,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "commit-msg-range.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "commit-msg-range.test: ok (leak record without its text; unparsed subject named; body width named; trailer outside the permitted keys named; records judged in a tree with no history, with their empty, malformed and absent edges; clean, empty, dash and unresolvable ranges; added lines per commit, rename, pruned and binary clean; a scoped id judging its paths alone; a malformed rule id refused)"
+echo "commit-msg-range.test: ok (leak record without its text; unparsed subject named; body width named; trailer outside the permitted keys named; records judged in a tree with no history, with their empty, malformed and absent edges; clean, empty, dash and unresolvable ranges; added lines per commit, rename, pruned and binary clean; a scoped id judging its paths alone; a pruned path skipped and its basename elsewhere judged; a malformed rule id refused)"
 exit 0

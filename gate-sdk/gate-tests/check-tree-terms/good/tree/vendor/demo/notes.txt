@@ -1,0 +1,2 @@
+A vendored kit file under a pruned path. Its own prose spells the term the
+consumer denies, and the gate reports clean: the path prune skips this directory.

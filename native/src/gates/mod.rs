@@ -2830,6 +2830,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "GATE_SDK_DENY_TERMS",
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            "GATE_SDK_TREE_TERMS_PRUNE_PATHS",
             "GATE_SDK_KIT_DIRS",
         ],
         "gate-sdk",

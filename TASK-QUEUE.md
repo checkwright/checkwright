@@ -20,16 +20,6 @@
 
 ## New Features
 
-### tree-terms-prune-by-path
-
-[spec: SPEC-tree-terms-prune-paths.md]
-
-`check-tree-terms` prunes by basename only (`GATE_SDK_PRUNE_DIRS`, `GATE_SDK_PRUNE_EXTRA_DIRS`), so a re-vendor commit adding a kit's own lines under its vendored directory fails a consumer deny term naming the kit product. Adopter-asked. Distinct from `tree-terms-range-mode`, which added the range scan this would apply in.
-
-**Deliverable:** feature: a knob naming directories by repo path, applied in the tip scan and `--range`, with a fixture case.
-
-**Cost while deferred:** a consumer drops the deny term or the vendored directory's basename everywhere. About a third of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask; re-verified by reading gate-sdk/SPEC.md's prune knobs, both basename sets. Owner lookup: `prune by path`, `PRUNE_DIRS` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
-
 ### runner-stall-bound
 
 [spec: SPEC-runner-stall.md]
@@ -1121,4 +1111,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - commit-msg-historyless-records
 - msg-patterns-exceptions-scopes
 - check-text-shape-arm
+- tree-terms-prune-by-path
 

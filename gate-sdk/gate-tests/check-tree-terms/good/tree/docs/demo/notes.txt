@@ -1,0 +1,2 @@
+A directory of the same basename as the pruned one, outside its path. It holds
+no denied word, and the clean count includes it: the path prune is no basename prune.

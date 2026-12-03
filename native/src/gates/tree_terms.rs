@@ -95,15 +95,19 @@ struct Set {
     terms: Vec<Entry>,
     exempt: Vec<String>,
     prune: Vec<String>,
+    prune_paths: Vec<String>,
     prefix: String,
 }
 
 impl Set {
     // spec: gate-sdk/SPEC.md §check-tree-terms — the patterns judging a path: none where a prune
-    // dir or the self-exempt paths skip it, else those whose id's scope reaches it, a scope's
-    // globs matching the path made relative to the repository root
+    // dir, a pruned path or the self-exempt paths skip it, else those whose id's scope reaches it,
+    // a scope's globs matching the path made relative to the repository root
     fn judging(&self, path: &str) -> Option<Vec<&Rule>> {
-        if walk::path_pruned(path, &self.prune) || self.exempt.iter().any(|e| e == path) {
+        if walk::path_pruned(path, &self.prune)
+            || under_pruned_path(path, &self.prune_paths)
+            || self.exempt.iter().any(|e| e == path)
+        {
             return None;
         }
         let rooted = format!("{}{}", self.prefix, path);
@@ -111,10 +115,46 @@ impl Set {
     }
 }
 
+// spec: gate-sdk/SPEC.md §check-tree-terms — a path prune matches on a component boundary, against
+// the path the listing yields
+fn under_pruned_path(path: &str, prune_paths: &[String]) -> bool {
+    prune_paths.iter().any(|d| walk::under(d, path))
+}
+
+// spec: gate-sdk/SPEC.md §check-tree-terms — `GATE_SDK_TREE_TERMS_PRUNE_PATHS`' values, one trailing
+// `/` dropped; a value that cannot name a directory by its path from the root refuses at 2, so a
+// typo never prunes nothing in silence
+fn prune_paths() -> Result<Vec<String>, Fault> {
+    const KNOB: &str = "GATE_SDK_TREE_TERMS_PRUNE_PATHS";
+    let words = walk::knob_words(KNOB).map_err(|e| Fault::refused(format!("check-tree-terms: {}", e)))?;
+    let mut out = Vec::new();
+    for w in words {
+        let v = w.strip_suffix('/').unwrap_or(&w);
+        let fault = if walk::path_root(v).is_some() {
+            Some("a root")
+        } else if v.contains(['*', '?', '[']) {
+            Some("a glob character")
+        } else if v.split('/').any(|c| c.is_empty() || c == "." || c == "..") {
+            Some("an empty, '.' or '..' component")
+        } else {
+            None
+        };
+        if let Some(why) = fault {
+            return Err(Fault::refused(format!(
+                "check-tree-terms: {} value '{}' holds {}; name each directory by its path from the repository root, such as vendor/gate-sdk",
+                KNOB, w, why
+            )));
+        }
+        out.push(v.to_string());
+    }
+    Ok(out)
+}
+
 // spec: gate-sdk/SPEC.md §check-tree-terms — `None` is the empty set, which leaves the corpus
 // unchecked and clean; `prefix` is the working directory under the root, which a tip listing's
 // paths are relative to and a patch's never are
 fn prepare(positional: &[String], prefix: String) -> Result<Option<Set>, Fault> {
+    let prune_paths = prune_paths()?;
     let files: Vec<String> = if !positional.is_empty() {
         positional.to_vec()
     } else {
@@ -172,7 +212,7 @@ fn prepare(positional: &[String], prefix: String) -> Result<Option<Set>, Fault> 
         .map_err(|e| Fault::refused(format!("check-tree-terms: {}", e)))?;
 
     let prune = walk::prune_dirs().map_err(|e| Fault::refused(format!("check-tree-terms: {}", e)))?;
-    Ok(Some(Set { compiled, terms, exempt, prune, prefix }))
+    Ok(Some(Set { compiled, terms, exempt, prune, prune_paths, prefix }))
 }
 
 fn inner(args: &[String]) -> Result<i32, Fault> {
@@ -475,6 +515,16 @@ mod tests {
 
     // spec: gate-sdk/SPEC.md §The deny-term list — a term hits as a whole word, case folded, and
     // never inside a longer word
+    #[test]
+    fn a_pruned_path_matches_on_a_component_boundary_and_never_by_basename() {
+        let pruned = vec!["vendor/kit".to_string()];
+        assert!(under_pruned_path("vendor/kit/a.md", &pruned));
+        assert!(under_pruned_path("vendor/kit/deep/b.md", &pruned));
+        assert!(!under_pruned_path("vendor/kitchen/a.md", &pruned));
+        assert!(!under_pruned_path("other/vendor/kit/a.md", &pruned));
+        assert!(!under_pruned_path("kit/a.md", &pruned));
+    }
+
     #[test]
     fn a_term_hits_as_a_whole_word_and_never_inside_a_longer_one() {
         assert!(word_hit(b"ships the Term today", b"term"));
