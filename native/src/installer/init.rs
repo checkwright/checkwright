@@ -1975,12 +1975,15 @@ fn knob_at(root: &Path, knob: &str) -> Result<String, Refusal> {
 }
 
 // spec: installer/SPEC.md §The manifest — the roster holds repo-relative paths, so a projection a
-// knob puts outside the tree is written and never owned
-fn in_tree(root: &Path, p: &str) -> Option<String> {
+// knob puts outside the tree, absolute or climbing, is written and never owned
+pub(super) fn in_tree(root: &Path, p: &str) -> Option<String> {
+    let rel = if crate::walk::path_root(p).is_none() { Path::new(p) } else { Path::new(p).strip_prefix(root).ok()? };
+    if rel.components().any(|c| matches!(c, std::path::Component::ParentDir)) {
+        return None;
+    }
     if crate::walk::path_root(p).is_none() {
         return Some(p.to_string());
     }
-    let rel = Path::new(p).strip_prefix(root).ok()?;
     Some(rel.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect::<Vec<_>>().join("/"))
 }
 
@@ -2260,6 +2263,10 @@ mod tests {
         assert_eq!(in_tree(&root, &inside), Some("docs/graph.html".to_string()));
         let outside = std::env::temp_dir().join("graph.html").to_string_lossy().into_owned();
         assert_eq!(in_tree(&root, &outside), None);
+        assert_eq!(in_tree(&root, "../graph.html"), None);
+        assert_eq!(in_tree(&root, "docs/../../graph.html"), None);
+        let climbing = format!("{}/../graph.html", root.display());
+        assert_eq!(in_tree(&root, &climbing), None);
         std::fs::remove_dir_all(&root).ok();
     }
 

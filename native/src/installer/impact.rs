@@ -354,6 +354,7 @@ fn apply_phase_a(held: &Held, cloned: &Cloned, target: &Target, env: &[(String, 
             phase_a::RegenFail::Spawn(e) => format!("the target's gate binary could not be spawned: {}", e),
             phase_a::RegenFail::Unresolved => "the target's binary could not resolve GATE_SDK_GRAPH_ARTIFACT in the clone".to_string(),
             phase_a::RegenFail::Empty => "the target's binary resolved GATE_SDK_GRAPH_ARTIFACT to an empty path".to_string(),
+            phase_a::RegenFail::Escapes => "the target's binary resolved GATE_SDK_GRAPH_ARTIFACT outside the clone, which the preview refuses to write".to_string(),
             phase_a::RegenFail::Emit => "the target's binary could not emit the graph in the clone".to_string(),
         })
     })

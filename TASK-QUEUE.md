@@ -96,14 +96,6 @@ A kit vendored under a prefix, such as `vendor/doctrine-kit/` beside a root-leve
 
 **Cost while deferred:** an adopter vendoring under a prefix meets a red on a dependency's README and reaches for a prune that hides it. About a fifth of a build session, inferred. Filed 2026-12-03 after message-shape-pass' close from an adopter report with a reproducing shape, promoted at the next scope, which re-ran the repro in a scratch repository. Owner lookup: `kit root`, `doctrine-only` in this file and the disposed-findings record, one discarded record this repro re-files; owner gate-sdk/SPEC.md §Layout and configuration.
 
-### impact-artifact-containment
-
-`checkwright impact` can write outside its scratch clone. Phase A's regenerate step writes the emitted graph to the clone joined with the path `GATE_SDK_GRAPH_ARTIFACT` resolves to, with no containment check, so an absolute value, from the environment or a knob file, or one climbing with `..` lands in the invoking worktree, against installer/SPEC.md §impact's "It writes nothing to your worktree". The binary's own path is already checked this way; the artifact's is not.
-
-**Deliverable:** a defect fix: refuse an absolute or climbing artifact path before the write, at exit 2 in `impact` and as a broken consumer in the upgrade smoke, which shares the step.
-
-**Cost while deferred:** a preview under such a knob overwrites the real graph file. About a fifth of a build session, inferred. Filed 2026-12-03 by message-shape-pass' close from its second-vendor review; source-verified, not reproduced. Not fixed at the drain: the refusal is a new failure in a routine two arms share. Owner lookup: `GATE_SDK_GRAPH_ARTIFACT`, `containment` in this file and the disposed-findings record, none; owner installer/SPEC.md §impact, with gate-sdk/SPEC.md §upgrade-smoke.
-
 ### trailer-renamed-key
 
 `check-commit-subject`'s trailer ban skips a trailer whose key the repository's trailer configuration renames. It maps each key `git interpret-trailers --parse` prints back to a message line by that key, so under `trailer.foo.key=Reviewed-by` a `foo: value` trailer parses as `Reviewed-by`, finds no line, and is never judged, even under `ban` with no key permitted. Probed: git prints `Reviewed-by: value` for `foo: value` under that configuration.
@@ -1101,4 +1093,6 @@ Tree-bound hook arms have no docs/hooks page.
 The manual-install PowerShell attestation-verify block has not been run on a Windows host.
 
 ## Done
+
+- impact-artifact-containment
 

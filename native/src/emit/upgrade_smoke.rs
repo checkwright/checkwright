@@ -669,6 +669,9 @@ fn regenerate(consumer: &str, to: &str) -> Result<(), Fail> {
             phase_a::RegenFail::Empty => {
                 format!("{}: the consumer's knob files resolved an empty graph artifact path at TO ({})", NAME, to)
             }
+            phase_a::RegenFail::Escapes => {
+                format!("{}: the consumer's knob files resolved a graph artifact path outside the consumer at TO ({})", NAME, to)
+            }
             phase_a::RegenFail::Emit => format!("{}: phase A graph emit failed at TO ({})", NAME, to),
         }))
     })?;

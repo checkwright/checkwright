@@ -37,6 +37,7 @@ pub enum RegenFail {
     Spawn(String),
     Unresolved,
     Empty,
+    Escapes,
     Emit,
 }
 
@@ -46,7 +47,7 @@ pub type Arm<'a> = &'a dyn Fn(&[&str]) -> Result<(i32, Vec<u8>), String>;
 
 // spec: gate-sdk/SPEC.md §upgrade-smoke — phase A, step 3 of 3: the graph artifact's path is resolved
 // against the consumer's knob files by the new binary, never this process's, and the graph it emits
-// is written there
+// is written there, inside the clone: an absolute or climbing path is refused before the write
 pub fn regenerate(consumer: &Path, arm: Arm) -> Result<(), RegenFail> {
     let (code, out) = arm(&["--emit", "knob-values", "GATE_SDK_GRAPH_ARTIFACT"]).map_err(RegenFail::Spawn)?;
     let artifact = String::from_utf8_lossy(&out).trim_end_matches('\n').splitn(3, '\t').nth(2).unwrap_or("").to_string();
@@ -56,8 +57,11 @@ pub fn regenerate(consumer: &Path, arm: Arm) -> Result<(), RegenFail> {
     if artifact.is_empty() {
         return Err(RegenFail::Empty);
     }
+    let Some(inside) = super::init::in_tree(consumer, &artifact) else {
+        return Err(RegenFail::Escapes);
+    };
     let (code, graph) = arm(&["--emit", "graph"]).map_err(RegenFail::Spawn)?;
-    if code != 0 || std::fs::write(consumer.join(&artifact), graph).is_err() {
+    if code != 0 || std::fs::write(consumer.join(&inside), graph).is_err() {
         return Err(RegenFail::Emit);
     }
     Ok(())
@@ -108,6 +112,33 @@ mod tests {
         }
         let spawn = |_: &[&str]| -> Result<(i32, Vec<u8>), String> { Err("no".to_string()) };
         assert_eq!(regenerate(&d, &spawn), Err(RegenFail::Spawn("no".to_string())));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    // spec: gate-sdk/SPEC.md §upgrade-smoke — an artifact path outside the clone, absolute or climbing,
+    // is refused before the graph is emitted or written
+    #[test]
+    fn an_escaping_artifact_path_is_refused_before_any_write() {
+        let d = scratch("escapes");
+        let outside = d.join("outside.html");
+        let climbing = "docs/../../cw-phase-a-escape-target.html".to_string();
+        for artifact in [outside.to_string_lossy().into_owned(), climbing, "../x.html".to_string()] {
+            let emitted = std::cell::Cell::new(false);
+            let arm = |args: &[&str]| -> Result<(i32, Vec<u8>), String> {
+                Ok(match args[1] {
+                    "knob-values" => (0, format!("K\tdefault\t{}\n", artifact).into_bytes()),
+                    _ => {
+                        emitted.set(true);
+                        (0, b"<graph/>".to_vec())
+                    }
+                })
+            };
+            let clone = d.join("clone");
+            std::fs::create_dir_all(&clone).expect("clone");
+            assert_eq!(regenerate(&clone, &arm), Err(RegenFail::Escapes), "{} was admitted", artifact);
+            assert!(!emitted.get(), "{} reached the emit", artifact);
+        }
+        assert!(!outside.exists() && !d.join("cw-phase-a-escape-target.html").exists());
         let _ = std::fs::remove_dir_all(&d);
     }
 }
