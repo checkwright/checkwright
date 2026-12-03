@@ -17,3 +17,4 @@ adopter-retire-pass build ade609e8 2026-12-03 592bfc1fb
 adopter-retire-pass build ae0933a4 2026-12-03 ffc54be98
 adopter-retire-pass build ae714fe4 2026-12-03 4484a9b72
 adopter-retire-pass build abf649c5 2026-12-03 28eb25b57
+adopter-retire-pass build aa375e5a 2026-12-03 d2fee467e
