@@ -16,16 +16,6 @@
 
 ## New Features
 
-### liveness-reader-template
-
-[spec: SPEC-liveness-reader-template.md] [recurrence: 2026-12-03]
-
-`DELEGATION_KIT_LIVENESS_CMD` lets a consumer read liveness beyond PIDs, and only the SPEC explains it: no template shows a reader over a batch-scheduler job or a remote CI run. Joined to it, on consult advice of 2026-11-14: a reader that ran and did not answer allows the turn end today, so the template's failure contract states the exit classes the hook reads and reports a failed sample as a tool error, never as nothing running. An adopter's reader maps exit code and first output token to live, dead or unknown, unknown refusing, and reads a CI run with `gh run view <id> --json status`. Refused there: a heartbeat grammar and a stale-watcher audit, since an age policy on a liveness record is refused where the record is defined (evidence-kit/SPEC.md §The producer-liveness lock).
-
-**Deliverable:** design-pending, a feature: the template, its failure contract and the hook's read of an unanswered reader.
-
-**Cost while deferred:** a consumer whose work runs off-host either writes its reader from the SPEC or leaves the hook blind to that work. Surfaced 2026-11-14 by a production adopter's handoff (ask 3); filed at liveness-arm-adoption-pass' scope. Owner lookup: `adapter template`, `LIVENESS_CMD` in this file, none; owner delegation-kit/SPEC.md §The turn-end liveness hook. Thawed 2026-12-03 at adopter-retire-pass' close on an adopter repro: a remote batch-scheduler step log stops growing while the job still holds its allocation, and no liveness signal reaches the session, since the local subagent-stop liveness record cannot see off-host work.
-
 ### release-asset-naming-contract
 
 [spec: SPEC-release-asset-naming.md]
@@ -1036,4 +1026,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - heredoc-data-bundle-read
 - powershell-untrusted-read
 - untrusted-read-tree-free
+- liveness-reader-template
 

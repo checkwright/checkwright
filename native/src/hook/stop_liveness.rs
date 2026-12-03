@@ -759,6 +759,27 @@ mod tests {
         }
     }
 
+    // spec: delegation-kit/SPEC.md §The turn-end liveness hook — a reader that outlives the wait
+    // bound ran and did not answer: `error`, which allows, so an override owes its own bound
+    #[cfg(unix)]
+    #[test]
+    fn a_reader_past_the_wait_bound_is_error_and_allows() {
+        let s = Scratch::new("past-bound");
+        s.record("k.run");
+        let p = s.script("hung", "#!/bin/sh\nexec sleep 60\n");
+        let reader = reader_argv(&[p], &s.at("runs")).expect("an executable stub must resolve");
+        let started = std::time::Instant::now();
+        let f = fire(payload(PAYLOAD).as_ref(), &s.at("h.log"), Some(&reader), &s.at("runs"), Wait::Refuse, 0);
+        let line = s.log("h.log");
+        assert!(
+            started.elapsed() >= std::time::Duration::from_secs(READER_BOUND_SECS),
+            "the reader was abandoned before the bound: {}", line
+        );
+        assert_eq!(f.code, 0, "{}", line);
+        assert!(f.stderr.is_empty(), "an allowing firing must write no reason");
+        want(&line, "past-bound", &["verdict=error", "spawn=-", "live=no", "records=1", "decision=allow"]);
+    }
+
     // spec: delegation-kit/SPEC.md §The turn-end liveness hook — case F: each refusing arm names
     // its own finding and its own remedy, and the red arm names the reader command so the session
     // can see the record set for itself

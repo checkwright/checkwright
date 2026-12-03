@@ -151,4 +151,20 @@ same pre || fail "the removal did not restore the pre-install bytes"
 [[ -z "$(adopt --install-delegation --remove)" ]] || fail "a second removal was not quiet"
 rm -rf "$ad" "$outside"
 
+# spec: delegation-kit/SPEC.md §The turn-end liveness hook — the template's worked POSIX reader, cut out of the vendored template as an adopter copies it, over a CI record whose stub `gh` answers each mapped status and an unmapped one
+lr="$PWD/.tmp/liveness-reader-smoke"
+rm -rf "$lr"; mkdir -p "$lr/bin" "$lr/runs"
+awk '/^```sh$/{f=1; next} f && /^```$/{exit} f' "$SMOKE_KIT_ROOT/templates/liveness-reader.md" > "$lr/reader.sh"
+[[ -s "$lr/reader.sh" ]] || { echo "delegation-kit/smoke: templates/liveness-reader.md carries no sh reader" >&2; exit 1; }
+printf '#!/bin/sh\ncat "%s/status"\n' "$lr" > "$lr/bin/gh"
+chmod +x "$lr/bin/gh"
+printf 'kind=ci id=101\n' > "$lr/runs/ci.job"
+for pair in queued=1 in_progress=1 waiting=1 requested=1 pending=1 completed=0 unmapped=3; do
+    printf '%s\n' "${pair%=*}" > "$lr/status"
+    PATH="$lr/bin:$PATH" sh "$lr/reader.sh" "$gate_bin" "$lr/runs" && rc=0 || rc=$?
+    [[ "$rc" -eq "${pair#*=}" ]] || {
+        echo "delegation-kit/smoke: the liveness reader on a '${pair%=*}' run: want exit ${pair#*=}, got $rc" >&2; exit 1; }
+done
+rm -rf "$lr"
+
 bash "$SDK/bin/run-gates.sh" --emit graph > scripts/CHECK-GRAPH.html
