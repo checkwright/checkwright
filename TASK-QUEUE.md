@@ -78,6 +78,18 @@ No arm judges arbitrary text (stdin or a file) against a shape list, so a caller
 
 **Cost while deferred:** a consumer drops the deny term or the vendored directory's basename everywhere. About a third of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask; re-verified by reading gate-sdk/SPEC.md's prune knobs, both basename sets. Owner lookup: `prune by path`, `PRUNE_DIRS` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
 
+### runner-stall-bound
+
+[spec: SPEC-runner-stall.md]
+
+`--run` hangs on a member whose output stops growing. Adopter-asked; repro: a member that sleeps without output.
+
+**Deliverable:** feature: a per-member stall bound, a knob naming N minutes of no log growth, after which the step is stopped and the run exits 3 naming it.
+
+**Push need (2026-12-03, inside the budget):** the build-end push, the hosted Windows leg being the first run of its member-stop path.
+
+**Cost while deferred:** a wedged member stalls the battery and any session expecting its verdict, and a manual kill is the only way out. About half a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `stall`, `no log growth` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
+
 ## Technical Debt
 
 ### walk-non-utf8-pruned-find
@@ -391,18 +403,6 @@ Host-side reads of untrusted downloads go unrefused: an agent parsed downloaded 
 **Deliverable:** feature: a generic block rule plus a tool-guard lane. Refuse readers, parsers and archivers given a bundle path; a bundle file run or sourced; an interpreter whose command text names a bundle path (`-c` code or heredoc); `find BUNDLE -exec READER`; `xargs READER` fed a bundle path; Read and Grep tool calls on a bundle path. A bundle path is under a home Downloads directory, or has a component matching a consumer-knob prefix. Fires: `jq . ~/Downloads/a.json`, `bash ~/Downloads/x/install.sh`, `python3 -I -c` opening a Downloads path, a Read of a Downloads file. Silent: `ls`, `cp` to a sandbox, `sha256sum`.
 
 **Cost while deferred:** untrusted bytes reach a host parser or interpreter unchecked, paid at each download an agent touches. About one build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask; a verdict-moving guard change, so promoted rather than landed at a close. Owner lookup: `Downloads`, `untrusted download`, `bundle path` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
-
-### runner-stall-bound
-
-[cost: event/low] [surface: gate-sdk]
-
-`--run` hangs on a member whose output stops growing. Adopter-asked; repro: a member that sleeps without output.
-
-**Deliverable:** feature: a per-member stall bound, a knob naming N minutes of no log growth, after which the step is stopped and the run exits 3 naming it.
-
-**Push need (2026-12-03, inside the budget):** the build-end push, the hosted Windows leg being the first run of its member-stop path.
-
-**Cost while deferred:** a wedged member holds the battery, and the session waiting on it, until someone kills it. About half a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `stall`, `no log growth` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
 
 ### guard-running-binary-overwrite
 
