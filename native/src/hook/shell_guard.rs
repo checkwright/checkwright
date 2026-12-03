@@ -1,10 +1,10 @@
 // spec: guard-kit/SPEC.md §The shell guard — the `PreToolUse` shell guard: the consumer's rule
-// command runs first, the payload's tool selects a reader, the rule table decides with the prior-art
-// note and any consumer fault carried on its verdict, and a call nothing decided is logged.
+// command runs first, the payload's tool selects a reader, the rule table decides with the notes and
+// any consumer fault carried on its verdict, and a call nothing decided is logged.
 use crate::exit;
 use crate::guard::engine::{self, Cmd, Verdict};
 use crate::guard::host::{self, Host};
-use crate::guard::{prior_art, reader};
+use crate::guard::{binary_count, prior_art, reader};
 use crate::hook::binding::{BACKGROUND, TOOL_INPUT, TOOL_NAME, WORKING_DIR};
 use crate::hook::{self, Payload};
 use crate::{proc, programs};
@@ -61,10 +61,16 @@ pub fn run(payload: &Payload) -> i32 {
         Err(e) => return refused(&e),
     };
     host.payload_cwd = p.get(WORKING_DIR).and_then(Value::as_str).map(String::from);
-    let note = match shell {
-        engine::Shell::Bash => prior_art::note(&host, cmd, p.get(WORKING_DIR).and_then(Value::as_str)),
-        engine::Shell::PowerShell => None,
+    let notes: Vec<String> = match shell {
+        engine::Shell::Bash => {
+            [prior_art::note(&host, cmd, p.get(WORKING_DIR).and_then(Value::as_str)), binary_count::note(&host, cmd)]
+                .into_iter()
+                .flatten()
+                .collect()
+        }
+        engine::Shell::PowerShell => Vec::new(),
     };
+    let note = (!notes.is_empty()).then(|| notes.join("\n"));
     let carried = match (note, fault) {
         (Some(n), Some(f)) => Some(format!("{}\n{}", n, f)),
         (n, f) => n.or_else(|| f.map(String::from)),

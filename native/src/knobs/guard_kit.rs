@@ -30,6 +30,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("GUARD_KIT_PRIOR_ART_ROOTS", &[]),
         Row::keyed("GUARD_KIT_PRIOR_ART_MAP", &[]),
         Row::derived("GUARD_KIT_PRIOR_ART_LOG", Shape::Scalar, prior_art_log, &["GATE_SDK_WORKFLOW_DIR"]),
+        Row::scalar("GUARD_KIT_GREP_BINARY_NOTE", "on").empty_takes_default(),
         Row::indexed("GUARD_KIT_RO_SCRIPTS", &["check-*.sh"]),
         Row::indexed("GUARD_KIT_SCRATCH_DIRS", &[".tmp"]),
         Row::indexed(
@@ -70,9 +71,9 @@ pub const KIT: Kit = Kit {
     env_only: &[],
 };
 
-// spec: guard-kit/SPEC.md §Layout and configuration — each rule selector takes its own values only, so
-// a misspelt `off` refuses rather than reads as the default; an untrusted prefix is one component;
-// the PowerShell host is empty or a program named `pwsh` or `powershell`, read as `PATH` names it
+// spec: guard-kit/SPEC.md §Layout and configuration — a selector or switch takes its own values only,
+// so a misspelt `off` refuses; an untrusted prefix is one component; the PowerShell host is empty or
+// a program named `pwsh` or `powershell`, read as `PATH` names it
 fn validate(v: &Values) -> Vec<String> {
     let mut errs: Vec<String> = Vec::new();
     if let Some(s) = scalar(v, "GUARD_KIT_WORKTREE_READS").filter(|s| !matches!(*s, "read-only" | "off")) {
@@ -80,6 +81,9 @@ fn validate(v: &Values) -> Vec<String> {
     }
     if let Some(s) = scalar(v, "GUARD_KIT_EXEC_OVERWRITE").filter(|s| !matches!(*s, "block" | "advise" | "off" | "")) {
         errs.push(format!("GUARD_KIT_EXEC_OVERWRITE must be block|advise|off (got '{}')", s));
+    }
+    if let Some(s) = scalar(v, "GUARD_KIT_GREP_BINARY_NOTE").filter(|s| !matches!(*s, "on" | "off" | "")) {
+        errs.push(format!("GUARD_KIT_GREP_BINARY_NOTE must be on|off (got '{}')", s));
     }
     let prefixes = scalar(v, "GUARD_KIT_UNTRUSTED_PREFIXES").unwrap_or_default();
     if let Some(p) = prefixes.split_whitespace().find(|p| p.contains('/')) {

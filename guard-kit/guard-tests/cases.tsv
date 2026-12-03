@@ -230,7 +230,7 @@ block	perl -0pi -e 's/a/b/' notes.md
 block	perl -i.bak -pe 's/a/b/' notes.md
 block	perl -pi -e 's/a/b/' a.md b.md
 block	perl -pi -e 's/a/b/' src/*.rs
-fallthrough	grep -rl foo src | xargs perl -pi -e s/a/b/
+advise	grep -rl foo src | xargs perl -pi -e s/a/b/
 fallthrough	perl -pi -e 's/a/b/'
 fallthrough	perl -I lib -pi -e 's/a/b/' notes.md
 fallthrough	perl -ne 'print if /x/' notes.md
@@ -439,16 +439,16 @@ block	grep -rn foo src >&2@CR@tracked.md &
 block	ls &touch x
 block	ls&touch x
 block	grep -rn foo src &sort -o out.txt tracked.md
-fallthrough	grep -rn foo src &grep -c x tracked.md
-allow	grep -c x tracked.md <&0 2>&1 |& head
-allow	grep -c x tracked.md <& 0
-allow	grep -c x tracked.md &>/dev/null
+advise	grep -rn foo src &grep -c x tracked.md
+advise	grep -c x tracked.md <&0 2>&1 |& head
+advise	grep -c x tracked.md <& 0
+advise	grep -c x tracked.md &>/dev/null
 block	grep -rn foo src >&@CR@2 &
 # an escaped or quoted '&' is a character of its word and ends no statement; after an even
 # backslash run it is bare again. A read carrying the escape or the quote falls through rather than
 # being granted, on the literal test every grant takes (guard-kit/SPEC.md §The generic ruleset)
-fallthrough	grep -c x\&y tracked.md
-fallthrough	grep -c 'x&y' tracked.md
+advise	grep -c x\&y tracked.md
+advise	grep -c 'x&y' tracked.md
 block	grep -c x\\&y tracked.md
 # an escaped '|', '>', '<' or '&' is a character of its word too, so a bare '&' behind one ends
 # its statement and the operator it would have formed is none
@@ -457,7 +457,7 @@ block	wc -l tracked.md\>&touch tracked.md
 block	wc -l tracked.md\<&touch tracked.md
 block	wc -l tracked.md\&&touch tracked.md
 fallthrough	wc -l tracked.md\|touch tracked.md
-fallthrough	grep -c x tracked.md\\|& head
+advise	grep -c x tracked.md\\|& head
 # '|&' pipes stderr too and backgrounds nothing
 fallthrough	make build |& tail -5
 
@@ -684,17 +684,17 @@ fallthrough	grep -n '>|' tracked.md
 # statement, and the widened lead opening a later statement (rule `allowlist_chain` would block
 # it otherwise); a statement off the roster, a write form or a write in a later statement, and
 # the backgrounding '&' still refuse
-allow	grep -c x tracked.md; wc -l tracked.md
-allow	grep -q x tracked.md && head -1 tracked.md
-allow	grep -q x tracked.md || echo none
-allow	echo ---; grep -c x tracked.md
-allow	git status; grep -c x tracked.md
+advise	grep -c x tracked.md; wc -l tracked.md
+advise	grep -q x tracked.md && head -1 tracked.md
+advise	grep -q x tracked.md || echo none
+advise	echo ---; grep -c x tracked.md
+advise	git status; grep -c x tracked.md
 allow	git status && ls
 allow	cat a.md; find lib -type f
-fallthrough	grep -c x tracked.md; md5sum tracked.md
-fallthrough	grep -c x tracked.md; sort -o out.txt tracked.md
-fallthrough	grep -c x tracked.md; touch tracked.md
-fallthrough	grep -c x tracked.md & wc -l tracked.md
+advise	grep -c x tracked.md; md5sum tracked.md
+advise	grep -c x tracked.md; sort -o out.txt tracked.md
+advise	grep -c x tracked.md; touch tracked.md
+advise	grep -c x tracked.md & wc -l tracked.md
 # the split keeps an escaped ';' in its word, so the call is one read, whose backslash fails the
 # literal test; an even backslash run is a real break, and its second statement 'b' is off the roster
 fallthrough	grep foo a\;b
@@ -706,8 +706,8 @@ fallthrough	grep foo a\\;b
 # reader withholds on the split-count mismatch
 fallthrough	grep foo a \| b
 fallthrough	grep foo a \\| md5sum
-fallthrough	grep -c foo tracked.md \@NL@scratch.txt
-fallthrough	grep -c foo tracked.md \\@NL@md5sum scratch.txt
+advise	grep -c foo tracked.md \@NL@scratch.txt
+advise	grep -c foo tracked.md \\@NL@md5sum scratch.txt
 # the continued line's words are read whole, so a write form on its second line still withholds
 fallthrough	sort a.txt \@NL@-o out.txt
 fallthrough	grep foo 'a\' | sort -o out.txt
@@ -752,7 +752,7 @@ fallthrough	grep $"a" tracked.md
 # withhold. A quoted program falls through on the literal test whatever the check finds
 allow	grep -n x tracked.md | sed s/a/b/
 fallthrough	grep -n x tracked.md | sed 's/a/b/'
-fallthrough	grep -c x tracked.md | awk '{s+=$1} END {print s}'
+advise	grep -c x tracked.md | awk '{s+=$1} END {print s}'
 fallthrough	awk '{print "a > b | c"}' tracked.md
 fallthrough	grep x tracked.md | awk '{print > "out.txt"}'
 fallthrough	grep x tracked.md | sed 's/a/b/w out.txt'
@@ -780,22 +780,22 @@ fallthrough	grep x tracked.md | sed -l 5 s/a/b/
 fallthrough	awk $'BEGIN { \x73ystem("printf pwned > tracked.md") }'
 fallthrough	grep x tracked.md | sed $'s/a/b/\x77 out.txt'
 fallthrough	awk $'{print}' tracked.md
-fallthrough	grep -l x tracked.md | xargs sort $'-o' tracked.md
-fallthrough	grep -l x tracked.md | xargs sort $'-\157' tracked.md
-fallthrough	grep -l x tracked.md | xargs awk $'BEGIN { \x73ystem("ls") }'
-fallthrough	grep -l x tracked.md | xargs grep $'a\tb'
+advise	grep -l x tracked.md | xargs sort $'-o' tracked.md
+advise	grep -l x tracked.md | xargs sort $'-\157' tracked.md
+advise	grep -l x tracked.md | xargs awk $'BEGIN { \x73ystem("ls") }'
+advise	grep -l x tracked.md | xargs grep $'a\tb'
 fallthrough	until awk $'BEGIN { \x73ystem("ls") }' tracked.md; do sleep 1; done
 fallthrough	grep $'a\tb' tracked.md | awk '{print}'
 # a value carrying a line feed is held unresolved, as no aligned span holds one, so a segment
 # carrying it withholds, as its plain spelling's newline-bearing span does
 fallthrough	awk $'{print}\n' tracked.md
-fallthrough	grep -l x tracked.md | xargs grep $'a\nb'
+advise	grep -l x tracked.md | xargs grep $'a\nb'
 # the declared forms read every line of the values, so a value carrying a line feed hides no word
 # after it from them
 fallthrough	find . -name $'*.md\n' -delete
 fallthrough	find . -name $'\n' -o -name 'tracked.md' -delete
 fallthrough	sort $'a\n' -o out.txt tracked.md
-fallthrough	grep -c $'a\nb' tracked.md
+advise	grep -c $'a\nb' tracked.md
 # banner tolerance (rules `find_glob` and `cat_file`'s): a literal echo/printf
 # segment is skipped, but at least one roster read must remain
 allow	echo === | grep foo src
@@ -813,10 +813,10 @@ block	git status | md5sum
 # point of the discriminator: each is a write, and each is silently granted
 # without it.
 allow	find . -type f | xargs wc -l
-allow	grep -rl foo src | xargs -n1 head -5
+advise	grep -rl foo src | xargs -n1 head -5
 allow	find . -type f -print0 | xargs -0 grep -l needle
 fallthrough	find . -type f | xargs rm -rf
-fallthrough	grep -rln foo src | xargs sed -i s/a/b/
+advise	grep -rln foo src | xargs sed -i s/a/b/
 block	ls | xargs chmod 777
 block	ls | xargs xargs rm
 # declared forms: a roster member is read-only only in none of its declared write
@@ -905,7 +905,7 @@ fallthrough	until grep -q DONE .tmp/smoke.log; do grep -c x .tmp/smoke.log; slee
 # clause (c) — the two stated non-targets: a pattern match where a PID belongs,
 # and a network tool that already has a blocking primitive
 fallthrough	while pgrep worker >/dev/null 2>&1; do sleep 20; done; echo waited
-fallthrough	until gh run view 12 --json status 2>/dev/null | grep -q completed; do sleep 30; done
+advise	until gh run view 12 --json status 2>/dev/null | grep -q completed; do sleep 30; done
 # clause (d) — a tail statement rule `ro_pipeline` would not have granted standing alone
 fallthrough	until grep -q DONE .tmp/smoke.log; do sleep 5; done; git commit -m done
 # clause (d) holds a reader the loop is piped into as it holds a statement, behind `|` or `|&`
@@ -1040,16 +1040,16 @@ block	printf x > '\.tmp/a'
 fallthrough	touch \.tmp/a
 # a read redirected to a bounded target is this rule's grant, not rule `ro_pipeline`'s, and a target
 # outside every scratch dir is neither's
-allow	grep -c x tracked.md > .tmp/n.txt; wc -l .tmp/n.txt
-fallthrough	grep -c x tracked.md > out.txt
+advise	grep -c x tracked.md > .tmp/n.txt; wc -l .tmp/n.txt
+advise	grep -c x tracked.md > out.txt
 # an fd-dup onto a named file withholds even on a bounded target
 fallthrough	mkdir -p .tmp/out >& .tmp/n.txt
 # a quoted target spelling a descriptor is a file of that name, beside a bounded write as alone
 fallthrough	mkdir -p .tmp/d > '&1'
-fallthrough	grep -c x tracked.md > .tmp/o 2>"&1"
+advise	grep -c x tracked.md > .tmp/o 2>"&1"
 # an operator glued to a redirect target withholds as one inside a word does: the shell reads a
 # second redirect, so the bounded word is not all the call writes
-fallthrough	grep -c x tracked.md > .tmp/n.txt>tracked.md
+advise	grep -c x tracked.md > .tmp/n.txt>tracked.md
 fallthrough	mkdir -p .tmp/out >.tmp/n.txt>>tracked.md
 # one refusing row per clause: the scratch member itself and a path outside every member (b); a
 # '..' component and a rooted path (a); a tracked destination (c, d); the operand grammar's
@@ -1322,3 +1322,22 @@ fallthrough	make build
 # still falls through (guard-kit/SPEC.md §The prior-art advisory); its noted cases run in
 # gate-tests/guard-config-knobs.test.sh
 fallthrough	grep -rn release ~/old-runs/
+
+# the binary-count note (guard-kit/SPEC.md §The binary-count note) rides whatever verdict the walk
+# returns, so a firing call classifies advise; the command word and the options are read by value, a
+# chosen binary reading, `command` and a path-spelled grep stay silent, and the off switch runs in
+# gate-tests/guard-config-knobs.test.sh
+advise	grep -c ERROR app.log
+advise	grep -q needle data.bin && echo hit
+advise	grep --count x f
+advise	grep -ic x f
+advise	grep x f | wc -l
+advise	"grep" -c x f
+advise	\grep -c x f
+advise	gr"ep" -c x f
+allow	grep -ac ERROR app.log
+allow	grep --binary-files=text -c x f
+fallthrough	command grep -c x f
+fallthrough	/usr/bin/grep -c x f
+allow	grep -n foo f
+fallthrough	ssh host grep -c x f

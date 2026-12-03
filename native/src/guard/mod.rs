@@ -1,6 +1,7 @@
 // spec: guard-kit/SPEC.md §The shell guard — the crate's guard: the reader seam and its bash and
 // PowerShell readers, the allow-match model, and the `--guard-json` reads and renders.
 pub mod bash;
+pub mod binary_count;
 pub mod engine;
 pub mod host;
 pub mod powershell;

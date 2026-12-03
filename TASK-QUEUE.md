@@ -20,16 +20,6 @@
 
 ## New Features
 
-### guard-grep-binary-count-advise
-
-[spec: SPEC-grep-binary-note.md]
-
-A grep count or existence test (`-c`, `-q`, `-l`, `-L`, their long forms, or grep piped to `wc -l`) with no `-a`, `--text` or `--binary-files` silently reads 0 on input holding a NUL byte under a harness grep that skips binary input. Adopter-asked.
-
-**Deliverable:** feature: a generic advise rule. Fires: `grep -c ERROR app.log`, `grep -q needle data.bin && echo hit`. Silent: `grep -ac ERROR app.log`, `command grep -c`, an absolute grep path, `grep -n foo f`, the remote payload of `ssh host grep -c`. With its decision-table rows.
-
-**Cost while deferred:** a count on a binary-tainted log reads 0 and a session concludes absence. About a third of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask; a verdict-moving guard change, so promoted rather than landed at a close. Owner lookup: `grep -c`, `binary-files`, `NUL` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
-
 ### upgrade-impact-preview
 
 [spec: SPEC-upgrade-impact.md]
@@ -1053,4 +1043,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - task-economics-exit-contract
 - stage-map-unknown-refusal
 - guard-untrusted-download-reads
+- guard-grep-binary-count-advise
 

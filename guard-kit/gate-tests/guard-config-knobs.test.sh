@@ -238,6 +238,27 @@ checks=$((checks + 1))
     || { echo "  FAIL [pa-private]: a call word reached the hit log: $(cat "$tmp/hits.log")"; fails=$((fails + 1)); }
 want "pa-map-refused" "$tmp/pa-bad.knobs" "git status" 2 "GUARD_KIT_PRIOR_ART_MAP[release] must be <file>§<heading>"
 
+# --- the binary-count note: a bare grep count carries it on the verdict the walk returns under the
+#     default, and under off the call classifies as the walk alone decides it; another value refuses
+printf 'GUARD_KIT_GREP_BINARY_NOTE = off\n' >"$tmp/bc-off.knobs"
+printf 'GUARD_KIT_GREP_BINARY_NOTE = no\n' >"$tmp/bc-bad.knobs"
+bc() {  # $1=label $2=config $3=want (advise|allow) $4=whether the note is carried (yes|no)
+    checks=$((checks + 1))
+    local got=fallthrough noted=no
+    member "$2" "grep -c ERROR app.log" >/dev/null
+    if grep -qF '"additionalContext"' "$tmp/out"; then got=advise
+    elif grep -qF '"permissionDecision":"allow"' "$tmp/out"; then got=allow
+    fi
+    grep -qF 'binary-count note' "$tmp/out" && noted=yes
+    [[ "$got" == "$3" && "$noted" == "$4" ]] || {
+        echo "  FAIL [$1]: 'grep -c ERROR app.log' under ${2##*/} was $got with note=$noted, want $3 with note=$4"
+        fails=$((fails + 1))
+    }
+}
+bc "bc-default" "$tmp/defaults.knobs" advise yes
+bc "bc-off"     "$tmp/bc-off.knobs"   allow no
+want "bc-refused" "$tmp/bc-bad.knobs" "git status" 2 "GUARD_KIT_GREP_BINARY_NOTE must be on|off"
+
 # --- the steer door is gate-sdk's command spelling of GATE_SDK_NATIVE_BIN: './'-prefixed when
 #     relative, as written when absolute
 door_case() {  # $1=label $2=GATE_SDK_NATIVE_BIN value
@@ -257,5 +278,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "guard-config-knobs.test: $fails of $checks assertion(s) failed"
     exit 1
 fi
-echo "guard-config-knobs.test: ok ($checks assertions; GUARD_KIT_SEARCH_TOOLS fires rules \`find_glob\` and \`git_grep\` on its own member each and leaves them inert when empty, and each firing corrective names its bare fallback; GUARD_KIT_RO_FORMS grants an added roster member only once declared, and a consumer entry replaces the kit's declaration; an empty GUARD_KIT_WRITE_BINS withholds the write utilities and keeps the bounded redirect, and a member the grammar lacks is withheld; rule \`git_c_root\`'s arm (d) fires on a respelled path naming the knob's resolved file and not on a differing one; GUARD_KIT_SCRATCH_POWERSHELL steers a PowerShell scratch body to the runner's PowerShell path when set, to a bash body when empty, and refuses a value naming no PowerShell host; the prior-art advisory notes a call holding a root word and a mapped verb with its section's declaration on the verdict that decides it, a declared command ending on a multibyte character included, ~/-led and relative roots resolving, logs each fired key's root, verb and section and no word of the call, and a map value with no § refuses; rule \`untrusted_bundle_read\` blocks a reader of a path under a HOME-resolved root or a prefixed component, lets a consumer-added handler through, is off with both path knobs empty, and a prefix holding / refuses; the member blocks with the refusal on a missing or malformed knob file and runs no rule; the steer door is gate_native_bin_spelled's spelling)"
+echo "guard-config-knobs.test: ok ($checks assertions; GUARD_KIT_SEARCH_TOOLS fires rules \`find_glob\` and \`git_grep\` on its own member each and leaves them inert when empty, and each firing corrective names its bare fallback; GUARD_KIT_RO_FORMS grants an added roster member only once declared, and a consumer entry replaces the kit's declaration; an empty GUARD_KIT_WRITE_BINS withholds the write utilities and keeps the bounded redirect, and a member the grammar lacks is withheld; rule \`git_c_root\`'s arm (d) fires on a respelled path naming the knob's resolved file and not on a differing one; GUARD_KIT_SCRATCH_POWERSHELL steers a PowerShell scratch body to the runner's PowerShell path when set, to a bash body when empty, and refuses a value naming no PowerShell host; the prior-art advisory notes a call holding a root word and a mapped verb with its section's declaration on the verdict that decides it, a declared command ending on a multibyte character included, ~/-led and relative roots resolving, logs each fired key's root, verb and section and no word of the call, and a map value with no § refuses; the binary-count note rides a bare grep count under the default, leaves it as the walk decides under off, and another value refuses; rule \`untrusted_bundle_read\` blocks a reader of a path under a HOME-resolved root or a prefixed component, lets a consumer-added handler through, is off with both path knobs empty, and a prefix holding / refuses; the member blocks with the refusal on a missing or malformed knob file and runs no rule; the steer door is gate_native_bin_spelled's spelling)"
 exit 0

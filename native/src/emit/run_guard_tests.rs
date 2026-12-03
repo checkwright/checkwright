@@ -6,6 +6,7 @@
 use super::guard_ps_variants;
 use super::guard_variants::{self, Admit, Held, Ledger, Variant};
 use crate::exit::{self, Fault};
+use crate::guard::binary_count;
 use crate::hook::binding::{TOOL_BASH, TOOL_POWERSHELL};
 use crate::proc;
 use crate::programs;
@@ -95,13 +96,13 @@ fn execute(args: &[String]) -> Result<i32, Fault> {
         .map(|r| (r[0].clone(), r[1].clone()))
     {
         let cmd = substitute(&cmd, &sandbox.root);
-        let got = decide(&sandbox.root, &log, &cmd, None, TOOL_BASH)?;
+        let got = decide(&sandbox.root, &log, &cmd, None, TOOL_BASH, &[])?;
         tally.check(&want, &got, &format!("[--hook shell-guard] {}", cmd));
     }
     for row in rows(&bg_cases, 3)? {
         let (want, rib, cmd) = (row[0].clone(), row[1].clone(), row[2].clone());
         let cmd = substitute(&cmd, &sandbox.root);
-        let got = decide(&sandbox.root, &log, &cmd, Some(&rib), TOOL_BASH)?;
+        let got = decide(&sandbox.root, &log, &cmd, Some(&rib), TOOL_BASH, &[])?;
         tally.check(&want, &got, &format!("[--hook shell-guard] [run_in_background={}] {}", rib, cmd));
     }
     for (want, cmd) in rows(&ps_cases, 2)?
@@ -109,13 +110,13 @@ fn execute(args: &[String]) -> Result<i32, Fault> {
         .map(|r| (r[0].clone(), r[1].clone()))
     {
         let cmd = substitute(&cmd, &sandbox.root);
-        let got = decide(&sandbox.root, &log, &cmd, None, TOOL_POWERSHELL)?;
+        let got = decide(&sandbox.root, &log, &cmd, None, TOOL_POWERSHELL, &[])?;
         tally.check(&want, &got, &format!("[--hook shell-guard] [PowerShell] {}", cmd));
     }
     for row in rows(&ps_bg_cases, 3)? {
         let (want, rib, cmd) = (row[0].clone(), row[1].clone(), row[2].clone());
         let cmd = substitute(&cmd, &sandbox.root);
-        let got = decide(&sandbox.root, &log, &cmd, Some(&rib), TOOL_POWERSHELL)?;
+        let got = decide(&sandbox.root, &log, &cmd, Some(&rib), TOOL_POWERSHELL, &[])?;
         tally.check(&want, &got, &format!("[--hook shell-guard] [PowerShell] [run_in_background={}] {}", rib, cmd));
     }
 
@@ -151,6 +152,10 @@ fn execute(args: &[String]) -> Result<i32, Fault> {
     Ok(0)
 }
 
+// spec: guard-kit/SPEC.md §Testing — the variant lane's config: the binary-count note off, since it is
+// no rule; a row the note fires on is held to the verdict this config gives it.
+const VARIANT_LANE: &[(&str, &str)] = &[("GUARD_KIT_GREP_BINARY_NOTE", "off")];
+
 // spec: guard-kit/SPEC.md §Testing — the variant lane: each row's re-spellings fed as the row is
 // and held to the one-sided relation, each bash row's added writes held to never being granted, a
 // failure green only under a limit row held from both sides.
@@ -170,6 +175,12 @@ fn variant_lane(
             base.iter().map(|(_, r)| if flagged { (r[1].as_str(), r[2].as_str()) } else { ("", r[1].as_str()) }).collect();
         for (section, row) in &base {
             let (want, flag, cell) = if flagged { (&row[0], row[1].as_str(), &row[2]) } else { (&row[0], "", &row[1]) };
+            let base_cmd = substitute(cell, root);
+            let want = &if tool == TOOL_BASH && binary_count::fires(&base_cmd) {
+                decide(root, log, &base_cmd, flagged.then_some(flag), tool, VARIANT_LANE)?
+            } else {
+                want.clone()
+            };
             let (respelled, added) = if tool == TOOL_BASH {
                 (guard_variants::derive(cell), guard_variants::added_writes(cell))
             } else {
@@ -181,7 +192,7 @@ fn variant_lane(
                     continue;
                 }
                 let cmd = substitute(&variant.cell, root);
-                let got = decide(root, log, &cmd, flagged.then_some(flag), tool)?;
+                let got = decide(root, log, &cmd, flagged.then_some(flag), tool, VARIANT_LANE)?;
                 derived += 1;
                 tally.ran += 1;
                 let held = if is_added { guard_variants::added_relation(&got) } else { guard_variants::relation(want, &got, &variant.transform) };
@@ -482,9 +493,9 @@ fn fields(line: &str, width: usize) -> Vec<String> {
 
 // spec: guard-kit/SPEC.md §Testing — one case, spawned from inside the sandbox with the same inputs
 // the harness supplied, driving the `--hook shell-guard` member directly with no front end.
-fn decide(root: &str, log: &str, cmd: &str, background: Option<&str>, tool: &str) -> Result<String, Fault> {
+fn decide(root: &str, log: &str, cmd: &str, background: Option<&str>, tool: &str, lane: &[(&str, &str)]) -> Result<String, Fault> {
     let hits = format!("{}/prior-art-hits.log", root);
-    let (code, out, _) = ask(&running_binary()?, root, [log, &hits], &payload(cmd, background, tool))?;
+    let (code, out, _) = ask_in(&running_binary()?, root, [log, &hits], &payload(cmd, background, tool), lane)?;
     // spec: guard-kit/SPEC.md §Testing — the shell form captured the guard in `$( … )`, which
     // strips every trailing newline before the ladder's emptiness arm reads it.
     Ok(classify(code, out.trim_end_matches('\n')))
@@ -493,12 +504,18 @@ fn decide(root: &str, log: &str, cmd: &str, background: Option<&str>, tool: &str
 // spec: guard-kit/SPEC.md §guard-verdict — one ask of a binary's `--hook shell-guard` from inside
 // `root`, shared with the verdict arm; the friction log, then the prior-art hit log
 pub(crate) fn ask(bin: &str, root: &str, logs: [&str; 2], payload: &str) -> Result<(i32, String, String), Fault> {
-    let set = [
+    ask_in(bin, root, logs, payload, &[])
+}
+
+// spec: guard-kit/SPEC.md §Testing — the ask under a lane's own knob values, set over the sandbox's
+fn ask_in(bin: &str, root: &str, logs: [&str; 2], payload: &str, lane: &[(&str, &str)]) -> Result<(i32, String, String), Fault> {
+    let mut set = vec![
         ("GUARD_KIT_LOG".to_string(), logs[0].to_string()),
         ("GUARD_KIT_PRIOR_ART_LOG".to_string(), logs[1].to_string()),
         ("GATE_SDK_NATIVE_BIN".to_string(), bin.to_string()),
         ("PWD".to_string(), root.to_string()),
     ];
+    set.extend(lane.iter().map(|(k, v)| (k.to_string(), v.to_string())));
     let env = proc::ChildEnv { set: &set, unset: &[], cwd: Some(Path::new(root)) };
     let done = proc::run_with_stdin_in(
         &programs::CHECKWRIGHT_GATES.at(bin.to_string()),
