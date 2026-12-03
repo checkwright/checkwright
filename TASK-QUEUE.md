@@ -18,6 +18,56 @@
 
 ## New Features
 
+### commit-subject-width-only
+
+[spec: SPEC-subject-width-only.md]
+
+`check-commit-subject` reds on the subject grammar before any width is judged, so a consumer not on conventional commits cannot hold widths. Adopter-asked, measured 15 of 300 subjects with a path or crate prefix such as `ci.sh: x`. Distinct from `commit-width-every-line`, which widened the width read and kept the grammar.
+
+**Deliverable:** feature: a knob turning the subject grammar off while the width bounds hold, or a width-only gate.
+
+**Cost while deferred:** such a consumer holds no width at all. About a third of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `check-commit-subject`, `width-only` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-subject.
+
+### commit-trailer-block-ban
+
+[spec: SPEC-trailer-block-ban.md]
+
+Banning trailers needs each key listed as an anchored pattern, so `Reviewed-by: x` in a final block passes unless listed. Adopter-asked.
+
+**Deliverable:** feature: an option that reds any trailer block in the git-interpret-trailers sense, with a permitted-key allowlist empty by default, in hook and range modes.
+
+**Cost while deferred:** a trailer key nobody listed ships. About half a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `trailer` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg.
+
+### commit-msg-historyless-records
+
+[spec: SPEC-message-records.md]
+
+`check-commit-msg` and `check-commit-subject` judge only a hook message file or a `--range` git resolves, so a `--run` battery over a parentless or exported tree judges nothing. Adopter-asked. Distinct from [fixture-suites-never-run-history-less](#fixture-suites-never-run-history-less), which is about the fixture legs, not the message gates' corpus.
+
+**Deliverable:** feature: a knob naming a host-written file of NUL-separated `<sha>` newline `<message>` records, read by both gates (the width-only form included) in a plain `--run`, records reported in the range mode's redacted form.
+
+**Cost while deferred:** a host that exports trees before gating them checks no message. About half a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `historyless`, `history-less`, `message records` in this file and the disposed-findings record, [fixture-suites-never-run-history-less](#fixture-suites-never-run-history-less) (distinct, above); owner gate-sdk/SPEC.md §check-commit-msg.
+
+### msg-patterns-exceptions-scopes
+
+[spec: SPEC-rule-attributes.md]
+
+The msg-patterns lists are bare POSIX ERE, so an exception (a placeholder user, a synthetic UUID, an allowed org) cannot be expressed, and no pattern can be scoped to a file class such as markdown only. Adopter-asked; repro: a pattern banning a user-path shape that must allow one placeholder.
+
+**Deliverable:** feature: a per-rule-id exception list and a per-id file-class scope, read by both `check-commit-msg` and `check-tree-terms`.
+
+**Cost while deferred:** a consumer widens or drops a pattern to pass its placeholders. About one spec and one build batch, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `msg-patterns`, `exception`, `file class` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg.
+
+### check-text-shape-arm
+
+[spec: SPEC-check-text.md]
+
+No arm judges arbitrary text (stdin or a file) against a shape list, so a caller outside any checkout has nothing to run. Two adopters asked; repro: rule title-shape, max 100, `^[a-z0-9-]+: [a-z]`, a 272-char input passes today.
+
+**Deliverable:** feature: `check-text --shapes FILE --id ID`, the list its own file in the msg-patterns grammar (`# rule:` ids, POSIX ERE) plus a max length per id and a per-id allowed-uppercase term list; exit 0 pass, 1 `<id>: <why>`, 2 usage, 3 unreadable or malformed list; it runs with no repo and no knob files when the list is named (a smoke case outside a clone). A separate file from msg-patterns on polarity: a deny line's match is a leak, a shape line's non-match is a defect.
+
+**Cost while deferred:** each adopter scripts its own title and body shape check. One spec and half a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `check-text`, `shape list` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg.
+
 ## Technical Debt
 
 ### walk-non-utf8-pruned-find
@@ -344,16 +394,6 @@ Host-side reads of untrusted downloads go unrefused: an agent parsed downloaded 
 
 **Cost while deferred:** a wedged member holds the battery, and the session waiting on it, until someone kills it. About half a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `stall`, `no log growth` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §run-gates.
 
-### msg-patterns-exceptions-scopes
-
-[cost: event/low] [surface: gate-sdk]
-
-The msg-patterns lists are bare POSIX ERE, so an exception (a placeholder user, a synthetic UUID, an allowed org) cannot be expressed, and no pattern can be scoped to a file class such as markdown only. Adopter-asked; repro: a pattern banning a user-path shape that must allow one placeholder.
-
-**Deliverable:** feature: a per-rule-id exception list and a per-id file-class scope, read by both `check-commit-msg` and `check-tree-terms`.
-
-**Cost while deferred:** a consumer widens or drops a pattern to pass its placeholders. About one spec and one build batch, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `msg-patterns`, `exception`, `file class` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg.
-
 ### guard-running-binary-overwrite
 
 [cost: event/low] [surface: guard-kit]
@@ -373,50 +413,6 @@ A write over a running executable path (`cp` or `install` onto an in-use binary)
 **Deliverable:** feature: a knob naming directories by repo path, applied in the tip scan and `--range`, with a fixture case.
 
 **Cost while deferred:** a consumer drops the deny term or the vendored directory's basename everywhere. About a third of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask; re-verified by reading gate-sdk/SPEC.md's prune knobs, both basename sets. Owner lookup: `prune by path`, `PRUNE_DIRS` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
-
-### check-text-shape-arm
-
-[cost: event/low] [surface: gate-sdk]
-
-No arm judges arbitrary text (stdin or a file) against a shape list, so a caller outside any checkout has nothing to run. Two adopters asked; repro: rule title-shape, max 100, `^[a-z0-9-]+: [a-z]`, a 272-char input passes today.
-
-**Deliverable:** feature: `check-text --shapes FILE --id ID`, the list its own file in the msg-patterns grammar (`# rule:` ids, POSIX ERE) plus a max length per id and a per-id allowed-uppercase term list; exit 0 pass, 1 `<id>: <why>`, 2 usage, 3 unreadable or malformed list; it runs with no repo and no knob files when the list is named (a smoke case outside a clone). A separate file from msg-patterns on polarity: a deny line's match is a leak, a shape line's non-match is a defect.
-
-**Cost while deferred:** each adopter scripts its own title and body shape check. One spec and half a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `check-text`, `shape list` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg.
-
-### commit-subject-width-only
-
-[cost: event/low] [surface: gate-sdk]
-
-`check-commit-subject` reds on the subject grammar before any width is judged, so a consumer not on conventional commits cannot hold widths. Adopter-asked, measured 15 of 300 subjects with a path or crate prefix such as `ci.sh: x`. Distinct from `commit-width-every-line`, which widened the width read and kept the grammar.
-
-**Deliverable:** feature: a knob turning the subject grammar off while the width bounds hold, or a width-only gate.
-
-**Inferred, not run:** the grammar reds first — `GATE_SDK_COMMIT_BODY_WIDTH=72` on a commit whose subject is `ci.sh: x`.
-
-**Cost while deferred:** such a consumer holds no width at all. About a third of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `check-commit-subject`, `width-only` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-subject.
-
-### commit-trailer-block-ban
-
-[cost: event/low] [surface: gate-sdk]
-
-Banning trailers needs each key listed as an anchored pattern, so `Reviewed-by: x` in a final block passes unless listed. Adopter-asked.
-
-**Deliverable:** feature: an option that reds any trailer block in the git-interpret-trailers sense, with a permitted-key allowlist empty by default, in hook and range modes.
-
-**Cost while deferred:** a trailer key nobody listed ships. About half a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `trailer` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg.
-
-### commit-msg-historyless-records
-
-[cost: event/low] [surface: gate-sdk]
-
-`check-commit-msg` and `check-commit-subject` judge only a hook message file or a `--range` git resolves, so a `--run` battery over a parentless or exported tree judges nothing. Adopter-asked. Distinct from [fixture-suites-never-run-history-less](#fixture-suites-never-run-history-less), which is about the fixture legs, not the message gates' corpus.
-
-**Deliverable:** feature: a knob naming a host-written file of NUL-separated `<sha>` newline `<message>` records, read by both gates (the width-only form included) in a plain `--run`, records reported in the range mode's redacted form.
-
-**Inferred, not run:** a historyless tree reads clean — `--run --only check-commit-msg` in a tree with no history, the knob naming a message with a banned pattern.
-
-**Cost while deferred:** a host that exports trees before gating them checks no message. About half a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `historyless`, `history-less`, `message records` in this file and the disposed-findings record, [fixture-suites-never-run-history-less](#fixture-suites-never-run-history-less) (distinct, above); owner gate-sdk/SPEC.md §check-commit-msg.
 
 ### upgrade-impact-preview
 
