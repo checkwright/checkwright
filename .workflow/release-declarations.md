@@ -5,3 +5,4 @@
 
 ## Behavior changes
 - **`check-md-refs`** — a red on a file whose nearest ancestor holding `checks/` or `smoke/` is no kit root now names `GATE_SDK_KIT_DIRS` and that it replaces the derived kit set whole; no verdict moves. Nothing to do where your kits sit beside gate-sdk; where one is vendored under a prefix, set `GATE_SDK_KIT_DIRS` to `gate-sdk vendor/<kit>`, listing every kit you vendored (gate-sdk/README.md §Quick start).
+- **`LIFECYCLE_KIT_ENTRY_PREFLIGHT`** — evidence-kit now recommends wiring `check-evidence-manifest` at `spec=`, `align=` and `build=` beside `close=`, so an entry past a validate stamp that recorded no evidence line refuses at the entry, naming `--run-validate`, where the commit carrying its stamp used to red; no gate's verdict moves. Add the three entries, spelled as your `close=` one (evidence-kit/SPEC.md §lifecycle-kit integration).

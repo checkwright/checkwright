@@ -46,16 +46,6 @@ The shell guard's `untrusted_bundle_read` rule (guard-kit/SPEC.md §Untrusted do
 
 **Cost while deferred:** user-scope sessions read downloads unchecked. About a quarter of a build session, inferred. Filed 2026-12-03 by message-shape-pass' close from an inbox bullet of its build. Not fixed at the drain: it moves a guard verdict, which a close files and never lands. Owner lookup: `untrusted-read-guard`, `tree-free` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The harness-integration arm.
 
-### validate-red-entry-stamp
-
-[spec: SPEC-validate-red-entry-stamp.md]
-
-A validate session that ends red without an evidence line leaves the next stage's entry stamp uncommittable. `--enter-stage build` after a validate stamp writes the stamp with `check-stage-entry` green, then `check-evidence-manifest` arm (C) refuses its commit, since (C) arms on any cursor other than validate. The entry and its pre-commit gate disagree. Repro: an iteration holding a validate stamp and no `validate-evidence.txt` line; run `--enter-stage build`, then commit the state file: the manifest gate reds.
-
-**Deliverable:** design-pending, a defect fix: refuse at the entry or at validate's exit before the stamp is written, or narrow (C); which one is the design.
-
-**Cost while deferred:** a red validate's successor commits nothing until the evidence line is written by hand or the stamp is reverted. About a quarter of a build session, inferred. Filed 2026-12-03 by message-shape-pass' close from an inbox bullet of its build. Not fixed at the drain: the refusal's placement is a design choice across two kits. Owner lookup: `check-evidence-manifest`, `uncommittable` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §check-evidence-manifest, with lifecycle-kit/SPEC.md §bin/enter-stage.sh.
-
 ### liveness-reader-template
 
 [spec: SPEC-liveness-reader-template.md] [recurrence: 2026-12-03]
@@ -1072,4 +1062,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - declaration-surface-parse
 - nested-vendored-kit-root
 - trailer-renamed-key
+- validate-red-entry-stamp
 

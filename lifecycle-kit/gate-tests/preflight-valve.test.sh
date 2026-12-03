@@ -165,6 +165,39 @@ fi
 cmp -s "$sm/v.before" "$sm/.workflow/preflight-valve.txt" || note sim-ledger "--simulate wrote the ledger"
 cmp -s "$sm/s.before" "$sm/.workflow/WORKFLOW-STATE.txt" || note sim-state "--simulate wrote the state file"
 
+# spec: evidence-kit/SPEC.md §lifecycle-kit integration — the manifest gate wired at build=: an entry
+# past a validate stamp that recorded no evidence line refuses, and one line of any verdict admits.
+EVIDENCE_CHECKS="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../evidence-kit/checks" && pwd)"
+HASH=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+seed_manifest() {  # $1=case dir  $2=manifest body after the header (may be empty)
+    local sb
+    sb="$(seed "$1" '' noledger)"
+    printf 'demo-iteration build bbbbbbbb 2026-06-02 none\ndemo-iteration validate cccccccc 2026-06-03 none\n' \
+        >>"$sb/.workflow/WORKFLOW-STATE.txt"
+    printf '# contract: evidence-manifest v2\n%s' "$2" >"$sb/.workflow/validate-evidence.txt"
+    cat >"$sb/manifest.sh" <<STUB
+#!/usr/bin/env bash
+source "$GATE_SDK_TEST_LIB_DIR/test-hermetic.sh"
+gate_run check-evidence-manifest "$EVIDENCE_CHECKS" .workflow/validate-evidence.txt "\$@"
+STUB
+    chmod +x "$sb/manifest.sh"
+    printf 'LIFECYCLE_KIT_ENTRY_PREFLIGHT[] = build=./manifest.sh\n' >"$sb/config.knobs"
+    printf '%s' "$sb"
+}
+
+mn="$(seed_manifest manifest-none '')"
+cp "$mn/.workflow/WORKFLOW-STATE.txt" "$mn/s.before"
+out="$(run_enter "$mn" build)"; rc=$?
+[[ "$rc" -eq 1 ]] || note manifest-none-rc "a build entry past a validate that recorded nothing must refuse, got $rc -- $out"
+grep -qF 'recorded nothing' <<<"$out" || note manifest-none-msg "the refusal did not relay the manifest gate's finding: $out"
+cmp -s "$mn/s.before" "$mn/.workflow/WORKFLOW-STATE.txt" || note manifest-none-state "a refused entry wrote the state file"
+
+mr="$(seed_manifest manifest-red "demo-iteration gates sha256=$HASH pass=1 fail=1 ignore=0 verdict=new-failures 2026-06-03 commit=0123456789abcdef0123456789abcdef01234567 tree=clean cmd=$HASH origin=local
+")"
+out="$(run_enter "$mr" build)"; rc=$?
+[[ "$rc" -eq 0 ]] || note manifest-red-rc "one new-failures line must admit the build entry, got $rc -- $out"
+[[ "$(cursor "$mr")" == build ]] || note manifest-red-stamp "the admitted entry did not stamp"
+
 [[ "$fails" -eq 0 ]] || { echo "preflight-valve.test: $fails assertion(s) failed"; exit 1; }
-echo "preflight-valve.test: clean (armed admits once and flips to used with the prior-use count printed; another stage, another iteration and a spent line admit nothing; both malformed shapes exit 3 writing nothing; an absent path refuses and is named; --simulate relays the would-be admission and writes nothing)"
+echo "preflight-valve.test: clean (armed admits once and flips to used with the prior-use count printed; another stage, another iteration and a spent line admit nothing; both malformed shapes exit 3 writing nothing; an absent path refuses and is named; --simulate relays the would-be admission and writes nothing; a build entry wired to the manifest gate refuses past a validate that recorded nothing and admits on one line of any verdict)"
 exit 0
