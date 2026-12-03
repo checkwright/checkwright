@@ -20,16 +20,6 @@
 
 ## New Features
 
-### commit-subject-width-only
-
-[spec: SPEC-subject-width-only.md]
-
-`check-commit-subject` reds on the subject grammar before any width is judged, so a consumer not on conventional commits cannot hold widths. Adopter-asked, measured 15 of 300 subjects with a path or crate prefix such as `ci.sh: x`. Distinct from `commit-width-every-line`, which widened the width read and kept the grammar.
-
-**Deliverable:** feature: a knob turning the subject grammar off while the width bounds hold, or a width-only gate.
-
-**Cost while deferred:** such a consumer holds no width at all. About a third of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `check-commit-subject`, `width-only` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-subject.
-
 ### commit-trailer-block-ban
 
 [spec: SPEC-trailer-block-ban.md]
@@ -1165,4 +1155,6 @@ Tree-bound hook arms have no docs/hooks page.
 The manual-install PowerShell attestation-verify block has not been run on a Windows host.
 
 ## Done
+
+- commit-subject-width-only
 

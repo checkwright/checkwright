@@ -1,1 +1,4 @@
 # contract: gate-sdk/SPEC.md §upgrade-smoke — the accumulating release declaration surface; the note's declaration-bearing sections in the note's grammar, Platforms excepted since composition derives it, appended by the session landing a kit-shipped change or the one discovering its omission, composed into the release note and drained to this header at the tag.
+
+## Knob changes
+- `GATE_SDK_COMMIT_SUBJECT_GRAMMAR` — new, default `conventional` (the parse as before): whether `check-commit-subject` judges the subject grammar. Under `off` no subject is refused for its shape and the roster is not read, while the width bounds hold as before in every mode; drift-kit's kpi-task-split then reads an unparsed subject as unclassified. Any other value exits 2, naming the knob. Nothing to do; set `off` where your subjects carry a path or crate prefix and you hold widths alone (gate-sdk/SPEC.md §check-commit-subject).

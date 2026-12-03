@@ -128,6 +128,7 @@ The kit set defaults to gate-sdk plus every sibling directory holding a `checks/
 - `GATE_SDK_COMMIT_SUBJECT_WIDTH` (default empty, no bound): the most characters a commit subject may carry (§check-commit-subject).
 - `GATE_SDK_COMMIT_BODY_WIDTH` (default empty, no bound): the most characters a commit body line may carry (§check-commit-subject).
 - `GATE_SDK_COMMIT_WIDTH_SPACELESS` (default `skip`): whether the body width bound skips a line holding no space (`skip`) or judges it (`judge`); a third value is refused (§check-commit-subject).
+- `GATE_SDK_COMMIT_SUBJECT_GRAMMAR` (default `conventional`): whether the subject parse is judged (`conventional`) or not (`off`), the width bounds holding either way; a third value is refused (§check-commit-subject).
 - `GATE_SDK_IMAGE_PINNING` (default `off`): `on` holds a workflow's `container:` and service `image:` refs and a Docker action's `runs.image` to a digest, and a value other than the two refuses (§check-action-pinning).
 - `GATE_SDK_DOCKERFILES` (default empty): space-separated Dockerfile paths, relative to the scan root, whose `FROM` refs are held to a digest (§check-action-pinning).
 - `GATE_SDK_IMAGE_REFS` (default empty): space-separated `<file>:<key>` sources whose values are image refs held to a digest (§check-action-pinning).
@@ -4954,7 +4955,7 @@ The pattern spells no handle, domain or project term, which is what lets it ship
 
 ### check-commit-subject
 
-Invariant: the prospective commit message's subject line (the `commit-msg` hook's `$1`, first line) parses as `<type>(<scope>)?!?: <summary>`, with `<type>` drawn from the shared roster and `<scope>` a `[a-z0-9./-]+` token, and the subject and the body's lines hold within each width bound that is set. The alternative to the parse is a git-generated carve-out: `Merge `, `Revert ` and the `fixup! ` / `squash! ` autosquash forms. A subject that does not parse is an unread write to a governed projection, not a style nit. The trajectory arm's feat/debt column classifies commit subjects, and the closed-row freeze relies on docs and chore filings sitting outside that harvest. A mistyped prefix is therefore a blocked commit rather than a silently drifted evidence row.
+Invariant: under `GATE_SDK_COMMIT_SUBJECT_GRAMMAR=conventional`, the default, the prospective commit message's subject line (the `commit-msg` hook's `$1`, first line) parses as `<type>(<scope>)?!?: <summary>`, with `<type>` drawn from the shared roster and `<scope>` a `[a-z0-9./-]+` token. Under either setting, the subject and the body's lines hold within each width bound that is set. The alternative to the parse is a git-generated carve-out: `Merge `, `Revert ` and the `fixup! ` / `squash! ` autosquash forms. A subject that does not parse is an unread write to a governed projection, not a style nit. The trajectory arm's feat/debt column classifies commit subjects, and the closed-row freeze relies on docs and chore filings sitting outside that harvest. A mistyped prefix is therefore a blocked commit rather than a silently drifted evidence row.
 
 It rides the `commit-msg` hook (`tier=commit-msg`) beside §check-commit-msg, each an independent assertion with its own fixtures. Its hook-mode refusal ends with the shared re-issue remedy §check-commit-msg owns, printed from that module. It takes §check-commit-msg's range mode, `--range <range>`, judging each commit's subject by this rule.
 
@@ -4967,12 +4968,17 @@ The roster is `GATE_SDK_COMMIT_TYPES` (default `feat fix refactor perf docs test
 - **A trailer-shaped line (`<Token>: <value>`) after the body's last blank line**, the one under the subject where the body has no other, since git trailers are one line by definition.
 - **In hook mode, everything from a scissors line (`# ------------------------ >8 ------------------------`) on.** The range mode reads no scissors line.
 
-Each line over its bound is one finding, `<file>:<line>: <n> characters, over the <subject|body> width <w>`, and `<short-sha>:<line>: …` in the range mode; the help names the two width knobs and the spaceless setting. A width that is not a positive integer refuses at exit 2, naming the knob, and so does a spaceless setting other than `skip` or `judge`, before any line is judged.
+Each line over its bound is one finding, `<file>:<line>: <n> characters, over the <subject|body> width <w>`, and `<short-sha>:<line>: …` in the range mode; the help names the two width knobs, the spaceless setting and the grammar setting. A width that is not a positive integer refuses at exit 2, naming the knob, and so does a spaceless setting other than `skip` or `judge`, before any line is judged.
 
 - **Why two knobs.** Common conventions bound the subject tighter than the body, and a consumer may hold one without the other.
 - **Why on this gate.** It is the message-shape gate, and `check-commit-msg` is the leak guard. Shape findings belong beside the parse.
 
-This repo binds both widths empty and the spaceless setting to `skip` in `scripts/gate-sdk-config.knobs`, as it binds the roster, so a move of a kit default moves no verdict here.
+**`GATE_SDK_COMMIT_SUBJECT_GRAMMAR` selects whether the parse is judged**: `conventional`, the default, or `off`. Under `off`, no subject is refused for its shape, the roster is not read, and the width bounds hold exactly as they do under `conventional`, the carve-outs still exempt from the subject bound. Every mode applies the setting, and its clean line says no grammar was judged, so it never reads as a parse. A third value refuses at exit 2, naming the knob, before any line is judged. A consumer whose subjects carry a path or crate prefix holds its widths this way.
+
+- **Why a knob and not a second gate.** A width-only gate would duplicate the line reading, the body exemptions and the modes of this one, and two members would each print a width finding for one line.
+- **Why the parse guarantee is the consumer's to give up.** Turning the parse off withdraws the guarantee drift-kit's commit-subject classification reads (drift-kit/SPEC.md §Bundled KPIs, kpi-task-split). A consumer choosing `off` reads unparsed subjects as unclassified.
+
+This repo binds both widths empty, the spaceless setting to `skip` and the grammar to `conventional` in `scripts/gate-sdk-config.knobs`, as it binds the roster, so a move of a kit default moves no verdict here.
 
 Edges match §check-commit-msg: a no-argument run is a clean skip, and a missing message-file argument is fail-closed (exit 2). The trigger is the roster's config home, gate-sdk's knob file as a derived couple (§The `# graph:` manifest), not a tree path.
 

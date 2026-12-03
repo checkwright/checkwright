@@ -1,6 +1,6 @@
 # SPEC amendment: message-records
 
-Pairs `commit-msg-historyless-records`. The two message gates judge a hook's message file or a range git resolves. A `--run` battery over a tree with no history, or an exported tree with no `.git` of its own, therefore judges no message at all. This amendment adds a knob naming a file of message records a host writes. On a plain `--run`, both gates read the records and judge each one as the range mode judges a commit, under the width-only and trailer settings too (gate-sdk/SPEC-subject-width-only.md, gate-sdk/SPEC-trailer-block-ban.md).
+Pairs `commit-msg-historyless-records`. The two message gates judge a hook's message file or a range git resolves. A `--run` battery over a tree with no history, or an exported tree with no `.git` of its own, therefore judges no message at all. This amendment adds a knob naming a file of message records a host writes. On a plain `--run`, both gates read the records and judge each one as the range mode judges a commit, under the width-only and trailer settings too (gate-sdk/SPEC.md §check-commit-subject, gate-sdk/SPEC-trailer-block-ban.md).
 
 **What the tree does today**, each bullet with the probe that settled it:
 

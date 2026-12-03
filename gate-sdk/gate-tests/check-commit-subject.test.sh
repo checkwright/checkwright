@@ -74,6 +74,20 @@ rc="$(run_subject "$spaceless" GATE_SDK_COMMIT_BODY_WIDTH=20 GATE_SDK_COMMIT_WID
 rc="$(run_subject 'fix: a' GATE_SDK_COMMIT_WIDTH_SPACELESS=x)"
 [[ "$rc" -eq 2 ]] || { echo "  FAIL: GATE_SDK_COMMIT_WIDTH_SPACELESS=x should refuse (exit 2), exited $rc"; fails=$((fails + 1)); }
 
+# --- the grammar setting: a path-prefixed subject, widths held without the parse ---
+long_body="$(printf 'x %.0s' {1..37})"
+rc="$(run_subject "$(printf 'ci.sh: x\n\n%s' "$long_body")" GATE_SDK_COMMIT_SUBJECT_GRAMMAR=off GATE_SDK_COMMIT_BODY_WIDTH=72)"
+[[ "$rc" -eq 1 ]] || { echo "  FAIL: under off, a body line over 72 should red on width alone, exited $rc"; fails=$((fails + 1)); }
+
+rc="$(run_subject "$(printf 'ci.sh: x\n\nwithin the bound')" GATE_SDK_COMMIT_SUBJECT_GRAMMAR=off GATE_SDK_COMMIT_BODY_WIDTH=72)"
+[[ "$rc" -eq 0 ]] || { echo "  FAIL: under off, 'ci.sh: x' within the bounds should pass, exited $rc"; fails=$((fails + 1)); }
+
+rc="$(run_subject 'ci.sh: x')"
+[[ "$rc" -eq 1 ]] || { echo "  FAIL: under the default grammar, 'ci.sh: x' should fail the parse, exited $rc"; fails=$((fails + 1)); }
+
+rc="$(run_subject 'fix: a' GATE_SDK_COMMIT_SUBJECT_GRAMMAR=x)"
+[[ "$rc" -eq 2 ]] || { echo "  FAIL: GATE_SDK_COMMIT_SUBJECT_GRAMMAR=x should refuse (exit 2), exited $rc"; fails=$((fails + 1)); }
+
 # --- edge behavior mirroring check-commit-msg ---------------------------------
 (gate_run check-commit-subject "$DIR/checks" >/dev/null 2>&1); rc=$?
 [[ "$rc" -eq 0 ]] || { echo "  FAIL: no-arg run should clean-skip (exit 0), exited $rc"; fails=$((fails + 1)); }
@@ -85,5 +99,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-commit-subject.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "check-commit-subject.test: ok (config roster; carve-outs; valid shapes; rejections; spaceless setting; edge behavior)"
+echo "check-commit-subject.test: ok (config roster; carve-outs; valid shapes; rejections; spaceless setting; grammar setting; edge behavior)"
 exit 0

@@ -1,6 +1,6 @@
-// spec: gate-sdk/SPEC.md §check-commit-subject — the subject line parses as
-// <type>(<scope>)?!?: <summary> with <type> in the shared roster, or matches a git-generated
-// carve-out (the parse guarantee under trajectory.sh's feat/debt column)
+// spec: gate-sdk/SPEC.md §check-commit-subject — under the conventional grammar the subject line
+// parses as <type>(<scope>)?!?: <summary> with <type> in the shared roster, or matches a
+// git-generated carve-out; under either grammar setting each set width bound holds
 use crate::exit;
 use crate::walk;
 use std::path::Path;
@@ -81,8 +81,9 @@ fn print_help(roster: &str) {
 
 fn print_width_help() {
     println!("  help: rewrap each named line within its bound; the bounds are");
-    println!("        GATE_SDK_COMMIT_SUBJECT_WIDTH and GATE_SDK_COMMIT_BODY_WIDTH, and");
-    println!("        GATE_SDK_COMMIT_WIDTH_SPACELESS selects whether a line holding no space is judged.");
+    println!("        GATE_SDK_COMMIT_SUBJECT_WIDTH and GATE_SDK_COMMIT_BODY_WIDTH,");
+    println!("        GATE_SDK_COMMIT_WIDTH_SPACELESS selects whether a line holding no space is judged,");
+    println!("        and GATE_SDK_COMMIT_SUBJECT_GRAMMAR (conventional|off) whether the subject parse is.");
 }
 
 fn roster() -> Result<String, i32> {
@@ -90,6 +91,46 @@ fn roster() -> Result<String, i32> {
         eprintln!("check-commit-subject: {}", e);
         exit::REFUSED
     })
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-subject — the grammar setting, read before any line is
+// judged: `Some(roster)` under `conventional`, `None` under `off`, which reads no roster
+fn grammar() -> Result<Option<String>, i32> {
+    let raw = walk::knob_scalar("GATE_SDK_COMMIT_SUBJECT_GRAMMAR").map_err(|e| {
+        eprintln!("check-commit-subject: {}", e);
+        exit::REFUSED
+    })?;
+    match grammar_value(&raw) {
+        Ok(true) => roster().map(Some),
+        Ok(false) => Ok(None),
+        Err(v) => {
+            eprintln!("check-commit-subject: GATE_SDK_COMMIT_SUBJECT_GRAMMAR must be conventional or off, not '{}'", v);
+            Err(exit::REFUSED)
+        }
+    }
+}
+
+fn grammar_value(raw: &str) -> Result<bool, &str> {
+    match raw.trim() {
+        "conventional" => Ok(true),
+        "off" => Ok(false),
+        v => Err(v),
+    }
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-subject — a subject passes the grammar when no grammar is
+// judged, so the `off` setting refuses on width alone
+fn subject_ok(subject: &str, roster: Option<&str>) -> bool {
+    roster.map_or(true, |r| parses(subject, r))
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-subject — what a clean line says was judged, so a reader
+// never takes the `off` setting's clean for a parse
+fn clean_judged(roster: Option<&str>) -> String {
+    match roster {
+        Some(r) => format!("parse against the {} roster or a git-generated carve-out", r.replace(' ', ", ")),
+        None => "judged for width alone, no subject grammar (GATE_SDK_COMMIT_SUBJECT_GRAMMAR=off)".to_string(),
+    }
 }
 
 // spec: gate-sdk/SPEC.md §check-commit-subject — the two width bounds, `None` where unset, and
@@ -234,7 +275,7 @@ fn run_range(args: &[String]) -> i32 {
         Ok(r) => r,
         Err(code) => return code,
     };
-    let roster = match roster() {
+    let roster = match grammar() {
         Ok(r) => r,
         Err(code) => return code,
     };
@@ -252,7 +293,7 @@ fn run_range(args: &[String]) -> i32 {
     }
     let (mut records, mut unparsed, mut wide) = (Vec::new(), false, false);
     for c in &commits {
-        if !parses(c.message.split('\n').next().unwrap_or(""), &roster) {
+        if !subject_ok(c.message.split('\n').next().unwrap_or(""), roster.as_deref()) {
             unparsed = true;
             records.push(format!("{}: the subject does not parse as <type>(<scope>)?!?: <summary>", c.short));
         }
@@ -263,10 +304,10 @@ fn run_range(args: &[String]) -> i32 {
     }
     if records.is_empty() {
         println!(
-            "COMMIT-SUBJECT: clean ({} subject(s) in {} parse against the {} roster or a git-generated carve-out{})",
+            "COMMIT-SUBJECT: clean ({} subject(s) in {} {}{})",
             commits.len(),
             range,
-            roster.replace(' ', ", "),
+            clean_judged(roster.as_deref()),
             bounds.clean_note()
         );
         return 0;
@@ -275,8 +316,8 @@ fn run_range(args: &[String]) -> i32 {
     for r in &records {
         println!("{}", r);
     }
-    if unparsed {
-        print_help(&roster);
+    if let (true, Some(r)) = (unparsed, roster.as_deref()) {
+        print_help(r);
     }
     if wide {
         print_width_help();
@@ -300,7 +341,7 @@ pub fn run(args: &[String]) -> i32 {
         return exit::REFUSED;
     }
 
-    let roster = match roster() {
+    let roster = match grammar() {
         Ok(r) => r,
         Err(code) => return code,
     };
@@ -324,22 +365,18 @@ pub fn run(args: &[String]) -> i32 {
     // split on the newline alone, since a `lines()` that also strips a trailing CR would hand the
     // grammar a shorter summary than the shell form reads
     let subject = text.split('\n').next().unwrap_or("");
-    let parsed = parses(subject, &roster);
+    let parsed = subject_ok(subject, roster.as_deref());
     let wide = width_findings(&text, bounds, true);
 
     if parsed && wide.is_empty() {
-        println!(
-            "COMMIT-SUBJECT: clean (subject parses against the {} roster or a git-generated carve-out{})",
-            roster.replace(' ', ", "),
-            bounds.clean_note()
-        );
+        println!("COMMIT-SUBJECT: clean (subject {}{})", clean_judged(roster.as_deref()), bounds.clean_note());
         return 0;
     }
 
-    if !parsed {
+    if let (false, Some(r)) = (parsed, roster.as_deref()) {
         println!("check-commit-subject: subject line does not parse as <type>(<scope>)?!?: <summary>:");
         println!("  {}", subject);
-        print_help(&roster);
+        print_help(r);
     }
     if !wide.is_empty() {
         println!("check-commit-subject: the message is over its width bound:");
@@ -459,5 +496,18 @@ mod tests {
         assert_eq!(spaceless_value(" judge "), Ok(true));
         assert_eq!(spaceless_value("skip"), Ok(false));
         assert_eq!(spaceless_value("x"), Err("x"));
+        assert_eq!(grammar_value(" conventional "), Ok(true));
+        assert_eq!(grammar_value("off"), Ok(false));
+        assert_eq!(grammar_value("x"), Err("x"));
+    }
+
+    // spec: gate-sdk/SPEC.md §check-commit-subject — under `off` no subject is refused for its
+    // shape, while the width bounds hold exactly as under `conventional`
+    #[test]
+    fn the_off_grammar_refuses_no_shape_and_keeps_the_bounds() {
+        assert!(subject_ok("ci.sh: x", None));
+        assert!(!subject_ok("ci.sh: x", Some(ROSTER)));
+        assert_eq!(lines_over("ci.sh: a long one", true), vec![(1, "subject")]);
+        assert!(clean_judged(None).contains("no subject grammar"));
     }
 }
