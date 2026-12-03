@@ -54,9 +54,9 @@ Measured on `specify init --here --non-interactive --integration claude --script
 
 ### The OpenSpec recipe
 
-OpenSpec's own checks: `openspec validate --strict`, over the structure of specs and change deltas, and `openspec archive`, which refuses a delta disagreeing with its base spec unless `--skip-specs` is passed. Measured at 1.13.2, `validate` passes every disagreeing delta, and one disagreement passes `archive` too: a REMOVED requirement an existing base lacks, which `archive` reads as already removed.
+OpenSpec's own checks: `openspec validate --strict`, over the structure of specs and change deltas, and `openspec archive`, which refuses a delta disagreeing with its base spec unless `--skip-specs` is passed. Measured at 2.2.0, `validate` passes every disagreeing delta, and one disagreement passes `archive` too: a REMOVED requirement an existing base lacks, which `archive` reads as already removed.
 
-Measured on `openspec init --tools claude --no-animation --no-copilot-cloud .`, with a capability spec and one change:
+Measured on `openspec init --tools claude --scope project --no-animation --no-copilot-cloud .`, with a capability spec and one change. The default scope writes its skills under the home directory, and `project` writes them under `.agents/skills/` with symlinks in `.claude/skills/`, which the recipe needs no line for:
 
 - `CANON_KIT_PROSE_SURFACE_GLOBS[] = openspec/**/*.md`, in `canon-config.knobs`, for the reason the Spec Kit line has.
 - `CANON_KIT_TEMPORAL_EXEMPT_PATHS[] = openspec/changes/**`, in the same file. A MODIFIED requirement in a change delta carries a `(Previously: …)` line, the form OpenSpec's own docs show, and `check-manifest-temporal` reds on it. Change deltas and the archive under `openspec/changes/` are history by design.
@@ -82,7 +82,7 @@ OpenSpec's `full` line (§The tiers) applies the layer, as `--recipe openspec-li
 - `canon-config.knobs` adds the families `modified` and `renamed` (present: a MODIFIED requirement, a RENAMED `FROM`), `renamed-to` and `added` (absent: a RENAMED `TO` under the same heading, an ADDED requirement), and lists `modified`, `renamed` and the recipe's `removed` in `CANON_KIT_DELTA_BASE_REQUIRED`.
 - `unregister.list` names no gate.
 
-The split rests on this measurement at 1.13.2, over copies of the layout:
+The split rests on this measurement at 2.2.0, over copies of the layout:
 
 | delta | `validate --all --strict` | `archive -y` | `archive -y --skip-specs` |
 | --- | --- | --- | --- |
@@ -91,7 +91,7 @@ The split rests on this measurement at 1.13.2, over copies of the layout:
 | RENAMED whose TO the base already carries | 0, an INFO line | 1 | — |
 | ADDED naming a requirement the base carries | 0, an INFO line | 1 | 0 |
 | MODIFIED or REMOVED on a capability with no base spec | 0 | 1 | — |
-| REMOVED naming a requirement an existing base lacks | 0, silent | 0, "already in sync" | 0 |
+| REMOVED naming a requirement an existing base lacks | 0, silent | 0, "already removed" | 0 |
 
 `archive` matches a header case-sensitively, and ignores blank runs around and inside the requirement's name: a lowercased name is "not found", while a doubled inner space, trailing blanks or no space after the colon all match. The REMOVED row naming a requirement an existing base lacks is no overlap, since no OpenSpec check covers it, so the recipe binds it on the default line. Every other row re-checks ground `archive` covers, which the bar admits only as an additive layer off by default.
 
@@ -120,7 +120,7 @@ The support table on the toolkit page is derived from the fixture directories an
 `fixtures/<toolkit>/layout/` is a tree in the toolkit's layout at its pin, authored here. Its section structure follows the toolkit's own templates, and no template text is copied, so the tree tests the same gates and ships no third-party text. It carries every idiom a recipe line answers, so a dropped line reds the arm's green leg or lets a planted defect pass. It also carries cross-file links and at least one repo-relative section citation that resolves.
 
 - **Spec Kit:** `.specify/memory/constitution.md`; a `.specify/scripts/bash/` script with ordinary comments and a `/*` absoluteness test; and one feature under `specs/001-release-notes/` with `spec.md`, `plan.md` and `tasks.md`. Its `tasks.md` carries the `bash` fence of `Task:` lines, `[US1]` labels and a ticked `T003` naming a source file under `src/`.
-- **OpenSpec:** `openspec/config.yaml`; one capability spec under `openspec/specs/`; and one change under `openspec/changes/` with a proposal, tasks and a delta whose MODIFIED requirement carries a `(Previously: …)` line. Its task `1.1` is ticked and names a source file under `src/`. A `full` overlay under `fixtures/openspec/full/check-stage-entry/` adds a second capability to that change, at a build cursor with no align stamp.
+- **OpenSpec:** `openspec/config.yaml`; an authored stand-in for the project-scope skill file `init` writes, under `.agents/skills/`; one capability spec under `openspec/specs/`; and one change under `openspec/changes/` with a proposal, tasks and a delta whose MODIFIED requirement carries a `(Previously: …)` line. Its task `1.1` is ticked and names a source file under `src/`. A `full` overlay under `fixtures/openspec/full/check-stage-entry/` adds a second capability to that change, at a build cursor with no align stamp.
 
 Each source file is neither markdown nor a shell script, so no other claimed gate reads it.
 

@@ -19,7 +19,7 @@
 12719cp CLAUDE.md
 299092cp canon-kit/SPEC.md
 5785cp canon-kit/templates/amendment.md
-29116cp companion/SPEC.md
+29408cp companion/SPEC.md
 119887cp context-kit/SPEC.md
 2351cp context-kit/templates/close-brevity.md
 355701cp delegation-kit/SPEC.md
