@@ -133,6 +133,17 @@ for bad in /vendor/kit vendor/../kit 'vendor/k*'; do
     expect "prune-path '$bad'" 2 'GATE_SDK_TREE_TERMS_PRUNE_PATHS' "$rc" "$out"
 done
 
+# --- configured patterns over a tree every tracked file of which the path prune
+# skips read nothing, so the clean line opens not applicable rather than a count.
+mkdir -p "$SANDBOX/prunerepo/vendor"
+git -C "$SANDBOX/prunerepo" init -q
+printf 'nothing banned here\n' > "$SANDBOX/prunerepo/vendor/a.txt"
+git -C "$SANDBOX/prunerepo" add vendor/a.txt
+out="$( cd "$SANDBOX/prunerepo" \
+    && gate_env GATE_SDK_TREE_TERMS_PRUNE_PATHS=vendor \
+    && gate_run check-tree-terms "$CHECKS" . "$SANDBOX/repo/banned.list" 2>&1 )"; rc=$?
+expect all-pruned 0 'clean (not applicable: 0 tracked file(s) left to scan' "$rc" "$out"
+
 mkdir -p "$SANDBOX/repo/terms-dir.list"
 out="$( cd "$SANDBOX/repo" \
     && gate_env GATE_SDK_DENY_TERMS="$SANDBOX/repo/terms-dir.list" \
@@ -172,8 +183,8 @@ if [[ "$fails" -gt 0 ]]; then
     exit 1
 fi
 if [[ "$link_arm" == run ]]; then
-    echo "check-tree-terms.test.sh: clean (the arms a case dir cannot reach or may not ship: a non-repository cwd, the env-knob resolution path through a missing required pattern file, an empty pattern set leaving the tree unchecked, a banned shape inside a tracked binary yielding a path-only record, a tracked dangling symlink skipped rather than scanned, a malformed rule id, an attribute line before any rule and an unknown attribute key each refused without printing it, three path-prune values that cannot name a directory each refused naming the knob, a deny-term list that is no regular file, and the bad pair's record order — 18 assertions over 13 cases)"
+    echo "check-tree-terms.test.sh: clean (the arms a case dir cannot reach or may not ship: a non-repository cwd, the env-knob resolution path through a missing required pattern file, an empty pattern set leaving the tree unchecked, a banned shape inside a tracked binary yielding a path-only record, a tracked dangling symlink skipped rather than scanned, a malformed rule id, an attribute line before any rule and an unknown attribute key each refused without printing it, three path-prune values that cannot name a directory each refused naming the knob, a tree the prune empties reading not applicable, a deny-term list that is no regular file, and the bad pair's record order — 19 assertions over 14 cases)"
 else
-    echo "check-tree-terms.test.sh: clean (the arms a case dir cannot reach: a non-repository cwd, the env-knob resolution path through a missing required pattern file, an empty pattern set leaving the tree unchecked, a banned shape inside a tracked binary yielding a path-only record, a malformed rule id, an attribute line before any rule and an unknown attribute key each refused without printing it, three path-prune values that cannot name a directory each refused naming the knob, a deny-term list that is no regular file, and the bad pair's record order — 16 assertions over 12 cases; the dangling-symlink arm declared a skip above, this host refusing ln -s)"
+    echo "check-tree-terms.test.sh: clean (the arms a case dir cannot reach: a non-repository cwd, the env-knob resolution path through a missing required pattern file, an empty pattern set leaving the tree unchecked, a banned shape inside a tracked binary yielding a path-only record, a malformed rule id, an attribute line before any rule and an unknown attribute key each refused without printing it, three path-prune values that cannot name a directory each refused naming the knob, a tree the prune empties reading not applicable, a deny-term list that is no regular file, and the bad pair's record order — 17 assertions over 13 cases; the dangling-symlink arm declared a skip above, this host refusing ln -s)"
 fi
 exit 0

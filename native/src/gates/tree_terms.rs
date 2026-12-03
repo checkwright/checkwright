@@ -241,6 +241,16 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
         }
     }
 
+    if paths.is_empty() {
+        println!(
+            "TREE-TERMS: clean (not applicable: 0 tracked file(s) left to scan under {} after the skips; {} banned pattern(s) and {} deny term(s) configured)",
+            scanroot,
+            set.compiled.len(),
+            terms.len()
+        );
+        return Ok(0);
+    }
+
     let mut hits: Vec<String> = Vec::new();
     for (path, rules) in &paths {
         let Ok(bytes) = std::fs::read(path) else {
