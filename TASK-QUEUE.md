@@ -14,7 +14,7 @@
 
   **The spec escalations (2026-12-03, spec, lead decision):** four answers. `guard-running-binary-overwrite`: refuse an in-place `cp`/`install` onto any existing executable regular file and steer to temp-then-`mv`, wider than running on the ground that the swap is correct either way, a consumer-selectable calibration with `off` among it. `guard-untrusted-download-reads`: the handler allowlist as authored, the own member and the two filed gaps stand. `upgrade-impact-preview`: a new `impact` verb taking `--target <unpacked package dir>`, `npx checkwright@X impact` documented as the short path; a hermetic synthetic target package for the fixture pair, and the adopter's v0.65.0 case a validate witness against the published Release tarball, digest-verified, the per-ref tag build the fallback. The scratch is a shared clone under a consumer-chosen location defaulting to `GATE_SDK_TMP_DIR`, removed on exit, its path printed on failure, the current battery's reds on the same tree subtracted; the lead tells the adopter the shared clone stands in for the worktree.
 
-  **The roadmap (2026-12-03, lead, status quo pending the operator's word, not a ruling):** `next` stays empty and `backlog-verdict-plan-gate` untagged; close re-asks, the guard trio the candidate `next` line if it defers.
+  **The roadmap (2026-12-03, lead, status quo pending the operator's word, not a ruling):** `next` stays empty and `backlog-verdict-plan-gate` untagged. Close re-asked, the trio having landed: the lead kept both, pending the operator's word.
 
 ---
 
@@ -277,6 +277,56 @@ The producer-record half of the Background + notification, never poll rule (the 
 **Deliverable:** feature: a clause for it in the clause template, rendered by `--install-delegation` into both carriers.
 
 **Cost while deferred:** the two copies drift unseen. About a fifth of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its build; re-verified by listing the template's five clause headings. Not fixed at the drain: the clause adds a governed name. Owner lookup: `producer record`, `clauses.md` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §Operative residency.
+
+### powershell-untrusted-read
+
+[cost: event/low] [surface: guard-kit]
+
+The shell guard's `untrusted_bundle_read` rule (guard-kit/SPEC.md §Untrusted downloads) judges bash only, so a PowerShell call that reads a download, such as `Get-Content`, `ConvertFrom-Json` or `Expand-Archive` on a Downloads path, meets no block.
+
+**Deliverable:** design-pending, a feature: the rule judges a PowerShell call by the same two-part test. Verdict it moves: a PowerShell read of a download root goes from allow to block.
+
+**Cost while deferred:** a session on the PowerShell tool reads untrusted bytes unchecked. About a third of a build session, inferred. Filed 2026-12-03 by message-shape-pass' close from an inbox bullet of its build. Not fixed at the drain: it moves a guard verdict, which a close files and never lands. Owner lookup: `untrusted_bundle_read`, `PowerShell` in this file and the disposed-findings record, none on this rule; owner guard-kit/SPEC.md §The generic ruleset, the two-part test.
+
+### untrusted-read-tree-free
+
+[cost: event/low] [surface: guard-kit]
+
+`untrusted-read-guard` (guard-kit/SPEC.md §Untrusted downloads) is tree-bound: its roots default to `~/`-led paths, which the tree-free path rule refuses, so a session outside a repository gets no Read or Grep block on a download.
+
+**Deliverable:** design-pending, a feature: resolve `~/` against `HOME` under the mark, then mark the row tree-free. Verdict it moves: a tree-free Read or Grep of a download goes from no block to block.
+
+**Cost while deferred:** user-scope sessions read downloads unchecked. About a quarter of a build session, inferred. Filed 2026-12-03 by message-shape-pass' close from an inbox bullet of its build. Not fixed at the drain: it moves a guard verdict, which a close files and never lands. Owner lookup: `untrusted-read-guard`, `tree-free` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The harness-integration arm.
+
+### heredoc-data-bundle-read
+
+[cost: event/low] [surface: guard-kit]
+
+`untrusted_bundle_read` blocks a data heredoc fed to a writer-shaped reader, such as a `cat` or `tee` heredoc redirected into a file whose text names a download root: the rule judges any reader's heredoc body as code text, so writing docs or config that mention the root through the shell is refused. Measured live in the build; the Edit tool is the workaround.
+
+**Deliverable:** design-pending, a feature: judge a heredoc body only where the program is an interpreter, or where the body is the program's stdin with no output redirect. It narrows asserted behavior, so it needs a ruling at its spec. Verdict it moves: a data heredoc naming a root goes from block to allow.
+
+**Cost while deferred:** one re-issue through Edit or Write per occurrence. About a fifth of a build session, inferred. Filed 2026-12-03 by message-shape-pass' close from an inbox bullet of its build. Not fixed at the drain: it moves a guard verdict and narrows asserted behavior. Owner lookup: `heredoc`, `untrusted_bundle_read` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Untrusted downloads.
+
+### release-asset-naming-contract
+
+[cost: event/low] [surface: installer]
+
+installer/SPEC.md promises only that each printed download URL carries its version, yet adopters derive the URLs from the pinned version. Adopter ask: state the naming as a contract, the payload at `releases/download/v<ver>/checkwright-<ver>.tgz` and each binary at `releases/download/v<ver>/checkwright-gates-<ver>-<target>.tar.gz` with its `.sha256` sidecar, and a check that fails a release whose asset names break it. The repository identity stays config, never a kit literal.
+
+**Deliverable:** design-pending, a feature: the naming stated in the owner section and a check on the release's asset names.
+
+**Cost while deferred:** an adopter deriving a URL rides an unstated shape that a packer change could break silently. About a third of a build session, inferred. Filed 2026-12-03 by message-shape-pass' close from an inbox bullet of its build. Not fixed at the drain: it states a new contract and adds a check. Owner lookup: `asset nam`, `checkwright-gates-` in this file and the disposed-findings record, none; owner installer/SPEC.md §The gate binary.
+
+### validate-red-entry-stamp
+
+[cost: event/low] [surface: lifecycle-kit]
+
+A validate session that ends red without an evidence line leaves the next stage's entry stamp uncommittable. `--enter-stage build` after a validate stamp writes the stamp with `check-stage-entry` green, then `check-evidence-manifest` arm (C) refuses its commit, since (C) arms on any cursor other than validate. The entry and its pre-commit gate disagree. Repro: an iteration holding a validate stamp and no `validate-evidence.txt` line; run `--enter-stage build`, then commit the state file: the manifest gate reds.
+
+**Deliverable:** design-pending, a defect fix: refuse at the entry or at validate's exit before the stamp is written, or narrow (C); which one is the design.
+
+**Cost while deferred:** a red validate's successor commits nothing until the evidence line is written by hand or the stamp is reverted. About a quarter of a build session, inferred. Filed 2026-12-03 by message-shape-pass' close from an inbox bullet of its build. Not fixed at the drain: the refusal's placement is a design choice across two kits. Owner lookup: `check-evidence-manifest`, `uncommittable` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §check-evidence-manifest, with lifecycle-kit/SPEC.md §bin/enter-stage.sh.
 
 ## Icebox
 
