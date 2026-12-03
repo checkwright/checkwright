@@ -76,7 +76,13 @@ fn probe_failed(e: PidProbe) -> i32 {
 // per-record verdict, and the aggregation is the mode's one new decision — exit 3 wins over red
 // wins over green, so one corrupt record is never averaged away by clean ones.
 fn set_mode(lock: &str) -> i32 {
-    let records = walk::glob_entries(&format!("{}/*.run", lock));
+    let records = match walk::glob_entries(&format!("{}/*.run", lock)) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("{}: {}", NAME, e);
+            return exit::INPUT;
+        }
+    };
     let mut corrupt: Vec<String> = Vec::new();
     let mut blocking: Vec<String> = Vec::new();
 

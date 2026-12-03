@@ -84,14 +84,6 @@ An adopter reading a release note hand-checks each bullet against its own `gates
 
 ## Technical Debt
 
-### walk-non-utf8-pruned-find
-
-The pruned find walk (`walk_pruned` in native/src/walk.rs, under `find_files`, `find_with_prune` and `find_link_entries_with_prune`) and `glob_entries`' `expand_entries` drop a directory entry whose name is not UTF-8 without a word, which gate-sdk/SPEC.md §The crate's crosser refuses by name at exit 3. Distinct from `glob-walk-non-utf8-names`, which brought the glob walk alone under the rule; these are the other walks the rule covers.
-
-**Deliverable:** debt: both walks refuse such a name at exit 3, the find walk judging its extension and name filters at byte level so an unread name is no refusal, with a case per walk.
-
-**Cost while deferred:** a whole-tree member, and `check-memory-off`'s expansion, pass a file they never read where its name is not UTF-8. About half a build session, inferred; every kit's fixture suite reruns. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its build; re-verified by reading both sites' `continue` and `if let Some` drops. Not fixed at the drain: the byte-level filter is a design call, not a mechanical fix. Owner lookup: `walk_pruned`, `expand_entries`, `non-utf8` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The crate's crosser.
-
 ### action-pinning-tab-comment
 
 `uncommented()` in native/src/gates/action_pinning.rs splits only on ` #`, so `container: { image: node:20 }` followed by a tab and `# runtime` keeps its comment, `flow_image()` cannot strip the closing brace, and the unpinned image yields no finding under `GATE_SDK_IMAGE_PINNING=on`, against gate-sdk/SPEC.md §check-action-pinning's "a trailing comment falls away from either". Distinct from the landed flow-mapping trailing-comment fix, which handled the space spelling only.
@@ -1112,4 +1104,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - msg-patterns-exceptions-scopes
 - check-text-shape-arm
 - tree-terms-prune-by-path
+- walk-non-utf8-pruned-find
 

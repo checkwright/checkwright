@@ -41,7 +41,7 @@ fn targets(args: &[String]) -> Result<(Vec<String>, Vec<String>), Fault> {
     };
     let mut out: Vec<String> = Vec::new();
     for d in &dirs {
-        for f in walk::glob_entries(&format!("{}/*", d)) {
+        for f in walk::glob_entries(&format!("{}/*", d)).map_err(Fault::input)? {
             if substrate::is_powershell_body(&f) && std::path::Path::new(&f).is_file() && !out.contains(&f) {
                 out.push(f);
             }

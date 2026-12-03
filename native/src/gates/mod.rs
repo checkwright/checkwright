@@ -2516,8 +2516,8 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-gate-substrate-parity",
         gate_substrate_parity::run,
         &[
-            ("?", "", "", "dynamic@src/gates/gate_substrate_parity.rs:933"),
-            ("?", "", "", "dynamic@src/gates/gate_substrate_parity.rs:958"),
+            ("?", "", "", "dynamic@src/gates/gate_substrate_parity.rs:934"),
+            ("?", "", "", "dynamic@src/gates/gate_substrate_parity.rs:959"),
         ],
         &[
             "GATE_SDK_GATES_DIR",
@@ -3797,6 +3797,7 @@ mod tests {
         "find_files",
         "find_named",
         "find_with_prune",
+        "find_matching",
         "find_link_entries_with_prune",
         "glob_files",
         "glob_corpus",

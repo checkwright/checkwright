@@ -60,7 +60,14 @@ pub fn run(args: &[String]) -> i32 {
         if !fresh::is_dir(d) {
             continue;
         }
-        for f in walk::glob_entries(&format!("{}/*.gate", d)) {
+        let globbed = match walk::glob_entries(&format!("{}/*.gate", d)) {
+            Ok(v) => v,
+            Err(e) => {
+                eprintln!("check-gate-binary-fresh: {}", e);
+                return exit::INPUT;
+            }
+        };
+        for f in globbed {
             if !Path::new(&f).is_file() {
                 continue;
             }

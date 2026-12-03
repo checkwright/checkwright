@@ -119,7 +119,7 @@ fn candidate_globs(dir: &str) -> [String; 2] {
 // empty) glob, keeping bash's own `-e` skip and its `-nt` replacement on a *strictly* newer
 // mtime, so a tie leaves the earlier glob-sorted candidate standing.
 fn pick(newest: &mut Option<(String, SystemTime)>, pattern: &str) {
-    for f in crate::walk::glob_entries(pattern) {
+    for f in crate::walk::glob_entries_soft(pattern) {
         let Ok(meta) = std::fs::metadata(&f) else {
             continue;
         };
@@ -181,7 +181,7 @@ pub fn scan_newest_first(i: &Inputs) -> Vec<String> {
     };
     let mut found: Vec<(String, SystemTime)> = globs
         .iter()
-        .flat_map(|g| crate::walk::glob_entries(g))
+        .flat_map(|g| crate::walk::glob_entries_soft(g))
         .filter_map(|f| {
             let when = std::fs::metadata(&f).ok()?.modified().unwrap_or(SystemTime::UNIX_EPOCH);
             Some((f, when))
@@ -258,7 +258,7 @@ pub fn find(i: &Inputs, session8: &str) -> Option<String> {
     }
     let mut newest: Option<(String, SystemTime)> = None;
     for g in candidate_globs(&dir) {
-        for f in crate::walk::glob_entries(&g) {
+        for f in crate::walk::glob_entries_soft(&g) {
             if key(&f) != session8 {
                 continue;
             }
@@ -288,7 +288,7 @@ pub fn every_transcript(i: &Inputs) -> Vec<String> {
     }
     candidate_globs(&dir)
         .iter()
-        .flat_map(|g| crate::walk::glob_entries(g))
+        .flat_map(|g| crate::walk::glob_entries_soft(g))
         .collect()
 }
 

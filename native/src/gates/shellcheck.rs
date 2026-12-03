@@ -74,7 +74,13 @@ pub fn run(args: &[String]) -> i32 {
     // the dirs are visited in their own order with each expansion sorted within itself
     let mut targets: Vec<String> = Vec::new();
     for d in &dirs {
-        targets.extend(walk::glob_entries(&format!("{}/*.sh", d)));
+        match walk::glob_entries(&format!("{}/*.sh", d)) {
+            Ok(v) => targets.extend(v),
+            Err(e) => {
+                eprintln!("{}: {}", NAME, e);
+                return exit::INPUT;
+            }
+        }
     }
 
     if targets.is_empty() {

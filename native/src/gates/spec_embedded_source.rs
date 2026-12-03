@@ -129,17 +129,11 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let wirekind = walk::knob_scalar("CANON_KIT_EMBED_WIRE_KIND").map_err(Fault::refused)?;
 
     let prune = walk::prune_dirs().map_err(Fault::refused)?;
-    let mut candidates: Vec<String> = walk::find_with_prune(Path::new(root), &|n| {
-        prune.iter().any(|d| d == n)
-    })
-    .unwrap_or_default()
-    .into_iter()
-    .filter(|p| {
-        let b = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
-        l.globs.iter().any(|g| walk::pattern_match(g, b))
-    })
-    .map(|p| spec::strip_dot_slash(&p.display().to_string()))
-    .collect();
+    let mut candidates: Vec<String> = walk::find_matching(Path::new(root), &|n| prune.iter().any(|d| d == n), &l.globs)
+        .map_err(Fault::input)?
+        .into_iter()
+        .map(|p| spec::strip_dot_slash(&p.display().to_string()))
+        .collect();
     candidates.sort();
     candidates.dedup();
 

@@ -1040,21 +1040,13 @@ pub fn find_named_pruning(
     recorder::note_prune(&root.display().to_string(), prune_globs);
     let pruned = prune_dirs()?;
     let rootstr = root.display().to_string();
-    let all = walk_pruned(
+    walk_pruned(
         root,
         &|n| pruned.iter().any(|d| d == n),
         Links::Skip,
         Some(&|dir: &Path| dir_prune_matches(&rootstr, dir, prune_globs)),
-    )?;
-    Ok(all
-        .into_iter()
-        .filter(|p| {
-            p.file_name()
-                .and_then(|n| n.to_str())
-                .map(|n| names.contains(&n))
-                .unwrap_or(false)
-        })
-        .collect())
+        &|name: &[u8]| names.iter().any(|n| n.as_bytes() == name),
+    )
 }
 
 // spec: gate-sdk/SPEC.md §check-reads-couples — a directory is pruned when its **root-relative**
@@ -1098,24 +1090,16 @@ fn dir_glob_walk(gs: &[&str], ps: &[&str]) -> bool {
 // an error the caller must surface, never a silently smaller corpus: an unreadable
 // tree reported as clean is the vacuity the substrate port exists not to introduce.
 pub fn find_files(root: &Path, exts: &[&str]) -> Result<Vec<PathBuf>, String> {
-    let all = find_any(root)?;
-    Ok(all
-        .into_iter()
-        .filter(|p| {
-            p.extension()
-                .and_then(|e| e.to_str())
-                .map(|e| exts.contains(&e))
-                .unwrap_or(false)
-        })
-        .collect())
+    let prune = prune_dirs()?;
+    walk_pruned(root, &|n| prune.iter().any(|d| d == n), Links::Skip, None, &|name: &[u8]| {
+        extension(name).is_some_and(|e| exts.iter().any(|x| x.as_bytes() == e))
+    })
 }
 
-// spec: gate-sdk/SPEC.md §Fail-closed contract — the pruned walk itself, with no selection:
-// the extension filter and the filename filter are both applied by their callers above, so
-// one traversal serves both and the recorder still observes every walk at one line.
-fn find_any(root: &Path) -> Result<Vec<PathBuf>, String> {
-    let prune = prune_dirs()?;
-    find_with_prune(root, &|n| prune.iter().any(|d| d == n))
+// spec: gate-sdk/SPEC.md §The crate's crosser — `Path::extension` on a name's own bytes: what
+// follows its last `.`, none where that `.` leads the name
+fn extension(name: &[u8]) -> Option<&[u8]> {
+    name.iter().rposition(|&b| b == b'.').filter(|&i| i > 0).map(|i| &name[i + 1..])
 }
 
 // spec: gate-sdk/SPEC.md §The workflow directory — a single-level listing, immediate children
@@ -1218,7 +1202,19 @@ pub fn find_with_prune(
     root: &Path,
     prune: &dyn Fn(&str) -> bool,
 ) -> Result<Vec<PathBuf>, String> {
-    walk_pruned(root, prune, Links::Skip, None)
+    walk_pruned(root, prune, Links::Skip, None, &|_| true)
+}
+
+// spec: gate-sdk/SPEC.md §The crate's crosser — the same walk selecting by whole-name glob
+// (`pattern_match`'s rule), judged on each name's own bytes
+pub fn find_matching(
+    root: &Path,
+    prune: &dyn Fn(&str) -> bool,
+    globs: &[String],
+) -> Result<Vec<PathBuf>, String> {
+    walk_pruned(root, prune, Links::Skip, None, &|name: &[u8]| {
+        globs.iter().any(|g| glob_here(g.as_bytes(), name))
+    })
 }
 
 // spec: context-kit/SPEC.md §Index-first reading — `find`'s own entry model, which that section's
@@ -1233,18 +1229,21 @@ pub fn find_link_entries_with_prune(
     root: &Path,
     prune: &dyn Fn(&str) -> bool,
 ) -> Result<Vec<PathBuf>, String> {
-    walk_pruned(root, prune, Links::Entry, None)
+    walk_pruned(root, prune, Links::Entry, None, &|_| true)
 }
 
 // spec: gate-sdk/SPEC.md §check-reads-couples — the second prune is by *path* where the first is by
 // component name, because a declared prune is root-relative and a knob one is a directory name
 type DirPrune<'a> = Option<&'a dyn Fn(&Path) -> bool>;
 
+// spec: gate-sdk/SPEC.md §The crate's crosser — `select` judges a file's name on its own bytes, so
+// a name with no UTF-8 spelling is refused only where the walk would yield it or descend it
 fn walk_pruned(
     root: &Path,
     prune: &dyn Fn(&str) -> bool,
     links: Links,
     dir_prune: DirPrune,
+    select: &dyn Fn(&[u8]) -> bool,
 ) -> Result<Vec<PathBuf>, String> {
     // spec: gate-sdk/SPEC.md §check-reads-couples — every walk passes here, so recording at
     // this one line is what makes unit test A's observation complete.
@@ -1262,8 +1261,18 @@ fn walk_pruned(
         let mut entries: Vec<PathBuf> = Vec::new();
         for ent in rd {
             let ent = ent.map_err(|e| format!("cannot read entry in {}: {}", dir.display(), e))?;
-            if let Some(p) = entry_path(&dir, &ent) {
-                entries.push(p);
+            match entry_path(&dir, &ent) {
+                Some(p) => entries.push(p),
+                None => {
+                    let name = ent.file_name();
+                    let kind = ent.file_type().map_err(|e| format!("cannot stat {}: {}", escaped_os(&name), e))?;
+                    let descended = kind.is_dir() && !(skip.name)(&name.to_string_lossy());
+                    let yielded = (kind.is_file() || (matches!(links, Links::Entry) && kind.is_symlink()))
+                        && select(&name_bytes(&name));
+                    if descended || yielded {
+                        return Err(unspelled_entry(Reach::Walk, &dir, &name));
+                    }
+                }
             }
         }
         entries.sort();
@@ -1279,7 +1288,7 @@ fn walk_pruned(
                     continue;
                 }
                 stack.push(p);
-            } else if meta.is_file() || (matches!(links, Links::Entry) && meta.is_symlink()) {
+            } else if (meta.is_file() || (matches!(links, Links::Entry) && meta.is_symlink())) && select(name.as_bytes()) {
                 out.push(p);
             }
         }
@@ -1339,13 +1348,25 @@ fn name_bytes(s: &std::ffi::OsStr) -> std::borrow::Cow<'_, [u8]> {
     std::borrow::Cow::Owned(s.to_string_lossy().into_owned().into_bytes())
 }
 
-// spec: gate-sdk/SPEC.md §The crate's crosser — the glob walk's refusal: the entry it would read,
-// escaped, and the remedy
-fn unspelled_entry(dir: &Path, name: &std::ffi::OsStr) -> String {
+// spec: gate-sdk/SPEC.md §The crate's crosser — a walk's refusal: the entry it would read, escaped,
+// and the remedy
+fn unspelled_entry(reach: Reach, dir: &Path, name: &std::ffi::OsStr) -> String {
+    let (walker, narrowed) = match reach {
+        Reach::Glob => ("a glob", "the glob"),
+        Reach::Walk => ("the walk", "the walk's root or prune set"),
+    };
     format!(
-        "a glob reaches '{}', whose name is not UTF-8, and this binary reads a repository path in UTF-8 alone — the corpus would omit it\n  help: rename it to a UTF-8 name, or narrow the glob so it does not reach it",
-        child(dir, &escaped_os(name)).display()
+        "{} reaches '{}', whose name is not UTF-8, and this binary reads a repository path in UTF-8 alone — the corpus would omit it\n  help: rename it to a UTF-8 name, or narrow {} so it does not reach it",
+        walker,
+        child(dir, &escaped_os(name)).display(),
+        narrowed
     )
+}
+
+#[derive(Clone, Copy)]
+enum Reach {
+    Glob,
+    Walk,
 }
 
 // spec: gate-sdk/SPEC.md §The port-candidate criteria — the whole-string form of the same matcher,
@@ -1559,7 +1580,7 @@ fn expand(
         match entry_path(base, &ent) {
             Some(p) => names.push(p),
             None if match_component(head, &name_bytes(&ent.file_name())) => {
-                return Err(unspelled_entry(base, &ent.file_name()));
+                return Err(unspelled_entry(Reach::Glob, base, &ent.file_name()));
             }
             None => {}
         }
@@ -1583,23 +1604,35 @@ fn expand(
 // spec: gate-sdk/SPEC.md §check-reads-couples — like `glob_files` it resolves corpus roots
 // rather than reading a corpus, so directories opened while expanding are not noted to the
 // recorder; the caller's own walk of each resolved root is what unit test A observes.
-pub fn glob_entries(pattern: &str) -> Vec<String> {
+// spec: gate-sdk/SPEC.md §The crate's crosser — an entry a component matches whose name is not
+// UTF-8 is refused, judged on its own bytes
+pub fn glob_entries(pattern: &str) -> Result<Vec<String>, String> {
+    expand_pattern(pattern, true)
+}
+
+// spec: gate-sdk/SPEC.md §The crate's crosser — soft sites answer none: a harness-owned directory,
+// read by a readout that must never block, drops a name it cannot spell
+pub fn glob_entries_soft(pattern: &str) -> Vec<String> {
+    expand_pattern(pattern, false).unwrap_or_default()
+}
+
+fn expand_pattern(pattern: &str, strict: bool) -> Result<Vec<String>, String> {
     if pattern.is_empty() {
-        return Vec::new();
+        return Ok(Vec::new());
     }
     if !has_meta(pattern) {
-        return if Path::new(pattern).exists() {
+        return Ok(if Path::new(pattern).exists() {
             vec![pattern.to_string()]
         } else {
             Vec::new()
-        };
+        });
     }
     let comps: Vec<&str> = pattern.split('/').filter(|c| !c.is_empty()).collect();
     let anchor = if pattern.starts_with('/') { "/" } else { "" };
     let mut out: Vec<String> = Vec::new();
-    expand_entries(anchor, &comps, &mut out);
+    expand_entries(anchor, &comps, &mut out, strict)?;
     out.sort();
-    out
+    Ok(out)
 }
 
 fn glob_join(prefix: &str, name: &str) -> String {
@@ -1610,31 +1643,36 @@ fn glob_join(prefix: &str, name: &str) -> String {
     }
 }
 
-fn expand_entries(prefix: &str, comps: &[&str], out: &mut Vec<String>) {
+fn expand_entries(prefix: &str, comps: &[&str], out: &mut Vec<String>, strict: bool) -> Result<(), String> {
     let Some((head, rest)) = comps.split_first() else {
         if !prefix.is_empty() && Path::new(prefix).exists() {
             out.push(prefix.to_string());
         }
-        return;
+        return Ok(());
     };
     if !has_meta(head) {
-        expand_entries(&glob_join(prefix, head), rest, out);
-        return;
+        return expand_entries(&glob_join(prefix, head), rest, out, strict);
     }
     let dir = if prefix.is_empty() { "." } else { prefix };
-    let Ok(rd) = fs::read_dir(dir) else { return };
+    let Ok(rd) = fs::read_dir(dir) else { return Ok(()) };
     let mut names: Vec<String> = Vec::new();
     for ent in rd.flatten() {
-        if let Some(n) = ent.file_name().to_str() {
-            names.push(n.to_string());
+        let name = ent.file_name();
+        match name.to_str() {
+            Some(n) => names.push(n.to_string()),
+            None if strict && match_component(head, &name_bytes(&name)) => {
+                return Err(unspelled_entry(Reach::Glob, Path::new(dir), &name));
+            }
+            None => {}
         }
     }
     names.sort();
     for n in names {
         if match_component(head, n.as_bytes()) {
-            expand_entries(&glob_join(prefix, &n), rest, out);
+            expand_entries(&glob_join(prefix, &n), rest, out, strict)?;
         }
     }
+    Ok(())
 }
 
 // spec: gate-sdk/SPEC.md §Fail-closed contract — bash's `[[ -r "$d" && -x "$d" ]]` on a
@@ -1656,7 +1694,7 @@ fn subdirs(base: &Path, skip: &Descent) -> Result<Vec<PathBuf>, String> {
             let name = ent.file_name();
             let descended = ent.file_type().is_ok_and(|t| t.is_dir()) && name_bytes(&name).first() != Some(&b'.');
             if descended {
-                return Err(unspelled_entry(base, &name));
+                return Err(unspelled_entry(Reach::Glob, base, &name));
             }
             continue;
         };
@@ -2189,6 +2227,66 @@ mod tests {
         let refused = descended.expect_err("a descended directory that is not UTF-8 refuses");
         assert!(refused.contains("/deep/d\\xfe'"), "{}", refused);
         assert_eq!(hidden.expect("a hidden directory is never descended"), Vec::<PathBuf>::new());
+    }
+
+    // spec: gate-sdk/SPEC.md §The crate's crosser — the find walk refuses a name with no UTF-8
+    // spelling that its filter selects or that it descends, and passes one its filter never selects
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_find_walk_refuses_a_name_it_selects_or_descends_that_is_not_utf8() {
+        use std::os::unix::ffi::OsStrExt;
+        let _knobs = crate::knobenv::lock();
+        let base = std::env::temp_dir().join(format!("walk-find-not-utf8-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let odd = |dir: &str, name: &[u8]| base.join(dir).join(std::ffi::OsStr::from_bytes(name));
+        for dir in ["files", "dirs"] {
+            fs::create_dir_all(base.join(dir)).expect("scratch");
+            fs::write(base.join(dir).join("a.md"), "x\n").expect("write");
+        }
+        fs::write(odd("files", b"h\xffk.md"), "x\n").expect("write");
+        fs::write(odd("files", b"h\xffk.txt"), "x\n").expect("write");
+        fs::create_dir_all(odd("dirs", b"d\xfe")).expect("scratch");
+        let files = base.join("files");
+        let (selected, by_ext, by_name, everything, descended) = (
+            find_files(&files, &["md"]),
+            find_files(&files, &["sh"]),
+            find_named(&files, &["a.md"]),
+            find_with_prune(&files, &|_| false),
+            find_files(&base.join("dirs"), &["md"]),
+        );
+        let _ = fs::remove_dir_all(&base);
+        let refused = selected.expect_err("a selected name that is not UTF-8 refuses");
+        assert!(refused.contains("/files/h\\xffk.md'"), "{}", refused);
+        assert_eq!(by_ext.expect("an unselected extension is never read"), Vec::<PathBuf>::new());
+        assert_eq!(by_name.expect("an unselected name is never read"), vec![child(&files, "a.md")]);
+        assert!(everything.is_err(), "a walk selecting every file reads each name");
+        let refused = descended.expect_err("a descended directory that is not UTF-8 refuses");
+        assert!(refused.contains("/dirs/d\\xfe'"), "{}", refused);
+    }
+
+    // spec: gate-sdk/SPEC.md §The crate's crosser — the entry expansion refuses a name with no UTF-8
+    // spelling that a component matches, and its soft form drops it
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_entry_expansion_refuses_a_matched_name_that_is_not_utf8() {
+        use std::os::unix::ffi::OsStrExt;
+        let base = std::env::temp_dir().join(format!("walk-entries-not-utf8-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(&base).expect("scratch");
+        fs::write(base.join("a.run"), "x\n").expect("write");
+        fs::write(base.join(std::ffi::OsStr::from_bytes(b"h\xffk.run")), "x\n").expect("write");
+        let root = base.display().to_string();
+        let pattern = |g: &str| format!("{}/{}", root, g);
+        let (matched, unmatched, soft) = (
+            glob_entries(&pattern("*.run")),
+            glob_entries(&pattern("a.*")),
+            glob_entries_soft(&pattern("*.run")),
+        );
+        let _ = fs::remove_dir_all(&base);
+        let refused = matched.expect_err("a matched name that is not UTF-8 refuses");
+        assert!(refused.contains("/h\\xffk.run'"), "{}", refused);
+        assert_eq!(unmatched.expect("an unmatched name is never read"), vec![pattern("a.run")]);
+        assert_eq!(soft, vec![pattern("a.run")]);
     }
 
     // spec: gate-sdk/SPEC.md §The port-candidate criteria — which globs expand from their own root,

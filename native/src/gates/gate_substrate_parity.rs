@@ -799,7 +799,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         if !fresh::is_dir(d) {
             continue;
         }
-        for f in walk::glob_entries(&format!("{}/*.gate", d)) {
+        for f in walk::glob_entries(&format!("{}/*.gate", d)).map_err(Fault::input)? {
             if !Path::new(&f).is_file() {
                 continue;
             }
@@ -876,6 +876,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             }
             j_kits += 1;
             let own_shell: Vec<String> = walk::glob_entries(&format!("{}/checks/*.sh", root))
+                .map_err(Fault::input)?
                 .iter()
                 .filter_map(|f| f.rsplit('/').next()?.strip_suffix(".sh").map(String::from))
                 .collect();

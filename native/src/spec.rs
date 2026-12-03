@@ -163,7 +163,7 @@ fn amendments_walk(root: &str, strict: bool) -> Result<Vec<PathBuf>, String> {
     // spec: canon-kit/SPEC.md §check-amendment-queue — the finder is best-effort by
     // construction, its shell form ending `2>/dev/null … || true`: an unwalkable scan root
     // yields no amendments rather than a refusal, and that section owns why
-    let walked = walk::find_with_prune(Path::new(root), &|n| prune.iter().any(|d| d == n));
+    let walked = walk::find_matching(Path::new(root), &|n| prune.iter().any(|d| d == n), &[glob]);
     let walked = match walked {
         Ok(w) => w,
         Err(e) if strict => return Err(e),
@@ -171,14 +171,8 @@ fn amendments_walk(root: &str, strict: bool) -> Result<Vec<PathBuf>, String> {
     };
     let hits: Vec<PathBuf> = walked
         .into_iter()
-    .filter(|p| {
-        p.file_name()
-            .and_then(|n| n.to_str())
-            .map(|n| walk::pattern_match(&glob, n))
-            .unwrap_or(false)
-    })
-    .filter(|p| !under_templates(&p.display().to_string()))
-    .collect();
+        .filter(|p| !under_templates(&p.display().to_string()))
+        .collect();
     prune_kit_roots(root, hits)
 }
 
@@ -2415,8 +2409,9 @@ mod tests {
     }
 
     // spec: canon-kit/SPEC.md §The shared spec adapters — a POSIX name holding a backslash is not
-    // the tracked path it would spell once folded, and a name the index holds in non-UTF-8 bytes
-    // matches no walked name its lossy decoding would spell
+    // the tracked path it would spell once folded
+    // spec: gate-sdk/SPEC.md §The crate's crosser — and a directory the walk descends whose name is
+    // not UTF-8 is refused by name, never matched by its lossy decoding
     #[cfg(unix)]
     #[test]
     fn the_tracked_set_matches_the_index_byte_exact() {
@@ -2428,6 +2423,7 @@ mod tests {
         std::fs::write(tree.join("a\\README.md"), "# r\n").expect("write");
         git_in(&tree, &["init", "-q"]);
         git_in(&tree, &["add", "a/README.md"]);
+        assert_eq!(found(&tree), Ok(vec!["a/README.md".to_string()]));
         let raw = tree.join(std::ffi::OsStr::from_bytes(b"\xff"));
         if std::fs::create_dir_all(&raw).is_ok() {
             std::fs::write(raw.join("README.md"), "# r\n").expect("write");
@@ -2435,8 +2431,9 @@ mod tests {
             std::fs::write(tree.join("\u{FFFD}/README.md"), "# r\n").expect("write");
             git_in(&tree, &["add", "."]);
             git_in(&tree, &["rm", "-q", "--cached", "a\\README.md", "\u{FFFD}/README.md"]);
+            let refused = found(&tree).expect_err("a descended name that is not UTF-8 refuses");
+            assert!(refused.contains("/\\xff'"), "{}", refused);
         }
-        assert_eq!(found(&tree), Ok(vec!["a/README.md".to_string()]));
         finder_done(&env, &d);
     }
 

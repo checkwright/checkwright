@@ -205,7 +205,7 @@ fn resolve_registry(gates_dir: Option<String>) -> Result<Registry, String> {
     let kit_roots_here = walk::kit_roots()?;
     let mut kit_funcs = BTreeSet::new();
     for root in walk::kit_roots_abs()? {
-        for lib in walk::glob_entries(&format!("{}/lib/*.sh", root)) {
+        for lib in walk::glob_entries(&format!("{}/lib/*.sh", root))? {
             if let Ok(b) = std::fs::read(Path::new(&lib)) {
                 collect_functions(&String::from_utf8_lossy(&b), &mut kit_funcs);
             }

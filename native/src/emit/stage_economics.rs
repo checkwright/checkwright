@@ -938,7 +938,7 @@ pub fn agent_transcript(sub: &str, id: &str) -> Option<String> {
 }
 
 pub fn subagent_dirs(dir: &str) -> Vec<String> {
-    crate::walk::glob_entries(&format!("{}/*/{}", dir, SUBAGENTS_DIR))
+    crate::walk::glob_entries_soft(&format!("{}/*/{}", dir, SUBAGENTS_DIR))
 }
 
 impl ParentWalk {
@@ -949,8 +949,8 @@ impl ParentWalk {
             nested: 0,
         };
         for sub in subagent_dirs(dir) {
-            let metas = crate::walk::glob_entries(&format!("{}/*{}", sub, META_SUFFIX));
-            walk.nested += crate::walk::glob_entries(&format!("{}/*{}", sub, TRANSCRIPT_SUFFIX)).len();
+            let metas = crate::walk::glob_entries_soft(&format!("{}/*{}", sub, META_SUFFIX));
+            walk.nested += crate::walk::glob_entries_soft(&format!("{}/*{}", sub, TRANSCRIPT_SUFFIX)).len();
             for meta in metas {
                 let Some(stem) = meta.strip_suffix(META_SUFFIX) else {
                     continue;
@@ -1034,7 +1034,7 @@ fn fanout_pass(
     let mut unresolved = 0usize;
     let mut fanout: Ordered<Tokens> = Ordered::default();
     let mut fanout_key: Vec<(String, String)> = Vec::new();
-    for f in crate::walk::glob_entries(&format!("{}/*/{}/*{}", dir, SUBAGENTS_DIR, TRANSCRIPT_SUFFIX)) {
+    for f in crate::walk::glob_entries_soft(&format!("{}/*/{}/*{}", dir, SUBAGENTS_DIR, TRANSCRIPT_SUFFIX)) {
         if anchors.contains(&f) || attributed.contains(&f) {
             continue;
         }

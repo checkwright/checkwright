@@ -188,7 +188,7 @@ fn report(task: Option<&str>) -> Result<String, Fault> {
     let mut attributed: HashSet<String> = HashSet::new();
     for f in subs
         .iter()
-        .flat_map(|s| walk::glob_entries(&format!("{}/*{}", s, crate::hook::binding::TRANSCRIPT_SUFFIX)))
+        .flat_map(|s| walk::glob_entries_soft(&format!("{}/*{}", s, crate::hook::binding::TRANSCRIPT_SUFFIX)))
     {
         let Some(anchor) = walk.nearest(&f, |t| anchors.contains_key(t)) else {
             continue;

@@ -185,22 +185,32 @@ pub fn run(args: &[String]) -> i32 {
 
     // spec: gate-sdk/SPEC.md §check-gate-fail-closed — `shopt -s nullglob; gates+=("$d"/check-*.sh)`:
     // pathname expansion per dir, in dir order, with a non-matching pattern contributing nothing
-    let mut gates: Vec<String> = Vec::new();
-    for d in &dirs {
-        gates.extend(walk::glob_entries(&format!(
-            "{}/check-*.sh",
-            d.trim_end_matches('/')
-        )));
-    }
+    let glob = |spelling: &str| -> Result<Vec<String>, String> {
+        let mut out = Vec::new();
+        for d in &dirs {
+            out.extend(walk::glob_entries(&format!("{}/{}", d.trim_end_matches('/'), spelling))?);
+        }
+        Ok(out)
+    };
+    let gates = match glob("check-*.sh") {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("check-gate-fail-closed: {}", e);
+            return exit::INPUT;
+        }
+    };
 
     // spec: gate-sdk/SPEC.md §check-gate-fail-closed — the empty corpus is two different states and
     // the descriptor count over the same resolved dirs is what tells them apart; that section owns
     // why globbing both spellings keeps the refusal's original trigger rather than approximating it.
     if gates.is_empty() {
-        let ported: usize = dirs
-            .iter()
-            .map(|d| walk::glob_entries(&format!("{}/check-*.gate", d.trim_end_matches('/'))).len())
-            .sum();
+        let ported = match glob("check-*.gate") {
+            Ok(v) => v.len(),
+            Err(e) => {
+                eprintln!("check-gate-fail-closed: {}", e);
+                return exit::INPUT;
+            }
+        };
         if ported == 0 {
             eprintln!(
                 "check-gate-fail-closed: no check-*.sh and no check-*.gate found under: {}",

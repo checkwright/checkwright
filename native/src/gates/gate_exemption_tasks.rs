@@ -67,10 +67,10 @@ fn live_slugs(queue: &Path) -> Vec<String> {
 // spec: gate-sdk/SPEC.md §check-reads-couples — a one-level directory glob is pathname
 // expansion rather than a recursive walk, which is why this member declares an empty read-root
 // set: it resolves the corpus and never descends into one
-fn declarations_in(dir: &str) -> Vec<String> {
-    let mut out = walk::glob_entries(&format!("{}/*.sh", dir));
-    out.extend(walk::glob_entries(&format!("{}/*.gate", dir)));
-    out
+fn declarations_in(dir: &str) -> Result<Vec<String>, String> {
+    let mut out = walk::glob_entries(&format!("{}/*.sh", dir))?;
+    out.extend(walk::glob_entries(&format!("{}/*.gate", dir))?);
+    Ok(out)
 }
 
 fn header_hits(text: &str, opener: &str) -> Vec<(usize, String)> {
@@ -130,9 +130,9 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
                 _ => false,
             };
         if in_scope {
-            scan_files.extend(declarations_in(d));
+            scan_files.extend(declarations_in(d).map_err(Fault::input)?);
         } else {
-            oos_files.extend(declarations_in(d));
+            oos_files.extend(declarations_in(d).map_err(Fault::input)?);
         }
     }
 

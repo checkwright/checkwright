@@ -243,10 +243,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         .map(|r| r.trim_end_matches('/').to_string())
         .filter(|r| !r.is_empty() && r != "." && Path::new(&root).join(r).is_dir())
         .collect();
-    let mut templates: Vec<String> = kit_roots
-        .iter()
-        .flat_map(|r| walk::glob_entries(&format!("{}/{}/templates/*.sh", root, r)))
-        .collect();
+    let mut templates: Vec<String> = Vec::new();
+    for r in &kit_roots {
+        templates.extend(walk::glob_entries(&format!("{}/{}/templates/*.sh", root, r)).map_err(Fault::input)?);
+    }
     templates.sort();
     templates.dedup();
 

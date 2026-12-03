@@ -70,7 +70,7 @@ pub(crate) fn resolve_memory_dirs() -> Result<Vec<String>, Fault> {
     };
     let mut dirs: Vec<String> = Vec::new();
     for p in &patterns {
-        dirs.extend(walk::glob_entries(p));
+        dirs.extend(walk::glob_entries(p).map_err(Fault::input)?);
     }
     Ok(dirs)
 }
