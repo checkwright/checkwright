@@ -46,16 +46,6 @@ canon-kit's glob knobs (`CANON_KIT_DUPLICATE_TEXT_GLOBS`, `CANON_KIT_COMMAND_LIV
 
 **Cost while deferred:** an absolute glob is a clean pass over nothing, so a consumer believes files governed that no gate reads. About one build session, the shared walk's fan-out its cost. Filed 2026-12-01 by installer-adoption-pass' close from a lead-filed inbox bullet. Re-verified by reading the expansion's path join. Owner lookup: `absolute glob`, `outside the repository root` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §Layout and configuration, the walk gate-sdk/SPEC.md §The crate's crosser.
 
-### doctrine-reference-mode
-
-[spec: installer/SPEC.md]
-
-A consumer wanting the delivery doctrine resident without vendoring doctrine-kit has no supported form. Adopter-asked, design-bearing, target v0.65.0.
-
-**Deliverable:** design-pending, a feature: spec settles whether a pinned-URL or package-path reference with a digest block and a parity gate against the referenced release is viable, or records the refusal.
-
-**Cost while deferred:** such a consumer vendors the kit or copies the doctrine by hand. About one iteration with a spec stage, inferred. Filed 2026-12-01 by installer-seed-pass' close from a lead-filed inbox bullet. Re-verified: doctrine-kit/SPEC.md and installer/SPEC.md name no reference mode. Owner lookup: `reference mode`, `unvendored` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §install-doctrine. Read at ci-adopter-bundle-pass' spec, 2026-12-01, and demoted unsettled (the set record carries the grounds). A network fetch would break the gate's hermetic contract. The design left open is a digest table compiled into the binary, plus a pointer to a release-tag copy of `DOCTRINE.md` whose version must equal the binary's.
-
 ## Technical Debt
 
 ### init-agent-file-parent-dir
@@ -1057,4 +1047,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - kit-adopt-arms
 - adopter-practices-file-pattern
 - backlog-per-item-verdict
+- doctrine-reference-mode
 
