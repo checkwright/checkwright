@@ -847,7 +847,7 @@ It previews the upgrade to a target package over a scratch copy of your `HEAD`, 
 
 **The target is a package.** `--target` names an unpacked package directory: the tarball's root, or an npm install's package directory. Without it, the target is the package the running binary sits in, so `npx checkwright@<version> impact` is the short path for a release that ships the verb. A directory that holds no `payload/` with a version stamp, or not exactly one binary for this host's target under `payload/artifact/`, is refused at exit 2. `<version>`, when given, must equal the target's version stamp, else exit 2, a guard against previewing a package you did not mean. The verb fetches nothing.
 
-**Preconditions, each refusing at exit 2:** §prove's first three, a lock carrying a `version` included, and a target version above the lock's. A target at or below the lock's version has no upgrade to preview, and the refusal names the two versions.
+**Preconditions, each refusing at exit 2:** §prove's work tree, `HEAD` and lock with its `version`, and a target version above the lock's. A target at or below the lock's version has no upgrade to preview, and the refusal names the two versions.
 
 **The scratch** is a shared clone of `HEAD` (`git clone --shared --no-checkout`, then §prove's detached checkout and settings). It is placed under `GATE_SDK_IMPACT_DIR`, resolved in your tree. A drop guard removes it on every exit path that returns, and a removal that fails prints the path, with a `help:` line naming it for deletion. It is a shared clone and not a linked worktree, which would register itself in your `.git/worktrees/`, and Rust runs no destructor on a signal (gate-sdk/SPEC.md §upgrade-smoke, the same ground).
 
