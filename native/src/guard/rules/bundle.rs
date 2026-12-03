@@ -99,6 +99,46 @@ fn xargs_program(rest: &[Word]) -> Option<String> {
     }
 }
 
+// spec: guard-kit/SPEC.md §The rule roster — an interpreter: the shared program-bearing read, with
+// the shell hosts, `source` and `.` layered over it here.
+fn interpreter(ctx: &Ctx, program: &str) -> bool {
+    let base = program.rsplit('/').next().unwrap_or(program);
+    matches!(base, "bash" | "sh" | "source" | ".")
+        || super::reach::powershell_host(ctx, program)
+        || super::program_bearing(ctx.host(), program)
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — an output redirect: a redirect of descriptor 1, a
+// duplication included, its target unread; a process substitution as its target is a pipe.
+fn output_redirect(ws: &[Word], escape: char) -> bool {
+    ws.iter().enumerate().any(|(k, w)| {
+        let live = w.live.as_str();
+        let mut from = 0usize;
+        while let Some(at) = super::bare_operator(live, from, &['>'], escape) {
+            from = at + 1;
+            let before = &live[..at];
+            if before.ends_with(['>', '<']) {
+                continue;
+            }
+            let after = live[at + 1..].trim_start_matches(['>', '|', '&']);
+            let target = if after.is_empty() && !live[at + 1..].starts_with('&') {
+                ws.get(k + 1).map_or("", |n| n.live.as_str())
+            } else {
+                after
+            };
+            if live[at + 1..].starts_with('(') || target.starts_with(">(") {
+                continue;
+            }
+            let glued = before.rsplit(['<', '>']).next().unwrap_or(before);
+            let fd = !glued.is_empty() && glued.bytes().all(|b| b.is_ascii_digit());
+            if !fd || glued == "1" {
+                return true;
+            }
+        }
+        false
+    })
+}
+
 fn names_find(program: &str) -> bool {
     program.rsplit('/').next() == Some("find")
 }
@@ -151,6 +191,9 @@ pub fn untrusted_bundle_read(ctx: &Ctx) -> Decided {
         let led = names_command(head, "xargs");
         let program = if led { xargs_program(rest) } else { Some(head.value.clone()) };
         let fed = led || stripped.iter().any(|w| names_command(w, "xargs"));
+        let reaches = fed
+            || program.as_deref().is_some_and(|p| interpreter(ctx, p))
+            || !output_redirect(&full[i], escape);
         let hit = match program {
             Some(p) if names_find(&p) && cfg.handler(&p) => find_hit(cfg, &b, rest),
             p => match p.map_or(Some(None), |p| reader(cfg, &b, &p)) {
@@ -159,10 +202,13 @@ pub fn untrusted_bundle_read(ctx: &Ctx) -> Decided {
                 Some(None) => {
                     let mut hit = word_hit(&b, &passed);
                     for (t, code) in input_targets(&full[i], escape) {
+                        if code && !reaches {
+                            continue;
+                        }
                         hit = hit.or_else(|| if code { b.text(&t) } else { b.word(&t) });
                     }
                     for k in first_body..first_body + openers {
-                        if hit.is_none() {
+                        if hit.is_none() && reaches {
                             hit = b.text(&ctx.body(c, k)?);
                         }
                     }
@@ -178,4 +224,25 @@ pub fn untrusted_bundle_read(ctx: &Ctx) -> Decided {
         }
     }
     Ok(None)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ws(s: &str) -> Vec<Word> {
+        s.split(' ').map(plain_word).collect()
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — descriptor 1 redirected or duplicated counts, another
+    // descriptor and a process substitution do not.
+    #[test]
+    fn an_output_redirect_is_descriptor_one() {
+        for yes in ["cat >x", "cat > x", "cat 1>x", "cat &>x", "cat &>>x", "cat >>x", "cat >|x", "cat >&2", "cat 1>&2", "cat<<EOF>x"] {
+            assert!(output_redirect(&ws(yes), '\\'), "{yes}");
+        }
+        for no in ["cat", "cat 2>x", "cat 2>&1", "cat > >(python3)", "cat >(python3)", "cat <x", "cat <<<x", "cat \\>x"] {
+            assert!(!output_redirect(&ws(no), '\\'), "{no}");
+        }
+    }
 }

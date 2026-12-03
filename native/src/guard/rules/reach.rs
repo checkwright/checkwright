@@ -553,7 +553,7 @@ fn interpreter_arm(ctx: &Ctx, w: &str) -> Option<char> {
 
 // spec: guard-kit/SPEC.md §The rule roster — arm (c)'s host word: the final path component less a
 // trailing `.exe`, compared without regard to case under PowerShell.
-fn powershell_host(ctx: &Ctx, w: &str) -> bool {
+pub(super) fn powershell_host(ctx: &Ctx, w: &str) -> bool {
     let base = w.rsplit('/').next().unwrap_or(w);
     match ctx.shell() {
         Shell::PowerShell => {

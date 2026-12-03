@@ -16,16 +16,6 @@
 
 ## New Features
 
-### heredoc-data-bundle-read
-
-[spec: SPEC-heredoc-data-read.md]
-
-`untrusted_bundle_read` blocks a data heredoc fed to a writer-shaped reader, such as a `cat` or `tee` heredoc redirected into a file whose text names a download root: the rule judges any reader's heredoc body as code text, so writing docs or config that mention the root through the shell is refused. Measured live in the build; the Edit tool is the workaround.
-
-**Deliverable:** design-pending, a feature: judge a heredoc body only where the program is an interpreter, or where the body is the program's stdin with no output redirect. It narrows asserted behavior: lead decision 2026-12-03, not a ruling, to narrow, landed on the amendment as a direction at its spec. Verdict it moves: a data heredoc naming a root goes from block to allow.
-
-**Cost while deferred:** one re-issue through Edit or Write per occurrence. About a fifth of a build session, inferred. Filed 2026-12-03 by message-shape-pass' close from an inbox bullet of its build. Not fixed at the drain: it moves a guard verdict and narrows asserted behavior. Owner lookup: `heredoc`, `untrusted_bundle_read` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Untrusted downloads.
-
 ### powershell-untrusted-read
 
 [spec: SPEC-powershell-untrusted-read.md]
@@ -1063,4 +1053,5 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 - nested-vendored-kit-root
 - trailer-renamed-key
 - validate-red-entry-stamp
+- heredoc-data-bundle-read
 

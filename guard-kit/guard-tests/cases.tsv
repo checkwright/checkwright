@@ -12,6 +12,15 @@ block	jq . ~/Downloads/a.json
 block	bash ~/Downloads/x/install.sh
 block	python3 -I -c "import json; json.load(open('~/Downloads/a.json'))"
 block	python3 - <<EOF@NL@import json; json.load(open('~/Downloads/a.json'))@NL@EOF
+# a body reaches a program only where the program is an interpreter, the segment carries no
+# output redirect, or `xargs` leads it; a pipe is no redirect
+fallthrough	cat <<EOF > .tmp/notes.md@NL@see ~/Downloads/a.json@NL@EOF
+fallthrough	tee .tmp/notes.md <<EOF >/dev/null@NL@see ~/Downloads/a.json@NL@EOF
+block	cat <<EOF@NL@see ~/Downloads/a.json@NL@EOF
+block	cat <<EOF | python3@NL@see ~/Downloads/a.json@NL@EOF
+block	bash <<EOF > .tmp/notes.md@NL@see ~/Downloads/a.json@NL@EOF
+fallthrough	cat <<< "see ~/Downloads/a.json" > .tmp/notes.md
+block	xargs jq . <<EOF > .tmp/notes.md@NL@~/Downloads/a.json@NL@EOF
 block	. ~/Downloads/env.sh
 block	tar xf ~/Downloads/b.tgz
 block	find ~/Downloads -name '*.json' -exec jq . {} +
