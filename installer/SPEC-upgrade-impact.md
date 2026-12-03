@@ -28,7 +28,7 @@ Pairs `upgrade-impact-preview`. An adopter who reads a release note checks each 
 > **The red half, by oracle.**
 >
 > 1. **The current battery.** The consumer's own gate binary, found as §prove finds it, runs `--run` in the clone. Its red gates are the **baseline reds**.
-> 2. **Phase A.** §The upgrade contract's phase A runs in the clone, as gate-sdk/SPEC.md §upgrade-smoke runs it: the vendored kit directories are replaced with the target's `payload/` kit roots, each shell config those kits replaced is retired, and the regen runs with the target's binary. The target's binary is placed at `GATE_SDK_NATIVE_BIN`'s path in the clone.
+> 2. **Phase A.** §The upgrade contract's phase A runs in the clone, as gate-sdk/SPEC.md §upgrade-smoke runs it: the vendored kit directories are replaced with the target's `payload/` kit roots, each shell config those kits replaced is retired, and the regen runs with the target's binary. The target's binary is placed at `GATE_SDK_NATIVE_BIN`'s path in the clone. The retire and regenerate steps are the routine the upgrade smoke runs, called by both, and only the kit-root source differs: the arm extracts the roots from a git ref, and the verb takes them from the target package's `payload/`.
 > 3. **Phase B.** The target's binary runs `--run` in the clone. Its red gates, minus the baseline reds, are the **upgrade reds**.
 >
 > The verb previews the contract, not `update`. `update` also re-runs the installers, so a gate it would clear still prints, and its fix line says so where the notes do.
@@ -41,9 +41,9 @@ Pairs `upgrade-impact-preview`. An adopter who reads a release note checks each 
 >
 > A reaching bullet whose named gates hold no upgrade red is `silent`.
 >
-> **The output** is one line per change, upgrade reds first, in registry order:
+> **The output** is one entry per change, upgrade reds first, in registry order:
 >
-> - `red-until-fixed <gate> — <fix>`. The fix is the text of the first bullet that names the gate, as a lead token or as a code span, newest note first. Where no bullet names it, the fix is the gate's own first finding line, marked `(undeclared in the notes)`.
+> - `red-until-fixed <gate>`, then one indented `fix: <bullet text>` line for every bullet that names the gate, as a lead token or as a code span, newest note first and a note's bullets in its own order. A gate named by two bullets prints two fix lines, since the bullet that carries the remedy is not always the first to name the gate. Where no bullet names it, the one fix line is the gate's own first finding line, marked `(undeclared in the notes)`.
 > - `silent <lead token> — <bullet text>`, once per reaching bullet whose gates hold no upgrade red.
 >
 > The last line of stdout is `IMPACT: <n> red-until-fixed, <m> silent — v<lock> → v<target>`. A target carrying no `release-notes/` reads no notes, and a `note:` line says the silent half is empty for that reason.
@@ -81,7 +81,7 @@ The README also documents `npx checkwright@<version> impact` as the short path. 
 
 **Not yet applied** — §The consumer smoke gains an `impact` arm. It is hermetic and fetches nothing. The consumer it installs from this tree's package registers a doctrine-kit gate and sets one knob. Each **synthetic target package** is that package copied, with its version stamp bumped past the lock's and its `release-notes/` replaced with one synthetic note:
 
-- **red:** the target's doctrine-kit is changed so `check-doctrine-registration` reds after phase A. The build picks the change; the expected one is a `DOCTRINE.md` edit that the agent file's installed block no longer matches. The note names the gate only in a Behavior changes bullet, and carries a gates bullet for a gate the consumer does not register. The verb exits 1 and prints exactly `red-until-fixed check-doctrine-registration`, its fix line being that Behavior bullet's text.
+- **red:** the target's doctrine-kit is changed so `check-doctrine-registration` reds after phase A. The build picks the change; the expected one is a `DOCTRINE.md` edit that the agent file's installed block no longer matches. The note names the gate only in two Behavior changes bullets, and carries a gates bullet for a gate the consumer does not register. The verb exits 1 and prints exactly the entry `red-until-fixed check-doctrine-registration` with two fix lines, those two bullets' texts in the note's order.
 - **silent:** the same target with an unchanged `DOCTRINE.md`, whose note's Knob changes bullet names the knob the consumer sets. The verb exits 0 and prints that bullet as `silent`, with nothing for the unregistered gate.
 
 The arm also holds the refusals: `<version>` unequal to the target's stamp, a target at the lock's version, and a target directory with no payload.
@@ -94,9 +94,13 @@ The arm also holds the refusals: `<version>` unequal to the target's stamp, a ta
 2. It installs a consumer from the older one, with doctrine-kit vendored, no substrate-parity gate registered, image pinning off and no leading-slash glob.
 3. It runs the verb, built from this tree, with `--target` the unpacked v0.65.0 tarball.
 
-The witness holds that the `red-until-fixed` set is exactly `check-doctrine-registration`, and that the bullets for `check-gate-substrate-parity`, `check-gate-sdk-clauses` and the leading-slash glob print nothing.
+The witness holds that the `red-until-fixed` set is exactly `check-doctrine-registration`, and that its entry prints both v0.65.0 Behavior bullets that name it, the `init` seeding bullet before the Gap disposition bullet that carries the remedy. The bullets for `check-gate-substrate-parity`, `check-gate-sdk-clauses` and the leading-slash glob print nothing.
 
 **The chosen form, and why.** The published tarball is chosen because it is the artifact the adopter runs, and because the bootstrap's digest verification already exists to read it. A per-ref tag build is the fallback, used only where the validate host cannot fetch the tarball. It costs a cold `cargo build --release` (gate-sdk/SPEC.md §upgrade-smoke), and it proves a binary that was never shipped. The witness's result is recorded in the validate session's evidence, and it does not join the battery, which fetches nothing.
+
+### (6) The shared phase A {mechanical}
+
+**Not yet applied** — gate-sdk/SPEC.md §upgrade-smoke's phase A paragraph gains: *The retire and regenerate steps are one routine shared with `checkwright impact` (installer/SPEC.md §impact), and only the source of the kit roots differs.* `native/src/emit/upgrade_smoke.rs`' `retire_shell_configs` and `regenerate` move to a module both callers use, and the arm's behavior and output do not change.
 
 ## Producers and consumers
 
@@ -115,7 +119,7 @@ Roster probe: `grep -n -e "^## prove" -e "^## The verbs" -e "Two shipped tools" 
   - the new §impact, §The verbs' table row and classifier, and §The upgrade contract's tool count (delta 1);
   - §The consumer smoke's arm (delta 4).
 - `native/src/installer/mod.rs`, `native/src/main.rs` and `installer/README.md` (delta 2).
-- `gate-sdk/SPEC.md` §Layout and configuration (delta 3); `docs/gate-sdk/SPEC.md`, the generated mirror.
+- `gate-sdk/SPEC.md` §Layout and configuration (delta 3) and §upgrade-smoke's phase A paragraph (delta 6); `native/src/emit/upgrade_smoke.rs` (delta 6); `docs/gate-sdk/SPEC.md`, the generated mirror.
 - The validate witness and its evidence row (delta 5).
 
 ## Retired spellings

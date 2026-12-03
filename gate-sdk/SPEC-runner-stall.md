@@ -20,7 +20,7 @@ Pairs `runner-stall-bound`. `--run` waits on each member for as long as the memb
 > - **Why output growth and not wall time.** A long member that is still printing is working, and a wall-clock bound would need tuning per member and per host. A member printing nothing for N minutes is the wedge the bound exists for. A member that is silent by design for longer than N is one the consumer bounds higher, or leaves unbounded.
 > - **Why the whole tree.** A member is often a shell running a further program. Stopping only the direct child would leave the wedged grandchild holding the capture file and the worker.
 > - **Why off by default.** A default bound would error a slow member on a slow host where every run today passes. The consumer sets the bound its own members fit.
-> - **Honest limit.** Growth is sampled, so a stop lands up to one sampling interval after the bound. A member that prints a keep-alive line forever is never stalled.
+> - **Honest limit.** Growth is sampled, so a stop lands up to one sampling interval after the bound. A member that prints a keep-alive line forever is never stalled. A stalled member's time enters the timings file as it ran, about the bound, so the file's total and its slowest-member row carry the stall (delta 4).
 
 The tail paragraph's list gains `(stalled N min, exit 3)`.
 
@@ -32,10 +32,15 @@ The tail paragraph's list gains `(stalled N min, exit 3)`.
 
 **Not yet applied** — gate-sdk's table gains `GATE_SDK_STALL_MINUTES`, a scalar defaulting to empty, refused through the table's floor refusals when set to anything but a positive integer. §Layout and configuration's knob list gains its bullet after `GATE_SDK_JOBS`: *`GATE_SDK_STALL_MINUTES` (default empty, no bound): the minutes a member may run without output before the runner stops it and errors the run (§run-gates).* It is a table row and not environment-only, because a consumer persists the bound its members fit.
 
+### (4) The timings reader {mechanical}
+
+**Not yet applied** — drift-kit/SPEC.md §Bundled KPIs, kpi-gate-runtime's paragraph gains a closing sentence: *A battery that stopped a stalled member (gate-sdk/SPEC.md §run-gates) records that member at about its stall bound, so `TOTAL` and the slowest-gate rows carry the stall and read as a wedge, not as the gate's cost.*
+
 ## Producers and consumers
 
 - **The knob.** Producer: a consumer's knob file, or an exported scalar, set by an adopter whose battery has wedged. Consumers: `--run`'s dispatcher and the hook arm's, which spawn under the bound (delta 1).
 - **The stalled verdict.** Producer: the runner's stop. Consumers: the transcript's verdict line and its tail grammar, read by `--emit-parse-gates-log`, which reads `(…, exit 3)` tails by their exit; the `--json` document's `error` cause (delta 2); and the SARIF log, which writes an errored member as `fail` and takes no change.
+- **The timings file.** Producer: the runner, which records a stalled member's elapsed time as it ran, as for any member. Consumer: drift-kit's `kpi-gate-runtime`, which reads the file unchanged (delta 4).
 - **Point 2, roster-holding readers.** The tail list in §run-gates and the run document's cause set (deltas 1 and 2). `--emit-parse-gates-log` parses tails by their closing `exit N)`. Probe: `git grep -n "dispatch harness error" -- native/src gate-sdk` over the crate and the kit, read for tail parsers. The five goldens in `docs/contracts/run/v1/` (delta 2). Probe: `grep -c '"contract":"1.1.0"' docs/contracts/run/v1/*.json` counts one in each.
 - **Point 5, narrowing.** None by default. Under a set bound, a member that would have hung forever now errors at exit 3 instead.
 - **Fields.** The knob's value, read by the dispatcher. The cause `stalled`, read by a `--json` caller that branches on `error`.
@@ -50,7 +55,8 @@ Roster probe: `git grep -n -e "dispatch harness error" -e "1\.1\.0" -- gate-sdk/
 - `gate-sdk/SPEC.md` §run-gates' *The goldens* paragraph — `error.json`'s member list gains the stalled member (delta 2).
 - `docs/contracts/run/v1/` — all five goldens carry the version, so each moves to `1.2.0`, and `error.json` gains the stalled member (delta 2). `native/src/runner.rs`' `CONTRACT` and `gate-sdk/gate-tests/run-json.test.sh`' two `1.1.0` literals move with them (delta 2).
 - `native/src/proc.rs` unit tests — a child that sleeps without output, stopped after a short bound through the same stop function, on every host the crate tests run on, Windows included (delta 1). `gate-sdk/gate-tests/run-ordering.test.sh` — a refused bound at exit 2 (delta 3).
-- `docs/gate-sdk/SPEC.md` — the generated mirror (all deltas).
+- `drift-kit/SPEC.md` §Bundled KPIs — the kpi-gate-runtime sentence (delta 4).
+- `docs/gate-sdk/SPEC.md` and `docs/drift-kit/SPEC.md` — the generated mirrors (all deltas).
 
 ## Retired spellings
 

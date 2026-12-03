@@ -118,7 +118,7 @@ Host-side reads of untrusted downloads go unrefused: an agent parsed downloaded 
 
 `DOCTRINE_KIT_STAGE_MAP` accepts a mapped stage no doctrine trailer names, so `code=biuld` passes every gate and yields no pointer: the table validator checks entry grammar only, and doctrine-kit/SPEC.md §stage-rules keeps stage names unvalidated on assertion D's ground. Adopter-asked.
 
-**Deliverable:** feature: refuse at exit 2, wherever the knob file loads, a mapped stage outside the token set the doctrine file's `*Stages:*` trailers name (derivable, no lifecycle-kit dependency), amending the unvalidated-names bullet, with a red case and a fixture.
+**Deliverable:** feature: refuse at exit 2, wherever the knob file loads, a mapped stage outside the token set the doctrine file's `*Stages:*` trailers name (derivable, no lifecycle-kit dependency), amending the unvalidated-names bullet, with a red case and a fixture. A mapped stage no doctrine rule routes to, `align` included, refuses; the landing build owes the release-declarations Behavior bullet saying so (lead decision 2026-12-03, not a ruling).
 
 **Cost while deferred:** a misspelled stage silently loses its craft rules; the adopter's stopgap is a per-phase empty-output check in its CI, retired when this ships. About a quarter of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from a lead-filed adopter ask. Owner lookup: `STAGE_MAP`, `unvalidated` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §stage-rules.
 

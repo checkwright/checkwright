@@ -31,6 +31,10 @@ The emitter paragraph's sentence *An unknown stage name yields empty output* kee
 - **`doctrine-kit/gate-tests/check-doctrine-registration.test.sh`** gains a red case: the gate run with that knob file over its `good/` fixture tree refuses at exit 2. This holds the battery's half.
 - **In `native/src/emit/stage_rules.rs`**, the unit test pinning `ship=deploy` to empty output becomes a refusal test over the known-stage check. A mapped stage named only by a `*Stages:* —` rule is refused.
 
+### (3) The release declaration {mechanical}
+
+**Not yet applied** — the build commit that lands the refusal appends one Behavior changes bullet to `.workflow/release-declarations.md`, since the build stage is that surface's producer (gate-sdk/SPEC.md §upgrade-smoke). Its lead token is bolded and its prose says a mapped stage that no doctrine rule routes to, `align` included, now refuses at exit 2 where `DOCTRINE_KIT_STAGE_MAP` loads, cleared by mapping the phase to a stage a `*Stages:*` trailer names or by adding that stage to a rule's trailer.
+
 ## Producers and consumers
 
 - **The known stages.** Producer: the doctrine file's trailers, read by `stage_rules::stages_trailer`. Consumers: the table validator and the emitter's positional check (delta 1), through one function in `native/src/emit/stage_rules.rs` beside `parse_map`.
@@ -45,6 +49,7 @@ Roster probe: `git grep -n -i -e "unvalidated" -e "yields no pointer" -- '*.md' 
 
 - `doctrine-kit/SPEC.md` §stage-rules — the replaced bullet (delta 1).
 - `doctrine-kit/gate-tests/stage-rules-map.test.sh`, `doctrine-kit/gate-tests/check-doctrine-registration.test.sh` and `native/src/emit/stage_rules.rs` unit tests (delta 2).
+- `.workflow/release-declarations.md` — the Behavior bullet, appended by the landing build (delta 3).
 - `docs/doctrine-kit/SPEC.md` — the generated mirror (all deltas).
 
 ## Retired spellings
