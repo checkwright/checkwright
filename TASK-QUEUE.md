@@ -48,14 +48,6 @@ A `--personal` install in a linked worktree writes its root-anchored block into 
 
 ## Technical Debt
 
-### impact-link-containment
-
-`impact`'s artifact containment judges the path lexically: `init::in_tree` (`native/src/installer/init.rs`) refuses any `..` component and resolves no symlink. A committed symlink at the graph artifact path pointing outside the scratch clone passes, and phase A's write follows it out of the clone, against installer/SPEC.md §impact; while `docs/../docs/graph.html`, inside the clone, is refused.
-
-**Deliverable:** debt: containment judged on the resolved path, a link escaping the clone refused and an in-clone `..` admitted, with a case for each.
-
-**Cost while deferred:** a tree carrying such a link has `impact` write outside its scratch clone. About a quarter of a build session, inferred. Surfaced 2026-12-04 by adopter-edges-pass' close from a second-vendor review, filed at the next scope. Re-verified by reading `in_tree`; the escaping write is inferred from `fs::write` following a link. Owner lookup: `in_tree`, `containment` in this file and the disposed-findings record, none; owner installer/SPEC.md §impact.
-
 ### liveness-sample-kill-grace
 
 delegation-kit/templates/liveness-reader.md's POSIX `sample()` sends TERM once at the deadline and then waits unbounded, so a sample ignoring TERM outlives the hook's wait bound and the hook reads an error and allows, against the template's exit-3 contract.
@@ -1141,4 +1133,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - heredoc-stdout-redirect-body
 - ps-apostrophe-expansion-read
 - untrusted-read-knobs-fault
+- impact-link-containment
 

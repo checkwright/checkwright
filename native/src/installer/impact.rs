@@ -263,8 +263,7 @@ fn upgrade(
     target_v: &Version,
     lines: &mut Vec<String>,
 ) -> Result<(usize, usize), Refused> {
-    let bin = Path::new(&cloned.bin);
-    if crate::walk::path_root(&cloned.bin).is_some() || bin.components().any(|c| matches!(c, std::path::Component::ParentDir)) {
+    if phase_a::within(&cloned.clone, &cloned.bin).is_none() {
         return Err(refused(
             format!("GATE_SDK_NATIVE_BIN names {}, outside the clone, where impact cannot put the target's binary", cloned.bin),
             "",

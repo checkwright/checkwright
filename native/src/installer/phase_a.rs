@@ -2,7 +2,8 @@
 // upgrade smoke and `checkwright impact` both run (installer/SPEC.md §impact); only the source of the
 // kit roots differs, and each caller spells its own failures
 use super::recipe;
-use std::path::Path;
+use crate::walk;
+use std::path::{Component, Path, PathBuf};
 
 // spec: gate-sdk/SPEC.md §upgrade-smoke — phase A, step 2 of 3: a stem the new kits template only as
 // `.knobs` has its shell spellings deleted, because the regen reads knob values and the loader
@@ -45,9 +46,39 @@ pub enum RegenFail {
 // its exit status and stdout, or why it could not be spawned
 pub type Arm<'a> = &'a dyn Fn(&[&str]) -> Result<(i32, Vec<u8>), String>;
 
+// spec: installer/SPEC.md §impact — a path written into the clone, judged where the write lands: the
+// deepest existing prefix resolved physically, a dangling link at the next component followed, the
+// unresolved rest folded; none where that lands outside the clone
+pub fn within(clone: &Path, p: &str) -> Option<PathBuf> {
+    let root = PathBuf::from(walk::physical_against(clone.to_str()?, "."));
+    let mut at = PathBuf::from(walk::physical_against(root.to_str()?, p));
+    for _ in 0..LINK_HOPS {
+        let Ok(target) = std::fs::read_link(&at) else { break };
+        at = PathBuf::from(walk::physical_against(at.parent()?.to_str()?, target.to_str()?));
+    }
+    if at.symlink_metadata().is_ok_and(|m| m.file_type().is_symlink()) {
+        return None;
+    }
+    let mut folded = PathBuf::new();
+    for c in at.components() {
+        match c {
+            Component::ParentDir => {
+                folded.pop();
+            }
+            Component::CurDir => {}
+            c => folded.push(c),
+        }
+    }
+    (folded.starts_with(&root) && folded != root).then_some(folded)
+}
+
+// spec: installer/SPEC.md §impact — the link chain a dangling link may start, bounded as the
+// platform's own resolution bounds it
+const LINK_HOPS: usize = 40;
+
 // spec: gate-sdk/SPEC.md §upgrade-smoke — phase A, step 3 of 3: the graph artifact's path is resolved
 // against the consumer's knob files by the new binary, never this process's, and the graph it emits
-// is written there, inside the clone: an absolute or climbing path is refused before the write
+// is written there, inside the clone: a path resolving outside it is refused before the write
 pub fn regenerate(consumer: &Path, arm: Arm) -> Result<(), RegenFail> {
     let (code, out) = arm(&["--emit", "knob-values", "GATE_SDK_GRAPH_ARTIFACT"]).map_err(RegenFail::Spawn)?;
     let artifact = String::from_utf8_lossy(&out).trim_end_matches('\n').splitn(3, '\t').nth(2).unwrap_or("").to_string();
@@ -57,11 +88,11 @@ pub fn regenerate(consumer: &Path, arm: Arm) -> Result<(), RegenFail> {
     if artifact.is_empty() {
         return Err(RegenFail::Empty);
     }
-    let Some(inside) = super::init::in_tree(consumer, &artifact) else {
+    let Some(inside) = within(consumer, &artifact) else {
         return Err(RegenFail::Escapes);
     };
     let (code, graph) = arm(&["--emit", "graph"]).map_err(RegenFail::Spawn)?;
-    if code != 0 || std::fs::write(consumer.join(&inside), graph).is_err() {
+    if code != 0 || std::fs::write(inside, graph).is_err() {
         return Err(RegenFail::Emit);
     }
     Ok(())
@@ -139,6 +170,42 @@ mod tests {
             assert!(!emitted.get(), "{} reached the emit", artifact);
         }
         assert!(!outside.exists() && !d.join("cw-phase-a-escape-target.html").exists());
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    // spec: installer/SPEC.md §impact — containment is judged where the write lands: a link at the
+    // artifact, dangling or not, or at a directory above it, escaping the clone is refused, and a `..`
+    // that stays inside it is admitted
+    #[cfg(unix)]
+    #[test]
+    fn containment_follows_links_and_admits_an_in_clone_climb() {
+        use super::within;
+        use crate::walk;
+        use std::os::unix::fs::symlink;
+        let d = scratch("links");
+        let clone = d.join("clone");
+        std::fs::create_dir_all(clone.join("docs")).expect("clone");
+        std::fs::create_dir_all(d.join("away")).expect("away");
+        std::fs::write(d.join("away/existing.html"), "x").expect("existing");
+        symlink(d.join("away/existing.html"), clone.join("docs/existing.html")).expect("link");
+        symlink(d.join("away/dangling.html"), clone.join("docs/dangling.html")).expect("link");
+        symlink(d.join("away"), clone.join("out")).expect("link");
+        symlink("graph.html", clone.join("docs/inner.html")).expect("link");
+        for escaping in ["docs/existing.html", "docs/dangling.html", "out/graph.html", "out/../clone/../away/x.html"] {
+            assert_eq!(within(&clone, escaping), None, "{} was admitted", escaping);
+        }
+        let real = walk::canonical_path(&clone).expect("clone resolves").join("docs/graph.html");
+        for inside in ["docs/../docs/graph.html", "./docs/graph.html", "docs/inner.html"] {
+            assert_eq!(within(&clone, inside), Some(real.clone()), "{}", inside);
+        }
+        let arm = |args: &[&str]| -> Result<(i32, Vec<u8>), String> {
+            Ok(match args[1] {
+                "knob-values" => (0, b"K\tdefault\tdocs/dangling.html\n".to_vec()),
+                _ => (0, b"<graph/>".to_vec()),
+            })
+        };
+        assert_eq!(regenerate(&clone, &arm), Err(RegenFail::Escapes));
+        assert!(!d.join("away/dangling.html").exists(), "the write followed the link out");
         let _ = std::fs::remove_dir_all(&d);
     }
 }
