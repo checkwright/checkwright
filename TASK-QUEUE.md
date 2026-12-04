@@ -1,12 +1,8 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: adopter-protocol-pass
+## Iteration: —
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
-
-  **Set record**
-
-  **The unit set (2026-12-04, scope, lead decision, not a ruling):** 8 units, ranked on the 2026-12-04 adopter poll with the adopter-ranked installer debt first: `impact-fold-after-link`, `personal-reap-metadata-error`, then `peer-request-wire-negotiation` leading the feature work, `liveness-sample-child-stdout`, `lifecycle-capture-lines-clause`, `producer-record-clause`, `agent-execution-pointer-clause` and `drift-kit-adopt-arm`. Three debts are promoted here; spec authors and promotes the five features. Drain 8 against inflow 8.2: the set closes the kit adopt-arm family whole, and the ninth candidate, `guard-rule-session-scope`, left it because no polled adopter claims it. `ubiquitous-language-audit` leads the next set.
 
 ---
 

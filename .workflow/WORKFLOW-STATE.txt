@@ -4,11 +4,4 @@
 
 ---
 
-adopter-protocol-pass scope aacbafbd 2026-12-04 c051a2c70
-adopter-protocol-pass spec a24054fc 2026-12-04 617553821
-adopter-protocol-pass align a599c404 2026-12-04 b9d9d7960
-adopter-protocol-pass build a5773ae2 2026-12-04 a6f4f8a39
-adopter-protocol-pass build ae71b8d8 2026-12-04 980a1ca91
-adopter-protocol-pass build aa6a7548 2026-12-04 64c5b28aa
-adopter-protocol-pass validate ab2d1e17 2026-12-05 7cb1bc49c
-adopter-protocol-pass close a2e39bba 2026-12-05 e523f2fab
+— scope a2a306dc 2026-12-05 1220018fe
