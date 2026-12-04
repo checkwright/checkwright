@@ -12,6 +12,8 @@
 
   **The pushes (2026-12-03, scope, inside the budget):** push need 2 against 2. The build-end push carries the two unpushed close commits and gives `untrusted-read-tree-free`'s `HOME` resolution and `powershell-untrusted-read` their first Windows crate-test run; then the closing push.
 
+  **The release (2026-12-04, close, lead decision):** ship v0.67.0 with the second-vendor review's two P1 findings open; both go through the next scope. A third push is granted: the post-tag drain is pushed as soon as `publish` is green, so the hosted install script's default pin never sits a version behind the release.
+
 ---
 
 ## New Features
