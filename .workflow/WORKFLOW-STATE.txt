@@ -4,4 +4,4 @@
 
 ---
 
-— scope a2a306dc 2026-12-05 1220018fe
+ubiquitous-language-pass scope a2a306dc 2026-12-05 1220018fe

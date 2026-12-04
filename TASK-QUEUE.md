@@ -1,14 +1,48 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: ubiquitous-language-pass
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
+
+  **Set record**
+
+  **The unit set (2026-12-05, scope, lead decision, not a ruling):** 9 units in five ranks, the lead one held by the 2026-12-04 lead decision and the adopter's reply: (1) `ubiquitous-language-audit`, its help-coverage limb split out as `binary-help-coverage`; (2) `adopt-arm-per-target-clauses`, the board's one session-class row, joining on the shared gate-sdk surface; (3) `peer-ready-follow-up-pairing`, `peer-git-failure-exit-class` and `lifecycle-smoke-peer-spec`, correcting peer-channel code v0.69.0 ships; (4) `doctrine-ask-at-cost-fork`, `doctrine-backup-outside-tree` and `doctrine-digest-foreign-head`, one doctrine-kit batch; (5) `tree-terms-untracked-scan`, the lead unit's gate, where a recorded refusal is an acceptable outcome. Three debts are promoted here; spec authors and promotes the six features. Drain 9 against inflow 8.2.
+
+  **The seam (2026-12-05, scope, lead decision):** the term-list grammar and its reader are gate-sdk mechanism; the kits' own term list is kit data, by the voice-not-content discriminator (gate-sdk/SPEC.md §The provenance seam); an adopter's lists, glossary and untracked paths are consumer config, off by default.
+
+  **Build cuts (2026-12-05, lead decision):** ranks 1 and 3 must land. If build runs long, ranks 2, 4 and 5 may go back to Deferred at build's own judgment, the cut recorded on the entry, with no lead ruling owed.
+
+  **Owed at close's drain:** `liveness-red-allow-reading`'s read, the `wait=` and `decision=` count per `verdict=red` line of the subagent-stop-liveness log, before `--done`. The entry stays deferred.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### peer-git-failure-exit-class
+
+The peer channel's revision and note checks read any unsuccessful git child as an absent object. `since_base::commit_of` runs `rev-parse --verify --quiet` and maps every failure to `None`, and the note check maps any failed `cat-file` to 'names no file'. An object-access error or a corrupt repository then reports as an exit-2 operand refusal, or an unknown adoption notice, where lifecycle-kit/SPEC.md's peer arms split an invalid operand (exit 2) from a tool failure (exit 3). `commit_of` is shared with the since-base corpus. Confirmed for `commit_of` by reading the source at this scope.
+
+**Deliverable:** debt: a missing object told from a failed git child in both readers, the latter at exit 3, with a case for each; the shared callers re-read against their own exit contracts.
+
+**Cost while deferred:** a broken repository reads as a bad operand, sending the reader to fix an argument. About a fifth of a build session, inferred. Surfaced 2026-12-05 by adopter-protocol-pass' second-vendor review, promoted at the next scope. Owner lookup: `commit_of`, `tool failure` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
+
+### lifecycle-smoke-peer-spec
+
+The peer-channel block of `lifecycle-kit/smoke/install.sh` opens on a `spec:` comment of about 1.5 kB narrating the smoke's legs, grown by the v2 legs. It restates the test body beneath it, which canon-kit/SPEC.md §check-comment-tier's one-line-binding rule for `spec:` forbids though the gate passes it. Eight more `spec:` lines in the file run past 300 characters.
+
+**Deliverable:** debt: that line cut to its binding, and the file's other long `spec:` lines read against the same rule.
+
+**Cost while deferred:** a reader of the smoke reads the body twice. About a twentieth of a build session, inferred. Surfaced 2026-12-05 by adopter-protocol-pass' close audit sweep, promoted at the next scope. Owner lookup: `spec: comment`, `one-line-binding` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-comment-tier.
+
+### doctrine-digest-foreign-head
+
+`check-doctrine-registration` bounds the digest section before skipping another kit's marker block: `digest_entries` in `native/src/gates/doctrine_registration.rs` runs `section::sections` on the raw lines and `foreign_lines` after, so a heading inside a paired foreign block ends the digest and the bullets after the block go ungraded. doctrine-kit/SPEC.md §check-doctrine-registration says B, C and F read the digest section past every block another kit wrote there. Confirmed by reading the source at this scope; latent, since no shipped kit block carries a heading.
+
+**Deliverable:** debt: the section bounds computed past foreign blocks, with a fixture case whose foreign block carries a heading.
+
+**Cost while deferred:** an adopter whose kit block carries a heading gets its later digest bullets ungraded, silently. About a tenth of a build session, inferred. Surfaced 2026-12-05 by adopter-protocol-pass' second-vendor review, promoted at the next scope. Owner lookup: `digest section`, `foreign block` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §check-doctrine-registration.
 
 ## Deferred
 
@@ -260,13 +294,23 @@ The packer holds the names it writes to the release-assets declaration read from
 
 An adopter asks for a ubiquitous-language audit of the gate runner: each SPEC term holding one meaning per bounded context, no synonyms for one concept, and every flag and knob named in its help. The words it shares with us where meanings may diverge: kit, gate, knob, overlay, lane. Its naming note joins here: "kit" names three things across its fleet, this repo's gate-bundle kits, its pinned job unit and its validation kits, so a qualified term or a glossary line in the public docs would disambiguate. The adopter will send the rows where its use of these terms differs, ours to rule on.
 
-**Deliverable:** feature, design-pending: the audit over the SPECs and the binary's help, and a ruling on each divergence row. The help-coverage limb, every flag and knob in its help, is the mechanical slice, a gate per enforcement-first, and may go first.
+**Deliverable:** feature, design-pending: the term-list format and `check-tree-terms`' reading of it (below), the kits' own term list, and a ruling on each divergence row with its renames. The help-coverage limb split out as [binary-help-coverage](#binary-help-coverage) (lead decision, 2026-12-05). Rename-surface counts: the survey record's 2026-12-05 block.
 
 **Trigger:** the adopter's divergence rows arriving. **Fired 2026-12-04 (lead-relayed);** the rows, ours to rule: (1) bare "lane" is overloaded, a test or comparison lane in gate-sdk/SPEC.md, delegation-kit/SPEC.md and guard-kit/SPEC.md against a queue lane in queue-kit/SPEC.md, asked as "test lane" for the test sense; (2) queue-kit's "tracks" and lifecycle-kit's hotfix "standing lane" read as one concept, asked as one word across both kits. Nothing is owed on "kit", which the adopter renames on its side, nor on "stage", "verdict" and "scope", which it qualifies; "knob" and "gate" agree. Its retired-terms ask landed as `tree-terms-vocabulary-knob` at adopter-install-repair-pass (`GATE_SDK_TREE_TERMS_PATTERN_FILES`, gate-sdk/SPEC.md §check-tree-terms). Kept deferred on the budget (lead decision); the lead weighs it for the next set.
 
 **The adopter's term-list proposal joins here (filed 2026-12-04, drained at adopter-install-repair-pass' close):** each tool publishes a machine-readable term list (term, one meaning, context, retired old names), derived from or freshness-gated against its owner, in a shared format this repo owns; the adopter keeps its list as convertible data and waits for that format. The lead advised against a TOML shape, every kit-owned consumer config being a `.knobs` or `.list` file. `check-tree-terms` would read the lists an adopter declares: (a) refuse a term two declared lists define with different meanings, a decidable cross-list collision; (b) an informational word-only overlap report, where an adopter glossary term (default) or a docs word (opt-in, noisy) matches a term in a declared tool list, naming the word and both definitions for the adopter to judge, since sense is semantic and outside a deterministic gate. The same file's retired names would generate the pattern file `GATE_SDK_TREE_TERMS_PATTERN_FILES` names, so no second hand list; the knob reads only the file, so a generated one serves.
 
 **Cost while deferred:** a shared term read two ways goes unnoticed until it misleads. Unsized, a spec stage first. Surfaced 2026-12-04 by an adopter ask the lead relayed to this scope after the stamp, with the adopter's kit naming note from adopter-edges-pass' inbox; its other naming note joined `prove-route-after-curl-install`, which landed at adopter-install-repair-pass. Owner lookup: `glossary`, `ubiquitous`, `synonym` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md.
+
+### binary-help-coverage
+
+[cost: event/low] [surface: gate-sdk]
+
+The help-coverage limb of [ubiquitous-language-audit](#ubiquitous-language-audit)'s adopter ask: every flag the gate binary accepts and every knob a kit SPEC rosters is named in the binary's help.
+
+**Deliverable:** feature, design-pending: a gate over the help output and the knob rosters, born native with its fixture pair, or a refusal recorded in gate-sdk/SPEC.md.
+
+**Cost while deferred:** a flag or knob absent from the help is found only by reading a SPEC or the source. Unsized, a spec stage first. Filed 2026-12-05 by this scope, split from the parent's 2026-12-04 adopter ask (lead decision), the parent keeping the term-list work the adopter waits on. Owner lookup: `help coverage`, `--help` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md.
 
 ### release-runner-capacity-cancel
 
@@ -352,16 +396,6 @@ adopter-protocol-pass' close drained a subagent-stop-liveness log of 31 firings,
 
 **Cost while deferred:** a hook that allows a red reading under `refuse` lets a session end a turn on running work. One read at a close. Surfaced 2026-12-05 by adopter-protocol-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `red-allow`, `resume-wait` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The turn-end liveness hook.
 
-### doctrine-digest-foreign-head
-
-[cost: event/low] [surface: doctrine-kit]
-
-`check-doctrine-registration` bounds the digest section before skipping another kit's marker block: `digest_entries` in `native/src/gates/doctrine_registration.rs` runs `section::sections` on the raw lines and `foreign_lines` after, so a heading inside a paired foreign block ends the digest and the bullets after the block go ungraded. doctrine-kit/SPEC.md §check-doctrine-registration says B, C and F read the digest section past every block another kit wrote there. Confirmed by reading the source at this scope; latent, since no shipped kit block carries a heading.
-
-**Deliverable:** debt: the section bounds computed past foreign blocks, with a fixture case whose foreign block carries a heading.
-
-**Cost while deferred:** an adopter whose kit block carries a heading gets its later digest bullets ungraded, silently. About a tenth of a build session, inferred. Surfaced 2026-12-05 by adopter-protocol-pass' second-vendor review, promoted at the next scope. Owner lookup: `digest section`, `foreign block` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §check-doctrine-registration.
-
 ### peer-ready-follow-up-pairing
 
 [cost: event/low] [surface: lifecycle-kit]
@@ -372,16 +406,6 @@ adopter-protocol-pass' close drained a subagent-stop-liveness log of 31 firings,
 
 **Cost while deferred:** a peer's second question can go unanswered with no notice, in code v0.69.0 ships. About a fifth of a build session with a spec delta, inferred. Surfaced 2026-12-05 by adopter-protocol-pass' second-vendor review, promoted at the next scope. Owner lookup: `peer-ready`, `follow-up` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
 
-### peer-git-failure-exit-class
-
-[cost: event/low] [surface: lifecycle-kit]
-
-The peer channel's revision and note checks read any unsuccessful git child as an absent object. `since_base::commit_of` runs `rev-parse --verify --quiet` and maps every failure to `None`, and the note check maps any failed `cat-file` to 'names no file'. An object-access error or a corrupt repository then reports as an exit-2 operand refusal, or an unknown adoption notice, where lifecycle-kit/SPEC.md's peer arms split an invalid operand (exit 2) from a tool failure (exit 3). `commit_of` is shared with the since-base corpus. Confirmed for `commit_of` by reading the source at this scope.
-
-**Deliverable:** debt: a missing object told from a failed git child in both readers, the latter at exit 3, with a case for each; the shared callers re-read against their own exit contracts.
-
-**Cost while deferred:** a broken repository reads as a bad operand, sending the reader to fix an argument. About a fifth of a build session, inferred. Surfaced 2026-12-05 by adopter-protocol-pass' second-vendor review, promoted at the next scope. Owner lookup: `commit_of`, `tool failure` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
-
 ### kfric-clause-log-grammar
 
 [cost: session/low] [surface: drift-kit]
@@ -391,16 +415,6 @@ drift-kit's knowledge-friction clause (`drift-kit/templates/clauses.md`, rendere
 **Deliverable:** debt: the clause cut to the arm and the rendered log path, CLAUDE.md re-rendered, and `check-drift-clauses`' fixtures regenerated.
 
 **Cost while deferred:** about seventy always-loaded code points in every session reading a clause target, and the clause sits over `CONTEXT_KIT_BREVITY_CAP` here. About a tenth of a build session, inferred. Surfaced 2026-12-05 by adopter-protocol-pass' close audit sweep, promoted at the next scope. Owner lookup: `kfric`, `knowledge-friction clause` in this file and the disposed-findings record: [brevity-kit-block-exemption](#brevity-kit-block-exemption) only, which this shortens the instance of and leaves standing; owner drift-kit/SPEC.md §install-drift.
-
-### lifecycle-smoke-peer-spec
-
-[cost: event/low] [surface: lifecycle-kit]
-
-The peer-channel block of `lifecycle-kit/smoke/install.sh` opens on a `spec:` comment of about 1.5 kB narrating the smoke's legs, grown by the v2 legs. It restates the test body beneath it, which canon-kit/SPEC.md §check-comment-tier's one-line-binding rule for `spec:` forbids though the gate passes it. Eight more `spec:` lines in the file run past 300 characters.
-
-**Deliverable:** debt: that line cut to its binding, and the file's other long `spec:` lines read against the same rule.
-
-**Cost while deferred:** a reader of the smoke reads the body twice. About a twentieth of a build session, inferred. Surfaced 2026-12-05 by adopter-protocol-pass' close audit sweep, promoted at the next scope. Owner lookup: `spec: comment`, `one-line-binding` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-comment-tier.
 
 ## Icebox
 
