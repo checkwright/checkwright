@@ -6,3 +6,4 @@
 
 adopter-protocol-pass scope aacbafbd 2026-12-04 c051a2c70
 adopter-protocol-pass spec a24054fc 2026-12-04 617553821
+adopter-protocol-pass align a599c404 2026-12-04 b9d9d7960
