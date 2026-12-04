@@ -16,16 +16,6 @@
 
 ## New Features
 
-### knob-overlay-off-switch
-
-[spec: SPEC-knob-overlays-switch.md]
-
-A CI run wants a verdict only tracked files decide, but every kit reads its gitignored local overlay above the tracked file (gate-sdk/SPEC.md §The knob file, layer 2), so an untracked overlay can narrow a gate in CI; the only closure pins every `<KIT>_LOCAL_KNOB_FILE` at an empty file, so the caller must know every kit stem. Repro: an overlay excluding a page from `check-md-refs` passes a broken link there, and fails with the overlay gone. The adopter pins per-kit locators as a stopgap, retired when this ships.
-
-**Deliverable:** feature: one environment switch turning off every kit's overlay layer for the run, the adopter accepting the switch shape; the spec names it and rules whether an overlay present under it is a note or a refusal.
-
-**Cost while deferred:** a tracked-only verdict needs every kit stem pinned by hand. About a third of a build session with a spec stage, inferred. Surfaced 2026-12-04 by an adopter ask in adopter-edges-pass' inbox, filed at the next scope. Owner lookup: `LOCAL_KNOB_FILE`, `overlay` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The knob file.
-
 ## Technical Debt
 
 ## Deferred
@@ -1088,4 +1078,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - personal-kit-dir-help
 - tree-terms-vocabulary-knob
 - personal-exclude-orphan-reap
+- knob-overlay-off-switch
 

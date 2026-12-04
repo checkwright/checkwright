@@ -1344,6 +1344,10 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
             return Err(exit::Kind::Refused);
         }
     };
+    if let Err(e) = overlay_notes() {
+        eprintln!("{}: {}", TOOL, e);
+        return Err(exit::Kind::Refused);
+    }
 
     let selected: Vec<Selected> = if !parsed.only.is_empty() {
         select_only(&members, &list, &resolve_dirs, &parsed.only, parsed.only_args.as_deref())?
@@ -1590,6 +1594,20 @@ fn member_entry(name: &str, o: &Outcome) -> Value {
         m.insert("error".into(), json!(cause));
     }
     Value::Object(m)
+}
+
+// spec: gate-sdk/SPEC.md §The knob file — the overlay switch judged before the first member, and under
+// `off` one stderr note per overlay file present
+pub(crate) fn overlay_notes() -> Result<(), String> {
+    crate::knobs::overlays()?;
+    for p in crate::knobs::unread_overlays() {
+        eprintln!("{}", overlay_note(&p));
+    }
+    Ok(())
+}
+
+fn overlay_note(path: &str) -> String {
+    format!("note: {} is a local knob overlay, unread under {}=off", path, crate::knobs::OVERLAYS_VAR)
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — the requirement's knob, its `error` value and its verdict tail
@@ -2148,6 +2166,15 @@ mod tests {
         assert_eq!(verdict_status(&[o(false, false), o(true, true)]), exit::TOOL);
         assert_eq!(verdict_status(&[o(true, true), o(true, false)]), 1);
         assert_eq!(verdict_status(&[]), 0);
+    }
+
+    // spec: gate-sdk/SPEC.md §The knob file — the note names the unread file and the switch
+    #[test]
+    fn the_overlay_note_names_the_file_and_the_switch() {
+        assert_eq!(
+            overlay_note("scripts/gate-sdk-config.local.knobs"),
+            "note: scripts/gate-sdk-config.local.knobs is a local knob overlay, unread under GATE_SDK_KNOB_OVERLAYS=off"
+        );
     }
 
     // spec: gate-sdk/SPEC.md §run-gates — the requirement reads off and on, refuses any other value

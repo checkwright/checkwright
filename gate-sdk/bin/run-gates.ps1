@@ -218,9 +218,11 @@ function Get-PrebinaryKnob {
     $v = [Environment]::GetEnvironmentVariable($Name)
     if ($v) { return $v }
     $dir = Get-GatesDir
-    $local = if ($env:GATE_SDK_LOCAL_KNOB_FILE) { $env:GATE_SDK_LOCAL_KNOB_FILE } else { "$dir/gate-sdk-config.local.knobs" }
-    $v = Get-KnobFileValue -File $local -Name $Name
-    if ($v) { return $v }
+    if (-not ($env:GATE_SDK_KNOB_OVERLAYS -ceq 'off')) {
+        $local = if ($env:GATE_SDK_LOCAL_KNOB_FILE) { $env:GATE_SDK_LOCAL_KNOB_FILE } else { "$dir/gate-sdk-config.local.knobs" }
+        $v = Get-KnobFileValue -File $local -Name $Name
+        if ($v) { return $v }
+    }
     $tracked = if ($env:GATE_SDK_KNOB_FILE) { $env:GATE_SDK_KNOB_FILE } else { "$dir/gate-sdk-config.knobs" }
     $v = Get-KnobFileValue -File $tracked -Name $Name
     if ($v) { return $v }
@@ -396,6 +398,13 @@ if (-not $runnable) {
     }
     Write-StubError ("run-gates: $($argv[0]) dispatches to the native binary, but $bin is absent or not " +
         "executable $dash it could not run. $remedy")
+    # spec: gate-sdk/SPEC.md §lib/gate.sh — `gate_overlay_bin_help`'s twin
+    if ($env:GATE_SDK_KNOB_OVERLAYS -ceq 'off' -and -not $env:GATE_SDK_NATIVE_BIN) {
+        $overlay = if ($env:GATE_SDK_LOCAL_KNOB_FILE) { $env:GATE_SDK_LOCAL_KNOB_FILE } else { "$(Get-GatesDir)/gate-sdk-config.local.knobs" }
+        if (Get-KnobFileValue -File $overlay -Name 'GATE_SDK_NATIVE_BIN') {
+            Write-StubError "help: GATE_SDK_KNOB_OVERLAYS=off skips $overlay, which sets GATE_SDK_NATIVE_BIN"
+        }
+    }
     # spec: gate-sdk/SPEC.md §The harness-integration arm — exit-0 stderr reaches the harness's debug log alone, so the fail-open --hook decline speaks through the one envelope every hook event accepts
     if ($argv[0] -ceq '--hook') {
         Write-StubLine -Text ('{"systemMessage":"run-gates: the gate binary is absent or not executable, so every hook guard in this tree is off and each guarded call is allowed. ' + $absentRemedy + '"}')

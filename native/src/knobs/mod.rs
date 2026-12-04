@@ -504,7 +504,7 @@ struct Layers {
     tracked: Layer,
 }
 
-type CacheKey = (&'static str, String, String, String, String, bool, Option<String>);
+type CacheKey = (&'static str, String, String, String, String, bool, Option<String>, String);
 type Loaded = Arc<Result<Layers, String>>;
 type Cache = Mutex<Vec<(CacheKey, Loaded)>>;
 
@@ -536,7 +536,37 @@ fn cache_key(kit: &'static Kit) -> CacheKey {
         std::env::var(kit.local_knob_file_var()).unwrap_or_default(),
         crate::hook::tree_free(),
         crate::hook::knob_file(),
+        std::env::var(OVERLAYS_VAR).unwrap_or_default(),
     )
+}
+
+pub const OVERLAYS_VAR: &str = "GATE_SDK_KNOB_OVERLAYS";
+
+// spec: gate-sdk/SPEC.md §The knob file — the overlay switch, read from the environment only: unset,
+// empty or `on` reads every static kit's overlay, `off` skips it, anything else is refused
+pub fn overlays() -> Result<bool, String> {
+    match std::env::var(OVERLAYS_VAR).unwrap_or_default().as_str() {
+        "" | "on" => Ok(true),
+        "off" => Ok(false),
+        other => Err(format!("{} must be on|off (got '{}')", OVERLAYS_VAR, other)),
+    }
+}
+
+// spec: gate-sdk/SPEC.md §The knob file — the overlay files a run under `off` leaves unread: each
+// static kit's default or named overlay path that exists, tested and never opened
+pub fn unread_overlays() -> Vec<String> {
+    if crate::hook::knob_file().is_some() || !matches!(overlays(), Ok(false)) {
+        return Vec::new();
+    }
+    let dir = gates_dir();
+    STATIC_KITS
+        .iter()
+        .map(|kit| match std::env::var(kit.local_knob_file_var()).ok().filter(|v| !v.is_empty()) {
+            Some(named) => named,
+            None => format!("{}/{}-config.local.knobs", dir, kit.stem()),
+        })
+        .filter(|p| Path::new(p).is_file())
+        .collect()
 }
 
 fn layers(kit: &'static Kit) -> Loaded {
@@ -564,6 +594,10 @@ fn load(
         return Ok(Layers { local: Layer::new(), tracked: hook_layer(kit, &file, &text)? });
     }
     let stem = kit.stem();
+    // spec: gate-sdk/SPEC.md §The knob file — under `off` the overlay layer's locator, file and
+    // refusals are skipped whole
+    let overlay = overlays()?;
+    let local_file = if overlay { local_file } else { "" };
     // spec: gate-sdk/SPEC.md §The knob file — under the tree-free mark a locator opens only where it
     // is absolute: a default one is skipped unread, a relative one the consumer set is an error
     let free = crate::hook::tree_free();
@@ -589,7 +623,7 @@ fn load(
         format!("{}/{}-config.sh", dir, stem),
         format!("{}/{}-config.local.sh", dir, stem),
     ] {
-        if defaults && Path::new(&legacy).exists() {
+        if defaults && (overlay || !legacy.ends_with(".local.sh")) && Path::new(&legacy).exists() {
             return Err(format!(
                 "{} is a shell config, and {}'s knobs are read from a knob file now — rewrite it as \
                  {}/{}-config{}.knobs (`NAME = value`, one `NAME[] = element` line per array \
@@ -614,7 +648,7 @@ fn load(
             kit.knob_file_var()
         ));
     }
-    let (tracked_path, local_path) = layer_paths(kit, dir, knob_file, local_file, defaults)?;
+    let (tracked_path, local_path) = layer_paths(kit, dir, knob_file, local_file, defaults, overlay)?;
     Ok(Layers {
         local: read_layer(kit, &local_path)?,
         tracked: read_layer(kit, &tracked_path)?,
@@ -622,13 +656,14 @@ fn load(
 }
 
 // spec: gate-sdk/SPEC.md §The knob file — the tracked and the local layer's file, empty where a
-// default locator does not open; a file a locator names must exist
+// default locator does not open or the overlay switch is off; a file a locator names must exist
 fn layer_paths(
     kit: &'static Kit,
     dir: &str,
     knob_file: &str,
     local_file: &str,
     defaults: bool,
+    overlay: bool,
 ) -> Result<(String, String), String> {
     let stem = kit.stem();
     let tracked_path = if knob_file.is_empty() {
@@ -650,7 +685,9 @@ fn layer_paths(
         }
         knob_file.to_string()
     };
-    let local_path = if local_file.is_empty() {
+    let local_path = if !overlay {
+        String::new()
+    } else if local_file.is_empty() {
         if !defaults {
             String::new()
         } else {
@@ -687,9 +724,9 @@ pub fn layer_files() -> Result<Vec<LayerFile>, String> {
         let (tracked, local) = match crate::hook::knob_file() {
             Some(file) => (file, String::new()),
             None => {
-                let (_, dir, knob_file, _, local_file, free, _) = cache_key(kit);
+                let (_, dir, knob_file, _, local_file, free, _, _) = cache_key(kit);
                 let defaults = !free || crate::walk::host_absolute(&dir);
-                layer_paths(kit, &dir, &knob_file, &local_file, defaults)?
+                layer_paths(kit, &dir, &knob_file, &local_file, defaults, overlays()?)?
             }
         };
         for (layer, path) in [("tracked", tracked), ("local", local)] {
@@ -1392,6 +1429,7 @@ mod tests {
 
     fn clean(env: &knobenv::KnobEnv, dir: &str) {
         env.set("GATE_SDK_GATES_DIR", dir);
+        env.remove(OVERLAYS_VAR);
         for k in STATIC_KITS {
             env.remove(&k.knob_file_var());
             env.remove(&k.local_knob_file_var());
@@ -1648,6 +1686,81 @@ mod tests {
         let none = s.write("none.local.knobs", "");
         env.set("SITE_KIT_LOCAL_KNOB_FILE", &none);
         assert_eq!(wire("SITE_KIT_CNAME").unwrap(), "PINNED", "a named empty overlay leaves the one beside the gates directory unread");
+        clean(&env, &s.dir());
+        restore(&env);
+    }
+
+    // spec: gate-sdk/SPEC.md §The knob file — `on` and empty read the overlay, `off` reads the tracked
+    // file past it with no reset between, and any other value refuses naming the switch
+    #[test]
+    fn the_overlay_switch_skips_the_local_layer_under_off() {
+        let env = knobenv::lock();
+        let s = Scratch::new("overlays-off");
+        clean(&env, &s.dir());
+        s.write("site-config.knobs", "SITE_KIT_CNAME = TRACKED\n");
+        s.write("site-config.local.knobs", "SITE_KIT_CNAME = LOCAL\n");
+        assert_eq!(resolve("SITE_KIT_CNAME").unwrap(), (Value::Scalar("LOCAL".into()), Origin::Local));
+        for on in ["on", ""] {
+            env.set(OVERLAYS_VAR, on);
+            assert_eq!(wire("SITE_KIT_CNAME").unwrap(), "LOCAL", "under '{}'", on);
+        }
+        env.set(OVERLAYS_VAR, "off");
+        assert_eq!(resolve("SITE_KIT_CNAME").unwrap(), (Value::Scalar("TRACKED".into()), Origin::Tracked));
+        for bad in ["Off", "no"] {
+            env.set(OVERLAYS_VAR, bad);
+            let e = resolve("SITE_KIT_CNAME").unwrap_err();
+            assert!(e.contains(&format!("{} must be on|off (got '{}')", OVERLAYS_VAR, bad)), "{}", e);
+        }
+        clean(&env, &s.dir());
+        restore(&env);
+    }
+
+    // spec: gate-sdk/SPEC.md §The knob file — under `off` the layer's own refusals go with it: a
+    // set-but-missing locator, a relative one in a tree-free read and a legacy local shell config
+    #[test]
+    fn the_overlay_layers_refusals_are_skipped_under_off() {
+        let env = knobenv::lock();
+        let s = Scratch::new("overlays-off-refusals");
+        clean(&env, &s.dir());
+        env.set(OVERLAYS_VAR, "off");
+        env.set("SITE_KIT_LOCAL_KNOB_FILE", &format!("{}/absent.local.knobs", s.dir()));
+        assert!(resolve("SITE_KIT_CNAME").is_ok());
+        env.set("SITE_KIT_LOCAL_KNOB_FILE", "relative.local.knobs");
+        crate::hook::set_tree_free(true);
+        reset(&env);
+        let free = resolve("SITE_KIT_CNAME");
+        crate::hook::set_tree_free(false);
+        assert!(free.is_ok(), "{:?}", free);
+        env.remove("SITE_KIT_LOCAL_KNOB_FILE");
+        s.write("site-config.local.sh", "SITE_KIT_CNAME=x\n");
+        reset(&env);
+        assert!(resolve("SITE_KIT_CNAME").is_ok());
+        s.write("site-config.sh", "SITE_KIT_CNAME=x\n");
+        reset(&env);
+        assert!(resolve("SITE_KIT_CNAME").unwrap_err().contains("is a shell config"), "the tracked legacy refusal stays");
+        clean(&env, &s.dir());
+        restore(&env);
+    }
+
+    // spec: gate-sdk/SPEC.md §The knob file — under `off` no local layer is listed, and the note's
+    // files are the overlays present at their default or named path
+    #[test]
+    fn under_off_no_local_layer_is_listed_and_each_present_overlay_is_noted() {
+        let env = knobenv::lock();
+        let s = Scratch::new("overlays-off-files");
+        clean(&env, &s.dir());
+        let local = s.write("site-config.local.knobs", "SITE_KIT_CNAME = LOCAL\n");
+        let named = s.write("elsewhere.local.knobs", "");
+        env.set("DOCTRINE_KIT_LOCAL_KNOB_FILE", &named);
+        assert!(layer_files().unwrap().iter().any(|f| f.layer == "local"));
+        assert!(unread_overlays().is_empty(), "nothing is unread under on");
+        env.set(OVERLAYS_VAR, "off");
+        assert!(layer_files().unwrap().iter().all(|f| f.layer == "tracked"));
+        let mut got = unread_overlays();
+        got.sort();
+        let mut want = vec![named, local];
+        want.sort();
+        assert_eq!(got, want);
         clean(&env, &s.dir());
         restore(&env);
     }

@@ -93,6 +93,7 @@ exec_arm() {
         else
             printf 'executable — it could not run. %s\n' "$(gate_absent_bin_remedy)" >&2
         fi
+        gate_overlay_bin_help >&2
         # spec: gate-sdk/SPEC.md §The harness-integration arm — exit-0 stderr reaches the harness's debug log alone, so the fail-open --hook decline speaks through the one envelope every hook event accepts
         if [[ "$1" == --hook ]]; then
             printf '{"systemMessage":"run-gates: the gate binary is absent or not executable, so every hook guard in this tree is off and each guarded call is allowed. %s"}\n' "$(gate_absent_bin_remedy)"

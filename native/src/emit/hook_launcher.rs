@@ -122,14 +122,19 @@ pub fn missing(dir: &Path) -> Vec<String> {
 }
 
 // spec: installer/SPEC.md §The binary mode — under an untracked binary the remedy is the fetch
-fn refusal(hook: &str, bin: &str, cause: &str, fetch: Option<String>) -> String {
+// spec: gate-sdk/SPEC.md §git-hook — under GATE_SDK_KNOB_OVERLAYS=off an unread overlay setting the
+// binary's knob is named on a help line of its own
+fn refusal(hook: &str, bin: &str, cause: &str, fetch: Option<String>, skipped: Option<String>) -> String {
     let remedy = match fetch {
         Some(f) => format!("fetch the untracked binary: {}", f),
         None => format!("place or build the binary {} names", BIN_KNOB),
     };
+    let skipped = skipped.map_or_else(String::new, |p| {
+        format!("\n  help: {}=off skips {}, which sets {}", knobs::OVERLAYS_VAR, p, BIN_KNOB)
+    });
     format!(
-        "{}: cannot start the gate binary at {} ({}) — the hook could not run; treating as failure (not clean)\n  help: {}, or bypass once with: git commit --no-verify",
-        hook, bin, cause, remedy
+        "{}: cannot start the gate binary at {} ({}) — the hook could not run; treating as failure (not clean)\n  help: {}, or bypass once with: git commit --no-verify{}",
+        hook, bin, cause, remedy, skipped
     )
 }
 
@@ -154,7 +159,30 @@ fn knob_read(knob: &str) -> Result<Option<String>, String> {
     let set = |var: String| std::env::var(var).ok().filter(|v| !v.is_empty());
     let named = set(gate_sdk::KIT.knob_file_var());
     let local = set(gate_sdk::KIT.local_knob_file_var());
-    knob_from(knob, std::env::var(knob).ok(), &knobs::gates_dir(), named.as_deref(), local.as_deref())
+    knob_from(knob, std::env::var(knob).ok(), &knobs::gates_dir(), named.as_deref(), local.as_deref(), overlays_read())
+}
+
+// spec: gate-sdk/SPEC.md §git-hook — the overlay is skipped where GATE_SDK_KNOB_OVERLAYS is exactly
+// `off`; any other value is the started binary's to judge
+fn overlays_read() -> bool {
+    std::env::var(knobs::OVERLAYS_VAR).map_or(true, |v| v != "off")
+}
+
+// spec: gate-sdk/SPEC.md §git-hook — under `off`, the unread overlay that sets the binary's knob,
+// named where the environment does not set it
+fn skipped_overlay() -> Option<String> {
+    if overlays_read() || std::env::var(BIN_KNOB).is_ok_and(|v| !v.is_empty()) {
+        return None;
+    }
+    let path = std::env::var(gate_sdk::KIT.local_knob_file_var())
+        .ok()
+        .filter(|v| !v.is_empty())
+        .unwrap_or_else(|| format!("{}/{}-config.local.knobs", knobs::gates_dir(), gate_sdk::KIT.stem()));
+    overlay_sets_bin(&path).then_some(path)
+}
+
+fn overlay_sets_bin(path: &str) -> bool {
+    matches!(in_file(BIN_KNOB, path, None), Ok(Some(v)) if !v.is_empty())
 }
 
 fn bin_knob() -> Result<String, String> {
@@ -167,6 +195,7 @@ fn knob_from(
     dir: &str,
     named: Option<&str>,
     local: Option<&str>,
+    overlays: bool,
 ) -> Result<Option<String>, String> {
     let stem = gate_sdk::KIT.stem();
     let layer = |locator: Option<&str>, var: String, infix: &str| match locator {
@@ -175,7 +204,7 @@ fn knob_from(
     };
     let set = match env {
         Some(v) => Some(v),
-        None => match layer(local, gate_sdk::KIT.local_knob_file_var(), ".local")? {
+        None => match if overlays { layer(local, gate_sdk::KIT.local_knob_file_var(), ".local")? } else { None } {
             Some(v) => Some(v),
             None => layer(named, gate_sdk::KIT.knob_file_var(), "")?,
         },
@@ -453,7 +482,7 @@ pub fn launch(hook: &str, started_as: &str, args: &[String]) -> i32 {
     match proc::run_to(&programs::CHECKWRIGHT_GATES.at(bin.clone()), &argv, &proc::Sink::Inherit) {
         Ok(code) => code,
         Err(e) => {
-            eprintln!("{}", refusal(hook, &bin, &e, crate::installer::lock::untracked_fetch(Path::new("."))));
+            eprintln!("{}", refusal(hook, &bin, &e, crate::installer::lock::untracked_fetch(Path::new(".")), skipped_overlay()));
             exit::TOOL
         }
     }
@@ -514,10 +543,32 @@ mod tests {
     // resolved path and both remedies
     #[test]
     fn the_refusal_names_the_path_and_both_remedies() {
-        let r = refusal("pre-commit", "scripts/absent", "no such file", None);
+        let r = refusal("pre-commit", "scripts/absent", "no such file", None, None);
         assert!(r.starts_with("pre-commit: cannot start the gate binary at scripts/absent"), "{}", r);
         assert!(r.contains("place or build the binary GATE_SDK_NATIVE_BIN names"), "{}", r);
         assert!(r.contains("git commit --no-verify"), "{}", r);
+    }
+
+    // spec: gate-sdk/SPEC.md §git-hook — under GATE_SDK_KNOB_OVERLAYS=off the refusal names the unread
+    // overlay setting the binary's knob, and without one it is unchanged
+    #[test]
+    fn the_refusal_names_an_overlay_the_switch_skipped() {
+        let d = scratch("skipped");
+        let overlay = d.join("gate-sdk-config.local.knobs").display().to_string();
+        let absent = overlay_sets_bin(&overlay);
+        std::fs::write(&overlay, "GATE_SDK_NATIVE_BIN =\n").expect("write");
+        let empty = overlay_sets_bin(&overlay);
+        std::fs::write(&overlay, "GATE_SDK_NATIVE_BIN = bin/local\n").expect("write");
+        let set = overlay_sets_bin(&overlay);
+        let _ = std::fs::remove_dir_all(&d);
+        assert!(!absent && !empty && set);
+        let r = refusal("pre-commit", "scripts/absent", "no such file", None, Some(overlay.clone()));
+        assert!(
+            r.ends_with(&format!("\n  help: GATE_SDK_KNOB_OVERLAYS=off skips {}, which sets GATE_SDK_NATIVE_BIN", overlay)),
+            "{}",
+            r
+        );
+        assert!(!refusal("pre-commit", "scripts/absent", "no such file", None, None).contains(knobs::OVERLAYS_VAR));
     }
 
     // spec: installer/SPEC.md §The binary mode — a lock recording `untracked` turns the remedy into
@@ -531,7 +582,7 @@ mod tests {
         std::fs::write(d.join("checkwright.lock"), "{\n  \"version\": \"9.8.7\"\n}\n").expect("lock");
         let tracked = crate::installer::lock::untracked_fetch(&d);
         let _ = std::fs::remove_dir_all(&d);
-        let r = refusal("pre-commit", "scripts/absent", "no such file", fetch);
+        let r = refusal("pre-commit", "scripts/absent", "no such file", fetch, None);
         assert!(r.contains("fetch the untracked binary: re-run init with CHECKWRIGHT_VERSION=9.8.7 set"), "{}", r);
         assert!(r.contains("git commit --no-verify"), "{}", r);
         assert_eq!(tracked, None);
@@ -584,7 +635,7 @@ mod tests {
     // spec: gate-sdk/SPEC.md §git-hook — the binary's knob as `bin_knob` reads it, its computed default
     // where unset
     fn bin_from(env: Option<String>, dir: &str, named: Option<&str>, local: Option<&str>) -> Result<String, String> {
-        knob_from(BIN_KNOB, env, dir, named, local).map(|v| v.unwrap_or_else(gate_sdk::host_native_bin))
+        knob_from(BIN_KNOB, env, dir, named, local, true).map(|v| v.unwrap_or_else(gate_sdk::host_native_bin))
     }
 
     // spec: gate-sdk/SPEC.md §git-hook — the no-install knob reads past a line naming the binary's,
@@ -593,7 +644,7 @@ mod tests {
     fn the_no_install_knob_reads_past_the_binary_line_and_takes_two_values() {
         let d = scratch("no-install");
         let dir = d.display().to_string();
-        let read = |env: Option<&str>| knob_from(NO_INSTALL_KNOB, env.map(str::to_string), &dir, None, None);
+        let read = |env: Option<&str>| knob_from(NO_INSTALL_KNOB, env.map(str::to_string), &dir, None, None, true);
         let unset = read(None);
         std::fs::write(
             d.join("gate-sdk-config.knobs"),
@@ -661,6 +712,25 @@ mod tests {
         assert_eq!(empty_local, Ok(gate_sdk::host_native_bin()));
         assert_eq!(from_named, Ok("bin/named".to_string()));
         assert_eq!(from_default, Ok(gate_sdk::host_native_bin()));
+    }
+
+    // spec: gate-sdk/SPEC.md §git-hook — under GATE_SDK_KNOB_OVERLAYS=off the read skips the default
+    // and the named overlay, a named one that is absent included, and takes the tracked file's value
+    #[test]
+    fn the_read_skips_the_overlay_under_off() {
+        let d = scratch("off");
+        let dir = d.display().to_string();
+        std::fs::write(d.join("gate-sdk-config.knobs"), "GATE_SDK_NATIVE_BIN = bin/tracked\n").expect("write");
+        std::fs::write(d.join("gate-sdk-config.local.knobs"), "GATE_SDK_NATIVE_BIN = bin/local\n").expect("write");
+        let read = |local: Option<&str>, overlays: bool| knob_from(BIN_KNOB, None, &dir, None, local, overlays);
+        let on = read(None, true);
+        let off = read(None, false);
+        let absent = d.join("absent.local.knobs").display().to_string();
+        let named_absent = read(Some(&absent), false);
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(on, Ok(Some("bin/local".to_string())));
+        assert_eq!(off, Ok(Some("bin/tracked".to_string())));
+        assert_eq!(named_absent, Ok(Some("bin/tracked".to_string())));
     }
 
     // spec: gate-sdk/SPEC.md §git-hook — a line setting the knob that is no scalar, the knob given

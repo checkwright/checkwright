@@ -370,6 +370,30 @@ const CORPUS: &[Case] = &[
         "./from-tracked/gates",
     ),
     absent(
+        "GATE_SDK_NATIVE_BIN past the overlay under GATE_SDK_KNOB_OVERLAYS=off",
+        &[("GATE_SDK_KNOB_OVERLAYS", "off")],
+        &[
+            (LOCAL, "GATE_SDK_NATIVE_BIN=from-local/gates\n"),
+            (TRACKED, "GATE_SDK_NATIVE_BIN=from-tracked/gates\n"),
+        ],
+        "./from-tracked/gates",
+    ),
+    absent(
+        "the unread overlay setting GATE_SDK_NATIVE_BIN named under GATE_SDK_KNOB_OVERLAYS=off",
+        &[("GATE_SDK_KNOB_OVERLAYS", "off")],
+        &[(LOCAL, "GATE_SDK_NATIVE_BIN=from-local/gates\n")],
+        "help: GATE_SDK_KNOB_OVERLAYS=off skips scripts/gate-sdk-config.local.knobs, which sets GATE_SDK_NATIVE_BIN",
+    ),
+    absent(
+        "GATE_SDK_NATIVE_BIN from the overlay under GATE_SDK_KNOB_OVERLAYS=Off, the match being case-sensitive",
+        &[("GATE_SDK_KNOB_OVERLAYS", "Off")],
+        &[
+            (LOCAL, "GATE_SDK_NATIVE_BIN=from-local/gates\n"),
+            (TRACKED, "GATE_SDK_NATIVE_BIN=from-tracked/gates\n"),
+        ],
+        "./from-local/gates",
+    ),
+    absent(
         "GATE_SDK_NATIVE_BIN from a GATE_SDK_GATES_DIR knob directory",
         &[("GATE_SDK_GATES_DIR", "cfg")],
         &[

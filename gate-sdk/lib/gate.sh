@@ -57,14 +57,14 @@ _gate_prebinary_file_value() {  # <file> <NAME> <outvar>
     return 1
 }
 
-# spec: gate-sdk/SPEC.md §lib/gate.sh — a pre-binary knob over the static precedence: the environment, the local overlay, the tracked file, each file at its locator where one is set, then the default its caller derives as the table does; an empty value takes the default, as each of these rows does
+# spec: gate-sdk/SPEC.md §lib/gate.sh — a pre-binary knob over the static precedence: the environment, the local overlay unless GATE_SDK_KNOB_OVERLAYS is exactly `off`, the tracked file, each file at its locator where one is set, then the default its caller derives as the table does; an empty value takes the default, as each of these rows does
 _gate_prebinary_knob() {  # <NAME> <default>
     local _gpk_name="$1" _gpk_dir="${GATE_SDK_GATES_DIR:-scripts}" _gpk_v=""
     if [[ -n "${!_gpk_name:-}" ]]; then
         printf '%s\n' "${!_gpk_name}"
         return 0
     fi
-    if _gate_prebinary_file_value "${GATE_SDK_LOCAL_KNOB_FILE:-$_gpk_dir/gate-sdk-config.local.knobs}" "$_gpk_name" _gpk_v && [[ -n "$_gpk_v" ]]; then
+    if [[ "${GATE_SDK_KNOB_OVERLAYS:-}" != off ]] && _gate_prebinary_file_value "${GATE_SDK_LOCAL_KNOB_FILE:-$_gpk_dir/gate-sdk-config.local.knobs}" "$_gpk_name" _gpk_v && [[ -n "$_gpk_v" ]]; then
         printf '%s\n' "$_gpk_v"
         return 0
     fi
@@ -73,6 +73,14 @@ _gate_prebinary_knob() {  # <NAME> <default>
         return 0
     fi
     printf '%s\n' "$2"
+}
+
+# spec: gate-sdk/SPEC.md §lib/gate.sh — gate_overlay_bin_help
+gate_overlay_bin_help() {
+    local _gob_file="${GATE_SDK_LOCAL_KNOB_FILE:-${GATE_SDK_GATES_DIR:-scripts}/gate-sdk-config.local.knobs}" _gob_v=""
+    [[ "${GATE_SDK_KNOB_OVERLAYS:-}" == off && -z "${GATE_SDK_NATIVE_BIN:-}" ]] || return 0
+    _gate_prebinary_file_value "$_gob_file" GATE_SDK_NATIVE_BIN _gob_v && [[ -n "$_gob_v" ]] || return 0
+    printf 'help: GATE_SDK_KNOB_OVERLAYS=off skips %s, which sets GATE_SDK_NATIVE_BIN\n' "$_gob_file"
 }
 
 # spec: gate-sdk/SPEC.md §Layout and configuration — GATE_SDK_NATIVE_BIN, read before any binary can answer for it

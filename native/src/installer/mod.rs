@@ -136,10 +136,17 @@ fn native_bin_in(root: &std::path::Path, file: &str) -> Option<String> {
 }
 
 // spec: installer/SPEC.md §The binary mode — an untracked binary is where this host placed it: the
-// seam's local overlay names it over the seam, the two files the battery reads
+// seam's local overlay names it over the seam, the two files the battery reads, the seam alone under
+// GATE_SDK_KNOB_OVERLAYS=off
 pub fn host_binary(root: &std::path::Path, seam: &str) -> Option<String> {
+    host_binary_under(root, seam, crate::knobs::overlays() != Ok(false))
+}
+
+fn host_binary_under(root: &std::path::Path, seam: &str, overlays: bool) -> Option<String> {
     let overlay = seam.strip_suffix(".knobs").map(|s| format!("{}.local.knobs", s))?;
-    native_bin_in(root, &overlay)
+    overlays
+        .then(|| native_bin_in(root, &overlay))
+        .flatten()
         .or_else(|| seam_named(root, seam))
         .filter(|rel| root.join(rel).is_file())
 }
@@ -574,7 +581,7 @@ mod tests {
     }
 
     // spec: installer/SPEC.md §The binary mode — the local overlay's binary is this host's over the
-    // seam's, the seam's stands without an overlay, and a path naming no file is no binary
+    // seam's, the seam's stands without an overlay or under `off`, and a path naming no file is no binary
     #[test]
     fn the_host_binary_reads_the_local_overlay_over_the_seam() {
         let dir = std::env::temp_dir().join(format!("cw-host-bin-{}", std::process::id()));
@@ -585,12 +592,13 @@ mod tests {
         }
         let seam = "g/gate-sdk-config.knobs";
         std::fs::write(dir.join(seam), "GATE_SDK_NATIVE_BIN = g/bin/seam\n").expect("cannot write the seam");
-        assert_eq!(host_binary(&dir, seam).as_deref(), Some("g/bin/seam"));
+        assert_eq!(host_binary_under(&dir, seam, true).as_deref(), Some("g/bin/seam"));
         std::fs::write(dir.join("g/gate-sdk-config.local.knobs"), "GATE_SDK_NATIVE_BIN = g/bin/host\n").expect("cannot write the overlay");
-        assert_eq!(host_binary(&dir, seam).as_deref(), Some("g/bin/host"));
+        assert_eq!(host_binary_under(&dir, seam, true).as_deref(), Some("g/bin/host"));
+        assert_eq!(host_binary_under(&dir, seam, false).as_deref(), Some("g/bin/seam"));
         assert_eq!(seam_binary(&dir, seam).as_deref(), Some("g/bin/seam"));
         std::fs::remove_file(dir.join("g/bin/host")).expect("cannot remove the scratch binary");
-        assert_eq!(host_binary(&dir, seam), None);
+        assert_eq!(host_binary_under(&dir, seam, true), None);
         std::fs::remove_dir_all(&dir).ok();
     }
 

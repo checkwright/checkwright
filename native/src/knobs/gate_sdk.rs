@@ -391,6 +391,7 @@ pub const KIT: Kit = Kit {
         "GATE_SDK_SARIF_FILE",
         "GATE_SDK_SARIF_RESULTS",
         "GATE_SDK_VERDICT_STORE",
+        "GATE_SDK_KNOB_OVERLAYS",
     ],
 };
 
@@ -520,8 +521,8 @@ mod tests {
     }
 
     // spec: gate-sdk/SPEC.md §lib/gate.sh — the pre-binary accessors are a second holder of six values,
-    // held to the table under an environment value, an overlay value, a tracked value, an empty value
-    // and nothing
+    // held to the table under an environment value, an overlay value, a tracked value, an empty value,
+    // nothing, and an overlay and a tracked value under GATE_SDK_KNOB_OVERLAYS=off
     #[test]
     fn the_pre_binary_accessors_answer_what_the_table_resolves() {
         let env = knobenv::lock();
@@ -536,7 +537,7 @@ mod tests {
             ("GATE_SDK_NATIVE_RUNNERS_FILE", "gate_native_runners_file"),
         ];
         let clear = |env: &knobenv::KnobEnv| {
-            for n in ["GATE_SDK_NATIVE_BIN", "GATE_SDK_NATIVE_CRATE", "GATE_SDK_NATIVE_TARGETS_FILE", "GATE_SDK_NATIVE_RUNNERS_FILE", "GATE_SDK_MSG_PATTERN_FILES", "GATE_SDK_MSG_PATTERN_FILES_LOCAL", "GATE_SDK_KNOB_FILE", "GATE_SDK_LOCAL_KNOB_FILE"] {
+            for n in ["GATE_SDK_NATIVE_BIN", "GATE_SDK_NATIVE_CRATE", "GATE_SDK_NATIVE_TARGETS_FILE", "GATE_SDK_NATIVE_RUNNERS_FILE", "GATE_SDK_MSG_PATTERN_FILES", "GATE_SDK_MSG_PATTERN_FILES_LOCAL", "GATE_SDK_KNOB_FILE", "GATE_SDK_LOCAL_KNOB_FILE", "GATE_SDK_KNOB_OVERLAYS"] {
                 env.remove(n);
             }
             let _ = std::fs::remove_file(dir.join("gate-sdk-config.knobs"));
@@ -545,22 +546,31 @@ mod tests {
         };
         env.set("GATE_SDK_GATES_DIR", &d);
         let mut checked = 0usize;
-        for case in ["nothing", "environment", "overlay", "tracked", "empty"] {
+        for case in ["nothing", "environment", "overlay", "tracked", "empty", "off"] {
             clear(&env);
             for (name, _) in names.iter().copied().chain([("GATE_SDK_MSG_PATTERN_FILES", ""), ("GATE_SDK_MSG_PATTERN_FILES_LOCAL", "")]) {
                 let value = format!("{}/{}-from-{}", d, name.to_ascii_lowercase(), case);
                 match case {
                     "environment" => env.set(name, &value),
                     "empty" => env.set(name, ""),
-                    "overlay" | "tracked" => {
-                        let file = if case == "overlay" { "gate-sdk-config.local.knobs" } else { "gate-sdk-config.knobs" };
-                        let p = dir.join(file);
-                        let mut text = std::fs::read_to_string(&p).unwrap_or_default();
-                        text.push_str(&format!("{} = {}\n", name, value));
-                        std::fs::write(&p, text).expect("write");
+                    "overlay" | "tracked" | "off" => {
+                        let files: &[&str] = match case {
+                            "overlay" => &["gate-sdk-config.local.knobs"],
+                            "tracked" => &["gate-sdk-config.knobs"],
+                            _ => &["gate-sdk-config.local.knobs", "gate-sdk-config.knobs"],
+                        };
+                        for file in files {
+                            let p = dir.join(file);
+                            let mut text = std::fs::read_to_string(&p).unwrap_or_default();
+                            text.push_str(&format!("{} = {}-{}\n", name, value, file));
+                            std::fs::write(&p, text).expect("write");
+                        }
                     }
                     _ => {}
                 }
+            }
+            if case == "off" {
+                env.set("GATE_SDK_KNOB_OVERLAYS", "off");
             }
             reset(&env);
             for (name, call) in names {
@@ -589,6 +599,6 @@ mod tests {
         env.remove("GATE_SDK_GATES_DIR");
         reset(&env);
         let _ = std::fs::remove_dir_all(&dir);
-        assert_eq!(checked, 25, "an accessor case went unchecked");
+        assert_eq!(checked, 30, "an accessor case went unchecked");
     }
 }

@@ -50,7 +50,7 @@
 5308cp docs/index.md
 9838cp docs/install-block-contracts.md
 8916cp docs/install-parity-contracts.md
-10718cp docs/install.md
+10676cp docs/install.md
 1608cp docs/kits.md
 1458cp docs/lifecycle-kit/index.md
 4040cp docs/maintenance.md
@@ -142,13 +142,13 @@
 2698cp drift-kit/templates/close-knowledge.md
 4680cp drift-kit/templates/economics.md
 215360cp evidence-kit/SPEC.md
-1300305cp gate-sdk/SPEC.md
+1304881cp gate-sdk/SPEC.md
 3130cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md
 388370cp guard-kit/SPEC.md
 4439cp guard-kit/templates/close-triage.md
-410205cp installer/SPEC.md
+410480cp installer/SPEC.md
 440591cp lifecycle-kit/SPEC.md
 8155cp lifecycle-kit/templates/consult.md
 1212cp lifecycle-kit/templates/frames/project-critique.md

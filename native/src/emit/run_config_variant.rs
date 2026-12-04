@@ -109,6 +109,12 @@ fn notes(env: &dyn Fn(&str) -> Option<String>) -> Vec<String> {
             }
         }
     }
+    if env(crate::knobs::OVERLAYS_VAR).as_deref() == Some("off") {
+        out.push(format!(
+            "note: {}=off is exported, so every kit's *-config.local.knobs file goes unread in both runs, the variant's included",
+            crate::knobs::OVERLAYS_VAR
+        ));
+    }
     out
 }
 
@@ -457,5 +463,13 @@ mod tests {
         assert_eq!(got.len(), 1, "{:?}", got);
         assert!(got[0].starts_with("note: SITE_KIT_KNOB_FILE is exported (/elsewhere/site.knobs)"), "{}", got[0]);
         assert!(notes(&|_| None).is_empty());
+    }
+
+    #[test]
+    fn an_exported_overlay_switch_off_prints_a_note() {
+        let off = notes(&|v: &str| (v == "GATE_SDK_KNOB_OVERLAYS").then(|| "off".to_string()));
+        assert_eq!(off.len(), 1, "{:?}", off);
+        assert!(off[0].starts_with("note: GATE_SDK_KNOB_OVERLAYS=off is exported"), "{}", off[0]);
+        assert!(notes(&|v: &str| (v == "GATE_SDK_KNOB_OVERLAYS").then(|| "on".to_string())).is_empty());
     }
 }
