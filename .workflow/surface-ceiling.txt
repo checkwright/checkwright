@@ -138,7 +138,7 @@
 5463cp docs/spec-toolkits.md
 3183cp docs/speckit.md
 2522cp docs/value.md
-36375cp doctrine-kit/SPEC.md
+37202cp doctrine-kit/SPEC.md
 160945cp drift-kit/SPEC.md
 695cp drift-kit/templates/clauses.md
 2698cp drift-kit/templates/close-knowledge.md

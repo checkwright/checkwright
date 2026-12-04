@@ -2,6 +2,7 @@
 
 ## New and tightened gates
 - `check-drift-clauses` — new, drift-kit's first gate, `install: zero-config`: every drift-kit clause block in a file `DRIFT_KIT_CLAUSE_TARGETS` names holds the clause `--install-drift` renders, or a trim with a reason, and names a clause the roster holds. With no target declared, or no block installed, it reads clean. Nothing to do; register it beside the arm to hold the capture bullet to `DRIFT_KIT_KNOWLEDGE_LOG` (drift-kit/SPEC.md §install-drift).
+- `check-doctrine-registration` — loosened: a block another kit wrote under the digest heading, a whole-line `<!-- <name>:begin -->` paired with its `<!-- <name>:end -->`, is no longer read as digest content, so a block `--install-lifecycle` appended after your doctrine digest no longer reds as bullets owning no rule. Nothing to do; a bullet you wrote yourself under that heading, outside any marker pair, is still graded (doctrine-kit/SPEC.md §check-doctrine-registration).
 - `check-gate-substrate-parity` — if you vendor drift-kit, assertion I reds on the new `check-drift-clauses` until you register it, its battery run reading clean until you declare a target, or declare `# unregistered: check-drift-clauses — <reason>` (gate-sdk/SPEC.md §check-gate-substrate-parity).
 
 ## Knob changes

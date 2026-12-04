@@ -47,6 +47,10 @@ context-kit/SPEC.md §The consumer footprint's lifecycle-kit roster row is re-ph
 
 **Not yet applied** — `--install-lifecycle` is re-run on this repo, so `CLAUDE.md`'s block carries the three bullets. The three hand-written Housekeeping bullets are deleted. The gap capture bullet's own clause survives outside the block as a Housekeeping bullet of this repo's: "**Direct queue entries:** an operator-directed direct entry is committed with the only-paths form under the shared-index rule above, and is the one exception to gap capture."
 
+### (5) The doctrine digest skips another kit's block {design-bearing} {user-facing: lead ruling, adopters with doctrine-kit installed before lifecycle-kit would otherwise red on re-running `--install-lifecycle`}
+
+**Applied** — `--install-lifecycle` appends its block at the end of the agent file, which in a consumer that installed doctrine-kit first lands it under the doctrine digest heading. Its three new bold bullets then read to `check-doctrine-registration` assertion C as digest bullets owning no rule. doctrine-kit/SPEC.md §check-doctrine-registration gains the paragraph **Another kit's block is never digest content**: B, C and F read the digest section past every whole-line marker pair another kit wrote, a begin with no end bounding nothing. That retires the heading-bounded limit for kit-written content only; an adopter's own bullet under the heading stays graded. `native/src/gates/doctrine_registration.rs`' digest walk skips those lines, with unit tests, and `doctrine-kit/gate-tests/check-doctrine-registration.test.sh` gains the skipped and the unpaired cases. The verdict moves from red to clean, declared in `.workflow/release-declarations.md`. It lands before deltas 1–4, so the consumer smoke is green at every commit.
+
 ## The seam
 
 Kit mechanism is the three lines and their renderer. The survey record's path is consumer config. A consumer's rider on an obligation, such as this repo's direct-entry exception, is consumer content and stays outside the markers.

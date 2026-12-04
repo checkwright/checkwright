@@ -1,6 +1,7 @@
 // spec: doctrine-kit/SPEC.md §check-doctrine-registration — the always-loaded agent file links
 // the doctrine file and holds its methodology-rule digest in per-rule lockstep with DOCTRINE.md
 use crate::exit;
+use crate::marker;
 use crate::section;
 use crate::walk;
 
@@ -169,6 +170,36 @@ fn rule_names(lines: &[&str], sect: &str) -> Option<Vec<String>> {
 
 type Bullet = (String, String);
 
+const OWN_BLOCK: &str = "doctrine-kit"; // consumer-value-exempt: this kit's own marker name, a kit constant
+
+fn block_id<'a>(line: &'a str, edge: &str) -> Option<&'a str> {
+    let id = marker::bare(line).strip_prefix("<!-- ")?.strip_suffix(edge)?;
+    let ok = !id.is_empty() && id.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b':');
+    ok.then_some(id)
+}
+
+// spec: doctrine-kit/SPEC.md §check-doctrine-registration — another kit's whole-line marker pair
+// bounds kit-written content, never digest content; a begin with no end skips nothing
+fn foreign_lines(lines: &[&str]) -> Vec<bool> {
+    let mut skip = vec![false; lines.len()];
+    let mut i = 0usize;
+    while i < lines.len() {
+        let Some(id) = block_id(lines[i], ":begin -->").filter(|id| *id != OWN_BLOCK) else {
+            i += 1;
+            continue;
+        };
+        let end = format!("<!-- {}:end -->", id);
+        match (i + 1..lines.len()).find(|&j| marker::bare(lines[j]) == end) {
+            Some(j) => {
+                skip[i..=j].iter_mut().for_each(|s| *s = true);
+                i = j + 1;
+            }
+            None => i += 1,
+        }
+    }
+    skip
+}
+
 // spec: doctrine-kit/SPEC.md §check-doctrine-registration — the digest side: bullet names, their
 // summaries and declared trims off one walk, a bullet carrying the marker reading as a bullet
 fn digest_entries(lines: &[&str], sect: &str) -> Option<(Vec<Bullet>, Vec<String>)> {
@@ -176,9 +207,13 @@ fn digest_entries(lines: &[&str], sect: &str) -> Option<(Vec<Bullet>, Vec<String
     if found.is_empty() {
         return None;
     }
+    let skip = foreign_lines(lines);
     let (mut bullets, mut trims) = (Vec::new(), Vec::new());
     for sec in &found {
-        for line in &lines[sec.start..sec.end] {
+        for (k, line) in lines[sec.start..sec.end].iter().enumerate() {
+            if skip[sec.start + k] {
+                continue;
+            }
             if line.starts_with("- **") {
                 bullets.push((digest_name(line), digest_body(line)));
             } else if line.contains("doctrine-digest-trim:") {
@@ -519,6 +554,28 @@ mod tests {
         let (bullets, trims) = digest_entries(&lines, "## D").expect("section absent");
         assert_eq!(bullets, vec![("Kept".to_string(), "x".to_string())]);
         assert_eq!(trims, vec!["Dropped".to_string()]);
+    }
+
+    #[test]
+    fn another_kits_block_under_the_heading_is_not_digest_content() {
+        let text = "## D\n- **Kept** — x\n<!-- lifecycle-kit:begin -->\n- **Gap capture** — y\n\
+                    <!-- doctrine-digest-trim: Z — w -->\n<!-- lifecycle-kit:end -->\n\
+                    <!-- k:c:begin -->\n- **Clause** — z\n<!-- k:c:end -->\n- **After** — v\n";
+        let lines = section::split_lines(text);
+        let (bullets, trims) = digest_entries(&lines, "## D").expect("section absent");
+        let names: Vec<&str> = bullets.iter().map(|(n, _)| n.as_str()).collect();
+        assert_eq!(names, vec!["Kept", "After"]);
+        assert!(trims.is_empty());
+    }
+
+    #[test]
+    fn an_unclosed_foreign_begin_and_the_own_block_skip_nothing() {
+        let text = "## D\n<!-- doctrine-kit:begin -->\n- **Own** — x\n<!-- doctrine-kit:end -->\n\
+                    <!-- lifecycle-kit:begin -->\n- **Open** — y\n  <!-- k:begin -->\n- **Inline** — z\n";
+        let lines = section::split_lines(text);
+        let (bullets, _) = digest_entries(&lines, "## D").expect("section absent");
+        let names: Vec<&str> = bullets.iter().map(|(n, _)| n.as_str()).collect();
+        assert_eq!(names, vec!["Own", "Open", "Inline"]);
     }
 
     // spec: doctrine-kit/SPEC.md §check-doctrine-registration — assertion F compares a bullet's

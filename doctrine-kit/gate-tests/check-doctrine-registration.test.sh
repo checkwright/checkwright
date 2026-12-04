@@ -3,7 +3,8 @@
 # one-pair good/bad harness cannot hold. The good/bad fixture pair covers the
 # lockstep-clean case and the digest-missing-a-rule case (assertion B); the
 # harness admits one bad/ dir, so this drives the digest-extra-line case
-# (assertion C), the declared-trim case (assertion B satisfied by a trim marker),
+# (assertion C), another kit's marker block under the heading skipped and an unpaired one
+# graded, the declared-trim case (assertion B satisfied by a trim marker),
 # the link-absent case (assertion A), the craft-trailer cases (assertion D:
 # untagged and malformed), the digest-trailer cases (assertion E: untrailered,
 # doubled and empty), the bullet-text cases (assertion F: a hand-edited summary,
@@ -70,6 +71,32 @@ Rules live in [DOCTRINE.md](DOCTRINE.md) — re-vendor to upgrade.
 - **Ghost rule** — a bullet the doctrine retired but the digest kept.
 EOF
 check_case "digest-extra-line" "$x" 1 "digest bullet owns no doctrine rule: Ghost rule"
+
+# --- foreign-block: another kit's marker block appended under the digest heading is
+# kit-written content, never digest content, so its bold bullets own no rule and are not read
+o="$SANDBOX/foreign"; mkdir -p "$o"; write_doctrine "$o"
+cat >"$o/AGENT.md" <<'EOF'
+# Agent (fixture)
+
+## Delivery doctrine
+
+Rules live in [DOCTRINE.md](DOCTRINE.md) — re-vendor to upgrade.
+
+- **Content-tiering / SSOT** — one tier per surface.
+- **Enforcement-first** — fix and gate in one unit.
+- **De-literalization** — prose cites names.
+
+<!-- lifecycle-kit:begin -->
+- **Gap capture (any mid-iteration session):** a bullet another kit's installer wrote.
+<!-- lifecycle-kit:end -->
+EOF
+check_case "foreign-block-skipped" "$o" 0 "DOCTRINE-REGISTRATION: clean"
+
+# --- foreign-unpaired: a begin marker with no end bounds nothing, so the bullet under it is
+# graded as digest content (assertion C) rather than silently skipped
+q="$SANDBOX/unpaired"; mkdir -p "$q"; cp "$o/DOCTRINE.md" "$q/"
+grep -v 'lifecycle-kit:end' "$o/AGENT.md" >"$q/AGENT.md"
+check_case "foreign-unpaired-graded" "$q" 1 "digest bullet owns no doctrine rule: Gap capture (any mid-iteration session):"
 
 # --- trim: an absent rule declared via a trim marker (assertion B satisfied) ---
 t="$SANDBOX/trim"; mkdir -p "$t"; write_doctrine "$t"
@@ -339,5 +366,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-doctrine-registration.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-doctrine-registration.test.sh: clean (extra-line + declared-trim + link-absent + craft-untagged + craft-malformed + meth-untrailered + meth-double-trailer + meth-empty-trailer + digest-text-diverges + untrailered-text-not-double-reported + 4 fail-closed + stage-map-unknown-stage, 15 cases)"
+echo "check-doctrine-registration.test.sh: clean (extra-line + foreign-block-skipped + foreign-unpaired-graded + declared-trim + link-absent + craft-untagged + craft-malformed + meth-untrailered + meth-double-trailer + meth-empty-trailer + digest-text-diverges + untrailered-text-not-double-reported + 4 fail-closed + stage-map-unknown-stage, 17 cases)"
 exit 0
