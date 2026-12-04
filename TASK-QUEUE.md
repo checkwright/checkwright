@@ -1,22 +1,8 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: adopter-install-repair-pass
+## Iteration: —
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
-
-  **Set record**
-
-  **The unit set (2026-12-04, scope, lead decision, not a ruling):** 11 units, the adopter asks and the two shipped-regression findings first. Eight debts are promoted here: `heredoc-stdout-redirect-body`, `impact-link-containment`, `untrusted-read-knobs-fault`, `ps-apostrophe-expansion-read`, `liveness-sample-kill-grace`, `tightened-grammar-roleless`, `prove-route-after-curl-install` and `personal-kit-dir-help`. Spec authors and promotes the three features: `knob-overlay-off-switch`, `personal-exclude-orphan-reap` and `tree-terms-vocabulary-knob`; spec owns the last one's knob name and resolution and may defer it again with cause if it sizes above small. Drain 11 against inflow 10.4. The weekly budget stands at 96%, so `peer-request-wire-negotiation` leads the next set instead, and `ubiquitous-language-audit` and `tree-terms-untracked-scan` stay deferred.
-
-  **The build order (2026-12-04, lead decision):** `heredoc-stdout-redirect-body` before `powershell-untrusted-reach`'s later port of the output-redirect test, `ps-apostrophe-expansion-read` before that entry's PowerShell reaches, `prove-route-after-curl-install` before the audit's help-coverage limb, and `tree-terms-vocabulary-knob` before `tree-terms-untracked-scan`.
-
-  **Push need (2026-12-04, inside the budget):** the closing push; every unit's oracle runs locally. A release tag at close would be the second push. The lead leans to cutting one, since the heredoc fix repairs a shipped regression, and close's release policy decides.
-
-  **The close's escalation (2026-12-04, lead decision):** close holds the release at v0.68.0 on the adopter-need basis. The review's glued-redirect heredoc bypass lands first as a lead-ruled hotfix, which discharges `heredoc-adjacent-redirect-body`, and its declaration joins the note. The lead warned the adopters of `untrusted_bundle_read`'s allow-to-block red before the tag. A third push, the post-tag drain, is granted.
-
-  **The close's second escalation (2026-12-04, lead decision):** the master push's gates run went red on the Windows crate-test legs. A reap test plants a file name that holds `*`, which Windows refuses. The lead rules a test-only hotfix, which close authors in one commit and which earns one more watched master push. The tag goes on the fix commit once its gates run is green and its advisory run has concluded. A macOS leg cancelled for runner capacity is re-run once. A second capacity cancellation goes back to the lead, who rules the tag, since macOS builds are non-blocking.
-
-  **The close's third escalation (2026-12-04, lead decision):** on the fix commit 20e18b4fd, gates run 47377958835 is green. Advisory run 47377958808 stalled on both attempts: its aarch64-apple-darwin native-artifacts leg got no hosted runner for lack of capacity, with no failure in the code. Its aarch64-apple-darwin crate tests were green. The lead rules the tag onto 20e18b4fd. In the publish run, a macOS arm64 build leg cancelled for capacity is re-run up to twice and is then escalated with its run ID. There is no edit to the workflow or the roster, no re-tag, and no partial release by hand.
 
 ---
 
