@@ -11,6 +11,7 @@ pub(super) const USAGE: &[&str] = &[
     "Removes the files init recorded in checkwright.lock and commits the removal.",
     "Nothing outside that roster is touched. A file you have edited since",
     "init wrote it is kept and reported, except the gate binary, which is never yours; --force removes it anyway.",
+    "With no checkwright.lock, it removes a personal install's exclude lines once no path they list remains.",
 ];
 
 pub(super) struct Flags {
@@ -116,11 +117,17 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
     )?;
     let lock_path = lock::path(&root);
     if !lock_path.is_file() {
-        return Err(refuse(
-            format!("no {} at {}", lock::FILE, root.display()),
-            "init is the verb that makes an install, and the manifest it writes is the only record of which files are this installer's to remove. Without one there is nothing here to reverse.",
-            exit::REFUSED,
-        ));
+        let lockless = || {
+            refuse(
+                format!("no {} at {}", lock::FILE, root.display()),
+                "init is the verb that makes an install, and the manifest it writes is the only record of which files are this installer's to remove. Without one there is nothing here to reverse.",
+                exit::REFUSED,
+            )
+        };
+        return match reap(&root, f.dry)? {
+            Some(true) => Ok(0),
+            _ => Err(lockless()),
+        };
     }
     let manifest = lock::Manifest::read(&lock_path)
         .filter(lock::Manifest::schema_ok)
@@ -523,6 +530,49 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
     })();
     report_hooks_line(&hooks_line);
     outcome
+}
+
+// spec: installer/SPEC.md §uninstall — with no lock, the personal blocks alone: `Some(true)` where a
+// block was removed or dropped, every other outcome leaving the lock-less refusal to stand
+fn reap(root: &std::path::Path, dry: bool) -> Result<Option<bool>, Refusal> {
+    let Some((e, plan)) = super::personal::lockless(root, dry).map_err(|e| {
+        refuse(
+            format!("could not remove the personal install's exclude block: {}", e),
+            "nothing was removed. Restore this worktree's end marker in the exclude file, or delete its begin line, or point a link at the exclude file to a file inside this repository, then re-run.",
+            exit::INPUT,
+        )
+    })?
+    else {
+        return Ok(None);
+    };
+    for r in &plan {
+        println!("{}", r.line(&e.shown, dry));
+    }
+    let root_s = root.to_string_lossy();
+    let dir = crate::emit::hook_launcher::hooks_dir(&root_s).ok().flatten().filter(|d| d.is_dir());
+    match hooks_line(&root_s, dir.as_deref()) {
+        Ok(Some(Ok(l))) => println!(
+            "\nthis clone's core.hooksPath names the placed hooks directory, which stays and refuses commits without the gate binary. Undo that yourself with:\n  {}",
+            l
+        ),
+        Ok(Some(Err(cause))) => println!(
+            "\nthis clone's core.hooksPath names the placed hooks directory, which stays and refuses commits without the gate binary. {}",
+            unknown_prior(&cause)
+        ),
+        _ => {}
+    }
+    let changed = plan.iter().any(super::personal::Reap::changes);
+    if changed {
+        println!(
+            "\n{}",
+            if dry {
+                "DRY RUN: nothing was written."
+            } else {
+                "UNINSTALL: no checkwright.lock, so only the personal install's exclude blocks were removed — nothing to commit."
+            }
+        );
+    }
+    Ok(Some(changed))
 }
 
 // spec: installer/SPEC.md §uninstall — read before the directory's removal: the line restoring the

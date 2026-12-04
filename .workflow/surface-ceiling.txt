@@ -50,10 +50,10 @@
 5308cp docs/index.md
 9838cp docs/install-block-contracts.md
 8916cp docs/install-parity-contracts.md
-10671cp docs/install.md
+10718cp docs/install.md
 1608cp docs/kits.md
 1458cp docs/lifecycle-kit/index.md
-3833cp docs/maintenance.md
+4040cp docs/maintenance.md
 4671cp docs/manual-install.md
 3007cp docs/methodology.md
 3341cp docs/openspec.md
@@ -148,7 +148,7 @@
 361cp gate-sdk/templates/practices.md
 388370cp guard-kit/SPEC.md
 4439cp guard-kit/templates/close-triage.md
-407156cp installer/SPEC.md
+410205cp installer/SPEC.md
 440591cp lifecycle-kit/SPEC.md
 8155cp lifecycle-kit/templates/consult.md
 1212cp lifecycle-kit/templates/frames/project-critique.md

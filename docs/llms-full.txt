@@ -390,9 +390,9 @@ The same install, one step at a time: [Installing step by step on macOS and Linu
 
 ### Windows
 
-This is the native Windows route. Under WSL, take [macOS and Linux](https://checkwright.dev/install.html#macos-and-linux).
+Under WSL, take [macOS and Linux](https://checkwright.dev/install.html#macos-and-linux).
 
-**You need** the tools [Requirements](https://checkwright.dev/install.html#requirements) lists for installing on Windows, where the minimum Windows version is stated too.
+**You need** the tools [Requirements](https://checkwright.dev/install.html#requirements) lists for installing on Windows, its minimum version among them.
 
 The pre-commit hook needs no shell: git starts the gate binary directly. Nor does the battery: run the binary with `--run`, or `gate-sdk/bin/run-gates.ps1` from PowerShell.
 
@@ -466,7 +466,7 @@ Choose a profile with `--profile`. If another toolkit writes your specs, pass `-
 
 ### On a project that does not adopt it
 
-`checkwright init --personal` installs the checks for you alone. It writes the same files untracked, lists them in this clone's `.git/info/exclude`, and commits nothing, so the project's tree and history stay as they were. Your hooks and `--run` check your own commits in this clone, and the project's CI runs none of it. Where a hook manager runs this clone's hooks, `--install-hooks` keeps them running, ahead of the gates where they share a hook. `prove` proves `HEAD` with this install copied into its scratch clone. It takes `starter` or `prose`: the workflow commits its own record, so a profile carrying it is refused. `uninstall` removes the files and the exclude lines.
+`checkwright init --personal` installs the checks for you alone. It writes the same files untracked, lists them in this clone's `.git/info/exclude`, and commits nothing, so the project's tree and history stay unchanged. Every worktree of the clone reads that file and hides those paths. Your hooks and `--run` check your commits in this clone; the project's CI runs none of it. Where a hook manager runs this clone's hooks, `--install-hooks` keeps them running, ahead of the gates where they share a hook. `prove` proves `HEAD` with this install copied into its scratch clone. It takes `starter` or `prose`: the workflow commits its own record, so a profile carrying it is refused. `uninstall` removes the files and the exclude lines.
 
 ### Prove it on your tree
 
@@ -692,7 +692,7 @@ Source: https://checkwright.dev/maintenance.html
 - `checkwright update` upgrades the install to the version you are running.
 - `checkwright uninstall` reverses the install in one commit, or with none for a personal install.
 
-`uninstall` needs no version: any release that reads your `checkwright.lock` runs it, so the one line reverses an install an older release made. `uninstall` removes only files `init` wrote and you left untouched. It keeps and reports any you edited, and never removes a file you wrote. Run it with `--dry-run` first to see the plan. A remedy block changes your machine and not your repository, so `uninstall` leaves it in place.
+`uninstall` needs no version: any release that reads your `checkwright.lock` runs it, so the one line reverses an install an older release made. `uninstall` removes only files `init` wrote and you left untouched. It keeps and reports any you edited, and never removes a file you wrote. Run it with `--dry-run` first to see the plan. A remedy block changes your machine and not your repository, so `uninstall` leaves it in place. A personal install's exclude lines can outlive a deleted `checkwright.lock`. Run with no lock, `uninstall` removes this worktree's lines once no path they list remains, and those of worktrees since removed.
 
 ### Requiring the CI check
 

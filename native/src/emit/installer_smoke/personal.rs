@@ -1,6 +1,6 @@
 // spec: installer/SPEC.md §The consumer smoke — the personal arm: `init --personal` at the lattice
 // minimum on a consumer with a tracked file in the gates directory and an uncommitted edit, its
-// hooks, a re-run, prove, the four refusals and the reversal
+// hooks, a re-run, prove, the four refusals, the reversal and a lock-less reversal
 use super::consumer::{
     commits, consumer, failed, find_line, git_out, head, out, path_set, porcelain, run_line, write, Lock, GATES_DIR,
     PROFILE_DERIVED,
@@ -178,6 +178,54 @@ pub(super) fn personal(state: &mut Run) -> Step {
         return Err(failed(&m, "personal arm: uninstall left the exclude file off its pre-install bytes, a checkwright.lock, or a dirty porcelain"));
     }
     say("reversal: uninstall exit 0, no commit, the exclude file at its pre-install bytes, no manifest, porcelain empty");
+    lockless(state, &min)
+}
+
+// spec: installer/SPEC.md §The consumer smoke — on a fresh consumer, a kept file and a deleted lock:
+// the lock-less uninstall leaves the block naming the file, then with the file gone a dry run names
+// the block and writes nothing, the real run removes it, and a third run refuses
+fn lockless(state: &Run, min: &str) -> Step {
+    let c = project(state, "personal-lockless")?;
+    let exclude = exclude_file(&c)?;
+    let pre = read(&exclude);
+    let m = state.verb(&c, &["init", "--personal", "--profile", min])?;
+    if !m.succeeded() {
+        return Err(failed(&m, "personal arm: the lock-less consumer's init --personal failed"));
+    }
+    let lock = format!("{}/checkwright.lock", c);
+    let registry = format!("{}/gates.list", GATES_DIR);
+    let Some(kept) = Lock::of(&c)?.files().into_iter().map(|(p, _)| p).find(|p| *p == registry) else {
+        return Err(fail("personal arm: the lock-less consumer's manifest records no gates.list to edit"));
+    };
+    super::consumer::append(&format!("{}/{}", c, kept), "# edited\n")?;
+    let m = state.verb(&c, &["uninstall"])?;
+    if !m.succeeded() || !out(&m).contains(&kept) {
+        return Err(failed(&m, format!("personal arm: uninstall did not keep the edited {}", kept)));
+    }
+    std::fs::remove_file(&lock).map_err(|_| refuse("personal arm: could not delete checkwright.lock"))?;
+    let block = read(&exclude);
+    let m = state.verb(&c, &["uninstall"])?;
+    let left = format!("{} still exists", kept);
+    if m.code() != Some(crate::exit::REFUSED) || !out(&m).contains(&left) || read(&exclude) != block {
+        return Err(failed(&m, "personal arm: a lock-less uninstall beside the kept file did not exit 2 naming it with the exclude file unchanged"));
+    }
+    std::fs::remove_file(format!("{}/{}", c, kept)).map_err(|_| refuse("personal arm: could not delete the kept file"))?;
+    let m = state.verb(&c, &["uninstall", "--dry-run"])?;
+    if !m.succeeded() || !out(&m).contains("would remove this worktree's exclude block") || read(&exclude) != block {
+        return Err(failed(&m, "personal arm: a lock-less uninstall --dry-run did not name this worktree's block, or wrote"));
+    }
+    let m = state.verb(&c, &["uninstall"])?;
+    if !m.succeeded() || !out(&m).contains("removed this worktree's exclude block") || read(&exclude) != pre {
+        return Err(failed(&m, "personal arm: a lock-less uninstall did not remove the block back to the exclude file's pre-install bytes"));
+    }
+    let m = state.verb(&c, &["uninstall"])?;
+    if m.code() != Some(crate::exit::REFUSED) || !out(&m).contains("no checkwright.lock") {
+        return Err(failed(&m, "personal arm: a lock-less uninstall with no block left did not refuse for want of a lock"));
+    }
+    say(&format!(
+        "lock-less: uninstall exit 2 naming the kept {}, then with it deleted a dry run naming the block, the removal to the pre-install bytes, and a refusal with no block left",
+        kept
+    ));
     Ok(())
 }
 

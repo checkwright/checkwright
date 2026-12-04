@@ -26,16 +26,6 @@ A CI run wants a verdict only tracked files decide, but every kit reads its giti
 
 **Cost while deferred:** a tracked-only verdict needs every kit stem pinned by hand. About a third of a build session with a spec stage, inferred. Surfaced 2026-12-04 by an adopter ask in adopter-edges-pass' inbox, filed at the next scope. Owner lookup: `LOCAL_KNOB_FILE`, `overlay` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The knob file.
 
-### personal-exclude-orphan-reap
-
-[spec: SPEC-personal-exclude-reap.md]
-
-A `--personal` install in a linked worktree writes its root-anchored block into the shared `.git/info/exclude`, which hides its paths in every worktree and the main checkout; installer/SPEC.md §The personal install's honest limits say so, docs/install.md does not. Its blocks also orphan: after an uninstall keeps an edited file, deleting that file and the lock leaves a second uninstall refusing at exit 2 with the block in place, and a removed worktree's block stays too. Git keeps no per-worktree exclude; a `core.excludesFile` in `config.worktree` would shadow a user's global one and needs the extension.
-
-**Deliverable:** feature: the shared block stated in docs/install.md; an `uninstall` with no lock removing its own worktree's block when nothing is left to keep; blocks naming removed worktrees reapable. A case each.
-
-**Cost while deferred:** an orphaned block silently hides paths in every worktree. About half a build session with a spec stage, inferred. Surfaced 2026-12-04 by two adopter install reports in adopter-edges-pass' inbox, the second with a data-free repro, filed at the next scope. Owner lookup: `info/exclude`, `personal:begin` in this file and the disposed-findings record, none; owner installer/SPEC.md §uninstall.
-
 ## Technical Debt
 
 ## Deferred
@@ -1097,4 +1087,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - prove-route-after-curl-install
 - personal-kit-dir-help
 - tree-terms-vocabulary-knob
+- personal-exclude-orphan-reap
 

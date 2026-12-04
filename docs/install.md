@@ -60,9 +60,9 @@ The same install, one step at a time: [Installing step by step on macOS and Linu
 
 ### Windows
 
-This is the native Windows route. Under WSL, take [macOS and Linux](#macos-and-linux).
+Under WSL, take [macOS and Linux](#macos-and-linux).
 
-**You need** the tools [Requirements](#requirements) lists for installing on Windows, where the minimum Windows version is stated too.
+**You need** the tools [Requirements](#requirements) lists for installing on Windows, its minimum version among them.
 
 The pre-commit hook needs no shell: git starts the gate binary directly. Nor does the battery: run the binary with `--run`, or `gate-sdk/bin/run-gates.ps1` from PowerShell.
 
@@ -140,7 +140,7 @@ Choose a profile with `--profile`. If another toolkit writes your specs, pass `-
 
 ### On a project that does not adopt it
 
-`checkwright init --personal` installs the checks for you alone. It writes the same files untracked, lists them in this clone's `.git/info/exclude`, and commits nothing, so the project's tree and history stay as they were. Your hooks and `--run` check your own commits in this clone, and the project's CI runs none of it. Where a hook manager runs this clone's hooks, `--install-hooks` keeps them running, ahead of the gates where they share a hook. `prove` proves `HEAD` with this install copied into its scratch clone. It takes `starter` or `prose`: the workflow commits its own record, so a profile carrying it is refused. `uninstall` removes the files and the exclude lines.
+`checkwright init --personal` installs the checks for you alone. It writes the same files untracked, lists them in this clone's `.git/info/exclude`, and commits nothing, so the project's tree and history stay unchanged. Every worktree of the clone reads that file and hides those paths. Your hooks and `--run` check your commits in this clone; the project's CI runs none of it. Where a hook manager runs this clone's hooks, `--install-hooks` keeps them running, ahead of the gates where they share a hook. `prove` proves `HEAD` with this install copied into its scratch clone. It takes `starter` or `prose`: the workflow commits its own record, so a profile carrying it is refused. `uninstall` removes the files and the exclude lines.
 
 ### Prove it on your tree
 

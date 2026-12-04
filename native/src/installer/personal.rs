@@ -84,43 +84,120 @@ pub fn is_personal(root: &Path) -> bool {
         })
 }
 
+// spec: installer/SPEC.md §The personal install — one block's disposition, read before any write so
+// the dry run and the real run share it
+pub enum Reap {
+    Own,
+    OwnLeft(String),
+    Drop(String),
+    Left(String, &'static str),
+}
+
+impl Reap {
+    pub fn changes(&self) -> bool {
+        matches!(self, Reap::Own | Reap::Drop(_))
+    }
+
+    pub fn line(&self, shown: &str, dry: bool) -> String {
+        match (self, dry) {
+            (Reap::Own, false) => format!("personal: removed this worktree's exclude block from {}", shown),
+            (Reap::Own, true) => format!("personal: would remove this worktree's exclude block from {}", shown),
+            (Reap::OwnLeft(p), false) => format!("personal: left this worktree's exclude block in {}: {} still exists", shown, p),
+            (Reap::OwnLeft(p), true) => format!("personal: would leave this worktree's exclude block in {}: {} still exists", shown, p),
+            (Reap::Drop(k), false) => format!("personal: dropped the exclude block of {}, a worktree git no longer records", k),
+            (Reap::Drop(k), true) => format!("personal: would drop the exclude block of {}, a worktree git no longer records", k),
+            (Reap::Left(k, why), false) => format!("personal: left the exclude block of {} in {}, {}", k, shown, why),
+            (Reap::Left(k, why), true) => format!("personal: would leave the exclude block of {} in {}, {}", k, shown, why),
+        }
+    }
+}
+
 // spec: installer/SPEC.md §The personal install — a keyed block whose key names no directory under
 // the common directory is a worktree git no longer records, and goes; one whose end marker is
 // missing is named and left
-fn prune(e: &Exclude, wt: &Worktree) -> Result<Vec<String>, String> {
+fn plan_gone(e: &Exclude, wt: &Worktree) -> Result<Vec<Reap>, String> {
     let text = crate::fresh::read_captured(&e.path.to_string_lossy())?;
     let lines = crate::fresh::file_lines(&text);
     let keyed = format!("{} ", PERSONAL_BEGIN);
-    let gone: Vec<String> = lines
+    let mut plan = Vec::new();
+    for key in lines
         .iter()
         .filter_map(|l| crate::marker::bare(l).strip_prefix(&keyed))
         .filter(|k| !k.is_empty() && !wt.common.join(k).is_dir())
-        .map(str::to_string)
-        .collect();
-    let mut said = Vec::new();
-    for key in gone {
-        let (begin, end) = markers(Some(&key));
-        if !crate::marker::has(&lines, &end) {
-            said.push(format!(
-                "personal: left the exclude block of {} in {}, its end marker missing",
-                key, e.shown
-            ));
-            continue;
-        }
-        if crate::marker::installable(&e.path.to_string_lossy(), &begin, &end).is_err() {
-            said.push(format!(
-                "personal: left the exclude block of {} in {}, its markers out of order",
-                key, e.shown
-            ));
-            continue;
-        }
-        crate::marker::uninstall_block(&e.path.to_string_lossy(), &begin, &end)?;
-        said.push(format!(
-            "personal: dropped the exclude block of {}, a worktree git no longer records",
-            key
-        ));
+    {
+        let (begin, end) = markers(Some(key));
+        plan.push(if !crate::marker::has(&lines, &end) {
+            Reap::Left(key.to_string(), "its end marker missing")
+        } else if crate::marker::installable(&e.path.to_string_lossy(), &begin, &end).is_err() {
+            Reap::Left(key.to_string(), "its markers out of order")
+        } else {
+            Reap::Drop(key.to_string())
+        });
     }
-    Ok(said)
+    Ok(plan)
+}
+
+fn act(e: &Exclude, wt: &Worktree, plan: &[Reap]) -> Result<(), String> {
+    for r in plan {
+        let (begin, end) = match r {
+            Reap::Own => markers(wt.key.as_deref()),
+            Reap::Drop(k) => markers(Some(k)),
+            _ => continue,
+        };
+        crate::marker::uninstall_block(&e.path.to_string_lossy(), &begin, &end)?;
+    }
+    Ok(())
+}
+
+fn prune(e: &Exclude, wt: &Worktree) -> Result<Vec<String>, String> {
+    let plan = plan_gone(e, wt)?;
+    act(e, wt, &plan)?;
+    Ok(plan.iter().map(|r| r.line(&e.shown, false)).collect())
+}
+
+// spec: installer/SPEC.md §uninstall — the path a block line names, its anchor, directory slash and
+// escapes undone
+fn listed(line: &str) -> String {
+    let p = line.strip_prefix('/').unwrap_or(line);
+    let p = p.strip_suffix('/').unwrap_or(p);
+    let mut out = String::with_capacity(p.len());
+    let mut chars = p.chars();
+    while let Some(c) = chars.next() {
+        out.push(if c == '\\' { chars.next().unwrap_or(c) } else { c });
+    }
+    out
+}
+
+// spec: installer/SPEC.md §uninstall — the lock-less reap: this worktree's block when every path
+// it lists is absent, then every gone worktree's; `None` where the file holds no personal block
+pub fn lockless(root: &Path, dry: bool) -> Result<Option<(Exclude, Vec<Reap>)>, String> {
+    if !is_personal(root) {
+        return Ok(None);
+    }
+    check(root)?;
+    let e = exclude(root)?;
+    let wt = worktree(root)?;
+    let text = crate::fresh::read_captured(&e.path.to_string_lossy())?;
+    let (begin, end) = markers(wt.key.as_deref());
+    let mut plan = Vec::new();
+    if crate::marker::has(&crate::fresh::file_lines(&text), &begin) {
+        let block = crate::marker::read_block(&text, &begin, &end);
+        let present = block
+            .lines()
+            .map(crate::marker::bare)
+            .filter(|l| !l.is_empty())
+            .map(listed)
+            .find(|p| std::fs::symlink_metadata(root.join(p)).is_ok());
+        plan.push(match present {
+            Some(p) => Reap::OwnLeft(p),
+            None => Reap::Own,
+        });
+    }
+    plan.extend(plan_gone(&e, &wt)?);
+    if !dry {
+        act(&e, &wt, &plan)?;
+    }
+    Ok(Some((e, plan)))
 }
 
 // spec: installer/SPEC.md §The personal install — each of git's pattern metacharacters is escaped,
@@ -381,6 +458,52 @@ mod tests {
         );
         assert!(read().ends_with(&stray), "the out-of-order block was rewritten");
         std::fs::remove_dir_all(&main).ok();
+    }
+
+    // spec: installer/SPEC.md §uninstall — the lock-less reap over the main block and two keyed
+    // blocks, one live and one gone: a listed path still present leaves this worktree's block, the
+    // gone block alone is dropped, the dry run writes nothing, and the live block is never touched
+    #[test]
+    fn a_lockless_reap_drops_gone_blocks_and_leaves_a_block_over_a_present_path() {
+        let dir = std::env::temp_dir().join(format!("cw-personal-reap-{}", std::process::id()));
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(&dir).expect("cannot make the scratch repo");
+        crate::proc::run(&programs::GIT, &["-C", &dir.to_string_lossy(), "init", "-q"]).expect("git did not spawn");
+        let e = exclude(&dir).expect("no exclude file");
+        std::fs::create_dir_all(e.path.parent().expect("an info dir")).expect("cannot make info/");
+        std::fs::create_dir_all(dir.join(".git/worktrees/live")).expect("cannot make the live admin dir");
+        let keyed = |k: &str, body: &str| format!("{b} {k}\n{body}{e} {k}\n", b = PERSONAL_BEGIN, e = PERSONAL_END);
+        let seeded = format!(
+            "{}\n/{}\n/odd\\[1]\\*.md\n{}\n{}{}",
+            PERSONAL_BEGIN,
+            lock::FILE,
+            PERSONAL_END,
+            keyed("worktrees/live", "/x\n"),
+            keyed("worktrees/gone", "/y\n")
+        );
+        std::fs::write(&e.path, &seeded).expect("cannot seed the exclude file");
+        std::fs::write(dir.join("odd[1]*.md"), "kept\n").expect("cannot write the kept file");
+        let read = || std::fs::read_to_string(&e.path).expect("cannot read the exclude file");
+        let lines = |dry: bool| {
+            let (e, plan) = lockless(&dir, dry).expect("the reap failed").expect("no personal block read");
+            plan.iter().map(|r| r.line(&e.shown, dry)).collect::<Vec<_>>()
+        };
+        let left = format!("personal: left this worktree's exclude block in {}: odd[1]*.md still exists", e.shown);
+        let dropped = "personal: dropped the exclude block of worktrees/gone, a worktree git no longer records";
+        assert_eq!(
+            lines(true),
+            vec![left.replacen("left", "would leave", 1), dropped.replacen("dropped", "would drop", 1)],
+            "the dry run's plan"
+        );
+        assert_eq!(read(), seeded, "the dry run wrote");
+        assert_eq!(lines(false), vec![left, dropped.to_string()], "the reap's report");
+        assert!(!read().contains("worktrees/gone"), "the gone worktree's block was not dropped");
+        assert!(read().starts_with(&format!("{}\n", PERSONAL_BEGIN)), "the block over a present path moved");
+        std::fs::remove_file(dir.join("odd[1]*.md")).expect("cannot delete the kept file");
+        assert_eq!(lines(false), vec![format!("personal: removed this worktree's exclude block from {}", e.shown)]);
+        assert_eq!(read().trim_end(), keyed("worktrees/live", "/x\n").trim_end(), "the live worktree's block was touched");
+        assert!(lines(false).is_empty(), "a live worktree's block alone was reaped");
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     // spec: gate-sdk/SPEC.md §lib/inject.sh — an exclude-file link to an absent path outside the
