@@ -1,14 +1,42 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: adopter-protocol-pass
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
+
+  **Set record**
+
+  **The unit set (2026-12-04, scope, lead decision, not a ruling):** 8 units, ranked on the 2026-12-04 adopter poll with the adopter-ranked installer debt first: `impact-fold-after-link`, `personal-reap-metadata-error`, then `peer-request-wire-negotiation` leading the feature work, `liveness-sample-child-stdout`, `lifecycle-capture-lines-clause`, `producer-record-clause`, `agent-execution-pointer-clause` and `drift-kit-adopt-arm`. Three debts are promoted here; spec authors and promotes the five features. Drain 8 against inflow 8.2: the set closes the kit adopt-arm family whole, and the ninth candidate, `guard-rule-session-scope`, left it because no polled adopter claims it. `ubiquitous-language-audit` leads the next set.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### impact-fold-after-link
+
+`checkwright impact`'s containment folds an unresolved `..` after following links and then tests a lexical prefix. With a committed link `out` leading out of the clone and an artifact path `missing/../out/graph.html`, the deepest existing prefix is the clone root, the rest folds to `<clone>/out/graph.html`, which passes, and the write follows `out` outside the clone, against installer/SPEC.md §impact's rule that containment is judged where the write lands.
+
+**Deliverable:** debt: a `..` in the unresolved rest is resolved against the physical path it follows, or refused, with a case for the fold-through-link spelling; the §impact sentence unchanged.
+
+**Cost while deferred:** a consumer's own committed link and artifact knob can steer the regen's write out of the scratch clone. About a quarter of a build session. Filed 2026-12-04 by adopter-install-repair-pass' close from its second-vendor review; re-verified by reading `within` and `regenerate` in `native/src/installer/phase_a.rs`, not run on the binary. Not fixed at the drain: a native change needing its case and a validate read before a release relies on it. Owner lookup: `fold`, `containment` in this file and the disposed-findings record, none; owner installer/SPEC.md §impact.
+
+### personal-reap-metadata-error
+
+`uninstall`'s lock-less personal reap counts a listed path as present only when its metadata reads, so a permission, I/O or link-loop error reads as absent and the block can be removed while the path remains, against installer/SPEC.md §uninstall's rule that every listed path be absent.
+
+**Deliverable:** debt: only a not-found error reads as absent, any other refusing with the path named, with a case for an unreadable listed path.
+
+**Cost while deferred:** an unreadable listed path can be unhidden by a reap. About a fifth of a build session. Filed 2026-12-04 by adopter-install-repair-pass' close from its second-vendor review; re-verified by reading the `lockless` plan in `native/src/installer/personal.rs`. Not fixed at the drain: a native change needing its case and a validate read before a release relies on it. Owner lookup: `metadata`, `reap` in this file and the disposed-findings record, none; owner installer/SPEC.md §uninstall.
+
+### liveness-sample-child-stdout
+
+The worked POSIX reader in `delegation-kit/templates/liveness-reader.md` kills only the sampled process at its grace deadline. A descendant still holding the command substitution's stdout keeps the substitution open, so the sample outlives the hook's ten-second bound: the second-vendor review measured 12.00 seconds with a child that ignores TERM and sleeps twelve. The smoke's child writes to `/dev/null`, which hides it.
+
+**Deliverable:** debt: the grace kill reaches the sample's process group, or the sample's output leaves the substitution through a file, with a smoke case whose child holds stdout.
+
+**Cost while deferred:** a copied reader can still hang past the bound on a sample that forks. About a quarter of a build session. Filed 2026-12-04 by adopter-install-repair-pass' close from its second-vendor review; re-verified by reading the template's `sample()`. Not fixed at the drain: a template change needing its smoke case. Owner lookup: `process group`, `grace kill` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The turn-end liveness hook.
 
 ## Deferred
 
@@ -272,6 +300,8 @@ An adopter asked for tokens and minutes per delegated task key, proposing an opt
 
 **Cost while deferred:** an adopter reads per-task spend but not per-task time. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-04 by adopter-edges-pass' close from an adopter ask in its inbox; re-verified by reading that section and `git tag --contains` on its landing. Owner lookup: `task-economics`, `task key` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
 
+**Unclaimed (2026-12-04 adopter poll, lead-relayed):** no polled adopter claims it, and the one that probed sets no `DRIFT_KIT_TASK_KEY_CMD` and holds no answer on the key-source pointer; held out of adopter-protocol-pass (lead decision).
+
 ### guard-rule-session-scope
 
 [cost: event/low] [surface: guard-kit]
@@ -281,6 +311,8 @@ An adopter asked for a per-rule session-class scope, so that rules such as `expa
 **Deliverable:** feature, design-pending: a session-class selector per generic rule, keyed on the payload's child id, with guard-test rows in both classes, or a consumer-rule protocol verdict that skips named rules.
 
 **Cost while deferred:** a consumer wanting a rule for children only either keeps it in the main session or writes a replacement decision. About half a build session with a spec stage, inferred. Filed 2026-12-04 by adopter-edges-pass' close from an adopter ask in its inbox; re-verified by reading §Consumer rules' exit protocol. Not fixed at the drain: it moves the guard's verdict for a main-session call. Owner lookup: `agent_id`, `session class` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Consumer rules.
+
+**Unclaimed (2026-12-04 adopter poll, lead-relayed):** no polled adopter claims it, and the one that probed configures no guard-kit rules, so no requirement holder exists to spec it against; held out of adopter-protocol-pass (lead decision).
 
 ### packer-declaration-source
 
@@ -315,36 +347,6 @@ An adopter asks for a ubiquitous-language audit of the gate runner: each SPEC te
 **The adopter's term-list proposal joins here (filed 2026-12-04, drained at adopter-install-repair-pass' close):** each tool publishes a machine-readable term list (term, one meaning, context, retired old names), derived from or freshness-gated against its owner, in a shared format this repo owns; the adopter keeps its list as convertible data and waits for that format. The lead advised against a TOML shape, every kit-owned consumer config being a `.knobs` or `.list` file. `check-tree-terms` would read the lists an adopter declares: (a) refuse a term two declared lists define with different meanings, a decidable cross-list collision; (b) an informational word-only overlap report, where an adopter glossary term (default) or a docs word (opt-in, noisy) matches a term in a declared tool list, naming the word and both definitions for the adopter to judge, since sense is semantic and outside a deterministic gate. The same file's retired names would generate the pattern file `GATE_SDK_TREE_TERMS_PATTERN_FILES` names, so no second hand list; the knob reads only the file, so a generated one serves.
 
 **Cost while deferred:** a shared term read two ways goes unnoticed until it misleads. Unsized, a spec stage first. Surfaced 2026-12-04 by an adopter ask the lead relayed to this scope after the stamp, with the adopter's kit naming note from adopter-edges-pass' inbox; its other naming note joined `prove-route-after-curl-install`, which landed at adopter-install-repair-pass. Owner lookup: `glossary`, `ubiquitous`, `synonym` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md.
-
-### impact-fold-after-link
-
-[cost: event/low] [surface: installer]
-
-`checkwright impact`'s containment folds an unresolved `..` after following links and then tests a lexical prefix. With a committed link `out` leading out of the clone and an artifact path `missing/../out/graph.html`, the deepest existing prefix is the clone root, the rest folds to `<clone>/out/graph.html`, which passes, and the write follows `out` outside the clone, against installer/SPEC.md §impact's rule that containment is judged where the write lands.
-
-**Deliverable:** debt: a `..` in the unresolved rest is resolved against the physical path it follows, or refused, with a case for the fold-through-link spelling; the §impact sentence unchanged.
-
-**Cost while deferred:** a consumer's own committed link and artifact knob can steer the regen's write out of the scratch clone. About a quarter of a build session. Filed 2026-12-04 by adopter-install-repair-pass' close from its second-vendor review; re-verified by reading `within` and `regenerate` in `native/src/installer/phase_a.rs`, not run on the binary. Not fixed at the drain: a native change needing its case and a validate read before a release relies on it. Owner lookup: `fold`, `containment` in this file and the disposed-findings record, none; owner installer/SPEC.md §impact.
-
-### liveness-sample-child-stdout
-
-[cost: event/low] [surface: delegation-kit]
-
-The worked POSIX reader in `delegation-kit/templates/liveness-reader.md` kills only the sampled process at its grace deadline. A descendant still holding the command substitution's stdout keeps the substitution open, so the sample outlives the hook's ten-second bound: the second-vendor review measured 12.00 seconds with a child that ignores TERM and sleeps twelve. The smoke's child writes to `/dev/null`, which hides it.
-
-**Deliverable:** debt: the grace kill reaches the sample's process group, or the sample's output leaves the substitution through a file, with a smoke case whose child holds stdout.
-
-**Cost while deferred:** a copied reader can still hang past the bound on a sample that forks. About a quarter of a build session. Filed 2026-12-04 by adopter-install-repair-pass' close from its second-vendor review; re-verified by reading the template's `sample()`. Not fixed at the drain: a template change needing its smoke case. Owner lookup: `process group`, `grace kill` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The turn-end liveness hook.
-
-### personal-reap-metadata-error
-
-[cost: event/low] [surface: installer]
-
-`uninstall`'s lock-less personal reap counts a listed path as present only when its metadata reads, so a permission, I/O or link-loop error reads as absent and the block can be removed while the path remains, against installer/SPEC.md §uninstall's rule that every listed path be absent.
-
-**Deliverable:** debt: only a not-found error reads as absent, any other refusing with the path named, with a case for an unreadable listed path.
-
-**Cost while deferred:** an unreadable listed path can be unhidden by a reap. About a fifth of a build session. Filed 2026-12-04 by adopter-install-repair-pass' close from its second-vendor review; re-verified by reading the `lockless` plan in `native/src/installer/personal.rs`. Not fixed at the drain: a native change needing its case and a validate read before a release relies on it. Owner lookup: `metadata`, `reap` in this file and the disposed-findings record, none; owner installer/SPEC.md §uninstall.
 
 ### release-runner-capacity-cancel
 

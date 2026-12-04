@@ -4,4 +4,4 @@
 
 ---
 
-— scope aacbafbd 2026-12-04 c051a2c70
+adopter-protocol-pass scope aacbafbd 2026-12-04 c051a2c70
