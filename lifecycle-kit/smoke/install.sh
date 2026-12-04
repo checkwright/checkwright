@@ -515,7 +515,7 @@ pc_id="$(printf '## need\nan ask\n\n## repro\nrun it\n\n## wanted\nadmit it\n\n#
     || { echo "smoke(peer): --emit peer-file did not file a request -- $pc_id" >&2; rm -rf "$pc"; exit 1; }
 [[ -f "$pc/$pc_id.md" ]] || { echo "smoke(peer): the printed id names no request: $pc_id" >&2; rm -rf "$pc"; exit 1; }
 pc_row="$(pc_run peer-list)"
-[[ "$pc_row" == "$pc_id"$'\tsmoke-peer\t'*$'\treceived\tan ask' ]] || { echo "smoke(peer): --emit peer-list did not list the request as received -- $pc_row" >&2; rm -rf "$pc"; exit 1; }
+[[ "$pc_row" == "$pc_id"$'\tsmoke-peer\t'*$'\treceived\tan ask\t-' ]] || { echo "smoke(peer): --emit peer-list did not list the request as received -- $pc_row" >&2; rm -rf "$pc"; exit 1; }
 pc_out="$(pc_run peer-reply "$pc_id" filed smoke-slug)"
 [[ "$pc_out" == "$pc_id filed smoke-slug" ]] || { echo "smoke(peer): --emit peer-reply did not record the move -- $pc_out" >&2; rm -rf "$pc"; exit 1; }
 rm -rf "$pc"

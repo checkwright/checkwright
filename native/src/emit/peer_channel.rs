@@ -7,14 +7,20 @@ pub const KNOBS: &[&str] = &[KNOB];
 
 const KNOB: &str = "LIFECYCLE_KIT_PEER_CHANNEL";
 
-pub const FILE_USAGE: &str = "usage: --emit peer-file <peer>\n  files the request on standard input — its ## need, ## repro, ## wanted and ## evidence sections — to the peer channel and prints its id";
+pub const FILE_USAGE: &str = "usage: --emit peer-file <peer> [--re <id>]\n  files the request on standard input — its ## need, ## repro, ## wanted and ## evidence sections — to the peer channel and prints its id; --re names the asked request it answers";
 
-pub const REPLY_USAGE: &str = "usage: --emit peer-reply <id> filed <slug>\n       --emit peer-reply <id> refused \"<reason>\"\n       --emit peer-reply <id> landed\n       --emit peer-reply --landed <slug>\n       --emit peer-reply --shipped <tag>\n  appends a state change to a request's reply, or moves every request the bulk form matches";
+pub const REPLY_USAGE: &str = "usage: --emit peer-reply <id> filed <slug>\n       --emit peer-reply <id> refused \"<reason>\"\n       --emit peer-reply <id> asked \"<question>\"\n       --emit peer-reply <id> landed [<commit> [<note>]]\n       --emit peer-reply --landed <slug> [<commit> [<note>]]\n       --emit peer-reply --shipped <ref>\n  appends a state change to a request's reply, or moves every request the bulk form matches";
 
-pub const READY_USAGE: &str = "usage: --emit peer-ready <peer>\n  prints one line per request <peer> filed that shipped in a release later than this binary";
+pub const READY_USAGE: &str = "usage: --emit peer-ready <peer> [--repo <dir>]\n  prints one line per request <peer> filed that shipped in a release not shown adopted — in this binary, or in the checkout <dir> by ancestry — and one per question asked of <peer> no follow-up answers";
 
 const REQUEST_HEAD: &str = "# peer-request v1";
 const REPLY_HEAD: &str = "# peer-reply v1";
+const REQUEST_HEAD_V2: &str = "# peer-request v2";
+const REPLY_HEAD_V2: &str = "# peer-reply v2";
+const REQUEST_KIND: &str = "# peer-request v";
+const REPLY_KIND: &str = "# peer-reply v";
+// spec: lifecycle-kit/SPEC.md §The peer request channel — this revision's reader reads up to `v2`
+const READS: u32 = 2;
 const SECTIONS: [&str; 4] = ["need", "repro", "wanted", "evidence"];
 const ID_LINE: &str = "id: ";
 
@@ -99,19 +105,33 @@ fn id_of(day: &str, bytes_with_blank_id: &[u8]) -> String {
     format!("r{}-{}", day.replace('-', ""), &crate::sha256::hex(bytes_with_blank_id)[..8])
 }
 
+// spec: lifecycle-kit/SPEC.md §The peer request channel — a header is `<kind>v<N>`, `<N>` a decimal
+// integer from 1 with no leading zero; anything else is malformed
+fn header_version(line: &str, kind: &str) -> Result<u32, String> {
+    let n = line.strip_prefix(kind).filter(|n| !n.is_empty() && !n.starts_with('0') && n.bytes().all(|b| b.is_ascii_digit()));
+    n.and_then(|n| n.parse().ok()).ok_or_else(|| format!("line 1 is not `{}<N>`, <N> a version from 1", kind))
+}
+
+fn first_line_of(bytes: &[u8]) -> String {
+    let end = bytes.iter().position(|b| *b == b'\n').unwrap_or(bytes.len());
+    String::from_utf8_lossy(&bytes[..end]).trim_end_matches('\r').to_string()
+}
+
 #[derive(Debug, PartialEq)]
 struct Request {
     id: String,
     from: String,
     filed: String,
+    re: Option<String>,
     need: String,
 }
 
 fn parse_request(id: &str, bytes: &[u8]) -> Result<Request, String> {
     let text = std::str::from_utf8(bytes).map_err(|_| "it is not UTF-8".to_string())?;
     let lines: Vec<&str> = text.lines().collect();
-    if lines.first() != Some(&REQUEST_HEAD) {
-        return Err(format!("line 1 is not `{}`", REQUEST_HEAD));
+    let version = header_version(lines.first().copied().unwrap_or_default(), REQUEST_KIND)?;
+    if version > READS {
+        return Err(format!("it is v{}, and this reader reads up to v{}", version, READS));
     }
     let field = |i: usize, key: &str| -> Result<&str, String> {
         lines
@@ -136,8 +156,22 @@ fn parse_request(id: &str, bytes: &[u8]) -> Result<Request, String> {
     if id_of(&filed[..10], &blank) != id {
         return Err("its id is not the filing date and hash of its bytes, so it was edited after filing".to_string());
     }
-    let bodies = sections(&lines[4..])?;
-    Ok(Request { id: id.to_string(), from: from.to_string(), filed: filed.to_string(), need: first_line(&bodies[0]) })
+    // spec: lifecycle-kit/SPEC.md §The peer request channel — an optional `re: <id>` line, on a `v2`
+    // request only, inside the hashed bytes
+    let re = match lines.get(4).and_then(|l| l.strip_prefix("re: ")) {
+        Some(_) if version < 2 => return Err(format!("a `re:` line stands under `{}`", REQUEST_HEAD)),
+        Some(r) if !is_id(r) => return Err(format!("re: '{}' is not a request id", r)),
+        Some(r) => Some(r.to_string()),
+        None => None,
+    };
+    let bodies = sections(&lines[4 + usize::from(re.is_some())..])?;
+    Ok(Request { id: id.to_string(), from: from.to_string(), filed: filed.to_string(), re, need: first_line(&bodies[0]) })
+}
+
+#[derive(Debug, Clone, PartialEq)]
+struct Landing {
+    commit: String,
+    note: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -145,7 +179,8 @@ enum State {
     Received,
     Filed(String),
     Refused(String),
-    Landed,
+    Asked(String),
+    Landed(Option<Landing>),
     Shipped(String),
 }
 
@@ -155,7 +190,10 @@ impl State {
             State::Received => "received".to_string(),
             State::Filed(s) => format!("filed {}", s),
             State::Refused(r) => format!("refused {}", r),
-            State::Landed => "landed".to_string(),
+            State::Asked(q) => format!("asked {}", q),
+            State::Landed(None) => "landed".to_string(),
+            State::Landed(Some(Landing { commit, note: None })) => format!("landed {}", commit),
+            State::Landed(Some(Landing { commit, note: Some(n) })) => format!("landed {} {}", commit, n),
             State::Shipped(t) => format!("shipped {}", t),
         }
     }
@@ -164,16 +202,34 @@ impl State {
         let (word, operand) = s.split_once(' ').unwrap_or((s, ""));
         match (word, operand) {
             ("filed", o) if crate::queue::is_slug(o) => Some(State::Filed(o.to_string())),
-            ("refused", o) if !o.trim().is_empty() && !o.contains('\t') => Some(State::Refused(o.to_string())),
-            ("landed", "") => Some(State::Landed),
+            ("refused", o) if is_prose(o) => Some(State::Refused(o.to_string())),
+            ("asked", o) if is_prose(o) => Some(State::Asked(o.to_string())),
+            ("landed", "") => Some(State::Landed(None)),
+            ("landed", o) => match o.split(' ').collect::<Vec<_>>()[..] {
+                [c] if is_commit(c) => Some(State::Landed(Some(Landing { commit: c.to_string(), note: None }))),
+                [c, n] if is_commit(c) && is_tag(n) => {
+                    Some(State::Landed(Some(Landing { commit: c.to_string(), note: Some(n.to_string()) })))
+                }
+                _ => None,
+            },
             ("shipped", o) if is_tag(o) => Some(State::Shipped(o.to_string())),
             _ => None,
         }
     }
 }
 
+fn is_prose(o: &str) -> bool {
+    !o.trim().is_empty() && !o.contains('\t')
+}
+
 fn is_tag(t: &str) -> bool {
     !t.is_empty() && !t.chars().any(char::is_whitespace)
+}
+
+// spec: lifecycle-kit/SPEC.md §The peer request channel — a token of 40 or 64 lowercase hex digits is
+// a commit id, and any other token is a tag
+fn is_commit(t: &str) -> bool {
+    (t.len() == 40 || t.len() == 64) && t.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 // spec: lifecycle-kit/SPEC.md §The peer request channel — the legal moves; `refused` and `shipped`
@@ -181,38 +237,90 @@ fn is_tag(t: &str) -> bool {
 fn legal(from: &State, to: &State) -> bool {
     matches!(
         (from, to),
-        (State::Received, State::Filed(_) | State::Refused(_))
-            | (State::Filed(_), State::Filed(_) | State::Landed)
-            | (State::Landed, State::Shipped(_))
+        (State::Received, State::Filed(_) | State::Refused(_) | State::Asked(_))
+            | (State::Filed(_), State::Filed(_) | State::Asked(_) | State::Landed(_))
+            | (State::Asked(_), State::Filed(_) | State::Refused(_) | State::Asked(_))
+            | (State::Landed(_), State::Shipped(_))
     )
 }
 
+#[derive(Debug, Default, PartialEq)]
+struct Reply {
+    last: Option<(String, State)>,
+    note: Option<String>,
+    asked: usize,
+}
+
 // spec: lifecycle-kit/SPEC.md §The peer request channel — a request's state is its last reply line,
-// and its date that line's; a request with no line past the header is received
-fn parse_reply(text: &str) -> Result<Option<(String, State)>, String> {
+// and its date that line's; a request with no line past the header is received. `v2` moves read
+// under either header; the last `landed` line's note and the count of `asked` lines ride beside it
+fn parse_reply(text: &str) -> Result<Reply, String> {
     let mut lines = text.lines();
-    if lines.next() != Some(REPLY_HEAD) {
-        return Err(format!("line 1 is not `{}`", REPLY_HEAD));
+    let version = header_version(lines.next().unwrap_or_default(), REPLY_KIND)?;
+    if version > READS {
+        return Err(format!("it is v{}, and this reader reads up to v{}", version, READS));
     }
-    let mut last = None;
+    let mut reply = Reply::default();
     for (n, line) in lines.enumerate() {
         let parsed = line
             .split_once(' ')
             .filter(|(d, _)| super::kpi::is_iso_day(d))
             .and_then(|(d, s)| State::parse(s).filter(|s| *s != State::Received).map(|s| (d.to_string(), s)));
         match parsed {
-            Some(p) => last = Some(p),
+            Some((d, s)) => {
+                match &s {
+                    State::Asked(_) => reply.asked += 1,
+                    State::Landed(l) => reply.note = l.as_ref().and_then(|l| l.note.clone()),
+                    _ => {}
+                }
+                reply.last = Some((d, s));
+            }
             None => return Err(format!("line {} is not `<YYYY-MM-DD> <state>`: {}", n + 2, line)),
         }
     }
-    Ok(last)
+    Ok(reply)
 }
 
 struct Entry {
     request: Request,
     date: String,
     state: State,
+    note: Option<String>,
+    asked: usize,
     reply: PathBuf,
+}
+
+// spec: lifecycle-kit/SPEC.md §The peer request channel — a file naming a version above the reader's
+// is skipped and named in one standard-error line, and its request with it
+#[derive(Debug, PartialEq)]
+struct Skip {
+    id: String,
+    file: String,
+    version: u32,
+}
+
+impl Skip {
+    fn line(&self) -> String {
+        format!("{}: v{}, this reader reads up to v{}", self.file, self.version, READS)
+    }
+}
+
+struct Channel {
+    entries: Vec<Entry>,
+    skipped: Vec<Skip>,
+}
+
+impl Channel {
+    fn refuse_skipped(&self, id: &str) -> Result<(), Fault> {
+        match self.skipped.iter().find(|s| s.id == id) {
+            Some(s) => Err(Fault::refused(format!(
+                "request {} is skipped: {} — upgrade this binary to read it, or move the file aside",
+                id,
+                s.line()
+            ))),
+            None => Ok(()),
+        }
+    }
 }
 
 // spec: lifecycle-kit/SPEC.md §The peer request channel — the channel value is refused when relative,
@@ -247,7 +355,9 @@ fn bound() -> Result<PathBuf, Fault> {
     channel()?.ok_or_else(|| Fault::refused(format!("{} is unset, so there is no channel to write — bind it to an absolute directory outside every git work tree", KNOB)))
 }
 
-fn entries(dir: &Path) -> Result<Vec<Entry>, Fault> {
+// spec: lifecycle-kit/SPEC.md §The peer request channel — a skipped file is read no further than its
+// first line, and a malformed header or a known version's broken body still refuses
+fn scan(dir: &Path) -> Result<Channel, Fault> {
     let mut ids: Vec<String> = crate::walk::list_dir(dir)
         .map_err(Fault::input)?
         .into_iter()
@@ -255,23 +365,42 @@ fn entries(dir: &Path) -> Result<Vec<Entry>, Fault> {
         .filter_map(|(n, _)| n.strip_suffix(".md").filter(|s| is_id(s)).map(str::to_string))
         .collect();
     ids.sort_unstable();
-    ids.iter()
-        .map(|id| {
-            let path = dir.join(format!("{}.md", id));
-            let bytes = std::fs::read(&path).map_err(|e| Fault::input(format!("cannot read {}: {}", path.display(), e)))?;
-            let request =
-                parse_request(id, &bytes).map_err(|e| Fault::input(format!("{} is malformed: {}", path.display(), e)))?;
-            let reply = dir.join(format!("{}.reply", id));
-            let last = match std::fs::read(&reply) {
-                Ok(b) => parse_reply(&String::from_utf8_lossy(&b))
-                    .map_err(|e| Fault::input(format!("{} is malformed: {}", reply.display(), e)))?,
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
-                Err(e) => return Err(Fault::input(format!("cannot read {}: {}", reply.display(), e))),
-            };
-            let (date, state) = last.unwrap_or_else(|| (request.filed[..10].to_string(), State::Received));
-            Ok(Entry { request, date, state, reply })
-        })
-        .collect()
+    let mut channel = Channel { entries: Vec::new(), skipped: Vec::new() };
+    let malformed = |path: &Path, e: String| Fault::input(format!("{} is malformed: {}", path.display(), e));
+    for id in ids {
+        let path = dir.join(format!("{}.md", id));
+        let bytes = std::fs::read(&path).map_err(|e| Fault::input(format!("cannot read {}: {}", path.display(), e)))?;
+        let version = header_version(&first_line_of(&bytes), REQUEST_KIND).map_err(|e| malformed(&path, e))?;
+        if version > READS {
+            channel.skipped.push(Skip { file: format!("{}.md", id), id, version });
+            continue;
+        }
+        let request = parse_request(&id, &bytes).map_err(|e| malformed(&path, e))?;
+        let reply = dir.join(format!("{}.reply", id));
+        let read = match std::fs::read(&reply) {
+            Ok(b) => {
+                let version = header_version(&first_line_of(&b), REPLY_KIND).map_err(|e| malformed(&reply, e))?;
+                if version > READS {
+                    channel.skipped.push(Skip { file: format!("{}.reply", id), id, version });
+                    continue;
+                }
+                parse_reply(&String::from_utf8_lossy(&b)).map_err(|e| malformed(&reply, e))?
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Reply::default(),
+            Err(e) => return Err(Fault::input(format!("cannot read {}: {}", reply.display(), e))),
+        };
+        let (date, state) = read.last.unwrap_or_else(|| (request.filed[..10].to_string(), State::Received));
+        channel.entries.push(Entry { request, date, state, note: read.note, asked: read.asked, reply });
+    }
+    Ok(channel)
+}
+
+fn open(dir: &Path) -> Result<Channel, Fault> {
+    let channel = scan(dir)?;
+    for s in &channel.skipped {
+        eprintln!("{}", s.line());
+    }
+    Ok(channel)
 }
 
 // spec: lifecycle-kit/SPEC.md §The peer request channel — the two peer arms run from any directory:
@@ -291,9 +420,11 @@ fn stdin() -> Result<Vec<u8>, Fault> {
 }
 
 // spec: lifecycle-kit/SPEC.md §The peer request channel — the header the filing arm stamps over the
-// peer's sections, the id line blank for the hash
-fn request_bytes(peer: &str, filed: &str, id: &str, body: &str) -> Vec<u8> {
-    let mut out = format!("{}\n{}{}\nfrom: {}\nfiled: {}\n\n{}", REQUEST_HEAD, ID_LINE, id, peer, filed, body);
+// peer's sections, the id line blank for the hash; `v2` only on a request carrying a `re:` line
+fn request_bytes(peer: &str, filed: &str, id: &str, re: Option<&str>, body: &str) -> Vec<u8> {
+    let head = if re.is_some() { REQUEST_HEAD_V2 } else { REQUEST_HEAD };
+    let re = re.map(|r| format!("re: {}\n", r)).unwrap_or_default();
+    let mut out = format!("{}\n{}{}\nfrom: {}\nfiled: {}\n{}\n{}", head, ID_LINE, id, peer, filed, re, body);
     if !out.ends_with('\n') {
         out.push('\n');
     }
@@ -309,19 +440,48 @@ fn file_with(
     read: impl FnOnce() -> Result<Vec<u8>, Fault>,
     now: impl FnOnce() -> String,
 ) -> Result<String, Fault> {
-    let [peer] = args else { return Err(Fault::usage(FILE_USAGE)) };
+    let a: Vec<&str> = args.iter().map(String::as_str).collect();
+    let (peer, re) = match a[..] {
+        [peer] => (peer, None),
+        [peer, "--re", id] if is_id(id) => (peer, Some(id)),
+        [_, "--re", id] => {
+            return Err(Fault::usage(format!("--re '{}' is not a request id, r<YYYYMMDD>-<8 hex>\n{}", id, FILE_USAGE)));
+        }
+        _ => return Err(Fault::usage(FILE_USAGE)),
+    };
     if !crate::queue::is_slug(peer) {
         return Err(Fault::usage(format!("the peer '{}' is outside [a-z0-9][a-z0-9-]*\n{}", peer, FILE_USAGE)));
     }
     stand_free()?;
     let dir = bound()?;
+    if let Some(re) = re {
+        answered_by(&open(&dir)?, &dir, re, peer)?;
+    }
     let raw = read()?;
     let body = std::str::from_utf8(&raw).map_err(|_| Fault::input("standard input is not UTF-8"))?;
     sections(&body.lines().collect::<Vec<_>>()).map_err(|e| Fault::input(format!("the request is malformed: {}", e)))?;
     let filed = now();
-    let id = id_of(&filed[..10], &request_bytes(peer, &filed, "", body));
-    create_exclusive(&dir, &id, &request_bytes(peer, &filed, &id, body))?;
+    let id = id_of(&filed[..10], &request_bytes(peer, &filed, "", re, body));
+    create_exclusive(&dir, &id, &request_bytes(peer, &filed, &id, re, body))?;
     Ok(format!("{}\n", id))
+}
+
+// spec: lifecycle-kit/SPEC.md §The peer request channel — `--re` names a request in the channel that
+// the same peer filed, and one the reader skips is refused naming its file
+fn answered_by(channel: &Channel, dir: &Path, re: &str, peer: &str) -> Result<(), Fault> {
+    channel.refuse_skipped(re)?;
+    let e = channel
+        .entries
+        .iter()
+        .find(|e| e.request.id == re)
+        .ok_or_else(|| Fault::refused(format!("--re {}: no request {} is in the channel {}", re, re, dir.display())))?;
+    if e.request.from != peer {
+        return Err(Fault::refused(format!(
+            "--re {}: another peer filed request {}, so {} cannot answer it",
+            re, re, peer
+        )));
+    }
+    Ok(())
 }
 
 // spec: lifecycle-kit/SPEC.md §The peer request channel — a linked temporary file, so a collision
@@ -346,19 +506,30 @@ fn create_exclusive(dir: &Path, id: &str, bytes: &[u8]) -> Result<(), Fault> {
 }
 
 fn row(e: &Entry) -> String {
-    format!("{}\t{}\t{}\t{}\t{}\n", e.request.id, e.request.from, e.date, e.state.wire(), e.request.need)
+    format!(
+        "{}\t{}\t{}\t{}\t{}\t{}\n",
+        e.request.id,
+        e.request.from,
+        e.date,
+        e.state.wire(),
+        e.request.need,
+        e.request.re.as_deref().unwrap_or("-")
+    )
 }
 
 pub fn list(_args: &[String]) -> Result<String, Fault> {
     let Some(dir) = channel()? else { return Ok(String::new()) };
-    Ok(entries(&dir)?.iter().map(row).collect())
+    Ok(open(&dir)?.entries.iter().map(row).collect())
 }
 
+// spec: lifecycle-kit/SPEC.md §The peer request channel — the first move writes the reply's header,
+// `v2` when it is `asked`; a later move appends under the header the reply already has
 fn append(e: &Entry, to: &State) -> Result<String, Fault> {
     use std::io::Write;
     let line = format!("{} {}\n", &utc_now()[..10], to.wire());
     let fresh = !e.reply.exists();
-    let text = if fresh { format!("{}\n{}", REPLY_HEAD, line) } else { line };
+    let head = if matches!(to, State::Asked(_)) { REPLY_HEAD_V2 } else { REPLY_HEAD };
+    let text = if fresh { format!("{}\n{}", head, line) } else { line };
     std::fs::OpenOptions::new()
         .create(true)
         .append(true)
@@ -368,46 +539,114 @@ fn append(e: &Entry, to: &State) -> Result<String, Fault> {
     Ok(format!("{} {}\n", e.request.id, to.wire()))
 }
 
-// spec: lifecycle-kit/SPEC.md §The peer request channel — a bulk form moves every match from the one
-// state its flag names, and one matching nothing prints nothing
-fn bulk(entries: &[Entry], matches: impl Fn(&State) -> bool, to: &State) -> Result<String, Fault> {
-    entries.iter().filter(|e| matches(&e.state)).map(|e| append(e, to)).collect()
+type Given<'a> = Option<(&'a str, Option<&'a str>)>;
+
+fn given<'a>(rest: &[&'a str]) -> Option<Given<'a>> {
+    let rev = |r: &str| is_tag(r) && !r.starts_with('-');
+    match *rest {
+        [] => Some(None),
+        [c] if rev(c) => Some(Some((c, None))),
+        [c, n] if rev(c) && is_tag(n) => Some(Some((c, Some(n)))),
+        _ => None,
+    }
+}
+
+enum Move<'a> {
+    One(&'a str, State, Given<'a>),
+    Landed(&'a str, Given<'a>),
+    Shipped(&'a str),
+}
+
+fn git_in(top: &str, args: &[&str]) -> Result<crate::proc::Completed, Fault> {
+    let mut argv = vec!["-C", top];
+    argv.extend(args);
+    crate::proc::run(&crate::programs::GIT, &argv).map_err(Fault::tool)
+}
+
+// spec: lifecycle-kit/SPEC.md §The peer request channel — ancestry by `git merge-base --is-ancestor`,
+// whose 1 is "not contained" and whose every other failure is git's to report
+fn is_ancestor(top: &str, commit: &str, of: &str) -> Result<bool, Fault> {
+    let c = git_in(top, &["merge-base", "--is-ancestor", commit, of])?;
+    match c.code() {
+        Some(0) => Ok(true),
+        Some(1) => Ok(false),
+        _ => Err(Fault::tool(
+            c.failure_report().map_or_else(|| "git merge-base failed".to_string(), |r| format!("git merge-base failed: {}", r)),
+        )),
+    }
+}
+
+fn receiver() -> Result<Option<String>, Fault> {
+    crate::walk::toplevel_opt().map_err(Fault::tool)
+}
+
+// spec: lifecycle-kit/SPEC.md §The peer request channel — a `landed` commit is any revision the
+// receiving tree resolves, written as its full id, and its note a file at that commit; nothing is
+// resolved where no commit is given
+fn landing(given: Given, tree: impl FnOnce() -> Result<Option<String>, Fault>) -> Result<Option<Landing>, Fault> {
+    let Some((rev, note)) = given else { return Ok(None) };
+    let Some(top) = tree()? else {
+        return Err(Fault::refused(format!("not in a git repository, so the commit '{}' resolves to nothing — run it in the receiving tree", rev)));
+    };
+    let commit = crate::since_base::commit_of(&top, rev)?
+        .ok_or_else(|| Fault::refused(format!("'{}' resolves to no commit in {} — give a commit carrying the change", rev, top)))?;
+    if let Some(n) = note {
+        let kind = git_in(&top, &["cat-file", "-t", &format!("{}:{}", commit, n)])?;
+        if kind.stdout().map(|o| String::from_utf8_lossy(o).trim() == "blob") != Some(true) {
+            return Err(Fault::refused(format!(
+                "the install note '{}' names no file at {} — give its path from the repository root",
+                n, commit
+            )));
+        }
+    }
+    Ok(Some(Landing { commit, note: note.map(str::to_string) }))
 }
 
 pub fn reply(args: &[String]) -> Result<String, Fault> {
-    let usage = || Fault::usage(REPLY_USAGE);
     let a: Vec<&str> = args.iter().map(String::as_str).collect();
-    let single = |id: &str, to: State| (Some(id.to_string()), to);
-    let (id, to) = match a.as_slice() {
-        ["--landed", slug] if crate::queue::is_slug(slug) => (None, State::Landed),
-        ["--shipped", tag] if is_tag(tag) => (None, State::Shipped(tag.to_string())),
-        [id, "filed", slug] if crate::queue::is_slug(slug) => single(id, State::Filed(slug.to_string())),
-        [_, "refused", reason] if reason.contains('\t') => {
-            return Err(Fault::usage(
-                "the reason holds a tab, which would split peer-list's row — give one line of prose with no tab",
-            ));
-        }
-        [id, "refused", reason] if !reason.trim().is_empty() && !reason.contains('\n') => {
-            single(id, State::Refused(reason.to_string()))
-        }
-        [id, "landed"] => single(id, State::Landed),
-        _ => return Err(usage()),
+    let tabbed = |what: &str| {
+        Fault::usage(format!(
+            "the {} holds a tab, which would split peer-list's row — give one line of prose with no tab",
+            what
+        ))
     };
+    let prose = |p: &str| !p.trim().is_empty() && !p.contains('\n');
+    let mv = match a.as_slice() {
+        ["--landed", slug, rest @ ..] if crate::queue::is_slug(slug) => given(rest).map(|g| Move::Landed(slug, g)),
+        ["--shipped", r] if is_tag(r) && !r.starts_with('-') => Some(Move::Shipped(r)),
+        [id, "filed", slug] if crate::queue::is_slug(slug) => Some(Move::One(id, State::Filed(slug.to_string()), None)),
+        [_, "refused", reason] if reason.contains('\t') => return Err(tabbed("reason")),
+        [_, "asked", question] if question.contains('\t') => return Err(tabbed("question")),
+        [id, "refused", reason] if prose(reason) => Some(Move::One(id, State::Refused(reason.to_string()), None)),
+        [id, "asked", question] if prose(question) => Some(Move::One(id, State::Asked(question.to_string()), None)),
+        [id, "landed", rest @ ..] => given(rest).map(|g| Move::One(id, State::Landed(None), g)),
+        _ => None,
+    };
+    let Some(mv) = mv else { return Err(Fault::usage(REPLY_USAGE)) };
     // spec: lifecycle-kit/SPEC.md §The peer request channel — an unbound channel holds no request for a
     // bulk form to move, while a targeted move names one and refuses
-    let dir = match id {
-        None => match channel()? {
+    let dir = match mv {
+        Move::One(..) => bound()?,
+        _ => match channel()? {
             Some(dir) => dir,
             None => return Ok(String::new()),
         },
-        Some(_) => bound()?,
     };
-    let all = entries(&dir)?;
-    match (id, a[0]) {
-        (None, "--landed") => bulk(&all, |s| *s == State::Filed(a[1].to_string()), &to),
-        (None, _) => bulk(&all, |s| *s == State::Landed, &to),
-        (Some(id), _) => {
-            let e = all
+    let ch = open(&dir)?;
+    match mv {
+        Move::Landed(slug, g) => {
+            let matched: Vec<&Entry> = ch.entries.iter().filter(|e| e.state == State::Filed(slug.to_string())).collect();
+            if matched.is_empty() {
+                return Ok(String::new());
+            }
+            let to = State::Landed(landing(g, receiver)?);
+            matched.into_iter().map(|e| append(e, &to)).collect()
+        }
+        Move::Shipped(r) => shipped(&ch.entries, r, receiver),
+        Move::One(id, to, g) => {
+            ch.refuse_skipped(id)?;
+            let e = ch
+                .entries
                 .iter()
                 .find(|e| e.request.id == id)
                 .ok_or_else(|| Fault::refused(format!("no request {} is in the channel {}", id, dir.display())))?;
@@ -419,9 +658,55 @@ pub fn reply(args: &[String]) -> Result<String, Fault> {
                     to.wire()
                 )));
             }
+            let to = if let State::Landed(_) = to { State::Landed(landing(g, receiver)?) } else { to };
             append(e, &to)
         }
     }
+}
+
+// spec: lifecycle-kit/SPEC.md §The peer request channel — `--shipped` moves a bare `landed` as before
+// and one carrying a commit only when `<ref>` contains it; `<ref>` is written as given when it is a
+// tag, else as the commit it resolves to, and resolving to none refuses only while a commit needs it
+fn shipped(entries: &[Entry], r: &str, tree: impl FnOnce() -> Result<Option<String>, Fault>) -> Result<String, Fault> {
+    let landed: Vec<&Entry> = entries.iter().filter(|e| matches!(e.state, State::Landed(_))).collect();
+    if landed.is_empty() {
+        return Ok(String::new());
+    }
+    let carrier = landed.iter().find_map(|e| match &e.state {
+        State::Landed(Some(l)) => Some((e.request.id.as_str(), l.commit.as_str())),
+        _ => None,
+    });
+    let top = tree()?;
+    let target = match &top {
+        Some(top) => crate::since_base::commit_of(top, r)?,
+        None => None,
+    };
+    let tag = match &top {
+        Some(top) => git_in(top, &["rev-parse", "--verify", "--quiet", &format!("refs/tags/{}", r)])?.stdout().is_some(),
+        None => false,
+    };
+    let written = match (&target, tag) {
+        (Some(c), false) => c.clone(),
+        _ => r.to_string(),
+    };
+    if let (Some((id, commit)), None) = (carrier, &target) {
+        return Err(Fault::refused(format!(
+            "'{}' resolves to no commit in the receiving tree, and request {} landed at {} — give the release's tag or commit",
+            r, id, commit
+        )));
+    }
+    let mut moving = Vec::new();
+    for e in landed {
+        let contained = match (&e.state, &top, &target) {
+            (State::Landed(Some(l)), Some(top), Some(t)) => is_ancestor(top, &l.commit, t)?,
+            _ => true,
+        };
+        if contained {
+            moving.push(e);
+        }
+    }
+    let to = State::Shipped(written);
+    moving.into_iter().map(|e| append(e, &to)).collect()
 }
 
 fn version(v: &str) -> Option<(u64, u64, u64)> {
@@ -441,30 +726,93 @@ fn unadopted(tag: &str, stamp: &str) -> Option<String> {
     }
 }
 
-fn notices(entries: &[Entry], peer: &str, stamp: &str) -> String {
-    entries
-        .iter()
-        .filter(|e| e.request.from == peer)
-        .filter_map(|e| match &e.state {
-            State::Shipped(tag) => unadopted(tag, stamp).map(|shown| {
-                format!(
-                    "peer request {} shipped in {}, not in this binary ({}): {}\n",
-                    e.request.id, tag, shown, e.request.need
-                )
-            }),
-            _ => None,
-        })
-        .collect()
+// spec: lifecycle-kit/SPEC.md §The peer request channel — what a shipped ref is compared against: the
+// running binary's stamp, or with `--repo` the peer's checkout of the receiver's product by ancestry
+enum Against {
+    Binary(String),
+    Checkout { dir: String, top: String, head: Option<String> },
+}
+
+impl Against {
+    fn unadopted(&self, r: &str) -> Result<Option<String>, Fault> {
+        match self {
+            Against::Binary(stamp) => {
+                let shown = if is_commit(r) { Some("unknown".to_string()) } else { unadopted(r, stamp) };
+                Ok(shown.map(|s| format!("this binary ({})", s)))
+            }
+            Against::Checkout { dir, top, head } => {
+                let resolved = match head {
+                    Some(h) => crate::since_base::commit_of(top, r)?.map(|c| (c, h)),
+                    None => None,
+                };
+                match resolved {
+                    Some((c, h)) => Ok((!is_ancestor(top, &c, h)?).then(|| format!("{} ({})", dir, h))),
+                    None => Ok(Some(format!("{} (unknown)", dir))),
+                }
+            }
+        }
+    }
+
+    fn checkout(dir: &str) -> Result<Against, Fault> {
+        let none = || Fault::refused(format!("--repo '{}' is no git repository — name your checkout of the receiver's product", dir));
+        if !Path::new(dir).is_dir() {
+            return Err(none());
+        }
+        let top = crate::walk::toplevel_in_opt(dir)
+            .map_err(|e| Fault::tool(format!("--repo '{}' is a directory git refuses: {}", dir, e)))?
+            .ok_or_else(none)?;
+        let head = crate::since_base::commit_of(&top, "HEAD")?;
+        Ok(Against::Checkout { dir: dir.to_string(), top, head })
+    }
+}
+
+// spec: lifecycle-kit/SPEC.md §The peer request channel — an `asked` request is answered while the
+// follow-ups naming it are at least as many as its `asked` lines
+fn notices(entries: &[Entry], peer: &str, against: impl Fn(&str) -> Result<Option<String>, Fault>) -> Result<String, Fault> {
+    let mut out = String::new();
+    for e in entries.iter().filter(|e| e.request.from == peer) {
+        match &e.state {
+            State::Shipped(r) => {
+                if let Some(at) = against(r)? {
+                    let note = e.note.as_ref().map(|n| format!(", install note {}", n)).unwrap_or_default();
+                    out.push_str(&format!(
+                        "peer request {} shipped in {}, not in {}{}: {}\n",
+                        e.request.id, r, at, note, e.request.need
+                    ));
+                }
+            }
+            State::Asked(q) => {
+                let answers = entries
+                    .iter()
+                    .filter(|f| f.request.from == peer && f.request.re.as_deref() == Some(e.request.id.as_str()))
+                    .count();
+                if answers < e.asked {
+                    out.push_str(&format!("peer request {} asked: {}\n", e.request.id, q));
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(out)
 }
 
 pub fn ready(args: &[String]) -> Result<String, Fault> {
-    let [peer] = args else { return Err(Fault::usage(READY_USAGE)) };
+    let a: Vec<&str> = args.iter().map(String::as_str).collect();
+    let (peer, repo) = match a[..] {
+        [peer] => (peer, None),
+        [peer, "--repo", dir] if !dir.is_empty() => (peer, Some(dir)),
+        _ => return Err(Fault::usage(READY_USAGE)),
+    };
     if !crate::queue::is_slug(peer) {
         return Err(Fault::usage(format!("the peer '{}' is outside [a-z0-9][a-z0-9-]*\n{}", peer, READY_USAGE)));
     }
     stand_free()?;
+    let against = match repo {
+        Some(dir) => Against::checkout(dir)?,
+        None => Against::Binary(env!("CHECKWRIGHT_RELEASE").to_string()),
+    };
     let Some(dir) = channel()? else { return Ok(String::new()) };
-    Ok(notices(&entries(&dir)?, peer, env!("CHECKWRIGHT_RELEASE")))
+    notices(&open(&dir)?.entries, peer, |r| against.unadopted(r))
 }
 
 #[cfg(test)]
@@ -478,9 +826,30 @@ mod tests {
     }
 
     fn filed(peer: &str, at: &str, body: &str) -> (String, Vec<u8>) {
-        let id = id_of(&at[..10], &request_bytes(peer, at, "", body));
-        let bytes = request_bytes(peer, at, &id, body);
+        filed_re(peer, at, None, body)
+    }
+
+    fn filed_re(peer: &str, at: &str, re: Option<&str>, body: &str) -> (String, Vec<u8>) {
+        let id = id_of(&at[..10], &request_bytes(peer, at, "", re, body));
+        let bytes = request_bytes(peer, at, &id, re, body);
         (id, bytes)
+    }
+
+    const C40: &str = "0123456789abcdef0123456789abcdef01234567";
+
+    fn landed(note: Option<&str>) -> State {
+        State::Landed(Some(Landing { commit: C40.into(), note: note.map(String::from) }))
+    }
+
+    fn entry(id: &str, bytes: &[u8], state: State) -> Entry {
+        Entry { request: parse_request(id, bytes).unwrap(), date: "2026-11-30".into(), state, note: None, asked: 0, reply: PathBuf::new() }
+    }
+
+    fn channel_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("cw-peer-{}-{}", name, std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
     }
 
     // spec: lifecycle-kit/SPEC.md §The peer request channel — the four sections in order, none blank,
@@ -524,10 +893,26 @@ mod tests {
         let f = || State::Filed("a".into());
         let x = || State::Refused("no".into());
         let s = || State::Shipped("v1.0.0".into());
-        for (from, to) in [(State::Received, f()), (State::Received, x()), (f(), f()), (f(), State::Landed), (State::Landed, s())] {
+        let q = || State::Asked("which path?".into());
+        let l = || State::Landed(None);
+        let legal_moves = [
+            (State::Received, f()),
+            (State::Received, x()),
+            (State::Received, q()),
+            (f(), f()),
+            (f(), q()),
+            (f(), l()),
+            (f(), landed(Some("NOTE.md"))),
+            (q(), f()),
+            (q(), x()),
+            (q(), q()),
+            (l(), s()),
+            (landed(None), s()),
+        ];
+        for (from, to) in legal_moves {
             assert!(legal(&from, &to), "{:?} -> {:?} was refused", from, to);
         }
-        for (from, to) in [(State::Received, State::Landed), (x(), f()), (s(), s()), (State::Landed, f()), (f(), s())] {
+        for (from, to) in [(State::Received, l()), (x(), f()), (s(), s()), (l(), f()), (f(), s()), (l(), q()), (q(), l()), (x(), q())] {
             assert!(!legal(&from, &to), "{:?} -> {:?} was admitted", from, to);
         }
     }
@@ -537,8 +922,8 @@ mod tests {
     #[test]
     fn a_reply_reads_its_last_line() {
         let text = format!("{}\n2026-11-24 filed a-slug\n2026-11-25 landed\n", REPLY_HEAD);
-        assert_eq!(parse_reply(&text), Ok(Some(("2026-11-25".into(), State::Landed))));
-        assert_eq!(parse_reply(&format!("{}\n", REPLY_HEAD)), Ok(None));
+        assert_eq!(parse_reply(&text).map(|r| r.last), Ok(Some(("2026-11-25".into(), State::Landed(None)))));
+        assert_eq!(parse_reply(&format!("{}\n", REPLY_HEAD)), Ok(Reply::default()));
         assert!(parse_reply("2026-11-24 landed\n").is_err());
         assert!(parse_reply(&format!("{}\n2026-11-24 received\n", REPLY_HEAD)).is_err());
         assert!(parse_reply(&format!("{}\n2026-11-24 filed Bad_Slug\n", REPLY_HEAD)).is_err());
@@ -561,19 +946,15 @@ mod tests {
     #[test]
     fn the_row_and_the_notice_carry_their_fields() {
         let (id, bytes) = filed("peer-a", "2026-11-24T10:20:30Z", BODY);
-        let e = |state: State| Entry {
-            request: parse_request(&id, &bytes).unwrap(),
-            date: "2026-11-30".into(),
-            state,
-            reply: PathBuf::new(),
-        };
-        assert_eq!(row(&e(State::Landed)), format!("{}\tpeer-a\t2026-11-30\tlanded\tthe gate refuses a path\n", id));
+        let e = |state: State| entry(&id, &bytes, state);
+        assert_eq!(row(&e(State::Landed(None))), format!("{}\tpeer-a\t2026-11-30\tlanded\tthe gate refuses a path\t-\n", id));
         let shipped = [e(State::Shipped("v9.0.0".into()))];
+        let binary = Against::Binary("0.36.0".into());
         assert_eq!(
-            notices(&shipped, "peer-a", "0.36.0"),
-            format!("peer request {} shipped in v9.0.0, not in this binary (0.36.0): the gate refuses a path\n", id)
+            notices(&shipped, "peer-a", |r| binary.unadopted(r)),
+            Ok(format!("peer request {} shipped in v9.0.0, not in this binary (0.36.0): the gate refuses a path\n", id))
         );
-        assert_eq!(notices(&shipped, "peer-b", "0.36.0"), "");
+        assert_eq!(notices(&shipped, "peer-b", |r| binary.unadopted(r)), Ok(String::new()));
     }
 
     // spec: lifecycle-kit/SPEC.md §The peer request channel — arity and shape misuse is a usage
@@ -589,6 +970,13 @@ mod tests {
         for a in [&[][..], &["r1", "filed"][..], &["r1", "refused", ""][..], &["--landed"][..], &["--shipped", "a b"][..], &["r1", "shipped", "v1"][..]] {
             assert_eq!(reply(&argv(a)), Err(Fault::usage(REPLY_USAGE)), "{:?}", a);
         }
+        for a in [&["r1", "landed", "a", "b", "c"][..], &["--landed", "s", "-x"][..], &["r1", "asked", ""][..], &["r1", "landed", "c", "a note"][..]] {
+            assert_eq!(reply(&argv(a)), Err(Fault::usage(REPLY_USAGE)), "{:?}", a);
+        }
+        for a in [&["peer-a", "--repo"][..], &["peer-a", "--re", "x"][..], &["peer-a", "--repo", ""][..]] {
+            assert!(ready(&argv(a)).is_err(), "{:?}", a);
+        }
+        assert_eq!(file(&argv(&["peer-a", "--re", "x"])).map_err(|f| f.status()), Err(2));
     }
 
     // spec: lifecycle-kit/SPEC.md §The peer request channel — a filing time with a multibyte character
@@ -708,5 +1096,244 @@ mod tests {
         assert_eq!(fence("``"), None);
         let text = BODY.replace("run it\n", "~~~\n```\n## inside\n~~~\n");
         assert!(sections(&lines(&text)).is_ok());
+    }
+
+    // spec: lifecycle-kit/SPEC.md §The peer request channel — `v2` is a superset: a `v1` request and
+    // reply read as written, a `re:` line stands under `v2` only, and the writers stamp `v2` only on a
+    // request carrying one
+    #[test]
+    fn a_v1_file_reads_under_v2_and_a_re_line_needs_v2() {
+        let (id, bytes) = filed("peer-a", "2026-11-24T10:20:30Z", BODY);
+        assert!(bytes.starts_with(b"# peer-request v1\n"), "a plain request was not filed v1");
+        assert_eq!(parse_request(&id, &bytes).map(|r| r.re), Ok(None));
+        let (fid, fbytes) = filed_re("peer-a", "2026-11-25T10:20:30Z", Some(&id), BODY);
+        assert!(fbytes.starts_with(b"# peer-request v2\n"), "a --re request was not filed v2");
+        assert_eq!(parse_request(&fid, &fbytes).map(|r| r.re), Ok(Some(id.clone())));
+        let downgraded = String::from_utf8(fbytes).unwrap().replacen("# peer-request v2", "# peer-request v1", 1);
+        let blank = downgraded.replacen(&format!("id: {}", fid), "id: ", 1);
+        let rid = id_of("2026-11-25", blank.as_bytes());
+        let under_v1 = downgraded.replacen(&fid, &rid, 1);
+        assert!(parse_request(&rid, under_v1.as_bytes()).unwrap_err().contains("a `re:` line stands under"));
+        let v1 = format!("{}\n2026-11-24 filed a-slug\n", REPLY_HEAD);
+        assert_eq!(parse_reply(&v1).map(|r| r.last), Ok(Some(("2026-11-24".into(), State::Filed("a-slug".into())))));
+        let v2_moves = format!("{}\n2026-11-24 filed a-slug\n2026-11-25 landed {} NOTE.md\n", REPLY_HEAD, C40);
+        let read = parse_reply(&v2_moves).unwrap();
+        assert_eq!((read.last.map(|l| l.1), read.note), (Some(landed(Some("NOTE.md"))), Some("NOTE.md".into())));
+        let asked = format!("{}\n2026-11-24 asked which path?\n2026-11-25 asked and the other?\n", REPLY_HEAD_V2);
+        assert_eq!(parse_reply(&asked).map(|r| r.asked), Ok(2));
+    }
+
+    // spec: lifecycle-kit/SPEC.md §The peer request channel — a header is `v<N>`, `<N>` from 1 with no
+    // leading zero, and anything else is malformed
+    #[test]
+    fn a_header_names_its_version_or_is_malformed() {
+        assert_eq!(header_version(REQUEST_HEAD, REQUEST_KIND), Ok(1));
+        assert_eq!(header_version(REPLY_HEAD_V2, REPLY_KIND), Ok(2));
+        assert_eq!(header_version("# peer-request v3", REQUEST_KIND), Ok(3));
+        for bad in ["# peer-request v0", "# peer-request vx", "# peer-request v01", "# peer-request v", "# peer-reply v1"] {
+            assert!(header_version(bad, REQUEST_KIND).is_err(), "{} was admitted", bad);
+        }
+    }
+
+    // spec: lifecycle-kit/SPEC.md §The peer request channel — the first move writes the header, `v2`
+    // only when it is `asked`, and a later `v2` move appends under the header the reply already has
+    #[test]
+    fn the_first_move_picks_the_reply_header() {
+        let dir = channel_dir("heads");
+        let (id, bytes) = filed("peer-a", "2026-11-24T10:20:30Z", BODY);
+        let at = |name: &str, state: State| Entry { reply: dir.join(name), ..entry(&id, &bytes, state) };
+        append(&at("filed.reply", State::Received), &State::Filed("a-slug".into())).unwrap();
+        append(&at("filed.reply", State::Filed("a-slug".into())), &landed(None)).unwrap();
+        append(&at("asked.reply", State::Received), &State::Asked("which path?".into())).unwrap();
+        let filed = std::fs::read_to_string(dir.join("filed.reply")).unwrap();
+        let asked = std::fs::read_to_string(dir.join("asked.reply")).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(filed.starts_with("# peer-reply v1\n") && filed.lines().nth(2).unwrap().ends_with(&format!(" landed {}", C40)), "{}", filed);
+        assert_eq!(parse_reply(&filed).map(|r| r.last.map(|l| l.1)), Ok(Some(landed(None))));
+        assert!(asked.starts_with("# peer-reply v2\n"), "{}", asked);
+    }
+
+    // spec: lifecycle-kit/SPEC.md §The peer request channel — a token of 40 or 64 lowercase hex digits
+    // is a commit id, and any other token a tag
+    #[test]
+    fn a_commit_id_is_told_from_a_tag_by_shape() {
+        assert!(is_commit(C40));
+        assert!(is_commit(&format!("{}{}", C40, &C40[..24])));
+        assert!(!is_commit(&C40[..39]), "39 digits read as a commit");
+        assert!(!is_commit(&C40.to_uppercase()), "upper case read as a commit");
+        assert!(!is_commit("v1.2.3"));
+        assert_eq!(Against::Binary("0.36.0".into()).unadopted(C40), Ok(Some("this binary (unknown)".into())));
+        assert_eq!(State::parse(&format!("landed {} a note", C40)), None, "a note with a space was admitted");
+        assert_eq!(State::parse("landed main"), None, "a landed operand that is no full commit id was admitted");
+    }
+
+    // spec: lifecycle-kit/SPEC.md §The peer request channel — the list's sixth column is the id a
+    // `re:` line names, else `-`, and an asked question prints until its follow-ups match its asks
+    #[test]
+    fn the_re_column_and_the_asked_notice() {
+        let (id, bytes) = filed("peer-a", "2026-11-24T10:20:30Z", BODY);
+        let (fid, fbytes) = filed_re("peer-a", "2026-11-25T10:20:30Z", Some(&id), BODY);
+        assert!(row(&entry(&fid, &fbytes, State::Received)).ends_with(&format!("\tthe gate refuses a path\t{}\n", id)));
+        let asked = Entry { asked: 2, ..entry(&id, &bytes, State::Asked("which path?".into())) };
+        let follow = entry(&fid, &fbytes, State::Received);
+        let binary = Against::Binary("0.36.0".into());
+        let both = [asked, follow];
+        assert_eq!(notices(&both, "peer-a", |r| binary.unadopted(r)), Ok(format!("peer request {} asked: which path?\n", id)));
+        let [mut asked, follow] = both;
+        asked.asked = 1;
+        assert_eq!(notices(&[asked, follow], "peer-a", |r| binary.unadopted(r)), Ok(String::new()));
+        let shipped = Entry { note: Some("NOTE.md".into()), ..entry(&id, &bytes, State::Shipped("v9.0.0".into())) };
+        assert_eq!(
+            notices(&[shipped], "peer-a", |r| binary.unadopted(r)),
+            Ok(format!("peer request {} shipped in v9.0.0, not in this binary (0.36.0), install note NOTE.md: the gate refuses a path\n", id))
+        );
+    }
+
+    fn repo(name: &str) -> (PathBuf, String, String) {
+        let dir = channel_dir(name);
+        let top = dir.display().to_string();
+        let git = |args: &[&str]| {
+            let mut all = vec!["-C", top.as_str(), "-c", "user.name=t", "-c", "user.email=t@e.test", "-c", "commit.gpgsign=false"];
+            all.extend_from_slice(args);
+            let c = crate::proc::run(&crate::programs::GIT, &all).expect("git spawns");
+            String::from_utf8_lossy(c.stdout().expect("git failed")).trim().to_string()
+        };
+        git(&["init", "-q"]);
+        std::fs::write(dir.join("NOTE.md"), format!("install {}\n", name)).unwrap();
+        git(&["add", "NOTE.md"]);
+        git(&["commit", "-q", "-m", "first"]);
+        let first = git(&["rev-parse", "HEAD"]);
+        git(&["commit", "-q", "--allow-empty", "-m", "second"]);
+        git(&["tag", "v1.0.0"]);
+        let second = git(&["rev-parse", "HEAD"]);
+        (dir, first, second)
+    }
+
+    // spec: lifecycle-kit/SPEC.md §The peer request channel — a landed commit resolves to its full id,
+    // a note must be a file at it, nothing resolves where no commit is given, and `--shipped` moves a
+    // landed commit only when the ref contains it, writing a tag as given and any other ref as its commit
+    #[test]
+    fn landed_commits_resolve_and_ship_by_ancestry() {
+        let (dir, first, second) = repo("landed");
+        let top = || Ok(Some(dir.display().to_string()));
+        let full = landing(Some(("HEAD~1", Some("NOTE.md"))), top);
+        let bare = landing(None, || panic!("a bare landed resolved a tree"));
+        let bad_note = landing(Some(("HEAD", Some("NOPE.md"))), top);
+        let bad_rev = landing(Some(("no-such-rev", None)), top);
+        let no_tree = landing(Some(("HEAD", None)), || Ok(None));
+        let (id, bytes) = filed("peer-a", "2026-11-24T10:20:30Z", BODY);
+        let (id2, bytes2) = filed("peer-a", "2026-11-24T10:20:31Z", BODY);
+        let ch = channel_dir("landed-ch");
+        let at = |id: &str, bytes: &[u8], commit: &str| Entry {
+            reply: ch.join(format!("{}.reply", id)),
+            ..entry(id, bytes, State::Landed(Some(Landing { commit: commit.into(), note: None })))
+        };
+        let newer = channel_dir("landed-newer");
+        let (dir2, _, later) = repo("landed-later");
+        let fetched = crate::proc::run(&crate::programs::GIT, &["-C", &dir.display().to_string(), "fetch", "-q", &dir2.display().to_string(), "HEAD"]);
+        let by_tag = shipped(&[at(&id, &bytes, &first), at(&id2, &bytes2, &later)], "v1.0.0", top);
+        let by_head = shipped(&[at(&id2, &bytes2, &second)], "HEAD", top);
+        let unresolved = shipped(&[at(&id, &bytes, &first)], "v9.9.9", top);
+        let bare_only = shipped(&[Entry { reply: newer.join("b.reply"), ..entry(&id, &bytes, State::Landed(None)) }], "v9.9.9", || Ok(None));
+        for d in [&dir, &ch, &newer, &dir2] {
+            let _ = std::fs::remove_dir_all(d);
+        }
+        assert!(fetched.is_ok());
+        assert_eq!(full, Ok(Some(Landing { commit: first.clone(), note: Some("NOTE.md".into()) })));
+        assert_eq!(bare, Ok(None));
+        for (name, r) in [("bad note", bad_note), ("bad rev", bad_rev), ("no tree", no_tree)] {
+            assert_eq!(r.map_err(|f| f.status()), Err(2), "{}", name);
+        }
+        assert_eq!(by_tag, Ok(format!("{} shipped v1.0.0\n", id)), "the release lacked one commit and must leave it landed");
+        assert_eq!(by_head, Ok(format!("{} shipped {}\n", id2, second)));
+        assert_eq!(unresolved.map_err(|f| f.status()), Err(2));
+        assert_eq!(bare_only, Ok(format!("{} shipped v9.9.9\n", id)));
+    }
+
+    // spec: lifecycle-kit/SPEC.md §The peer request channel — with `--repo` a ref is adopted when it
+    // resolves to an ancestor of the checkout's head, and one that does not resolve reads `unknown`
+    #[test]
+    fn a_named_checkout_compares_by_ancestry() {
+        let (dir, first, second) = repo("checkout");
+        let _env = crate::knobenv::lock();
+        let against = Against::checkout(&dir.display().to_string());
+        let missing = Against::checkout(&dir.join("absent").display().to_string()).err().map(|f| f.status());
+        let plain = channel_dir("checkout-plain");
+        let not_repo = Against::checkout(&plain.display().to_string()).err().map(|f| f.status());
+        let shown = |r: &str| against.as_ref().unwrap().unadopted(r);
+        let (adopted, tag, unknown) = (shown(&first), shown("v1.0.0"), shown(&C40.replace('0', "f")));
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&plain);
+        assert_eq!((adopted, tag), (Ok(None), Ok(None)), "an ancestor of {} printed", second);
+        assert_eq!(unknown, Ok(Some(format!("{} (unknown)", dir.display()))));
+        assert_eq!((missing, not_repo), (Some(2), Some(2)));
+    }
+
+    // spec: lifecycle-kit/SPEC.md §The peer request channel — a file above the reader's version is
+    // skipped and named, every other file still read, a targeted move on it refused, and a malformed
+    // header or a known version's broken body still refused
+    #[test]
+    fn a_newer_file_is_skipped_and_named() {
+        let dir = channel_dir("skip");
+        let (id, bytes) = filed("peer-a", "2026-11-24T10:20:30Z", BODY);
+        let (id3, bytes3) = filed("peer-a", "2026-11-24T10:20:31Z", BODY);
+        let (idr, bytesr) = filed("peer-a", "2026-11-24T10:20:32Z", BODY);
+        std::fs::write(dir.join(format!("{}.md", id)), &bytes).unwrap();
+        let v3 = String::from_utf8(bytes3).unwrap().replacen("v1", "v3", 1) + "## a v3 section\n";
+        std::fs::write(dir.join(format!("{}.md", id3)), v3).unwrap();
+        std::fs::write(dir.join(format!("{}.md", idr)), &bytesr).unwrap();
+        std::fs::write(dir.join(format!("{}.reply", idr)), "# peer-reply v3\n2026-11-24 pondered\n").unwrap();
+        let read = scan(&dir);
+        let env = crate::knobenv::lock();
+        env.set(KNOB, &dir.display().to_string());
+        let targeted = reply(&[id3.clone(), "filed".into(), "a-slug".into()]);
+        let answered = file_with(&["peer-a".into(), "--re".into(), idr.clone()], || Ok(BODY.as_bytes().to_vec()), utc_now);
+        env.remove(KNOB);
+        let mut headers = Vec::new();
+        for head in ["# peer-request v0", "# peer-request vx"] {
+            std::fs::write(dir.join(format!("{}.md", id3)), format!("{}\nrest\n", head)).unwrap();
+            headers.push(scan(&dir).err().map(|f| f.status()));
+        }
+        let (bid, bbytes) = filed_re("peer-a", "2026-11-24T10:20:33Z", Some(&id), &BODY.replace("## repro", "## wanted"));
+        std::fs::remove_file(dir.join(format!("{}.md", id3))).unwrap();
+        std::fs::write(dir.join(format!("{}.md", bid)), bbytes).unwrap();
+        let broken = scan(&dir).err().map(|f| f.status());
+        let _ = std::fs::remove_dir_all(&dir);
+        let read = read.expect("a newer file stopped the channel");
+        assert_eq!(read.entries.iter().map(|e| e.request.id.clone()).collect::<Vec<_>>(), vec![id]);
+        let mut lines: Vec<String> = read.skipped.iter().map(Skip::line).collect();
+        let mut want = vec![format!("{}.md: v3, this reader reads up to v2", id3), format!("{}.reply: v3, this reader reads up to v2", idr)];
+        lines.sort();
+        want.sort();
+        assert_eq!(lines, want);
+        for (name, r) in [("targeted", targeted), ("--re", answered)] {
+            let f = r.expect_err(name);
+            assert!(f.status() == 2 && f.message.contains("v3, this reader reads up to v2"), "{}: {}", name, f.message);
+        }
+        assert_eq!(headers, vec![Some(3), Some(3)]);
+        assert_eq!(broken, Some(3));
+    }
+
+    // spec: lifecycle-kit/SPEC.md §The peer request channel — `--re` names a request the same peer
+    // filed, and the follow-up is filed `v2` with the `re:` line
+    #[test]
+    fn a_follow_up_names_its_own_peers_request() {
+        let dir = channel_dir("re");
+        let env = crate::knobenv::lock();
+        env.set(KNOB, &dir.display().to_string());
+        let body = || Ok(BODY.as_bytes().to_vec());
+        let first = file_with(&["peer-a".into()], body, || "2026-11-24T10:20:30Z".into()).unwrap();
+        let first = first.trim().to_string();
+        let other = file_with(&["peer-b".into(), "--re".into(), first.clone()], body, utc_now);
+        let absent = file_with(&["peer-a".into(), "--re".into(), "r20261124-00000000".into()], body, utc_now);
+        let follow = file_with(&["peer-a".into(), "--re".into(), first.clone()], body, || "2026-11-25T10:20:30Z".into());
+        env.remove(KNOB);
+        let follow = follow.expect("the follow-up was refused");
+        let text = std::fs::read_to_string(dir.join(format!("{}.md", follow.trim())));
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(other.map_err(|f| f.status()), Err(2));
+        assert_eq!(absent.map_err(|f| f.status()), Err(2));
+        let text = text.unwrap();
+        assert!(text.starts_with("# peer-request v2\n") && text.contains(&format!("\nre: {}\n", first)), "{}", text);
     }
 }

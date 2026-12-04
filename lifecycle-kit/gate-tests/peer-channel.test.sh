@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec: lifecycle-kit/SPEC.md §The peer request channel — the four arms end-to-end over a scratch channel outside any repository: a request files from a non-git directory and lists as received, every legal move lands and an illegal one is refused leaving the reply byte-identical, both bulk forms move their matches and a bulk form matching none prints nothing, the ready notice prints a later release and stays silent on an earlier one, a malformed body, a tab in the need line, an edited request and a multibyte filing time are input errors at exit 3, a tab in a refused reason, a relative channel, a missing one and one inside a work tree are refused at exit 2, a same-second refiling is a collision at exit 2 with the id alone on stdout and every other refusal prints nothing there, an unset channel reads as nothing, moves nothing in bulk and refuses a filing or a targeted move, and with no repository a stray scripts/ knob file configures neither peer arm
+# spec: lifecycle-kit/SPEC.md §The peer request channel — the four arms end-to-end over a scratch channel outside any repository: a request files from a non-git directory and lists as received, every legal move lands and an illegal one is refused leaving the reply byte-identical, both bulk forms move their matches and a bulk form matching none prints nothing, the ready notice prints a later release and stays silent on an earlier one, a malformed body, a tab in the need line, an edited request and a multibyte filing time are input errors at exit 3, a tab in a refused reason, a relative channel, a missing one and one inside a work tree are refused at exit 2, a same-second refiling is a collision at exit 2 with the id alone on stdout and every other refusal prints nothing there, an unset channel reads as nothing, moves nothing in bulk and refuses a filing or a targeted move, and with no repository a stray scripts/ knob file configures neither peer arm; under `v2` a plain request and a reply that never asks stay `v1`, a follow-up is filed `v2` naming its own peer's request and refused naming another's, the asked notice prints until a follow-up answers it, a bare landed records no commit, a landed commit resolves in the receiving repository and a note or commit that does not is refused, `--shipped` moves a landed commit only when the ref contains it and writes a ref that is no tag as its commit, `--repo` compares by ancestry, reads `unknown` before the fetch and refuses a directory that is no repository, the install note prints, and a newer-version request is skipped with one stderr line while the others list at exit 0
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
 
@@ -27,7 +27,7 @@ id="$(printf '%s' "$BODY" | arm "$CH" --emit-peer-file peer-a)"; rc=$?
 [[ -z "$(find "$CH" -name '*.tmp')" ]] || note file-tmp "the temporary file was left behind"
 row="$(arm "$CH" --emit-peer-list)"; rc=$?
 day="${id:1:4}-${id:5:2}-${id:7:2}"
-[[ "$rc" -eq 0 && "$row" == "$id"$'\tpeer-a\t'"$day"$'\treceived\tthe gate refuses a path' ]] \
+[[ "$rc" -eq 0 && "$row" == "$id"$'\tpeer-a\t'"$day"$'\treceived\tthe gate refuses a path\t-' ]] \
     || note list-received "the row is not the received request (exit $rc): $row"
 
 # --- an illegal move is refused, naming the request, and the reply is untouched ---
@@ -174,6 +174,97 @@ out="$( ( cd "$FREE" && gate_env LIFECYCLE_KIT_KNOB_FILE=scripts/lifecycle-confi
     || note relative-locator "a relative locator was not refused by name ($rc): $out"
 out="$( ( cd "$FREE" && gate_env LIFECYCLE_KIT_KNOB_FILE="$FREE/scripts/lifecycle-config.knobs" && gate_arm_run --emit-peer-ready peer-a 2>&1 ) )"; rc=$?
 [[ "$rc" -eq 0 && "$out" == *"peer request $id shipped"* ]] || note absolute-locator "an absolute locator was not honored ($rc): $out"
+
+# --- v2: a follow-up answers an asked request of its own peer, and the asked notice prints until it does ---
+C2="$SANDBOX/channel2"
+mkdir -p "$C2"
+ida="$(printf '%s' "${BODY/the gate refuses a path/an unclear ask}" | arm "$C2" --emit-peer-file peer-d)"
+[[ "$(head -n 1 "$C2/$ida.md")" == "# peer-request v1" ]] || note plain-head "a request with no re: line was not filed v1"
+out="$(arm "$C2" --emit-peer-reply "$ida" asked "which path?")"; rc=$?
+[[ "$rc" -eq 0 && "$out" == "$ida asked which path?" ]] || note asked "got $rc -- $out"
+[[ "$(head -n 1 "$C2/$ida.reply" 2>/dev/null)" == "# peer-reply v2" ]] || note asked-head "the reply asked opens is not v2"
+out="$(arm "$C2" --emit-peer-ready peer-d)"; rc=$?
+[[ "$rc" -eq 0 && "$out" == "peer request $ida asked: which path?" ]] || note asked-notice "got $rc -- $out"
+n="$(find "$C2" -name '*.md' | wc -l)"
+out="$(printf '%s' "$BODY" | arm "$C2" --emit-peer-file peer-a --re "$ida")"; rc=$?
+[[ "$rc" -eq 2 && "$(find "$C2" -name '*.md' | wc -l)" -eq "$n" ]] || note re-other "a follow-up to another peer's request was filed ($rc): $out"
+idf="$(printf '%s' "${BODY/the gate refuses a path/the answer}" | arm "$C2" --emit-peer-file peer-d --re "$ida")"; rc=$?
+[[ "$rc" -eq 0 && "$(head -n 1 "$C2/$idf.md")" == "# peer-request v2" && "$(head -n 5 "$C2/$idf.md" | tail -n 1)" == "re: $ida" ]] \
+    || note re-file "the follow-up is not a v2 request naming $ida ($rc): $idf"
+out="$(arm "$C2" --emit-peer-ready peer-d)"; rc=$?
+[[ "$rc" -eq 0 && -z "$out" ]] || note asked-answered "an answered question still printed ($rc): $out"
+out="$(arm "$C2" --emit-peer-list)"
+[[ "$out" == *"$idf"$'\tpeer-d\t'*$'\treceived\tthe answer\t'"$ida"* && "$out" == *$'\tan unclear ask\t-'* ]] \
+    || note re-column "the sixth column does not name the answered request: $out"
+
+# --- v2: landed commits over a scratch receiver, shipped by ancestry, adopted in a peer checkout ---
+RECV="$SANDBOX/recv"
+PEER="$SANDBOX/peer-checkout"
+g() { git -C "$1" -c user.name=t -c user.email=t@e.test -c commit.gpgsign=false "${@:2}"; }
+mkdir -p "$RECV"
+g "$RECV" init -q
+printf 'install it\n' >"$RECV/NOTE.md"
+g "$RECV" add NOTE.md && g "$RECV" commit -q -m first
+c1="$(g "$RECV" rev-parse HEAD)"
+g "$RECV" tag v1.0.0
+git clone -q "$RECV" "$PEER"
+g "$RECV" commit -q --allow-empty -m second
+c2="$(g "$RECV" rev-parse HEAD)"
+recv() {  # $1=channel value  $2..=the arm flag and its argv; runs in the receiving repository
+    local ch="$1"; shift
+    ( cd "$RECV" && gate_env LIFECYCLE_KIT_PEER_CHANNEL="$ch" && gate_arm_run "$@" 2>&1 )
+}
+C3="$SANDBOX/channel3"
+mkdir -p "$C3"
+file3() { printf '%s' "${BODY/the gate refuses a path/$2}" | arm "$C3" --emit-peer-file "$1"; }
+ib="$(file3 peer-e 'a bare ask')"; il="$(file3 peer-e 'a bulk ask')"; i1="$(file3 peer-e 'a first ask')"; i2="$(file3 peer-e 'a second ask')"
+for i in "$ib" "$il" "$i1" "$i2"; do recv "$C3" --emit-peer-reply "$i" filed "s-$i" >/dev/null; done
+out="$(recv "$C3" --emit-peer-reply "$ib" landed)"; rc=$?
+[[ "$rc" -eq 0 && "$out" == "$ib landed" ]] || note bare-landed "got $rc -- $out"
+out="$(recv "$C3" --emit-peer-reply --landed "s-$il")"; rc=$?
+[[ "$rc" -eq 0 && "$out" == "$il landed" ]] || note bare-bulk-landed "got $rc -- $out"
+for i in "$ib" "$il"; do
+    [[ "$(head -n 1 "$C3/$i.reply")" == "# peer-reply v1" && "$(tail -n 1 "$C3/$i.reply")" == *" landed" ]] \
+        || note "bare-reply $i" "a bare landed recorded a commit or left v1: $(cat "$C3/$i.reply")"
+done
+out="$(recv "$C3" --emit-peer-reply "$i1" landed HEAD~1 NOTE.md)"; rc=$?
+[[ "$rc" -eq 0 && "$out" == "$i1 landed $c1 NOTE.md" ]] || note landed-commit "got $rc -- $out"
+[[ "$(head -n 1 "$C3/$i1.reply")" == "# peer-reply v1" ]] || note landed-head "a v2 move rewrote the v1 header"
+out="$(recv "$C3" --emit-peer-reply "$i2" landed HEAD NOPE.md)"; rc=$?
+[[ "$rc" -eq 2 && "$out" == *"NOPE.md"* ]] || note bad-note "got $rc -- $out"
+out="$(recv "$C3" --emit-peer-reply "$i2" landed no-such-rev)"; rc=$?
+[[ "$rc" -eq 2 && "$out" == *"no-such-rev"* ]] || note bad-commit "got $rc -- $out"
+recv "$C3" --emit-peer-reply "$i2" landed "$c2" >/dev/null
+out="$(recv "$C3" --emit-peer-reply --shipped v1.0.0)"; rc=$?
+want="$(printf '%s shipped v1.0.0\n' "$ib" "$il" "$i1" | sort)"
+[[ "$rc" -eq 0 && "$(sort <<<"$out")" == "$want" ]] || note shipped-ancestry "want the bare two and the contained commit, got $rc -- $out"
+[[ "$(tail -n 1 "$C3/$i2.reply")" == *" landed $c2" ]] || note shipped-left "a commit the release lacks moved"
+out="$(arm "$C3" --emit-peer-ready peer-e --repo "$PEER")"; rc=$?
+[[ "$rc" -eq 0 && -z "$out" ]] || note ready-repo-adopted "a release the checkout carries printed ($rc): $out"
+out="$(recv "$C3" --emit-peer-reply --shipped HEAD)"; rc=$?
+[[ "$rc" -eq 0 && "$out" == "$i2 shipped $c2" ]] || note shipped-commit "a ref that is no tag was not written as its commit ($rc): $out"
+out="$(arm "$C3" --emit-peer-ready peer-e --repo "$PEER")"; rc=$?
+[[ "$rc" -eq 0 && "$out" == "peer request $i2 shipped in $c2, not in $PEER (unknown): a second ask" ]] \
+    || note ready-repo-unknown "an unfetched commit did not read unknown ($rc): $out"
+out="$(arm "$C3" --emit-peer-ready peer-e)"; rc=$?
+[[ "$rc" -eq 0 && "$out" == *"peer request $i2 shipped in $c2, not in this binary (unknown): a second ask"* ]] \
+    || note ready-binary-commit "a commit-shipped request did not read unknown against the binary ($rc): $out"
+g "$PEER" pull -q 2>/dev/null
+out="$(arm "$C3" --emit-peer-ready peer-e --repo "$PEER")"; rc=$?
+[[ "$rc" -eq 0 && -z "$out" ]] || note ready-repo-pulled "the checkout carries the commit and still printed ($rc): $out"
+out="$(arm "$C3" --emit-peer-ready peer-e --repo "$SANDBOX/free")"; rc=$?
+[[ "$rc" -eq 2 ]] || note ready-repo-none "a --repo that is no repository was not refused ($rc): $out"
+printf '%s\n' "$(date -u +%Y-%m-%d) shipped v999.0.0" >>"$C3/$i1.reply"
+out="$(arm "$C3" --emit-peer-ready peer-e)"; rc=$?
+[[ "$rc" -eq 0 && "$out" == *"peer request $i1 shipped in v999.0.0, not in this binary ("*"), install note NOTE.md: a first ask"* ]] \
+    || note ready-note "the install note did not print ($rc): $out"
+
+# --- a newer-version file is skipped and named on stderr, every other request still read at exit 0 ---
+v3="r20261124-00000003"
+printf '# peer-request v3\nid: %s\nwhatever a later revision writes\n' "$v3" >"$C2/$v3.md"
+( cd "$FREE" && gate_env LIFECYCLE_KIT_PEER_CHANNEL="$C2" && gate_arm_run --emit-peer-list >"$SANDBOX/out" 2>"$SANDBOX/err" ); rc=$?
+[[ "$rc" -eq 0 && "$(cat "$SANDBOX/out")" == *"$ida"* && "$(cat "$SANDBOX/err")" == "$v3.md: v3, this reader reads up to v2" ]] \
+    || note skip "want exit 0, the filed rows and one stderr line, got $rc -- $(cat "$SANDBOX/out") // $(cat "$SANDBOX/err")"
 
 if [[ "$fails" -eq 0 ]]; then echo "peer-channel: all cases passed"; exit 0; fi
 echo "peer-channel: $fails case(s) failed"; exit 1
