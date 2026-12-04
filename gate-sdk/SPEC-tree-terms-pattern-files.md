@@ -25,15 +25,17 @@ A new paragraph follows *Its terms arm*:
 > **`GATE_SDK_TREE_TERMS_PATTERN_FILES` gives the tree scan a pattern source of its own**, such as a list of retired terms. It names ERE pattern files, whitespace-separated, each a path from the repository root, and its default is empty. When it is set non-empty, its files are the scan's pattern set in both modes, in place of the two message-pattern knobs' files, which §check-commit-msg still reads.
 >
 > - Precedence: the positional list outranks the knob, and the knob outranks the shared pair.
-> - Every file it names is required. A missing one is exit 2 and an unreadable one exit 3, the shared required knob's rule.
+> - Every file it names is required. A missing one is exit 2 and an unreadable one exit 3, the shared required knob's rule. A file it names need not be tracked: a retired-terms list is vocabulary, and a list of private terms belongs in `GATE_SDK_DENY_TERMS`.
 > - `GATE_SDK_DENY_TERMS` is still read beside it, as it is beside a positional list.
 > - The files take the grammar the shared pair takes, `# rule:` ids and their attributes included, so a retired-terms list names each retired word under an id of its own.
 >
 > - **Why a separate source.** A retired synonym is vocabulary, not a leak. Folded into the shared pair, it would also refuse every commit message that names the word. And a repository whose leak list bans in commit messages what its tracked text holds could not run the tree scan at all.
 > - **Why the deny terms stay beside it.** A deny-term list holds what may never be tracked, by its own contract (§The deny-term list), so no choice of pattern source drops it.
-> - **The leak ban on the tree as well.** Name the tracked message-pattern file among the knob's files.
+> - **The leak ban on the tree as well.** The knob replaces the shared pair for the tree scan, so the leak ban stops reaching tracked files unless the tracked message-pattern file is named among the knob's files. Name it there to keep both.
+>
+> When the knob is in force, the scan's clean line says so once: `TREE-TERMS: clean (… ; patterns from GATE_SDK_TREE_TERMS_PATTERN_FILES, the shared message patterns not scanned)`, in both modes. The line is the gate's existing verdict line, so no new surface is added. A red record already carries the rule id of the list a hit came from.
 
-The self-exemption sentence in *Two skips* becomes: "a pattern file the gate resolved (the positional list, this knob's files, or the two shared knobs' files, which stay exempt when the knob displaces them)". A pattern list contains what it bans, whichever reader takes it.
+The self-exemption sentence in *Two skips* becomes: "a pattern file the gate resolved, by the branch that supplied the patterns: the positional list alone when one is given; else this knob's files together with the two shared knobs' files, which stay exempt when the knob displaces them; else the two shared knobs' files". A pattern list contains what it bans, whichever reader takes it, and a positional list displacing the shared pair leaves that pair non-exempt, as today. `prepare` reads the shared pair's names with `walk::knob_words`, names only, so none of the shared pair's required-file refusals are raised for a file the knob displaces.
 
 The *armed-by* sentence becomes: "The member declares `# armed-by: content` over the two shared pattern knobs, `GATE_SDK_TREE_TERMS_PATTERN_FILES` and `GATE_SDK_DENY_TERMS`". It gains the honest limit: "`doctor` reads the union, so under the knob a live line in a shared file the scan no longer reads can show the gate armed." `gate-sdk/checks/check-tree-terms.gate`'s `# armed-by:` line gains the knob. The descriptor's `couples=` token is checked by `check-reads-couples` at build, and the knob is added there if that gate asks.
 
@@ -73,7 +75,9 @@ The `door-contributor` comment and the `run-gates.sh` command it labels go. The 
 - the knob naming a missing file is exit 2;
 - the knob's own file, which holds the retired word, is self-exempt;
 - a deny term still reds beside the knob;
-- the positional list outranks the knob.
+- the positional list outranks the knob, and a shared message-pattern file is not exempt in that case;
+- under the knob, the shared message-pattern file is exempt from the scan though it holds the patterns it bans;
+- under the knob, the clean line names the knob and says the shared patterns are not scanned, and without the knob it does not.
 
 The range mode's case joins `commit-msg-range.test.sh`: a commit adding a retired word reds under the knob.
 

@@ -13,31 +13,31 @@ Pairs `personal-exclude-orphan-reap`. A personal install writes its block into t
 
 ## What changes
 
-### (1) A lock-less `uninstall` removes its own block and reaps gone worktrees' blocks {design-bearing} {user-facing: the queue entry's direction, an uninstall with no lock removing its own worktree's block and gone worktrees' blocks reapable}
+### (1) A lock-less `uninstall` removes its own block when nothing is left to keep, and reaps gone worktrees' blocks {design-bearing} {user-facing: the queue entry's direction, an uninstall with no lock removing its own worktree's block when nothing is left to keep and gone worktrees' blocks reapable}
 
 **Not yet applied.** In installer/SPEC.md §uninstall, the manifest precondition becomes:
 
-> - a manifest present with a schema this build knows, else a refusal naming `init`. A personal block with no manifest beside it is the one exception (below);
+> - a manifest present with a schema this build knows, else a refusal naming `init`. A personal block beside no lock is the one exception (below);
 
 A new paragraph follows the placed-hooks paragraph:
 
-> **With no manifest, a personal install's blocks are still this verb's to remove.** The block is a personal install's record of being personal (§The personal install), so it can outlive the manifest. For example, an `uninstall` that kept an edited file leaves the block over that file. If the adopter then deletes the file and the manifest, the block hides a path no record owns. Where no `checkwright.lock` exists and the exclude file holds any worktree's personal block, `uninstall` first holds this worktree's markers to pairing, as the block step does. Then it:
+> **With no lock, a personal install's blocks are still this verb's to remove.** The block is a personal install's record of being personal (§The personal install), so it can outlive the lock. For example, an `uninstall` that kept an edited file leaves the block over that file. If the adopter then deletes the file and the lock, the block hides a path no record owns. Where no `checkwright.lock` exists and the exclude file holds any worktree's personal block, `uninstall` first holds this worktree's markers to pairing, as the block step does. Then it:
 >
-> - removes this worktree's block, since with no manifest no path is recorded to keep;
+> - removes this worktree's block when every path the block lists is absent from the worktree, since nothing is then left to keep. A block with a listed path still present is left in place and named;
 > - drops every keyed block whose worktree git no longer records, with the prune §The personal install describes, and names and leaves a block whose markers do not pair;
-> - prints one `personal:` line for each block it removes, drops or leaves, and exits 0, staging and committing nothing.
+> - prints one `personal:` line for each block it removes, drops or leaves.
 >
-> Where it would remove or drop nothing, the no-manifest refusal stands. That is the case where the only blocks belong to live worktrees other than this one. The run touches the exclude file alone. Without a manifest no hooks directory, update-notice cache or other file is recorded as this installer's, so none is read or removed. `--dry-run` names the blocks it would remove and drop, and writes nothing.
+> Where it removes or drops at least one block it exits 0, staging and committing nothing. Where it removes and drops nothing, the lock-less refusal stands at exit 2, and the `personal:` lines for the blocks it left are printed first. That covers a run where the only blocks belong to live worktrees other than this one, and a run where every block it reached was left. The run touches the exclude file alone. With no lock no hooks directory, update-notice cache or other file is recorded as this installer's, so none is read or removed. The placed hooks stay in place and refuse commits for want of the binary the adopter deleted. Where `core.hooksPath` names the hooks directory, the run prints the line restoring the prior value, as §uninstall's placed-hooks paragraph describes, read from the directory's chain record. `--dry-run` follows the verb's rule: it prints the blocks it would remove, drop and leave, writes nothing and exits 0 where the real run would exit 0, and refuses where the real run would.
 
-The line for this worktree's own block reads `personal: removed this worktree's exclude block from <exclude>, with no checkwright.lock to keep its paths`. The drop and leave lines are the prune's existing lines.
+The line for this worktree's own block reads `personal: removed this worktree's exclude block from <exclude>`. The line for one left because a listed path remains reads `personal: left this worktree's exclude block in <exclude>: <path> still exists`. The drop and leave lines for other blocks are the prune's existing lines.
 
-`native/src/installer/personal.rs` splits `prune` into a read-only planner, which `--dry-run` prints, and the removal. `native/src/installer/uninstall.rs` takes the branch before its no-lock refusal.
+`native/src/installer/personal.rs` splits `prune` into a read-only planner, which `--dry-run` prints, and the removal. `native/src/installer/uninstall.rs` takes the branch before its lock-less refusal.
 
 ### (2) §The personal install names the second reaper {mechanical}
 
 **Not yet applied.** In installer/SPEC.md §The personal install, *One block per worktree*'s prune sentence becomes:
 
-> After each write or removal of its own block, and in a lock-less `uninstall` with no block of its own (§uninstall), a run drops every keyed block whose directory is gone and prints a line for each.
+> After each write or removal of its own block, and in a lock-less `uninstall`, whether or not it removes a block of its own (§uninstall), a run drops every keyed block whose directory is gone and prints a line for each.
 
 The rest of that sentence, the unpaired block left and named, is unchanged. The closing sentence of the section's first paragraph, "Leaving a personal install is `uninstall`, then a fresh `init`", is unchanged.
 
@@ -49,14 +49,15 @@ The rest of that sentence, the unpaired block left and named, is unchanged. The 
 
 In docs/maintenance.md, the `uninstall` paragraph gains:
 
-> A personal install's exclude lines can outlive a deleted `checkwright.lock`. Run with no lock, `uninstall` removes this worktree's lines and those of worktrees since removed.
+> A personal install's exclude lines can outlive a deleted `checkwright.lock`. Run with no lock, `uninstall` removes this worktree's lines once no path they list remains, and those of worktrees since removed.
 
 ### (4) The cases {mechanical}
 
 **Not yet applied.**
 
 - A unit test in `native/src/installer/personal.rs` covers removed worktrees. In a clone whose exclude file holds the main worktree's block and two keyed blocks, one of whose worktree directories is gone, the planner names the gone block alone and the removal drops it.
-- The consumer smoke's personal arm (`native/src/emit/installer_smoke/personal.rs`) covers the lock-less run. After an `uninstall` that keeps an edited file, delete that file and `checkwright.lock`. A second `uninstall --dry-run` names this worktree's block and writes nothing. `uninstall` then removes the block and exits 0. A third run, with no block left, refuses for want of a manifest.
+- A unit test in `native/src/installer/personal.rs` covers the left block: a block listing a path that still exists is named as left, and the removal leaves it.
+- The consumer smoke's personal arm (`native/src/emit/installer_smoke/personal.rs`) covers the lock-less run on a fresh consumer of its own, since the arm's final `uninstall` asserts the exclude file back at its pre-install bytes. After an `uninstall` that keeps an edited file, delete `checkwright.lock` only. A lock-less `uninstall` leaves the block, names the remaining path and exits 2. Delete the file too. A second `uninstall --dry-run` names this worktree's block and writes nothing. `uninstall` then removes the block and exits 0. A third run, with no block left, refuses for want of a lock.
 
 ## The seam
 
@@ -71,7 +72,7 @@ The marker grammar, the reap and its lines are kit mechanism, installer-owned. W
   - `check`, `write`, `remove` and `prune`.
 
   The reap changes the file only by removing blocks, so the mode a later run reads is "personal" while any block remains, and that is unchanged. Probe: `git grep -n -e "is_personal" -e "PERSONAL_BEGIN" -- native/src`.
-- **Point 5, narrowing.** The refusal narrows: a lock-less `uninstall` that used to refuse at exit 2 now exits 0 where a block was removed or dropped. No run that succeeded before starts refusing.
+- **Point 5, narrowing.** The refusal narrows: a lock-less `uninstall` that used to refuse at exit 2 now exits 0 where a block was removed or dropped, and still exits 2 where it removed and dropped nothing, printing the lines for the blocks it left. No run that succeeded before starts refusing.
 - **Fields.** None added.
 
 ## Existing sections updated
