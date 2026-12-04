@@ -52,6 +52,18 @@ This repo's agent file hand-writes the gap-capture, recurrence-stamping and surv
 
 **Cost while deferred:** an adopter's non-stage sessions edit the queue or lose findings instead of filing them. About a third of a build session with a spec stage, inferred. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its spec; re-verified by reading the README's Use block. Owner lookup: `capture line`, `file-gap` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The committed gap inbox.
 
+### peer-request-wire-negotiation
+
+[spec: lifecycle-kit/SPEC-peer-request-v2.md]
+
+An adopter engine's request, reply and inbox verbs carry the same protocol as lifecycle-kit/SPEC.md §The peer request channel (need, repro, wanted, evidence; filed, refused, landed), which already publishes `# peer-request v1`. The two cannot file to each other until one format serves both.
+
+**Deliverable:** design-pending, negotiated with the adopter before any build: offer `peer-request v1` as the shared format, and spec whatever the adopter needs beyond it as a versioned revision.
+
+**The adopter's answer (2026-12-03, lead-relayed):** yes to `peer-request v1`; the body grammar fits as is. Three gaps it names for the revision: the `shipped` and peer-ready compares read semver only, so an adopter shipping by commit needs a sha operand read by ancestry, or a release scheme the receiver declares, without which peer-ready prints `unknown`; no receiver-to-peer question exists, wanted as an `asked <one line>` state legal from received and filed, answered by a follow-up request naming the first id, a request never edited; and `landed` takes no operand, wanted as `landed <sha> [<install-note path>]`. Held out of adopter-edges-pass on the budget ground and first candidate for the next set (lead decision, not a ruling). **Held again at adopter-install-repair-pass (2026-12-04, lead decision, reversing that candidacy):** it is the pool's heaviest unit, on a surface nothing else in that set touches, at a 96% weekly budget; it leads the next set.
+
+**Cost while deferred:** each side's requests reach the other by hand. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the channel's request grammar. Owner lookup: `wire format`, `peer-request v` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
+
 ## Technical Debt
 
 ### impact-fold-after-link
@@ -243,18 +255,6 @@ The release job's branch for a Release that already exists, the byte-exact compa
 **Deliverable:** the observe half: read that branch's log on the next natural re-run of a tag's release job and dispose what it shows. Never force it by re-running a published release's job, which re-uploads its assets.
 
 **Cost while deferred:** a defect in that branch surfaces only on a re-run, as a failed job or a stale body left in place. One log read when the run exists. Filed 2026-11-29 by workspace-release-edges-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `release-body`, `compare`, `existing Release` in this file and the disposed-findings record, none; owner installer/SPEC.md §The release body.
-
-### peer-request-wire-negotiation
-
-[cost: event/low] [surface: lifecycle-kit]
-
-An adopter engine's request, reply and inbox verbs carry the same protocol as lifecycle-kit/SPEC.md §The peer request channel (need, repro, wanted, evidence; filed, refused, landed), which already publishes `# peer-request v1`. The two cannot file to each other until one format serves both.
-
-**Deliverable:** design-pending, negotiated with the adopter before any build: offer `peer-request v1` as the shared format, and spec whatever the adopter needs beyond it as a versioned revision.
-
-**The adopter's answer (2026-12-03, lead-relayed):** yes to `peer-request v1`; the body grammar fits as is. Three gaps it names for the revision: the `shipped` and peer-ready compares read semver only, so an adopter shipping by commit needs a sha operand read by ancestry, or a release scheme the receiver declares, without which peer-ready prints `unknown`; no receiver-to-peer question exists, wanted as an `asked <one line>` state legal from received and filed, answered by a follow-up request naming the first id, a request never edited; and `landed` takes no operand, wanted as `landed <sha> [<install-note path>]`. Held out of adopter-edges-pass on the budget ground and first candidate for the next set (lead decision, not a ruling). **Held again at adopter-install-repair-pass (2026-12-04, lead decision, reversing that candidacy):** it is the pool's heaviest unit, on a surface nothing else in that set touches, at a 96% weekly budget; it leads the next set.
-
-**Cost while deferred:** each side's requests reach the other by hand. Filed 2026-11-30 by foreign-run-reap-pass' close from a lead-filed adopter ask, re-verified by reading the channel's request grammar. Owner lookup: `wire format`, `peer-request v` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
 
 ### backlog-verdict-plan-gate
 
