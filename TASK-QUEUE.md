@@ -16,6 +16,36 @@
 
 ## New Features
 
+### knob-overlay-off-switch
+
+[spec: SPEC-knob-overlays-switch.md]
+
+A CI run wants a verdict only tracked files decide, but every kit reads its gitignored local overlay above the tracked file (gate-sdk/SPEC.md §The knob file, layer 2), so an untracked overlay can narrow a gate in CI; the only closure pins every `<KIT>_LOCAL_KNOB_FILE` at an empty file, so the caller must know every kit stem. Repro: an overlay excluding a page from `check-md-refs` passes a broken link there, and fails with the overlay gone. The adopter pins per-kit locators as a stopgap, retired when this ships.
+
+**Deliverable:** feature: one environment switch turning off every kit's overlay layer for the run, the adopter accepting the switch shape; the spec names it and rules whether an overlay present under it is a note or a refusal.
+
+**Cost while deferred:** a tracked-only verdict needs every kit stem pinned by hand. About a third of a build session with a spec stage, inferred. Surfaced 2026-12-04 by an adopter ask in adopter-edges-pass' inbox, filed at the next scope. Owner lookup: `LOCAL_KNOB_FILE`, `overlay` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The knob file.
+
+### personal-exclude-orphan-reap
+
+[spec: SPEC-personal-exclude-reap.md]
+
+A `--personal` install in a linked worktree writes its root-anchored block into the shared `.git/info/exclude`, which hides its paths in every worktree and the main checkout; installer/SPEC.md §The personal install's honest limits say so, docs/install.md does not. Its blocks also orphan: after an uninstall keeps an edited file, deleting that file and the lock leaves a second uninstall refusing at exit 2 with the block in place, and a removed worktree's block stays too. Git keeps no per-worktree exclude; a `core.excludesFile` in `config.worktree` would shadow a user's global one and needs the extension.
+
+**Deliverable:** feature: the shared block stated in docs/install.md; an `uninstall` with no lock removing its own worktree's block when nothing is left to keep; blocks naming removed worktrees reapable. A case each.
+
+**Cost while deferred:** an orphaned block silently hides paths in every worktree. About half a build session with a spec stage, inferred. Surfaced 2026-12-04 by two adopter install reports in adopter-edges-pass' inbox, the second with a data-free repro, filed at the next scope. Owner lookup: `info/exclude`, `personal:begin` in this file and the disposed-findings record, none; owner installer/SPEC.md §uninstall.
+
+### tree-terms-vocabulary-knob
+
+[spec: SPEC-tree-terms-pattern-files.md]
+
+`check-tree-terms` reads the leak-ban pattern roster it shares with `check-commit-msg` (gate-sdk/SPEC.md §check-tree-terms), so a repo whose local leak list is large cannot register the tree scan without matching every private term; an adopter reports 1159 hits and leaves the gate unregistered.
+
+**Deliverable:** feature: a vocabulary pattern knob for the tree scan apart from the leak ban, so a retired-synonym list is enforced over the tree without the leak list, with its fixture pair. Spec frames it by that use: a declared retired-terms list a text scan refuses, now asked by two adopters (lead-relayed, 2026-12-04).
+
+**Cost while deferred:** an adopter enforces its retired terms by hand. About a third of a build session with a spec stage, inferred. Surfaced 2026-12-04 by an adopter ask in adopter-edges-pass' inbox, filed at the next scope; re-verified: the gate's one knob is `GATE_SDK_TREE_TERMS_PRUNE_PATHS`. Owner lookup: `TREE_TERMS`, `tree-terms` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
+
 ## Technical Debt
 
 ### heredoc-stdout-redirect-body
@@ -363,36 +393,6 @@ The packer holds the names it writes to the release-assets declaration read from
 **Deliverable:** design-pending: the declaring doc as a knob, as `check-release-assets`' positional already allows, or the declaration moved out of the kit SPEC; a native change, its case, and the sentence in installer/SPEC.md §The packer.
 
 **Cost while deferred:** every pack of such a consumer refuses until it edits a vendored kit file; no adopter is known to pack its own payload, inferred. About a third of a build session. Filed 2026-12-04 by adopter-edges-pass' close from an inbox bullet of its build; re-verified by reading §The packer's declaration read and `native/src/release_decl.rs`. Not fixed at the drain: it chooses between two contract shapes. Owner lookup: `declaring doc`, `release-assets` in this file and the disposed-findings record, none; owner installer/SPEC.md §The packer.
-
-### personal-exclude-orphan-reap
-
-[cost: event/low] [surface: installer]
-
-A `--personal` install in a linked worktree writes its root-anchored block into the shared `.git/info/exclude`, which hides its paths in every worktree and the main checkout; installer/SPEC.md §The personal install's honest limits say so, docs/install.md does not. Its blocks also orphan: after an uninstall keeps an edited file, deleting that file and the lock leaves a second uninstall refusing at exit 2 with the block in place, and a removed worktree's block stays too. Git keeps no per-worktree exclude; a `core.excludesFile` in `config.worktree` would shadow a user's global one and needs the extension.
-
-**Deliverable:** feature: the shared block stated in docs/install.md; an `uninstall` with no lock removing its own worktree's block when nothing is left to keep; blocks naming removed worktrees reapable. A case each.
-
-**Cost while deferred:** an orphaned block silently hides paths in every worktree. About half a build session with a spec stage, inferred. Surfaced 2026-12-04 by two adopter install reports in adopter-edges-pass' inbox, the second with a data-free repro, filed at the next scope. Owner lookup: `info/exclude`, `personal:begin` in this file and the disposed-findings record, none; owner installer/SPEC.md §uninstall.
-
-### knob-overlay-off-switch
-
-[cost: event/low] [surface: gate-sdk]
-
-A CI run wants a verdict only tracked files decide, but every kit reads its gitignored local overlay above the tracked file (gate-sdk/SPEC.md §The knob file, layer 2), so an untracked overlay can narrow a gate in CI; the only closure pins every `<KIT>_LOCAL_KNOB_FILE` at an empty file, so the caller must know every kit stem. Repro: an overlay excluding a page from `check-md-refs` passes a broken link there, and fails with the overlay gone. The adopter pins per-kit locators as a stopgap, retired when this ships.
-
-**Deliverable:** feature: one environment switch turning off every kit's overlay layer for the run, the adopter accepting the switch shape; the spec names it and rules whether an overlay present under it is a note or a refusal.
-
-**Cost while deferred:** a tracked-only verdict needs every kit stem pinned by hand. About a third of a build session with a spec stage, inferred. Surfaced 2026-12-04 by an adopter ask in adopter-edges-pass' inbox, filed at the next scope. Owner lookup: `LOCAL_KNOB_FILE`, `overlay` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The knob file.
-
-### tree-terms-vocabulary-knob
-
-[cost: event/low] [surface: gate-sdk]
-
-`check-tree-terms` reads the leak-ban pattern roster it shares with `check-commit-msg` (gate-sdk/SPEC.md §check-tree-terms), so a repo whose local leak list is large cannot register the tree scan without matching every private term; an adopter reports 1159 hits and leaves the gate unregistered.
-
-**Deliverable:** feature: a vocabulary pattern knob for the tree scan apart from the leak ban, so a retired-synonym list is enforced over the tree without the leak list, with its fixture pair. Spec frames it by that use: a declared retired-terms list a text scan refuses, now asked by two adopters (lead-relayed, 2026-12-04).
-
-**Cost while deferred:** an adopter enforces its retired terms by hand. About a third of a build session with a spec stage, inferred. Surfaced 2026-12-04 by an adopter ask in adopter-edges-pass' inbox, filed at the next scope; re-verified: the gate's one knob is `GATE_SDK_TREE_TERMS_PRUNE_PATHS`. Owner lookup: `TREE_TERMS`, `tree-terms` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
 
 ### tree-terms-untracked-scan
 
