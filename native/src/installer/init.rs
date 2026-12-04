@@ -592,20 +592,28 @@ fn outside_selection(pkg: &Package, root: &Path, kits: &[String]) -> Vec<String>
         .collect()
 }
 
-fn print_outside_selection(dirs: &[String], chosen: &Selection) {
+fn outside_listing(dirs: &[String], chosen: &Selection, personal: bool) -> String {
     if dirs.is_empty() {
-        return;
+        return String::new();
     }
     let noun = if dirs.len() == 1 { "directory" } else { "directories" };
-    println!("\n{} kit {} on disk outside the selection:", dirs.len(), noun);
+    let mut out = format!("\n{} kit {} on disk outside the selection:\n", dirs.len(), noun);
     for k in dirs {
         let removed = if chosen.without_kits.contains(k) { " (removed by --without-kit)" } else { "" };
-        println!("  {}/{}", k, removed);
+        out.push_str(&format!("  {}/{}\n", k, removed));
     }
     let with: Vec<String> = dirs.iter().map(|k| format!("--with-kit {}", k)).collect();
+    // spec: installer/SPEC.md §The personal install — the project's tree is never the personal
+    // install's to change, so its remedy is the selection alone
+    if personal {
+        let its = if dirs.len() == 1 { "it is" } else { "they are" };
+        out.push_str(&format!("  help: select with {}; {} the project's own, which a personal install leaves in place\n\n", with.join(" "), its));
+        return out;
+    }
     // path-dialect-exempt: a printed git pathspec, read by git in its own `/` dialect on every host
     let rm: Vec<String> = dirs.iter().map(|k| format!("{}/", k)).collect();
-    println!("  help: select with {}, or remove with git rm -r {}\n", with.join(" "), rm.join(" "));
+    out.push_str(&format!("  help: select with {}, or remove with git rm -r {}\n\n", with.join(" "), rm.join(" ")));
+    out
 }
 
 pub(super) fn read_package_field(pkg: &Package, path: &[&str]) -> String {
@@ -1269,7 +1277,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
             println!("  would remove {}", bin_dir);
         }
         report_kept_files(&r, true);
-        print_outside_selection(&outside, &chosen);
+        print!("{}", outside_listing(&outside, &chosen, personal));
         println!("\n{} that would be written:", lock::FILE);
         print!("{}", manifest_text(&r));
         if personal {
@@ -1290,7 +1298,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     stage.push(lock::FILE.to_string());
 
     report_kept_files(&r, false);
-    print_outside_selection(&outside, &chosen);
+    print!("{}", outside_listing(&outside, &chosen, personal));
     update_check_statement(&root, &gates_dir);
 
     let phrase = profile_phrase(&profile_name, &profile_kits, &kits);
@@ -2320,6 +2328,21 @@ mod tests {
             String::from_utf8_lossy(&out).into_owned(),
             String::from_utf8_lossy(&err).into_owned(),
         )
+    }
+
+    // spec: installer/SPEC.md §The personal install — a kit directory outside the selection is the
+    // project's own under `--personal`, whose help offers the selection alone and never `git rm`
+    #[test]
+    fn a_personal_install_offers_no_removal_of_a_kit_directory() {
+        let chosen = Selection { without_kits: vec!["b-kit".to_string()], ..Selection::default() };
+        let dirs = vec!["a-kit".to_string(), "b-kit".to_string()];
+        let committed = outside_listing(&dirs, &chosen, false);
+        assert!(committed.contains("--with-kit a-kit --with-kit b-kit, or remove with git rm -r a-kit/ b-kit/"), "{}", committed);
+        let personal = outside_listing(&dirs, &chosen, true);
+        assert!(personal.contains("  b-kit/ (removed by --without-kit)\n"), "{}", personal);
+        assert!(personal.contains("help: select with --with-kit a-kit --with-kit b-kit; they are the project's own"), "{}", personal);
+        assert!(!personal.contains("git rm"), "{}", personal);
+        assert_eq!(outside_listing(&[], &chosen, true), "");
     }
 
     // spec: installer/SPEC.md §init — the `then:` line names the proof step on a personal install as

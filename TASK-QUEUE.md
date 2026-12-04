@@ -48,14 +48,6 @@ A `--personal` install in a linked worktree writes its root-anchored block into 
 
 ## Technical Debt
 
-### personal-kit-dir-help
-
-Under `init --personal`, the help for a kit directory on disk outside the selection advises `git rm -r <kit>/`, but a personal install must not change the project tree.
-
-**Deliverable:** debt: under `--personal` the help offers `--with-kit` alone and says the directory is the project's own, with a case.
-
-**Cost while deferred:** a personal installer is told to delete project files. About a tenth of a build session, inferred. Surfaced 2026-12-04 by an adopter install report in adopter-edges-pass' inbox, filed at the next scope; re-verified by reading `print_outside_selection`. Owner lookup: `git rm -r`, `outside the selection` in this file and the disposed-findings record, none; owner installer/SPEC.md §The personal install.
-
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -1113,4 +1105,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - liveness-sample-kill-grace
 - tightened-grammar-roleless
 - prove-route-after-curl-install
+- personal-kit-dir-help
 
