@@ -194,14 +194,21 @@ fn upstream(members: &Option<Vec<Vec<(usize, String)>>>, i: usize) -> Vec<usize>
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — under PowerShell a word holding an expansion is
-// declined: a `$` outside a single-quoted span, unescaped.
+// declined: a `$` outside a single-quoted span, unescaped; an apostrophe inside double quotes opens
+// no span.
 fn ps_expands(spelling: &str) -> bool {
     let b = spelling.as_bytes();
     let mut i = 0usize;
+    let mut dq = false;
     while i < b.len() {
         match b[i] {
             b'`' => i += 2,
-            b'\'' => {
+            b'"' if dq && b.get(i + 1) == Some(&b'"') => i += 2,
+            b'"' => {
+                dq = !dq;
+                i += 1;
+            }
+            b'\'' if !dq => {
                 i += 1;
                 while i < b.len() && !(b[i] == b'\'' && b.get(i + 1) != Some(&b'\'')) {
                     i += if b[i] == b'\'' { 2 } else { 1 };
@@ -349,6 +356,17 @@ mod tests {
         }
         for no in ["cat", "cat 2>x", "cat 2>&1", "cat > >(python3)", "cat >(python3)", "cat <x", "cat <<<x", "cat \\>x"] {
             assert!(!output_redirect(&ws(no), '\\'), "{no}");
+        }
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — the PowerShell expansion read tracks both quotings.
+    #[test]
+    fn an_apostrophe_inside_double_quotes_hides_no_expansion() {
+        for yes in ["\"a'b $x\"", "\"$x\"", "$x", "'a'$x", "\"a\"\"'$x\""] {
+            assert!(ps_expands(yes), "{yes}");
+        }
+        for no in ["'a $x'", "'it''s $x'", "\"it's\"", "`$x", "\"`$x\"", "\"a\"'$x'"] {
+            assert!(!ps_expands(no), "{no}");
         }
     }
 

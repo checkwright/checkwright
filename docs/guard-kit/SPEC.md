@@ -485,7 +485,7 @@ Those rules take the PowerShell reader's segments, quoting and words, and otherw
   - the program itself is a bundle path, a command word in path position or after the call operator `&` or the dot-source operator `.`, as the bash program-path arm;
   - an earlier member of the same pipeline names a bundle path in any word, as the `xargs` form, since a PowerShell pipe binds what it carries to the next member's parameters as `xargs` binds words.
 
-  A root is matched as the literal path its value spells. A word holding an expansion is declined as under every other rule, and the `find` and `xargs` forms are bash's alone.
+  A root is matched as the literal path its value spells. A word holding an expansion, an unescaped `$` outside a single-quoted span, is declined as under every other rule, and an apostrophe inside double quotes opens no such span. The `find` and `xargs` forms are bash's alone.
 
   The block names the path and the root or prefix it falls under. Corrective: copy the file into an isolated environment and read it there, since listing, copying and hashing it here stay open. Placed first in the roster, so no grant, rewrite or steer earlier in the walk meets a bundle read, rule `abs_script`'s grant and the auto-allow band among them.
 

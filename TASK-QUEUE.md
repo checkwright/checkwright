@@ -64,14 +64,6 @@ A `--personal` install in a linked worktree writes its root-anchored block into 
 
 **Cost while deferred:** a malformed knob file blocks a read instead of declining with its diagnostic. About a tenth of a build session, inferred. Surfaced 2026-12-04 by adopter-edges-pass' close from a second-vendor review, filed at the next scope; re-verified by grepping the four callers. Owner lookup: `decline_on_fault`, `--knobs` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The harness-integration arm.
 
-### ps-apostrophe-expansion-read
-
-Rule `untrusted_bundle_read`'s PowerShell expansion read (`ps_expands`, `native/src/guard/rules/bundle.rs`) takes an apostrophe inside a double-quoted word as opening a single-quoted span, so a `Get-Content` word under a download root holding an apostrophe and then a variable hides the expansion and blocks, where guard-kit/SPEC.md §The rule roster declines a word holding one.
-
-**Deliverable:** debt: the read tracks quoting so an apostrophe inside double quotes opens nothing, with guard-test rows. It moves the verdict from block to allow on that spelling.
-
-**Cost while deferred:** a false block on a rare PowerShell spelling. About a fifth of a build session, inferred. Surfaced 2026-12-04 by adopter-edges-pass' close from a second-vendor review, not reproduced there, filed at the next scope. Owner lookup: `ps_expands`, `apostrophe` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
-
 ### liveness-sample-kill-grace
 
 delegation-kit/templates/liveness-reader.md's POSIX `sample()` sends TERM once at the deadline and then waits unbounded, so a sample ignoring TERM outlives the hook's wait bound and the hook reads an error and allows, against the template's exit-3 contract.
@@ -1155,4 +1147,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 ## Done
 
 - heredoc-stdout-redirect-body
+- ps-apostrophe-expansion-read
 

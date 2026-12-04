@@ -141,3 +141,9 @@ fallthrough	Get-ChildItem ~/Downloads
 fallthrough	Copy-Item ~/Downloads/a.json C:\box\
 fallthrough	Get-FileHash ~/Downloads/b.tgz
 fallthrough	get-childitem ~/Downloads
+# a word holding an expansion is declined: an apostrophe inside double quotes opens no
+# single-quoted span, and a `$` inside a single-quoted one is literal
+fallthrough	Get-Content "~/Downloads/it's $name.json"
+fallthrough	Get-Content "~/Downloads/$name.json"
+block	Get-Content "~/Downloads/it's.json"
+block	Get-Content '~/Downloads/it''s $name.json'
