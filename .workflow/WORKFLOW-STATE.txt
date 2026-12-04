@@ -8,3 +8,4 @@ adopter-install-repair-pass scope a0de77fd 2026-12-04 e2c3fcf63
 adopter-install-repair-pass spec adc694d3 2026-12-04 2fa72fc19
 adopter-install-repair-pass align a6fc6dbc 2026-12-04 b7e9b0ff8
 adopter-install-repair-pass build aa92b355 2026-12-04 c2dcd1b6c
+adopter-install-repair-pass build a043c306 2026-12-04 629303e74
