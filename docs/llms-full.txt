@@ -250,11 +250,10 @@ Take a fictional cargo-shipping domain — the classic domain-driven design teac
 
 Those long-hand word boundaries are deliberate. The gate matches through a portable extended regular expression engine, which refuses the GNU `\b` escape by name, so a list written with GNU extensions fails closed instead of quietly matching nothing (`gate-sdk/SPEC.md §check-tree-terms`).
 
-Register the tree scan, which no install profile registers for you (pass `--with-gate check-tree-terms` to `init`, or add the name to your `gates.list`), and point it at the list — the pattern-file argument stands in for the standing `GATE_SDK_MSG_PATTERN_FILES` configuration:
+Register the tree scan, which no install profile registers for you (pass `--with-gate check-tree-terms` to `init`, or add the name to your `gates.list`), and name the list in your `gate-sdk-config.knobs`. The tree scan then reads it in place of the commit-message leak patterns:
 
-```bash
-GATE_SDK_MSG_PATTERN_FILES=cargo-terms.list \
-    bash gate-sdk/bin/run-gates.sh --only check-tree-terms
+```
+GATE_SDK_TREE_TERMS_PATTERN_FILES = cargo-terms.list
 ```
 
 From then on a session that writes `parcel` where the model says `cargo` is stopped at the commit, with the offending file and line named. Nothing in Checkwright knows what a `cargo` is; the pattern file is the consumer's, and the gate is the enforcement.
@@ -550,7 +549,7 @@ A repository install commits the profile's kit files, the gate binary under the 
 | Profile | Kits | Files | Of which gate-tests | Size |
 | --- | --- | --- | --- | --- |
 | `starter` | 1 | 810 | 740 | 610 kB |
-| `workflow` | 3 | 1,100 | 990 | 1.1 MB |
+| `workflow` | 3 | 1,100 | 990 | 1.2 MB |
 | `delegation` | 8 | 1,400 | 1,200 | 1.7 MB |
 | `prose` | 2 | 1,300 | 1,200 | 870 kB |
 | `full` | 11 | 1,900 | 1,700 | 2.1 MB |

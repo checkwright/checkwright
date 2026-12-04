@@ -36,16 +36,6 @@ A `--personal` install in a linked worktree writes its root-anchored block into 
 
 **Cost while deferred:** an orphaned block silently hides paths in every worktree. About half a build session with a spec stage, inferred. Surfaced 2026-12-04 by two adopter install reports in adopter-edges-pass' inbox, the second with a data-free repro, filed at the next scope. Owner lookup: `info/exclude`, `personal:begin` in this file and the disposed-findings record, none; owner installer/SPEC.md §uninstall.
 
-### tree-terms-vocabulary-knob
-
-[spec: SPEC-tree-terms-pattern-files.md]
-
-`check-tree-terms` reads the leak-ban pattern roster it shares with `check-commit-msg` (gate-sdk/SPEC.md §check-tree-terms), so a repo whose local leak list is large cannot register the tree scan without matching every private term; an adopter reports 1159 hits and leaves the gate unregistered.
-
-**Deliverable:** feature: a vocabulary pattern knob for the tree scan apart from the leak ban, so a retired-synonym list is enforced over the tree without the leak list, with its fixture pair. Spec frames it by that use: a declared retired-terms list a text scan refuses, now asked by two adopters (lead-relayed, 2026-12-04).
-
-**Cost while deferred:** an adopter enforces its retired terms by hand. About a third of a build session with a spec stage, inferred. Surfaced 2026-12-04 by an adopter ask in adopter-edges-pass' inbox, filed at the next scope; re-verified: the gate's one knob is `GATE_SDK_TREE_TERMS_PRUNE_PATHS`. Owner lookup: `TREE_TERMS`, `tree-terms` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
-
 ## Technical Debt
 
 ## Deferred
@@ -348,7 +338,7 @@ An adopter asks for a ubiquitous-language audit of the gate runner: each SPEC te
 
 **Deliverable:** feature, design-pending: the audit over the SPECs and the binary's help, and a ruling on each divergence row. The help-coverage limb, every flag and knob in its help, is the mechanical slice, a gate per enforcement-first, and may go first.
 
-**Trigger:** the adopter's divergence rows arriving. **Fired 2026-12-04 (lead-relayed);** the rows, ours to rule: (1) bare "lane" is overloaded, a test or comparison lane in gate-sdk/SPEC.md, delegation-kit/SPEC.md and guard-kit/SPEC.md against a queue lane in queue-kit/SPEC.md, asked as "test lane" for the test sense; (2) queue-kit's "tracks" and lifecycle-kit's hotfix "standing lane" read as one concept, asked as one word across both kits. Nothing is owed on "kit", which the adopter renames on its side, nor on "stage", "verdict" and "scope", which it qualifies; "knob" and "gate" agree. Its retired-terms ask is [tree-terms-vocabulary-knob](#tree-terms-vocabulary-knob)'s. Kept deferred on the budget (lead decision); the lead weighs it for the next set.
+**Trigger:** the adopter's divergence rows arriving. **Fired 2026-12-04 (lead-relayed);** the rows, ours to rule: (1) bare "lane" is overloaded, a test or comparison lane in gate-sdk/SPEC.md, delegation-kit/SPEC.md and guard-kit/SPEC.md against a queue lane in queue-kit/SPEC.md, asked as "test lane" for the test sense; (2) queue-kit's "tracks" and lifecycle-kit's hotfix "standing lane" read as one concept, asked as one word across both kits. Nothing is owed on "kit", which the adopter renames on its side, nor on "stage", "verdict" and "scope", which it qualifies; "knob" and "gate" agree. Its retired-terms ask is `tree-terms-vocabulary-knob`'s. Kept deferred on the budget (lead decision); the lead weighs it for the next set.
 
 **Cost while deferred:** a shared term read two ways goes unnoticed until it misleads. Unsized, a spec stage first. Surfaced 2026-12-04 by an adopter ask the lead relayed to this scope after the stamp, with the adopter's kit naming note from adopter-edges-pass' inbox; its other naming note joined `prove-route-after-curl-install`. Owner lookup: `glossary`, `ubiquitous`, `synonym` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md.
 
@@ -1106,4 +1096,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - tightened-grammar-roleless
 - prove-route-after-curl-install
 - personal-kit-dir-help
+- tree-terms-vocabulary-knob
 

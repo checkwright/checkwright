@@ -198,6 +198,14 @@ out="$(GATE_SDK_TREE_TERMS_PRUNE_PATHS=vendor/kit run_in_trepo check-tree-terms 
 expect "tree-terms pruned path range" 1 "$out" "$vendored:docs/kit/n.txt:1: [TEXT-DENIED]"
 grep -qF 'vendor/kit' <<<"$out" && { echo "  FAIL [tree-terms pruned path]: a pruned path was judged: $out"; fails=$((fails + 1)); }
 
+# --- the tree scan's own pattern knob holds in the range mode: a commit adding a
+# retired word reds under its id, with no positional list ---
+printf '%s\n' '# rule: RETIRED-PARCEL' 'parcel' > "$tmp/retired.list"
+printf '%s\n' 'ship the parcel' > "$trepo/e.txt"; tcommit 'docs: a retired word'
+retired="$(git -C "$trepo" rev-parse --short HEAD)"
+out="$(GATE_SDK_TREE_TERMS_PATTERN_FILES="$tmp/retired.list" run_in_trepo check-tree-terms --range HEAD~1..HEAD)"
+expect "tree-terms knob range" 1 "$out" "$retired:e.txt:1: [RETIRED-PARCEL]"
+
 # --- check-commit-msg reads the ids, so a malformed one is refused at 2 by file and line ---
 printf '%s\n' 'leak-[0-9]+' '# rule: lower' > "$tmp/badrule.list"
 out="$(run_in_repo check-commit-msg --range "$root..HEAD" "$tmp/badrule.list")"
@@ -207,5 +215,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "commit-msg-range.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "commit-msg-range.test: ok (leak record without its text; unparsed subject named; body width named; trailer outside the permitted keys named; records judged in a tree with no history, with their empty, malformed and absent edges; clean, empty, dash and unresolvable ranges; added lines per commit, rename, pruned and binary clean; a scoped id judging its paths alone; a pruned path skipped and its basename elsewhere judged; a malformed rule id refused)"
+echo "commit-msg-range.test: ok (leak record without its text; unparsed subject named; body width named; trailer outside the permitted keys named; records judged in a tree with no history, with their empty, malformed and absent edges; clean, empty, dash and unresolvable ranges; added lines per commit, rename, pruned and binary clean; a scoped id judging its paths alone; a pruned path skipped and its basename elsewhere judged; a retired word under the tree scan's own pattern knob; a malformed rule id refused)"
 exit 0

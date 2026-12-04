@@ -2818,8 +2818,8 @@ pub const REGISTRY: &[GateEntry] = &[
         &[("git", "")],
     ),
     // spec: gate-sdk/SPEC.md §check-tree-terms — no walk root: the corpus is `git ls-files`,
-    // which §check-reads-couples rules outside the walk class. The two pattern-file knobs are
-    // check-commit-msg's, declared here too because both halves read one resolved source.
+    // which §check-reads-couples rules outside the walk class. The shared pattern-file pair is
+    // check-commit-msg's, declared here too because by default both halves read one source.
     (
         "check-tree-terms",
         tree_terms::run,
@@ -2827,6 +2827,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_MSG_PATTERN_FILES",
             "GATE_SDK_MSG_PATTERN_FILES_LOCAL",
+            "GATE_SDK_TREE_TERMS_PATTERN_FILES",
             "GATE_SDK_DENY_TERMS",
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",

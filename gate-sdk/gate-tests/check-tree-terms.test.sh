@@ -150,6 +150,51 @@ out="$( cd "$SANDBOX/repo" \
     && gate_run check-tree-terms "$CHECKS" . empty.list 2>&1 )"; rc=$?
 expect unreadable-term-list 3 'not a regular file' "$rc" "$out"
 
+# --- GATE_SDK_TREE_TERMS_PATTERN_FILES: the tree scan's own pattern source, in place
+# of the shared pair, beside the deny terms, below a positional list.
+mkdir -p "$SANDBOX/vocab"
+git -C "$SANDBOX/vocab" init -q
+printf '# rule: RETIRED-PARCEL\nparcel\n' > "$SANDBOX/vocab/retired.list"
+printf '# bans shared-only-1 and its kin; parcel is retired elsewhere\nshared-only-[0-9]+\n' > "$SANDBOX/vocab/msg-patterns.list"
+printf 'shared-only-[0-9]+\n' > "$SANDBOX/vocab/pos.list"
+printf 'ship the parcel\n' > "$SANDBOX/vocab/retired.txt"
+printf 'carries shared-only-7\n' > "$SANDBOX/vocab/shared.txt"
+printf 'plain text\n' > "$SANDBOX/vocab/plain.txt"
+git -C "$SANDBOX/vocab" add retired.list msg-patterns.list retired.txt shared.txt plain.txt
+vocab() {  # $1.. = NAME=VALUE pins; runs the tip scan in the vocab repo, rc last
+    local out rc
+    out="$( cd "$SANDBOX/vocab" && gate_env GATE_SDK_MSG_PATTERN_FILES=msg-patterns.list "$@" \
+        && gate_run check-tree-terms "$CHECKS" . 2>&1 )"; rc=$?
+    printf '%s\n%s\n' "$out" "$rc"
+}
+knob_out="$(vocab GATE_SDK_TREE_TERMS_PATTERN_FILES=retired.list)"
+expect knob-retired-word 1 'retired.txt:1: [RETIRED-PARCEL]' "${knob_out##*$'\n'}" "$knob_out"
+if grep -qF 'shared.txt' <<<"$knob_out"; then
+    echo "  FAIL [knob-displaces-shared]: a file matching only the shared pair was judged under the knob -- $knob_out"; fails=$((fails + 1))
+fi
+if grep -qE '^(retired|msg-patterns)\.list' <<<"$knob_out"; then
+    echo "  FAIL [knob-self-exempt]: the knob's file or the displaced shared file was scanned -- $knob_out"; fails=$((fails + 1))
+fi
+out="$(vocab GATE_SDK_TREE_TERMS_PATTERN_FILES=absent.list)"
+expect knob-missing-file 2 'GATE_SDK_TREE_TERMS_PATTERN_FILES names a pattern file that is missing: absent.list' "${out##*$'\n'}" "$out"
+printf 'plain\n' > "$SANDBOX/vocab/deny.list"
+out="$(vocab GATE_SDK_TREE_TERMS_PATTERN_FILES=retired.list GATE_SDK_DENY_TERMS="$SANDBOX/vocab/deny.list")"
+expect knob-beside-deny-terms 1 'plain.txt:1: [TEXT-DENIED]' "${out##*$'\n'}" "$out"
+out="$( cd "$SANDBOX/vocab" && gate_env GATE_SDK_TREE_TERMS_PATTERN_FILES=retired.list \
+    && gate_run check-tree-terms "$CHECKS" . pos.list 2>&1 )"; rc=$?
+expect positional-outranks-knob 1 'shared.txt:1: [TEXT-DENIED]' "$rc" "$out"
+expect positional-shared-not-exempt 1 'msg-patterns.list:1: [TEXT-DENIED]' "$rc" "$out"
+if grep -qF 'retired.txt' <<<"$out"; then
+    echo "  FAIL [positional-outranks-knob]: the knob's patterns were read beside a positional list -- $out"; fails=$((fails + 1))
+fi
+git -C "$SANDBOX/vocab" rm -q --cached retired.txt shared.txt
+out="$(vocab GATE_SDK_TREE_TERMS_PATTERN_FILES=retired.list)"
+expect knob-clean-line 0 'patterns from GATE_SDK_TREE_TERMS_PATTERN_FILES, the shared message patterns not scanned' "${out##*$'\n'}" "$out"
+out="$(vocab)"
+if [[ "${out##*$'\n'}" -ne 0 ]] || grep -qF 'patterns from GATE_SDK_TREE_TERMS_PATTERN_FILES' <<<"$out"; then
+    echo "  FAIL [shared-clean-line]: without the knob the clean line must not name it -- $out"; fails=$((fails + 1))
+fi
+
 # --- multi-record order over the tracked bad/ case: path order, then line order,
 # then id order, one record per matching *line* per distinct id however many
 # patterns or terms hit it, and no dedup of two identical lines. Read off the
@@ -183,8 +228,8 @@ if [[ "$fails" -gt 0 ]]; then
     exit 1
 fi
 if [[ "$link_arm" == run ]]; then
-    echo "check-tree-terms.test.sh: clean (the arms a case dir cannot reach or may not ship: a non-repository cwd, the env-knob resolution path through a missing required pattern file, an empty pattern set leaving the tree unchecked, a banned shape inside a tracked binary yielding a path-only record, a tracked dangling symlink skipped rather than scanned, a malformed rule id, an attribute line before any rule and an unknown attribute key each refused without printing it, three path-prune values that cannot name a directory each refused naming the knob, a tree the prune empties reading not applicable, a deny-term list that is no regular file, and the bad pair's record order — 19 assertions over 14 cases)"
+    echo "check-tree-terms.test.sh: clean (the arms a case dir cannot reach or may not ship: a non-repository cwd, the env-knob resolution path through a missing required pattern file, an empty pattern set leaving the tree unchecked, a banned shape inside a tracked binary yielding a path-only record, a tracked dangling symlink skipped rather than scanned, a malformed rule id, an attribute line before any rule and an unknown attribute key each refused without printing it, three path-prune values that cannot name a directory each refused naming the knob, a tree the prune empties reading not applicable, a deny-term list that is no regular file, the tree scan's own pattern knob (a retired word red under its id, the shared pair displaced and exempt, a missing file refused, the deny terms beside it, a positional list outranking it and the shared file then not exempt, and the clean line naming it only under it), and the bad pair's record order — 29 assertions over 20 cases)"
 else
-    echo "check-tree-terms.test.sh: clean (the arms a case dir cannot reach: a non-repository cwd, the env-knob resolution path through a missing required pattern file, an empty pattern set leaving the tree unchecked, a banned shape inside a tracked binary yielding a path-only record, a malformed rule id, an attribute line before any rule and an unknown attribute key each refused without printing it, three path-prune values that cannot name a directory each refused naming the knob, a tree the prune empties reading not applicable, a deny-term list that is no regular file, and the bad pair's record order — 17 assertions over 13 cases; the dangling-symlink arm declared a skip above, this host refusing ln -s)"
+    echo "check-tree-terms.test.sh: clean (the arms a case dir cannot reach: a non-repository cwd, the env-knob resolution path through a missing required pattern file, an empty pattern set leaving the tree unchecked, a banned shape inside a tracked binary yielding a path-only record, a malformed rule id, an attribute line before any rule and an unknown attribute key each refused without printing it, three path-prune values that cannot name a directory each refused naming the knob, a tree the prune empties reading not applicable, a deny-term list that is no regular file, the tree scan's own pattern knob (a retired word red under its id, the shared pair displaced and exempt, a missing file refused, the deny terms beside it, a positional list outranking it and the shared file then not exempt, and the clean line naming it only under it), and the bad pair's record order — 27 assertions over 19 cases; the dangling-symlink arm declared a skip above, this host refusing ln -s)"
 fi
 exit 0
