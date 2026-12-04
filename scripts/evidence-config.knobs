@@ -26,6 +26,7 @@ EVIDENCE_KIT_RUN_canon_kit = bash gate-sdk/bin/run-gates.sh --run-gate-tests can
 EVIDENCE_KIT_RUN_context_kit = bash gate-sdk/bin/run-gates.sh --run-gate-tests context-kit/gate-tests context-kit/checks
 EVIDENCE_KIT_RUN_delegation_kit = bash gate-sdk/bin/run-gates.sh --run-gate-tests delegation-kit/gate-tests delegation-kit/checks
 EVIDENCE_KIT_RUN_doctrine_kit = bash gate-sdk/bin/run-gates.sh --run-gate-tests doctrine-kit/gate-tests doctrine-kit/checks
+EVIDENCE_KIT_RUN_drift_kit = bash gate-sdk/bin/run-gates.sh --run-gate-tests drift-kit/gate-tests drift-kit/checks
 EVIDENCE_KIT_RUN_evidence_kit = bash gate-sdk/bin/run-gates.sh --run-gate-tests evidence-kit/gate-tests evidence-kit/checks
 EVIDENCE_KIT_RUN_guard_kit = bash gate-sdk/bin/run-gates.sh --run-gate-tests guard-kit/gate-tests guard-kit/checks
 EVIDENCE_KIT_RUN_lifecycle_kit = bash gate-sdk/bin/run-gates.sh --run-gate-tests lifecycle-kit/gate-tests lifecycle-kit/checks

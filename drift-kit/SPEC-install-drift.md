@@ -15,7 +15,7 @@ Pairs `drift-kit-adopt-arm`. The knowledge-friction loop's one hook is a bullet 
 
 ### (1) The arm and its clause {design-bearing} {user-facing: the entry's deliverable, an `--install-drift` arm whose one clause is the capture bullet with the log path rendered from the knob, its parity gate `check-drift-clauses`}
 
-**Not yet applied** — drift-kit/SPEC.md gains a section after §The knowledge-friction loop:
+**Applied** (merged into drift-kit/SPEC.md, drift-kit/README.md, docs/drift-kit/index.md and context-kit/SPEC.md) — drift-kit/SPEC.md gains a section after §The knowledge-friction loop:
 
 > ## install-drift
 >
@@ -64,11 +64,11 @@ context-kit/SPEC.md §The consumer footprint's block-sized-ask paragraph is unch
 
 ### (2) The code {mechanical}
 
-**Not yet applied** — `native/src/emit/install_drift.rs` and `native/src/gates/drift_clauses.rs` are the member, on `install_gate_sdk.rs` and `gate_sdk_clauses.rs`' shape. `ARMS` in `native/src/emit/mod.rs` gains the arm's row, and the gate registry in `native/src/gates/mod.rs` its entry. `native/src/knobs/drift_kit.rs` gains `Row::indexed("DRIFT_KIT_CLAUSE_TARGETS", &[])`. `drift-kit/templates/clauses.md` is the clause file and `drift-kit/checks/check-drift-clauses.gate` the descriptor. `drift-kit/templates/drift-config.knobs` stays a one-line pointer to the roster, which lists no knob by name. `scripts/gates.list` registers the gate.
+**Applied** (merged into the crate, drift-kit/templates, drift-kit/checks and scripts/gates.list) — `native/src/emit/install_drift.rs` and `native/src/gates/drift_clauses.rs` are the member, on `install_gate_sdk.rs` and `gate_sdk_clauses.rs`' shape. `ARMS` in `native/src/emit/mod.rs` gains the arm's row, and the gate registry in `native/src/gates/mod.rs` its entry. `native/src/knobs/drift_kit.rs` gains `Row::indexed("DRIFT_KIT_CLAUSE_TARGETS", &[])`. `drift-kit/templates/clauses.md` is the clause file and `drift-kit/checks/check-drift-clauses.gate` the descriptor. `drift-kit/templates/drift-config.knobs` stays a one-line pointer to the roster, which lists no knob by name. `scripts/gates.list` registers the gate.
 
 ### (3) The cases {mechanical}
 
-**Not yet applied** — `drift-kit/gate-tests/check-drift-clauses/` holds the fixture pair. `good/` is a knob file naming one in-tree target that holds the rendered block, and a second target holding a well-formed trim. `bad/` is the same target with the rendered log path edited inside the block, the one planted violation and its line of `expect.txt`. `drift-kit/smoke/install.sh` gains the round trip over a scratch consumer:
+**Applied** (merged into drift-kit/gate-tests and drift-kit/smoke/install.sh) — `drift-kit/gate-tests/check-drift-clauses/` holds the fixture pair. `good/` is a knob file naming one in-tree target that holds the rendered block, and a second target holding a well-formed trim. `bad/` is the same target with the rendered log path edited inside the block, the one planted violation and its line of `expect.txt`. `drift-kit/smoke/install.sh` gains the round trip over a scratch consumer:
 
 - an install;
 - a byte-identical re-run;

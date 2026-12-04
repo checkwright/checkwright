@@ -6,7 +6,7 @@ Advisory by construction: the report exits 0, never fails a session, and reads *
 
 This file ships in the installer payload; what that payload withholds, and where this page's `SPEC.md` links then resolve, is [gate-sdk/SPEC.md §Consumer payload](../gate-sdk/SPEC.md#consumer-payload).
 
-drift-kit registers **no gates**: its surface is a set of advisory `--emit` arms and a KPI registry, so nothing joins `gates.list`. It follows gate-sdk's resolution and smoke conventions without depending on its registry.
+drift-kit registers one gate, `check-drift-clauses`, which holds the capture bullet its adopt arm installs. Every other surface is a set of advisory `--emit` arms and a KPI registry. It follows gate-sdk's resolution and smoke conventions.
 
 ## Install
 
@@ -31,7 +31,13 @@ Configuration follows the established kit pattern — override any knob in `drif
 
 `kpi-knowledge-friction` measures re-derivations a session had to make because no doc owned the fact ([drift-kit/SPEC.md §The knowledge-friction loop](SPEC.md#the-knowledge-friction-loop)). It shows `n/a` until you install the capture half:
 
-1. Add one bullet to your always-loaded instructions file: *the moment you catch yourself re-deriving a fact off a non-owning surface, append* `<date> <fact> ← <surface>` *to `.workflow/knowledge-friction.log`.* That bullet is the loop's only hook — earn its cost by the log actually filling. The `--emit kfric [--] "<fact>" "<surface>"` arm on the gate binary `GATE_SDK_NATIVE_BIN` names is the shipped affordance that stamps that grammar prompt-free — both fields required non-empty in that order, `--` files one beginning with a dash, and a refusal, `--help` included, prints the usage at exit 2. Raw append stays legal (drift-kit/SPEC.md §The knowledge-friction loop).
+1. Name your always-loaded instructions file in one `DRIFT_KIT_CLAUSE_TARGETS[] = <path>` element of your drift config, register `check-drift-clauses` in your `gates.list`, and run the gate binary `GATE_SDK_NATIVE_BIN` names with `--install-drift`. It writes the capture bullet as a marked block, the log path rendered from `DRIFT_KIT_KNOWLEDGE_LOG`, and a re-run refreshes it. That bullet is the loop's only hook, so earn its cost by the log actually filling. The bullet names the `--emit kfric [--] "<fact>" "<surface>"` arm, which stamps the grammar prompt-free: both fields are required non-empty in that order, `--` files one beginning with a dash, and a refusal, `--help` included, prints the usage at exit 2. Raw append stays legal. Run `--install-drift --remove` before removing the kit, since `uninstall` leaves the block ([drift-kit/SPEC.md §install-drift](SPEC.md#install-drift)).
+
+   <!-- gate-roster:begin -->
+   ```
+   check-drift-clauses   # every capture-bullet block in a declared target holds its rendering or a trim with a reason
+   ```
+   <!-- gate-roster:end -->
 2. Gitignore the log (per-iteration scratch) and its drain companions (`.workflow/*.drain`, `.workflow/*.drain.part`), and splice `templates/close-knowledge.md` into your close skill so each entry is re-verified, becomes the tiering edit or the correction that outcome selects, and the drained log is removed — its reclaim path.
 
 ## Use
@@ -82,6 +88,7 @@ Run this arm the same way, from a source clone or a hand-vendored copy: it insta
 ```sh
 gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 "$gates" --run-consumer-smoke drift-kit   # report contract: sections, per-KPI rows, degradation, one-line --trend
+"$gates" --run-gate-tests drift-kit/gate-tests drift-kit/checks  # the parity gate's fixture pair
 ```
 
 ## License

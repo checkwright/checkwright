@@ -75,6 +75,7 @@ bash gate-sdk/bin/run-gates.sh --run-gate-tests context-kit/gate-tests context-k
 bash gate-sdk/bin/run-gates.sh --run-gate-tests evidence-kit/gate-tests evidence-kit/checks     # evidence-kit fixtures
 bash gate-sdk/bin/run-gates.sh --run-gate-tests site-kit/gate-tests site-kit/checks             # site-kit fixtures
 bash gate-sdk/bin/run-gates.sh --run-gate-tests doctrine-kit/gate-tests doctrine-kit/checks     # doctrine-kit fixtures
+bash gate-sdk/bin/run-gates.sh --run-gate-tests drift-kit/gate-tests drift-kit/checks           # drift-kit fixtures
 bash gate-sdk/bin/run-gates.sh --run-gate-tests scripts/gate-tests                              # consumer-gate fixtures
 bash gate-sdk/bin/run-gates.sh --run-gate-tests guard-kit/gate-tests guard-kit/checks           # guard-kit fixtures + bespoke seam suites
 bash gate-sdk/bin/run-gates.sh --run-guard-tests                                                # guard-kit decision table

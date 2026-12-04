@@ -20,7 +20,7 @@
 299892cp canon-kit/SPEC.md
 5785cp canon-kit/templates/amendment.md
 29408cp companion/SPEC.md
-119934cp context-kit/SPEC.md
+119999cp context-kit/SPEC.md
 2351cp context-kit/templates/close-brevity.md
 357343cp delegation-kit/SPEC.md
 40489cp delegation-kit/templates/agent-execution.md
@@ -36,7 +36,7 @@
 4159cp docs/ddd.md
 1311cp docs/delegation-kit/index.md
 2277cp docs/doctrine-kit/index.md
-1285cp docs/drift-kit/index.md
+1324cp docs/drift-kit/index.md
 1344cp docs/evidence-kit/index.md
 1463cp docs/gate-sdk/index.md
 12013cp docs/generated-projections.md
@@ -132,14 +132,15 @@
 8797cp docs/posts/2026-12-04-checkwright-v0-68-0.md
 7064cp docs/projection-fan-outs.md
 1460cp docs/queue-kit/index.md
-8692cp docs/requirements.md
+8693cp docs/requirements.md
 7024cp docs/site-architecture.md
 2412cp docs/site-kit/index.md
 5463cp docs/spec-toolkits.md
 3183cp docs/speckit.md
 2522cp docs/value.md
 36375cp doctrine-kit/SPEC.md
-159211cp drift-kit/SPEC.md
+160945cp drift-kit/SPEC.md
+695cp drift-kit/templates/clauses.md
 2698cp drift-kit/templates/close-knowledge.md
 4680cp drift-kit/templates/economics.md
 215360cp evidence-kit/SPEC.md

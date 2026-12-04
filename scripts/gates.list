@@ -180,6 +180,7 @@ check-memory-off
 check-template-copy-parity
 check-template-registry-parity
 check-gate-sdk-clauses
+check-drift-clauses
 check-door-binding
 
 # The binary carries members this battery deliberately does not register. Each

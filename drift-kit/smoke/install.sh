@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# spec: drift-kit/SPEC.md §Testing — advisory report smoke; drift-kit ships no gate, so the
-# installer proves the report itself inline (guard-kit's precedent). Also gate-sdk/SPEC.md §Consumer smoke.
+# spec: drift-kit/SPEC.md §Testing — advisory report smoke; the report is no gate, so the
+# installer proves it inline (guard-kit's precedent). Also gate-sdk/SPEC.md §Consumer smoke.
 # cwd = scratch-consumer root; SMOKE_KIT_ROOT = the vendored drift-kit copy.
 # no-port: drift-kit/SPEC.md §Testing — leg 3 of gate-sdk/SPEC.md §Consumer smoke, The port disposition, reaching this file by ground; assertion B, leg 2's text reader, reads no kit shipping no checks/.
 set -euo pipefail
@@ -11,6 +11,10 @@ source "$SMOKE_KIT_ROOT/../gate-sdk/lib/gate.sh"
 mkdir -p scripts
 cp "$SMOKE_KIT_ROOT/templates/drift-config.knobs" scripts/drift-config.knobs
 cp "$SMOKE_KIT_ROOT/templates/kpis.list"       scripts/kpis.list
+cat >> scripts/gates.list <<'EOF'
+# drift-kit
+check-drift-clauses
+EOF
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/drift-smoke.XXXXXX")"
 trepo="$(mktemp -d "${TMPDIR:-/tmp}/traj-smoke.XXXXXX")"
@@ -1255,3 +1259,50 @@ SP_KNOBS="$spd/bad-key.knobs" sprefuse "a key outside its shape"
 SP_TMP="$PWD/sp-warm-tmp" SP_CEILING='' sprefuse "a temporary directory inside a work tree"
 grep -q 'lies inside the work tree' <<<"$(SP_TMP="$PWD/sp-warm-tmp" SP_CEILING='' sp 2>&1)" \
     || fail "the in-tree temporary directory refused for another reason than the coldness test"
+
+# spec: drift-kit/SPEC.md §install-drift — the arm's round trip over a scratch agent file, the target bound through a per-invocation knob file since an indexed knob takes no environment override
+ad="$PWD/.tmp/drift-adopt-smoke"
+rm -rf "$ad"; mkdir -p "$ad"
+printf '# Agent file\n\nThe consumer prose outside the markers.\n' > "$ad/AGENTS.md"
+cp "$ad/AGENTS.md" "$ad/AGENTS.md.pre"
+printf 'DRIFT_KIT_CLAUSE_TARGETS[] = .tmp/drift-adopt-smoke/AGENTS.md\n' > "$ad/drift.knobs"
+ad_bin="$(gate_native_bin_spelled)"
+adopt() { DRIFT_KIT_KNOB_FILE="$ad/drift.knobs" bash "$DRIFT_ARM" --install-drift "$@"; }
+parity() { DRIFT_KIT_KNOB_FILE="$ad/drift.knobs" "$ad_bin" check-drift-clauses; }
+adfail() { rm -rf "$ad"; fail "install-drift: $1"; }
+adopt >/dev/null || adfail "the first install failed"
+grep -qx '<!-- drift-kit:knowledge-friction:begin -->' "$ad/AGENTS.md" || adfail "the first install wrote no block"
+grep -qF '`.workflow/knowledge-friction.log`' "$ad/AGENTS.md" || adfail "the block does not carry the default log path"
+parity >/dev/null || adfail "the parity gate reds on a fresh install"
+cp "$ad/AGENTS.md" "$ad/AGENTS.md.once"
+adopt >/dev/null || adfail "the re-run failed"
+cmp -s "$ad/AGENTS.md" "$ad/AGENTS.md.once" || adfail "a re-run over unchanged input changed bytes"
+# spec: drift-kit/SPEC.md §install-drift — the bullet follows the knob: a relocated log reds the gate until a re-run renders it into the block
+DRIFT_KIT_KNOWLEDGE_LOG=notes/kfric.log parity >/dev/null && rc=0 || rc=$?
+[[ "$rc" -eq 1 ]] || adfail "a relocated log against a stale block: want exit 1, got $rc"
+DRIFT_KIT_KNOWLEDGE_LOG=notes/kfric.log adopt >/dev/null || adfail "the re-run over a relocated log failed"
+grep -qF '`notes/kfric.log`' "$ad/AGENTS.md" || adfail "the re-run did not render the relocated log path"
+DRIFT_KIT_KNOWLEDGE_LOG=notes/kfric.log parity >/dev/null || adfail "the gate reds on a block rendered from the relocated log"
+adopt >/dev/null || adfail "the re-run back to the default log failed"
+cmp -s "$ad/AGENTS.md" "$ad/AGENTS.md.once" || adfail "the re-run back to the default log did not restore the first rendering"
+# spec: gate-sdk/SPEC.md §The adopt-arm contract — a trim declared inside the block is carried by the re-run and reads green
+trim='<!-- drift-kit-clause-trim: the smoke declines this clause here -->'
+awk -v t="$trim" '/^<!-- drift-kit:knowledge-friction:begin -->$/{print; print t; skip=1; next} /^<!-- drift-kit:knowledge-friction:end -->$/{skip=0} !skip' \
+    "$ad/AGENTS.md" > "$ad/trimmed" && mv "$ad/trimmed" "$ad/AGENTS.md"
+adopt >/dev/null || adfail "the re-run over a trim failed"
+grep -qxF "$trim" "$ad/AGENTS.md" || adfail "the re-run dropped the declared trim"
+parity >/dev/null || adfail "the parity gate reds on a trimmed install"
+# spec: gate-sdk/SPEC.md §The adopt-arm contract — all or nothing: a missing target refuses at exit 3 and writes nothing
+printf 'DRIFT_KIT_CLAUSE_TARGETS[] = .tmp/drift-adopt-smoke/AGENTS.md\nDRIFT_KIT_CLAUSE_TARGETS[] = .tmp/drift-adopt-smoke/absent.md\n' > "$ad/drift.knobs"
+cp "$ad/AGENTS.md" "$ad/AGENTS.md.held"
+adopt >/dev/null 2>&1 && rc=0 || rc=$?
+[[ "$rc" -eq 3 ]] || adfail "a missing target: want exit 3, got $rc"
+cmp -s "$ad/AGENTS.md" "$ad/AGENTS.md.held" || adfail "a refused run wrote the present target"
+[[ ! -e "$ad/absent.md" ]] || adfail "a refused run created the missing target"
+printf 'DRIFT_KIT_CLAUSE_TARGETS[] = .tmp/drift-adopt-smoke/AGENTS.md\n' > "$ad/drift.knobs"
+# spec: gate-sdk/SPEC.md §The adopt-arm contract — --remove restores the pre-install bytes
+adopt --remove >/dev/null || adfail "the removal failed"
+cmp -s "$ad/AGENTS.md" "$ad/AGENTS.md.pre" || adfail "the removal did not restore the pre-install bytes"
+rm -rf "$ad"
+
+bash "$DRIFT_ARM" --emit graph > scripts/CHECK-GRAPH.html

@@ -1,0 +1,2 @@
+# spec: drift-kit/SPEC.md §install-drift — the case binds one agent file whose capture bullet names a log other than the one the run renders
+DRIFT_KIT_CLAUSE_TARGETS[] = AGENTS.md

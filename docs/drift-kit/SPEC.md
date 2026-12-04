@@ -160,7 +160,7 @@ guard-kit's friction loop catches *permission* friction, fed by a hook that fire
    - **The affordance** is `run-gates.sh --emit kfric [--] "<fact>" "<surface>"`, the `--emit-kfric` arm ([gate-sdk/SPEC.md §The non-gate arm](../gate-sdk/SPEC.md#the-non-gate-arm)). It stamps that grammar, the date from `date +%F`, into `DRIFT_KIT_KNOWLEDGE_LOG`, creating the log's parent dir if missing. It refuses with a usage message and exit 2 unless both positionals are present and non-empty, **in the fixed order fact then surface**. Its declared roster is that one knob, a row of drift-kit's static table ([§Layout and configuration](#layout-and-configuration)).
    - **Its argv.** Both positionals are free text, so it validates their **shape** ([gate-sdk/SPEC.md §The bin/-tool contract](../gate-sdk/SPEC.md#the-bin-tool-contract)), scanning every positional, since two slots make arity safe in neither; `--` ends option processing. `--emit kfric --help` is a **refusal** printing the usage block at exit 2, not usage at exit 0 ([gate-sdk/SPEC.md §The bin/-tool contract](../gate-sdk/SPEC.md#the-bin-tool-contract)).
    - **Why an arm.** It makes capture prompt-free. The raw form is a shell redirect (`printf … >> <log>`) no allowlist glob suppresses safely. The arm takes the fact as an argument, so its invocation is a static prefix under the front-end's one end-wildcard allowlist entry, and a permission prompt never turns capture into deferred capture. The raw append stays legal as the fallback: the grammar, not the writer, is the log's contract.
-   - **Its hook** is one always-loaded bullet in the consumer's instructions file, which must earn its recurring cost by the log actually filling.
+   - **Its hook** is one always-loaded bullet in the consumer's instructions file, rendered by `--install-drift` ([§install-drift](#install-drift)). It must earn its recurring cost by the log actually filling.
    - **Seam:** kfric is the narrow sensor for a *re-derived fact* only. A *work-shaped* mid-iteration finding (a gap, a task, a defect) routes to the consumer's committed gap channel ([lifecycle-kit/SPEC.md §The committed gap inbox](../lifecycle-kit/SPEC.md#the-committed-gap-inbox)), since overloading this log as a backlog inbox dilutes the `kpi-knowledge-friction` signal. The prior-deliverable cue does not relax that seam: "this artifact's chrome *should be owned or generated* rather than copied" is work-shaped, while kfric captures the specific value or structure reconstructed because no doc owns it.
    - **The `<surface>` field is the measured-versus-estimated distinction, so capture needs no other.** A kfric line records a fact *read off* a surface, observed by construction; whether the observation holds is the drain's fact limb. A figure or mechanism no surface printed (an estimate, a cost reasoned from a manifest, a behaviour inferred from a name) is not knowledge friction and is not captured. A flag or a grammar would buy the same distinction with the capture rate this loop depends on, the ground [lifecycle-kit/SPEC.md §The committed gap inbox](../lifecycle-kit/SPEC.md#the-committed-gap-inbox) refuses its own capture-time shapes on.
 2. **Triage (close)** — `templates/close-knowledge.md`, spliced into the consumer's close skill (the close-triage/close-brevity pattern): walk the log and, per entry, **re-verify before remediating** — name the claim the remediation turns on, name the command that establishes it, run that command, and remediate against what it returned. [lifecycle-kit/SPEC.md §The committed gap inbox](../lifecycle-kit/SPEC.md#the-committed-gap-inbox) rules the same obligation for the other frictionless capture channel, and its ground is cited rather than restated. **The check sits at the drain, not at capture:** a capture-time check is paid on every capture and buys accuracy with the capture rate, while the drain is paid once per entry by a session already reading it. **A capture carries two claims, and the second routes the fix.** In `<date> <fact> ← <surface>`, the surface field is an implicit **ownership claim**: this fact has no owner, or its owner is not the surface I read it off. Both limbs are checked, and the remediation is keyed on which one fell:
@@ -187,6 +187,18 @@ Its surfaces are all in-crate or declared `# no-port:` — `native/src/emit/kfri
 - *A corroborating signal*, for **weakness**: a prompt log records that a session read history, never *what fact* was re-derived, so it can raise a suspicion and never resolve one.
 - *A per-stage capture prompt*, on step 2's standing-instruction rule; [context-kit/SPEC.md §The consumer footprint](../context-kit/SPEC.md#the-consumer-footprint) has since generalized it to any every-session obligation a kit owns.
 - *A capture floor*, an independent signal that capture happened: none cheap exists. The KPI stops asserting what it cannot support instead.
+
+## install-drift
+
+`--install-drift [--clauses <name>[,<name>…]] [--remove]` is drift-kit's adopt arm, on [gate-sdk/SPEC.md §The adopt-arm contract](../gate-sdk/SPEC.md#the-adopt-arm-contract). It is an `Arm::Run` whose clause source is `templates/clauses.md`, whose marker kit name is `drift-kit`, and whose targets are `DRIFT_KIT_CLAUSE_TARGETS`. Its declared roster is the knobs it reads ([gate-sdk/SPEC.md §The non-gate arm](../gate-sdk/SPEC.md#the-non-gate-arm)).
+
+**Its one clause, `knowledge-friction`,** is the loop's capture hook ([§The knowledge-friction loop](#the-knowledge-friction-loop), step 1). It renders `DRIFT_KIT_KNOWLEDGE_LOG` as the log the arm `--emit kfric` appends to, so the bullet and the arm name one path. It is a markdown bullet, since the file that carries it usually holds its other always-loaded rules as a list.
+
+**`check-drift-clauses`** is its parity gate, on the contract's terms. `tier=precommit`; it couples `knob:DRIFT_KIT_CLAUSE_TARGETS`, `knob:DRIFT_KIT_KNOWLEDGE_LOG` and the clause file. `install: zero-config`, since with no target declared, or no block installed, it reads clean.
+
+**The target is the always-loaded agent file.** The bound actor is any session, so the carrier is that file and no agent definition or template ([context-kit/SPEC.md §The consumer footprint](../context-kit/SPEC.md#the-consumer-footprint), *Resident once, never once per template*).
+
+**Honest limit.** `uninstall` leaves the block, since `init` never wrote it ([installer/SPEC.md §uninstall](../installer/SPEC.md#uninstall)). A consumer removing the kit runs `--install-drift --remove` first.
 
 ## The published-evidence extractor
 
@@ -603,18 +615,20 @@ It ships as the skill template `templates/economics.md`, materialized as a copy 
 ```
 drift-kit/
   templates/drift-config.knobs   # comment-only knob-file template, a pointer to the roster
+  templates/clauses.md           # the clause file --install-drift renders (§install-drift)
   templates/kpis.list            # the shipped registry: every bundled KPI (consumer copies + prunes)
   templates/close-knowledge.md
   templates/price-table.tsv      # placeholder + schema for the stage-economics price table (consumer fills the roster)
   templates/economics.md         # the /economics close-cadence skill template
+  checks/check-drift-clauses.gate
+  gate-tests/check-drift-clauses/
   smoke/install.sh
   smoke/overhead-fixture.jsonl   # synthetic transcript driving the classifier smoke
   smoke/manual-ops-fixture.jsonl # synthetic transcript driving the manual-operation meter smoke
 ```
 
-Registers no gates (advisory), so no `checks/` or `smoke/violation.sh`, and ships no bespoke unit tests, so no `gate-tests/` (a gateless kit may carry one, [gate-sdk/SPEC.md §run-gate-tests](../gate-sdk/SPEC.md#run-gate-tests)). **So every assertion this kit makes runs from `smoke/install.sh`**, reached by `--run-consumer-smoke` with **every** kit vendored. Two invocations a session reaches for first do not work:
+Registers one gate, `check-drift-clauses`, the parity gate of its adopt arm ([§install-drift](#install-drift)), with its fixture pair under `gate-tests/`. Every other surface is advisory, so no `smoke/violation.sh`, and **every other assertion this kit makes runs from `smoke/install.sh`**, reached by `--run-consumer-smoke` with **every** kit vendored. One invocation a session reaches for first does not work:
 
-- `--run-gate-tests drift-kit/gate-tests` errors *no fixture tree*, since there is none;
 - naming a subset of kits fails, because a smoke in the named set asserts over the whole vendored tree a subset scratch cannot supply; the failing install is whichever kit holds that assertion, so read the runner's own *`<kit>` failed* line.
 
 `templates/kpis.list` names every bundled member, never a starter subset: it is the kit's claim about what it bundles, which the roster above, this SPEC and the smoke's per-member row assertion are all stated over. Pruning is the *consumer's* act on its own copy, and the template's header says so. `gate-sdk/SPEC.md §check-template-registry-parity` holds the two in parity both ways. The kit ships **no `kpis/` directory**, so the binary's own native-dispatch declaration puts this template in that gate's population, a predicate the gate takes beside a sibling directory.
@@ -633,6 +647,7 @@ Config is a **knob file**: copy `templates/drift-config.knobs` into the gates di
 - `DRIFT_KIT_KPI_DIRS` — array, extra resolution roots searched before the vendored kits' `kpis/` dirs and before the binary's built-in members ([§The extensibility contract](#the-extensibility-contract), tier 1); default `(${GATE_SDK_GATES_DIR})`, the consumer gates dir.
 - `DRIFT_KIT_QUEUE_FILE` — default `${GATE_SDK_QUEUE_FILE:-TASK-QUEUE.md}`.
 - `DRIFT_KIT_KNOWLEDGE_LOG` — default `${GATE_SDK_WORKFLOW_DIR:-.workflow}/knowledge-friction.log`.
+- `DRIFT_KIT_CLAUSE_TARGETS` (array, default empty): the files `--install-drift` writes its clause block into and `check-drift-clauses` reads ([§install-drift](#install-drift)), each repo-root-relative or absolute.
 - `DRIFT_KIT_TIMINGS_FILE` — default `${GATE_SDK_TMP_DIR:-.tmp}/gate-timings.txt`.
 - `DRIFT_KIT_TMP_DIR` — plugin scratch root; default `${GATE_SDK_TMP_DIR:-.tmp}`. Members are regenerated on every run, so a scratch wipe is harmless.
 - `DRIFT_KIT_METRIC_DIR` — the persistent measurement home, distinct from `DRIFT_KIT_TMP_DIR` by retention contract: its members are append-only trend logs that survive scratch wipes, and the view rendered from them. Default `.metric`. The dir must be gitignored and never committed, since trend samples carry account identifiers and per-session refs; the retention and privacy contract is kit-generic, and a consumer's provenance seam makes the gitignore load-bearing.

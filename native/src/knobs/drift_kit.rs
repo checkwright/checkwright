@@ -112,6 +112,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("DRIFT_KIT_STAGES", &["scope", "align", "build", "validate", "close"]),
         Row::derived("DRIFT_KIT_QUEUE_FILE", Shape::Scalar, queue_file, &["GATE_SDK_QUEUE_FILE"]),
         Row::derived("DRIFT_KIT_KNOWLEDGE_LOG", Shape::Scalar, knowledge_log, &["GATE_SDK_WORKFLOW_DIR"]),
+        Row::indexed("DRIFT_KIT_CLAUSE_TARGETS", &[]),
         Row::derived("DRIFT_KIT_TIMINGS_FILE", Shape::Scalar, timings_file, &["GATE_SDK_TMP_DIR"]),
         Row::derived("DRIFT_KIT_TMP_DIR", Shape::Scalar, tmp_dir, &["GATE_SDK_TMP_DIR"]),
         Row::scalar("DRIFT_KIT_METRIC_DIR", ".metric"),

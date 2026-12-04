@@ -1,0 +1,1 @@
+AGENTS.md:3: clause 'knowledge-friction' differs from its rendering

@@ -37,6 +37,7 @@ pub mod graph;
 pub mod import_gate_run;
 pub mod install_delegation;
 pub mod install_evidence;
+pub mod install_drift;
 pub mod install_gate_sdk;
 pub mod install_hooks;
 pub mod install_lifecycle;
@@ -1071,6 +1072,13 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         "--install-delegation",
         Arm::Run(install_delegation::run),
         install_delegation::KNOBS,
+    ),
+    // spec: drift-kit/SPEC.md §install-drift — a member of the adopt-arm contract, an `Arm::Run`
+    // reading its target knob and the log path its one clause carries
+    (
+        "--install-drift",
+        Arm::Run(install_drift::run),
+        install_drift::KNOBS,
     ),
     // spec: gate-sdk/SPEC.md §install-gate-sdk — a member of the adopt-arm contract, an `Arm::Run`
     // reading its target knob and the practices path its one clause carries

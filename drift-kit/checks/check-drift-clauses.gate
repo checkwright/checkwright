@@ -1,0 +1,3 @@
+# graph: couples=knob:DRIFT_KIT_CLAUSE_TARGETS,knob:DRIFT_KIT_KNOWLEDGE_LOG,kit:templates/clauses.md dir=one valve=none tier=precommit
+# install: zero-config
+# spec: drift-kit/SPEC.md §install-drift — every drift-kit clause block in a declared target holds its rendered clause or a trim with a reason, and names a clause the roster holds

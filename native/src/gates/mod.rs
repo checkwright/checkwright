@@ -25,6 +25,7 @@ pub mod comment_tier;
 pub mod commit_subject;
 pub mod consumer_value_literal;
 pub mod delegation_clauses;
+pub mod drift_clauses;
 pub mod dispatch_entry;
 pub mod disposed_findings;
 pub mod doctrine_registration;
@@ -2337,6 +2338,16 @@ pub const REGISTRY: &[GateEntry] = &[
         &[],
         &["DELEGATION_KIT_CLAUSE_TARGETS", "GATE_SDK_TMP_DIR", "GATE_SDK_KIT_DIRS"],
         "delegation-kit",
+        &[],
+    ),
+    // spec: drift-kit/SPEC.md §install-drift — the targets are a knob's named files, the clause
+    // source one kit file and the log path one knob, so nothing is walked
+    (
+        "check-drift-clauses",
+        drift_clauses::run,
+        &[],
+        &["DRIFT_KIT_CLAUSE_TARGETS", "DRIFT_KIT_KNOWLEDGE_LOG", "GATE_SDK_KIT_DIRS"],
+        "drift-kit",
         &[],
     ),
     // spec: gate-sdk/SPEC.md §install-gate-sdk — the targets are a knob's named files, the clause

@@ -193,6 +193,7 @@ The rows below derive from the class registries — the gate registry, the KPI r
 | [gate-sdk](gate-sdk/index.md) | check-template-copy-parity | precommit |
 | [gate-sdk](gate-sdk/index.md) | check-template-registry-parity | precommit |
 | [gate-sdk](gate-sdk/index.md) | check-gate-sdk-clauses | precommit |
+| [drift-kit](drift-kit/index.md) | check-drift-clauses | precommit |
 | [guard-kit](guard-kit/index.md) | check-door-binding | precommit |
 | [gate-sdk](gate-sdk/index.md) | check-commit-msg | commit-msg |
 | [gate-sdk](gate-sdk/index.md) | check-commit-subject | commit-msg |
@@ -250,6 +251,7 @@ The rows below derive from the class registries — the gate registry, the KPI r
 | [gate-sdk](gate-sdk/index.md) | context_kit |
 | [gate-sdk](gate-sdk/index.md) | delegation_kit |
 | [gate-sdk](gate-sdk/index.md) | doctrine_kit |
+| [gate-sdk](gate-sdk/index.md) | drift_kit |
 | [gate-sdk](gate-sdk/index.md) | evidence_kit |
 | [gate-sdk](gate-sdk/index.md) | guard_kit |
 | [gate-sdk](gate-sdk/index.md) | lifecycle_kit |

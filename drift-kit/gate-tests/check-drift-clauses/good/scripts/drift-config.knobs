@@ -1,0 +1,3 @@
+# spec: drift-kit/SPEC.md §install-drift — the case binds an agent file holding the rendered bullet and one agent definition trimming it
+DRIFT_KIT_CLAUSE_TARGETS[] = AGENTS.md
+DRIFT_KIT_CLAUSE_TARGETS[] = agents/worker.md
