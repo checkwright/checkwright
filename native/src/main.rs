@@ -119,9 +119,25 @@ fn no_such_gate(name: &str) -> ! {
         "checkwright-gates: no such gate subcommand: {} — the check could not run; treating as failure (not clean)",
         name
     );
+    if let Some(help) = verb_word_help(name) {
+        eprintln!("  help: {}", help);
+        exit(exit::REFUSED);
+    }
     let carried: Vec<&str> = gates::names_with_owners().iter().map(|(n, _)| *n).collect();
     eprintln!("  help: this binary carries: {}", carried.join(", "));
     exit(exit::REFUSED);
+}
+
+// spec: installer/SPEC.md §The verbs — a dashless verb word reaches this binary only when it is run
+// directly, since the bootstrap adds the dashes; the refusal names the flag it takes
+fn verb_word_help(name: &str) -> Option<String> {
+    let flag = format!("--{}", name);
+    installer::VERBS.iter().any(|(f, _)| *f == flag).then(|| {
+        format!(
+            "{} is an adopter verb, which this binary takes as {}; the checkwright bootstrap adds the dashes, run directly add them yourself",
+            name, flag
+        )
+    })
 }
 
 // spec: gate-sdk/SPEC.md §The non-gate arm — the emit path's own miss. The binary holds two
@@ -196,16 +212,18 @@ fn normalize(argv: Vec<String>) -> Vec<String> {
 // spec: installer/SPEC.md §The verbs — the roster is read off the verb table rather than restated.
 // The harness line sits beside it because one binary answers to both audiences: the adopter who
 // reached it through the bootstrap, and the battery dispatching a registry member through it.
-fn adopter_usage() {
-    println!("usage: checkwright <verb> [args...]\n");
-    println!("Vendors pinned Checkwright kit source into your repository and commits it.");
-    println!("Nothing is fetched after this package itself.\n");
-    println!("verbs:");
+fn adopter_usage() -> String {
+    let mut out = String::from("usage: checkwright <verb> [args...]          through the bootstrap\n");
+    out.push_str("       checkwright-gates --<verb> [args...]  the binary run directly\n\n");
+    out.push_str("Vendors pinned Checkwright kit source into your repository and commits it.\n");
+    out.push_str("Nothing is fetched after this package itself.\n\n");
+    out.push_str("verbs (the bootstrap also takes each without its dashes):\n");
     for (flag, _) in installer::VERBS {
-        println!("  {}", flag.trim_start_matches('-'));
+        out.push_str(&format!("  {}\n", flag));
     }
-    println!("\nRun with no arguments for the gate-harness usage.");
-    println!("\nhttps://checkwright.dev");
+    out.push_str("\nRun with no arguments for the gate-harness usage.\n");
+    out.push_str("\nhttps://checkwright.dev\n");
+    out
 }
 
 // spec: gate-sdk/SPEC.md §The crate's crosser — an argument with no UTF-8 spelling, the start name
@@ -272,7 +290,7 @@ fn main() {
     // owner is the binary: the bootstrap forwards `--help` unchanged under its one argv rule, so
     // this arm is what keeps it from promising a verb the artifact does not carry.
     if first == "--help" || first == "-h" {
-        adopter_usage();
+        print!("{}", adopter_usage());
         exit(0);
     }
 
@@ -410,6 +428,25 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
+    // spec: installer/SPEC.md §The verbs — a dashless verb word is refused with a help naming its
+    // flag, a gate-name miss keeps the roster help, and `--help` lists each verb as its flag under
+    // both usages
+    #[test]
+    fn a_verb_word_names_its_flag_and_the_help_names_both_spellings() {
+        for (flag, _) in super::installer::VERBS {
+            let word = flag.trim_start_matches('-');
+            let help = super::verb_word_help(word).unwrap_or_else(|| panic!("{} got no verb help", word));
+            assert!(help.contains(&format!("takes as {};", flag)), "{}", help);
+        }
+        assert_eq!(super::verb_word_help("check-no-such-gate"), None);
+        assert_eq!(super::verb_word_help("--prove"), None);
+        let usage = super::adopter_usage();
+        assert!(usage.contains("checkwright <verb>") && usage.contains("checkwright-gates --<verb>"), "{}", usage);
+        for (flag, _) in super::installer::VERBS {
+            assert!(usage.lines().any(|l| l.trim() == *flag), "{} not listed: {}", flag, usage);
+        }
+    }
+
     // spec: gate-sdk/SPEC.md §check-gate-binary-fresh — the executed cross-substrate
     // coupling for the stamp, the shape check-knob-default-coupling's disposition sets:
     // the baked constant against the shell library's computation of the same thing

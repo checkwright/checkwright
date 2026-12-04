@@ -73,8 +73,8 @@ pub(super) fn personal(state: &mut Run) -> Step {
     if !shown.is_empty() {
         return Err(fail(format!("personal arm: {} recorded path(s) do not read ignored, first {}", shown.len(), shown[0])));
     }
-    if !find_line(&said, |l| l.starts_with("then: this install is personal:")).is_some() {
-        return Err(failed(&m, "personal arm: init --personal printed no personal then: line"));
+    if !find_line(&said, |l| l.starts_with("then: this install is personal:") && l.contains(" --prove ")).is_some() {
+        return Err(failed(&m, "personal arm: init --personal printed no personal then: line naming --prove"));
     }
     say(&format!("install: {} personal, HEAD, index and the README edit unchanged, {} path(s) ignored in one block", min, roster.len()));
 

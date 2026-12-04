@@ -48,14 +48,6 @@ A `--personal` install in a linked worktree writes its root-anchored block into 
 
 ## Technical Debt
 
-### prove-route-after-curl-install
-
-An adopter's curl install (v0.67.0, `starter`, `--personal`) found no route to `prove`. The binary takes `--prove`, but a personal `init` prints no `then:` line for it, its comment still saying a personal install has no proof step though installer/SPEC.md §prove now proves one. The placed binary answers a bare `prove` with "no such gate subcommand" and names no `--prove`, and its `--help` prints `usage: checkwright <verb>` under the name `checkwright-gates`.
-
-**Deliverable:** debt: the personal follow-up names `--prove`; a bare verb word refused by the placed binary gets a `help:` line naming its flag; `--help` names the verbs as the placed binary takes them. A case each.
-
-**Cost while deferred:** a personal installer never learns the proof step exists. About a third of a build session, inferred. Surfaced 2026-12-04 by an adopter install report in adopter-edges-pass' inbox, narrowed there and joined by the adopter's naming note on the two usages, filed at the next scope. Re-verified by reading `follow_up` and `adopter_usage`. Owner lookup: `--prove`, `follow-up`, `usage: checkwright` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
-
 ### personal-kit-dir-help
 
 Under `init --personal`, the help for a kit directory on disk outside the selection advises `git rm -r <kit>/`, but a personal install must not change the project tree.
@@ -366,7 +358,7 @@ An adopter asks for a ubiquitous-language audit of the gate runner: each SPEC te
 
 **Trigger:** the adopter's divergence rows arriving. **Fired 2026-12-04 (lead-relayed);** the rows, ours to rule: (1) bare "lane" is overloaded, a test or comparison lane in gate-sdk/SPEC.md, delegation-kit/SPEC.md and guard-kit/SPEC.md against a queue lane in queue-kit/SPEC.md, asked as "test lane" for the test sense; (2) queue-kit's "tracks" and lifecycle-kit's hotfix "standing lane" read as one concept, asked as one word across both kits. Nothing is owed on "kit", which the adopter renames on its side, nor on "stage", "verdict" and "scope", which it qualifies; "knob" and "gate" agree. Its retired-terms ask is [tree-terms-vocabulary-knob](#tree-terms-vocabulary-knob)'s. Kept deferred on the budget (lead decision); the lead weighs it for the next set.
 
-**Cost while deferred:** a shared term read two ways goes unnoticed until it misleads. Unsized, a spec stage first. Surfaced 2026-12-04 by an adopter ask the lead relayed to this scope after the stamp, with the adopter's kit naming note from adopter-edges-pass' inbox; its other naming note joined [prove-route-after-curl-install](#prove-route-after-curl-install). Owner lookup: `glossary`, `ubiquitous`, `synonym` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md.
+**Cost while deferred:** a shared term read two ways goes unnoticed until it misleads. Unsized, a spec stage first. Surfaced 2026-12-04 by an adopter ask the lead relayed to this scope after the stamp, with the adopter's kit naming note from adopter-edges-pass' inbox; its other naming note joined `prove-route-after-curl-install`. Owner lookup: `glossary`, `ubiquitous`, `synonym` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md.
 
 ## Icebox
 
@@ -1120,4 +1112,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - impact-link-containment
 - liveness-sample-kill-grace
 - tightened-grammar-roleless
+- prove-route-after-curl-install
 

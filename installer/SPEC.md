@@ -95,7 +95,7 @@ This package reaches a tree over two transports, and each carries its own requir
 
 ## The verbs
 
-`init` makes an install; the rest manage one after it exists. Each is a `--`-prefixed arm of the gate binary, reached through the bootstrap's one argv rule (§The install boundary, step 5). **The roster's owner is the binary**: a verb is advertised because the artifact carries it, so `checkwright --help` cannot promise one this build lacks, and the binary's own usage arm refuses an unknown one. The same holds for flags: `FLAGS` beside `VERBS` names each flag and the verbs that accept it, and a crate test holds every parser and `usage:` line to it.
+`init` makes an install; the rest manage one after it exists. Each is a `--`-prefixed arm of the gate binary, reached through the bootstrap's one argv rule (§The install boundary, step 5). **The roster's owner is the binary**: a verb is advertised because the artifact carries it, so `checkwright --help` cannot promise one this build lacks, and the binary's own usage arm refuses an unknown one. `--help` gives both usages and lists each verb dashed, as the binary run directly takes it, and a dashless verb word reaching the binary directly is refused with a help naming its flag. The same holds for flags: `FLAGS` beside `VERBS` names each flag and the verbs that accept it, and a crate test holds every parser and `usage:` line to it.
 
 Every verb answers `-h`/`--help` on its own, before any precondition and from any argv position, and refuses an unknown argument at exit 2. A refusal carries the verb's own `checkwright <verb>:` prefix, an optional `help:` line and an exit status. What each verb is *for*:
 
@@ -200,7 +200,7 @@ It is the verification half (§Profiles). Every gate reads the project's tracked
 - **`--no-commit` beside it**, since one stages the vendoring and the other stages nothing.
 - **This worktree's markers not pairing** in the exclude file, a begin marker without its end marker among them, the bounds the block writer refuses to guess (gate-sdk/SPEC.md §lib/inject.sh). Read before the first write, so the refusal leaves no file written and unexcluded. Another worktree's block is never read here.
 
-The clean-worktree precondition is waived, because no commit is made. The run seeds no CI workflow and says so, its `INIT:` line names the personal install and the exclude file, and its `then:` line says the project's CI runs none of it. `--dry-run` adds the block it would write to the plan.
+The clean-worktree precondition is waived, because no commit is made. The run seeds no CI workflow and says so, its `INIT:` line names the personal install and the exclude file, and its `then:` line says the project's CI runs none of it and names `--prove`, the personal proof (§prove). `--dry-run` adds the block it would write to the plan.
 
 **It runs at the inner two tiers only** (gate-sdk/SPEC.md §Enforcement tiers). `prove` proves `HEAD` with the install copied into its clone (§prove). `uninstall` removes the files and then the block, or rewrites the block over what it kept (§uninstall).
 

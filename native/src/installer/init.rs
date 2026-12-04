@@ -1810,9 +1810,13 @@ fn follow_up(out: &mut dyn Write, artifact_dest: &str, personal: bool) {
     let _ = writeln!(out, "  {} --install-hooks   # place the pre-commit and commit-msg hooks in this clone", front);
     let _ = writeln!(out, "  {} --run             # the battery, green on what was just vendored", front);
     // spec: installer/SPEC.md §init — the proof step sits outside the block, unindented, so the
-    // block's readers never run it; a personal install has no proof step, since prove reads HEAD
+    // block's readers never run it; a personal install's names the personal proof
     if personal {
-        let _ = writeln!(out, "then: this install is personal: the hooks and --run check your commits in this clone alone, and the project's CI runs none of it.");
+        let _ = writeln!(
+            out,
+            "then: this install is personal: the hooks and --run check your commits in this clone alone, and the project's CI runs none of it. {} --prove reports what it enforces here.",
+            front
+        );
     } else {
         let _ = writeln!(
             out,
@@ -2316,6 +2320,20 @@ mod tests {
             String::from_utf8_lossy(&out).into_owned(),
             String::from_utf8_lossy(&err).into_owned(),
         )
+    }
+
+    // spec: installer/SPEC.md §init — the `then:` line names the proof step on a personal install as
+    // on a committed one, by the placed binary's command token
+    #[test]
+    fn each_then_line_names_the_proof_step() {
+        for personal in [false, true] {
+            let mut out: Vec<u8> = Vec::new();
+            follow_up(&mut out, ".checkwright/bin/checkwright-gates", personal);
+            let text = String::from_utf8(out).expect("utf-8");
+            let then = text.lines().find(|l| l.starts_with("then: ")).expect("a then: line");
+            assert!(then.contains("./.checkwright/bin/checkwright-gates --prove "), "personal={}: {}", personal, then);
+            assert_eq!(then.contains("this install is personal"), personal, "{}", then);
+        }
     }
 
     // spec: installer/SPEC.md §init — a live pre-commit in the default hooks directory exiting 1 is
