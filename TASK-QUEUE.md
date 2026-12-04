@@ -346,6 +346,16 @@ The worked POSIX reader in `delegation-kit/templates/liveness-reader.md` kills o
 
 **Cost while deferred:** an unreadable listed path can be unhidden by a reap. About a fifth of a build session. Filed 2026-12-04 by adopter-install-repair-pass' close from its second-vendor review; re-verified by reading the `lockless` plan in `native/src/installer/personal.rs`. Not fixed at the drain: a native change needing its case and a validate read before a release relies on it. Owner lookup: `metadata`, `reap` in this file and the disposed-findings record, none; owner installer/SPEC.md §uninstall.
 
+### release-runner-capacity-cancel
+
+[cost: event/low] [surface: .github]
+
+On a release day the macOS arm64 hosted runners cancelled five jobs with no code failure, each `not acquired by Runner ... capacity constraints`: three `advisory` native-artifacts legs and two `publish` build legs. The advisory read counts such a cancel as a red, and `publish` needed two leg re-runs before its release and npm jobs could run.
+
+**Deliverable:** design-pending: the advisory read tells a runner-acquisition cancel from a failure, and `publish`'s arm64 build leg retries one automatically, or a refusal of either recorded in RELEASING.md step 4.
+
+**Cost while deferred:** each release whose arm64 legs are not acquired costs a lead ruling over the advisory and manual leg re-runs. Surfaced 2026-12-04 by adopter-install-repair-pass' close, on the v0.68.0 release day, as a gap bullet, promoted at the next scope. Owner lookup: `capacity`, `not acquired`, `runner acquisition` in this file and the disposed-findings record, none; owner RELEASING.md step 4.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
