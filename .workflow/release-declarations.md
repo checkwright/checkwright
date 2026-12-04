@@ -1,1 +1,4 @@
 # contract: gate-sdk/SPEC.md §upgrade-smoke — the accumulating release declaration surface; the note's declaration-bearing sections in the note's grammar, Platforms excepted since composition derives it, appended by the session landing a kit-shipped change or the one discovering its omission, composed into the release note and drained to this header at the tag.
+
+## Behavior changes
+- **`untrusted_bundle_read`** — a heredoc body whose segment redirects descriptor 1 back to its own stream and pipes on is judged again, as before v0.67.0: `cat <<EOF >/dev/stdout | python3` whose body names a download path, and the same through `/dev/fd/1`, `/proc/self/fd/1`, `>&1` or `2>&1 >&2`, goes from allow to block. The segment's redirects are followed in order, so a descriptor's file opens the stream that descriptor then holds. Nothing to do; a data heredoc written to a file or `/dev/null` still passes (guard-kit/SPEC.md §The rule roster).

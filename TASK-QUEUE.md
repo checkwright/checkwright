@@ -48,14 +48,6 @@ A `--personal` install in a linked worktree writes its root-anchored block into 
 
 ## Technical Debt
 
-### heredoc-stdout-redirect-body
-
-Rule `untrusted_bundle_read` skips a heredoc body whose segment redirects descriptor 1 to `/dev/stdout` or `/dev/fd/1` and pipes on, so a `cat` heredoc so redirected and piped to `python3` hands a body naming a download path to the interpreter unjudged. guard-kit/SPEC.md §The rule roster counts any descriptor-1 redirect as an output redirect, its target unread, against its own sentence that a body piped on to an interpreter stays judged. v0.66.0 judged every heredoc body, so this is v0.67.0's one regression against it.
-
-**Deliverable:** debt: the output-redirect definition excludes a redirect back to descriptor 1's own stream, `/dev/stdout` and `/dev/fd/1`, and the rule follows it, with guard-test rows for both spellings piped to an interpreter. It moves the verdict from allow to block on those spellings.
-
-**Cost while deferred:** a download path reaches an interpreter through a spelling v0.66.0 blocked. About a quarter of a build session, inferred. Surfaced 2026-12-04 by adopter-edges-pass' close from a second-vendor review that reproduced it, filed at the next scope; ranked first of the guard items there (lead decision). Re-verified by reading that section's output-redirect definition. Owner lookup: `/dev/stdout`, `output redirect` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
-
 ### impact-link-containment
 
 `impact`'s artifact containment judges the path lexically: `init::in_tree` (`native/src/installer/init.rs`) refuses any `..` component and resolves no symlink. A committed symlink at the graph artifact path pointing outside the scratch clone passes, and phase A's write follows it out of the clone, against installer/SPEC.md §impact; while `docs/../docs/graph.html`, inside the clone, is refused.
@@ -1161,4 +1153,6 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so an unreadable knob file exits 3 and a malformed finder knob exits 2 as gate-sdk/SPEC.md §Output contract rules; dormant because no reader in or out of the tree is known to branch 2 against 3, and it returns on one that does.
 
 ## Done
+
+- heredoc-stdout-redirect-body
 

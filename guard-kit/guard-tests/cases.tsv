@@ -18,6 +18,15 @@ fallthrough	cat <<EOF > .tmp/notes.md@NL@see ~/Downloads/a.json@NL@EOF
 fallthrough	tee .tmp/notes.md <<EOF >/dev/null@NL@see ~/Downloads/a.json@NL@EOF
 block	cat <<EOF@NL@see ~/Downloads/a.json@NL@EOF
 block	cat <<EOF | python3@NL@see ~/Downloads/a.json@NL@EOF
+# a redirect back to descriptor 1's own stream is no output redirect, so the body still flows down
+# the pipe; the redirects are followed in order, so a descriptor's file opens what it names then
+block	cat <<EOF >/dev/stdout | python3@NL@see ~/Downloads/a.json@NL@EOF
+block	cat <<EOF > /dev/fd/1 | python3@NL@see ~/Downloads/a.json@NL@EOF
+block	cat <<EOF >&1 | python3@NL@see ~/Downloads/a.json@NL@EOF
+block	cat <<EOF 2>&1 >&2 | python3@NL@see ~/Downloads/a.json@NL@EOF
+fallthrough	cat <<EOF >/dev/null >/dev/stdout | python3@NL@see ~/Downloads/a.json@NL@EOF
+fallthrough	cat <<EOF >/dev/stderr | python3@NL@see ~/Downloads/a.json@NL@EOF
+fallthrough	cat <<EOF >/dev/stdout >.tmp/notes.md | python3@NL@see ~/Downloads/a.json@NL@EOF
 block	bash <<EOF > .tmp/notes.md@NL@see ~/Downloads/a.json@NL@EOF
 fallthrough	cat <<< "see ~/Downloads/a.json" > .tmp/notes.md
 block	xargs jq . <<EOF > .tmp/notes.md@NL@~/Downloads/a.json@NL@EOF

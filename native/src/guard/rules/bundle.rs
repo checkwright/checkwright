@@ -108,35 +108,73 @@ fn interpreter(ctx: &Ctx, program: &str) -> bool {
         || super::program_bearing(ctx.host(), program)
 }
 
-// spec: guard-kit/SPEC.md §The rule roster — an output redirect: a redirect of descriptor 1, a
-// duplication included, its target unread; a process substitution as its target is a pipe.
+// spec: guard-kit/SPEC.md §The rule roster — the stream a descriptor-naming file target opens:
+// `/dev/stdin`, `/dev/stdout`, `/dev/stderr`, `/dev/fd/<n>` and `/proc/self/fd/<n>`.
+fn names_descriptor(target: &str) -> Option<u32> {
+    match target {
+        "/dev/stdin" => Some(0),
+        "/dev/stdout" => Some(1),
+        "/dev/stderr" => Some(2), // status-literal-exempt: descriptor 2's number
+        t => t.strip_prefix("/dev/fd/").or_else(|| t.strip_prefix("/proc/self/fd/")).and_then(|n| n.parse().ok()),
+    }
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — an output redirect: descriptor 1 left, after the
+// segment's redirects in order, on a stream other than its own; a process substitution is a pipe.
 fn output_redirect(ws: &[Word], escape: char) -> bool {
-    ws.iter().enumerate().any(|(k, w)| {
+    let mut table: std::collections::BTreeMap<u32, Option<u32>> = std::collections::BTreeMap::new();
+    let at_fd = |t: &std::collections::BTreeMap<u32, Option<u32>>, n: u32| t.get(&n).copied().unwrap_or(Some(n));
+    for (k, w) in ws.iter().enumerate() {
         let live = w.live.as_str();
         let mut from = 0usize;
-        while let Some(at) = super::bare_operator(live, from, &['>'], escape) {
-            from = at + 1;
+        while let Some(at) = super::bare_operator(live, from, &['<', '>'], escape) {
             let before = &live[..at];
-            if before.ends_with(['>', '<']) {
+            let rest = &live[at..];
+            let both = before.ends_with('&') && rest.starts_with('>');
+            let glued = before.rsplit(['<', '>', '&']).next().unwrap_or(before);
+            let explicit = (!both && !glued.is_empty() && glued.bytes().all(|b| b.is_ascii_digit())).then(|| glued.parse::<u32>().ok()).flatten();
+            let (op_len, dup, input) = if rest.starts_with("<<") || rest.starts_with("<(") || rest.starts_with(">(") {
+                from = at + rest.len().min(3);
                 continue;
-            }
-            let after = live[at + 1..].trim_start_matches(['>', '|', '&']);
-            let target = if after.is_empty() && !live[at + 1..].starts_with('&') {
-                ws.get(k + 1).map_or("", |n| n.live.as_str())
+            } else if let Some(r) = rest.strip_prefix('<') {
+                if r.starts_with('&') { (2, true, true) } else if r.starts_with('>') { (2, false, true) } else { (1, false, true) }
+            } else if rest.starts_with(">&") {
+                (2, true, false)
+            } else if rest.starts_with(">>") || rest.starts_with(">|") {
+                (2, false, false)
             } else {
-                after
+                (1, false, false)
             };
-            if live[at + 1..].starts_with('(') || target.starts_with(">(") {
+            from = at + op_len;
+            let end = at + op_len;
+            let target = if end >= live.len() {
+                ws.get(k + 1).map_or_else(String::new, |n| n.value.clone())
+            } else {
+                w.value_after(end).unwrap_or(&live[end..]).to_string()
+            };
+            if target.starts_with("<(") || target.starts_with(">(") {
+                if !input && explicit.unwrap_or(1) == 1 {
+                    table.insert(1, Some(1));
+                }
                 continue;
             }
-            let glued = before.rsplit(['<', '>']).next().unwrap_or(before);
-            let fd = !glued.is_empty() && glued.bytes().all(|b| b.is_ascii_digit());
-            if !fd || glued == "1" {
-                return true;
+            let fd_target = dup && super::fd_word(&target);
+            let fds: Vec<u32> = match explicit {
+                Some(n) => vec![n],
+                None if both || (dup && !input && !fd_target) => vec![1, 2],
+                None => vec![if input { 0 } else { 1 }],
+            };
+            let dest = if fd_target {
+                target.trim_end_matches('-').parse::<u32>().ok().and_then(|m| at_fd(&table, m))
+            } else {
+                names_descriptor(&target).and_then(|m| at_fd(&table, m))
+            };
+            for n in fds {
+                table.insert(n, dest);
             }
         }
-        false
-    })
+    }
+    at_fd(&table, 1) != Some(1)
 }
 
 fn names_find(program: &str) -> bool {
@@ -311,6 +349,18 @@ mod tests {
         }
         for no in ["cat", "cat 2>x", "cat 2>&1", "cat > >(python3)", "cat >(python3)", "cat <x", "cat <<<x", "cat \\>x"] {
             assert!(!output_redirect(&ws(no), '\\'), "{no}");
+        }
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — a redirect back to descriptor 1's own stream, directly
+    // or through another descriptor, leaves the body flowing on; a later redirect decides.
+    #[test]
+    fn a_redirect_back_to_its_own_stream_is_none() {
+        for no in ["cat >/dev/stdout", "cat > /dev/fd/1", "cat >/proc/self/fd/1", "cat >&1", "cat 1>&1", "cat 2>&1 >&2", "cat >/dev/stdout >&1","cat 3>&1 >/dev/fd/3", "cat &>/dev/stdout"] {
+            assert!(!output_redirect(&ws(no), '\\'), "{no}");
+        }
+        for yes in ["cat >/dev/stderr", "cat >/dev/stdout >x", "cat >x >/dev/stdout","cat >&3", "cat >&-", "cat 2>&1 >&2 >x", "cat >/dev/fd/2", "cat >&/dev/stderr", "cat 1<>x", "cat >$OUT"] {
+            assert!(output_redirect(&ws(yes), '\\'), "{yes}");
         }
     }
 }
