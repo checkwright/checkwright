@@ -27,6 +27,12 @@ block	cat <<EOF 2>&1 >&2 | python3@NL@see ~/Downloads/a.json@NL@EOF
 fallthrough	cat <<EOF >/dev/null >/dev/stdout | python3@NL@see ~/Downloads/a.json@NL@EOF
 fallthrough	cat <<EOF >/dev/stderr | python3@NL@see ~/Downloads/a.json@NL@EOF
 fallthrough	cat <<EOF >/dev/stdout >.tmp/notes.md | python3@NL@see ~/Downloads/a.json@NL@EOF
+# a redirect target ends at the next operator, so a heredoc opener glued to it is no part of it
+block	cat >/dev/stdout<<EOF | python3@NL@see ~/Downloads/a.json@NL@EOF
+block	cat >/dev/fd/1<<EOF | python3@NL@see ~/Downloads/a.json@NL@EOF
+block	cat >&1<<EOF | python3@NL@see ~/Downloads/a.json@NL@EOF
+block	cat > /dev/stdout<<EOF | python3@NL@see ~/Downloads/a.json@NL@EOF
+fallthrough	cat >.tmp/notes.md<<EOF | python3@NL@see ~/Downloads/a.json@NL@EOF
 block	bash <<EOF > .tmp/notes.md@NL@see ~/Downloads/a.json@NL@EOF
 fallthrough	cat <<< "see ~/Downloads/a.json" > .tmp/notes.md
 block	xargs jq . <<EOF > .tmp/notes.md@NL@~/Downloads/a.json@NL@EOF

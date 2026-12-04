@@ -147,17 +147,19 @@ fn output_redirect(ws: &[Word], escape: char) -> bool {
             };
             from = at + op_len;
             let end = at + op_len;
-            let target = if end >= live.len() {
-                ws.get(k + 1).map_or_else(String::new, |n| n.value.clone())
-            } else {
-                w.value_after(end).unwrap_or(&live[end..]).to_string()
+            let (src, start) = match ws.get(k + 1) {
+                Some(n) if end >= live.len() => (n, 0),
+                _ => (w, end.min(live.len())),
             };
-            if target.starts_with("<(") || target.starts_with(">(") {
+            let whole = src.value_after(start).unwrap_or(&src.live[start..]);
+            if whole.starts_with("<(") || whole.starts_with(">(") {
                 if !input && explicit.unwrap_or(1) == 1 {
                     table.insert(1, Some(1));
                 }
                 continue;
             }
+            let stop = super::bare_operator(&src.live, start, &['<', '>'], escape).unwrap_or(src.live.len());
+            let target = src.slice(start, stop).map_or_else(|| src.live[start..stop].to_string(), |t| t.value);
             let fd_target = dup && super::fd_word(&target);
             let fds: Vec<u32> = match explicit {
                 Some(n) => vec![n],
@@ -374,10 +376,10 @@ mod tests {
     // or through another descriptor, leaves the body flowing on; a later redirect decides.
     #[test]
     fn a_redirect_back_to_its_own_stream_is_none() {
-        for no in ["cat >/dev/stdout", "cat > /dev/fd/1", "cat >/proc/self/fd/1", "cat >&1", "cat 1>&1", "cat 2>&1 >&2", "cat >/dev/stdout >&1","cat 3>&1 >/dev/fd/3", "cat &>/dev/stdout"] {
+        for no in ["cat >/dev/stdout", "cat > /dev/fd/1", "cat >/proc/self/fd/1", "cat >&1", "cat 1>&1", "cat 2>&1 >&2", "cat >/dev/stdout >&1","cat 3>&1 >/dev/fd/3", "cat &>/dev/stdout", "cat >/dev/stdout<<EOF", "cat > /dev/stdout<<EOF", "cat >/dev/fd/1<<EOF", "cat >&1<<EOF"] {
             assert!(!output_redirect(&ws(no), '\\'), "{no}");
         }
-        for yes in ["cat >/dev/stderr", "cat >/dev/stdout >x", "cat >x >/dev/stdout","cat >&3", "cat >&-", "cat 2>&1 >&2 >x", "cat >/dev/fd/2", "cat >&/dev/stderr", "cat 1<>x", "cat >$OUT"] {
+        for yes in ["cat >/dev/stderr", "cat >/dev/stdout >x", "cat >x >/dev/stdout","cat >&3", "cat >&-", "cat 2>&1 >&2 >x", "cat >/dev/fd/2", "cat >&/dev/stderr", "cat 1<>x", "cat >$OUT", "cat >x<<EOF", "cat > x<<EOF", "cat >/dev/stdout>x"] {
             assert!(output_redirect(&ws(yes), '\\'), "{yes}");
         }
     }
