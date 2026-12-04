@@ -11,3 +11,4 @@ adopter-install-repair-pass build aa92b355 2026-12-04 c2dcd1b6c
 adopter-install-repair-pass build a043c306 2026-12-04 629303e74
 adopter-install-repair-pass validate ad2d3c8b 2026-12-04 ee437f238
 adopter-install-repair-pass validate ad2d3c8b 2026-12-04 3e877f345
+adopter-install-repair-pass close a898a938 2026-12-04 0b51b4c75
