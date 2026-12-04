@@ -48,14 +48,6 @@ A `--personal` install in a linked worktree writes its root-anchored block into 
 
 ## Technical Debt
 
-### tightened-grammar-roleless
-
-`check-tightened-gates-grammar` returns clean before reading any note when the release-section roster carries no gates role (`native/src/gates/tightened_gates_grammar.rs`), so a roster of behavior alone, which installer/SPEC.md permits, leaves its Behavior changes bullets' grammar unread.
-
-**Deliverable:** debt: the gate reads every rostered role's grammar it owns whatever roles are absent, with a fixture for a behavior-only roster.
-
-**Cost while deferred:** a consumer rostering behavior alone gets a clean verdict on unread notes. About a fifth of a build session, inferred. Surfaced 2026-12-04 by adopter-edges-pass' close from a second-vendor review, filed at the next scope; re-verified by reading the early return. Owner lookup: `tightened`, `gates role` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract.
-
 ### prove-route-after-curl-install
 
 An adopter's curl install (v0.67.0, `starter`, `--personal`) found no route to `prove`. The binary takes `--prove`, but a personal `init` prints no `then:` line for it, its comment still saying a personal install has no proof step though installer/SPEC.md §prove now proves one. The placed binary answers a bare `prove` with "no such gate subcommand" and names no `--prove`, and its `--help` prints `usage: checkwright <verb>` under the name `checkwright-gates`.
@@ -1127,4 +1119,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - untrusted-read-knobs-fault
 - impact-link-containment
 - liveness-sample-kill-grace
+- tightened-grammar-roleless
 

@@ -40,16 +40,16 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         return Err(Fault::refused(format!("posts dir not found: {}", posts)));
     }
     let roster = release_sections::roster().map_err(Fault::refused)?;
-    let Some(gates) = release_sections::find(&roster, release_sections::Role::Gates) else {
-        println!("TIGHTENED-GATES-GRAMMAR: clean (not applicable: the release-section roster carries no gates role, so no section is read)");
-        return Ok(0);
-    };
-    let names = gates.names();
-    let section = gates.heading.as_str();
+    let gates = release_sections::find(&roster, release_sections::Role::Gates);
+    let names = gates.map(|g| g.names()).unwrap_or_default();
+    let section = gates.map_or("", |g| g.heading.as_str());
 
     let mut errors: Vec<String> = Vec::new();
     let (mut notes, mut tokens, mut none) = (0usize, 0usize, 0usize);
-    for f in walk::glob_files(Path::new(posts), &["*.md".to_string()]).map_err(Fault::input)? {
+    // spec: installer/SPEC.md §The upgrade contract — a roster with no gates role leaves the notes
+    // unread, never the declaration surface's other sections
+    let read_notes = if gates.is_some() { walk::glob_files(Path::new(posts), &["*.md".to_string()]).map_err(Fault::input)? } else { Vec::new() };
+    for f in read_notes {
         let path = f.display().to_string();
         let text = read_text(&path).map_err(Fault::input)?;
         if !is_note(&text) {
@@ -109,15 +109,18 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         for e in &errors {
             println!("  {}", e);
         }
-        println!("  help: a '{}' bullet's lead token is a backticked, unbolded bare gate name directly after the bullet marker (- `check-foo` — …); strip any bold emphasis and add the backticks. A release that landed or tightened no gate states a bare \"None.\" body instead. The surface's other sections take their own rule: {}. installer/SPEC.md §The upgrade contract owns the grammar; a mechanical consumer reads these tokens as the release's allowed-red set, so a section that parses to nothing disarms it silently.", section, surface_rules(&roster));
+        let gates_rule = if gates.is_some() { format!("a '{}' bullet's lead token is a backticked, unbolded bare gate name directly after the bullet marker (- `check-foo` — …); strip any bold emphasis and add the backticks. A release that landed or tightened no gate states a bare \"None.\" body instead. The surface's other sections take their own rule: ", section) } else { "each surface section takes its own rule: ".to_string() };
+        println!("  help: {}{}. installer/SPEC.md §The upgrade contract owns the grammar; a mechanical consumer reads these tokens as the release's allowed-red set, so a section that parses to nothing disarms it silently.", gates_rule, surface_rules(&roster));
         return Ok(1);
     }
+    let read = if gates.is_some() {
+        format!("{} release note(s) under {}; {} declare `None`, the rest resolve {} lead token(s)", notes, posts, none, tokens)
+    } else {
+        "no release note read: the release-section roster carries no gates role".to_string()
+    };
     println!(
-        "TIGHTENED-GATES-GRAMMAR: clean ({} release note(s) under {}; {} declare `None`, the rest resolve {} lead token(s); declaration surface {} {})",
-        notes,
-        posts,
-        none,
-        tokens,
+        "TIGHTENED-GATES-GRAMMAR: clean ({}; declaration surface {} {})",
+        read,
         surface,
         if surface_read { format!("read: {} section(s)", surface_sections) } else { "absent".to_string() }
     );
