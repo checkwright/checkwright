@@ -165,6 +165,13 @@ for pair in queued=1 in_progress=1 waiting=1 requested=1 pending=1 completed=0 u
     [[ "$rc" -eq "${pair#*=}" ]] || {
         echo "delegation-kit/smoke: the liveness reader on a '${pair%=*}' run: want exit ${pair#*=}, got $rc" >&2; exit 1; }
 done
+# spec: delegation-kit/SPEC.md §The turn-end liveness hook — a sample ignoring its stop is killed inside the hook's ten-second bound, and the reader exits 3
+printf '#!/bin/sh\ntrap "" TERM\nsleep 30 >/dev/null\n' > "$lr/bin/gh"
+started=$SECONDS
+PATH="$lr/bin:$PATH" sh "$lr/reader.sh" "$gate_bin" "$lr/runs" && rc=0 || rc=$?
+took=$(( SECONDS - started ))
+[[ "$rc" -eq 3 && "$took" -lt 10 ]] || {
+    echo "delegation-kit/smoke: the liveness reader on a sample ignoring TERM: want exit 3 inside 10s, got $rc after ${took}s" >&2; exit 1; }
 rm -rf "$lr"
 
 bash "$SDK/bin/run-gates.sh" --emit graph > scripts/CHECK-GRAPH.html

@@ -48,14 +48,6 @@ A `--personal` install in a linked worktree writes its root-anchored block into 
 
 ## Technical Debt
 
-### liveness-sample-kill-grace
-
-delegation-kit/templates/liveness-reader.md's POSIX `sample()` sends TERM once at the deadline and then waits unbounded, so a sample ignoring TERM outlives the hook's wait bound and the hook reads an error and allows, against the template's exit-3 contract.
-
-**Deliverable:** debt: a KILL after a short grace, with a case for a TERM-ignoring sample.
-
-**Cost while deferred:** a hung liveness sample turns the turn-end hook into an allow. About a fifth of a build session, inferred. Surfaced 2026-12-04 by adopter-edges-pass' close from a second-vendor review that reproduced it, filed at the next scope. Owner lookup: `sample()`, `liveness-reader` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The turn-end liveness hook.
-
 ### tightened-grammar-roleless
 
 `check-tightened-gates-grammar` returns clean before reading any note when the release-section roster carries no gates role (`native/src/gates/tightened_gates_grammar.rs`), so a roster of behavior alone, which installer/SPEC.md permits, leaves its Behavior changes bullets' grammar unread.
@@ -1134,4 +1126,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - ps-apostrophe-expansion-read
 - untrusted-read-knobs-fault
 - impact-link-containment
+- liveness-sample-kill-grace
 

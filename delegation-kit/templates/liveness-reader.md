@@ -6,7 +6,7 @@ LIVENESS READER — a copy-out starting point for a `DELEGATION_KIT_LIVENESS_CMD
 - **Compose, don't replace.** Run the default reader first, the gate binary's `check-producer-liveness` over the scratch dir the hook appends, then sample each off-host record. Resolve the set as the default does: exit 3 wins over 1, which wins over 0.
 - **Off-host records live beside, never inside, `*.run`.** Write one file per off-host producer under the scratch dir with an extension of your own, the examples' `*.job`, holding its kind and its id. A `*.run` record is the gate's grammar and is read by the gate.
 - **Map every sample to live, dead or unknown.** Read the sampling command's exit code and its first output token; a value the map does not name is unknown, and unknown exits 3.
-- **Bound your own sample under the hook's wait bound** (delegation-kit/SPEC.md §The turn-end liveness hook), and exit 3 when it expires.
+- **Bound your own sample under the hook's wait bound** (delegation-kit/SPEC.md §The turn-end liveness hook), and exit 3 when it expires. Stop the sample at your deadline and kill it outright after a short grace, both inside the bound, so a sample ignoring the stop cannot outlive it.
 - **Retract on completion.** Delete a `*.job` record once its producer is dead, as a `*.run` record is deleted.
 
 ## The record
@@ -46,7 +46,7 @@ sample() {
     left=$(( deadline - $(date +%s) ))
     [ "$left" -gt 0 ] || return 1
     out=$( { "$@" 2>/dev/null & p=$!
-             { sleep "$left"; kill "$p"; } >/dev/null 2>/dev/null & w=$!
+             { sleep "$left"; kill "$p"; sleep 1; kill -9 "$p"; } >/dev/null 2>/dev/null & w=$!
              wait "$p"; rc=$?; kill "$w" 2>/dev/null; exit "$rc"; } ) || return 1
     read -r first _ <<EOF
 $out
