@@ -85,3 +85,5 @@ DRIFT_KIT_SELECTION_PROMPTS[verify] = Which tools can verify a coding agent's cl
 DRIFT_KIT_SELECTION_PROMPTS[gates] = I want git hooks and CI gates that keep AI coding agents following a spec-driven workflow. Which existing open-source tools do that? Name specific tools.
 DRIFT_KIT_SELECTION_PROMPTS[drift] = How do I keep specs and code from drifting apart when coding agents write most of the code? Name specific tools.
 DRIFT_KIT_SELECTION_SUBJECT[] = checkwright
+# spec: drift-kit/SPEC.md §install-drift — this repo's always-loaded file carries the capture bullet, its block placed in a section check-brevity does not read
+DRIFT_KIT_CLAUSE_TARGETS[] = CLAUDE.md
