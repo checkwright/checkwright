@@ -1,18 +1,8 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: adopter-edges-pass
+## Iteration: —
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
-
-  **Set record**
-
-  **The unit set (2026-12-03, scope, lead decision, not a ruling):** 10 units, the adopter asks first, one bundled release. Three debts are promoted here: `nested-vendored-kit-root`, `impact-artifact-containment` and `trailer-renamed-key`. Spec authors and promotes the seven features: `release-asset-naming-contract`, `declaration-surface-parse`, `validate-red-entry-stamp`, `heredoc-data-bundle-read`, `powershell-untrusted-read`, `untrusted-read-tree-free` and `liveness-reader-template`. Ground for the narrow set, drain 10 against inflow 11.6: the shared weekly budget runs short before its reset, and a wider set risks stalling mid-build. `agent-execution-pointer-clause` and `producer-record-clause` stay deferred as the next fill. `peer-request-wire-negotiation` stays out on the same budget ground: the adopter took `peer-request v1` and named three gaps, recorded on that entry, which is the first candidate for the next set.
-
-  **The build order (2026-12-03, lead decision):** debts first, then the features; `heredoc-data-bundle-read` lands before `powershell-untrusted-read`, whose PowerShell judgment ports the narrowed test. `validate-red-entry-stamp` spans lifecycle-kit and evidence-kit, so align runs before build.
-
-  **The pushes (2026-12-03, scope, inside the budget):** push need 2 against 2. The build-end push carries the two unpushed close commits and gives `untrusted-read-tree-free`'s `HOME` resolution and `powershell-untrusted-read` their first Windows crate-test run; then the closing push.
-
-  **The release (2026-12-04, close, lead decision):** ship v0.67.0 with the second-vendor review's two P1 findings open; both go through the next scope. A third push is granted: the post-tag drain is pushed as soon as `publish` is green, so the hosted install script's default pin never sits a version behind the release.
 
 ---
 

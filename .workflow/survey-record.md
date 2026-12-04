@@ -1,8 +1,1 @@
 # contract: lifecycle-kit/SPEC.md §The survey record — carried surveys, one block per survey; boundary-truncated, cited only behind a passing witness.
-
-## 2026-12-03 scope — Which deferred entries form the adopter-needs unit set, and what do the queue's inbound edges and supersession say about them?
-- corpus: TASK-QUEUE.md
-- oracle: bash gate-sdk/bin/run-gates.sh --emit queue-edges
-- rev: 3255c54933083c9f96921a8d8ddda4944311a90a
-- finding: Deferred section at 3255c5493, 33 entries (lifecycle-kit 5, gate-sdk 6, drift-kit 4, installer 3, guard-kit 3, delegation-kit 3, others 1 each). No session/iteration cost class and no entry at recurrence threshold 2. None of the candidate set (nested-vendored-kit-root, impact-artifact-containment, release-asset-naming-contract, trailer-renamed-key, declaration-surface-parse, validate-red-entry-stamp, powershell-untrusted-read, untrusted-read-tree-free, heredoc-data-bundle-read, liveness-reader-template, agent-execution-pointer-clause, producer-record-clause) has an inbound edge. Supersession: powershell-untrusted-read reshaped by heredoc-data-bundle-read (same rule); the rest independent of the icebox and deferred names searched. Takeable-row max surface after the adopter core is delegation-kit (3). peer-request-wire-negotiation waits on the adopter's answer; external-state-owner-mode, companion-toolkit-profile, design-partner-preview, external-gate-quality-evidence, benchmark-ab-experiment are event-gated.
-- inferred: entry sizes are the entries' own inferred estimates; the adopter-need ranking is the lead's relayed list plus the entries' provenance
