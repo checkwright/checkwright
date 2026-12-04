@@ -16,6 +16,8 @@
 
   **The close's second escalation (2026-12-04, lead decision):** the master push's gates run went red on the Windows crate-test legs. A reap test plants a file name that holds `*`, which Windows refuses. The lead rules a test-only hotfix, which close authors in one commit and which earns one more watched master push. The tag goes on the fix commit once its gates run is green and its advisory run has concluded. A macOS leg cancelled for runner capacity is re-run once. A second capacity cancellation goes back to the lead, who rules the tag, since macOS builds are non-blocking.
 
+  **The close's third escalation (2026-12-04, lead decision):** on the fix commit 20e18b4fd, gates run 47377958835 is green. Advisory run 47377958808 stalled on both attempts: its aarch64-apple-darwin native-artifacts leg got no hosted runner for lack of capacity, with no failure in the code. Its aarch64-apple-darwin crate tests were green. The lead rules the tag onto 20e18b4fd. In the publish run, a macOS arm64 build leg cancelled for capacity is re-run up to twice and is then escalated with its run ID. There is no edit to the workflow or the roster, no re-tag, and no partial release by hand.
+
 ---
 
 ## New Features
