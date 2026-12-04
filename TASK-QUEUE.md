@@ -282,6 +282,56 @@ On a release day the macOS arm64 hosted runners cancelled five jobs with no code
 
 **Cost while deferred:** each release whose arm64 legs are not acquired costs a lead ruling over the advisory and manual leg re-runs. Surfaced 2026-12-04 by adopter-install-repair-pass' close, on the v0.68.0 release day, as a gap bullet, promoted at the next scope. Owner lookup: `capacity`, `not acquired`, `runner acquisition` in this file and the disposed-findings record, none; owner RELEASING.md step 4.
 
+### adopt-arm-per-target-clauses
+
+[cost: session/low] [surface: gate-sdk]
+
+gate-sdk/SPEC.md §The adopt-arm contract selects clauses per run (`--clauses`), never per target: a full run appends every missing clause to every target, so a target taking part of a roster declines the rest by a trim block each. This repo's CLAUDE.md takes delegation-kit's `protocol-pointer` alone and carries six trims, eighteen always-loaded lines; each agent definition declining a dispatching-role clause carries more.
+
+**Deliverable:** design-pending, a contract change: a per-target clause list, on a targets-knob element or a companion knob, read by both the adopt arm and its parity gate (`check-delegation-clauses` first), with fixture cases and the trims it retires removed here.
+
+**Cost while deferred:** three always-loaded lines per trim in every session reading such a target, eighteen in this repo's CLAUDE.md today, and the same for any adopter naming its always-loaded file beside its agent definitions. About half a build session with a spec stage, inferred. Filed 2026-12-05 by adopter-protocol-pass' close.
+
+### waiting-paragraph-clause
+
+[cost: event/low] [surface: delegation-kit]
+
+The waiting paragraph beside the `producer-record` clause (a question is a turn end, never a wait; a wait owes a producer; prefer the backgrounded command to the event-stream form) is hand-written in `.claude/agents/stage-session.md` and `.claude/agents/audit-sweep.md`, the two-copy drift `producer-record-clause` closed for its own half.
+
+**Deliverable:** design-pending: its imperatives folded into the `wait-in-turn` clause or a sibling clause in delegation-kit/templates/clauses.md, the two hand-written copies replaced by the rendered block, and delegation-kit/SPEC.md §Operative residency amended to match.
+
+**Cost while deferred:** a wording fix to either copy must be found by grep and pasted into the other; an adopter's dispatched-agent definitions get no copy at all. About a tenth of a build session with a spec delta, inferred. Filed 2026-12-05 by adopter-protocol-pass' close.
+
+### pwsh-liveness-reader-bound
+
+[cost: event/low] [surface: delegation-kit]
+
+The worked PowerShell reader in delegation-kit/templates/liveness-reader.md waits unbounded on its success path: after `WaitForExit` returns true it reads the stdout task's `Result`, which waits for the redirected stdout's EOF, so a descendant of the sampled command still holding stdout keeps the reader past the hook's bound. Its timeout path's `Kill()` stops the process and not its tree. The POSIX reader's analog landed as `liveness-sample-child-stdout`.
+
+**Deliverable:** the `Result` wait bounded by the remaining deadline and the tree killed, with a pwsh case beside delegation-kit/smoke/install.sh's sh-reader case, run through the foreign-shell leg.
+
+**Cost while deferred:** an adopter registering the PowerShell reader can have the liveness hook overrun its bound whenever a sampled command leaves a descendant holding stdout. About a quarter of a build session, inferred. Filed 2026-12-05 by adopter-protocol-pass' close.
+
+### brevity-kit-block-exemption
+
+[cost: event/low] [surface: context-kit]
+
+`check-brevity` judges a kit-written bullet against the consumer's section cap, and its exempt marker is read only on the bullet's line or the line above it (context-kit/SPEC.md §The brevity gate). A kit block's begin marker holds the line above, and an edit inside the block is reverted by the next adopt run, so an over-cap kit bullet in a governed section cannot be exempted or shortened by the consumer. drift-kit's knowledge-friction clause renders at about 400 code points against the default 330 cap.
+
+**Deliverable:** design-pending, one of two shapes: skip whole-line kit marker blocks, as `check-doctrine-registration` does, or honour an exempt marker on the begin marker's predecessor; the native change, its fixture pair and the sentence in that section.
+
+**Cost while deferred:** an adopter naming a capped always-loaded file as a clause target and placing a kit block in a governed section reds on a bullet it did not write; the same holds for any adopt-arm or derived block over the cap. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-05 by adopter-protocol-pass' close.
+
+### doctrine-ask-at-cost-fork
+
+[cost: event/low] [surface: doctrine-kit]
+
+An adopter's candidate engineering-craft rule, "Ask at a cost fork": a request with two readings far apart in cost (port the existing code or rebuild it from its description; adopt or re-derive) is asked of its owner before the first unit of work, and a gap list growing after each batch re-opens the reading. Under agent work the reading is settled silently on the first pass and a no-pausing rule reads as permission; the adopter measured four days and ten commits rebuilding tested code against an explicit port rule. No rule covers it: #14 owns who holds a capability, and #33's growing-workaround corollary is the late detector where this is the early one.
+
+**Deliverable:** the rule in doctrine-kit/DOCTRINE.md's engineering-craft section with its *Under agent work* line, enforced by convention, and the doctrine registration regenerated.
+
+**Cost while deferred:** the adopter carries it as a local session rule and re-vendors doctrine-kit when it lands. About a tenth of a build session with a spec stage, inferred. Filed 2026-12-05 by adopter-protocol-pass' close.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
