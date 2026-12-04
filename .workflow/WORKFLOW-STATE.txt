@@ -4,4 +4,4 @@
 
 ---
 
-— scope a0de77fd 2026-12-04 e2c3fcf63
+adopter-install-repair-pass scope a0de77fd 2026-12-04 e2c3fcf63
