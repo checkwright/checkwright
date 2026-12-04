@@ -62,6 +62,7 @@ DRIFT_KIT_MANUAL_OPS_IGNORE[] = cargo test >
 DRIFT_KIT_MANUAL_OPS_IGNORE[] = git -C
 DRIFT_KIT_MANUAL_OPS_IGNORE[] = cp
 DRIFT_KIT_MANUAL_OPS_IGNORE[] = B=./native/target/release/checkwright-gates
+DRIFT_KIT_MANUAL_OPS_IGNORE[] = G=./native/target/release/checkwright-gates
 DRIFT_KIT_MANUAL_OPS_IGNORE[] = ls >
 DRIFT_KIT_MANUAL_OPS_IGNORE[] = gh release
 DRIFT_KIT_MANUAL_OPS_IGNORE[] = git fetch
