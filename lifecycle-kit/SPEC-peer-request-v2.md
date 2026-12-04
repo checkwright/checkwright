@@ -52,7 +52,7 @@ A paragraph follows it:
 
 > - **`--emit peer-file <peer> [--re <id>]`**, the peer's arm. It reads the four sections from standard input, in the request's section grammar, and refuses a malformed body, naming the section. It stamps the header lines, computes the id, creates `<id>.md` exclusively and prints the id on one line. With `--re <id>` it writes the `re:` line and stamps the file `v2`, and without it the file is `v1`. A named request that is not in the channel, or that another peer filed, is refused at exit 2, naming it. *(The paragraph on exclusive creation and the collision's stdout stands unchanged.)*
 > - **`--emit peer-list`**, the receiver's arm. It prints one tab-separated row per request, sorted by id: `<id>`, `<peer>`, the date of its last state change (the filing date for a received request), its state with its operands, the first non-blank line of its `## need`, and the id its `re:` line names, or `-` where it has none. It takes no argument.
-> - **`--emit peer-reply`**, the receiver's arm, in five single forms and two bulk ones. `peer-reply <id> filed <slug>`, `peer-reply <id> refused <reason>`, `peer-reply <id> asked <question>` and `peer-reply <id> landed [<commit> [<note>]]` append one move to one request. A reason or a question is one argument on one line, and one holding a tab is refused. `<commit>` is any revision the receiving tree resolves to a commit, written as its full id. Omitted, it is the receiving tree's `HEAD`, and a tree with no commit refuses at exit 2. A `<note>` that names no file at that commit is refused at exit 2. `peer-reply --landed <slug> [<commit> [<note>]]` moves every request whose state is `filed <slug>` to `landed` with the same operands. `peer-reply --shipped <ref>` moves a `landed` request to `shipped <ref>` when it carries no commit, or when its commit is an ancestor of `<ref>`; a landed commit the release does not contain stays landed. `<ref>` is written as given when it names a tag in the receiving tree, and as the full id of the commit it resolves to otherwise. A `<ref>` that resolves to no commit is refused at exit 2 while any landed request carries a commit. It prints one line per move, `<id> <state>`. A bulk form that matches no request, or runs with the channel unset, prints nothing and exits 0. The first move on a request writes the reply's header with it, `v2` when that move is `asked`, a `landed` or a `shipped` of a commit id, and `v1` otherwise.
+> - **`--emit peer-reply`**, the receiver's arm, in five single forms and two bulk ones. `peer-reply <id> filed <slug>`, `peer-reply <id> refused <reason>`, `peer-reply <id> asked <question>` and `peer-reply <id> landed [<commit> [<note>]]` append one move to one request. A reason or a question is one argument on one line, and one holding a tab is refused. `<commit>` is any revision the receiving tree resolves to a commit, written as its full id, and one that resolves to no commit is refused at exit 2. Omitted, the move is a bare `landed` that records no commit, as today. A `<note>` follows a commit only, and one that names no file at that commit is refused at exit 2. `peer-reply --landed <slug> [<commit> [<note>]]` moves every request whose state is `filed <slug>` to `landed` with the same operands, and bare where none is given. `peer-reply --shipped <ref>` moves a `landed` request to `shipped <ref>` when it is a bare `landed`, as today, or when its commit is an ancestor of `<ref>`; a landed commit the release does not contain stays landed. `<ref>` is written as given when it names a tag in the receiving tree, and as the full id of the commit it resolves to otherwise. A `<ref>` that resolves to no commit is refused at exit 2 while any landed request carries a commit. It prints one line per move, `<id> <state>`. A bulk form that matches no request, or runs with the channel unset, prints nothing and exits 0. The first move on a request writes the reply's header with it, `v2` when that move is `asked`, and `v1` otherwise, since only `filed`, `refused` and `asked` leave received. A later `landed` with operands or `shipped` of a commit id is a `v2` move appended under the header the reply already has.
 > - **`--emit peer-ready <peer> [--repo <dir>]`**, the peer's notice. It prints one line per request filed by `<peer>` that is shipped in a release not shown adopted, and one per request in an `asked` state that no follow-up has answered:
 >   - `peer request <id> shipped in <ref>, not in <where>: <need line>`, with `, install note <note>` before the colon where the request's `landed` line carried one;
 >   - `peer request <id> asked: <question>`.
@@ -67,7 +67,7 @@ The *Honest limits* paragraph gains a sentence:
 
 > A peer that vendors the receiver's product without its history has no checkout for `--repo` to read, so its commit-shipped requests read `unknown` until it adopts by a clone.
 
-### (3) The scope intake {design-bearing}
+### (3) The scope intake {design-bearing} {user-facing: the receiver's scope step gains the `asked` disposition and the reading of a follow-up, and the close stays bare, settled by the lead's ruling that a bare `landed` stays bare and the bulk form takes no opt-in flag}
 
 **Not yet applied** — `lifecycle-kit/templates/stages/scope.md`'s third step gains two sentences after the **refused** disposition:
 
@@ -82,7 +82,7 @@ lifecycle-kit/README.md's Use block is re-phrased:
 > "$gates" --emit peer-ready <peer> [--repo <dir>]   # a peer's shipped requests not yet adopted, and its unanswered questions
 > ```
 
-The close template's steps 5 and 10 are unchanged. Step 5's `--landed <slug>` records the closing tree's `HEAD`, a commit carrying every Done entry, and step 10's `--shipped <tag>` then selects by ancestry.
+The close template's steps 5 and 10 are unchanged. Step 5's `--landed <slug>` stays bare and step 10's `--shipped <tag>` selects by tag as today, so a reply the close stamps stays `v1` and a peer on an older binary still reads it. A commit is recorded only where a session gives one, and ancestry selects only the requests that carry one. No opt-in flag for the bulk form is added by this revision.
 
 ### (4) The code {mechanical}
 
@@ -92,7 +92,7 @@ The close template's steps 5 and 10 are unchanged. Step 5's `--landed <slug>` re
 - `parse_request` reads the optional `re:` line inside the hashed bytes.
 - `State` gains `Asked(String)` and operands on `Landed`. `parse` and `wire` cover both, and `legal` admits the moves of delta 1.
 - `file_with` takes `--re` and checks the named request.
-- `reply` takes the new forms. It resolves a commit and checks a note through `crate::proc::run` on the floor git, in the receiving tree, defaults the commit to `HEAD`, and selects `--shipped` moves by `git merge-base --is-ancestor`.
+- `reply` takes the new forms. It resolves a commit and checks a note through `crate::proc::run` on the floor git, in the receiving tree, and selects the `--shipped` moves of requests that carry a commit by `git merge-base --is-ancestor`. It resolves nothing where no commit is given.
 - `row` appends the `re` column.
 - `notices` and `ready` take `--repo`, classify a ref as a tag or a commit, resolve and compare by ancestry in the named checkout, print the asked notice, and count follow-ups per asked request.
 - `FILE_USAGE`, `REPLY_USAGE` and `READY_USAGE` name the new operands.
@@ -104,7 +104,7 @@ The close template's steps 5 and 10 are unchanged. Step 5's `--landed <slug>` re
 - a `v1` request and reply read unchanged under the `v2` reader, and a `re:` line under `v1` refused;
 - the header the writers pick: a request with no `re:` line filed `v1` and one with it `v2`, a reply opened by `filed` stamped `v1` and one opened by `asked` stamped `v2`, and a `v2` move appended to a `v1` reply read under its header;
 - the legal moves extended to `asked`, with an illegal `landed`-to-`asked` refused;
-- `landed` with and without operands, a bad note refused, and a bare `landed` reading as before;
+- `landed` with a commit and with a commit and a note, a bad note and a commit that resolves to nothing refused, and a bare `landed` reading and writing as before;
 - the answered count over two `asked` lines and one follow-up, still unanswered;
 - `peer-list`'s sixth column, with and without a `re:` line;
 - the tag-versus-commit classification at 40 and 64 hex digits and at one digit short.
@@ -112,8 +112,8 @@ The close template's steps 5 and 10 are unchanged. Step 5's `--landed <slug>` re
 `lifecycle-kit/gate-tests/peer-channel.test.sh` gains binary legs over a scratch receiver repository and a scratch peer checkout:
 
 - `--re` naming another peer's request refused at exit 2;
-- `landed` defaulting to the receiver's `HEAD`;
-- `--shipped` moving a landed commit the ref contains and leaving one it does not;
+- a bare `landed` and a bare bulk `--landed` recording no commit and leaving the reply `v1`;
+- `--shipped` moving a landed commit the ref contains, leaving one it does not, and moving a bare `landed` by tag as today;
 - peer-ready with `--repo` silent once the peer checkout contains the shipped commit, printing `unknown` before it is fetched, and printing the install note;
 - the asked notice printed until a follow-up is filed.
 
@@ -143,14 +143,14 @@ Kit mechanism is the grammar, the moves and the arms. The channel path and the p
 
 - **The `re:` line.** Producer: `peer-file --re`, or a hand-written request. Consumers: `peer-list`'s sixth column, read by the receiver's scope step (delta 3), and `peer-ready`'s answered count.
 - **`asked <question>`.** Producer: `peer-reply <id> asked`, run by the receiver's scope step. Consumers: `peer-ready`'s asked notice, read by the peer at session start, and `peer-list`'s state field.
-- **`landed <commit> [<note>]`.** Producer: the single and bulk `landed` forms, the bulk one run by close step 5. Consumers: `--shipped`, which selects by the commit, and `peer-ready`, which prints the note. The note's own reader is the peer's operator or agent following it.
+- **`landed <commit> [<note>]`.** Producer: the single and bulk `landed` forms where a session gives a commit, never the bulk one close step 5 runs, which stays bare. Consumers: `--shipped`, which selects by the commit, and `peer-ready`, which prints the note. The note's own reader is the peer's operator or agent following it.
 - **`shipped <commit>`.** Producer: `--shipped` given a ref that is no tag. Consumer: `peer-ready --repo`.
 - **The skip line.** Producer: any reading arm meeting a file above its version (delta 6). Consumer: the operator or agent reading standard error, who upgrades the reader or moves the file. A caller reading standard output never sees it, so the rows keep their grammar.
 - **The header version.** Producer: the writers, `v1` unless the file uses a `v2` field (delta 1). Consumers: the parsers, the skip (delta 6) and every peer's reader, whose version decides which files it reads.
 - **`--repo <dir>`.** Producer: the peer's brief command or session-start hook. Consumer: `peer-ready` alone.
 - **Point 2, roster-holding readers.** The usage strings, the README's Use block, and the scope template's disposition list (deltas 2 and 3). No gate holds a roster of states or arms. Roster probe: `git grep -n -l -e peer-list -e peer-reply -e peer-ready -- ':!docs/posts' ':!TASK-QUEUE.md'`.
 - **Point 5, narrowing.** These narrow behaviour:
-  - `--shipped` no longer moves a landed request whose commit the release lacks. Before this revision no landed line carried a commit, so every existing landed request still moves.
+  - `--shipped` no longer moves a landed request whose commit the release lacks. Before this revision no landed line carried a commit, and the close still writes none, so every landed request still moves.
   - A `<ref>` that resolves to no commit is refused only while a landed request carries a commit.
   - A `v1`-only reader refuses a `v2` file, and a `v1` reply holding a `v2` move, as malformed. The honest limit is stated in delta 1 and in the release declaration.
   - A reader that knows `v2` skips a file naming a later version, where a reader before this revision refuses every version but `v1` (delta 6).
