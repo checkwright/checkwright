@@ -46,19 +46,27 @@ pub enum RegenFail {
 // its exit status and stdout, or why it could not be spawned
 pub type Arm<'a> = &'a dyn Fn(&[&str]) -> Result<(i32, Vec<u8>), String>;
 
-// spec: installer/SPEC.md §impact — a path written into the clone, judged where the write lands: the
-// deepest existing prefix resolved physically, a dangling link at the next component followed, the
-// unresolved rest folded; none where that lands outside the clone
+// spec: installer/SPEC.md §impact — the path written, judged where it lands: the deepest existing
+// prefix resolved physically, a dangling link followed, the rest folded and resolved again until
+// neither moves it; none where that lands outside the clone or never settles
 pub fn within(clone: &Path, p: &str) -> Option<PathBuf> {
     let root = PathBuf::from(walk::physical_against(clone.to_str()?, "."));
     let mut at = PathBuf::from(walk::physical_against(root.to_str()?, p));
     for _ in 0..LINK_HOPS {
-        let Ok(target) = std::fs::read_link(&at) else { break };
-        at = PathBuf::from(walk::physical_against(at.parent()?.to_str()?, target.to_str()?));
+        if let Ok(target) = std::fs::read_link(&at) {
+            at = PathBuf::from(walk::physical_against(at.parent()?.to_str()?, target.to_str()?));
+            continue;
+        }
+        let folded = fold(&at);
+        if folded == at {
+            return (at.starts_with(&root) && at != root).then_some(at);
+        }
+        at = PathBuf::from(walk::physical_against(root.to_str()?, folded.to_str()?));
     }
-    if at.symlink_metadata().is_ok_and(|m| m.file_type().is_symlink()) {
-        return None;
-    }
+    None
+}
+
+fn fold(at: &Path) -> PathBuf {
     let mut folded = PathBuf::new();
     for c in at.components() {
         match c {
@@ -69,11 +77,11 @@ pub fn within(clone: &Path, p: &str) -> Option<PathBuf> {
             c => folded.push(c),
         }
     }
-    (folded.starts_with(&root) && folded != root).then_some(folded)
+    folded
 }
 
-// spec: installer/SPEC.md §impact — the link chain a dangling link may start, bounded as the
-// platform's own resolution bounds it
+// spec: installer/SPEC.md §impact — the link and fold steps a path may take before it settles,
+// bounded as the platform's own resolution bounds a link chain
 const LINK_HOPS: usize = 40;
 
 // spec: gate-sdk/SPEC.md §upgrade-smoke — phase A, step 3 of 3: the graph artifact's path is resolved
@@ -174,8 +182,8 @@ mod tests {
     }
 
     // spec: installer/SPEC.md §impact — containment is judged where the write lands: a link at the
-    // artifact, dangling or not, or at a directory above it, escaping the clone is refused, and a `..`
-    // that stays inside it is admitted
+    // artifact, dangling or not, at a directory above it or folded onto past a missing segment, is
+    // refused when it escapes the clone, and a `..` that stays inside it is admitted
     #[cfg(unix)]
     #[test]
     fn containment_follows_links_and_admits_an_in_clone_climb() {
@@ -191,21 +199,32 @@ mod tests {
         symlink(d.join("away/dangling.html"), clone.join("docs/dangling.html")).expect("link");
         symlink(d.join("away"), clone.join("out")).expect("link");
         symlink("graph.html", clone.join("docs/inner.html")).expect("link");
-        for escaping in ["docs/existing.html", "docs/dangling.html", "out/graph.html", "out/../clone/../away/x.html"] {
+        symlink("missing/../../out/linked.html", clone.join("docs/folding.html")).expect("link");
+        for escaping in [
+            "docs/existing.html",
+            "docs/dangling.html",
+            "out/graph.html",
+            "out/../clone/../away/x.html",
+            "missing/../out/graph.html",
+            "docs/missing/../../out/graph.html",
+            "docs/folding.html",
+        ] {
             assert_eq!(within(&clone, escaping), None, "{} was admitted", escaping);
         }
         let real = walk::canonical_path(&clone).expect("clone resolves").join("docs/graph.html");
-        for inside in ["docs/../docs/graph.html", "./docs/graph.html", "docs/inner.html"] {
+        for inside in ["docs/../docs/graph.html", "./docs/graph.html", "docs/inner.html", "missing/../docs/graph.html"] {
             assert_eq!(within(&clone, inside), Some(real.clone()), "{}", inside);
         }
-        let arm = |args: &[&str]| -> Result<(i32, Vec<u8>), String> {
-            Ok(match args[1] {
-                "knob-values" => (0, b"K\tdefault\tdocs/dangling.html\n".to_vec()),
-                _ => (0, b"<graph/>".to_vec()),
-            })
-        };
-        assert_eq!(regenerate(&clone, &arm), Err(RegenFail::Escapes));
-        assert!(!d.join("away/dangling.html").exists(), "the write followed the link out");
+        for (artifact, landing) in [("docs/dangling.html", "away/dangling.html"), ("missing/../out/graph.html", "away/graph.html")] {
+            let arm = |args: &[&str]| -> Result<(i32, Vec<u8>), String> {
+                Ok(match args[1] {
+                    "knob-values" => (0, format!("K\tdefault\t{}\n", artifact).into_bytes()),
+                    _ => (0, b"<graph/>".to_vec()),
+                })
+            };
+            assert_eq!(regenerate(&clone, &arm), Err(RegenFail::Escapes), "{}", artifact);
+            assert!(!d.join(landing).exists(), "the write of {} followed the link out", artifact);
+        }
         let _ = std::fs::remove_dir_all(&d);
     }
 }

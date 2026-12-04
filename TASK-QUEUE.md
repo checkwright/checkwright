@@ -66,14 +66,6 @@ An adopter engine's request, reply and inbox verbs carry the same protocol as li
 
 ## Technical Debt
 
-### impact-fold-after-link
-
-`checkwright impact`'s containment folds an unresolved `..` after following links and then tests a lexical prefix. With a committed link `out` leading out of the clone and an artifact path `missing/../out/graph.html`, the deepest existing prefix is the clone root, the rest folds to `<clone>/out/graph.html`, which passes, and the write follows `out` outside the clone, against installer/SPEC.md §impact's rule that containment is judged where the write lands.
-
-**Deliverable:** debt: a `..` in the unresolved rest is resolved against the physical path it follows, or refused, with a case for the fold-through-link spelling; the §impact sentence unchanged.
-
-**Cost while deferred:** a consumer's own committed link and artifact knob can steer the regen's write out of the scratch clone. About a quarter of a build session. Filed 2026-12-04 by adopter-install-repair-pass' close from its second-vendor review; re-verified by reading `within` and `regenerate` in `native/src/installer/phase_a.rs`, not run on the binary. Not fixed at the drain: a native change needing its case and a validate read before a release relies on it. Owner lookup: `fold`, `containment` in this file and the disposed-findings record, none; owner installer/SPEC.md §impact.
-
 ### personal-reap-metadata-error
 
 `uninstall`'s lock-less personal reap counts a listed path as present only when its metadata reads, so a permission, I/O or link-loop error reads as absent and the block can be removed while the path remains, against installer/SPEC.md §uninstall's rule that every listed path be absent.
@@ -1105,4 +1097,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 ## Done
 
 - heredoc-adjacent-redirect-body
+- impact-fold-after-link
 
