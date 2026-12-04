@@ -1110,15 +1110,3 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 
 ## Done
 
-- heredoc-stdout-redirect-body
-- ps-apostrophe-expansion-read
-- untrusted-read-knobs-fault
-- impact-link-containment
-- liveness-sample-kill-grace
-- tightened-grammar-roleless
-- prove-route-after-curl-install
-- personal-kit-dir-help
-- tree-terms-vocabulary-knob
-- personal-exclude-orphan-reap
-- knob-overlay-off-switch
-
