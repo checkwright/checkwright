@@ -764,7 +764,7 @@ The trim runs through the payload's own copy of doctrine-kit's installer ([doctr
 
 **With no lock, a personal install's blocks are still this verb's to remove.** The block is a personal install's record of being personal ([§The personal install](#the-personal-install)), so it can outlive the lock. For example, an `uninstall` that kept an edited file leaves the block over that file. If the adopter then deletes the file and the lock, the block hides a path no record owns. Where no `checkwright.lock` exists and the exclude file holds any worktree's personal block, `uninstall` first holds this worktree's markers to pairing, as the block step does. Then it:
 
-- removes this worktree's block when every path the block lists is absent from the worktree, since nothing is then left to keep. A block with a listed path still present is left in place and named;
+- removes this worktree's block when every path the block lists is absent from the worktree, since nothing is then left to keep. A block with a listed path still present is left in place and named. A path is absent only where its read answers not-found; any other read error refuses at exit 3 naming the path, nothing removed, since an unreadable path may still be there;
 - drops every keyed block whose worktree directory is gone, with the prune [§The personal install](#the-personal-install) describes, and names and leaves a block whose markers do not pair;
 - prints one `personal:` line for each block it removes, drops or leaves: `personal: removed this worktree's exclude block from <exclude>`, `personal: left this worktree's exclude block in <exclude>: <path> still exists`, and the prune's own lines for other blocks.
 

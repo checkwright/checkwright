@@ -66,14 +66,6 @@ An adopter engine's request, reply and inbox verbs carry the same protocol as li
 
 ## Technical Debt
 
-### personal-reap-metadata-error
-
-`uninstall`'s lock-less personal reap counts a listed path as present only when its metadata reads, so a permission, I/O or link-loop error reads as absent and the block can be removed while the path remains, against installer/SPEC.md §uninstall's rule that every listed path be absent.
-
-**Deliverable:** debt: only a not-found error reads as absent, any other refusing with the path named, with a case for an unreadable listed path.
-
-**Cost while deferred:** an unreadable listed path can be unhidden by a reap. About a fifth of a build session. Filed 2026-12-04 by adopter-install-repair-pass' close from its second-vendor review; re-verified by reading the `lockless` plan in `native/src/installer/personal.rs`. Not fixed at the drain: a native change needing its case and a validate read before a release relies on it. Owner lookup: `metadata`, `reap` in this file and the disposed-findings record, none; owner installer/SPEC.md §uninstall.
-
 ### liveness-sample-child-stdout
 
 The worked POSIX reader in `delegation-kit/templates/liveness-reader.md` kills only the sampled process at its grace deadline. A descendant still holding the command substitution's stdout keeps the substitution open, so the sample outlives the hook's ten-second bound: the second-vendor review measured 12.00 seconds with a child that ignores TERM and sleeps twelve. The smoke's child writes to `/dev/null`, which hides it.
@@ -1098,4 +1090,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 
 - heredoc-adjacent-redirect-body
 - impact-fold-after-link
+- personal-reap-metadata-error
 

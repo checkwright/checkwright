@@ -182,12 +182,17 @@ pub fn lockless(root: &Path, dry: bool) -> Result<Option<(Exclude, Vec<Reap>)>, 
     let mut plan = Vec::new();
     if crate::marker::has(&crate::fresh::file_lines(&text), &begin) {
         let block = crate::marker::read_block(&text, &begin, &end);
-        let present = block
-            .lines()
-            .map(crate::marker::bare)
-            .filter(|l| !l.is_empty())
-            .map(listed)
-            .find(|p| std::fs::symlink_metadata(root.join(p)).is_ok());
+        let mut present = None;
+        for p in block.lines().map(crate::marker::bare).filter(|l| !l.is_empty()).map(listed) {
+            match std::fs::symlink_metadata(root.join(&p)) {
+                Ok(_) => {
+                    present = Some(p);
+                    break;
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => return Err(format!("cannot read whether {} is present: {}", p, e)),
+            }
+        }
         plan.push(match present {
             Some(p) => Reap::OwnLeft(p),
             None => Reap::Own,
@@ -508,6 +513,33 @@ mod tests {
         assert_eq!(lines(false), vec![format!("personal: removed this worktree's exclude block from {}", e.shown)]);
         assert_eq!(read().trim_end(), keyed("worktrees/live", "/x\n").trim_end(), "the live worktree's block was touched");
         assert!(lines(false).is_empty(), "a live worktree's block alone was reaped");
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    // spec: installer/SPEC.md §uninstall — a listed path whose read fails other than not-found
+    // refuses the reap naming it, and the block stays
+    #[cfg(unix)]
+    #[test]
+    fn a_lockless_reap_refuses_over_an_unreadable_listed_path() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("cw-personal-unreadable-{}", std::process::id()));
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(dir.join("locked")).expect("cannot make the scratch repo");
+        crate::proc::run(&programs::GIT, &["-C", &dir.to_string_lossy(), "init", "-q"]).expect("git did not spawn");
+        let e = exclude(&dir).expect("no exclude file");
+        std::fs::create_dir_all(e.path.parent().expect("an info dir")).expect("cannot make info/");
+        let seeded = format!("{}\n/locked/gates.list\n{}\n", PERSONAL_BEGIN, PERSONAL_END);
+        std::fs::write(&e.path, &seeded).expect("cannot seed the exclude file");
+        std::fs::write(dir.join("locked/gates.list"), "kept\n").expect("cannot write the listed file");
+        std::fs::set_permissions(dir.join("locked"), std::fs::Permissions::from_mode(0o000)).expect("cannot lock the directory");
+        let privileged = std::fs::symlink_metadata(dir.join("locked/gates.list")).is_ok();
+        let got = lockless(&dir, false).map(|r| r.map(|(_, plan)| plan.len()));
+        std::fs::set_permissions(dir.join("locked"), std::fs::Permissions::from_mode(0o755)).expect("cannot unlock the directory");
+        if !privileged {
+            let err = got.expect_err("an unreadable listed path read as absent");
+            assert!(err.contains("locked/gates.list"), "the refusal names no path: {}", err);
+            assert_eq!(std::fs::read_to_string(&e.path).expect("cannot read the exclude file"), seeded, "the block moved");
+        }
         std::fs::remove_dir_all(&dir).ok();
     }
 

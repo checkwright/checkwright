@@ -538,7 +538,7 @@ fn reap(root: &std::path::Path, dry: bool) -> Result<Option<bool>, Refusal> {
     let Some((e, plan)) = super::personal::lockless(root, dry).map_err(|e| {
         refuse(
             format!("could not remove the personal install's exclude block: {}", e),
-            "nothing was removed. Restore this worktree's end marker in the exclude file, or delete its begin line, or point a link at the exclude file to a file inside this repository, then re-run.",
+            "nothing was removed. Restore this worktree's end marker in the exclude file, or delete its begin line, or point a link at the exclude file to a file inside this repository, or make the listed path it names readable, then re-run.",
             exit::INPUT,
         )
     })?
