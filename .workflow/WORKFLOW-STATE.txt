@@ -5,3 +5,4 @@
 ---
 
 adopter-protocol-pass scope aacbafbd 2026-12-04 c051a2c70
+adopter-protocol-pass spec a24054fc 2026-12-04 617553821
