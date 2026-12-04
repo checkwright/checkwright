@@ -46,7 +46,7 @@ After the three locator bullets, a new paragraph:
 
 The environment-only roster grows from seven names to eight:
 
-- In the gate-sdk knob paragraph that ends §Layout and configuration's preamble, "Seven names are set in the environment only" becomes "Eight", and `GATE_SDK_KNOB_OVERLAYS` joins the closing list.
+- In the gate-sdk knob paragraph that closes §Layout and configuration, just before §The knob file, "Seven names are set in the environment only" becomes "Eight", and `GATE_SDK_KNOB_OVERLAYS` joins the closing list.
 - In §The knob file's environment-only paragraph, "gate-sdk lists seven: … and the five execution settings the runner reads from its own environment, …" becomes "gate-sdk lists eight: the two locators, the five execution settings the runner reads from its own environment, …, and the layer switch `GATE_SDK_KNOB_OVERLAYS`, which every knob read takes from its own environment."
 
 `native/src/knobs/gate_sdk.rs`'s `env_only` list gains the name. `knobs::load`, `layer_paths` and `layer_files` read the switch, and the crate's per-kit cache key carries its value. So `gateSet`'s knob-layer lines (§run-gates) follow the layers the run read, and §install-gate-sdk never names a local origin under `off`. The `gateSet` row's own wording, "the knob layers as the run resolves them", already covers this and does not change.
@@ -61,7 +61,7 @@ The environment-only roster grows from seven names to eight:
 
 **Not yet applied.**
 
-- **The hook launcher.** In §git-hook, the launcher's read list gains "`GATE_SDK_KNOB_OVERLAYS` from the environment alone". *The read keeps a scalar's precedence* reads: "the environment, the gitignored `.local` overlay or the one `GATE_SDK_LOCAL_KNOB_FILE` names, unless `GATE_SDK_KNOB_OVERLAYS` is exactly `off`, then the tracked knob file …". A value other than `on`, `off` or empty is left to the started binary to refuse, like every other value the launcher does not judge.
+- **The hook launcher.** In §git-hook, the launcher's read list gains "`GATE_SDK_KNOB_OVERLAYS` from the environment alone". *The read keeps a scalar's precedence* reads: "the environment, the gitignored `.local` overlay or the one `GATE_SDK_LOCAL_KNOB_FILE` names (skipped when `GATE_SDK_KNOB_OVERLAYS` is exactly `off`), then the tracked knob file …". A value other than `on`, `off` or empty is left to the started binary to refuse, like every other value the launcher does not judge.
 - **The pre-binary accessors.** In §lib/gate.sh's pre-binary paragraph, the static precedence `_gate_prebinary_knob` reads becomes "the environment, the local overlay unless `GATE_SDK_KNOB_OVERLAYS` is exactly `off`, the tracked file, …". *The accessor refuses nothing* holds: any other value reads the overlay, and the binary refuses the value at its first read. `gate-sdk/lib/gate.sh` and `gate-sdk/bin/run-gates.ps1`'s `Get-PrebinaryKnob` both change.
 - **The parity corpus.** `native/src/emit/front_end_parity.rs` gains a case: `GATE_SDK_NATIVE_BIN` set in both the overlay and the tracked file, under `GATE_SDK_KNOB_OVERLAYS=off`, resolves the tracked file's value. §run-gates' corpus sentence, "each precedence tier of `GATE_SDK_NATIVE_BIN`", already covers the case.
 
@@ -88,7 +88,7 @@ The environment-only roster grows from seven names to eight:
 
 ## The seam
 
-The switch, its values, its refusal, the note and every reader's skip are kit mechanism, and the switch is one generic name for every static kit. Whether a run sets the switch is consumer config: a workflow `env:` line, never a knob file and never a kit default. `templates/gates-workflow.yml` does not set it. A fresh CI checkout holds no overlay, and a consumer whose runner keeps one opts in. This repository's own `gates` and platform-leg jobs write an evidence-kit overlay on purpose, so they do not set the switch either.
+The switch, its values, its refusal, the note and every reader's skip are kit mechanism, and the switch is one generic name for every static kit. Whether a run sets the switch is consumer config: a workflow `env:` line, never a knob file and never a kit default. `templates/gates-workflow.yml` does not set it. A fresh CI checkout holds no overlay, and a consumer whose runner keeps one opts in. This repository's own `gates` and platform-leg jobs write an evidence-kit overlay on purpose, and the `gates` job also writes a gate-sdk overlay for its PowerShell setting, so they do not set the switch either.
 
 ## Producers and consumers
 
@@ -132,7 +132,7 @@ Roster probe: `git grep -n -e "local overlay" -e "LOCAL_KNOB_FILE" -e "Seven nam
 - `native/src/runner.rs`, the bad-value refusal and the note (deltas 1 and 2).
 - `native/src/emit/hook_launcher.rs`, `gate-sdk/lib/gate.sh`, `gate-sdk/bin/run-gates.ps1` and `native/src/emit/front_end_parity.rs` (delta 3).
 - `native/src/emit/run_gate_tests.rs` and `native/src/emit/run_config_variant.rs` (delta 4).
-- `.workflow/release-declarations.md`, a bullet led by `GATE_SDK_KNOB_OVERLAYS` (deltas 1 and 2).
+- `.workflow/release-declarations.md`, under Knob changes a bullet ``- `GATE_SDK_KNOB_OVERLAYS` — new`` (deltas 1 and 2).
 - `docs/gate-sdk/SPEC.md`, the generated mirror (all deltas).
 
 ## Retired spellings

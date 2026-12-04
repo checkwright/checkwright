@@ -99,17 +99,21 @@ The knob, its precedence, the matcher and the record are kit mechanism. The reti
 
 ## Existing sections updated
 
-Roster probe: `git grep -n -e "check-tree-terms" -e "TREE_TERMS" -e "leaked" -- gate-sdk/SPEC.md gate-sdk/checks native/src/gates/tree_terms.rs native/src/knobs/gate_sdk.rs docs/ddd.md`, run over those paths.
+Roster probe: `git grep -n -e "check-tree-terms" -e "TREE_TERMS" -e "leaked" -- . ':!*/SPEC-*.md'`, run over the whole tracked tree, since a path-scoped run missed the gate registry, the doctor quote and the generated projection.
 
 - `gate-sdk/SPEC.md`:
   - §check-tree-terms: the lead paragraph, the knob paragraph, *Two skips*, *armed-by* and *One resolution, two readers* (delta 1); the test-file paragraph (delta 4);
-  - §Layout and configuration, the knob bullet (delta 1).
-- `gate-sdk/checks/check-tree-terms.gate`, the `# armed-by:` line (delta 1).
+  - §Layout and configuration, the knob bullet (delta 1);
+  - the prose that states one shared pattern source without qualification: §check-commit-msg's consumer-copy and "one pattern source feeds two readers" sentences, the `msg-patterns.list` bullet in the layout section, and §check-tree-terms' invariant sentence, each gaining "by default" (delta 1).
+- `gate-sdk/checks/check-tree-terms.gate`, the `# armed-by:` line and the `# spec:` line's "tracked-files half of the leak guard" (delta 1).
 - `native/src/knobs/gate_sdk.rs` and `native/src/gates/tree_terms.rs` (deltas 1 and 2).
-- `gate-sdk/gate-tests/check-tree-terms.test.sh` and `gate-sdk/gate-tests/commit-msg-range.test.sh` (delta 4).
+- `native/src/gates/mod.rs`, the gate's knob declaration row and the comment that calls the two pattern-file knobs this gate's shared pair (delta 1).
+- `installer/SPEC.md` §doctor, the quoted disarmed render of `check-tree-terms`, which names the armed-by knobs (delta 1); `native/src/installer/doctor.rs` joins them from the descriptor and needs no edit.
+- `gate-sdk/gate-tests/check-tree-terms.test.sh` and `gate-sdk/gate-tests/commit-msg-range.test.sh` (delta 4); the first holds hard-coded assertion and case counts that its added cases move.
 - `docs/ddd.md` (delta 3).
-- `.workflow/release-declarations.md`, a bullet led by `GATE_SDK_TREE_TERMS_PATTERN_FILES` (deltas 1 and 2).
-- `docs/gate-sdk/SPEC.md`, the generated mirror (all deltas).
+- `docs/llms-full.txt`, the generated projection embedding docs/ddd.md, regenerated with `--emit llms --write` (delta 3).
+- `.workflow/release-declarations.md`, under Knob changes a bullet ``- `GATE_SDK_TREE_TERMS_PATTERN_FILES` — new`` (delta 1), and under Behavior changes a bullet led by the bolded `check-tree-terms` for the neutral red wording (delta 2).
+- `docs/gate-sdk/SPEC.md` and `docs/installer/SPEC.md`, the generated mirrors (all deltas).
 
 ## Retired spellings
 

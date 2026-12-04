@@ -39,7 +39,7 @@ The line for this worktree's own block reads `personal: removed this worktree's 
 
 > After each write or removal of its own block, and in a lock-less `uninstall` with no block of its own (§uninstall), a run drops every keyed block whose directory is gone and prints a line for each.
 
-The rest of that sentence, the unpaired block left and named, is unchanged. In the section's closing sentence, "Leaving a personal install is `uninstall`, then a fresh `init`" is unchanged.
+The rest of that sentence, the unpaired block left and named, is unchanged. The closing sentence of the section's first paragraph, "Leaving a personal install is `uninstall`, then a fresh `init`", is unchanged.
 
 ### (3) The install pages state the shared block {mechanical} {user-facing: the queue entry's direction, the shared block stated in docs/install.md}
 
@@ -80,12 +80,15 @@ Roster probe: `git grep -n -e "info/exclude" -e "exclude block" -e "exclude line
 
 - `installer/SPEC.md`:
   - §uninstall, the manifest precondition and the new paragraph (delta 1);
-  - §The personal install, *One block per worktree* (delta 2).
+  - §The personal install, *One block per worktree* (delta 2);
+  - §The verbs table's `uninstall` row and §uninstall's opening sentence, each of which says the verb acts on the manifest's roster and nothing else (delta 1);
+  - §The consumer smoke's personal arm, its numbered steps gaining the lock-less step (delta 4).
 - `native/src/installer/uninstall.rs` and `native/src/installer/personal.rs` (deltas 1 and 4).
-- `native/src/emit/installer_smoke/personal.rs` (delta 4).
-- `docs/install.md` and `docs/maintenance.md` (delta 3).
-- `.workflow/release-declarations.md`, a bullet led by `uninstall` (delta 1).
-- `docs/installer/SPEC.md`, the generated mirror (deltas 1 and 2).
+- `native/src/emit/installer_smoke/personal.rs`, and `native/src/emit/installer_smoke/roster.rs`'s row text for the arm (delta 4).
+- `docs/install.md` and `docs/maintenance.md` (delta 3). `docs/maintenance.md` is a target by addition: the roster probe does not hit it.
+- `docs/llms-full.txt`, the generated projection embedding both pages, regenerated with `--emit llms --write` (delta 3).
+- `.workflow/release-declarations.md`, under Behavior changes a bullet led by the bolded `uninstall` (delta 1).
+- `docs/installer/SPEC.md`, the generated mirror (all deltas).
 
 ## Retired spellings
 
