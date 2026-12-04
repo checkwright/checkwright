@@ -43,7 +43,7 @@ Pairs `drift-kit-adopt-arm`. The knowledge-friction loop's one hook is a bullet 
 
 §Layout and configuration's tree gains `templates/clauses.md`, `checks/check-drift-clauses.gate` and `gate-tests/check-drift-clauses/`, and the paragraph under the tree is re-phrased so it opens:
 
-> Registers one gate, `check-drift-clauses`, the parity gate of its adopt arm (§install-drift), with its fixture pair under `gate-tests/`. Every other surface is advisory, so no `smoke/violation.sh`, and **every other assertion this kit makes runs from `smoke/install.sh`**, reached by `--run-consumer-smoke` with **every** kit vendored. Two invocations a session reaches for first do not work:
+> Registers one gate, `check-drift-clauses`, the parity gate of its adopt arm (§install-drift), with its fixture pair under `gate-tests/`. Every other surface is advisory, so no `smoke/violation.sh`, and **every other assertion this kit makes runs from `smoke/install.sh`**, reached by `--run-consumer-smoke` with **every** kit vendored. One invocation a session reaches for first does not work:
 
 Its first bullet, on `--run-gate-tests drift-kit/gate-tests` erroring, is deleted, since that tree now exists. The roster under it gains:
 
@@ -113,6 +113,7 @@ Roster probe: as point 2, over the tracked tree.
 - `scripts/gates.list` — the registration (delta 2).
 - `scripts/drift-config.knobs` and `CLAUDE.md` — the binding and the rendered bullet (delta 4).
 - `docs/enforcement.md` and `docs/check-graph.html` — the generated enforcement map and coupling graph (delta 2).
+- `.workflow/surface-ceiling.txt` — the ceiling re-stamp for `CLAUDE.md`, whose rendered bullet is longer than the hand-written one it replaces (`--emit always-loaded --ceiling`, context-kit/SPEC.md §The surface ratchet; delta 4).
 - `.workflow/release-declarations.md` — a new-arm bullet, a new-gate bullet and a knob bullet (delta 1).
 - `docs/drift-kit/SPEC.md`, `docs/drift-kit/README.md` and `docs/llms-full.txt` — the generated mirrors and corpus (all deltas).
 
@@ -126,6 +127,6 @@ Roster probe: as point 2, over the tracked tree.
 - [ ] **Instruction surfaces: instruction only** — the clause is imperative with its citation, and the gate's help lines name the arm and the trim.
 - [ ] **Merged with no information lost** — the README step keeps the arm's argv rules, and this repo's rendered bullet carries every element of the hand-written one.
 - [ ] **Amendment deleted** — this file removed on merge (`ls drift-kit/SPEC-*.md`).
-- [ ] **Removals propagated** — `## Retired spellings` holds, and `git grep -n -i 'registers no gates' -- drift-kit docs/drift-kit` finds nothing.
+- [ ] **Removals propagated** — `## Retired spellings` holds, and `git grep -n -i -E 'registers (\*\*)?no gates' -- drift-kit docs/drift-kit` finds nothing, the optional bold covering the README's spelling.
 - [ ] **Entry moved** — `drift-kit-adopt-arm` moves to Done before the drain stage.
 - [ ] **Gaps filed** — cross-component gaps discovered during the work filed as debt tasks (a build-time causal gap is resolved that session, not deferred).

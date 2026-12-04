@@ -73,6 +73,7 @@ Roster probe: as point 2, over the tracked tree.
 - `lifecycle-kit/smoke/install.sh` — the relocated-path assertion (delta 3).
 - `CLAUDE.md` — the re-rendered block, the three deleted bullets and the direct-entry bullet (delta 4).
 - `docs/check-graph.html` — the generated coupling graph (delta 2).
+- `.workflow/surface-ceiling.txt` — the ceiling re-stamp for `CLAUDE.md`, whose resident text grows by the direct-entry bullet and the survey record's path (`--emit always-loaded --ceiling`, context-kit/SPEC.md §The surface ratchet; delta 4).
 - `.workflow/release-declarations.md` — a bullet telling a consumer to re-run `--install-lifecycle` (delta 1).
 - `docs/lifecycle-kit/SPEC.md`, `docs/lifecycle-kit/README.md` and `docs/llms-full.txt` — the generated mirrors and corpus (all deltas).
 

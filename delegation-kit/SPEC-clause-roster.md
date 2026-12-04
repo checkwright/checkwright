@@ -110,6 +110,7 @@ Roster probe: as point 2, over the tracked tree.
 - `.claude/agents/stage-session.md`, `.claude/agents/consult-session.md`, `.claude/agents/hotfix-session.md`, `.claude/agents/audit-sweep.md` and `.claude/agents/edit-sweep.md` — the `producer-record` block and the `protocol-pointer` trim, with the two hand-written paragraphs deleted (delta 4).
 - `delegation-kit/gate-tests/check-delegation-clauses/` — the fixture cases (delta 5).
 - `delegation-kit/smoke/install.sh` — the two marker assertions (delta 5).
+- `.workflow/surface-ceiling.txt` — the ceiling re-stamp for `CLAUDE.md` and the five agent definitions, whose resident text grows with the blocks and the trims (`--emit always-loaded --ceiling`, context-kit/SPEC.md §The surface ratchet; delta 4).
 - `.workflow/release-declarations.md` — a clauses bullet naming the two additions and the README step a consumer re-runs for (delta 3).
 - `docs/delegation-kit/SPEC.md` and `docs/delegation-kit/README.md`, `docs/llms-full.txt` — the generated mirrors and corpus (all deltas).
 

@@ -6,6 +6,8 @@ Pairs `peer-request-wire-negotiation`. An adopter whose engine has its own reque
 2. **No receiver-to-peer question.** The adopter wants an `asked <one line>` state, legal from received and filed, answered by a follow-up request naming the first id, with a request never edited.
 3. **No operand on `landed`.** The adopter wants `landed <sha> [<install-note path>]`.
 
+The adopter's reading of the revision adds a fourth requirement, on versions: a request that uses nothing new stays readable by a peer on an older binary, and a reader that meets a version newer than its own skips that file rather than refusing the channel. Delta 6 states it.
+
 **What the tree does today**, each bullet with the probe that settled it:
 
 - lifecycle-kit/SPEC.md §The peer request channel owns the grammar, the states, the moves and the four arms. `native/src/emit/peer_channel.rs` is the one implementation, 712 lines with its unit tests, and its two header literals are the constants `REQUEST_HEAD` and `REPLY_HEAD` (`grep -n 'peer-request v1\|peer-reply v1' native/src/emit/peer_channel.rs`).
@@ -17,16 +19,16 @@ Pairs `peer-request-wire-negotiation`. An adopter whose engine has its own reque
 
 ## What changes
 
-### (1) The v2 grammar {design-bearing} {user-facing: the adopter's answer on the queue entry, settled at this stage's recommendation pending the lead's relay: a superset revision every writer stamps, a `re:` header line, an `asked <question>` state, `landed [<commit> [<note>]]`, and a `shipped` operand that is a tag or a full commit id told apart by shape}
+### (1) The v2 grammar {design-bearing} {user-facing: the adopter's answer on the queue entry, settled by the lead's ruling on the adopter's answer: a superset revision a writer stamps only on a file that uses one of its fields, a `re:` header line, an `asked <question>` state, `landed [<commit> [<note>]]`, and a `shipped` operand that is a tag or a full commit id told apart by shape}
 
 **Not yet applied** — in §The peer request channel, the request's bullet list is re-phrased:
 
-> - line 1, `# peer-request v2`, or `# peer-request v1` on a request filed before the revision;
+> - line 1, `# peer-request v1`, or `# peer-request v2` on a request that carries a `re:` line;
 > - `id: <id>`, `from: <peer>` and `filed: <YYYY-MM-DDTHH:MM:SSZ>` on the next three lines, the time a real UTC instant, so an out-of-range clock is malformed;
 > - optionally, on the next line, `re: <id>`, naming the earlier request from the same peer that this one answers (`asked`, below), on a `v2` request only;
 > - four sections in this order, each a `## ` heading over a body that must not be blank: `## need`, `## repro`, `## wanted`, `## evidence`. Only blank lines stand between the header and `## need`.
 
-The reply paragraph's first sentence is re-phrased to open `line 1 `# peer-reply v2`, or `v1` on a reply opened before the revision`, and its state list is re-phrased:
+The reply paragraph's first sentence is re-phrased to open `line 1 `# peer-reply v1`, or `v2` on a reply whose first line is a `v2` form`, and its state list is re-phrased:
 
 > - `filed <slug>`, where the ask became, or joined, the queue entry `<slug>`;
 > - `refused <reason>`, where the ask is declined, the reason one line of prose with no tab, since `peer-list` prints it into a tab-separated row;
@@ -42,15 +44,15 @@ A paragraph follows it:
 
 > **An `asked` request is answered by a new request, never an edit.** The peer files a follow-up whose `re:` line names the asked request, with the answer in its four sections. The receiver reads the two together and moves the first to `filed`, `refused` or a further `asked`. The follow-up is a request like any other and takes its own moves, usually `filed` to the same slug, so that it lands and ships with the first. An asked request is **answered** while the follow-ups naming it are at least as many as its `asked` lines.
 >
-> **Versions.** `v2` is a superset of `v1`: it adds the `re:` line, the `asked` state and the operands of `landed`, and every `v1` file reads under it as written. A writer opens every new file at `v2`. A reader admits both headers on both kinds of file, and reads `v2` moves appended to a reply opened at `v1`, since a reply is appended and never rewritten. A `re:` line under a `v1` header is malformed. A reader that knows only `v1` refuses a `v2` file as malformed, naming it, so a peer on an older binary reads a channel a newer writer has touched only after it upgrades.
+> **Versions.** `v2` is a superset of `v1`: it adds the `re:` line, the `asked` state, the operands of `landed` and a commit id as the operand of `shipped`, and every `v1` file reads under it as written. A writer stamps `v2` only on a file that uses one of those fields, so a request with no `re:` line stays `v1` and a reader that knows only `v1` still reads it. A reply is stamped by its first line, and a later `v2` move appended to a `v1` reply leaves the header `v1`, since a reply is appended and never rewritten. A reader admits both headers on both kinds of file, and reads `v2` moves under a `v1` reply header. A `re:` line under a `v1` header is malformed. A reader that knows only `v1` has no skip: it refuses a `v2` file, and a `v1` reply holding a `v2` move, as malformed, naming it, so a peer on such a binary reads a channel past one of those files only after it upgrades or the receiver moves the file aside. That is the one break a `v2` file leaves, and the release that first ships `v2` declares it (`.workflow/release-declarations.md`). A reader that knows `v2` skips a file of a later version instead (delta 6).
 
 ### (2) The arms {design-bearing} {user-facing: the same answer, settled as operands on the existing arms: `peer-file --re`, `peer-reply ... asked` and the landed operands, `--shipped` selecting by ancestry, a sixth `peer-list` column, and `peer-ready --repo <dir>` with an asked notice}
 
 **Not yet applied** — the four arm bullets are re-phrased:
 
-> - **`--emit peer-file <peer> [--re <id>]`**, the peer's arm. It reads the four sections from standard input, in the request's section grammar, and refuses a malformed body, naming the section. It stamps the header lines, computes the id, creates `<id>.md` exclusively and prints the id on one line. With `--re <id>` it writes the `re:` line. A named request that is not in the channel, or that another peer filed, is refused at exit 2, naming it. *(The paragraph on exclusive creation and the collision's stdout stands unchanged.)*
+> - **`--emit peer-file <peer> [--re <id>]`**, the peer's arm. It reads the four sections from standard input, in the request's section grammar, and refuses a malformed body, naming the section. It stamps the header lines, computes the id, creates `<id>.md` exclusively and prints the id on one line. With `--re <id>` it writes the `re:` line and stamps the file `v2`, and without it the file is `v1`. A named request that is not in the channel, or that another peer filed, is refused at exit 2, naming it. *(The paragraph on exclusive creation and the collision's stdout stands unchanged.)*
 > - **`--emit peer-list`**, the receiver's arm. It prints one tab-separated row per request, sorted by id: `<id>`, `<peer>`, the date of its last state change (the filing date for a received request), its state with its operands, the first non-blank line of its `## need`, and the id its `re:` line names, or `-` where it has none. It takes no argument.
-> - **`--emit peer-reply`**, the receiver's arm, in five single forms and two bulk ones. `peer-reply <id> filed <slug>`, `peer-reply <id> refused <reason>`, `peer-reply <id> asked <question>` and `peer-reply <id> landed [<commit> [<note>]]` append one move to one request. A reason or a question is one argument on one line, and one holding a tab is refused. `<commit>` is any revision the receiving tree resolves to a commit, written as its full id. Omitted, it is the receiving tree's `HEAD`, and a tree with no commit refuses at exit 2. A `<note>` that names no file at that commit is refused at exit 2. `peer-reply --landed <slug> [<commit> [<note>]]` moves every request whose state is `filed <slug>` to `landed` with the same operands. `peer-reply --shipped <ref>` moves a `landed` request to `shipped <ref>` when it carries no commit, or when its commit is an ancestor of `<ref>`; a landed commit the release does not contain stays landed. `<ref>` is written as given when it names a tag in the receiving tree, and as the full id of the commit it resolves to otherwise. A `<ref>` that resolves to no commit is refused at exit 2 while any landed request carries a commit. It prints one line per move, `<id> <state>`. A bulk form that matches no request, or runs with the channel unset, prints nothing and exits 0. The first move on a request writes the reply's header with it.
+> - **`--emit peer-reply`**, the receiver's arm, in five single forms and two bulk ones. `peer-reply <id> filed <slug>`, `peer-reply <id> refused <reason>`, `peer-reply <id> asked <question>` and `peer-reply <id> landed [<commit> [<note>]]` append one move to one request. A reason or a question is one argument on one line, and one holding a tab is refused. `<commit>` is any revision the receiving tree resolves to a commit, written as its full id. Omitted, it is the receiving tree's `HEAD`, and a tree with no commit refuses at exit 2. A `<note>` that names no file at that commit is refused at exit 2. `peer-reply --landed <slug> [<commit> [<note>]]` moves every request whose state is `filed <slug>` to `landed` with the same operands. `peer-reply --shipped <ref>` moves a `landed` request to `shipped <ref>` when it carries no commit, or when its commit is an ancestor of `<ref>`; a landed commit the release does not contain stays landed. `<ref>` is written as given when it names a tag in the receiving tree, and as the full id of the commit it resolves to otherwise. A `<ref>` that resolves to no commit is refused at exit 2 while any landed request carries a commit. It prints one line per move, `<id> <state>`. A bulk form that matches no request, or runs with the channel unset, prints nothing and exits 0. The first move on a request writes the reply's header with it, `v2` when that move is `asked`, a `landed` or a `shipped` of a commit id, and `v1` otherwise.
 > - **`--emit peer-ready <peer> [--repo <dir>]`**, the peer's notice. It prints one line per request filed by `<peer>` that is shipped in a release not shown adopted, and one per request in an `asked` state that no follow-up has answered:
 >   - `peer request <id> shipped in <ref>, not in <where>: <need line>`, with `, install note <note>` before the colon where the request's `landed` line carried one;
 >   - `peer request <id> asked: <question>`.
@@ -86,7 +88,7 @@ The close template's steps 5 and 10 are unchanged. Step 5's `--landed <slug>` re
 
 **Not yet applied** — `native/src/emit/peer_channel.rs`:
 
-- `REQUEST_HEAD` and `REPLY_HEAD` become the `v2` headers for writing. The parsers admit both versions, and refuse a `re:` line under `v1`.
+- `REQUEST_HEAD` and `REPLY_HEAD` keep the `v1` headers beside a `v2` pair, and the writers pick the pair from the fields the file uses. The parsers admit both versions, and refuse a `re:` line under `v1`.
 - `parse_request` reads the optional `re:` line inside the hashed bytes.
 - `State` gains `Asked(String)` and operands on `Landed`. `parse` and `wire` cover both, and `legal` admits the moves of delta 1.
 - `file_with` takes `--re` and checks the named request.
@@ -100,6 +102,7 @@ The close template's steps 5 and 10 are unchanged. Step 5's `--landed <slug>` re
 **Not yet applied** — the unit tests in `peer_channel.rs` gain:
 
 - a `v1` request and reply read unchanged under the `v2` reader, and a `re:` line under `v1` refused;
+- the header the writers pick: a request with no `re:` line filed `v1` and one with it `v2`, a reply opened by `filed` stamped `v1` and one opened by `asked` stamped `v2`, and a `v2` move appended to a `v1` reply read under its header;
 - the legal moves extended to `asked`, with an illegal `landed`-to-`asked` refused;
 - `landed` with and without operands, a bad note refused, and a bare `landed` reading as before;
 - the answered count over two `asked` lines and one follow-up, still unanswered;
@@ -114,7 +117,23 @@ The close template's steps 5 and 10 are unchanged. Step 5's `--landed <slug>` re
 - peer-ready with `--repo` silent once the peer checkout contains the shipped commit, printing `unknown` before it is fetched, and printing the install note;
 - the asked notice printed until a follow-up is filed.
 
-Its header assertions read `v2`. `lifecycle-kit/smoke/install.sh`'s `peer-list` pattern matches the row's new last field, `-`.
+Its header assertions stay `v1` for the plain request and the reply `filed` opens, and read `v2` for a `--re` request and a reply `asked` opens. `lifecycle-kit/smoke/install.sh`'s `peer-list` pattern matches the row's new last field, `-`.
+
+### (6) The forward skip {design-bearing} {user-facing: the adopter's objection to a revision that breaks a pre-v2 peer, settled by the lead as a reader that skips a file of a newer version, names it in one line and keeps reading, with a malformed file refused as today}
+
+**Not yet applied** — §The peer request channel gains a paragraph after the *Versions* one:
+
+> **A reader skips a file of a newer version and names it.** A header is `# peer-request v<N>` or `# peer-reply v<N>`, `<N>` a decimal integer from 1 with no leading zero. A reader that reads up to version `<M>` and meets a header naming `<N>` above `<M>` skips that file: it prints one line to standard error, `<file>: v<N>, this reader reads up to v<M>`, `<file>` the file's name in the channel, and every arm goes on reading the rest. The line is the whole of the skip's report: it changes no exit status. A skipped file is read no further than its first line, so its id and body are not checked. A skipped request is absent from every arm's reading, its reply with it, and a reply beside a skipped request is ignored. A targeted form that names a skipped request, `peer-reply <id> ...` or `peer-file --re <id>`, is refused at exit 2 naming the file, since the reader cannot honour a version it does not know. A bulk form leaves it unmoved. A header that is no `v<N>` form stays malformed, as does a file at a version the reader knows whose body breaks that version's grammar, and *A malformed record is refused naming its file* stands for both. This revision's reader reads up to `v2`, and a later revision raises `<M>`.
+
+### (7) The forward skip's code and cases {mechanical}
+
+**Not yet applied** — `native/src/emit/peer_channel.rs`:
+
+- a header parse returns the version the first line names, or a malformed refusal where it is no `v<N>` form;
+- `entries` skips a request, or a request whose reply, names a version above the reader's, collecting one line per skipped file, and the four arms print the collected lines to standard error;
+- the targeted `peer-reply` and `peer-file --re` paths refuse a skipped request at exit 2, naming it.
+
+The unit tests gain a `v3` request and a `v3` reply each skipped with the line, the other requests still read, a `v0` and a `vx` header refused as malformed, a `v2` request with a bad body still refused, and a targeted `peer-reply` against a skipped request refused. `lifecycle-kit/gate-tests/peer-channel.test.sh` gains one binary leg: a hand-written `v3` request beside a filed one, `peer-list` printing the filed row and naming the `v3` file on standard error at exit 0.
 
 ## The seam
 
@@ -126,25 +145,28 @@ Kit mechanism is the grammar, the moves and the arms. The channel path and the p
 - **`asked <question>`.** Producer: `peer-reply <id> asked`, run by the receiver's scope step. Consumers: `peer-ready`'s asked notice, read by the peer at session start, and `peer-list`'s state field.
 - **`landed <commit> [<note>]`.** Producer: the single and bulk `landed` forms, the bulk one run by close step 5. Consumers: `--shipped`, which selects by the commit, and `peer-ready`, which prints the note. The note's own reader is the peer's operator or agent following it.
 - **`shipped <commit>`.** Producer: `--shipped` given a ref that is no tag. Consumer: `peer-ready --repo`.
+- **The skip line.** Producer: any reading arm meeting a file above its version (delta 6). Consumer: the operator or agent reading standard error, who upgrades the reader or moves the file. A caller reading standard output never sees it, so the rows keep their grammar.
+- **The header version.** Producer: the writers, `v1` unless the file uses a `v2` field (delta 1). Consumers: the parsers, the skip (delta 6) and every peer's reader, whose version decides which files it reads.
 - **`--repo <dir>`.** Producer: the peer's brief command or session-start hook. Consumer: `peer-ready` alone.
 - **Point 2, roster-holding readers.** The usage strings, the README's Use block, and the scope template's disposition list (deltas 2 and 3). No gate holds a roster of states or arms. Roster probe: `git grep -n -l -e peer-list -e peer-reply -e peer-ready -- ':!docs/posts' ':!TASK-QUEUE.md'`.
 - **Point 5, narrowing.** These narrow behaviour:
   - `--shipped` no longer moves a landed request whose commit the release lacks. Before this revision no landed line carried a commit, so every existing landed request still moves.
   - A `<ref>` that resolves to no commit is refused only while a landed request carries a commit.
-  - A `v1`-only reader refuses `v2` files, the honest limit stated in delta 1.
+  - A `v1`-only reader refuses a `v2` file, and a `v1` reply holding a `v2` move, as malformed. The honest limit is stated in delta 1 and in the release declaration.
+  - A reader that knows `v2` skips a file naming a later version, where a reader before this revision refuses every version but `v1` (delta 6).
   - The smoke's row pattern anchors on the last field, and that field moves to the new column (delta 5).
 
 ## Existing sections updated
 
 Roster probe: as point 2, over the tracked tree.
 
-- `lifecycle-kit/SPEC.md` §The peer request channel — the request list, the reply states, the moves, the follow-up and versions paragraphs (delta 1), the arm bullets, the notice paragraph and the honest limits (delta 2).
+- `lifecycle-kit/SPEC.md` §The peer request channel — the request list, the reply states, the moves, the follow-up and versions paragraphs (delta 1), the arm bullets, the notice paragraph and the honest limits (delta 2), and the forward-skip paragraph (delta 6).
 - `lifecycle-kit/templates/stages/scope.md` — the third step (delta 3).
 - `lifecycle-kit/README.md` — the Use block (delta 3).
-- `native/src/emit/peer_channel.rs` — the grammar, the arms and their tests (deltas 4 and 5).
-- `lifecycle-kit/gate-tests/peer-channel.test.sh` — the binary legs (delta 5).
+- `native/src/emit/peer_channel.rs` — the grammar, the arms and their tests (deltas 4, 5 and 7).
+- `lifecycle-kit/gate-tests/peer-channel.test.sh` — the binary legs (deltas 5 and 7).
 - `lifecycle-kit/smoke/install.sh` — the row pattern (delta 5).
-- `.workflow/release-declarations.md` — a channel bullet naming `v2`, the older-binary limit and the new operands (delta 1).
+- `.workflow/release-declarations.md` — a channel bullet naming `v2`, the stamping of `v2` only on a file that uses one of its fields, the skip of a later version, the new operands, and the one remaining break: a pre-`v2` binary refuses a `v2` file as malformed (deltas 1 and 6).
 - `docs/lifecycle-kit/SPEC.md`, `docs/lifecycle-kit/README.md` and `docs/llms-full.txt` — the generated mirrors and corpus (all deltas).
 
 ## Retired spellings
@@ -159,5 +181,5 @@ Roster probe: as point 2, over the tracked tree.
 - [ ] **Amendment deleted** — this file removed on merge (`ls lifecycle-kit/SPEC-*.md`).
 - [ ] **Removals propagated** — `## Retired spellings` holds.
 - [ ] **Entry moved** — `peer-request-wire-negotiation` moves to Done before the drain stage.
-- [ ] **Revision offered** — the `v2` grammar is relayed to the adopter before the build lands it, as the entry's deliverable requires.
+- [x] **Revision offered** — the `v2` grammar was relayed to the adopter before the build lands it, as the entry's deliverable requires. The adopter accepted the `shipped` ref and the `asked` rules, and its objection to the stamping rule is adopted as deltas 1 and 6.
 - [ ] **Gaps filed** — cross-component gaps discovered during the work filed as debt tasks (a build-time causal gap is resolved that session, not deferred).
