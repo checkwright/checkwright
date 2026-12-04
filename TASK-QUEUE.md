@@ -12,6 +12,26 @@
 
 ## New Features
 
+### producer-record-clause
+
+[spec: delegation-kit/SPEC-clause-roster.md]
+
+The producer-record half of the Background + notification, never poll rule (the `pid=<n> run=<key>` record, the observer exemption, the record-falsifies-my-condition check, delete-after-exit and the harness-moved call) rides two hand-written carriers, `.claude/agents/stage-session.md` and `.claude/agents/audit-sweep.md`, beside the installed wait-in-turn block. delegation-kit/templates/clauses.md has no clause for it, so `--install-delegation` cannot render it and the copies can drift.
+
+**Deliverable:** feature: a clause for it in the clause template, rendered by `--install-delegation` into both carriers.
+
+**Cost while deferred:** the two copies drift unseen. About a fifth of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its build; re-verified by listing the template's five clause headings. Not fixed at the drain: the clause adds a governed name. Owner lookup: `producer record`, `clauses.md` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §Operative residency.
+
+### agent-execution-pointer-clause
+
+[spec: delegation-kit/SPEC-clause-roster.md]
+
+delegation-kit/README.md step 2 has the adopter hand-write a `### Agent execution` block, a pre-authorization sentence and the `/agent-execution` pointer. One of the arms the roster `kit-adopt-arms` named, filed as its own entry.
+
+**Deliverable:** feature: a clause on `--install-delegation` carrying the pointer, the pre-authorization sentence staying the consumer's own outside the block or riding a token, the always-loaded target placed by trim as delegation-kit/SPEC.md §install-delegation rules.
+
+**Cost while deferred:** each adopter keeps the pointer block by hand. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its spec; re-verified by reading the README's step 2. Owner lookup: `Agent execution` block, `agent-execution` clause in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §One template, a resident pointer.
+
 ## Technical Debt
 
 ### impact-fold-after-link
@@ -248,16 +268,6 @@ drift-kit/README.md's knowledge-friction step has the adopter add the capture bu
 
 **Cost while deferred:** each adopter of the loop keeps the bullet by hand. About half a build session with a spec stage, inferred. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its spec; re-verified by reading the README's step 1. Owner lookup: `install-drift`, `capture bullet` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The knowledge-friction loop.
 
-### agent-execution-pointer-clause
-
-[cost: event/low] [surface: delegation-kit]
-
-delegation-kit/README.md step 2 has the adopter hand-write a `### Agent execution` block, a pre-authorization sentence and the `/agent-execution` pointer. One of the arms the roster `kit-adopt-arms` named, filed as its own entry.
-
-**Deliverable:** feature: a clause on `--install-delegation` carrying the pointer, the pre-authorization sentence staying the consumer's own outside the block or riding a token, the always-loaded target placed by trim as delegation-kit/SPEC.md §install-delegation rules.
-
-**Cost while deferred:** each adopter keeps the pointer block by hand. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its spec; re-verified by reading the README's step 2. Owner lookup: `Agent execution` block, `agent-execution` clause in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §One template, a resident pointer.
-
 ### lifecycle-capture-lines-clause
 
 [cost: event/low] [surface: lifecycle-kit]
@@ -267,16 +277,6 @@ This repo's agent file hand-writes the gap-capture, recurrence-stamping and surv
 **Deliverable:** feature: the three lines rendered into `--install-lifecycle`'s derived block, which predates the adopt-arm contract, with its parity case.
 
 **Cost while deferred:** an adopter's non-stage sessions edit the queue or lose findings instead of filing them. About a third of a build session with a spec stage, inferred. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its spec; re-verified by reading the README's Use block. Owner lookup: `capture line`, `file-gap` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The committed gap inbox.
-
-### producer-record-clause
-
-[cost: event/low] [surface: delegation-kit]
-
-The producer-record half of the Background + notification, never poll rule (the `pid=<n> run=<key>` record, the observer exemption, the record-falsifies-my-condition check, delete-after-exit and the harness-moved call) rides two hand-written carriers, `.claude/agents/stage-session.md` and `.claude/agents/audit-sweep.md`, beside the installed wait-in-turn block. delegation-kit/templates/clauses.md has no clause for it, so `--install-delegation` cannot render it and the copies can drift.
-
-**Deliverable:** feature: a clause for it in the clause template, rendered by `--install-delegation` into both carriers.
-
-**Cost while deferred:** the two copies drift unseen. About a fifth of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its build; re-verified by listing the template's five clause headings. Not fixed at the drain: the clause adds a governed name. Owner lookup: `producer record`, `clauses.md` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §Operative residency.
 
 ### powershell-untrusted-reach
 
