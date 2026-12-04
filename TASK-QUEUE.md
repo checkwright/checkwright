@@ -1044,14 +1044,3 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 
 ## Done
 
-- impact-artifact-containment
-- declaration-surface-parse
-- nested-vendored-kit-root
-- trailer-renamed-key
-- validate-red-entry-stamp
-- heredoc-data-bundle-read
-- powershell-untrusted-read
-- untrusted-read-tree-free
-- liveness-reader-template
-- release-asset-naming-contract
-
