@@ -2,6 +2,7 @@
 
 ## New and tightened gates
 - `check-drift-clauses` — new, drift-kit's first gate, `install: zero-config`: every drift-kit clause block in a file `DRIFT_KIT_CLAUSE_TARGETS` names holds the clause `--install-drift` renders, or a trim with a reason, and names a clause the roster holds. With no target declared, or no block installed, it reads clean. Nothing to do; register it beside the arm to hold the capture bullet to `DRIFT_KIT_KNOWLEDGE_LOG` (drift-kit/SPEC.md §install-drift).
+- `check-gate-substrate-parity` — if you vendor drift-kit, assertion I reds on the new `check-drift-clauses` until you register it, its battery run reading clean until you declare a target, or declare `# unregistered: check-drift-clauses — <reason>` (gate-sdk/SPEC.md §check-gate-substrate-parity).
 
 ## Knob changes
 - `DRIFT_KIT_CLAUSE_TARGETS` — new, an array, default empty (the arm writes nothing and the gate reads clean): the files `--install-drift` writes the capture bullet into and `check-drift-clauses` reads, each repository-root-relative or absolute. Nothing to do; name your always-loaded instructions file there to adopt the arm (drift-kit/SPEC.md §install-drift).
