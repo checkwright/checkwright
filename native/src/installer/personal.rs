@@ -465,6 +465,10 @@ mod tests {
     // gone block alone is dropped, the dry run writes nothing, and the live block is never touched
     #[test]
     fn a_lockless_reap_drops_gone_blocks_and_leaves_a_block_over_a_present_path() {
+        #[cfg(not(windows))]
+        const KEPT: (&str, &str) = ("odd[1]*.md", "/odd\\[1]\\*.md");
+        #[cfg(windows)]
+        const KEPT: (&str, &str) = ("odd[1].md", "/odd\\[1].md");
         let dir = std::env::temp_dir().join(format!("cw-personal-reap-{}", std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(&dir).expect("cannot make the scratch repo");
@@ -474,21 +478,22 @@ mod tests {
         std::fs::create_dir_all(dir.join(".git/worktrees/live")).expect("cannot make the live admin dir");
         let keyed = |k: &str, body: &str| format!("{b} {k}\n{body}{e} {k}\n", b = PERSONAL_BEGIN, e = PERSONAL_END);
         let seeded = format!(
-            "{}\n/{}\n/odd\\[1]\\*.md\n{}\n{}{}",
+            "{}\n/{}\n{}\n{}\n{}{}",
             PERSONAL_BEGIN,
             lock::FILE,
+            KEPT.1,
             PERSONAL_END,
             keyed("worktrees/live", "/x\n"),
             keyed("worktrees/gone", "/y\n")
         );
         std::fs::write(&e.path, &seeded).expect("cannot seed the exclude file");
-        std::fs::write(dir.join("odd[1]*.md"), "kept\n").expect("cannot write the kept file");
+        std::fs::write(dir.join(KEPT.0), "kept\n").expect("cannot write the kept file");
         let read = || std::fs::read_to_string(&e.path).expect("cannot read the exclude file");
         let lines = |dry: bool| {
             let (e, plan) = lockless(&dir, dry).expect("the reap failed").expect("no personal block read");
             plan.iter().map(|r| r.line(&e.shown, dry)).collect::<Vec<_>>()
         };
-        let left = format!("personal: left this worktree's exclude block in {}: odd[1]*.md still exists", e.shown);
+        let left = format!("personal: left this worktree's exclude block in {}: {} still exists", e.shown, KEPT.0);
         let dropped = "personal: dropped the exclude block of worktrees/gone, a worktree git no longer records";
         assert_eq!(
             lines(true),
@@ -499,7 +504,7 @@ mod tests {
         assert_eq!(lines(false), vec![left, dropped.to_string()], "the reap's report");
         assert!(!read().contains("worktrees/gone"), "the gone worktree's block was not dropped");
         assert!(read().starts_with(&format!("{}\n", PERSONAL_BEGIN)), "the block over a present path moved");
-        std::fs::remove_file(dir.join("odd[1]*.md")).expect("cannot delete the kept file");
+        std::fs::remove_file(dir.join(KEPT.0)).expect("cannot delete the kept file");
         assert_eq!(lines(false), vec![format!("personal: removed this worktree's exclude block from {}", e.shown)]);
         assert_eq!(read().trim_end(), keyed("worktrees/live", "/x\n").trim_end(), "the live worktree's block was touched");
         assert!(lines(false).is_empty(), "a live worktree's block alone was reaped");
