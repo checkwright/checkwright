@@ -38,16 +38,32 @@ pub fn union_set() -> Result<Vec<String>, String> {
 // against; the roster is the stage set as skill invocations, never hand-listed
 pub fn registration_block() -> Result<String, String> {
     let queue = walk::knob_scalar("LIFECYCLE_KIT_QUEUE_FILE")?;
+    let survey = walk::knob_scalar("LIFECYCLE_KIT_SURVEY_RECORD_FILE")?;
     let roster: Vec<String> = stages()?.iter().map(|s| format!("`/{}`", s)).collect();
-    Ok(format!(
+    Ok(render_registration(&queue, &roster.join(" "), &survey))
+}
+
+fn render_registration(queue: &str, roster: &str, survey: &str) -> String {
+    format!(
         "The repo runs lifecycle-kit's iteration state machine on `{}` — one \
          stage session per stage, each invoking its skill: \
          {}. \
          The state machine, its stamp protocol, and the per-stage contracts: \
-         [lifecycle-kit/SPEC.md](lifecycle-kit/SPEC.md).",
-        queue,
-        roster.join(" ")
-    ))
+         [lifecycle-kit/SPEC.md](lifecycle-kit/SPEC.md).\n\
+         \n\
+         - **Gap capture (any mid-iteration session):** a gap, task or defect goes to the gate \
+         binary's `--emit file-gap \"<gap>\"`, never a queue edit \
+         (lifecycle-kit/SPEC.md §The committed gap inbox).\n\
+         - **Recurrence stamping (any session that judges one):** stamp a finding that recurred \
+         with `--queue recur <slug>`, in the commit you are already making. A session that may not \
+         write the queue files the judgment and its grounds as a gap bullet instead \
+         (lifecycle-kit/SPEC.md §The committed gap inbox).\n\
+         - **Survey capture (any stage session):** read the survey record, `{}`, and run its \
+         witness before buying a survey. Land one a later stage will want before acting on it, \
+         with `--emit file-survey \"<question>\" \"<corpus>\" \"<oracle>\" \"<inferred>\" \"<finding>\"` \
+         (lifecycle-kit/SPEC.md §The survey record).",
+        queue, roster, survey
+    )
 }
 
 // spec: lifecycle-kit/SPEC.md §bin/install-lifecycle.sh — the .gitattributes merge-driver lines:
@@ -365,6 +381,25 @@ mod tests {
         assert!(header_only(""));
         assert!(!header_only(rec));
         assert!(!header_only(two));
+    }
+
+    // spec: lifecycle-kit/SPEC.md §bin/install-lifecycle.sh — the block is the pointer paragraph,
+    // one blank line, then one bullet per any-session obligation, the survey line naming the
+    // record the knob resolves to
+    #[test]
+    fn the_block_carries_the_three_capture_lines_and_the_survey_records_path() {
+        let block = render_registration("Q.md", "`/scope` `/build`", "notes/surveys.md");
+        let lines: Vec<&str> = block.lines().collect();
+        assert_eq!(lines.len(), 5);
+        assert!(lines[0].starts_with("The repo runs lifecycle-kit's iteration state machine on `Q.md`"));
+        assert!(lines[0].contains("skill: `/scope` `/build`. "));
+        assert_eq!(lines[1], "");
+        assert!(lines[2].starts_with("- **Gap capture (any mid-iteration session):** "));
+        assert!(lines[2].contains("`--emit file-gap \"<gap>\"`"));
+        assert!(lines[3].starts_with("- **Recurrence stamping (any session that judges one):** "));
+        assert!(lines[3].contains("`--queue recur <slug>`"));
+        assert!(lines[4].starts_with("- **Survey capture (any stage session):** read the survey record, `notes/surveys.md`, "));
+        assert!(lines[2..].iter().all(|l| l.ends_with(").") && l.contains("(lifecycle-kit/SPEC.md §")));
     }
 
     #[test]

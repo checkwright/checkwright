@@ -100,8 +100,9 @@ pub fn run(args: &[String]) -> i32 {
         for l in diff::normal_diff(&expected, &present) {
             println!("  {}", l);
         }
-        println!("  help: a reshaped stage machine (LIFECYCLE_KIT_STAGES / LIFECYCLE_KIT_QUEUE_FILE) or a");
-        println!("        hand-edited block staled the registration — regenerate it in place:");
+        println!("  help: a reshaped stage machine (LIFECYCLE_KIT_STAGES / LIFECYCLE_KIT_QUEUE_FILE), a moved");
+        println!("        survey record (LIFECYCLE_KIT_SURVEY_RECORD_FILE) or a hand-edited block staled the");
+        println!("        registration — regenerate it in place:");
         println!("        {}", door);
         return 1;
     }

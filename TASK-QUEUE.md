@@ -42,16 +42,6 @@ drift-kit/README.md's knowledge-friction step has the adopter add the capture bu
 
 **Cost while deferred:** each adopter of the loop keeps the bullet by hand. About half a build session with a spec stage, inferred. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its spec; re-verified by reading the README's step 1. Owner lookup: `install-drift`, `capture bullet` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The knowledge-friction loop.
 
-### lifecycle-capture-lines-clause
-
-[spec: lifecycle-kit/SPEC-capture-lines.md]
-
-This repo's agent file hand-writes the gap-capture, recurrence-stamping and survey-capture lines, and lifecycle-kit/README.md lists the arms but asks no adopter for the lines, so an adopter's mid-iteration sessions are never told the channels exist. One of the arms the roster `kit-adopt-arms` named, filed as its own entry.
-
-**Deliverable:** feature: the three lines rendered into `--install-lifecycle`'s derived block, which predates the adopt-arm contract, with its parity case.
-
-**Cost while deferred:** an adopter's non-stage sessions edit the queue or lose findings instead of filing them. About a third of a build session with a spec stage, inferred. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its spec; re-verified by reading the README's Use block. Owner lookup: `capture line`, `file-gap` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The committed gap inbox.
-
 ## Technical Debt
 
 ## Deferred
@@ -1073,4 +1063,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - personal-reap-metadata-error
 - liveness-sample-child-stdout
 - peer-request-wire-negotiation
+- lifecycle-capture-lines-clause
 

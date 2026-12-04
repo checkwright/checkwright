@@ -1527,6 +1527,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "LIFECYCLE_KIT_AGENT_FILE",
             "LIFECYCLE_KIT_STAGES",
             "LIFECYCLE_KIT_QUEUE_FILE",
+            "LIFECYCLE_KIT_SURVEY_RECORD_FILE",
             "GATE_SDK_NATIVE_BIN",
         ],
         "lifecycle-kit",

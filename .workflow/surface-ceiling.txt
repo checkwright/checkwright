@@ -16,11 +16,11 @@
 6970cp .claude/commands/scope.md
 1155cp .claude/commands/spec.md
 2414cp .claude/commands/validate.md
-12755cp CLAUDE.md
+12860cp CLAUDE.md
 299892cp canon-kit/SPEC.md
 5785cp canon-kit/templates/amendment.md
 29408cp companion/SPEC.md
-119999cp context-kit/SPEC.md
+119947cp context-kit/SPEC.md
 2351cp context-kit/templates/close-brevity.md
 357343cp delegation-kit/SPEC.md
 40489cp delegation-kit/templates/agent-execution.md
@@ -137,7 +137,7 @@
 2412cp docs/site-kit/index.md
 5463cp docs/spec-toolkits.md
 3183cp docs/speckit.md
-2522cp docs/value.md
+2523cp docs/value.md
 37202cp doctrine-kit/SPEC.md
 160945cp drift-kit/SPEC.md
 695cp drift-kit/templates/clauses.md
@@ -151,7 +151,7 @@
 388370cp guard-kit/SPEC.md
 4439cp guard-kit/templates/close-triage.md
 410645cp installer/SPEC.md
-446943cp lifecycle-kit/SPEC.md
+447835cp lifecycle-kit/SPEC.md
 8155cp lifecycle-kit/templates/consult.md
 1212cp lifecycle-kit/templates/frames/project-critique.md
 1902cp lifecycle-kit/templates/frames/stage-contract-sweep.md

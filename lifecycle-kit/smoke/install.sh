@@ -340,6 +340,18 @@ cmp -s "$il/before" "$il/CLAUDE.md" || { echo "smoke(install-lifecycle): re-run 
 sed -i 's#`/close`##' "$il/CLAUDE.md"
 if il_gate >/dev/null 2>&1; then echo "smoke(install-lifecycle): a staled block should redden the parity gate" >&2; exit 1; fi
 
+# spec: lifecycle-kit/SPEC.md §bin/install-lifecycle.sh — the survey line names the record the knob resolves to, so a moved record stales the block and a re-run renders the new path
+il_run >/dev/null
+if LIFECYCLE_KIT_SURVEY_RECORD_FILE=notes/surveys.md il_gate >/dev/null 2>&1; then
+    echo "smoke(install-lifecycle): a moved survey record should stale the block" >&2; exit 1
+fi
+LIFECYCLE_KIT_SURVEY_RECORD_FILE=notes/surveys.md il_run >/dev/null
+grep -qF 'read the survey record, `notes/surveys.md`, and run its witness' "$il/CLAUDE.md" \
+    || { echo "smoke(install-lifecycle): a re-run did not render the moved survey record's path" >&2; exit 1; }
+LIFECYCLE_KIT_SURVEY_RECORD_FILE=notes/surveys.md il_gate >/dev/null \
+    || { echo "smoke(install-lifecycle): a block re-rendered for the moved record should read clean" >&2; exit 1; }
+il_run >/dev/null
+
 # spec: lifecycle-kit/SPEC.md §bin/install-lifecycle.sh — exercise the merge-attribute + driver-config steps and check-merge-attrs end-to-end in a scratch git repo (advisory tool, no fixture pair)
 ma="$es/merge-attrs"; mkdir -p "$ma"
 git -C "$ma" init -q
