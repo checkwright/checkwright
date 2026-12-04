@@ -32,6 +32,16 @@ delegation-kit/README.md step 2 has the adopter hand-write a `### Agent executio
 
 **Cost while deferred:** each adopter keeps the pointer block by hand. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its spec; re-verified by reading the README's step 2. Owner lookup: `Agent execution` block, `agent-execution` clause in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §One template, a resident pointer.
 
+### drift-kit-adopt-arm
+
+[spec: drift-kit/SPEC-install-drift.md]
+
+drift-kit/README.md's knowledge-friction step has the adopter add the capture bullet to the always-loaded file by hand, so the bullet drifts from the log path. One of the arms the roster `kit-adopt-arms` named, filed as its own entry as that roster asks.
+
+**Deliverable:** feature: an `--install-drift` arm on gate-sdk/SPEC.md §The adopt-arm contract, its clause the bullet with the log path rendered from `DRIFT_KIT_KNOWLEDGE_LOG`, its parity gate `check-drift-clauses`.
+
+**Cost while deferred:** each adopter of the loop keeps the bullet by hand. About half a build session with a spec stage, inferred. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its spec; re-verified by reading the README's step 1. Owner lookup: `install-drift`, `capture bullet` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The knowledge-friction loop.
+
 ## Technical Debt
 
 ### impact-fold-after-link
@@ -257,16 +267,6 @@ The optional half of `backlog-per-item-verdict`'s ask: a check refusing an audit
 **Inferred, not run:** the knob reaches no sibling worktree through the tracked knob file — `GATE_SDK_HOOKS_NO_INSTALL=refuse` in the tracked file, then a commit in a fresh linked worktree holding no install.
 
 **Cost while deferred:** an adopter wanting every worktree refused exports the knob in each committing shell or harness. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its build. Owner lookup: `HOOKS_NO_INSTALL`, `clone-wide` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §git-hook.
-
-### drift-kit-adopt-arm
-
-[cost: event/low] [surface: drift-kit]
-
-drift-kit/README.md's knowledge-friction step has the adopter add the capture bullet to the always-loaded file by hand, so the bullet drifts from the log path. One of the arms the roster `kit-adopt-arms` named, filed as its own entry as that roster asks.
-
-**Deliverable:** feature: an `--install-drift` arm on gate-sdk/SPEC.md §The adopt-arm contract, its clause the bullet with the log path rendered from `DRIFT_KIT_KNOWLEDGE_LOG`, its parity gate `check-drift-clauses`.
-
-**Cost while deferred:** each adopter of the loop keeps the bullet by hand. About half a build session with a spec stage, inferred. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its spec; re-verified by reading the README's step 1. Owner lookup: `install-drift`, `capture bullet` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The knowledge-friction loop.
 
 ### lifecycle-capture-lines-clause
 
