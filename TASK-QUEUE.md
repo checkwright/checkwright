@@ -318,9 +318,51 @@ An adopter asks for a ubiquitous-language audit of the gate runner: each SPEC te
 
 **Deliverable:** feature, design-pending: the audit over the SPECs and the binary's help, and a ruling on each divergence row. The help-coverage limb, every flag and knob in its help, is the mechanical slice, a gate per enforcement-first, and may go first.
 
-**Trigger:** the adopter's divergence rows arriving. **Fired 2026-12-04 (lead-relayed);** the rows, ours to rule: (1) bare "lane" is overloaded, a test or comparison lane in gate-sdk/SPEC.md, delegation-kit/SPEC.md and guard-kit/SPEC.md against a queue lane in queue-kit/SPEC.md, asked as "test lane" for the test sense; (2) queue-kit's "tracks" and lifecycle-kit's hotfix "standing lane" read as one concept, asked as one word across both kits. Nothing is owed on "kit", which the adopter renames on its side, nor on "stage", "verdict" and "scope", which it qualifies; "knob" and "gate" agree. Its retired-terms ask is `tree-terms-vocabulary-knob`'s. Kept deferred on the budget (lead decision); the lead weighs it for the next set.
+**Trigger:** the adopter's divergence rows arriving. **Fired 2026-12-04 (lead-relayed);** the rows, ours to rule: (1) bare "lane" is overloaded, a test or comparison lane in gate-sdk/SPEC.md, delegation-kit/SPEC.md and guard-kit/SPEC.md against a queue lane in queue-kit/SPEC.md, asked as "test lane" for the test sense; (2) queue-kit's "tracks" and lifecycle-kit's hotfix "standing lane" read as one concept, asked as one word across both kits. Nothing is owed on "kit", which the adopter renames on its side, nor on "stage", "verdict" and "scope", which it qualifies; "knob" and "gate" agree. Its retired-terms ask landed as `tree-terms-vocabulary-knob` at adopter-install-repair-pass (`GATE_SDK_TREE_TERMS_PATTERN_FILES`, gate-sdk/SPEC.md §check-tree-terms). Kept deferred on the budget (lead decision); the lead weighs it for the next set.
 
-**Cost while deferred:** a shared term read two ways goes unnoticed until it misleads. Unsized, a spec stage first. Surfaced 2026-12-04 by an adopter ask the lead relayed to this scope after the stamp, with the adopter's kit naming note from adopter-edges-pass' inbox; its other naming note joined `prove-route-after-curl-install`. Owner lookup: `glossary`, `ubiquitous`, `synonym` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md.
+**The adopter's term-list proposal joins here (filed 2026-12-04, drained at adopter-install-repair-pass' close):** each tool publishes a machine-readable term list (term, one meaning, context, retired old names), derived from or freshness-gated against its owner, in a shared format this repo owns; the adopter keeps its list as convertible data and waits for that format. The lead advised against a TOML shape, every kit-owned consumer config being a `.knobs` or `.list` file. `check-tree-terms` would read the lists an adopter declares: (a) refuse a term two declared lists define with different meanings, a decidable cross-list collision; (b) an informational word-only overlap report, where an adopter glossary term (default) or a docs word (opt-in, noisy) matches a term in a declared tool list, naming the word and both definitions for the adopter to judge, since sense is semantic and outside a deterministic gate. The same file's retired names would generate the pattern file `GATE_SDK_TREE_TERMS_PATTERN_FILES` names, so no second hand list; the knob reads only the file, so a generated one serves.
+
+**Cost while deferred:** a shared term read two ways goes unnoticed until it misleads. Unsized, a spec stage first. Surfaced 2026-12-04 by an adopter ask the lead relayed to this scope after the stamp, with the adopter's kit naming note from adopter-edges-pass' inbox; its other naming note joined `prove-route-after-curl-install`, which landed at adopter-install-repair-pass. Owner lookup: `glossary`, `ubiquitous`, `synonym` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md.
+
+### heredoc-adjacent-redirect-body
+
+[cost: event/low] [surface: guard-kit]
+
+Rule `untrusted_bundle_read` still lets a heredoc body reach an interpreter when the descriptor-1 redirect touches the heredoc operator in one word: `cat >/dev/stdout<<EOF | python3` with a body naming a download path falls through, where the spaced `cat >/dev/stdout <<EOF` and `cat <<EOF >/dev/stdout` block. The redirect reader takes the whole remaining word, `/dev/stdout<<EOF`, as the target file, so stdout reads as redirected away and the body goes unjudged. `heredoc-stdout-redirect-body` closed the spaced spellings only.
+
+**Deliverable:** debt: the redirect target ends where the next operator begins, with guard-test rows for the adjacent spellings of each descriptor-1 form, block, and a data heredoc written adjacently to a file, fallthrough; the rule roster's sentence unchanged.
+
+**Cost while deferred:** a one-word spelling bypasses the download-read rule for a piped heredoc body. About a quarter of a build session. Filed 2026-12-04 by adopter-install-repair-pass' close from its second-vendor review; re-verified with `--guard-verdict --sandbox --stdin` on all three spellings. Not fixed at the drain: it moves the guard's verdict from fallthrough to block. Owner lookup: `adjacent`, `output_redirect` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
+
+### impact-fold-after-link
+
+[cost: event/low] [surface: installer]
+
+`checkwright impact`'s containment folds an unresolved `..` after following links and then tests a lexical prefix. With a committed link `out` leading out of the clone and an artifact path `missing/../out/graph.html`, the deepest existing prefix is the clone root, the rest folds to `<clone>/out/graph.html`, which passes, and the write follows `out` outside the clone, against installer/SPEC.md §impact's rule that containment is judged where the write lands.
+
+**Deliverable:** debt: a `..` in the unresolved rest is resolved against the physical path it follows, or refused, with a case for the fold-through-link spelling; the §impact sentence unchanged.
+
+**Cost while deferred:** a consumer's own committed link and artifact knob can steer the regen's write out of the scratch clone. About a quarter of a build session. Filed 2026-12-04 by adopter-install-repair-pass' close from its second-vendor review; re-verified by reading `within` and `regenerate` in `native/src/installer/phase_a.rs`, not run on the binary. Not fixed at the drain: a native change needing its case and a validate read before a release relies on it. Owner lookup: `fold`, `containment` in this file and the disposed-findings record, none; owner installer/SPEC.md §impact.
+
+### liveness-sample-child-stdout
+
+[cost: event/low] [surface: delegation-kit]
+
+The worked POSIX reader in `delegation-kit/templates/liveness-reader.md` kills only the sampled process at its grace deadline. A descendant still holding the command substitution's stdout keeps the substitution open, so the sample outlives the hook's ten-second bound: the second-vendor review measured 12.00 seconds with a child that ignores TERM and sleeps twelve. The smoke's child writes to `/dev/null`, which hides it.
+
+**Deliverable:** debt: the grace kill reaches the sample's process group, or the sample's output leaves the substitution through a file, with a smoke case whose child holds stdout.
+
+**Cost while deferred:** a copied reader can still hang past the bound on a sample that forks. About a quarter of a build session. Filed 2026-12-04 by adopter-install-repair-pass' close from its second-vendor review; re-verified by reading the template's `sample()`. Not fixed at the drain: a template change needing its smoke case. Owner lookup: `process group`, `grace kill` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The turn-end liveness hook.
+
+### personal-reap-metadata-error
+
+[cost: event/low] [surface: installer]
+
+`uninstall`'s lock-less personal reap counts a listed path as present only when its metadata reads, so a permission, I/O or link-loop error reads as absent and the block can be removed while the path remains, against installer/SPEC.md §uninstall's rule that every listed path be absent.
+
+**Deliverable:** debt: only a not-found error reads as absent, any other refusing with the path named, with a case for an unreadable listed path.
+
+**Cost while deferred:** an unreadable listed path can be unhidden by a reap. About a fifth of a build session. Filed 2026-12-04 by adopter-install-repair-pass' close from its second-vendor review; re-verified by reading the `lockless` plan in `native/src/installer/personal.rs`. Not fixed at the drain: a native change needing its case and a validate read before a release relies on it. Owner lookup: `metadata`, `reap` in this file and the disposed-findings record, none; owner installer/SPEC.md §uninstall.
 
 ## Icebox
 
