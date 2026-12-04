@@ -5,3 +5,4 @@
 ---
 
 ubiquitous-language-pass scope a2a306dc 2026-12-05 1220018fe
+ubiquitous-language-pass spec a49fcf1b 2026-12-05 d3de634d5
