@@ -172,6 +172,19 @@ PATH="$lr/bin:$PATH" sh "$lr/reader.sh" "$gate_bin" "$lr/runs" && rc=0 || rc=$?
 took=$(( SECONDS - started ))
 [[ "$rc" -eq 3 && "$took" -lt 10 ]] || {
     echo "delegation-kit/smoke: the liveness reader on a sample ignoring TERM: want exit 3 inside 10s, got $rc after ${took}s" >&2; exit 1; }
+# spec: delegation-kit/SPEC.md §The turn-end liveness hook — a descendant still holding the sample's stdout, past its kill or past its exit, holds the reader no longer
+printf '#!/bin/sh\ntrap "" TERM\nsleep 30\n' > "$lr/bin/gh"
+started=$SECONDS
+PATH="$lr/bin:$PATH" sh "$lr/reader.sh" "$gate_bin" "$lr/runs" && rc=0 || rc=$?
+took=$(( SECONDS - started ))
+[[ "$rc" -eq 3 && "$took" -lt 10 ]] || {
+    echo "delegation-kit/smoke: the liveness reader on a killed sample whose child holds stdout: want exit 3 inside 10s, got $rc after ${took}s" >&2; exit 1; }
+printf '#!/bin/sh\necho completed\nsleep 30 &\n' > "$lr/bin/gh"
+started=$SECONDS
+PATH="$lr/bin:$PATH" sh "$lr/reader.sh" "$gate_bin" "$lr/runs" && rc=0 || rc=$?
+took=$(( SECONDS - started ))
+[[ "$rc" -eq 0 && "$took" -lt 10 ]] || {
+    echo "delegation-kit/smoke: the liveness reader on an exited sample whose child holds stdout: want exit 0 inside 10s, got $rc after ${took}s" >&2; exit 1; }
 rm -rf "$lr"
 
 bash "$SDK/bin/run-gates.sh" --emit graph > scripts/CHECK-GRAPH.html

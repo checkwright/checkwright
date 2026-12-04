@@ -26,7 +26,7 @@
 40489cp delegation-kit/templates/agent-execution.md
 2913cp delegation-kit/templates/clauses.md
 3397cp delegation-kit/templates/dispatch-checklists.md
-6007cp delegation-kit/templates/liveness-reader.md
+6078cp delegation-kit/templates/liveness-reader.md
 3468cp docs/agent-index.md
 2563cp docs/authoring-gates.md
 8841cp docs/binary-only.md

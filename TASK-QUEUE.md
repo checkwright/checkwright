@@ -66,14 +66,6 @@ An adopter engine's request, reply and inbox verbs carry the same protocol as li
 
 ## Technical Debt
 
-### liveness-sample-child-stdout
-
-The worked POSIX reader in `delegation-kit/templates/liveness-reader.md` kills only the sampled process at its grace deadline. A descendant still holding the command substitution's stdout keeps the substitution open, so the sample outlives the hook's ten-second bound: the second-vendor review measured 12.00 seconds with a child that ignores TERM and sleeps twelve. The smoke's child writes to `/dev/null`, which hides it.
-
-**Deliverable:** debt: the grace kill reaches the sample's process group, or the sample's output leaves the substitution through a file, with a smoke case whose child holds stdout.
-
-**Cost while deferred:** a copied reader can still hang past the bound on a sample that forks. About a quarter of a build session. Filed 2026-12-04 by adopter-install-repair-pass' close from its second-vendor review; re-verified by reading the template's `sample()`. Not fixed at the drain: a template change needing its smoke case. Owner lookup: `process group`, `grace kill` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The turn-end liveness hook.
-
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -1091,4 +1083,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - heredoc-adjacent-redirect-body
 - impact-fold-after-link
 - personal-reap-metadata-error
+- liveness-sample-child-stdout
 
