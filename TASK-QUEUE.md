@@ -1078,13 +1078,3 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 
 ## Done
 
-- heredoc-adjacent-redirect-body
-- impact-fold-after-link
-- personal-reap-metadata-error
-- liveness-sample-child-stdout
-- peer-request-wire-negotiation
-- lifecycle-capture-lines-clause
-- drift-kit-adopt-arm
-- producer-record-clause
-- agent-execution-pointer-clause
-

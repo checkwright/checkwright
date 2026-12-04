@@ -8,7 +8,7 @@ DRIFT_KIT_PRICE_PAGE_CMD[] = curl
 DRIFT_KIT_PRICE_PAGE_CMD[] = -fsSL
 DRIFT_KIT_PRICE_PAGE_CMD[] = https://platform.claude.com/docs/en/about-claude/pricing.md
 DRIFT_KIT_PRICE_PAGE_SECTION = ## Model pricing
-# spec: drift-kit/SPEC.md §The manual-operation meter — this repo's ordinary work: its read-only inspection shapes, its scratch mkdir, its commit, its push watch, its liveness wait, its crate build and test, its gate door under each spelling and redirect, its queue file, which every stage edits, its release declaration surface, which every landing session appends to by hand, gate-sdk's SPEC, which most builds edit, its scratch copy, its scratch and liveness-record removal, its hop into the crate dir, its environment read and its amendment retirement, its release cut and asset listing, its remote fetch, each spelled as the ranking key spells it
+# spec: drift-kit/SPEC.md §The manual-operation meter — this repo's ordinary work: its read-only inspection shapes, its scratch mkdir, its commit, its push watch, its liveness wait, its crate build and test, its gate door under each spelling and redirect, its queue file, which every stage edits, its release declaration surface, which every landing session appends to by hand, gate-sdk's and lifecycle-kit's SPECs, which most builds edit, its scratch copy, its scratch and liveness-record removal, its hop into the crate dir, its environment read and its amendment retirement, its release cut and asset listing, its remote fetch, each spelled as the ranking key spells it
 DRIFT_KIT_MANUAL_OPS_IGNORE[] = grep
 DRIFT_KIT_MANUAL_OPS_IGNORE[] = cat
 DRIFT_KIT_MANUAL_OPS_IGNORE[] = git commit
@@ -48,6 +48,7 @@ DRIFT_KIT_MANUAL_OPS_IGNORE[] = git add
 DRIFT_KIT_MANUAL_OPS_IGNORE[] = TASK-QUEUE.md
 DRIFT_KIT_MANUAL_OPS_IGNORE[] = .workflow/release-declarations.md
 DRIFT_KIT_MANUAL_OPS_IGNORE[] = gate-sdk/SPEC.md
+DRIFT_KIT_MANUAL_OPS_IGNORE[] = lifecycle-kit/SPEC.md
 DRIFT_KIT_MANUAL_OPS_IGNORE[] = python3 -I
 DRIFT_KIT_MANUAL_OPS_IGNORE[] = python3 -
 DRIFT_KIT_MANUAL_OPS_IGNORE[] = cat >
