@@ -36,6 +36,8 @@ the interop rung's submission half. The build half landed at companion-catalog-e
 
 **Deliverable:** the Spec Kit community-catalog submission, filed as the catalog's Extension Submission issue with its `download_url` naming the `checkwright-companion-<version>.zip` Release asset; the extension's README and the landing page then gain the catalog's install form.
 
+**Filed 2026-12-04** as github/spec-kit#5699, naming v0.67.0's asset, through the API, so the form's intake label is absent; the real asset was installed end to end with Spec Kit 1.4.5 first. **Owed once the catalog lists it, its trigger:** the catalog install form, `specify extension add checkwright` with no `--from`, in the extension README and docs/spec-toolkits.md.
+
 **Gated on** a published tag carrying that asset, since the catalog installs from a tagged archive, and on [design-partner-preview](#design-partner-preview)'s observed install. **Also gated, operator direction, 2026-09-29, lead-relayed (not a ruling),** on `gate-customer-value-audit`, which landed at gate-sdk-value-pass, and `companion-install-tier`, which landed at companion-tier-delegation-pass: the audit's verdicts decide which gates that tier exposes. **The four preconditions the operator set on 2026-09-27 landed at catalog-submission-preconditions:** `crate-tests-windows-flip`, since red jobs inside a green run read as ignored failures; `linux-glibc-artifacts`; `catalog-landing-docs-polish`; and `spec-toolkits-guarantee`.
 
 **Four more prerequisites, operator direction, 2026-09-29, lead-relayed (not a ruling):** three landed at companion-technical-gates (`install-gate-selection`, `companion-spec-to-code-gates`, `speckit-extension-full-profile`), and `adoption-prompt-templates` landed at companion-adoption-landing. Ground: Spec Kit and OpenSpec are technical toolkits, so a companion offering only document gates reads as near-useless, and the launch needs an early-adopter wow.
@@ -289,6 +291,138 @@ The packer holds the names it writes to the release-assets declaration read from
 **Deliverable:** design-pending: the declaring doc as a knob, as `check-release-assets`' positional already allows, or the declaration moved out of the kit SPEC; a native change, its case, and the sentence in installer/SPEC.md §The packer.
 
 **Cost while deferred:** every pack of such a consumer refuses until it edits a vendored kit file; no adopter is known to pack its own payload, inferred. About a third of a build session. Filed 2026-12-04 by adopter-edges-pass' close from an inbox bullet of its build; re-verified by reading §The packer's declaration read and `native/src/release_decl.rs`. Not fixed at the drain: it chooses between two contract shapes. Owner lookup: `declaring doc`, `release-assets` in this file and the disposed-findings record, none; owner installer/SPEC.md §The packer.
+
+### heredoc-stdout-redirect-body
+
+[cost: event/high] [surface: guard-kit]
+
+Rule `untrusted_bundle_read` skips a heredoc body whose segment redirects descriptor 1 to `/dev/stdout` or `/dev/fd/1` and pipes on, so a `cat` heredoc so redirected and piped to `python3` hands a body naming a download path to the interpreter unjudged. guard-kit/SPEC.md §The rule roster counts any descriptor-1 redirect as an output redirect, its target unread, against its own sentence that a body piped on to an interpreter stays judged. v0.66.0 judged every heredoc body, so this is v0.67.0's one regression against it.
+
+**Deliverable:** debt: the output-redirect definition excludes a redirect back to descriptor 1's own stream, `/dev/stdout` and `/dev/fd/1`, and the rule follows it, with guard-test rows for both spellings piped to an interpreter. It moves the verdict from allow to block on those spellings.
+
+**Cost while deferred:** a download path reaches an interpreter through a spelling v0.66.0 blocked. About a quarter of a build session, inferred. Surfaced 2026-12-04 by adopter-edges-pass' close from a second-vendor review that reproduced it, filed at the next scope; ranked first of the guard items there (lead decision). Re-verified by reading that section's output-redirect definition. Owner lookup: `/dev/stdout`, `output redirect` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
+
+### impact-link-containment
+
+[cost: event/high] [surface: installer]
+
+`impact`'s artifact containment judges the path lexically: `init::in_tree` (`native/src/installer/init.rs`) refuses any `..` component and resolves no symlink. A committed symlink at the graph artifact path pointing outside the scratch clone passes, and phase A's write follows it out of the clone, against installer/SPEC.md §impact; while `docs/../docs/graph.html`, inside the clone, is refused.
+
+**Deliverable:** debt: containment judged on the resolved path, a link escaping the clone refused and an in-clone `..` admitted, with a case for each.
+
+**Cost while deferred:** a tree carrying such a link has `impact` write outside its scratch clone. About a quarter of a build session, inferred. Surfaced 2026-12-04 by adopter-edges-pass' close from a second-vendor review, filed at the next scope. Re-verified by reading `in_tree`; the escaping write is inferred from `fs::write` following a link. Owner lookup: `in_tree`, `containment` in this file and the disposed-findings record, none; owner installer/SPEC.md §impact.
+
+### tightened-grammar-roleless
+
+[cost: event/low] [surface: installer]
+
+`check-tightened-gates-grammar` returns clean before reading any note when the release-section roster carries no gates role (`native/src/gates/tightened_gates_grammar.rs`), so a roster of behavior alone, which installer/SPEC.md permits, leaves its Behavior changes bullets' grammar unread.
+
+**Deliverable:** debt: the gate reads every rostered role's grammar it owns whatever roles are absent, with a fixture for a behavior-only roster.
+
+**Cost while deferred:** a consumer rostering behavior alone gets a clean verdict on unread notes. About a fifth of a build session, inferred. Surfaced 2026-12-04 by adopter-edges-pass' close from a second-vendor review, filed at the next scope; re-verified by reading the early return. Owner lookup: `tightened`, `gates role` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract.
+
+### ps-apostrophe-expansion-read
+
+[cost: event/low] [surface: guard-kit]
+
+Rule `untrusted_bundle_read`'s PowerShell expansion read (`ps_expands`, `native/src/guard/rules/bundle.rs`) takes an apostrophe inside a double-quoted word as opening a single-quoted span, so a `Get-Content` word under a download root holding an apostrophe and then a variable hides the expansion and blocks, where guard-kit/SPEC.md §The rule roster declines a word holding one.
+
+**Deliverable:** debt: the read tracks quoting so an apostrophe inside double quotes opens nothing, with guard-test rows. It moves the verdict from block to allow on that spelling.
+
+**Cost while deferred:** a false block on a rare PowerShell spelling. About a fifth of a build session, inferred. Surfaced 2026-12-04 by adopter-edges-pass' close from a second-vendor review, not reproduced there, filed at the next scope. Owner lookup: `ps_expands`, `apostrophe` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
+
+### untrusted-read-knobs-fault
+
+[cost: event/low] [surface: guard-kit]
+
+`untrusted-read-guard` never routes the carried `--knobs` fault: its `run` (`native/src/hook/untrusted_read.rs`) skips `hook::decline_on_fault`, which the budget, dispatch, escalation and stop-liveness members all call first, so a `--knobs` file failing whole-file validation can still block where gate-sdk/SPEC.md §The harness-integration arm owes the diagnostic decline.
+
+**Deliverable:** debt: the member calls the fault router first, with a case for an invalid `--knobs` file. It moves the member's verdict from block to decline.
+
+**Cost while deferred:** a malformed knob file blocks a read instead of declining with its diagnostic. About a tenth of a build session, inferred. Surfaced 2026-12-04 by adopter-edges-pass' close from a second-vendor review, filed at the next scope; re-verified by grepping the four callers. Owner lookup: `decline_on_fault`, `--knobs` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The harness-integration arm.
+
+### liveness-sample-kill-grace
+
+[cost: event/low] [surface: delegation-kit]
+
+delegation-kit/templates/liveness-reader.md's POSIX `sample()` sends TERM once at the deadline and then waits unbounded, so a sample ignoring TERM outlives the hook's wait bound and the hook reads an error and allows, against the template's exit-3 contract.
+
+**Deliverable:** debt: a KILL after a short grace, with a case for a TERM-ignoring sample.
+
+**Cost while deferred:** a hung liveness sample turns the turn-end hook into an allow. About a fifth of a build session, inferred. Surfaced 2026-12-04 by adopter-edges-pass' close from a second-vendor review that reproduced it, filed at the next scope. Owner lookup: `sample()`, `liveness-reader` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The turn-end liveness hook.
+
+### prove-route-after-curl-install
+
+[cost: event/low] [surface: installer]
+
+An adopter's curl install (v0.67.0, `starter`, `--personal`) found no route to `prove`. The binary takes `--prove`, but a personal `init` prints no `then:` line for it, its comment still saying a personal install has no proof step though installer/SPEC.md §prove now proves one. The placed binary answers a bare `prove` with "no such gate subcommand" and names no `--prove`, and its `--help` prints `usage: checkwright <verb>` under the name `checkwright-gates`.
+
+**Deliverable:** debt: the personal follow-up names `--prove`; a bare verb word refused by the placed binary gets a `help:` line naming its flag; `--help` names the verbs as the placed binary takes them. A case each.
+
+**Cost while deferred:** a personal installer never learns the proof step exists. About a third of a build session, inferred. Surfaced 2026-12-04 by an adopter install report in adopter-edges-pass' inbox, narrowed there and joined by the adopter's naming note on the two usages, filed at the next scope. Re-verified by reading `follow_up` and `adopter_usage`. Owner lookup: `--prove`, `follow-up`, `usage: checkwright` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
+
+### personal-kit-dir-help
+
+[cost: event/low] [surface: installer]
+
+Under `init --personal`, the help for a kit directory on disk outside the selection advises `git rm -r <kit>/`, but a personal install must not change the project tree.
+
+**Deliverable:** debt: under `--personal` the help offers `--with-kit` alone and says the directory is the project's own, with a case.
+
+**Cost while deferred:** a personal installer is told to delete project files. About a tenth of a build session, inferred. Surfaced 2026-12-04 by an adopter install report in adopter-edges-pass' inbox, filed at the next scope; re-verified by reading `print_outside_selection`. Owner lookup: `git rm -r`, `outside the selection` in this file and the disposed-findings record, none; owner installer/SPEC.md §The personal install.
+
+### personal-exclude-orphan-reap
+
+[cost: event/low] [surface: installer]
+
+A `--personal` install in a linked worktree writes its root-anchored block into the shared `.git/info/exclude`, which hides its paths in every worktree and the main checkout; installer/SPEC.md §The personal install's honest limits say so, docs/install.md does not. Its blocks also orphan: after an uninstall keeps an edited file, deleting that file and the lock leaves a second uninstall refusing at exit 2 with the block in place, and a removed worktree's block stays too. Git keeps no per-worktree exclude; a `core.excludesFile` in `config.worktree` would shadow a user's global one and needs the extension.
+
+**Deliverable:** feature: the shared block stated in docs/install.md; an `uninstall` with no lock removing its own worktree's block when nothing is left to keep; blocks naming removed worktrees reapable. A case each.
+
+**Cost while deferred:** an orphaned block silently hides paths in every worktree. About half a build session with a spec stage, inferred. Surfaced 2026-12-04 by two adopter install reports in adopter-edges-pass' inbox, the second with a data-free repro, filed at the next scope. Owner lookup: `info/exclude`, `personal:begin` in this file and the disposed-findings record, none; owner installer/SPEC.md §uninstall.
+
+### knob-overlay-off-switch
+
+[cost: event/low] [surface: gate-sdk]
+
+A CI run wants a verdict only tracked files decide, but every kit reads its gitignored local overlay above the tracked file (gate-sdk/SPEC.md §The knob file, layer 2), so an untracked overlay can narrow a gate in CI; the only closure pins every `<KIT>_LOCAL_KNOB_FILE` at an empty file, so the caller must know every kit stem. Repro: an overlay excluding a page from `check-md-refs` passes a broken link there, and fails with the overlay gone. The adopter pins per-kit locators as a stopgap, retired when this ships.
+
+**Deliverable:** feature: one environment switch turning off every kit's overlay layer for the run, the adopter accepting the switch shape; the spec names it and rules whether an overlay present under it is a note or a refusal.
+
+**Cost while deferred:** a tracked-only verdict needs every kit stem pinned by hand. About a third of a build session with a spec stage, inferred. Surfaced 2026-12-04 by an adopter ask in adopter-edges-pass' inbox, filed at the next scope. Owner lookup: `LOCAL_KNOB_FILE`, `overlay` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The knob file.
+
+### tree-terms-vocabulary-knob
+
+[cost: event/low] [surface: gate-sdk]
+
+`check-tree-terms` reads the leak-ban pattern roster it shares with `check-commit-msg` (gate-sdk/SPEC.md §check-tree-terms), so a repo whose local leak list is large cannot register the tree scan without matching every private term; an adopter reports 1159 hits and leaves the gate unregistered.
+
+**Deliverable:** feature: a vocabulary pattern knob for the tree scan apart from the leak ban, so a retired-synonym list is enforced over the tree without the leak list, with its fixture pair.
+
+**Cost while deferred:** an adopter enforces its retired terms by hand. About a third of a build session with a spec stage, inferred. Surfaced 2026-12-04 by an adopter ask in adopter-edges-pass' inbox, filed at the next scope; re-verified: the gate's one knob is `GATE_SDK_TREE_TERMS_PRUNE_PATHS`. Owner lookup: `TREE_TERMS`, `tree-terms` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
+
+### tree-terms-untracked-scan
+
+[cost: event/low] [surface: gate-sdk]
+
+`check-tree-terms` scans tracked files only, but an adopter's live retired-term hits sit outside git: harness agent definitions under the home directory, agent files kept out by an exclude, a non-git tools directory, a gitignored harness settings file. It asks for a scan over consumer-named untracked paths, citing context-kit's local-environment class as precedent.
+
+**Deliverable:** design-pending, a feature: a scan over consumer-named untracked paths, or a refusal recorded. The seam is the question: an untracked, possibly home-directory corpus is machine-specific and outside the tracked-tree verdict CI holds.
+
+**Cost while deferred:** those hits stay unscanned. Unsized, a spec stage first. Surfaced 2026-12-04 by an adopter ask in adopter-edges-pass' inbox, filed at the next scope. Owner lookup: `untracked`, `tree-terms` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
+
+### ubiquitous-language-audit
+
+[cost: event/low] [surface: gate-sdk]
+
+An adopter asks for a ubiquitous-language audit of the gate runner: each SPEC term holding one meaning per bounded context, no synonyms for one concept, and every flag and knob named in its help. The words it shares with us where meanings may diverge: kit, gate, knob, overlay, lane. Its naming note joins here: "kit" names three things across its fleet, this repo's gate-bundle kits, its pinned job unit and its validation kits, so a qualified term or a glossary line in the public docs would disambiguate. The adopter will send the rows where its use of these terms differs, ours to rule on.
+
+**Deliverable:** feature, design-pending: the audit over the SPECs and the binary's help, and a ruling on each divergence row. The help-coverage limb, every flag and knob in its help, is the mechanical slice, a gate per enforcement-first, and may go first.
+
+**Trigger:** the adopter's divergence rows arriving.
+
+**Cost while deferred:** a shared term read two ways goes unnoticed until it misleads. Unsized, a spec stage first. Surfaced 2026-12-04 by an adopter ask the lead relayed to this scope after the stamp, with the adopter's kit naming note from adopter-edges-pass' inbox; its other naming note joined [prove-route-after-curl-install](#prove-route-after-curl-install). Owner lookup: `glossary`, `ubiquitous`, `synonym` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md.
 
 ## Icebox
 
