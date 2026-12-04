@@ -13,3 +13,7 @@ Before you act on a dispatched agent's findings, by editing against them, ruling
 <!-- delegation-kit:resume-journal:begin -->
 <!-- delegation-kit-clause-trim: this file's sessions take their journal path from their stage entry -->
 <!-- delegation-kit:resume-journal:end -->
+
+<!-- delegation-kit:protocol-pointer:begin -->
+Before you dispatch an agent, invoke `/agent-execution`: the delegation protocol, its safety rules and its resume-journal mechanics load behind that trigger and are resident nowhere else (delegation-kit/SPEC.md §One template, a resident pointer).
+<!-- delegation-kit:protocol-pointer:end -->

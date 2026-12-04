@@ -2,3 +2,4 @@ AGENTS.md:3: clause 'wait-in-turn' differs from its rendering
 AGENTS.md:7: clause 'durable-findings' is trimmed with an empty reason
 AGENTS.md:11: block names clause 'poll-often', which the clause roster lacks
 AGENTS.md:15: clause 'resume-journal' differs from its rendering
+AGENTS.md:19: clause 'producer-record' differs from its rendering

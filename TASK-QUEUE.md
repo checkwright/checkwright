@@ -12,26 +12,6 @@
 
 ## New Features
 
-### producer-record-clause
-
-[spec: delegation-kit/SPEC-clause-roster.md]
-
-The producer-record half of the Background + notification, never poll rule (the `pid=<n> run=<key>` record, the observer exemption, the record-falsifies-my-condition check, delete-after-exit and the harness-moved call) rides two hand-written carriers, `.claude/agents/stage-session.md` and `.claude/agents/audit-sweep.md`, beside the installed wait-in-turn block. delegation-kit/templates/clauses.md has no clause for it, so `--install-delegation` cannot render it and the copies can drift.
-
-**Deliverable:** feature: a clause for it in the clause template, rendered by `--install-delegation` into both carriers.
-
-**Cost while deferred:** the two copies drift unseen. About a fifth of a build session, inferred. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its build; re-verified by listing the template's five clause headings. Not fixed at the drain: the clause adds a governed name. Owner lookup: `producer record`, `clauses.md` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §Operative residency.
-
-### agent-execution-pointer-clause
-
-[spec: delegation-kit/SPEC-clause-roster.md]
-
-delegation-kit/README.md step 2 has the adopter hand-write a `### Agent execution` block, a pre-authorization sentence and the `/agent-execution` pointer. One of the arms the roster `kit-adopt-arms` named, filed as its own entry.
-
-**Deliverable:** feature: a clause on `--install-delegation` carrying the pointer, the pre-authorization sentence staying the consumer's own outside the block or riding a token, the always-loaded target placed by trim as delegation-kit/SPEC.md §install-delegation rules.
-
-**Cost while deferred:** each adopter keeps the pointer block by hand. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its spec; re-verified by reading the README's step 2. Owner lookup: `Agent execution` block, `agent-execution` clause in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §One template, a resident pointer.
-
 ## Technical Debt
 
 ## Deferred
@@ -1055,4 +1035,6 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - peer-request-wire-negotiation
 - lifecycle-capture-lines-clause
 - drift-kit-adopt-arm
+- producer-record-clause
+- agent-execution-pointer-clause
 
