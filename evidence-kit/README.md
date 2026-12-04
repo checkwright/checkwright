@@ -48,7 +48,7 @@ Vendor the kit beside [gate-sdk](../gate-sdk/), which it requires, or elsewhere 
 
 ### Optional
 
-1. Lifecycle integration — set `LIFECYCLE_KIT_BOUNDARY_TRUNCATE` to the evidence manifest so a new iteration starts from the contract header, and the manifest gate's close-entry and stamp-coupling assertions arm automatically. Then wire `check-evidence-manifest` on `LIFECYCLE_KIT_ENTRY_PREFLIGHT` at `spec=`, `align=`, `build=` and `close=`, spelled as step 5 spells its entries, so an entry past a validate that recorded nothing refuses instead of writing a stamp its commit cannot carry.
+1. Lifecycle integration — set `LIFECYCLE_KIT_BOUNDARY_TRUNCATE` to the evidence manifest so a new iteration starts from the contract header, and the manifest gate's close-entry and stamp-coupling assertions arm automatically. Then wire `check-evidence-manifest` on `LIFECYCLE_KIT_ENTRY_PREFLIGHT` at `spec=`, `align=`, `build=` and `close=`, spelled as the `check-producer-liveness` wiring spells its entries, so an entry past a validate that recorded nothing refuses instead of writing a stamp its commit cannot carry.
 
 2. Test controls — to prove a recorded test can fail, name it in `EVIDENCE_KIT_CONTROLS` with an `EVIDENCE_KIT_CONTROL_<name> = <suite> <scenario> <VAR>=<value>` declaration whose assignments re-introduce the defect it catches, and register `check-test-control`. `--run-validate` then re-runs the suite under those assignments and records whether the test went red. See [SPEC.md §Test controls](SPEC.md#test-controls).
 

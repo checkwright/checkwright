@@ -481,8 +481,8 @@ Those rules take the PowerShell reader's segments, quoting and words, and otherw
   - **`xargs`.** A segment whose program is `xargs`, directly or behind a wrapper, judges the program xargs runs, `echo` where it names none. A reader there fires when an earlier segment of the same pipeline names a bundle path in any word. An option the xargs walk does not know leaves the program unread, and the rule fires on the upstream path alone.
 
   Under PowerShell the rule takes the PowerShell reader's segments, pipe members and words, and fires when a member's program is a reader and any of these holds:
-  - a word's value, through the word read, is a bundle path or holds a path-shaped run that is one, a host's `-Command` text included, as the first bash arm;
-  - the program itself is a bundle path, a command word in path position or after the call operator `&` or the dot-source operator `.`, as the last bash arm;
+  - a word's value, through the word read, is a bundle path or holds a path-shaped run that is one, a host's `-Command` text included, as the bash word-value arm;
+  - the program itself is a bundle path, a command word in path position or after the call operator `&` or the dot-source operator `.`, as the bash program-path arm;
   - an earlier member of the same pipeline names a bundle path in any word, as the `xargs` form, since a PowerShell pipe binds what it carries to the next member's parameters as `xargs` binds words.
 
   A root is matched as the literal path its value spells. A word holding an expansion is declined as under every other rule, and the `find` and `xargs` forms are bash's alone.
