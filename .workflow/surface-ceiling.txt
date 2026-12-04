@@ -26,7 +26,7 @@
 40489cp delegation-kit/templates/agent-execution.md
 4593cp delegation-kit/templates/clauses.md
 3397cp delegation-kit/templates/dispatch-checklists.md
-6078cp delegation-kit/templates/liveness-reader.md
+6079cp delegation-kit/templates/liveness-reader.md
 3468cp docs/agent-index.md
 2563cp docs/authoring-gates.md
 8841cp docs/binary-only.md
@@ -139,7 +139,7 @@
 3183cp docs/speckit.md
 2523cp docs/value.md
 37202cp doctrine-kit/SPEC.md
-160945cp drift-kit/SPEC.md
+160939cp drift-kit/SPEC.md
 695cp drift-kit/templates/clauses.md
 2698cp drift-kit/templates/close-knowledge.md
 4680cp drift-kit/templates/economics.md
@@ -151,7 +151,7 @@
 388370cp guard-kit/SPEC.md
 4439cp guard-kit/templates/close-triage.md
 410645cp installer/SPEC.md
-447835cp lifecycle-kit/SPEC.md
+447396cp lifecycle-kit/SPEC.md
 8155cp lifecycle-kit/templates/consult.md
 1212cp lifecycle-kit/templates/frames/project-critique.md
 1902cp lifecycle-kit/templates/frames/stage-contract-sweep.md

@@ -192,7 +192,7 @@ Its surfaces are all in-crate or declared `# no-port:` — `native/src/emit/kfri
 
 `--install-drift [--clauses <name>[,<name>…]] [--remove]` is drift-kit's adopt arm, on [gate-sdk/SPEC.md §The adopt-arm contract](../gate-sdk/SPEC.md#the-adopt-arm-contract). It is an `Arm::Run` whose clause source is `templates/clauses.md`, whose marker kit name is `drift-kit`, and whose targets are `DRIFT_KIT_CLAUSE_TARGETS`. Its declared roster is the knobs it reads ([gate-sdk/SPEC.md §The non-gate arm](../gate-sdk/SPEC.md#the-non-gate-arm)).
 
-**Its one clause, `knowledge-friction`,** is the loop's capture hook ([§The knowledge-friction loop](#the-knowledge-friction-loop), step 1). It renders `DRIFT_KIT_KNOWLEDGE_LOG` as the log the arm `--emit kfric` appends to, so the bullet and the arm name one path. It is a markdown bullet, since the file that carries it usually holds its other always-loaded rules as a list.
+**Its one clause, `knowledge-friction`,** is the capture hook ([§The knowledge-friction loop](#the-knowledge-friction-loop), Capture). It renders `DRIFT_KIT_KNOWLEDGE_LOG` as the log the arm `--emit kfric` appends to, so the bullet and the arm name one path. It is a markdown bullet, since the file that carries it usually holds its other always-loaded rules as a list.
 
 **`check-drift-clauses`** is its parity gate, on the contract's terms. `tier=precommit`; it couples `knob:DRIFT_KIT_CLAUSE_TARGETS`, `knob:DRIFT_KIT_KNOWLEDGE_LOG` and the clause file. `install: zero-config`, since with no target declared, or no block installed, it reads clean.
 
