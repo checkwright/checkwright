@@ -14,6 +14,8 @@
 
   **The close's escalation (2026-12-04, lead decision):** close holds the release at v0.68.0 on the adopter-need basis. The review's glued-redirect heredoc bypass lands first as a lead-ruled hotfix, which discharges `heredoc-adjacent-redirect-body`, and its declaration joins the note. The lead warned the adopters of `untrusted_bundle_read`'s allow-to-block red before the tag. A third push, the post-tag drain, is granted.
 
+  **The close's second escalation (2026-12-04, lead decision):** the master push's gates run went red on the Windows crate-test legs. A reap test plants a file name that holds `*`, which Windows refuses. The lead rules a test-only hotfix, which close authors in one commit and which earns one more watched master push. The tag goes on the fix commit once its gates run is green and its advisory run has concluded. A macOS leg cancelled for runner capacity is re-run once. A second capacity cancellation goes back to the lead, who rules the tag, since macOS builds are non-blocking.
+
 ---
 
 ## New Features
