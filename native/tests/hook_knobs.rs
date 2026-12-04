@@ -164,6 +164,35 @@ fn an_unusable_knob_file_declines_naming_it() {
     assert!(!s.at("state/stop.log").exists(), "a declined firing logged");
 }
 
+// spec: gate-sdk/SPEC.md §The harness-integration arm — every tree-free member takes the carried
+// fault through its route at its first act: each fail-open one declines naming the file and line, and
+// `wakeup-guard`'s denial names them; the roster is the one the grammar refusal prints
+#[test]
+fn every_tree_free_member_routes_the_carried_fault() {
+    let s = Scratch::new("route");
+    let at = s.at("free");
+    let file = s.user_knobs();
+    let refusal = fire(&s, &at, &["shell-guard", "--knobs", &file], &[], "{}").stderr;
+    let members: Vec<String> = refusal
+        .lines()
+        .find_map(|l| l.split_once("tree-free members only: "))
+        .map(|(_, list)| list.split(", ").map(str::to_owned).collect())
+        .unwrap_or_else(|| panic!("the grammar refusal named no tree-free member: {}", refusal));
+    assert!(members.len() > 1, "{:?}", members);
+    let bad = s.abs("unowned.knobs");
+    std::fs::write(&bad, "GATE_SDK_TMP_DIR = /x\nNO_SUCH_THING = 1\n").expect("knob file");
+    let line = format!("{}:2:", bad);
+    for m in &members {
+        let f = fire(&s, &at, &[m, "--knobs", &bad], &[], "{}");
+        if m == "wakeup-guard" {
+            assert_eq!(f.code, Some(2), "{}: {} {}", m, f.stdout, f.stderr);
+            assert!(f.stderr.contains(&line), "{} did not name {}: {}", m, line, f.stderr);
+        } else {
+            declined(&f, &[&line]);
+        }
+    }
+}
+
 // spec: gate-sdk/SPEC.md §The harness-integration arm — an unreadable file declines too; a reader
 // whose privilege reads it anyway leaves the case unprovable on this host
 #[cfg(unix)]

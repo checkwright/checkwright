@@ -56,14 +56,6 @@ A `--personal` install in a linked worktree writes its root-anchored block into 
 
 **Cost while deferred:** a tree carrying such a link has `impact` write outside its scratch clone. About a quarter of a build session, inferred. Surfaced 2026-12-04 by adopter-edges-pass' close from a second-vendor review, filed at the next scope. Re-verified by reading `in_tree`; the escaping write is inferred from `fs::write` following a link. Owner lookup: `in_tree`, `containment` in this file and the disposed-findings record, none; owner installer/SPEC.md §impact.
 
-### untrusted-read-knobs-fault
-
-`untrusted-read-guard` never routes the carried `--knobs` fault: its `run` (`native/src/hook/untrusted_read.rs`) skips `hook::decline_on_fault`, which the budget, dispatch, escalation and stop-liveness members all call first, so a `--knobs` file failing whole-file validation can still block where gate-sdk/SPEC.md §The harness-integration arm owes the diagnostic decline.
-
-**Deliverable:** debt: the member calls the fault router first, with a case for an invalid `--knobs` file. It moves the member's verdict from block to decline.
-
-**Cost while deferred:** a malformed knob file blocks a read instead of declining with its diagnostic. About a tenth of a build session, inferred. Surfaced 2026-12-04 by adopter-edges-pass' close from a second-vendor review, filed at the next scope; re-verified by grepping the four callers. Owner lookup: `decline_on_fault`, `--knobs` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The harness-integration arm.
-
 ### liveness-sample-kill-grace
 
 delegation-kit/templates/liveness-reader.md's POSIX `sample()` sends TERM once at the deadline and then waits unbounded, so a sample ignoring TERM outlives the hook's wait bound and the hook reads an error and allows, against the template's exit-3 contract.
@@ -1148,4 +1140,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 
 - heredoc-stdout-redirect-body
 - ps-apostrophe-expansion-read
+- untrusted-read-knobs-fault
 

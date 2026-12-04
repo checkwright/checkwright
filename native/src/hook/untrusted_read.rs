@@ -41,6 +41,9 @@ fn marked_root(root: &str, home: Option<&str>) -> Result<(), String> {
 }
 
 pub fn run(payload: &Payload) -> i32 {
+    if let Some(code) = hook::decline_on_fault(NAME, payload.value()) {
+        return code;
+    }
     let Some(p) = payload.value() else { return 0 };
     let cfg = match inputs() {
         Ok(c) => c,
