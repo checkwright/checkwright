@@ -12,6 +12,8 @@
 
   **Push need (2026-12-04, inside the budget):** the closing push; every unit's oracle runs locally. A release tag at close would be the second push. The lead leans to cutting one, since the heredoc fix repairs a shipped regression, and close's release policy decides.
 
+  **The close's escalation (2026-12-04, lead decision):** close holds the release at v0.68.0 on the adopter-need basis. The review's glued-redirect heredoc bypass lands first as a lead-ruled hotfix, which discharges `heredoc-adjacent-redirect-body`, and its declaration joins the note. The lead warned the adopters of `untrusted_bundle_read`'s allow-to-block red before the tag. A third push, the post-tag drain, is granted.
+
 ---
 
 ## New Features
@@ -323,16 +325,6 @@ An adopter asks for a ubiquitous-language audit of the gate runner: each SPEC te
 **The adopter's term-list proposal joins here (filed 2026-12-04, drained at adopter-install-repair-pass' close):** each tool publishes a machine-readable term list (term, one meaning, context, retired old names), derived from or freshness-gated against its owner, in a shared format this repo owns; the adopter keeps its list as convertible data and waits for that format. The lead advised against a TOML shape, every kit-owned consumer config being a `.knobs` or `.list` file. `check-tree-terms` would read the lists an adopter declares: (a) refuse a term two declared lists define with different meanings, a decidable cross-list collision; (b) an informational word-only overlap report, where an adopter glossary term (default) or a docs word (opt-in, noisy) matches a term in a declared tool list, naming the word and both definitions for the adopter to judge, since sense is semantic and outside a deterministic gate. The same file's retired names would generate the pattern file `GATE_SDK_TREE_TERMS_PATTERN_FILES` names, so no second hand list; the knob reads only the file, so a generated one serves.
 
 **Cost while deferred:** a shared term read two ways goes unnoticed until it misleads. Unsized, a spec stage first. Surfaced 2026-12-04 by an adopter ask the lead relayed to this scope after the stamp, with the adopter's kit naming note from adopter-edges-pass' inbox; its other naming note joined `prove-route-after-curl-install`, which landed at adopter-install-repair-pass. Owner lookup: `glossary`, `ubiquitous`, `synonym` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md.
-
-### heredoc-adjacent-redirect-body
-
-[cost: event/low] [surface: guard-kit]
-
-Rule `untrusted_bundle_read` still lets a heredoc body reach an interpreter when the descriptor-1 redirect touches the heredoc operator in one word: `cat >/dev/stdout<<EOF | python3` with a body naming a download path falls through, where the spaced `cat >/dev/stdout <<EOF` and `cat <<EOF >/dev/stdout` block. The redirect reader takes the whole remaining word, `/dev/stdout<<EOF`, as the target file, so stdout reads as redirected away and the body goes unjudged. `heredoc-stdout-redirect-body` closed the spaced spellings only.
-
-**Deliverable:** debt: the redirect target ends where the next operator begins, with guard-test rows for the adjacent spellings of each descriptor-1 form, block, and a data heredoc written adjacently to a file, fallthrough; the rule roster's sentence unchanged.
-
-**Cost while deferred:** a one-word spelling bypasses the download-read rule for a piped heredoc body. About a quarter of a build session. Filed 2026-12-04 by adopter-install-repair-pass' close from its second-vendor review; re-verified with `--guard-verdict --sandbox --stdin` on all three spellings. Not fixed at the drain: it moves the guard's verdict from fallthrough to block. Owner lookup: `adjacent`, `output_redirect` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
 
 ### impact-fold-after-link
 
@@ -1109,4 +1101,6 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so an unreadable knob file exits 3 and a malformed finder knob exits 2 as gate-sdk/SPEC.md §Output contract rules; dormant because no reader in or out of the tree is known to branch 2 against 3, and it returns on one that does.
 
 ## Done
+
+- heredoc-adjacent-redirect-body
 
