@@ -324,9 +324,83 @@ The worked PowerShell reader in delegation-kit/templates/liveness-reader.md wait
 
 An adopter's candidate engineering-craft rule, "Ask at a cost fork": a request with two readings far apart in cost (port the existing code or rebuild it from its description; adopt or re-derive) is asked of its owner before the first unit of work, and a gap list growing after each batch re-opens the reading. Under agent work the reading is settled silently on the first pass and a no-pausing rule reads as permission; the adopter measured four days and ten commits rebuilding tested code against an explicit port rule. No rule covers it: #14 owns who holds a capability, and #33's growing-workaround corollary is the late detector where this is the early one.
 
-**Deliverable:** the rule in doctrine-kit/DOCTRINE.md's engineering-craft section with its *Under agent work* line, enforced by convention, and the doctrine registration regenerated.
+**Its converse half joins (2026-12-05 adopter reply, lead-relayed):** a fork a stated rule already settles is not asked; the session acts on the rule and reports it. The adopter broke this an hour after landing the first half, asking its operator to choose a port its own adopter-first rule already decided, and the operator asked why approval was needed. One rule, two halves: ask at a real fork, never at one a rule settles.
+
+**Deliverable:** the rule, both halves, in doctrine-kit/DOCTRINE.md's engineering-craft section with its *Under agent work* line, enforced by convention, and the doctrine registration regenerated.
 
 **Cost while deferred:** the adopter carries it as a local session rule and re-vendors doctrine-kit when it lands. About a tenth of a build session with a spec stage, inferred. Filed 2026-12-05 by adopter-protocol-pass' close.
+
+### doctrine-backup-outside-tree
+
+[cost: event/low] [surface: doctrine-kit]
+
+An adopter's candidate engineering-craft rule: a backup copy of a file under edit never stays inside a git working tree a scanner reads; it goes outside the tree, or version control is the backup. A peer's `.bak` of a script carried the script's credential patterns, the tree's deny scan exempted only the live script, and every hourly backup commit was refused for twelve hours.
+
+**No existing rule covers it, checked at this scope:** #21 governs an edit's scope (merge, never a rewrite), not where a copy is left; #1 and #4 govern a second source of a fact, not an on-disk artefact a scan reads; guard-kit's untrusted-read rule governs reading downloads. Kin to #21, so the spec stage weighs a corollary there against a rule of its own.
+
+**Deliverable:** the rule, or #21's corollary, with its *Under agent work* line, enforced by convention, and the doctrine registration regenerated.
+
+**Cost while deferred:** an agent's in-tree backup of a pattern-bearing file can wedge a scanning commit path until found by hand. About a tenth of a build session with a spec stage, inferred. Surfaced 2026-12-05 by an adopter's reply to the lead's poll, lead-relayed, filed at this scope. Owner lookup: `backup`, `.bak` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
+
+### liveness-red-allow-reading
+
+[cost: event/low] [surface: delegation-kit]
+
+adopter-protocol-pass' close drained a subagent-stop-liveness log of 31 firings, 4 `verdict=red`, of which 3 refused, so one red reading was allowed. delegation-kit/SPEC.md §The turn-end liveness hook allows a red reading only under `resume-wait`; the allowed line's `wait=` mode was not read before the log was reclaimed, so whether it was a `resume-wait` firing or a red allowed under `refuse` is unknown.
+
+**Deliverable:** the read: at the next close's drain of that log, before `--done`, count `wait=` and `decision=` per `verdict=red` line; a red allowed under `refuse` becomes a defect entry against the hook.
+
+**Cost while deferred:** a hook that allows a red reading under `refuse` lets a session end a turn on running work. One read at a close. Surfaced 2026-12-05 by adopter-protocol-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `red-allow`, `resume-wait` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The turn-end liveness hook.
+
+### doctrine-digest-foreign-head
+
+[cost: event/low] [surface: doctrine-kit]
+
+`check-doctrine-registration` bounds the digest section before skipping another kit's marker block: `digest_entries` in `native/src/gates/doctrine_registration.rs` runs `section::sections` on the raw lines and `foreign_lines` after, so a heading inside a paired foreign block ends the digest and the bullets after the block go ungraded. doctrine-kit/SPEC.md §check-doctrine-registration says B, C and F read the digest section past every block another kit wrote there. Confirmed by reading the source at this scope; latent, since no shipped kit block carries a heading.
+
+**Deliverable:** debt: the section bounds computed past foreign blocks, with a fixture case whose foreign block carries a heading.
+
+**Cost while deferred:** an adopter whose kit block carries a heading gets its later digest bullets ungraded, silently. About a tenth of a build session, inferred. Surfaced 2026-12-05 by adopter-protocol-pass' second-vendor review, promoted at the next scope. Owner lookup: `digest section`, `foreign block` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §check-doctrine-registration.
+
+### peer-ready-follow-up-pairing
+
+[cost: event/low] [surface: lifecycle-kit]
+
+`--emit peer-ready` counts an asked request answered while the follow-ups naming it are at least as many as its `asked` lines (lifecycle-kit/SPEC.md §The peer request channel; `native/src/emit/peer_channel.rs`). Two follow-ups filed to a first question therefore answer a second asked question neither addresses, and its notice is silenced. Spec, code and tests agree: the count assumes one follow-up per question, in order, which `peer-file --re` does not enforce.
+
+**Deliverable:** design-pending: the assumption stated as the protocol's, or the count tightened so a follow-up answers only an `asked` line older than itself, with its case.
+
+**Cost while deferred:** a peer's second question can go unanswered with no notice, in code v0.69.0 ships. About a fifth of a build session with a spec delta, inferred. Surfaced 2026-12-05 by adopter-protocol-pass' second-vendor review, promoted at the next scope. Owner lookup: `peer-ready`, `follow-up` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
+
+### peer-git-failure-exit-class
+
+[cost: event/low] [surface: lifecycle-kit]
+
+The peer channel's revision and note checks read any unsuccessful git child as an absent object. `since_base::commit_of` runs `rev-parse --verify --quiet` and maps every failure to `None`, and the note check maps any failed `cat-file` to 'names no file'. An object-access error or a corrupt repository then reports as an exit-2 operand refusal, or an unknown adoption notice, where lifecycle-kit/SPEC.md's peer arms split an invalid operand (exit 2) from a tool failure (exit 3). `commit_of` is shared with the since-base corpus. Confirmed for `commit_of` by reading the source at this scope.
+
+**Deliverable:** debt: a missing object told from a failed git child in both readers, the latter at exit 3, with a case for each; the shared callers re-read against their own exit contracts.
+
+**Cost while deferred:** a broken repository reads as a bad operand, sending the reader to fix an argument. About a fifth of a build session, inferred. Surfaced 2026-12-05 by adopter-protocol-pass' second-vendor review, promoted at the next scope. Owner lookup: `commit_of`, `tool failure` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
+
+### kfric-clause-log-grammar
+
+[cost: session/low] [surface: drift-kit]
+
+drift-kit's knowledge-friction clause (`drift-kit/templates/clauses.md`, rendered into CLAUDE.md by `--install-drift`) restates the log line's grammar, `appends <date> <fact> ← <surface>`, which drift-kit/SPEC.md §The knowledge-friction loop's Capture step owns; the agent runs the arm and never writes the line.
+
+**Deliverable:** debt: the clause cut to the arm and the rendered log path, CLAUDE.md re-rendered, and `check-drift-clauses`' fixtures regenerated.
+
+**Cost while deferred:** about seventy always-loaded code points in every session reading a clause target, and the clause sits over `CONTEXT_KIT_BREVITY_CAP` here. About a tenth of a build session, inferred. Surfaced 2026-12-05 by adopter-protocol-pass' close audit sweep, promoted at the next scope. Owner lookup: `kfric`, `knowledge-friction clause` in this file and the disposed-findings record: [brevity-kit-block-exemption](#brevity-kit-block-exemption) only, which this shortens the instance of and leaves standing; owner drift-kit/SPEC.md §install-drift.
+
+### lifecycle-smoke-peer-spec
+
+[cost: event/low] [surface: lifecycle-kit]
+
+The peer-channel block of `lifecycle-kit/smoke/install.sh` opens on a `spec:` comment of about 1.5 kB narrating the smoke's legs, grown by the v2 legs. It restates the test body beneath it, which canon-kit/SPEC.md §check-comment-tier's one-line-binding rule for `spec:` forbids though the gate passes it. Eight more `spec:` lines in the file run past 300 characters.
+
+**Deliverable:** debt: that line cut to its binding, and the file's other long `spec:` lines read against the same rule.
+
+**Cost while deferred:** a reader of the smoke reads the body twice. About a twentieth of a build session, inferred. Surfaced 2026-12-05 by adopter-protocol-pass' close audit sweep, promoted at the next scope. Owner lookup: `spec: comment`, `one-line-binding` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-comment-tier.
 
 ## Icebox
 

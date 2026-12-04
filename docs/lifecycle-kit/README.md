@@ -29,10 +29,10 @@ Vendor the kit beside [gate-sdk](https://github.com/checkwright/checkwright/tree
    check-stage-entry
    check-lesson-disposition
    check-lifecycle-registration
-   check-stage-skill-coverage   # skill-shim trio: needs the skills dir (step 3)
+   check-stage-skill-coverage   # skill-shim trio: needs the skills dir (the adopt-the-templates step)
    check-skill-binding
    check-shim-restatement
-   check-merge-attrs            # multi-operator: needs the .gitattributes step (step 4)
+   check-merge-attrs            # multi-operator: needs the block `--install-lifecycle` writes
    check-close-surfaces
    check-authority-claim        # inert until a claim pattern is bound
    check-survey-record          # inert until a survey is filed (--emit file-survey)
@@ -66,7 +66,7 @@ Vendor the kit beside [gate-sdk](https://github.com/checkwright/checkwright/tree
 
 3. Adopt `templates/stages/*.md` in your agent-skill directory (e.g. `.claude/commands/`): by default make each skill a binding shim that references the template ([SPEC.md §templates/stages/](SPEC.md#templatesstages)) — it tracks the kit, so a re-vendor reaches it and the shim gates hold it thin. Or, as the sanctioned fork, copy each in and fill its named slots (`*<slot-name: …>*`) with your project's ritual — you then own the ritual prose, upgrades don't reach it, and the shim gates don't cover it (kept for legitimate structural divergence).
 
-4. Point your always-loaded agent file at the machine — run `--install-lifecycle` on the gate binary `GATE_SDK_NATIVE_BIN` names. It writes a marker-bounded registration block (the state machine, the stage roster as skill invocations, the SPEC link, and one line each telling every session where gaps, recurrences and surveys are filed) into the file `LIFECYCLE_KIT_AGENT_FILE` names, the roster derived from your config so a reshape (the optional reshape step) flows in on a re-run. `check-lifecycle-registration` (step 1) holds the block in lockstep. The same run also writes the merge-attribute block into `.gitattributes` — a `merge=iteration-scoped` line per per-iteration state surface (these resolve to the arriving branch at a merge — [SPEC.md §Multi-operator semantics](SPEC.md#multi-operator-semantics)) and a `merge=union` line for each committed inbox (their append-only bullets must survive a concurrent merge — [SPEC.md §The committed gap inbox](SPEC.md#the-committed-gap-inbox), [§The consult inbox](SPEC.md#the-consult-inbox)) — and registers the keep-ours driver in your clone's git config (per-clone, the `--install-hooks` opt-in class; the git-native union driver needs no such step). `check-merge-attrs` (step 1) holds the block in parity with the derived supersede and union sets.
+4. Point your always-loaded agent file at the machine — run `--install-lifecycle` on the gate binary `GATE_SDK_NATIVE_BIN` names. It writes a marker-bounded registration block (the state machine, the stage roster as skill invocations, the SPEC link, and one line each telling every session where gaps, recurrences and surveys are filed) into the file `LIFECYCLE_KIT_AGENT_FILE` names, the roster derived from your config so a reshape (the optional reshape step) flows in on a re-run. `check-lifecycle-registration` (registered above) holds the block in lockstep. The same run also writes the merge-attribute block into `.gitattributes` — a `merge=iteration-scoped` line per per-iteration state surface (these resolve to the arriving branch at a merge — [SPEC.md §Multi-operator semantics](SPEC.md#multi-operator-semantics)) and a `merge=union` line for each committed inbox (their append-only bullets must survive a concurrent merge — [SPEC.md §The committed gap inbox](SPEC.md#the-committed-gap-inbox), [§The consult inbox](SPEC.md#the-consult-inbox)) — and registers the keep-ours driver in your clone's git config (per-clone, the `--install-hooks` opt-in class; the git-native union driver needs no such step). `check-merge-attrs` (registered above) holds the block in parity with the derived supersede and union sets.
 
 After install the battery is red at `check-stage-evidence` until your first `/scope` session runs (it names the iteration and stamps the evidence file as its first step) — the bootstrap header is a stage like any other, fail-closed by design.
 
