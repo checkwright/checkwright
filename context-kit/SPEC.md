@@ -332,7 +332,7 @@ A hand-written block qualifies under neither, and is the case the line budget is
 
 **The roster, by citation.** Each kit's resident ask is named by citing the section that owns it, never restated, so the roster cannot drift from what the kit ships. A kit adding a resident ask adds its row, the review seam:
 
-- **delegation-kit** — the pre-authorization sentence plus skill pointer: delegation-kit/SPEC.md §One template, a resident pointer.
+- **delegation-kit** — the pre-authorization sentence plus the `protocol-pointer` clause `--install-delegation` renders: delegation-kit/SPEC.md §One template, a resident pointer.
 - **doctrine-kit** — the doctrine link plus the digest block: doctrine-kit/SPEC.md.
 - **drift-kit** — the knowledge-friction capture bullet: drift-kit/SPEC.md §The knowledge-friction loop, which already states the one-bullet cost and its earn-back condition.
 - **lifecycle-kit** — the generated registration block (lifecycle-kit/SPEC.md §check-lifecycle-registration), plus one line per any-session obligation whose owning section no session's trigger loads: gap capture and the recurrence stamp (lifecycle-kit/SPEC.md §The committed gap inbox) and survey capture (§The survey record). Each section states its line's cost and earn-back condition.

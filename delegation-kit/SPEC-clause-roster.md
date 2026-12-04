@@ -15,7 +15,7 @@ Pairs `producer-record-clause` and `agent-execution-pointer-clause`. Two passage
 
 ### (1) The `producer-record` clause {design-bearing} {user-facing: the entry's deliverable, a clause the arm renders, settled as one merged imperative a consumer's next full run appends to every target that does not trim it}
 
-**Not yet applied** — `delegation-kit/templates/clauses.md` gains a section after `## wait-in-turn`, since the roster order is the order a run appends in:
+**Applied** (merged into `delegation-kit/templates/clauses.md`) — `delegation-kit/templates/clauses.md` gains a section after `## wait-in-turn`, since the roster order is the order a run appends in:
 
 > ## producer-record
 >
@@ -25,7 +25,7 @@ The clause merges the two hand-written copies and keeps the stage-session copy's
 
 ### (2) The `protocol-pointer` clause {design-bearing} {user-facing: the entry's deliverable, the README's hand-written pointer block replaced by an installed clause, settled as the skill pointer alone with the pre-authorization sentence left as the consumer's own text outside the block}
 
-**Not yet applied** — `delegation-kit/templates/clauses.md` gains a last section:
+**Applied** (merged into `delegation-kit/templates/clauses.md`) — `delegation-kit/templates/clauses.md` gains a last section:
 
 > ## protocol-pointer
 >
@@ -35,7 +35,7 @@ No token carries the pre-authorization sentence. That sentence is consumer judgm
 
 ### (3) The roster and placement prose {design-bearing}
 
-**Not yet applied** — §install-delegation's second paragraph is re-phrased:
+**Applied** (merged into delegation-kit/SPEC.md §install-delegation and §One template, a resident pointer, the clause file's header, delegation-kit/README.md and context-kit/SPEC.md §The consumer footprint) — §install-delegation's second paragraph is re-phrased:
 
 > The clauses are the passages §Operative residency sanctions, `wait-in-turn`, `producer-record`, `durable-findings`, `isolated-child`, `resume-journal` and `child-return`, and the resident pointer §One template, a resident pointer rules, `protocol-pointer`. Each passage clause is the bare imperative of its passage and ends citing the template rule it restates. `protocol-pointer` restates no rule and ends citing the section that rules the pointer. `resume-journal` takes a dispatcher-granted path as opaque. It and `producer-record` render `GATE_SDK_TMP_DIR` as the repo-local scratch directory: the default journal for a consumer with no dispatcher, and the directory that holds every liveness record.
 
