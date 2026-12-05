@@ -114,7 +114,7 @@ The kit set defaults to gate-sdk plus every sibling directory holding a `checks/
 
 *Rule rosters:*
 
-- `GATE_SDK_MSG_PATTERN_FILES` (default `<gates-dir>/msg-patterns.list`): space-separated, each tracked and required, fail-closed when missing. `GATE_SDK_MSG_PATTERN_FILES_LOCAL` (default `<gates-dir>/msg-patterns.local.list`) is gitignored, and skipped when absent so a fresh clone without the operator's private list still commits.
+- `GATE_SDK_MSG_PATTERN_FILES` (default `<gates-dir>/msg-patterns.list`): space-separated, each tracked and required, fail-closed when missing. `GATE_SDK_MSG_PATTERN_FILES_LOCAL` (default `<gates-dir>/msg-patterns.local.list`) is gitignored, and skipped when absent so a fresh clone without the operator's private list still commits; a present one that is not a readable regular file is exit 3 ([§check-commit-msg](#check-commit-msg)).
 - `GATE_SDK_COMMIT_MSG_RECORDS` (default empty, none read): the message-records file both message gates judge on a no-argument run ([§check-commit-msg](#check-commit-msg)).
 - `GATE_SDK_DENY_TERMS` (default `<gates-dir>/deny-terms.local.list`): space-separated literal-term lists ([§The deny-term list](#the-deny-term-list)), each **optional**, read by check-tree-terms, check-path-names and check-binary-strings. An absent file contributes nothing; a present one that is not a readable regular file is exit 3.
 - `GATE_SDK_STRINGS_FILES` (default empty): space-separated build-output paths for `check-binary-strings`, each named exactly, never globbed or discovered. Empty disables the gate.
