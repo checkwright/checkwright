@@ -7,6 +7,7 @@ pub const MEMBER: Member = Member {
     source: "templates/clauses.md",
     targets: "DRIFT_KIT_CLAUSE_TARGETS",
     tokens: &["DRIFT_KIT_KNOWLEDGE_LOG"],
+    selection: None,
 };
 
 // spec: gate-sdk/SPEC.md §The non-gate arm — the declared roster: the target knob, the token knob

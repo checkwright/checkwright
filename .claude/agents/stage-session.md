@@ -55,19 +55,3 @@ A shell child that writes anything a later reader must not race is a producer: l
 <!-- delegation-kit:durable-findings:begin -->
 Before you act on a dispatched agent's findings, by editing against them, ruling from them or planning the next wave on them, land them where they survive your session: a commit where you can commit, else your journal (delegation-kit/templates/agent-execution.md, the **Findings you will act on are durable before you act on them** rule).
 <!-- delegation-kit:durable-findings:end -->
-
-<!-- delegation-kit:isolated-child:begin -->
-<!-- delegation-kit-clause-trim: a stage session commits to the shared tree, dispatched without a worktree -->
-<!-- delegation-kit:isolated-child:end -->
-
-<!-- delegation-kit:resume-journal:begin -->
-<!-- delegation-kit-clause-trim: a stage session journals to the path its own stage entry opened and declines a dispatch-named one, per the Resume journal bullet above -->
-<!-- delegation-kit:resume-journal:end -->
-
-<!-- delegation-kit:child-return:begin -->
-<!-- delegation-kit-clause-trim: a stage session's dispatcher is the lead, the top-level session, so its escalation message to main arrives -->
-<!-- delegation-kit:child-return:end -->
-
-<!-- delegation-kit:protocol-pointer:begin -->
-<!-- delegation-kit-clause-trim: every session dispatched here loads CLAUDE.md, which carries the pointer -->
-<!-- delegation-kit:protocol-pointer:end -->

@@ -191,6 +191,58 @@ pub fn select(roster: &[Clause], arg: Option<&str>) -> Result<Vec<String>, Fault
     Ok(out)
 }
 
+// spec: gate-sdk/SPEC.md §The adopt-arm contract — a target's selection, keyed by the target
+pub type Selection = Vec<(String, Vec<String>)>;
+
+// spec: gate-sdk/SPEC.md §The adopt-arm contract — each key a target the targets knob spells, each
+// value a non-empty list of roster clauses, else exit 2 naming the knob and the key
+pub fn selection(
+    knob: &str,
+    pairs: &[(String, String)],
+    targets_knob: &str,
+    targets: &[String],
+    roster: &[Clause],
+) -> Result<Selection, Fault> {
+    let mut out: Selection = Vec::new();
+    for (key, value) in pairs {
+        if !targets.iter().any(|t| t == key) {
+            return Err(Fault::refused(format!(
+                "{}[{}] names no target — spell the key as {} spells the path",
+                knob, key, targets_knob
+            )));
+        }
+        let mut names: Vec<String> = Vec::new();
+        for n in value.split(',').map(str::trim).filter(|n| !n.is_empty()) {
+            if !roster.iter().any(|c| c.name == n) {
+                let all: Vec<&str> = roster.iter().map(|c| c.name.as_str()).collect();
+                return Err(Fault::refused(format!(
+                    "{}[{}] names clause '{}', which the clause roster lacks (the roster: {})",
+                    knob,
+                    key,
+                    n,
+                    all.join(", ")
+                )));
+            }
+            if !names.iter().any(|o| o == n) {
+                names.push(n.to_string());
+            }
+        }
+        if names.is_empty() {
+            return Err(Fault::refused(format!(
+                "{}[{}] is empty — name the clauses the target takes, or drop the key so it takes every clause",
+                knob, key
+            )));
+        }
+        out.push((key.clone(), names));
+    }
+    Ok(out)
+}
+
+// spec: gate-sdk/SPEC.md §The adopt-arm contract — whether a target's selection holds a clause
+fn takes(sel: &Selection, target: &str, clause: &str) -> bool {
+    sel.iter().find(|(t, _)| t == target).map_or(true, |(_, names)| names.iter().any(|n| n == clause))
+}
+
 fn read_target(path: &str) -> Result<(PathBuf, Vec<u8>), Fault> {
     let file = marker::target(path).map_err(Fault::input)?;
     if !Path::new(path).is_file() {
@@ -269,19 +321,22 @@ pub struct Written {
     pub blocks: usize,
     pub appended: usize,
     pub trims: usize,
+    pub removed: usize,
 }
 
-// spec: gate-sdk/SPEC.md §The adopt-arm contract — each selected clause rendered fresh into its
-// block, a well-formed trim carried verbatim, a missing block appended in roster order
-pub fn install(kit: &str, targets: &[String], clauses: &[Clause], names: &[String]) -> Result<Vec<Written>, Fault> {
+// spec: gate-sdk/SPEC.md §The adopt-arm contract — each clause both the run and the target's
+// selection hold rendered fresh into its block, a well-formed trim carried verbatim, a missing block
+// appended in roster order, and a run-named block outside the selection removed
+pub fn install(kit: &str, targets: &[String], clauses: &[Clause], names: &[String], sel: &Selection) -> Result<Vec<Written>, Fault> {
     let read = read_all(targets)?;
     let mut plan: Vec<Rewrite> = Vec::new();
     let mut out: Vec<Written> = Vec::new();
     for (t, (file, before)) in targets.iter().zip(read) {
         let present = blocks(kit, &String::from_utf8_lossy(&before));
         let mut after = before.clone();
-        let (mut appended, mut trims) = (0, 0);
-        for c in clauses.iter().filter(|c| names.contains(&c.name)) {
+        let (mut written, mut appended, mut trims, mut removed) = (0, 0, 0, 0);
+        for c in clauses.iter().filter(|c| names.contains(&c.name) && takes(sel, t, &c.name)) {
+            written += 1;
             let held = present.iter().find(|b| b.name == c.name).and_then(|b| b.content.as_deref().map(|h| (b.line, h)));
             let body = match held.and_then(|(line, h)| trim_reason(kit, h).map(|r| (line, r, h.trim().to_string()))) {
                 Some((line, r, _)) if r.is_empty() => {
@@ -303,8 +358,20 @@ pub fn install(kit: &str, targets: &[String], clauses: &[Clause], names: &[Strin
                 appended += 1;
             }
         }
+        let mut outside: Vec<&str> = Vec::new();
+        for b in &present {
+            if names.contains(&b.name) && !takes(sel, t, &b.name) && !outside.contains(&b.name.as_str()) {
+                outside.push(&b.name);
+            }
+        }
+        for name in outside {
+            if let Some(next) = marker::uninstalled(t, &after, &begin(kit, name), &end(kit, name)).map_err(Fault::input)? {
+                after = next;
+                removed += 1;
+            }
+        }
         plan.push(Rewrite { target: t.clone(), file, before, after });
-        out.push(Written { target: t.clone(), blocks: names.len(), appended, trims });
+        out.push(Written { target: t.clone(), blocks: written, appended, trims, removed });
     }
     publish_plan(&plan)?;
     Ok(out)
@@ -352,8 +419,9 @@ pub fn outside(path: &str) -> bool {
 }
 
 // spec: gate-sdk/SPEC.md §The adopt-arm contract — the parity reading of one target's text: an
-// unknown clause, an empty-reason trim, an unpaired marker and a block differing from its rendering
-pub fn parity(kit: &str, target: &str, text: &str, clauses: &[Clause]) -> (Vec<String>, usize, usize) {
+// unknown clause, an empty-reason trim, an unpaired marker, a block outside the target's selection,
+// a trim included, and a block differing from its rendering
+pub fn parity(kit: &str, target: &str, text: &str, clauses: &[Clause], sel: &Selection, knob: &str) -> (Vec<String>, usize, usize) {
     let mut findings: Vec<String> = Vec::new();
     let (mut held, mut trims) = (0, 0);
     for b in blocks(kit, text) {
@@ -366,6 +434,10 @@ pub fn parity(kit: &str, target: &str, text: &str, clauses: &[Clause]) -> (Vec<S
             findings.push(format!("{}: clause '{}' opens a block no end marker closes", at, b.name));
             continue;
         };
+        if !takes(sel, target, &b.name) {
+            findings.push(format!("{}: clause '{}' lies outside the target's selection in {}", at, b.name, knob));
+            continue;
+        }
         held += 1;
         match trim_reason(kit, &content) {
             Some(r) if r.is_empty() => findings.push(format!("{}: clause '{}' is trimmed with an empty reason", at, b.name)),
@@ -380,16 +452,27 @@ pub fn parity(kit: &str, target: &str, text: &str, clauses: &[Clause]) -> (Vec<S
     (findings, held, trims)
 }
 
-// spec: gate-sdk/SPEC.md §The adopt-arm contract — one member's four names, which its arm and its
-// parity gate both read
+// spec: gate-sdk/SPEC.md §The adopt-arm contract — one member's names, which its arm and its parity
+// gate both read; a selection knob only while the roster holds more than one clause
 pub struct Member {
     pub kit: &'static str,
     pub source: &'static str,
     pub targets: &'static str,
     pub tokens: &'static [&'static str],
+    pub selection: Option<&'static str>,
 }
 
 impl Member {
+    // spec: gate-sdk/SPEC.md §The adopt-arm contract — the member's selection knob, validated
+    // against the targets and the roster; a member declaring none selects nothing
+    pub fn selection(&self, targets: &[String], clauses: &[Clause]) -> Result<Selection, Fault> {
+        let Some(knob) = self.selection else {
+            return Ok(Vec::new());
+        };
+        let pairs = crate::walk::knob_map(knob).map_err(Fault::refused)?;
+        selection(knob, &pairs, self.targets, targets, clauses)
+    }
+
     // spec: gate-sdk/SPEC.md §The adopt-arm contract — `--install-<kit> [--clauses <name>[,<name>…]]
     // [--remove]`
     pub fn arm(&self, args: &[String]) -> Result<Vec<String>, Fault> {
@@ -411,6 +494,7 @@ impl Member {
         if targets.is_empty() {
             return Err(Fault::refused(format!("no target declared — set {} to the files the clauses go into", self.targets)));
         }
+        let sel = self.selection(&targets, &clauses)?;
         if removing {
             let narrowed = picked.as_ref().map(|_| names.as_slice());
             return Ok(remove(self.kit, &targets, narrowed)?
@@ -419,9 +503,18 @@ impl Member {
                 .map(|(t, n)| format!("removed {} clause block(s) from {}", n, t))
                 .collect());
         }
-        Ok(install(self.kit, &targets, &clauses, &names)?
+        Ok(install(self.kit, &targets, &clauses, &names, &sel)?
             .into_iter()
-            .map(|w| format!("wrote {} clause block(s) into {} ({} appended, {} trim(s) carried)", w.blocks, w.target, w.appended, w.trims))
+            .map(|w| {
+                let removed = match w.removed {
+                    0 => String::new(),
+                    n => format!(", {} outside its selection removed", n),
+                };
+                format!(
+                    "wrote {} clause block(s) into {} ({} appended, {} trim(s) carried{})",
+                    w.blocks, w.target, w.appended, w.trims, removed
+                )
+            })
             .collect())
     }
 
@@ -445,6 +538,8 @@ impl Member {
     // names nothing
     pub fn parity(&self, targets: &[String]) -> Result<Parity, Fault> {
         let clauses = rendered(self.kit, self.source, self.tokens)?;
+        let sel = self.selection(targets, &clauses)?;
+        let knob = self.selection.unwrap_or_default();
         let mut p = Parity { findings: Vec::new(), read: 0, held: 0, trims: 0, unreachable: 0 };
         for t in targets {
             if !Path::new(t).is_file() {
@@ -455,7 +550,7 @@ impl Member {
                 return Err(Fault::refused(format!("target not found: {} ({} names nothing)", t, self.targets)));
             }
             let bytes = std::fs::read(t).map_err(|e| Fault::input(format!("cannot read {}: {}", t, e)))?;
-            let (f, h, tr) = parity(self.kit, t, &String::from_utf8_lossy(&bytes), &clauses);
+            let (f, h, tr) = parity(self.kit, t, &String::from_utf8_lossy(&bytes), &clauses, &sel, knob);
             p.findings.extend(f);
             p.held += h;
             p.trims += tr;
@@ -551,12 +646,122 @@ body c, edited
 y
 <!-- k:zz:end -->
 ";
-        let (f, held, trims) = parity("k", "t.md", text, &clauses);
+        let (f, held, trims) = parity("k", "t.md", text, &clauses, &Vec::new(), "K_SEL");
         assert_eq!(
             f,
             ["t.md:8: clause 'c' differs from its rendering", "t.md:11: block names clause 'zz', which the clause roster lacks"]
         );
         assert_eq!((held, trims), (3, 1));
+        let only_a: Selection = vec![("t.md".to_string(), vec!["a".to_string()])];
+        let (f, _, _) = parity("k", "t.md", text, &clauses, &only_a, "K_SEL");
+        assert_eq!(
+            f,
+            [
+                "t.md:5: clause 'b' lies outside the target's selection in K_SEL",
+                "t.md:8: clause 'c' lies outside the target's selection in K_SEL",
+                "t.md:11: block names clause 'zz', which the clause roster lacks",
+            ]
+        );
+    }
+
+    fn abc() -> Vec<Clause> {
+        roster("c.md", "## a\n\nbody a\n\n## b\n\nbody b\n\n## c\n\nbody c\n").expect("parses")
+    }
+
+    fn pairs(p: &[(&str, &str)]) -> Vec<(String, String)> {
+        p.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
+    }
+
+    // spec: gate-sdk/SPEC.md §The adopt-arm contract — a key naming no target, a clause outside the
+    // roster and an empty value refuse at exit 2 naming the knob and the key
+    #[test]
+    fn a_bad_key_an_unknown_clause_and_an_empty_value_refuse_at_exit_2() {
+        let targets = vec!["t.md".to_string(), "u.md".to_string()];
+        let refused = |p: &[(&str, &str)]| selection("K_SEL", &pairs(p), "K_TARGETS", &targets, &abc()).expect_err("refused");
+        for (p, want) in [
+            (("v.md", "a"), "K_SEL[v.md] names no target"),
+            (("t.md", "a,zz"), "K_SEL[t.md] names clause 'zz'"),
+            (("t.md", ""), "K_SEL[t.md] is empty"),
+            (("t.md", " , "), "K_SEL[t.md] is empty"),
+        ] {
+            let e = refused(&[p]);
+            assert_eq!(e.status(), 2, "{}", e);
+            assert!(e.to_string().contains(want), "{}", e);
+        }
+        let ok = selection("K_SEL", &pairs(&[("t.md", "b, a,b")]), "K_TARGETS", &targets, &abc()).expect("valid");
+        assert_eq!(ok, [("t.md".to_string(), vec!["b".to_string(), "a".to_string()])]);
+        assert!(takes(&ok, "u.md", "c"), "a target with no key takes every clause");
+        assert!(!takes(&ok, "t.md", "c"));
+    }
+
+    fn scratch(tag: &str, files: &[(&str, &str)]) -> (PathBuf, Vec<String>) {
+        let dir = std::env::temp_dir().join(format!("cw-adopt-select-{}-{}", tag, std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("mkdir");
+        let targets = files
+            .iter()
+            .map(|(n, text)| {
+                let file = dir.join(n);
+                std::fs::write(&file, text).expect("seed");
+                file.to_string_lossy().into_owned()
+            })
+            .collect();
+        (dir, targets)
+    }
+
+    fn block(name: &str, content: &str) -> String {
+        format!("{}\n{}\n{}\n", begin("k", name), content, end("k", name))
+    }
+
+    fn held(text: &str) -> Vec<(String, String)> {
+        blocks("k", text).into_iter().map(|b| (b.name, b.content.unwrap_or_default())).collect()
+    }
+
+    fn owned(names: &[&str]) -> Vec<String> {
+        names.iter().map(|n| n.to_string()).collect()
+    }
+
+    // spec: gate-sdk/SPEC.md §The adopt-arm contract — a full run writes the selection alone and
+    // removes an outside-selection block and trim; a target with no key takes every clause
+    #[test]
+    fn a_full_run_writes_the_selection_and_removes_what_lies_outside_it() {
+        let seeded = format!("own text\n{}{}", block("b", "stale b"), block("c", "<!-- k-clause-trim: not here -->"));
+        let (dir, targets) = scratch("full", &[("t.md", &seeded), ("u.md", "other\n")]);
+        let sel: Selection = vec![(targets[0].clone(), owned(&["a"]))];
+        let w = install("k", &targets, &abc(), &owned(&["a", "b", "c"]), &sel).expect("written");
+        assert_eq!((w[0].blocks, w[0].appended, w[0].removed), (1, 1, 2));
+        assert_eq!((w[1].blocks, w[1].appended, w[1].removed), (3, 3, 0));
+        let t = std::fs::read_to_string(&targets[0]).expect("read");
+        assert!(t.starts_with("own text\n"), "{}", t);
+        assert_eq!(held(&t), [("a".to_string(), "body a".to_string())]);
+        let u = std::fs::read_to_string(&targets[1]).expect("read");
+        assert_eq!(held(&u).iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["a", "b", "c"]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // spec: gate-sdk/SPEC.md §The adopt-arm contract — `--clauses` intersects the selection, and a
+    // run naming one clause leaves another clause's outside-selection block where it stands
+    #[test]
+    fn a_clauses_run_intersects_the_selection_and_touches_no_other_clause() {
+        let seeded = format!("{}{}", block("b", "stale b"), block("c", "stale c"));
+        let (dir, targets) = scratch("narrow", &[("t.md", &seeded)]);
+        let sel: Selection = vec![(targets[0].clone(), owned(&["a", "b"]))];
+        let w = install("k", &targets, &abc(), &owned(&["a"]), &sel).expect("written");
+        assert_eq!((w[0].blocks, w[0].removed), (1, 0));
+        let t = std::fs::read_to_string(&targets[0]).expect("read");
+        assert_eq!(
+            held(&t),
+            [
+                ("b".to_string(), "stale b".to_string()),
+                ("c".to_string(), "stale c".to_string()),
+                ("a".to_string(), "body a".to_string())
+            ]
+        );
+        let w = install("k", &targets, &abc(), &owned(&["c"]), &sel).expect("written");
+        assert_eq!((w[0].blocks, w[0].removed), (0, 1));
+        let t = std::fs::read_to_string(&targets[0]).expect("read");
+        assert_eq!(held(&t).iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["b", "a"]);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     fn three_targets(tag: &str) -> (PathBuf, Vec<Rewrite>) {

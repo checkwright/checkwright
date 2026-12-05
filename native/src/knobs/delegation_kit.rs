@@ -66,6 +66,7 @@ pub const KIT: Kit = Kit {
         Row::scalar("DELEGATION_KIT_BRIEF_RULES", "").words(),
         Row::scalar("DELEGATION_KIT_BRIEF_PAYLOAD", "off"),
         Row::indexed("DELEGATION_KIT_CLAUSE_TARGETS", &[]),
+        Row::keyed("DELEGATION_KIT_TARGET_CLAUSES", &[]),
         Row::scalar("DELEGATION_KIT_ACCOUNT_CONFIG", ""),
         Row::scalar("DELEGATION_KIT_USAGE_ENDPOINT", "https://api.anthropic.com/api/oauth/usage"),
         Row::derived("DELEGATION_KIT_STOP_LOG", Shape::Scalar, stop_log, &["GATE_SDK_WORKFLOW_DIR"]),

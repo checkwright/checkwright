@@ -20,6 +20,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     }
     let targets = adopt::targets(MEMBER.targets)?;
     if targets.is_empty() {
+        MEMBER.selection(&targets, &[])?;
         println!("DELEGATION-CLAUSES: clean (not applicable: no target declared)");
         return Ok(0);
     }
@@ -29,6 +30,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     }
     if !p.findings.is_empty() {
         println!("  help: re-run --install-delegation to re-render each clause block; an edit inside a block is reverted, so decline a clause by trimming it");
+        println!(
+            "  help: a block outside its target's {} selection is removed by a run naming its clause, a run with no --clauses naming every one",
+            MEMBER.selection.unwrap_or_default()
+        );
         println!("  help: a trim is a block holding only <!-- {}-clause-trim: <reason> --> with the reason given", MEMBER.kit);
         return Ok(1);
     }

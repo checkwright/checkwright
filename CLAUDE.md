@@ -74,30 +74,6 @@ Delegation is pre-authorized for read-heavy audits and mechanical rename/merge s
 Before you dispatch an agent, invoke `/agent-execution`: the delegation protocol, its safety rules and its resume-journal mechanics load behind that trigger and are resident nowhere else (delegation-kit/SPEC.md §One template, a resident pointer).
 <!-- delegation-kit:protocol-pointer:end -->
 
-<!-- delegation-kit:wait-in-turn:begin -->
-<!-- delegation-kit-clause-trim: a dispatched session here loads its agent definition, which carries or trims this clause by role -->
-<!-- delegation-kit:wait-in-turn:end -->
-
-<!-- delegation-kit:producer-record:begin -->
-<!-- delegation-kit-clause-trim: a dispatched session here loads its agent definition, which carries or trims this clause by role -->
-<!-- delegation-kit:producer-record:end -->
-
-<!-- delegation-kit:durable-findings:begin -->
-<!-- delegation-kit-clause-trim: a dispatched session here loads its agent definition, which carries or trims this clause by role -->
-<!-- delegation-kit:durable-findings:end -->
-
-<!-- delegation-kit:isolated-child:begin -->
-<!-- delegation-kit-clause-trim: a dispatched session here loads its agent definition, which carries or trims this clause by role -->
-<!-- delegation-kit:isolated-child:end -->
-
-<!-- delegation-kit:resume-journal:begin -->
-<!-- delegation-kit-clause-trim: a dispatched session here loads its agent definition, which carries or trims this clause by role -->
-<!-- delegation-kit:resume-journal:end -->
-
-<!-- delegation-kit:child-return:begin -->
-<!-- delegation-kit-clause-trim: a dispatched session here loads its agent definition, which carries or trims this clause by role -->
-<!-- delegation-kit:child-return:end -->
-
 ## Housekeeping
 
 - `.tmp/` is gitignored disposable scratch the scope boundary wipes; `.metric/` is gitignored persistent, account-bearing measurement, **never committed**; `.workflow/` holds tracked projections beside gitignored capture (gate-sdk/SPEC.md §The workflow directory).

@@ -20,16 +20,6 @@
 
 ## New Features
 
-### adopt-arm-per-target-clauses
-
-[spec: SPEC-target-clauses.md]
-
-gate-sdk/SPEC.md §The adopt-arm contract selects clauses per run (`--clauses`), never per target: a full run appends every missing clause to every target, so a target taking part of a roster declines the rest by a trim block each. This repo's CLAUDE.md takes delegation-kit's `protocol-pointer` alone and carries six trims, eighteen always-loaded lines; each agent definition declining a dispatching-role clause carries more.
-
-**Deliverable:** design-pending, a contract change: a per-target clause list, on a targets-knob element or a companion knob, read by both the adopt arm and its parity gate (`check-delegation-clauses` first), with fixture cases and the trims it retires removed here.
-
-**Cost while deferred:** three always-loaded lines per trim in every session reading such a target, eighteen in this repo's CLAUDE.md today, and the same for any adopter naming its always-loaded file beside its agent definitions. About half a build session with a spec stage, inferred. Filed 2026-12-05 by adopter-protocol-pass' close.
-
 ## Technical Debt
 
 ## Deferred
@@ -1090,4 +1080,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - doctrine-backup-outside-tree
 - doctrine-digest-foreign-head
 - tree-terms-untracked-scan
+- adopt-arm-per-target-clauses
 

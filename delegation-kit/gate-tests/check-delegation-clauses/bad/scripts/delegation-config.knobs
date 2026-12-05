@@ -1,2 +1,3 @@
-# spec: delegation-kit/SPEC.md §install-delegation — the case binds one agent file; its resume-journal block names a scratch dir other than the one the run renders
+# spec: delegation-kit/SPEC.md §install-delegation — the case binds one agent file; its resume-journal block names a scratch dir other than the one the run renders, and its isolated-child block lies outside its selection
 DELEGATION_KIT_CLAUSE_TARGETS[] = AGENTS.md
+DELEGATION_KIT_TARGET_CLAUSES[AGENTS.md] = wait-in-turn,durable-findings,resume-journal,producer-record

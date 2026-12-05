@@ -29,19 +29,11 @@ Your findings return in your final message — that message is the whole contrac
 Your report is your final message, or the harness's hand-back where it has one; send to no peer, since no address reaches the agent that dispatched you, and write anything mid-run to the durable path your dispatch grants (delegation-kit/templates/agent-execution.md, the **A child's only upward route is a durable artifact** rule).
 <!-- delegation-kit:child-return:end -->
 
-<!-- delegation-kit:protocol-pointer:begin -->
-<!-- delegation-kit-clause-trim: every session dispatched here loads CLAUDE.md, which carries the pointer -->
-<!-- delegation-kit:protocol-pointer:end -->
-
 <!-- delegation-kit:resume-journal:begin -->
 Journal as you go to the path your dispatch grants, exactly as granted: the path is your dispatcher's, so never derive, shorten or rename it. With no grant, journal to the path your stage entry reported where you are a stage session, else to `.tmp/` in the main checkout. Land each finding inline as you confirm it, and append `DONE` as the last line on success (delegation-kit/templates/agent-execution.md, the **Resume journal — agent writes, scratch reset sweeps** rule).
 <!-- delegation-kit:resume-journal:end -->
 
 Append to that journal by a shell append, never a file tool.
-
-<!-- delegation-kit:durable-findings:begin -->
-<!-- delegation-kit-clause-trim: an audit sweep reports and never acts, so the durability duty on its findings is its dispatcher's, discharged on receipt -->
-<!-- delegation-kit:durable-findings:end -->
 
 <!-- delegation-kit:wait-in-turn:begin -->
 Never end a turn on work still running: wait in-turn on the work's own artifact, however long it takes, and report only results you hold. Wait with a backgrounded command that exits on the condition, `until <done>; do sleep N; done`, never a bare foreground `sleep`; liveness takes `while kill -0 <pid> 2>/dev/null; do sleep N; done`, never `until`. Await an `Agent` child of your own by its completion notification: with one still running and nothing else to run, end the turn without your hand-back (delegation-kit/templates/agent-execution.md, the **Background + notification, never poll** rule).

@@ -18,6 +18,7 @@
 
 # spec: delegation-kit/SPEC.md §install-delegation — each file --install-delegation writes its clause blocks into and check-delegation-clauses reads, repo-root-relative or absolute; default empty (no target)
 # DELEGATION_KIT_CLAUSE_TARGETS[] = <path>
+# DELEGATION_KIT_TARGET_CLAUSES[<path>] = <clause>[,<clause>…]
 
 # spec: delegation-kit/SPEC.md §The tier binding — a foreign harness's rows in the same grammar, and the harness of each adapter that takes a class; the kit ships neither (each names a vendor), so set both beside the adapters; default empty
 # DELEGATION_KIT_FOREIGN_TIER_MODEL[] = <harness>/<class>=<model>,<effort>

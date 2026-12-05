@@ -147,6 +147,22 @@ for f in "$ad/AGENTS.md" "$ad/agents/worker.md"; do cmp -s "$f" "$f.held" || fai
 mv "$outside/held" "$outside/worker.md"
 adopt --install-delegation --clauses no-such-clause >/dev/null 2>&1 && rc=0 || rc=$?
 [[ "$rc" -eq 2 ]] || fail "an unknown --clauses name: want exit 2, got $rc"
+# spec: gate-sdk/SPEC.md §The adopt-arm contract — a selection key naming no target refuses the arm and the gate at exit 2 and writes nothing; keyed right, the target holds its selected blocks alone and the gate reads green
+cp "$ad/delegation.knobs" "$ad/full.knobs"
+printf 'DELEGATION_KIT_TARGET_CLAUSES[.tmp/adopt-smoke/agents/nobody.md] = child-return\n' >> "$ad/delegation.knobs"
+snap sel
+adopt --install-delegation >/dev/null 2>&1 && rc=0 || rc=$?
+[[ "$rc" -eq 2 ]] || fail "a selection key naming no target: want exit 2 from the arm, got $rc"
+same sel || fail "a refused selection wrote a target"
+parity >/dev/null 2>&1 && rc=0 || rc=$?
+[[ "$rc" -eq 2 ]] || fail "a selection key naming no target: want exit 2 from the gate, got $rc"
+cp "$ad/full.knobs" "$ad/delegation.knobs"
+printf 'DELEGATION_KIT_TARGET_CLAUSES[.tmp/adopt-smoke/agents/worker.md] = wait-in-turn,child-return\n' >> "$ad/delegation.knobs"
+adopt --install-delegation >/dev/null || fail "the selected run failed"
+held="$(grep -x '<!-- delegation-kit:[a-z-]*:begin -->' "$ad/agents/worker.md" | tr '\n' ' ')"
+[[ "$held" == '<!-- delegation-kit:wait-in-turn:begin --> <!-- delegation-kit:child-return:begin --> ' ]] ||
+    fail "the selected target holds other than its two blocks: $held"
+parity >/dev/null || fail "the parity gate reds on a selected install"
 # spec: gate-sdk/SPEC.md §The adopt-arm contract — --remove restores the pre-install bytes, and a second one is a quiet no-op
 adopt --install-delegation --remove >/dev/null || fail "the removal failed"
 same pre || fail "the removal did not restore the pre-install bytes"

@@ -2337,7 +2337,7 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-delegation-clauses",
         delegation_clauses::run,
         &[],
-        &["DELEGATION_KIT_CLAUSE_TARGETS", "GATE_SDK_TMP_DIR", "GATE_SDK_KIT_DIRS"],
+        &["DELEGATION_KIT_CLAUSE_TARGETS", "DELEGATION_KIT_TARGET_CLAUSES", "GATE_SDK_TMP_DIR", "GATE_SDK_KIT_DIRS"],
         "delegation-kit",
         &[],
     ),

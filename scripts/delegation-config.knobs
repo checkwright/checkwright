@@ -29,13 +29,19 @@ DELEGATION_KIT_TIER_MODEL[] = trivial=haiku,medium
 # spec: delegation-kit/SPEC.md §Layout and configuration — the turn-end wait set bound explicitly: this repo's sessions wait in-turn, so a turn end over a live producer refuses
 DELEGATION_KIT_STOP_WAIT = refuse
 
-# spec: delegation-kit/SPEC.md §install-delegation — the five definitions this repo dispatches through, each trimming what its role owes otherwise and the protocol pointer, and CLAUDE.md, which carries the pointer and trims every passage clause, since every dispatched session here loads its definition
+# spec: delegation-kit/SPEC.md §install-delegation — the five definitions this repo dispatches through and CLAUDE.md, each naming the clauses it takes: a definition the passages its role owes, CLAUDE.md the protocol pointer alone, since every dispatched session here loads its definition
 DELEGATION_KIT_CLAUSE_TARGETS[] = .claude/agents/stage-session.md
 DELEGATION_KIT_CLAUSE_TARGETS[] = .claude/agents/consult-session.md
 DELEGATION_KIT_CLAUSE_TARGETS[] = .claude/agents/hotfix-session.md
 DELEGATION_KIT_CLAUSE_TARGETS[] = .claude/agents/audit-sweep.md
 DELEGATION_KIT_CLAUSE_TARGETS[] = .claude/agents/edit-sweep.md
 DELEGATION_KIT_CLAUSE_TARGETS[] = CLAUDE.md
+DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/stage-session.md] = wait-in-turn,producer-record,durable-findings
+DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/consult-session.md] = wait-in-turn,producer-record,durable-findings,resume-journal
+DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/hotfix-session.md] = wait-in-turn,producer-record,durable-findings,resume-journal
+DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/audit-sweep.md] = wait-in-turn,producer-record,isolated-child,resume-journal,child-return
+DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/edit-sweep.md] = wait-in-turn,producer-record,durable-findings,resume-journal,child-return
+DELEGATION_KIT_TARGET_CLAUSES[CLAUDE.md] = protocol-pointer
 
 # spec: delegation-kit/SPEC.md §usage-verdict — sample the footprint per verdict into the gitignored measurement dir; --emit-usage-trend reports the evolution
 DELEGATION_KIT_USAGE_HISTORY = .metric/usage-history.log

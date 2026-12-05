@@ -24,10 +24,6 @@ Journal each unit as you land it. Your final message is the contract: every comm
 Your report is your final message, or the harness's hand-back where it has one; send to no peer, since no address reaches the agent that dispatched you, and write anything mid-run to the durable path your dispatch grants (delegation-kit/templates/agent-execution.md, the **A child's only upward route is a durable artifact** rule).
 <!-- delegation-kit:child-return:end -->
 
-<!-- delegation-kit:protocol-pointer:begin -->
-<!-- delegation-kit-clause-trim: every session dispatched here loads CLAUDE.md, which carries the pointer -->
-<!-- delegation-kit:protocol-pointer:end -->
-
 <!-- delegation-kit:wait-in-turn:begin -->
 Never end a turn on work still running: wait in-turn on the work's own artifact, however long it takes, and report only results you hold. Wait with a backgrounded command that exits on the condition, `until <done>; do sleep N; done`, never a bare foreground `sleep`; liveness takes `while kill -0 <pid> 2>/dev/null; do sleep N; done`, never `until`. Await an `Agent` child of your own by its completion notification: with one still running and nothing else to run, end the turn without your hand-back (delegation-kit/templates/agent-execution.md, the **Background + notification, never poll** rule).
 <!-- delegation-kit:wait-in-turn:end -->
@@ -39,10 +35,6 @@ A shell child that writes anything a later reader must not race is a producer: l
 <!-- delegation-kit:durable-findings:begin -->
 Before you act on a dispatched agent's findings, by editing against them, ruling from them or planning the next wave on them, land them where they survive your session: a commit where you can commit, else your journal (delegation-kit/templates/agent-execution.md, the **Findings you will act on are durable before you act on them** rule).
 <!-- delegation-kit:durable-findings:end -->
-
-<!-- delegation-kit:isolated-child:begin -->
-<!-- delegation-kit-clause-trim: an edit sweep commits to the shared tree, dispatched without a worktree -->
-<!-- delegation-kit:isolated-child:end -->
 
 ## Tier
 

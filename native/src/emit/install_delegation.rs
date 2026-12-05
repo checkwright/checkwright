@@ -7,11 +7,13 @@ pub const MEMBER: Member = Member {
     source: "templates/clauses.md",
     targets: "DELEGATION_KIT_CLAUSE_TARGETS",
     tokens: &["GATE_SDK_TMP_DIR"],
+    selection: Some("DELEGATION_KIT_TARGET_CLAUSES"),
 };
 
-// spec: gate-sdk/SPEC.md §The non-gate arm — the declared roster: the target knob, the token knob a
-// clause carries, and the locator the clause source is found through
-pub const KNOBS: &[&str] = &["DELEGATION_KIT_CLAUSE_TARGETS", "GATE_SDK_TMP_DIR", "GATE_SDK_KIT_DIRS"];
+// spec: gate-sdk/SPEC.md §The non-gate arm — the declared roster: the target knob, the selection
+// knob, the token knob a clause carries, and the locator the clause source is found through
+pub const KNOBS: &[&str] =
+    &["DELEGATION_KIT_CLAUSE_TARGETS", "DELEGATION_KIT_TARGET_CLAUSES", "GATE_SDK_TMP_DIR", "GATE_SDK_KIT_DIRS"];
 
 pub fn run(args: &[String]) -> i32 {
     MEMBER.run("install-delegation", args)
@@ -33,8 +35,9 @@ mod tests {
     }
 
     #[test]
-    fn the_declared_roster_names_the_target_knob_and_every_token() {
+    fn the_declared_roster_names_the_target_knob_the_selection_knob_and_every_token() {
         assert!(KNOBS.contains(&MEMBER.targets));
+        assert!(MEMBER.selection.is_some_and(|s| KNOBS.contains(&s)));
         assert!(MEMBER.tokens.iter().all(|t| KNOBS.contains(t)));
     }
 }
