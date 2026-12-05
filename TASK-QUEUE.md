@@ -1042,10 +1042,3 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 
 ## Done
 
-- hook-key-terminator-trim
-- configured-file-exit-sites
-- release-body-directory-exit
-- doctrine-adopter-rules
-- commit-msg-retired-names
-- slug-release-lookup-arm
-
