@@ -223,17 +223,21 @@ const OWN_SOURCE_NOTE: &str =
 // refusal, present and unreadable an input error, the shared required knob's split
 fn own_files(words: &[String]) -> Result<Vec<String>, Fault> {
     for f in words {
-        if !Path::new(f).is_file() {
-            return Err(Fault::refused(format!(
-                "check-tree-terms: {} names a pattern file that is missing: {}",
-                PATTERN_KNOB, f
-            )));
+        let unreadable = || {
+            Fault::input(format!("check-tree-terms: {} names a pattern file that is not readable: {}", PATTERN_KNOB, f))
+        };
+        match crate::exit::lookup(Path::new(f)) {
+            crate::exit::Lookup::Absent => {
+                return Err(Fault::refused(format!(
+                    "check-tree-terms: {} names a pattern file that is missing: {}",
+                    PATTERN_KNOB, f
+                )))
+            }
+            crate::exit::Lookup::Unreached(_) => return Err(unreadable()),
+            crate::exit::Lookup::File => {}
         }
         if std::fs::File::open(f).is_err() {
-            return Err(Fault::input(format!(
-                "check-tree-terms: {} names a pattern file that is not readable: {}",
-                PATTERN_KNOB, f
-            )));
+            return Err(unreadable());
         }
     }
     Ok(words.to_vec())
@@ -862,5 +866,27 @@ mod tests {
     fn a_nul_bearing_file_is_binary_and_a_text_one_is_not() {
         assert!(walk::binary(b"PNG\x00\x01"));
         assert!(!walk::binary(banned_home_path().as_bytes()));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_pattern_file_under_a_regular_file_is_refused_and_one_unreached_is_input() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("tree-terms-own-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("sealed")).expect("cannot make the scratch dir");
+        std::fs::write(dir.join("plain"), "x\n").expect("cannot write the scratch file");
+        std::fs::write(dir.join("sealed/patterns.list"), "x\n").expect("cannot write the scratch file");
+        let under = dir.join("plain/patterns.list").display().to_string();
+        assert_eq!(own_files(&[under]).unwrap_err().kind, crate::exit::Kind::Refused);
+        let sealed = dir.join("sealed");
+        std::fs::set_permissions(&sealed, std::fs::Permissions::from_mode(0o000)).expect("chmod");
+        let behind = sealed.join("patterns.list");
+        if std::fs::metadata(&behind).is_ok() {
+            eprintln!("SKIP: this account reads past a directory's permissions, so no file is unreached");
+        } else {
+            assert_eq!(own_files(&[behind.display().to_string()]).unwrap_err().kind, crate::exit::Kind::Input);
+        }
+        std::fs::set_permissions(&sealed, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

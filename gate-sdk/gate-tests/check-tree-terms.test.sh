@@ -333,10 +333,19 @@ expect term-retired-argument 2 'usage: --emit term-retired' "${out##*$'\n'}" "$o
 out="$( cd "$SANDBOX/outside" && gate_arm_run --emit-term-retired 2>&1 )"; rc=$?
 expect term-retired-outside 2 'not a git repository' "$rc" "$out"
 
-# --- --emit term-overlap's operand: no regular file there is refused at 2, and one
-# behind a directory it cannot search is an input error at 3.
+# --- --emit term-overlap's operand: no regular file there is refused at 2, one under a
+# regular file among them where the host reports not-a-directory, and one behind a
+# directory it cannot search is an input error at 3.
 out="$( cd "$SANDBOX/lex" && gate_arm_run --emit-term-overlap sub 2>&1 )"; rc=$?
 expect overlap-directory-operand 2 'no file at sub' "$rc" "$out"
+under_arm=run
+case "${OSTYPE:-}" in msys* | cygwin* | win32*) under_arm=skipped ;; esac
+if [[ "$under_arm" == run ]]; then
+    out="$( cd "$SANDBOX/lex" && gate_arm_run --emit-term-overlap own.lexicon/x.txt 2>&1 )"; rc=$?
+    expect overlap-operand-under-file 2 'no file at own.lexicon/x.txt' "$rc" "$out"
+else
+    echo "  SKIP [overlap-operand-under-file]: this host reports no not-a-directory lookup failure; the arm declares the skip."
+fi
 overlap_arm=skipped
 if [[ "$(id -u)" != 0 ]] && mkdir -p "$SANDBOX/locked" && : > "$SANDBOX/locked/x.txt" && chmod 000 "$SANDBOX/locked"; then
     overlap_arm=run
@@ -395,11 +404,12 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-tree-terms.test.sh: $fails case(s) failed"
     exit 1
 fi
-arms="a non-repository cwd, the env-knob resolution path through a missing required pattern file, an empty pattern set leaving the tree unchecked, a banned shape inside a tracked binary yielding a path-only record, a tracked dangling symlink skipped rather than scanned, a malformed rule id, a pattern file and a deny-term list naming a reserved lexicon id, an attribute line before any rule and an unknown attribute key each refused without printing it, three path-prune values that cannot name a directory each refused naming the knob, a tree the prune empties reading not applicable, a deny-term list that is no regular file, the tree scan's own pattern knob (a retired word red under its id, the shared pair displaced and exempt, a missing file refused, the deny terms beside it, a positional list outranking it and the shared file then not exempt, and the clean line naming it only under it), the lexicons (an own retired name red and a tool's not, a name joined by _ clean, the lexicons self-exempt, a collision red at both lines with each class's own help line, two contexts, agreeing rows and two tools disagreeing clean, a malformed row, a missing, an untracked and a linked lexicon refused, an unreadable one an input error, the clean line naming them only while one is in force, an exempt path clean of retired names while a deny term still reds it, and a rooted exempt value refused), --emit term-retired (a row, the same rows below the root, none for an exempt path or with no own lexicon, a name holding a colon printed whole, and a missing lexicon, a deny-term list naming a reserved id (beside the gate refusing it), an argument and a non-repository cwd refused), --emit term-overlap's operand (a directory refused, one behind an unsearchable directory an input error), and the bad pair's record order"
+arms="a non-repository cwd, the env-knob resolution path through a missing required pattern file, an empty pattern set leaving the tree unchecked, a banned shape inside a tracked binary yielding a path-only record, a tracked dangling symlink skipped rather than scanned, a malformed rule id, a pattern file and a deny-term list naming a reserved lexicon id, an attribute line before any rule and an unknown attribute key each refused without printing it, three path-prune values that cannot name a directory each refused naming the knob, a tree the prune empties reading not applicable, a deny-term list that is no regular file, the tree scan's own pattern knob (a retired word red under its id, the shared pair displaced and exempt, a missing file refused, the deny terms beside it, a positional list outranking it and the shared file then not exempt, and the clean line naming it only under it), the lexicons (an own retired name red and a tool's not, a name joined by _ clean, the lexicons self-exempt, a collision red at both lines with each class's own help line, two contexts, agreeing rows and two tools disagreeing clean, a malformed row, a missing, an untracked and a linked lexicon refused, an unreadable one an input error, the clean line naming them only while one is in force, an exempt path clean of retired names while a deny term still reds it, and a rooted exempt value refused), --emit term-retired (a row, the same rows below the root, none for an exempt path or with no own lexicon, a name holding a colon printed whole, and a missing lexicon, a deny-term list naming a reserved id (beside the gate refusing it), an argument and a non-repository cwd refused), --emit term-overlap's operand (a directory and one under a regular file refused, one behind an unsearchable directory an input error), and the bad pair's record order"
 skips=()
 [[ "$link_arm" == run ]] || skips+=("the dangling-symlink arm, this host refusing ln -s")
 [[ "$lexlink_arm" == run ]] || skips+=("the linked-lexicon arm, this host refusing ln -s")
 [[ "$overlap_arm" == run ]] || skips+=("the unsearchable-operand arm, this account reading past a directory's permissions")
+[[ "$under_arm" == run ]] || skips+=("the operand-under-a-file arm, this host reporting no not-a-directory lookup failure")
 if [[ ${#skips[@]} -eq 0 ]]; then
     echo "check-tree-terms.test.sh: clean (the arms a case dir cannot reach or may not ship: $arms)"
 else

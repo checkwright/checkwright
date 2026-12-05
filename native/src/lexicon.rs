@@ -189,7 +189,7 @@ fn link_refused(knob: &str, named: &str) -> Fault {
 fn read_one(knob: &str, named: &str, top: &str) -> Result<Lexicon, Fault> {
     let path = walk::abs_against(top, named);
     match std::fs::symlink_metadata(&path) {
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+        Err(e) if crate::exit::names_nothing(&e) => {
             return Err(Fault::refused(format!("{} names a lexicon that is missing: {}", knob, named)));
         }
         Err(e) => return Err(Fault::input(format!("{} names a lexicon that is not readable: {}: {}", knob, named, e))),
@@ -395,5 +395,18 @@ mod tests {
     fn retired_names_are_the_own_lexicons_each_once() {
         let own = vec![lex("a", "t\tc\tm\tOld\tolder\n"), lex("b", "u\tc\tm\told\n")];
         assert_eq!(retired_names(&own), vec!["Old", "older"]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_lexicon_named_under_a_regular_file_is_refused_as_missing() {
+        let dir = std::env::temp_dir().join(format!("lexicon-under-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("cannot make the scratch dir");
+        std::fs::write(dir.join("plain"), "x\n").expect("cannot write the scratch file");
+        let top = dir.display().to_string();
+        let refused = read_one(OWN_KNOB, "plain/lex.list", &top).unwrap_err();
+        assert_eq!(refused.kind, crate::exit::Kind::Refused);
+        assert!(refused.message.contains("a lexicon that is missing"), "{}", refused.message);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

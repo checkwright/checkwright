@@ -48,18 +48,6 @@ The Spec Kit community catalog lists the extension at v0.67.0, its `download_url
 
 **Cost while deferred:** a catalog adopter runs a binary missing every fix since v0.67.0, two releases today. Surfaced 2026-12-05 at scope by reading the catalog's merged entry, listed 2026-12-04. Owner lookup: `catalog`, `download_url` in this file and the disposed-findings record, [companion-toolkit-profile](#companion-toolkit-profile) alone, which owns the submission and not its upkeep; owner companion/SPEC.md.
 
-### read-configured-lookup-split
-
-[spec: gate-sdk/SPEC-configured-lookup-split.md]
-
-`exit::read_configured` and `Fault::reading` test `Path::is_file`, which reads a metadata error (an unsearchable parent directory, a link loop) as not-a-file, so a required configured file behind one is refused at 2 rather than read as input at 3. gate-sdk/SPEC.md §Output contract states the lookup-failure arm for an optional file alone ("a lookup that fails other than as not-found" is input) and leaves the required split's reading of it unsaid; `--emit term-overlap`'s operand read split it this iteration, an unsearchable parent at 3.
-
-**Joined by the opposite direction:** `--emit term-overlap`'s `read_operand` reads a lookup failing as not-a-directory, an operand under a regular file, as input at 3, where the required split refuses no regular file at 2. Surfaced 2026-12-05 by lexicon-hardening-pass' close (second-vendor review) as a gap bullet; re-verified at the next scope by reading `native/src/emit/term_overlap.rs`.
-
-**Deliverable:** a ruling sentence in §Output contract for the required split's failed lookup, which errors read as absent and which as input, then both helpers and `read_operand` matched on `std::fs::metadata` with a unit test behind an unsearchable directory, skipped where the account reads past permissions, and one under a regular file.
-
-**Cost while deferred:** a wrong exit class on an unreadable required configured file at every `read_configured` and `Fault::reading` site; no reader in or out of the tree is known to branch 2 against 3, the ground [exit-status-funnel-typing](#exit-status-funnel-typing) was iceboxed on. About a fifth of a build session, inferred. Filed 2026-12-05 by lexicon-hardening-pass' close from its build's inbox bullet; re-verified by reading `native/src/exit.rs`, both helpers branching on `is_file()`. Not fixed at the drain: the required arm's reading is a spec decision, and the change moves exit classes crate-wide after this iteration's validate. Owner lookup: `read_configured`, `unsearchable`, `metadata error` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Output contract.
-
 ## Technical Debt
 
 ### liveness-reader-deadline
@@ -1077,4 +1065,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 ## Done
 
 - term-retired-id-reservation
+- read-configured-lookup-split
 

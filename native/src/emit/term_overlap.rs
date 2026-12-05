@@ -72,16 +72,14 @@ fn render(own: &[Lexicon], tool: &[Lexicon], files: &[(String, String)]) -> Stri
     rows.iter().map(|r| format!("{}\n", r)).collect()
 }
 
-// spec: gate-sdk/SPEC.md §The lexicon — no regular file at the operand, a directory or a dangling
-// link included, is exit 2 (§Output contract); a lookup failing other than as not-found, and a file
-// there that cannot be read, exit 3
+// spec: gate-sdk/SPEC.md §The lexicon — an operand is a required file, split by its lookup
+// (§Output contract)
 fn read_operand(f: &str) -> Result<(String, String), Fault> {
     let unread = |e: std::io::Error| Fault::input(format!("cannot read {}: {}", f, e));
-    match std::fs::metadata(f) {
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(Fault::refused(format!("no file at {}", f))),
-        Err(e) => return Err(unread(e)),
-        Ok(m) if !m.is_file() => return Err(Fault::refused(format!("no file at {}", f))),
-        Ok(_) => {}
+    match crate::exit::lookup(std::path::Path::new(f)) {
+        crate::exit::Lookup::Absent => return Err(Fault::refused(format!("no file at {}", f))),
+        crate::exit::Lookup::Unreached(e) => return Err(unread(e)),
+        crate::exit::Lookup::File => {}
     }
     let bytes = std::fs::read(f).map_err(unread)?;
     Ok((f.to_string(), String::from_utf8_lossy(&bytes).into_owned()))
@@ -144,5 +142,16 @@ mod tests {
             render(&own, &tool, &[]),
             "gate\tbilling: A payment step.\tcheckwright: A check.\nlane\tci: A job.\tci: A queue.\n"
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn an_operand_under_a_regular_file_is_refused() {
+        let dir = std::env::temp_dir().join(format!("term-overlap-under-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("cannot make the scratch dir");
+        std::fs::write(dir.join("plain"), "x\n").expect("cannot write the scratch file");
+        let under = dir.join("plain/a.md").display().to_string();
+        assert_eq!(read_operand(&under).unwrap_err().kind, crate::exit::Kind::Refused);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

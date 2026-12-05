@@ -99,20 +99,62 @@ impl Fault {
         self
     }
 
-    // spec: gate-sdk/SPEC.md §Output contract — a configured file's read error splits on whether a
-    // regular file stands at the path
+    // spec: gate-sdk/SPEC.md §Output contract — a configured file's read error splits on the
+    // required file's lookup
     pub fn reading(path: impl AsRef<Path>, message: impl Into<String>) -> Self {
-        Fault::of(if path.as_ref().is_file() { Kind::Input } else { Kind::Refused }, message)
+        Fault::of(if matches!(lookup(path.as_ref()), Lookup::Absent) { Kind::Refused } else { Kind::Input }, message)
     }
 }
 
-// spec: gate-sdk/SPEC.md §Output contract — a configured file read whole: absent refused, unreadable input
+// spec: gate-sdk/SPEC.md §Output contract — a required configured file's lookup: `Unreached`
+// carries the failure that left a file there unreached
+#[derive(Debug)]
+pub enum Lookup {
+    Absent,
+    Unreached(std::io::Error),
+    File,
+}
+
+// spec: gate-sdk/SPEC.md §Output contract — a lookup failure saying the path names nothing:
+// not-found, or not-a-directory, a path under a regular file
+pub fn names_nothing(e: &std::io::Error) -> bool {
+    e.kind() == std::io::ErrorKind::NotFound || not_a_directory(e)
+}
+
+// spec: gate-sdk/SPEC.md §Output contract — `ErrorKind::NotADirectory` postdates the crate's
+// rust-version, so the raw error is read
+fn not_a_directory(e: &std::io::Error) -> bool {
+    #[cfg(unix)]
+    {
+        e.raw_os_error() == Some(libc::ENOTDIR)
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = e;
+        false
+    }
+}
+
+// spec: gate-sdk/SPEC.md §Output contract — the required split's one lookup
+pub fn lookup(path: &Path) -> Lookup {
+    match std::fs::metadata(path) {
+        Err(e) if names_nothing(&e) => Lookup::Absent,
+        Err(e) => Lookup::Unreached(e),
+        Ok(m) if !m.is_file() => Lookup::Absent,
+        Ok(_) => Lookup::File,
+    }
+}
+
+// spec: gate-sdk/SPEC.md §Output contract — a configured file read whole: absent refused, unreached
+// or unreadable input
 pub fn read_configured(path: impl AsRef<Path>, what: &str) -> Result<String, Fault> {
     let p = path.as_ref();
-    if !p.is_file() {
-        return Err(Fault::refused(format!("no {} at {}", what, p.display())));
+    let unread = |e: std::io::Error| Fault::input(format!("cannot read the {} {}: {}", what, p.display(), e));
+    match lookup(p) {
+        Lookup::Absent => Err(Fault::refused(format!("no {} at {}", what, p.display()))),
+        Lookup::Unreached(e) => Err(unread(e)),
+        Lookup::File => std::fs::read_to_string(p).map_err(unread),
     }
-    std::fs::read_to_string(p).map_err(|e| Fault::input(format!("cannot read the {} {}: {}", what, p.display(), e)))
 }
 
 // spec: gate-sdk/SPEC.md §Output contract — an optional configured file: nothing at the path
@@ -178,6 +220,30 @@ mod tests {
         assert_eq!(read_configured(&bad, "list").unwrap_err().kind, Kind::Input);
         assert_eq!(Fault::reading(dir.join("gone.txt"), "m").kind, Kind::Refused);
         assert_eq!(Fault::reading(&bad, "m").kind, Kind::Input);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_required_file_under_a_regular_file_is_absent_and_one_unreached_is_input() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("exit-lookup-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("sealed")).expect("cannot make the scratch dir");
+        std::fs::write(dir.join("plain"), "x\n").expect("cannot write the scratch file");
+        std::fs::write(dir.join("sealed/list"), "x\n").expect("cannot write the scratch file");
+        let under = dir.join("plain/list");
+        assert_eq!(read_configured(&under, "list").unwrap_err().kind, Kind::Refused);
+        assert_eq!(Fault::reading(&under, "m").kind, Kind::Refused);
+        let sealed = dir.join("sealed");
+        std::fs::set_permissions(&sealed, std::fs::Permissions::from_mode(0o000)).expect("chmod");
+        let behind = sealed.join("list");
+        if std::fs::metadata(&behind).is_ok() {
+            eprintln!("SKIP: this account reads past a directory's permissions, so no file is unreached");
+        } else {
+            assert_eq!(read_configured(&behind, "list").unwrap_err().kind, Kind::Input);
+            assert_eq!(Fault::reading(&behind, "m").kind, Kind::Input);
+        }
+        std::fs::set_permissions(&sealed, std::fs::Permissions::from_mode(0o755)).expect("chmod");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
