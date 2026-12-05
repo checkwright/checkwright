@@ -5,3 +5,4 @@
 ---
 
 adopter-doctrine-pass scope aad67e6a 2026-12-05 5fb95701c
+adopter-doctrine-pass spec af1f262f 2026-12-05 314bba55a
