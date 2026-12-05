@@ -1040,12 +1040,3 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 
 ## Done
 
-- term-retired-id-reservation
-- read-configured-lookup-split
-- lexicon-linked-parent-read
-- binary-help-coverage
-- hook-no-install-clone-carrier
-- liveness-reader-deadline
-- catalog-entry-version-refresh
-- companion-toolkit-profile
-
