@@ -1375,7 +1375,7 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-roadmap-fresh",
         roadmap_fresh::run,
         &[],
-        // spec: queue-kit/SPEC.md §check-roadmap-fresh — the consumer's lane vocabulary is knobs;
+        // spec: queue-kit/SPEC.md §check-roadmap-fresh — the consumer's horizons and tracks are knobs;
         // the crate ships the <horizon>/<track> grammar and not one configured value.
         // The section trio comes with the shared adapter, which scopes its scan to live entries.
         &[
@@ -2841,6 +2841,8 @@ pub const REGISTRY: &[GateEntry] = &[
             "GATE_SDK_MSG_PATTERN_FILES_LOCAL",
             "GATE_SDK_TREE_TERMS_PATTERN_FILES",
             "GATE_SDK_DENY_TERMS",
+            "GATE_SDK_LEXICONS",
+            "GATE_SDK_TOOL_LEXICONS",
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
             "GATE_SDK_TREE_TERMS_PRUNE_PATHS",

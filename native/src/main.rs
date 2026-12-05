@@ -47,6 +47,7 @@ mod json;
 mod knobenv;
 mod knobfile;
 mod knobs;
+mod lexicon;
 mod listing;
 mod literals;
 mod marker;

@@ -195,6 +195,56 @@ if [[ "${out##*$'\n'}" -ne 0 ]] || grep -qF 'patterns from GATE_SDK_TREE_TERMS_P
     echo "  FAIL [shared-clean-line]: without the knob the clean line must not name it -- $out"; fails=$((fails + 1))
 fi
 
+# --- the lexicons (gate-sdk/SPEC.md §The lexicon): an own lexicon's retired names
+# red, a tool's never do, a collision reds at both defining lines, and a lexicon is
+# read only where the index holds it. Each lexicon a case names is added first.
+mkdir -p "$SANDBOX/lex"
+git -C "$SANDBOX/lex" init -q
+printf '# nothing banned\n' > "$SANDBOX/lex/empty.list"
+printf 'cargo\tshipping\tThe goods.\tparcel\n' > "$SANDBOX/lex/own.lexicon"
+printf 'cargo\tshipping\tThe goods.\n' > "$SANDBOX/lex/own2.lexicon"
+printf 'crate\tkit\tA box.\tbin\n' > "$SANDBOX/lex/tool.lexicon"
+printf 'cargo\tshipping\tA box of goods.\n' > "$SANDBOX/lex/differ.lexicon"
+printf 'cargo\tbilling\tA charge line.\n' > "$SANDBOX/lex/twoctx.lexicon"
+printf 'cargo\tshipping\tThe   goods.\n' > "$SANDBOX/lex/agree.lexicon"
+printf 'crate\tkit\tA crate.\n' > "$SANDBOX/lex/tool2.lexicon"
+printf 'cargo\tShipping\tThe goods.\n' > "$SANDBOX/lex/bad.lexicon"
+printf 'cargo\tshipping\tThe goods.\n' > "$SANDBOX/lex/loose.lexicon"
+printf 'cargo\tshipping\tThe goods.\n' > "$SANDBOX/lex/gone.lexicon"
+printf 'ship the parcel\n' > "$SANDBOX/lex/retired.txt"
+printf 'a bin of things\n' > "$SANDBOX/lex/tool-retired.txt"
+git -C "$SANDBOX/lex" add empty.list own.lexicon own2.lexicon tool.lexicon differ.lexicon twoctx.lexicon \
+    agree.lexicon tool2.lexicon bad.lexicon gone.lexicon retired.txt tool-retired.txt
+rm "$SANDBOX/lex/gone.lexicon" && mkdir "$SANDBOX/lex/gone.lexicon"
+lexrun() {  # $1 = own lexicons, $2 = tool lexicons; the tip scan in the lex repo, rc last
+    local out rc
+    out="$( cd "$SANDBOX/lex" && gate_env GATE_SDK_MSG_PATTERN_FILES=empty.list GATE_SDK_LEXICONS="$1" \
+        GATE_SDK_TOOL_LEXICONS="$2" && gate_run check-tree-terms "$CHECKS" . 2>&1 )"; rc=$?
+    printf '%s\n%s\n' "$out" "$rc"
+}
+out="$(lexrun own.lexicon tool.lexicon)"
+expect lexicon-retired 1 'retired.txt:1: [TERM-RETIRED]' "${out##*$'\n'}" "$out"
+if grep -qE '^(tool-retired\.txt|own\.lexicon|tool\.lexicon)' <<<"$out"; then
+    echo "  FAIL [lexicon-retired]: a tool's retired name was matched, or a lexicon was scanned -- $out"; fails=$((fails + 1))
+fi
+out="$(lexrun own2.lexicon differ.lexicon)"
+expect lexicon-collision-own 1 'own2.lexicon:1: [TERM-COLLISION]' "${out##*$'\n'}" "$out"
+expect lexicon-collision-other 1 'differ.lexicon:1: [TERM-COLLISION]' "${out##*$'\n'}" "$out"
+out="$(lexrun own2.lexicon 'twoctx.lexicon agree.lexicon tool.lexicon tool2.lexicon')"
+expect lexicon-no-collision 0 '; 5 lexicon(s) read)' "${out##*$'\n'}" "$out"
+out="$(lexrun '' '')"
+if [[ "${out##*$'\n'}" -ne 0 ]] || grep -qF 'lexicon(s) read' <<<"$out"; then
+    echo "  FAIL [lexicon-clean-line]: with no lexicon the clean line must not name one -- $out"; fails=$((fails + 1))
+fi
+out="$(lexrun bad.lexicon '')"
+expect lexicon-malformed 2 'bad.lexicon:1: the context' "${out##*$'\n'}" "$out"
+out="$(lexrun '' absent.lexicon)"
+expect lexicon-missing 2 'names a lexicon that is missing: absent.lexicon' "${out##*$'\n'}" "$out"
+out="$(lexrun loose.lexicon '')"
+expect lexicon-untracked 2 'not in the index: loose.lexicon' "${out##*$'\n'}" "$out"
+out="$(lexrun gone.lexicon '')"
+expect lexicon-unreadable 3 'not readable: gone.lexicon' "${out##*$'\n'}" "$out"
+
 # --- multi-record order over the tracked bad/ case: path order, then line order,
 # then id order, one record per matching *line* per distinct id however many
 # patterns or terms hit it, and no dedup of two identical lines. Read off the
@@ -228,8 +278,8 @@ if [[ "$fails" -gt 0 ]]; then
     exit 1
 fi
 if [[ "$link_arm" == run ]]; then
-    echo "check-tree-terms.test.sh: clean (the arms a case dir cannot reach or may not ship: a non-repository cwd, the env-knob resolution path through a missing required pattern file, an empty pattern set leaving the tree unchecked, a banned shape inside a tracked binary yielding a path-only record, a tracked dangling symlink skipped rather than scanned, a malformed rule id, an attribute line before any rule and an unknown attribute key each refused without printing it, three path-prune values that cannot name a directory each refused naming the knob, a tree the prune empties reading not applicable, a deny-term list that is no regular file, the tree scan's own pattern knob (a retired word red under its id, the shared pair displaced and exempt, a missing file refused, the deny terms beside it, a positional list outranking it and the shared file then not exempt, and the clean line naming it only under it), and the bad pair's record order — 29 assertions over 20 cases)"
+    echo "check-tree-terms.test.sh: clean (the arms a case dir cannot reach or may not ship: a non-repository cwd, the env-knob resolution path through a missing required pattern file, an empty pattern set leaving the tree unchecked, a banned shape inside a tracked binary yielding a path-only record, a tracked dangling symlink skipped rather than scanned, a malformed rule id, an attribute line before any rule and an unknown attribute key each refused without printing it, three path-prune values that cannot name a directory each refused naming the knob, a tree the prune empties reading not applicable, a deny-term list that is no regular file, the tree scan's own pattern knob (a retired word red under its id, the shared pair displaced and exempt, a missing file refused, the deny terms beside it, a positional list outranking it and the shared file then not exempt, and the clean line naming it only under it), the lexicons (an own retired name red and a tool's not, the lexicons self-exempt, a collision red at both lines, two contexts, agreeing rows and two tools disagreeing clean, a malformed row, a missing and an untracked lexicon refused, an unreadable one an input error, and the clean line naming them only while one is in force), and the bad pair's record order — 39 assertions over 28 cases)"
 else
-    echo "check-tree-terms.test.sh: clean (the arms a case dir cannot reach: a non-repository cwd, the env-knob resolution path through a missing required pattern file, an empty pattern set leaving the tree unchecked, a banned shape inside a tracked binary yielding a path-only record, a malformed rule id, an attribute line before any rule and an unknown attribute key each refused without printing it, three path-prune values that cannot name a directory each refused naming the knob, a tree the prune empties reading not applicable, a deny-term list that is no regular file, the tree scan's own pattern knob (a retired word red under its id, the shared pair displaced and exempt, a missing file refused, the deny terms beside it, a positional list outranking it and the shared file then not exempt, and the clean line naming it only under it), and the bad pair's record order — 27 assertions over 19 cases; the dangling-symlink arm declared a skip above, this host refusing ln -s)"
+    echo "check-tree-terms.test.sh: clean (the arms a case dir cannot reach: a non-repository cwd, the env-knob resolution path through a missing required pattern file, an empty pattern set leaving the tree unchecked, a banned shape inside a tracked binary yielding a path-only record, a malformed rule id, an attribute line before any rule and an unknown attribute key each refused without printing it, three path-prune values that cannot name a directory each refused naming the knob, a tree the prune empties reading not applicable, a deny-term list that is no regular file, the tree scan's own pattern knob (a retired word red under its id, the shared pair displaced and exempt, a missing file refused, the deny terms beside it, a positional list outranking it and the shared file then not exempt, and the clean line naming it only under it), the lexicons (an own retired name red and a tool's not, the lexicons self-exempt, a collision red at both lines, two contexts, agreeing rows and two tools disagreeing clean, a malformed row, a missing and an untracked lexicon refused, an unreadable one an input error, and the clean line naming them only while one is in force), and the bad pair's record order — 37 assertions over 27 cases; the dangling-symlink arm declared a skip above, this host refusing ln -s)"
 fi
 exit 0

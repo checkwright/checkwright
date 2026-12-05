@@ -1,0 +1,14 @@
+# The kits' own lexicon (gate-sdk/SPEC.md §The lexicon): kit data, read by a consumer as a tool
+# lexicon through GATE_SDK_TOOL_LEXICONS and never edited there.
+# Rows: <term> TAB <context> TAB <meaning> [TAB <retired name>]...
+kit	checkwright	A vendored directory holding a checks/ or a smoke/ beside gate-sdk, one installable unit of the methodology (gate-sdk/SPEC.md §Layout and configuration).
+gate	checkwright	A small program that checks one invariant across one or more governed surfaces and blocks the commit when they disagree (gate-sdk/SPEC.md, its opening).
+knob	checkwright	A named configuration value, spelled <KIT>_<KNOB>, read from the environment or a knob file with the repository's layout as its default (gate-sdk/SPEC.md §Layout and configuration).
+overlay	checkwright	The gitignored local knob file read over the tracked one, for values that must not be tracked (gate-sdk/SPEC.md §The knob file).
+stage	checkwright	One step of an iteration's state machine, scope, spec, align, build, validate or close, each run by one session invoking its skill (lifecycle-kit/SPEC.md §The state machine).
+verdict	checkwright	A gate's judgment of one run: one clean line on success, else one line per finding and a help line, with its exit code (gate-sdk/SPEC.md §Output contract).
+scope	checkwright	The iteration's first stage, which selects the unit set the iteration delivers (lifecycle-kit/SPEC.md §The state machine).
+lane	checkwright	A family of cases one runner drives against one subject beside its run's other lanes (guard-kit/SPEC.md §Testing).
+horizon	checkwright	A roadmap tag's first label, [roadmap: <horizon>/<track>], its values named by QUEUE_KIT_HORIZONS (queue-kit/SPEC.md §The tag algebra).
+track	checkwright	A roadmap tag's second label, [roadmap: <horizon>/<track>], its values named by QUEUE_KIT_TRACKS (queue-kit/SPEC.md §The tag algebra).
+port	checkwright	Moving a gate onto the binary substrate, a Rust module with its descriptor and fixture pair (gate-sdk/SPEC.md §Porting a gate to the binary substrate).	port track	port-track

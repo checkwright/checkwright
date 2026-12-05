@@ -90,6 +90,7 @@ pub mod stage_rules;
 pub mod statistics;
 pub mod support_table;
 pub mod task_economics;
+pub mod term_overlap;
 pub mod test_scope_plan;
 pub mod test_shard_plan;
 pub mod test_stack_plan;
@@ -553,6 +554,11 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         Arm::Emit(md_section::emit, Grammar::Parsed(md_section::USAGE)),
         md_section::KNOBS,
     ),
+    (
+        "--emit-term-overlap",
+        Arm::Emit(term_overlap::emit, Grammar::Parsed(term_overlap::USAGE)),
+        term_overlap::KNOBS,
+    ),
     // spec: gate-sdk/SPEC.md §check-pipefail-readers — the gate's remedy, its corpus the gate's
     (
         "--emit-pipefail-fix",
@@ -581,7 +587,7 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         pub_index::KNOBS,
     ),
     // spec: gate-sdk/SPEC.md §port-blockers — the port oracle: three arms over two corpora, whose
-    // `--tree` owed count is the port track's completion predicate. A table member rather than a
+    // `--tree` owed count is the port's completion predicate. A table member rather than a
     // hardcoded flag because it reads five structural knobs and an arbitrary sixth.
     (
         "--emit-port-blockers",

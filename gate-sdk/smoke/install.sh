@@ -429,5 +429,24 @@ gs_arm --remove >/dev/null || gs_fail "the removal failed"
 cmp -s "$gs/AGENTS.md" "$gs/AGENTS.md.pre" || gs_fail "the removal did not restore the pre-install bytes"
 rm -rf "$gs" "$gs_out"
 
+# spec: gate-sdk/SPEC.md §The lexicon — a consumer reads the vendored kits' lexicon as a tool lexicon beside its own: the overlap emitter names the term both define, and the tree scan stays clean, a tool row in another context being no collision
+lx="$PWD/.tmp/lexicon-smoke"
+rm -rf "$lx"; mkdir -p "$lx/gate-sdk/templates"
+lx_fail() { echo "smoke(lexicon): $1" >&2; rm -rf "$lx"; exit 1; }
+git -C "$lx" init -q
+cp "$SDK/templates/lexicon.list" "$lx/gate-sdk/templates/lexicon.list"
+printf 'gate\tfencing\tA hinged barrier in a fence.\twicket\n' > "$lx/own.lexicon.list"
+printf '# nothing banned\n' > "$lx/empty.list"
+git -C "$lx" add gate-sdk/templates/lexicon.list own.lexicon.list empty.list
+lx_bin="$( source "$SDK/lib/gate.sh" >/dev/null 2>&1; b="$(gate_native_bin)"; gate_path_rooted "$b" || b="$PWD/$b"; printf '%s\n' "$b" )"
+lx_run() ( cd "$lx" && GATE_SDK_MSG_PATTERN_FILES=empty.list GATE_SDK_LEXICONS=own.lexicon.list \
+    GATE_SDK_TOOL_LEXICONS=gate-sdk/templates/lexicon.list "$lx_bin" "$@" 2>&1 )
+out="$(lx_run --emit-term-overlap)" || lx_fail "the overlap emitter failed: $out"
+grep -q "^gate	fencing: A hinged barrier in a fence\.	checkwright: " <<<"$out" || lx_fail "the shared term was not named: $out"
+[ "$(grep -c . <<<"$out")" -eq 1 ] || lx_fail "the overlap named more than the shared term: $out"
+out="$(lx_run check-tree-terms)" || lx_fail "the tree scan reds over the two lexicons: $out"
+grep -qF '; 2 lexicon(s) read' <<<"$out" || lx_fail "the clean line did not name the lexicons: $out"
+rm -rf "$lx"
+
 # spec: gate-sdk/SPEC.md §Consumer smoke — the leg's last act: its graph artifact describes every vendored kit root, the tree the battery reads, so it is regenerated outside this leg's narrowing once the narrowed hook exercise above is done
 env -u GATE_SDK_KIT_DIRS bash "$SDK/bin/run-gates.sh" --emit graph > scripts/CHECK-GRAPH.html

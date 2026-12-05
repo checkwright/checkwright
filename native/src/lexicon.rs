@@ -1,0 +1,327 @@
+// spec: gate-sdk/SPEC.md §The lexicon — the one reader of a lexicon: the grammar, the comparison
+// rules and the refusals; each reader owns its use
+use crate::exit::Fault;
+use crate::walk;
+use std::collections::BTreeSet;
+
+pub const OWN_KNOB: &str = "GATE_SDK_LEXICONS";
+pub const TOOL_KNOB: &str = "GATE_SDK_TOOL_LEXICONS";
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Row {
+    pub line: usize,
+    pub term: String,
+    pub context: String,
+    pub meaning: String,
+    pub retired: Vec<String>,
+}
+
+impl Row {
+    pub fn key(&self) -> String {
+        fold(&self.term)
+    }
+
+    pub fn same_meaning(&self, other: &Row) -> bool {
+        collapse(&self.meaning) == collapse(&other.meaning)
+    }
+}
+
+// spec: gate-sdk/SPEC.md §The lexicon — `named` is the knob's spelling, which every record prints
+#[derive(Clone, Debug)]
+pub struct Lexicon {
+    pub named: String,
+    pub path: String,
+    pub rows: Vec<Row>,
+}
+
+pub fn collapse(s: &str) -> String {
+    s.split([' ', '\t']).filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ")
+}
+
+// spec: gate-sdk/SPEC.md §The lexicon — how two terms, or a term and a retired name, compare
+pub fn fold(s: &str) -> String {
+    collapse(s).to_ascii_lowercase()
+}
+
+// spec: gate-sdk/SPEC.md §The lexicon — a name occurs in a line as a deny term does, each run of
+// blanks in the line read as one space
+pub fn mentions(line: &str, name: &str) -> bool {
+    crate::gates::tree_terms::word_hit(collapse(line).as_bytes(), name.as_bytes())
+}
+
+fn context_ok(c: &str) -> bool {
+    let head = |x: &u8| x.is_ascii_lowercase() || x.is_ascii_digit();
+    let b = c.as_bytes();
+    b.first().is_some_and(head) && b.iter().all(|x| head(x) || *x == b'-')
+}
+
+// spec: gate-sdk/SPEC.md §The lexicon — a malformed row is named by its field and never by its text
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Why {
+    Fields,
+    Empty(usize),
+    Context,
+    Repeat,
+    RetiredIsTerm(usize),
+    NotUtf8,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Bad {
+    pub line: usize,
+    pub why: Why,
+}
+
+fn field_name(i: usize) -> String {
+    match i {
+        0 => "the term".to_string(),
+        1 => "the context".to_string(),
+        2 => "the meaning".to_string(),
+        n => format!("retired name {}", n - 2),
+    }
+}
+
+pub fn described(file: &str, bad: Bad) -> String {
+    let what = match bad.why {
+        Why::Fields => "the row has fewer than three tab-separated fields".to_string(),
+        Why::Empty(i) => format!("{} is empty", field_name(i)),
+        Why::Context => "the context is off its grammar, [a-z0-9][a-z0-9-]*".to_string(),
+        Why::Repeat => "the term is a second row for one term and context".to_string(),
+        Why::RetiredIsTerm(i) => format!("{} is a term this file defines in the same context", field_name(i)),
+        Why::NotUtf8 => "the line is not UTF-8".to_string(),
+    };
+    format!("{}:{}: {} (gate-sdk/SPEC.md §The lexicon)", file, bad.line, what)
+}
+
+fn blank(c: char) -> bool {
+    c == ' ' || c == '\t' || c == '\r'
+}
+
+pub fn parse(text: &str) -> Result<Vec<Row>, Bad> {
+    let mut rows: Vec<Row> = Vec::new();
+    let mut seen: BTreeSet<(String, String)> = BTreeSet::new();
+    for (i, line) in crate::fresh::file_lines(text).into_iter().enumerate() {
+        let bad = |why| Bad { line: i + 1, why };
+        let body = line.trim_matches(blank);
+        if body.is_empty() || body.starts_with('#') {
+            continue;
+        }
+        let fields: Vec<&str> =
+            line.trim_end_matches('\r').split('\t').map(|f| f.trim_matches(|c| c == ' ' || c == '\r')).collect();
+        if fields.len() < 3 {
+            return Err(bad(Why::Fields));
+        }
+        if let Some(at) = fields.iter().position(|f| f.is_empty()) {
+            return Err(bad(Why::Empty(at)));
+        }
+        if !context_ok(fields[1]) {
+            return Err(bad(Why::Context));
+        }
+        let row = Row {
+            line: i + 1,
+            term: collapse(fields[0]),
+            context: fields[1].to_string(),
+            meaning: fields[2].to_string(),
+            retired: fields[3..].iter().map(|r| collapse(r)).collect(),
+        };
+        if !seen.insert((row.key(), row.context.clone())) {
+            return Err(bad(Why::Repeat));
+        }
+        rows.push(row);
+    }
+    for row in &rows {
+        if let Some(n) = row.retired.iter().position(|r| seen.contains(&(fold(r), row.context.clone()))) {
+            return Err(Bad { line: row.line, why: Why::RetiredIsTerm(n + 3) });
+        }
+    }
+    Ok(rows)
+}
+
+// spec: gate-sdk/SPEC.md §The lexicon — a file that is not UTF-8 is malformed at the line holding
+// its first invalid byte
+fn decode(bytes: &[u8]) -> Result<&str, Bad> {
+    std::str::from_utf8(bytes).map_err(|e| Bad {
+        line: bytes[..e.valid_up_to()].iter().filter(|b| **b == b'\n').count() + 1,
+        why: Why::NotUtf8,
+    })
+}
+
+fn in_index(top: &str, path: &str) -> Result<bool, Fault> {
+    let Some(rel) = walk::rel_under(top, path).map(|r| r.trim_start_matches(['/', '\\'])) else {
+        return Ok(false);
+    };
+    if rel.is_empty() {
+        return Ok(false);
+    }
+    let spec = format!(":(literal){}", rel);
+    let listed = crate::listing::tracked(Some(top), &[spec.as_str()]).map_err(|e| Fault::tool(e.text()))?;
+    Ok(!listed.is_empty())
+}
+
+// spec: gate-sdk/SPEC.md §The lexicon — missing or untracked is exit 2, tracked and unreadable exit 3
+fn read_one(knob: &str, named: &str, top: &str) -> Result<Lexicon, Fault> {
+    let path = walk::abs_against(top, named);
+    match std::fs::symlink_metadata(&path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            return Err(Fault::refused(format!("{} names a lexicon that is missing: {}", knob, named)));
+        }
+        Err(e) => return Err(Fault::input(format!("{} names a lexicon that is not readable: {}: {}", knob, named, e))),
+        Ok(_) => {}
+    }
+    if !in_index(top, &path)? {
+        return Err(Fault::refused(format!(
+            "{} names a lexicon that is not in the index: {}\n  help: git add it, since a lexicon is read only where it is tracked",
+            knob, named
+        )));
+    }
+    let bytes = std::fs::read(&path)
+        .map_err(|e| Fault::input(format!("{} names a lexicon that is not readable: {}: {}", knob, named, e)))?;
+    let rows = decode(&bytes).and_then(parse).map_err(|bad| Fault::refused(described(named, bad)))?;
+    Ok(Lexicon { named: named.to_string(), path, rows })
+}
+
+fn read_knob(knob: &str, top: &str) -> Result<Vec<Lexicon>, Fault> {
+    let mut out: Vec<Lexicon> = Vec::new();
+    for w in walk::knob_words(knob).map_err(Fault::refused)? {
+        let lex = read_one(knob, &w, top)?;
+        if !out.iter().any(|l| l.path == lex.path) {
+            out.push(lex);
+        }
+    }
+    Ok(out)
+}
+
+// spec: gate-sdk/SPEC.md §The lexicon — the tree's own lexicons and its tools'; one both knobs name
+// is the tree's own. Outside a repository with both knobs empty there is nothing to read; with
+// either set, a lexicon is tracked or refused.
+pub fn read_both() -> Result<(Vec<Lexicon>, Vec<Lexicon>), Fault> {
+    let own_words = walk::knob_words(OWN_KNOB).map_err(Fault::refused)?;
+    let tool_words = walk::knob_words(TOOL_KNOB).map_err(Fault::refused)?;
+    if own_words.is_empty() && tool_words.is_empty() {
+        return Ok((Vec::new(), Vec::new()));
+    }
+    let Some(top) = walk::toplevel_opt().map_err(Fault::tool)? else {
+        return Err(Fault::refused("a lexicon knob is set outside a git repository, where no lexicon is tracked"));
+    };
+    let own = read_knob(OWN_KNOB, &top)?;
+    let mut tool = read_knob(TOOL_KNOB, &top)?;
+    tool.retain(|t| !own.iter().any(|o| o.path == t.path));
+    Ok((own, tool))
+}
+
+// spec: gate-sdk/SPEC.md §check-tree-terms — every own lexicon's retired names, each once
+pub fn retired_names(own: &[Lexicon]) -> Vec<String> {
+    let mut seen = BTreeSet::new();
+    let mut out = Vec::new();
+    for r in own.iter().flat_map(|l| l.rows.iter()).flat_map(|r| r.retired.iter()) {
+        if seen.insert(fold(r)) {
+            out.push(r.clone());
+        }
+    }
+    out
+}
+
+// spec: gate-sdk/SPEC.md §check-tree-terms — each defining line of a collision, as `(lexicon index,
+// line)` over the own lexicons then the tools', ordered: a pair holding an own lexicon that defines
+// one term in one context with two meanings, or an own retired name any declared lexicon defines
+pub fn collisions(own: &[Lexicon], tool: &[Lexicon]) -> Vec<(usize, usize)> {
+    let all: Vec<&Lexicon> = own.iter().chain(tool.iter()).collect();
+    let mut out: BTreeSet<(usize, usize)> = BTreeSet::new();
+    for (i, a) in all.iter().enumerate().take(own.len()) {
+        for ra in &a.rows {
+            for (j, b) in all.iter().enumerate() {
+                for rb in &b.rows {
+                    if i != j && ra.key() == rb.key() && ra.context == rb.context && !ra.same_meaning(rb) {
+                        out.insert((i, ra.line));
+                        out.insert((j, rb.line));
+                    }
+                    let retired_here = ra.retired.iter().any(|r| fold(r) == rb.key());
+                    if retired_here {
+                        out.insert((i, ra.line));
+                        out.insert((j, rb.line));
+                    }
+                }
+            }
+        }
+    }
+    out.into_iter().collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn why(text: &str) -> Result<(), (usize, Why)> {
+        parse(text).map(|_| ()).map_err(|b| (b.line, b.why))
+    }
+
+    fn lex(named: &str, text: &str) -> Lexicon {
+        Lexicon { named: named.into(), path: named.into(), rows: parse(text).expect("well formed") }
+    }
+
+    #[test]
+    fn a_row_takes_three_fields_and_an_open_list_of_retired_names() {
+        let rows = parse("# a comment\n\n  \t\ncargo\tshipping\tThe goods  moved.\tparcel\t  ship  ment \r\nhold\tship-2\tA space.\n")
+            .expect("well formed");
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].line, 4);
+        assert_eq!(rows[0].term, "cargo");
+        assert_eq!(rows[0].retired, vec!["parcel", "ship ment"]);
+        assert_eq!(rows[1].line, 5);
+        assert!(rows[1].retired.is_empty());
+    }
+
+    #[test]
+    fn terms_fold_case_and_blanks_and_meanings_fold_blanks_alone() {
+        assert_eq!(fold("Port  Run"), "port run");
+        let row = |m: &str| Row { line: 1, term: "t".into(), context: "c".into(), meaning: m.into(), retired: vec![] };
+        assert!(row("one  meaning").same_meaning(&row("one meaning")));
+        assert!(!row("One meaning").same_meaning(&row("one meaning")));
+    }
+
+    #[test]
+    fn each_malformed_row_is_named_by_its_line_and_field() {
+        assert_eq!(why("ok\tc\tm\nterm\tctx\n"), Err((2, Why::Fields)));
+        assert_eq!(why(" \tc\tm\n"), Err((1, Why::Empty(0))));
+        assert_eq!(why("t\tc\tm\t\n"), Err((1, Why::Empty(3))));
+        assert_eq!(why("t\tCtx\tm\n"), Err((1, Why::Context)));
+        assert_eq!(why("t\t-c\tm\n"), Err((1, Why::Context)));
+        assert_eq!(why("T  x\tc\tm\nt x\tc\tother\n"), Err((2, Why::Repeat)));
+        assert_eq!(why("t\tc\tm\nt\td\tm\n"), Ok(()));
+        assert_eq!(why("a\tc\tm\tb\nB\tc\tm\n"), Err((1, Why::RetiredIsTerm(3))));
+        assert_eq!(why("a\tc\tm\tb\nb\td\tm\n"), Ok(()));
+        assert_eq!(decode(b"ok\n\xff\n").map(|_| ()).map_err(|b| (b.line, b.why)), Err((2, Why::NotUtf8)));
+    }
+
+    #[test]
+    fn the_refusal_names_the_file_line_and_field_and_never_the_row() {
+        let said = described("lex.list", Bad { line: 3, why: Why::RetiredIsTerm(4) });
+        assert_eq!(said, "lex.list:3: retired name 2 is a term this file defines in the same context (gate-sdk/SPEC.md §The lexicon)");
+    }
+
+    #[test]
+    fn a_name_is_mentioned_as_a_whole_word_across_any_run_of_blanks() {
+        assert!(mentions("the Old \t Name selector", "old name"));
+        assert!(mentions("(old-name)", "old-name"));
+        assert!(!mentions("the old names", "old name"));
+    }
+
+    #[test]
+    fn a_collision_needs_an_own_lexicon_one_context_and_two_meanings() {
+        let own = vec![lex("own", "gate\tc\tA check.\tcheck\nkit\tc\tA bundle.\n")];
+        let agree = lex("t1", "kit\tc\tA  bundle.\ngate\td\tA door.\n");
+        assert!(collisions(&own, &[agree]).is_empty(), "agreeing rows and a second context are no collision");
+        let differ = lex("t2", "kit\tc\tA box.\n");
+        assert_eq!(collisions(&own, &[differ]), vec![(0, 2), (1, 1)]);
+        let retired = lex("t3", "Check\tz\tA test.\n");
+        assert_eq!(collisions(&own, &[retired]), vec![(0, 1), (1, 1)]);
+        let (t4, t5) = (lex("t4", "x\tc\tOne.\n"), lex("t5", "x\tc\tTwo.\n"));
+        assert!(collisions(&own, &[t4, t5]).is_empty(), "two tools disagreeing is not judged");
+    }
+
+    #[test]
+    fn retired_names_are_the_own_lexicons_each_once() {
+        let own = vec![lex("a", "t\tc\tm\tOld\tolder\n"), lex("b", "u\tc\tm\told\n")];
+        assert_eq!(retired_names(&own), vec!["Old", "older"]);
+    }
+}

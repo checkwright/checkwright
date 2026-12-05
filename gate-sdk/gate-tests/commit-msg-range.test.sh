@@ -206,6 +206,14 @@ retired="$(git -C "$trepo" rev-parse --short HEAD)"
 out="$(GATE_SDK_TREE_TERMS_PATTERN_FILES="$tmp/retired.list" run_in_trepo check-tree-terms --range HEAD~1..HEAD)"
 expect "tree-terms knob range" 1 "$out" "$retired:e.txt:1: [RETIRED-PARCEL]"
 
+# --- an own lexicon's retired name reds in the range mode too, the lexicon tracked ---
+printf 'crate\tshipping\tA box of goods.\tcasket\n' > "$trepo/own.lexicon"; tcommit 'chore: a lexicon'
+printf '%s\n' 'pack the casket' > "$trepo/f.txt"; tcommit 'docs: a retired name'
+lexret="$(git -C "$trepo" rev-parse --short HEAD)"
+out="$(GATE_SDK_LEXICONS=own.lexicon run_in_trepo check-tree-terms --range HEAD~2..HEAD "$tmp/patterns.list")"
+expect "tree-terms lexicon range" 1 "$out" "$lexret:f.txt:1: [TERM-RETIRED]"
+grep -qF 'own.lexicon' <<<"$out" && { echo "  FAIL [tree-terms lexicon exempt]: the lexicon was judged: $out"; fails=$((fails + 1)); }
+
 # --- check-commit-msg reads the ids, so a malformed one is refused at 2 by file and line ---
 printf '%s\n' 'leak-[0-9]+' '# rule: lower' > "$tmp/badrule.list"
 out="$(run_in_repo check-commit-msg --range "$root..HEAD" "$tmp/badrule.list")"
@@ -215,5 +223,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "commit-msg-range.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "commit-msg-range.test: ok (leak record without its text; unparsed subject named; body width named; trailer outside the permitted keys named; records judged in a tree with no history, with their empty, malformed and absent edges; clean, empty, dash and unresolvable ranges; added lines per commit, rename, pruned and binary clean; a scoped id judging its paths alone; a pruned path skipped and its basename elsewhere judged; a retired word under the tree scan's own pattern knob; a malformed rule id refused)"
+echo "commit-msg-range.test: ok (leak record without its text; unparsed subject named; body width named; trailer outside the permitted keys named; records judged in a tree with no history, with their empty, malformed and absent edges; clean, empty, dash and unresolvable ranges; added lines per commit, rename, pruned and binary clean; a scoped id judging its paths alone; a pruned path skipped and its basename elsewhere judged; a retired word under the tree scan's own pattern knob; an own lexicon's retired name, the lexicon exempt; a malformed rule id refused)"
 exit 0

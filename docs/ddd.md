@@ -15,30 +15,28 @@ This page positions Checkwright as the enforcement layer for a ubiquitous langua
 ## The mechanisms
 
 - **Banned-synonym enforcement.** A pattern file lists the synonyms that may never be committed; a gate scans every tracked file and blocks the commit when one appears. The canonical term wins because its rivals cannot land. Owned by [`gate-sdk/SPEC.md §check-tree-terms`](gate-sdk/SPEC.md#check-tree-terms).
+- **One meaning per term per context.** A lexicon lists each term with its context, its one meaning and the names it retired; the tree scan refuses a retired name and a term two lexicons define differently in one context, and `--emit term-overlap` names the words you share with the tools you use. Owned by [`gate-sdk/SPEC.md §The lexicon`](gate-sdk/SPEC.md#the-lexicon).
 - **Comment and naming directives.** The language reaches comments and identifiers too, where a restated definition drifts from the one it copied. Comment discipline — a comment is a directive or it is deleted — is owned by [`canon-kit/SPEC.md §check-comment-tier`](canon-kit/SPEC.md#check-comment-tier).
 - **One home per definition.** A term is defined once and cited everywhere else, so there is a single place to change when the model moves. The content-tiering doctrine that makes each surface point rather than restate is owned by [`canon-kit/SPEC.md §Content tiering — the star topology`](canon-kit/SPEC.md#content-tiering--the-star-topology).
-- **Vocabulary as consumer config.** Every banned-word list here takes the same shape: optional consumer configuration a project supplies, following the pattern [`gate-sdk/SPEC.md §check-graph`](gate-sdk/SPEC.md#check-graph) establishes for rule content that lives outside the kit. This is the honesty clause. The kits ship generic mechanism and stay domain-neutral: no kit carries a domain word, and the coupling to any one domain — including the example below — lives in the consumer's config, never in Checkwright.
+- **Vocabulary as consumer config.** Every banned-word list here, a lexicon or a pattern file, takes the same shape: optional consumer configuration a project supplies, following the pattern [`gate-sdk/SPEC.md §check-graph`](gate-sdk/SPEC.md#check-graph) establishes for rule content that lives outside the kit. This is the honesty clause. The kits ship generic mechanism and stay domain-neutral: no kit carries a domain word, and the coupling to any one domain — including the example below — lives in the consumer's config, never in Checkwright.
 
 ## An example
 
-Take a fictional cargo-shipping domain — the classic domain-driven design teaching example — in which `cargo` is the canonical aggregate and `parcel` and `shipment` are synonyms the team has agreed to retire. The consumer writes a pattern file naming the retired words as extended-regex lines:
+Take a fictional cargo-shipping domain — the classic domain-driven design teaching example — in which `cargo` is the canonical aggregate and `parcel` and `shipment` are synonyms the team has agreed to retire. The consumer writes a lexicon, `cargo.lexicon.list`, with one row for the term, its fields separated by tabs, shown here as `TAB`:
 
 ```
-# cargo-terms.list — retired synonyms for the "cargo" aggregate.
-# One extended regular expression per line; '#' and blank lines are ignored.
-(^|[^A-Za-z])parcel([^A-Za-z]|$)
-(^|[^A-Za-z])shipment([^A-Za-z]|$)
+cargo TAB shipping TAB The goods one voyage carries, handled as one aggregate. TAB parcel TAB shipment
 ```
 
-Those long-hand word boundaries are deliberate. The gate matches through a portable extended regular expression engine, which refuses the GNU `\b` escape by name, so a list written with GNU extensions fails closed instead of quietly matching nothing (`gate-sdk/SPEC.md §check-tree-terms`).
+A retired name matches as a whole word, case folded, so no pattern is written by hand; `GATE_SDK_TREE_TERMS_PATTERN_FILES` stays for a shape no word list expresses.
 
-Register the tree scan, which no install profile registers for you (pass `--with-gate check-tree-terms` to `init`, or add the name to your `gates.list`), and name the list in your `gate-sdk-config.knobs`. The tree scan then reads it in place of the commit-message leak patterns:
+Register the tree scan, which no install profile registers for you (pass `--with-gate check-tree-terms` to `init`, or add the name to your `gates.list`), commit the lexicon, and name it in your `gate-sdk-config.knobs`:
 
 ```
-GATE_SDK_TREE_TERMS_PATTERN_FILES = cargo-terms.list
+GATE_SDK_LEXICONS = cargo.lexicon.list
 ```
 
-From then on a session that writes `parcel` where the model says `cargo` is stopped at the commit, with the offending file and line named. Nothing in Checkwright knows what a `cargo` is; the pattern file is the consumer's, and the gate is the enforcement.
+From then on a session that writes `parcel` where the model says `cargo` is stopped at the commit, with the offending file and line named. Nothing in Checkwright knows what a `cargo` is; the lexicon is the consumer's, and the gate is the enforcement.
 
 ## Where to go next
 

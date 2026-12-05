@@ -88,3 +88,6 @@ GATE_SDK_SCRIPT_FILES = *.sh
 
 # spec: gate-sdk/SPEC.md §check-rust-orphan-module — hold every tracked Rust file in this repo's crates to a target's reach; the shared prune dirs take the fixture crates out
 GATE_SDK_RUST_ORPHAN_PATHS = .
+
+# spec: gate-sdk/SPEC.md §The lexicon — this repo speaks the kits' own lexicon, so its retired names and its agreement are held on every commit
+GATE_SDK_LEXICONS = gate-sdk/templates/lexicon.list

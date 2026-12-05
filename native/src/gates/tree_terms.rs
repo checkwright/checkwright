@@ -2,6 +2,7 @@
 // default the tracked-files half of the leak guard; the pattern files and their templates are self-exempt)
 use crate::exit::{self, Fault};
 use crate::fresh;
+use crate::lexicon;
 use crate::deny_terms::{self, Attrs, Entry, Rule, PATTERNS};
 use crate::gates::commit_msg::{self, resolve_files, RANGE_FLAG};
 use crate::knobs::gate_sdk::{MSG_PATTERN_FILE, STRINGS_SHAPES_FILE};
@@ -33,7 +34,7 @@ const DEFAULT_ID: &str = "TEXT-DENIED";
 
 // spec: gate-sdk/SPEC.md §The deny-term list — a term hits where it occurs with no ASCII letter or
 // digit on either side, ASCII case folded
-fn word_hit(line: &[u8], term: &[u8]) -> bool {
+pub(crate) fn word_hit(line: &[u8], term: &[u8]) -> bool {
     if term.is_empty() || term.len() > line.len() {
         return false;
     }
@@ -44,15 +45,22 @@ fn word_hit(line: &[u8], term: &[u8]) -> bool {
     })
 }
 
+// spec: gate-sdk/SPEC.md §check-tree-terms — the id an own lexicon's retired name hits under
+const RETIRED_ID: &str = "TERM-RETIRED";
+const COLLISION_ID: &str = "TERM-COLLISION";
+
 // spec: gate-sdk/SPEC.md §check-tree-terms — every distinct id hitting one line, ordered, among
 // the patterns whose id judges the line's path
-fn line_ids<'a>(line: &str, patterns: &[&'a Rule], terms: &'a [Entry]) -> BTreeSet<&'a str> {
+fn line_ids<'a>(line: &str, patterns: &[&'a Rule], terms: &'a [Entry], retired: &[String]) -> BTreeSet<&'a str> {
     let mut ids = BTreeSet::new();
     for p in patterns.iter().filter(|p| p.hits(line)) {
         ids.insert(p.id.as_deref().unwrap_or(DEFAULT_ID));
     }
     for t in terms.iter().filter(|t| word_hit(line.as_bytes(), t.text.as_bytes())) {
         ids.insert(t.id_or(DEFAULT_ID));
+    }
+    if retired.iter().any(|r| lexicon::mentions(line, r)) {
+        ids.insert(RETIRED_ID);
     }
     ids
 }
@@ -93,6 +101,7 @@ fn require_repo() -> Result<(), Fault> {
 struct Set {
     compiled: Vec<Rule>,
     terms: Vec<Entry>,
+    retired: Vec<String>,
     exempt: Vec<String>,
     prune: Vec<String>,
     prune_paths: Vec<String>,
@@ -185,10 +194,18 @@ fn pattern_files_fault(e: Fault) -> Fault {
     Fault { message: format!("TREE-TERMS: {}", fresh::fail_closed("pattern-files", Some(status))), ..e }
 }
 
-// spec: gate-sdk/SPEC.md §check-tree-terms — `None` is the empty set, which leaves the corpus
-// unchecked and clean; `prefix` is the working directory under the root, which a tip listing's
-// paths are relative to and a patch's never are. The note is the clean lines' source suffix.
-fn prepare(positional: &[String], prefix: String) -> Result<(Option<Set>, &'static str), Fault> {
+// spec: gate-sdk/SPEC.md §check-tree-terms — what a run judges by: `set` is `None` for the empty
+// set, which leaves the corpus unchecked and clean; `note` is every clean line's suffix, and
+// `collisions` the lexicon records printed ahead of the tree's
+struct Prepared {
+    set: Option<Set>,
+    note: String,
+    collisions: Vec<String>,
+}
+
+// spec: gate-sdk/SPEC.md §check-tree-terms — `prefix` is the working directory under the root,
+// which a tip listing's paths are relative to and a patch's never are
+fn prepare(positional: &[String], prefix: String) -> Result<Prepared, Fault> {
     let prune_paths = prune_paths()?;
     let own = walk::knob_words(PATTERN_KNOB).map_err(|e| Fault::refused(format!("check-tree-terms: {}", e)))?;
     let shared_names = || -> Result<Vec<String>, Fault> {
@@ -198,7 +215,7 @@ fn prepare(positional: &[String], prefix: String) -> Result<(Option<Set>, &'stat
     };
     // spec: gate-sdk/SPEC.md §check-tree-terms — precedence: the positional list, then the knob,
     // then the shared pair; the self-exempt names follow the branch that supplied the patterns
-    let (files, mut named, note): (Vec<String>, Vec<String>, &'static str) = if !positional.is_empty() {
+    let (files, mut named, source): (Vec<String>, Vec<String>, &'static str) = if !positional.is_empty() {
         (positional.to_vec(), positional.to_vec(), "")
     } else if !own.is_empty() {
         let files = own_files(&own).map_err(pattern_files_fault)?;
@@ -214,10 +231,22 @@ fn prepare(positional: &[String], prefix: String) -> Result<(Option<Set>, &'stat
     let term_files = deny_terms::files().map_err(|e| e.prefixed("check-tree-terms"))?;
     let terms = deny_terms::read(&term_files).map_err(|e| e.prefixed("check-tree-terms"))?;
 
+    let (own, tool) = lexicon::read_both().map_err(|e| e.prefixed("check-tree-terms"))?;
+    let retired = lexicon::retired_names(&own);
+    let all: Vec<&lexicon::Lexicon> = own.iter().chain(tool.iter()).collect();
+    let collisions = lexicon::collisions(&own, &tool)
+        .into_iter()
+        .map(|(i, line)| format!("{}:{}: [{}]", all[i].named, line, COLLISION_ID))
+        .collect();
+    let note = match all.len() {
+        0 => source.to_string(),
+        n => format!("{}; {} lexicon(s) read", source, n),
+    };
+
     // spec: gate-sdk/SPEC.md §check-tree-terms — the fail-closed obligation is on a missing
     // pattern file, never on an empty one
-    if patterns.is_empty() && terms.is_empty() {
-        return Ok((None, note));
+    if patterns.is_empty() && terms.is_empty() && retired.is_empty() {
+        return Ok(Prepared { set: None, note, collisions });
     }
 
     // spec: gate-sdk/SPEC.md §check-tree-terms — the GNU escape set is refused by name at
@@ -238,21 +267,52 @@ fn prepare(positional: &[String], prefix: String) -> Result<(Option<Set>, &'stat
     }
 
     // spec: gate-sdk/SPEC.md §check-tree-terms — the supplying branch's pattern files, the
-    // deny-term lists, and each kit's starter rosters
+    // deny-term lists, every declared lexicon, and each kit's starter rosters
     named.extend(term_files);
+    named.extend(all.iter().map(|l| l.path.clone()));
     let exempt = walk::self_exempt_paths(&named, &[MSG_PATTERN_FILE, STRINGS_SHAPES_FILE])
         .map_err(|e| Fault::refused(format!("check-tree-terms: {}", e)))?;
 
     let prune = walk::prune_dirs().map_err(|e| Fault::refused(format!("check-tree-terms: {}", e)))?;
-    Ok((Some(Set { compiled, terms, exempt, prune, prune_paths, prefix }), note))
+    Ok(Prepared { set: Some(Set { compiled, terms, retired, exempt, prune, prune_paths, prefix }), note, collisions })
+}
+
+// spec: gate-sdk/SPEC.md §check-tree-terms — the collision records, then the tree's under their
+// header, then a help line per class present
+fn report(collisions: &[String], header: &str, hits: &[String], help: &[&str]) {
+    if !collisions.is_empty() {
+        println!("check-tree-terms: declared lexicons define one term in one context differently:");
+        for c in collisions {
+            println!("{}", c);
+        }
+    }
+    if !hits.is_empty() {
+        println!("{}", header);
+        for h in hits {
+            println!("{}", h);
+        }
+        for line in help {
+            println!("{}", line);
+        }
+    }
+    if hits.iter().any(|h| h.ends_with(&format!("[{}]", RETIRED_ID))) {
+        println!("  help: replace the retired name with the term its lexicon row names.");
+    }
+    if !collisions.is_empty() {
+        println!("  help: make the two rows agree, or give one its own context.");
+    }
 }
 
 fn inner(args: &[String]) -> Result<i32, Fault> {
     let scanroot = fresh::positional(args, 0, ".").to_string();
     require_repo()?;
     let prefix = walk::cwd_prefix().map_err(|e| Fault::tool(format!("check-tree-terms: {}", e)))?;
-    let (set, note) = prepare(args.get(1..).unwrap_or(&[]), prefix)?;
+    let Prepared { set, note, collisions } = prepare(args.get(1..).unwrap_or(&[]), prefix)?;
     let Some(set) = set else {
+        if !collisions.is_empty() {
+            report(&collisions, "", &[], &[]);
+            return Ok(1);
+        }
         println!(
             "TREE-TERMS: clean (not applicable: 0 banned pattern(s) and 0 deny term(s) configured; tree unchecked{})",
             note
@@ -278,6 +338,10 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
     }
 
     if paths.is_empty() {
+        if !collisions.is_empty() {
+            report(&collisions, "", &[], &[]);
+            return Ok(1);
+        }
         println!(
             "TREE-TERMS: clean (not applicable: 0 tracked file(s) left to scan under {} after the skips; {} banned pattern(s) and {} deny term(s) configured{})",
             scanroot,
@@ -299,7 +363,7 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
             // distinct id, and still reds
             let mut ids = BTreeSet::new();
             for line in fresh::file_lines(&text) {
-                ids.extend(line_ids(line, rules, terms));
+                ids.extend(line_ids(line, rules, terms, &set.retired));
             }
             hits.extend(ids.into_iter().map(|id| format!("{}: [{}]", path, id)));
             continue;
@@ -307,20 +371,23 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
         // spec: gate-sdk/SPEC.md §check-tree-terms — one record per matching line per distinct id,
         // never the line itself, and two identical lines are two records
         for (i, line) in fresh::file_lines(&text).iter().enumerate() {
-            for id in line_ids(line, rules, terms) {
+            for id in line_ids(line, rules, terms, &set.retired) {
                 hits.push(format!("{}:{}: [{}]", path, i + 1, id));
             }
         }
     }
 
-    if !hits.is_empty() {
-        println!("check-tree-terms: tracked file(s) match a banned pattern or deny term:");
-        for h in &hits {
-            println!("{}", h);
-        }
-        println!("  help: remove or replace the term on the line each record names; the record carries");
-        println!("        the rule id, never the term. A private term list belongs in a gitignored");
-        println!("        local file, never in a tracked one.");
+    if !hits.is_empty() || !collisions.is_empty() {
+        report(
+            &collisions,
+            "check-tree-terms: tracked file(s) match a banned pattern or deny term:",
+            &hits,
+            &[
+                "  help: remove or replace the term on the line each record names; the record carries",
+                "        the rule id, never the term. A private term list belongs in a gitignored",
+                "        local file, never in a tracked one.",
+            ],
+        );
         return Ok(1);
     }
 
@@ -453,16 +520,20 @@ fn run_range(args: &[String]) -> Result<i32, Fault> {
         Ok(r) => r,
         Err(code) => return Ok(code),
     };
-    let (set, note) = prepare(&args[1..], String::new())?;
+    let Prepared { set, note, collisions } = prepare(&args[1..], String::new())?;
     let commits = match commit_msg::read_range(GATE, "TREE-TERMS", range) {
         Ok(c) => c,
         Err(code) => return Ok(code),
     };
-    if commits.is_empty() {
+    if commits.is_empty() && collisions.is_empty() {
         println!("TREE-TERMS: clean (not applicable: 0 commits in {}{})", range, note);
         return Ok(0);
     }
     let Some(set) = set else {
+        if !collisions.is_empty() {
+            report(&collisions, "", &[], &[]);
+            return Ok(1);
+        }
         println!(
             "TREE-TERMS: clean (not applicable: 0 banned pattern(s) and 0 deny term(s) configured; {} commit(s) unchecked{})",
             commits.len(),
@@ -481,20 +552,26 @@ fn run_range(args: &[String]) -> Result<i32, Fault> {
             let Some(rules) = set.judging(&a.path) else {
                 continue;
             };
-            for id in line_ids(a.text, &rules, &set.terms) {
+            for id in line_ids(a.text, &rules, &set.terms, &set.retired) {
                 hits.push(format!("{}:{}:{}: [{}]", c.short, a.path, a.line, id));
             }
         }
     }
 
-    if !hits.is_empty() {
-        println!("check-tree-terms: a commit in {} adds a line matching a banned pattern or deny term:", range);
-        for h in &hits {
-            println!("{}", h);
+    if !hits.is_empty() || !collisions.is_empty() {
+        let header = format!("check-tree-terms: a commit in {} adds a line matching a banned pattern or deny term:", range);
+        report(
+            &collisions,
+            &header,
+            &hits,
+            &[
+                "  help: remove or replace the term on the line each record names, in the commit that",
+                "        adds it; the record carries the rule id, never the term.",
+            ],
+        );
+        if !hits.is_empty() {
+            commit_msg::print_rewrite_remedy();
         }
-        println!("  help: remove or replace the term on the line each record names, in the commit that");
-        println!("        adds it; the record carries the rule id, never the term.");
-        commit_msg::print_rewrite_remedy();
         return Ok(1);
     }
     println!(

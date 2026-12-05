@@ -1,5 +1,5 @@
 // spec: queue-kit/SPEC.md §The roadmap arm — the public roadmap projected off the queue's
-// [roadmap:] tags. The arm ships the projection *grammar* only; every lane name is a knob
+// [roadmap:] tags. The arm ships the projection *grammar* only; every horizon and track name is a knob
 // (§The tag algebra), so not one enters here.
 use crate::exit::Fault;
 use crate::marker;

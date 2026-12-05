@@ -20,20 +20,6 @@
 
 ## New Features
 
-### ubiquitous-language-audit
-
-[spec: SPEC-lexicon.md]
-
-An adopter asks for a ubiquitous-language audit of the gate runner: each SPEC term holding one meaning per bounded context, no synonyms for one concept, and every flag and knob named in its help. The words it shares with us where meanings may diverge: kit, gate, knob, overlay, lane. Its naming note joins here: "kit" names three things across its fleet, this repo's gate-bundle kits, its pinned job unit and its validation kits, so a qualified term or a glossary line in the public docs would disambiguate. The adopter will send the rows where its use of these terms differs, ours to rule on.
-
-**Deliverable:** feature, design-pending: the term-list format and `check-tree-terms`' reading of it (below), the kits' own term list, and a ruling on each divergence row with its renames. The help-coverage limb split out as [binary-help-coverage](#binary-help-coverage) (lead decision, 2026-12-05). Rename-surface counts: the survey record's 2026-12-05 block.
-
-**Trigger:** the adopter's divergence rows arriving. **Fired 2026-12-04 (lead-relayed);** the rows, ours to rule: (1) bare "lane" is overloaded, a test or comparison lane in gate-sdk/SPEC.md, delegation-kit/SPEC.md and guard-kit/SPEC.md against a queue lane in queue-kit/SPEC.md, asked as "test lane" for the test sense; (2) queue-kit's "tracks" and lifecycle-kit's hotfix "standing lane" read as one concept, asked as one word across both kits. Nothing is owed on "kit", which the adopter renames on its side, nor on "stage", "verdict" and "scope", which it qualifies; "knob" and "gate" agree. Its retired-terms ask landed as `tree-terms-vocabulary-knob` at adopter-install-repair-pass (`GATE_SDK_TREE_TERMS_PATTERN_FILES`, gate-sdk/SPEC.md §check-tree-terms). Kept deferred on the budget (lead decision); the lead weighs it for the next set.
-
-**The adopter's term-list proposal joins here (filed 2026-12-04, drained at adopter-install-repair-pass' close):** each tool publishes a machine-readable term list (term, one meaning, context, retired old names), derived from or freshness-gated against its owner, in a shared format this repo owns; the adopter keeps its list as convertible data and waits for that format. The lead advised against a TOML shape, every kit-owned consumer config being a `.knobs` or `.list` file. `check-tree-terms` would read the lists an adopter declares: (a) refuse a term two declared lists define with different meanings, a decidable cross-list collision; (b) an informational word-only overlap report, where an adopter glossary term (default) or a docs word (opt-in, noisy) matches a term in a declared tool list, naming the word and both definitions for the adopter to judge, since sense is semantic and outside a deterministic gate. The same file's retired names would generate the pattern file `GATE_SDK_TREE_TERMS_PATTERN_FILES` names, so no second hand list; the knob reads only the file, so a generated one serves.
-
-**Cost while deferred:** a shared term read two ways goes unnoticed until it misleads. Unsized, a spec stage first. Surfaced 2026-12-04 by an adopter ask the lead relayed to this scope after the stamp, with the adopter's kit naming note from adopter-edges-pass' inbox; its other naming note joined `prove-route-after-curl-install`, which landed at adopter-install-repair-pass. Owner lookup: `glossary`, `ubiquitous`, `synonym` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md.
-
 ### adopt-arm-per-target-clauses
 
 [spec: SPEC-target-clauses.md]
@@ -352,7 +338,7 @@ The packer holds the names it writes to the release-assets declaration read from
 
 [cost: event/low] [surface: gate-sdk]
 
-The help-coverage limb of [ubiquitous-language-audit](#ubiquitous-language-audit)'s adopter ask: every flag the gate binary accepts and every knob a kit SPEC rosters is named in the binary's help.
+The help-coverage limb of `ubiquitous-language-audit`'s adopter ask: every flag the gate binary accepts and every knob a kit SPEC rosters is named in the binary's help.
 
 **Deliverable:** feature, design-pending: a gate over the help output and the knob rosters, born native with its fixture pair, or a refusal recorded in gate-sdk/SPEC.md.
 
@@ -1163,4 +1149,6 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so an unreadable knob file exits 3 and a malformed finder knob exits 2 as gate-sdk/SPEC.md §Output contract rules; dormant because no reader in or out of the tree is known to branch 2 against 3, and it returns on one that does.
 
 ## Done
+
+- ubiquitous-language-audit
 

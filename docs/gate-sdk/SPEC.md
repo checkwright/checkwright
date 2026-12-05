@@ -63,6 +63,8 @@ The kit set defaults to gate-sdk plus every sibling directory holding a `checks/
 - `GATE_SDK_PRUNE_EXTRA_DIRS` (default empty): space-separated directory basenames appended to the resolved prune set, whichever knob supplied it, so a consumer adds a member without maintaining a drifting copy of the kit default. *Removing* a default member is still the replacing knob's job, since an append cannot subtract ([§lib/gate.sh](#libgatesh)).
 - `GATE_SDK_TREE_TERMS_PRUNE_PATHS` (default empty): space-separated directory paths from the repository root that [§check-tree-terms](#check-tree-terms) skips in both its modes; unlike the two basename sets, no other walk reads it.
 - `GATE_SDK_TREE_TERMS_PATTERN_FILES` (default empty): space-separated ERE pattern files from the repository root that [§check-tree-terms](#check-tree-terms) reads in place of the two message-pattern knobs' files; no other gate reads it.
+- `GATE_SDK_LEXICONS` (default empty): space-separated lexicons ([§The lexicon](#the-lexicon)) the tree speaks, each a path from the repository root, required and tracked. [§check-tree-terms](#check-tree-terms) enforces their retired names and their agreement; `--emit term-overlap` reads them as the tree's own.
+- `GATE_SDK_TOOL_LEXICONS` (default empty): space-separated lexicons of the tools the tree uses, such as a vendored kit's `templates/lexicon.list`, each required and tracked. [§check-tree-terms](#check-tree-terms) reads them for agreement with the tree's own alone; `--emit term-overlap` reports where they share a word with the tree's own.
 
 *Execution:*
 
@@ -1533,7 +1535,7 @@ Every hook member speaks one contract, stated here in **roles**. A harness reach
 **The cause is recorded in the gate's own SPEC section**, beside the rule it governs, never in a central roster that derivation-first refuses and that rots at every port. It is reachable there because that section is written in the same unit as the gate ([§Consumer smoke](#consumer-smoke)'s kit-landing checklist). It has three readers:
 
 - the reviewing session, which finds it where every other ruling for that gate lives;
-- the port-track selector, for which a class-(c) cause states a blocker and its owning entry that `--emit port-blockers` can derive but not attribute;
+- the port's selector, for which a class-(c) cause states a blocker and its owning entry that `--emit port-blockers` can derive but not attribute;
 - the session landing the missing substrate, for which a class-(c) cause *is* the list of gates that become portable with it.
 
 **A held member's cause has a machine-read companion, and the two agree.** `# port-until:` names the owning entry, that entry carries the disposition and the cost, and the gate's own section carries the ground. This is the single statement of that split, which [§The `# graph:` manifest](#the--graph-manifest) cites. A member may not declare the field until its own section states its cause. A ground inferred from a sibling gate, or from this section's shared prose, is the one shape the field must not normalise, since its value is that a reader reaches the ground from the declaration in one hop. [§check-gate-substrate-parity](#check-gate-substrate-parity)'s assertion H holds that rule: it opens the section the declaration's own `# spec:` field names and reds when it does not state the hold.
@@ -5069,6 +5071,13 @@ The pair runs the file form: `good/` holds a list naming `Rust` as an uppercase 
 
 **Its terms arm reads `GATE_SDK_DENY_TERMS` beside the pattern files** ([§The deny-term list](#the-deny-term-list)), whether the patterns come from the knobs or the positional list. A term hits a line where it occurs with no ASCII letter or digit on either side, ASCII case folded, so `term` hits `the Term` and `(term-x)` but never `terms2` or `determine`.
 
+**It reads the declared lexicons** ([§The lexicon](#the-lexicon)) in both modes, beside whatever pattern source is in force.
+
+- **A retired name** of a lexicon `GATE_SDK_LEXICONS` names hits a line as a deny term does, and its record's id is `TERM-RETIRED`. A tool's retired names are the tool's history and are never matched.
+- **A collision** is judged only for a pair holding at least one lexicon `GATE_SDK_LEXICONS` names. It is a term one such lexicon defines that another declared lexicon defines in the same context with another meaning, or a retired name of the tree's own lexicons that any declared lexicon defines as a term. Each defining line of a collision prints `<lexicon>:<line>: [TERM-COLLISION]`, ahead of the tree's records. Two lexicons agreeing on a row are no collision, and one term in two contexts is the bounded contexts doing their work. Two tool lexicons disagreeing is no collision, since the tree can fix neither; `--emit term-overlap` reports it.
+
+Every lexicon either knob names is self-exempt, as a pattern list is. With a lexicon in force, the clean line names it once, `(… ; <n> lexicon(s) read)`.
+
 **`GATE_SDK_TREE_TERMS_PATTERN_FILES` gives the tree scan a pattern source of its own**, such as a list of retired terms. It names ERE pattern files, whitespace-separated, each a path from the repository root, and its default is empty. When it is set non-empty, its files are the scan's pattern set in both modes, in place of the two message-pattern knobs' files, which [§check-commit-msg](#check-commit-msg) still reads.
 
 - Precedence: the positional list outranks the knob, and the knob outranks the shared pair.
@@ -5096,11 +5105,12 @@ Two skips keep it off its own scaffolding. The shared prune dirs put a fixture t
 
 - a pattern file the gate resolved, by the branch that supplied the patterns. That is the positional list alone when one is given. Else it is `GATE_SDK_TREE_TERMS_PATTERN_FILES`' files together with the two shared knobs' files, which stay exempt when the knob displaces them. Else it is the two shared knobs' files;
 - a deny-term list the knob names;
+- a lexicon either lexicon knob names;
 - a kit's own starter roster under `<kit root>/templates/`, `msg-patterns.list` and [§check-binary-strings](#check-binary-strings)' `strings-shapes.list`.
 
 A pattern list contains what it bans, whichever reader takes it, and a positional list displacing the shared pair leaves that pair non-exempt. The shared pair's names are read as names alone when the knob displaces them, so none of that pair's required-file refusals is raised for a file the scan does not read. A private list is kept out of the tree by gitignore, not by this gate.
 
-A non-repo cwd is fail-closed (exit 2), and so is a missing required tracked pattern file; one present and unreadable is exit 3. An empty pattern set with no deny term leaves the tree unchecked and clean, since the fail-closed obligation is on a missing file. The member declares `# armed-by: content` over the two shared pattern knobs, `GATE_SDK_TREE_TERMS_PATTERN_FILES` and `GATE_SDK_DENY_TERMS`, so `doctor` names that state ([§The install disposition](#the-install-disposition)), as `check-commit-msg` does. **Honest limit:** `doctor` reads the union, so under the knob a live line in a shared file the knob displaces can show the gate armed.
+A non-repo cwd is fail-closed (exit 2), and so is a missing required tracked pattern file; one present and unreadable is exit 3. An empty pattern set with no deny term leaves the tree unchecked and clean, since the fail-closed obligation is on a missing file. The member declares `# armed-by: content` over the two shared pattern knobs, `GATE_SDK_TREE_TERMS_PATTERN_FILES`, `GATE_SDK_DENY_TERMS` and `GATE_SDK_LEXICONS`, so `doctor` names that state ([§The install disposition](#the-install-disposition)), as `check-commit-msg` does. **Honest limit:** `doctor` reads the union, so under the knob a live line in a shared file the knob displaces can show the gate armed.
 
 **The path prune.** `GATE_SDK_TREE_TERMS_PRUNE_PATHS` names directories by path from the repository root, whitespace-separated, such as `vendor/gate-sdk`. A file under one is skipped in both modes. It serves a consumer that vendors a tree whose own text spells a term the consumer denies, where pruning the basename would also hide every other directory of that name. A value holds no root (a leading `/` or a drive), no empty, `.` or `..` component and no glob character (`*`, `?`, `[`), and one trailing `/` is ignored. Any other value refuses at exit 2, naming the knob, before any file is read, so a typo never silently prunes nothing. The match is a path prefix ending on a component boundary, against the path the gate's listing yields, which is the root-relative path in every run from the repository root.
 
@@ -5131,7 +5141,11 @@ The attributes ride both sides: `good/` holds a placeholder its id's exception e
 
 `check-tree-terms.test.sh` carries the residue: the non-repository fail-close, and the missing-required-pattern-file fail-close with the env-knob resolution both cases bypass by passing a positional. It also holds the empty-set clean, the binary path-only record, a malformed `# rule:` id refused without being printed, a deny-term list that is no regular file (exit 3), the record **order** a pair cannot assert, and the dangling-symlink arm. An attribute line before any `# rule:` line and one with an unknown key are each refused at exit 2 without their value printed.
 
-The pair's cases both pass a positional, which outranks `GATE_SDK_TREE_TERMS_PATTERN_FILES`, so the knob's cases ride the test in a sandbox repository of their own. Under the knob a retired word reds under its id, a file matching only the shared pattern file stays clean, the knob's own file and the displaced shared file are self-exempt, a missing named file is exit 2, and a deny term still reds. A positional list outranks the knob and leaves the shared file non-exempt, and the clean line names the knob under it and only under it. The range mode's cases ride `commit-msg-range.test.sh` in a scratch repository of their own: a term one commit adds and the next removes reds with the adding commit, while a rename, a pruned path and a counted binary change stay clean. A scoped id there reds its markdown path alone, and a commit adding a retired word reds under the knob.
+The pair's cases both pass a positional, which outranks `GATE_SDK_TREE_TERMS_PATTERN_FILES`, so the knob's cases ride the test in a sandbox repository of their own. Under the knob a retired word reds under its id, a file matching only the shared pattern file stays clean, the knob's own file and the displaced shared file are self-exempt, a missing named file is exit 2, and a deny term still reds. A positional list outranks the knob and leaves the shared file non-exempt, and the clean line names the knob under it and only under it.
+
+The lexicon cases ride the same sandbox, which adds each lexicon it names to its index. An own lexicon's retired name reds `[TERM-RETIRED]`, a tool lexicon's does not, and the lexicon itself is self-exempt. An own lexicon and another defining one term in one context with two meanings red `[TERM-COLLISION]` at both lines, while one term in two contexts, two agreeing rows and two tool lexicons disagreeing stay clean. A malformed row, a missing named lexicon and an untracked one are exit 2, an unreadable one is exit 3, and the clean line names the lexicons only while one is in force.
+
+The range mode's cases ride `commit-msg-range.test.sh` in a scratch repository of their own: a term one commit adds and the next removes reds with the adding commit, while a rename, a pruned path and a counted binary change stay clean. A scoped id there reds its markdown path alone, and a commit adding a retired word reds under the knob, as one adding an own lexicon's retired name reds `[TERM-RETIRED]`.
 
 **The dangling-symlink arm lives in the test because a case dir may not ship it.** A fixture is payload content ([§Consumer payload](#consumer-payload)), and `tar` cannot create a dangling link on a native Windows host. The test builds the link at run time in its own sandbox repository, whose blob content is a banned shape, and asserts the index holds mode `120000`. **The link must stay dangling**: the module filters with `is_file()`, which follows a link, so a resolvable one is scanned rather than skipped. Where `ln -s` fails for want of a privilege, the arm **skips and declares**. Why no gate holds the invariant instead is [§Fixture-pair discipline](#fixture-pair-discipline)'s stated non-target.
 
@@ -5153,6 +5167,35 @@ A consumer keeps one private list of literal terms its tracked tree and its buil
 **The seam ruling.** Kit mechanism is the grammar, the matchers and the knob; consumer config is every term and every id. The kit ships no starter list, since a generic term is no one's secret. A list is gitignored by its default name; one a consumer tracks is self-exempt from every gate reading it, as a resolved pattern file is from check-tree-terms.
 
 **One reader, a matcher per gate.** `native/src/deny_terms.rs` owns the grammar, the ids, the attributes, the positions and the optional-file split, for the term lists, the ERE pattern files and [§check-binary-strings](#check-binary-strings)' shape lists alike; each reading gate owns its match. One ERE could not serve them all, and a literal lets each gate match it its own way. The id rides a comment line because every reader of a pattern file already skips `#` lines. [§check-commit-msg](#check-commit-msg) reads the ids and their attributes through this module, as [§check-tree-terms](#check-tree-terms) does.
+
+### The lexicon
+
+A lexicon is a tool's or a project's vocabulary as data: each term it uses, the one meaning it gives the term in a named context, and the names the term retired. `GATE_SDK_LEXICONS` names the lexicons a tree speaks, `GATE_SDK_TOOL_LEXICONS` those of the tools it uses ([§Layout and configuration](#layout-and-configuration)); [§check-tree-terms](#check-tree-terms) and `--emit term-overlap` read them.
+
+**A lexicon is UTF-8 text read line by line.** A blank line, or one whose first non-blank character is `#`, is skipped. Every other line is a row of tab-separated fields:
+
+`<term> TAB <context> TAB <meaning> [TAB <retired name>]…`
+
+- `<term>` is the word or phrase, trimmed and non-empty. Two terms are the same when they are equal after ASCII case folding and each run of blanks is one space.
+- `<context>` names the bounded context the meaning holds in, matching `[a-z0-9][a-z0-9-]*`. A tool's own lexicon uses one context; a project's may use several.
+- `<meaning>` is one line of prose, trimmed and non-empty. Two meanings are the same when they are equal after the same blank collapse, with no case folding.
+- Each `<retired name>` is a spelling the term replaced, trimmed and non-empty, compared as a term is.
+
+A row with fewer than three fields, an empty field, a context off its grammar, a second row for one term and context, or a retired name equal to a term the same file defines in the same context, is malformed. So is a line that is not UTF-8. A malformed lexicon is exit 2 naming the file, the line and the field, never the row. A file a knob names that is missing, or present and not in the index, is exit 2; one present, tracked and unreadable is exit 3. **Why the index.** The verdict is a function of the commit, so CI and every clone reach the same one, and a lexicon outside the index would differ by machine ([§check-tree-terms](#check-tree-terms), the tracked tree as the corpus).
+
+- **Why a format of its own and not the glossary table.** canon-kit's glossary is a prose section a reader browses, with no field for a context or a retired name, and this kit's mechanism depends on no other kit's format. A consumer generating its glossary from its lexicon, or the reverse, joins the two.
+- **Why tab-separated rows.** A row carries three fields and an open list, which one value per key cannot hold, so the knob file's grammar does not fit. A tab never occurs inside a one-line meaning, and a foreign tool converts the rows with a split.
+- **Why the retired names live on the row.** A retired name belongs to the term that replaced it, so one row names both the spelling to write and the spellings it replaced. [§check-tree-terms](#check-tree-terms) reads them in place, and no pattern file is generated from them.
+
+**`--emit term-overlap [<file>…]` reports the words a tree shares with its tools.** It reads both lexicon knobs and prints one tab-separated row per pair of an own row and a tool row naming the same term with another context or meaning: `<term> TAB <own context>: <own meaning> TAB <tool context>: <tool meaning>`, sorted by folded term. Each `<file>` operand adds the noisy opt-in reading: a tool term no own lexicon defines, at its first hit in that file by the deny-term match, prints `<term> TAB <file>:<line> TAB <tool context>: <tool meaning>`, after the pair rows, file by file in operand order. Two tool lexicons defining one term in one context with two meanings, which [§check-tree-terms](#check-tree-terms) leaves unjudged, print in the same row shape with a tool cell in both columns, after the rows above. A row is for the reader to judge, since sense is semantic.
+
+It exits 0 with rows or none, and prints nothing while no tool lexicon is declared. A malformed lexicon, a missing or untracked named lexicon and a missing operand file are exit 2; an unreadable one is exit 3. It declares both lexicon knobs.
+
+**One reader.** `native/src/lexicon.rs` owns the grammar, the comparison rules and the refusals; each reader owns its use.
+
+**The seam ruling.** Kit mechanism is the grammar, the reader, the two knobs and their readers. A kit's own vocabulary is kit data, voice rather than content: `gate-sdk/templates/lexicon.list` is the kits' own lexicon, context `checkwright`. Every consumer lexicon, glossary and context is consumer config.
+
+**Honest limit.** A meaning cell paraphrases its owning section and may drift from it; review catches that, no gate. Sense is semantic: the format decides when two rows disagree and never which meaning is right.
 
 ### check-path-names
 
