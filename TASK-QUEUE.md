@@ -52,6 +52,16 @@ In the peer request channel, a same-second identical retry of a follow-up filed 
 
 **Cost while deferred:** a retrying peer reads a refusal where a filed request exists, and files again or gives up. About a tenth of a build session with a spec delta, inferred. Filed 2026-12-05 by lexicon-hardening-pass' scope from a gap bullet of the same date, ubiquitous-language-pass' close second-vendor review, an open question read and not run. Owner lookup: `same-second`, `retry` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
 
+### waiting-paragraph-clause
+
+[spec: delegation-kit/SPEC-waiting-clause.md]
+
+The waiting paragraph beside the `producer-record` clause (a question is a turn end, never a wait; a wait owes a producer; prefer the backgrounded command to the event-stream form) is hand-written in `.claude/agents/stage-session.md` and `.claude/agents/audit-sweep.md`, the two-copy drift `producer-record-clause` closed for its own half.
+
+**Deliverable:** design-pending: its imperatives folded into the `wait-in-turn` clause or a sibling clause in delegation-kit/templates/clauses.md, the two hand-written copies replaced by the rendered block, and delegation-kit/SPEC.md §Operative residency amended to match.
+
+**Cost while deferred:** a wording fix to either copy must be found by grep and pasted into the other; an adopter's dispatched-agent definitions get no copy at all. About a tenth of a build session with a spec delta, inferred. Filed 2026-12-05 by adopter-protocol-pass' close.
+
 ## Technical Debt
 
 ### tree-terms-review-residue
@@ -339,16 +349,6 @@ On a release day the macOS arm64 hosted runners cancelled five jobs with no code
 **Deliverable:** design-pending: the advisory read tells a runner-acquisition cancel from a failure, and `publish`'s arm64 build leg retries one automatically, or a refusal of either recorded in RELEASING.md step 4.
 
 **Cost while deferred:** each release whose arm64 legs are not acquired costs a lead ruling over the advisory and manual leg re-runs. Surfaced 2026-12-04 by adopter-install-repair-pass' close, on the v0.68.0 release day, as a gap bullet, promoted at the next scope. Owner lookup: `capacity`, `not acquired`, `runner acquisition` in this file and the disposed-findings record, none; owner RELEASING.md step 4.
-
-### waiting-paragraph-clause
-
-[cost: event/low] [surface: delegation-kit]
-
-The waiting paragraph beside the `producer-record` clause (a question is a turn end, never a wait; a wait owes a producer; prefer the backgrounded command to the event-stream form) is hand-written in `.claude/agents/stage-session.md` and `.claude/agents/audit-sweep.md`, the two-copy drift `producer-record-clause` closed for its own half.
-
-**Deliverable:** design-pending: its imperatives folded into the `wait-in-turn` clause or a sibling clause in delegation-kit/templates/clauses.md, the two hand-written copies replaced by the rendered block, and delegation-kit/SPEC.md §Operative residency amended to match.
-
-**Cost while deferred:** a wording fix to either copy must be found by grep and pasted into the other; an adopter's dispatched-agent definitions get no copy at all. About a tenth of a build session with a spec delta, inferred. Filed 2026-12-05 by adopter-protocol-pass' close.
 
 ### brevity-kit-block-exemption
 
