@@ -4,11 +4,4 @@
 
 ---
 
-lexicon-catalog-pass scope a8b7dd8d 2026-12-05 6e4d1b000
-lexicon-catalog-pass spec a3bb8144 2026-12-05 44f59ac45
-lexicon-catalog-pass align a6f0c766 2026-12-05 5b0a3224c
-lexicon-catalog-pass build ae481fde 2026-12-05 6b1f7e32a
-lexicon-catalog-pass build a80c818b 2026-12-05 72b75aef4
-lexicon-catalog-pass build af3a01ab 2026-12-05 3e68dbc64
-lexicon-catalog-pass validate ad9daf26 2026-12-05 cbb118e67
-lexicon-catalog-pass close a453eeef 2026-12-05 70c9cc9bf
+— scope aad67e6a 2026-12-05 5fb95701c

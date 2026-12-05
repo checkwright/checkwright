@@ -1,16 +1,8 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: lexicon-catalog-pass
+## Iteration: —
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
-
-  **Set record**
-
-  **The unit set (2026-12-05, scope, lead decision, not a ruling):** option C, 9 entries, adopter asks first under the operator grant. Must land: `liveness-reader-deadline` (a shipped defect) and `companion-toolkit-profile` (its catalog trigger fired). Should land: `binary-help-coverage` and `hook-no-install-clone-carrier` (adopter asks), `term-retired-id-reservation` and `lexicon-linked-parent-read` (the adopter's lexicon base), `catalog-entry-version-refresh`. Cuttable, first to go if spec or build runs long: `read-configured-lookup-split`, then `tree-terms-tip-below-root`. The catalog-refresh step is authored apart from the gate-sdk amendments. Push need: 1 against 2, the closing push.
-
-  **Release (2026-12-05, scope, lead decision):** deferred; no shipped defect warrants a patch tag, and the next cut carries the catalog refresh.
-
-  **The seam (2026-12-05, scope):** the reserved lexicon ids, the linked-parent refusal, the lookup split, the help-coverage gate and the clone-wide carrier are gate-sdk mechanism, the carrier's value consumer config; the catalog refresh is this repo's release practice in RELEASING.md, and no kit literal names the catalog (gate-sdk/SPEC.md §The provenance seam).
 
 ---
 
