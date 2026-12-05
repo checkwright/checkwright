@@ -466,8 +466,17 @@ fn file_with(
     Ok(format!("{}\n", id))
 }
 
+// spec: lifecycle-kit/SPEC.md §The peer request channel — the follow-ups naming a request, its own
+// peer's, the one count the filing check and the asked notice both take
+fn follow_ups(entries: &[Entry], e: &Entry) -> usize {
+    entries
+        .iter()
+        .filter(|f| f.request.from == e.request.from && f.request.re.as_deref() == Some(e.request.id.as_str()))
+        .count()
+}
+
 // spec: lifecycle-kit/SPEC.md §The peer request channel — `--re` names a request in the channel that
-// the same peer filed, and one the reader skips is refused naming its file
+// the same peer filed and that holds an open question, and one the reader skips is refused naming its file
 fn answered_by(channel: &Channel, dir: &Path, re: &str, peer: &str) -> Result<(), Fault> {
     channel.refuse_skipped(re)?;
     let e = channel
@@ -479,6 +488,18 @@ fn answered_by(channel: &Channel, dir: &Path, re: &str, peer: &str) -> Result<()
         return Err(Fault::refused(format!(
             "--re {}: another peer filed request {}, so {} cannot answer it",
             re, re, peer
+        )));
+    }
+    let answers = follow_ups(&channel.entries, e);
+    if !matches!(e.state, State::Asked(_)) || answers >= e.asked {
+        let state = e.state.wire();
+        return Err(Fault::refused(format!(
+            "--re {}: request {} is {}, with {} follow-up(s) to {} `asked` line(s), so it holds no open question — file the answer without --re",
+            re,
+            re,
+            state.split(' ').next().unwrap_or_default(),
+            answers,
+            e.asked
         )));
     }
     Ok(())
@@ -591,12 +612,16 @@ fn landing(given: Given, tree: impl FnOnce() -> Result<Option<String>, Fault>) -
     let commit = crate::since_base::commit_of(&top, rev)?
         .ok_or_else(|| Fault::refused(format!("'{}' resolves to no commit in {} — give a commit carrying the change", rev, top)))?;
     if let Some(n) = note {
-        let kind = git_in(&top, &["cat-file", "-t", &format!("{}:{}", commit, n)])?;
-        if kind.stdout().map(|o| String::from_utf8_lossy(o).trim() == "blob") != Some(true) {
-            return Err(Fault::refused(format!(
-                "the install note '{}' names no file at {} — give its path from the repository root",
-                n, commit
-            )));
+        let no_file = || {
+            Fault::refused(format!("the install note '{}' names no file at {} — give its path from the repository root", n, commit))
+        };
+        let object = crate::since_base::object_of(&top, &format!("{}:{}", commit, n))?.ok_or_else(no_file)?;
+        let kind = git_in(&top, &["cat-file", "-t", &object])?;
+        let kind = kind.stdout().ok_or_else(|| {
+            Fault::tool(kind.failure_report().map_or_else(|| "git cat-file failed".to_string(), |r| format!("git cat-file failed: {}", r)))
+        })?;
+        if String::from_utf8_lossy(kind).trim() != "blob" {
+            return Err(no_file());
         }
     }
     Ok(Some(Landing { commit, note: note.map(str::to_string) }))
@@ -682,7 +707,7 @@ fn shipped(entries: &[Entry], r: &str, tree: impl FnOnce() -> Result<Option<Stri
         None => None,
     };
     let tag = match &top {
-        Some(top) => git_in(top, &["rev-parse", "--verify", "--quiet", &format!("refs/tags/{}", r)])?.stdout().is_some(),
+        Some(top) => crate::since_base::object_of(top, &format!("refs/tags/{}", r))?.is_some(),
         None => false,
     };
     let written = match (&target, tag) {
@@ -766,8 +791,8 @@ impl Against {
     }
 }
 
-// spec: lifecycle-kit/SPEC.md §The peer request channel — an `asked` request is answered while the
-// follow-ups naming it are at least as many as its `asked` lines
+// spec: lifecycle-kit/SPEC.md §The peer request channel — an `asked` request prints while it holds an
+// open question
 fn notices(entries: &[Entry], peer: &str, against: impl Fn(&str) -> Result<Option<String>, Fault>) -> Result<String, Fault> {
     let mut out = String::new();
     for e in entries.iter().filter(|e| e.request.from == peer) {
@@ -781,14 +806,8 @@ fn notices(entries: &[Entry], peer: &str, against: impl Fn(&str) -> Result<Optio
                     ));
                 }
             }
-            State::Asked(q) => {
-                let answers = entries
-                    .iter()
-                    .filter(|f| f.request.from == peer && f.request.re.as_deref() == Some(e.request.id.as_str()))
-                    .count();
-                if answers < e.asked {
-                    out.push_str(&format!("peer request {} asked: {}\n", e.request.id, q));
-                }
+            State::Asked(q) if follow_ups(entries, e) < e.asked => {
+                out.push_str(&format!("peer request {} asked: {}\n", e.request.id, q));
             }
             _ => {}
         }
@@ -1324,6 +1343,7 @@ mod tests {
         let body = || Ok(BODY.as_bytes().to_vec());
         let first = file_with(&["peer-a".into()], body, || "2026-11-24T10:20:30Z".into()).unwrap();
         let first = first.trim().to_string();
+        std::fs::write(dir.join(format!("{}.reply", first)), format!("{}\n2026-11-24 asked which path?\n", REPLY_HEAD_V2)).unwrap();
         let other = file_with(&["peer-b".into(), "--re".into(), first.clone()], body, utc_now);
         let absent = file_with(&["peer-a".into(), "--re".into(), "r20261124-00000000".into()], body, utc_now);
         let follow = file_with(&["peer-a".into(), "--re".into(), first.clone()], body, || "2026-11-25T10:20:30Z".into());
@@ -1335,5 +1355,75 @@ mod tests {
         assert_eq!(absent.map_err(|f| f.status()), Err(2));
         let text = text.unwrap();
         assert!(text.starts_with("# peer-request v2\n") && text.contains(&format!("\nre: {}\n", first)), "{}", text);
+    }
+
+    // spec: lifecycle-kit/SPEC.md §The peer request channel — `--re` needs an open question: a received,
+    // a filed and an answered request refuse at exit 2 naming the state and both counts, with nothing on
+    // stdout, and a request asked twice takes a second follow-up
+    #[test]
+    fn a_follow_up_needs_an_open_question() {
+        let dir = channel_dir("open");
+        let env = crate::knobenv::lock();
+        env.set(KNOB, &dir.display().to_string());
+        let body = || Ok(BODY.as_bytes().to_vec());
+        let at = |s: u32| move || format!("2026-11-24T10:20:{:02}Z", s);
+        let filing = |re: Option<&str>, s: u32| {
+            let mut argv = vec!["peer-a".to_string()];
+            if let Some(re) = re {
+                argv.extend(["--re".to_string(), re.to_string()]);
+            }
+            file_with(&argv, body, at(s))
+        };
+        let reply = |id: &str, lines: &str| std::fs::write(dir.join(format!("{}.reply", id)), format!("{}\n{}", REPLY_HEAD_V2, lines)).unwrap();
+        let received = filing(None, 1).unwrap().trim().to_string();
+        let filed = filing(None, 2).unwrap().trim().to_string();
+        reply(&filed, "2026-11-24 filed a-slug\n");
+        let asked = filing(None, 3).unwrap().trim().to_string();
+        reply(&asked, "2026-11-24 asked which path?\n");
+        let on_received = filing(Some(&received), 4);
+        let on_filed = filing(Some(&filed), 5);
+        let first = filing(Some(&asked), 6);
+        let answered = filing(Some(&asked), 7);
+        reply(&asked, "2026-11-24 asked which path?\n2026-11-24 asked and which file?\n");
+        let second = filing(Some(&asked), 8);
+        env.remove(KNOB);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(first.is_ok() && second.is_ok(), "{:?} {:?}", first, second);
+        for (name, r, want) in [
+            ("received", on_received, "is received, with 0 follow-up(s) to 0 `asked` line(s)"),
+            ("filed", on_filed, "is filed, with 0 follow-up(s) to 0 `asked` line(s)"),
+            ("answered", answered, "is asked, with 1 follow-up(s) to 1 `asked` line(s)"),
+        ] {
+            let f = r.expect_err(name);
+            assert_eq!((f.status(), &f.stdout), (2, &None), "{}: {}", name, f.message);
+            assert!(f.message.contains(want), "{}: {}", name, f.message);
+        }
+    }
+
+    // spec: lifecycle-kit/SPEC.md §The peer request channel — a git command that fails is exit 3, never a
+    // commit or note the receiving tree lacks
+    #[test]
+    fn a_git_failure_is_exit_3_never_an_absent_object() {
+        let (dir, first, second) = repo("broken");
+        let top = || Ok(Some(dir.display().to_string()));
+        let object = |id: &str| {
+            let path = dir.join(".git/objects").join(&id[..2]).join(&id[2..]);
+            let mut perms = std::fs::metadata(&path).expect("a loose object").permissions();
+            #[allow(clippy::permissions_set_readonly_false)]
+            perms.set_readonly(false);
+            std::fs::set_permissions(&path, perms).unwrap();
+            path
+        };
+        let blob = crate::since_base::object_of(&dir.display().to_string(), &format!("{}:NOTE.md", first)).unwrap().unwrap();
+        std::fs::remove_file(object(&blob)).unwrap();
+        let missing_blob = landing(Some((first.as_str(), Some("NOTE.md"))), top);
+        let absent_note = landing(Some((first.as_str(), Some("NOPE.md"))), top);
+        std::fs::write(object(&second), "not a zlib stream").unwrap();
+        let corrupt = landing(Some(("HEAD", None)), top);
+        let absent_rev = landing(Some(("no-such-rev", None)), top);
+        let _ = std::fs::remove_dir_all(&dir);
+        for (name, r, status) in [("missing blob", missing_blob, 3), ("absent note", absent_note, 2), ("corrupt", corrupt, 3), ("absent rev", absent_rev, 2)] {
+            assert_eq!(r.map_err(|f| f.status()), Err(status), "{}", name);
+        }
     }
 }

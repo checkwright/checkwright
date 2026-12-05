@@ -34,9 +34,19 @@ fn failed(c: &proc::Completed, what: &str) -> Fault {
     Fault::tool(c.failure_report().map_or_else(|| what.to_string(), |r| format!("{}: {}", what, r)))
 }
 
+// spec: gate-sdk/SPEC.md §The since-base corpus — `rev-parse --verify --quiet` exits 1 on a name that
+// resolves to no object, so only that exit is an absent object and every other failure is git's
+pub(crate) fn object_of(top: &str, name: &str) -> Result<Option<String>, Fault> {
+    let c = git(top, &["rev-parse", "--verify", "--quiet", name])?;
+    match (c.stdout(), c.code()) {
+        (Some(o), _) => Ok(Some(String::from_utf8_lossy(o).trim().to_string()).filter(|s| !s.is_empty())),
+        (None, Some(1)) => Ok(None),
+        (None, _) => Err(failed(&c, &format!("git rev-parse of '{}' failed", name))),
+    }
+}
+
 pub(crate) fn commit_of(top: &str, rev: &str) -> Result<Option<String>, Fault> {
-    let c = git(top, &["rev-parse", "--verify", "--quiet", &format!("{}^{{commit}}", rev)])?;
-    Ok(c.stdout().map(|o| String::from_utf8_lossy(o).trim().to_string()).filter(|s| !s.is_empty()))
+    object_of(top, &format!("{}^{{commit}}", rev))
 }
 
 // spec: gate-sdk/SPEC.md §The since-base corpus — `--base` else the knob; a ref naming no commit or
@@ -237,5 +247,29 @@ mod tests {
         assert_eq!(e.kind, crate::exit::Kind::Refused);
         assert!(e.contains("shares no merge base with other"), "{}", e.message);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // spec: gate-sdk/SPEC.md §The since-base corpus — a ref git fails to resolve is a tool failure,
+    // never a ref that names no commit
+    #[test]
+    fn a_git_failure_resolving_a_ref_is_no_absent_commit() {
+        let dir = std::env::temp_dir().join(format!("since-base-corrupt-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("cannot make the scratch repo");
+        git_in(&dir, &["init", "-q"]);
+        git_in(&dir, &["commit", "-q", "--allow-empty", "-m", "base"]);
+        let head = git_in(&dir, &["rev-parse", "HEAD"]);
+        let top = dir.display().to_string();
+        let absent = commit_of(&top, "no-such-rev");
+        let object = dir.join(".git/objects").join(&head[..2]).join(&head[2..]);
+        let mut perms = std::fs::metadata(&object).expect("a loose commit object").permissions();
+        #[allow(clippy::permissions_set_readonly_false)]
+        perms.set_readonly(false);
+        std::fs::set_permissions(&object, perms).unwrap();
+        std::fs::write(&object, "not a zlib stream").unwrap();
+        let corrupt = commit_of(&top, "HEAD");
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(absent, Ok(None));
+        assert_eq!(corrupt.map_err(|f| f.kind), Err(crate::exit::Kind::Tool));
     }
 }

@@ -144,14 +144,14 @@
 2698cp drift-kit/templates/close-knowledge.md
 4680cp drift-kit/templates/economics.md
 215360cp evidence-kit/SPEC.md
-1311685cp gate-sdk/SPEC.md
+1311821cp gate-sdk/SPEC.md
 3130cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md
 388372cp guard-kit/SPEC.md
 4439cp guard-kit/templates/close-triage.md
 410666cp installer/SPEC.md
-447407cp lifecycle-kit/SPEC.md
+448009cp lifecycle-kit/SPEC.md
 8155cp lifecycle-kit/templates/consult.md
 1212cp lifecycle-kit/templates/frames/project-critique.md
 1902cp lifecycle-kit/templates/frames/stage-contract-sweep.md

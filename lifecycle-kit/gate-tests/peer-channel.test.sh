@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec: lifecycle-kit/SPEC.md §The peer request channel — the four arms end-to-end over a scratch channel outside any repository: a request files from a non-git directory and lists as received, every legal move lands and an illegal one is refused leaving the reply byte-identical, both bulk forms move their matches and a bulk form matching none prints nothing, the ready notice prints a later release and stays silent on an earlier one, a malformed body, a tab in the need line, an edited request and a multibyte filing time are input errors at exit 3, a tab in a refused reason, a relative channel, a missing one and one inside a work tree are refused at exit 2, a same-second refiling is a collision at exit 2 with the id alone on stdout and every other refusal prints nothing there, an unset channel reads as nothing, moves nothing in bulk and refuses a filing or a targeted move, and with no repository a stray scripts/ knob file configures neither peer arm; under `v2` a plain request and a reply that never asks stay `v1`, a follow-up is filed `v2` naming its own peer's request and refused naming another's, the asked notice prints until a follow-up answers it, a bare landed records no commit, a landed commit resolves in the receiving repository and a note or commit that does not is refused, `--shipped` moves a landed commit only when the ref contains it and writes a ref that is no tag as its commit, `--repo` compares by ancestry, reads `unknown` before the fetch and refuses a directory that is no repository, the install note prints, and a newer-version request is skipped with one stderr line while the others list at exit 0
+# spec: lifecycle-kit/SPEC.md §The peer request channel — the four arms end-to-end on the binary over a scratch channel outside any repository
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
 
@@ -196,6 +196,15 @@ out="$(arm "$C2" --emit-peer-ready peer-d)"; rc=$?
 out="$(arm "$C2" --emit-peer-list)"
 [[ "$out" == *"$idf"$'\tpeer-d\t'*$'\treceived\tthe answer\t'"$ida"* && "$out" == *$'\tan unclear ask\t-'* ]] \
     || note re-column "the sixth column does not name the answered request: $out"
+
+# --- v2: a follow-up needs an open question, refused quietly at exit 2 without one and filed once the request is asked again ---
+n="$(find "$C2" -name '*.md' | wc -l)"
+printf '%s' "${BODY/the gate refuses a path/a second answer}" | split "$C2" --emit-peer-file peer-d --re "$ida"; rc=$?
+[[ "$rc" -eq 2 && ! -s "$SANDBOX/out" && "$(cat "$SANDBOX/err")" == *"is asked, with 1 follow-up(s) to 1"* && "$(find "$C2" -name '*.md' | wc -l)" -eq "$n" ]] \
+    || note re-no-open "a follow-up to an answered request was not refused quietly at exit 2 naming its counts ($rc): $(cat "$SANDBOX/out") // $(cat "$SANDBOX/err")"
+arm "$C2" --emit-peer-reply "$ida" asked "and which file?" >/dev/null
+idg="$(printf '%s' "${BODY/the gate refuses a path/a second answer}" | arm "$C2" --emit-peer-file peer-d --re "$ida")"; rc=$?
+[[ "$rc" -eq 0 && "$idg" =~ ^r[0-9]{8}-[0-9a-f]{8}$ ]] || note re-asked-again "a follow-up to a request asked again was refused ($rc): $idg"
 
 # --- v2: landed commits over a scratch receiver, shipped by ancestry, adopted in a peer checkout ---
 RECV="$SANDBOX/recv"

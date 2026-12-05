@@ -64,33 +64,7 @@ An adopter's candidate engineering-craft rule: a backup copy of a file under edi
 
 **Cost while deferred:** those hits stay unscanned. Unsized, a spec stage first. Surfaced 2026-12-04 by an adopter ask in adopter-edges-pass' inbox, filed at the next scope. Owner lookup: `untracked`, `tree-terms` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
 
-### peer-ready-follow-up-pairing
-
-[spec: SPEC-peer-follow-up.md]
-
-`--emit peer-ready` counts an asked request answered while the follow-ups naming it are at least as many as its `asked` lines (lifecycle-kit/SPEC.md §The peer request channel; `native/src/emit/peer_channel.rs`). Two follow-ups filed to a first question therefore answer a second asked question neither addresses, and its notice is silenced. Spec, code and tests agree: the count assumes one follow-up per question, in order, which `peer-file --re` does not enforce.
-
-**Deliverable:** design-pending: the assumption stated as the protocol's, or the count tightened so a follow-up answers only an `asked` line older than itself, with its case.
-
-**Cost while deferred:** a peer's second question can go unanswered with no notice, in code v0.69.0 ships. About a fifth of a build session with a spec delta, inferred. Surfaced 2026-12-05 by adopter-protocol-pass' second-vendor review, promoted at the next scope. Owner lookup: `peer-ready`, `follow-up` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
-
 ## Technical Debt
-
-### peer-git-failure-exit-class
-
-The peer channel's revision and note checks read any unsuccessful git child as an absent object. `since_base::commit_of` runs `rev-parse --verify --quiet` and maps every failure to `None`, and the note check maps any failed `cat-file` to 'names no file'. An object-access error or a corrupt repository then reports as an exit-2 operand refusal, or an unknown adoption notice, where lifecycle-kit/SPEC.md's peer arms split an invalid operand (exit 2) from a tool failure (exit 3). `commit_of` is shared with the since-base corpus. Confirmed for `commit_of` by reading the source at this scope.
-
-**Deliverable:** debt: a missing object told from a failed git child in both readers, the latter at exit 3, with a case for each; the shared callers re-read against their own exit contracts.
-
-**Cost while deferred:** a broken repository reads as a bad operand, sending the reader to fix an argument. About a fifth of a build session, inferred. Surfaced 2026-12-05 by adopter-protocol-pass' second-vendor review, promoted at the next scope. Owner lookup: `commit_of`, `tool failure` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
-
-### lifecycle-smoke-peer-spec
-
-The peer-channel block of `lifecycle-kit/smoke/install.sh` opens on a `spec:` comment of about 1.5 kB narrating the smoke's legs, grown by the v2 legs. It restates the test body beneath it, which canon-kit/SPEC.md §check-comment-tier's one-line-binding rule for `spec:` forbids though the gate passes it. Eight more `spec:` lines in the file run past 300 characters.
-
-**Deliverable:** debt: that line cut to its binding, and the file's other long `spec:` lines read against the same rule.
-
-**Cost while deferred:** a reader of the smoke reads the body twice. About a twentieth of a build session, inferred. Surfaced 2026-12-05 by adopter-protocol-pass' close audit sweep, promoted at the next scope. Owner lookup: `spec: comment`, `one-line-binding` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-comment-tier.
 
 ### doctrine-digest-foreign-head
 
@@ -1151,4 +1125,7 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 ## Done
 
 - ubiquitous-language-audit
+- peer-ready-follow-up-pairing
+- peer-git-failure-exit-class
+- lifecycle-smoke-peer-spec
 

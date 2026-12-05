@@ -285,7 +285,7 @@ emit_run() {
         bash "$SDK/bin/run-gates.sh" --emit "$arm" "$@"
 }
 
-# spec: gate-sdk/SPEC.md §The bin/-tool contract — the help half is still owed, and it is now owed by an arm rather than by a bin/ member: the per-tool loop this replaces held exactly one member, and the enter-stage port emptied it (file-gap.sh's two cases had already retired with its own port). Asserted through the front-end that now carries the arm, so what is covered is the reachable spelling rather than a script that no longer exists.
+# spec: gate-sdk/SPEC.md §The bin/-tool contract — the help half, asserted through the front-end that carries the arm
 for h in --help -h; do
     out="$(es_run "$h" 2>/dev/null)" \
         || { echo "smoke(argv): --enter-stage $h should exit 0" >&2; exit 1; }
@@ -293,13 +293,13 @@ for h in --help -h; do
         || { echo "smoke(argv): --enter-stage $h wrote no usage to stdout: $out" >&2; exit 1; }
 done
 
-# spec: lifecycle-kit/SPEC.md §The committed gap inbox — the discriminating half of the capture arm's argv contract, the seam a crate unit test cannot see: the front-end resolves --emit file-gap, a leading-dash prose is still exit 2 through the front-end, and the inbox is byte-unchanged after the refusal (a test reading exit codes alone passes the bug). The grammar cases are pinned in the ported module's own #[cfg(test)] tests, where check-crate-arms runs them.
+# spec: lifecycle-kit/SPEC.md §The committed gap inbox — the capture arm's argv refusal through the front-end, the inbox byte-unchanged after it
 rc=0; emit_run file-gap --list >/dev/null 2>&1 || rc=$?
 [[ "$rc" -eq 2 ]] || { echo "smoke(argv): --emit file-gap refused --list with exit $rc, want 2" >&2; exit 1; }
 so="$(emit_run file-gap --list 2>/dev/null)" || true
 [[ -z "$so" ]] || { echo "smoke(argv): --emit file-gap wrote usage to stdout on a refusal: $so" >&2; exit 1; }
 
-# spec: lifecycle-kit/SPEC.md §The survey record — the discriminating half of the capture arm's argv contract, the seam a crate unit test cannot see: the front-end resolves --emit file-survey, a flag in the FIFTH slot is still exit 2 through the front-end, and the record is byte-unchanged after the refusal (a test reading exit codes alone passes the bug). The grammar cases are pinned in the ported module's own #[cfg(test)] tests, where check-crate-arms runs them.
+# spec: lifecycle-kit/SPEC.md §The survey record — the capture arm's argv refusal through the front-end, the record byte-unchanged after it
 rc=0; emit_run file-survey q c o e --finding >/dev/null 2>&1 || rc=$?
 [[ "$rc" -eq 2 ]] || { echo "smoke(argv): --emit file-survey took a flag in its fifth slot (exit $rc)" >&2; exit 1; }
 
@@ -371,7 +371,7 @@ if ( cd "$ma" && kit_gate check-merge-attrs >/dev/null 2>&1 ); then
     echo "smoke(install-lifecycle): a smuggled out-of-set merge attribute should redden the parity gate" >&2; exit 1
 fi
 
-# spec: lifecycle-kit/SPEC.md §The stage-machine adapters — the validator compiles a configured lock-reason pattern under bash, and a pattern that compiles must leave the arm able to re-emit a consumer's derived surfaces. Exercised with a real pattern set, because the kit default is empty and an unconfigured run never reaches the branch.
+# spec: lifecycle-kit/SPEC.md §The stage-machine adapters — a configured lock-reason pattern set, under which the arm still re-emits the derived surfaces
 printf 'LIFECYCLE_KIT_WORKTREE_LOCK_PID_RE = ^held by pid ([0-9]+)$\n' > "$ma/lock-stages.knobs"
 ( cd "$ma" && LIFECYCLE_KIT_KNOB_FILE=lock-stages.knobs bash "$SDK/bin/run-gates.sh" --install-lifecycle >/dev/null ) \
     || { echo "smoke(install-lifecycle): a configured lock-reason pattern aborted the installer" >&2; exit 1; }
@@ -463,7 +463,7 @@ write_br_fixture —                                                       # (d)
 printf '# contract\n' > "$brd"
 br_run scope >/dev/null || { echo "smoke(enter-stage): boundary-require should skip a never-named closing iteration" >&2; exit 1; }
 
-# spec: lifecycle-kit/SPEC.md §The committed gap inbox — the iteration-boundary gap-inbox check: one detector, two dispositions. A close-skipped boundary refuses (the Lessons-refusal contract, nothing written); a post-close one admits and carries the bullets; an empty (header-only) inbox passes either way.
+# spec: lifecycle-kit/SPEC.md §The committed gap inbox — the iteration-boundary gap-inbox check
 gp="$es/gap-inbox"; mkdir -p "$gp/.workflow"
 gpq="$gp/TASK-QUEUE.md"; gps="$gp/.workflow/WORKFLOW-STATE.txt"; gpi="$gp/.workflow/gap-inbox.md"
 cat > "$gpq" <<EOF
