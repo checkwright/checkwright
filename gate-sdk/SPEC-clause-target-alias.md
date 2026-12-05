@@ -19,38 +19,38 @@ Pairs `clause-target-alias-refusal`. Two clause targets spelling one file differ
 
 **Not yet applied.** In gate-sdk/SPEC.md §The adopt-arm contract, the selection bullet gains, after "So a misspelled key never hands a target the whole roster.":
 
-> Two targets whose paths resolve to one existing file, each link followed, are one file: where their selections differ, a key's absence reading as every clause, the arm and the gate refuse at exit 2 naming the knob and both spellings, since each run's later write would win and the gate would red under the other.
+> Two targets whose paths resolve to one existing file, each link followed, are one file: where their selections differ, compared as sets of clauses with a key's absence reading as every clause, the arm and the gate refuse at exit 2 naming the knob and both spellings, since each run's later write would win and the gate would red under the other.
 
 The bullet's **Honest limit** gains: "Two hard links to one file, and two spellings a case-insensitive file system folds together where the resolution keeps the spelled case (inferred), read as two files."
 
-`Member::selection` in `native/src/adopt.rs` runs the check after `selection` validates the keys, over the targets that exist, resolved with `walk::canonical_path` against the repository root as the arm resolves a target. An absent target takes no part, since the arm refuses it and the gate counts it unreachable. The help names the remedy: "spell the file once in <targets knob>, or give both spellings one selection".
+`Member::selection` in `native/src/adopt.rs` runs the check after `selection` validates the keys, over the targets that exist, resolved with `walk::canonical_path` against the working directory, as `marker::target` resolves a target for the arm and the gate reads one from the repository root. An absent target takes no part, since the arm refuses it at exit 3 and the gate refuses an in-tree one at exit 2 or counts an outside one unreachable, each after this check. The help names the remedy: "spell the file once in <targets knob>, or give both spellings one selection".
 
 ### (2) The cases {mechanical}
 
 **Not yet applied.**
 
-- `native/src/adopt.rs`' tests: over a temporary file, two spellings with differing selections refuse naming both and the knob; two spellings with one selection, and two with none, are admitted.
+- `native/src/adopt.rs`' tests: over a temporary file, two spellings with differing selections refuse naming both and the knob; two spellings with one selection, two with none, two naming the same clauses in another order, and one keyed with every clause beside one with no key, are admitted.
 - `delegation-kit/smoke/install.sh`, beside its selection case: a targets knob naming one agent file twice, `./`-prefixed once, with two different selections, makes `--install-delegation` and `check-delegation-clauses` both exit 2 and leaves the file's bytes unchanged.
 
 ### (3) The declaration {mechanical}
 
-**Not yet applied.** In `.workflow/release-declarations.md`, the pending `DELEGATION_KIT_TARGET_CLAUSES` bullet under *Knob changes* adds the refusal of two spellings of one file keyed with different selections, beside its other exit-2 refusals. It amends an unreleased bullet and is no break.
+**Not yet applied.** In `.workflow/release-declarations.md`, the pending `DELEGATION_KIT_TARGET_CLAUSES` bullet under *Knob changes* and the pending `check-delegation-clauses` bullet under *New and tightened gates*, which restates the gate's refusals of a bad key, an unknown clause and an empty value, each add the refusal of two spellings of one file keyed with different selections, beside their other exit-2 refusals. They amend unreleased bullets and are no break.
 
 ## Producers and consumers
 
-- **The alias refusal.** Producer: `Member::selection`. Consumers: `--install-delegation` (writes nothing, exit 2) and `check-delegation-clauses` (exit 2 before any target is judged), each through the one function. A member declaring no selection knob never reaches it.
+- **The alias refusal.** Producer: `Member::selection`. Consumers: `--install-delegation` (writes nothing, exit 2, `--remove` included, since the arm reads the selection before it branches, as it does for a misspelled key) and `check-delegation-clauses` (exit 2 before any target is judged), each through the one function. A member declaring no selection knob never reaches it.
 - **Point 2.** No name is minted: the refusal is a new exit-2 case of the existing selection validation.
 - **Point 5.** The admitted config narrows. Red condition: a consumer whose targets knob spells one file twice with differing selections meets exit 2 from the arm and the gate, where the arm wrote and the gate redded.
 - **Point 6.** No corpus member is newly obliged. This repo's targets knob spells each file once (`scripts/delegation-config.knobs`).
 
 ## Existing sections updated
 
-Roster probe: `git grep -n -e 'misspelled key' -e 'TARGET_CLAUSES' -- gate-sdk/SPEC.md delegation-kit/SPEC.md delegation-kit/README.md .workflow/release-declarations.md`, run over those paths. Its hits in delegation-kit/SPEC.md and delegation-kit/README.md cite the contract and restate none of its refusals.
+Roster probe: `git grep -n -e 'misspelled key' -e 'TARGET_CLAUSES' -e 'an empty value' -- gate-sdk/SPEC.md delegation-kit/SPEC.md delegation-kit/README.md .workflow/release-declarations.md`, run over those paths. Its hits in delegation-kit/SPEC.md and delegation-kit/README.md cite the contract and restate none of its refusals.
 
 - gate-sdk/SPEC.md §The adopt-arm contract: the selection bullet and its honest limit (delta 1).
 - `native/src/adopt.rs` (deltas 1 and 2).
 - `delegation-kit/smoke/install.sh` (delta 2).
-- `.workflow/release-declarations.md`, the `DELEGATION_KIT_TARGET_CLAUSES` bullet (delta 3).
+- `.workflow/release-declarations.md`, the `DELEGATION_KIT_TARGET_CLAUSES` and `check-delegation-clauses` bullets (delta 3).
 - `docs/gate-sdk/SPEC.md`, the generated mirror (delta 1).
 
 ## Retired spellings

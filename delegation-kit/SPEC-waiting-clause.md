@@ -24,7 +24,7 @@ Pairs `waiting-paragraph-clause`. The waiting paragraph beside the `producer-rec
 >
 > A question to your dispatcher is a turn end, never a wait: ask it and end the turn. A wait owes a producer that will make its condition true, so never launch a wait to hold a turn open. Prefer a backgrounded command that exits on its condition to the harness's event-stream form, which an unbounded command keeps armed to its deadline (delegation-kit/templates/agent-execution.md, the **Background + notification, never poll** rule).
 
-In delegation-kit/SPEC.md §install-delegation, the roster sentence names `wait-owes-producer` after `producer-record` among the passages §Operative residency sanctions. In §Operative residency, the sentence "so the clause that a wait owes a producer has an oracle" reads "so the `wait-owes-producer` clause has an oracle".
+In delegation-kit/SPEC.md §install-delegation, the roster sentence names `wait-owes-producer` after `producer-record` among the passages §Operative residency sanctions. In §Operative residency, the sentence "so the clause that a wait owes a producer has an oracle" reads "so the `wait-owes-producer` clause has an oracle". In guard-kit/SPEC.md §The generic ruleset, rule `wait_no_producer`'s entry, "the waiting rule's clause that a wait owes a producer" reads "the `wait-owes-producer` clause", the same section citation kept.
 
 ### (2) This repo's two copies become the rendered block {mechanical}
 
@@ -34,12 +34,12 @@ In delegation-kit/SPEC.md §install-delegation, the roster sentence names `wait-
 
 **Not yet applied.**
 
-- `delegation-kit/gate-tests/check-delegation-clauses/good/`: `agents/worker.md` carries the rendered `wait-owes-producer` block and its selection in the case's knob file names it, so the fixture pins the clause's rendering green.
+- `delegation-kit/gate-tests/check-delegation-clauses/good/`: `agents/worker.md` carries the rendered `wait-owes-producer` block and its selection in the case's knob file names it beside `child-return`, and `expect.txt`'s block count rises by one, so the fixture pins the clause's rendering green.
 - `delegation-kit/smoke/install.sh`: the full run writes a `wait-owes-producer` block into a target with no selection, and the selection case's target, whose selection omits it, gets none.
 
 ### (4) The declaration {mechanical}
 
-**Not yet applied.** In `.workflow/release-declarations.md`, the pending `--install-delegation` bullet under *Behavior changes* reads that the clause file gains three clauses, adding `wait-owes-producer` (a question is a turn end, a wait owes a producer, the exiting command over the event-stream form) beside `producer-record` and `protocol-pointer`. To take it in place of a hand-written copy, put an empty marker pair where the copy stands and re-run. Nothing reds until then. It amends an unreleased bullet and is no break.
+**Not yet applied.** In `.workflow/release-declarations.md`, the pending `check-delegation-clauses` bullet under *New and tightened gates*, which names the roster it checks against, gains `wait-owes-producer` beside `producer-record` and `protocol-pointer`. The pending `--install-delegation` bullet under *Behavior changes* reads that the clause file gains three clauses, adding `wait-owes-producer` (a question is a turn end, a wait owes a producer, the exiting command over the event-stream form) beside `producer-record` and `protocol-pointer`. To take it in place of a hand-written copy, put an empty marker pair where the copy stands and re-run. Nothing reds until then. Both amend unreleased bullets and are no break.
 
 ## Producers and consumers
 
@@ -50,14 +50,15 @@ In delegation-kit/SPEC.md §install-delegation, the roster sentence names `wait-
 
 ## Existing sections updated
 
-Roster probe: `git grep -n -e 'producer-record' -e 'owes a producer' -- delegation-kit/SPEC.md delegation-kit/README.md delegation-kit/templates/clauses.md scripts/delegation-config.knobs .claude/agents .workflow/release-declarations.md`, run over those paths.
+Roster probe: `git grep -n -e 'producer-record' -e 'owes a producer' -- delegation-kit/SPEC.md delegation-kit/README.md delegation-kit/templates/clauses.md scripts/delegation-config.knobs .claude/agents .workflow/release-declarations.md guard-kit/SPEC.md`, run over those paths. The guard-kit hit cites the clause by description and is the one added to the roster below.
 
 - `delegation-kit/templates/clauses.md` (delta 1).
 - delegation-kit/SPEC.md §install-delegation, the roster sentence, and §Operative residency, the oracle sentence (delta 1).
+- guard-kit/SPEC.md §The generic ruleset, rule `wait_no_producer`'s entry (delta 1).
 - `scripts/delegation-config.knobs`, `.claude/agents/stage-session.md`, `.claude/agents/audit-sweep.md` (delta 2).
 - `delegation-kit/gate-tests/check-delegation-clauses/good/`, `delegation-kit/smoke/install.sh` (delta 3).
-- `.workflow/release-declarations.md`, the `--install-delegation` bullet (delta 4).
-- `docs/delegation-kit/SPEC.md`, the generated mirror (delta 1).
+- `.workflow/release-declarations.md`, the `check-delegation-clauses` and `--install-delegation` bullets (delta 4).
+- `docs/delegation-kit/SPEC.md` and `docs/guard-kit/SPEC.md`, the generated mirrors (delta 1).
 
 ## Retired spellings
 

@@ -19,7 +19,7 @@ Pairs `peer-retry-precedence`. A peer retrying a follow-up in the same second, w
 
 **Not yet applied.** In lifecycle-kit/SPEC.md §The peer request channel, the `peer-file` bullet's last sentence gains a following sentence:
 
-> The collision is judged before these: where the filing's `<id>.md` exists, the ask is filed already and the arm takes the collision path whatever `--re` names, so a same-second retry of a follow-up reads its id back though its first filing answered the question it names.
+> The collision is judged before every refusal `--re` carries, a skipped request's included: where the filing's `<id>.md` exists, the ask is filed already and the arm takes the collision path whatever `--re` names, so a same-second retry of a follow-up reads its id back though its first filing answered the question it names. The body is read and checked before those refusals, so a malformed body is refused as it is without `--re`.
 
 In `native/src/emit/peer_channel.rs`, `file_with` reads and checks the body and computes the id before the `--re` check. Where `<id>.md` exists in the channel it returns the collision `create_exclusive` returns, the existing id on stdout; otherwise it runs `answered_by`, then `create_exclusive`, which still refuses a collision that lands between the check and the link. The collision message comes from one function both paths call.
 
@@ -27,19 +27,19 @@ In `native/src/emit/peer_channel.rs`, `file_with` reads and checks the body and 
 
 **Not yet applied.**
 
-- `native/src/emit/peer_channel.rs`' tests: with a fixed clock, a follow-up filed to a once-asked request, then the identical follow-up refiled in the same second, is exit 2 with the first id on stdout; refiled a second later it is the open-question refusal with an empty stdout.
+- `native/src/emit/peer_channel.rs`' tests: with a fixed clock, a follow-up filed to a once-asked request, then the identical follow-up refiled in the same second, is exit 2 with the first id on stdout; refiled a second later it is the open-question refusal with an empty stdout. A malformed body filed with a `--re` that names no request is the body's refusal, exit 3, not the `--re` refusal.
 - `lifecycle-kit/gate-tests/peer-channel.test.sh`: beside the collision leg, a `--re` follow-up refiled until two filings land in one second reads exit 2 with the first id alone on stdout, the streams captured apart.
 - §The peer request channel's sentence naming the case that holds the collision rule names the new test too.
 
 ### (3) The declaration {mechanical}
 
-**Not yet applied.** In `.workflow/release-declarations.md`, the pending peer request channel bullet's `peer-file --re` sentence adds that a same-second retry of a filed follow-up reads as the collision, its id on stdout. It amends an unreleased bullet and is no break.
+**Not yet applied.** In `.workflow/release-declarations.md`, the pending peer request channel bullet's `peer-file --re` sentence adds that a same-second retry of a filed follow-up reads as the collision, its id on stdout, and its words "refuses any other at exit 2 ... printing nothing to stdout" take that exception. It amends an unreleased bullet and is no break.
 
 ## Producers and consumers
 
 - **The precedence.** Producer: `peer-file`'s `file_with`. Consumer: the filing peer's caller, reading exit 2 with one stdout line as an ask already filed, a reading this change makes true for the retry.
 - **Point 2.** No name is minted.
-- **Point 5.** The writer's refusals narrow: a filing whose id exists no longer meets an `--re` refusal. Red condition: a caller that read exit 2 with an empty stdout as "the follow-up was refused" for this retry now reads the id, which is the correct reading.
+- **Point 5.** The writer's refusals narrow: a filing whose id exists no longer meets an `--re` refusal. Red condition: a caller that read exit 2 with an empty stdout as "the follow-up was refused" for this retry now reads the id, which is the correct reading. A malformed body filed with an unfileable `--re` meets the body's exit 3 where it met the `--re` exit 2, both unreleased with the flag.
 - **Point 6.** No corpus member is newly obliged.
 
 ## Existing sections updated
