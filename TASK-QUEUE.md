@@ -32,14 +32,6 @@ The waiting paragraph beside the `producer-record` clause (a question is a turn 
 
 ## Technical Debt
 
-### liveness-smoke-time-margin
-
-delegation-kit/smoke/install.sh asserts the worked POSIX liveness reader exits 3 inside 10s on a sample ignoring TERM, read off `$SECONDS`. The reader's own deadline is 8s plus a 1s grace kill (delegation-kit/templates/liveness-reader.md), so the case passes on a one-second margin, which `$SECONDS`' whole-second rounding and the reader's startup under load can spend. A validate `upgrade` run went red on it over the vendored v0.68.0 baseline, exit 3 after 10s, and its rerun was clean. HEAD carries the same bound, and its two child-holding-stdout cases added this iteration take it too. The smoke ships to adopters, so the flake is theirs as well.
-
-**Deliverable:** design-pending: a margin the bound can keep under load, either a sub-second clock in the smoke or the reader's deadline lowered against the hook's 10s bound in the template and its SPEC sentence, or a refusal recorded in delegation-kit/SPEC.md §The turn-end liveness hook.
-
-**Cost while deferred:** a loaded runner or adopter machine can red the smoke on a correct reader, costing a rerun and a diagnosis. About a tenth of a build session, inferred. Filed 2026-12-05 by ubiquitous-language-pass' close, from validate's red `upgrade` run. Owner lookup: `inside 10s`, `time margin`, `under load` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The turn-end liveness hook.
-
 ### pwsh-liveness-reader-bound
 
 The worked PowerShell reader in delegation-kit/templates/liveness-reader.md waits unbounded on its success path: after `WaitForExit` returns true it reads the stdout task's `Result`, which waits for the redirected stdout's EOF, so a descendant of the sampled command still holding stdout keeps the reader past the hook's bound. Its timeout path's `Kill()` stops the process and not its tree. The POSIX reader's analog landed as `liveness-sample-child-stdout`.
@@ -1063,4 +1055,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - clause-target-alias-refusal
 - peer-retry-precedence
 - kfric-clause-log-grammar
+- liveness-smoke-time-margin
 

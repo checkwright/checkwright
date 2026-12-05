@@ -6,7 +6,7 @@ LIVENESS READER — a copy-out starting point for a `DELEGATION_KIT_LIVENESS_CMD
 - **Compose, don't replace.** Run the default reader first, the gate binary's `check-producer-liveness` over the scratch dir the hook appends, then sample each off-host record. Resolve the set as the default does: exit 3 wins over 1, which wins over 0.
 - **Off-host records live beside, never inside, `*.run`.** Write one file per off-host producer under the scratch dir with an extension of your own, the examples' `*.job`, holding its kind and its id. A `*.run` record is the gate's grammar and is read by the gate.
 - **Map every sample to live, dead or unknown.** Read the sampling command's exit code and its first output token; a value the map does not name is unknown, and unknown exits 3.
-- **Bound your own sample under the hook's wait bound** (delegation-kit/SPEC.md §The turn-end liveness hook), and exit 3 when it expires. Stop the sample at your deadline and kill it outright after a short grace, both inside the bound.
+- **Bound your own sample under the hook's wait bound** (delegation-kit/SPEC.md §The turn-end liveness hook), and exit 3 when it expires. Stop the sample at your deadline and kill it outright after a short grace, both seconds inside the bound.
 - **Retract on completion.** Delete a `*.job` record once its producer is dead, as a `*.run` record is deleted.
 
 ## The record
@@ -33,7 +33,7 @@ DELEGATION_KIT_LIVENESS_CMD[] = /absolute/path/to/the/gate/binary
 #!/bin/sh
 gate=$1
 dir=$2
-deadline=$(( $(date +%s) + 8 ))
+deadline=$(( $(date +%s) + 6 ))
 out="$dir/.liveness-sample.$$"
 trap 'rm -f "$out"' EXIT
 
@@ -110,7 +110,7 @@ DELEGATION_KIT_LIVENESS_CMD[] = C:\absolute\path\to\the\gate\binary.exe
 ```powershell
 param([string]$Gate, [string]$Dir)
 trap { exit 3 }
-$deadline = (Get-Date).AddSeconds(8)
+$deadline = (Get-Date).AddSeconds(6)
 
 & $Gate check-producer-liveness $Dir *> $null
 switch ($LASTEXITCODE) {
