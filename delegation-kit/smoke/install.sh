@@ -220,6 +220,9 @@ done
 # spec: delegation-kit/SPEC.md §The turn-end liveness hook — a sample ignoring its stop is killed inside the hook's ten-second bound, and the reader exits 3
 printf '#!/bin/sh\ntrap "" TERM\nsleep 30 >/dev/null\n' > "$lr/bin/gh"
 want_reader 3 "a sample ignoring TERM"
+# spec: delegation-kit/SPEC.md §The turn-end liveness hook — a sample stopped at the deadline fails whatever it exits with, so one answering its stop with a mapped status and exit 0 still exits 3
+printf '#!/bin/sh\ntrap "echo completed; exit 0" TERM\nsleep 30 >/dev/null & wait\n' > "$lr/bin/gh"
+want_reader 3 "a sample answering its stop with exit 0"
 # spec: delegation-kit/SPEC.md §The turn-end liveness hook — a descendant still holding the sample's stdout, past its kill or past its exit, holds the reader no longer
 printf '#!/bin/sh\ntrap "" TERM\nsleep 30\n' > "$lr/bin/gh"
 want_reader 3 "a killed sample whose child holds stdout"

@@ -28,14 +28,6 @@ The Spec Kit community catalog lists the extension at v0.67.0, its `download_url
 
 ## Technical Debt
 
-### liveness-reader-deadline
-
-delegation-kit/templates/liveness-reader.md's POSIX `sample()` reads a sample's exit 0 after its deadline kill as an answer: a sampling command that traps TERM and exits 0 has its output judged, where delegation-kit/SPEC.md §The turn-end liveness hook has the reader exit 3 when its bound expires. The watchdog's firing is recorded nowhere `sample()` reads. The PowerShell reader returns no token on its `WaitForExit` timeout.
-
-**Deliverable:** the POSIX `sample()` fails a sample its watchdog stopped, whatever its exit, with a TERM-trapping sampler case in delegation-kit/smoke/install.sh's reader arm.
-
-**Cost while deferred:** a copied POSIX reader whose sampler exits 0 on TERM allows a turn end on an expired sample, fail-open. `gh` stopped by TERM mid-request exits 143 (probed at scope), so the shipped `ci` kind does not hit it. About a tenth of a build session. Surfaced 2026-12-05 by lexicon-hardening-pass' close (second-vendor review) as a gap bullet; re-verified at the next scope by running the extracted reader: a TERM-trapping sampler printing `completed` exits 0 after the deadline, a plain sleeper 3. Owner lookup: `liveness reader`, `sample()` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The turn-end liveness hook.
-
 ### companion-toolkit-profile
 
 [roadmap: now/ecosystem] [roadmap-summary: Gate a tree whose specs another toolkit's workflow wrote.] [precondition-ok: every gate the body names was met before the 2026-12-04 filing]
@@ -1039,4 +1031,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - lexicon-linked-parent-read
 - binary-help-coverage
 - hook-no-install-clone-carrier
+- liveness-reader-deadline
 
