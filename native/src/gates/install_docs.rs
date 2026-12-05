@@ -21,7 +21,10 @@ pub(crate) fn paths(args: &[String], n: usize) -> Result<Vec<String>, Fault> {
     }
     let set = walk::knob_array(KNOB).map_err(Fault::refused)?;
     if set.is_empty() {
-        return Err(Fault::refused(format!("{} names no install page", KNOB)));
+        return Err(Fault::refused(format!(
+            "{} names no install page; name the install pages in {}, or one page as the operand",
+            KNOB, KNOB
+        )));
     }
     Ok(set)
 }
@@ -32,7 +35,10 @@ pub(crate) fn read(paths: &[String], missing: &str) -> Result<Vec<Member>, Fault
     let mut out = Vec::new();
     for p in paths {
         if !Path::new(p).is_file() {
-            return Err(Fault::refused(format!("{}: {}", missing, p)));
+            return Err(Fault::refused(format!(
+                "{}: {}; name a page that exists, in {} or as the operand",
+                missing, p, KNOB
+            )));
         }
         out.push(Member {
             path: p.clone(),
@@ -56,7 +62,12 @@ pub(crate) fn at_tag(tag: &str, paths: &[String]) -> Result<Vec<Member>, Fault> 
         }
     }
     if out.is_empty() {
-        return Err(Fault::refused(format!("the tag {} exists and carries no {}", tag, paths.join(", "))));
+        return Err(Fault::refused(format!(
+            "the tag {} exists and carries no {}; move the pin to a release carrying one, or name in {} the path the tag carries it at",
+            tag,
+            paths.join(", "),
+            KNOB
+        )));
     }
     Ok(out)
 }
@@ -115,6 +126,12 @@ mod tests {
         let args = vec!["x".to_string(), "one.md".to_string()];
         assert_eq!(paths(&args, 1), Ok(vec!["one.md".to_string()]));
         let e = read(&["no/such/install-docs.md".to_string()], "install page not found").err().unwrap();
-        assert_eq!(e, Fault::refused("install page not found: no/such/install-docs.md"));
+        assert_eq!(
+            e,
+            Fault::refused(format!(
+                "install page not found: no/such/install-docs.md; name a page that exists, in {} or as the operand",
+                KNOB
+            ))
+        );
     }
 }

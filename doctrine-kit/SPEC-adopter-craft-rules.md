@@ -48,7 +48,7 @@ Each rule appends at the craft section's end, numbered on from the last rule, in
 
 ### (3) The refusal rule's audit: five reader refusals name their allowed form {mechanical} {user-facing: none, the readers serve this repo's own gates; exits unchanged}
 
-**Not yet applied.** Each message keeps its text and exit and gains a clause, after `; `, that names what would pass:
+**Applied.** Each message keeps its text and exit and gains a clause, after `; `, that names what would pass:
 
 - `install_docs::paths`, the knob naming no page: `; name the install pages in GATE_LOCAL_INSTALL_DOCS, or one page as the operand`.
 - `install_docs::read`, a member that is no file: `; name a page that exists, in GATE_LOCAL_INSTALL_DOCS or as the operand`.

@@ -65,7 +65,12 @@ pub(crate) fn pinned_tag() -> Result<Option<String>, Fault> {
 // refusal, never a dormant arm
 pub(crate) fn show_at(tag: &str, path: &str) -> Result<String, Fault> {
     git_ok(&["show", &format!("{}:{}", tag, path)])?
-        .ok_or_else(|| Fault::refused(format!("the tag {} exists and carries no {}", tag, path)))
+        .ok_or_else(|| {
+            Fault::refused(format!(
+                "the tag {} exists and carries no {}; move the pin to a release carrying it, or correct the path",
+                tag, path
+            ))
+        })
 }
 
 // spec: plugin/SPEC.md §check-plugin-parity — whether a resolved tag carries a path, where the
@@ -88,7 +93,12 @@ pub(crate) fn iteration_disposition(
     let queue_text = read(queue_path)?;
     let iteration = stages::header(&queue_text)
         .map(stages::header_iter)
-        .ok_or_else(|| Fault::input(format!("{} carries no '## Iteration:' header", queue_path)))?;
+        .ok_or_else(|| {
+            Fault::input(format!(
+                "{} carries no '## Iteration:' header; add a '## Iteration: <name>' line",
+                queue_path
+            ))
+        })?;
     let disp = if Path::new(disposition_path).exists() {
         disposition(disposition_path, &read(disposition_path)?, &iteration).map_err(Fault::input)?
     } else {
