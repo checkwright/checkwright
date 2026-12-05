@@ -1,6 +1,15 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: verdict-fidelity-pass
+  **Set record**
+
+  **The unit set (2026-12-05, scope, lead decision, not a ruling):** adopter-reached exit and verdict faults under the operator grant. Must land: `queue-shipped-input-faults` with `operand-read-exit-split`, which share `queue::transitions` and never split. Should land, in rank order: `retired-names-shallow-boundary`, then `pattern-files-shell-split`. Cut order if build runs long, each cut filed Deferred with cause: `pattern-files-shell-split`, then `retired-names-shallow-boundary`. `fault-message-allowed-form` was cut at scope and stays Deferred, resized. Push need: 1 against 2, the closing push, inside the budget.
+
+  **The adopter's branching (2026-12-05, scope, lead-relayed adopter answer):** its receipt wait reads only the three states and takes any non-zero exit as an error, branching on neither 2 against 3 nor `kind`; `exit-status-funnel-typing` stays iced, and the adopter runs the arm inside the clone with a repository-relative path meanwhile.
+
+  **Release (2026-12-05, scope, lead decision):** deferred; the must's fault has that workaround, keeps a wait waiting rather than reporting a false landing, and the operator direction, 2026-12-05, lead-relayed, is to release less often, so the fix rides the next batched release.
+
+  **The seam (2026-12-05, scope):** every fix is generic mechanism in gate-sdk, queue-kit, lifecycle-kit and installer; no knob is added (gate-sdk/SPEC.md §The provenance seam).
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
 
@@ -9,6 +18,38 @@
 ## New Features
 
 ## Technical Debt
+
+### queue-shipped-input-faults
+
+`--emit queue-shipped` answers two input faults as states. (1) Its queue-file operand reaches the blob read as `<rev>:<path>` unchanged, so a path that is not repository-relative, `../<clone>/TASK-QUEUE.md` or an absolute one, answers a landed slug `unlanded` at exit 0 where the relative path answers `unshipped`. (2) Its history walk turns a failed `git log` into no transition, so under a bogus `log.date` a landed slug answers "not a live or retired slug" at 2, and a slug in the done section `unlanded` at 0, where a failed git call is a tool error at 3 (gate-sdk/SPEC.md §Output contract).
+
+**Deliverable:** the operand resolved to a repository-relative path, or refused at 2 naming the form that passes; a failed walk at 3; a unit case each, and the two sentences in queue-kit/SPEC.md §The queue-shipped arm.
+
+**Cost while deferred:** a wait reading the arm from outside the repository, or under a broken git config, takes a landed slug as unlanded and keeps waiting. About a quarter of a build session, inferred. Filed 2026-12-05 by adopter-doctrine-pass' close from its second-vendor review; both reproduced with the gate binary, and again at the 2026-12-05 scope. Distinct from [operand-read-exit-split](#operand-read-exit-split), whose `queue::transitions` site is the queue file's read, not the walk. Owner lookup: `queue-shipped`, `walk_history`, `repository-relative` in this file and the disposed-findings record, none.
+
+### operand-read-exit-split
+
+Four reads still split absent against unreadable other than gate-sdk/SPEC.md §Output contract does. (1) `check-commit-msg`'s git-hook message operand and its `GATE_SDK_COMMIT_MSG_RECORDS` file, and `check-commit-subject`'s and `check-stamp-subject`'s message operands, each test `is_file` first and refuse at 2, so a path behind an unsearchable directory exits 2 where the configured-file split puts it at 3; a git hook is no harness hook, so the hook exception does not apply. (2) `queue::transitions` reads the queue file with `read_to_string(..).unwrap_or_default()`, so `queue-history` on an unreadable queue file refuses at 2 as an unknown slug. (3) `--emit release-body`'s `--dist` naming nothing exits 3 through `walk::list_dir` where an operand naming something absent is 2.
+
+**Deliverable:** each site through `exit::lookup` or `Fault::reading`, a unit case per site, and the exit sentences in gate-sdk/SPEC.md §check-commit-msg, queue-kit/SPEC.md §The queue-history arm and installer/SPEC.md §The release body.
+
+**Cost while deferred:** a caller branching on 2 against 3 misreads an unreached file as absent; both classes fail closed. About a tenth of a build session per site, inferred. Filed 2026-12-05 by adopter-doctrine-pass' close from its align's inbox bullet; re-verified by reading the four `is_file` tests and `transitions`' read; the `--dist` site found at the drain. Adjacent icebox [exit-status-funnel-typing](#exit-status-funnel-typing), distinct: knob-file funnels, not operands. Owner lookup: `is_file`, `unwrap_or_default`, `COMMIT_MSG_RECORDS`, `queue-history`, `--dist` in this file and the disposed-findings record, none.
+
+### retired-names-shallow-boundary
+
+`check-commit-msg`'s `--range` retired-name judgment reads an empty parent list as a root commit, but git also prints no parent for a commit at a shallow boundary, so in a shallow clone the boundary commit is judged against no parent lexicon and a retired name passes. Reproduced end to end at the 2026-12-05 scope: in a temp repo, the commit a full clone's `--range` refuses at 1 for a retired name passes clean at 0 as a `git clone --depth 2` boundary. The queue-shipped arm already refuses a shallow boundary at 3 naming `git fetch --unshallow`.
+
+**Deliverable:** a boundary commit told from a root through the repository's shallow list and refused at 3 naming `git fetch --unshallow`, a fixture or unit case, and the sentence in gate-sdk/SPEC.md §check-commit-msg.
+
+**Cost while deferred:** a shallow CI clone running `--range` over its boundary passes a retired name in that one commit's message; the hook mode, which judges against HEAD, is unaffected. About a quarter of a build session, inferred. Filed 2026-12-05 by adopter-doctrine-pass' close from its second-vendor review. Owner lookup: `shallow`, `%p`, `root commit` in this file and the disposed-findings record, none.
+
+### pattern-files-shell-split
+
+`lib/gate.sh`'s `gate_msg_pattern_files` tests the local pattern path for existence or a link, so a path under a regular file, behind an unsearchable directory or through an intermediate link loop is skipped at 0, where the native resolver takes each as input at 3 per gate-sdk/SPEC.md §Output contract's optional-file sentence. `bin/build-native.sh` therefore diverges from `check-commit-msg` and `check-tree-terms` on those lookups. Confirmed by code read; the reviewer reproduced exit 0 with a path under a regular file.
+
+**Deliverable:** the shell twin split as the native optional-file reader splits, skipping only a path with nothing at it, and a case in the crate test that holds the pre-binary accessors to the table; gate-sdk/SPEC.md already states the split.
+
+**Cost while deferred:** a build run with a malformed local pattern path skips the operator's private list silently while the gates refuse it; the gates still catch the message. About a tenth of a build session, inferred. Filed 2026-12-05 by adopter-doctrine-pass' close from its second-vendor review, on the shell twin its drain fixed. Owner lookup: `gate_msg_pattern_files`, `ENOTDIR`, `shell twin` in this file and the disposed-findings record, none.
 
 ## Deferred
 
@@ -264,16 +305,6 @@ The mechanism half of doctrine-kit/DOCTRINE.md's *A dispatch fits its deliverabl
 
 **Cost while deferred:** a dispatch whose agent cannot write its deliverable is found at hand-back, a wasted agent run. About half a build session with a spec stage, inferred. Filed 2026-12-05 by scope, split from the doctrine unit by lead decision, not a ruling. Owner lookup: `write rights`, `dispatch-time` in this file and the disposed-findings record, the parent only; owner guard-kit/SPEC.md §The tool guard.
 
-### operand-read-exit-split
-
-[cost: event/low] [surface: gate-sdk]
-
-Four reads still split absent against unreadable other than gate-sdk/SPEC.md §Output contract does. (1) `check-commit-msg`'s git-hook message operand and its `GATE_SDK_COMMIT_MSG_RECORDS` file, and `check-commit-subject`'s and `check-stamp-subject`'s message operands, each test `is_file` first and refuse at 2, so a path behind an unsearchable directory exits 2 where the configured-file split puts it at 3; a git hook is no harness hook, so the hook exception does not apply. (2) `queue::transitions` reads the queue file with `read_to_string(..).unwrap_or_default()`, so `queue-history` on an unreadable queue file refuses at 2 as an unknown slug. (3) `--emit release-body`'s `--dist` naming nothing exits 3 through `walk::list_dir` where an operand naming something absent is 2.
-
-**Deliverable:** each site through `exit::lookup` or `Fault::reading`, a unit case per site, and the exit sentences in gate-sdk/SPEC.md §check-commit-msg, queue-kit/SPEC.md §The queue-history arm and installer/SPEC.md §The release body.
-
-**Cost while deferred:** a caller branching on 2 against 3 misreads an unreached file as absent; both classes fail closed. About a tenth of a build session per site, inferred. Filed 2026-12-05 by adopter-doctrine-pass' close from its align's inbox bullet; re-verified by reading the four `is_file` tests and `transitions`' read; the `--dist` site found at the drain. Adjacent icebox [exit-status-funnel-typing](#exit-status-funnel-typing), distinct: knob-file funnels, not operands. Owner lookup: `is_file`, `unwrap_or_default`, `COMMIT_MSG_RECORDS`, `queue-history`, `--dist` in this file and the disposed-findings record, none.
-
 ### fault-message-allowed-form
 
 [cost: once/low] [surface: gate-sdk]
@@ -282,37 +313,7 @@ No sweep has read whether the crate's exit-2 and exit-3 refusals name a form tha
 
 **Deliverable:** an audit-sweep over every `Fault` constructor, its findings fixed or filed, and the rule's reach stated in gate-sdk/SPEC.md §Output contract.
 
-**Cost while deferred:** an adopter meeting a refusal that names no allowed form re-derives one. About half a build session, inferred. Filed 2026-12-05 by adopter-doctrine-pass' close from its spec's inbox bullet; not fixed at the drain, being an audit rather than a fix. Owner lookup: `Fault constructor`, `help line`, `allowed form` in this file and the disposed-findings record, none.
-
-### queue-shipped-input-faults
-
-[cost: event/low] [surface: queue-kit]
-
-`--emit queue-shipped` answers two input faults as states. (1) Its queue-file operand reaches the blob read as `<rev>:<path>` unchanged, so a path that is not repository-relative, `../<clone>/TASK-QUEUE.md` or an absolute one, answers a landed slug `unlanded` at exit 0 where the relative path answers `unshipped`. (2) Its history walk turns a failed `git log` into no transition, so under a bogus `log.date` a landed slug answers "not a live or retired slug" at 2, and a slug in the done section `unlanded` at 0, where a failed git call is a tool error at 3 (gate-sdk/SPEC.md §Output contract).
-
-**Deliverable:** the operand resolved to a repository-relative path, or refused at 2 naming the form that passes; a failed walk at 3; a unit case each, and the two sentences in queue-kit/SPEC.md §The queue-shipped arm.
-
-**Cost while deferred:** a wait reading the arm from outside the repository, or under a broken git config, takes a landed slug as unlanded and keeps waiting. About a quarter of a build session, inferred. Filed 2026-12-05 by adopter-doctrine-pass' close from its second-vendor review; both reproduced with the gate binary. Distinct from [operand-read-exit-split](#operand-read-exit-split), whose `queue::transitions` site is the queue file's read, not the walk. Owner lookup: `queue-shipped`, `walk_history`, `repository-relative` in this file and the disposed-findings record, none.
-
-### retired-names-shallow-boundary
-
-[cost: event/low] [surface: gate-sdk]
-
-`check-commit-msg`'s `--range` retired-name judgment reads an empty parent list as a root commit, but git also prints no parent for a commit at a shallow boundary, so in a shallow clone the boundary commit is judged against no parent lexicon and a retired name passes. Inferred by code read and the reviewer's shallow-marking probe, not reproduced end to end. The queue-shipped arm already refuses a shallow boundary at 3 naming `git fetch --unshallow`.
-
-**Deliverable:** a boundary commit told from a root through the repository's shallow list and refused at 3 naming `git fetch --unshallow`, a fixture or unit case, and the sentence in gate-sdk/SPEC.md §check-commit-msg.
-
-**Cost while deferred:** a shallow CI clone running `--range` over its boundary passes a retired name in that one commit's message; the hook mode, which judges against HEAD, is unaffected. About a quarter of a build session, inferred. Filed 2026-12-05 by adopter-doctrine-pass' close from its second-vendor review. Owner lookup: `shallow`, `%p`, `root commit` in this file and the disposed-findings record, none.
-
-### pattern-files-shell-split
-
-[cost: event/low] [surface: gate-sdk]
-
-`lib/gate.sh`'s `gate_msg_pattern_files` tests the local pattern path for existence or a link, so a path under a regular file, behind an unsearchable directory or through an intermediate link loop is skipped at 0, where the native resolver takes each as input at 3 per gate-sdk/SPEC.md §Output contract's optional-file sentence. `bin/build-native.sh` therefore diverges from `check-commit-msg` and `check-tree-terms` on those lookups. Confirmed by code read; the reviewer reproduced exit 0 with a path under a regular file.
-
-**Deliverable:** the shell twin split as the native optional-file reader splits, skipping only a path with nothing at it, and a case in the crate test that holds the pre-binary accessors to the table; gate-sdk/SPEC.md already states the split.
-
-**Cost while deferred:** a build run with a malformed local pattern path skips the operator's private list silently while the gates refuse it; the gates still catch the message. About a tenth of a build session, inferred. Filed 2026-12-05 by adopter-doctrine-pass' close from its second-vendor review, on the shell twin its drain fixed. Owner lookup: `gate_msg_pattern_files`, `ENOTDIR`, `shell twin` in this file and the disposed-findings record, none.
+**Cost while deferred:** an adopter meeting a refusal that names no allowed form re-derives one. Sized at the 2026-12-05 scope: 1036 `Fault` constructor call sites in `native/src`, tests included, 567 of them refused or usage, so most of a build session; cut from that scope's set by lead decision. Filed 2026-12-05 by adopter-doctrine-pass' close from its spec's inbox bullet; not fixed at the drain, being an audit rather than a fix. Owner lookup: `Fault constructor`, `help line`, `allowed form` in this file and the disposed-findings record, none.
 
 ## Icebox
 

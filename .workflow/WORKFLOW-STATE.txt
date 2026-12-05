@@ -4,4 +4,4 @@
 
 ---
 
-— scope af155f4b 2026-12-05 475b9d9c0
+verdict-fidelity-pass scope af155f4b 2026-12-05 475b9d9c0
