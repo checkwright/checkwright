@@ -415,7 +415,7 @@ gate_check_dirs() {
     done <<<"$roots"
 }
 
-# spec: gate-sdk/SPEC.md §check-commit-msg — resolve the banned-pattern file set shared by check-commit-msg and check-tree-terms: explicit positional args win; otherwise GATE_SDK_MSG_PATTERN_FILES (tracked, must exist — fail-closed) plus GATE_SDK_MSG_PATTERN_FILES_LOCAL (gitignored, skipped when absent). Both are whitespace lists split with no expansion. Emits one existing readable file path per line; returns 2 when a required tracked file is missing and 3 when one is unreadable.
+# spec: gate-sdk/SPEC.md §check-commit-msg — resolve the banned-pattern file set shared by check-commit-msg and check-tree-terms: explicit positional args win; otherwise GATE_SDK_MSG_PATTERN_FILES (tracked, must exist — fail-closed) plus GATE_SDK_MSG_PATTERN_FILES_LOCAL (gitignored, skipped when absent). Both are whitespace lists split with no expansion. Emits one existing readable file path per line; returns 2 when a required tracked file is missing and 3 when one is unreadable or a local path holds anything but a readable regular file.
 gate_msg_pattern_files() {
     if [[ $# -gt 0 ]]; then
         printf '%s\n' "$@"
@@ -431,7 +431,9 @@ gate_msg_pattern_files() {
         printf '%s\n' "$f"
     done
     for f in ${local_files[@]+"${local_files[@]}"}; do
-        [[ -f "$f" && -r "$f" ]] && printf '%s\n' "$f"
+        [[ -e "$f" || -L "$f" ]] || continue
+        [[ -f "$f" && -r "$f" ]] || { echo "gate_msg_pattern_files: local pattern file is not a readable regular file: $f" >&2; return 3; }
+        printf '%s\n' "$f"
     done
     return 0
 }

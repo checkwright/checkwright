@@ -1,6 +1,6 @@
 // spec: gate-sdk/SPEC.md §check-portability-floor — no file on the configured install-path
 // corpus uses a banned non-portable construct without a declared valve
-use crate::exit::Fault;
+use crate::exit::{self, Fault};
 use crate::ere::Ere;
 use crate::fresh;
 use crate::listing;
@@ -63,7 +63,7 @@ fn resolve_patterns(files: &[String]) -> Result<(Vec<String>, usize), String> {
             return Err(format!(
                 "check-portability-floor: pattern file not readable: {}\nPORTABILITY-FLOOR: {}",
                 f,
-                fresh::fail_closed("portability-patterns", Some(2)) // status-literal-exempt: the exit code the message cites, not a status
+                fresh::fail_closed("portability-patterns", Some(exit::INPUT))
             ));
         };
         let text = String::from_utf8_lossy(&bytes).into_owned();
@@ -141,7 +141,7 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
             return Err(Fault::input(format!(
                 "check-portability-floor: corpus member not readable: {}\nPORTABILITY-FLOOR: {}",
                 path,
-                fresh::fail_closed("corpus-member", Some(2)) // status-literal-exempt: the exit code the message cites, not a status
+                fresh::fail_closed("corpus-member", Some(exit::INPUT))
             )));
         };
         if binary(&bytes) {

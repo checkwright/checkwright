@@ -620,8 +620,8 @@ fn judge_commits(commits: &[Commit], source: &str, compiled: &[Rule], arm: &Arm)
 }
 
 // spec: gate-sdk/SPEC.md §check-commit-msg — `gate_msg_pattern_files` with no positional: every
-// required file must exist and be readable, and each local one joins where it does; a missing one
-// is a refusal and an unreadable one an input error, as `lib/gate.sh` splits them
+// required file must exist and be readable, and each local one is optional under §Output contract:
+// nothing at its path skips it, and anything there that is not a readable regular file is input
 pub(crate) fn resolve_files() -> Result<Vec<String>, Fault> {
     let required = walk::knob_words("GATE_SDK_MSG_PATTERN_FILES").map_err(Fault::refused)?;
     let local = walk::knob_words("GATE_SDK_MSG_PATTERN_FILES_LOCAL").map_err(Fault::refused)?;
@@ -631,11 +631,17 @@ pub(crate) fn resolve_files() -> Result<Vec<String>, Fault> {
         out.push(f);
     }
     for f in local {
-        if Path::new(&f).is_file() && std::fs::File::open(&f).is_ok() {
+        if local_present(&f)? {
             out.push(f);
         }
     }
     Ok(out)
+}
+
+fn local_present(f: &str) -> Result<bool, Fault> {
+    exit::read_optional(f, "local pattern file")
+        .map(|t| t.is_some())
+        .map_err(|e| Fault::input(format!("gate_msg_pattern_files: {}", e.message)))
 }
 
 // spec: gate-sdk/SPEC.md §check-commit-msg — a required pattern file under §Output contract's
@@ -780,6 +786,21 @@ mod tests {
                 eprintln!("skipped: this account reads past a directory's permissions, so no file is unreached");
             }
         }
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    // spec: gate-sdk/SPEC.md §check-commit-msg — a local pattern file is optional: nothing at the
+    // path skips it, a directory there is input at 3
+    #[test]
+    fn a_local_pattern_file_skips_when_absent_and_a_directory_there_is_input_at_3() {
+        let d = std::env::temp_dir().join(format!("checkwright-local-pattern.{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("dir.list")).expect("scratch");
+        std::fs::write(d.join("plain.list"), "x\n").expect("pattern file");
+        let at = |rel: &str| d.join(rel).display().to_string();
+        assert!(!local_present(&at("absent.list")).expect("absent skips"));
+        assert!(local_present(&at("plain.list")).expect("present joins"));
+        assert_eq!(local_present(&at("dir.list")).unwrap_err().status(), exit::INPUT);
         let _ = std::fs::remove_dir_all(&d);
     }
 

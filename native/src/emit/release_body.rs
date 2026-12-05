@@ -136,7 +136,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
 
 fn produce(repo: &str, tag: &str, note: &str, url: &str, dist: &str) -> Result<String, Fault> {
     let roster = rs::roster().map_err(Fault::refused)?;
-    let text = release_bump::read_text(note).map_err(Fault::input)?;
+    let text = release_bump::read_text(note).map_err(|m| Fault::reading(note, m))?;
     let release = release_bump::front_matter_release(&text).unwrap_or_default();
     if release != tag {
         return Err(Fault::input(format!("{}: its release: key is '{}', not --tag '{}'", note, release, tag)));
@@ -288,7 +288,8 @@ mod tests {
         assert_eq!(run("v9.9.9", "note.md").unwrap_err().status(), crate::exit::INPUT);
         fs::write(&note, "---\nrelease: v9.9.9\n---\n").unwrap();
         assert_eq!(run("v9.9.9", "note.md").unwrap_err().status(), crate::exit::REFUSED);
-        assert_eq!(run("v9.9.9", "absent.md").unwrap_err().status(), crate::exit::INPUT);
+        assert_eq!(run("v9.9.9", "absent.md").unwrap_err().status(), crate::exit::REFUSED);
+        assert_eq!(run("v9.9.9", "dist").unwrap_err().status(), crate::exit::REFUSED);
         let _ = fs::remove_dir_all(&d);
     }
 }

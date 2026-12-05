@@ -276,6 +276,26 @@ The mechanism half of doctrine-kit/DOCTRINE.md's *A dispatch fits its deliverabl
 
 **Cost while deferred:** a dispatch whose agent cannot write its deliverable is found at hand-back, a wasted agent run. About half a build session with a spec stage, inferred. Filed 2026-12-05 by scope, split from the doctrine unit by lead decision, not a ruling. Owner lookup: `write rights`, `dispatch-time` in this file and the disposed-findings record, the parent only; owner guard-kit/SPEC.md §The tool guard.
 
+### operand-read-exit-split
+
+[cost: event/low] [surface: gate-sdk]
+
+Four reads still split absent against unreadable other than gate-sdk/SPEC.md §Output contract does. (1) `check-commit-msg`'s git-hook message operand and its `GATE_SDK_COMMIT_MSG_RECORDS` file, and `check-commit-subject`'s and `check-stamp-subject`'s message operands, each test `is_file` first and refuse at 2, so a path behind an unsearchable directory exits 2 where the configured-file split puts it at 3; a git hook is no harness hook, so the hook exception does not apply. (2) `queue::transitions` reads the queue file with `read_to_string(..).unwrap_or_default()`, so `queue-history` on an unreadable queue file refuses at 2 as an unknown slug. (3) `--emit release-body`'s `--dist` naming nothing exits 3 through `walk::list_dir` where an operand naming something absent is 2.
+
+**Deliverable:** each site through `exit::lookup` or `Fault::reading`, a unit case per site, and the exit sentences in gate-sdk/SPEC.md §check-commit-msg, queue-kit/SPEC.md §The queue-history arm and installer/SPEC.md §The release body.
+
+**Cost while deferred:** a caller branching on 2 against 3 misreads an unreached file as absent; both classes fail closed. About a tenth of a build session per site, inferred. Filed 2026-12-05 by adopter-doctrine-pass' close from its align's inbox bullet; re-verified by reading the four `is_file` tests and `transitions`' read; the `--dist` site found at the drain. Adjacent icebox [exit-status-funnel-typing](#exit-status-funnel-typing), distinct: knob-file funnels, not operands. Owner lookup: `is_file`, `unwrap_or_default`, `COMMIT_MSG_RECORDS`, `queue-history`, `--dist` in this file and the disposed-findings record, none.
+
+### fault-message-allowed-form
+
+[cost: once/low] [surface: gate-sdk]
+
+No sweep has read whether the crate's exit-2 and exit-3 refusals name a form that would pass, doctrine-kit/DOCTRINE.md's *A refusal names the nearest allowed form*. A `Fault` carries one message line and no `help:` line, so the help-line grep over `native/src/gates` sees gate source only; the subject is each `Fault` constructor's text. Distinct from the done `doctrine-adopter-rules`, whose audit settled the four files that grep lists.
+
+**Deliverable:** an audit-sweep over every `Fault` constructor, its findings fixed or filed, and the rule's reach stated in gate-sdk/SPEC.md §Output contract.
+
+**Cost while deferred:** an adopter meeting a refusal that names no allowed form re-derives one. About half a build session, inferred. Filed 2026-12-05 by adopter-doctrine-pass' close from its spec's inbox bullet; not fixed at the drain, being an audit rather than a fix. Owner lookup: `Fault constructor`, `help line`, `allowed form` in this file and the disposed-findings record, none.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
