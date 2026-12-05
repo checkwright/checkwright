@@ -61,6 +61,7 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 "$gates" --emit queue-edges --inbound <slug>      # one slug's inbound set, each edge with its citing line verbatim
 "$gates" --emit entry-history <slug>              # commits where one entry's counted extent fell — live or departed slug; advisory, no verdict
 "$gates" --emit queue-history <slug>              # one entry's section transitions, oldest first: date, commit, from -> to, subject
+"$gates" --emit queue-shipped <slug> [--json]     # whether one entry shipped: unlanded, unshipped <sha> or shipped-in <tag> <sha>; --json for a machine wait
 "$gates" --queue promote <slug> <section> [--spec <file>]   # a deferred entry into an active section, its board tags dropped
 "$gates" --queue done <slug>                      # an entry to the done section, every link to it retired
 "$gates" --queue clear-done                       # every bullet under the done section removed

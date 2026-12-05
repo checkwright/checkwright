@@ -55,6 +55,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("QUEUE_KIT_TRACKS", &[]),
         Row::scalar("QUEUE_KIT_ROADMAP_FILE", ""),
         Row::scalar("QUEUE_KIT_ROADMAP_MARKER", "roadmap"),
+        Row::indexed("QUEUE_KIT_RELEASE_TAGS", &["*"]),
     ],
     validate: Some(("queue config", validate)),
     open_family: false,
@@ -76,6 +77,9 @@ fn validate(v: &Values) -> Vec<String> {
     let empty = |n: &str| scalar(v, n).is_some_and(str::is_empty);
     if empty_list("QUEUE_KIT_ACTIVE_SECTIONS") {
         errs.push("QUEUE_KIT_ACTIVE_SECTIONS is empty".to_string());
+    }
+    if empty_list("QUEUE_KIT_RELEASE_TAGS") {
+        errs.push("QUEUE_KIT_RELEASE_TAGS is empty — no release tag could be named".to_string());
     }
     for n in ["QUEUE_KIT_DEFERRED_SECTION", "QUEUE_KIT_DONE_SECTION"] {
         if empty(n) {

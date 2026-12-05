@@ -72,6 +72,7 @@ pub mod queue_counts;
 pub mod queue_edges;
 pub mod queue_flow;
 pub mod queue_history;
+pub mod queue_shipped;
 pub mod queue_index;
 pub mod queue_migrate;
 pub mod queue_verbs;
@@ -506,6 +507,13 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         "--emit-queue-history",
         Arm::Emit(queue_history::emit, Grammar::Parsed(queue_history::USAGE)),
         queue_history::KNOBS,
+    ),
+    // spec: queue-kit/SPEC.md §The queue-shipped arm — an `Arm::Emit` on the queue-history arm's
+    // ground: a state with no 1, over the same walk, declaring the release globs beside the places
+    (
+        "--emit-queue-shipped",
+        Arm::Emit(queue_shipped::emit, Grammar::Parsed(queue_shipped::USAGE)),
+        queue_shipped::KNOBS,
     ),
     // spec: queue-kit/SPEC.md §The queue-counts arm — the four knobs `Sections::active_and_deferred`
     // resolves, plus the queue file. `QUEUE_KIT_DONE_SECTION` deliberately not: Done is not a task

@@ -178,7 +178,7 @@ close-surface: TASK-QUEUE.md#Lessons-Learned forced=lifecycle-kit/SPEC.md §bin/
 
 ## Layout and configuration
 
-The kit is vendored beside gate-sdk (conventionally at `queue-kit/`); its gates are registered in the consumer's `gates.list` by name and resolve through gate-sdk's multi-kit path. The `queue-index` arm is not among them: it is a non-gate arm of the binary, registered in no `gates.list` and carrying no `.gate` descriptor (§The queue-index arm). Neither are the `entry-history` arm (§check-queue-entry-budget), the `queue-history` arm (§The queue-history arm), the roadmap-lag arm (§The roadmap-lag arm) and the `--queue` verbs (§The queue verbs). They sit outside `check-gate-fixture-coverage`'s derived set for the same reason, so they take **bespoke** tests rather than a `good/`+`bad/` pair: `gate-tests/entry-history.test.sh`, `gate-tests/queue-verbs.test.sh` for the verbs and the history arm over one seeded history, and `gate-tests/roadmap-lag.test.sh` for the roadmap-lag arm.
+The kit is vendored beside gate-sdk (conventionally at `queue-kit/`); its gates are registered in the consumer's `gates.list` by name and resolve through gate-sdk's multi-kit path. The `queue-index` arm is not among them: it is a non-gate arm of the binary, registered in no `gates.list` and carrying no `.gate` descriptor (§The queue-index arm). Neither are the `entry-history` arm (§check-queue-entry-budget), the `queue-history` arm (§The queue-history arm), the `queue-shipped` arm (§The queue-shipped arm), the roadmap-lag arm (§The roadmap-lag arm) and the `--queue` verbs (§The queue verbs). They sit outside `check-gate-fixture-coverage`'s derived set for the same reason, so they take **bespoke** tests rather than a `good/`+`bad/` pair: `gate-tests/entry-history.test.sh`, `gate-tests/queue-verbs.test.sh` for the verbs and the history arm over one seeded history, `gate-tests/queue-shipped.test.sh` for the queue-shipped arm, and `gate-tests/roadmap-lag.test.sh` for the roadmap-lag arm.
 
 Config is a **knob file**: copy `templates/queue-config.knobs` into the gates dir as `queue-config.knobs` (or point `QUEUE_KIT_KNOB_FILE` elsewhere) and set any knob below; defaults fill what the file leaves unset. queue-kit's knobs are **static**: the binary resolves them in process from its own defaults table and the consumer's knob file; `bash gate-sdk/bin/run-gates.sh --emit knob-roster` prints each one with its shape and rendered default. A gitignored `queue-config.local.knobs` in the gates dir is the home for a private value a tracked file cannot carry. The grammar, that `.local` overlay, the environment-over-file precedence for a scalar, and the refusals — a set `QUEUE_KIT_KNOB_FILE` that does not exist, a left-behind `queue-config.sh` or `queue-config.local.sh`, a non-empty file named by the retired `QUEUE_KIT_CONFIG_FILE` — are gate-sdk/SPEC.md §The knob file's. The kit's table validator refuses a malformed config at exit 2 with every finding — a broken grammar must not gate anything. A derived default below is written as `${NAME}` for the knob it reads, or `${NAME:-<default>}` so the roster's rendered literal reads as agreement. Knobs:
 
@@ -205,6 +205,7 @@ Config is a **knob file**: copy `templates/queue-config.knobs` into the gates di
 - `QUEUE_KIT_TRACKS` — array of track labels for the tag's second field, default empty.
 - `QUEUE_KIT_ROADMAP_FILE` — repo-relative path of the projection page, default empty: no page, and `check-roadmap-fresh` skips clean.
 - `QUEUE_KIT_ROADMAP_MARKER` — the marker-block token, default `roadmap`, delimiting the generated span as `<!-- roadmap:begin -->` / `<!-- roadmap:end -->`. One knob with two readers — the `--write` splice and the gate's block locator — which must agree, so it resolves through the kit's table rather than being re-defaulted in each.
+- `QUEUE_KIT_RELEASE_TAGS` — array of `git tag --list` globs naming the release tags, default `("*")`, every tag a release; read by the queue-shipped arm (§The queue-shipped arm). An empty array is malformed config, refused at exit 2 naming the knob, since no release could be named. Every tag is the default because a consumer that tags only releases then needs no setting, and one that tags anything else narrows the globs, so the default makes no claim about any consumer's naming scheme.
 
 The roadmap vocabulary is configured as a **pair**: `QUEUE_KIT_HORIZONS` or `QUEUE_KIT_TRACKS` set while the other is empty is malformed config and the table validator exits 2, per the broken-grammar contract above. A half-configured vocabulary would silently accept every value of the unconfigured field. Both empty is the unconfigured default — a consumer that publishes no roadmap gets a clean skip rather than a kit-shaped one.
 
@@ -229,7 +230,7 @@ The section names are *derived* here, never configured twice. `required_sections
 
 The in-body citation tokens (§The tag algebra), `backtick_slugs` and `link_slugs` (a same-file link's slug-shaped fragment), are shared by the same rule. The queue-edges arm reads both for edges, `check-task-names` for assertion R, and `check-queue-slug-liveness` for assertions B and C, beside `md_links`, the link parse its assertion A resolves. Only the token grammar is shared; the arm keeps its attribution walk. The **name-live test** (`tracked_stems` and `name_live_at`, §The queue-edges arm) is here too: the arm marks a retired target with it and assertion B exempts a live name with it.
 
-**The history walk is shared.** `walk_history` pipes the commits touching the queue file, newest first, through one `git cat-file --batch` child, and reads a revision older than the heading grammar through the migration arm (§The queue-migrate arm). Off it, the `entry-history` arm measures each revision (§check-queue-entry-budget), `transitions` reads each revision's place, and the roadmap-lag arm reads a done slug's last live entry (§The roadmap-lag arm).
+**The history walk is shared.** `walk_history` pipes the commits touching the queue file, newest first, through one `git cat-file --batch` child, and reads a revision older than the heading grammar through the migration arm (§The queue-migrate arm). Off it, the `entry-history` arm measures each revision (§check-queue-entry-budget), `transitions` reads each revision's place for the `queue-history` and queue-shipped arms (§The queue-shipped arm), and the roadmap-lag arm reads a done slug's last live entry (§The roadmap-lag arm).
 
 `recurrence_array` is the strict `[recurrence:]` parse (§The tag algebra): the value split on `,`, each token trimmed, every token a calendar-valid `YYYY-MM-DD`, its month 01 to 12 and its day within that month under Gregorian leap years. It returns the dates in order, or the first token that fails, and an empty value fails. `recurrence_dates` keeps its contract for the counting readers, dropping a malformed token, and `check-queue-hygiene`'s recurrence axis keeps such a token from reaching them.
 
@@ -355,6 +356,39 @@ One entry's life, read off the queue file's history: a **non-gate arm of the bin
 - **Degradations**, the retired set's own (§The queue-edges arm): a file outside a git work tree, or no `git`, yields no transitions and prints the slug alone; a repository git refuses exits 3; a shallow clone under-claims.
 
 **Why a separate arm.** entry-history reports falls in counted size, four fields and no verdict. A section transition is a different question over the same walk, and folding it in would give that arm two output grammars (§The queue-counts arm's refusal). Its readers are a session reconstructing an entry's life, and the `demote` and `thaw` verbs (§The queue verbs).
+
+### The queue-shipped arm
+
+Whether one entry has shipped: a **non-gate arm of the binary** (gate-sdk/SPEC.md §The non-gate arm), `run-gates.sh --emit queue-shipped <slug> [--json] [<queue-file>]`, registered under `--emit-queue-shipped` and taking §The queue-index arm's dispositions. It reads the queue file's history and the repository's tags, writes stdout only, and mutates nothing.
+
+- **The landing** is the newest transition of the slug's current life into the done section, read through `transitions` (§The shared queue adapters), provided no later transition moves the slug into a task section. Its commit is the landing commit.
+- **The release** is the first tag, in `git tag --sort=v:refname` order, that matches `QUEUE_KIT_RELEASE_TAGS` and contains the landing commit.
+- **The report** is one line: `<slug> unlanded` where there is no landing, `<slug> unshipped <short-sha>` where there is a landing and no release, and `<slug> shipped-in <tag> <short-sha>` where there is both. The short sha is the landing commit.
+
+**The edges.**
+
+- **A slug that re-enters the done section** is judged by its newest entry. A move out of the done section into a task section withdraws the earlier landing, so a slug back in a task section is `unlanded` and a slug done again lands at the newer move. A move out of the done section to `(absent)`, the close's clearing, withdraws nothing.
+- **A reused slug** is judged by its current life alone, since the walk stops at the slug's latest filing. A slug filed again after an earlier life shipped is `unlanded` until it lands again. The earlier life's release is `queue-history`'s rows and this arm does not report it.
+- **No tag** matching the knob anywhere in the repository leaves a landed slug `unshipped`, with one stderr line in the person form, `note: no tag matches <globs>; fetch tags to judge shipment`. The `--json` form prints no note.
+- **A shallow repository**, by `git rev-parse --is-shallow-repository`, answers whatever its reachable history settles. Two cases it cannot settle exit 3 with help naming `git fetch --unshallow`, never the refusal at 2 or a state, since either would be a false answer. One is a slug the reachable history never shows. The other is a slug whose landing would be the walk's oldest row, read at a revision the repository's shallow file lists with the slug already in the done section, so that the move into it may lie past the boundary. A walk that ends at the boundary with a later landing, or with the slug in a task section there and no landing since, is settled and answered.
+
+**Exit** 0 for each of the three states. Exit 2 on a usage error, a queue file absent, a slug neither live, done nor retired, a malformed knob, or a run outside a git work tree. Exit 3 on an absent `git`, a repository git refuses, a queue file present and unreadable or the shallow cut above. The queue file is a required configured file, so the arm reads it through gate-sdk/SPEC.md §Output contract's configured-file split ahead of the walk, which defaults an unreadable file to empty. There is no 1: the arm reports a state and judges nothing.
+
+- **Why this arm does not degrade where `queue-history` does.** `queue-history` outside a work tree or with no `git` prints the slug with no rows, which a reader sees is empty. Here the same empty walk would print `unlanded`, a state, so the arm refuses instead.
+
+**`--json` prints the state as one document**, under gate-sdk/SPEC.md §The non-gate arm's machine-form rule: `{"contract":"1.0.0","landed":<sha>|null,"slug":"<slug>","state":"unlanded|unshipped|shipped","tag":<tag>|null}`. `landed` is the full landing commit and `tag` the release, each `null` where the state has none. On exit 2 or 3 it prints the error document with its kind. Goldens in the arm's module byte-compare one document per state and the error document.
+
+- **Why a JSON form.** The arm has a person reader and a machine one, the adopter's wait, which branches on the state. A person line would make that wait parse a grammar meant for reading.
+
+The declared reads are the queue file, the four section knobs a place reads, `QUEUE_KIT_DONE_SECTION` among them, and `QUEUE_KIT_RELEASE_TAGS`.
+
+**Honest limits.**
+
+- **The landing is the queue move, never the code.** A unit whose code landed in one commit and whose done move landed later reads the later commit, so a release cut between the two reads the next one.
+- **Tags are the local ones.** A clone that has not fetched a newer tag reads `unshipped`, and the stderr note catches only the case where no tag matches at all.
+- **The order is version order.** A consumer whose tag names do not sort by version narrows the knob to the names that do. Under git's default version sort a pre-release tag such as `v1.0.0-rc1` sorts after its release, so a consumer cutting pre-releases sets git's `versionsort.suffix`, which the arm's `git tag` reads.
+
+**Why a separate arm.** `queue-history` reports a life as rows, with no verdict and no tag. One state per slug is a different question over the same walk, and folding it in would give that arm two output grammars (§The queue-counts arm's refusal). Its readers are a session asking whether a unit shipped, and an adopter's mechanical wait on a requirement it handed over, which reads the `--json` form.
 
 ### The queue-migrate arm
 

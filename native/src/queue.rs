@@ -571,7 +571,7 @@ pub struct Revision {
 const FIELD: char = '\u{1f}';
 
 // spec: queue-kit/SPEC.md §The shared queue adapters — the one history walk the entry-history,
-// queue-history and roadmap-lag arms share; `visit` returns false to stop, and `Ok(false)` is a
+// queue-history, queue-shipped and roadmap-lag arms share;`visit` returns false to stop, and `Ok(false)` is a
 // file with no committed history to walk
 pub fn walk_history(
     top: &str,

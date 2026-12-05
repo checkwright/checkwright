@@ -133,7 +133,7 @@
 17333cp docs/posts/2026-12-05-checkwright-v0-69-0.md
 7064cp docs/projection-fan-outs.md
 1460cp docs/queue-kit/index.md
-8693cp docs/requirements.md
+8694cp docs/requirements.md
 7024cp docs/site-architecture.md
 2412cp docs/site-kit/index.md
 5463cp docs/spec-toolkits.md
@@ -168,6 +168,6 @@
 6847cp lifecycle-kit/templates/stages/validate.md
 2830cp lifecycle-kit/templates/upgrade.md
 25248cp plugin/SPEC.md
-160173cp queue-kit/SPEC.md
+166129cp queue-kit/SPEC.md
 1392cp queue-kit/templates/TASK-QUEUE.md
 63268cp site-kit/SPEC.md
