@@ -1,9 +1,9 @@
 # contract: context-kit/SPEC.md §The surface ratchet
-6873cp .claude/agents/audit-sweep.md
+6876cp .claude/agents/audit-sweep.md
 4311cp .claude/agents/consult-session.md
 5190cp .claude/agents/edit-sweep.md
 6152cp .claude/agents/hotfix-session.md
-8682cp .claude/agents/stage-session.md
+8692cp .claude/agents/stage-session.md
 93cp .claude/commands/adopt.md
 1411cp .claude/commands/agent-execution.md
 551cp .claude/commands/align.md
@@ -22,9 +22,9 @@
 29408cp companion/SPEC.md
 119947cp context-kit/SPEC.md
 2351cp context-kit/templates/close-brevity.md
-358489cp delegation-kit/SPEC.md
+358825cp delegation-kit/SPEC.md
 40489cp delegation-kit/templates/agent-execution.md
-4593cp delegation-kit/templates/clauses.md
+5032cp delegation-kit/templates/clauses.md
 3397cp delegation-kit/templates/dispatch-checklists.md
 6348cp delegation-kit/templates/liveness-reader.md
 3468cp docs/agent-index.md
@@ -148,7 +148,7 @@
 3130cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md
-388372cp guard-kit/SPEC.md
+388316cp guard-kit/SPEC.md
 4439cp guard-kit/templates/close-triage.md
 410666cp installer/SPEC.md
 448540cp lifecycle-kit/SPEC.md

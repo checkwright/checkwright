@@ -125,6 +125,7 @@ snap pre
 adopt --install-delegation >/dev/null || fail "the first install failed"
 grep -qx '<!-- delegation-kit:child-return:begin -->' "$outside/worker.md" || fail "the outside target was not written"
 grep -qx '<!-- delegation-kit:producer-record:begin -->' "$ad/agents/worker.md" || fail "the producer-record clause was not written"
+grep -qx '<!-- delegation-kit:wait-owes-producer:begin -->' "$ad/agents/worker.md" || fail "the wait-owes-producer clause was not written"
 grep -qx '<!-- delegation-kit:protocol-pointer:begin -->' "$ad/AGENTS.md" || fail "the protocol pointer was not written into the agent file"
 snap once
 adopt --install-delegation >/dev/null || fail "the re-run failed"

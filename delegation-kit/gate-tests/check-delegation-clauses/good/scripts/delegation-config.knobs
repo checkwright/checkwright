@@ -1,4 +1,4 @@
-# spec: delegation-kit/SPEC.md §install-delegation — the case binds an agent file and one agent definition, which names the one clause it takes
+# spec: delegation-kit/SPEC.md §install-delegation — the case binds an agent file and one agent definition, which names the two clauses it takes
 DELEGATION_KIT_CLAUSE_TARGETS[] = AGENTS.md
 DELEGATION_KIT_CLAUSE_TARGETS[] = agents/worker.md
-DELEGATION_KIT_TARGET_CLAUSES[agents/worker.md] = child-return
+DELEGATION_KIT_TARGET_CLAUSES[agents/worker.md] = wait-owes-producer,child-return

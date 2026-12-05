@@ -20,16 +20,6 @@
 
 ## New Features
 
-### waiting-paragraph-clause
-
-[spec: delegation-kit/SPEC-waiting-clause.md]
-
-The waiting paragraph beside the `producer-record` clause (a question is a turn end, never a wait; a wait owes a producer; prefer the backgrounded command to the event-stream form) is hand-written in `.claude/agents/stage-session.md` and `.claude/agents/audit-sweep.md`, the two-copy drift `producer-record-clause` closed for its own half.
-
-**Deliverable:** design-pending: its imperatives folded into the `wait-in-turn` clause or a sibling clause in delegation-kit/templates/clauses.md, the two hand-written copies replaced by the rendered block, and delegation-kit/SPEC.md §Operative residency amended to match.
-
-**Cost while deferred:** a wording fix to either copy must be found by grep and pasted into the other; an adopter's dispatched-agent definitions get no copy at all. About a tenth of a build session with a spec delta, inferred. Filed 2026-12-05 by adopter-protocol-pass' close.
-
 ## Technical Debt
 
 ## Deferred
@@ -1049,4 +1039,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - kfric-clause-log-grammar
 - liveness-smoke-time-margin
 - pwsh-liveness-reader-bound
+- waiting-paragraph-clause
 

@@ -36,10 +36,10 @@ DELEGATION_KIT_CLAUSE_TARGETS[] = .claude/agents/hotfix-session.md
 DELEGATION_KIT_CLAUSE_TARGETS[] = .claude/agents/audit-sweep.md
 DELEGATION_KIT_CLAUSE_TARGETS[] = .claude/agents/edit-sweep.md
 DELEGATION_KIT_CLAUSE_TARGETS[] = CLAUDE.md
-DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/stage-session.md] = wait-in-turn,producer-record,durable-findings
+DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/stage-session.md] = wait-in-turn,wait-owes-producer,producer-record,durable-findings
 DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/consult-session.md] = wait-in-turn,producer-record,durable-findings,resume-journal
 DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/hotfix-session.md] = wait-in-turn,producer-record,durable-findings,resume-journal
-DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/audit-sweep.md] = wait-in-turn,producer-record,isolated-child,resume-journal,child-return
+DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/audit-sweep.md] = wait-in-turn,wait-owes-producer,producer-record,isolated-child,resume-journal,child-return
 DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/edit-sweep.md] = wait-in-turn,producer-record,durable-findings,resume-journal,child-return
 DELEGATION_KIT_TARGET_CLAUSES[CLAUDE.md] = protocol-pointer
 
