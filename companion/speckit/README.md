@@ -4,7 +4,7 @@ This extension puts [Checkwright](https://checkwright.dev)'s gates over a Spec K
 
 ## Install
 
-Add the extension from a Checkwright release, with `X.Y.Z` the release's version:
+The extension is listed in Spec Kit's community catalog, which is discovery-only. `specify extension search checkwright` finds it. `specify extension info checkwright` prints the listed release's archive URL. Add the extension from that URL or from any Checkwright release, with `X.Y.Z` the release's version:
 
 ```sh
 specify extension add checkwright --from https://github.com/checkwright/checkwright/releases/download/vX.Y.Z/checkwright-companion-X.Y.Z.zip

@@ -137,7 +137,7 @@
 7024cp docs/site-architecture.md
 2412cp docs/site-kit/index.md
 5463cp docs/spec-toolkits.md
-3183cp docs/speckit.md
+3411cp docs/speckit.md
 2523cp docs/value.md
 37242cp doctrine-kit/SPEC.md
 160939cp drift-kit/SPEC.md
