@@ -3,7 +3,6 @@
 use crate::exit::Fault;
 use crate::programs;
 use crate::queue::{self, Sections};
-use crate::walk;
 
 pub const USAGE: &str = "\
 usage: --emit roadmap-lag [queue-file]
@@ -103,13 +102,7 @@ fn locate(file: &str) -> Result<(String, String), String> {
     if !crate::proc::on_path(&programs::GIT) {
         return Err("git is not on PATH".to_string());
     }
-    let abs = walk::abs_against(&walk::cwd()?, &walk::cross_arg(file));
-    let dir = std::path::Path::new(&abs).parent().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default();
-    let top = walk::toplevel_in_opt(&dir)?.ok_or_else(|| format!("{} is in no git work tree", file))?;
-    let rel = walk::rel_under(&top, &abs)
-        .ok_or_else(|| format!("{} is outside its work tree {}", file, top))?
-        .to_string();
-    Ok((top, rel))
+    queue::locate(file).map_err(|f| f.message)?.ok_or_else(|| format!("{} is in no git work tree", file))
 }
 
 pub fn emit(args: &[String]) -> Result<String, Fault> {

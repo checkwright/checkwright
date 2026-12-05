@@ -68,9 +68,9 @@ pub fn run(args: &[String]) -> i32 {
         eprintln!("check-dispatch-entry: usage: check-dispatch-entry <message-file> [<marker> <staged-state> <head-state> <staged-paths>]");
         return exit::USAGE;
     }
-    if !Path::new(msg).is_file() {
-        eprintln!("check-dispatch-entry: message file not found: {}", msg);
-        return exit::REFUSED;
+    if let Err(f) = exit::present(Path::new(msg), "message file") {
+        eprintln!("check-dispatch-entry: {}", f);
+        return f.status();
     }
     let got = if args.len() == 5 { fixture(&args[1..]) } else { live() };
     let inputs = match got {

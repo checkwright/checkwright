@@ -3,9 +3,11 @@
 # a live slug is unlanded; a done slug with no tag is unshipped with the stderr note; a tag after
 # the landing ships it at the first release in version order, a tag off the knob ignored; a cleared
 # slug stays shipped; a move back to a task section withdraws the landing and a second done move
-# lands anew; a reused slug reads its new life; an unknown slug, an absent queue file and an empty
-# knob refuse at 2, as does a run outside a work tree; no git, an unreadable queue file and a
-# shallow cut above the landing exit 3; --json prints each state's document.
+# lands anew; a reused slug reads its new life; a `..`, absolute, subdirectory, foreign-directory
+# or linked-directory spelling answers as the plain one does; an unknown slug, an absent queue file
+# and an empty knob refuse at 2, as does a run outside a work tree; no git, an unreadable queue
+# file, a history read git fails and a shallow cut above the landing exit 3; --json prints each
+# state's document.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -51,7 +53,7 @@ entry() { printf '\n### %s\n\nthe %s entry.\n' "$1" "$1"; }
 
 commit() { git -C "$REPO" add TASK-QUEUE.md && git -C "$REPO" commit -q -m "$1" && git -C "$REPO" rev-parse HEAD; }
 
-arm() { ( cd "$REPO" && gate_arm_run --emit-queue-shipped "$@" 2>"$SANDBOX/stderr" ); }
+arm() { ( cd "${AT:-$REPO}" && gate_arm_run --emit-queue-shipped "$@" 2>"$SANDBOX/stderr" ); }
 
 expect() {  # $1 = case, $2 = expected exit, $3 = expected stdout, $4.. = the arm's argv
     local name="$1" want_rc="$2" want="$3" out rc
@@ -99,6 +101,17 @@ again="$(commit "land s-back again, file s-reuse anew")"
 expect relanded 0 "s-back unshipped ${again:0:8}" s-back
 expect reused 0 "s-reuse unlanded" s-reuse
 
+# --- the operand's spelling decides nothing: the file's own tree and its path there answer.
+mkdir -p "$REPO/sub"
+expect dotdot 0 "s-back unshipped ${again:0:8}" s-back ../repo/TASK-QUEUE.md
+expect absolute 0 "s-back unshipped ${again:0:8}" s-back "$REPO/TASK-QUEUE.md"
+AT="$REPO/sub" expect subdir 0 "s-back unshipped ${again:0:8}" s-back ../TASK-QUEUE.md
+AT="$OUTSIDE" expect foreign-dir 0 "s-back unshipped ${again:0:8}" s-back "$REPO/TASK-QUEUE.md"
+if [[ "${OSTYPE:-}" != msys* && "${OSTYPE:-}" != cygwin* ]]; then
+    ln -s "$REPO" "$OUTSIDE/linked"
+    AT="$OUTSIDE" expect linked-dir 0 "s-back unshipped ${again:0:8}" s-back "$OUTSIDE/linked/TASK-QUEUE.md"
+fi
+
 # --- the refusals at 2.
 expect unknown 2 "" s-nowhere
 expect json-refused 2 '{"contract":"1.0.0","error":"refused"}' s-nowhere --json
@@ -124,6 +137,7 @@ if [[ "$(id -u)" != 0 && "${OSTYPE:-}" != msys* && "${OSTYPE:-}" != cygwin* ]]; 
     expect unreadable 3 "" s-live "$SANDBOX/locked.md"
     chmod 600 "$SANDBOX/locked.md"
 fi
+GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=log.date GIT_CONFIG_VALUE_0=bogus expect failed-log 3 "" s-live
 
 git clone -q --depth 1 "file://$REPO" "$SHALLOW/clone"
 checks=$((checks + 1))
@@ -139,5 +153,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "queue-shipped.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "queue-shipped.test.sh: clean (unlanded, unshipped with its note, shipped at the first version-ordered tag the knob matches, a cleared slug still shipped, a withdrawn landing and a relanding, a reused slug, refusals at 2, no git, an unreadable file and a shallow cut at 3, and each --json document; $checks checks)"
+echo "queue-shipped.test.sh: clean (unlanded, unshipped with its note, shipped at the first version-ordered tag the knob matches, a cleared slug still shipped, a withdrawn landing and a relanding, a reused slug, each operand spelling, refusals at 2, no git, an unreadable file, a failed history read and a shallow cut at 3, and each --json document; $checks checks)"
 exit 0

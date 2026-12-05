@@ -550,7 +550,7 @@ pub fn toplevel_fault() -> Result<String, crate::exit::Fault> {
 // Two callers compare a `-C` answer against a bare one, so both sides must cross or the compare
 // is between dialects rather than between directories.
 pub fn toplevel_in(dir: &str) -> Result<String, String> {
-    toplevel_args(Some(dir))?.ok_or_else(|| "not a git repository".to_string())
+    toplevel_args(Some(dir))?.map(|(top, _)| top).ok_or_else(|| "not a git repository".to_string())
 }
 
 // spec: gate-sdk/SPEC.md §The crate's crosser — the working directory's path under the work tree's
@@ -565,14 +565,21 @@ pub fn cwd_prefix() -> Result<String, String> {
 // callers that report a dead `git` and a refused repository differently from a directory outside
 // a work tree
 pub fn toplevel_opt()-> Result<Option<String>, String> {
-    toplevel_args(None)
+    Ok(toplevel_args(None)?.map(|(top, _)| top))
 }
 
 pub fn toplevel_in_opt(dir: &str) -> Result<Option<String>, String> {
+    Ok(toplevel_args(Some(dir))?.map(|(top, _)| top))
+}
+
+// spec: gate-sdk/SPEC.md §The crate's crosser — the toplevel with `dir`'s own path under it as git
+// prints it, `/`-ended and empty at the root: git resolves a linked spelling, so the pair names the
+// directory in the tree's own terms
+pub fn work_tree_in(dir: &str) -> Result<Option<(String, String)>, String> {
     toplevel_args(Some(dir))
 }
 
-fn toplevel_args(dir: Option<&str>) -> Result<Option<String>, String> {
+fn toplevel_args(dir: Option<&str>) -> Result<Option<(String, String)>, String> {
     let mut args: Vec<&str> = dir.map(|d| vec!["-C", d]).unwrap_or_default();
     args.extend_from_slice(&["rev-parse", "--show-toplevel", "--show-prefix"]);
     let c = crate::proc::run(&programs::GIT, &args)?;
@@ -584,7 +591,7 @@ fn toplevel_args(dir: Option<&str>) -> Result<Option<String>, String> {
         return Ok(None);
     };
     match nested_mark(dir, &top, prefix) {
-        None => Ok(Some(top)),
+        None => Ok(Some((top, prefix.to_string()))),
         Some(mark) => Err(format!(
             "git answers the toplevel {} at {}, though {} marks a repository beneath it — git skips a repository it cannot read and answers the enclosing one, which is not read as this tree's (`git --git-dir={} status` prints git's reason)",
             top,
@@ -650,7 +657,7 @@ fn gitfile_target(text: &str) -> Option<&str> {
 
 // spec: gate-sdk/SPEC.md §The crate's crosser — git's stderr cannot tell a broken repository from
 // none, so a non-zero exit is classified by the mark at the anchor alone
-fn refused_or_absent(dir: Option<&str>) -> Result<Option<String>, String> {
+fn refused_or_absent<T>(dir: Option<&str>) -> Result<Option<T>, String> {
     let here = match cwd() {
         Ok(here) => here,
         Err(unspelled) if std::env::current_dir().is_ok() => return Err(unspelled),

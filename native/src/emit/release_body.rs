@@ -96,6 +96,11 @@ fn items(note: &str, text: &str, url: &str, roster: &[rs::Section]) -> Result<Ve
 // spec: installer/SPEC.md §The release body — every non-sidecar file in the directory, by name,
 // its digest copied from its sidecar and never recomputed
 fn assets(dist: &str) -> Result<Vec<Asset>, Fault> {
+    if let Err(e) = std::fs::metadata(dist) {
+        if crate::exit::names_nothing(&e) {
+            return Err(Fault::refused(format!("--dist names nothing: {}", dist)));
+        }
+    }
     let mut entries = walk::list_dir(Path::new(dist)).map_err(Fault::input)?;
     entries.sort();
     let base = dist.trim_end_matches('/');
@@ -235,7 +240,10 @@ mod tests {
         assert_eq!(assets(&dist).unwrap_err().status(), crate::exit::INPUT);
         let empty = scratch("assets-empty");
         assert!(assets(&empty.display().to_string()).unwrap_err().message.contains("holds no asset"));
-        assert_eq!(assets("/nonexistent-release-body-dist").unwrap_err().status(), crate::exit::INPUT);
+        assert_eq!(assets("/nonexistent-release-body-dist").unwrap_err().status(), crate::exit::REFUSED);
+        fs::write(empty.join("plain"), "x").unwrap();
+        assert_eq!(assets(&empty.join("plain").join("under").display().to_string()).unwrap_err().status(), crate::exit::REFUSED);
+        assert_eq!(assets(&empty.join("plain").display().to_string()).unwrap_err().status(), crate::exit::INPUT);
         let _ = fs::remove_dir_all(&d);
         let _ = fs::remove_dir_all(&empty);
     }

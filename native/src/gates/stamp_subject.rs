@@ -61,9 +61,9 @@ pub fn run(args: &[String]) -> i32 {
         eprintln!("check-stamp-subject: usage: check-stamp-subject <message-file> [<staged-state> <head-state> [<merge-parent-state>...]]");
         return exit::USAGE;
     }
-    if !Path::new(msg).is_file() {
-        eprintln!("check-stamp-subject: message file not found: {}", msg);
-        return exit::REFUSED;
+    if let Err(f) = exit::present(Path::new(msg), "message file") {
+        eprintln!("check-stamp-subject: {}", f);
+        return f.status();
     }
     let roster = match stages::stages() {
         Ok(s) => s,
@@ -144,6 +144,19 @@ mod tests {
             .iter()
             .map(|s| s.to_string())
             .collect()
+    }
+
+    // spec: lifecycle-kit/SPEC.md §check-stamp-subject — the message operand takes the
+    // configured-file split, as check-dispatch-entry's does
+    #[cfg(unix)]
+    #[test]
+    fn an_unreached_message_file_is_input_and_an_absent_one_refused() {
+        let _knobs = crate::knobenv::lock();
+        let Some(s) = crate::exit::sealed::Sealed::new("stamp-subject") else { return };
+        assert_eq!(super::run(&[s.behind()]), crate::exit::INPUT);
+        assert_eq!(super::run(&[s.absent()]), crate::exit::REFUSED);
+        assert_eq!(super::super::dispatch_entry::run(&[s.behind()]), crate::exit::INPUT);
+        assert_eq!(super::super::dispatch_entry::run(&[s.absent()]), crate::exit::REFUSED);
     }
 
     // spec: lifecycle-kit/SPEC.md §check-stamp-subject — the last added stamp decides; a waiver

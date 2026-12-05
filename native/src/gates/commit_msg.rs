@@ -490,9 +490,13 @@ pub(super) fn read_records(gate: &str, label: &str) -> Result<Option<(String, Ve
             }
         }
     };
-    if !path.is_file() {
-        eprintln!("{}: {} names a records file that is not there: {}", gate, RECORDS_KNOB, named);
-        return Err(exit::REFUSED);
+    if let Err(f) = exit::present(&path, "records file") {
+        if f.kind == exit::Kind::Refused {
+            eprintln!("{}: {} names a records file that is not there: {}", gate, RECORDS_KNOB, named);
+        } else {
+            eprintln!("{}: {}", gate, f);
+        }
+        return Err(f.status());
     }
     let bytes = std::fs::read(&path).map_err(|e| {
         eprintln!(
@@ -692,9 +696,9 @@ pub fn run(args: &[String]) -> i32 {
         println!("COMMIT-MSG: clean (not applicable: no message file argument — the commit-msg hook surface is not a whole-tree target; skipped)");
         return 0;
     };
-    if !Path::new(msg).is_file() {
-        eprintln!("check-commit-msg: message file not found: {}", msg);
-        return exit::REFUSED;
+    if let Err(f) = exit::present(Path::new(msg), "message file") {
+        eprintln!("check-commit-msg: {}", f);
+        return f.status();
     }
 
     let compiled = match load_patterns(&args[1..]) {
@@ -757,6 +761,25 @@ mod tests {
 
     fn range_hits(commits: &[Commit], compiled: &[Rule]) -> Vec<String> {
         commits.iter().flat_map(|c| pattern_hits(c, compiled)).collect()
+    }
+
+    // spec: gate-sdk/SPEC.md §check-commit-msg — the message operand and the records file take the
+    // configured-file split: nothing there refused at 2, a file unreached input at 3
+    #[cfg(unix)]
+    #[test]
+    fn an_unreached_message_or_records_file_is_input_and_an_absent_one_refused() {
+        let knobs = crate::knobenv::lock();
+        let Some(s) = crate::exit::sealed::Sealed::new("commit-msg") else { return };
+        knobs.set("GATE_SDK_COMMIT_MSG_RETIRED", "");
+        assert_eq!(run(&[s.behind()]), exit::INPUT);
+        assert_eq!(run(&[s.absent()]), exit::REFUSED);
+        let code = |at: String| {
+            knobs.set(RECORDS_KNOB, &at);
+            read_records("check-commit-msg", "COMMIT-MSG").err()
+        };
+        assert_eq!(code(s.behind()), Some(exit::INPUT));
+        assert_eq!(code(s.absent()), Some(exit::REFUSED));
+        knobs.remove(RECORDS_KNOB);
     }
 
     // spec: gate-sdk/SPEC.md §check-commit-msg — a required pattern file is the configured-file

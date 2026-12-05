@@ -517,7 +517,7 @@ pub fn live_slugs(text: &str, sec: &Sections) -> Vec<String> {
 
 // spec: queue-kit/SPEC.md §The shared queue adapters — the retired set, derived from the queue
 // file's own history; every degradation §The queue-edges arm declares yields the empty set, and a
-// repository git refuses is the crosser's error rather than one
+// repository git refuses or a log it fails is an error rather than one
 pub fn retired_set(file: &str, live: &[String]) -> Result<Vec<String>, String> {
     if !crate::proc::on_path(&programs::GIT) {
         return Ok(Vec::new());
@@ -533,13 +533,7 @@ pub fn retired_set(file: &str, live: &[String]) -> Result<Vec<String>, String> {
     if crate::walk::toplevel_in_opt(&dir)?.is_none() {
         return Ok(Vec::new());
     }
-    let log = match crate::proc::run(&programs::GIT, &["-C", &dir, "log", "-p", "--format=", "--", &base]) {
-        Ok(c) => match c.stdout() {
-            Some(o) => String::from_utf8_lossy(o).into_owned(),
-            None => return Ok(Vec::new()),
-        },
-        Err(_) => return Ok(Vec::new()),
-    };
+    let log = git_log(&dir, &["log", "-p", "--format=", "--", &base])?;
     let mut out: Vec<String> = Vec::new();
     for line in log.lines() {
         // spec: queue-kit/SPEC.md §The queue-edges arm — one strip takes the diff column off
@@ -570,19 +564,45 @@ pub struct Revision {
 // `--format` fields: a subject may carry anything a shell quotes, and a unit separator cannot
 const FIELD: char = '\u{1f}';
 
+// spec: queue-kit/SPEC.md §The shared queue adapters — a history read in a work tree git already
+// answered for: a log git fails is a tool error, never an empty history
+fn git_log(dir: &str, args: &[&str]) -> Result<String, String> {
+    let mut argv: Vec<&str> = vec!["-C", dir];
+    argv.extend_from_slice(args);
+    let c = crate::proc::run(&programs::GIT, &argv)?;
+    match c.stdout() {
+        Some(o) => Ok(String::from_utf8_lossy(o).into_owned()),
+        None => Err(format!("git {} failed: {}", args.join(" "), c.failure_report().unwrap_or_default())),
+    }
+}
+
+// spec: queue-kit/SPEC.md §The shared queue adapters — the queue file in its own work tree: the root
+// and the file's path under it as git names its directory, whatever the operand's spelling; `None`
+// outside every work tree
+pub fn locate(file: &str) -> Result<Option<(String, String)>, Fault> {
+    let abs = crate::walk::abs_against(&crate::walk::cwd().map_err(Fault::tool)?, &crate::walk::cross_arg(file));
+    let path = std::path::Path::new(&abs);
+    let dir = path.parent().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default();
+    let base = path.file_name().map(|b| b.to_string_lossy().into_owned()).unwrap_or_default();
+    let Some((top, prefix)) = crate::walk::work_tree_in(&dir).map_err(Fault::tool)? else {
+        return Ok(None);
+    };
+    Ok(Some((top, format!("{}{}", prefix, base))))
+}
+
 // spec: queue-kit/SPEC.md §The shared queue adapters — the one history walk the entry-history,
-// queue-history, queue-shipped and roadmap-lag arms share;`visit` returns false to stop, and `Ok(false)` is a
-// file with no committed history to walk
+// queue-history, queue-shipped and roadmap-lag arms share, over `file` as `locate` gives it under
+// `top`; `visit` returns false to stop, and `Ok(false)` is a file with no committed history
 pub fn walk_history(
     top: &str,
     file: &str,
     sec: &Sections,
     visit: &mut dyn FnMut(&Revision) -> bool,
 ) -> Result<bool, String> {
-    let git = crate::history::Git { top: top.to_string() };
-    let Some(log) = git.read(&["log", &format!("--format=%H{0}%cs{0}%s", FIELD), "--", file]) else {
+    let log = git_log(top, &["log", &format!("--format=%H{0}%cs{0}%s", FIELD), "--", file])?;
+    if log.is_empty() {
         return Ok(false);
-    };
+    }
     let mut blobs = crate::history::Blobs::open(top)?;
     for line in log.lines() {
         let mut f = line.splitn(3, FIELD);
@@ -636,7 +656,7 @@ pub struct Transition {
 // spec: queue-kit/SPEC.md §The queue-history arm — every transition of one slug, oldest first,
 // the walk stopping where the slug is absent after being present
 pub fn transitions(file: &str, slug: &str, sec: &Sections) -> Result<Vec<Transition>, Fault> {
-    let text = std::fs::read_to_string(file).unwrap_or_default();
+    let text = crate::exit::read_configured(file, "queue file")?;
     let live = live_slugs(&text, sec);
     let known = live.iter().any(|s| s == slug)
         || done_slugs(&text, sec).iter().any(|s| s == slug)
@@ -647,13 +667,13 @@ pub fn transitions(file: &str, slug: &str, sec: &Sections) -> Result<Vec<Transit
     if !crate::proc::on_path(&programs::GIT) {
         return Ok(Vec::new());
     }
-    let Some(top) = crate::walk::toplevel_opt().map_err(Fault::tool)? else {
+    let Some((top, rel)) = locate(file)? else {
         return Ok(Vec::new());
     };
     let mut out: Vec<Transition> = Vec::new();
     let mut newer: Option<(String, String, String, String)> = None;
     let mut seen = false;
-    walk_history(&top, file, sec, &mut |rev| {
+    walk_history(&top, &rel, sec, &mut |rev| {
         let place = rev.text.as_deref().map_or_else(|| ABSENT.to_string(), |t| place_of(t, sec, slug));
         if let Some((commit, date, subject, to)) = newer.take() {
             if to != place {
@@ -911,6 +931,35 @@ impl DeferMarks {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: queue-kit/SPEC.md §The shared queue adapters — the operand's spelling decides nothing: relative,
+    // `..`-climbing and absolute spellings of one file locate the same tree and repo-relative path
+    #[test]
+    fn every_spelling_of_one_file_locates_the_same_path() {
+        let _knobs = crate::knobenv::lock();
+        let here = locate("Cargo.toml").expect("locate").expect("a work tree");
+        assert_eq!(locate("../native/Cargo.toml").expect("locate"), Some(here.clone()));
+        let abs = std::path::Path::new(&here.0).join(&here.1).display().to_string();
+        assert_eq!(locate(&abs).expect("locate"), Some(here.clone()));
+        assert!(here.1.ends_with("Cargo.toml") && !here.1.starts_with(".."));
+    }
+
+    // spec: queue-kit/SPEC.md §The shared queue adapters — a history read git fails is an error, never an
+    // empty history
+    #[test]
+    fn a_failed_history_read_is_an_error_not_an_empty_history() {
+        let _knobs = crate::knobenv::lock();
+        let dir = crate::proc::temp_base().expect("temp").join(format!("no-repo-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("scratch");
+        let top = dir.display().to_string();
+        if crate::walk::toplevel_in_opt(&top).ok().flatten().is_some() {
+            eprintln!("SKIP: the scratch directory sits inside a work tree");
+        } else {
+            let sec = Sections::with_done().expect("sections");
+            assert!(walk_history(&top, "TASK-QUEUE.md", &sec, &mut |_| true).is_err());
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn the_required_set_unions_the_section_names_into_the_list() {

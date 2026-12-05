@@ -43,12 +43,14 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
     } else {
         file
     };
-    let top = crate::walk::toplevel_fault()?;
+    let text = crate::exit::read_configured(&file, "queue file")?;
+    let Some((top, rel)) = queue::locate(&file)? else {
+        return Err(Fault::refused(format!("{} is in no git work tree", file)));
+    };
 
     // spec: queue-kit/SPEC.md §check-queue-entry-budget — the addressable domain is the live slugs
     // plus the retired ones, and that membership is the bound the back-search would otherwise lack:
     // it is settled from one history pass before a blob is read.
-    let text = std::fs::read_to_string(&file).unwrap_or_default();
     let live = queue::live_slugs(&text, &sec_cfg);
     if !live.contains(&slug) && !queue::retired_set(&file, &live).map_err(Fault::tool)?.contains(&slug) {
         return Err(Fault::refused(format!("not a live or retired slug: {}", slug)));
@@ -59,7 +61,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
     let mut walked = 0usize;
     let mut filing = String::new();
     let mut departure: Option<(String, String)> = None;
-    let had_history = queue::walk_history(&top, &file, &sec_cfg, &mut |rev| {
+    let had_history = queue::walk_history(&top, &rel, &sec_cfg, &mut |rev| {
         // spec: queue-kit/SPEC.md §check-queue-entry-budget — the bound, and the departure commit:
         // the post-disposition run precedes the walk, and its oldest member is the commit one step
         // newer than the last live one.

@@ -548,9 +548,9 @@ pub fn run(args: &[String]) -> i32 {
         println!("COMMIT-SUBJECT: clean (not applicable: no message file argument — the commit-msg hook surface is not a whole-tree target; skipped)");
         return 0;
     };
-    if !Path::new(msg).is_file() {
-        eprintln!("check-commit-subject: message file not found: {}", msg);
-        return exit::REFUSED;
+    if let Err(f) = exit::present(Path::new(msg), "message file") {
+        eprintln!("check-commit-subject: {}", f);
+        return f.status();
     }
 
     let s = match Settings::read() {
@@ -618,6 +618,17 @@ mod tests {
     use super::*;
 
     const ROSTER: &str = "feat fix refactor perf docs test build ci chore style";
+
+    // spec: gate-sdk/SPEC.md §check-commit-subject — the message operand takes §check-commit-msg's
+    // configured-file split
+    #[cfg(unix)]
+    #[test]
+    fn an_unreached_message_file_is_input_and_an_absent_one_refused() {
+        let _knobs = crate::knobenv::lock();
+        let Some(s) = crate::exit::sealed::Sealed::new("commit-subject") else { return };
+        assert_eq!(run(&[s.behind()]), exit::INPUT);
+        assert_eq!(run(&[s.absent()]), exit::REFUSED);
+    }
 
     #[test]
     fn the_conventional_shapes_parse_and_the_malformed_ones_do_not() {

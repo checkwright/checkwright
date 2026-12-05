@@ -88,7 +88,7 @@ fn git(top: &str, args: &[&str]) -> Result<String, Fault> {
 }
 
 // spec: queue-kit/SPEC.md §The queue-shipped arm — the knob, then the queue file through the
-// configured-file split, then git and the work tree, each refused rather than walked empty
+// configured-file split, then git and the file's own work tree, each refused rather than walked empty
 fn answer(a: &Args) -> Result<(State, Option<String>), Fault> {
     let sec = queue::Sections::with_done().map_err(Fault::refused)?;
     let globs = queue::knob_array("QUEUE_KIT_RELEASE_TAGS").map_err(Fault::refused)?;
@@ -97,13 +97,9 @@ fn answer(a: &Args) -> Result<(State, Option<String>), Fault> {
     if !crate::proc::on_path(&programs::GIT) {
         return Err(Fault::tool("git is not on PATH, so no landing can be read"));
     }
-    let dir = match std::path::Path::new(&file).parent().map(|p| p.to_string_lossy().into_owned()) {
-        Some(d) if !d.is_empty() => d,
-        _ => ".".to_string(),
+    let Some((top, _)) = queue::locate(&file)? else {
+        return Err(Fault::refused(format!("{} is not inside a git work tree, so no landing can be read", file)));
     };
-    let outside = || Fault::refused(format!("{} is not inside a git work tree, so no landing can be read", file));
-    crate::walk::toplevel_in_opt(&dir).map_err(Fault::tool)?.ok_or_else(outside)?;
-    let top = crate::walk::toplevel_opt().map_err(Fault::tool)?.ok_or_else(outside)?;
     let shallow = git(&top, &["rev-parse", "--is-shallow-repository"])?.trim() == "true";
     let past = || {
         Fault::tool(format!(

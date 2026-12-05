@@ -145,6 +145,21 @@ pub fn lookup(path: &Path) -> Lookup {
     }
 }
 
+// spec: gate-sdk/SPEC.md §Output contract — the required split's verdict alone, for a reader that
+// opens the file later
+pub fn present(path: &Path, what: &str) -> Result<(), Fault> {
+    match lookup(path) {
+        Lookup::File => Ok(()),
+        Lookup::Absent => Err(Fault::refused(format!("{} not found: {}", what, path.display()))),
+        Lookup::Unreached(e) => Err(Fault::input(format!(
+            "cannot reach the {} {} ({}) — the check could not run; treating as failure (not clean)",
+            what,
+            path.display(),
+            e
+        ))),
+    }
+}
+
 // spec: gate-sdk/SPEC.md §Output contract — a configured file read whole: absent refused, unreached
 // or unreadable input
 pub fn read_configured(path: impl AsRef<Path>, what: &str) -> Result<String, Fault> {
@@ -195,6 +210,49 @@ pub fn error_document(contract: &str, kind: Kind) -> String {
     format!("{{\"contract\":\"{}\",\"error\":\"{}\"}}\n", contract, kind.word())
 }
 
+// spec: gate-sdk/SPEC.md §Output contract — the unreached case a site's unit test drives: a path
+// behind a directory sealed for the run, `None` where the account reads past permissions
+#[cfg(all(test, unix))]
+pub mod sealed {
+    use std::os::unix::fs::PermissionsExt;
+    use std::path::PathBuf;
+
+    pub struct Sealed {
+        root: PathBuf,
+    }
+
+    impl Sealed {
+        pub fn new(tag: &str) -> Option<Self> {
+            let root = crate::proc::temp_base().ok()?.join(format!("sealed-{}-{}", tag, std::process::id()));
+            let _ = std::fs::remove_dir_all(&root);
+            std::fs::create_dir_all(root.join("sealed")).ok()?;
+            std::fs::write(root.join("sealed/file"), "x\n").ok()?;
+            std::fs::set_permissions(root.join("sealed"), std::fs::Permissions::from_mode(0o000)).ok()?;
+            let s = Sealed { root };
+            if std::fs::metadata(s.root.join("sealed/file")).is_ok() {
+                eprintln!("SKIP: this account reads past a directory's permissions, so no file is unreached");
+                return None;
+            }
+            Some(s)
+        }
+
+        pub fn behind(&self) -> String {
+            self.root.join("sealed/file").display().to_string()
+        }
+
+        pub fn absent(&self) -> String {
+            self.root.join("gone").display().to_string()
+        }
+    }
+
+    impl Drop for Sealed {
+        fn drop(&mut self) {
+            let _ = std::fs::set_permissions(self.root.join("sealed"), std::fs::Permissions::from_mode(0o755));
+            let _ = std::fs::remove_dir_all(&self.root);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -242,7 +300,11 @@ mod tests {
         } else {
             assert_eq!(read_configured(&behind, "list").unwrap_err().kind, Kind::Input);
             assert_eq!(Fault::reading(&behind, "m").kind, Kind::Input);
+            assert_eq!(present(&behind, "list").unwrap_err().kind, Kind::Input);
         }
+        assert_eq!(present(&under, "list").unwrap_err().kind, Kind::Refused);
+        assert_eq!(present(&dir.join("gone"), "list").unwrap_err().kind, Kind::Refused);
+        assert!(present(&dir.join("plain"), "list").is_ok());
         std::fs::set_permissions(&sealed, std::fs::Permissions::from_mode(0o755)).expect("chmod");
         let _ = std::fs::remove_dir_all(&dir);
     }

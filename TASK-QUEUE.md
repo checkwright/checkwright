@@ -19,22 +19,6 @@
 
 ## Technical Debt
 
-### queue-shipped-input-faults
-
-`--emit queue-shipped` answers two input faults as states. (1) Its queue-file operand reaches the blob read as `<rev>:<path>` unchanged, so a path that is not repository-relative, `../<clone>/TASK-QUEUE.md` or an absolute one, answers a landed slug `unlanded` at exit 0 where the relative path answers `unshipped`. (2) Its history walk turns a failed `git log` into no transition, so under a bogus `log.date` a landed slug answers "not a live or retired slug" at 2, and a slug in the done section `unlanded` at 0, where a failed git call is a tool error at 3 (gate-sdk/SPEC.md §Output contract).
-
-**Deliverable:** the operand resolved to a repository-relative path, or refused at 2 naming the form that passes; a failed walk at 3; a unit case each, and the two sentences in queue-kit/SPEC.md §The queue-shipped arm.
-
-**Cost while deferred:** a wait reading the arm from outside the repository, or under a broken git config, takes a landed slug as unlanded and keeps waiting. About a quarter of a build session, inferred. Filed 2026-12-05 by adopter-doctrine-pass' close from its second-vendor review; both reproduced with the gate binary, and again at the 2026-12-05 scope. Distinct from [operand-read-exit-split](#operand-read-exit-split), whose `queue::transitions` site is the queue file's read, not the walk. Owner lookup: `queue-shipped`, `walk_history`, `repository-relative` in this file and the disposed-findings record, none.
-
-### operand-read-exit-split
-
-Four reads still split absent against unreadable other than gate-sdk/SPEC.md §Output contract does. (1) `check-commit-msg`'s git-hook message operand and its `GATE_SDK_COMMIT_MSG_RECORDS` file, and `check-commit-subject`'s and `check-stamp-subject`'s message operands, each test `is_file` first and refuse at 2, so a path behind an unsearchable directory exits 2 where the configured-file split puts it at 3; a git hook is no harness hook, so the hook exception does not apply. (2) `queue::transitions` reads the queue file with `read_to_string(..).unwrap_or_default()`, so `queue-history` on an unreadable queue file refuses at 2 as an unknown slug. (3) `--emit release-body`'s `--dist` naming nothing exits 3 through `walk::list_dir` where an operand naming something absent is 2.
-
-**Deliverable:** each site through `exit::lookup` or `Fault::reading`, a unit case per site, and the exit sentences in gate-sdk/SPEC.md §check-commit-msg, queue-kit/SPEC.md §The queue-history arm and installer/SPEC.md §The release body.
-
-**Cost while deferred:** a caller branching on 2 against 3 misreads an unreached file as absent; both classes fail closed. About a tenth of a build session per site, inferred. Filed 2026-12-05 by adopter-doctrine-pass' close from its align's inbox bullet; re-verified by reading the four `is_file` tests and `transitions`' read; the `--dist` site found at the drain. Adjacent icebox [exit-status-funnel-typing](#exit-status-funnel-typing), distinct: knob-file funnels, not operands. Owner lookup: `is_file`, `unwrap_or_default`, `COMMIT_MSG_RECORDS`, `queue-history`, `--dist` in this file and the disposed-findings record, none.
-
 ### retired-names-shallow-boundary
 
 `check-commit-msg`'s `--range` retired-name judgment reads an empty parent list as a root commit, but git also prints no parent for a commit at a shallow boundary, so in a shallow clone the boundary commit is judged against no parent lexicon and a retired name passes. Reproduced end to end at the 2026-12-05 scope: in a temp repo, the commit a full clone's `--range` refuses at 1 for a retired name passes clean at 0 as a `git clone --depth 2` boundary. The queue-shipped arm already refuses a shallow boundary at 3 naming `git fetch --unshallow`.
@@ -1060,4 +1044,7 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so an unreadable knob file exits 3 and a malformed finder knob exits 2 as gate-sdk/SPEC.md §Output contract rules; dormant because no reader in or out of the tree is known to branch 2 against 3, and it returns on one that does.
 
 ## Done
+
+- queue-shipped-input-faults
+- operand-read-exit-split
 
