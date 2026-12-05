@@ -1,1 +1,8 @@
 # contract: lifecycle-kit/SPEC.md §The survey record — carried surveys, one block per survey; boundary-truncated, cited only behind a passing witness.
+
+## 2026-12-05 scope — Which live queue entries pair with, cite or supersede this set's units (queue-shipped-input-faults, retired-names-shallow-boundary, pattern-files-shell-split, operand-read-exit-split, fault-message-allowed-form)?
+- corpus: TASK-QUEUE.md
+- oracle: bash gate-sdk/bin/run-gates.sh --emit queue-edges
+- rev: c9b42051dd5752b3b9281b893ecec9ceb7f5115d
+- finding: Read over the deferred section and the icebox. Inbound edges: operand-read-exit-split 1 (from queue-shipped-input-faults, distinct-by-text); exit-status-funnel-typing (icebox) 1 from operand-read-exit-split. No session- or iteration-class cost rows; no deferred entry at the recurrence threshold (record-stamp-encoding-compression holds 1 of 2). Supersession: queue-shipped-input-faults reshaped by operand-read-exit-split (both edit queue::transitions: its read_to_string(..).unwrap_or_default() and the walk_history git-log failure beneath, the walk shared by entry-history, queue-history, roadmap-lag); fault-message-allowed-form reshaped by the three code units (each adds or rewrites Fault text), so it runs last; retired-names-shallow-boundary and pattern-files-shell-split independent. Names searched: queue-shipped, walk_history, shallow, check-commit-msg, gate_msg_pattern_files, lib/gate.sh, build-native, is_file, Fault, exit::lookup, Output contract, queue-history, release-body, COMMIT_MSG.
+- inferred: release-body-existing-compare judged independent of operand-read-exit-split's --dist site from the entries' text (CI job branch vs the arm's exit), not run
