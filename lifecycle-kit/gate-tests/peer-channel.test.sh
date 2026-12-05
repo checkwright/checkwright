@@ -127,6 +127,25 @@ else
         || note collision "want exit 2 and the id alone on stdout, got $rc -- $(cat "$SANDBOX/out")"
     [[ "$(cat "$SANDBOX/err")" == *"$first"* ]] || note collision-err "stderr does not name the filed ask: $(cat "$SANDBOX/err")"
 fi
+# --- the collision is judged before the --re refusals: a same-second retry of a filed follow-up reads its id back ---
+# A retry a second later meets the open-question refusal instead, so the pair refiles until one lands in one second.
+CR="$SANDBOX/collide-re"
+landed=''
+for _ in 1 2 3 4 5; do
+    rm -rf "$CR" && mkdir -p "$CR"
+    asked="$(printf '%s' "$BODY" | arm "$CR" --emit-peer-file peer-a)"
+    arm "$CR" --emit-peer-reply "$asked" asked "which path?" >/dev/null
+    printf '%s' "${BODY/the gate refuses a path/the answer}" | split "$CR" --emit-peer-file peer-a --re "$asked"
+    first="$(cat "$SANDBOX/out")"
+    printf '%s' "${BODY/the gate refuses a path/the answer}" | split "$CR" --emit-peer-file peer-a --re "$asked"; rc=$?
+    if [[ "$rc" -ne 2 || -s "$SANDBOX/out" || "$(cat "$SANDBOX/err")" != *"holds no open question"* ]]; then landed=yes; break; fi
+done
+if [[ -z "$landed" ]]; then
+    note collision-re-pair "five follow-up refilings never landed in one second"
+else
+    [[ "$rc" -eq 2 && "$(cat "$SANDBOX/out")" == "$first" && "$(wc -l <"$SANDBOX/out" | tr -d ' ')" -eq 1 ]] \
+        || note collision-re "a same-second follow-up retry: want exit 2 and the first id alone on stdout, got $rc -- $(cat "$SANDBOX/out") // $(cat "$SANDBOX/err")"
+fi
 printf '## need\nx\n' | split "$CC" --emit-peer-file peer-a; rc=$?
 [[ "$rc" -eq 3 && ! -s "$SANDBOX/out" ]] || note quiet-malformed "a malformed body printed to stdout or did not exit 3 ($rc)"
 printf '%s' "$BODY" | split "" --emit-peer-file peer-a; rc=$?

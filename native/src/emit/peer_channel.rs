@@ -454,14 +454,18 @@ fn file_with(
     }
     stand_free()?;
     let dir = bound()?;
-    if let Some(re) = re {
-        answered_by(&open(&dir)?, &dir, re, peer)?;
-    }
     let raw = read()?;
     let body = std::str::from_utf8(&raw).map_err(|_| Fault::input("standard input is not UTF-8"))?;
     sections(&body.lines().collect::<Vec<_>>()).map_err(|e| Fault::input(format!("the request is malformed: {}", e)))?;
     let filed = now();
     let id = id_of(&filed[..10], &request_bytes(peer, &filed, "", re, body));
+    if let Some(re) = re {
+        let target = dir.join(format!("{}.md", id));
+        if std::fs::symlink_metadata(&target).is_ok() {
+            return Err(filed_already(&target, &id));
+        }
+        answered_by(&open(&dir)?, &dir, re, peer)?;
+    }
     create_exclusive(&dir, &id, &request_bytes(peer, &filed, &id, re, body))?;
     Ok(format!("{}\n", id))
 }
@@ -506,8 +510,7 @@ fn answered_by(channel: &Channel, dir: &Path, re: &str, peer: &str) -> Result<()
 }
 
 // spec: lifecycle-kit/SPEC.md §The peer request channel — a linked temporary file, so a collision
-// refuses rather than overwrites; the collision is the one refusal that prints, the existing id alone;
-// the temporary is installer/SPEC.md §The install boundary's exclusive create, never written through
+// refuses rather than overwrites, still where it lands after the pre-check; the temporary is installer/SPEC.md §The install boundary's exclusive create, never written through
 fn create_exclusive(dir: &Path, id: &str, bytes: &[u8]) -> Result<(), Fault> {
     let target = dir.join(format!("{}.md", id));
     let tmp = dir.join(format!(".{}.{}.tmp", id, std::process::id()));
@@ -516,14 +519,20 @@ fn create_exclusive(dir: &Path, id: &str, bytes: &[u8]) -> Result<(), Fault> {
     let _ = std::fs::remove_file(&tmp);
     match linked {
         Ok(()) => Ok(()),
-        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Err(Fault::refused(format!(
-            "{} already exists, as the same ask filed in the same second does, so the ask is filed already as {}",
-            target.display(),
-            id
-        ))
-        .with_stdout(id)),
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Err(filed_already(&target, id)),
         Err(e) => Err(Fault::tool(format!("cannot create {}: {}", target.display(), e))),
     }
+}
+
+// spec: lifecycle-kit/SPEC.md §The peer request channel — the collision, the one refusal that
+// prints, the existing id alone; the pre-check and the link both return it
+fn filed_already(target: &Path, id: &str) -> Fault {
+    Fault::refused(format!(
+        "{} already exists, as the same ask filed in the same second does, so the ask is filed already as {}",
+        target.display(),
+        id
+    ))
+    .with_stdout(id)
 }
 
 fn row(e: &Entry) -> String {
@@ -1398,6 +1407,37 @@ mod tests {
             assert_eq!((f.status(), &f.stdout), (2, &None), "{}: {}", name, f.message);
             assert!(f.message.contains(want), "{}: {}", name, f.message);
         }
+    }
+
+    // spec: lifecycle-kit/SPEC.md §The peer request channel — the collision is judged before every `--re`
+    // refusal: a same-second retry of a filed follow-up reads its id back, a later one is refused with
+    // nothing on stdout, and a malformed body is the body's refusal whatever `--re` names
+    #[test]
+    fn a_same_second_retry_of_a_follow_up_reads_its_id_back() {
+        let dir = channel_dir("retry");
+        let env = crate::knobenv::lock();
+        env.set(KNOB, &dir.display().to_string());
+        let body = || Ok(BODY.as_bytes().to_vec());
+        let at = |s: u32| move || format!("2026-11-24T10:20:{:02}Z", s);
+        let asked = file_with(&["peer-a".into()], body, at(1)).unwrap().trim().to_string();
+        std::fs::write(dir.join(format!("{}.reply", asked)), format!("{}\n2026-11-24 asked which path?\n", REPLY_HEAD_V2)).unwrap();
+        let argv = vec!["peer-a".to_string(), "--re".to_string(), asked.clone()];
+        let first = file_with(&argv, body, at(2));
+        let retry = file_with(&argv, body, at(2));
+        let later = file_with(&argv, body, at(3));
+        let unfileable = vec!["peer-a".to_string(), "--re".to_string(), "r20261124-00000000".to_string()];
+        let malformed = file_with(&unfileable, || Ok(b"no sections\n".to_vec()), at(4));
+        env.remove(KNOB);
+        let _ = std::fs::remove_dir_all(&dir);
+        let first = first.expect("the follow-up was refused");
+        let retry = retry.expect_err("the retry was filed twice");
+        assert_eq!((retry.status(), retry.stdout.as_deref()), (2, Some(first.trim())), "{}", retry.message);
+        let later = later.expect_err("a later refile was filed");
+        assert_eq!((later.status(), &later.stdout), (2, &None), "{}", later.message);
+        assert!(later.message.contains("holds no open question"), "{}", later.message);
+        let malformed = malformed.expect_err("a malformed body was filed");
+        assert_eq!(malformed.status(), 3, "{}", malformed.message);
+        assert!(malformed.message.contains("the request is malformed"), "{}", malformed.message);
     }
 
     // spec: lifecycle-kit/SPEC.md §The peer request channel — a git command that fails is exit 3, never a

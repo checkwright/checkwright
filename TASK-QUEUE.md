@@ -20,16 +20,6 @@
 
 ## New Features
 
-### peer-retry-precedence
-
-[spec: lifecycle-kit/SPEC-peer-retry-precedence.md]
-
-In the peer request channel, a same-second identical retry of a follow-up filed after the last asked question is answered meets the open-question refusal in `native/src/emit/peer_channel.rs` before the same-second collision path that returns the existing id, so it exits 2 with empty stdout. lifecycle-kit/SPEC.md §The peer request channel states neither precedence. The follow-up rule is unreleased.
-
-**Deliverable:** feature, design-pending: the precedence stated in that section, the collision first so a retry reads its id back, or the refusal first with its reason, and the code and a case to match.
-
-**Cost while deferred:** a retrying peer reads a refusal where a filed request exists, and files again or gives up. About a tenth of a build session with a spec delta, inferred. Filed 2026-12-05 by lexicon-hardening-pass' scope from a gap bullet of the same date, ubiquitous-language-pass' close second-vendor review, an open question read and not run. Owner lookup: `same-second`, `retry` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
-
 ### waiting-paragraph-clause
 
 [spec: delegation-kit/SPEC-waiting-clause.md]
@@ -1079,4 +1069,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - lexicon-adopter-follow-ups
 - tree-terms-review-residue
 - clause-target-alias-refusal
+- peer-retry-precedence
 
