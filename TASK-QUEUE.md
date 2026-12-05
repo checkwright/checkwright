@@ -48,14 +48,6 @@ The worked PowerShell reader in delegation-kit/templates/liveness-reader.md wait
 
 **Cost while deferred:** an adopter registering the PowerShell reader can have the liveness hook overrun its bound whenever a sampled command leaves a descendant holding stdout. About a quarter of a build session, inferred. Filed 2026-12-05 by adopter-protocol-pass' close.
 
-### kfric-clause-log-grammar
-
-drift-kit's knowledge-friction clause (`drift-kit/templates/clauses.md`, rendered into CLAUDE.md by `--install-drift`) restates the log line's grammar, `appends <date> <fact> ← <surface>`, which drift-kit/SPEC.md §The knowledge-friction loop's Capture step owns; the agent runs the arm and never writes the line.
-
-**Deliverable:** debt: the clause cut to the arm and the rendered log path, CLAUDE.md re-rendered, and `check-drift-clauses`' fixtures regenerated.
-
-**Cost while deferred:** about seventy always-loaded code points in every session reading a clause target, and the clause sits over `CONTEXT_KIT_BREVITY_CAP` here. About a tenth of a build session, inferred. Surfaced 2026-12-05 by adopter-protocol-pass' close audit sweep, promoted at the next scope. Owner lookup: `kfric`, `knowledge-friction clause` in this file and the disposed-findings record: [brevity-kit-block-exemption](#brevity-kit-block-exemption) only, which this shortens the instance of and leaves standing; owner drift-kit/SPEC.md §install-drift.
-
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -1070,4 +1062,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - tree-terms-review-residue
 - clause-target-alias-refusal
 - peer-retry-precedence
+- kfric-clause-log-grammar
 

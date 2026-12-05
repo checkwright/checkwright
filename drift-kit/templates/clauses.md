@@ -2,4 +2,4 @@ CLAUSES — the knowledge-friction loop's always-loaded capture hook, as the bul
 
 ## knowledge-friction
 
-- **Knowledge-friction capture (any session):** the moment you re-derive a fact no doc owns, off an implementation, a gate's source, a commit, or a prior or sibling deliverable, stamp it with the gate binary's `--emit kfric "<fact>" "<surface>"`, which appends `<date> <fact> ← <surface>` to `@DRIFT_KIT_KNOWLEDGE_LOG@`. Deferred capture is no capture (drift-kit/SPEC.md §The knowledge-friction loop).
+- **Knowledge-friction capture (any session):** the moment you re-derive a fact no doc owns, off an implementation, a gate's source, a commit, or a prior or sibling deliverable, stamp it with the gate binary's `--emit kfric "<fact>" "<surface>"`, which logs it to `@DRIFT_KIT_KNOWLEDGE_LOG@`. Deferred capture is no capture (drift-kit/SPEC.md §The knowledge-friction loop).
