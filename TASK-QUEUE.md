@@ -42,6 +42,16 @@ Two clause targets spelling one file differently, such as `AGENTS.md` and `./AGE
 
 **Cost while deferred:** an adopter aliasing one file under two spellings gets a green install and a red gate. About a tenth of a build session with a spec delta, inferred. Filed 2026-12-05 by lexicon-hardening-pass' scope from a gap bullet of the same date, ubiquitous-language-pass' close second-vendor review, verified by read. Owner lookup: `alias`, `one file` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The adopt-arm contract.
 
+### peer-retry-precedence
+
+[spec: lifecycle-kit/SPEC-peer-retry-precedence.md]
+
+In the peer request channel, a same-second identical retry of a follow-up filed after the last asked question is answered meets the open-question refusal in `native/src/emit/peer_channel.rs` before the same-second collision path that returns the existing id, so it exits 2 with empty stdout. lifecycle-kit/SPEC.md §The peer request channel states neither precedence. The follow-up rule is unreleased.
+
+**Deliverable:** feature, design-pending: the precedence stated in that section, the collision first so a retry reads its id back, or the refusal first with its reason, and the code and a case to match.
+
+**Cost while deferred:** a retrying peer reads a refusal where a filed request exists, and files again or gives up. About a tenth of a build session with a spec delta, inferred. Filed 2026-12-05 by lexicon-hardening-pass' scope from a gap bullet of the same date, ubiquitous-language-pass' close second-vendor review, an open question read and not run. Owner lookup: `same-second`, `retry` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
+
 ## Technical Debt
 
 ### tree-terms-review-residue
@@ -77,16 +87,6 @@ drift-kit's knowledge-friction clause (`drift-kit/templates/clauses.md`, rendere
 **Cost while deferred:** about seventy always-loaded code points in every session reading a clause target, and the clause sits over `CONTEXT_KIT_BREVITY_CAP` here. About a tenth of a build session, inferred. Surfaced 2026-12-05 by adopter-protocol-pass' close audit sweep, promoted at the next scope. Owner lookup: `kfric`, `knowledge-friction clause` in this file and the disposed-findings record: [brevity-kit-block-exemption](#brevity-kit-block-exemption) only, which this shortens the instance of and leaves standing; owner drift-kit/SPEC.md §install-drift.
 
 ## Deferred
-
-### peer-retry-precedence
-
-[cost: event/low] [surface: lifecycle-kit]
-
-In the peer request channel, a same-second identical retry of a follow-up filed after the last asked question is answered meets the open-question refusal in `native/src/emit/peer_channel.rs` before the same-second collision path that returns the existing id, so it exits 2 with empty stdout. lifecycle-kit/SPEC.md §The peer request channel states neither precedence. The follow-up rule is unreleased.
-
-**Deliverable:** feature, design-pending: the precedence stated in that section, the collision first so a retry reads its id back, or the refusal first with its reason, and the code and a case to match.
-
-**Cost while deferred:** a retrying peer reads a refusal where a filed request exists, and files again or gives up. About a tenth of a build session with a spec delta, inferred. Filed 2026-12-05 by lexicon-hardening-pass' scope from a gap bullet of the same date, ubiquitous-language-pass' close second-vendor review, an open question read and not run. Owner lookup: `same-second`, `retry` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
 
 ### benchmark-ab-experiment
 
