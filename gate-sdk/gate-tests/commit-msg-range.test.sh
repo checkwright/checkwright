@@ -230,9 +230,78 @@ printf '%s\n' 'leak-[0-9]+' '# rule: lower' > "$tmp/badrule.list"
 out="$(run_in_repo check-commit-msg --range "$root..HEAD" "$tmp/badrule.list")"
 expect "msg malformed rule" 2 "$out" "badrule.list:2:"
 
+# --- GATE_SDK_COMMIT_MSG_RETIRED=parent: a message is judged against the lexicon of the
+# commit it follows, so the retiring commit may name what it retires and the next may not ---
+mrepo="$tmp/mrepo"
+mkdir -p "$mrepo"
+git -C "$mrepo" init -q
+git -C "$mrepo" config user.email dev@example.com
+git -C "$mrepo" config user.name dev
+git -C "$mrepo" config core.abbrev 7
+mcommit() {  # $1=message; stages everything first
+    git -C "$mrepo" add -A && git -C "$mrepo" commit -q -m "$1"
+}
+run_in_mrepo() {  # $1=knob value  $2..=gate args; as run_in_repo, with the lexicon named
+    local out rc
+    out="$(cd "$mrepo" && GATE_SDK_LEXICONS=lex.list GATE_SDK_COMMIT_MSG_RETIRED="$1" gate_run check-commit-msg "$DIR/checks" "${@:2}" 2>&1)"; rc=$?
+    printf '%s\n%s\n' "$out" "$rc"
+}
+printf '%s\n' 'chore: pack the casket' > "$tmp/casket.msg"
+out="$(run_in_mrepo parent "$tmp/casket.msg" "$tmp/patterns.list")"
+expect "retired first commit" 0 "$out" "; 0 retired name(s) read"
+printf '%s\n' 'plain' > "$mrepo/a.txt"; mcommit 'feat: the root casket'
+out="$(run_in_mrepo parent "$tmp/casket.msg" "$tmp/patterns.list")"
+expect "retired parent lacks the lexicon" 0 "$out" "; 0 retired name(s) read"
+printf 'crate\tshipping\tA box of goods.\tcasket\n' > "$mrepo/lex.list"; mcommit 'chore: retire casket for crate'
+retiring="$(git -C "$mrepo" rev-parse --short HEAD)"
+out="$(run_in_mrepo parent "$tmp/casket.msg" "$tmp/patterns.list")"
+expect "retired hook" 1 "$out" "casket.msg:1: [TERM-RETIRED] casket (now crate)" "in the retired name's place" "re-issue"
+printf '%s\n' 'chore: retire casket for crate' > "$tmp/amend.msg"
+out="$(run_in_mrepo parent "$tmp/amend.msg" "$tmp/patterns.list")"
+expect "retired amend of the retiring commit" 1 "$out" "amend.msg:1: [TERM-RETIRED] casket (now crate)"
+printf '%s\n' 'chore: pack the crate' > "$tmp/crate.msg"
+out="$(run_in_mrepo parent "$tmp/crate.msg" "$tmp/patterns.list")"
+expect "retired hook clean" 0 "$out" "; 1 retired name(s) read"
+printf '%s\n' 'more' >> "$mrepo/a.txt"; mcommit 'docs: pack the casket'
+naming="$(git -C "$mrepo" rev-parse --short HEAD)"
+out="$(run_in_mrepo parent --range HEAD "$tmp/patterns.list")"
+expect "retired range" 1 "$out" "$naming:1: [TERM-RETIRED] casket (now crate)" "in the retired name's place" "git rebase -i <base>"
+[[ "$(grep -c 'TERM-RETIRED' <<<"$out")" -eq 1 ]] || { echo "  FAIL [retired range one record]: the root or the retiring commit was judged: $out"; fails=$((fails + 1)); }
+grep -qF "$retiring:" <<<"$out" && { echo "  FAIL [retired retiring commit]: $out"; fails=$((fails + 1)); }
+out="$(run_in_mrepo parent --range HEAD~1 "$tmp/patterns.list")"
+expect "retired range clean" 0 "$out" "clean (2 commit message(s) in HEAD~1 match none of 2 banned pattern(s); 0 retired name(s) read)"
+for value in off ''; do
+    out="$(run_in_mrepo "$value" --range HEAD "$tmp/patterns.list")"
+    expect "retired value '$value'" 0 "$out" "clean (3 commit message(s) in HEAD match none of 2 banned pattern(s))"
+done
+out="$(run_in_mrepo tip --range HEAD "$tmp/patterns.list")"
+expect "retired unknown value" 2 "$out" "GATE_SDK_COMMIT_MSG_RETIRED must be off|parent (got 'tip')"
+
+# A parent holding the lexicon as a link refuses; the index entry is written directly, so
+# the case needs no symlink privilege and runs on every platform.
+linkoid="$(printf 'elsewhere.list' | git -C "$mrepo" hash-object -w --stdin)"
+git -C "$mrepo" rm -q --cached lex.list && rm "$mrepo/lex.list"
+git -C "$mrepo" update-index --add --cacheinfo "120000,$linkoid,lex.list"
+git -C "$mrepo" commit -q -m 'chore: link the lexicon'
+linked="$(git -C "$mrepo" rev-parse --short HEAD)"
+git -C "$mrepo" commit -q --allow-empty -m 'docs: after the link'
+out="$(run_in_mrepo parent --range HEAD~1..HEAD "$tmp/patterns.list")"
+expect "retired link parent" 2 "$out" "$linked holds as a symbolic link: lex.list" "start the range after $linked"
+git -C "$mrepo" rm -q --cached lex.list
+printf 'crate\tshipping\n' > "$mrepo/lex.list"; mcommit 'chore: a malformed lexicon'
+malformed="$(git -C "$mrepo" rev-parse --short HEAD)"
+git -C "$mrepo" commit -q --allow-empty -m 'docs: after the malformed lexicon'
+out="$(run_in_mrepo parent --range HEAD~1..HEAD "$tmp/patterns.list")"
+expect "retired malformed parent" 2 "$out" "$malformed:lex.list:1: the row has fewer than three tab-separated fields"
+
+# --- a records run under parent says the arm read nothing ---
+printf '%s\nfix: a clean record\n\0' "$rsha" > "$tmp/clean.bin"
+out="$(cd "$hrepo" && GATE_SDK_MSG_PATTERN_FILES="$tmp/patterns.list" GATE_SDK_COMMIT_MSG_RECORDS="$tmp/clean.bin" GATE_SDK_COMMIT_MSG_RETIRED=parent gate_run check-commit-msg "$DIR/checks" 2>&1; echo $?)"
+expect "retired records unjudged" 0 "$out" "retired names unjudged: records carry no parent"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "commit-msg-range.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "commit-msg-range.test: ok (leak record without its text; unparsed subject named; body width named; trailer outside the permitted keys named; records judged in a tree with no history, with their empty, malformed and absent edges; clean, empty, dash and unresolvable ranges; added lines per commit, rename, pruned and binary clean; a scoped id judging its paths alone; a pruned path skipped and its basename elsewhere judged; a retired word under the tree scan's own pattern knob; an own lexicon's retired name, the lexicon exempt; a retired name on an exempt path clean; a run below the root resolving its knob paths against the toplevel; a malformed rule id refused)"
+echo "commit-msg-range.test: ok (leak record without its text; unparsed subject named; body width named; trailer outside the permitted keys named; records judged in a tree with no history, with their empty, malformed and absent edges; clean, empty, dash and unresolvable ranges; added lines per commit, rename, pruned and binary clean; a scoped id judging its paths alone; a pruned path skipped and its basename elsewhere judged; a retired word under the tree scan's own pattern knob; an own lexicon's retired name, the lexicon exempt; a retired name on an exempt path clean; a run below the root resolving its knob paths against the toplevel; a malformed rule id refused; an own lexicon's retired name judged against the parent's lexicon in the hook and range modes, the retiring, root and first commits clean, an amend red, a link or malformed parent refused, off and empty silent, an unknown value refused, records unjudged)"
 exit 0

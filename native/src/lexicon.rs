@@ -152,7 +152,7 @@ pub fn parse(text: &str) -> Result<Vec<Row>, Bad> {
 
 // spec: gate-sdk/SPEC.md §The lexicon — a file that is not UTF-8 is malformed at the line holding
 // its first invalid byte
-fn decode(bytes: &[u8]) -> Result<&str, Bad> {
+pub fn decode(bytes: &[u8]) -> Result<&str, Bad> {
     std::str::from_utf8(bytes).map_err(|e| Bad {
         line: bytes[..e.valid_up_to()].iter().filter(|b| **b == b'\n').count() + 1,
         why: Why::NotUtf8,

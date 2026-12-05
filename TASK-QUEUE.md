@@ -20,16 +20,6 @@
 
 ## New Features
 
-### commit-msg-retired-names
-
-[spec: gate-sdk/SPEC-commit-msg-retired-names.md]
-
-An adopter retiring words in batches, with no aliases, wants a retired name refused in commit messages as well as in the tree. The tree half exists: `check-tree-terms` records an own lexicon's retired names under `TERM-RETIRED`, and `GATE_SDK_LEXICON_EXEMPT` spares history paths. `check-commit-msg` reads no lexicon, so a retired name in a message passes. Re-verified 2026-12-05 by scope: only `tree_terms.rs` and the `term-retired` and `term-overlap` arms read the lexicon.
-
-**Deliverable:** feature, specified by the `[spec:]` amendment: the selector is `GATE_SDK_COMMIT_MSG_RETIRED`, `off` or `parent`; both modes judge each message against the lexicon of the commit it follows, which is the valve; the records mode judges none. As filed: `check-commit-msg` judging message text for an own lexicon's retired names under `TERM-RETIRED`, with the exempt-path knob not applying, since a message has no path. Open for spec: whether the range mode judges past messages, and against which lexicon revision; the selector, opt-in under the Policy-as-choice rule; and the valve for the commit whose message names the term it retires.
-
-**Cost while deferred:** a retired name re-enters through every message the adopter's history keeps. About a third of a build session with a spec stage, inferred. Surfaced 2026-12-05 by an adopter ask, lead-relayed to scope. Owner lookup: `retired name`, `message text`, `TERM-RETIRED` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg.
-
 ### slug-release-lookup-arm
 
 [spec: queue-kit/SPEC-queue-shipped-arm.md]
@@ -1046,4 +1036,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - configured-file-exit-sites
 - release-body-directory-exit
 - doctrine-adopter-rules
+- commit-msg-retired-names
 

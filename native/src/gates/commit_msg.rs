@@ -1,11 +1,13 @@
 // spec: gate-sdk/SPEC.md §check-commit-msg — the commit message matches no banned pattern, the
 // leak guard for the message surface the pre-commit hook never sees
-use crate::deny_terms::{self, Rule};
+use crate::deny_terms::{self, Rule, RETIRED_ID};
 use crate::exit::{self, Fault};
 use crate::fresh;
+use crate::lexicon;
 use crate::proc;
 use crate::programs;
 use crate::walk;
+use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
 // spec: gate-sdk/SPEC.md §check-commit-msg — one helper both commit-msg-tier gates print, so the
@@ -38,10 +40,11 @@ pub(super) fn print_rewrite_remedy() {
 pub(super) const RANGE_FLAG: &str = "--range";
 
 // spec: gate-sdk/SPEC.md §check-commit-msg — one commit of a range: the abbreviated name its
-// records carry and its stored message
+// records carry, its stored message and its first parent, `None` for a root commit or a record
 pub(super) struct Commit {
     pub short: String,
     pub message: String,
+    pub parent: Option<String>,
 }
 
 // spec: gate-sdk/SPEC.md §check-commit-msg — the range value, refused where absent or where git
@@ -61,12 +64,12 @@ pub(super) fn range_value<'a>(gate: &str, args: &'a [String]) -> Result<&'a str,
 }
 
 // spec: gate-sdk/SPEC.md §check-commit-msg — every commit `git rev-list --reverse` lists for the
-// range, oldest first, each with its stored message: one spawn, NUL-fenced fields, since a
-// message cannot hold a NUL
+// range, oldest first, each with its abbreviated parents and its stored message: one spawn,
+// NUL-fenced fields, since a message cannot hold a NUL
 pub(super) fn read_range(gate: &str, label: &str, range: &str) -> Result<Vec<Commit>, i32> {
     let done = proc::run(
         &programs::GIT,
-        &["rev-list", "--reverse", "--format=%x00%h%x00%B%x00", range, "--"],
+        &["rev-list", "--reverse", "--format=%x00%h%x00%p%x00%B%x00", range, "--"],
     )
     .map_err(|e| {
         eprintln!("{}: {}", gate, e);
@@ -87,9 +90,13 @@ pub(super) fn read_range(gate: &str, label: &str, range: &str) -> Result<Vec<Com
     Ok(fields
         .get(1..)
         .unwrap_or(&[])
-        .chunks(3)
-        .filter(|c| c.len() >= 2)
-        .map(|c| Commit { short: c[0].to_string(), message: c[1].to_string() })
+        .chunks(4)
+        .filter(|c| c.len() >= 3)
+        .map(|c| Commit {
+            short: c[0].to_string(),
+            parent: c[1].split_whitespace().next().map(String::from),
+            message: c[2].to_string(),
+        })
         .collect())
 }
 
@@ -148,17 +155,313 @@ fn message_hit(rule: &Rule, line: &str) -> bool {
 
 // spec: gate-sdk/SPEC.md §check-commit-msg — a range record: the commit, the line and the 1-based
 // position of the first pattern with an unexcused span, never the line's text
-fn range_hits(commits: &[Commit], compiled: &[Rule]) -> Vec<String> {
+fn pattern_hits(c: &Commit, compiled: &[Rule]) -> Vec<String> {
     let mut hits = Vec::new();
-    for c in commits {
-        for (i, line) in fresh::file_lines(&c.message).iter().enumerate() {
-            if let Some(p) = compiled.iter().position(|r| message_hit(r, line)) {
-                hits.push(format!("{}:{}: pattern {}", c.short, i + 1, p + 1));
-            }
+    for (i, line) in fresh::file_lines(&c.message).iter().enumerate() {
+        if let Some(p) = compiled.iter().position(|r| message_hit(r, line)) {
+            hits.push(format!("{}:{}: pattern {}", c.short, i + 1, p + 1));
         }
     }
     hits
 }
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — the header naming which of the two classes hit
+fn found_header(subject: &str, pattern: bool, retired: bool) -> String {
+    match (pattern, retired) {
+        (true, false) => format!("{} matches a banned pattern (leaked local/private term):", subject),
+        (false, _) => format!("{} names a retired name of a lexicon {} names:", subject, lexicon::OWN_KNOB),
+        (true, true) => format!(
+            "{} matches a banned pattern (leaked local/private term) or names a retired name of a lexicon {} names:",
+            subject,
+            lexicon::OWN_KNOB
+        ),
+    }
+}
+
+pub(crate) const RETIRED_KNOB: &str = "GATE_SDK_COMMIT_MSG_RETIRED";
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — `off` and empty judge no retired name,
+// `parent` judges each message against the lexicons of the commit it follows
+fn retired_selected() -> Result<bool, i32> {
+    let value = walk::knob_scalar(RETIRED_KNOB).map_err(|e| {
+        eprintln!("check-commit-msg: {}", e);
+        exit::REFUSED
+    })?;
+    match value.trim() {
+        "" | "off" => Ok(false),
+        "parent" => Ok(true),
+        other => {
+            eprintln!("check-commit-msg: {} must be off|parent (got '{}')", RETIRED_KNOB, other);
+            Err(exit::REFUSED)
+        }
+    }
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — a retired name and the term its row writes in its place
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Retired {
+    name: String,
+    term: String,
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — each retired name once by its folded spelling, the
+// first row naming it giving its term
+fn distinct<'a>(names: impl IntoIterator<Item = &'a Retired>) -> Vec<Retired> {
+    let mut seen = BTreeSet::new();
+    names.into_iter().filter(|r| seen.insert(lexicon::fold(&r.name))).cloned().collect()
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — one record per name per line, ordered by line, then
+// folded name; the record prints the name, which a tracked lexicon already publishes
+fn retired_records(label: &str, message: &str, names: &[Retired]) -> Vec<String> {
+    let mut out = Vec::new();
+    for (i, line) in fresh::file_lines(message).iter().enumerate() {
+        let mut hit: Vec<&Retired> = names.iter().filter(|r| lexicon::mentions(line, &r.name)).collect();
+        hit.sort_by_key(|r| lexicon::fold(&r.name));
+        out.extend(hit.into_iter().map(|r| format!("{}:{}: [{}] {} (now {})", label, i + 1, RETIRED_ID, r.name, r.term)));
+    }
+    out
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — the lexicon paths as the knob resolves them now, each
+// beside its path from the repository root; `None` for a path outside the tree, which no revision holds
+struct Paths {
+    named: Vec<(String, Option<String>)>,
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — `None` while no lexicon is named, so no git runs; one
+// named outside a work tree refuses, as a run outside a repository does
+fn lexicon_paths() -> Result<Option<Paths>, Fault> {
+    let words = walk::knob_words(lexicon::OWN_KNOB).map_err(Fault::refused)?;
+    if words.is_empty() {
+        return Ok(None);
+    }
+    let Some(top) = walk::toplevel_opt().map_err(Fault::tool)? else {
+        return Err(Fault::refused(format!(
+            "{} names a lexicon outside a git repository, where no revision holds one",
+            lexicon::OWN_KNOB
+        )));
+    };
+    let named = words
+        .into_iter()
+        .map(|w| {
+            let abs = walk::abs_against(&top, &w);
+            let rel = walk::rel_under(&top, &abs)
+                .map(|r| r.trim_start_matches(['/', '\\']).replace('\\', "/").trim_end_matches('/').to_string())
+                .filter(|r| !r.is_empty());
+            (w, rel)
+        })
+        .collect();
+    Ok(Some(Paths { named }))
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — a tree entry's mode for a symbolic link
+const LINK_MODE: &str = "120000";
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — the refusal of a lexicon path a revision holds as no
+// regular file; a range run may also start past the revision, the narrower range
+fn held_as(rev: &str, named: &str, what: &str, in_range: bool) -> Fault {
+    let narrower = if in_range { format!(", or start the range after {}", rev) } else { String::new() };
+    Fault::refused(format!(
+        "{} names a lexicon that {} holds as {}: {}\n  help: name a regular file tracked inside the tree{}",
+        lexicon::OWN_KNOB, rev, what, named, narrower
+    ))
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — each named path's blob at the revision through one
+// `git ls-tree -z`, which gives each path's mode where `cat-file --batch` alone follows no mode; a
+// path the revision lacks contributes nothing
+fn listed_at(paths: &Paths, rev: &str, in_range: bool) -> Result<Vec<(String, String)>, Fault> {
+    let rels: Vec<&str> = paths.named.iter().filter_map(|(_, r)| r.as_deref()).collect();
+    if rels.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut args = vec!["ls-tree", "-z", "--full-tree", rev, "--"];
+    args.extend(rels.iter().copied());
+    let done = proc::run(&programs::GIT, &args).map_err(Fault::tool)?;
+    let Some(out) = done.stdout() else {
+        return Err(Fault::tool(format!(
+            "git cannot list the lexicon paths at {} ({})",
+            rev,
+            done.failure_report().unwrap_or_default()
+        )));
+    };
+    let records = crate::listing::decode(out).map_err(|e| Fault::tool(e.text()))?;
+    let mut entries: Vec<(&str, &str, &str, &str)> = Vec::new();
+    for rec in &records {
+        let Some((meta, path)) = rec.split_once('\t') else {
+            return Err(Fault::tool(format!("git ls-tree printed an unreadable entry at {}", rev)));
+        };
+        let mut f = meta.split(' ');
+        let (Some(mode), Some(kind), Some(oid)) = (f.next(), f.next(), f.next()) else {
+            return Err(Fault::tool(format!("git ls-tree printed an unreadable entry at {}", rev)));
+        };
+        entries.push((mode, kind, oid, path));
+    }
+    let mut blobs = Vec::new();
+    for (named, rel) in &paths.named {
+        let Some(rel) = rel else { continue };
+        let Some(&(mode, kind, oid, _)) = entries.iter().find(|e| e.3 == rel) else { continue };
+        match kind {
+            _ if mode == LINK_MODE => return Err(held_as(rev, named, "a symbolic link", in_range)),
+            "tree" => return Err(held_as(rev, named, "a directory", in_range)),
+            "blob" => blobs.push((named.clone(), oid.to_string())),
+            _ => return Err(held_as(rev, named, "a submodule", in_range)),
+        }
+    }
+    Ok(blobs)
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — every distinct blob through one `git cat-file
+// --batch` for the run; an object git cannot read is input it could not reach
+fn blob_bytes(oids: &[String]) -> Result<HashMap<String, Vec<u8>>, Fault> {
+    let mut found = HashMap::new();
+    if oids.is_empty() {
+        return Ok(found);
+    }
+    let input: String = oids.iter().map(|o| format!("{}\n", o)).collect();
+    let done = proc::run_with_stdin(&programs::GIT, &["cat-file", "--batch"], input.as_bytes()).map_err(Fault::tool)?;
+    let Some(mut out) = done.stdout() else {
+        return Err(Fault::tool(format!(
+            "git cannot read the lexicon blobs ({})",
+            done.failure_report().unwrap_or_default()
+        )));
+    };
+    for oid in oids {
+        let unread = || Fault::tool(format!("git cannot read the lexicon blob {}", oid));
+        let nl = out.iter().position(|b| *b == b'\n').ok_or_else(unread)?;
+        let header = String::from_utf8_lossy(&out[..nl]).into_owned();
+        let size: usize = match header.split(' ').collect::<Vec<_>>()[..] {
+            [_, "blob", n] => n.parse().map_err(|_| unread())?,
+            _ => return Err(unread()),
+        };
+        let body = out.get(nl + 1..nl + 1 + size).ok_or_else(unread)?;
+        found.insert(oid.clone(), body.to_vec());
+        out = out.get(nl + 2 + size..).unwrap_or(&[]);
+    }
+    Ok(found)
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — the retired names each revision's lexicons hold, every
+// distinct blob parsed once; a blob that does not parse refuses naming the first revision holding it
+fn retired_at(paths: &Paths, revs: &[&str], in_range: bool) -> Result<HashMap<String, Vec<Retired>>, Fault> {
+    let mut listed: Vec<(&str, Vec<(String, String)>)> = Vec::new();
+    for rev in revs {
+        if listed.iter().all(|(r, _)| r != rev) {
+            listed.push((rev, listed_at(paths, rev, in_range)?));
+        }
+    }
+    let mut oids: Vec<String> = Vec::new();
+    for (_, blobs) in &listed {
+        for (_, oid) in blobs {
+            if !oids.contains(oid) {
+                oids.push(oid.clone());
+            }
+        }
+    }
+    let bytes = blob_bytes(&oids)?;
+    let mut parsed: HashMap<String, Vec<Retired>> = HashMap::new();
+    let mut out = HashMap::new();
+    for (rev, blobs) in listed {
+        let mut names = Vec::new();
+        for (named, oid) in blobs {
+            if !parsed.contains_key(&oid) {
+                let raw = bytes.get(&oid).ok_or_else(|| Fault::tool(format!("git cannot read the lexicon blob {}", oid)))?;
+                let rows = lexicon::decode(raw)
+                    .and_then(lexicon::parse)
+                    .map_err(|bad| Fault::refused(lexicon::described(&format!("{}:{}", rev, named), bad)))?;
+                let found = rows
+                    .iter()
+                    .flat_map(|row| row.retired.iter().map(|n| Retired { name: n.clone(), term: row.term.clone() }))
+                    .collect();
+                parsed.insert(oid.clone(), found);
+            }
+            names.extend(parsed[&oid].iter().cloned());
+        }
+        out.insert(rev.to_string(), distinct(&names));
+    }
+    Ok(out)
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — what the retired-name arm judges a commit list by
+enum Arm {
+    Off,
+    Unjudged,
+    Parent(HashMap<String, Vec<Retired>>),
+}
+
+impl Arm {
+    // spec: gate-sdk/SPEC.md §check-commit-msg — the range mode counts distinct names across the
+    // revisions read
+    fn read(&self) -> usize {
+        match self {
+            Arm::Parent(by) => distinct(by.values().flatten()).len(),
+            _ => 0,
+        }
+    }
+
+    fn names(&self, c: &Commit) -> &[Retired] {
+        match (self, &c.parent) {
+            (Arm::Parent(by), Some(p)) => by.get(p).map_or(&[][..], |v| &v[..]),
+            _ => &[],
+        }
+    }
+
+    fn clause(&self) -> String {
+        match self {
+            Arm::Off => String::new(),
+            Arm::Unjudged => "; retired names unjudged: records carry no parent".to_string(),
+            Arm::Parent(_) => format!("; {} retired name(s) read", self.read()),
+        }
+    }
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — the range mode's arm: each commit's first parent's
+// lexicons, a root commit reading none
+fn range_arm(selected: bool, commits: &[Commit]) -> Result<Arm, i32> {
+    if !selected {
+        return Ok(Arm::Off);
+    }
+    let Some(paths) = lexicon_paths().map_err(said)? else {
+        return Ok(Arm::Parent(HashMap::new()));
+    };
+    let parents: Vec<&str> = commits.iter().filter_map(|c| c.parent.as_deref()).collect();
+    retired_at(&paths, &parents, true).map(Arm::Parent).map_err(said)
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — the hook mode's names: HEAD's lexicons, an unborn HEAD
+// holding none
+fn head_names(selected: bool) -> Result<Option<Vec<Retired>>, i32> {
+    if !selected {
+        return Ok(None);
+    }
+    let Some(paths) = lexicon_paths().map_err(said)? else {
+        return Ok(Some(Vec::new()));
+    };
+    let born = proc::run(&programs::GIT, &["rev-parse", "--verify", "--quiet", "HEAD"]).map_err(|e| said(Fault::tool(e)))?;
+    match born.code() {
+        Some(0) => {}
+        Some(1) => return Ok(Some(Vec::new())),
+        _ => {
+            return Err(said(Fault::tool(format!(
+                "git cannot resolve HEAD ({})",
+                born.failure_report().unwrap_or_default()
+            ))))
+        }
+    }
+    let mut by = retired_at(&paths, &["HEAD"], false).map_err(said)?;
+    Ok(Some(by.remove("HEAD").unwrap_or_default()))
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — a lexicon refusal prints in the gate's voice and
+// exits at its class
+fn said(f: Fault) -> i32 {
+    eprintln!("check-commit-msg: {}", f.message);
+    f.status()
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — the help for a message naming a retired name
+const RETIRED_HELP: &str = "  help: write the term the record names in the retired name's place (gate-sdk/SPEC.md §The lexicon).";
 
 pub(crate) const RECORDS_KNOB: &str = "GATE_SDK_COMMIT_MSG_RECORDS";
 
@@ -226,12 +529,12 @@ fn parse_records(text: &str) -> Result<Vec<Commit>, usize> {
         if !shaped {
             return Err(i + 1);
         }
-        out.push(Commit { short: sha[..sha.len().min(7)].to_string(), message: message.to_string() });
+        out.push(Commit { short: sha[..sha.len().min(7)].to_string(), message: message.to_string(), parent: None });
     }
     Ok(out)
 }
 
-fn run_range(args: &[String]) -> i32 {
+fn run_range(args: &[String], selected: bool) -> i32 {
     let range = match range_value("check-commit-msg", args) {
         Ok(r) => r,
         Err(code) => return code,
@@ -248,12 +551,16 @@ fn run_range(args: &[String]) -> i32 {
         println!("COMMIT-MSG: clean (not applicable: 0 commits in {})", range);
         return 0;
     }
-    judge_commits(&commits, range, &compiled)
+    let arm = match range_arm(selected, &commits) {
+        Ok(a) => a,
+        Err(code) => return code,
+    };
+    judge_commits(&commits, range, &compiled, &arm)
 }
 
 // spec: gate-sdk/SPEC.md §check-commit-msg — the no-argument run under the records knob, each
-// record judged as the range mode judges a commit
-fn run_records(file: &str, commits: &[Commit]) -> i32 {
+// record judged as the range mode judges a commit; a record carries no parent to read
+fn run_records(file: &str, commits: &[Commit], selected: bool) -> i32 {
     if commits.is_empty() {
         println!("COMMIT-MSG: clean (not applicable: 0 records in {})", file);
         return 0;
@@ -262,35 +569,52 @@ fn run_records(file: &str, commits: &[Commit]) -> i32 {
         Ok(c) => c,
         Err(code) => return code,
     };
-    judge_commits(commits, file, &compiled)
+    let arm = if selected { Arm::Unjudged } else { Arm::Off };
+    judge_commits(commits, file, &compiled, &arm)
 }
 
 // spec: gate-sdk/SPEC.md §check-commit-msg — the range mode's judgment of a commit list, which
-// `source` names in its lines
-fn judge_commits(commits: &[Commit], source: &str, compiled: &[Rule]) -> i32 {
-    if compiled.is_empty() {
+// `source` names in its lines: each commit's pattern records, then its retired-name records
+fn judge_commits(commits: &[Commit], source: &str, compiled: &[Rule], arm: &Arm) -> i32 {
+    if compiled.is_empty() && arm.read() == 0 {
+        let clause = if matches!(arm, Arm::Unjudged) { arm.clause() } else { String::new() };
         println!(
-            "COMMIT-MSG: clean (not applicable: 0 banned pattern(s) configured; {} commit message(s) unchecked)",
-            commits.len()
+            "COMMIT-MSG: clean (not applicable: 0 banned pattern(s) configured; {} commit message(s) unchecked{})",
+            commits.len(),
+            clause
         );
         return 0;
     }
-    let hits = range_hits(commits, compiled);
+    let (mut hits, mut pattern, mut retired) = (Vec::new(), false, false);
+    for c in commits {
+        let p = pattern_hits(c, compiled);
+        let r = retired_records(&c.short, &c.message, arm.names(c));
+        pattern |= !p.is_empty();
+        retired |= !r.is_empty();
+        hits.extend(p);
+        hits.extend(r);
+    }
     if !hits.is_empty() {
-        println!("check-commit-msg: a commit message in {} matches a banned pattern (leaked local/private term):", source);
+        println!("check-commit-msg: {}", found_header(&format!("a commit message in {}", source), pattern, retired));
         for h in &hits {
             println!("{}", h);
         }
-        println!("  help: rewrite the message to remove the leaked term; the pattern set is");
-        println!("        GATE_SDK_MSG_PATTERN_FILES (+ the local list), in that order.");
+        if pattern {
+            println!("  help: rewrite the message to remove the leaked term; the pattern set is");
+            println!("        GATE_SDK_MSG_PATTERN_FILES (+ the local list), in that order.");
+        }
+        if retired {
+            println!("{}", RETIRED_HELP);
+        }
         print_rewrite_remedy();
         return 1;
     }
     println!(
-        "COMMIT-MSG: clean ({} commit message(s) in {} match none of {} banned pattern(s))",
+        "COMMIT-MSG: clean ({} commit message(s) in {} match none of {} banned pattern(s){})",
         commits.len(),
         source,
-        compiled.len()
+        compiled.len(),
+        arm.clause()
     );
     0
 }
@@ -344,14 +668,18 @@ pub(crate) fn live_patterns(files: &[String]) -> Option<Vec<String>> {
 }
 
 pub fn run(args: &[String]) -> i32 {
+    let selected = match retired_selected() {
+        Ok(s) => s,
+        Err(code) => return code,
+    };
     if args.first().map(String::as_str) == Some(RANGE_FLAG) {
-        return run_range(&args[1..]);
+        return run_range(&args[1..], selected);
     }
     // spec: gate-sdk/SPEC.md §check-commit-msg — no-arg is a clean skip unless the records knob
     // names a file: the message is not a whole-tree surface, and the history scan is the range mode's
     let Some(msg) = args.first() else {
         match read_records("check-commit-msg", "COMMIT-MSG") {
-            Ok(Some((file, commits))) => return run_records(&file, &commits),
+            Ok(Some((file, commits))) => return run_records(&file, &commits, selected),
             Ok(None) => {}
             Err(code) => return code,
         }
@@ -367,7 +695,12 @@ pub fn run(args: &[String]) -> i32 {
         Ok(c) => c,
         Err(code) => return code,
     };
-    if compiled.is_empty() {
+    let names = match head_names(selected) {
+        Ok(n) => n,
+        Err(code) => return code,
+    };
+    let read = names.as_ref().map_or(0, Vec::len);
+    if compiled.is_empty() && read == 0 {
         println!("COMMIT-MSG: clean (not applicable: 0 banned pattern(s) configured; message unchecked)");
         return 0;
     }
@@ -385,21 +718,29 @@ pub fn run(args: &[String]) -> i32 {
         .filter(|(_, line)| compiled.iter().any(|r| message_hit(r, line)))
         .map(|(i, line)| format!("{}:{}:{}", msg, i + 1, line))
         .collect();
+    let retired = retired_records(msg, &text, names.as_deref().unwrap_or(&[]));
 
-    if !hits.is_empty() {
-        println!("check-commit-msg: commit message matches a banned pattern (leaked local/private term):");
-        for h in &hits {
+    if !hits.is_empty() || !retired.is_empty() {
+        println!("check-commit-msg: {}", found_header("commit message", !hits.is_empty(), !retired.is_empty()));
+        for h in hits.iter().chain(retired.iter()) {
             println!("{}", h);
         }
-        println!("  help: rewrite the message to remove the leaked term; the pattern set is");
-        println!("        GATE_SDK_MSG_PATTERN_FILES (+ the local list).");
+        if !hits.is_empty() {
+            println!("  help: rewrite the message to remove the leaked term; the pattern set is");
+            println!("        GATE_SDK_MSG_PATTERN_FILES (+ the local list).");
+        }
+        if !retired.is_empty() {
+            println!("{}", RETIRED_HELP);
+        }
         print_reissue_remedy();
         return 1;
     }
 
+    let clause = names.map_or(String::new(), |n| format!("; {} retired name(s) read", n.len()));
     println!(
-        "COMMIT-MSG: clean (message matches none of {} banned pattern(s))",
-        compiled.len()
+        "COMMIT-MSG: clean (message matches none of {} banned pattern(s){})",
+        compiled.len(),
+        clause
     );
     0
 }
@@ -407,6 +748,10 @@ pub fn run(args: &[String]) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn range_hits(commits: &[Commit], compiled: &[Rule]) -> Vec<String> {
+        commits.iter().flat_map(|c| pattern_hits(c, compiled)).collect()
+    }
 
     // spec: gate-sdk/SPEC.md §check-commit-msg — a required pattern file is the configured-file
     // split's: a directory is absent at 2, a file behind an unsearchable directory unreached at 3
@@ -455,8 +800,8 @@ mod tests {
         let none = deny_terms::Attrs::new();
         let compiled = vec![Rule::compile("alpha", None, &none).unwrap(), Rule::compile("secret-[0-9]+", None, &none).unwrap()];
         let commits = vec![
-            Commit { short: "abc1234".into(), message: "feat: clean\n\nbody\n".into() },
-            Commit { short: "def5678".into(), message: "fix: x\n\nleaks secret-42 here\nalpha secret-7\n".into() },
+            Commit { short: "abc1234".into(), parent: None, message: "feat: clean\n\nbody\n".into() },
+            Commit { short: "def5678".into(), parent: None, message: "fix: x\n\nleaks secret-42 here\nalpha secret-7\n".into() },
         ];
         let hits = range_hits(&commits, &compiled);
         assert_eq!(hits, vec!["def5678:3: pattern 2", "def5678:4: pattern 1"]);
@@ -480,6 +825,7 @@ secret
         let compiled: Vec<Rule> = parsed.into_iter().map(|(p, id)| Rule::compile(&p, id, &attrs).unwrap()).collect();
         let commits = vec![Commit {
             short: "abc1234".into(),
+            parent: None,
             message: "fix: a
 
 user-0 and user-x
@@ -490,6 +836,50 @@ user-01
         }];
         assert_eq!(range_hits(&commits, &compiled), vec!["abc1234:4: pattern 1", "abc1234:6: pattern 1"]);
         assert!(compiled[1].reaches(Some("docs/a.md")) && !compiled[1].reaches(Some("a.txt")));
+    }
+
+    // spec: gate-sdk/SPEC.md §check-commit-msg — one retired-name record per name per line, ordered
+    // by line then folded name, each naming the term its row writes in its place
+    #[test]
+    fn a_retired_record_names_each_name_and_its_term_by_line_then_folded_name() {
+        let names = vec![
+            Retired { name: "Zeta".into(), term: "omega".into() },
+            Retired { name: "alpha".into(), term: "first".into() },
+        ];
+        let got = retired_records("msg", "fix: a\n\nzeta and Alpha here\nalpha_x\n", &names);
+        assert_eq!(got, vec!["msg:3: [TERM-RETIRED] alpha (now first)", "msg:3: [TERM-RETIRED] Zeta (now omega)"]);
+        let twice = vec![names[0].clone(), Retired { name: "zeta".into(), term: "other".into() }];
+        assert_eq!(distinct(&twice), vec![names[0].clone()]);
+    }
+
+    // spec: gate-sdk/SPEC.md §check-commit-msg — a commit reads its first parent's names, a root
+    // commit or a record none, and the range clean line counts names distinct across revisions
+    #[test]
+    fn a_commit_reads_its_parents_names_and_the_count_is_distinct_across_revisions() {
+        let r = |n: &str| Retired { name: n.into(), term: "t".into() };
+        let mut by = HashMap::new();
+        by.insert("p1".to_string(), vec![r("old")]);
+        by.insert("p2".to_string(), vec![r("OLD"), r("older")]);
+        let arm = Arm::Parent(by);
+        let child = Commit { short: "c".into(), parent: Some("p2".into()), message: String::new() };
+        let root = Commit { short: "r".into(), parent: None, message: String::new() };
+        assert_eq!(arm.names(&child).len(), 2);
+        assert!(arm.names(&root).is_empty());
+        assert_eq!(arm.clause(), "; 2 retired name(s) read");
+        assert_eq!(Arm::Unjudged.clause(), "; retired names unjudged: records carry no parent");
+        assert_eq!(Arm::Off.clause(), "");
+    }
+
+    // spec: gate-sdk/SPEC.md §check-commit-msg — with the arm off, a pattern hit's header is the
+    // one the gate printed before the arm existed
+    #[test]
+    fn the_header_names_each_class_that_hit() {
+        assert_eq!(
+            found_header("commit message", true, false),
+            "commit message matches a banned pattern (leaked local/private term):"
+        );
+        assert!(found_header("m", false, true).contains("names a retired name of a lexicon GATE_SDK_LEXICONS names"));
+        assert!(found_header("m", true, true).contains("banned pattern (leaked local/private term) or names a retired name"));
     }
 
     // spec: gate-sdk/SPEC.md §check-commit-msg — the range value is refused where absent or where

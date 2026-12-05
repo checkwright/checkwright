@@ -91,3 +91,6 @@ GATE_SDK_RUST_ORPHAN_PATHS = .
 
 # spec: gate-sdk/SPEC.md §The lexicon — this repo speaks the kits' own lexicon, so its retired names and its agreement are held on every commit
 GATE_SDK_LEXICONS = gate-sdk/templates/lexicon.list
+
+# spec: gate-sdk/SPEC.md §check-commit-msg — this repo's messages are judged for those retired names against the commit each follows
+GATE_SDK_COMMIT_MSG_RETIRED = parent
