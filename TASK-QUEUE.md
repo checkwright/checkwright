@@ -18,9 +18,41 @@
 
 An adopter whose rename tables retire about forty names needs three lexicon changes before it arms `check-tree-terms`' lexicon arm. (1) The retired-name boundary is `word_hit`'s alphanumeric test in `native/src/gates/tree_terms.rs`, so `_` breaks a word and a retired `pins` hits inside `item_pins`; the adopter asks `[A-Za-z0-9_]`. Decide whether the lexicon matcher takes its own boundary or the shared deny-term one widens, a deny-term change being a declared change. A phrase with blanks or punctuation already matches after the blank collapse, which gate-sdk/SPEC.md §The lexicon should state. (2) An exempt list of tracked globs scoped to `TERM-RETIRED` alone, such as `GATE_SDK_LEXICON_EXEMPT` with an empty default: migration notes and refusal tests name retired names by design, and `GATE_SDK_TREE_TERMS_PRUNE_PATHS` skips whole directories for every pattern. (3) A count mode for a first rollout, such as `--emit term-retired` printing `file:line:name` rows at exit 0, so hits burn down before the gate is armed.
 
-**Deliverable:** feature, design-pending: the three changes with their fixtures and the gate-sdk/SPEC.md sentences, or a recorded refusal of any.
+**Joined at lexicon-hardening-pass' scope, from two gap bullets dated 2026-12-05 by ubiquitous-language-pass' close second-vendor review, both on this reader:** (4) `lexicon::mentions` collapses each run of blanks in the scanned line before the word test, so a retired phrase hits a tab-split spelling a deny term misses, while §check-tree-terms says a retired name hits as a deny term does and the code's `spec:` comment cites a sentence §The lexicon lacks: state the line collapse there, or drop it, decided with (1). (5) `read_one` indexes a named lexicon's own path, then reads through a tracked symlink to a target that may be untracked or outside the tree, so its rows can differ by machine against the tracked-or-refused rule: refuse a symlinked lexicon, or require its target in the index.
+
+**Deliverable:** feature, design-pending: the five changes with their fixtures and the gate-sdk/SPEC.md sentences, or a recorded refusal of any.
 
 **Cost while deferred:** blocks the v0.69.0 tag (lead decision, 2026-12-05: the next iteration's lead unit, adopter-blocking for that tag). The lexicon surface is unreleased, so widening the boundary now breaks nothing; after the tag it is a declared break. Until then the adopter cannot arm its lexicon. About half a build session with a spec stage, inferred. Filed 2026-12-05 by ubiquitous-language-pass' close, promoted from the lead's gap bullet. Owner lookup: `word boundary`, `word_hit`, `LEXICON_EXEMPT`, `term-retired` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The lexicon.
+
+### tree-terms-review-residue
+
+[cost: event/low] [surface: gate-sdk]
+
+Three edges of `check-tree-terms` and `--emit term-overlap` off their SPEC. (1) `read_operand` in `native/src/emit/term_overlap.rs` tests `Path::is_file()`, which reads a metadata error as false, so an operand behind an unsearchable directory or a link loop exits 2 where gate-sdk/SPEC.md §The lexicon gives an unreadable operand exit 3; NotFound alone is exit 2. (2) The collision help line in `native/src/gates/tree_terms.rs` says to make the two rows agree or give one its own context, which never clears the retired-name class `lexicon::collisions` finds, an own retired name another lexicon defines as a term; that class takes its own help line, dropping the retired name or renaming the term. (3) `--range` resolves its pattern files and self-exempt paths against the working directory, so below the repository root it refuses on the required message-pattern file where tree mode takes the cwd prefix, and a found lexicon would be exempted cwd-relative against root-relative patch paths; v0.68.0 ships the same call, so this one is released.
+
+**Deliverable:** debt: each edge brought to its section, (3) by resolving against the toplevel in range mode, with a case per edge.
+
+**Cost while deferred:** a wrong exit class, a help line no fix satisfies, and a range scan refusing below the root; (1) and (2) ship in v0.69.0 unless fixed first. About a fifth of a build session, inferred. Filed 2026-12-05 by lexicon-hardening-pass' scope from three gap bullets of the same date, ubiquitous-language-pass' close second-vendor review, each verified on the tree. Owner lookup: `is_file`, `help line`, `--range` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
+
+### clause-target-alias-refusal
+
+[cost: event/low] [surface: gate-sdk]
+
+Two clause targets spelling one file differently, such as `AGENTS.md` and `./AGENTS.md`, each with its own `DELEGATION_KIT_TARGET_CLAUSES` selection, each plan a rewrite of that file in `native/src/adopt.rs`; the later plan wins, the arm succeeds, and `check-delegation-clauses` then reds under the other alias's selection. gate-sdk/SPEC.md §The adopt-arm contract states no physical-uniqueness requirement. The per-target selection is unreleased, so the contract can still take one without a declared change.
+
+**Deliverable:** feature, design-pending: refuse two targets resolving to one file, naming both spellings, or state the requirement in that section; the native change and its case.
+
+**Cost while deferred:** an adopter aliasing one file under two spellings gets a green install and a red gate. About a tenth of a build session with a spec delta, inferred. Filed 2026-12-05 by lexicon-hardening-pass' scope from a gap bullet of the same date, ubiquitous-language-pass' close second-vendor review, verified by read. Owner lookup: `alias`, `one file` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The adopt-arm contract.
+
+### peer-retry-precedence
+
+[cost: event/low] [surface: lifecycle-kit]
+
+In the peer request channel, a same-second identical retry of a follow-up filed after the last asked question is answered meets the open-question refusal in `native/src/emit/peer_channel.rs` before the same-second collision path that returns the existing id, so it exits 2 with empty stdout. lifecycle-kit/SPEC.md §The peer request channel states neither precedence. The follow-up rule is unreleased.
+
+**Deliverable:** feature, design-pending: the precedence stated in that section, the collision first so a retry reads its id back, or the refusal first with its reason, and the code and a case to match.
+
+**Cost while deferred:** a retrying peer reads a refusal where a filed request exists, and files again or gives up. About a tenth of a build session with a spec delta, inferred. Filed 2026-12-05 by lexicon-hardening-pass' scope from a gap bullet of the same date, ubiquitous-language-pass' close second-vendor review, an open question read and not run. Owner lookup: `same-second`, `retry` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
 
 ### liveness-smoke-time-margin
 
