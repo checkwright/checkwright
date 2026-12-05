@@ -111,6 +111,22 @@ pub fn stamp_lines(state_file: &str) -> Vec<String> {
     out
 }
 
+// spec: queue-kit/SPEC.md §The queue-shipped arm — the commits the repository's shallow file lists,
+// none in a complete clone; check-commit-msg's range mode reads the same cut
+pub fn shallow_boundary(top: &str) -> Result<Vec<String>, crate::exit::Fault> {
+    use crate::exit::Fault;
+    let c = proc::run(&programs::GIT, &["-C", top, "rev-parse", "--git-path", "shallow"]).map_err(Fault::tool)?;
+    let Some(rel) = c.stdout().map(|o| String::from_utf8_lossy(o).trim().to_string()) else {
+        return Err(Fault::tool(format!("git rev-parse --git-path shallow failed: {}", c.failure_report().unwrap_or_default())));
+    };
+    let p = std::path::Path::new(top).join(rel);
+    match std::fs::read_to_string(&p) {
+        Ok(t) => Ok(t.lines().map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(e) => Err(Fault::input(format!("cannot read the shallow file {}: {}", p.display(), e))),
+    }
+}
+
 // spec: queue-kit/SPEC.md §check-queue-entry-budget — one `git cat-file --batch` child driven
 // request by request, so a walk that stops at an entry's filing commit never buys the blobs of the
 // commits older than it

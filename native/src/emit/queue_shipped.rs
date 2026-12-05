@@ -117,7 +117,7 @@ fn answer(a: &Args) -> Result<(State, Option<String>), Fault> {
     let Some(landing) = landing(&rows, &sec) else {
         return Ok((State::Unlanded, None));
     };
-    if shallow && landing.prior.is_none() && boundary(&top)?.contains(&landing.commit) {
+    if shallow && landing.prior.is_none() && crate::history::shallow_boundary(&top)?.contains(&landing.commit) {
         return Err(past());
     }
     let mut tag_args = vec!["tag", "--list", "--sort=v:refname", "--contains", &landing.commit, "--"];
@@ -147,17 +147,6 @@ fn landing<'a>(rows: &'a [queue::Transition], sec: &queue::Sections) -> Option<&
         }
     }
     None
-}
-
-// spec: queue-kit/SPEC.md §The queue-shipped arm — the commits the repository's shallow file lists
-fn boundary(top: &str) -> Result<Vec<String>, Fault> {
-    let rel = git(top, &["rev-parse", "--git-path", "shallow"])?;
-    let p = std::path::Path::new(top).join(rel.trim());
-    match std::fs::read_to_string(&p) {
-        Ok(t) => Ok(t.lines().map(|l| l.trim().to_string()).filter(|l| !l.is_empty()).collect()),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
-        Err(e) => Err(Fault::input(format!("cannot read the shallow file {}: {}", p.display(), e))),
-    }
 }
 
 fn short(sha: &str) -> String {

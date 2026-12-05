@@ -19,22 +19,6 @@
 
 ## Technical Debt
 
-### retired-names-shallow-boundary
-
-`check-commit-msg`'s `--range` retired-name judgment reads an empty parent list as a root commit, but git also prints no parent for a commit at a shallow boundary, so in a shallow clone the boundary commit is judged against no parent lexicon and a retired name passes. Reproduced end to end at the 2026-12-05 scope: in a temp repo, the commit a full clone's `--range` refuses at 1 for a retired name passes clean at 0 as a `git clone --depth 2` boundary. The queue-shipped arm already refuses a shallow boundary at 3 naming `git fetch --unshallow`.
-
-**Deliverable:** a boundary commit told from a root through the repository's shallow list and refused at 3 naming `git fetch --unshallow`, a fixture or unit case, and the sentence in gate-sdk/SPEC.md §check-commit-msg.
-
-**Cost while deferred:** a shallow CI clone running `--range` over its boundary passes a retired name in that one commit's message; the hook mode, which judges against HEAD, is unaffected. About a quarter of a build session, inferred. Filed 2026-12-05 by adopter-doctrine-pass' close from its second-vendor review. Owner lookup: `shallow`, `%p`, `root commit` in this file and the disposed-findings record, none.
-
-### pattern-files-shell-split
-
-`lib/gate.sh`'s `gate_msg_pattern_files` tests the local pattern path for existence or a link, so a path under a regular file, behind an unsearchable directory or through an intermediate link loop is skipped at 0, where the native resolver takes each as input at 3 per gate-sdk/SPEC.md §Output contract's optional-file sentence. `bin/build-native.sh` therefore diverges from `check-commit-msg` and `check-tree-terms` on those lookups. Confirmed by code read; the reviewer reproduced exit 0 with a path under a regular file.
-
-**Deliverable:** the shell twin split as the native optional-file reader splits, skipping only a path with nothing at it, and a case in the crate test that holds the pre-binary accessors to the table; gate-sdk/SPEC.md already states the split.
-
-**Cost while deferred:** a build run with a malformed local pattern path skips the operator's private list silently while the gates refuse it; the gates still catch the message. About a tenth of a build session, inferred. Filed 2026-12-05 by adopter-doctrine-pass' close from its second-vendor review, on the shell twin its drain fixed. Owner lookup: `gate_msg_pattern_files`, `ENOTDIR`, `shell twin` in this file and the disposed-findings record, none.
-
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -1047,4 +1031,6 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 
 - queue-shipped-input-faults
 - operand-read-exit-split
+- retired-names-shallow-boundary
+- pattern-files-shell-split
 

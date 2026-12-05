@@ -277,6 +277,15 @@ done
 out="$(run_in_mrepo tip --range HEAD "$tmp/patterns.list")"
 expect "retired unknown value" 2 "$out" "GATE_SDK_COMMIT_MSG_RETIRED must be off|parent (got 'tip')"
 
+# A shallow clone's boundary commit shows no parent though it has one, so a range reaching it
+# refuses at 3 naming the unshallow; a range above the boundary still judges against the parent.
+git clone -q --depth 2 "file://$mrepo" "$tmp/mshallow"
+git -C "$tmp/mshallow" config core.abbrev 7
+out="$(cd "$tmp/mshallow" && GATE_SDK_LEXICONS=lex.list GATE_SDK_COMMIT_MSG_RETIRED=parent gate_run check-commit-msg "$DIR/checks" --range HEAD "$tmp/patterns.list" 2>&1; echo $?)"
+expect "retired shallow boundary" 3 "$out" "$retiring sits on this shallow clone's boundary" "git fetch --unshallow"
+out="$(cd "$tmp/mshallow" && GATE_SDK_LEXICONS=lex.list GATE_SDK_COMMIT_MSG_RETIRED=parent gate_run check-commit-msg "$DIR/checks" --range HEAD~1..HEAD "$tmp/patterns.list" 2>&1; echo $?)"
+expect "retired above the shallow boundary" 1 "$out" "$naming:1: [TERM-RETIRED] casket (now crate)"
+
 # A parent holding the lexicon as a link refuses; the index entry is written directly, so
 # the case needs no symlink privilege and runs on every platform.
 linkoid="$(printf 'elsewhere.list' | git -C "$mrepo" hash-object -w --stdin)"
@@ -303,5 +312,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "commit-msg-range.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "commit-msg-range.test: ok (leak record without its text; unparsed subject named; body width named; trailer outside the permitted keys named; records judged in a tree with no history, with their empty, malformed and absent edges; clean, empty, dash and unresolvable ranges; added lines per commit, rename, pruned and binary clean; a scoped id judging its paths alone; a pruned path skipped and its basename elsewhere judged; a retired word under the tree scan's own pattern knob; an own lexicon's retired name, the lexicon exempt; a retired name on an exempt path clean; a run below the root resolving its knob paths against the toplevel; a malformed rule id refused; an own lexicon's retired name judged against the parent's lexicon in the hook and range modes, the retiring, root and first commits clean, an amend red, a link or malformed parent refused, off and empty silent, an unknown value refused, records unjudged)"
+echo "commit-msg-range.test: ok (leak record without its text; unparsed subject named; body width named; trailer outside the permitted keys named; records judged in a tree with no history, with their empty, malformed and absent edges; clean, empty, dash and unresolvable ranges; added lines per commit, rename, pruned and binary clean; a scoped id judging its paths alone; a pruned path skipped and its basename elsewhere judged; a retired word under the tree scan's own pattern knob; an own lexicon's retired name, the lexicon exempt; a retired name on an exempt path clean; a run below the root resolving its knob paths against the toplevel; a malformed rule id refused; an own lexicon's retired name judged against the parent's lexicon in the hook and range modes, the retiring, root and first commits clean, an amend red, a shallow boundary refused and a range above it judged, a link or malformed parent refused, off and empty silent, an unknown value refused, records unjudged)"
 exit 0

@@ -425,8 +425,26 @@ fn range_arm(selected: bool, commits: &[Commit]) -> Result<Arm, i32> {
     let Some(paths) = lexicon_paths().map_err(said)? else {
         return Ok(Arm::Parent(HashMap::new()));
     };
+    shallow_cut(commits).map_err(said)?;
     let parents: Vec<&str> = commits.iter().filter_map(|c| c.parent.as_deref()).collect();
     retired_at(&paths, &parents, true).map(Arm::Parent).map_err(said)
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — a commit the shallow file lists shows no parent, though
+// it has one whose lexicons this clone does not hold: judging it as a root would pass a retired
+// name, so the range refuses at 3 rather than judge it
+fn shallow_cut(commits: &[Commit]) -> Result<(), Fault> {
+    if commits.iter().all(|c| c.parent.is_some()) {
+        return Ok(());
+    }
+    let cut = crate::history::shallow_boundary(".")?;
+    match commits.iter().find(|c| c.parent.is_none() && cut.iter().any(|s| s.starts_with(&c.short))) {
+        Some(c) => Err(Fault::tool(format!(
+            "commit {} sits on this shallow clone's boundary, so the parent whose lexicons judge its retired names is not here — run git fetch --unshallow, or name a range above the boundary",
+            c.short
+        ))),
+        None => Ok(()),
+    }
 }
 
 // spec: gate-sdk/SPEC.md §check-commit-msg — the hook mode's names: HEAD's lexicons, an unborn HEAD

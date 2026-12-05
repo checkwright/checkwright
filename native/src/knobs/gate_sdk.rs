@@ -419,6 +419,42 @@ mod tests {
         String::from_utf8_lossy(stdout).trim_end_matches('\n').to_string()
     }
 
+    // spec: gate-sdk/SPEC.md §Output contract — the shell twin splits a local pattern path as the
+    // native optional-file reader does: nothing at it skipped, any other failed lookup input at 3
+    #[cfg(unix)]
+    #[test]
+    fn the_shell_local_pattern_split_answers_what_the_optional_reader_does() {
+        use crate::exit::{read_optional, sealed::Sealed};
+        let env = knobenv::lock();
+        let Some(s) = Sealed::new("pattern-split") else { return };
+        let dir = std::env::temp_dir().join(format!("checkwright-pattern-split.{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("scratch");
+        std::fs::write(dir.join("plain"), "x\n").expect("scratch file");
+        std::os::unix::fs::symlink("nowhere", dir.join("dangling")).expect("link");
+        std::os::unix::fs::symlink("loop-b", dir.join("loop-a")).expect("link");
+        std::os::unix::fs::symlink("loop-a", dir.join("loop-b")).expect("link");
+        let at = |rel: &str| dir.join(rel).display().to_string();
+        let lib = Path::new(env!("CARGO_MANIFEST_DIR")).join("../gate-sdk/lib/gate.sh");
+        let lib = lib.to_string_lossy();
+        env.set("GATE_SDK_MSG_PATTERN_FILES", &at("plain"));
+        let cases = [at("gone"), at("gone/deeper"), at("plain/under"), at("plain"), at(""), s.behind(), at("loop-a/x"), at("dangling"), at("dangling/x")];
+        for path in &cases {
+            env.set("GATE_SDK_MSG_PATTERN_FILES_LOCAL", path);
+            let out = crate::proc::run(&crate::programs::BASH, &["-c", "source \"$1\" && gate_msg_pattern_files", "bash", &lib])
+                .expect("cannot run the shell library");
+            let listed = String::from_utf8_lossy(out.stdout().unwrap_or_default()).lines().any(|l| l == path);
+            match read_optional(path, "local pattern file") {
+                Ok(None) => assert!(out.code() == Some(0) && !listed, "{} skipped natively, shell exit {:?}", path, out.code()),
+                Ok(Some(_)) => assert!(out.code() == Some(0) && listed, "{} read natively, shell exit {:?}", path, out.code()),
+                Err(f) => assert_eq!(out.code(), Some(f.status()), "{}: native {}", path, f),
+            }
+        }
+        env.remove("GATE_SDK_MSG_PATTERN_FILES");
+        env.remove("GATE_SDK_MSG_PATTERN_FILES_LOCAL");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     fn resolved(name: &str) -> String {
         match resolve(name).unwrap_or_else(|e| panic!("{}: {}", name, e)).0 {
             Value::Scalar(s) => s,

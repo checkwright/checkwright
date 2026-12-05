@@ -421,7 +421,7 @@ gate_msg_pattern_files() {
         printf '%s\n' "$@"
         return 0
     fi
-    local f dir="${GATE_SDK_GATES_DIR:-scripts}"
+    local f why dir="${GATE_SDK_GATES_DIR:-scripts}"
     local -a required=() local_files=()
     read -ra required <<<"$(_gate_prebinary_knob GATE_SDK_MSG_PATTERN_FILES "$dir/msg-patterns.list")"
     read -ra local_files <<<"$(_gate_prebinary_knob GATE_SDK_MSG_PATTERN_FILES_LOCAL "$dir/msg-patterns.local.list")"
@@ -431,7 +431,14 @@ gate_msg_pattern_files() {
         printf '%s\n' "$f"
     done
     for f in ${local_files[@]+"${local_files[@]}"}; do
-        [[ -e "$f" || -L "$f" ]] || continue
+        if [[ ! -e "$f" && ! -L "$f" ]]; then
+            # spec: gate-sdk/SPEC.md §Output contract — only a lookup failing as not-found is nothing
+            # at the path; the redirect's own error carries the errno bash has no test for
+            why="$(LC_ALL=C; { : <"$f"; } 2>&1)"
+            [[ "$why" == *"No such file or directory" ]] && continue
+            echo "gate_msg_pattern_files: local pattern file cannot be reached: $f (${why##*: })" >&2
+            return 3
+        fi
         [[ -f "$f" && -r "$f" ]] || { echo "gate_msg_pattern_files: local pattern file is not a readable regular file: $f" >&2; return 3; }
         printf '%s\n' "$f"
     done
