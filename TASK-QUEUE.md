@@ -54,52 +54,6 @@ An adopter waiting mechanically on a handed-over requirement must learn when its
 
 ## Technical Debt
 
-### hook-key-terminator-trim
-
-The hook launcher's clone-key read strips every trailing CR and LF from `git config --get`'s output, so a `gate-sdk.hooksNoInstall` value of `pass` followed by an escaped newline reads as `pass` and a lone CR reads as empty. Both let a no-install commit through at 0, where gate-sdk/SPEC.md §git-hook refuses any value but `pass`, `refuse` or empty at 2, naming the `--show-origin` command. Re-verified 2026-12-05 by scope: `key_read` in `native/src/emit/hook_launcher.rs` trims with `trim_end_matches(['\n', '\r'])`.
-
-**Deliverable:** strip only the one line feed git appends, with unit cases for the escaped-newline and lone-CR values refusing at 2.
-
-**Pinned (2026-12-05, spec):** the value is `git config --get`'s stdout less one trailing line feed and nothing else, computed by a pure function the crate unit-tests on each row below, so the cases run on the Windows leg too. Probed against git: a value is printed with one line feed after it, a quoted CR or escaped newline survives into stdout, and the unquoted CR of a CRLF config line is stripped by git before printing, so the strip owes no CR. Stdout, value, verdict:
-
-- `pass\n` → `pass` → accepted; a no-install commit passes with its note.
-- `pass\n\n` → `pass\n` → refused at 2; today trimmed to `pass`.
-- `\r\n` → `\r` → refused at 2; today trimmed to empty, the default.
-- `pass\r\n` → `pass\r` → refused at 2; today trimmed to `pass`.
-- `\n` → empty → the default, unchanged.
-
-Every refusal is `refuses_as`' existing one with its `--show-origin` help line, the value echoed with each control character escaped (`\r`, `\n`), so a refusal never moves the terminal. gate-sdk/SPEC.md §git-hook's clone-key paragraph gains one sentence: the value is git's output less the one line feed git ends it with, so a CR or newline it holds is part of the value and refused. `native-git-hooks.test.sh` case 19b gains a key valued `pass`, which commits with the note; with the unit rows on the Windows leg, it settles that Git for Windows prints the value LF-terminated. No release declaration is owed: the key is unreleased.
-
-**Cost while deferred:** the key is unreleased and lands in v0.70.0, so the cut would ship a carrier that reads two malformed values as valid. About a tenth of a build session. Filed 2026-12-05 by lexicon-catalog-pass' close as a gap bullet from its second-vendor review, promoted at the next scope. Owner lookup: `hooksNoInstall`, `key_read`, `trailing` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §git-hook.
-
-### configured-file-exit-sites
-
-Two required configured-file reads miss gate-sdk/SPEC.md §Output contract's configured-file split. `check-commit-msg`'s pattern-file resolution tests `is_file` first, so a `GATE_SDK_MSG_PATTERN_FILES` path behind an unsearchable directory is refused at 2 as missing where the split puts it at 3; `check-tree-terms`' shared-pattern fallback reads the same list. A directory named in `GATE_SDK_LEXICONS` exits 3 as unreadable where the split reads a directory as absent at 2, since the lexicon reader accepts any non-link metadata and the index finds a tracked descendant. Re-verified 2026-12-05 by scope: `GATE_SDK_LEXICONS=native/src` on `check-tree-terms` exits 3.
-
-**Deliverable:** both reads routed through the split's one lookup, a case for each, and the refusal sentences of §check-commit-msg and §The lexicon matched to §Output contract. A sibling of [release-body-directory-exit](#release-body-directory-exit), the third site of one exit-code family.
-
-**Pinned (2026-12-05, spec):**
-
-- **Required pattern files.** `resolve_files` reads each `GATE_SDK_MSG_PATTERN_FILES` path through `exit::lookup`. Absent, a directory or a dangling link included, refuses at 2 with today's `required tracked pattern file missing` line. Unreached, a directory on the path that cannot be searched or a link loop, is exit 3 with today's `pattern file not readable` line, and so is a file that cannot be opened. `check-tree-terms`' shared fallback and the installer smoke's staging step call the same function, so they move with it. The local list's optional arm, which skips a directory or an unreadable file silently, stays as it is (`--emit file-gap`, filed by spec).
-- **The lexicon.** `read_one` refuses a named path whose metadata is neither a regular file nor a link at 2, as `names a lexicon that is not a file`, before the index lookup.
-- **Passages.** §check-commit-msg's missing-pattern-file sentence and §check-tree-terms' matching sentence say: a required pattern file absent under §Output contract's configured-file split, a directory included, is exit 2, and one the split reads as unreached, or one present that cannot be read, is exit 3. §The lexicon's exit-2 list gains "a directory". §check-commit-msg gains an honest limit: the shell twin `gate_msg_pattern_files`, read only by `bin/build-native.sh` before any binary exists, cannot tell an unreached file from an absent one under `[[ -f ]]`, so there an unreached file refuses at 2.
-- **Cases.** A crate unit test in `commit_msg.rs`: a directory named as a required pattern file at 2, and on unix a file under a mode-000 directory at 3, skipped and declared where the run is root. `check-tree-terms.test.sh` gains `GATE_SDK_LEXICONS` naming a tracked directory, at 2, and the gate-sdk SPEC case roster names it.
-- **Declaration.** A *Behavior changes* bullet in `.workflow/release-declarations.md` names the two exit moves, a directory named as a lexicon from 3 to 2 and a required pattern file behind an unsearchable directory from 2 to 3. Both fail closed, so nothing is to be done. The bullet may be one with [release-body-directory-exit](#release-body-directory-exit)'s.
-
-**Cost while deferred:** two path classes exit at the wrong one of 2 and 3; both fail closed. About a tenth of a build session. Filed 2026-12-05 by lexicon-catalog-pass' close as two gap bullets from its second-vendor review, merged at the next scope. Owner lookup: `unsearchable`, `named as a lexicon`, `read_configured` in this file and the disposed-findings record, the sibling only; owner gate-sdk/SPEC.md §Output contract.
-
-### release-body-directory-exit
-
-installer/SPEC.md §The release body has `check-release-body` read a directory named as a body or workflow as present and unreadable at 3, and its unit test pins that. gate-sdk/SPEC.md §Output contract reads no regular file at a required configured file's path, a directory included, as an operand naming something absent at 2. The two statements disagree on one path class. Re-verified 2026-12-05 at the drain: `checkwright-gates check-release-body --body native` exits 3.
-
-**Deliverable:** a ruling on which statement holds for the release body, then the code, its unit test and the losing sentence moved to match; routing the read through `exit::read_configured` takes gate-sdk's side.
-
-**Ruled (2026-12-05, lead decision at scope, not a ruling):** gate-sdk's side, exit 2 for a named file that is a directory, matching the lexicon in [configured-file-exit-sites](#configured-file-exit-sites); the spec stage settles the passages to it. Re-verified by scope: `--body native` still exits 3.
-
-**Pinned (2026-12-05, spec):** `check-release-body`'s `read` takes `exit::lookup` and then reads the bytes. Absent, a path under a regular file and a directory included, refuses at 2 with today's `not found` line. Unreached, under a directory that cannot be searched, is exit 3, and so is a file that cannot be read. In installer/SPEC.md §The release body, the gate's exit sentence lists "a directory" beside "a path under a regular file" on the absent side. The unit-test sentence drops the directory from the exit-3 cases and names it among the exit-2 paths, and the mode-000 case stays at 3. In the unit test `an_absent_file_exits_2_and_a_present_unreadable_one_3`, the two directory asserts move from 3 to 2, and the test is renamed to the invariant it then pins. A *Behavior changes* bullet in `.workflow/release-declarations.md` names the exit move. The `--emit release-body` arm's `--note` read is a separate site (`--emit file-gap`, filed by spec).
-
-**Cost while deferred:** one path class exits 3 here where every other required file exits 2; both fail closed. About a tenth of a build session once ruled, inferred. Filed 2026-12-05 by lexicon-catalog-pass' close, found re-verifying the inbox bullet whose not-a-directory half the drain fixed; not fixed there, since it picks between two spec statements. Owner lookup: `directory named`, `present and unreadable` in this file and the disposed-findings record, none; adjacent [release-body-existing-compare](#release-body-existing-compare), distinct (the release job's compare branch); owner installer/SPEC.md §The release body.
-
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -1099,4 +1053,8 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so an unreadable knob file exits 3 and a malformed finder knob exits 2 as gate-sdk/SPEC.md §Output contract rules; dormant because no reader in or out of the tree is known to branch 2 against 3, and it returns on one that does.
 
 ## Done
+
+- hook-key-terminator-trim
+- configured-file-exit-sites
+- release-body-directory-exit
 

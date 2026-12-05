@@ -303,18 +303,7 @@ pub(crate) fn resolve_files() -> Result<Vec<String>, Fault> {
     let local = walk::knob_words("GATE_SDK_MSG_PATTERN_FILES_LOCAL").map_err(Fault::refused)?;
     let mut out: Vec<String> = Vec::new();
     for f in required {
-        if !Path::new(&f).is_file() {
-            return Err(Fault::refused(format!(
-                "gate_msg_pattern_files: required tracked pattern file missing: {}",
-                f
-            )));
-        }
-        if std::fs::File::open(&f).is_err() {
-            return Err(Fault::input(format!(
-                "gate_msg_pattern_files: pattern file not readable: {}",
-                f
-            )));
-        }
+        required_readable(&f)?;
         out.push(f);
     }
     for f in local {
@@ -323,6 +312,19 @@ pub(crate) fn resolve_files() -> Result<Vec<String>, Fault> {
         }
     }
     Ok(out)
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — a required pattern file under §Output contract's
+// configured-file split: absent, a directory included, is a refusal; unreached or unopenable is input
+fn required_readable(f: &str) -> Result<(), Fault> {
+    let unread = || Fault::input(format!("gate_msg_pattern_files: pattern file not readable: {}", f));
+    match exit::lookup(Path::new(f)) {
+        exit::Lookup::Absent => {
+            Err(Fault::refused(format!("gate_msg_pattern_files: required tracked pattern file missing: {}", f)))
+        }
+        exit::Lookup::Unreached(_) => Err(unread()),
+        exit::Lookup::File => std::fs::File::open(f).map(drop).map_err(|_| unread()),
+    }
 }
 
 // spec: gate-sdk/SPEC.md §check-commit-msg — the live lines of every resolved file, in order; `None`
@@ -405,6 +407,36 @@ pub fn run(args: &[String]) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: gate-sdk/SPEC.md §check-commit-msg — a required pattern file is the configured-file
+    // split's: a directory is absent at 2, a file behind an unsearchable directory unreached at 3
+    #[test]
+    fn a_required_directory_is_refused_at_2_and_an_unreached_file_is_input_at_3() {
+        let d = std::env::temp_dir().join(format!("checkwright-pattern-dir.{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("sealed")).expect("scratch");
+        std::fs::write(d.join("sealed/p.list"), "x\n").expect("pattern file");
+        std::fs::write(d.join("plain.list"), "x\n").expect("pattern file");
+        let at = |rel: &str| d.join(rel).display().to_string();
+        assert_eq!(required_readable(&at("sealed")).unwrap_err().status(), exit::REFUSED);
+        assert_eq!(required_readable(&at("absent.list")).unwrap_err().status(), exit::REFUSED);
+        assert_eq!(required_readable(&at("plain.list/under")).unwrap_err().status(), exit::REFUSED);
+        assert!(required_readable(&at("plain.list")).is_ok());
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(d.join("sealed"), std::fs::Permissions::from_mode(0o000)).expect("seal");
+            let blind = std::fs::metadata(d.join("sealed/p.list")).is_err();
+            let rc = required_readable(&at("sealed/p.list"));
+            std::fs::set_permissions(d.join("sealed"), std::fs::Permissions::from_mode(0o755)).expect("unseal");
+            if blind {
+                assert_eq!(rc.unwrap_err().status(), exit::INPUT);
+            } else {
+                eprintln!("skipped: this account reads past a directory's permissions, so no file is unreached");
+            }
+        }
+        let _ = std::fs::remove_dir_all(&d);
+    }
 
     // spec: gate-sdk/SPEC.md §check-commit-msg — the remedy names re-issuing and refuses the
     // amend, which is the reflex a message-shaped refusal invites

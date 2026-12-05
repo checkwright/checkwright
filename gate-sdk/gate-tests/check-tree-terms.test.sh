@@ -252,7 +252,20 @@ expect lexicon-missing 2 'names a lexicon that is missing: absent.lexicon' "${ou
 out="$(lexrun loose.lexicon '')"
 expect lexicon-untracked 2 'not in the index: loose.lexicon' "${out##*$'\n'}" "$out"
 out="$(lexrun gone.lexicon '')"
-expect lexicon-unreadable 3 'not readable: gone.lexicon' "${out##*$'\n'}" "$out"
+expect lexicon-directory 2 'names a lexicon that is not a file: gone.lexicon' "${out##*$'\n'}" "$out"
+mkdir -p "$SANDBOX/lex/lexdir" && printf 'cargo\tshipping\tThe goods.\n' > "$SANDBOX/lex/lexdir/own.lexicon"
+git -C "$SANDBOX/lex" add lexdir/own.lexicon
+out="$(lexrun lexdir '')"
+expect lexicon-tracked-directory 2 'names a lexicon that is not a file: lexdir' "${out##*$'\n'}" "$out"
+printf 'cargo\tshipping\tThe goods.\n' > "$SANDBOX/lex/sealed.lexicon"
+git -C "$SANDBOX/lex" add sealed.lexicon
+if [[ "$(id -u)" != 0 ]] && chmod 000 "$SANDBOX/lex/sealed.lexicon"; then
+    out="$(lexrun sealed.lexicon '')"
+    chmod 600 "$SANDBOX/lex/sealed.lexicon"
+    expect lexicon-unreadable 3 'not readable: sealed.lexicon' "${out##*$'\n'}" "$out"
+else
+    echo "  SKIP [lexicon-unreadable]: this account reads past a file's permissions, so no tracked lexicon is unreadable; the case declares the skip."
+fi
 
 # --- the retired-name match, the collision remedies and the exempt knob. A name
 # joined by `_` is another identifier; a retired name another lexicon defines takes
@@ -415,7 +428,7 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-tree-terms.test.sh: $fails case(s) failed"
     exit 1
 fi
-arms="a non-repository cwd, the env-knob resolution path through a missing required pattern file, an empty pattern set leaving the tree unchecked, a banned shape inside a tracked binary yielding a path-only record, a tracked dangling symlink skipped rather than scanned, a malformed rule id, a pattern file and a deny-term list naming a reserved lexicon id, an attribute line before any rule and an unknown attribute key each refused without printing it, three path-prune values that cannot name a directory each refused naming the knob, a tree the prune empties reading not applicable, a deny-term list that is no regular file, the tree scan's own pattern knob (a retired word red under its id, the shared pair displaced and exempt, a missing file refused, the deny terms beside it, a positional list outranking it and the shared file then not exempt, and the clean line naming it only under it), the lexicons (an own retired name red and a tool's not, a name joined by _ clean, the lexicons self-exempt, a collision red at both lines with each class's own help line, two contexts, agreeing rows and two tools disagreeing clean, a malformed row, a missing, an untracked, a linked lexicon and one reached through a linked directory refused, an unreadable one an input error, the clean line naming them only while one is in force, an exempt path clean of retired names while a deny term still reds it, and a rooted exempt value refused), --emit term-retired (a row, the same rows below the root, none for an exempt path or with no own lexicon, a name holding a colon printed whole, and a missing lexicon, a deny-term list naming a reserved id (beside the gate refusing it), an argument and a non-repository cwd refused), --emit term-overlap's operand (a directory and one under a regular file refused, one behind an unsearchable directory an input error), and the bad pair's record order"
+arms="a non-repository cwd, the env-knob resolution path through a missing required pattern file, an empty pattern set leaving the tree unchecked, a banned shape inside a tracked binary yielding a path-only record, a tracked dangling symlink skipped rather than scanned, a malformed rule id, a pattern file and a deny-term list naming a reserved lexicon id, an attribute line before any rule and an unknown attribute key each refused without printing it, three path-prune values that cannot name a directory each refused naming the knob, a tree the prune empties reading not applicable, a deny-term list that is no regular file, the tree scan's own pattern knob (a retired word red under its id, the shared pair displaced and exempt, a missing file refused, the deny terms beside it, a positional list outranking it and the shared file then not exempt, and the clean line naming it only under it), the lexicons (an own retired name red and a tool's not, a name joined by _ clean, the lexicons self-exempt, a collision red at both lines with each class's own help line, two contexts, agreeing rows and two tools disagreeing clean, a malformed row, a missing, an untracked, a directory, a linked lexicon and one reached through a linked directory refused, an unreadable one an input error, the clean line naming them only while one is in force, an exempt path clean of retired names while a deny term still reds it, and a rooted exempt value refused), --emit term-retired (a row, the same rows below the root, none for an exempt path or with no own lexicon, a name holding a colon printed whole, and a missing lexicon, a deny-term list naming a reserved id (beside the gate refusing it), an argument and a non-repository cwd refused), --emit term-overlap's operand (a directory and one under a regular file refused, one behind an unsearchable directory an input error), and the bad pair's record order"
 skips=()
 [[ "$link_arm" == run ]] || skips+=("the dangling-symlink arm, this host refusing ln -s")
 [[ "$lexlink_arm" == run ]] || skips+=("the linked-lexicon arms, this host refusing ln -s")

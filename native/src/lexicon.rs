@@ -201,8 +201,8 @@ fn link_refused(knob: &str, named: &str) -> Fault {
     ))
 }
 
-// spec: gate-sdk/SPEC.md §The lexicon — missing, untracked, a link or reached through one is exit
-// 2, tracked and unreadable exit 3; a link is refused before any read, so none is followed
+// spec: gate-sdk/SPEC.md §The lexicon — missing, a directory, untracked, a link or reached through
+// one is exit 2, tracked and unreadable exit 3; a link is refused before any read, so none is followed
 fn read_one(knob: &str, named: &str, top: &str) -> Result<Lexicon, Fault> {
     let path = walk::abs_against(top, named);
     match std::fs::symlink_metadata(&path) {
@@ -211,6 +211,9 @@ fn read_one(knob: &str, named: &str, top: &str) -> Result<Lexicon, Fault> {
         }
         Err(e) => return Err(Fault::input(format!("{} names a lexicon that is not readable: {}: {}", knob, named, e))),
         Ok(m) if m.file_type().is_symlink() => return Err(link_refused(knob, named)),
+        Ok(m) if !m.is_file() => {
+            return Err(Fault::refused(format!("{} names a lexicon that is not a file: {}", knob, named)));
+        }
         Ok(_) => {}
     }
     if through_link(top, &path)
@@ -421,6 +424,18 @@ mod tests {
     fn retired_names_are_the_own_lexicons_each_once() {
         let own = vec![lex("a", "t\tc\tm\tOld\tolder\n"), lex("b", "u\tc\tm\told\n")];
         assert_eq!(retired_names(&own), vec!["Old", "older"]);
+    }
+
+    // spec: gate-sdk/SPEC.md §The lexicon — a directory named as a lexicon is exit 2, refused before
+    // the index is asked
+    #[test]
+    fn a_lexicon_named_as_a_directory_is_refused_as_not_a_file() {
+        let dir = std::env::temp_dir().join(format!("lexicon-directory-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("lex.list")).expect("cannot make the scratch dir");
+        let refused = read_one(OWN_KNOB, "lex.list", &dir.display().to_string()).unwrap_err();
+        assert_eq!(refused.kind, crate::exit::Kind::Refused);
+        assert!(refused.message.contains("a lexicon that is not a file: lex.list"), "{}", refused.message);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[cfg(unix)]

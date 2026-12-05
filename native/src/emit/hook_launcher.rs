@@ -156,8 +156,21 @@ fn refuses_as(value: &str, carrier: &str) -> Result<bool, String> {
     match value {
         "" | "pass" => Ok(false),
         "refuse" => Ok(true),
-        other => Err(format!("{} must be pass|refuse (got '{}')", carrier, other)),
+        other => Err(format!("{} must be pass|refuse (got '{}')", carrier, control_escaped(other))),
     }
+}
+
+// spec: gate-sdk/SPEC.md §git-hook — a refused value is echoed with each control character escaped,
+// so a refusal never moves the terminal
+fn control_escaped(value: &str) -> String {
+    value.chars().map(|c| if c.is_control() { c.escape_default().to_string() } else { c.to_string() }).collect()
+}
+
+// spec: gate-sdk/SPEC.md §git-hook — the key's value is git's stdout less the one line feed git ends
+// it with, so a CR or a further newline the value holds is part of it
+fn key_value(stdout: &[u8]) -> String {
+    let text = String::from_utf8_lossy(stdout);
+    text.strip_suffix('\n').unwrap_or(&text).to_string()
 }
 
 // spec: gate-sdk/SPEC.md §git-hook — the key through every scope git reads: exit 1 is unset, any other
@@ -166,7 +179,7 @@ fn key_read(root: &Path) -> Result<Option<String>, String> {
     let root = root.display().to_string();
     let done = proc::run(&programs::GIT, &["-C", &root, "config", "--get", NO_INSTALL_KEY])?;
     match done.stdout() {
-        Some(out) => Ok(Some(String::from_utf8_lossy(out).trim_end_matches(['\n', '\r']).to_string())),
+        Some(out) => Ok(Some(key_value(out))),
         None if done.code() == Some(1) => Ok(None),
         None => Err(format!("cannot read git config {}: {}", NO_INSTALL_KEY, done.failure_report().unwrap_or_default())),
     }
@@ -737,6 +750,25 @@ mod tests {
         assert_eq!(code, exit::TOOL);
         let (code, _) = no_install_verdict(Err("bad knob file".into()), key("pass")).expect_err("a bad layer");
         assert_eq!(code, exit::REFUSED);
+    }
+
+    // spec: gate-sdk/SPEC.md §git-hook — the key's value is git's stdout less one line feed, and a
+    // CR or a further newline in it is refused with each control character escaped
+    #[test]
+    fn the_key_value_is_git_output_less_one_line_feed() {
+        let verdict = |out: &[u8]| refuses_as(&key_value(out), NO_INSTALL_KEY);
+        assert_eq!(key_value(b"pass\n"), "pass");
+        assert_eq!(verdict(b"pass\n"), Ok(false));
+        assert_eq!(key_value(b"pass\n\n"), "pass\n");
+        assert_eq!(key_value(b"\r\n"), "\r");
+        assert_eq!(key_value(b"pass\r\n"), "pass\r");
+        assert_eq!(key_value(b"\n"), "");
+        assert_eq!(verdict(b"\n"), Ok(false));
+        for (out, shown) in [(&b"pass\n\n"[..], "pass\\n"), (b"\r\n", "\\r"), (b"pass\r\n", "pass\\r")] {
+            let e = verdict(out).expect_err("a value holding a control character");
+            assert!(e.contains(NO_INSTALL_KEY) && e.contains(&format!("(got '{}')", shown)), "{}", e);
+            assert!(!e.contains('\r') && !e.contains('\n'), "{:?}", e);
+        }
     }
 
     // spec: gate-sdk/SPEC.md §git-hook — the launcher reads its knobs by name: a line naming any

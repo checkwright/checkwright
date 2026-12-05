@@ -50,22 +50,16 @@ fn parse(args: &[String]) -> Result<Mode, Fault> {
     }
 }
 
-// spec: installer/SPEC.md §The release body — only a settled absence exits 2, a path under a
-// regular file among them; a path whose presence cannot be read, under an unsearchable directory,
-// is present-unreadable at 3
+// spec: installer/SPEC.md §The release body — the required-file lookup: no regular file at the
+// path, a directory and a path under a regular file included, exits 2; a path left unreached under
+// an unsearchable directory, or a file that cannot be read, is 3
 fn read(path: &str, what: &str) -> Result<Vec<u8>, Fault> {
-    match Path::new(path).try_exists() {
-        Ok(true) => {}
-        Ok(false) => return Err(Fault::refused(format!("{} not found: {}", what, path))),
-        Err(e) if crate::exit::names_nothing(&e) => {
-            return Err(Fault::refused(format!("{} not found: {}: {}", what, path, e)))
-        }
-        Err(e) => return Err(Fault::input(format!("cannot read {} {}: {}", what, path, e))),
+    let unread = |e: std::io::Error| Fault::input(format!("cannot read {} {}: {}", what, path, e));
+    match crate::exit::lookup(Path::new(path)) {
+        crate::exit::Lookup::Absent => Err(Fault::refused(format!("{} not found: {}", what, path))),
+        crate::exit::Lookup::Unreached(e) => Err(unread(e)),
+        crate::exit::Lookup::File => std::fs::read(path).map_err(unread),
     }
-    if !Path::new(path).is_file() {
-        return Err(Fault::input(format!("cannot read {} {}: it is not a file", what, path)));
-    }
-    std::fs::read(path).map_err(|e| Fault::input(format!("cannot read {} {}: {}", what, path, e)))
 }
 
 fn invokes(line: &str, first: &str, second: &str) -> bool {
@@ -241,12 +235,12 @@ mod tests {
     }
 
     #[test]
-    fn an_absent_file_exits_2_and_a_present_unreadable_one_3() {
+    fn no_regular_file_at_the_path_exits_2() {
         let _knobs = crate::knobenv::lock();
         assert_eq!(bodies(s(&["/nonexistent-check-release-body.txt"])).unwrap_err().status(), crate::exit::REFUSED);
         let d = scratch("dir");
-        assert_eq!(bodies(vec![d.display().to_string()]).unwrap_err().status(), crate::exit::INPUT);
-        assert_eq!(battery(vec![d.display().to_string()]).unwrap_err().status(), crate::exit::INPUT);
+        assert_eq!(bodies(vec![d.display().to_string()]).unwrap_err().status(), crate::exit::REFUSED);
+        assert_eq!(battery(vec![d.display().to_string()]).unwrap_err().status(), crate::exit::REFUSED);
         let f = d.join("regular");
         fs::write(&f, "x").unwrap();
         let under = f.join("body.txt").display().to_string();
