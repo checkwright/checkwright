@@ -1,14 +1,48 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: adopter-doctrine-pass
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
+
+  **Set record**
+
+  **The unit set (2026-12-05, scope, lead decision, not a ruling):** adopter asks under the operator grant, ending in the v0.70.0 cut. Must land: `hook-key-terminator-trim`, which the cut must not ship without. Should land, in rank order: `configured-file-exit-sites` and `release-body-directory-exit`, one exit-code family; then the adopter asks `doctrine-adopter-rules` and `slug-release-lookup-arm`. Cuttable, first to go if spec or build runs long: the doctrine rules not ready at spec, filed Deferred, then `slug-release-lookup-arm`. The tier of `commit-msg-retired-names`, an adopter ask relayed mid-scope, waits on the lead's ruling. Push need: 2 against 2, the closing push and the release tag.
+
+  **Release (2026-12-05, scope, lead decision):** this iteration ends in the v0.70.0 cut; close's fix-first question is ruled, so the cut waits on `hook-key-terminator-trim`.
+
+  **The seam (2026-12-05, scope):** the key trim, the exit-code family, the slug lookup arm and a message arm of `TERM-RETIRED` are gate-sdk and queue-kit mechanism; every lexicon and the message arm's selector are consumer config. A doctrine rule ships in doctrine-kit only where it holds for every consumer, and an adopter's own practice stays its own (gate-sdk/SPEC.md §The provenance seam).
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### hook-key-terminator-trim
+
+The hook launcher's clone-key read strips every trailing CR and LF from `git config --get`'s output, so a `gate-sdk.hooksNoInstall` value of `pass` followed by an escaped newline reads as `pass` and a lone CR reads as empty. Both let a no-install commit through at 0, where gate-sdk/SPEC.md §git-hook refuses any value but `pass`, `refuse` or empty at 2, naming the `--show-origin` command. Re-verified 2026-12-05 by scope: `key_read` in `native/src/emit/hook_launcher.rs` trims with `trim_end_matches(['\n', '\r'])`.
+
+**Deliverable:** strip only the one line feed git appends, with unit cases for the escaped-newline and lone-CR values refusing at 2.
+
+**Cost while deferred:** the key is unreleased and lands in v0.70.0, so the cut would ship a carrier that reads two malformed values as valid. About a tenth of a build session. Filed 2026-12-05 by lexicon-catalog-pass' close as a gap bullet from its second-vendor review, promoted at the next scope. Owner lookup: `hooksNoInstall`, `key_read`, `trailing` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §git-hook.
+
+### configured-file-exit-sites
+
+Two required configured-file reads miss gate-sdk/SPEC.md §Output contract's configured-file split. `check-commit-msg`'s pattern-file resolution tests `is_file` first, so a `GATE_SDK_MSG_PATTERN_FILES` path behind an unsearchable directory is refused at 2 as missing where the split puts it at 3; `check-tree-terms`' shared-pattern fallback reads the same list. A directory named in `GATE_SDK_LEXICONS` exits 3 as unreadable where the split reads a directory as absent at 2, since the lexicon reader accepts any non-link metadata and the index finds a tracked descendant. Re-verified 2026-12-05 by scope: `GATE_SDK_LEXICONS=native/src` on `check-tree-terms` exits 3.
+
+**Deliverable:** both reads routed through the split's one lookup, a case for each, and the refusal sentences of §check-commit-msg and §The lexicon matched to §Output contract. A sibling of [release-body-directory-exit](#release-body-directory-exit), the third site of one exit-code family.
+
+**Cost while deferred:** two path classes exit at the wrong one of 2 and 3; both fail closed. About a tenth of a build session. Filed 2026-12-05 by lexicon-catalog-pass' close as two gap bullets from its second-vendor review, merged at the next scope. Owner lookup: `unsearchable`, `named as a lexicon`, `read_configured` in this file and the disposed-findings record, the sibling only; owner gate-sdk/SPEC.md §Output contract.
+
+### release-body-directory-exit
+
+installer/SPEC.md §The release body has `check-release-body` read a directory named as a body or workflow as present and unreadable at 3, and its unit test pins that. gate-sdk/SPEC.md §Output contract reads no regular file at a required configured file's path, a directory included, as an operand naming something absent at 2. The two statements disagree on one path class. Re-verified 2026-12-05 at the drain: `checkwright-gates check-release-body --body native` exits 3.
+
+**Deliverable:** a ruling on which statement holds for the release body, then the code, its unit test and the losing sentence moved to match; routing the read through `exit::read_configured` takes gate-sdk's side.
+
+**Ruled (2026-12-05, lead decision at scope, not a ruling):** gate-sdk's side, exit 2 for a named file that is a directory, matching the lexicon in [configured-file-exit-sites](#configured-file-exit-sites); the spec stage settles the passages to it. Re-verified by scope: `--body native` still exits 3.
+
+**Cost while deferred:** one path class exits 3 here where every other required file exits 2; both fail closed. About a tenth of a build session once ruled, inferred. Filed 2026-12-05 by lexicon-catalog-pass' close, found re-verifying the inbox bullet whose not-a-directory half the drain fixed; not fixed there, since it picks between two spec statements. Owner lookup: `directory named`, `present and unreadable` in this file and the disposed-findings record, none; adjacent [release-body-existing-compare](#release-body-existing-compare), distinct (the release job's compare branch); owner installer/SPEC.md §The release body.
 
 ## Deferred
 
@@ -244,7 +278,7 @@ On a release day the macOS arm64 hosted runners cancelled five jobs with no code
 
 ### doctrine-adopter-rules
 
-[cost: event/low] [surface: doctrine-kit]
+[roadmap: now/adoption] [cost: event/low] [surface: doctrine-kit] [roadmap-summary: Delivery rules an adopter observed in its own work, shipped as doctrine.]
 
 An adopter proposes five doctrine-kit rules, each checked by the adopter against doctrine-kit/DOCTRINE.md's numbered rules and observed in its own delivery. (1) Serialise only on a dependency: a serial order names the shared files or the consumed result, and ranked work idle beside free capacity is surfaced (the adopter saw two days of top-ranked work unstarted). (2) A mechanism owns every open unit's next step, a queued task, a wait, a wake or a hold, never a session's memory, and a unit with none is surfaced by age; the live-work sibling of rule 10. (3) A delivery tool's own project is its first adopter, its felt gaps filed as adopter gaps first; this repo binds it as project policy, so whether it ships is a widest-true-tier call, likely opt-in. (4) A refusal names what it refused, why, and the nearest allowed form; partly mechanism already in gate-sdk/SPEC.md §Output contract and the shell guard, so the rule generalises it and owes an audit of refusals that do not. (5) A dispatch declares the deliverable's writes and checks them against the agent's write rights at dispatch, not at handback; partly covered by the typed audit-sweep and edit-sweep agents, and the dispatch-time check may need a guard.
 
@@ -253,16 +287,6 @@ An adopter proposes five doctrine-kit rules, each checked by the adopter against
 **Cost while deferred:** the adopter carries the five as local practice and each consumer re-derives them. About one iteration with a spec stage, inferred. Filed 2026-12-05 by lexicon-catalog-pass' close from its inbox bullet; not fixed at the drain, since each rule adds a governed name. Owner lookup: `serialis`, `next step`, `first adopter`, `nearest allowed`, `write rights`, `dispatch-time` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
 
 **Inferred, not run:** rules 4 and 5 are partly mechanism already, the adopter's reading — `grep -rLn "help:" native/src/gates` for the refusals naming no allowed form.
-
-### release-body-directory-exit
-
-[cost: event/low] [surface: installer]
-
-installer/SPEC.md §The release body has `check-release-body` read a directory named as a body or workflow as present and unreadable at 3, and its unit test pins that. gate-sdk/SPEC.md §Output contract reads no regular file at a required configured file's path, a directory included, as an operand naming something absent at 2. The two statements disagree on one path class. Re-verified 2026-12-05 at the drain: `checkwright-gates check-release-body --body native` exits 3.
-
-**Deliverable:** a ruling on which statement holds for the release body, then the code, its unit test and the losing sentence moved to match; routing the read through `exit::read_configured` takes gate-sdk's side.
-
-**Cost while deferred:** one path class exits 3 here where every other required file exits 2; both fail closed. About a tenth of a build session once ruled, inferred. Filed 2026-12-05 by lexicon-catalog-pass' close, found re-verifying the inbox bullet whose not-a-directory half the drain fixed; not fixed there, since it picks between two spec statements. Owner lookup: `directory named`, `present and unreadable` in this file and the disposed-findings record, none; adjacent [release-body-existing-compare](#release-body-existing-compare), distinct (the release job's compare branch); owner installer/SPEC.md §The release body.
 
 ### slug-release-lookup-arm
 
@@ -282,9 +306,19 @@ The Spec Kit extension is listed in Spec Kit's community catalog, which is disco
 
 **Deliverable:** the owner's answer first: ask the catalog's maintainers whether a community extension can enter the default catalog; then the listing and its refresh step in RELEASING.md step 8, or a refusal recorded in companion/SPEC.md.
 
-**Trigger:** the operator's go-ahead for the ask, an outward act under the operator's account (RELEASING.md step 8's account rule).
+**Trigger:** the operator's go-ahead for the ask, an outward act under the operator's account (RELEASING.md step 8's account rule). Held until the first observed adopter install (lead decision at the 2026-12-05 scope, not a ruling).
 
 **Cost while deferred:** a catalog reader takes two extra steps, `info` then `add --from`, and the install form names an archive URL. About a tenth of a session for the ask, inferred. Filed 2026-12-05 by lexicon-catalog-pass' close from its build's inbox bullet; distinct from the done `companion-toolkit-profile`, whose community-catalog listing landed. Not fixed or forwarded at the drain: the first step is an outward ask the drain may not make. Owner lookup: `default catalog`, `catalog.json` in this file and the disposed-findings record, none; owner companion/SPEC.md.
+
+### commit-msg-retired-names
+
+[cost: event/low] [surface: gate-sdk]
+
+An adopter retiring words in batches, with no aliases, wants a retired name refused in commit messages as well as in the tree. The tree half exists: `check-tree-terms` records an own lexicon's retired names under `TERM-RETIRED`, and `GATE_SDK_LEXICON_EXEMPT` spares history paths. `check-commit-msg` reads no lexicon, so a retired name in a message passes. Re-verified 2026-12-05 by scope: only `tree_terms.rs` and the `term-retired` and `term-overlap` arms read the lexicon.
+
+**Deliverable:** feature, design-pending: `check-commit-msg` judging message text for an own lexicon's retired names under `TERM-RETIRED`, with the exempt-path knob not applying, since a message has no path. Open for spec: whether the range mode judges past messages, and against which lexicon revision; the selector, opt-in under the Policy-as-choice rule; and the valve for the commit whose message names the term it retires.
+
+**Cost while deferred:** a retired name re-enters through every message the adopter's history keeps. About a third of a build session with a spec stage, inferred. Surfaced 2026-12-05 by an adopter ask, lead-relayed to scope. Owner lookup: `retired name`, `message text`, `TERM-RETIRED` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg.
 
 ## Icebox
 
