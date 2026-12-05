@@ -6,7 +6,11 @@
 
   **Set record**
 
-  **The unit set (2026-12-05, scope, lead decision, not a ruling):** adopter asks under the operator grant, ending in the v0.70.0 cut. Must land: `hook-key-terminator-trim`, which the cut must not ship without. Should land, in rank order: `configured-file-exit-sites` and `release-body-directory-exit`, one exit-code family; then the adopter asks `doctrine-adopter-rules` and `slug-release-lookup-arm`. Cuttable, first to go if spec or build runs long: the doctrine rules not ready at spec, filed Deferred, then `slug-release-lookup-arm`. The tier of `commit-msg-retired-names`, an adopter ask relayed mid-scope, waits on the lead's ruling. Push need: 2 against 2, the closing push and the release tag.
+  **The unit set (2026-12-05, scope, lead decision, not a ruling):** adopter asks under the operator grant, ending in the v0.70.0 cut. Must land: `hook-key-terminator-trim`, which the cut must not ship without. Should land, in rank order: `configured-file-exit-sites` and `release-body-directory-exit`, one exit-code family; then the adopter asks `doctrine-adopter-rules`, `commit-msg-retired-names` and `slug-release-lookup-arm`. Cut order if spec or build runs long, each cut filed Deferred: the doctrine rules not ready at spec, then `slug-release-lookup-arm`, then `commit-msg-retired-names`, then the remaining doctrine rules. Push need: 2 against 2, the closing push and the release tag.
+
+  **The relayed message ask (2026-12-05, scope, lead decision, not a ruling):** `commit-msg-retired-names` is should-land, ranked after `doctrine-adopter-rules` and before `slug-release-lookup-arm`, since the adopter adopts `TERM-RETIRED` at this cut. Its message arm is opt-in, off by default. Spec's steer, not a decision: each message is judged against its parent's lexicon, HEAD's in hook mode, so a retiring commit may name its term.
+
+  **The doctrine unit (2026-12-05, scope, lead decision, not a ruling):** spec authors craft rules: rules 1 and 2 merged; rule 4, its audit the three gate modules printing no `help:` line; rule 5; and rule 3 as a conditional rule, since it holds for any project shipping a tool adopters run. Rule 5's dispatch-time guard is `dispatch-write-rights-guard`, deferred; no opt-in register is built.
 
   **Release (2026-12-05, scope, lead decision):** this iteration ends in the v0.70.0 cut; close's fix-first question is ruled, so the cut waits on `hook-key-terminator-trim`.
 
@@ -319,6 +323,16 @@ An adopter retiring words in batches, with no aliases, wants a retired name refu
 **Deliverable:** feature, design-pending: `check-commit-msg` judging message text for an own lexicon's retired names under `TERM-RETIRED`, with the exempt-path knob not applying, since a message has no path. Open for spec: whether the range mode judges past messages, and against which lexicon revision; the selector, opt-in under the Policy-as-choice rule; and the valve for the commit whose message names the term it retires.
 
 **Cost while deferred:** a retired name re-enters through every message the adopter's history keeps. About a third of a build session with a spec stage, inferred. Surfaced 2026-12-05 by an adopter ask, lead-relayed to scope. Owner lookup: `retired name`, `message text`, `TERM-RETIRED` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg.
+
+### dispatch-write-rights-guard
+
+[cost: event/low] [surface: guard-kit]
+
+The mechanism half of rule 5 in [doctrine-adopter-rules](#doctrine-adopter-rules): a dispatch declares the writes its deliverable needs, and a guard checks them against the dispatched agent's write rights when the agent is launched rather than when it hands back. Today the typed sweep agents carry the split by convention, a read-only type for audits and a mutating one for edits, and no tool-call check reads a dispatch's declared writes.
+
+**Deliverable:** feature, design-pending: the declaration's grammar in a dispatch, the agent rights it is checked against, and a rule on the tool guard with its guard-test rows; or a refusal recorded in guard-kit/SPEC.md.
+
+**Cost while deferred:** a dispatch whose agent cannot write its deliverable is found at hand-back, a wasted agent run. About half a build session with a spec stage, inferred. Filed 2026-12-05 by scope, split from the doctrine unit by lead decision, not a ruling. Owner lookup: `write rights`, `dispatch-time` in this file and the disposed-findings record, the parent only; owner guard-kit/SPEC.md §The tool guard.
 
 ## Icebox
 
