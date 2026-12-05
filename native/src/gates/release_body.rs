@@ -50,12 +50,16 @@ fn parse(args: &[String]) -> Result<Mode, Fault> {
     }
 }
 
-// spec: installer/SPEC.md §The release body — only a settled absence exits 2; a path whose
-// presence cannot be read, under an unsearchable directory, is present-unreadable at 3
+// spec: installer/SPEC.md §The release body — only a settled absence exits 2, a path under a
+// regular file among them; a path whose presence cannot be read, under an unsearchable directory,
+// is present-unreadable at 3
 fn read(path: &str, what: &str) -> Result<Vec<u8>, Fault> {
     match Path::new(path).try_exists() {
         Ok(true) => {}
         Ok(false) => return Err(Fault::refused(format!("{} not found: {}", what, path))),
+        Err(e) if crate::exit::names_nothing(&e) => {
+            return Err(Fault::refused(format!("{} not found: {}: {}", what, path, e)))
+        }
         Err(e) => return Err(Fault::input(format!("cannot read {} {}: {}", what, path, e))),
     }
     if !Path::new(path).is_file() {
@@ -243,6 +247,16 @@ mod tests {
         let d = scratch("dir");
         assert_eq!(bodies(vec![d.display().to_string()]).unwrap_err().status(), crate::exit::INPUT);
         assert_eq!(battery(vec![d.display().to_string()]).unwrap_err().status(), crate::exit::INPUT);
+        let f = d.join("regular");
+        fs::write(&f, "x").unwrap();
+        let under = f.join("body.txt").display().to_string();
+        #[cfg(unix)]
+        {
+            assert_eq!(bodies(vec![under.clone()]).unwrap_err().status(), crate::exit::REFUSED);
+            assert_eq!(battery(vec![under]).unwrap_err().status(), crate::exit::REFUSED);
+        }
+        #[cfg(not(unix))]
+        let _ = under;
         let _ = fs::remove_dir_all(&d);
     }
 

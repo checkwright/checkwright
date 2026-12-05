@@ -250,6 +250,50 @@ On a release day the macOS arm64 hosted runners cancelled five jobs with no code
 
 **Cost while deferred:** a direct binary run of the tip scan below the root is exit 2 on a knob file a root run finds; the battery front-end enters the root first, so a battery run is unaffected. About a tenth of a build session with a spec decision, inferred. Filed 2026-12-05 by lexicon-hardening-pass' close from its build's inbox bullet; re-verified by running the binary from `gate-sdk/` with the knob naming `gate-sdk/templates/msg-patterns.list` (exit 2, missing) and from the root (clean). Not fixed at the drain: entering the root breaks the fixture cases' cwd-relative config. Owner lookup: `below the root`, `root-relative knob` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
 
+### doctrine-adopter-rules
+
+[cost: event/low] [surface: doctrine-kit]
+
+An adopter proposes five doctrine-kit rules, each checked by the adopter against doctrine-kit/DOCTRINE.md's numbered rules and observed in its own delivery. (1) Serialise only on a dependency: a serial order names the shared files or the consumed result, and ranked work idle beside free capacity is surfaced (the adopter saw two days of top-ranked work unstarted). (2) A mechanism owns every open unit's next step, a queued task, a wait, a wake or a hold, never a session's memory, and a unit with none is surfaced by age; the live-work sibling of rule 10. (3) A delivery tool's own project is its first adopter, its felt gaps filed as adopter gaps first; this repo binds it as project policy, so whether it ships is a widest-true-tier call, likely opt-in. (4) A refusal names what it refused, why, and the nearest allowed form; partly mechanism already in gate-sdk/SPEC.md §Output contract and the shell guard, so the rule generalises it and owes an audit of refusals that do not. (5) A dispatch declares the deliverable's writes and checks them against the agent's write rights at dispatch, not at handback; partly covered by the typed audit-sweep and edit-sweep agents, and the dispatch-time check may need a guard.
+
+**Deliverable:** design-pending, one scoped doctrine unit: per accepted rule a spec amendment with its Enforced-by line, the rule numbering and stage-rules pointers derived; a ruling on merging 1 and 2, a placement ruling for 3 and a mechanism ruling for 5, or a refusal of any recorded in doctrine-kit/SPEC.md.
+
+**Cost while deferred:** the adopter carries the five as local practice and each consumer re-derives them. About one iteration with a spec stage, inferred. Filed 2026-12-05 by lexicon-catalog-pass' close from its inbox bullet; not fixed at the drain, since each rule adds a governed name. Owner lookup: `serialis`, `next step`, `first adopter`, `nearest allowed`, `write rights`, `dispatch-time` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
+
+**Inferred, not run:** rules 4 and 5 are partly mechanism already, the adopter's reading — `grep -rLn "help:" native/src/gates` for the refusals naming no allowed form.
+
+### release-body-directory-exit
+
+[cost: event/low] [surface: installer]
+
+installer/SPEC.md §The release body has `check-release-body` read a directory named as a body or workflow as present and unreadable at 3, and its unit test pins that. gate-sdk/SPEC.md §Output contract reads no regular file at a required configured file's path, a directory included, as an operand naming something absent at 2. The two statements disagree on one path class. Re-verified 2026-12-05 at the drain: `checkwright-gates check-release-body --body native` exits 3.
+
+**Deliverable:** a ruling on which statement holds for the release body, then the code, its unit test and the losing sentence moved to match; routing the read through `exit::read_configured` takes gate-sdk's side.
+
+**Cost while deferred:** one path class exits 3 here where every other required file exits 2; both fail closed. About a tenth of a build session once ruled, inferred. Filed 2026-12-05 by lexicon-catalog-pass' close, found re-verifying the inbox bullet whose not-a-directory half the drain fixed; not fixed there, since it picks between two spec statements. Owner lookup: `directory named`, `present and unreadable` in this file and the disposed-findings record, none; adjacent [release-body-existing-compare](#release-body-existing-compare), distinct (the release job's compare branch); owner installer/SPEC.md §The release body.
+
+### slug-release-lookup-arm
+
+[cost: event/low] [surface: queue-kit]
+
+An adopter waiting mechanically on a handed-over requirement must learn when its queue slug first ships. Today that is derived: the oldest commit listing the slug under the queue's Done section (`git log --format=%H -G '^- <slug>$' -- TASK-QUEUE.md | tail -1`), then the first tag containing it (`git tag --contains <sha> --sort=v:refname | head -1`); empty means unshipped, no commit means not landed. Re-verified 2026-12-05 at the drain: `binary-help-coverage` resolves to its Done commit and no tag contains it. Adjacent and distinct: `--emit entry-history` names the commit a departed entry left at but no release (queue-kit/SPEC.md §check-queue-entry-budget), and the peer request channel's `shipped` state answers by request id for an ask filed through the channel, never by slug (lifecycle-kit/SPEC.md §The peer request channel).
+
+**Deliverable:** feature, design-pending: a one-step arm printing `landed`, `unshipped` or `shipped-in <tag>` for a slug, with the edge cases settled (a slug re-entering Done, a reused slug), its cases and its section; or a refusal pointing adopters at the peer channel.
+
+**Cost while deferred:** every adopter polling a slug hand-rolls the two-step pipeline and its edges. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-05 by lexicon-catalog-pass' close from the lead's inbox bullet; not fixed at the drain, since an arm is a governed name. Owner lookup: `first release`, `shipped-in`, `unshipped`, `tag --contains` in this file and the disposed-findings record, none; owner queue-kit/SPEC.md, whose Done grammar it reads.
+
+### speckit-default-catalog
+
+[cost: event/low] [surface: companion]
+
+The Spec Kit extension is listed in Spec Kit's community catalog, which is discovery-only, so `specify extension add checkwright` installs nothing without `--from` and an archive URL. A listing in Spec Kit's default catalog, the built-in install-allowed source, would make the bare form install. That catalog may be maintainer-curated and closed to community extensions.
+
+**Deliverable:** the owner's answer first: ask the catalog's maintainers whether a community extension can enter the default catalog; then the listing and its refresh step in RELEASING.md step 8, or a refusal recorded in companion/SPEC.md.
+
+**Trigger:** the operator's go-ahead for the ask, an outward act under the operator's account (RELEASING.md step 8's account rule).
+
+**Cost while deferred:** a catalog reader takes two extra steps, `info` then `add --from`, and the install form names an archive URL. About a tenth of a session for the ask, inferred. Filed 2026-12-05 by lexicon-catalog-pass' close from its build's inbox bullet; distinct from the done `companion-toolkit-profile`, whose community-catalog listing landed. Not fixed or forwarded at the drain: the first step is an outward ask the drain may not make. Owner lookup: `default catalog`, `catalog.json` in this file and the disposed-findings record, none; owner companion/SPEC.md.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
