@@ -1,14 +1,58 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: lexicon-catalog-pass
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
+
+  **Set record**
+
+  **The unit set (2026-12-05, scope, lead decision, not a ruling):** option C, 9 entries, adopter asks first under the operator grant. Must land: `liveness-reader-deadline` (a shipped defect) and `companion-toolkit-profile` (its catalog trigger fired). Should land: `binary-help-coverage` and `hook-no-install-clone-carrier` (adopter asks), `term-retired-id-reservation` and `lexicon-linked-parent-read` (the adopter's lexicon base), `catalog-entry-version-refresh`. Cuttable, first to go if spec or build runs long: `read-configured-lookup-split`, then `tree-terms-tip-below-root`. The catalog-refresh step is authored apart from the gate-sdk amendments. Push need: 1 against 2, the closing push.
+
+  **Release (2026-12-05, scope, lead decision):** deferred; no shipped defect warrants a patch tag, and the next cut carries the catalog refresh.
+
+  **The seam (2026-12-05, scope):** the reserved lexicon ids, the linked-parent refusal, the lookup split, the help-coverage gate and the clone-wide carrier are gate-sdk mechanism, the carrier's value consumer config; the catalog refresh is this repo's release practice in RELEASING.md, and no kit literal names the catalog (gate-sdk/SPEC.md §The provenance seam).
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### liveness-reader-deadline
+
+delegation-kit/templates/liveness-reader.md's POSIX `sample()` reads a sample's exit 0 after its deadline kill as an answer: a sampling command that traps TERM and exits 0 has its output judged, where delegation-kit/SPEC.md §The turn-end liveness hook has the reader exit 3 when its bound expires. The watchdog's firing is recorded nowhere `sample()` reads. The PowerShell reader returns no token on its `WaitForExit` timeout.
+
+**Deliverable:** the POSIX `sample()` fails a sample its watchdog stopped, whatever its exit, with a TERM-trapping sampler case in delegation-kit/smoke/install.sh's reader arm.
+
+**Cost while deferred:** a copied POSIX reader whose sampler exits 0 on TERM allows a turn end on an expired sample, fail-open. `gh` stopped by TERM mid-request exits 143 (probed at scope), so the shipped `ci` kind does not hit it. About a tenth of a build session. Surfaced 2026-12-05 by lexicon-hardening-pass' close (second-vendor review) as a gap bullet; re-verified at the next scope by running the extracted reader: a TERM-trapping sampler printing `completed` exits 0 after the deadline, a plain sleeper 3. Owner lookup: `liveness reader`, `sample()` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The turn-end liveness hook.
+
+### companion-toolkit-profile
+
+[roadmap: now/ecosystem] [roadmap-summary: Gate a tree whose specs another toolkit's workflow wrote.] [precondition-ok: every gate the body names was met before the 2026-12-04 filing]
+
+the interop rung's submission half. The build half landed at companion-catalog-extension: `companion/` holds the Spec Kit extension and both recipes, the consumer smoke's companion arm proves them, and docs/spec-toolkits.md is their landing page (companion/SPEC.md). Horizon `now`, operator direction, 2026-09-29, lead-relayed (not a ruling): the recent iterations work it toward its submission.
+
+**Deliverable:** the Spec Kit community-catalog submission, filed as the catalog's Extension Submission issue with its `download_url` naming the `checkwright-companion-<version>.zip` Release asset; the extension's README and the landing page then gain the catalog's install form.
+
+**Filed 2026-12-04** as github/spec-kit#5699, naming v0.67.0's asset, through the API, so the form's intake label is absent; the real asset was installed end to end with Spec Kit 1.4.5 first. **Owed once the catalog lists it, its trigger:** the catalog install form, `specify extension add checkwright` with no `--from`, in the extension README and docs/spec-toolkits.md. **Listed 2026-12-04** (github/spec-kit#5704 merged, read at the next scope), so that trigger has fired.
+
+**The filing waited, met by 2026-12-04,** for a published tag carrying that asset, since the catalog installs from a tagged archive, and for [design-partner-preview](#design-partner-preview)'s observed install. **It also waited, operator direction, 2026-09-29, lead-relayed (not a ruling),** on `gate-customer-value-audit`, which landed at gate-sdk-value-pass, and `companion-install-tier`, which landed at companion-tier-delegation-pass: the audit's verdicts decide which gates that tier exposes. **The four preconditions the operator set on 2026-09-27 landed at catalog-submission-preconditions:** `crate-tests-windows-flip`, since red jobs inside a green run read as ignored failures; `linux-glibc-artifacts`; `catalog-landing-docs-polish`; and `spec-toolkits-guarantee`.
+
+**Four more prerequisites, operator direction, 2026-09-29, lead-relayed (not a ruling):** three landed at companion-technical-gates (`install-gate-selection`, `companion-spec-to-code-gates`, `speckit-extension-full-profile`), and `adoption-prompt-templates` landed at companion-adoption-landing. Ground: Spec Kit and OpenSpec are technical toolkits, so a companion offering only document gates reads as near-useless, and the launch needs an early-adopter wow.
+
+**Adopter installs count toward the gate (operator direction, 2026-12-01, lead-relayed, not a ruling):** an adopter project's observed install, made through the installer, counts toward the observed install this submission is gated on, since the catalog listing is the only route a true third party arrives by and so cannot wait on one. The filing, an outward public issue under the operator's account, stays the operator's act. **Tree side, scope 2026-12-01:** the v0.61.0 asset carries every field the Extension Submission template asks for; the one gap left, the Spec Kit pin, landed as `speckit-pin-current` at installer-adoption-pass and ships in v0.62.0.
+
+**Push need (2026-09-27, inside the budget):** the release tag push beside the closing push, since the submission needs the extension on a published tag; close's release policy decides the cut.
+
+**Cost while deferred:** the extension installs only from a Release URL a reader must already hold, so a Spec Kit user browsing the catalog, where adopters find enforcement extensions, does not find it. Surfaced 2026-08-02 at close.
+
+### lexicon-linked-parent-read
+
+`lexicon::read_one` tests only the named path's last component for a link. With `vocab/lex.list` still in the index and the working-tree `vocab` replaced by a directory link, the index lists the path and the read follows the link out of the tree, so gate-sdk/SPEC.md §The lexicon's "A lexicon named through a linked directory is in no index listing" is false for that dirty state.
+
+**Deliverable:** the read refuses a lexicon reached through a linked parent directory as it refuses a linked file, with a case for the dirty state.
+
+**Cost while deferred:** in that dirty state a lexicon gate reads rows from outside the tree, and an adopter building a lexicon gate reads the sentence as unconditional. About a tenth of a build session, inferred. Surfaced 2026-12-05 by lexicon-hardening-pass' close (second-vendor review, reproduced in a scratch repository) as a gap bullet; re-verified at the next scope by reading `native/src/lexicon.rs`' `read_one`. Owner lookup: `lexicon`, `linked directory` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The lexicon.
 
 ## Deferred
 
@@ -27,26 +71,6 @@ a controlled A/B trial.
 hosted attestation. The team/paid rung: gates verified server-side by a party the committing agents cannot touch — hosted gate runs as a neutral attestation, cross-repo drift dashboards, maintained rulesets. A service, not code: cloning the kits does not clone the neutrality or the ops. No longer demand-gated: the operator direction, 2026-10-25, lead-relayed (not a ruling), advances the track. Its tree-side first unit, the gate-run Statement, landed at machine-verdict-contract-pass (evidence-kit/SPEC.md §The gate-run predicate); the service half, outside this tree, stays the operator's. Hosting and sequencing decisions are in the operator's local brief, and its prerequisite mechanism has landed (lifecycle-kit/SPEC.md §Multi-operator semantics). Its single-repo statistics half split off as `iteration-statistics-view`, landed at site-health-statistics-pass (operator direction, 2026-10-17, on consult advice, lead-relayed, not a ruling); the cross-repo dashboards stay here. Surfaced 2026-07-07.
 
 **Cost while deferred:** zero — this is a service rather than tree mechanism, so nothing rots; the residue is that gate runs stay self-attested, which binds only when a party the committing agents cannot touch is asked to trust them.
-
-### companion-toolkit-profile
-
-[roadmap: now/ecosystem] [cost: event/high] [surface: lifecycle-kit] [roadmap-summary: Gate a tree whose specs another toolkit's workflow wrote.]
-
-the interop rung's submission half. The build half landed at companion-catalog-extension: `companion/` holds the Spec Kit extension and both recipes, the consumer smoke's companion arm proves them, and docs/spec-toolkits.md is their landing page (companion/SPEC.md). Horizon `now`, operator direction, 2026-09-29, lead-relayed (not a ruling): the recent iterations work it toward its submission.
-
-**Deliverable:** the Spec Kit community-catalog submission, filed as the catalog's Extension Submission issue with its `download_url` naming the `checkwright-companion-<version>.zip` Release asset; the extension's README and the landing page then gain the catalog's install form.
-
-**Filed 2026-12-04** as github/spec-kit#5699, naming v0.67.0's asset, through the API, so the form's intake label is absent; the real asset was installed end to end with Spec Kit 1.4.5 first. **Owed once the catalog lists it, its trigger:** the catalog install form, `specify extension add checkwright` with no `--from`, in the extension README and docs/spec-toolkits.md. **Listed 2026-12-04** (github/spec-kit#5704 merged, read at the next scope), so that trigger has fired.
-
-**Gated on** a published tag carrying that asset, since the catalog installs from a tagged archive, and on [design-partner-preview](#design-partner-preview)'s observed install. **Also gated, operator direction, 2026-09-29, lead-relayed (not a ruling),** on `gate-customer-value-audit`, which landed at gate-sdk-value-pass, and `companion-install-tier`, which landed at companion-tier-delegation-pass: the audit's verdicts decide which gates that tier exposes. **The four preconditions the operator set on 2026-09-27 landed at catalog-submission-preconditions:** `crate-tests-windows-flip`, since red jobs inside a green run read as ignored failures; `linux-glibc-artifacts`; `catalog-landing-docs-polish`; and `spec-toolkits-guarantee`.
-
-**Four more prerequisites, operator direction, 2026-09-29, lead-relayed (not a ruling):** three landed at companion-technical-gates (`install-gate-selection`, `companion-spec-to-code-gates`, `speckit-extension-full-profile`), and `adoption-prompt-templates` landed at companion-adoption-landing. Ground: Spec Kit and OpenSpec are technical toolkits, so a companion offering only document gates reads as near-useless, and the launch needs an early-adopter wow.
-
-**Adopter installs count toward the gate (operator direction, 2026-12-01, lead-relayed, not a ruling):** an adopter project's observed install, made through the installer, counts toward the observed install this submission is gated on, since the catalog listing is the only route a true third party arrives by and so cannot wait on one. The filing, an outward public issue under the operator's account, stays the operator's act. **Tree side, scope 2026-12-01:** the v0.61.0 asset carries every field the Extension Submission template asks for; the one gap left, the Spec Kit pin, landed as `speckit-pin-current` at installer-adoption-pass and ships in v0.62.0.
-
-**Push need (2026-09-27, inside the budget):** the release tag push beside the closing push, since the submission needs the extension on a published tag; close's release policy decides the cut.
-
-**Cost while deferred:** the extension installs only from a Release URL a reader must already hold, so a Spec Kit user browsing the catalog, where adopters find enforcement extensions, does not find it. Surfaced 2026-08-02 at close.
 
 ### design-partner-preview
 
@@ -296,33 +320,13 @@ On a release day the macOS arm64 hosted runners cancelled five jobs with no code
 
 **Cost while deferred:** a wrong exit class on an unreadable required configured file at every `read_configured` and `Fault::reading` site; no reader in or out of the tree is known to branch 2 against 3, the ground [exit-status-funnel-typing](#exit-status-funnel-typing) was iceboxed on. About a fifth of a build session, inferred. Filed 2026-12-05 by lexicon-hardening-pass' close from its build's inbox bullet; re-verified by reading `native/src/exit.rs`, both helpers branching on `is_file()`. Not fixed at the drain: the required arm's reading is a spec decision, and the change moves exit classes crate-wide after this iteration's validate. Owner lookup: `read_configured`, `unsearchable`, `metadata error` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Output contract.
 
-### liveness-reader-deadline
-
-[cost: event/low] [surface: delegation-kit]
-
-delegation-kit/templates/liveness-reader.md's POSIX `sample()` reads a sample's exit 0 after its deadline kill as an answer: a sampling command that traps TERM and exits 0 has its output judged, where delegation-kit/SPEC.md §The turn-end liveness hook has the reader exit 3 when its bound expires. The watchdog's firing is recorded nowhere `sample()` reads. The PowerShell reader returns no token on its `WaitForExit` timeout.
-
-**Deliverable:** the POSIX `sample()` fails a sample its watchdog stopped, whatever its exit, with a TERM-trapping sampler case in delegation-kit/smoke/install.sh's reader arm.
-
-**Cost while deferred:** a copied POSIX reader whose sampler exits 0 on TERM allows a turn end on an expired sample, fail-open. **Inferred, not run:** `gh` exits non-zero on TERM, so the shipped `ci` kind does not hit it. About a tenth of a build session. Surfaced 2026-12-05 by lexicon-hardening-pass' close (second-vendor review) as a gap bullet; re-verified at the next scope by running the extracted reader: a TERM-trapping sampler printing `completed` exits 0 after the deadline, a plain sleeper 3. Owner lookup: `liveness reader`, `sample()` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The turn-end liveness hook.
-
-### lexicon-linked-parent-read
-
-[cost: event/low] [surface: gate-sdk]
-
-`lexicon::read_one` tests only the named path's last component for a link. With `vocab/lex.list` still in the index and the working-tree `vocab` replaced by a directory link, the index lists the path and the read follows the link out of the tree, so gate-sdk/SPEC.md §The lexicon's "A lexicon named through a linked directory is in no index listing" is false for that dirty state.
-
-**Deliverable:** the read refuses a lexicon reached through a linked parent directory as it refuses a linked file, with a case for the dirty state.
-
-**Cost while deferred:** in that dirty state a lexicon gate reads rows from outside the tree, and an adopter building a lexicon gate reads the sentence as unconditional. About a tenth of a build session, inferred. Surfaced 2026-12-05 by lexicon-hardening-pass' close (second-vendor review, reproduced in a scratch repository) as a gap bullet; re-verified at the next scope by reading `native/src/lexicon.rs`' `read_one`. Owner lookup: `lexicon`, `linked directory` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The lexicon.
-
 ### term-retired-id-reservation
 
 [cost: event/low] [surface: gate-sdk]
 
 gate-sdk/SPEC.md §The lexicon's `--emit term-retired` guarantee, "No row means the gate, run from the repository root, records no `[TERM-RETIRED]`", assumes the id is the lexicon's alone, but a consumer pattern file's `# rule:` line may name `TERM-RETIRED` or `TERM-COLLISION`: `check-tree-terms` prints configured pattern ids beside its own and reserves neither.
 
-**Deliverable:** design-pending: the lexicon's ids reserved against a pattern file's `# rule:` line with a fixture case, or the guarantee's sentence narrowed.
+**Deliverable:** the lexicon's ids reserved against a pattern file's `# rule:` line with a fixture case. **Shape (2026-12-05, lead decision, not a ruling):** a `# rule:` line naming `TERM-RETIRED` or `TERM-COLLISION` is refused at 2, so "no row" holds unconditionally; narrowing the sentence was declined.
 
 **Cost while deferred:** a consumer naming a rule `TERM-RETIRED` reads a clean `--emit term-retired` while the gate records that id. About a tenth of a build session with a spec decision, inferred. Surfaced 2026-12-05 by lexicon-hardening-pass' close (second-vendor review) as a gap bullet; re-verified at the next scope by reading `native/src/gates/tree_terms.rs`' `line_ids`. Owner lookup: `TERM-RETIRED`, `reserved id` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
 
@@ -332,7 +336,7 @@ gate-sdk/SPEC.md §The lexicon's `--emit term-retired` guarantee, "No row means 
 
 The Spec Kit community catalog lists the extension at v0.67.0, its `download_url`, `sha256` and changelog naming that asset, and the packed extension pins `CHECKWRIGHT_VERSION` to its own version, so a catalog install runs the v0.67.0 binary whatever has shipped since. No release step refreshes the entry.
 
-**Deliverable:** design-pending: which releases refresh the catalog entry and the step in RELEASING.md that does it; the refresh is an outward filing under the operator's account, the operator's act, as the submission was.
+**Deliverable:** design-pending: which releases refresh the catalog entry and the step in RELEASING.md that does it; the refresh is an outward filing under the operator's account, the operator's act, as the submission was. **Timing (2026-12-05, lead decision, not a ruling):** the step lands this iteration; the lead files the refresh at the next cut under the operator's standing catalog go-ahead.
 
 **Cost while deferred:** a catalog adopter runs a binary missing every fix since v0.67.0, two releases today. Surfaced 2026-12-05 at scope by reading the catalog's merged entry, listed 2026-12-04. Owner lookup: `catalog`, `download_url` in this file and the disposed-findings record, [companion-toolkit-profile](#companion-toolkit-profile) alone, which owns the submission and not its upkeep; owner companion/SPEC.md.
 

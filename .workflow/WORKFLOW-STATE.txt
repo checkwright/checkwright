@@ -4,4 +4,4 @@
 
 ---
 
-— scope a8b7dd8d 2026-12-05 6e4d1b000
+lexicon-catalog-pass scope a8b7dd8d 2026-12-05 6e4d1b000
