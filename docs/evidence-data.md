@@ -351,3 +351,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | adopter-install-repair-pass | sc sp a b v c | 4f/9d | 3 · ≤0d | 21s clean | 178 |
 | adopter-protocol-pass | sc sp a b v c | 6f/6d | 4 · ≤1d | 22s clean | 179 |
 | ubiquitous-language-pass | sc sp a b v c | 4f/0d | 6 · ≤0d | 23s 1✗ | 179 |
+| lexicon-hardening-pass | sc sp a b v c | 4f/3d | 4 · ≤0d | 22s clean | 179 |

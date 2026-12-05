@@ -286,6 +286,26 @@ On a release day the macOS arm64 hosted runners cancelled five jobs with no code
 
 **Cost while deferred:** an adopter naming a capped always-loaded file as a clause target and placing a kit block in a governed section reds on a bullet it did not write; the same holds for any adopt-arm or derived block over the cap. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-05 by adopter-protocol-pass' close.
 
+### tree-terms-tip-below-root
+
+[cost: event/low] [surface: gate-sdk]
+
+`check-tree-terms`' tip scan, run below the repository root, resolves `GATE_SDK_TREE_TERMS_PATTERN_FILES` and its kin against the working directory, so a root-relative knob pattern file is refused at exit 2 (missing) where a root run finds it. gate-sdk/SPEC.md §Layout and configuration names each such file "a path from the repository root", and the range mode now enters the root first (`tree_terms::enter_root`). The tip scan cannot simply do the same: every fixture case runs it in a case dir below the root, reading that case's own `scripts/gate-sdk-config.knobs` and pattern files relative to the case dir (§check-tree-terms, "A case dir is not its own repository").
+
+**Deliverable:** design-pending: a below-root tip scan resolves knob-named files from the root while the fixture runner's case-dir knob layer stays hermetic, or the knob roster's sentence says the tip scan reads them from the working directory; the native change, a case, and the sentence in §check-tree-terms.
+
+**Cost while deferred:** a direct binary run of the tip scan below the root is exit 2 on a knob file a root run finds; the battery front-end enters the root first, so a battery run is unaffected. About a tenth of a build session with a spec decision, inferred. Filed 2026-12-05 by lexicon-hardening-pass' close from its build's inbox bullet; re-verified by running the binary from `gate-sdk/` with the knob naming `gate-sdk/templates/msg-patterns.list` (exit 2, missing) and from the root (clean). Not fixed at the drain: entering the root breaks the fixture cases' cwd-relative config. Owner lookup: `below the root`, `root-relative knob` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
+
+### read-configured-lookup-split
+
+[cost: event/low] [surface: gate-sdk]
+
+`exit::read_configured` and `Fault::reading` test `Path::is_file`, which reads a metadata error (an unsearchable parent directory, a link loop) as not-a-file, so a required configured file behind one is refused at 2 rather than read as input at 3. gate-sdk/SPEC.md §Output contract states the lookup-failure arm for an optional file alone ("a lookup that fails other than as not-found" is input) and leaves the required split's reading of it unsaid; `--emit term-overlap`'s operand read split it this iteration, an unsearchable parent at 3.
+
+**Deliverable:** a ruling sentence in §Output contract for the required split's failed lookup, then both helpers matched on `std::fs::metadata` with a unit test behind an unsearchable directory, skipped where the account reads past permissions.
+
+**Cost while deferred:** a wrong exit class on an unreadable required configured file at every `read_configured` and `Fault::reading` site; no reader in or out of the tree is known to branch 2 against 3, the ground [exit-status-funnel-typing](#exit-status-funnel-typing) was iceboxed on. About a fifth of a build session, inferred. Filed 2026-12-05 by lexicon-hardening-pass' close from its build's inbox bullet; re-verified by reading `native/src/exit.rs`, both helpers branching on `is_file()`. Not fixed at the drain: the required arm's reading is a spec decision, and the change moves exit classes crate-wide after this iteration's validate. Owner lookup: `read_configured`, `unsearchable`, `metadata error` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Output contract.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
