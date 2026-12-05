@@ -16,16 +16,6 @@
 
 ## New Features
 
-### term-retired-id-reservation
-
-[spec: gate-sdk/SPEC-term-id-reservation.md]
-
-gate-sdk/SPEC.md §The lexicon's `--emit term-retired` guarantee, "No row means the gate, run from the repository root, records no `[TERM-RETIRED]`", assumes the id is the lexicon's alone, but a consumer pattern file's `# rule:` line may name `TERM-RETIRED` or `TERM-COLLISION`: `check-tree-terms` prints configured pattern ids beside its own and reserves neither.
-
-**Deliverable:** the lexicon's ids reserved against a pattern file's `# rule:` line with a fixture case. **Shape (2026-12-05, lead decision, not a ruling):** a `# rule:` line naming `TERM-RETIRED` or `TERM-COLLISION` is refused at 2, so "no row" holds unconditionally; narrowing the sentence was declined.
-
-**Cost while deferred:** a consumer naming a rule `TERM-RETIRED` reads a clean `--emit term-retired` while the gate records that id. About a tenth of a build session with a spec decision, inferred. Surfaced 2026-12-05 by lexicon-hardening-pass' close (second-vendor review) as a gap bullet; re-verified at the next scope by reading `native/src/gates/tree_terms.rs`' `line_ids`. Owner lookup: `TERM-RETIRED`, `reserved id` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
-
 ### binary-help-coverage
 
 [spec: gate-sdk/SPEC-binary-help-coverage.md]
@@ -1085,4 +1075,6 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so an unreadable knob file exits 3 and a malformed finder knob exits 2 as gate-sdk/SPEC.md §Output contract rules; dormant because no reader in or out of the tree is known to branch 2 against 3, and it returns on one that does.
 
 ## Done
+
+- term-retired-id-reservation
 

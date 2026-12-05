@@ -16,6 +16,7 @@ exit 0 it fits, 1 a check failed, 2 usage, 3 an unreadable or malformed shape li
 const TEXT_LIST: Grammar = Grammar {
     id_ok: caller_id,
     id_shape: "[A-Za-z][A-Za-z0-9_-]*",
+    reserved: &[],
     keys: &[
         Key { name: "max", arity: Arity::Single, valid: positive },
         Key { name: "upper", arity: Arity::List, valid: deny_terms::has_word },

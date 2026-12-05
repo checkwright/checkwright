@@ -40,22 +40,37 @@ pub struct Key {
 }
 
 // spec: gate-sdk/SPEC.md §The deny-term list — what one reader takes: its id grammar, spelled for
-// the refusal, and its attribute keys
+// the refusal, the ids it refuses, and its attribute keys
 pub struct Grammar {
     pub id_ok: fn(&str) -> bool,
     pub id_shape: &'static str,
+    pub reserved: &'static [&'static str],
     pub keys: &'static [Key],
 }
 
-// spec: gate-sdk/SPEC.md §The deny-term list — a term list's and a binary-strings shape list's
-// grammar: class ids, no attribute key
-pub const CLASS: Grammar = Grammar { id_ok: crate::sarif::is_class, id_shape: "[A-Z][A-Z0-9_-]*", keys: &[] };
+// spec: gate-sdk/SPEC.md §The lexicon — the ids check-tree-terms records a lexicon finding under
+pub const RETIRED_ID: &str = "TERM-RETIRED";
+pub const COLLISION_ID: &str = "TERM-COLLISION";
 
-// spec: gate-sdk/SPEC.md §check-commit-msg — an ERE pattern file's grammar: class ids, and the
-// two list-valued keys that narrow an id's patterns
+// spec: gate-sdk/SPEC.md §The deny-term list — the lexicon's ids, which no list read beside the
+// lexicon may name
+const LEXICON_IDS: &[&str] = &[RETIRED_ID, COLLISION_ID];
+
+// spec: gate-sdk/SPEC.md §check-binary-strings — a shape list's grammar: class ids, none reserved,
+// no attribute key
+pub const CLASS: Grammar =
+    Grammar { id_ok: crate::sarif::is_class, id_shape: "[A-Z][A-Z0-9_-]*", reserved: &[], keys: &[] };
+
+// spec: gate-sdk/SPEC.md §The deny-term list — a term list's grammar: class ids but the lexicon's,
+// no attribute key
+pub const TERMS: Grammar = Grammar { reserved: LEXICON_IDS, ..CLASS };
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — an ERE pattern file's grammar: class ids but the
+// lexicon's, and the two list-valued keys that narrow an id's patterns
 pub const PATTERNS: Grammar = Grammar {
     id_ok: crate::sarif::is_class,
     id_shape: "[A-Z][A-Z0-9_-]*",
+    reserved: LEXICON_IDS,
     keys: &[
         Key { name: "except", arity: Arity::List, valid: valid_ere },
         Key { name: "scope", arity: Arity::List, valid: has_word },
@@ -85,6 +100,7 @@ pub struct Bad {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Why {
     Id,
+    Reserved,
     Orphan,
     Key,
     Value,
@@ -93,12 +109,6 @@ pub enum Why {
 
 fn blank(c: char) -> bool {
     c == ' ' || c == '\t' || c == '\r'
-}
-
-// spec: gate-sdk/SPEC.md §The deny-term list — one list's live entries, trimmed, each with the id
-// in force above it, under the class grammar and no attribute key
-pub fn parse(text: &str) -> Result<Vec<(String, Option<String>)>, Bad> {
-    parse_with(text, &CLASS, &mut Attrs::new())
 }
 
 // spec: gate-sdk/SPEC.md §The deny-term list — one list read under a reader's grammar: its live
@@ -119,6 +129,9 @@ pub fn parse_lines(text: &str, g: &Grammar, attrs: &mut Attrs) -> Result<Vec<(us
             let token = rest.trim_matches(blank);
             if !(g.id_ok)(token) {
                 return Err(bad(Why::Id));
+            }
+            if g.reserved.contains(&token) {
+                return Err(bad(Why::Reserved));
             }
             attrs.entry(token.to_string()).or_default();
             id = Some(token.to_string());
@@ -159,6 +172,7 @@ pub fn malformed(file: &str, bad: Bad, g: &Grammar) -> Fault {
 pub fn described(file: &str, bad: Bad, g: &Grammar) -> String {
     let what = match bad.why {
         Why::Id => format!("a '# rule:' line whose id is not {}", g.id_shape),
+        Why::Reserved => format!("a '# rule:' line naming an id the lexicon reserves, {}; rename the rule id", g.reserved.join(" or ")),
         Why::Orphan => "an attribute line before any '# rule:' line".to_string(),
         Why::Key => "an attribute line whose key this list does not take".to_string(),
         Why::Value => "an attribute line whose value its key refuses".to_string(),
@@ -227,18 +241,18 @@ pub fn files() -> Result<Vec<String>, Fault> {
 
 // spec: gate-sdk/SPEC.md §The deny-term list — every live term of the lists, in knob order
 pub fn read(files: &[String]) -> Result<Vec<Entry>, Fault> {
-    read_lists(files, "deny-term list")
+    read_lists(files, "deny-term list", &TERMS)
 }
 
 // spec: gate-sdk/SPEC.md §check-binary-strings — a shape list shares the deny-term list's
-// grammar, positions and optional-file split, its entries being EREs
-pub fn read_lists(files: &[String], noun: &str) -> Result<Vec<Entry>, Fault> {
+// positions and optional-file split under its own grammar, its entries being EREs
+pub fn read_lists(files: &[String], noun: &str, g: &Grammar) -> Result<Vec<Entry>, Fault> {
     let mut out: Vec<Entry> = Vec::new();
     for f in files {
         let Some(text) = crate::exit::read_optional(f, noun)? else {
             continue;
         };
-        for (text, id) in parse(&text).map_err(|bad| malformed(f, bad, &CLASS))? {
+        for (text, id) in parse_with(&text, g, &mut Attrs::new()).map_err(|bad| malformed(f, bad, g))? {
             out.push(Entry { text, id, position: out.len() + 1 });
         }
     }
@@ -248,6 +262,10 @@ pub fn read_lists(files: &[String], noun: &str) -> Result<Vec<Entry>, Fault> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn parse(text: &str) -> Result<Vec<(String, Option<String>)>, Bad> {
+        parse_with(text, &TERMS, &mut Attrs::new())
+    }
 
     #[test]
     fn a_rule_line_names_every_term_after_it_and_a_term_before_the_first_takes_none() {
@@ -268,6 +286,23 @@ mod tests {
         assert_eq!(parse("a\n# rule: lower\nb\n"), id(2));
         assert_eq!(parse("# rule:\n"), id(1));
         assert_eq!(parse("# rule: TWO WORDS\n"), id(1));
+    }
+
+    // spec: gate-sdk/SPEC.md §The deny-term list — a term list and a pattern file refuse the
+    // lexicon's two ids exactly, at their line; a shape list reserves none
+    #[test]
+    fn the_lexicon_ids_are_refused_by_the_reserving_grammars_alone() {
+        for g in [&TERMS, &PATTERNS] {
+            let bad = |text: &str| parse_with(text, g, &mut Attrs::new()).map(|_| ()).map_err(|b| (b.line, b.why));
+            assert_eq!(bad("a\n# rule: TERM-RETIRED\nb\n"), Err((2, Why::Reserved)));
+            assert_eq!(bad("# rule: TERM-COLLISION\nb\n"), Err((1, Why::Reserved)));
+            assert_eq!(bad("# rule: TERM-RETIRED-X\nb\n# rule: TERMS-RETIRED\nc\n"), Ok(()));
+        }
+        let shapes = parse_with("# rule: TERM-RETIRED\na\n# rule: TERM-COLLISION\nb\n", &CLASS, &mut Attrs::new());
+        assert_eq!(shapes.map(|v| v.len()), Ok(2));
+        let said = described("f.list", Bad { line: 2, why: Why::Reserved }, &TERMS);
+        assert!(said.starts_with("f.list:2: ") && said.contains("TERM-RETIRED or TERM-COLLISION"), "{}", said);
+        assert!(!said.contains("\nb"), "{}", said);
     }
 
     // spec: gate-sdk/SPEC.md §The deny-term list — an attribute binds to the id above it, a list

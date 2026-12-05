@@ -156,7 +156,7 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
     }
     let terms = deny_terms::read(&deny_terms::files()?).map_err(|e| e.prefixed("check-binary-strings"))?;
     let shape_files = walk::knob_words("GATE_SDK_STRINGS_SHAPES").map_err(Fault::refused)?;
-    let shape_list = deny_terms::read_lists(&shape_files, "shape list").map_err(|e| e.prefixed("check-binary-strings"))?;
+    let shape_list = deny_terms::read_lists(&shape_files, "shape list", &deny_terms::CLASS).map_err(|e| e.prefixed("check-binary-strings"))?;
 
     // spec: gate-sdk/SPEC.md §check-binary-strings — the GNU escape set is refused by name at
     // compile, as check-tree-terms refuses it

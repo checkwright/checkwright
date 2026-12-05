@@ -180,6 +180,14 @@ expect knob-missing-file 2 'GATE_SDK_TREE_TERMS_PATTERN_FILES names a pattern fi
 printf 'plain\n' > "$SANDBOX/vocab/deny.list"
 out="$(vocab GATE_SDK_TREE_TERMS_PATTERN_FILES=retired.list GATE_SDK_DENY_TERMS="$SANDBOX/vocab/deny.list")"
 expect knob-beside-deny-terms 1 'plain.txt:1: [TEXT-DENIED]' "${out##*$'\n'}" "$out"
+# --- the lexicon's two ids are reserved: a pattern file or a deny-term list naming
+# either on a '# rule:' line is refused at 2 by file and line.
+printf '# rule: TERM-RETIRED\nparcel\n' > "$SANDBOX/vocab/forged.list"
+printf 'plain\n# rule: TERM-COLLISION\nship\n' > "$SANDBOX/vocab/forged-terms.list"
+out="$(vocab GATE_SDK_TREE_TERMS_PATTERN_FILES=forged.list)"
+expect reserved-id-pattern 2 'forged.list:1: ' "${out##*$'\n'}" "$out"
+out="$(vocab GATE_SDK_TREE_TERMS_PATTERN_FILES=retired.list GATE_SDK_DENY_TERMS="$SANDBOX/vocab/forged-terms.list")"
+expect reserved-id-term 2 'forged-terms.list:2: ' "${out##*$'\n'}" "$out"
 out="$( cd "$SANDBOX/vocab" && gate_env GATE_SDK_TREE_TERMS_PATTERN_FILES=retired.list \
     && gate_run check-tree-terms "$CHECKS" . pos.list 2>&1 )"; rc=$?
 expect positional-outranks-knob 1 'shared.txt:1: [TEXT-DENIED]' "$rc" "$out"
@@ -312,6 +320,14 @@ if [[ "$out" != "$none" ]]; then
 fi
 out="$(retrun . absent.lexicon)"
 expect term-retired-missing 2 'names a lexicon that is missing: absent.lexicon' "${out##*$'\n'}" "$out"
+printf '# rule: TERM-COLLISION\nship\n' > "$SANDBOX/lex/forged-terms.list"
+out="$(retrun . own.lexicon GATE_SDK_DENY_TERMS="$SANDBOX/lex/forged-terms.list")"
+expect term-retired-reserved-id 2 'forged-terms.list:1: ' "${out##*$'\n'}" "$out"
+out="$(lexrun own.lexicon '' GATE_SDK_DENY_TERMS="$SANDBOX/lex/forged-terms.list")"
+expect lexicon-reserved-id 2 'forged-terms.list:1: ' "${out##*$'\n'}" "$out"
+if grep -qF '[TERM-' <<<"$out"; then
+    echo "  FAIL [lexicon-reserved-id]: a record printed beside the refusal -- $out"; fails=$((fails + 1))
+fi
 out="$(retrun . own.lexicon -- extra)"
 expect term-retired-argument 2 'usage: --emit term-retired' "${out##*$'\n'}" "$out"
 out="$( cd "$SANDBOX/outside" && gate_arm_run --emit-term-retired 2>&1 )"; rc=$?
@@ -379,7 +395,7 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-tree-terms.test.sh: $fails case(s) failed"
     exit 1
 fi
-arms="a non-repository cwd, the env-knob resolution path through a missing required pattern file, an empty pattern set leaving the tree unchecked, a banned shape inside a tracked binary yielding a path-only record, a tracked dangling symlink skipped rather than scanned, a malformed rule id, an attribute line before any rule and an unknown attribute key each refused without printing it, three path-prune values that cannot name a directory each refused naming the knob, a tree the prune empties reading not applicable, a deny-term list that is no regular file, the tree scan's own pattern knob (a retired word red under its id, the shared pair displaced and exempt, a missing file refused, the deny terms beside it, a positional list outranking it and the shared file then not exempt, and the clean line naming it only under it), the lexicons (an own retired name red and a tool's not, a name joined by _ clean, the lexicons self-exempt, a collision red at both lines with each class's own help line, two contexts, agreeing rows and two tools disagreeing clean, a malformed row, a missing, an untracked and a linked lexicon refused, an unreadable one an input error, the clean line naming them only while one is in force, an exempt path clean of retired names while a deny term still reds it, and a rooted exempt value refused), --emit term-retired (a row, the same rows below the root, none for an exempt path or with no own lexicon, a name holding a colon printed whole, and a missing lexicon, an argument and a non-repository cwd refused), --emit term-overlap's operand (a directory refused, one behind an unsearchable directory an input error), and the bad pair's record order"
+arms="a non-repository cwd, the env-knob resolution path through a missing required pattern file, an empty pattern set leaving the tree unchecked, a banned shape inside a tracked binary yielding a path-only record, a tracked dangling symlink skipped rather than scanned, a malformed rule id, a pattern file and a deny-term list naming a reserved lexicon id, an attribute line before any rule and an unknown attribute key each refused without printing it, three path-prune values that cannot name a directory each refused naming the knob, a tree the prune empties reading not applicable, a deny-term list that is no regular file, the tree scan's own pattern knob (a retired word red under its id, the shared pair displaced and exempt, a missing file refused, the deny terms beside it, a positional list outranking it and the shared file then not exempt, and the clean line naming it only under it), the lexicons (an own retired name red and a tool's not, a name joined by _ clean, the lexicons self-exempt, a collision red at both lines with each class's own help line, two contexts, agreeing rows and two tools disagreeing clean, a malformed row, a missing, an untracked and a linked lexicon refused, an unreadable one an input error, the clean line naming them only while one is in force, an exempt path clean of retired names while a deny term still reds it, and a rooted exempt value refused), --emit term-retired (a row, the same rows below the root, none for an exempt path or with no own lexicon, a name holding a colon printed whole, and a missing lexicon, a deny-term list naming a reserved id (beside the gate refusing it), an argument and a non-repository cwd refused), --emit term-overlap's operand (a directory refused, one behind an unsearchable directory an input error), and the bad pair's record order"
 skips=()
 [[ "$link_arm" == run ]] || skips+=("the dangling-symlink arm, this host refusing ln -s")
 [[ "$lexlink_arm" == run ]] || skips+=("the linked-lexicon arm, this host refusing ln -s")

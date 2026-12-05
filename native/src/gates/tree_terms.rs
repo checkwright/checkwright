@@ -3,7 +3,7 @@
 use crate::exit::{self, Fault};
 use crate::fresh;
 use crate::lexicon;
-use crate::deny_terms::{self, Attrs, Entry, Rule, PATTERNS};
+use crate::deny_terms::{self, Attrs, Entry, Rule, COLLISION_ID, PATTERNS, RETIRED_ID};
 use crate::gates::commit_msg::{self, resolve_files, RANGE_FLAG};
 use crate::knobs::gate_sdk::{MSG_PATTERN_FILE, STRINGS_SHAPES_FILE};
 use crate::proc;
@@ -60,10 +60,6 @@ pub(crate) fn word_hit(line: &[u8], term: &[u8]) -> bool {
             && line.get(at + term.len()).map_or(true, |b| !b.is_ascii_alphanumeric())
     })
 }
-
-// spec: gate-sdk/SPEC.md §check-tree-terms — the id an own lexicon's retired name hits under
-const RETIRED_ID: &str = "TERM-RETIRED";
-const COLLISION_ID: &str = "TERM-COLLISION";
 
 // spec: gate-sdk/SPEC.md §check-tree-terms — every distinct id hitting one line, ordered, among
 // the patterns whose id judges the line's path and the retired names that judge it
@@ -369,7 +365,10 @@ pub(crate) fn retired_set(who: &str) -> Result<Option<Set>, Fault> {
     let mut named = walk::knob_words(PATTERN_KNOB).map_err(Fault::refused)?;
     named.extend(shared_names()?);
     let all: Vec<&lexicon::Lexicon> = own.iter().chain(tool.iter()).collect();
-    let exempt = self_exempt(named, deny_terms::files()?, &all)?;
+    let term_files = deny_terms::files()?;
+    // spec: gate-sdk/SPEC.md §The lexicon — a term list naming a reserved id refuses here as at the gate
+    deny_terms::read(&term_files)?;
+    let exempt = self_exempt(named, term_files, &all)?;
     let prune = walk::prune_dirs().map_err(Fault::refused)?;
     let retired = lexicon::retired_names(&own);
     let set = Set { compiled: Vec::new(), terms: Vec::new(), retired, exempt, prune, prune_paths, lexicon_exempt, prefix: String::new() };
