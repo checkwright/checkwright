@@ -142,13 +142,53 @@ fn refusal(hook: &str, bin: &str, cause: &str, fetch: Option<String>, skipped: O
 // no install
 pub const NO_INSTALL_KNOB: &str = "GATE_SDK_HOOKS_NO_INSTALL";
 
+// spec: gate-sdk/SPEC.md §git-hook — the clone's carrier for the knob, read only where no knob layer
+// carries it
+pub const NO_INSTALL_KEY: &str = "gate-sdk.hooksNoInstall";
+
 // spec: gate-sdk/SPEC.md §git-hook — whether a worktree holding no install refuses the commit, empty
 // taking the default `pass`
 pub fn no_install_refuses(value: &str) -> Result<bool, String> {
+    refuses_as(value, NO_INSTALL_KNOB)
+}
+
+fn refuses_as(value: &str, carrier: &str) -> Result<bool, String> {
     match value {
         "" | "pass" => Ok(false),
         "refuse" => Ok(true),
-        other => Err(format!("{} must be pass|refuse (got '{}')", NO_INSTALL_KNOB, other)),
+        other => Err(format!("{} must be pass|refuse (got '{}')", carrier, other)),
+    }
+}
+
+// spec: gate-sdk/SPEC.md §git-hook — the key through every scope git reads: exit 1 is unset, any other
+// failure an unreadable config
+fn key_read(root: &Path) -> Result<Option<String>, String> {
+    let root = root.display().to_string();
+    let done = proc::run(&programs::GIT, &["-C", &root, "config", "--get", NO_INSTALL_KEY])?;
+    match done.stdout() {
+        Some(out) => Ok(Some(String::from_utf8_lossy(out).trim_end_matches(['\n', '\r']).to_string())),
+        None if done.code() == Some(1) => Ok(None),
+        None => Err(format!("cannot read git config {}: {}", NO_INSTALL_KEY, done.failure_report().unwrap_or_default())),
+    }
+}
+
+// spec: gate-sdk/SPEC.md §git-hook — the no-install verdict and the carrier that gave it: a knob
+// layer's value, empty included, answers before the clone's key does; the error carries its exit,
+// and a mistyped key names the command that finds where it is set
+fn no_install_verdict(
+    layered: Result<Option<String>, String>,
+    key: impl FnOnce() -> Result<Option<String>, String>,
+) -> Result<(bool, &'static str), (i32, String)> {
+    let failed = |code: i32| move |e: String| (code, format!("{} — the hook could not run; treating as failure (not clean)", e));
+    match layered.map_err(failed(exit::REFUSED))? {
+        Some(v) => no_install_refuses(&v).map(|r| (r, NO_INSTALL_KNOB)).map_err(failed(exit::REFUSED)),
+        None => match key().map_err(failed(exit::TOOL))? {
+            Some(v) => refuses_as(&v, NO_INSTALL_KEY).map(|r| (r, NO_INSTALL_KEY)).map_err(|e| {
+                let (code, line) = failed(exit::REFUSED)(e);
+                (code, format!("{}\n  help: find where it is set with: git config --show-origin --get {}", line, NO_INSTALL_KEY))
+            }),
+            None => Ok((false, NO_INSTALL_KEY)),
+        },
     }
 }
 
@@ -156,6 +196,11 @@ pub fn no_install_refuses(value: &str) -> Result<bool, String> {
 // two knob files, each parsed only on the lines naming it, so a name this build's table lacks is the
 // started build's to judge; unset or empty is `None`, each knob's default its caller's
 fn knob_read(knob: &str) -> Result<Option<String>, String> {
+    Ok(knob_layered(knob)?.filter(|v| !v.is_empty()))
+}
+
+// spec: gate-sdk/SPEC.md §git-hook — the same read keeping an empty layer apart from an unset one
+fn knob_layered(knob: &str) -> Result<Option<String>, String> {
     let set = |var: String| std::env::var(var).ok().filter(|v| !v.is_empty());
     let named = set(gate_sdk::KIT.knob_file_var());
     let local = set(gate_sdk::KIT.local_knob_file_var());
@@ -209,7 +254,7 @@ fn knob_from(
             None => layer(named, gate_sdk::KIT.knob_file_var(), "")?,
         },
     };
-    Ok(set.filter(|v| !v.is_empty()))
+    Ok(set)
 }
 
 fn in_file(knob: &str, path: &str, named_by: Option<&str>) -> Result<Option<String>, String> {
@@ -458,22 +503,21 @@ pub fn launch(hook: &str, started_as: &str, args: &[String]) -> i32 {
     }
     let list = crate::registry::list_path(&knobs::gates_dir());
     if holds_no_install(Path::new("."), &list) {
-        let refuses = knob_read(NO_INSTALL_KNOB).and_then(|v| no_install_refuses(v.as_deref().unwrap_or("")));
-        return match refuses {
-            Ok(false) => {
+        return match no_install_verdict(knob_layered(NO_INSTALL_KNOB), || key_read(Path::new("."))) {
+            Ok((false, _)) => {
                 eprintln!("{}: no registry at {} in this worktree — no gate ran (the hooks serve every worktree of this clone)", hook, list);
                 0
             }
-            Ok(true) => {
+            Ok((true, carrier)) => {
                 eprintln!(
                     "{}: no registry at {} in this worktree, and {} is refuse — the commit is refused\n  help: install in this worktree, or bypass once with: git commit --no-verify",
-                    hook, list, NO_INSTALL_KNOB
+                    hook, list, carrier
                 );
                 exit::REFUSED
             }
-            Err(e) => {
-                eprintln!("{}: {} — the hook could not run; treating as failure (not clean)", hook, e);
-                exit::REFUSED
+            Err((code, e)) => {
+                eprintln!("{}: {}", hook, e);
+                code
             }
         };
     }
@@ -635,7 +679,7 @@ mod tests {
     // spec: gate-sdk/SPEC.md §git-hook — the binary's knob as `bin_knob` reads it, its computed default
     // where unset
     fn bin_from(env: Option<String>, dir: &str, named: Option<&str>, local: Option<&str>) -> Result<String, String> {
-        knob_from(BIN_KNOB, env, dir, named, local, true).map(|v| v.unwrap_or_else(gate_sdk::host_native_bin))
+        knob_from(BIN_KNOB, env, dir, named, local, true).map(|v| v.filter(|v| !v.is_empty()).unwrap_or_else(gate_sdk::host_native_bin))
     }
 
     // spec: gate-sdk/SPEC.md §git-hook — the no-install knob reads past a line naming the binary's,
@@ -667,6 +711,32 @@ mod tests {
         assert_eq!(no_install_refuses("refuse"), Ok(true));
         let e = no_install_refuses("refsue").expect_err("an unknown value");
         assert!(e.contains(NO_INSTALL_KNOB) && e.contains("pass|refuse") && e.contains("refsue"), "{}", e);
+    }
+
+    // spec: gate-sdk/SPEC.md §git-hook — an empty layer answers and an unset one falls through to the
+    // clone's key, whose value parses as the knob's with the key and its origin command named
+    #[test]
+    fn an_unset_knob_falls_through_to_the_clone_key_and_an_empty_one_does_not() {
+        let d = scratch("no-install-key");
+        let dir = d.display().to_string();
+        std::fs::write(d.join("gate-sdk-config.knobs"), format!("{} =\n", NO_INSTALL_KNOB)).expect("write");
+        let empty_layer = knob_from(NO_INSTALL_KNOB, None, &dir, None, None, true);
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(empty_layer, Ok(Some(String::new())));
+        let key = |v: &'static str| move || Ok(Some(v.to_string()));
+        assert_eq!(no_install_verdict(empty_layer, key("refuse")), Ok((false, NO_INSTALL_KNOB)));
+        assert_eq!(no_install_verdict(Ok(Some("pass".into())), key("refuse")), Ok((false, NO_INSTALL_KNOB)));
+        assert_eq!(no_install_verdict(Ok(None), key("refuse")), Ok((true, NO_INSTALL_KEY)));
+        assert_eq!(no_install_verdict(Ok(None), key("")), Ok((false, NO_INSTALL_KEY)));
+        assert_eq!(no_install_verdict(Ok(None), || Ok(None)), Ok((false, NO_INSTALL_KEY)));
+        let (code, e) = no_install_verdict(Ok(None), key("refsue")).expect_err("an unknown key value");
+        assert_eq!(code, exit::REFUSED);
+        assert!(e.contains(NO_INSTALL_KEY) && e.contains("refsue") && !e.contains(NO_INSTALL_KNOB), "{}", e);
+        assert!(e.contains(&format!("git config --show-origin --get {}", NO_INSTALL_KEY)), "{}", e);
+        let (code, _) = no_install_verdict(Ok(None), || Err("unreadable".into())).expect_err("an unreadable config");
+        assert_eq!(code, exit::TOOL);
+        let (code, _) = no_install_verdict(Err("bad knob file".into()), key("pass")).expect_err("a bad layer");
+        assert_eq!(code, exit::REFUSED);
     }
 
     // spec: gate-sdk/SPEC.md §git-hook — the launcher reads its knobs by name: a line naming any

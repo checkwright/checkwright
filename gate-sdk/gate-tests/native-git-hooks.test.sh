@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec: gate-sdk/SPEC.md §git-hook — the binary under a served hook's name is that hook's launcher: git starts it with no interpreter, a clean commit lands on the summary line, a red member refuses the commit by gate name, a registry with no commit-msg member leaves that hook silent, a binary that cannot be started refuses naming the path and both remedies, a knob naming a hook's own name is refused at 2, a knob-file line naming any other knob is skipped unread while one setting the launcher's own knob as no scalar is refused at 2, a registered member whose declaration resolves and cannot be read refuses either hook at 2, and beside the chain record a placed hook runs the prior hook of its name first, a failing one ending the hook with the gates unrun, while a forwarding hook runs the prior hook of its own name; a worktree whose registry is absent and untracked at HEAD commits with one note after its chained prior hook, and a staged deletion of a tracked registry is refused
+# spec: gate-sdk/SPEC.md §git-hook — the binary under a served hook's name is that hook's launcher: git starts it with no interpreter, a clean commit lands on the summary line, a red member refuses the commit by gate name, a registry with no commit-msg member leaves that hook silent, a binary that cannot be started refuses naming the path and both remedies, a knob naming a hook's own name is refused at 2, a knob-file line naming any other knob is skipped unread while one setting the launcher's own knob as no scalar is refused at 2, a registered member whose declaration resolves and cannot be read refuses either hook at 2, and beside the chain record a placed hook runs the prior hook of its name first, a failing one ending the hook with the gates unrun, while a forwarding hook runs the prior hook of its own name; a worktree whose registry is absent and untracked at HEAD commits with one note after its chained prior hook, the clone's gate-sdk.hooksNoInstall key answering where no knob layer is set, and a staged deletion of a tracked registry is refused
 # spec: gate-sdk/SPEC.md §install-hooks — the arm places both hooks untracked in gate-hooks under the common git directory with an absolute core.hooksPath, so a linked worktree runs them, and its receipt states that reach; a re-run replaces both; an absent binary refuses at 3 and places nothing; a failed core.hooksPath write refuses at 3 ahead of the receipt; a failed blame.ignoreRevsFile write is reported with the status unmoved; a hook left behind by a replaced binary starts the binary now installed; --refresh re-places both hooks of an opted-in clone from a replaced binary with no config write, and places nothing off the work-tree top or in a clone not opted in; a clone already running hooks is chained, its live prior hooks named on stdout; under GATE_SDK_HOOKS_FOREIGN_PATH=refuse a foreign core.hooksPath is refused at 2 with nothing placed, and the help's route, its own pre-commit calling --git-hook, runs the gates
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
@@ -325,6 +325,29 @@ if [[ -z "$sfx" ]]; then
     out="$(GATE_SDK_HOOKS_NO_INSTALL=refsue gw commit -m 'docs: an unknown value' 2>&1)"; rc=$?
     [[ "$rc" -ne 0 ]] || note noreg-value-status "a commit landed under an unknown no-install value: $out"
     grep -qF "GATE_SDK_HOOKS_NO_INSTALL must be pass|refuse (got 'refsue')" <<<"$out" || note noreg-value-text "the refusal does not name the knob: $out"
+
+    # 19b. the clone's gate-sdk.hooksNoInstall key, set in the main checkout, refuses the linked worktree where no knob layer is set; a layer's pass or empty value answers first, and an unknown key value refuses naming the key and its origin command
+    gc config gate-sdk.hooksNoInstall refuse
+    head_before="$(gw rev-parse HEAD)"
+    out="$(gw commit -m 'docs: refused by the clone key' 2>&1)"; rc=$?
+    [[ "$rc" -ne 0 ]] || note key-refuse-status "a commit landed under the clone key refuse: $out"
+    grep -qF 'pre-commit: no registry at scripts/gates.list in this worktree, and gate-sdk.hooksNoInstall is refuse — the commit is refused' <<<"$out" || note key-refuse-line "the refusal line does not name the key: $out"
+    [[ "$(gw rev-parse HEAD)" == "$head_before" ]] || note key-refuse-landed "a commit landed under the clone key refuse"
+    for layer in pass ''; do
+        printf 'a note under %s\n' "${layer:-empty}" >"$wt2/k-${layer:-empty}.txt"
+        gw add "k-${layer:-empty}.txt"
+        out="$(GATE_SDK_HOOKS_NO_INSTALL="$layer" gw commit -m 'docs: the knob over the clone key' 2>&1)"; rc=$?
+        [[ "$rc" -eq 0 ]] || note "key-layer-${layer:-empty}-status" "the knob valued '${layer}' did not override the clone key ($rc): $out"
+        grep -qF 'no gate ran (the hooks serve every worktree of this clone)' <<<"$out" || note "key-layer-${layer:-empty}-note" "the knob valued '${layer}' did not print the no-install note: $out"
+    done
+    gc config gate-sdk.hooksNoInstall refsue
+    printf 'a mistyped key note\n' >"$wt2/k-typo.txt"
+    gw add k-typo.txt
+    out="$(gw commit -m 'docs: an unknown key value' 2>&1)"; rc=$?
+    [[ "$rc" -ne 0 ]] || note key-value-status "a commit landed under an unknown key value: $out"
+    grep -qF "gate-sdk.hooksNoInstall must be pass|refuse (got 'refsue')" <<<"$out" || note key-value-text "the refusal does not name the key: $out"
+    grep -qF 'git config --show-origin --get gate-sdk.hooksNoInstall' <<<"$out" || note key-value-origin "the refusal does not name the origin command: $out"
+    gc config gate-sdk.hooksNoInstall refuse
     gc worktree remove --force "$wt2"
     printf 'an installed note\n' >"$chained/e.txt"
     gc add e.txt
@@ -332,8 +355,10 @@ if [[ -z "$sfx" ]]; then
     [[ "$rc" -ne 0 ]] || note installed-value-status "a commit landed in the installed checkout under an unknown no-install value: $out"
     grep -qF "GATE_SDK_HOOKS_NO_INSTALL must be pass|refuse (got 'refsue')" <<<"$out" || note installed-value-text "the arm's refusal does not name the knob: $out"
     grep -qF 'gate(s) passed.' <<<"$out" && note installed-value-gates "the gates ran under an unknown no-install value: $out"
-    gc reset -q -- e.txt
-    rm -f "$chained/e.txt"
+    out="$(gc commit -m 'docs: the clone key in an installed checkout' 2>&1)"; rc=$?
+    [[ "$rc" -eq 0 ]] || note key-installed-status "the clone key refuse refused an installed checkout ($rc): $out"
+    grep -qF 'gate(s) passed.' <<<"$out" || note key-installed-gates "the gates did not run in an installed checkout under the clone key: $out"
+    gc config --unset gate-sdk.hooksNoInstall
 
     # 20. under refuse a foreign core.hooksPath is refused with nothing placed, and its help's route — the managing directory's own pre-commit calling --git-hook — runs the gates with the key left pointing at it
     routed="$SANDBOX/routed"
@@ -362,5 +387,5 @@ if [[ -z "$sfx" ]]; then
 fi
 
 [[ "$fails" -eq 0 ]] || { echo "native-git-hooks.test: $fails assertion(s) failed"; exit 1; }
-echo "native-git-hooks.test: clean (--install-hooks places both hooks untracked under the common git directory, absolute in core.hooksPath, refusing with nothing placed when the binary is absent; git starts the placed binary as each hook with no interpreter: a clean commit lands on the summary line, a red member refuses by gate name from the main checkout and from a linked worktree, the commit-msg hook is silent until a member registers at its tier and reaches one with no re-install; a hook outliving a replaced binary starts the installed one, an unstartable binary refuses naming the path and both remedies, a knob naming a hook is refused at 2, a re-run replaces both, a knob-file line naming a knob the launcher does not know is left to the installed build, --refresh re-places an opted-in clone's hooks and nothing else, a failed core.hooksPath write refuses at 3 with no receipt, a failed blame.ignoreRevsFile write is reported at exit 0, an unreadable resolved member refuses either hook at 3, and a clone already running hooks keeps them, a prior pre-commit ahead of the gates and a prior post-commit through its forwarding hook, a failing prior hook refusing the commit with the gates unrun; a linked worktree whose HEAD tracks no registry commits with one note after its prior hook under pass and is refused past it under refuse, an unknown value refusing there and in the installed checkout, and a staged deletion of a tracked registry is refused; under refuse a foreign core.hooksPath is refused with nothing placed while a managed pre-commit calling --git-hook runs the gates)"
+echo "native-git-hooks.test: clean (--install-hooks places both hooks untracked under the common git directory, absolute in core.hooksPath, refusing with nothing placed when the binary is absent; git starts the placed binary as each hook with no interpreter: a clean commit lands on the summary line, a red member refuses by gate name from the main checkout and from a linked worktree, the commit-msg hook is silent until a member registers at its tier and reaches one with no re-install; a hook outliving a replaced binary starts the installed one, an unstartable binary refuses naming the path and both remedies, a knob naming a hook is refused at 2, a re-run replaces both, a knob-file line naming a knob the launcher does not know is left to the installed build, --refresh re-places an opted-in clone's hooks and nothing else, a failed core.hooksPath write refuses at 3 with no receipt, a failed blame.ignoreRevsFile write is reported at exit 0, an unreadable resolved member refuses either hook at 3, and a clone already running hooks keeps them, a prior pre-commit ahead of the gates and a prior post-commit through its forwarding hook, a failing prior hook refusing the commit with the gates unrun; a linked worktree whose HEAD tracks no registry commits with one note after its prior hook under pass and is refused past it under refuse, an unknown value refusing there and in the installed checkout, the clone's gate-sdk.hooksNoInstall key refusing such a worktree where no knob layer is set, a pass or empty knob answering first and an unknown key value refused naming its origin command, the key leaving an installed checkout gated, and a staged deletion of a tracked registry is refused; under refuse a foreign core.hooksPath is refused with nothing placed while a managed pre-commit calling --git-hook runs the gates)"
 exit 0
