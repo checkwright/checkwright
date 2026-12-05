@@ -52,7 +52,7 @@ The *argv* bullet's "A block of an unselected clause is left where it stands" be
 | `.claude/agents/edit-sweep.md` | `wait-in-turn,producer-record,durable-findings,resume-journal,child-return` |
 | `CLAUDE.md` | `protocol-pointer` |
 
-The trims' reasons are the placement rule §install-delegation owns, so the lines carry one `# spec:` binding to it and no per-line reason. A `--install-delegation` run then removes the twenty trim blocks. `.workflow/always-loaded-baseline.txt` is regenerated if the always-loaded meter reds on the shrink (context-kit/SPEC.md §The always-loaded meter).
+The trims' reasons are the placement rule §install-delegation owns, so the lines carry one `# spec:` binding to it and no per-line reason. The comment above the targets, which says each definition trims what its role owes otherwise and that `CLAUDE.md` trims every passage clause, is rewritten to say each target names the clauses it takes. A `--install-delegation` run then removes the twenty trim blocks. `.workflow/always-loaded-baseline.txt` is regenerated if the always-loaded meter reds on the shrink (context-kit/SPEC.md §The always-loaded meter).
 
 ### (4) The cases {mechanical}
 
@@ -86,7 +86,7 @@ Roster probe: `git grep -n -e 'clause-trim' -e 'CLAUSE_TARGETS' -e 'made by trim
 - `scripts/delegation-config.knobs`, `CLAUDE.md`, `.claude/agents/stage-session.md`, `.claude/agents/consult-session.md`, `.claude/agents/hotfix-session.md`, `.claude/agents/audit-sweep.md`, `.claude/agents/edit-sweep.md` and `.workflow/always-loaded-baseline.txt` (delta 3).
 - `delegation-kit/gate-tests/check-delegation-clauses/` and `delegation-kit/smoke/install.sh` (delta 4).
 - `.workflow/release-declarations.md`: `DELEGATION_KIT_TARGET_CLAUSES` under *Knob changes*, `check-delegation-clauses` under *New and tightened gates* as reddening an outside-selection block where the knob is set, and `--install-delegation` under *Behavior changes* (deltas 1 and 2).
-- `docs/gate-sdk/SPEC.md` and `docs/delegation-kit/SPEC.md`, the generated mirrors (all deltas).
+- `docs/gate-sdk/SPEC.md`, `docs/delegation-kit/SPEC.md` and `docs/delegation-kit/README.md`, the generated mirrors (all deltas).
 
 ## Retired spellings
 

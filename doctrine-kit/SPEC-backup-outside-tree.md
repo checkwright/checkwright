@@ -11,7 +11,7 @@ Pairs `doctrine-backup-outside-tree`. An agent's backup copy of a file under edi
 
 ### (1) Rule 21 gains the backup corollary {design-bearing} {user-facing: the entry's direction, settled as rule 21's corollary}
 
-**Not yet applied.** In doctrine-kit/DOCTRINE.md rule 21, after the sentence ending "silently drops everything the write did not carry.", insert:
+**Not yet applied.** In doctrine-kit/DOCTRINE.md rule 21, after the sentence ending "not damaged content." and before *Under agent work:*, insert:
 
 > The corollary is an edit's footprint: a backup copy of a file under edit is never left inside a working tree a scanner reads. The copy carries the original's content without its exemptions, which a scan grants by path. It goes outside the tree, or version control is the backup.
 

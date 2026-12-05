@@ -34,8 +34,8 @@ The *Honest limits* paragraph gains: "Two `--re` filings racing on one open ques
 
 **Not yet applied.**
 
-- `native/src/emit/peer_channel.rs`' tests: `--re` on a received request and on a `filed` one refuse; on an asked request with one `asked` line and one follow-up already filed refuses; on a request asked twice with one follow-up is admitted; the refusal prints nothing to stdout. The existing `the_re_column_and_the_asked_notice` case keeps its reading, its follow-ups now filed through an open question each.
-- `lifecycle-kit/gate-tests/peer-channel.test.sh` gains a leg on the binary: a second `--re` to a once-asked request is exit 2 with an empty stdout, and after a second `asked` move it files.
+- `native/src/emit/peer_channel.rs`' tests: `--re` on a received request and on a `filed` one refuse; on an asked request with one `asked` line and one follow-up already filed refuses; on a request asked twice with one follow-up is admitted; the refusal prints nothing to stdout. The existing `the_re_column_and_the_asked_notice` case keeps its reading, its follow-ups now filed through an open question each, and `a_follow_up_names_its_own_peers_request` files its follow-up to a request asked first, since a received request now refuses `--re`.
+- `lifecycle-kit/gate-tests/peer-channel.test.sh` gains a leg on the binary: a second `--re` to a once-asked request is exit 2 with an empty stdout, and after a second `asked` move it files. The test's header comment, which lists the cases it pins, gains the open-question refusal.
 
 ## Producers and consumers
 

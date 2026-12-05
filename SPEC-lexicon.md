@@ -84,6 +84,7 @@ The *Two skips* bullet list gains "a lexicon either lexicon knob names". The `# 
 
 - `kit`, `gate`, `knob`, `overlay`, `stage`, `verdict` and `scope`, the adopter's shared words;
 - `lane`: a family of cases one runner drives against one subject beside its run's other lanes (guard-kit/SPEC.md §Testing), the one sense delta 6 leaves;
+- `horizon`: a roadmap tag's first label, `[roadmap: <horizon>/<track>]`, its values `QUEUE_KIT_HORIZONS`, the term delta 6's queue-sense renames name beside `track` (queue-kit/SPEC.md §The tag algebra);
 - `track`: a roadmap tag's second label, `[roadmap: <horizon>/<track>]`, its values `QUEUE_KIT_TRACKS` (queue-kit/SPEC.md §The tag algebra);
 - `port`: moving a gate onto the binary substrate (gate-sdk/SPEC.md §Porting a gate to the binary substrate), retiring `port track` and `port-track`.
 
@@ -117,6 +118,7 @@ No rename reaches a gate's output, a knob, a tag or an arm, so no rename is a de
 
 - *The mechanisms* gains a bullet after *Banned-synonym enforcement*: "**One meaning per term per context.** A lexicon lists each term with its context, its one meaning and the names it retired; the tree scan refuses a retired name and a term two lexicons define differently in one context, and `--emit term-overlap` names the words you share with the tools you use. Owned by [`gate-sdk/SPEC.md §The lexicon`](gate-sdk/SPEC.md#the-lexicon)."
 - *An example*'s pattern file becomes a lexicon row, `cargo TAB shipping TAB <meaning> TAB parcel TAB shipment`, shown with its tabs named, and the knob line becomes `GATE_SDK_LEXICONS = cargo.lexicon.list`. The word-boundary paragraph becomes one sentence: a retired name matches as a whole word, case folded, so no pattern is written by hand; `GATE_SDK_TREE_TERMS_PATTERN_FILES` stays for a shape no word list expresses.
+- The sentences that restate the pattern file follow it: *Vocabulary as consumer config*'s "Every banned-word list here takes the same shape" names the lexicon beside the pattern file; the registration paragraph's "in place of the commit-message leak patterns" goes, since a lexicon is read beside whatever pattern source is in force and displaces none; and the closing paragraph's "the pattern file is the consumer's" becomes "the lexicon is the consumer's".
 
 ### (8) The cases {mechanical}
 
@@ -159,13 +161,15 @@ Roster probe: `git grep -n -i -e 'lane name' -e 'lane vocabulary' -e 'generic la
 - `lifecycle-kit/SPEC.md` §Deviation transitions, §The committed gap inbox, §The ruling-staleness probe and §templates/lead.md (delta 6).
 - `native/src/emit/roadmap.rs` (delta 6).
 - `native/src/gates/mod.rs` (delta 6).
-- `docs/ddd.md` (delta 7).
+- `docs/ddd.md` (delta 7) and `docs/llms-full.txt`, the generated agent index that carries its text (`check-llms-fresh`).
+- `installer/SPEC.md` §doctor, the sentence spelling `check-tree-terms`' content-form `disarmed` line, whose knob list gains `GATE_SDK_LEXICONS` with the descriptor's `# armed-by:` (delta 3).
 - `gate-sdk/gate-tests/check-tree-terms.test.sh`, `gate-sdk/gate-tests/commit-msg-range.test.sh` and `gate-sdk/smoke/install.sh` (delta 8).
 - `.workflow/release-declarations.md`: the two knobs under *Knob changes*, `check-tree-terms` under *New and tightened gates* as reading the lexicons where a knob names one, and `--emit term-overlap` and the kits' lexicon under *Behavior changes* (deltas 2, 3, 4 and 5).
 - `docs/gate-sdk/SPEC.md`, the generated mirror (all deltas).
 - `docs/queue-kit/SPEC.md`, the generated mirror (delta 6).
 - `docs/guard-kit/SPEC.md`, the generated mirror (delta 6).
 - `docs/lifecycle-kit/SPEC.md`, the generated mirror (delta 6).
+- `docs/installer/SPEC.md`, the generated mirror (delta 3).
 
 ## Retired spellings
 
