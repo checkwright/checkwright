@@ -8,3 +8,4 @@ lexicon-hardening-pass scope a1efb5bc 2026-12-05 f15abbc69
 lexicon-hardening-pass spec ada94245 2026-12-05 385f13ac4
 lexicon-hardening-pass align a1710f78 2026-12-05 623877691
 lexicon-hardening-pass build ab258ec2 2026-12-05 b72446c84
+lexicon-hardening-pass build a48573f0 2026-12-05 599dea3e9
