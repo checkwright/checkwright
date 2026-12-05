@@ -20,16 +20,6 @@
 
 ## New Features
 
-### clause-target-alias-refusal
-
-[spec: gate-sdk/SPEC-clause-target-alias.md]
-
-Two clause targets spelling one file differently, such as `AGENTS.md` and `./AGENTS.md`, each with its own `DELEGATION_KIT_TARGET_CLAUSES` selection, each plan a rewrite of that file in `native/src/adopt.rs`; the later plan wins, the arm succeeds, and `check-delegation-clauses` then reds under the other alias's selection. gate-sdk/SPEC.md §The adopt-arm contract states no physical-uniqueness requirement. The per-target selection is unreleased, so the contract can still take one without a declared change.
-
-**Deliverable:** feature, design-pending: refuse two targets resolving to one file, naming both spellings, or state the requirement in that section; the native change and its case.
-
-**Cost while deferred:** an adopter aliasing one file under two spellings gets a green install and a red gate. About a tenth of a build session with a spec delta, inferred. Filed 2026-12-05 by lexicon-hardening-pass' scope from a gap bullet of the same date, ubiquitous-language-pass' close second-vendor review, verified by read. Owner lookup: `alias`, `one file` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The adopt-arm contract.
-
 ### peer-retry-precedence
 
 [spec: lifecycle-kit/SPEC-peer-retry-precedence.md]
@@ -1088,4 +1078,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 
 - lexicon-adopter-follow-ups
 - tree-terms-review-residue
+- clause-target-alias-refusal
 

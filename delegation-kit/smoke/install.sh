@@ -163,6 +163,19 @@ held="$(grep -x '<!-- delegation-kit:[a-z-]*:begin -->' "$ad/agents/worker.md" |
 [[ "$held" == '<!-- delegation-kit:wait-in-turn:begin --> <!-- delegation-kit:child-return:begin --> ' ]] ||
     fail "the selected target holds other than its two blocks: $held"
 parity >/dev/null || fail "the parity gate reds on a selected install"
+# spec: gate-sdk/SPEC.md §The adopt-arm contract — one file spelled twice with different selections refuses the arm and the gate at exit 2 and writes nothing
+cp "$ad/delegation.knobs" "$ad/selected.knobs"
+{
+    printf 'DELEGATION_KIT_CLAUSE_TARGETS[] = ./.tmp/adopt-smoke/agents/worker.md\n'
+    printf 'DELEGATION_KIT_TARGET_CLAUSES[./.tmp/adopt-smoke/agents/worker.md] = child-return\n'
+} >> "$ad/delegation.knobs"
+snap alias
+adopt --install-delegation >/dev/null 2>&1 && rc=0 || rc=$?
+[[ "$rc" -eq 2 ]] || fail "one file spelled twice with different selections: want exit 2 from the arm, got $rc"
+same alias || fail "a refused alias wrote a target"
+parity >/dev/null 2>&1 && rc=0 || rc=$?
+[[ "$rc" -eq 2 ]] || fail "one file spelled twice with different selections: want exit 2 from the gate, got $rc"
+cp "$ad/selected.knobs" "$ad/delegation.knobs"
 # spec: gate-sdk/SPEC.md §The adopt-arm contract — --remove restores the pre-install bytes, and a second one is a quiet no-op
 adopt --install-delegation --remove >/dev/null || fail "the removal failed"
 same pre || fail "the removal did not restore the pre-install bytes"

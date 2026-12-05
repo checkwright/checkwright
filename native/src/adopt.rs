@@ -238,6 +238,33 @@ pub fn selection(
     Ok(out)
 }
 
+// spec: gate-sdk/SPEC.md §The adopt-arm contract — two existing targets resolving to one file take
+// one selection, compared as sets, else exit 2 naming the knob and both spellings
+pub fn aliases(knob: &str, targets_knob: &str, targets: &[String], sel: &Selection, roster: &[Clause]) -> Result<(), Fault> {
+    let set = |t: &str| -> Vec<&str> {
+        let mut names: Vec<&str> = roster.iter().map(|c| c.name.as_str()).filter(|n| takes(sel, t, n)).collect();
+        names.sort_unstable();
+        names
+    };
+    let mut seen: Vec<(PathBuf, &str)> = Vec::new();
+    for t in targets {
+        let Some(file) = crate::walk::canonical_path(t) else {
+            continue;
+        };
+        if let Some((_, first)) = seen.iter().find(|(f, _)| *f == file) {
+            if set(first) != set(t) {
+                return Err(Fault::refused(format!(
+                    "{} and {} name one file with different selections in {} — spell the file once in {}, or give both spellings one selection",
+                    first, t, knob, targets_knob
+                )));
+            }
+            continue;
+        }
+        seen.push((file, t));
+    }
+    Ok(())
+}
+
 // spec: gate-sdk/SPEC.md §The adopt-arm contract — whether a target's selection holds a clause
 fn takes(sel: &Selection, target: &str, clause: &str) -> bool {
     sel.iter().find(|(t, _)| t == target).map_or(true, |(_, names)| names.iter().any(|n| n == clause))
@@ -464,13 +491,15 @@ pub struct Member {
 
 impl Member {
     // spec: gate-sdk/SPEC.md §The adopt-arm contract — the member's selection knob, validated
-    // against the targets and the roster; a member declaring none selects nothing
+    // against the targets, the roster and the targets' aliases; a member declaring none selects nothing
     pub fn selection(&self, targets: &[String], clauses: &[Clause]) -> Result<Selection, Fault> {
         let Some(knob) = self.selection else {
             return Ok(Vec::new());
         };
         let pairs = crate::walk::knob_map(knob).map_err(Fault::refused)?;
-        selection(knob, &pairs, self.targets, targets, clauses)
+        let sel = selection(knob, &pairs, self.targets, targets, clauses)?;
+        aliases(knob, self.targets, targets, &sel, clauses)?;
+        Ok(sel)
     }
 
     // spec: gate-sdk/SPEC.md §The adopt-arm contract — `--install-<kit> [--clauses <name>[,<name>…]]
@@ -707,6 +736,34 @@ y
             })
             .collect();
         (dir, targets)
+    }
+
+    // spec: gate-sdk/SPEC.md §The adopt-arm contract — two spellings of one file with differing
+    // selections refuse naming both and the knob; one selection, compared as a set, is admitted
+    #[test]
+    fn two_spellings_of_one_file_refuse_only_where_their_selections_differ() {
+        let (dir, files) = scratch("alias", &[("t.md", "text\n")]);
+        let dotted = dir.join(".").join("t.md").to_string_lossy().into_owned();
+        let targets = vec![files[0].clone(), dotted.clone(), dir.join("absent.md").to_string_lossy().into_owned()];
+        let check = |p: &[(&str, &str)]| {
+            let sel = selection("K_SEL", &pairs(p), "K_TARGETS", &targets, &abc()).expect("valid keys");
+            aliases("K_SEL", "K_TARGETS", &targets, &sel, &abc())
+        };
+        let e = check(&[(files[0].as_str(), "a"), (dotted.as_str(), "b")]).expect_err("refused");
+        assert_eq!(e.status(), 2, "{}", e);
+        for want in [files[0].as_str(), dotted.as_str(), "K_SEL", "K_TARGETS"] {
+            assert!(e.to_string().contains(want), "{} lacks {}", e, want);
+        }
+        assert!(check(&[(files[0].as_str(), "a")]).is_err(), "a key beside no key differs");
+        for p in [
+            vec![(files[0].as_str(), "a,b"), (dotted.as_str(), "a,b")],
+            vec![],
+            vec![(files[0].as_str(), "a,b"), (dotted.as_str(), "b,a")],
+            vec![(files[0].as_str(), "a,b,c")],
+        ] {
+            check(&p).unwrap_or_else(|e| panic!("{:?} refused: {}", p, e));
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     fn block(name: &str, content: &str) -> String {
