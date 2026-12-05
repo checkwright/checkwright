@@ -1,20 +1,8 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: lexicon-hardening-pass
+## Iteration: —
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
-
-  **Set record**
-
-  **The unit set (2026-12-05, scope, lead decision, not a ruling):** option A, 8 entries in six ranks, hardening every surface v0.69.0 would ship unreleased before the tag: (1) `lexicon-adopter-follow-ups`, adopter-blocking for the tag, carrying two joined review bullets; (2) `tree-terms-review-residue`; (3) `clause-target-alias-refusal`; (4) `peer-retry-precedence`; (5) the delegation-kit surface, `liveness-smoke-time-margin` first, then `pwsh-liveness-reader-bound` (reshaped by it) and `waiting-paragraph-clause`; (6) `kfric-clause-log-grammar`, so v0.69.0 is not the first release shipping the clause that restates the log grammar. `brevity-kit-block-exemption` declined, a rare layout; it stays Deferred. Four debts are promoted here; spec authors and promotes the four features. Drain 5 pool entries plus 7 carried bullets against inflow 5.4.
-
-  **The seam (2026-12-05, scope):** the retired-name word boundary, the `TERM-RETIRED`-scoped exempt knob and the count arm are gate-sdk mechanism, the knob's default empty; every retired name and exempt glob is consumer config; the kits' own lexicon stays kit data (gate-sdk/SPEC.md §The provenance seam).
-
-  **Build cuts (2026-12-05, lead decision):** rank 1 must land, since it blocks the tag. Ranks 2 to 4 should land, since after the tag each is a declared break; if one is cut, close judges whether the release still goes. Ranks 5 and 6 may go back to Deferred at build's own judgment, the cut recorded on the entry.
-
-  **Release intent (2026-12-05, lead decision):** this iteration's close cuts v0.69.0 unless something blocks it.
-
-  **Push need (2026-12-05, scope, lead decision, inside the budget):** 1 against 2: the closing push; the v0.69.0 tag push is the release cut's. No unit's completion reads a remote run.
 
 ---
 
