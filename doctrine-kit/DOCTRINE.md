@@ -255,6 +255,6 @@ Where a rule below is *Enforced by* convention, no checkwright gate reads it yet
 
     *Under agent work:* an agent settles the reading on its first pass without saying so, and a rule against pausing reads as permission to keep going, so the costly reading runs to its end before its owner sees the choice. The converse is the same miss turned round: an agent that asks at a fork a rule already settled hands its owner a decision that was made, and the ask costs a turn and decides nothing.
 
-    *Enforced by:* convention. Whether a session asked before its first unit, or asked what a rule settled, leaves nothing in the tree. *Adopt, then feed back* owns who holds a capability, and rule 33's growing-workaround corollary is the late detector of a wrong reading, where this rule is the early one.
+    *Enforced by:* convention. Whether a session asked before its first unit, or asked what a rule settled, leaves nothing in the tree. *Adopt, then feed back* owns who holds a capability, and *A third-party tool's behavior is a configuration question first*'s growing-workaround corollary is the late detector of a wrong reading, where this rule is the early one.
 
     *Stages:* scope, spec, build
