@@ -9,3 +9,4 @@
 
 ## Behavior changes
 - **required configured files** — a required configured file whose lookup fails other than as absent, behind an unsearchable directory or through a link loop, now exits 3, as input, and one named under a regular file now exits 2, as absent: `--emit term-overlap`'s operands, a named lexicon, a `GATE_SDK_TREE_TERMS_PATTERN_FILES` entry and each required file read through the binary's shared configured-file reader; a `--json` arm's error document names the new kind word. Nothing to do, since both classes fail closed (gate-sdk/SPEC.md §Output contract).
+- **`--help`** — the binary's help now prints its whole harness roster after the adopter usage, the same roster the binary run with no subcommand prints, and names `--list` for the gate subcommands and `--emit knob-roster` for every knob with its default. It still exits 0, so nothing is to be done (gate-sdk/SPEC.md §The non-gate arm).

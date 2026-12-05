@@ -16,16 +16,6 @@
 
 ## New Features
 
-### binary-help-coverage
-
-[spec: gate-sdk/SPEC-binary-help-coverage.md]
-
-The help-coverage limb of `ubiquitous-language-audit`'s adopter ask: every flag the gate binary accepts and every knob a kit SPEC rosters is named in the binary's help.
-
-**Deliverable:** feature, design-pending: a gate over the help output and the knob rosters, born native with its fixture pair, or a refusal recorded in gate-sdk/SPEC.md.
-
-**Cost while deferred:** a flag or knob absent from the help is found only by reading a SPEC or the source. Unsized, a spec stage first. Filed 2026-12-05 by ubiquitous-language-pass' scope, split from the parent's 2026-12-04 adopter ask (lead decision), the parent keeping the term-list work, which landed there. Owner lookup: `help coverage`, `--help` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md.
-
 ### hook-no-install-clone-carrier
 
 [spec: gate-sdk/SPEC-hook-clone-carrier.md]
@@ -1059,4 +1049,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - term-retired-id-reservation
 - read-configured-lookup-split
 - lexicon-linked-parent-read
+- binary-help-coverage
 

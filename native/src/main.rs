@@ -211,7 +211,7 @@ fn normalize(argv: Vec<String>) -> Vec<String> {
 }
 
 // spec: installer/SPEC.md §The verbs — the roster is read off the verb table rather than restated.
-// The harness line sits beside it because one binary answers to both audiences: the adopter who
+// The harness roster sits beside it because one binary answers to both audiences: the adopter who
 // reached it through the bootstrap, and the battery dispatching a registry member through it.
 fn adopter_usage() -> String {
     let mut out = String::from("usage: checkwright <verb> [args...]          through the bootstrap\n");
@@ -222,9 +222,28 @@ fn adopter_usage() -> String {
     for (flag, _) in installer::VERBS {
         out.push_str(&format!("  {}\n", flag));
     }
-    out.push_str("\nRun with no arguments for the gate-harness usage.\n");
+    out.push_str("\ngate harness:\n");
+    out.push_str(&harness_roster());
     out.push_str("\nhttps://checkwright.dev\n");
     out
+}
+
+const HARNESS_USAGE: &str = "checkwright-gates --list | --reads <gate-name> | --needs <gate-name> | --source-stamp | --guard-json <mode> <arg>... | --install <op> [--<key> <value>]... | --run [--gates-dir <dir>] [--only <name>... | --for <path>...] | --hook <member> [--observe] [--binding <name>] [--knobs <absolute file>] | --emit-<arm> | <gate-name> [args...]";
+
+// spec: gate-sdk/SPEC.md §The non-gate arm — the one renderer `--help` and the no-subcommand
+// refusal both print, so the two rosters cannot part
+fn harness_roster() -> String {
+    let verbs = installer::VERBS.iter().map(|(f, _)| f.trim_start_matches('-')).collect::<Vec<_>>().join(", ");
+    let mut out = format!("  adopter verbs: {}\n", verbs);
+    out.push_str(&format!("  usage: {}\n", HARNESS_USAGE));
+    out.push_str(&format!("  arms: {}\n", emit::arms().join(", ")));
+    out.push_str("  gate subcommands: --list\n");
+    out.push_str("  knobs, each with its default: --emit knob-roster\n");
+    out
+}
+
+fn no_subcommand_refusal() -> String {
+    format!("checkwright-gates: no subcommand given\n{}", harness_roster())
 }
 
 // spec: gate-sdk/SPEC.md §The crate's crosser — an argument with no UTF-8 spelling, the start name
@@ -279,10 +298,7 @@ fn main() {
     let first = match argv.first() {
         Some(a) => a.as_str(),
         None => {
-            eprintln!("checkwright-gates: no subcommand given");
-            eprintln!("  adopter verbs: {}", installer::VERBS.iter().map(|(f, _)| f.trim_start_matches('-')).collect::<Vec<_>>().join(", "));
-            eprintln!("  usage: checkwright-gates --list | --reads <gate-name> | --needs <gate-name> | --source-stamp | --guard-json <mode> <arg>... | --install <op> [--<key> <value>]... | --run [--gates-dir <dir>] [--only <name>... | --for <path>...] | --hook <member> [--observe] [--binding <name>] [--knobs <absolute file>] | --emit-<arm> | <gate-name> [args...]");
-            eprintln!("  arms: {}", emit::arms().join(", "));
+            eprint!("{}", no_subcommand_refusal());
             exit(exit::USAGE);
         }
     };
@@ -446,6 +462,32 @@ mod tests {
         for (flag, _) in super::installer::VERBS {
             assert!(usage.lines().any(|l| l.trim() == *flag), "{} not listed: {}", flag, usage);
         }
+    }
+
+    // spec: gate-sdk/SPEC.md §The non-gate arm — the hand-written usage line spells every hardcoded
+    // flag, and `--help` carries the no-subcommand roster byte for byte
+    #[test]
+    fn the_help_carries_the_whole_roster_the_refusal_prints() {
+        let tokens: Vec<&str> = super::HARNESS_USAGE.split_whitespace().collect();
+        for flag in super::TOP_LEVEL_FLAGS {
+            if *flag == "-h" || *flag == "--help" || super::installer::VERBS.iter().any(|(v, _)| v == flag) {
+                continue;
+            }
+            assert!(tokens.contains(flag), "{} is a top-level flag the usage line does not spell", flag);
+        }
+        let usage = super::adopter_usage();
+        for arm in super::emit::arms() {
+            assert!(usage.contains(&format!(" {},", arm)) || usage.contains(&format!(" {}\n", arm)), "{} not in the help", arm);
+        }
+        for pointer in ["--list", "--emit knob-roster"] {
+            assert!(usage.lines().any(|l| l.ends_with(&format!(": {}", pointer))), "{} not pointed to: {}", pointer, usage);
+        }
+        let refusal = super::no_subcommand_refusal();
+        let (head, roster) = refusal.split_once('\n').expect("the refusal has a roster after its line");
+        assert_eq!(head, "checkwright-gates: no subcommand given");
+        let carried = usage.split_once("\ngate harness:\n").map(|(_, r)| r).expect("the help heads its roster");
+        assert!(carried.starts_with(roster), "the help's roster differs from the refusal's:\n{}\n---\n{}", carried, roster);
+        assert_eq!(&carried[roster.len()..], "\nhttps://checkwright.dev\n");
     }
 
     // spec: gate-sdk/SPEC.md §check-gate-binary-fresh — the executed cross-substrate
