@@ -18,6 +18,64 @@
 
 ## New Features
 
+### ubiquitous-language-audit
+
+[spec: SPEC-lexicon.md]
+
+An adopter asks for a ubiquitous-language audit of the gate runner: each SPEC term holding one meaning per bounded context, no synonyms for one concept, and every flag and knob named in its help. The words it shares with us where meanings may diverge: kit, gate, knob, overlay, lane. Its naming note joins here: "kit" names three things across its fleet, this repo's gate-bundle kits, its pinned job unit and its validation kits, so a qualified term or a glossary line in the public docs would disambiguate. The adopter will send the rows where its use of these terms differs, ours to rule on.
+
+**Deliverable:** feature, design-pending: the term-list format and `check-tree-terms`' reading of it (below), the kits' own term list, and a ruling on each divergence row with its renames. The help-coverage limb split out as [binary-help-coverage](#binary-help-coverage) (lead decision, 2026-12-05). Rename-surface counts: the survey record's 2026-12-05 block.
+
+**Trigger:** the adopter's divergence rows arriving. **Fired 2026-12-04 (lead-relayed);** the rows, ours to rule: (1) bare "lane" is overloaded, a test or comparison lane in gate-sdk/SPEC.md, delegation-kit/SPEC.md and guard-kit/SPEC.md against a queue lane in queue-kit/SPEC.md, asked as "test lane" for the test sense; (2) queue-kit's "tracks" and lifecycle-kit's hotfix "standing lane" read as one concept, asked as one word across both kits. Nothing is owed on "kit", which the adopter renames on its side, nor on "stage", "verdict" and "scope", which it qualifies; "knob" and "gate" agree. Its retired-terms ask landed as `tree-terms-vocabulary-knob` at adopter-install-repair-pass (`GATE_SDK_TREE_TERMS_PATTERN_FILES`, gate-sdk/SPEC.md §check-tree-terms). Kept deferred on the budget (lead decision); the lead weighs it for the next set.
+
+**The adopter's term-list proposal joins here (filed 2026-12-04, drained at adopter-install-repair-pass' close):** each tool publishes a machine-readable term list (term, one meaning, context, retired old names), derived from or freshness-gated against its owner, in a shared format this repo owns; the adopter keeps its list as convertible data and waits for that format. The lead advised against a TOML shape, every kit-owned consumer config being a `.knobs` or `.list` file. `check-tree-terms` would read the lists an adopter declares: (a) refuse a term two declared lists define with different meanings, a decidable cross-list collision; (b) an informational word-only overlap report, where an adopter glossary term (default) or a docs word (opt-in, noisy) matches a term in a declared tool list, naming the word and both definitions for the adopter to judge, since sense is semantic and outside a deterministic gate. The same file's retired names would generate the pattern file `GATE_SDK_TREE_TERMS_PATTERN_FILES` names, so no second hand list; the knob reads only the file, so a generated one serves.
+
+**Cost while deferred:** a shared term read two ways goes unnoticed until it misleads. Unsized, a spec stage first. Surfaced 2026-12-04 by an adopter ask the lead relayed to this scope after the stamp, with the adopter's kit naming note from adopter-edges-pass' inbox; its other naming note joined `prove-route-after-curl-install`, which landed at adopter-install-repair-pass. Owner lookup: `glossary`, `ubiquitous`, `synonym` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md.
+
+### adopt-arm-per-target-clauses
+
+[spec: SPEC-target-clauses.md]
+
+gate-sdk/SPEC.md §The adopt-arm contract selects clauses per run (`--clauses`), never per target: a full run appends every missing clause to every target, so a target taking part of a roster declines the rest by a trim block each. This repo's CLAUDE.md takes delegation-kit's `protocol-pointer` alone and carries six trims, eighteen always-loaded lines; each agent definition declining a dispatching-role clause carries more.
+
+**Deliverable:** design-pending, a contract change: a per-target clause list, on a targets-knob element or a companion knob, read by both the adopt arm and its parity gate (`check-delegation-clauses` first), with fixture cases and the trims it retires removed here.
+
+**Cost while deferred:** three always-loaded lines per trim in every session reading such a target, eighteen in this repo's CLAUDE.md today, and the same for any adopter naming its always-loaded file beside its agent definitions. About half a build session with a spec stage, inferred. Filed 2026-12-05 by adopter-protocol-pass' close.
+
+### doctrine-ask-at-cost-fork
+
+[spec: SPEC-ask-at-cost-fork.md]
+
+An adopter's candidate engineering-craft rule, "Ask at a cost fork": a request with two readings far apart in cost (port the existing code or rebuild it from its description; adopt or re-derive) is asked of its owner before the first unit of work, and a gap list growing after each batch re-opens the reading. Under agent work the reading is settled silently on the first pass and a no-pausing rule reads as permission; the adopter measured four days and ten commits rebuilding tested code against an explicit port rule. No rule covers it: #14 owns who holds a capability, and #33's growing-workaround corollary is the late detector where this is the early one.
+
+**Its converse half joins (2026-12-05 adopter reply, lead-relayed):** a fork a stated rule already settles is not asked; the session acts on the rule and reports it. The adopter broke this an hour after landing the first half, asking its operator to choose a port its own adopter-first rule already decided, and the operator asked why approval was needed. One rule, two halves: ask at a real fork, never at one a rule settles.
+
+**Deliverable:** the rule, both halves, in doctrine-kit/DOCTRINE.md's engineering-craft section with its *Under agent work* line, enforced by convention, and the doctrine registration regenerated.
+
+**Cost while deferred:** the adopter carries it as a local session rule and re-vendors doctrine-kit when it lands. About a tenth of a build session with a spec stage, inferred. Filed 2026-12-05 by adopter-protocol-pass' close.
+
+### doctrine-backup-outside-tree
+
+[spec: SPEC-backup-outside-tree.md]
+
+An adopter's candidate engineering-craft rule: a backup copy of a file under edit never stays inside a git working tree a scanner reads; it goes outside the tree, or version control is the backup. A peer's `.bak` of a script carried the script's credential patterns, the tree's deny scan exempted only the live script, and every hourly backup commit was refused for twelve hours.
+
+**No existing rule covers it, checked at this scope:** #21 governs an edit's scope (merge, never a rewrite), not where a copy is left; #1 and #4 govern a second source of a fact, not an on-disk artefact a scan reads; guard-kit's untrusted-read rule governs reading downloads. Kin to #21, so the spec stage weighs a corollary there against a rule of its own.
+
+**Deliverable:** the rule, or #21's corollary, with its *Under agent work* line, enforced by convention, and the doctrine registration regenerated.
+
+**Cost while deferred:** an agent's in-tree backup of a pattern-bearing file can wedge a scanning commit path until found by hand. About a tenth of a build session with a spec stage, inferred. Surfaced 2026-12-05 by an adopter's reply to the lead's poll, lead-relayed, filed at this scope. Owner lookup: `backup`, `.bak` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
+
+### tree-terms-untracked-scan
+
+[spec: SPEC-untracked-scan.md]
+
+`check-tree-terms` scans tracked files only, but an adopter's live retired-term hits sit outside git: harness agent definitions under the home directory, agent files kept out by an exclude, a non-git tools directory, a gitignored harness settings file. It asks for a scan over consumer-named untracked paths, citing context-kit's local-environment class as precedent.
+
+**Deliverable:** design-pending, a feature: a scan over consumer-named untracked paths, or a refusal recorded. The seam is the question: an untracked, possibly home-directory corpus is machine-specific and outside the tracked-tree verdict CI holds.
+
+**Cost while deferred:** those hits stay unscanned. Unsized, a spec stage first. Surfaced 2026-12-04 by an adopter ask in adopter-edges-pass' inbox, filed at the next scope. Owner lookup: `untracked`, `tree-terms` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
+
 ## Technical Debt
 
 ### peer-git-failure-exit-class
@@ -278,30 +336,6 @@ The packer holds the names it writes to the release-assets declaration read from
 
 **Cost while deferred:** every pack of such a consumer refuses until it edits a vendored kit file; no adopter is known to pack its own payload, inferred. About a third of a build session. Filed 2026-12-04 by adopter-edges-pass' close from an inbox bullet of its build; re-verified by reading §The packer's declaration read and `native/src/release_decl.rs`. Not fixed at the drain: it chooses between two contract shapes. Owner lookup: `declaring doc`, `release-assets` in this file and the disposed-findings record, none; owner installer/SPEC.md §The packer.
 
-### tree-terms-untracked-scan
-
-[cost: event/low] [surface: gate-sdk]
-
-`check-tree-terms` scans tracked files only, but an adopter's live retired-term hits sit outside git: harness agent definitions under the home directory, agent files kept out by an exclude, a non-git tools directory, a gitignored harness settings file. It asks for a scan over consumer-named untracked paths, citing context-kit's local-environment class as precedent.
-
-**Deliverable:** design-pending, a feature: a scan over consumer-named untracked paths, or a refusal recorded. The seam is the question: an untracked, possibly home-directory corpus is machine-specific and outside the tracked-tree verdict CI holds.
-
-**Cost while deferred:** those hits stay unscanned. Unsized, a spec stage first. Surfaced 2026-12-04 by an adopter ask in adopter-edges-pass' inbox, filed at the next scope. Owner lookup: `untracked`, `tree-terms` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
-
-### ubiquitous-language-audit
-
-[cost: event/low] [surface: gate-sdk]
-
-An adopter asks for a ubiquitous-language audit of the gate runner: each SPEC term holding one meaning per bounded context, no synonyms for one concept, and every flag and knob named in its help. The words it shares with us where meanings may diverge: kit, gate, knob, overlay, lane. Its naming note joins here: "kit" names three things across its fleet, this repo's gate-bundle kits, its pinned job unit and its validation kits, so a qualified term or a glossary line in the public docs would disambiguate. The adopter will send the rows where its use of these terms differs, ours to rule on.
-
-**Deliverable:** feature, design-pending: the term-list format and `check-tree-terms`' reading of it (below), the kits' own term list, and a ruling on each divergence row with its renames. The help-coverage limb split out as [binary-help-coverage](#binary-help-coverage) (lead decision, 2026-12-05). Rename-surface counts: the survey record's 2026-12-05 block.
-
-**Trigger:** the adopter's divergence rows arriving. **Fired 2026-12-04 (lead-relayed);** the rows, ours to rule: (1) bare "lane" is overloaded, a test or comparison lane in gate-sdk/SPEC.md, delegation-kit/SPEC.md and guard-kit/SPEC.md against a queue lane in queue-kit/SPEC.md, asked as "test lane" for the test sense; (2) queue-kit's "tracks" and lifecycle-kit's hotfix "standing lane" read as one concept, asked as one word across both kits. Nothing is owed on "kit", which the adopter renames on its side, nor on "stage", "verdict" and "scope", which it qualifies; "knob" and "gate" agree. Its retired-terms ask landed as `tree-terms-vocabulary-knob` at adopter-install-repair-pass (`GATE_SDK_TREE_TERMS_PATTERN_FILES`, gate-sdk/SPEC.md §check-tree-terms). Kept deferred on the budget (lead decision); the lead weighs it for the next set.
-
-**The adopter's term-list proposal joins here (filed 2026-12-04, drained at adopter-install-repair-pass' close):** each tool publishes a machine-readable term list (term, one meaning, context, retired old names), derived from or freshness-gated against its owner, in a shared format this repo owns; the adopter keeps its list as convertible data and waits for that format. The lead advised against a TOML shape, every kit-owned consumer config being a `.knobs` or `.list` file. `check-tree-terms` would read the lists an adopter declares: (a) refuse a term two declared lists define with different meanings, a decidable cross-list collision; (b) an informational word-only overlap report, where an adopter glossary term (default) or a docs word (opt-in, noisy) matches a term in a declared tool list, naming the word and both definitions for the adopter to judge, since sense is semantic and outside a deterministic gate. The same file's retired names would generate the pattern file `GATE_SDK_TREE_TERMS_PATTERN_FILES` names, so no second hand list; the knob reads only the file, so a generated one serves.
-
-**Cost while deferred:** a shared term read two ways goes unnoticed until it misleads. Unsized, a spec stage first. Surfaced 2026-12-04 by an adopter ask the lead relayed to this scope after the stamp, with the adopter's kit naming note from adopter-edges-pass' inbox; its other naming note joined `prove-route-after-curl-install`, which landed at adopter-install-repair-pass. Owner lookup: `glossary`, `ubiquitous`, `synonym` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md.
-
 ### binary-help-coverage
 
 [cost: event/low] [surface: gate-sdk]
@@ -321,16 +355,6 @@ On a release day the macOS arm64 hosted runners cancelled five jobs with no code
 **Deliverable:** design-pending: the advisory read tells a runner-acquisition cancel from a failure, and `publish`'s arm64 build leg retries one automatically, or a refusal of either recorded in RELEASING.md step 4.
 
 **Cost while deferred:** each release whose arm64 legs are not acquired costs a lead ruling over the advisory and manual leg re-runs. Surfaced 2026-12-04 by adopter-install-repair-pass' close, on the v0.68.0 release day, as a gap bullet, promoted at the next scope. Owner lookup: `capacity`, `not acquired`, `runner acquisition` in this file and the disposed-findings record, none; owner RELEASING.md step 4.
-
-### adopt-arm-per-target-clauses
-
-[cost: session/low] [surface: gate-sdk]
-
-gate-sdk/SPEC.md §The adopt-arm contract selects clauses per run (`--clauses`), never per target: a full run appends every missing clause to every target, so a target taking part of a roster declines the rest by a trim block each. This repo's CLAUDE.md takes delegation-kit's `protocol-pointer` alone and carries six trims, eighteen always-loaded lines; each agent definition declining a dispatching-role clause carries more.
-
-**Deliverable:** design-pending, a contract change: a per-target clause list, on a targets-knob element or a companion knob, read by both the adopt arm and its parity gate (`check-delegation-clauses` first), with fixture cases and the trims it retires removed here.
-
-**Cost while deferred:** three always-loaded lines per trim in every session reading such a target, eighteen in this repo's CLAUDE.md today, and the same for any adopter naming its always-loaded file beside its agent definitions. About half a build session with a spec stage, inferred. Filed 2026-12-05 by adopter-protocol-pass' close.
 
 ### waiting-paragraph-clause
 
@@ -361,30 +385,6 @@ The worked PowerShell reader in delegation-kit/templates/liveness-reader.md wait
 **Deliverable:** design-pending, one of two shapes: skip whole-line kit marker blocks, as `check-doctrine-registration` does, or honour an exempt marker on the begin marker's predecessor; the native change, its fixture pair and the sentence in that section.
 
 **Cost while deferred:** an adopter naming a capped always-loaded file as a clause target and placing a kit block in a governed section reds on a bullet it did not write; the same holds for any adopt-arm or derived block over the cap. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-05 by adopter-protocol-pass' close.
-
-### doctrine-ask-at-cost-fork
-
-[cost: event/low] [surface: doctrine-kit]
-
-An adopter's candidate engineering-craft rule, "Ask at a cost fork": a request with two readings far apart in cost (port the existing code or rebuild it from its description; adopt or re-derive) is asked of its owner before the first unit of work, and a gap list growing after each batch re-opens the reading. Under agent work the reading is settled silently on the first pass and a no-pausing rule reads as permission; the adopter measured four days and ten commits rebuilding tested code against an explicit port rule. No rule covers it: #14 owns who holds a capability, and #33's growing-workaround corollary is the late detector where this is the early one.
-
-**Its converse half joins (2026-12-05 adopter reply, lead-relayed):** a fork a stated rule already settles is not asked; the session acts on the rule and reports it. The adopter broke this an hour after landing the first half, asking its operator to choose a port its own adopter-first rule already decided, and the operator asked why approval was needed. One rule, two halves: ask at a real fork, never at one a rule settles.
-
-**Deliverable:** the rule, both halves, in doctrine-kit/DOCTRINE.md's engineering-craft section with its *Under agent work* line, enforced by convention, and the doctrine registration regenerated.
-
-**Cost while deferred:** the adopter carries it as a local session rule and re-vendors doctrine-kit when it lands. About a tenth of a build session with a spec stage, inferred. Filed 2026-12-05 by adopter-protocol-pass' close.
-
-### doctrine-backup-outside-tree
-
-[cost: event/low] [surface: doctrine-kit]
-
-An adopter's candidate engineering-craft rule: a backup copy of a file under edit never stays inside a git working tree a scanner reads; it goes outside the tree, or version control is the backup. A peer's `.bak` of a script carried the script's credential patterns, the tree's deny scan exempted only the live script, and every hourly backup commit was refused for twelve hours.
-
-**No existing rule covers it, checked at this scope:** #21 governs an edit's scope (merge, never a rewrite), not where a copy is left; #1 and #4 govern a second source of a fact, not an on-disk artefact a scan reads; guard-kit's untrusted-read rule governs reading downloads. Kin to #21, so the spec stage weighs a corollary there against a rule of its own.
-
-**Deliverable:** the rule, or #21's corollary, with its *Under agent work* line, enforced by convention, and the doctrine registration regenerated.
-
-**Cost while deferred:** an agent's in-tree backup of a pattern-bearing file can wedge a scanning commit path until found by hand. About a tenth of a build session with a spec stage, inferred. Surfaced 2026-12-05 by an adopter's reply to the lead's poll, lead-relayed, filed at this scope. Owner lookup: `backup`, `.bak` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
 
 ### liveness-red-allow-reading
 
