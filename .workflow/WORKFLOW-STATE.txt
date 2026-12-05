@@ -6,3 +6,4 @@
 
 lexicon-catalog-pass scope a8b7dd8d 2026-12-05 6e4d1b000
 lexicon-catalog-pass spec a3bb8144 2026-12-05 44f59ac45
+lexicon-catalog-pass align a6f0c766 2026-12-05 5b0a3224c
