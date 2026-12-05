@@ -48,6 +48,16 @@ The help-coverage limb of `ubiquitous-language-audit`'s adopter ask: every flag 
 
 **Cost while deferred:** an adopter wanting every worktree refused exports the knob in each committing shell or harness. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its build. Owner lookup: `HOOKS_NO_INSTALL`, `clone-wide` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §git-hook.
 
+### catalog-entry-version-refresh
+
+[spec: SPEC-catalog-entry-refresh.md]
+
+The Spec Kit community catalog lists the extension at v0.67.0, its `download_url`, `sha256` and changelog naming that asset, and the packed extension pins `CHECKWRIGHT_VERSION` to its own version, so a catalog install runs the v0.67.0 binary whatever has shipped since. No release step refreshes the entry.
+
+**Deliverable:** design-pending: which releases refresh the catalog entry and the step in RELEASING.md that does it; the refresh is an outward filing under the operator's account, the operator's act, as the submission was. **Timing (2026-12-05, lead decision, not a ruling):** the step lands this iteration; the lead files the refresh at the next cut under the operator's standing catalog go-ahead.
+
+**Cost while deferred:** a catalog adopter runs a binary missing every fix since v0.67.0, two releases today. Surfaced 2026-12-05 at scope by reading the catalog's merged entry, listed 2026-12-04. Owner lookup: `catalog`, `download_url` in this file and the disposed-findings record, [companion-toolkit-profile](#companion-toolkit-profile) alone, which owns the submission and not its upkeep; owner companion/SPEC.md.
+
 ## Technical Debt
 
 ### liveness-reader-deadline
@@ -329,16 +339,6 @@ On a release day the macOS arm64 hosted runners cancelled five jobs with no code
 **Deliverable:** a ruling sentence in §Output contract for the required split's failed lookup, which errors read as absent and which as input, then both helpers and `read_operand` matched on `std::fs::metadata` with a unit test behind an unsearchable directory, skipped where the account reads past permissions, and one under a regular file.
 
 **Cost while deferred:** a wrong exit class on an unreadable required configured file at every `read_configured` and `Fault::reading` site; no reader in or out of the tree is known to branch 2 against 3, the ground [exit-status-funnel-typing](#exit-status-funnel-typing) was iceboxed on. About a fifth of a build session, inferred. Filed 2026-12-05 by lexicon-hardening-pass' close from its build's inbox bullet; re-verified by reading `native/src/exit.rs`, both helpers branching on `is_file()`. Not fixed at the drain: the required arm's reading is a spec decision, and the change moves exit classes crate-wide after this iteration's validate. Owner lookup: `read_configured`, `unsearchable`, `metadata error` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Output contract.
-
-### catalog-entry-version-refresh
-
-[cost: event/low] [surface: companion]
-
-The Spec Kit community catalog lists the extension at v0.67.0, its `download_url`, `sha256` and changelog naming that asset, and the packed extension pins `CHECKWRIGHT_VERSION` to its own version, so a catalog install runs the v0.67.0 binary whatever has shipped since. No release step refreshes the entry.
-
-**Deliverable:** design-pending: which releases refresh the catalog entry and the step in RELEASING.md that does it; the refresh is an outward filing under the operator's account, the operator's act, as the submission was. **Timing (2026-12-05, lead decision, not a ruling):** the step lands this iteration; the lead files the refresh at the next cut under the operator's standing catalog go-ahead.
-
-**Cost while deferred:** a catalog adopter runs a binary missing every fix since v0.67.0, two releases today. Surfaced 2026-12-05 at scope by reading the catalog's merged entry, listed 2026-12-04. Owner lookup: `catalog`, `download_url` in this file and the disposed-findings record, [companion-toolkit-profile](#companion-toolkit-profile) alone, which owns the submission and not its upkeep; owner companion/SPEC.md.
 
 ## Icebox
 
