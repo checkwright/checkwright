@@ -174,6 +174,23 @@ fn index_entry(top: &str, path: &str) -> Result<Option<String>, Fault> {
     Ok(listed.into_iter().next())
 }
 
+// spec: gate-sdk/SPEC.md §The lexicon — each directory between the root and the named file is
+// tested, since the index lists a path a working-tree directory link has since redirected
+fn through_link(top: &str, path: &str) -> std::io::Result<bool> {
+    let Some(rel) = walk::rel_under(top, path) else {
+        return Ok(false);
+    };
+    let parts: Vec<&str> = rel.split(['/', '\\']).filter(|s| !s.is_empty()).collect();
+    let mut at = std::path::PathBuf::from(top);
+    for part in &parts[..parts.len().saturating_sub(1)] {
+        at.push(part);
+        if std::fs::symlink_metadata(&at)?.file_type().is_symlink() {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 // spec: gate-sdk/SPEC.md §The lexicon — a symbolic link's index mode
 const LINK_MODE: &str = "120000 ";
 
@@ -184,8 +201,8 @@ fn link_refused(knob: &str, named: &str) -> Fault {
     ))
 }
 
-// spec: gate-sdk/SPEC.md §The lexicon — missing, untracked or a link is exit 2, tracked and
-// unreadable exit 3; a link is refused before any read, so none is followed
+// spec: gate-sdk/SPEC.md §The lexicon — missing, untracked, a link or reached through one is exit
+// 2, tracked and unreadable exit 3; a link is refused before any read, so none is followed
 fn read_one(knob: &str, named: &str, top: &str) -> Result<Lexicon, Fault> {
     let path = walk::abs_against(top, named);
     match std::fs::symlink_metadata(&path) {
@@ -195,6 +212,15 @@ fn read_one(knob: &str, named: &str, top: &str) -> Result<Lexicon, Fault> {
         Err(e) => return Err(Fault::input(format!("{} names a lexicon that is not readable: {}: {}", knob, named, e))),
         Ok(m) if m.file_type().is_symlink() => return Err(link_refused(knob, named)),
         Ok(_) => {}
+    }
+    if through_link(top, &path)
+        .map_err(|e| Fault::input(format!("{} names a lexicon that is not readable: {}: {}", knob, named, e)))?
+    {
+        return Err(Fault::refused(format!(
+            "{} names a lexicon through a symbolic link: {}
+  help: name the file the link points to, tracked inside the tree",
+            knob, named
+        )));
     }
     let Some(entry) = index_entry(top, &path)? else {
         return Err(Fault::refused(format!(
@@ -407,6 +433,22 @@ mod tests {
         let refused = read_one(OWN_KNOB, "plain/lex.list", &top).unwrap_err();
         assert_eq!(refused.kind, crate::exit::Kind::Refused);
         assert!(refused.message.contains("a lexicon that is missing"), "{}", refused.message);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_lexicon_reached_through_a_linked_directory_is_refused_before_the_index() {
+        let dir = std::env::temp_dir().join(format!("lexicon-linked-parent-{}", std::process::id()));
+        let (top, away) = (dir.join("top"), dir.join("away"));
+        std::fs::create_dir_all(&top).expect("cannot make the scratch dir");
+        std::fs::create_dir_all(&away).expect("cannot make the scratch dir");
+        std::fs::write(away.join("lex.list"), "cargo\tshipping\tThe goods.\n").expect("cannot write the scratch file");
+        std::os::unix::fs::symlink(&away, top.join("vocab")).expect("cannot link the scratch dir");
+        let refused = read_one(OWN_KNOB, "vocab/lex.list", &top.display().to_string()).unwrap_err();
+        assert_eq!(refused.kind, crate::exit::Kind::Refused);
+        assert!(refused.message.contains("through a symbolic link: vocab/lex.list"), "{}", refused.message);
+        assert!(!through_link(&top.display().to_string(), &away.join("lex.list").display().to_string()).unwrap());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

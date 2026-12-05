@@ -78,14 +78,6 @@ the interop rung's submission half. The build half landed at companion-catalog-e
 
 **Cost while deferred:** the extension installs only from a Release URL a reader must already hold, so a Spec Kit user browsing the catalog, where adopters find enforcement extensions, does not find it. Surfaced 2026-08-02 at close.
 
-### lexicon-linked-parent-read
-
-`lexicon::read_one` tests only the named path's last component for a link. With `vocab/lex.list` still in the index and the working-tree `vocab` replaced by a directory link, the index lists the path and the read follows the link out of the tree, so gate-sdk/SPEC.md §The lexicon's "A lexicon named through a linked directory is in no index listing" is false for that dirty state.
-
-**Deliverable:** the read refuses a lexicon reached through a linked parent directory as it refuses a linked file, with a case for the dirty state.
-
-**Cost while deferred:** in that dirty state a lexicon gate reads rows from outside the tree, and an adopter building a lexicon gate reads the sentence as unconditional. About a tenth of a build session, inferred. Surfaced 2026-12-05 by lexicon-hardening-pass' close (second-vendor review, reproduced in a scratch repository) as a gap bullet; re-verified at the next scope by reading `native/src/lexicon.rs`' `read_one`. Owner lookup: `lexicon`, `linked directory` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The lexicon.
-
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -1066,4 +1058,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 
 - term-retired-id-reservation
 - read-configured-lookup-split
+- lexicon-linked-parent-read
 

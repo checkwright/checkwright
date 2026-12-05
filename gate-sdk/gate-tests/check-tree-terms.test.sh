@@ -356,8 +356,8 @@ else
     echo "  SKIP [overlap-unsearchable-operand]: this account reads past a directory's permissions, so no operand is unreachable; the arm declares the skip."
 fi
 
-# --- a lexicon tracked as a symbolic link is refused before any row is read; where
-# `ln -s` fails for want of a privilege the case skips and declares, as above.
+# --- a lexicon tracked as a symbolic link, or reached through a linked directory, is
+# refused before any row is read; where `ln -s` fails for want of a privilege the case skips and declares, as above.
 lexlink_arm=skipped
 if ln -s own.lexicon "$SANDBOX/lex/linked.lexicon" 2>/dev/null; then
     lexlink_arm=run
@@ -368,8 +368,19 @@ if ln -s own.lexicon "$SANDBOX/lex/linked.lexicon" 2>/dev/null; then
         echo "  FAIL [lexicon-link]: the link's rows were read -- $out"; fails=$((fails + 1))
     fi
     git -C "$SANDBOX/lex" rm -q --cached linked.lexicon && rm "$SANDBOX/lex/linked.lexicon"
+    # the dirty state: the index still lists vocab/lex.list, while the working-tree
+    # vocab is a directory link out of the tree.
+    mkdir "$SANDBOX/lex/vocab" && cp "$SANDBOX/lex/own.lexicon" "$SANDBOX/lex/vocab/lex.list"
+    git -C "$SANDBOX/lex" add vocab/lex.list
+    mv "$SANDBOX/lex/vocab" "$SANDBOX/lexaway" && ln -s "$SANDBOX/lexaway" "$SANDBOX/lex/vocab"
+    out="$(lexrun vocab/lex.list '')"
+    expect lexicon-linked-parent 2 'names a lexicon through a symbolic link: vocab/lex.list' "${out##*$'\n'}" "$out"
+    if grep -qF '[TERM-RETIRED]' <<<"$out"; then
+        echo "  FAIL [lexicon-linked-parent]: the rows behind the link were read -- $out"; fails=$((fails + 1))
+    fi
+    rm "$SANDBOX/lex/vocab" && git -C "$SANDBOX/lex" rm -q --cached vocab/lex.list && rm -r "$SANDBOX/lexaway"
 else
-    echo "  SKIP [lexicon-link]: ln -s failed — creating a symlink needs a privilege this account may not hold; the arm declares the skip."
+    echo "  SKIP [lexicon-link, lexicon-linked-parent]: ln -s failed — creating a symlink needs a privilege this account may not hold; the arm declares the skip."
 fi
 
 # --- multi-record order over the tracked bad/ case: path order, then line order,
@@ -404,10 +415,10 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-tree-terms.test.sh: $fails case(s) failed"
     exit 1
 fi
-arms="a non-repository cwd, the env-knob resolution path through a missing required pattern file, an empty pattern set leaving the tree unchecked, a banned shape inside a tracked binary yielding a path-only record, a tracked dangling symlink skipped rather than scanned, a malformed rule id, a pattern file and a deny-term list naming a reserved lexicon id, an attribute line before any rule and an unknown attribute key each refused without printing it, three path-prune values that cannot name a directory each refused naming the knob, a tree the prune empties reading not applicable, a deny-term list that is no regular file, the tree scan's own pattern knob (a retired word red under its id, the shared pair displaced and exempt, a missing file refused, the deny terms beside it, a positional list outranking it and the shared file then not exempt, and the clean line naming it only under it), the lexicons (an own retired name red and a tool's not, a name joined by _ clean, the lexicons self-exempt, a collision red at both lines with each class's own help line, two contexts, agreeing rows and two tools disagreeing clean, a malformed row, a missing, an untracked and a linked lexicon refused, an unreadable one an input error, the clean line naming them only while one is in force, an exempt path clean of retired names while a deny term still reds it, and a rooted exempt value refused), --emit term-retired (a row, the same rows below the root, none for an exempt path or with no own lexicon, a name holding a colon printed whole, and a missing lexicon, a deny-term list naming a reserved id (beside the gate refusing it), an argument and a non-repository cwd refused), --emit term-overlap's operand (a directory and one under a regular file refused, one behind an unsearchable directory an input error), and the bad pair's record order"
+arms="a non-repository cwd, the env-knob resolution path through a missing required pattern file, an empty pattern set leaving the tree unchecked, a banned shape inside a tracked binary yielding a path-only record, a tracked dangling symlink skipped rather than scanned, a malformed rule id, a pattern file and a deny-term list naming a reserved lexicon id, an attribute line before any rule and an unknown attribute key each refused without printing it, three path-prune values that cannot name a directory each refused naming the knob, a tree the prune empties reading not applicable, a deny-term list that is no regular file, the tree scan's own pattern knob (a retired word red under its id, the shared pair displaced and exempt, a missing file refused, the deny terms beside it, a positional list outranking it and the shared file then not exempt, and the clean line naming it only under it), the lexicons (an own retired name red and a tool's not, a name joined by _ clean, the lexicons self-exempt, a collision red at both lines with each class's own help line, two contexts, agreeing rows and two tools disagreeing clean, a malformed row, a missing, an untracked, a linked lexicon and one reached through a linked directory refused, an unreadable one an input error, the clean line naming them only while one is in force, an exempt path clean of retired names while a deny term still reds it, and a rooted exempt value refused), --emit term-retired (a row, the same rows below the root, none for an exempt path or with no own lexicon, a name holding a colon printed whole, and a missing lexicon, a deny-term list naming a reserved id (beside the gate refusing it), an argument and a non-repository cwd refused), --emit term-overlap's operand (a directory and one under a regular file refused, one behind an unsearchable directory an input error), and the bad pair's record order"
 skips=()
 [[ "$link_arm" == run ]] || skips+=("the dangling-symlink arm, this host refusing ln -s")
-[[ "$lexlink_arm" == run ]] || skips+=("the linked-lexicon arm, this host refusing ln -s")
+[[ "$lexlink_arm" == run ]] || skips+=("the linked-lexicon arms, this host refusing ln -s")
 [[ "$overlap_arm" == run ]] || skips+=("the unsearchable-operand arm, this account reading past a directory's permissions")
 [[ "$under_arm" == run ]] || skips+=("the operand-under-a-file arm, this host reporting no not-a-directory lookup failure")
 if [[ ${#skips[@]} -eq 0 ]]; then
