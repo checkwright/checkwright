@@ -36,7 +36,7 @@ the interop rung's submission half. The build half landed at companion-catalog-e
 
 **Deliverable:** the Spec Kit community-catalog submission, filed as the catalog's Extension Submission issue with its `download_url` naming the `checkwright-companion-<version>.zip` Release asset; the extension's README and the landing page then gain the catalog's install form.
 
-**Filed 2026-12-04** as github/spec-kit#5699, naming v0.67.0's asset, through the API, so the form's intake label is absent; the real asset was installed end to end with Spec Kit 1.4.5 first. **Owed once the catalog lists it, its trigger:** the catalog install form, `specify extension add checkwright` with no `--from`, in the extension README and docs/spec-toolkits.md.
+**Filed 2026-12-04** as github/spec-kit#5699, naming v0.67.0's asset, through the API, so the form's intake label is absent; the real asset was installed end to end with Spec Kit 1.4.5 first. **Owed once the catalog lists it, its trigger:** the catalog install form, `specify extension add checkwright` with no `--from`, in the extension README and docs/spec-toolkits.md. **Listed 2026-12-04** (github/spec-kit#5704 merged, read at the next scope), so that trigger has fired.
 
 **Gated on** a published tag carrying that asset, since the catalog installs from a tagged archive, and on [design-partner-preview](#design-partner-preview)'s observed install. **Also gated, operator direction, 2026-09-29, lead-relayed (not a ruling),** on `gate-customer-value-audit`, which landed at gate-sdk-value-pass, and `companion-install-tier`, which landed at companion-tier-delegation-pass: the audit's verdicts decide which gates that tier exposes. **The four preconditions the operator set on 2026-09-27 landed at catalog-submission-preconditions:** `crate-tests-windows-flip`, since red jobs inside a green run read as ignored failures; `linux-glibc-artifacts`; `catalog-landing-docs-polish`; and `spec-toolkits-guarantee`.
 
@@ -290,9 +290,51 @@ On a release day the macOS arm64 hosted runners cancelled five jobs with no code
 
 `exit::read_configured` and `Fault::reading` test `Path::is_file`, which reads a metadata error (an unsearchable parent directory, a link loop) as not-a-file, so a required configured file behind one is refused at 2 rather than read as input at 3. gate-sdk/SPEC.md §Output contract states the lookup-failure arm for an optional file alone ("a lookup that fails other than as not-found" is input) and leaves the required split's reading of it unsaid; `--emit term-overlap`'s operand read split it this iteration, an unsearchable parent at 3.
 
-**Deliverable:** a ruling sentence in §Output contract for the required split's failed lookup, then both helpers matched on `std::fs::metadata` with a unit test behind an unsearchable directory, skipped where the account reads past permissions.
+**Joined by the opposite direction:** `--emit term-overlap`'s `read_operand` reads a lookup failing as not-a-directory, an operand under a regular file, as input at 3, where the required split refuses no regular file at 2. Surfaced 2026-12-05 by lexicon-hardening-pass' close (second-vendor review) as a gap bullet; re-verified at the next scope by reading `native/src/emit/term_overlap.rs`.
+
+**Deliverable:** a ruling sentence in §Output contract for the required split's failed lookup, which errors read as absent and which as input, then both helpers and `read_operand` matched on `std::fs::metadata` with a unit test behind an unsearchable directory, skipped where the account reads past permissions, and one under a regular file.
 
 **Cost while deferred:** a wrong exit class on an unreadable required configured file at every `read_configured` and `Fault::reading` site; no reader in or out of the tree is known to branch 2 against 3, the ground [exit-status-funnel-typing](#exit-status-funnel-typing) was iceboxed on. About a fifth of a build session, inferred. Filed 2026-12-05 by lexicon-hardening-pass' close from its build's inbox bullet; re-verified by reading `native/src/exit.rs`, both helpers branching on `is_file()`. Not fixed at the drain: the required arm's reading is a spec decision, and the change moves exit classes crate-wide after this iteration's validate. Owner lookup: `read_configured`, `unsearchable`, `metadata error` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Output contract.
+
+### liveness-reader-deadline
+
+[cost: event/low] [surface: delegation-kit]
+
+delegation-kit/templates/liveness-reader.md's POSIX `sample()` reads a sample's exit 0 after its deadline kill as an answer: a sampling command that traps TERM and exits 0 has its output judged, where delegation-kit/SPEC.md §The turn-end liveness hook has the reader exit 3 when its bound expires. The watchdog's firing is recorded nowhere `sample()` reads. The PowerShell reader returns no token on its `WaitForExit` timeout.
+
+**Deliverable:** the POSIX `sample()` fails a sample its watchdog stopped, whatever its exit, with a TERM-trapping sampler case in delegation-kit/smoke/install.sh's reader arm.
+
+**Cost while deferred:** a copied POSIX reader whose sampler exits 0 on TERM allows a turn end on an expired sample, fail-open. **Inferred, not run:** `gh` exits non-zero on TERM, so the shipped `ci` kind does not hit it. About a tenth of a build session. Surfaced 2026-12-05 by lexicon-hardening-pass' close (second-vendor review) as a gap bullet; re-verified at the next scope by running the extracted reader: a TERM-trapping sampler printing `completed` exits 0 after the deadline, a plain sleeper 3. Owner lookup: `liveness reader`, `sample()` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The turn-end liveness hook.
+
+### lexicon-linked-parent-read
+
+[cost: event/low] [surface: gate-sdk]
+
+`lexicon::read_one` tests only the named path's last component for a link. With `vocab/lex.list` still in the index and the working-tree `vocab` replaced by a directory link, the index lists the path and the read follows the link out of the tree, so gate-sdk/SPEC.md §The lexicon's "A lexicon named through a linked directory is in no index listing" is false for that dirty state.
+
+**Deliverable:** the read refuses a lexicon reached through a linked parent directory as it refuses a linked file, with a case for the dirty state.
+
+**Cost while deferred:** in that dirty state a lexicon gate reads rows from outside the tree, and an adopter building a lexicon gate reads the sentence as unconditional. About a tenth of a build session, inferred. Surfaced 2026-12-05 by lexicon-hardening-pass' close (second-vendor review, reproduced in a scratch repository) as a gap bullet; re-verified at the next scope by reading `native/src/lexicon.rs`' `read_one`. Owner lookup: `lexicon`, `linked directory` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The lexicon.
+
+### term-retired-id-reservation
+
+[cost: event/low] [surface: gate-sdk]
+
+gate-sdk/SPEC.md §The lexicon's `--emit term-retired` guarantee, "No row means the gate, run from the repository root, records no `[TERM-RETIRED]`", assumes the id is the lexicon's alone, but a consumer pattern file's `# rule:` line may name `TERM-RETIRED` or `TERM-COLLISION`: `check-tree-terms` prints configured pattern ids beside its own and reserves neither.
+
+**Deliverable:** design-pending: the lexicon's ids reserved against a pattern file's `# rule:` line with a fixture case, or the guarantee's sentence narrowed.
+
+**Cost while deferred:** a consumer naming a rule `TERM-RETIRED` reads a clean `--emit term-retired` while the gate records that id. About a tenth of a build session with a spec decision, inferred. Surfaced 2026-12-05 by lexicon-hardening-pass' close (second-vendor review) as a gap bullet; re-verified at the next scope by reading `native/src/gates/tree_terms.rs`' `line_ids`. Owner lookup: `TERM-RETIRED`, `reserved id` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
+
+### catalog-entry-version-refresh
+
+[cost: event/low] [surface: companion]
+
+The Spec Kit community catalog lists the extension at v0.67.0, its `download_url`, `sha256` and changelog naming that asset, and the packed extension pins `CHECKWRIGHT_VERSION` to its own version, so a catalog install runs the v0.67.0 binary whatever has shipped since. No release step refreshes the entry.
+
+**Deliverable:** design-pending: which releases refresh the catalog entry and the step in RELEASING.md that does it; the refresh is an outward filing under the operator's account, the operator's act, as the submission was.
+
+**Cost while deferred:** a catalog adopter runs a binary missing every fix since v0.67.0, two releases today. Surfaced 2026-12-05 at scope by reading the catalog's merged entry, listed 2026-12-04. Owner lookup: `catalog`, `download_url` in this file and the disposed-findings record, [companion-toolkit-profile](#companion-toolkit-profile) alone, which owns the submission and not its upkeep; owner companion/SPEC.md.
 
 ## Icebox
 
