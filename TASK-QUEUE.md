@@ -42,6 +42,16 @@ An adopter retiring words in batches, with no aliases, wants a retired name refu
 
 **Cost while deferred:** a retired name re-enters through every message the adopter's history keeps. About a third of a build session with a spec stage, inferred. Surfaced 2026-12-05 by an adopter ask, lead-relayed to scope. Owner lookup: `retired name`, `message text`, `TERM-RETIRED` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg.
 
+### slug-release-lookup-arm
+
+[spec: queue-kit/SPEC-queue-shipped-arm.md]
+
+An adopter waiting mechanically on a handed-over requirement must learn when its queue slug first ships. Today that is derived: the oldest commit listing the slug under the queue's Done section (`git log --format=%H -G '^- <slug>$' -- TASK-QUEUE.md | tail -1`), then the first tag containing it (`git tag --contains <sha> --sort=v:refname | head -1`); empty means unshipped, no commit means not landed. Re-verified 2026-12-05 at the drain: `binary-help-coverage` resolves to its Done commit and no tag contains it. Adjacent and distinct: `--emit entry-history` names the commit a departed entry left at but no release (queue-kit/SPEC.md §check-queue-entry-budget), and the peer request channel's `shipped` state answers by request id for an ask filed through the channel, never by slug (lifecycle-kit/SPEC.md §The peer request channel).
+
+**Deliverable:** feature, specified by the `[spec:]` amendment: `--emit queue-shipped <slug> [--json]` printing `unlanded`, `unshipped` or `shipped-in <tag>`, the landing being the current life's newest move into Done not later withdrawn, so a reused slug reads its new life; a shallow clone past the landing exits 3, and the release globs are `QUEUE_KIT_RELEASE_TAGS`. As filed: a one-step arm printing `landed`, `unshipped` or `shipped-in <tag>` for a slug, with the edge cases settled (a slug re-entering Done, a reused slug), its cases and its section; or a refusal pointing adopters at the peer channel.
+
+**Cost while deferred:** every adopter polling a slug hand-rolls the two-step pipeline and its edges. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-05 by lexicon-catalog-pass' close from the lead's inbox bullet; not fixed at the drain, since an arm is a governed name. Owner lookup: `first release`, `shipped-in`, `unshipped`, `tag --contains` in this file and the disposed-findings record, none; owner queue-kit/SPEC.md, whose Done grammar it reads.
+
 ## Technical Debt
 
 ### hook-key-terminator-trim
@@ -320,16 +330,6 @@ On a release day the macOS arm64 hosted runners cancelled five jobs with no code
 **Deliverable:** design-pending: a below-root tip scan resolves knob-named files from the root while the fixture runner's case-dir knob layer stays hermetic, or the knob roster's sentence says the tip scan reads them from the working directory; the native change, a case, and the sentence in §check-tree-terms.
 
 **Cost while deferred:** a direct binary run of the tip scan below the root is exit 2 on a knob file a root run finds; the battery front-end enters the root first, so a battery run is unaffected. About a tenth of a build session with a spec decision, inferred. Filed 2026-12-05 by lexicon-hardening-pass' close from its build's inbox bullet; re-verified by running the binary from `gate-sdk/` with the knob naming `gate-sdk/templates/msg-patterns.list` (exit 2, missing) and from the root (clean). Not fixed at the drain: entering the root breaks the fixture cases' cwd-relative config. Owner lookup: `below the root`, `root-relative knob` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
-
-### slug-release-lookup-arm
-
-[cost: event/low] [surface: queue-kit]
-
-An adopter waiting mechanically on a handed-over requirement must learn when its queue slug first ships. Today that is derived: the oldest commit listing the slug under the queue's Done section (`git log --format=%H -G '^- <slug>$' -- TASK-QUEUE.md | tail -1`), then the first tag containing it (`git tag --contains <sha> --sort=v:refname | head -1`); empty means unshipped, no commit means not landed. Re-verified 2026-12-05 at the drain: `binary-help-coverage` resolves to its Done commit and no tag contains it. Adjacent and distinct: `--emit entry-history` names the commit a departed entry left at but no release (queue-kit/SPEC.md §check-queue-entry-budget), and the peer request channel's `shipped` state answers by request id for an ask filed through the channel, never by slug (lifecycle-kit/SPEC.md §The peer request channel).
-
-**Deliverable:** feature, design-pending: a one-step arm printing `landed`, `unshipped` or `shipped-in <tag>` for a slug, with the edge cases settled (a slug re-entering Done, a reused slug), its cases and its section; or a refusal pointing adopters at the peer channel.
-
-**Cost while deferred:** every adopter polling a slug hand-rolls the two-step pipeline and its edges. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-05 by lexicon-catalog-pass' close from the lead's inbox bullet; not fixed at the drain, since an arm is a governed name. Owner lookup: `first release`, `shipped-in`, `unshipped`, `tag --contains` in this file and the disposed-findings record, none; owner queue-kit/SPEC.md, whose Done grammar it reads.
 
 ### speckit-default-catalog
 
