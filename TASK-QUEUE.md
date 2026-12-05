@@ -1052,12 +1052,3 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 
 ## Done
 
-- lexicon-adopter-follow-ups
-- tree-terms-review-residue
-- clause-target-alias-refusal
-- peer-retry-precedence
-- kfric-clause-log-grammar
-- liveness-smoke-time-margin
-- pwsh-liveness-reader-bound
-- waiting-paragraph-clause
-
