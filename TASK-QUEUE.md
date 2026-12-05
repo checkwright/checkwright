@@ -16,16 +16,6 @@
 
 ## New Features
 
-### catalog-entry-version-refresh
-
-[spec: SPEC-catalog-entry-refresh.md]
-
-The Spec Kit community catalog lists the extension at v0.67.0, its `download_url`, `sha256` and changelog naming that asset, and the packed extension pins `CHECKWRIGHT_VERSION` to its own version, so a catalog install runs the v0.67.0 binary whatever has shipped since. No release step refreshes the entry.
-
-**Deliverable:** design-pending: which releases refresh the catalog entry and the step in RELEASING.md that does it; the refresh is an outward filing under the operator's account, the operator's act, as the submission was. **Timing (2026-12-05, lead decision, not a ruling):** the step lands this iteration; the lead files the refresh at the next cut under the operator's standing catalog go-ahead.
-
-**Cost while deferred:** a catalog adopter runs a binary missing every fix since v0.67.0, two releases today. Surfaced 2026-12-05 at scope by reading the catalog's merged entry, listed 2026-12-04. Owner lookup: `catalog`, `download_url` in this file and the disposed-findings record, [companion-toolkit-profile](#companion-toolkit-profile) alone, which owns the submission and not its upkeep; owner companion/SPEC.md.
-
 ## Technical Debt
 
 ### companion-toolkit-profile
@@ -1032,4 +1022,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - binary-help-coverage
 - hook-no-install-clone-carrier
 - liveness-reader-deadline
+- catalog-entry-version-refresh
 
