@@ -3,8 +3,8 @@
 # one-pair good/bad harness cannot hold. The good/bad fixture pair covers the
 # lockstep-clean case and the digest-missing-a-rule case (assertion B); the
 # harness admits one bad/ dir, so this drives the digest-extra-line case
-# (assertion C), another kit's marker block under the heading skipped and an unpaired one
-# graded, the declared-trim case (assertion B satisfied by a trim marker),
+# (assertion C), another kit's marker block under the heading skipped, a heading inside it bounding no section,
+# and an unpaired one graded, the declared-trim case (assertion B satisfied by a trim marker),
 # the link-absent case (assertion A), the craft-trailer cases (assertion D:
 # untagged and malformed), the digest-trailer cases (assertion E: untrailered,
 # doubled and empty), the bullet-text cases (assertion F: a hand-edited summary,
@@ -97,6 +97,29 @@ check_case "foreign-block-skipped" "$o" 0 "DOCTRINE-REGISTRATION: clean"
 q="$SANDBOX/unpaired"; mkdir -p "$q"; cp "$o/DOCTRINE.md" "$q/"
 grep -v 'lifecycle-kit:end' "$o/AGENT.md" >"$q/AGENT.md"
 check_case "foreign-unpaired-graded" "$q" 1 "digest bullet owns no doctrine rule: Gap capture (any mid-iteration session):"
+
+# --- foreign-heading: a heading inside another kit's block ends no section, so a bullet
+# after the block is still graded as digest content (assertion C)
+h="$SANDBOX/foreign-heading"; mkdir -p "$h"; write_doctrine "$h"
+cat >"$h/AGENT.md" <<'EOF'
+# Agent (fixture)
+
+## Delivery doctrine
+
+Rules live in [DOCTRINE.md](DOCTRINE.md) — re-vendor to upgrade.
+
+- **Content-tiering / SSOT** — one tier per surface.
+- **Enforcement-first** — fix and gate in one unit.
+
+<!-- lifecycle-kit:begin -->
+## Lifecycle
+- **Gap capture (any mid-iteration session):** a bullet another kit's installer wrote.
+<!-- lifecycle-kit:end -->
+
+- **De-literalization** — prose cites names.
+- **Ghost rule** — a bullet the doctrine retired but the digest kept.
+EOF
+check_case "foreign-heading-bounds-nothing" "$h" 1 "digest bullet owns no doctrine rule: Ghost rule"
 
 # --- trim: an absent rule declared via a trim marker (assertion B satisfied) ---
 t="$SANDBOX/trim"; mkdir -p "$t"; write_doctrine "$t"
@@ -366,5 +389,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-doctrine-registration.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-doctrine-registration.test.sh: clean (extra-line + foreign-block-skipped + foreign-unpaired-graded + declared-trim + link-absent + craft-untagged + craft-malformed + meth-untrailered + meth-double-trailer + meth-empty-trailer + digest-text-diverges + untrailered-text-not-double-reported + 4 fail-closed + stage-map-unknown-stage, 17 cases)"
+echo "check-doctrine-registration.test.sh: clean (extra-line + foreign-block-skipped + foreign-unpaired-graded + foreign-heading-bounds-nothing + declared-trim + link-absent + craft-untagged + craft-malformed + meth-untrailered + meth-double-trailer + meth-empty-trailer + digest-text-diverges + untrailered-text-not-double-reported + 4 fail-closed + stage-map-unknown-stage, 18 cases)"
 exit 0

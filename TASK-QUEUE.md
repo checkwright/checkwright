@@ -30,30 +30,6 @@ gate-sdk/SPEC.md §The adopt-arm contract selects clauses per run (`--clauses`),
 
 **Cost while deferred:** three always-loaded lines per trim in every session reading such a target, eighteen in this repo's CLAUDE.md today, and the same for any adopter naming its always-loaded file beside its agent definitions. About half a build session with a spec stage, inferred. Filed 2026-12-05 by adopter-protocol-pass' close.
 
-### doctrine-ask-at-cost-fork
-
-[spec: SPEC-ask-at-cost-fork.md]
-
-An adopter's candidate engineering-craft rule, "Ask at a cost fork": a request with two readings far apart in cost (port the existing code or rebuild it from its description; adopt or re-derive) is asked of its owner before the first unit of work, and a gap list growing after each batch re-opens the reading. Under agent work the reading is settled silently on the first pass and a no-pausing rule reads as permission; the adopter measured four days and ten commits rebuilding tested code against an explicit port rule. No rule covers it: #14 owns who holds a capability, and #33's growing-workaround corollary is the late detector where this is the early one.
-
-**Its converse half joins (2026-12-05 adopter reply, lead-relayed):** a fork a stated rule already settles is not asked; the session acts on the rule and reports it. The adopter broke this an hour after landing the first half, asking its operator to choose a port its own adopter-first rule already decided, and the operator asked why approval was needed. One rule, two halves: ask at a real fork, never at one a rule settles.
-
-**Deliverable:** the rule, both halves, in doctrine-kit/DOCTRINE.md's engineering-craft section with its *Under agent work* line, enforced by convention, and the doctrine registration regenerated.
-
-**Cost while deferred:** the adopter carries it as a local session rule and re-vendors doctrine-kit when it lands. About a tenth of a build session with a spec stage, inferred. Filed 2026-12-05 by adopter-protocol-pass' close.
-
-### doctrine-backup-outside-tree
-
-[spec: SPEC-backup-outside-tree.md]
-
-An adopter's candidate engineering-craft rule: a backup copy of a file under edit never stays inside a git working tree a scanner reads; it goes outside the tree, or version control is the backup. A peer's `.bak` of a script carried the script's credential patterns, the tree's deny scan exempted only the live script, and every hourly backup commit was refused for twelve hours.
-
-**No existing rule covers it, checked at this scope:** #21 governs an edit's scope (merge, never a rewrite), not where a copy is left; #1 and #4 govern a second source of a fact, not an on-disk artefact a scan reads; guard-kit's untrusted-read rule governs reading downloads. Kin to #21, so the spec stage weighs a corollary there against a rule of its own.
-
-**Deliverable:** the rule, or #21's corollary, with its *Under agent work* line, enforced by convention, and the doctrine registration regenerated.
-
-**Cost while deferred:** an agent's in-tree backup of a pattern-bearing file can wedge a scanning commit path until found by hand. About a tenth of a build session with a spec stage, inferred. Surfaced 2026-12-05 by an adopter's reply to the lead's poll, lead-relayed, filed at this scope. Owner lookup: `backup`, `.bak` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
-
 ### tree-terms-untracked-scan
 
 [spec: SPEC-untracked-scan.md]
@@ -65,14 +41,6 @@ An adopter's candidate engineering-craft rule: a backup copy of a file under edi
 **Cost while deferred:** those hits stay unscanned. Unsized, a spec stage first. Surfaced 2026-12-04 by an adopter ask in adopter-edges-pass' inbox, filed at the next scope. Owner lookup: `untracked`, `tree-terms` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
 
 ## Technical Debt
-
-### doctrine-digest-foreign-head
-
-`check-doctrine-registration` bounds the digest section before skipping another kit's marker block: `digest_entries` in `native/src/gates/doctrine_registration.rs` runs `section::sections` on the raw lines and `foreign_lines` after, so a heading inside a paired foreign block ends the digest and the bullets after the block go ungraded. doctrine-kit/SPEC.md §check-doctrine-registration says B, C and F read the digest section past every block another kit wrote there. Confirmed by reading the source at this scope; latent, since no shipped kit block carries a heading.
-
-**Deliverable:** debt: the section bounds computed past foreign blocks, with a fixture case whose foreign block carries a heading.
-
-**Cost while deferred:** an adopter whose kit block carries a heading gets its later digest bullets ungraded, silently. About a tenth of a build session, inferred. Surfaced 2026-12-05 by adopter-protocol-pass' second-vendor review, promoted at the next scope. Owner lookup: `digest section`, `foreign block` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md §check-doctrine-registration.
 
 ## Deferred
 
@@ -1128,4 +1096,7 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - peer-ready-follow-up-pairing
 - peer-git-failure-exit-class
 - lifecycle-smoke-peer-spec
+- doctrine-ask-at-cost-fork
+- doctrine-backup-outside-tree
+- doctrine-digest-foreign-head
 

@@ -203,17 +203,15 @@ fn foreign_lines(lines: &[&str]) -> Vec<bool> {
 // spec: doctrine-kit/SPEC.md §check-doctrine-registration — the digest side: bullet names, their
 // summaries and declared trims off one walk, a bullet carrying the marker reading as a bullet
 fn digest_entries(lines: &[&str], sect: &str) -> Option<(Vec<Bullet>, Vec<String>)> {
-    let found = section::sections(lines, sect);
+    let skip = foreign_lines(lines);
+    let own: Vec<&str> = lines.iter().zip(&skip).map(|(l, s)| if *s { "" } else { *l }).collect();
+    let found = section::sections(&own, sect);
     if found.is_empty() {
         return None;
     }
-    let skip = foreign_lines(lines);
     let (mut bullets, mut trims) = (Vec::new(), Vec::new());
     for sec in &found {
-        for (k, line) in lines[sec.start..sec.end].iter().enumerate() {
-            if skip[sec.start + k] {
-                continue;
-            }
+        for line in &own[sec.start..sec.end] {
             if line.starts_with("- **") {
                 bullets.push((digest_name(line), digest_body(line)));
             } else if line.contains("doctrine-digest-trim:") {

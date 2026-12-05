@@ -159,7 +159,13 @@ Where a rule below is *Enforced by* convention, no checkwright gate reads it yet
 
     *Stages:* build
 
-21. **Config edits are merges, not rewrites.** Edit a config or settings file with targeted, string-scoped edits, never a full-file write reconstructed from a partial read. A whole-file write built from part of the file silently drops everything the write did not carry. And validate an apparently broken file with the format's own parser before calling it corrupt: an apparent corruption is usually a parse by the wrong tool, not damaged content. *Under agent work:* an agent reads the top of a settings file, writes the whole file back from that fragment, and the keys it never read vanish with no diff to flag them. Or it declares a file corrupt off a wrong-tool parse and "repairs" a file that was already valid. *Enforced by:* convention. The harness's Edit tool is the mechanism: an exact-string replace that fails loudly on a missing or ambiguous match, keeping the write scoped to what was read. No gate asserts a given edit was a merge rather than a rewrite.
+21. **Config edits are merges, not rewrites.** Edit a config or settings file with targeted, string-scoped edits, never a full-file write reconstructed from a partial read. A whole-file write built from part of the file silently drops everything the write did not carry. And validate an apparently broken file with the format's own parser before calling it corrupt: an apparent corruption is usually a parse by the wrong tool, not damaged content.
+
+    The corollary is an edit's footprint: a backup copy of a file under edit is never left inside a working tree a scanner reads. The copy carries the original's content without its exemptions, which a scan grants by path. It goes outside the tree, or version control is the backup.
+
+    *Under agent work:* an agent reads the top of a settings file, writes the whole file back from that fragment, and the keys it never read vanish with no diff to flag them. Or it declares a file corrupt off a wrong-tool parse and "repairs" a file that was already valid. And it leaves a backup beside the file it edits, which the next commit's scan reads as new content.
+
+    *Enforced by:* convention. The harness's Edit tool is the mechanism: an exact-string replace that fails loudly on a missing or ambiguous match, keeping the write scoped to what was read. No gate asserts a given edit was a merge rather than a rewrite. A stray copy is caught only when its content trips a scan, which is the failure itself, not a check.
 
     *Stages:* build
 
@@ -244,3 +250,11 @@ Where a rule below is *Enforced by* convention, no checkwright gate reads it yet
 36. **Name the revert signal first.** A process change names its baseline and its revert signal before it lands. The fuller measurement form, a target, a guard metric, a review date and a threshold, is the adopter's calibration. *Under agent work:* the session that lands a process change judges it afterwards from the same context that chose it, so with no baseline named beforehand every outcome reads as the change working. *Enforced by:* convention. Whether the signal was named before the change landed is a session act, and scope, where a process change is chosen, is where it is written.
 
     *Stages:* scope
+
+37. **Ask at a cost fork, never at a settled one.** A request can carry two readings far apart in cost, such as porting existing code or rebuilding it from its description, or adopting a capability or re-deriving it. Such a request is asked of its owner before the first unit of work. A gap list that grows after each batch re-opens the reading. A fork a stated rule already settles is not asked: the session acts on the rule and reports which rule decided it. How far apart two costs must be to count as a fork is the adopter's calibration.
+
+    *Under agent work:* an agent settles the reading on its first pass without saying so, and a rule against pausing reads as permission to keep going, so the costly reading runs to its end before its owner sees the choice. The converse is the same miss turned round: an agent that asks at a fork a rule already settled hands its owner a decision that was made, and the ask costs a turn and decides nothing.
+
+    *Enforced by:* convention. Whether a session asked before its first unit, or asked what a rule settled, leaves nothing in the tree. *Adopt, then feed back* owns who holds a capability, and rule 33's growing-workaround corollary is the late detector of a wrong reading, where this rule is the early one.
+
+    *Stages:* scope, spec, build
