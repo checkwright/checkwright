@@ -10,20 +10,20 @@ Pairs `hook-no-install-clone-carrier`. `GATE_SDK_HOOKS_NO_INSTALL=refuse` cannot
 - Setting `refuse` in the tracked knob file reaches no sibling worktree on a branch from before the install. This premise was the queue entry's inferred marker, and it was run at this stage. In a scratch clone, the hooks were placed, and master tracked `scripts/gates.list` and `scripts/gate-sdk-config.knobs` holding `GATE_SDK_HOOKS_NO_INSTALL = refuse`. A linked worktree of a pre-install branch committed at exit 0 with the `pass` note, its tree holding no `scripts/`. In the control, the same worktree as master with the knob file present and the registry dropped, the commit was refused. Both runs are journaled.
 - §git-hook's honest-limit bullet says so: "A setting carried by the clone itself is not offered." Probe: `grep -n 'carried by the clone itself' gate-sdk/SPEC.md`.
 - The launcher already starts git in that branch (`git cat-file -e HEAD:<path>` in `holds_no_install`), so reading one config key there adds a process only to a worktree holding no install. Probe: `grep -n 'fn holds_no_install' -A10 native/src/emit/hook_launcher.rs`.
-- No kit reads a git config key of its own today. Probe: `grep -rn '"config"' native/src --include=*.rs` hits test scaffolding and `remote_host.rs`' `remote.*.url` read alone.
+- No kit reads a git config key of its own today. Every key the crate reads is git's: `core.hooksPath`, `remote.*.url`, `user.email`, `trailer.separators` and `filter.*`. Probe: `grep -rn '"config"' native/src --include=*.rs`, the reads among its hits beside the writes of test scaffolding.
 - The knob and the launcher verdict are released at v0.65.0. Probe: `git show v0.69.0:native/src/emit/hook_launcher.rs | grep -c NO_INSTALL_KNOB`.
 
 ## What changes
 
 ### (1) The `gate-sdk.hooksNoInstall` git config key {design-bearing} {user-facing: new clone-scoped carrier for an existing knob, read below the knob files}
 
-**Decision (spec stage):** the carrier is a git config key, not a line beside the chain record. Git already owns a clone-scoped store, and every worktree of a clone reads its local config. Its scopes reach further where an adopter wants that: `--global` reaches every clone, and `--worktree` reaches one worktree under `extensions.worktreeConfig`. `git config --show-origin` reports where a value came from. A line beside the chain record would need an `--install-hooks` option to write it and its own uninstall step. It would also be readable only by a tool that knows the hooks directory. This choice follows Adopt-then-feed-back.
+**Decision (spec stage, confirmed by the lead at align, 2026-12-05, lead decision, not a ruling):** the carrier is a git config key, not a line beside the chain record. Git already owns a clone-scoped store, and every worktree of a clone reads its local config. Its scopes reach further where an adopter wants that: `--global` reaches every clone, and `--worktree` reaches one worktree under `extensions.worktreeConfig`. `git config --show-origin` reports where a value came from. A line beside the chain record would need an `--install-hooks` option to write it and its own uninstall step. It would also be readable only by a tool that knows the hooks directory. This choice follows Adopt-then-feed-back.
 
 The key sits below the knob files, never above them. A worktree that holds a knob file says something about itself, and the clone's setting is the fallback for one that holds none.
 
 **Not yet applied.** In gate-sdk/SPEC.md §git-hook, *A worktree holding no install commits ungated by default*, the sentence "Then it reads `GATE_SDK_HOOKS_NO_INSTALL`, with the precedence and the line-by-line parse it reads the binary's knob with." reads:
 
-> Then it reads `GATE_SDK_HOOKS_NO_INSTALL`, with the precedence and the line-by-line parse it reads the binary's knob with. Where no layer sets it, it reads the clone's git config key `gate-sdk.hooksNoInstall` (`git config --get`, every scope git reads) before the default. The key takes the knob's two values, and an empty value takes the default. Any other value refuses at exit 2, naming the key and `git config --show-origin --get gate-sdk.hooksNoInstall` as the way to find it. A config git cannot read refuses at exit 3.
+> Then it reads `GATE_SDK_HOOKS_NO_INSTALL`, with the precedence and the line-by-line parse it reads the binary's knob with. Where no layer carries the knob, it reads the clone's git config key `gate-sdk.hooksNoInstall` (`git config --get`, every scope git reads) before the default. A layer's empty value is an answer that takes the default, as the knob's own rule has it, so it does not fall through to the key. The key takes the knob's two values, and an empty value takes the default. Any other value refuses at exit 2, naming the key and `git config --show-origin --get gate-sdk.hooksNoInstall` as the way to find it. A config git cannot read refuses at exit 3.
 
 The honest-limit bullet *Honest limit, where `refuse` reaches.* reads:
 
@@ -31,7 +31,7 @@ The honest-limit bullet *Honest limit, where `refuse` reaches.* reads:
 
 §git-hook's launcher paragraph, "It reads nothing beyond the knob files, the chain record, the registry's presence and `HEAD`", reads "It reads nothing beyond the knob files, the chain record, the registry's presence, `HEAD` and, in a worktree holding no install, the one git config key below". In §Layout and configuration, the `GATE_SDK_HOOKS_NO_INSTALL` bullet gains "a clone sets it for every worktree with `git config gate-sdk.hooksNoInstall refuse` (§git-hook)".
 
-In `native/src/emit/hook_launcher.rs`, the no-install branch of `launch` reads the key when `knob_read` returns no value. The key's spelling is one constant beside `NO_INSTALL_KNOB`. The read is a `git -C <root> config --get <key>`. Exit 1 reads as unset, any other non-zero status is the exit-3 refusal, and the value goes through `no_install_refuses` with the key named in place of the knob.
+In `native/src/emit/hook_launcher.rs`, the no-install branch of `launch` reads the key when no layer carries the knob. `knob_read` returns `None` for an unset layer and for an empty one alike, so the branch reads the layers through a variant that keeps the two apart, and only an unset knob reaches the key. The key's spelling is one constant beside `NO_INSTALL_KNOB`. The read is a `git -C <root> config --get <key>`. Exit 1 reads as unset, any other non-zero status is the exit-3 refusal, and the value goes through `no_install_refuses` with the key named in place of the knob.
 
 ### (2) The cases {mechanical}
 
@@ -39,7 +39,7 @@ In `native/src/emit/hook_launcher.rs`, the no-install branch of `launch` reads t
 
 - `gate-sdk/gate-tests/native-git-hooks.test.sh`'s no-install arm gains these cases:
   - with `git config gate-sdk.hooksNoInstall refuse` set in the main checkout, a commit in the linked worktree holding no install is refused at exit 2 with the existing refusal line;
-  - `GATE_SDK_HOOKS_NO_INSTALL=pass` in the environment overrides the key, and the commit passes with the note;
+  - `GATE_SDK_HOOKS_NO_INSTALL=pass` in the environment overrides the key, and the commit passes with the note, as an empty value does;
   - a key valued `refsue` is exit 2, naming the key and the `--show-origin` command;
   - in an installed worktree, the key set to `refuse` changes nothing, and the gates run.
 - `native/src/emit/hook_launcher.rs`' tests: the key's value parses through `no_install_refuses` with the key named in the error.

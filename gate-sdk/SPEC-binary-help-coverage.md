@@ -8,7 +8,7 @@ Pairs `binary-help-coverage`. An adopter asked that every flag the gate binary a
 
 - `--help` prints `adopter_usage()`. That is the two usage lines, the verb roster read off `installer::VERBS`, and the line "Run with no arguments for the gate-harness usage.". It exits 0. Probe: `grep -n 'fn adopter_usage' -A13 native/src/main.rs`; `./native/target/release/checkwright-gates --help`.
 - With no argument, the binary prints the roster on stderr at exit 2. The roster is the verb words, one hand-written `usage:` line spelling the hardcoded flags, and `arms:`, which is every `ARMS` row read off the table. Probe: `./native/target/release/checkwright-gates`, exit 2. gate-sdk/SPEC.md §The non-gate arm states this roster.
-- Of the 460 distinct knob names in the crate's knob tables, 25 appear in `--help`'s output. `--emit knob-roster` prints every statically owned knob with its shape and default, read off the tables. Probe: each name a `Row::` constructor spells in `native/src/knobs/*.rs`, grepped in `--help`'s output, journaled at this stage; gate-sdk/SPEC.md §The non-gate arm, the `--emit-knob-roster` paragraph.
+- `--emit knob-roster` prints every statically owned knob with its shape and default, read off the tables: 519 distinct names. None appears in the binary's `--help` or in its no-subcommand roster. The 25 that appear in any help are in the battery's usage, which `run-gates.sh --help` and `--run --help` print. Probe: `--emit knob-roster | cut -f1 | sort -u > <file>`, then `grep -o -F -f <file>` over each help's output; gate-sdk/SPEC.md §The non-gate arm, the `--emit-knob-roster` paragraph.
 - Only the `usage:` line is maintained by hand, and so only it can drift. `TOP_LEVEL_FLAGS` in `native/src/main.rs` rosters the hardcoded flags for the argv normalization, while that line spells their usage. Today they agree: every entry other than `-h`, `--help` and the verbs appears on the line. Probe: `grep -n 'const TOP_LEVEL_FLAGS' -A18 native/src/main.rs`.
 - An arm's own options print on its usage line when it is given an argument it does not take. Probe: `./native/target/release/checkwright-gates --emit close-surfaces --help`, exit 2 with `usage: --emit close-surfaces [scan-root]`.
 - `--help`'s text is released, and no reader parses it. The bootstrap's fallback probe reads its exit status alone (installer/SPEC.md §Selection). Probe: `git show v0.69.0:native/src/main.rs | grep -c 'gate-harness usage'` prints 1; `git grep -n 'gate-harness usage'` hits `native/src/main.rs` and this amendment alone.
@@ -17,7 +17,7 @@ Pairs `binary-help-coverage`. An adopter asked that every flag the gate binary a
 
 ### (1) `--help` prints the whole roster {design-bearing} {user-facing: widens `--help`'s output, which keeps exit 0 on stdout}
 
-**Decision (spec stage):** the help prints the roster the no-argument refusal already prints, through one renderer both callers read. It names the two arms that list what a roster line cannot hold: `--list` for the gate subcommands and `--emit knob-roster` for the knobs. Printing 460 knob names inline would be a second copy of the knob-roster arm at the wrong tier. So the help names that arm, which reads the same tables.
+**Decision (spec stage, confirmed by the lead at align, 2026-12-05, lead decision, not a ruling):** the help prints the roster the no-argument refusal already prints, through one renderer both callers read. It names the two arms that list what a roster line cannot hold: `--list` for the gate subcommands and `--emit knob-roster` for the knobs. Printing 519 knob names inline would be a second copy of the knob-roster arm at the wrong tier. So the help names that arm, which reads the same tables.
 
 **Not yet applied.** In installer/SPEC.md §The verbs, the sentence "`--help` gives both usages and lists each verb dashed, as the binary run directly takes it" reads:
 
@@ -31,7 +31,7 @@ In `native/src/main.rs`, one function renders the roster. `adopter_usage` append
 
 ### (2) The coverage is held by a crate test, and a shipped gate is refused {design-bearing}
 
-**Decision (spec stage):** a shipped gate is refused, which is the queue entry's second branch. The rosters the help prints are read off the tables the parser dispatches on. A gate comparing the help to those tables would check a copy against itself, and Enforcement-first ranks removing the duplication above gating it. The one hand-maintained line is held by a crate unit test. A shipped gate would also judge text no adopter authors: the help is the binary's, and a red on it would hand an adopter a finding they cannot fix.
+**Decision (spec stage, confirmed by the lead at align, 2026-12-05, lead decision, not a ruling):** a shipped gate is refused, which is the queue entry's second branch. The rosters the help prints are read off the tables the parser dispatches on. A gate comparing the help to those tables would check a copy against itself, and Enforcement-first ranks removing the duplication above gating it. The one hand-maintained line is held by a crate unit test. A shipped gate would also judge text no adopter authors: the help is the binary's, and a red on it would hand an adopter a finding they cannot fix.
 
 **Not yet applied.** gate-sdk/SPEC.md §The non-gate arm gains, after the roster paragraph of delta 1:
 
@@ -48,7 +48,7 @@ In `native/src/main.rs`, one function renders the roster. `adopter_usage` append
 - each `TOP_LEVEL_FLAGS` entry other than `-h`, `--help` and the verbs appears;
 - `--list` and `--emit knob-roster` appear.
 
-It also asserts the no-subcommand roster is the same rendered text. No fixture pair is owed, because no gate is added.
+It also asserts that the roster the help carries after the adopter usage is byte for byte the roster the no-subcommand path prints after its refusal line. No fixture pair is owed, because no gate is added.
 
 ### (4) The declarations {mechanical}
 

@@ -15,17 +15,17 @@ Pairs `catalog-entry-version-refresh`. The Spec Kit community catalog lists the 
 
 ### (1) Step 8, refresh the catalog entry {design-bearing} {user-facing: a catalog install meets each new release once the catalog merges its refresh}
 
-**Decision (spec stage, escalated to the lead with this recommendation):** every published release refreshes the entry. A release that earns `none` or `deferred:` cuts no tag and so files none. The companion arm proves each release's extension, and the `front-door` job proves the one-line install the extension runs. So every tag is a release the listing can name, and a listing left behind costs catalog adopters every fix since.
+**Decision (spec stage; the lead ruled option (a) at align, 2026-12-05, lead decision, not a ruling):** every published release refreshes the entry. A release that earns `none` or `deferred:` cuts no tag and so files none. The companion arm proves each release's extension, and the `front-door` job proves the one-line install the extension runs. So every tag is a release the listing can name, and a listing left behind costs catalog adopters every fix since.
 
 **Not yet applied.** RELEASING.md §The procedure gains, after step 7:
 
-> 8. **Refresh the community-catalog entry.** Every published release refreshes the Spec Kit community catalog's `checkwright` entry, because a catalog install runs the release its listing names (companion/SPEC.md §The Spec Kit extension). Once step 5's `release` job is green, file the catalog's Extension Submission form as a version update, titled `Update Checkwright to <version>`, with these four fields moved and the rest as listed:
+> 8. **Refresh the community-catalog entry.** Every published release refreshes the Spec Kit community catalog's `checkwright` entry, because a catalog install runs the release its listing names (companion/SPEC.md §The Spec Kit extension). Once step 5's `release` job is green, file the catalog's Extension Submission form as a version update, titled `[Extension]: Update Checkwright to <version>`, with these four fields moved and the rest as listed:
 >    - the version;
 >    - the download URL of the Release's `checkwright-companion-<version>.zip`;
 >    - its digest, from the `.sha256` sidecar beside it;
 >    - the changelog URL of the Release.
 >
->    The filing goes out under the operator's account, so run the local ops runbook's account step before it. A session cutting a release files it under the operator's standing catalog go-ahead. A refresh from an earlier release that is still open is closed in favour of the new one. The refresh lists a release both channels already published and the `front-door` job already installed, so it is no new submission and takes no walked rehearsal ([§The front-door rehearsal](#the-front-door-rehearsal)). The step is done once the issue is filed. The catalog's own validation and merge are the maintainers', and the entry's `version` reads the tag once they merge.
+>    The filing goes out under the operator's account and is the operator's act, so run the local ops runbook's account step before it, and file it only where the operator's go-ahead covers it. Where none does, hand the filing to the operator with the four fields. A refresh from an earlier release that is still open is closed in favour of the new one. The refresh lists a release both channels already published and the `front-door` job already installed, so it is no new submission and takes no walked rehearsal ([§The front-door rehearsal](#the-front-door-rehearsal)). The step is done once the issue is filed. The catalog's own validation and merge are the maintainers', and the entry's `version` reads the tag once they merge.
 
 ### (2) The declarations {mechanical}
 

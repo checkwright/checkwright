@@ -16,7 +16,7 @@ Pairs `term-retired-id-reservation`. §The lexicon promises that `--emit term-re
 
 ### (1) The two ids are reserved in every file check-tree-terms reads ids from {design-bearing} {user-facing: tightens the `# rule:` grammar of the ERE pattern files and the deny-term lists, refusing two ids at exit 2}
 
-**Decision (spec stage):** the reservation covers both id sources that `line_ids` merges, the pattern files and the deny-term lists. Reserving the pattern files alone would leave a term list's `# rule: TERM-RETIRED` forging the same record, and "no row" would still not hold. It binds each such file at its grammar, not at check-tree-terms' read. Otherwise one file would be accepted by check-commit-msg, check-path-names or check-binary-strings and refused by check-tree-terms. check-binary-strings' shape lists are left alone, since check-tree-terms never reads them.
+**Decision (spec stage, confirmed by the lead at align, 2026-12-05, lead decision, not a ruling):** the reservation covers both id sources that `line_ids` merges, the pattern files and the deny-term lists. Reserving the pattern files alone would leave a term list's `# rule: TERM-RETIRED` forging the same record, and "no row" would still not hold. It binds each such file at its grammar, not at check-tree-terms' read. Otherwise one file would be accepted by check-commit-msg, check-path-names or check-binary-strings and refused by check-tree-terms. check-binary-strings' shape lists are left alone, since check-tree-terms never reads them.
 
 **Not yet applied.** In gate-sdk/SPEC.md §The deny-term list, the second paragraph's `# rule:` sentences read:
 
@@ -24,7 +24,7 @@ Pairs `term-retired-id-reservation`. §The lexicon promises that `--emit term-re
 
 §The deny-term list's attribute paragraph gains, after "The ERE pattern files take `except` and `scope`": "and refuse the two reserved ids as a term list does". §The deny-term list's **The seam ruling** reads "consumer config is every term and every id but the two the lexicon reserves". §The lexicon's `--emit term-retired` sentence keeps "No row means the gate, run from the repository root, records no `[TERM-RETIRED]`", and gains a clause after it: "no consumer list can name that id (§The deny-term list)".
 
-In `native/src/deny_terms.rs`, a grammar carries the ids it reserves. `PATTERNS` and the grammar `read` parses deny-term lists with both reserve `TERM-RETIRED` and `TERM-COLLISION`. The shape-list read keeps a grammar reserving none. A reserved token refuses through a `Why` arm of its own, whose `described` text names the two ids and cites §The deny-term list. The two ids are one constant pair shared with `native/src/gates/tree_terms.rs`' `RETIRED_ID` and `COLLISION_ID`, never spelled twice.
+In `native/src/deny_terms.rs`, a grammar carries the ids it reserves. `PATTERNS` and the grammar `read` parses deny-term lists with both reserve `TERM-RETIRED` and `TERM-COLLISION`. `deny_terms::read_lists` takes the grammar as a parameter, `read` passing the reserving one and check-binary-strings' shape-list caller passing a grammar reserving none. A reserved token refuses through a `Why` arm of its own, whose `described` text names the two ids and cites §The deny-term list. The two ids are one constant pair shared with `native/src/gates/tree_terms.rs`' `RETIRED_ID` and `COLLISION_ID`, never spelled twice.
 
 ### (2) The cases {mechanical}
 
@@ -36,7 +36,14 @@ In `native/src/deny_terms.rs`, a grammar carries the ids it reserves. `PATTERNS`
 
 ### (3) The declarations {mechanical}
 
-**Not yet applied.** `.workflow/release-declarations.md` gains a `check-tree-terms` bullet under *New and tightened gates*. The `# rule:` grammar and the lexicon ids are released at v0.69.0, so the bullet declares a tightening. It reads: a `# rule:` line naming `TERM-RETIRED` or `TERM-COLLISION` in an ERE pattern file or a deny-term list is refused at exit 2. The refusal holds in check-commit-msg, check-path-names and check-binary-strings, which read the same files. The remedy is to rename the rule id (gate-sdk/SPEC.md §The deny-term list). No *Knob changes* or *Behavior changes* bullet is owed.
+**Not yet applied.** `.workflow/release-declarations.md` gains four bullets under *New and tightened gates*, one per gate, because the section's lead tokens are the release's allowed-red set (installer/SPEC.md §The upgrade contract) and an adopter's file can red any of the four. The `# rule:` grammar and the lexicon ids are released at v0.69.0, so each declares a tightening: a `# rule:` line naming `TERM-RETIRED` or `TERM-COLLISION` is refused at exit 2, and the remedy is to rename the rule id (gate-sdk/SPEC.md §The deny-term list). The bullets differ in the file each gate reads:
+
+- `check-tree-terms`: an ERE pattern file or a deny-term list it reads.
+- `check-commit-msg`: an ERE pattern file, which it shares with check-tree-terms by default.
+- `check-path-names`: a deny-term list.
+- `check-binary-strings`: a deny-term list. Its shape lists are untouched.
+
+No *Knob changes* or *Behavior changes* bullet is owed.
 
 ## Producers and consumers
 
