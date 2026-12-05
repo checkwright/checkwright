@@ -6,7 +6,7 @@ LIVENESS READER — a copy-out starting point for a `DELEGATION_KIT_LIVENESS_CMD
 - **Compose, don't replace.** Run the default reader first, the gate binary's `check-producer-liveness` over the scratch dir the hook appends, then sample each off-host record. Resolve the set as the default does: exit 3 wins over 1, which wins over 0.
 - **Off-host records live beside, never inside, `*.run`.** Write one file per off-host producer under the scratch dir with an extension of your own, the examples' `*.job`, holding its kind and its id. A `*.run` record is the gate's grammar and is read by the gate.
 - **Map every sample to live, dead or unknown.** Read the sampling command's exit code and its first output token; a value the map does not name is unknown, and unknown exits 3.
-- **Bound your own sample under the hook's wait bound** (delegation-kit/SPEC.md §The turn-end liveness hook), and exit 3 when it expires. Stop the sample at your deadline and kill it outright after a short grace, both seconds inside the bound.
+- **Bound your own sample under the hook's wait bound** (delegation-kit/SPEC.md §The turn-end liveness hook), and exit 3 when it expires. Stop the sample at your deadline and kill it outright after a short grace, both seconds inside the bound. Bound every wait on the sample, its output included: a descendant can hold that open past the sample's exit or kill.
 - **Retract on completion.** Delete a `*.job` record once its producer is dead, as a `*.run` record is deleted.
 
 ## The record
@@ -130,14 +130,16 @@ function Sample([string]$Exe, [string[]]$ArgList) {
     $psi.RedirectStandardError = $true
     $psi.UseShellExecute = $false
     $p = [System.Diagnostics.Process]::Start($psi)
-    $out = $p.StandardOutput.ReadToEndAsync()
+    $first = $p.StandardOutput.ReadLineAsync()
     $null = $p.StandardError.ReadToEndAsync()
     if (-not $p.WaitForExit([int]$left)) {
-        $p.Kill()
+        try { $p.Kill($true) } catch { }
         return $null
     }
     if ($p.ExitCode -ne 0) { return $null }
-    return ($out.Result -split '\s+' | Where-Object { $_ } | Select-Object -First 1)
+    $left = [Math]::Max(($deadline - (Get-Date)).TotalMilliseconds, 0)
+    if (-not $first.Wait([int]$left)) { return $null }
+    return ($first.Result -split '\s+' | Where-Object { $_ } | Select-Object -First 1)
 }
 
 function Ci([string]$Id) {

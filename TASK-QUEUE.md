@@ -32,14 +32,6 @@ The waiting paragraph beside the `producer-record` clause (a question is a turn 
 
 ## Technical Debt
 
-### pwsh-liveness-reader-bound
-
-The worked PowerShell reader in delegation-kit/templates/liveness-reader.md waits unbounded on its success path: after `WaitForExit` returns true it reads the stdout task's `Result`, which waits for the redirected stdout's EOF, so a descendant of the sampled command still holding stdout keeps the reader past the hook's bound. Its timeout path's `Kill()` stops the process and not its tree. The POSIX reader's analog landed as `liveness-sample-child-stdout`.
-
-**Deliverable:** the `Result` wait bounded by the remaining deadline and the tree killed, with a pwsh case beside delegation-kit/smoke/install.sh's sh-reader case, run through the foreign-shell leg.
-
-**Cost while deferred:** an adopter registering the PowerShell reader can have the liveness hook overrun its bound whenever a sampled command leaves a descendant holding stdout. About a quarter of a build session, inferred. Filed 2026-12-05 by adopter-protocol-pass' close.
-
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -1056,4 +1048,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - peer-retry-precedence
 - kfric-clause-log-grammar
 - liveness-smoke-time-margin
+- pwsh-liveness-reader-bound
 

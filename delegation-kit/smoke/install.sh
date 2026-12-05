@@ -187,35 +187,43 @@ lr="$PWD/.tmp/liveness-reader-smoke"
 rm -rf "$lr"; mkdir -p "$lr/bin" "$lr/runs"
 awk '/^```sh$/{f=1; next} f && /^```$/{exit} f' "$SMOKE_KIT_ROOT/templates/liveness-reader.md" > "$lr/reader.sh"
 [[ -s "$lr/reader.sh" ]] || { echo "delegation-kit/smoke: templates/liveness-reader.md carries no sh reader" >&2; exit 1; }
+# spec: delegation-kit/SPEC.md §The turn-end liveness hook — the worked PowerShell reader takes every case below beside the POSIX one where `pwsh` resolves, which `--with-foreign-shells` provides a Linux host lacking it
+awk '/^```powershell$/{f=1; next} f && /^```$/{exit} f' "$SMOKE_KIT_ROOT/templates/liveness-reader.md" > "$lr/reader.ps1"
+[[ -s "$lr/reader.ps1" ]] || { echo "delegation-kit/smoke: templates/liveness-reader.md carries no PowerShell reader" >&2; exit 1; }
+readers=(sh)
+if command -v pwsh >/dev/null 2>&1; then readers+=(pwsh); fi
+read_liveness() {
+    case $1 in
+        sh) PATH="$lr/bin:$PATH" sh "$lr/reader.sh" "$gate_bin" "$lr/runs" ;;
+        pwsh) PATH="$lr/bin:$PATH" pwsh -NoProfile -File "$lr/reader.ps1" "$gate_bin" "$lr/runs" ;;
+    esac
+}
+# spec: delegation-kit/SPEC.md §The turn-end liveness hook — each case's reader must exit as wanted inside the hook's ten-second bound
+want_reader() {
+    local want=$1 what=$2 rd started took rc
+    for rd in "${readers[@]}"; do
+        started=$SECONDS
+        read_liveness "$rd" && rc=0 || rc=$?
+        took=$(( SECONDS - started ))
+        [[ "$rc" -eq "$want" && "$took" -lt 10 ]] || {
+            echo "delegation-kit/smoke: the $rd liveness reader on $what: want exit $want inside 10s, got $rc after ${took}s" >&2; exit 1; }
+    done
+}
 printf '#!/bin/sh\ncat "%s/status"\n' "$lr" > "$lr/bin/gh"
 chmod +x "$lr/bin/gh"
 printf 'kind=ci id=101\n' > "$lr/runs/ci.job"
 for pair in queued=1 in_progress=1 waiting=1 requested=1 pending=1 completed=0 unmapped=3; do
     printf '%s\n' "${pair%=*}" > "$lr/status"
-    PATH="$lr/bin:$PATH" sh "$lr/reader.sh" "$gate_bin" "$lr/runs" && rc=0 || rc=$?
-    [[ "$rc" -eq "${pair#*=}" ]] || {
-        echo "delegation-kit/smoke: the liveness reader on a '${pair%=*}' run: want exit ${pair#*=}, got $rc" >&2; exit 1; }
+    want_reader "${pair#*=}" "a '${pair%=*}' run"
 done
 # spec: delegation-kit/SPEC.md §The turn-end liveness hook — a sample ignoring its stop is killed inside the hook's ten-second bound, and the reader exits 3
 printf '#!/bin/sh\ntrap "" TERM\nsleep 30 >/dev/null\n' > "$lr/bin/gh"
-started=$SECONDS
-PATH="$lr/bin:$PATH" sh "$lr/reader.sh" "$gate_bin" "$lr/runs" && rc=0 || rc=$?
-took=$(( SECONDS - started ))
-[[ "$rc" -eq 3 && "$took" -lt 10 ]] || {
-    echo "delegation-kit/smoke: the liveness reader on a sample ignoring TERM: want exit 3 inside 10s, got $rc after ${took}s" >&2; exit 1; }
+want_reader 3 "a sample ignoring TERM"
 # spec: delegation-kit/SPEC.md §The turn-end liveness hook — a descendant still holding the sample's stdout, past its kill or past its exit, holds the reader no longer
 printf '#!/bin/sh\ntrap "" TERM\nsleep 30\n' > "$lr/bin/gh"
-started=$SECONDS
-PATH="$lr/bin:$PATH" sh "$lr/reader.sh" "$gate_bin" "$lr/runs" && rc=0 || rc=$?
-took=$(( SECONDS - started ))
-[[ "$rc" -eq 3 && "$took" -lt 10 ]] || {
-    echo "delegation-kit/smoke: the liveness reader on a killed sample whose child holds stdout: want exit 3 inside 10s, got $rc after ${took}s" >&2; exit 1; }
+want_reader 3 "a killed sample whose child holds stdout"
 printf '#!/bin/sh\necho completed\nsleep 30 &\n' > "$lr/bin/gh"
-started=$SECONDS
-PATH="$lr/bin:$PATH" sh "$lr/reader.sh" "$gate_bin" "$lr/runs" && rc=0 || rc=$?
-took=$(( SECONDS - started ))
-[[ "$rc" -eq 0 && "$took" -lt 10 ]] || {
-    echo "delegation-kit/smoke: the liveness reader on an exited sample whose child holds stdout: want exit 0 inside 10s, got $rc after ${took}s" >&2; exit 1; }
+want_reader 0 "an exited sample whose child holds stdout"
 rm -rf "$lr"
 
 bash "$SDK/bin/run-gates.sh" --emit graph > scripts/CHECK-GRAPH.html
