@@ -1,20 +1,8 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: adopter-doctrine-pass
+## Iteration: —
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
-
-  **Set record**
-
-  **The unit set (2026-12-05, scope, lead decision, not a ruling):** adopter asks under the operator grant, ending in the v0.70.0 cut. Must land: `hook-key-terminator-trim`, which the cut must not ship without. Should land, in rank order: `configured-file-exit-sites` and `release-body-directory-exit`, one exit-code family; then the adopter asks `doctrine-adopter-rules`, `commit-msg-retired-names` and `slug-release-lookup-arm`. Cut order if spec or build runs long, each cut filed Deferred: the doctrine rules not ready at spec, then `slug-release-lookup-arm`, then `commit-msg-retired-names`, then the remaining doctrine rules. Push need: 2 against 2, the closing push and the release tag.
-
-  **The relayed message ask (2026-12-05, scope, lead decision, not a ruling):** `commit-msg-retired-names` is should-land, ranked after `doctrine-adopter-rules` and before `slug-release-lookup-arm`, since the adopter adopts `TERM-RETIRED` at this cut. Its message arm is opt-in, off by default. Spec's steer, not a decision: each message is judged against its parent's lexicon, HEAD's in hook mode, so a retiring commit may name its term.
-
-  **The doctrine unit (2026-12-05, scope, lead decision, not a ruling):** spec authors craft rules: rules 1 and 2 merged; rule 4, its audit the three gate modules printing no `help:` line; rule 5; and rule 3 as a conditional rule, since it holds for any project shipping a tool adopters run. Rule 5's dispatch-time guard is `dispatch-write-rights-guard`, deferred; no opt-in register is built.
-
-  **Release (2026-12-05, scope, lead decision):** this iteration ends in the v0.70.0 cut; close's fix-first question is ruled, so the cut waits on `hook-key-terminator-trim`.
-
-  **The seam (2026-12-05, scope):** the key trim, the exit-code family, the slug lookup arm and a message arm of `TERM-RETIRED` are gate-sdk and queue-kit mechanism; every lexicon and the message arm's selector are consumer config. A doctrine rule ships in doctrine-kit only where it holds for every consumer, and an adopter's own practice stays its own (gate-sdk/SPEC.md §The provenance seam).
 
 ---
 

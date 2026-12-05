@@ -4,11 +4,4 @@
 
 ---
 
-adopter-doctrine-pass scope aad67e6a 2026-12-05 5fb95701c
-adopter-doctrine-pass spec af1f262f 2026-12-05 314bba55a
-adopter-doctrine-pass align a4b4d595 2026-12-05 97a13f7a9
-adopter-doctrine-pass build a088cce3 2026-12-05 115ea6866
-adopter-doctrine-pass build ace195a8 2026-12-05 7cef1eee0
-adopter-doctrine-pass build ac3dc560 2026-12-05 50c81483a
-adopter-doctrine-pass validate a5ff76dd 2026-12-05 eb1c37abb
-adopter-doctrine-pass close a427b052 2026-12-05 d1a1012ee
+— scope af155f4b 2026-12-05 475b9d9c0
