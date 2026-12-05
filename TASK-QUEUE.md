@@ -1041,8 +1041,3 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 
 ## Done
 
-- queue-shipped-input-faults
-- operand-read-exit-split
-- retired-names-shallow-boundary
-- pattern-files-shell-split
-

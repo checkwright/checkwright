@@ -1,3 +1,4 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
+verdict-fidelity-pass release deferred:v0.71.0 — two tightened gates and three behavior changes floor a minor; no trigger fired: the elapsed limb is dormant under preview, no major, no security or supply-chain fix, no adopter need by lead decision (the must's fault has a workaround, set record), no front-door or plugin gap, and the operator direction, 2026-12-05, lead-relayed, is to batch and release less often
