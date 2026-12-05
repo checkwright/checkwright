@@ -26,6 +26,16 @@ gate-sdk/SPEC.md §The lexicon's `--emit term-retired` guarantee, "No row means 
 
 **Cost while deferred:** a consumer naming a rule `TERM-RETIRED` reads a clean `--emit term-retired` while the gate records that id. About a tenth of a build session with a spec decision, inferred. Surfaced 2026-12-05 by lexicon-hardening-pass' close (second-vendor review) as a gap bullet; re-verified at the next scope by reading `native/src/gates/tree_terms.rs`' `line_ids`. Owner lookup: `TERM-RETIRED`, `reserved id` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
 
+### binary-help-coverage
+
+[spec: gate-sdk/SPEC-binary-help-coverage.md]
+
+The help-coverage limb of `ubiquitous-language-audit`'s adopter ask: every flag the gate binary accepts and every knob a kit SPEC rosters is named in the binary's help.
+
+**Deliverable:** feature, design-pending: a gate over the help output and the knob rosters, born native with its fixture pair, or a refusal recorded in gate-sdk/SPEC.md.
+
+**Cost while deferred:** a flag or knob absent from the help is found only by reading a SPEC or the source. Unsized, a spec stage first. Filed 2026-12-05 by ubiquitous-language-pass' scope, split from the parent's 2026-12-04 adopter ask (lead decision), the parent keeping the term-list work, which landed there. Owner lookup: `help coverage`, `--help` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md.
+
 ## Technical Debt
 
 ### liveness-reader-deadline
@@ -277,16 +287,6 @@ The packer holds the names it writes to the release-assets declaration read from
 **Deliverable:** design-pending: the declaring doc as a knob, as `check-release-assets`' positional already allows, or the declaration moved out of the kit SPEC; a native change, its case, and the sentence in installer/SPEC.md §The packer.
 
 **Cost while deferred:** every pack of such a consumer refuses until it edits a vendored kit file; no adopter is known to pack its own payload, inferred. About a third of a build session. Filed 2026-12-04 by adopter-edges-pass' close from an inbox bullet of its build; re-verified by reading §The packer's declaration read and `native/src/release_decl.rs`. Not fixed at the drain: it chooses between two contract shapes. Owner lookup: `declaring doc`, `release-assets` in this file and the disposed-findings record, none; owner installer/SPEC.md §The packer.
-
-### binary-help-coverage
-
-[cost: event/low] [surface: gate-sdk]
-
-The help-coverage limb of `ubiquitous-language-audit`'s adopter ask: every flag the gate binary accepts and every knob a kit SPEC rosters is named in the binary's help.
-
-**Deliverable:** feature, design-pending: a gate over the help output and the knob rosters, born native with its fixture pair, or a refusal recorded in gate-sdk/SPEC.md.
-
-**Cost while deferred:** a flag or knob absent from the help is found only by reading a SPEC or the source. Unsized, a spec stage first. Filed 2026-12-05 by ubiquitous-language-pass' scope, split from the parent's 2026-12-04 adopter ask (lead decision), the parent keeping the term-list work, which landed there. Owner lookup: `help coverage`, `--help` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md.
 
 ### release-runner-capacity-cancel
 
