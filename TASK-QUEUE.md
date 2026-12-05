@@ -76,6 +76,16 @@ An adopter's candidate engineering-craft rule: a backup copy of a file under edi
 
 **Cost while deferred:** those hits stay unscanned. Unsized, a spec stage first. Surfaced 2026-12-04 by an adopter ask in adopter-edges-pass' inbox, filed at the next scope. Owner lookup: `untracked`, `tree-terms` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
 
+### peer-ready-follow-up-pairing
+
+[spec: SPEC-peer-follow-up.md]
+
+`--emit peer-ready` counts an asked request answered while the follow-ups naming it are at least as many as its `asked` lines (lifecycle-kit/SPEC.md §The peer request channel; `native/src/emit/peer_channel.rs`). Two follow-ups filed to a first question therefore answer a second asked question neither addresses, and its notice is silenced. Spec, code and tests agree: the count assumes one follow-up per question, in order, which `peer-file --re` does not enforce.
+
+**Deliverable:** design-pending: the assumption stated as the protocol's, or the count tightened so a follow-up answers only an `asked` line older than itself, with its case.
+
+**Cost while deferred:** a peer's second question can go unanswered with no notice, in code v0.69.0 ships. About a fifth of a build session with a spec delta, inferred. Surfaced 2026-12-05 by adopter-protocol-pass' second-vendor review, promoted at the next scope. Owner lookup: `peer-ready`, `follow-up` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
+
 ## Technical Debt
 
 ### peer-git-failure-exit-class
@@ -395,16 +405,6 @@ adopter-protocol-pass' close drained a subagent-stop-liveness log of 31 firings,
 **Deliverable:** the read: at the next close's drain of that log, before `--done`, count `wait=` and `decision=` per `verdict=red` line; a red allowed under `refuse` becomes a defect entry against the hook.
 
 **Cost while deferred:** a hook that allows a red reading under `refuse` lets a session end a turn on running work. One read at a close. Surfaced 2026-12-05 by adopter-protocol-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `red-allow`, `resume-wait` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The turn-end liveness hook.
-
-### peer-ready-follow-up-pairing
-
-[cost: event/low] [surface: lifecycle-kit]
-
-`--emit peer-ready` counts an asked request answered while the follow-ups naming it are at least as many as its `asked` lines (lifecycle-kit/SPEC.md §The peer request channel; `native/src/emit/peer_channel.rs`). Two follow-ups filed to a first question therefore answer a second asked question neither addresses, and its notice is silenced. Spec, code and tests agree: the count assumes one follow-up per question, in order, which `peer-file --re` does not enforce.
-
-**Deliverable:** design-pending: the assumption stated as the protocol's, or the count tightened so a follow-up answers only an `asked` line older than itself, with its case.
-
-**Cost while deferred:** a peer's second question can go unanswered with no notice, in code v0.69.0 ships. About a fifth of a build session with a spec delta, inferred. Surfaced 2026-12-05 by adopter-protocol-pass' second-vendor review, promoted at the next scope. Owner lookup: `peer-ready`, `follow-up` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
 
 ### kfric-clause-log-grammar
 
