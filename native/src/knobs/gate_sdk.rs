@@ -300,6 +300,7 @@ pub const KIT: Kit = Kit {
         Row::scalar("GATE_SDK_TREE_TERMS_PATTERN_FILES", "").empty_takes_default().words(),
         Row::scalar("GATE_SDK_LEXICONS", "").empty_takes_default().words(),
         Row::scalar("GATE_SDK_TOOL_LEXICONS", "").empty_takes_default().words(),
+        Row::scalar("GATE_SDK_LEXICON_EXEMPT", "").empty_takes_default().words(),
         Row::derived("GATE_SDK_EXEC_GLOBS", Shape::Scalar, exec_globs, GATES).empty_takes_default().words(),
         Row::scalar("GATE_SDK_EXEC_PRUNE", "gate-tests fixtures templates smoke").empty_takes_default().words(),
         Row::scalar("GATE_SDK_LINT_EXTRA_DIRS", "").empty_takes_default().words(),

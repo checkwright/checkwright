@@ -246,9 +246,9 @@ Take a fictional cargo-shipping domain — the classic domain-driven design teac
 cargo TAB shipping TAB The goods one voyage carries, handled as one aggregate. TAB parcel TAB shipment
 ```
 
-A retired name matches as a whole word, case folded, so no pattern is written by hand; `GATE_SDK_TREE_TERMS_PATTERN_FILES` stays for a shape no word list expresses.
+A retired name matches as a whole word, case folded, where `_` joins a word, so `parcel` matches `(parcel)` but not `parcel_id`, and no pattern is written by hand; `GATE_SDK_TREE_TERMS_PATTERN_FILES` stays for a shape no word list expresses.
 
-Register the tree scan, which no install profile registers for you (pass `--with-gate check-tree-terms` to `init`, or add the name to your `gates.list`), commit the lexicon, and name it in your `gate-sdk-config.knobs`:
+Commit the lexicon and count what the tree still spells: run the gate binary with `--emit term-retired` while `GATE_SDK_LEXICONS` names the lexicon in its environment. Rename until it prints no `<path>:<line>:<name>` row. A migration note that names a retired name by design goes in `GATE_SDK_LEXICON_EXEMPT`. Then register the tree scan, which no install profile registers for you (pass `--with-gate check-tree-terms` to `init`, or add the name to your `gates.list`), and name the lexicon in your `gate-sdk-config.knobs`:
 
 ```
 GATE_SDK_LEXICONS = cargo.lexicon.list
@@ -546,10 +546,10 @@ A repository install commits the profile's kit files, the gate binary under the 
 
 | Profile | Kits | Files | Of which gate-tests | Size |
 | --- | --- | --- | --- | --- |
-| `starter` | 1 | 810 | 740 | 620 kB |
+| `starter` | 1 | 810 | 740 | 630 kB |
 | `workflow` | 3 | 1,100 | 990 | 1.2 MB |
 | `delegation` | 8 | 1,400 | 1,200 | 1.8 MB |
-| `prose` | 2 | 1,300 | 1,200 | 880 kB |
+| `prose` | 2 | 1,300 | 1,200 | 890 kB |
 | `full` | 11 | 1,900 | 1,700 | 2.1 MB |
 
 | Kit | Files | Of which gate-tests | Size |
@@ -560,7 +560,7 @@ A repository install commits the profile's kit files, the gate binary under the 
 | doctrine-kit | 13 | 10 | 83 kB |
 | drift-kit | 15 | 7 | 28 kB |
 | evidence-kit | 70 | 63 | 110 kB |
-| gate-sdk | 810 | 740 | 620 kB |
+| gate-sdk | 810 | 740 | 630 kB |
 | guard-kit | 44 | 32 | 250 kB |
 | lifecycle-kit | 220 | 190 | 440 kB |
 | queue-kit | 84 | 70 | 94 kB |

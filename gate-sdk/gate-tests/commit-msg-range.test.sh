@@ -214,6 +214,17 @@ out="$(GATE_SDK_LEXICONS=own.lexicon run_in_trepo check-tree-terms --range HEAD~
 expect "tree-terms lexicon range" 1 "$out" "$lexret:f.txt:1: [TERM-RETIRED]"
 grep -qF 'own.lexicon' <<<"$out" && { echo "  FAIL [tree-terms lexicon exempt]: the lexicon was judged: $out"; fails=$((fails + 1)); }
 
+# --- a commit adding a retired name on a path GATE_SDK_LEXICON_EXEMPT matches stays clean ---
+out="$(GATE_SDK_LEXICONS=own.lexicon GATE_SDK_LEXICON_EXEMPT='f.*' run_in_trepo check-tree-terms --range HEAD~1..HEAD "$tmp/patterns.list")"
+expect "tree-terms lexicon exempt path range" 0 "$out" "clean (1 commit(s) in HEAD~1..HEAD"
+
+# --- below the root the range mode resolves its knob paths against the toplevel: a
+# root-relative pattern file is found and the lexicon stays exempt against patch paths ---
+cp "$tmp/patterns.list" "$trepo/pat.list"; mkdir -p "$trepo/sub"; printf '%s\n' 'plain' > "$trepo/sub/keep.txt"; tcommit 'chore: a pattern file and a subdirectory'
+out="$(cd "$trepo/sub" && GATE_SDK_MSG_PATTERN_FILES=pat.list GATE_SDK_LEXICONS=own.lexicon gate_run check-tree-terms "$DIR/checks" --range "$lexret~2..$lexret" 2>&1; echo $?)"
+expect "tree-terms range below the root" 1 "$out" "$lexret:f.txt:1: [TERM-RETIRED]"
+grep -qF 'own.lexicon' <<<"$out" && { echo "  FAIL [tree-terms range below the root]: the lexicon was judged: $out"; fails=$((fails + 1)); }
+
 # --- check-commit-msg reads the ids, so a malformed one is refused at 2 by file and line ---
 printf '%s\n' 'leak-[0-9]+' '# rule: lower' > "$tmp/badrule.list"
 out="$(run_in_repo check-commit-msg --range "$root..HEAD" "$tmp/badrule.list")"
@@ -223,5 +234,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "commit-msg-range.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "commit-msg-range.test: ok (leak record without its text; unparsed subject named; body width named; trailer outside the permitted keys named; records judged in a tree with no history, with their empty, malformed and absent edges; clean, empty, dash and unresolvable ranges; added lines per commit, rename, pruned and binary clean; a scoped id judging its paths alone; a pruned path skipped and its basename elsewhere judged; a retired word under the tree scan's own pattern knob; an own lexicon's retired name, the lexicon exempt; a malformed rule id refused)"
+echo "commit-msg-range.test: ok (leak record without its text; unparsed subject named; body width named; trailer outside the permitted keys named; records judged in a tree with no history, with their empty, malformed and absent edges; clean, empty, dash and unresolvable ranges; added lines per commit, rename, pruned and binary clean; a scoped id judging its paths alone; a pruned path skipped and its basename elsewhere judged; a retired word under the tree scan's own pattern knob; an own lexicon's retired name, the lexicon exempt; a retired name on an exempt path clean; a run below the root resolving its knob paths against the toplevel; a malformed rule id refused)"
 exit 0

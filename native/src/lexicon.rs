@@ -43,10 +43,23 @@ pub fn fold(s: &str) -> String {
     collapse(s).to_ascii_lowercase()
 }
 
-// spec: gate-sdk/SPEC.md §The lexicon — a name occurs in a line as a deny term does, each run of
-// blanks in the line read as one space
+fn word_byte(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || b == b'_'
+}
+
+// spec: gate-sdk/SPEC.md §The lexicon — a name hits a line with no ASCII letter, digit or `_` on
+// either side, ASCII case folded, each run of blanks in the line read as one space
 pub fn mentions(line: &str, name: &str) -> bool {
-    crate::gates::tree_terms::word_hit(collapse(line).as_bytes(), name.as_bytes())
+    let line = collapse(line);
+    let (l, n) = (line.as_bytes(), name.as_bytes());
+    if n.is_empty() || n.len() > l.len() {
+        return false;
+    }
+    (0..=l.len() - n.len()).any(|at| {
+        l[at..at + n.len()].eq_ignore_ascii_case(n)
+            && (at == 0 || !word_byte(l[at - 1]))
+            && l.get(at + n.len()).map_or(true, |b| !word_byte(*b))
+    })
 }
 
 fn context_ok(c: &str) -> bool {
@@ -146,19 +159,33 @@ fn decode(bytes: &[u8]) -> Result<&str, Bad> {
     })
 }
 
-fn in_index(top: &str, path: &str) -> Result<bool, Fault> {
+// spec: gate-sdk/SPEC.md §The lexicon — the path's index entry as `ls-files -s` prints it, `None`
+// for a path the index does not list
+fn index_entry(top: &str, path: &str) -> Result<Option<String>, Fault> {
     let Some(rel) = walk::rel_under(top, path).map(|r| r.trim_start_matches(['/', '\\'])) else {
-        return Ok(false);
+        return Ok(None);
     };
     if rel.is_empty() {
-        return Ok(false);
+        return Ok(None);
     }
     let spec = format!(":(literal){}", rel);
-    let listed = crate::listing::tracked(Some(top), &[spec.as_str()]).map_err(|e| Fault::tool(e.text()))?;
-    Ok(!listed.is_empty())
+    let listed = crate::listing::names(Some(top), &["ls-files", "-s", "-z", "--", spec.as_str()])
+        .map_err(|e| Fault::tool(e.text()))?;
+    Ok(listed.into_iter().next())
 }
 
-// spec: gate-sdk/SPEC.md §The lexicon — missing or untracked is exit 2, tracked and unreadable exit 3
+// spec: gate-sdk/SPEC.md §The lexicon — a symbolic link's index mode
+const LINK_MODE: &str = "120000 ";
+
+fn link_refused(knob: &str, named: &str) -> Fault {
+    Fault::refused(format!(
+        "{} names a lexicon that is a symbolic link: {}\n  help: name the file the link points to, tracked inside the tree",
+        knob, named
+    ))
+}
+
+// spec: gate-sdk/SPEC.md §The lexicon — missing, untracked or a link is exit 2, tracked and
+// unreadable exit 3; a link is refused before any read, so none is followed
 fn read_one(knob: &str, named: &str, top: &str) -> Result<Lexicon, Fault> {
     let path = walk::abs_against(top, named);
     match std::fs::symlink_metadata(&path) {
@@ -166,13 +193,17 @@ fn read_one(knob: &str, named: &str, top: &str) -> Result<Lexicon, Fault> {
             return Err(Fault::refused(format!("{} names a lexicon that is missing: {}", knob, named)));
         }
         Err(e) => return Err(Fault::input(format!("{} names a lexicon that is not readable: {}: {}", knob, named, e))),
+        Ok(m) if m.file_type().is_symlink() => return Err(link_refused(knob, named)),
         Ok(_) => {}
     }
-    if !in_index(top, &path)? {
+    let Some(entry) = index_entry(top, &path)? else {
         return Err(Fault::refused(format!(
             "{} names a lexicon that is not in the index: {}\n  help: git add it, since a lexicon is read only where it is tracked",
             knob, named
         )));
+    };
+    if entry.starts_with(LINK_MODE) {
+        return Err(link_refused(knob, named));
     }
     let bytes = std::fs::read(&path)
         .map_err(|e| Fault::input(format!("{} names a lexicon that is not readable: {}: {}", knob, named, e)))?;
@@ -221,30 +252,40 @@ pub fn retired_names(own: &[Lexicon]) -> Vec<String> {
     out
 }
 
-// spec: gate-sdk/SPEC.md §check-tree-terms — each defining line of a collision, as `(lexicon index,
-// line)` over the own lexicons then the tools', ordered: a pair holding an own lexicon that defines
-// one term in one context with two meanings, or an own retired name any declared lexicon defines
-pub fn collisions(own: &[Lexicon], tool: &[Lexicon]) -> Vec<(usize, usize)> {
+// spec: gate-sdk/SPEC.md §check-tree-terms — the collisions found: each defining line as
+// `(lexicon index, line)` over the own lexicons then the tools', ordered, and which of the two
+// classes is present, since each takes its own remedy
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Collisions {
+    pub lines: Vec<(usize, usize)>,
+    pub meaning: bool,
+    pub retired: bool,
+}
+
+// spec: gate-sdk/SPEC.md §check-tree-terms — a pair holding an own lexicon that defines one term in
+// one context with two meanings, or an own retired name any declared lexicon defines
+pub fn collisions(own: &[Lexicon], tool: &[Lexicon]) -> Collisions {
     let all: Vec<&Lexicon> = own.iter().chain(tool.iter()).collect();
     let mut out: BTreeSet<(usize, usize)> = BTreeSet::new();
+    let mut found = Collisions::default();
     for (i, a) in all.iter().enumerate().take(own.len()) {
         for ra in &a.rows {
             for (j, b) in all.iter().enumerate() {
                 for rb in &b.rows {
-                    if i != j && ra.key() == rb.key() && ra.context == rb.context && !ra.same_meaning(rb) {
+                    let meaning = i != j && ra.key() == rb.key() && ra.context == rb.context && !ra.same_meaning(rb);
+                    let retired = ra.retired.iter().any(|r| fold(r) == rb.key());
+                    if meaning || retired {
                         out.insert((i, ra.line));
                         out.insert((j, rb.line));
                     }
-                    let retired_here = ra.retired.iter().any(|r| fold(r) == rb.key());
-                    if retired_here {
-                        out.insert((i, ra.line));
-                        out.insert((j, rb.line));
-                    }
+                    found.meaning |= meaning;
+                    found.retired |= retired;
                 }
             }
         }
     }
-    out.into_iter().collect()
+    found.lines = out.into_iter().collect();
+    found
 }
 
 #[cfg(test)]
@@ -302,21 +343,52 @@ mod tests {
     #[test]
     fn a_name_is_mentioned_as_a_whole_word_across_any_run_of_blanks() {
         assert!(mentions("the Old \t Name selector", "old name"));
+        assert!(mentions("the old\tname", "old name"));
+        assert!(mentions("the old  name", "old name"));
         assert!(mentions("(old-name)", "old-name"));
         assert!(!mentions("the old names", "old name"));
+    }
+
+    #[test]
+    fn an_underscore_joins_a_word_where_a_hyphen_or_bracket_does_not() {
+        for hit in ["(pins)", "pins-x", "PINS"] {
+            assert!(mentions(hit, "pins"), "{}", hit);
+        }
+        for miss in ["item_pins", "pins_x", "pins2"] {
+            assert!(!mentions(miss, "pins"), "{}", miss);
+        }
+    }
+
+    #[test]
+    fn a_names_own_edge_characters_are_never_read_only_its_neighbours() {
+        let cases: [(&str, &[&str], &[&str]); 3] = [
+            ("[notes]", &["see [notes]", "([notes])"], &["x[notes]", "[notes]x"]),
+            ("Ask::Pin", &["use Ask::Pin;", "Ask::Pin("], &["Ask::Pinned", "MyAsk::Pin", "Ask::Pin_x"]),
+            ("icebox.pin", &["icebox.pin()"], &["xicebox.pin", "icebox.pins"]),
+        ];
+        for (name, hits, misses) in cases {
+            for l in hits {
+                assert!(mentions(l, name), "{} in {}", name, l);
+            }
+            for l in misses {
+                assert!(!mentions(l, name), "{} in {}", name, l);
+            }
+        }
     }
 
     #[test]
     fn a_collision_needs_an_own_lexicon_one_context_and_two_meanings() {
         let own = vec![lex("own", "gate\tc\tA check.\tcheck\nkit\tc\tA bundle.\n")];
         let agree = lex("t1", "kit\tc\tA  bundle.\ngate\td\tA door.\n");
-        assert!(collisions(&own, &[agree]).is_empty(), "agreeing rows and a second context are no collision");
+        assert_eq!(collisions(&own, &[agree]), Collisions::default(), "agreeing rows and a second context are no collision");
         let differ = lex("t2", "kit\tc\tA box.\n");
-        assert_eq!(collisions(&own, &[differ]), vec![(0, 2), (1, 1)]);
+        let want = Collisions { lines: vec![(0, 2), (1, 1)], meaning: true, retired: false };
+        assert_eq!(collisions(&own, &[differ]), want);
         let retired = lex("t3", "Check\tz\tA test.\n");
-        assert_eq!(collisions(&own, &[retired]), vec![(0, 1), (1, 1)]);
+        let want = Collisions { lines: vec![(0, 1), (1, 1)], meaning: false, retired: true };
+        assert_eq!(collisions(&own, &[retired]), want);
         let (t4, t5) = (lex("t4", "x\tc\tOne.\n"), lex("t5", "x\tc\tTwo.\n"));
-        assert!(collisions(&own, &[t4, t5]).is_empty(), "two tools disagreeing is not judged");
+        assert_eq!(collisions(&own, &[t4, t5]), Collisions::default(), "two tools disagreeing is not judged");
     }
 
     #[test]

@@ -20,18 +20,6 @@
 
 ## New Features
 
-### lexicon-adopter-follow-ups
-
-[spec: gate-sdk/SPEC-lexicon-follow-ups.md]
-
-An adopter whose rename tables retire about forty names needs three lexicon changes before it arms `check-tree-terms`' lexicon arm. (1) The retired-name boundary is `word_hit`'s alphanumeric test in `native/src/gates/tree_terms.rs`, so `_` breaks a word and a retired `pins` hits inside `item_pins`; the adopter asks `[A-Za-z0-9_]`. Decide whether the lexicon matcher takes its own boundary or the shared deny-term one widens, a deny-term change being a declared change. A phrase with blanks or punctuation already matches after the blank collapse, which gate-sdk/SPEC.md §The lexicon should state. (2) An exempt list of tracked globs scoped to `TERM-RETIRED` alone, such as `GATE_SDK_LEXICON_EXEMPT` with an empty default: migration notes and refusal tests name retired names by design, and `GATE_SDK_TREE_TERMS_PRUNE_PATHS` skips whole directories for every pattern. (3) A count mode for a first rollout, such as `--emit term-retired` printing `file:line:name` rows at exit 0, so hits burn down before the gate is armed.
-
-**Joined at lexicon-hardening-pass' scope, from two gap bullets dated 2026-12-05 by ubiquitous-language-pass' close second-vendor review, both on this reader:** (4) `lexicon::mentions` collapses each run of blanks in the scanned line before the word test, so a retired phrase hits a tab-split spelling a deny term misses, while §check-tree-terms says a retired name hits as a deny term does and the code's `spec:` comment cites a sentence §The lexicon lacks: state the line collapse there, or drop it, decided with (1). (5) `read_one` indexes a named lexicon's own path, then reads through a tracked symlink to a target that may be untracked or outside the tree, so its rows can differ by machine against the tracked-or-refused rule: refuse a symlinked lexicon, or require its target in the index.
-
-**Deliverable:** feature, design-pending: the five changes with their fixtures and the gate-sdk/SPEC.md sentences, or a recorded refusal of any.
-
-**Cost while deferred:** blocks the v0.69.0 tag (lead decision, 2026-12-05: the next iteration's lead unit, adopter-blocking for that tag). The lexicon surface is unreleased, so widening the boundary now breaks nothing; after the tag it is a declared break. Until then the adopter cannot arm its lexicon. About half a build session with a spec stage, inferred. Filed 2026-12-05 by ubiquitous-language-pass' close, promoted from the lead's gap bullet. Owner lookup: `word boundary`, `word_hit`, `LEXICON_EXEMPT`, `term-retired` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The lexicon.
-
 ### clause-target-alias-refusal
 
 [spec: gate-sdk/SPEC-clause-target-alias.md]
@@ -63,14 +51,6 @@ The waiting paragraph beside the `producer-record` clause (a question is a turn 
 **Cost while deferred:** a wording fix to either copy must be found by grep and pasted into the other; an adopter's dispatched-agent definitions get no copy at all. About a tenth of a build session with a spec delta, inferred. Filed 2026-12-05 by adopter-protocol-pass' close.
 
 ## Technical Debt
-
-### tree-terms-review-residue
-
-Three edges of `check-tree-terms` and `--emit term-overlap` off their SPEC. (1) `read_operand` in `native/src/emit/term_overlap.rs` tests `Path::is_file()`, which reads a metadata error as false, so an operand behind an unsearchable directory or a link loop exits 2 where gate-sdk/SPEC.md §The lexicon gives an unreadable operand exit 3; NotFound alone is exit 2. (2) The collision help line in `native/src/gates/tree_terms.rs` says to make the two rows agree or give one its own context, which never clears the retired-name class `lexicon::collisions` finds, an own retired name another lexicon defines as a term; that class takes its own help line, dropping the retired name or renaming the term. (3) `--range` resolves its pattern files and self-exempt paths against the working directory, so below the repository root it refuses on the required message-pattern file where tree mode takes the cwd prefix, and a found lexicon would be exempted cwd-relative against root-relative patch paths; v0.68.0 ships the same call, so this one is released.
-
-**Deliverable:** debt: each edge brought to its section, (3) by resolving against the toplevel in range mode, with a case per edge.
-
-**Cost while deferred:** a wrong exit class, a help line no fix satisfies, and a range scan refusing below the root; (1) and (2) ship in v0.69.0 unless fixed first. About a fifth of a build session, inferred. Filed 2026-12-05 by lexicon-hardening-pass' scope from three gap bullets of the same date, ubiquitous-language-pass' close second-vendor review, each verified on the tree. Owner lookup: `is_file`, `help line`, `--range` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
 
 ### liveness-smoke-time-margin
 
@@ -1105,4 +1085,7 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so an unreadable knob file exits 3 and a malformed finder knob exits 2 as gate-sdk/SPEC.md §Output contract rules; dormant because no reader in or out of the tree is known to branch 2 against 3, and it returns on one that does.
 
 ## Done
+
+- lexicon-adopter-follow-ups
+- tree-terms-review-residue
 

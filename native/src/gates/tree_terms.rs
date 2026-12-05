@@ -14,6 +14,22 @@ use std::path::Path;
 
 const GATE: &str = "check-tree-terms";
 
+// spec: gate-sdk/SPEC.md §check-tree-terms — the gate's declared knobs, which `--emit term-retired`
+// declares too since it judges through the same filter
+pub(crate) const KNOBS: &[&str] = &[
+    "GATE_SDK_MSG_PATTERN_FILES",
+    "GATE_SDK_MSG_PATTERN_FILES_LOCAL",
+    "GATE_SDK_TREE_TERMS_PATTERN_FILES",
+    "GATE_SDK_DENY_TERMS",
+    "GATE_SDK_LEXICONS",
+    "GATE_SDK_TOOL_LEXICONS",
+    "GATE_SDK_LEXICON_EXEMPT",
+    "GATE_SDK_PRUNE_DIRS",
+    "GATE_SDK_PRUNE_EXTRA_DIRS",
+    "GATE_SDK_TREE_TERMS_PRUNE_PATHS",
+    "GATE_SDK_KIT_DIRS",
+];
+
 pub fn run(args: &[String]) -> i32 {
     let result = if args.first().map(String::as_str) == Some(RANGE_FLAG) {
         run_range(&args[1..])
@@ -50,16 +66,16 @@ const RETIRED_ID: &str = "TERM-RETIRED";
 const COLLISION_ID: &str = "TERM-COLLISION";
 
 // spec: gate-sdk/SPEC.md §check-tree-terms — every distinct id hitting one line, ordered, among
-// the patterns whose id judges the line's path
-fn line_ids<'a>(line: &str, patterns: &[&'a Rule], terms: &'a [Entry], retired: &[String]) -> BTreeSet<&'a str> {
+// the patterns whose id judges the line's path and the retired names that judge it
+fn line_ids<'a>(line: &str, judged: &Judged<'a>, terms: &'a [Entry]) -> BTreeSet<&'a str> {
     let mut ids = BTreeSet::new();
-    for p in patterns.iter().filter(|p| p.hits(line)) {
+    for p in judged.rules.iter().filter(|p| p.hits(line)) {
         ids.insert(p.id.as_deref().unwrap_or(DEFAULT_ID));
     }
     for t in terms.iter().filter(|t| word_hit(line.as_bytes(), t.text.as_bytes())) {
         ids.insert(t.id_or(DEFAULT_ID));
     }
-    if retired.iter().any(|r| lexicon::mentions(line, r)) {
+    if judged.retired.iter().any(|r| lexicon::mentions(line, r)) {
         ids.insert(RETIRED_ID);
     }
     ids
@@ -98,21 +114,29 @@ fn require_repo() -> Result<(), Fault> {
 
 // spec: gate-sdk/SPEC.md §check-tree-terms — what both modes judge by: the set compiled once for
 // the run, and the per-path filter both share
-struct Set {
+pub(crate) struct Set {
     compiled: Vec<Rule>,
     terms: Vec<Entry>,
     retired: Vec<String>,
     exempt: Vec<String>,
     prune: Vec<String>,
     prune_paths: Vec<String>,
+    lexicon_exempt: Vec<String>,
     prefix: String,
 }
 
+// spec: gate-sdk/SPEC.md §check-tree-terms — what judges one path: the patterns whose id's scope
+// reaches it, and the retired names unless `GATE_SDK_LEXICON_EXEMPT` matches it
+struct Judged<'a> {
+    rules: Vec<&'a Rule>,
+    retired: &'a [String],
+}
+
 impl Set {
-    // spec: gate-sdk/SPEC.md §check-tree-terms — the patterns judging a path: none where a prune
-    // dir, a pruned path or the self-exempt paths skip it, else those whose id's scope reaches it,
-    // a scope's globs matching the path made relative to the repository root
-    fn judging(&self, path: &str) -> Option<Vec<&Rule>> {
+    // spec: gate-sdk/SPEC.md §check-tree-terms — nothing judges a path a prune dir, a pruned path
+    // or the self-exempt paths skip; else a scope's globs and the exempt globs match the path made
+    // relative to the repository root
+    fn judging(&self, path: &str) -> Option<Judged<'_>> {
         if walk::path_pruned(path, &self.prune)
             || under_pruned_path(path, &self.prune_paths)
             || self.exempt.iter().any(|e| e == path)
@@ -120,7 +144,17 @@ impl Set {
             return None;
         }
         let rooted = format!("{}{}", self.prefix, path);
-        Some(self.compiled.iter().filter(|r| r.reaches(Some(&rooted))).collect())
+        let retired = match self.lexicon_exempt.iter().any(|g| walk::glob_match(g, &rooted)) {
+            true => &[][..],
+            false => &self.retired[..],
+        };
+        Some(Judged { rules: self.compiled.iter().filter(|r| r.reaches(Some(&rooted))).collect(), retired })
+    }
+
+    // spec: gate-sdk/SPEC.md §The lexicon — `--emit term-retired`'s reach: the retired names
+    // judging a path through the gate's own per-path filter
+    pub(crate) fn retired_judging(&self, path: &str) -> &[String] {
+        self.judging(path).map_or(&[][..], |j| j.retired)
     }
 }
 
@@ -133,9 +167,9 @@ fn under_pruned_path(path: &str, prune_paths: &[String]) -> bool {
 // spec: gate-sdk/SPEC.md §check-tree-terms — `GATE_SDK_TREE_TERMS_PRUNE_PATHS`' values, one trailing
 // `/` dropped; a value that cannot name a directory by its path from the root refuses at 2, so a
 // typo never prunes nothing in silence
-fn prune_paths() -> Result<Vec<String>, Fault> {
+fn prune_paths(who: &str) -> Result<Vec<String>, Fault> {
     const KNOB: &str = "GATE_SDK_TREE_TERMS_PRUNE_PATHS";
-    let words = walk::knob_words(KNOB).map_err(|e| Fault::refused(format!("check-tree-terms: {}", e)))?;
+    let words = walk::knob_words(KNOB).map_err(|e| Fault::refused(format!("{}: {}", who, e)))?;
     let mut out = Vec::new();
     for w in words {
         let v = w.strip_suffix('/').unwrap_or(&w);
@@ -150,13 +184,36 @@ fn prune_paths() -> Result<Vec<String>, Fault> {
         };
         if let Some(why) = fault {
             return Err(Fault::refused(format!(
-                "check-tree-terms: {} value '{}' holds {}; name each directory by its path from the repository root, such as vendor/gate-sdk",
-                KNOB, w, why
+                "{}: {} value '{}' holds {}; name each directory by its path from the repository root, such as vendor/gate-sdk",
+                who, KNOB, w, why
             )));
         }
         out.push(v.to_string());
     }
     Ok(out)
+}
+
+// spec: gate-sdk/SPEC.md §check-tree-terms — `GATE_SDK_LEXICON_EXEMPT`'s globs; a value holding a
+// root or an empty, `.` or `..` component matches no listed path, so it refuses at 2
+fn lexicon_exempt(who: &str) -> Result<Vec<String>, Fault> {
+    const KNOB: &str = "GATE_SDK_LEXICON_EXEMPT";
+    let words = walk::knob_words(KNOB).map_err(|e| Fault::refused(format!("{}: {}", who, e)))?;
+    for w in &words {
+        let fault = if walk::path_root(w).is_some() {
+            Some("a root")
+        } else if w.split('/').any(|c| c.is_empty() || c == "." || c == "..") {
+            Some("an empty, '.' or '..' component")
+        } else {
+            None
+        };
+        if let Some(why) = fault {
+            return Err(Fault::refused(format!(
+                "{}: {} value '{}' holds {}; name each glob by its path from the repository root, such as docs/migration/*",
+                who, KNOB, w, why
+            )));
+        }
+    }
+    Ok(words)
 }
 
 const PATTERN_KNOB: &str = "GATE_SDK_TREE_TERMS_PATTERN_FILES";
@@ -200,22 +257,47 @@ fn pattern_files_fault(e: Fault) -> Fault {
 struct Prepared {
     set: Option<Set>,
     note: String,
-    collisions: Vec<String>,
+    collisions: Collisions,
+}
+
+// spec: gate-sdk/SPEC.md §check-tree-terms — the collision records and which classes they hold,
+// each class taking its own help line
+struct Collisions {
+    lines: Vec<String>,
+    meaning: bool,
+    retired: bool,
+}
+
+impl Collisions {
+    fn is_empty(&self) -> bool {
+        self.lines.is_empty()
+    }
+}
+
+fn shared_names() -> Result<Vec<String>, Fault> {
+    let mut n = walk::knob_words("GATE_SDK_MSG_PATTERN_FILES").map_err(Fault::refused)?;
+    n.extend(walk::knob_words("GATE_SDK_MSG_PATTERN_FILES_LOCAL").map_err(Fault::refused)?);
+    Ok(n)
+}
+
+// spec: gate-sdk/SPEC.md §check-tree-terms — the self-exempt paths: the named pattern files, the
+// deny-term lists, every declared lexicon, and each kit's starter rosters
+fn self_exempt(mut named: Vec<String>, term_files: Vec<String>, lexicons: &[&lexicon::Lexicon]) -> Result<Vec<String>, Fault> {
+    named.extend(term_files);
+    named.extend(lexicons.iter().map(|l| l.path.clone()));
+    walk::self_exempt_paths(&named, &[MSG_PATTERN_FILE, STRINGS_SHAPES_FILE])
+        .map_err(|e| Fault::refused(format!("check-tree-terms: {}", e)))
 }
 
 // spec: gate-sdk/SPEC.md §check-tree-terms — `prefix` is the working directory under the root,
 // which a tip listing's paths are relative to and a patch's never are
 fn prepare(positional: &[String], prefix: String) -> Result<Prepared, Fault> {
-    let prune_paths = prune_paths()?;
+    let prune_paths = prune_paths(GATE)?;
+    let lexicon_exempt = lexicon_exempt(GATE)?;
     let own = walk::knob_words(PATTERN_KNOB).map_err(|e| Fault::refused(format!("check-tree-terms: {}", e)))?;
-    let shared_names = || -> Result<Vec<String>, Fault> {
-        let mut n = walk::knob_words("GATE_SDK_MSG_PATTERN_FILES").map_err(Fault::refused)?;
-        n.extend(walk::knob_words("GATE_SDK_MSG_PATTERN_FILES_LOCAL").map_err(Fault::refused)?);
-        Ok(n)
-    };
     // spec: gate-sdk/SPEC.md §check-tree-terms — precedence: the positional list, then the knob,
     // then the shared pair; the self-exempt names follow the branch that supplied the patterns
-    let (files, mut named, source): (Vec<String>, Vec<String>, &'static str) = if !positional.is_empty() {
+    let (files, named, source): (Vec<String>, Vec<String>, &'static str) = if !positional.is_empty() {
         (positional.to_vec(), positional.to_vec(), "")
     } else if !own.is_empty() {
         let files = own_files(&own).map_err(pattern_files_fault)?;
@@ -234,10 +316,12 @@ fn prepare(positional: &[String], prefix: String) -> Result<Prepared, Fault> {
     let (own, tool) = lexicon::read_both().map_err(|e| e.prefixed("check-tree-terms"))?;
     let retired = lexicon::retired_names(&own);
     let all: Vec<&lexicon::Lexicon> = own.iter().chain(tool.iter()).collect();
-    let collisions = lexicon::collisions(&own, &tool)
-        .into_iter()
-        .map(|(i, line)| format!("{}:{}: [{}]", all[i].named, line, COLLISION_ID))
-        .collect();
+    let found = lexicon::collisions(&own, &tool);
+    let collisions = Collisions {
+        lines: found.lines.iter().map(|&(i, line)| format!("{}:{}: [{}]", all[i].named, line, COLLISION_ID)).collect(),
+        meaning: found.meaning,
+        retired: found.retired,
+    };
     let note = match all.len() {
         0 => source.to_string(),
         n => format!("{}; {} lexicon(s) read", source, n),
@@ -266,23 +350,47 @@ fn prepare(positional: &[String], prefix: String) -> Result<Prepared, Fault> {
         }
     }
 
-    // spec: gate-sdk/SPEC.md §check-tree-terms — the supplying branch's pattern files, the
-    // deny-term lists, every declared lexicon, and each kit's starter rosters
-    named.extend(term_files);
-    named.extend(all.iter().map(|l| l.path.clone()));
-    let exempt = walk::self_exempt_paths(&named, &[MSG_PATTERN_FILE, STRINGS_SHAPES_FILE])
-        .map_err(|e| Fault::refused(format!("check-tree-terms: {}", e)))?;
-
+    let exempt = self_exempt(named, term_files, &all)?;
     let prune = walk::prune_dirs().map_err(|e| Fault::refused(format!("check-tree-terms: {}", e)))?;
-    Ok(Prepared { set: Some(Set { compiled, terms, retired, exempt, prune, prune_paths, prefix }), note, collisions })
+    let set = Set { compiled, terms, retired, exempt, prune, prune_paths, lexicon_exempt, prefix };
+    Ok(Prepared { set: Some(set), note, collisions })
+}
+
+// spec: gate-sdk/SPEC.md §The lexicon — `--emit term-retired`'s judge, run from the repository
+// root: the gate's per-path filter over the own retired names alone, the self-exempt paths read as
+// names; `None` while no own lexicon is declared
+pub(crate) fn retired_set(who: &str) -> Result<Option<Set>, Fault> {
+    let prune_paths = prune_paths(who)?;
+    let lexicon_exempt = lexicon_exempt(who)?;
+    let (own, tool) = lexicon::read_both()?;
+    if own.is_empty() {
+        return Ok(None);
+    }
+    let mut named = walk::knob_words(PATTERN_KNOB).map_err(Fault::refused)?;
+    named.extend(shared_names()?);
+    let all: Vec<&lexicon::Lexicon> = own.iter().chain(tool.iter()).collect();
+    let exempt = self_exempt(named, deny_terms::files()?, &all)?;
+    let prune = walk::prune_dirs().map_err(Fault::refused)?;
+    let retired = lexicon::retired_names(&own);
+    let set = Set { compiled: Vec::new(), terms: Vec::new(), retired, exempt, prune, prune_paths, lexicon_exempt, prefix: String::new() };
+    Ok(Some(set))
+}
+
+// spec: gate-sdk/SPEC.md §check-tree-terms — a run reading the tracked tree from the repository
+// root wherever it starts enters the root, so every knob path resolves as a run from the root does
+pub(crate) fn enter_root(who: &str) -> Result<(), Fault> {
+    let top = walk::toplevel_fault().map_err(|e| e.prefixed(who))?;
+    // spec: gate-sdk/SPEC.md §Fail-closed contract — cwd-write-exempt: the range mode and
+    // `--emit term-retired` enter the toplevel in their own process, and no test reaches either
+    std::env::set_current_dir(&top).map_err(|e| Fault::tool(format!("{}: cannot enter the work tree at {}: {}", who, top, e)))
 }
 
 // spec: gate-sdk/SPEC.md §check-tree-terms — the collision records, then the tree's under their
 // header, then a help line per class present
-fn report(collisions: &[String], header: &str, hits: &[String], help: &[&str]) {
+fn report(collisions: &Collisions, header: &str, hits: &[String], help: &[&str]) {
     if !collisions.is_empty() {
         println!("check-tree-terms: declared lexicons define one term in one context differently:");
-        for c in collisions {
+        for c in &collisions.lines {
             println!("{}", c);
         }
     }
@@ -298,8 +406,11 @@ fn report(collisions: &[String], header: &str, hits: &[String], help: &[&str]) {
     if hits.iter().any(|h| h.ends_with(&format!("[{}]", RETIRED_ID))) {
         println!("  help: replace the retired name with the term its lexicon row names.");
     }
-    if !collisions.is_empty() {
+    if collisions.meaning {
         println!("  help: make the two rows agree, or give one its own context.");
+    }
+    if collisions.retired {
+        println!("  help: drop the retired name from its row, or rename the term another lexicon defines.");
     }
 }
 
@@ -327,13 +438,13 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
     // spec: gate-sdk/SPEC.md §check-tree-terms — the cheap-filter-then-match split: the per-path
     // filter costs no process, and the pattern set is compiled once for the whole walk rather than
     // per file. A port recompiling per file is the regression the split exists to prevent.
-    let mut paths: Vec<(&str, Vec<&Rule>)> = Vec::new();
+    let mut paths: Vec<(&str, Judged<'_>)> = Vec::new();
     for path in listing.iter().map(String::as_str) {
-        let Some(rules) = set.judging(path) else {
+        let Some(judged) = set.judging(path) else {
             continue;
         };
         if Path::new(path).is_file() {
-            paths.push((path, rules));
+            paths.push((path, judged));
         }
     }
 
@@ -353,7 +464,7 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
     }
 
     let mut hits: Vec<String> = Vec::new();
-    for (path, rules) in &paths {
+    for (path, judged) in &paths {
         let Ok(bytes) = std::fs::read(path) else {
             continue;
         };
@@ -363,7 +474,7 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
             // distinct id, and still reds
             let mut ids = BTreeSet::new();
             for line in fresh::file_lines(&text) {
-                ids.extend(line_ids(line, rules, terms, &set.retired));
+                ids.extend(line_ids(line, judged, terms));
             }
             hits.extend(ids.into_iter().map(|id| format!("{}: [{}]", path, id)));
             continue;
@@ -371,7 +482,7 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
         // spec: gate-sdk/SPEC.md §check-tree-terms — one record per matching line per distinct id,
         // never the line itself, and two identical lines are two records
         for (i, line) in fresh::file_lines(&text).iter().enumerate() {
-            for id in line_ids(line, rules, terms, &set.retired) {
+            for id in line_ids(line, judged, terms) {
                 hits.push(format!("{}:{}: [{}]", path, i + 1, id));
             }
         }
@@ -520,7 +631,19 @@ fn run_range(args: &[String]) -> Result<i32, Fault> {
         Ok(r) => r,
         Err(code) => return Ok(code),
     };
-    let Prepared { set, note, collisions } = prepare(&args[1..], String::new())?;
+    // spec: gate-sdk/SPEC.md §check-tree-terms — a patch's paths are root-relative, so the range
+    // mode resolves every knob path against the toplevel; a positional file keeps the directory it
+    // was named from, respelled from the root
+    let prefix = walk::cwd_prefix().map_err(|e| Fault::tool(format!("check-tree-terms: {}", e)))?;
+    let positional: Vec<String> = args[1..]
+        .iter()
+        .map(|f| match walk::path_root(f) {
+            Some(_) => f.clone(),
+            None => format!("{}{}", prefix, f),
+        })
+        .collect();
+    enter_root(GATE)?;
+    let Prepared { set, note, collisions } = prepare(&positional, String::new())?;
     let commits = match commit_msg::read_range(GATE, "TREE-TERMS", range) {
         Ok(c) => c,
         Err(code) => return Ok(code),
@@ -549,10 +672,10 @@ fn run_range(args: &[String]) -> Result<i32, Fault> {
         let (added, unread) = added_lines(&patch);
         binary += unread;
         for a in &added {
-            let Some(rules) = set.judging(&a.path) else {
+            let Some(judged) = set.judging(&a.path) else {
                 continue;
             };
-            for id in line_ids(a.text, &rules, &set.terms, &set.retired) {
+            for id in line_ids(a.text, &judged, &set.terms) {
                 hits.push(format!("{}:{}:{}: [{}]", c.short, a.path, a.line, id));
             }
         }
@@ -640,8 +763,6 @@ mod tests {
         assert!(format!("{}", err).contains("\\b"));
     }
 
-    // spec: gate-sdk/SPEC.md §The deny-term list — a term hits as a whole word, case folded, and
-    // never inside a longer word
     #[test]
     fn a_pruned_path_matches_on_a_component_boundary_and_never_by_basename() {
         let pruned = vec!["vendor/kit".to_string()];
@@ -652,14 +773,39 @@ mod tests {
         assert!(!under_pruned_path("kit/a.md", &pruned));
     }
 
+    // spec: gate-sdk/SPEC.md §The deny-term list — a term hits as a whole word, case folded, and
+    // never inside a longer word; `_` stays a boundary, the lexicon's own match being the one that
+    // joins a word with it
     #[test]
     fn a_term_hits_as_a_whole_word_and_never_inside_a_longer_one() {
         assert!(word_hit(b"ships the Term today", b"term"));
         assert!(word_hit(b"term", b"term"));
         assert!(word_hit(b"(term-x)", b"term"));
+        assert!(word_hit(b"acme_x", b"acme"));
         assert!(!word_hit(b"the terms2 table", b"term"));
         assert!(!word_hit(b"determine", b"term"));
         assert!(!word_hit(b"ter", b"term"));
+    }
+
+    // spec: gate-sdk/SPEC.md §check-tree-terms — an exempt glob drops the retired names from a path
+    // and leaves its patterns judging it
+    #[test]
+    fn an_exempt_path_loses_the_retired_names_alone() {
+        let set = Set {
+            compiled: fixture_patterns("bad"),
+            terms: Vec::new(),
+            retired: vec!["old".to_string()],
+            exempt: vec!["msg-patterns.list".to_string()],
+            prune: Vec::new(),
+            prune_paths: Vec::new(),
+            lexicon_exempt: vec!["docs/migration/*".to_string()],
+            prefix: "docs/".to_string(),
+        };
+        let judged = set.judging("migration/deep/note.md").expect("an exempt path is still judged");
+        assert!(judged.retired.is_empty());
+        assert_eq!(judged.rules.len(), set.judging("guide.md").expect("judged").rules.len());
+        assert_eq!(set.retired_judging("guide.md"), &["old".to_string()]);
+        assert!(set.retired_judging("msg-patterns.list").is_empty(), "a self-exempt path is not judged");
     }
 
     // spec: gate-sdk/SPEC.md §check-tree-terms — the new side's start, with its count or without

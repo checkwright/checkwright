@@ -446,6 +446,13 @@ grep -q "^gate	fencing: A hinged barrier in a fence\.	checkwright: " <<<"$out" |
 [ "$(grep -c . <<<"$out")" -eq 1 ] || lx_fail "the overlap named more than the shared term: $out"
 out="$(lx_run check-tree-terms)" || lx_fail "the tree scan reds over the two lexicons: $out"
 grep -qF '; 2 lexicon(s) read' <<<"$out" || lx_fail "the clean line did not name the lexicons: $out"
+# spec: gate-sdk/SPEC.md §The lexicon — a rollout's count: the retired name spelled as a word prints one row, the one joined by `_` none, and an exempt path none
+printf 'the wicket swings\nthe item_wicket stays\n' > "$lx/note.txt"
+git -C "$lx" add note.txt
+out="$(lx_run --emit-term-retired)" || lx_fail "the retired-name emitter failed: $out"
+[ "$out" = "note.txt:1:wicket" ] || lx_fail "the retired-name rows are not the one word hit: $out"
+out="$(GATE_SDK_LEXICON_EXEMPT=note.txt lx_run --emit-term-retired)" || lx_fail "the retired-name emitter failed under the exempt knob: $out"
+[ -z "$out" ] || lx_fail "an exempt path printed a retired-name row: $out"
 rm -rf "$lx"
 
 # spec: gate-sdk/SPEC.md §Consumer smoke — the leg's last act: its graph artifact describes every vendored kit root, the tree the battery reads, so it is regenerated outside this leg's narrowing once the narrowed hook exercise above is done

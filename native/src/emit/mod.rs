@@ -91,6 +91,7 @@ pub mod statistics;
 pub mod support_table;
 pub mod task_economics;
 pub mod term_overlap;
+pub mod term_retired;
 pub mod test_scope_plan;
 pub mod test_shard_plan;
 pub mod test_stack_plan;
@@ -558,6 +559,11 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         "--emit-term-overlap",
         Arm::Emit(term_overlap::emit, Grammar::Parsed(term_overlap::USAGE)),
         term_overlap::KNOBS,
+    ),
+    (
+        "--emit-term-retired",
+        Arm::Emit(term_retired::emit, Grammar::Parsed(term_retired::USAGE)),
+        term_retired::KNOBS,
     ),
     // spec: gate-sdk/SPEC.md §check-pipefail-readers — the gate's remedy, its corpus the gate's
     (

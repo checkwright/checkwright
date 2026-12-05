@@ -72,11 +72,18 @@ fn render(own: &[Lexicon], tool: &[Lexicon], files: &[(String, String)]) -> Stri
     rows.iter().map(|r| format!("{}\n", r)).collect()
 }
 
+// spec: gate-sdk/SPEC.md §The lexicon — no regular file at the operand, a directory or a dangling
+// link included, is exit 2 (§Output contract); a lookup failing other than as not-found, and a file
+// there that cannot be read, exit 3
 fn read_operand(f: &str) -> Result<(String, String), Fault> {
-    if !std::path::Path::new(f).is_file() {
-        return Err(Fault::refused(format!("no file at {}", f)));
+    let unread = |e: std::io::Error| Fault::input(format!("cannot read {}: {}", f, e));
+    match std::fs::metadata(f) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(Fault::refused(format!("no file at {}", f))),
+        Err(e) => return Err(unread(e)),
+        Ok(m) if !m.is_file() => return Err(Fault::refused(format!("no file at {}", f))),
+        Ok(_) => {}
     }
-    let bytes = std::fs::read(f).map_err(|e| Fault::input(format!("cannot read {}: {}", f, e)))?;
+    let bytes = std::fs::read(f).map_err(unread)?;
     Ok((f.to_string(), String::from_utf8_lossy(&bytes).into_owned()))
 }
 

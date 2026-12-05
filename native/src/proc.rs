@@ -3280,8 +3280,9 @@ pub(crate) mod tests {
         // left behind by a deleted site moves with it rather than outliving it
         assert_eq!(
             valved.len(),
-            2,
-            "the valved working-directory writes are {:?}, not the `pack()` and `--hook` sites — a valve \
+            3,
+            "the valved working-directory writes are {:?}, not the `pack()`, `--hook` and \
+             `tree_terms::enter_root` sites — a valve \
              removed or added moves this count with it",
             valved
         );

@@ -28,9 +28,9 @@ Take a fictional cargo-shipping domain — the classic domain-driven design teac
 cargo TAB shipping TAB The goods one voyage carries, handled as one aggregate. TAB parcel TAB shipment
 ```
 
-A retired name matches as a whole word, case folded, so no pattern is written by hand; `GATE_SDK_TREE_TERMS_PATTERN_FILES` stays for a shape no word list expresses.
+A retired name matches as a whole word, case folded, where `_` joins a word, so `parcel` matches `(parcel)` but not `parcel_id`, and no pattern is written by hand; `GATE_SDK_TREE_TERMS_PATTERN_FILES` stays for a shape no word list expresses.
 
-Register the tree scan, which no install profile registers for you (pass `--with-gate check-tree-terms` to `init`, or add the name to your `gates.list`), commit the lexicon, and name it in your `gate-sdk-config.knobs`:
+Commit the lexicon and count what the tree still spells: run the gate binary with `--emit term-retired` while `GATE_SDK_LEXICONS` names the lexicon in its environment. Rename until it prints no `<path>:<line>:<name>` row. A migration note that names a retired name by design goes in `GATE_SDK_LEXICON_EXEMPT`. Then register the tree scan, which no install profile registers for you (pass `--with-gate check-tree-terms` to `init`, or add the name to your `gates.list`), and name the lexicon in your `gate-sdk-config.knobs`:
 
 ```
 GATE_SDK_LEXICONS = cargo.lexicon.list

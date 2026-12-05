@@ -33,7 +33,7 @@
 1308cp docs/canon-kit/index.md
 6022cp docs/choosing.md
 1677cp docs/context-kit/index.md
-4296cp docs/ddd.md
+4677cp docs/ddd.md
 1311cp docs/delegation-kit/index.md
 2277cp docs/doctrine-kit/index.md
 1324cp docs/drift-kit/index.md
@@ -144,7 +144,7 @@
 2698cp drift-kit/templates/close-knowledge.md
 4680cp drift-kit/templates/economics.md
 215360cp evidence-kit/SPEC.md
-1314506cp gate-sdk/SPEC.md
+1320969cp gate-sdk/SPEC.md
 3130cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md
