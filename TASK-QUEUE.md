@@ -20,18 +20,6 @@
 
 ## New Features
 
-### doctrine-adopter-rules
-
-[spec: doctrine-kit/SPEC-adopter-craft-rules.md] [roadmap: now/adoption] [roadmap-summary: Delivery rules an adopter observed in its own work, shipped as doctrine.]
-
-An adopter proposes five doctrine-kit rules, each checked by the adopter against doctrine-kit/DOCTRINE.md's numbered rules and observed in its own delivery. (1) Serialise only on a dependency: a serial order names the shared files or the consumed result, and ranked work idle beside free capacity is surfaced (the adopter saw two days of top-ranked work unstarted). (2) A mechanism owns every open unit's next step, a queued task, a wait, a wake or a hold, never a session's memory, and a unit with none is surfaced by age; the live-work sibling of rule 10. (3) A delivery tool's own project is its first adopter, its felt gaps filed as adopter gaps first; this repo binds it as project policy, so whether it ships is a widest-true-tier call, likely opt-in. (4) A refusal names what it refused, why, and the nearest allowed form; partly mechanism already in gate-sdk/SPEC.md §Output contract and the shell guard, so the rule generalises it and owes an audit of refusals that do not. (5) A dispatch declares the deliverable's writes and checks them against the agent's write rights at dispatch, not at handback; partly covered by the typed audit-sweep and edit-sweep agents, and the dispatch-time check may need a guard.
-
-**Deliverable:** specified by the `[spec:]` amendment: rules 1 and 2 merged, rules 3, 4 and 5 accepted, 3 conditional and 5's guard deferred as [dispatch-write-rights-guard](#dispatch-write-rights-guard). As filed, one scoped doctrine unit: per accepted rule a spec amendment with its Enforced-by line, the rule numbering and stage-rules pointers derived; a ruling on merging 1 and 2, a placement ruling for 3 and a mechanism ruling for 5, or a refusal of any recorded in doctrine-kit/SPEC.md.
-
-**Cost while deferred:** the adopter carries the five as local practice and each consumer re-derives them. About one iteration with a spec stage, inferred. Filed 2026-12-05 by lexicon-catalog-pass' close from its inbox bullet; not fixed at the drain, since each rule adds a governed name. Owner lookup: `serialis`, `next step`, `first adopter`, `nearest allowed`, `write rights`, `dispatch-time` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
-
-**Ran at align (2026-12-05):** `grep -L "help:" native/src/gates/*.rs` lists four files, `mod.rs`, `settings_pins_parity.rs`, `install_docs.rs` and `pinned_release.rs`. None is a gate. The two shared readers' five refusals are the amendment's delta (3).
-
 ### commit-msg-retired-names
 
 [spec: gate-sdk/SPEC-commit-msg-retired-names.md]
@@ -302,7 +290,7 @@ The Spec Kit extension is listed in Spec Kit's community catalog, which is disco
 
 [cost: event/low] [surface: guard-kit]
 
-The mechanism half of rule 5 in [doctrine-adopter-rules](#doctrine-adopter-rules): a dispatch declares the writes its deliverable needs, and a guard checks them against the dispatched agent's write rights when the agent is launched rather than when it hands back. Today the typed sweep agents carry the split by convention, a read-only type for audits and a mutating one for edits, and no tool-call check reads a dispatch's declared writes.
+The mechanism half of doctrine-kit/DOCTRINE.md's *A dispatch fits its deliverable to the agent's write rights*: a dispatch declares the writes its deliverable needs, and a guard checks them against the dispatched agent's write rights when the agent is launched rather than when it hands back. Today the typed sweep agents carry the split by convention, a read-only type for audits and a mutating one for edits, and no tool-call check reads a dispatch's declared writes.
 
 **Deliverable:** feature, design-pending: the declaration's grammar in a dispatch, the agent rights it is checked against, and a rule on the tool guard with its guard-test rows; or a refusal recorded in guard-kit/SPEC.md.
 
@@ -1057,4 +1045,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - hook-key-terminator-trim
 - configured-file-exit-sites
 - release-body-directory-exit
+- doctrine-adopter-rules
 

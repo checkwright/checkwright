@@ -265,4 +265,36 @@ Where a rule below is *Enforced by* convention, no checkwright gate reads it yet
     *Enforced by:* convention. Whether a session asked before its first unit, or asked what a rule settled, leaves nothing in the tree. *Adopt, then feed back* owns who holds a capability, and *A third-party tool's behavior is a configuration question first*'s growing-workaround corollary is the late detector of a wrong reading, where this rule is the early one.
 
     *Stages:* scope, spec, build
+
+38. **A mechanism holds every open unit's next step, and only a dependency serializes.** Every unit opened and not finished has its next step held by a mechanism that will wake it. That is a queued task, a wait on a named artifact, a scheduled wake, or a hold naming its release condition, and never a session's memory. Work runs one unit after another only where one consumes the other's result or both write the same files, and the serial order names which. A unit with no held next step, and ranked work idle beside free capacity, are surfaced by age. Which ages count is the adopter's calibration.
+
+    *Under agent work:* a session that means to come back is the step's only record. It ends, compacts or is replaced, the step goes with it, and nothing in the tree reads as late. A serial order adopted by habit reads as caution, so ranked work waits behind unrelated work with nothing saying why.
+
+    *Enforced by:* partly mechanism. A queue entry's `[blocked-by:]` tag names its dependency, which `check-task-names` resolves and `check-queue-prose-precondition` demands where the entry's prose states one ([queue-kit/SPEC.md §The queue format](../queue-kit/SPEC.md#the-queue-format)). A backgrounded child's liveness record holds a wait's producer ([delegation-kit/SPEC.md §The delegation model](../delegation-kit/SPEC.md#the-delegation-model)). `kpi-deferred-age` surfaces the oldest deferred entry ([drift-kit/SPEC.md §Bundled KPIs](../drift-kit/SPEC.md#bundled-kpis)). That an open unit has a held next step, and that idle ranked work is surfaced, is convention. This is *Gap disposition*'s sibling for live work: that rule gives a deferred gap its owner, and this one gives an open unit its next step.
+
+    *Stages:* scope, build, close
+
+39. **A refusal names the nearest allowed form.** A refusal says what it refused and why, and names the nearest form that would pass. Where no form passes, it names who can lift the refusal. A refusal that names only the violation leaves its reader to guess the repair.
+
+    *Under agent work:* an agent meets a bare refusal by trying variants until one passes. The repair it lands is the first that cleared the check, not the one the check's author meant. A refusal naming the form makes the retry one step.
+
+    *Enforced by:* partly mechanism. A gate finding's `help:` remedy line is the contract. `check-gate-output` holds its presence in every member's source, and the fixture runner holds its emission by every `bad/` case ([gate-sdk/SPEC.md §Output contract](../gate-sdk/SPEC.md#output-contract)). Every other refusal is judged at review: an exit-2 or exit-3 message, a tool guard's denial, a hook's refusal. So is whether any refusal's named form would pass.
+
+    *Stages:* spec, build
+
+40. **A dispatch fits its deliverable to the agent's write rights.** Before a dispatch, name the writes its deliverable needs, its files, its commits and its queue edits, and dispatch an agent whose rights cover them. A deliverable the agent cannot write is narrowed, or given an agent that can write it, before the launch. It is never found at hand-back.
+
+    *Under agent work:* a brief describes the deliverable and the agent's type sets its rights, and the two are chosen apart. An agent dispatched to commit lands on a type that cannot, and spends its run on work it hands back unwritten.
+
+    *Enforced by:* convention, beside delegation-kit's rule that a read-only claim is made by isolation, not by sentence ([delegation-kit/SPEC.md §The delegation model](../delegation-kit/SPEC.md#the-delegation-model)). No check reads a dispatch's writes against its agent's rights at launch.
+
+    *Stages:* scope, build, validate, close
+
+41. **A project shipping a tool its adopters run is that tool's first adopter.** Such a project runs the tool on itself as an adopter would. It invokes the published entry points and configures the tool through the surfaces an adopter is given. A gap it feels there is filed as an adopter's gap first, against the tool's own surface, before any local workaround. A project that ships no such tool takes nothing from this rule.
+
+    *Under agent work:* an agent in the tool's own tree reaches for the internals it can see, a source path or an unpublished flag. So the project's own use passes where an adopter's fails, and a workaround in the project's tree hides the gap the adopter meets.
+
+    *Enforced by:* convention. Which surfaces count as published is the project's to name. *Rehearse the published front door from a clean seat* is this rule at the release boundary, and this rule is the standing use between releases.
+
+    *Stages:* build, close
 <!-- {% endraw %} -->
