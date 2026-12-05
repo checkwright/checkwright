@@ -32,6 +32,16 @@ An adopter whose rename tables retire about forty names needs three lexicon chan
 
 **Cost while deferred:** blocks the v0.69.0 tag (lead decision, 2026-12-05: the next iteration's lead unit, adopter-blocking for that tag). The lexicon surface is unreleased, so widening the boundary now breaks nothing; after the tag it is a declared break. Until then the adopter cannot arm its lexicon. About half a build session with a spec stage, inferred. Filed 2026-12-05 by ubiquitous-language-pass' close, promoted from the lead's gap bullet. Owner lookup: `word boundary`, `word_hit`, `LEXICON_EXEMPT`, `term-retired` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The lexicon.
 
+### clause-target-alias-refusal
+
+[spec: gate-sdk/SPEC-clause-target-alias.md]
+
+Two clause targets spelling one file differently, such as `AGENTS.md` and `./AGENTS.md`, each with its own `DELEGATION_KIT_TARGET_CLAUSES` selection, each plan a rewrite of that file in `native/src/adopt.rs`; the later plan wins, the arm succeeds, and `check-delegation-clauses` then reds under the other alias's selection. gate-sdk/SPEC.md §The adopt-arm contract states no physical-uniqueness requirement. The per-target selection is unreleased, so the contract can still take one without a declared change.
+
+**Deliverable:** feature, design-pending: refuse two targets resolving to one file, naming both spellings, or state the requirement in that section; the native change and its case.
+
+**Cost while deferred:** an adopter aliasing one file under two spellings gets a green install and a red gate. About a tenth of a build session with a spec delta, inferred. Filed 2026-12-05 by lexicon-hardening-pass' scope from a gap bullet of the same date, ubiquitous-language-pass' close second-vendor review, verified by read. Owner lookup: `alias`, `one file` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The adopt-arm contract.
+
 ## Technical Debt
 
 ### tree-terms-review-residue
@@ -67,16 +77,6 @@ drift-kit's knowledge-friction clause (`drift-kit/templates/clauses.md`, rendere
 **Cost while deferred:** about seventy always-loaded code points in every session reading a clause target, and the clause sits over `CONTEXT_KIT_BREVITY_CAP` here. About a tenth of a build session, inferred. Surfaced 2026-12-05 by adopter-protocol-pass' close audit sweep, promoted at the next scope. Owner lookup: `kfric`, `knowledge-friction clause` in this file and the disposed-findings record: [brevity-kit-block-exemption](#brevity-kit-block-exemption) only, which this shortens the instance of and leaves standing; owner drift-kit/SPEC.md §install-drift.
 
 ## Deferred
-
-### clause-target-alias-refusal
-
-[cost: event/low] [surface: gate-sdk]
-
-Two clause targets spelling one file differently, such as `AGENTS.md` and `./AGENTS.md`, each with its own `DELEGATION_KIT_TARGET_CLAUSES` selection, each plan a rewrite of that file in `native/src/adopt.rs`; the later plan wins, the arm succeeds, and `check-delegation-clauses` then reds under the other alias's selection. gate-sdk/SPEC.md §The adopt-arm contract states no physical-uniqueness requirement. The per-target selection is unreleased, so the contract can still take one without a declared change.
-
-**Deliverable:** feature, design-pending: refuse two targets resolving to one file, naming both spellings, or state the requirement in that section; the native change and its case.
-
-**Cost while deferred:** an adopter aliasing one file under two spellings gets a green install and a red gate. About a tenth of a build session with a spec delta, inferred. Filed 2026-12-05 by lexicon-hardening-pass' scope from a gap bullet of the same date, ubiquitous-language-pass' close second-vendor review, verified by read. Owner lookup: `alias`, `one file` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The adopt-arm contract.
 
 ### peer-retry-precedence
 
