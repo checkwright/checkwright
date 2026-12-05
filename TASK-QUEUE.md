@@ -36,6 +36,18 @@ The help-coverage limb of `ubiquitous-language-audit`'s adopter ask: every flag 
 
 **Cost while deferred:** a flag or knob absent from the help is found only by reading a SPEC or the source. Unsized, a spec stage first. Filed 2026-12-05 by ubiquitous-language-pass' scope, split from the parent's 2026-12-04 adopter ask (lead decision), the parent keeping the term-list work, which landed there. Owner lookup: `help coverage`, `--help` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md.
 
+### hook-no-install-clone-carrier
+
+[spec: gate-sdk/SPEC-hook-clone-carrier.md]
+
+`GATE_SDK_HOOKS_NO_INSTALL=refuse` reaches a worktree holding no install only from the environment or an env-named knob file, since the tracked knob file sits beside the absent registry and the overlay is per worktree, so one setting cannot refuse every sibling worktree of a clone.
+
+**Deliverable:** design-pending, a feature: a carrier the clone itself holds, a git config key the launcher reads or a line beside the chain record in the hooks directory, with its fixture case.
+
+**Run at spec (2026-12-05):** the knob reaches no sibling worktree through the tracked knob file. A linked worktree of a pre-install branch committed at exit 0 with the `pass` note while master's tracked knob file said `refuse`.
+
+**Cost while deferred:** an adopter wanting every worktree refused exports the knob in each committing shell or harness. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its build. Owner lookup: `HOOKS_NO_INSTALL`, `clone-wide` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §git-hook.
+
 ## Technical Debt
 
 ### liveness-reader-deadline
@@ -229,18 +241,6 @@ The optional half of `backlog-per-item-verdict`'s ask: a check refusing an audit
 **Deliverable:** design-pending, a feature: the plan surface the check reads and its home kit, or a refusal recorded.
 
 **Cost while deferred:** the rule is enforced by judgment where no drain covers the backlog. Unsized, a spec stage first. Filed 2026-12-02 by scope from a lead-relayed adopter ask, held out of the set by lead decision. Owner lookup: `audit plan`, `plan check` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md.
-
-### hook-no-install-clone-carrier
-
-[cost: event/low] [surface: gate-sdk]
-
-`GATE_SDK_HOOKS_NO_INSTALL=refuse` reaches a worktree holding no install only from the environment or an env-named knob file, since the tracked knob file sits beside the absent registry and the overlay is per worktree, so one setting cannot refuse every sibling worktree of a clone.
-
-**Deliverable:** design-pending, a feature: a carrier the clone itself holds, a git config key the launcher reads or a line beside the chain record in the hooks directory, with its fixture case.
-
-**Inferred, not run:** the knob reaches no sibling worktree through the tracked knob file — `GATE_SDK_HOOKS_NO_INSTALL=refuse` in the tracked file, then a commit in a fresh linked worktree holding no install.
-
-**Cost while deferred:** an adopter wanting every worktree refused exports the knob in each committing shell or harness. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-03 by adopter-retire-pass' close from an inbox bullet of its build. Owner lookup: `HOOKS_NO_INSTALL`, `clone-wide` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §git-hook.
 
 ### powershell-untrusted-reach
 
