@@ -1,14 +1,58 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: lexicon-hardening-pass
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
+
+  **Set record**
+
+  **The unit set (2026-12-05, scope, lead decision, not a ruling):** option A, 8 entries in six ranks, hardening every surface v0.69.0 would ship unreleased before the tag: (1) `lexicon-adopter-follow-ups`, adopter-blocking for the tag, carrying two joined review bullets; (2) `tree-terms-review-residue`; (3) `clause-target-alias-refusal`; (4) `peer-retry-precedence`; (5) the delegation-kit surface, `liveness-smoke-time-margin` first, then `pwsh-liveness-reader-bound` (reshaped by it) and `waiting-paragraph-clause`; (6) `kfric-clause-log-grammar`, so v0.69.0 is not the first release shipping the clause that restates the log grammar. `brevity-kit-block-exemption` declined, a rare layout; it stays Deferred. Four debts are promoted here; spec authors and promotes the four features. Drain 5 pool entries plus 7 carried bullets against inflow 5.4.
+
+  **The seam (2026-12-05, scope):** the retired-name word boundary, the `TERM-RETIRED`-scoped exempt knob and the count arm are gate-sdk mechanism, the knob's default empty; every retired name and exempt glob is consumer config; the kits' own lexicon stays kit data (gate-sdk/SPEC.md §The provenance seam).
+
+  **Build cuts (2026-12-05, lead decision):** rank 1 must land, since it blocks the tag. Ranks 2 to 4 should land, since after the tag each is a declared break; if one is cut, close judges whether the release still goes. Ranks 5 and 6 may go back to Deferred at build's own judgment, the cut recorded on the entry.
+
+  **Release intent (2026-12-05, lead decision):** this iteration's close cuts v0.69.0 unless something blocks it.
+
+  **Push need (2026-12-05, scope, lead decision, inside the budget):** 1 against 2: the closing push; the v0.69.0 tag push is the release cut's. No unit's completion reads a remote run.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### tree-terms-review-residue
+
+Three edges of `check-tree-terms` and `--emit term-overlap` off their SPEC. (1) `read_operand` in `native/src/emit/term_overlap.rs` tests `Path::is_file()`, which reads a metadata error as false, so an operand behind an unsearchable directory or a link loop exits 2 where gate-sdk/SPEC.md §The lexicon gives an unreadable operand exit 3; NotFound alone is exit 2. (2) The collision help line in `native/src/gates/tree_terms.rs` says to make the two rows agree or give one its own context, which never clears the retired-name class `lexicon::collisions` finds, an own retired name another lexicon defines as a term; that class takes its own help line, dropping the retired name or renaming the term. (3) `--range` resolves its pattern files and self-exempt paths against the working directory, so below the repository root it refuses on the required message-pattern file where tree mode takes the cwd prefix, and a found lexicon would be exempted cwd-relative against root-relative patch paths; v0.68.0 ships the same call, so this one is released.
+
+**Deliverable:** debt: each edge brought to its section, (3) by resolving against the toplevel in range mode, with a case per edge.
+
+**Cost while deferred:** a wrong exit class, a help line no fix satisfies, and a range scan refusing below the root; (1) and (2) ship in v0.69.0 unless fixed first. About a fifth of a build session, inferred. Filed 2026-12-05 by lexicon-hardening-pass' scope from three gap bullets of the same date, ubiquitous-language-pass' close second-vendor review, each verified on the tree. Owner lookup: `is_file`, `help line`, `--range` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
+
+### liveness-smoke-time-margin
+
+delegation-kit/smoke/install.sh asserts the worked POSIX liveness reader exits 3 inside 10s on a sample ignoring TERM, read off `$SECONDS`. The reader's own deadline is 8s plus a 1s grace kill (delegation-kit/templates/liveness-reader.md), so the case passes on a one-second margin, which `$SECONDS`' whole-second rounding and the reader's startup under load can spend. A validate `upgrade` run went red on it over the vendored v0.68.0 baseline, exit 3 after 10s, and its rerun was clean. HEAD carries the same bound, and its two child-holding-stdout cases added this iteration take it too. The smoke ships to adopters, so the flake is theirs as well.
+
+**Deliverable:** design-pending: a margin the bound can keep under load, either a sub-second clock in the smoke or the reader's deadline lowered against the hook's 10s bound in the template and its SPEC sentence, or a refusal recorded in delegation-kit/SPEC.md §The turn-end liveness hook.
+
+**Cost while deferred:** a loaded runner or adopter machine can red the smoke on a correct reader, costing a rerun and a diagnosis. About a tenth of a build session, inferred. Filed 2026-12-05 by ubiquitous-language-pass' close, from validate's red `upgrade` run. Owner lookup: `inside 10s`, `time margin`, `under load` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The turn-end liveness hook.
+
+### pwsh-liveness-reader-bound
+
+The worked PowerShell reader in delegation-kit/templates/liveness-reader.md waits unbounded on its success path: after `WaitForExit` returns true it reads the stdout task's `Result`, which waits for the redirected stdout's EOF, so a descendant of the sampled command still holding stdout keeps the reader past the hook's bound. Its timeout path's `Kill()` stops the process and not its tree. The POSIX reader's analog landed as `liveness-sample-child-stdout`.
+
+**Deliverable:** the `Result` wait bounded by the remaining deadline and the tree killed, with a pwsh case beside delegation-kit/smoke/install.sh's sh-reader case, run through the foreign-shell leg.
+
+**Cost while deferred:** an adopter registering the PowerShell reader can have the liveness hook overrun its bound whenever a sampled command leaves a descendant holding stdout. About a quarter of a build session, inferred. Filed 2026-12-05 by adopter-protocol-pass' close.
+
+### kfric-clause-log-grammar
+
+drift-kit's knowledge-friction clause (`drift-kit/templates/clauses.md`, rendered into CLAUDE.md by `--install-drift`) restates the log line's grammar, `appends <date> <fact> ← <surface>`, which drift-kit/SPEC.md §The knowledge-friction loop's Capture step owns; the agent runs the arm and never writes the line.
+
+**Deliverable:** debt: the clause cut to the arm and the rendered log path, CLAUDE.md re-rendered, and `check-drift-clauses`' fixtures regenerated.
+
+**Cost while deferred:** about seventy always-loaded code points in every session reading a clause target, and the clause sits over `CONTEXT_KIT_BREVITY_CAP` here. About a tenth of a build session, inferred. Surfaced 2026-12-05 by adopter-protocol-pass' close audit sweep, promoted at the next scope. Owner lookup: `kfric`, `knowledge-friction clause` in this file and the disposed-findings record: [brevity-kit-block-exemption](#brevity-kit-block-exemption) only, which this shortens the instance of and leaves standing; owner drift-kit/SPEC.md §install-drift.
 
 ## Deferred
 
@@ -23,16 +67,6 @@ An adopter whose rename tables retire about forty names needs three lexicon chan
 **Deliverable:** feature, design-pending: the five changes with their fixtures and the gate-sdk/SPEC.md sentences, or a recorded refusal of any.
 
 **Cost while deferred:** blocks the v0.69.0 tag (lead decision, 2026-12-05: the next iteration's lead unit, adopter-blocking for that tag). The lexicon surface is unreleased, so widening the boundary now breaks nothing; after the tag it is a declared break. Until then the adopter cannot arm its lexicon. About half a build session with a spec stage, inferred. Filed 2026-12-05 by ubiquitous-language-pass' close, promoted from the lead's gap bullet. Owner lookup: `word boundary`, `word_hit`, `LEXICON_EXEMPT`, `term-retired` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The lexicon.
-
-### tree-terms-review-residue
-
-[cost: event/low] [surface: gate-sdk]
-
-Three edges of `check-tree-terms` and `--emit term-overlap` off their SPEC. (1) `read_operand` in `native/src/emit/term_overlap.rs` tests `Path::is_file()`, which reads a metadata error as false, so an operand behind an unsearchable directory or a link loop exits 2 where gate-sdk/SPEC.md §The lexicon gives an unreadable operand exit 3; NotFound alone is exit 2. (2) The collision help line in `native/src/gates/tree_terms.rs` says to make the two rows agree or give one its own context, which never clears the retired-name class `lexicon::collisions` finds, an own retired name another lexicon defines as a term; that class takes its own help line, dropping the retired name or renaming the term. (3) `--range` resolves its pattern files and self-exempt paths against the working directory, so below the repository root it refuses on the required message-pattern file where tree mode takes the cwd prefix, and a found lexicon would be exempted cwd-relative against root-relative patch paths; v0.68.0 ships the same call, so this one is released.
-
-**Deliverable:** debt: each edge brought to its section, (3) by resolving against the toplevel in range mode, with a case per edge.
-
-**Cost while deferred:** a wrong exit class, a help line no fix satisfies, and a range scan refusing below the root; (1) and (2) ship in v0.69.0 unless fixed first. About a fifth of a build session, inferred. Filed 2026-12-05 by lexicon-hardening-pass' scope from three gap bullets of the same date, ubiquitous-language-pass' close second-vendor review, each verified on the tree. Owner lookup: `is_file`, `help line`, `--range` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
 
 ### clause-target-alias-refusal
 
@@ -53,16 +87,6 @@ In the peer request channel, a same-second identical retry of a follow-up filed 
 **Deliverable:** feature, design-pending: the precedence stated in that section, the collision first so a retry reads its id back, or the refusal first with its reason, and the code and a case to match.
 
 **Cost while deferred:** a retrying peer reads a refusal where a filed request exists, and files again or gives up. About a tenth of a build session with a spec delta, inferred. Filed 2026-12-05 by lexicon-hardening-pass' scope from a gap bullet of the same date, ubiquitous-language-pass' close second-vendor review, an open question read and not run. Owner lookup: `same-second`, `retry` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The peer request channel.
-
-### liveness-smoke-time-margin
-
-[cost: event/low] [surface: delegation-kit]
-
-delegation-kit/smoke/install.sh asserts the worked POSIX liveness reader exits 3 inside 10s on a sample ignoring TERM, read off `$SECONDS`. The reader's own deadline is 8s plus a 1s grace kill (delegation-kit/templates/liveness-reader.md), so the case passes on a one-second margin, which `$SECONDS`' whole-second rounding and the reader's startup under load can spend. A validate `upgrade` run went red on it over the vendored v0.68.0 baseline, exit 3 after 10s, and its rerun was clean. HEAD carries the same bound, and its two child-holding-stdout cases added this iteration take it too. The smoke ships to adopters, so the flake is theirs as well.
-
-**Deliverable:** design-pending: a margin the bound can keep under load, either a sub-second clock in the smoke or the reader's deadline lowered against the hook's 10s bound in the template and its SPEC sentence, or a refusal recorded in delegation-kit/SPEC.md §The turn-end liveness hook.
-
-**Cost while deferred:** a loaded runner or adopter machine can red the smoke on a correct reader, costing a rerun and a diagnosis. About a tenth of a build session, inferred. Filed 2026-12-05 by ubiquitous-language-pass' close, from validate's red `upgrade` run. Owner lookup: `inside 10s`, `time margin`, `under load` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The turn-end liveness hook.
 
 ### benchmark-ab-experiment
 
@@ -326,16 +350,6 @@ The waiting paragraph beside the `producer-record` clause (a question is a turn 
 
 **Cost while deferred:** a wording fix to either copy must be found by grep and pasted into the other; an adopter's dispatched-agent definitions get no copy at all. About a tenth of a build session with a spec delta, inferred. Filed 2026-12-05 by adopter-protocol-pass' close.
 
-### pwsh-liveness-reader-bound
-
-[cost: event/low] [surface: delegation-kit]
-
-The worked PowerShell reader in delegation-kit/templates/liveness-reader.md waits unbounded on its success path: after `WaitForExit` returns true it reads the stdout task's `Result`, which waits for the redirected stdout's EOF, so a descendant of the sampled command still holding stdout keeps the reader past the hook's bound. Its timeout path's `Kill()` stops the process and not its tree. The POSIX reader's analog landed as `liveness-sample-child-stdout`.
-
-**Deliverable:** the `Result` wait bounded by the remaining deadline and the tree killed, with a pwsh case beside delegation-kit/smoke/install.sh's sh-reader case, run through the foreign-shell leg.
-
-**Cost while deferred:** an adopter registering the PowerShell reader can have the liveness hook overrun its bound whenever a sampled command leaves a descendant holding stdout. About a quarter of a build session, inferred. Filed 2026-12-05 by adopter-protocol-pass' close.
-
 ### brevity-kit-block-exemption
 
 [cost: event/low] [surface: context-kit]
@@ -345,16 +359,6 @@ The worked PowerShell reader in delegation-kit/templates/liveness-reader.md wait
 **Deliverable:** design-pending, one of two shapes: skip whole-line kit marker blocks, as `check-doctrine-registration` does, or honour an exempt marker on the begin marker's predecessor; the native change, its fixture pair and the sentence in that section.
 
 **Cost while deferred:** an adopter naming a capped always-loaded file as a clause target and placing a kit block in a governed section reds on a bullet it did not write; the same holds for any adopt-arm or derived block over the cap. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-05 by adopter-protocol-pass' close.
-
-### kfric-clause-log-grammar
-
-[cost: session/low] [surface: drift-kit]
-
-drift-kit's knowledge-friction clause (`drift-kit/templates/clauses.md`, rendered into CLAUDE.md by `--install-drift`) restates the log line's grammar, `appends <date> <fact> ← <surface>`, which drift-kit/SPEC.md §The knowledge-friction loop's Capture step owns; the agent runs the arm and never writes the line.
-
-**Deliverable:** debt: the clause cut to the arm and the rendered log path, CLAUDE.md re-rendered, and `check-drift-clauses`' fixtures regenerated.
-
-**Cost while deferred:** about seventy always-loaded code points in every session reading a clause target, and the clause sits over `CONTEXT_KIT_BREVITY_CAP` here. About a tenth of a build session, inferred. Surfaced 2026-12-05 by adopter-protocol-pass' close audit sweep, promoted at the next scope. Owner lookup: `kfric`, `knowledge-friction clause` in this file and the disposed-findings record: [brevity-kit-block-exemption](#brevity-kit-block-exemption) only, which this shortens the instance of and leaves standing; owner drift-kit/SPEC.md §install-drift.
 
 ## Icebox
 
