@@ -6,3 +6,4 @@
 
 adopter-doctrine-pass scope aad67e6a 2026-12-05 5fb95701c
 adopter-doctrine-pass spec af1f262f 2026-12-05 314bba55a
+adopter-doctrine-pass align a4b4d595 2026-12-05 97a13f7a9
