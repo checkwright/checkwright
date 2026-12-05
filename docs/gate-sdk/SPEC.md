@@ -5069,6 +5069,12 @@ The pair runs the file form: `good/` holds a list naming `Rust` as an uppercase 
 
 `checks/check-tree-terms.gate` (`precommit`, binary-dispatched). Invariant: no tracked file matches the banned-pattern set or carries a deny term, and, in the range mode, no line a commit in the range adds does. By default it is the tracked-files half of the leak ban, sharing one pattern source with [§check-commit-msg](#check-commit-msg) (`gate_msg_pattern_files`) so the two halves cannot drift apart. A consumer may give it a source of its own (below). It runs over `git ls-files` (scan root the optional first argument, default `.`; pattern-file overrides follow) at `tier=precommit` with `trigger=*`, since any tracked file can carry a leak.
 
+**It reads the tracked tree alone, never a path a consumer names outside it.** An untracked file is outside every commit, so a hit in it is no defect of the tree being committed.
+
+- **Why not a knob naming untracked paths.** The verdict is a function of the commit, so CI and every clone reach the same one. A file outside the index differs by machine, so its hit would red one seat and pass the next, and CI could never reproduce it.
+- **Why not a local-environment gate either.** That class reads a surface of the session's environment, which every commit's work runs under ([context-kit/SPEC.md §check-memory-off](../context-kit/SPEC.md#check-memory-off)). A stale word in a file the commit never carries is content, and a precommit red on it would stop unrelated work until a file outside the change is edited.
+- **The lists are the contract a local scan reads.** A deny-term list and a pattern file keep the grammar [§The deny-term list](#the-deny-term-list) owns, and a lexicon the one [§The lexicon](#the-lexicon) owns. A consumer's own hook or script can read them over its untracked paths, with hits that stay on its machine. A file the consumer wants held by this gate is tracked.
+
 **Its terms arm reads `GATE_SDK_DENY_TERMS` beside the pattern files** ([§The deny-term list](#the-deny-term-list)), whether the patterns come from the knobs or the positional list. A term hits a line where it occurs with no ASCII letter or digit on either side, ASCII case folded, so `term` hits `the Term` and `(term-x)` but never `terms2` or `determine`.
 
 **It reads the declared lexicons** ([§The lexicon](#the-lexicon)) in both modes, beside whatever pattern source is in force.

@@ -30,16 +30,6 @@ gate-sdk/SPEC.md §The adopt-arm contract selects clauses per run (`--clauses`),
 
 **Cost while deferred:** three always-loaded lines per trim in every session reading such a target, eighteen in this repo's CLAUDE.md today, and the same for any adopter naming its always-loaded file beside its agent definitions. About half a build session with a spec stage, inferred. Filed 2026-12-05 by adopter-protocol-pass' close.
 
-### tree-terms-untracked-scan
-
-[spec: SPEC-untracked-scan.md]
-
-`check-tree-terms` scans tracked files only, but an adopter's live retired-term hits sit outside git: harness agent definitions under the home directory, agent files kept out by an exclude, a non-git tools directory, a gitignored harness settings file. It asks for a scan over consumer-named untracked paths, citing context-kit's local-environment class as precedent.
-
-**Deliverable:** design-pending, a feature: a scan over consumer-named untracked paths, or a refusal recorded. The seam is the question: an untracked, possibly home-directory corpus is machine-specific and outside the tracked-tree verdict CI holds.
-
-**Cost while deferred:** those hits stay unscanned. Unsized, a spec stage first. Surfaced 2026-12-04 by an adopter ask in adopter-edges-pass' inbox, filed at the next scope. Owner lookup: `untracked`, `tree-terms` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
-
 ## Technical Debt
 
 ## Deferred
@@ -1099,4 +1089,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - doctrine-ask-at-cost-fork
 - doctrine-backup-outside-tree
 - doctrine-digest-foreign-head
+- tree-terms-untracked-scan
 
