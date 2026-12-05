@@ -20,6 +20,18 @@
 
 ## New Features
 
+### lexicon-adopter-follow-ups
+
+[spec: gate-sdk/SPEC-lexicon-follow-ups.md]
+
+An adopter whose rename tables retire about forty names needs three lexicon changes before it arms `check-tree-terms`' lexicon arm. (1) The retired-name boundary is `word_hit`'s alphanumeric test in `native/src/gates/tree_terms.rs`, so `_` breaks a word and a retired `pins` hits inside `item_pins`; the adopter asks `[A-Za-z0-9_]`. Decide whether the lexicon matcher takes its own boundary or the shared deny-term one widens, a deny-term change being a declared change. A phrase with blanks or punctuation already matches after the blank collapse, which gate-sdk/SPEC.md §The lexicon should state. (2) An exempt list of tracked globs scoped to `TERM-RETIRED` alone, such as `GATE_SDK_LEXICON_EXEMPT` with an empty default: migration notes and refusal tests name retired names by design, and `GATE_SDK_TREE_TERMS_PRUNE_PATHS` skips whole directories for every pattern. (3) A count mode for a first rollout, such as `--emit term-retired` printing `file:line:name` rows at exit 0, so hits burn down before the gate is armed.
+
+**Joined at lexicon-hardening-pass' scope, from two gap bullets dated 2026-12-05 by ubiquitous-language-pass' close second-vendor review, both on this reader:** (4) `lexicon::mentions` collapses each run of blanks in the scanned line before the word test, so a retired phrase hits a tab-split spelling a deny term misses, while §check-tree-terms says a retired name hits as a deny term does and the code's `spec:` comment cites a sentence §The lexicon lacks: state the line collapse there, or drop it, decided with (1). (5) `read_one` indexes a named lexicon's own path, then reads through a tracked symlink to a target that may be untracked or outside the tree, so its rows can differ by machine against the tracked-or-refused rule: refuse a symlinked lexicon, or require its target in the index.
+
+**Deliverable:** feature, design-pending: the five changes with their fixtures and the gate-sdk/SPEC.md sentences, or a recorded refusal of any.
+
+**Cost while deferred:** blocks the v0.69.0 tag (lead decision, 2026-12-05: the next iteration's lead unit, adopter-blocking for that tag). The lexicon surface is unreleased, so widening the boundary now breaks nothing; after the tag it is a declared break. Until then the adopter cannot arm its lexicon. About half a build session with a spec stage, inferred. Filed 2026-12-05 by ubiquitous-language-pass' close, promoted from the lead's gap bullet. Owner lookup: `word boundary`, `word_hit`, `LEXICON_EXEMPT`, `term-retired` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The lexicon.
+
 ## Technical Debt
 
 ### tree-terms-review-residue
@@ -55,18 +67,6 @@ drift-kit's knowledge-friction clause (`drift-kit/templates/clauses.md`, rendere
 **Cost while deferred:** about seventy always-loaded code points in every session reading a clause target, and the clause sits over `CONTEXT_KIT_BREVITY_CAP` here. About a tenth of a build session, inferred. Surfaced 2026-12-05 by adopter-protocol-pass' close audit sweep, promoted at the next scope. Owner lookup: `kfric`, `knowledge-friction clause` in this file and the disposed-findings record: [brevity-kit-block-exemption](#brevity-kit-block-exemption) only, which this shortens the instance of and leaves standing; owner drift-kit/SPEC.md §install-drift.
 
 ## Deferred
-
-### lexicon-adopter-follow-ups
-
-[cost: event/high] [surface: gate-sdk]
-
-An adopter whose rename tables retire about forty names needs three lexicon changes before it arms `check-tree-terms`' lexicon arm. (1) The retired-name boundary is `word_hit`'s alphanumeric test in `native/src/gates/tree_terms.rs`, so `_` breaks a word and a retired `pins` hits inside `item_pins`; the adopter asks `[A-Za-z0-9_]`. Decide whether the lexicon matcher takes its own boundary or the shared deny-term one widens, a deny-term change being a declared change. A phrase with blanks or punctuation already matches after the blank collapse, which gate-sdk/SPEC.md §The lexicon should state. (2) An exempt list of tracked globs scoped to `TERM-RETIRED` alone, such as `GATE_SDK_LEXICON_EXEMPT` with an empty default: migration notes and refusal tests name retired names by design, and `GATE_SDK_TREE_TERMS_PRUNE_PATHS` skips whole directories for every pattern. (3) A count mode for a first rollout, such as `--emit term-retired` printing `file:line:name` rows at exit 0, so hits burn down before the gate is armed.
-
-**Joined at lexicon-hardening-pass' scope, from two gap bullets dated 2026-12-05 by ubiquitous-language-pass' close second-vendor review, both on this reader:** (4) `lexicon::mentions` collapses each run of blanks in the scanned line before the word test, so a retired phrase hits a tab-split spelling a deny term misses, while §check-tree-terms says a retired name hits as a deny term does and the code's `spec:` comment cites a sentence §The lexicon lacks: state the line collapse there, or drop it, decided with (1). (5) `read_one` indexes a named lexicon's own path, then reads through a tracked symlink to a target that may be untracked or outside the tree, so its rows can differ by machine against the tracked-or-refused rule: refuse a symlinked lexicon, or require its target in the index.
-
-**Deliverable:** feature, design-pending: the five changes with their fixtures and the gate-sdk/SPEC.md sentences, or a recorded refusal of any.
-
-**Cost while deferred:** blocks the v0.69.0 tag (lead decision, 2026-12-05: the next iteration's lead unit, adopter-blocking for that tag). The lexicon surface is unreleased, so widening the boundary now breaks nothing; after the tag it is a declared break. Until then the adopter cannot arm its lexicon. About half a build session with a spec stage, inferred. Filed 2026-12-05 by ubiquitous-language-pass' close, promoted from the lead's gap bullet. Owner lookup: `word boundary`, `word_hit`, `LEXICON_EXEMPT`, `term-retired` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The lexicon.
 
 ### clause-target-alias-refusal
 
