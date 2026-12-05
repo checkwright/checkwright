@@ -20,6 +20,18 @@
 
 ## New Features
 
+### doctrine-adopter-rules
+
+[spec: doctrine-kit/SPEC-adopter-craft-rules.md] [roadmap: now/adoption] [roadmap-summary: Delivery rules an adopter observed in its own work, shipped as doctrine.]
+
+An adopter proposes five doctrine-kit rules, each checked by the adopter against doctrine-kit/DOCTRINE.md's numbered rules and observed in its own delivery. (1) Serialise only on a dependency: a serial order names the shared files or the consumed result, and ranked work idle beside free capacity is surfaced (the adopter saw two days of top-ranked work unstarted). (2) A mechanism owns every open unit's next step, a queued task, a wait, a wake or a hold, never a session's memory, and a unit with none is surfaced by age; the live-work sibling of rule 10. (3) A delivery tool's own project is its first adopter, its felt gaps filed as adopter gaps first; this repo binds it as project policy, so whether it ships is a widest-true-tier call, likely opt-in. (4) A refusal names what it refused, why, and the nearest allowed form; partly mechanism already in gate-sdk/SPEC.md §Output contract and the shell guard, so the rule generalises it and owes an audit of refusals that do not. (5) A dispatch declares the deliverable's writes and checks them against the agent's write rights at dispatch, not at handback; partly covered by the typed audit-sweep and edit-sweep agents, and the dispatch-time check may need a guard.
+
+**Deliverable:** specified by the `[spec:]` amendment: rules 1 and 2 merged, rules 3, 4 and 5 accepted, 3 conditional and 5's guard deferred as [dispatch-write-rights-guard](#dispatch-write-rights-guard). As filed, one scoped doctrine unit: per accepted rule a spec amendment with its Enforced-by line, the rule numbering and stage-rules pointers derived; a ruling on merging 1 and 2, a placement ruling for 3 and a mechanism ruling for 5, or a refusal of any recorded in doctrine-kit/SPEC.md.
+
+**Cost while deferred:** the adopter carries the five as local practice and each consumer re-derives them. About one iteration with a spec stage, inferred. Filed 2026-12-05 by lexicon-catalog-pass' close from its inbox bullet; not fixed at the drain, since each rule adds a governed name. Owner lookup: `serialis`, `next step`, `first adopter`, `nearest allowed`, `write rights`, `dispatch-time` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
+
+**Inferred, not run:** rules 4 and 5 are partly mechanism already, the adopter's reading — `grep -rLn "help:" native/src/gates` for the refusals naming no allowed form.
+
 ## Technical Debt
 
 ### hook-key-terminator-trim
@@ -298,18 +310,6 @@ On a release day the macOS arm64 hosted runners cancelled five jobs with no code
 **Deliverable:** design-pending: a below-root tip scan resolves knob-named files from the root while the fixture runner's case-dir knob layer stays hermetic, or the knob roster's sentence says the tip scan reads them from the working directory; the native change, a case, and the sentence in §check-tree-terms.
 
 **Cost while deferred:** a direct binary run of the tip scan below the root is exit 2 on a knob file a root run finds; the battery front-end enters the root first, so a battery run is unaffected. About a tenth of a build session with a spec decision, inferred. Filed 2026-12-05 by lexicon-hardening-pass' close from its build's inbox bullet; re-verified by running the binary from `gate-sdk/` with the knob naming `gate-sdk/templates/msg-patterns.list` (exit 2, missing) and from the root (clean). Not fixed at the drain: entering the root breaks the fixture cases' cwd-relative config. Owner lookup: `below the root`, `root-relative knob` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
-
-### doctrine-adopter-rules
-
-[roadmap: now/adoption] [cost: event/low] [surface: doctrine-kit] [roadmap-summary: Delivery rules an adopter observed in its own work, shipped as doctrine.]
-
-An adopter proposes five doctrine-kit rules, each checked by the adopter against doctrine-kit/DOCTRINE.md's numbered rules and observed in its own delivery. (1) Serialise only on a dependency: a serial order names the shared files or the consumed result, and ranked work idle beside free capacity is surfaced (the adopter saw two days of top-ranked work unstarted). (2) A mechanism owns every open unit's next step, a queued task, a wait, a wake or a hold, never a session's memory, and a unit with none is surfaced by age; the live-work sibling of rule 10. (3) A delivery tool's own project is its first adopter, its felt gaps filed as adopter gaps first; this repo binds it as project policy, so whether it ships is a widest-true-tier call, likely opt-in. (4) A refusal names what it refused, why, and the nearest allowed form; partly mechanism already in gate-sdk/SPEC.md §Output contract and the shell guard, so the rule generalises it and owes an audit of refusals that do not. (5) A dispatch declares the deliverable's writes and checks them against the agent's write rights at dispatch, not at handback; partly covered by the typed audit-sweep and edit-sweep agents, and the dispatch-time check may need a guard.
-
-**Deliverable:** design-pending, one scoped doctrine unit: per accepted rule a spec amendment with its Enforced-by line, the rule numbering and stage-rules pointers derived; a ruling on merging 1 and 2, a placement ruling for 3 and a mechanism ruling for 5, or a refusal of any recorded in doctrine-kit/SPEC.md.
-
-**Cost while deferred:** the adopter carries the five as local practice and each consumer re-derives them. About one iteration with a spec stage, inferred. Filed 2026-12-05 by lexicon-catalog-pass' close from its inbox bullet; not fixed at the drain, since each rule adds a governed name. Owner lookup: `serialis`, `next step`, `first adopter`, `nearest allowed`, `write rights`, `dispatch-time` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
-
-**Inferred, not run:** rules 4 and 5 are partly mechanism already, the adopter's reading — `grep -rLn "help:" native/src/gates` for the refusals naming no allowed form.
 
 ### slug-release-lookup-arm
 

@@ -23,8 +23,8 @@ Adoption evidence, mostly. A rung promotes when someone hits the friction it des
 <!-- roadmap:begin -->
 ### now
 
-- [design-partner-preview](TASK-QUEUE.md#design-partner-preview) *(adoption)* — A small observed preview measuring first green, first useful red and retention on real installs.
 - [doctrine-adopter-rules](TASK-QUEUE.md#doctrine-adopter-rules) *(adoption)* — Delivery rules an adopter observed in its own work, shipped as doctrine.
+- [design-partner-preview](TASK-QUEUE.md#design-partner-preview) *(adoption)* — A small observed preview measuring first green, first useful red and retention on real installs.
 
 ### next
 
