@@ -284,7 +284,7 @@ The help-coverage limb of `ubiquitous-language-audit`'s adopter ask: every flag 
 
 **Deliverable:** feature, design-pending: a gate over the help output and the knob rosters, born native with its fixture pair, or a refusal recorded in gate-sdk/SPEC.md.
 
-**Cost while deferred:** a flag or knob absent from the help is found only by reading a SPEC or the source. Unsized, a spec stage first. Filed 2026-12-05 by this scope, split from the parent's 2026-12-04 adopter ask (lead decision), the parent keeping the term-list work the adopter waits on. Owner lookup: `help coverage`, `--help` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md.
+**Cost while deferred:** a flag or knob absent from the help is found only by reading a SPEC or the source. Unsized, a spec stage first. Filed 2026-12-05 by ubiquitous-language-pass' scope, split from the parent's 2026-12-04 adopter ask (lead decision), the parent keeping the term-list work, which landed there. Owner lookup: `help coverage`, `--help` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md.
 
 ### release-runner-capacity-cancel
 
@@ -325,16 +325,6 @@ The worked PowerShell reader in delegation-kit/templates/liveness-reader.md wait
 **Deliverable:** design-pending, one of two shapes: skip whole-line kit marker blocks, as `check-doctrine-registration` does, or honour an exempt marker on the begin marker's predecessor; the native change, its fixture pair and the sentence in that section.
 
 **Cost while deferred:** an adopter naming a capped always-loaded file as a clause target and placing a kit block in a governed section reds on a bullet it did not write; the same holds for any adopt-arm or derived block over the cap. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-05 by adopter-protocol-pass' close.
-
-### liveness-red-allow-reading
-
-[cost: event/low] [surface: delegation-kit]
-
-adopter-protocol-pass' close drained a subagent-stop-liveness log of 31 firings, 4 `verdict=red`, of which 3 refused, so one red reading was allowed. delegation-kit/SPEC.md §The turn-end liveness hook allows a red reading only under `resume-wait`; the allowed line's `wait=` mode was not read before the log was reclaimed, so whether it was a `resume-wait` firing or a red allowed under `refuse` is unknown.
-
-**Deliverable:** the read: at the next close's drain of that log, before `--done`, count `wait=` and `decision=` per `verdict=red` line; a red allowed under `refuse` becomes a defect entry against the hook.
-
-**Cost while deferred:** a hook that allows a red reading under `refuse` lets a session end a turn on running work. One read at a close. Surfaced 2026-12-05 by adopter-protocol-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `red-allow`, `resume-wait` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The turn-end liveness hook.
 
 ### kfric-clause-log-grammar
 
@@ -1092,13 +1082,4 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 
 ## Done
 
-- ubiquitous-language-audit
-- peer-ready-follow-up-pairing
-- peer-git-failure-exit-class
-- lifecycle-smoke-peer-spec
-- doctrine-ask-at-cost-fork
-- doctrine-backup-outside-tree
-- doctrine-digest-foreign-head
-- tree-terms-untracked-scan
-- adopt-arm-per-target-clauses
-
+- liveness-red-allow-reading
