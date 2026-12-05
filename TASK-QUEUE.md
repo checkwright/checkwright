@@ -30,7 +30,7 @@ An adopter proposes five doctrine-kit rules, each checked by the adopter against
 
 **Cost while deferred:** the adopter carries the five as local practice and each consumer re-derives them. About one iteration with a spec stage, inferred. Filed 2026-12-05 by lexicon-catalog-pass' close from its inbox bullet; not fixed at the drain, since each rule adds a governed name. Owner lookup: `serialis`, `next step`, `first adopter`, `nearest allowed`, `write rights`, `dispatch-time` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
 
-**Inferred, not run:** rules 4 and 5 are partly mechanism already, the adopter's reading — `grep -rLn "help:" native/src/gates` for the refusals naming no allowed form.
+**Ran at align (2026-12-05):** `grep -L "help:" native/src/gates/*.rs` lists four files, `mod.rs`, `settings_pins_parity.rs`, `install_docs.rs` and `pinned_release.rs`. None is a gate. The two shared readers' five refusals are the amendment's delta (3).
 
 ### commit-msg-retired-names
 
@@ -84,6 +84,7 @@ Two required configured-file reads miss gate-sdk/SPEC.md §Output contract's con
 - **The lexicon.** `read_one` refuses a named path whose metadata is neither a regular file nor a link at 2, as `names a lexicon that is not a file`, before the index lookup.
 - **Passages.** §check-commit-msg's missing-pattern-file sentence and §check-tree-terms' matching sentence say: a required pattern file absent under §Output contract's configured-file split, a directory included, is exit 2, and one the split reads as unreached, or one present that cannot be read, is exit 3. §The lexicon's exit-2 list gains "a directory". §check-commit-msg gains an honest limit: the shell twin `gate_msg_pattern_files`, read only by `bin/build-native.sh` before any binary exists, cannot tell an unreached file from an absent one under `[[ -f ]]`, so there an unreached file refuses at 2.
 - **Cases.** A crate unit test in `commit_msg.rs`: a directory named as a required pattern file at 2, and on unix a file under a mode-000 directory at 3, skipped and declared where the run is root. `check-tree-terms.test.sh` gains `GATE_SDK_LEXICONS` naming a tracked directory, at 2, and the gate-sdk SPEC case roster names it.
+- **Declaration.** A *Behavior changes* bullet in `.workflow/release-declarations.md` names the two exit moves, a directory named as a lexicon from 3 to 2 and a required pattern file behind an unsearchable directory from 2 to 3. Both fail closed, so nothing is to be done. The bullet may be one with [release-body-directory-exit](#release-body-directory-exit)'s.
 
 **Cost while deferred:** two path classes exit at the wrong one of 2 and 3; both fail closed. About a tenth of a build session. Filed 2026-12-05 by lexicon-catalog-pass' close as two gap bullets from its second-vendor review, merged at the next scope. Owner lookup: `unsearchable`, `named as a lexicon`, `read_configured` in this file and the disposed-findings record, the sibling only; owner gate-sdk/SPEC.md §Output contract.
 
