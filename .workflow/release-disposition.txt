@@ -1,4 +1,3 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
-ubiquitous-language-pass release deferred:v0.69.0 — minor, no decommission; held by lead decision: the adopter's lexicon follow-ups (lexicon-adopter-follow-ups) land before the tag, since tagging now freezes a word-boundary class the adopter needs changed and changing it after release is a declared break; the elapsed limb is dormant under preview, no security or supply-chain fix, none directed by the operator

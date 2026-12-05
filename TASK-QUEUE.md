@@ -1,20 +1,8 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: ubiquitous-language-pass
+## Iteration: —
 
   The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
-
-  **Set record**
-
-  **The unit set (2026-12-05, scope, lead decision, not a ruling):** 9 units in five ranks, the lead one held by the 2026-12-04 lead decision and the adopter's reply: (1) `ubiquitous-language-audit`, its help-coverage limb split out as `binary-help-coverage`; (2) `adopt-arm-per-target-clauses`, the board's one session-class row, joining on the shared gate-sdk surface; (3) `peer-ready-follow-up-pairing`, `peer-git-failure-exit-class` and `lifecycle-smoke-peer-spec`, correcting peer-channel code v0.69.0 ships; (4) `doctrine-ask-at-cost-fork`, `doctrine-backup-outside-tree` and `doctrine-digest-foreign-head`, one doctrine-kit batch; (5) `tree-terms-untracked-scan`, the lead unit's gate, where a recorded refusal is an acceptable outcome. Three debts are promoted here; spec authors and promotes the six features. Drain 9 against inflow 8.2.
-
-  **The seam (2026-12-05, scope, lead decision):** the term-list grammar and its reader are gate-sdk mechanism; the kits' own term list is kit data, by the voice-not-content discriminator (gate-sdk/SPEC.md §The provenance seam); an adopter's lists, glossary and untracked paths are consumer config, off by default.
-
-  **Build cuts (2026-12-05, lead decision):** ranks 1 and 3 must land. If build runs long, ranks 2, 4 and 5 may go back to Deferred at build's own judgment, the cut recorded on the entry, with no lead ruling owed.
-
-  **Push need (2026-12-05, align, lead decision, inside the budget):** 2 against 2: the scope, spec and align commits ride a separate watched push before build's lexicon batch lands, since the range scan of the pushed commits reds on the retired spellings the lexicon amendment's own prose carries once its knob binds the kits' lexicon; the close push is the second.
-
-  **Owed at close's drain:** `liveness-red-allow-reading`'s read, the `wait=` and `decision=` count per `verdict=red` line of the subagent-stop-liveness log, before `--done`. The entry stays deferred.
 
 ---
 
