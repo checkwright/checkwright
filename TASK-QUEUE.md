@@ -16,6 +16,16 @@
 
 ## New Features
 
+### term-retired-id-reservation
+
+[spec: gate-sdk/SPEC-term-id-reservation.md]
+
+gate-sdk/SPEC.md §The lexicon's `--emit term-retired` guarantee, "No row means the gate, run from the repository root, records no `[TERM-RETIRED]`", assumes the id is the lexicon's alone, but a consumer pattern file's `# rule:` line may name `TERM-RETIRED` or `TERM-COLLISION`: `check-tree-terms` prints configured pattern ids beside its own and reserves neither.
+
+**Deliverable:** the lexicon's ids reserved against a pattern file's `# rule:` line with a fixture case. **Shape (2026-12-05, lead decision, not a ruling):** a `# rule:` line naming `TERM-RETIRED` or `TERM-COLLISION` is refused at 2, so "no row" holds unconditionally; narrowing the sentence was declined.
+
+**Cost while deferred:** a consumer naming a rule `TERM-RETIRED` reads a clean `--emit term-retired` while the gate records that id. About a tenth of a build session with a spec decision, inferred. Surfaced 2026-12-05 by lexicon-hardening-pass' close (second-vendor review) as a gap bullet; re-verified at the next scope by reading `native/src/gates/tree_terms.rs`' `line_ids`. Owner lookup: `TERM-RETIRED`, `reserved id` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
+
 ## Technical Debt
 
 ### liveness-reader-deadline
@@ -319,16 +329,6 @@ On a release day the macOS arm64 hosted runners cancelled five jobs with no code
 **Deliverable:** a ruling sentence in §Output contract for the required split's failed lookup, which errors read as absent and which as input, then both helpers and `read_operand` matched on `std::fs::metadata` with a unit test behind an unsearchable directory, skipped where the account reads past permissions, and one under a regular file.
 
 **Cost while deferred:** a wrong exit class on an unreadable required configured file at every `read_configured` and `Fault::reading` site; no reader in or out of the tree is known to branch 2 against 3, the ground [exit-status-funnel-typing](#exit-status-funnel-typing) was iceboxed on. About a fifth of a build session, inferred. Filed 2026-12-05 by lexicon-hardening-pass' close from its build's inbox bullet; re-verified by reading `native/src/exit.rs`, both helpers branching on `is_file()`. Not fixed at the drain: the required arm's reading is a spec decision, and the change moves exit classes crate-wide after this iteration's validate. Owner lookup: `read_configured`, `unsearchable`, `metadata error` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Output contract.
-
-### term-retired-id-reservation
-
-[cost: event/low] [surface: gate-sdk]
-
-gate-sdk/SPEC.md §The lexicon's `--emit term-retired` guarantee, "No row means the gate, run from the repository root, records no `[TERM-RETIRED]`", assumes the id is the lexicon's alone, but a consumer pattern file's `# rule:` line may name `TERM-RETIRED` or `TERM-COLLISION`: `check-tree-terms` prints configured pattern ids beside its own and reserves neither.
-
-**Deliverable:** the lexicon's ids reserved against a pattern file's `# rule:` line with a fixture case. **Shape (2026-12-05, lead decision, not a ruling):** a `# rule:` line naming `TERM-RETIRED` or `TERM-COLLISION` is refused at 2, so "no row" holds unconditionally; narrowing the sentence was declined.
-
-**Cost while deferred:** a consumer naming a rule `TERM-RETIRED` reads a clean `--emit term-retired` while the gate records that id. About a tenth of a build session with a spec decision, inferred. Surfaced 2026-12-05 by lexicon-hardening-pass' close (second-vendor review) as a gap bullet; re-verified at the next scope by reading `native/src/gates/tree_terms.rs`' `line_ids`. Owner lookup: `TERM-RETIRED`, `reserved id` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
 
 ### catalog-entry-version-refresh
 
