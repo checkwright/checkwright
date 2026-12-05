@@ -12,6 +12,8 @@
 
   **Build cuts (2026-12-05, lead decision):** ranks 1 and 3 must land. If build runs long, ranks 2, 4 and 5 may go back to Deferred at build's own judgment, the cut recorded on the entry, with no lead ruling owed.
 
+  **Push need (2026-12-05, align, lead decision, inside the budget):** 2 against 2: the scope, spec and align commits ride a separate watched push before build's lexicon batch lands, since the range scan of the pushed commits reds on the retired spellings the lexicon amendment's own prose carries once its knob binds the kits' lexicon; the close push is the second.
+
   **Owed at close's drain:** `liveness-red-allow-reading`'s read, the `wait=` and `decision=` count per `verdict=red` line of the subagent-stop-liveness log, before `--done`. The entry stays deferred.
 
 ---

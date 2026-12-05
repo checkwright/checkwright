@@ -32,7 +32,7 @@ Pairs `ubiquitous-language-audit`. An adopter keeps its vocabulary as convertibl
 > - `<meaning>` is one line of prose, trimmed and non-empty. Two meanings are the same when they are equal after the same blank collapse, with no case folding.
 > - Each `<retired name>` is a spelling the term replaced, trimmed and non-empty, compared as a term is.
 >
-> A row with fewer than three fields, an empty field, a context off its grammar, a second row for one term and context, or a retired name equal to a term the same file defines in the same context, is malformed. A malformed lexicon is exit 2 naming the file, the line and the field, never the row. A file a knob names that is missing is exit 2; one present and unreadable is exit 3.
+> A row with fewer than three fields, an empty field, a context off its grammar, a second row for one term and context, or a retired name equal to a term the same file defines in the same context, is malformed. A malformed lexicon is exit 2 naming the file, the line and the field, never the row. A file a knob names that is missing, or present and not in the index, is exit 2; one present, tracked and unreadable is exit 3. **Why the index.** The verdict is a function of the commit, so CI and every clone reach the same one, and a lexicon outside the index would differ by machine (§check-tree-terms, the tracked tree as the corpus).
 >
 > - **Why a format of its own and not the glossary table.** canon-kit's glossary is a prose section a reader browses, with no field for a context or a retired name, and this kit's mechanism depends on no other kit's format. A consumer generating its glossary from its lexicon, or the reverse, joins the two.
 > - **Why tab-separated rows.** A row carries three fields and an open list, one value per key cannot hold it, so the knob file's grammar does not fit; a tab never occurs inside a one-line meaning, and a foreign tool converts the rows with a split.
@@ -50,8 +50,8 @@ The new reader lives at `native/src/lexicon.rs`, beside `native/src/deny_terms.r
 
 **Not yet applied.** §Layout and configuration's knob list gains two bullets after `GATE_SDK_TREE_TERMS_PATTERN_FILES`:
 
-> - `GATE_SDK_LEXICONS` (default empty): space-separated lexicons (§The lexicon) the tree speaks, each a path from the repository root and required. §check-tree-terms enforces their retired names and their agreement; `--emit term-overlap` reads them as the tree's own.
-> - `GATE_SDK_TOOL_LEXICONS` (default empty): space-separated lexicons of the tools the tree uses, such as a vendored kit's `templates/lexicon.list`, each required. §check-tree-terms reads them for agreement alone; `--emit term-overlap` reports where they share a word with the tree's own.
+> - `GATE_SDK_LEXICONS` (default empty): space-separated lexicons (§The lexicon) the tree speaks, each a path from the repository root, required and tracked. §check-tree-terms enforces their retired names and their agreement; `--emit term-overlap` reads them as the tree's own.
+> - `GATE_SDK_TOOL_LEXICONS` (default empty): space-separated lexicons of the tools the tree uses, such as a vendored kit's `templates/lexicon.list`, each required and tracked. §check-tree-terms reads them for agreement with the tree's own alone; `--emit term-overlap` reports where they share a word with the tree's own.
 
 `native/src/knobs/gate_sdk.rs` gains two rows in the shape of `GATE_SDK_TREE_TERMS_PATTERN_FILES`' row, `Row::scalar(<name>, "").empty_takes_default().words()`.
 
@@ -62,7 +62,7 @@ The new reader lives at `native/src/lexicon.rs`, beside `native/src/deny_terms.r
 > **It reads the declared lexicons** (§The lexicon) in both modes, beside whatever pattern source is in force.
 >
 > - **A retired name** of a lexicon `GATE_SDK_LEXICONS` names hits a line as a deny term does, and its record's id is `TERM-RETIRED`. A tool's retired names are the tool's history and are never matched.
-> - **A collision** is a term defined twice in one context with two meanings, across every lexicon either knob names, or a retired name of the tree's own lexicons that any declared lexicon defines as a term. Each defining line of a collision prints `<lexicon>:<line>: [TERM-COLLISION]`, ahead of the tree's records. Two lexicons agreeing on a row are no collision, and one term in two contexts is the bounded contexts doing their work.
+> - **A collision** is judged only for a pair holding at least one lexicon `GATE_SDK_LEXICONS` names: a term one such lexicon defines that another declared lexicon defines in the same context with another meaning, or a retired name of the tree's own lexicons that any declared lexicon defines as a term. Each defining line of a collision prints `<lexicon>:<line>: [TERM-COLLISION]`, ahead of the tree's records. Two lexicons agreeing on a row are no collision, and one term in two contexts is the bounded contexts doing their work. Two tool lexicons disagreeing is no collision, since the tree can fix neither; `--emit term-overlap` reports it.
 >
 > Every lexicon either knob names is self-exempt, as a pattern list is. With a lexicon in force, the clean line names it once, `(… ; <n> lexicon(s) read)`.
 
@@ -72,9 +72,9 @@ The *Two skips* bullet list gains "a lexicon either lexicon knob names". The `# 
 
 **Not yet applied.** The entry places the informational report in `check-tree-terms`; gate-sdk/SPEC.md §Output contract allows a gate exactly one line on success, and the report is no verdict, so it is an `--emit` arm. gate-sdk/SPEC.md §The lexicon gains:
 
-> **`--emit term-overlap [<file>…]` reports the words a tree shares with its tools.** It reads both lexicon knobs and prints one tab-separated row per pair of an own row and a tool row naming the same term with another context or meaning: `<term> TAB <own context>: <own meaning> TAB <tool context>: <tool meaning>`, sorted by folded term. Each `<file>` operand adds the noisy opt-in reading: a tool term no own lexicon defines, at its first hit in that file by the deny-term match, prints `<term> TAB <file>:<line> TAB <tool context>: <tool meaning>`. A row is for the reader to judge, since sense is semantic.
+> **`--emit term-overlap [<file>…]` reports the words a tree shares with its tools.** It reads both lexicon knobs and prints one tab-separated row per pair of an own row and a tool row naming the same term with another context or meaning: `<term> TAB <own context>: <own meaning> TAB <tool context>: <tool meaning>`, sorted by folded term. Each `<file>` operand adds the noisy opt-in reading: a tool term no own lexicon defines, at its first hit in that file by the deny-term match, prints `<term> TAB <file>:<line> TAB <tool context>: <tool meaning>`. Two tool lexicons defining one term in one context with two meanings, which §check-tree-terms leaves unjudged, print in the same row shape with a tool cell in both columns, after the rows above. A row is for the reader to judge, since sense is semantic.
 >
-> It exits 0 with rows or none, and prints nothing while no tool lexicon is declared. A malformed lexicon, a missing named lexicon and a missing operand file are exit 2; an unreadable one is exit 3. It declares both lexicon knobs.
+> It exits 0 with rows or none, and prints nothing while no tool lexicon is declared. A malformed lexicon, a missing or untracked named lexicon and a missing operand file are exit 2; an unreadable one is exit 3. It declares both lexicon knobs.
 
 `native/src/emit/mod.rs`' arm table gains the row, declaring both knobs, with a module `native/src/emit/term_overlap.rs` and its tests.
 
@@ -83,18 +83,20 @@ The *Two skips* bullet list gains "a lexicon either lexicon knob names". The `# 
 **Not yet applied.** `gate-sdk/templates/lexicon.list` ships, context `checkwright`, one row per term below. Each meaning is one line paraphrasing its owner and citing it by section; build picks the owner each `git grep` of the term's defining sentence finds.
 
 - `kit`, `gate`, `knob`, `overlay`, `stage`, `verdict` and `scope`, the adopter's shared words;
-- `lane`: a family of cases one runner drives against one subject beside its run's other lanes (guard-kit/SPEC.md §Testing), the one sense delta 6 leaves;
+- `lane`: a family of cases one runner drives against one subject beside its run's other lanes (guard-kit/SPEC.md §Testing), the one sense delta 6 leaves in the kit SPECs;
 - `horizon`: a roadmap tag's first label, `[roadmap: <horizon>/<track>]`, its values `QUEUE_KIT_HORIZONS`, the term delta 6's queue-sense renames name beside `track` (queue-kit/SPEC.md §The tag algebra);
 - `track`: a roadmap tag's second label, `[roadmap: <horizon>/<track>]`, its values `QUEUE_KIT_TRACKS` (queue-kit/SPEC.md §The tag algebra);
 - `port`: moving a gate onto the binary substrate (gate-sdk/SPEC.md §Porting a gate to the binary substrate), retiring `port track` and `port-track`.
 
 This repo's `scripts/gate-sdk-config.knobs` gains `GATE_SDK_LEXICONS = gate-sdk/templates/lexicon.list`, so the format, the collision check and the retired-name match run on every commit here, and the delta 6 rename of the port's phrase stays held.
 
+**The retired spellings constrain the landing.** The tree scan's range mode judges every line a commit in the pushed range adds, with the lexicon read at the tip, so a range holding this amendment's own commits, which spell `port track` and `port-track`, reds. The lead pushes the scope, spec and align commits as a separate watched push before the build batch lands, so the push carrying build's commits excludes them. Within build, the knob line lands in the same commit that deletes this file, since the tip scan reds while the file stands, and no build commit message or file outside the lexicon itself carries a retired spelling.
+
 ### (6) The divergence rows ruled, and their renames {mechanical}
 
 The rulings, made here; their renames are mechanical.
 
-**Row 1, bare "lane".** The adopter asks "test lane" for the test sense. Refused: the test sense is every lane in gate-sdk, delegation-kit and guard-kit's §Testing, so qualifying it would rewrite about sixty occurrences while the other senses stayed. The lines carrying another sense are few and none is public, so they go, and bare "lane" keeps one meaning, the one delta 5's row states. **Not yet applied:**
+**Row 1, bare "lane".** The adopter asks "test lane" for the test sense. Refused: the test sense is every lane in gate-sdk, delegation-kit and guard-kit's §Testing, so qualifying it would rewrite about sixty occurrences while the other senses stayed. The kit-SPEC lines carrying another sense are few and none is public, so they go, and bare "lane" keeps one meaning in the kit SPECs, the one delta 5's row states. The intake lane of this repository's boundary sweep, in CONTRIBUTING.md, the scope command and the measured-claims script, is repo-operating vocabulary outside the kits and stays. **Not yet applied:**
 
 - queue-kit/SPEC.md §The roadmap arm, "and not one lane name (§The tag algebra)" becomes "and not one horizon or track name (§The tag algebra)";
 - guard-kit/SPEC.md, the *Placement is a verification decision* paragraph: "The generic lane carries" becomes "The generic ruleset carries", "The consumer lane carries none" becomes "The consumer's rules carry none", and "A rule that qualifies for either lane therefore belongs in the generic one" becomes "A rule that could sit in either therefore belongs in the generic ruleset";
@@ -125,11 +127,11 @@ No rename reaches a gate's output, a knob, a tag or an arm, so no rename is a de
 **Not yet applied.** The good/bad pair is unchanged, both its cases passing a positional pattern file. The lexicon cases join `gate-sdk/gate-tests/check-tree-terms.test.sh` in its sandbox repository:
 
 - a tracked line carrying an own lexicon's retired name reds `[TERM-RETIRED]`, a tool lexicon's retired name does not, and the lexicon file itself is self-exempt;
-- two lexicons defining one term in one context with two meanings red `[TERM-COLLISION]` at both lines; the same term in two contexts, and two agreeing rows, stay clean;
-- a malformed row, a missing named lexicon (exit 2) and an unreadable one (exit 3);
+- an own lexicon and another defining one term in one context with two meanings red `[TERM-COLLISION]` at both lines; the same term in two contexts, two agreeing rows, and two tool lexicons disagreeing, stay clean;
+- a malformed row, a missing named lexicon and an untracked one (exit 2), and an unreadable one (exit 3); the sandbox adds each lexicon it names to its index;
 - the clean line names the lexicons only while one is in force.
 
-The range mode's case joins `commit-msg-range.test.sh`: a commit adding a retired name reds. `term_overlap.rs`' tests pin the row grammar, the order, the opt-in file reading and the empty-tool-set silence. gate-sdk/smoke/install.sh gains a leg in its scratch consumer: the vendored `templates/lexicon.list` as a tool lexicon beside an own lexicon defining `gate` in another context, `--emit term-overlap` printing that row and `check-tree-terms` clean.
+The range mode's case joins `commit-msg-range.test.sh`: a commit adding a retired name reds. `term_overlap.rs`' tests pin the row grammar, the order, the opt-in file reading, the tool-against-tool rows and the empty-tool-set silence. gate-sdk/smoke/install.sh gains a leg in its scratch consumer: the vendored `templates/lexicon.list` as a tool lexicon beside an own lexicon defining `gate` in another context, `--emit term-overlap` printing that row and `check-tree-terms` clean.
 
 ## The seam
 

@@ -16,11 +16,11 @@ Pairs `adopt-arm-per-target-clauses`. gate-sdk/SPEC.md §The adopt-arm contract 
 
 **Not yet applied.** gate-sdk/SPEC.md §The adopt-arm contract gains a bullet after *Targets come from the kit's knob*:
 
-> - **A target may name the clauses it takes**, in the member's keyed selection knob, `<KIT>_TARGET_CLAUSES[<target>] = <clause>[,<clause>…]`, where `<target>` is the target exactly as the targets knob spells it. A target with no key takes every clause. A key naming no target, a clause outside the roster and an empty value are refused at exit 2 by the arm and by the gate, naming the knob and the key, so a misspelled key never hands a target the whole roster. A run writes, in each target, the clauses both its selection and `--clauses` hold, and removes every block, trim included, of a clause outside its selection. A member declares the knob only while its roster holds more than one clause, since a one-clause target takes it or leaves the targets knob.
+> - **A target may name the clauses it takes**, in the member's keyed selection knob, `<KIT>_TARGET_CLAUSES[<target>] = <clause>[,<clause>…]`, where `<target>` is the target exactly as the targets knob spells it. A target with no key takes every clause. A key naming no target, a clause outside the roster and an empty value are refused at exit 2 by the arm and by the gate, naming the knob and the key, so a misspelled key never hands a target the whole roster. A run writes, in each target, the clauses both its selection and `--clauses` hold, and removes every block, trim included, of a clause `--clauses` names, every clause by default, that lies outside its selection. A run naming one clause touches that clause alone. A member declares the knob only while its roster holds more than one clause, since a one-clause target takes it or leaves the targets knob.
 
-The *Its parity gate* bullet gains: "A block of a clause outside its target's selection is a finding, a trim included, since the next run removes it." The *declared trim* bullet's second sentence becomes: "So a target can decline one clause and keep it declined; a target declining several names the ones it takes instead."
+The *Its parity gate* bullet gains: "A block of a clause outside its target's selection is a finding, a trim included, since the next run that names its clause removes it, and a run narrowed by `--clauses` leaves it until a full run." The *declared trim* bullet's second sentence becomes: "So a target can decline one clause and keep it declined; a target declining several names the ones it takes instead."
 
-The *argv* bullet's "A block of an unselected clause is left where it stands" becomes "A block of a clause outside the run's `--clauses` is left where it stands".
+The *argv* bullet's "A block of an unselected clause is left where it stands" becomes "A block of a clause outside the run's `--clauses` is left where it stands, an outside-selection block included".
 
 - **Why a companion knob and not a form of the targets element.** Every reader of a targets knob keeps its reading, an element stays a bare path, and the per-target list is one keyed line a consumer adds beside it.
 - **Why a selection and not a second trim form.** A trim is a block in the target, so a target taking one clause of seven carries six; a selection is one line in the consumer's config and costs the target nothing.
@@ -59,7 +59,7 @@ The trims' reasons are the placement rule §install-delegation owns, so the line
 **Not yet applied.**
 
 - `check-delegation-clauses`' pair: `good/` names a selection for its agent definition and carries only those blocks; `bad/` carries a rendered block of a clause outside a target's selection, which reds.
-- `native/src/adopt.rs`' tests: a key naming no target, an unknown clause and an empty value each refuse at exit 2 and write nothing; a run writes the selection alone and removes an outside-selection block and an outside-selection trim; `--clauses` intersects the selection; a target with no key takes every clause.
+- `native/src/adopt.rs`' tests: a key naming no target, an unknown clause and an empty value each refuse at exit 2 and write nothing; a run writes the selection alone and removes an outside-selection block and an outside-selection trim; `--clauses` intersects the selection, and a `--clauses` run leaves another clause's outside-selection block where it stands; a target with no key takes every clause.
 - delegation-kit/smoke/install.sh's round trip gains a selection on one scratch target, asserting its blocks after the run and the gate clean.
 
 ## The seam
