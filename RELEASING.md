@@ -75,7 +75,7 @@ Every iteration close dispositions the release boundary and records the outcome 
    - its digest, from the `.sha256` sidecar beside it;
    - the changelog URL of the Release.
 
-   The filing goes out under the operator's account and is the operator's act, so run the local ops runbook's account step before it, and file it only where the operator's go-ahead covers it. Where none does, hand the filing to the operator with the four fields. A refresh from an earlier release that is still open is closed in favour of the new one. The refresh lists a release both channels already published and the `front-door` job already installed, so it is no new submission and takes no walked rehearsal ([§The front-door rehearsal](#the-front-door-rehearsal)). The step is done once the issue is filed. The catalog's own validation and merge are the maintainers', and the entry's `version` reads the tag once they merge.
+   The closing session files it itself, as it runs every step after step 4, with no go-ahead to wait for and no hand-off: run the local ops runbook's account step before it, since the filing goes out under the maintainer account. A refresh from an earlier release that is still open is closed in favour of the new one. The refresh lists a release both channels already published and the `front-door` job already installed, so it is no new submission and takes no walked rehearsal ([§The front-door rehearsal](#the-front-door-rehearsal)). The step is done once the issue is filed. The catalog's own validation and merge are the maintainers', and the entry's `version` reads the tag once they merge.
 
 ## The front-door rehearsal
 

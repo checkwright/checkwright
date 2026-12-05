@@ -354,3 +354,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | lexicon-hardening-pass | sc sp a b v c | 4f/3d | 4 · ≤0d | 22s clean | 179 |
 | lexicon-catalog-pass | sc sp a b v c | 4f/2d | 5 · ≤0d | 22s clean | 179 |
 | adopter-doctrine-pass | sc sp a b v c | 3f/2d | 3 · ≤0d | 22s clean | 179 |
+| verdict-fidelity-pass | sc · · b v c | 0f/2d | 0 | 22s clean | 179 |
