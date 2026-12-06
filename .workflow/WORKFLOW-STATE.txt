@@ -7,3 +7,4 @@
 field-fidelity-pass scope a8575bb9 2026-12-06 5226309b4
 field-fidelity-pass spec a65abf5c 2026-12-06 145bdd4b0
 field-fidelity-pass build a555f98f 2026-12-06 f3173ad78
+field-fidelity-pass build a22a6002 2026-12-06 31f92b07a
