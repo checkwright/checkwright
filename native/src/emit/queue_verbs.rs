@@ -840,6 +840,65 @@ mod tests {
         }
     }
 
+    fn git_in(dir: &std::path::Path, args: &[&str]) -> String {
+        let mut full = vec!["-C", dir.to_str().expect("a UTF-8 scratch path"), "-c", "user.name=t", "-c", "user.email=t@e.test", "-c", "commit.gpgsign=false"];
+        full.extend_from_slice(args);
+        let done = proc::run(&programs::GIT, &full).expect("git did not run");
+        let out = done.stdout().unwrap_or_else(|| panic!("git {:?}: {:?}", args, done.failure_report()));
+        String::from_utf8_lossy(out).trim().to_string()
+    }
+
+    fn moved_queue(tag: &str) -> (std::path::PathBuf, std::path::PathBuf, String) {
+        let dir = std::env::temp_dir().join(format!("queue-verbs-{}-{}", tag, std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("real/deep")).expect("scratch");
+        git_in(&dir, &["init", "-q"]);
+        let before = "## Technical Debt\n\n## Deferred\n\n### moved\n\nbody.\n\n## Icebox\n\n## Done\n";
+        let after = "## Technical Debt\n\n### moved\n\nbody.\n\n## Deferred\n\n## Icebox\n\n## Done\n";
+        let file = dir.join("real/Q.md");
+        std::fs::write(&file, before).expect("write");
+        git_in(&dir, &["add", "-A"]);
+        git_in(&dir, &["commit", "-q", "-m", "file"]);
+        std::fs::write(&file, after).expect("write");
+        git_in(&dir, &["commit", "-q", "-am", "promote"]);
+        (dir, file, before.to_string())
+    }
+
+    fn prior_of(file: &str) -> Result<Option<String>, String> {
+        let s = sec();
+        GitHistory { file, sec: &s }.before_move("moved", "Deferred", &["Technical Debt"])
+    }
+
+    // spec: queue-kit/SPEC.md §The shared queue adapters — the operand's spelling decides nothing: the
+    // verbs' history read opens the queue file in its own work tree, from another repository's directory
+    #[test]
+    fn the_history_read_opens_another_repositorys_queue_file() {
+        let _knobs = crate::knobenv::lock();
+        let (dir, file, before) = moved_queue("other");
+        let got = prior_of(&file.display().to_string()).expect("the read").expect("a prior revision");
+        assert_eq!(got.trim_end(), before.trim_end());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // spec: queue-kit/SPEC.md §The shared queue adapters — a linked directory before `..` resolves as the
+    // OS resolves it, not lexically
+    #[cfg(unix)]
+    #[test]
+    fn the_history_read_resolves_a_linked_directory_before_dotdot_as_the_os_does() {
+        let _knobs = crate::knobenv::lock();
+        let (dir, file, before) = moved_queue("link");
+        let away = std::env::temp_dir().join(format!("queue-verbs-away-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&away);
+        std::fs::create_dir_all(&away).expect("scratch");
+        std::os::unix::fs::symlink(dir.join("real/deep"), away.join("link")).expect("cannot link");
+        let spelled = format!("{}/link/../Q.md", away.display());
+        assert!(file.exists() && !away.join("Q.md").exists());
+        let got = prior_of(&spelled).expect("the read").expect("a prior revision");
+        assert_eq!(got.trim_end(), before.trim_end());
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&away);
+    }
+
     const Q: &str = "\
 # TASK-QUEUE.md
 

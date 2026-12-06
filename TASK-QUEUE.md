@@ -37,14 +37,6 @@ An adopter proposes three craft rules from its own delivery. (1) Rigor matches r
 
 ## Technical Debt
 
-### queue-operand-history-reads
-
-Two history reads miss queue-kit/SPEC.md §The shared queue adapters' rule that the operand's spelling decides nothing. `queue::revision_text` opens the caller's work tree and reads the unchanged operand, so `--queue demote` and `--queue thaw` find a transition through `queue::locate` and then fail to read its entry for a `..`, absolute or other-repository spelling. `.workflow/release-declarations.md`'s queue-history bullet says those verbs answer as the plain path does. And `queue::locate` normalises the operand lexically before git resolves its directory, so a linked directory followed by `..` names a different directory than the OS does. Re-verified 2026-12-06 by scope, reading both functions in `native/src/queue.rs` and `normalize_abs` in `native/src/walk.rs`; no verb run, since both write the queue.
-
-**Deliverable:** `revision_text` reads through `locate`'s root and path, and `locate` hands git the operand's own directory spelling; unit cases for an other-repository and a `link/..` spelling, the verbs' through the `History` seam.
-
-**Cost while deferred:** the v0.71.0 queue-history declaration overstates what ships, so no tag is cut before this lands or that bullet narrows. About a fifth of a build session, inferred. Filed 2026-12-05 by verdict-fidelity-pass' close as two gap bullets from its second-vendor review, merged at the next scope; the first judged a recurrence of the done `queue-shipped-input-faults`' class, a history reader left on the operand path. Owner lookup: `revision_text`, `link/..`, `lexical` in this file and the disposed-findings record, one 2026-10-25 record finding that day's lexical callers display-only, before `locate` existed; owner queue-kit/SPEC.md §The shared queue adapters.
-
 ### pattern-files-shell-split
 
 `gate_msg_pattern_files` in `gate-sdk/lib/gate.sh` misses the configured-file split twice. Its required branch refuses an unreached tracked pattern file at 2, under gate-sdk/SPEC.md §check-commit-msg's honest limit that the shell cannot tell unreached from absent, while its optional branch now tells them apart off the redirect's errno, so the limit's ground no longer holds. And that errno probe's assignment takes the failed redirect's status, so a caller under errexit dies at 1 before the classification; `build-native.sh`'s or-guard shields today's one caller. Re-verified 2026-12-06 by scope, reading the function; the reviewer ran a required path behind EACCES (2, the same path optional 3) and an absent optional path under `bash -ec` (1).
@@ -1134,4 +1126,6 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so an unreadable knob file exits 3 and a malformed finder knob exits 2 as gate-sdk/SPEC.md §Output contract rules; dormant because no reader in or out of the tree is known to branch 2 against 3, and it returns on one that does.
 
 ## Done
+
+- queue-operand-history-reads
 

@@ -577,13 +577,23 @@ fn git_log(dir: &str, args: &[&str]) -> Result<String, String> {
 }
 
 // spec: queue-kit/SPEC.md §The shared queue adapters — the queue file in its own work tree: the root
-// and the file's path under it as git names its directory, whatever the operand's spelling; `None`
+// and the file's path under it as git resolves the operand's own directory spelling; `None`
 // outside every work tree
 pub fn locate(file: &str) -> Result<Option<(String, String)>, Fault> {
-    let abs = crate::walk::abs_against(&crate::walk::cwd().map_err(Fault::tool)?, &crate::walk::cross_arg(file));
-    let path = std::path::Path::new(&abs);
-    let dir = path.parent().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default();
-    let base = path.file_name().map(|b| b.to_string_lossy().into_owned()).unwrap_or_default();
+    let operand = crate::walk::cross_arg(file);
+    let path = std::path::Path::new(&operand);
+    let (dir, base) = match (path.parent(), path.file_name()) {
+        (Some(d), Some(b)) => (d.to_string_lossy().into_owned(), b.to_string_lossy().into_owned()),
+        _ => {
+            let abs = crate::walk::abs_against(&crate::walk::cwd().map_err(Fault::tool)?, &operand);
+            let p = std::path::Path::new(&abs);
+            (
+                p.parent().map(|d| d.to_string_lossy().into_owned()).unwrap_or_default(),
+                p.file_name().map(|b| b.to_string_lossy().into_owned()).unwrap_or_default(),
+            )
+        }
+    };
+    let dir = if dir.is_empty() { ".".to_string() } else { dir };
     let Some((top, prefix)) = crate::walk::work_tree_in(&dir).map_err(Fault::tool)? else {
         return Ok(None);
     };
@@ -700,10 +710,12 @@ pub fn transitions(file: &str, slug: &str, sec: &Sections) -> Result<Vec<Transit
 
 // spec: queue-kit/SPEC.md §The queue verbs — the queue file at one revision, in the heading grammar
 pub fn revision_text(file: &str, rev: &str, sec: &Sections) -> Result<Option<String>, String> {
-    let top = crate::walk::toplevel()?;
+    let (top, rel) = locate(file)
+        .map_err(|f| f.message)?
+        .ok_or_else(|| format!("{} is in no git work tree", file))?;
     let mut blobs = crate::history::Blobs::open(&top)?;
     Ok(blobs
-        .at(rev, file)?
+        .at(rev, &rel)?
         .map(|t| crate::emit::queue_migrate::heading_form(&t, sec).into_owned()))
 }
 
