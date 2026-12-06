@@ -186,27 +186,6 @@ fn surface_findings(surface: &str, text: &str, roster: &[release_sections::Secti
     (errors, read)
 }
 
-// spec: installer/SPEC.md §The upgrade contract — `Problem: ` and a non-blank clause, then a later
-// `Probe: ` opening a backtick span closed on the line or `none` and a non-blank reason; each label
-// at its first occurrence
-fn carries_field(bullet: &str) -> bool {
-    let (Some(p), Some(q)) = (bullet.find(declaration::PROBLEM), bullet.find(declaration::PROBE)) else {
-        return false;
-    };
-    let clause_at = p + declaration::PROBLEM.len();
-    if q < clause_at || bullet[clause_at..q].trim().is_empty() {
-        return false;
-    }
-    let probe = &bullet[q + declaration::PROBE.len()..];
-    if let Some(span) = probe.strip_prefix('`') {
-        return span.find('`').is_some_and(|e| !span[..e].trim().is_empty());
-    }
-    probe
-        .strip_prefix("none")
-        .filter(|r| !r.starts_with(|c: char| c.is_alphanumeric()))
-        .is_some_and(|r| r.chars().any(char::is_alphanumeric))
-}
-
 // spec: installer/SPEC.md §The upgrade contract — the field on every bullet whose lead token reads, in
 // each section the surface carries; an unreadable lead is the lead-token finding's, never a second one
 fn field_findings(file: &str, text: &str, roster: &[release_sections::Section]) -> Vec<String> {
@@ -217,7 +196,7 @@ fn field_findings(file: &str, text: &str, roster: &[release_sections::Section]) 
             continue;
         }
         for line in declaration::section_bullets(text, &names).unwrap_or_default() {
-            if declaration::bullet_token(line, rule).is_some() && !carries_field(line) {
+            if declaration::bullet_token(line, rule).is_some() && declaration::field(line, rule).is_none() {
                 errors.push(format!(
                     "{}: '{}' bullet lacks its problem-and-probe field: {}",
                     file,
@@ -236,15 +215,25 @@ mod tests {
 
     #[test]
     fn the_field_is_a_problem_clause_then_a_backticked_or_none_probe() {
-        assert!(carries_field("- `k` — new. Problem: a miss. Probe: `git log -1` — an error means affected."));
-        assert!(carries_field("- **x** — y. Problem: a miss. Probe: none, every consumer meets it."));
-        assert!(!carries_field("- `k` — new. Probe: `git log -1` — y."));
-        assert!(!carries_field("- `k` — new. Probe: `git log -1` — y. Problem: a miss."));
-        assert!(!carries_field("- `k` — new. Problem:  Probe: `git log -1` — y."));
-        assert!(!carries_field("- `k` — new. Problem: a miss. Probe: `git log -1 — y."));
-        assert!(!carries_field("- `k` — new. Problem: a miss. Probe: none."));
-        assert!(!carries_field("- `k` — new. Problem: a miss. Probe: nonexistent tool."));
-        assert!(!carries_field("- `k` — new. Problem: a miss. Probe: run git log."));
+        let carries = |b: &str| declaration::field(b, TokenRule::Backticked).is_some();
+        assert!(carries("- `k` — new. Problem: a miss. Probe: `git log -1` — an error means affected."));
+        assert!(declaration::field("- **x** — y. Problem: a miss. Probe: none, every consumer meets it.", TokenRule::Bolded).is_some());
+        assert!(!carries("- `k` — new. Probe: `git log -1` — y."));
+        assert!(!carries("- `k` — new. Probe: `git log -1` — y. Problem: a miss."));
+        assert!(!carries("- `k` — new. Problem:  Probe: `git log -1` — y."));
+        assert!(!carries("- `k` — new. Problem: a miss. Probe: `git log -1 — y."));
+        assert!(!carries("- `k` — new. Problem: a miss. Probe: none."));
+        assert!(!carries("- `k` — new. Problem: a miss. Probe: nonexistent tool."));
+        assert!(!carries("- `k` — new. Problem: a miss. Probe: run git log."));
+        assert!(!carries("- `k` — new. Problem: a miss. Probe: `git log -1`"));
+        assert!(declaration::field("- **Problem: a miss. Probe: none, y.** — x.", TokenRule::Bolded).is_none());
+    }
+
+    #[test]
+    fn a_none_section_holding_a_bullet_owes_that_bullet_the_field() {
+        let roster = release_sections::parse(&["gates: G"].map(String::from), &[]).expect("roster");
+        let found = field_findings("s.md", "## G\n\nNone.\n\n- `check-a` — new.\n", &roster);
+        assert_eq!(found.len(), 1, "{:?}", found);
     }
 
     #[test]

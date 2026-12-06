@@ -113,6 +113,45 @@ pub fn declaration(bullet: &str) -> &str {
 pub const PROBLEM: &str = "Problem: ";
 pub const PROBE: &str = "Probe: ";
 
+// spec: installer/SPEC.md §The upgrade contract — what follows a bullet's lead token under its role's
+// rule, the closing delimiter included in the lead, so a label inside the token is never the field's
+pub fn after_lead(line: &str, rule: TokenRule) -> Option<&str> {
+    rule_token(line, rule)?;
+    match rule {
+        TokenRule::Bolded => {
+            let inner = bullet_body(line)?.strip_prefix("**")?;
+            inner.get(inner.find("**")? + 2..)
+        }
+        _ => after_lead_token(line),
+    }
+}
+
+// spec: installer/SPEC.md §The upgrade contract — the problem-and-probe field after the lead token,
+// each label at its first occurrence; returns the Problem clause and the probe's command or `none`,
+// whitespace collapsed
+pub fn field(line: &str, rule: TokenRule) -> Option<(String, String)> {
+    let rest = after_lead(line, rule)?;
+    let (p, q) = (rest.find(PROBLEM)?, rest.find(PROBE)?);
+    let clause_at = p + PROBLEM.len();
+    if q < clause_at {
+        return None;
+    }
+    let squash = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
+    let problem = squash(&rest[clause_at..q]);
+    if problem.is_empty() {
+        return None;
+    }
+    let probe = &rest[q + PROBE.len()..];
+    let meant = |r: &str| r.chars().any(char::is_alphanumeric);
+    if let Some(span) = probe.strip_prefix('`') {
+        let e = span.find('`')?;
+        let command = squash(&span[..e]);
+        return (!command.is_empty() && meant(&span[e + 1..])).then_some((problem, command));
+    }
+    let reason = probe.strip_prefix("none").filter(|r| !r.starts_with(|c: char| c.is_alphanumeric()))?;
+    meant(reason).then(|| (problem, "none".to_string()))
+}
+
 fn bold_lead(line: &str) -> Option<&str> {
     let body = bullet_body(line)?;
     let inner = body.strip_prefix("**")?;
@@ -262,7 +301,7 @@ pub fn section_tokens(text: &str, section: &[&str], rule: TokenRule) -> SectionV
         None => return SectionVerdict::Absent,
         Some(b) => b,
     };
-    if section_is_none(text, section) {
+    if bullets.is_empty() && section_is_none(text, section) {
         return SectionVerdict::ExplicitNone;
     }
     let mut tokens: Vec<String> = Vec::new();
@@ -390,6 +429,32 @@ None of the above reaches a vendored tree that shadows it.
             SectionVerdict::Tokens(t) => assert_eq!(t, vec!["eta-one"]),
             _ => panic!("a later `None` line emptied a resolving container"),
         }
+    }
+
+    // spec: gate-sdk/SPEC.md §lib/declaration.sh — a body opening with `None.` that also holds a
+    // bullet is read by its bullets, never skipped as the empty set
+    #[test]
+    fn a_none_opening_does_not_skip_the_bullets_that_follow_it() {
+        let text = "## Mixed\n\nNone.\n\n- `mixed-one` — kept.\n\n## Bad\n\nNone.\n\n- unreadable.\n";
+        match section_tokens(text, &["Mixed"], TokenRule::GateName) {
+            SectionVerdict::Tokens(t) => assert_eq!(t, vec!["mixed-one"]),
+            _ => panic!("a `None.` opening skipped its bullets"),
+        }
+        assert!(matches!(section_tokens(text, &["Bad"], TokenRule::GateName), SectionVerdict::Unparsed(_)));
+    }
+
+    #[test]
+    fn the_field_follows_the_lead_token_and_a_probe_command_carries_its_meaning() {
+        let ok = field("- `k` — new. Problem: a miss. Probe: `git log -1` — an error means affected.", TokenRule::Backticked);
+        assert_eq!(ok, Some(("a miss.".to_string(), "git log -1".to_string())));
+        assert_eq!(
+            field("- **x** — y. Problem: a miss. Probe: none, every consumer meets it.", TokenRule::Bolded),
+            Some(("a miss.".to_string(), "none".to_string()))
+        );
+        assert!(field("- **Problem: p. Probe: `git log -1` — y.** — z.", TokenRule::Bolded).is_none());
+        assert!(field("- `Problem: p. Probe: none, y` — z.", TokenRule::Backticked).is_none());
+        assert!(field("- `k` — new. Problem: a miss. Probe: `git log -1`", TokenRule::Backticked).is_none());
+        assert!(field("- `k` — new. Problem: a miss. Probe: `git log -1`.", TokenRule::Backticked).is_none());
     }
 
     #[test]

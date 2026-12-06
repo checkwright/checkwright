@@ -60,6 +60,41 @@ fn note_tokens(text: &str, file: &str, s: &Section, rule: TokenRule) -> Result<R
     }
 }
 
+// spec: installer/SPEC.md §The upgrade contract — each token's problem-and-probe field, the Problem
+// clause and the probe's command or `none`, which composition carries over unedited; a bullet whose
+// field is absent or malformed holds `None`, so it differs from any well-formed one
+fn fields(text: &str, s: &Section, rule: TokenRule) -> BTreeMap<String, Option<(String, String)>> {
+    let mut out = BTreeMap::new();
+    for line in declaration::section_bullets(text, &s.names()).unwrap_or_default() {
+        if let Some(t) = declaration::bullet_token(line, rule) {
+            out.entry(t.to_string()).or_insert_with(|| declaration::field(line, rule));
+        }
+    }
+    out
+}
+
+fn field_drift(note: &BTreeMap<String, Option<(String, String)>>, surface: &BTreeMap<String, Option<(String, String)>>) -> Vec<String> {
+    let mut out = Vec::new();
+    for (t, want) in surface {
+        let Some(got) = note.get(t) else { continue };
+        if got == want {
+            continue;
+        }
+        let what = match (want, got) {
+            (Some((p, q)), Some((np, nq))) => match (p != np, q != nq) {
+                (true, true) => "Problem and Probe",
+                (true, false) => "Problem",
+                _ => "Probe",
+            },
+            _ => "field missing or malformed on one side",
+        };
+        out.push(format!("{} ({})", t, what));
+    }
+    out
+}
+
+type Compared<'a> = (&'a Section, Vec<String>, Vec<String>, Vec<String>);
+
 fn status(s: &State) -> String {
     match s {
         State::Joined => "joined".to_string(),
@@ -191,7 +226,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
 
     let roster = release_sections::roster().map_err(Fault::refused)?;
     let note_text = read_text(note_f).map_err(Fault::input)?;
-    let mut sets: Vec<(&Section, Vec<String>, Vec<String>)> = Vec::new();
+    let mut sets: Vec<Compared> = Vec::new();
     for s in roster.iter().filter(|s| s.role != Role::Platforms) {
         let Some(token_rule) = s.role.token_rule() else {
             continue;
@@ -213,7 +248,8 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             }
             _ => Vec::new(),
         };
-        sets.push((s, note, decl));
+        let drift = field_drift(&fields(&note_text, s, token_rule), &fields(&decl_text, s, token_rule));
+        sets.push((s, note, decl, drift));
     }
 
     // spec: installer/SPEC.md §The upgrade contract — arm P: Platforms is derived at composition
@@ -237,7 +273,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             Ok(t) => t,
             Err(rc) => return Ok(rc),
         };
-        sets.push((s, note, diff.keys().cloned().collect()));
+        sets.push((s, note, diff.keys().cloned().collect(), Vec::new()));
         derived = Some((format!("{} against {}", page, base_name), diff));
     }
 
@@ -247,7 +283,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let mut report: Vec<String> = Vec::new();
     let mut total = 0usize;
     let mut platforms_red = false;
-    for (s, note_tokens, decl_tokens) in &sets {
+    for (s, note_tokens, decl_tokens, drift) in &sets {
         let surface: BTreeSet<&str> = decl_tokens.iter().map(String::as_str).collect();
         let note: BTreeSet<&str> = note_tokens.iter().map(String::as_str).collect();
         total += note.len();
@@ -263,6 +299,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             let missing = if s.role == Role::Platforms { "missing from the platforms-table diff" } else { "missing from the surface" };
             report.push(format!("  {}: in the note, {} — {}:", s.heading, missing, added));
             report.extend(only_note.iter().map(|t| format!("    {}", t)));
+        }
+        if !drift.is_empty() {
+            report.push(format!("  {}: on both, the problem-and-probe field the note carries differs from the surface's — carry the Problem clause and the probe's command over unedited:", s.heading));
+            report.extend(drift.iter().map(|t| format!("    {}", t)));
         }
         platforms_red |= s.role == Role::Platforms && !(only_surface.is_empty() && only_note.is_empty());
     }
@@ -302,6 +342,17 @@ mod tests {
 
     fn page(rows: &str) -> String {
         format!("<!-- platforms:begin -->\n| System | Minimum | Binary | Status |\n|---|---|---|---|\n{}<!-- platforms:end -->\n", rows)
+    }
+
+    #[test]
+    fn a_swapped_problem_or_probe_on_a_shared_token_is_drift() {
+        let s = &release_sections::parse(&["behavior: B"].map(String::from), &[]).expect("roster")[0];
+        let of = |b: &str| fields(&format!("## B\n\n{}\n", b), s, TokenRule::Bolded);
+        let surface = of("- **a** — x. Problem: p. Probe: `git log -1` — y.\n- **b** — x. Problem: p. Probe: none, z.");
+        assert!(field_drift(&of("- **a** — edited prose. Problem:  p.  Probe: `git log -1` — other words.\n- **b** — x. Problem: p. Probe: none, z."), &surface).is_empty());
+        assert_eq!(field_drift(&of("- **a** — x. Problem: p. Probe: `git log -2` — y.\n- **b** — x. Problem: p. Probe: none, z."), &surface), vec!["a (Probe)"]);
+        assert_eq!(field_drift(&of("- **a** — x. Problem: q. Probe: `git log -1` — y.\n- **b** — x. Problem: p. Probe: none, z."), &surface), vec!["a (Problem)"]);
+        assert_eq!(field_drift(&of("- **a** — x.\n- **b** — x. Problem: p. Probe: none, z."), &surface), vec!["a (field missing or malformed on one side)"]);
     }
 
     #[test]

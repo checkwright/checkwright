@@ -48,7 +48,8 @@ compose_case() {
     git -C "$d" config user.email t@example.invalid
     git -C "$d" config user.name t
     cp "$DIR/gate-tests/check-tightened-gates-grammar/good/release-declarations.md" "$d/"
-    printf -- '---\nrelease: v99.1.0\n---\n\n## New and tightened gates\n\n- `check-x` — tightened.%s\n\n## Behavior changes\n\nNone.\n' "$2" >"$d/posts/note.md"
+    local gates="${7:-- \`check-x\` — tightened.$2}"
+    printf -- '---\nrelease: v99.1.0\n---\n\n## New and tightened gates\n\n%s\n\n## Behavior changes\n\n%s\n' "$gates" "${6:-None.}" >"$d/posts/note.md"
     git -C "$d" add . && git -C "$d" commit -qm seed
     [[ "$3" == tag ]] && git -C "$d" tag -a v99.1.0 -m v99.1.0
     printf '%s\n' 'GATE_SDK_RELEASE_SECTIONS[] = gates: New and tightened gates' 'GATE_SDK_RELEASE_SECTIONS[] = behavior: Behavior changes' >"$tmp/gate-sdk-config.knobs"
@@ -61,10 +62,13 @@ compose_case() {
 compose_case untagged-without-field "" untagged 1 "posts/note.md: 'New and tightened gates' bullet lacks its problem-and-probe field"
 compose_case untagged-with-field " Problem: a miss. Probe: none, every consumer meets it." untagged 0 "1 note(s) under composition carry the field"
 compose_case tagged-without-field "" tag 0 "0 note(s) under composition carry the field"
+compose_case probe-without-meaning " Problem: a miss. Probe: \`git log -1\`" untagged 1 "'New and tightened gates' bullet lacks its problem-and-probe field"
+compose_case field-inside-lead " Problem: a miss. Probe: none, every consumer meets it." untagged 1 "'Behavior changes' bullet lacks its problem-and-probe field" "- **Problem: a miss. Probe: none, every consumer meets it.** — moved."
+compose_case none-opening-skips-nothing "" untagged 1 "'New and tightened gates' bullet lacks its problem-and-probe field" "" $'None.\n\n- `check-x` — tightened.'
 
 if [[ "$fails" -gt 0 ]]; then
     echo "check-tightened-gates-grammar.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-tightened-gates-grammar.test.sh: clean (a behavior-only roster reads the surface's behavior section and reds on it, a roster with no section the surface carries passes reading no note, and an untagged note reds without the problem-and-probe field and passes with it while a tagged one is never read for it; 5 cases)"
+echo "check-tightened-gates-grammar.test.sh: clean (a behavior-only roster reads the surface's behavior section and reds on it, a roster with no section the surface carries passes reading no note, and an untagged note reds without the problem-and-probe field and passes with it while a tagged one is never read for it; a probe command with no meaning, a field inside the lead token and a bullet under a None. opening each red; 8 cases)"
 exit 0

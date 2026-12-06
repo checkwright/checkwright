@@ -151,6 +151,38 @@ write_note "$f" "99.1.0" 'None.' '' '- **`kit/bin/tool.sh`** — refuses.'
 write_surface "$f" '## Behavior changes'
 check_case "behavior-added-direction" "$f" 1 "Behavior changes: in the note, missing from the surface"
 
+# G — the field RELEASING.md says each bullet carries over: the same lead token with its
+# Problem clause or probe command swapped for another well-formed one reds, while edited
+# prose around them stays clean.
+fld='- **`kit/bin/tool.sh`** — refuses. Problem: a bare pair passed. Probe: `git log -1` — an error means affected.'
+g="$tmp/fieldequal"
+write_note "$g" "99.1.0" 'None.' '' '- **`kit/bin/tool.sh`** — refuses, reworded for the reader. Problem: a bare pair passed. Probe: `git log -1` — any output means you are affected.'
+write_surface "$g" "## Behavior changes
+
+$fld"
+check_case "field-equal-clean" "$g" 0 "RELEASE-DECLARATION-PARITY: clean"
+
+g="$tmp/probeswapped"
+write_note "$g" "99.1.0" 'None.' '' '- **`kit/bin/tool.sh`** — refuses. Problem: a bare pair passed. Probe: `git status` — an error means affected.'
+write_surface "$g" "## Behavior changes
+
+$fld"
+check_case "probe-swapped" "$g" 1 "tool.sh\` (Probe)"
+
+g="$tmp/problemswapped"
+write_note "$g" "99.1.0" 'None.' '' '- **`kit/bin/tool.sh`** — refuses. Problem: something else broke. Probe: `git log -1` — an error means affected.'
+write_surface "$g" "## Behavior changes
+
+$fld"
+check_case "problem-swapped" "$g" 1 "tool.sh\` (Problem)"
+
+g="$tmp/fielddropped"
+write_note "$g" "99.1.0" 'None.' '' '- **`kit/bin/tool.sh`** — refuses.'
+write_surface "$g" "## Behavior changes
+
+$fld"
+check_case "field-dropped" "$g" 1 "field missing or malformed on one side"
+
 # --- the arming predicate, against real tags ---------------------------------
 mkgit() {
     mkdir -p "$1"
@@ -287,5 +319,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-release-declaration-parity.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "check-release-declaration-parity.test: ok (each direction of the set inequality reds in isolation, in the gates section and in each prose section; equal sets in any section order and both-empty sets pass; the arming predicate resolves real tags, going dormant once tagged and arming before; two untagged notes refuse and a post without a release: key is not counted; a headerless surface, an absent note section, and an unparseable note or surface section each fail closed; arm P resolves the previous release through the tags, passes a Platforms section equal to the table's diff, reds and prints the derived bullets in either direction, reads no prior tag as the empty table, and refuses a tag outside the version grammar)"
+echo "check-release-declaration-parity.test: ok (each direction of the set inequality reds in isolation, in the gates section and in each prose section; equal sets in any section order and both-empty sets pass; a shared lead token whose Problem clause or probe command differs, or whose field the note dropped, reds while reworded prose around an equal field passes; the arming predicate resolves real tags, going dormant once tagged and arming before; two untagged notes refuse and a post without a release: key is not counted; a headerless surface, an absent note section, and an unparseable note or surface section each fail closed; arm P resolves the previous release through the tags, passes a Platforms section equal to the table's diff, reds and prints the derived bullets in either direction, reads no prior tag as the empty table, and refuses a tag outside the version grammar)"
 exit 0
