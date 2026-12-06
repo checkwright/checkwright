@@ -477,14 +477,16 @@ mod tests {
         let cases = [at("gone"), at("gone/deeper"), at("plain/under"), at("plain"), at("subdir"), s.behind(), at("loop-a/x"), at("dangling"), at("dangling/x")];
         for path in &cases {
             env.set("GATE_SDK_MSG_PATTERN_FILES", path);
-            let out = crate::proc::run(&crate::programs::BASH, &["-c", "source \"$1\" && gate_msg_pattern_files", "bash", &lib])
-                .expect("cannot run the shell library");
             let want = match lookup(Path::new(path)) {
                 Lookup::Absent => 2,
                 Lookup::Unreached(_) => 3,
                 Lookup::File => 0,
             };
-            assert_eq!(out.code(), Some(want), "{}", path);
+            for flags in ["-c", "-ec"] {
+                let out = crate::proc::run(&crate::programs::BASH, &[flags, "source \"$1\"; gate_msg_pattern_files", "bash", &lib])
+                    .expect("cannot run the shell library");
+                assert_eq!(out.code(), Some(want), "{} under bash {}", path, flags);
+            }
         }
         env.set("GATE_SDK_MSG_PATTERN_FILES", &at("plain"));
         for (path, want) in [(at("gone"), 0), (s.behind(), 3), (at("loop-a/x"), 3)] {
