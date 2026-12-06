@@ -384,6 +384,56 @@ doctrine-kit/DOCTRINE.md's *Rigor matches reversibility and reuse* lets a review
 
 **Cost while deferred:** an adopter applying the rule as written may ship an access repair over an unheld finding. A doctrine edit, inferred. Filed 2026-12-06 by problem-probe-pass' close from its second-vendor review, a policy reading. Owner lookup: `access-control`, `principal` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
 
+### todo-liveness-resolver
+
+[cost: event/high] [surface: canon-kit]
+
+`check-todo-task-liveness` resolves a `TODO(task: <slug>)` marker against a queue-kit queue file only (`CANON_KIT_QUEUE_FILE`), so a consumer whose items live behind its own tracker reads not-applicable and cannot adopt the delete-when-closed arm. An adopter asks for it as the deletion check on scaffolding for one-time acts, adopting the `TODO(task: <item>) delete when …` spelling as is.
+
+**Deliverable:** amendment, design-pending: a consumer item-lookup command knob as an alternative resolver, the queue file staying the default. The command takes the item id templated in and answers one line, `live` or `closed`, then `once` or `reusable`. `closed` reds as stale, an unknown item as unresolved, and a failed or malformed answer exits 3. Open for authoring: whether `check-deprecation-task`, which shares the binding and the adapter, takes the same resolver; what the class word does here before [scaffold-diff-arm](#scaffold-diff-arm) reads it; the spawn form under the adopter constraints.
+
+**Cost while deferred:** an adopter's scaffolding for one-time acts has no deletion check, though its tracker already answers open or closed and a one-line wrapper binds it the day this ships. About half a spec-and-build pass, inferred. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask it then refined to this piece. Owner lookup: `item-lookup`, `resolver`, `scaffold` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-todo-task-liveness.
+
+### scaffold-diff-arm
+
+[cost: event/low] [surface: canon-kit]
+
+The same adopter ask's third piece: a diff on an item the [todo-liveness-resolver](#todo-liveness-resolver) classes `once` that adds source or tests carrying no `TODO(task: <item>)` marker reds, so scaffolding for a one-time act cannot land unmarked. It would enforce doctrine-kit/DOCTRINE.md's *A unit deletes what it leaves behind*.
+
+**Deliverable:** amendment, design-pending: the arm, its range read and how a diff names its item, once the resolver carries the class word.
+
+**Cost while deferred:** scaffolding added with no marker escapes the liveness check and is caught by review alone. About a spec-and-build pass, inferred, design-bearing. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask that ranks it behind the resolver. Owner lookup as for the resolver, none; owner canon-kit/SPEC.md §check-todo-task-liveness.
+
+### runner-wall-clock-cap
+
+[cost: event/low] [surface: gate-sdk]
+
+`GATE_SDK_STALL_MINUTES` stops a silent battery member only. A member that hangs while printing runs unbounded: on v0.70.0 with the knob at 1, a silent member stopped at 60s with exit 3, while one printing every 5s ran 150s, exited 0 and was never stopped. An adopter keeps its own outer timeout around the battery to cover it.
+
+**Deliverable:** amendment, design-pending: a per-member wall-clock cap knob beside the stall knob, stopping a member at the cap with the stall arm's named stop line and exit code, with a fixture pair and a smoke case, so a caller drops its wrapper. The name is the authoring stage's.
+
+**Cost while deferred:** an adopter carries an outer timeout until it ships, and a printing hang in any consumer's battery runs to that wrapper or forever. About a third of a spec-and-build pass, inferred. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask marked not urgent. Owner lookup: `wall-clock`, `STALL_MINUTES` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
+
+### run-annotation-reader
+
+[cost: iteration/low] [surface: gate-sdk]
+
+No kit reads the check-run annotations of a watched CI run, so a runner-image or deprecation notice on a green run goes unseen unless a reader opens the run. This repo's close binding reads them by hand, one API call per job, on every watched push. An adopter asks for the reader.
+
+**Deliverable:** amendment, design-pending: a read-only arm listing a run's annotations (level, path, message) under the curl/gh floor, with a fixture, and the close template's watch reading it on every watched run and filing a non-trivial one as a gap. Filing into a consumer's own notice system stays the consumer's; no sensor daemon. It spans gate-sdk and lifecycle-kit, so its iteration walks the audit stage.
+
+**Cost while deferred:** every close pays a per-job hand read, and a consumer with no such binding misses the notices outright. About half a spec-and-build pass with an audit stage, inferred. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask it reshaped. Owner lookup: `annotation` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md's arm roster and lifecycle-kit's close template.
+
+### guard-inline-eval-exec
+
+[cost: event/low] [surface: guard-kit]
+
+guard-kit judges interpreter heredoc bodies and scratch-script bodies (rule `script_interpreter`) but not inline interpreter code. So `python3 -c 'exec(open(f).read())'`, or `node -e`, `perl -e` or `ruby -e` doing eval or exec over data read at run time, passes, running a file's content as code without the file ever being named as a script.
+
+**Deliverable:** amendment, design-pending: a rule over the `-c`/`-e` code argument denying eval or exec, and each language's equivalents, applied to data read at run time, steering to running the file as a named script. Consumer-selectable, off among the set; a per-language spelling roster with a fixture pair per interpreter.
+
+**Cost while deferred:** a file's content runs as code past the guard whenever a session spells it inline. About half a spec-and-build pass, inferred. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask. Owner lookup: `inline`, `-c` with `exec` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
