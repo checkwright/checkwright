@@ -415,7 +415,14 @@ gate_check_dirs() {
     done <<<"$roots"
 }
 
-# spec: gate-sdk/SPEC.md §check-commit-msg — resolve the banned-pattern file set shared by check-commit-msg and check-tree-terms: explicit positional args win; otherwise GATE_SDK_MSG_PATTERN_FILES (tracked, must exist — fail-closed) plus GATE_SDK_MSG_PATTERN_FILES_LOCAL (gitignored, skipped when absent). Both are whitespace lists split with no expansion. Emits one existing readable file path per line; returns 2 when a required tracked file is missing and 3 when one is unreadable or a local path holds anything but a readable regular file.
+# spec: gate-sdk/SPEC.md §Output contract — a lookup failure as the redirect's own error words it, status 0 so an errexit caller survives the probe
+_gate_lookup_why() {
+    local why
+    why="$(LC_ALL=C; { : <"$1"; } 2>&1 || :)"
+    printf '%s\n' "${why##*: }"
+}
+
+# spec: gate-sdk/SPEC.md §check-commit-msg — resolve the banned-pattern file set shared by check-commit-msg and check-tree-terms: explicit positional args win; otherwise GATE_SDK_MSG_PATTERN_FILES (tracked, must exist — fail-closed) plus GATE_SDK_MSG_PATTERN_FILES_LOCAL (gitignored, skipped when absent). Both are whitespace lists split with no expansion. Emits one existing readable file path per line; returns 2 when a required tracked file is absent, a directory included, and 3 when one is unreached, unreadable or a local path holds anything but a readable regular file.
 gate_msg_pattern_files() {
     if [[ $# -gt 0 ]]; then
         printf '%s\n' "$@"
@@ -426,17 +433,25 @@ gate_msg_pattern_files() {
     read -ra required <<<"$(_gate_prebinary_knob GATE_SDK_MSG_PATTERN_FILES "$dir/msg-patterns.list")"
     read -ra local_files <<<"$(_gate_prebinary_knob GATE_SDK_MSG_PATTERN_FILES_LOCAL "$dir/msg-patterns.local.list")"
     for f in ${required[@]+"${required[@]}"}; do
-        [[ -f "$f" ]] || { echo "gate_msg_pattern_files: required tracked pattern file missing: $f" >&2; return 2; }
+        if [[ ! -f "$f" ]]; then
+            why=""
+            [[ -e "$f" ]] || why="$(_gate_lookup_why "$f")"
+            case "$why" in
+                "" | "No such file or directory" | "Not a directory")
+                    echo "gate_msg_pattern_files: required tracked pattern file missing: $f" >&2; return 2 ;;
+            esac
+            echo "gate_msg_pattern_files: required pattern file cannot be reached: $f ($why)" >&2
+            return 3
+        fi
         [[ -r "$f" ]] || { echo "gate_msg_pattern_files: pattern file not readable: $f" >&2; return 3; }
         printf '%s\n' "$f"
     done
     for f in ${local_files[@]+"${local_files[@]}"}; do
         if [[ ! -e "$f" && ! -L "$f" ]]; then
-            # spec: gate-sdk/SPEC.md §Output contract — only a lookup failing as not-found is nothing
-            # at the path; the redirect's own error carries the errno bash has no test for
-            why="$(LC_ALL=C; { : <"$f"; } 2>&1)"
-            [[ "$why" == *"No such file or directory" ]] && continue
-            echo "gate_msg_pattern_files: local pattern file cannot be reached: $f (${why##*: })" >&2
+            # spec: gate-sdk/SPEC.md §Output contract — only a lookup failing as not-found is nothing at the path
+            why="$(_gate_lookup_why "$f")"
+            [[ "$why" == "No such file or directory" ]] && continue
+            echo "gate_msg_pattern_files: local pattern file cannot be reached: $f ($why)" >&2
             return 3
         fi
         [[ -f "$f" && -r "$f" ]] || { echo "gate_msg_pattern_files: local pattern file is not a readable regular file: $f" >&2; return 3; }

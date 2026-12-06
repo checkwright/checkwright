@@ -455,6 +455,49 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    // spec: gate-sdk/SPEC.md §Output contract — the shell twin splits a required pattern path as the
+    // required lookup does: absent, a directory included, at 2, a path left unreached at 3
+    #[cfg(unix)]
+    #[test]
+    fn the_shell_required_pattern_split_answers_what_the_required_lookup_does() {
+        use crate::exit::{lookup, sealed::Sealed, Lookup};
+        let env = knobenv::lock();
+        let Some(s) = Sealed::new("required-split") else { return };
+        let dir = std::env::temp_dir().join(format!("checkwright-required-split.{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("subdir")).expect("scratch");
+        std::fs::write(dir.join("plain"), "x\n").expect("scratch file");
+        std::os::unix::fs::symlink("nowhere", dir.join("dangling")).expect("link");
+        std::os::unix::fs::symlink("loop-b", dir.join("loop-a")).expect("link");
+        std::os::unix::fs::symlink("loop-a", dir.join("loop-b")).expect("link");
+        let at = |rel: &str| dir.join(rel).display().to_string();
+        let lib = Path::new(env!("CARGO_MANIFEST_DIR")).join("../gate-sdk/lib/gate.sh");
+        let lib = lib.to_string_lossy();
+        env.set("GATE_SDK_MSG_PATTERN_FILES_LOCAL", &at("plain"));
+        let cases = [at("gone"), at("gone/deeper"), at("plain/under"), at("plain"), at("subdir"), s.behind(), at("loop-a/x"), at("dangling"), at("dangling/x")];
+        for path in &cases {
+            env.set("GATE_SDK_MSG_PATTERN_FILES", path);
+            let out = crate::proc::run(&crate::programs::BASH, &["-c", "source \"$1\" && gate_msg_pattern_files", "bash", &lib])
+                .expect("cannot run the shell library");
+            let want = match lookup(Path::new(path)) {
+                Lookup::Absent => 2,
+                Lookup::Unreached(_) => 3,
+                Lookup::File => 0,
+            };
+            assert_eq!(out.code(), Some(want), "{}", path);
+        }
+        env.set("GATE_SDK_MSG_PATTERN_FILES", &at("plain"));
+        for (path, want) in [(at("gone"), 0), (s.behind(), 3), (at("loop-a/x"), 3)] {
+            env.set("GATE_SDK_MSG_PATTERN_FILES_LOCAL", &path);
+            let out = crate::proc::run(&crate::programs::BASH, &["-ec", "source \"$1\"; gate_msg_pattern_files", "bash", &lib])
+                .expect("cannot run the shell library");
+            assert_eq!(out.code(), Some(want), "{} under errexit", path);
+        }
+        env.remove("GATE_SDK_MSG_PATTERN_FILES");
+        env.remove("GATE_SDK_MSG_PATTERN_FILES_LOCAL");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     fn resolved(name: &str) -> String {
         match resolve(name).unwrap_or_else(|e| panic!("{}: {}", name, e)).0 {
             Value::Scalar(s) => s,

@@ -37,14 +37,6 @@ An adopter proposes three craft rules from its own delivery. (1) Rigor matches r
 
 ## Technical Debt
 
-### pattern-files-shell-split
-
-`gate_msg_pattern_files` in `gate-sdk/lib/gate.sh` misses the configured-file split twice. Its required branch refuses an unreached tracked pattern file at 2, under gate-sdk/SPEC.md §check-commit-msg's honest limit that the shell cannot tell unreached from absent, while its optional branch now tells them apart off the redirect's errno, so the limit's ground no longer holds. And that errno probe's assignment takes the failed redirect's status, so a caller under errexit dies at 1 before the classification; `build-native.sh`'s or-guard shields today's one caller. Re-verified 2026-12-06 by scope, reading the function; the reviewer ran a required path behind EACCES (2, the same path optional 3) and an absent optional path under `bash -ec` (1).
-
-**Deliverable:** the required branch classified off the same probe, the assignment made errexit-safe, the honest limit's sentence retired, and parity cases for both.
-
-**Cost while deferred:** an unreached required pattern file exits 2 in the shell where the native reader exits 3, and a future errexit caller dies on an absent optional file. About a tenth of a build session, inferred. Filed 2026-12-05 by verdict-fidelity-pass' close as two gap bullets from its second-vendor review, merged at the next scope. Owner lookup: `gate_msg_pattern_files`, `errexit` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg and §lib/gate.sh.
-
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -1128,4 +1120,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 ## Done
 
 - queue-operand-history-reads
+- pattern-files-shell-split
 
