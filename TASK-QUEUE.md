@@ -13,6 +13,16 @@
 
 ## New Features
 
+### todo-liveness-resolver
+
+[spec: canon-kit/SPEC-task-lookup.md]
+
+`check-todo-task-liveness` resolves a `TODO(task: <slug>)` marker against a queue-kit queue file only (`CANON_KIT_QUEUE_FILE`), so a consumer whose items live behind its own tracker reads not-applicable and cannot adopt the delete-when-closed arm. An adopter asks for it as the deletion check on scaffolding for one-time acts, adopting the `TODO(task: <item>) delete when …` spelling as is.
+
+**Deliverable:** feature: `CANON_KIT_TASK_LOOKUP_CMD`, a lookup command beside the queue-file default, opt-in, read by one task resolver both liveness gates share, with its bound `CANON_KIT_TASK_LOOKUP_TIMEOUT`. The id is appended as the argv's last element and the answer is one line, `live` or `closed` then `once` or `reusable`, or `unknown`. `closed` reds as stale naming the class, `unknown` as unresolved, and a failed or malformed lookup exits 3. [scaffold-diff-arm](#scaffold-diff-arm) is the class word's next reader.
+
+**Cost while deferred:** an adopter's scaffolding for one-time acts has no deletion check, though its tracker already answers open or closed and a one-line wrapper binds it the day this ships. About half a spec-and-build pass, inferred. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask it then refined to this piece. Owner lookup: `item-lookup`, `resolver`, `scaffold` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-todo-task-liveness.
+
 ## Technical Debt
 
 ### problem-probe-field-fidelity
@@ -386,16 +396,6 @@ doctrine-kit/DOCTRINE.md's *Rigor matches reversibility and reuse* lets a review
 **Deliverable:** design-pending: the rule bounds its waiver to changes whose material effects the rollback reverses, and keeps correctness and access-control findings blocking, or states why it does not.
 
 **Cost while deferred:** an adopter applying the rule as written may ship an access repair over an unheld finding. A doctrine edit, inferred. Filed 2026-12-06 by problem-probe-pass' close from its second-vendor review, a policy reading. Owner lookup: `access-control`, `principal` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
-
-### todo-liveness-resolver
-
-[cost: event/high] [surface: canon-kit]
-
-`check-todo-task-liveness` resolves a `TODO(task: <slug>)` marker against a queue-kit queue file only (`CANON_KIT_QUEUE_FILE`), so a consumer whose items live behind its own tracker reads not-applicable and cannot adopt the delete-when-closed arm. An adopter asks for it as the deletion check on scaffolding for one-time acts, adopting the `TODO(task: <item>) delete when …` spelling as is.
-
-**Deliverable:** amendment, design-pending: a consumer item-lookup command knob as an alternative resolver, the queue file staying the default. The command takes the item id templated in and answers one line, `live` or `closed`, then `once` or `reusable`. `closed` reds as stale, an unknown item as unresolved, and a failed or malformed answer exits 3. Open for authoring: whether `check-deprecation-task`, which shares the binding and the adapter, takes the same resolver; what the class word does here before [scaffold-diff-arm](#scaffold-diff-arm) reads it; the spawn form under the adopter constraints.
-
-**Cost while deferred:** an adopter's scaffolding for one-time acts has no deletion check, though its tracker already answers open or closed and a one-line wrapper binds it the day this ships. About half a spec-and-build pass, inferred. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask it then refined to this piece. Owner lookup: `item-lookup`, `resolver`, `scaffold` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-todo-task-liveness.
 
 ### scaffold-diff-arm
 
