@@ -17,6 +17,8 @@ pub const KIT: Kit = Kit {
         Row::scalar("CANON_KIT_SPEC_NAME", "SPEC.md"),
         Row::scalar("CANON_KIT_AMENDMENT_GLOB", "SPEC-*.md"),
         Row::derived("CANON_KIT_QUEUE_FILE", Shape::Scalar, queue_file, &["GATE_SDK_QUEUE_FILE"]),
+        Row::indexed("CANON_KIT_TASK_LOOKUP_CMD", &[]),
+        Row::scalar("CANON_KIT_TASK_LOOKUP_TIMEOUT", "10"),
         Row::indexed("CANON_KIT_DEPRECATION_MARKERS", &[]),
         Row::indexed("CANON_KIT_FEATURE_SECTIONS", &["New Features"]),
         Row::indexed("CANON_KIT_ACTIVE_SECTIONS", &["New Features", "Technical Debt"]),
@@ -355,6 +357,7 @@ fn validate(v: &Values) -> Vec<String> {
         "CANON_KIT_COMMENT_RUN_CAP",
         "CANON_KIT_SEAM_SLUG_MIN_LEN",
         "CANON_KIT_KNOB_CITATION_LITERAL_SPAN",
+        "CANON_KIT_TASK_LOOKUP_TIMEOUT",
     ] {
         if let Some(s) = scalar(v, n).filter(|s| !positive(s)) {
             errs.push(format!("{} must be a positive integer (got '{}')", n, s));
@@ -756,6 +759,19 @@ mod tests {
             let e = liveness(&[], "", &[], bad, "off");
             assert_eq!(e.len(), 1, "{}", bad);
             assert!(e[0].contains("CANON_KIT_COMMAND_LIVENESS_VERBS_TIMEOUT"), "{:?}", e);
+        }
+    }
+
+    #[test]
+    fn a_task_lookup_bound_that_is_not_positive_is_refused() {
+        let at = |s: &str| -> Vec<String> {
+            let mut v = Values::new();
+            v.insert("CANON_KIT_TASK_LOOKUP_TIMEOUT", (Value::Scalar(s.to_string()), super::super::Origin::Default));
+            validate(&v).into_iter().filter(|e| e.contains("CANON_KIT_TASK_LOOKUP_TIMEOUT")).collect()
+        };
+        assert!(at("10").is_empty());
+        for bad in ["0", "", "-1", "1.5", "ten"] {
+            assert_eq!(at(bad).len(), 1, "{}", bad);
         }
     }
 

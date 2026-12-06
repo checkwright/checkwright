@@ -32,7 +32,7 @@ Vendor the kit beside [gate-sdk](https://github.com/checkwright/checkwright/tree
    check-surface-duplication    # needs a glossary (exits 2 without one)
    check-comment-tier           # classifies comments on shell/config sources
    check-spec-pointer           # resolves spec:/contract: pointer targets
-   check-todo-task-liveness     # resolves TODO(task:) slugs against the queue
+   check-todo-task-liveness     # resolves TODO(task:) slugs against the queue or a lookup command
    check-docs-cmd               # invoked paths + kit knobs in docs resolve
    check-command-liveness       # needs declared files and a resolver (a command a span names still resolves)
    check-docs-restatement-parity # needs restating pages (their code tokens held to the README beside each)

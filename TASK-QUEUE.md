@@ -13,16 +13,6 @@
 
 ## New Features
 
-### todo-liveness-resolver
-
-[spec: canon-kit/SPEC-task-lookup.md]
-
-`check-todo-task-liveness` resolves a `TODO(task: <slug>)` marker against a queue-kit queue file only (`CANON_KIT_QUEUE_FILE`), so a consumer whose items live behind its own tracker reads not-applicable and cannot adopt the delete-when-closed arm. An adopter asks for it as the deletion check on scaffolding for one-time acts, adopting the `TODO(task: <item>) delete when …` spelling as is.
-
-**Deliverable:** feature: `CANON_KIT_TASK_LOOKUP_CMD`, a lookup command beside the queue-file default, opt-in, read by one task resolver both liveness gates share, with its bound `CANON_KIT_TASK_LOOKUP_TIMEOUT`. The id is appended as the argv's last element and the answer is one line, `live` or `closed` then `once` or `reusable`, or `unknown`. `closed` reds as stale naming the class, `unknown` as unresolved, and a failed or malformed lookup exits 3. [scaffold-diff-arm](#scaffold-diff-arm) is the class word's next reader.
-
-**Cost while deferred:** an adopter's scaffolding for one-time acts has no deletion check, though its tracker already answers open or closed and a one-line wrapper binds it the day this ships. About half a spec-and-build pass, inferred. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask it then refined to this piece. Owner lookup: `item-lookup`, `resolver`, `scaffold` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-todo-task-liveness.
-
 ## Technical Debt
 
 ## Deferred
@@ -385,7 +375,7 @@ doctrine-kit/DOCTRINE.md's *Rigor matches reversibility and reuse* lets a review
 
 [cost: event/low] [surface: canon-kit]
 
-The same adopter ask's third piece: a diff on an item the [todo-liveness-resolver](#todo-liveness-resolver) classes `once` that adds source or tests carrying no `TODO(task: <item>)` marker reds, so scaffolding for a one-time act cannot land unmarked. It would enforce doctrine-kit/DOCTRINE.md's *A unit deletes what it leaves behind*.
+The same adopter ask's third piece: a diff on an item the `todo-liveness-resolver` classes `once` that adds source or tests carrying no `TODO(task: <item>)` marker reds, so scaffolding for a one-time act cannot land unmarked. It would enforce doctrine-kit/DOCTRINE.md's *A unit deletes what it leaves behind*.
 
 **Deliverable:** amendment, design-pending: the arm, its range read and how a diff names its item, once the resolver carries the class word.
 
@@ -1173,4 +1163,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 
 - problem-probe-field-fidelity
 - pattern-required-errexit
+- todo-liveness-resolver
 

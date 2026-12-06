@@ -98,9 +98,14 @@ mkdir -p "$SANDBOX/dirqueue"
 check_case "queue-non-file-fail-closed" 3 "not a file" \
     CANON_KIT_KNOB_FILE="$SANDBOX/cfg.knobs" CANON_KIT_QUEUE_FILE="$SANDBOX/dirqueue"
 
+# Under the lookup command a closed answer is stale, the finding naming the class it answered.
+printf '%s\n' 'case "$1" in done-*) echo "closed reusable" ;; *) echo "live once" ;; esac' >"$SANDBOX/lookup.sh"
+{ cat "$SANDBOX/cfg.knobs"; printf '%s\n' 'CANON_KIT_TASK_LOOKUP_CMD[] = bash' 'CANON_KIT_TASK_LOOKUP_CMD[] = lookup.sh'; } >"$SANDBOX/cmd.knobs"
+check_case "lookup-closed-reusable-stale" 1 "task: done-teardown is closed (reusable)" CANON_KIT_KNOB_FILE="$SANDBOX/cmd.knobs"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-deprecation-task.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-deprecation-task.test.sh: clean (empty-roster skip + stale/absent/unbound classes + live-bound clean + absent-queue not-applicable + non-file-queue fail-closed)"
+echo "check-deprecation-task.test.sh: clean (empty-roster skip + stale/absent/unbound classes + live-bound clean + absent-queue not-applicable + non-file-queue fail-closed + lookup closed-reusable stale)"
 exit 0

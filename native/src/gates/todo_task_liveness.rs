@@ -1,5 +1,5 @@
 // spec: canon-kit/SPEC.md §check-todo-task-liveness — every TODO(task: <slug>) marker on a
-// governed source resolves to a live queue task, stale-flagged on a done slug
+// governed source resolves to a live task through the task resolver, stale-flagged on a closed one
 use crate::exit::Fault;
 use crate::spec;
 use std::path::Path;
@@ -19,24 +19,18 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     if !Path::new(root).is_dir() {
         return Err(Fault::refused(format!("not a directory: {}", root)));
     }
-    let queue = match args.get(1) {
-        Some(q) => q.clone(),
-        None => spec::knob_pub("CANON_KIT_QUEUE_FILE").map_err(Fault::refused)?,
+    // spec: canon-kit/SPEC.md §check-todo-task-liveness — under the queue source an absent queue is an
+    // absent subject, and a queue path naming anything but a file still refuses
+    let tasks = match spec::TaskResolver::open(root, args.get(1))? {
+        spec::OpenedTasks::Resolver(r) => r,
+        spec::OpenedTasks::NoQueue(queue) => {
+            println!(
+                "TODO-TASK-LIVENESS: clean (not applicable: no queue file at {} — work tracked outside the queue grammar has no task for a marker to resolve to)",
+                queue
+            );
+            return Ok(0);
+        }
     };
-    // spec: canon-kit/SPEC.md §check-todo-task-liveness — an absent queue is an absent subject, and a
-    // queue path naming anything but a file still refuses
-    if !spec::queue_present(&queue).map_err(Fault::input)? {
-        println!(
-            "TODO-TASK-LIVENESS: clean (not applicable: no queue file at {} — work tracked outside the queue grammar has no task for a marker to resolve to)",
-            queue
-        );
-        return Ok(0);
-    }
-    if !Path::new(&queue).is_file() {
-        return Err(Fault::input(format!("not a file: {}", queue)));
-    }
-
-    let slugs = spec::queue_slugs(Path::new(&queue)).map_err(Fault::input)?;
     let surface = spec::comment_surface(root, false).map_err(Fault::input)?;
 
     let mut stale: Vec<String> = Vec::new();
@@ -48,26 +42,24 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         let text = spec::read_text(Path::new(f)).map_err(Fault::input)?;
         for (ln, raw) in text.lines().enumerate() {
             for slug in markers(raw) {
-                if slugs.live.contains(&slug) {
-                    continue;
-                }
-                if slugs.done.contains(&slug) {
-                    stale.push(format!(
-                        "{}:{}: TODO(task: {}) — task '{}' is done; drop the completed TODO",
+                match tasks.resolve(&slug)? {
+                    spec::Task::Live(_) => {}
+                    spec::Task::Closed(class) => stale.push(format!(
+                        "{}:{}: TODO(task: {}) — task '{}' is {}; drop the completed TODO",
                         rel,
                         ln + 1,
                         slug,
-                        slug
-                    ));
-                } else {
-                    unresolved.push(format!(
+                        slug,
+                        spec::closed_as(class)
+                    )),
+                    spec::Task::Unknown => unresolved.push(format!(
                         "{}:{}: TODO(task: {}) — no live task '{}' in {}",
                         rel,
                         ln + 1,
                         slug,
                         slug,
-                        queue
-                    ));
+                        tasks.source()
+                    )),
                 }
             }
         }
@@ -81,12 +73,13 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         for e in stale.iter().chain(unresolved.iter()) {
             println!("  {}", e);
         }
-        println!("  help: a TODO(task: <slug>) binds a code site to a live queue task — point it at an active or deferred slug, or resolve the code and delete the marker once the task is done (a done or absent slug leaves the marker referencing nothing).");
+        println!("  help: a TODO(task: <slug>) binds a code site to a live task — point it at a live slug, or resolve the code and delete the marker once the task is closed (a closed or unknown slug leaves the marker referencing nothing).");
         return Ok(1);
     }
     println!(
-        "TODO-TASK-LIVENESS: clean ({} governed source(s); every TODO(task: <slug>) marker resolves to a live queue task)",
-        scanned
+        "TODO-TASK-LIVENESS: clean ({} governed source(s); every TODO(task: <slug>) marker resolves to a live task through {})",
+        scanned,
+        tasks.source()
     );
     Ok(0)
 }

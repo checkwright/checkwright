@@ -407,6 +407,155 @@ pub fn queue_slugs(path: &Path) -> Result<QueueSlugs, String> {
     Ok(out)
 }
 
+const LOOKUP_CMD: &str = "CANON_KIT_TASK_LOOKUP_CMD";
+const LOOKUP_TIMEOUT: &str = "CANON_KIT_TASK_LOOKUP_TIMEOUT";
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum TaskClass {
+    Once,
+    Reusable,
+}
+
+// spec: canon-kit/SPEC.md §check-todo-task-liveness — a stale finding names the class a lookup answered
+pub fn closed_as(class: Option<TaskClass>) -> String {
+    match class {
+        None => "done".to_string(),
+        Some(TaskClass::Once) => "closed (once)".to_string(),
+        Some(TaskClass::Reusable) => "closed (reusable)".to_string(),
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Task {
+    Live(Option<TaskClass>),
+    Closed(Option<TaskClass>),
+    Unknown,
+}
+
+enum TaskSource {
+    Queue { path: String, slugs: QueueSlugs },
+    Command { argv: Vec<String>, secs: u64, root: PathBuf },
+}
+
+// spec: canon-kit/SPEC.md §The shared spec adapters — the task resolver both liveness gates read
+pub struct TaskResolver {
+    source: TaskSource,
+}
+
+pub enum OpenedTasks {
+    Resolver(TaskResolver),
+    NoQueue(String),
+}
+
+type Answers = Mutex<Vec<((Vec<String>, String), Task)>>;
+
+fn answers() -> &'static Answers {
+    static ANSWERS: Answers = Mutex::new(Vec::new());
+    &ANSWERS
+}
+
+impl TaskResolver {
+    // spec: canon-kit/SPEC.md §The shared spec adapters — a set command is the source and no queue is
+    // read, the operand included; an argv of empty elements only is no command
+    pub fn open(root: &str, queue_operand: Option<&String>) -> Result<OpenedTasks, Fault> {
+        let argv = command(LOOKUP_CMD).map_err(Fault::refused)?;
+        if !argv.iter().all(String::is_empty) {
+            let raw = knob(LOOKUP_TIMEOUT).map_err(Fault::refused)?;
+            let secs: u64 = raw.parse().map_err(|e| {
+                Fault::refused(format!("{} is '{}', not an integer despite table validation: {}", LOOKUP_TIMEOUT, raw, e))
+            })?;
+            let root = PathBuf::from(root);
+            return Ok(OpenedTasks::Resolver(TaskResolver { source: TaskSource::Command { argv, secs, root } }));
+        }
+        let path = match queue_operand {
+            Some(q) => q.clone(),
+            None => knob("CANON_KIT_QUEUE_FILE").map_err(Fault::refused)?,
+        };
+        if !queue_present(&path).map_err(Fault::input)? {
+            return Ok(OpenedTasks::NoQueue(path));
+        }
+        if !Path::new(&path).is_file() {
+            return Err(Fault::input(format!("not a file: {}", path)));
+        }
+        let slugs = queue_slugs(Path::new(&path)).map_err(Fault::input)?;
+        Ok(OpenedTasks::Resolver(TaskResolver { source: TaskSource::Queue { path, slugs } }))
+    }
+
+    pub fn source(&self) -> String {
+        match &self.source {
+            TaskSource::Queue { path, .. } => format!("the queue {}", path),
+            TaskSource::Command { argv, .. } => format!("{} ({})", LOOKUP_CMD, argv[0]),
+        }
+    }
+
+    pub fn resolve(&self, slug: &str) -> Result<Task, Fault> {
+        let (argv, secs, root) = match &self.source {
+            TaskSource::Queue { slugs, .. } => {
+                return Ok(if slugs.live.iter().any(|s| s == slug) {
+                    Task::Live(None)
+                } else if slugs.done.iter().any(|s| s == slug) {
+                    Task::Closed(None)
+                } else {
+                    Task::Unknown
+                });
+            }
+            TaskSource::Command { argv, secs, root } => (argv, *secs, root),
+        };
+        let key = (argv.clone(), slug.to_string());
+        if let Some((_, t)) = answers().lock().unwrap_or_else(|e| e.into_inner()).iter().find(|(k, _)| *k == key) {
+            return Ok(*t);
+        }
+        let mut args: Vec<&str> = argv[1..].iter().map(String::as_str).collect();
+        args.push(slug);
+        let prog = programs::Program::consumer("CANON_KIT_TASK_LOOKUP_CMD", argv[0].as_str());
+        let failed = |what: String| format!("{}: the lookup of '{}' {} — treating as failure (not clean)", LOOKUP_CMD, slug, what);
+        let done = crate::proc::run_bounded_capture(&prog, &args, secs, &[], Some(root))
+            .map_err(|e| Fault::tool(failed(format!("could not run: {}", e))))?;
+        let Some((code, bytes)) = done else {
+            return Err(Fault::tool(failed(format!(
+                "outlived its {}-second bound ({}) and was killed",
+                secs, LOOKUP_TIMEOUT
+            ))));
+        };
+        if code != 0 {
+            return Err(Fault::tool(failed(format!(
+                "exited {}, printing '{}'",
+                code,
+                String::from_utf8_lossy(&bytes).trim_end()
+            ))));
+        }
+        let text = String::from_utf8(bytes).map_err(|_| Fault::input(failed("printed output that is not UTF-8".to_string())))?;
+        let Some(task) = task_answer(&text) else {
+            return Err(Fault::input(failed(format!(
+                "printed '{}', not one line of 'live|closed once|reusable' or 'unknown'",
+                text.trim_end()
+            ))));
+        };
+        answers().lock().unwrap_or_else(|e| e.into_inner()).push((key, task));
+        Ok(task)
+    }
+}
+
+// spec: canon-kit/SPEC.md §The shared spec adapters — one line, split on ASCII whitespace
+pub fn task_answer(text: &str) -> Option<Task> {
+    let line = text.strip_suffix('\n').unwrap_or(text);
+    if line.contains('\n') {
+        return None;
+    }
+    let words: Vec<&str> = line.split_ascii_whitespace().collect();
+    let class = |w: &str| match w {
+        "once" => Some(TaskClass::Once),
+        "reusable" => Some(TaskClass::Reusable),
+        _ => None,
+    };
+    match words.as_slice() {
+        ["unknown"] => Some(Task::Unknown),
+        ["live", c] => class(c).map(|c| Task::Live(Some(c))),
+        ["closed", c] => class(c).map(|c| Task::Closed(Some(c))),
+        _ => None,
+    }
+}
+
 // spec: canon-kit/SPEC.md §The shared spec adapters — `^[[:space:]]*-[[:space:]]+`, returning what follows
 fn bullet_lead(line: &str) -> Option<&str> {
     let b = line.as_bytes();
@@ -2071,6 +2220,24 @@ fn delimited(b: &[u8], d: u8, nonempty: bool) -> Option<(usize, usize)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_task_answer_is_one_line_of_the_grammar() {
+        use TaskClass::{Once, Reusable};
+        assert_eq!(task_answer("live once\n"), Some(Task::Live(Some(Once))));
+        assert_eq!(task_answer("live reusable"), Some(Task::Live(Some(Reusable))));
+        assert_eq!(task_answer("closed once\n"), Some(Task::Closed(Some(Once))));
+        assert_eq!(task_answer("closed reusable\n"), Some(Task::Closed(Some(Reusable))));
+        assert_eq!(task_answer("unknown\n"), Some(Task::Unknown));
+        assert_eq!(task_answer("live once\r\n"), Some(Task::Live(Some(Once))));
+        assert_eq!(task_answer("closed once \t\n"), Some(Task::Closed(Some(Once))));
+        for bad in [
+            "", "\n", "live once\n\n", "live once\nunknown\n", "live once extra\n", "unknown once\n",
+            "open once\n", "LIVE once\n", "live\n",
+        ] {
+            assert_eq!(task_answer(bad), None, "{:?}", bad);
+        }
+    }
 
     #[test]
     fn a_code_span_is_one_word_and_its_dots_split_nothing() {

@@ -1,5 +1,5 @@
 // spec: canon-kit/SPEC.md §check-deprecation-task — every deprecation marker on a governed
-// source binds task: <slug> to a live queue task
+// source binds task: <slug> to a live task through the task resolver
 use crate::exit::Fault;
 use crate::spec;
 use std::path::Path;
@@ -26,28 +26,23 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         println!("DEPRECATION-TASK: clean (not applicable: no CANON_KIT_DEPRECATION_MARKERS configured; the deprecation-marker vocabulary is consumer config — nothing to resolve)");
         return Ok(0);
     }
-    let queue = match args.get(1) {
-        Some(q) => q.clone(),
-        None => spec::knob_pub("CANON_KIT_QUEUE_FILE").map_err(Fault::refused)?,
+    // spec: canon-kit/SPEC.md §check-deprecation-task — under the queue source an absent queue is an
+    // absent subject, and a queue path naming anything but a file still refuses
+    let tasks = match spec::TaskResolver::open(root, args.get(1))? {
+        spec::OpenedTasks::Resolver(r) => r,
+        spec::OpenedTasks::NoQueue(queue) => {
+            println!(
+                "DEPRECATION-TASK: clean (not applicable: no queue file at {} — work tracked outside the queue grammar has no task for a marker to bind)",
+                queue
+            );
+            return Ok(0);
+        }
     };
-    // spec: canon-kit/SPEC.md §check-deprecation-task — an absent queue is an absent subject, and a
-    // queue path naming anything but a file still refuses
-    if !spec::queue_present(&queue).map_err(Fault::input)? {
-        println!(
-            "DEPRECATION-TASK: clean (not applicable: no queue file at {} — work tracked outside the queue grammar has no task for a marker to bind)",
-            queue
-        );
-        return Ok(0);
-    }
-    if !Path::new(&queue).is_file() {
-        return Err(Fault::input(format!("not a file: {}", queue)));
-    }
 
     // spec: gate-sdk/SPEC.md §The POSIX ERE matcher — the consumer vocabulary is joined into
     // one alternation and *interpreted*, which is what puts this member on the engine
     let marker_re = spec::compile_pattern(&markers.join("|"), MARKERS).map_err(Fault::refused)?;
 
-    let slugs = spec::queue_slugs(Path::new(&queue)).map_err(Fault::input)?;
     let surface = spec::comment_surface(root, false).map_err(Fault::input)?;
 
     let mut unbound: Vec<String> = Vec::new();
@@ -70,22 +65,25 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
                     "{}:{}: deprecation marker '{}' — no 'task: <slug>' binding on the line",
                     rel, ln, marker
                 )),
-                Some(slug) => {
-                    if slugs.live.contains(&slug) {
-                        continue;
-                    }
-                    if slugs.done.contains(&slug) {
-                        stale.push(format!(
-                            "{}:{}: deprecation marker '{}' → task: {} is done; decommission the surface or bind a live task",
-                            rel, ln, marker, slug
-                        ));
-                    } else {
-                        unresolved.push(format!(
-                            "{}:{}: deprecation marker '{}' → no live task '{}' in {}",
-                            rel, ln, marker, slug, queue
-                        ));
-                    }
-                }
+                Some(slug) => match tasks.resolve(&slug)? {
+                    spec::Task::Live(_) => {}
+                    spec::Task::Closed(class) => stale.push(format!(
+                        "{}:{}: deprecation marker '{}' → task: {} is {}; decommission the surface or bind a live task",
+                        rel,
+                        ln,
+                        marker,
+                        slug,
+                        spec::closed_as(class)
+                    )),
+                    spec::Task::Unknown => unresolved.push(format!(
+                        "{}:{}: deprecation marker '{}' → no live task '{}' in {}",
+                        rel,
+                        ln,
+                        marker,
+                        slug,
+                        tasks.source()
+                    )),
+                },
             }
         }
     }
@@ -96,12 +94,13 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         for e in unbound.iter().chain(stale.iter()).chain(unresolved.iter()) {
             println!("  {}", e);
         }
-        println!("  help: a deprecation marker binds its surface to a live decommission task — add 'task: <slug>' on the marker line pointing at an active or deferred queue task, or decommission the surface and drop the marker once that task is done (an unbound marker, a done slug, or an absent slug all leave the deprecation tracking nothing).");
+        println!("  help: a deprecation marker binds its surface to a live decommission task — add 'task: <slug>' on the marker line pointing at a live task, or decommission the surface and drop the marker once that task is closed (an unbound marker, a closed slug, or an unknown slug all leave the deprecation tracking nothing).");
         return Ok(1);
     }
     println!(
-        "DEPRECATION-TASK: clean ({} governed source(s); every deprecation marker binds task: <slug> to a live queue task)",
-        scanned
+        "DEPRECATION-TASK: clean ({} governed source(s); every deprecation marker binds task: <slug> to a live task through {})",
+        scanned,
+        tasks.source()
     );
     Ok(0)
 }
