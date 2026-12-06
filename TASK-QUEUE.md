@@ -25,14 +25,6 @@
 
 ## Technical Debt
 
-### pattern-required-errexit
-
-gate-sdk/SPEC.md's pattern-path split says its third case runs `gate_msg_pattern_files`' required-path classification under `bash -e` as well. But the unit test in native/src/knobs/gate_sdk.rs runs every required-path case under `bash -c`, and its errexit loop pins the required path to a readable file, varying only the local path. The SPEC's errexit claim for required paths is therefore unexercised.
-
-**Deliverable:** required-path cases under `bash -e` in that test, or the SPEC sentence narrowed to the local path.
-
-**Cost while deferred:** a regression killing an errexit caller on a required path ships green. A small build, inferred. Filed 2026-12-06 by problem-probe-pass' close from its second-vendor review, confirmed by reading the test. Owner lookup: `required-path` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg.
-
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -1180,4 +1172,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 ## Done
 
 - problem-probe-field-fidelity
+- pattern-required-errexit
 
