@@ -1,3 +1,4 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
+problem-probe-pass release v0.71.0 — minor, two tightened gates and seven behavior changes, consuming verdict-fidelity-pass' deferred:v0.71.0; lead decision: the adopters' asks this iteration lands, release-note-problem-probe's problem-and-probe field and queue-operand-history-reads, cut once both musts landed (set record)

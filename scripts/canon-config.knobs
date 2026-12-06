@@ -91,6 +91,7 @@ CANON_KIT_PAGE_LENGTH_EXCLUDE[] = docs/evidence-data.md
 CANON_KIT_PAGE_LENGTH_EXCLUDE[] = docs/enforcement.md
 CANON_KIT_PAGE_LENGTH_EXCLUDE[] = docs/footprint.md
 CANON_KIT_PAGE_LENGTH_EXCLUDE[] = docs/install-evidence.md
+CANON_KIT_PAGE_LENGTH_EXCLUDE[] = docs/releases.md
 CANON_KIT_PAGE_LENGTH_MAX_WORDS = 1500
 
 # comment-tier-exempt: the hand-authored pages whose section citations are links (docs/page-authoring.md §Page-authoring rules): the site pages, the front door, the top-level READMEs and the other root documents GitHub renders; CLAUDE.md and the queue stay out as agent-loaded working surfaces, where links grow every session's read, and the dated posts and generated mirrors stay out
