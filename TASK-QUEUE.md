@@ -1,12 +1,35 @@
 # TASK-QUEUE.md — Checkwright work queue
 
 ## Iteration: —
+  **Set record**
+
+  **The unit set (2026-12-06, scope, lead decision, not a ruling):** adopter asks and pre-tag correctness, sized to the operator direction, 2026-12-06, on a budget shared with two adopters. Must land: `release-note-problem-probe`, its craft rule and the pending bullets' backfill, and `queue-operand-history-reads`, which no tag ships without. Should land, in rank order: `pattern-files-shell-split`, then `adopter-craft-rules`. Cut to Deferred: `docs-problem-examples`, `outcome-check-observation`, `tree-terms-verb-flag-form`, `foreign-run-verdict-line`, `catalog-refresh-arm` and `sealed-setup-skip`. Cut rule, if spec or build runs long: the craft rules go first, one at a time (rule 2, then 3, then 1), then `pattern-files-shell-split`; the two musts are never cut. Push need: 2 against 2, the closing push and the release tag.
+
+  **Release (2026-12-06, scope, lead decision):** this iteration ends in the v0.71.0 cut, which waits on both musts, so its note carries the new field and its queue-history declaration states what ships; a must that misses moves the cut to the next close.
+
+  **The seam (2026-12-06, scope):** the note field's grammar and its reader are generic mechanism in the declaration cohort, and whether a consumer requires the field is spec's to settle under Policy-as-choice; the craft rules ship in doctrine-kit in generic form only, an adopter's own review cap and cases staying its own (gate-sdk/SPEC.md §The provenance seam).
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### queue-operand-history-reads
+
+Two history reads miss queue-kit/SPEC.md §The shared queue adapters' rule that the operand's spelling decides nothing. `queue::revision_text` opens the caller's work tree and reads the unchanged operand, so `--queue demote` and `--queue thaw` find a transition through `queue::locate` and then fail to read its entry for a `..`, absolute or other-repository spelling. `.workflow/release-declarations.md`'s queue-history bullet says those verbs answer as the plain path does. And `queue::locate` normalises the operand lexically before git resolves its directory, so a linked directory followed by `..` names a different directory than the OS does. Re-verified 2026-12-06 by scope, reading both functions in `native/src/queue.rs` and `normalize_abs` in `native/src/walk.rs`; no verb run, since both write the queue.
+
+**Deliverable:** `revision_text` reads through `locate`'s root and path, and `locate` hands git the operand's own directory spelling; unit cases for an other-repository and a `link/..` spelling, the verbs' through the `History` seam.
+
+**Cost while deferred:** the v0.71.0 queue-history declaration overstates what ships, so no tag is cut before this lands or that bullet narrows. About a fifth of a build session, inferred. Filed 2026-12-05 by verdict-fidelity-pass' close as two gap bullets from its second-vendor review, merged at the next scope; the first judged a recurrence of the done `queue-shipped-input-faults`' class, a history reader left on the operand path. Owner lookup: `revision_text`, `link/..`, `lexical` in this file and the disposed-findings record, one 2026-10-25 record finding that day's lexical callers display-only, before `locate` existed; owner queue-kit/SPEC.md §The shared queue adapters.
+
+### pattern-files-shell-split
+
+`gate_msg_pattern_files` in `gate-sdk/lib/gate.sh` misses the configured-file split twice. Its required branch refuses an unreached tracked pattern file at 2, under gate-sdk/SPEC.md §check-commit-msg's honest limit that the shell cannot tell unreached from absent, while its optional branch now tells them apart off the redirect's errno, so the limit's ground no longer holds. And that errno probe's assignment takes the failed redirect's status, so a caller under errexit dies at 1 before the classification; `build-native.sh`'s or-guard shields today's one caller. Re-verified 2026-12-06 by scope, reading the function; the reviewer ran a required path behind EACCES (2, the same path optional 3) and an absent optional path under `bash -ec` (1).
+
+**Deliverable:** the required branch classified off the same probe, the assignment made errexit-safe, the honest limit's sentence retired, and parity cases for both.
+
+**Cost while deferred:** an unreached required pattern file exits 2 in the shell where the native reader exits 3, and a future errexit caller dies on an absent optional file. About a tenth of a build session, inferred. Filed 2026-12-05 by verdict-fidelity-pass' close as two gap bullets from its second-vendor review, merged at the next scope. Owner lookup: `gate_msg_pattern_files`, `errexit` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg and §lib/gate.sh.
 
 ## Deferred
 
@@ -283,6 +306,88 @@ Native reads of a required configured file that test `is_file()` and refuse at e
 **Cost while deferred:** a gate that cannot reach a required configured file reads as missing (2) rather than unreadable (3); the one adopter on record branches on neither. Sized at this close: 79 `is_file()` lines within three lines of a refusal, across 59 files in `native/src`, an upper bound. Most of a build session with the self-lint, inferred. Filed 2026-12-05 by verdict-fidelity-pass' close from its build's inbox bullet; re-verified by reading the eight named sites, each `is_file()` then a refusal. Not fixed at the drain: the site set is unread past those eight, and its catcher adds a governed name. Owner lookup: `is_file`, `read_configured`, `exit::present`, `configured-file split` in this file and the disposed-findings record, none; [fault-message-allowed-form](#fault-message-allowed-form) is adjacent and distinct, its subject a refusal's text rather than its exit; owner gate-sdk/SPEC.md §Output contract.
 
 **Inferred, not run:** which of the 79 lines read a required configured file, rather than an optional one or a non-configured path — `grep -rn -A3 "is_file()" native/src`, each hit read against its knob.
+
+### sealed-setup-skip
+
+[cost: once/low] [surface: gate-sdk]
+
+`exit::sealed::Sealed::new` turns every setup failure into `None` with no SKIP line, and its callers return on `None` before their cases that need no seal. So the pattern-split parity test in `native/src/knobs/gate_sdk.rs` skips its absent, directory, ENOTDIR, dangling-link and loop cases, and the message-operand tests of `check-commit-msg`, `check-commit-subject` and `check-stamp-subject` skip their absent case, silently. Re-verified 2026-12-06 by scope, reading `Sealed::new`; the skip path not run.
+
+**Deliverable:** the unsealed cases run unconditionally and every `None` prints a SKIP line.
+
+**Cost while deferred:** on a host whose temp setup fails those cases pass unrun; every host this repo's runs reach sets it up, inferred. A few edits. Filed 2026-12-05 by verdict-fidelity-pass' close from its second-vendor review; held out of the next scope's set on its sizing under the budget. Owner lookup: `Sealed`, `SKIP` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Output contract.
+
+### release-note-problem-probe
+
+[cost: event/low] [surface: installer]
+
+Adopters triage each release per feature, and a note bullet gives them the change, its intent and a remedy or "Nothing to do", never the problem the change solves or a probe a consumer runs to tell whether it is affected, so the "affects us, unknown" class cannot be decided. installer/SPEC.md §The upgrade contract's roles name no such field and doctrine-kit/DOCTRINE.md has no rule for it. Re-verified 2026-12-06 by scope, reading that section's role table and the five pending bullets of `.workflow/release-declarations.md`.
+
+**Deliverable:** feature, design-pending: a problem-and-probe field in the declaration-bearing bullets' grammar, read by `check-tightened-gates-grammar` on the release declaration surface and the note under composition, published notes not retro-fitted; the craft rule *A release note names each change's problem and its probe*, landing with that reader; RELEASING.md's skeleton; and the pending bullets backfilled before the v0.71.0 note is composed. Open for spec: required, or a consumer-selected setting (Policy-as-choice); and the release body record, whose schema 1 is frozen.
+
+**Cost while deferred:** each note published without it leaves every adopter's triage re-deriving whether a change reaches it. About half a build session with a spec stage, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close, from an ask both adopters made. Owner lookup: `problem it solves`, `names the problem` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract.
+
+### docs-problem-examples
+
+[not-icebox-eligible: 2026-12-06 carries the operator direction, 2026-12-06, in its body] [cost: event/low] [surface: docs]
+
+Operator direction, 2026-12-06: the problem-and-probe framing of [release-note-problem-probe](#release-note-problem-probe) extends to the public documentation, so a project considering adoption sees, per kit or feature, the problems it solves with an example, beside the probe a release note carries. Cut from that entry's set by lead decision under the budget, not a ruling.
+
+**Deliverable:** feature, design-pending: where each kit's or feature's problem statement and example live on the site (docs/site-architecture.md), which source owns them so a page and a note do not restate each other, and a check if one is owed.
+
+**Cost while deferred:** an evaluator reads what each kit does, never which of its own problems it answers. About a build session, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close. Owner lookup: `problem example` in this file and the disposed-findings record, none; owner docs/site-architecture.md.
+
+### adopter-craft-rules
+
+[cost: event/low] [surface: doctrine-kit]
+
+An adopter proposes three craft rules from its own delivery. (1) Rigor matches reversibility and reuse: a one-time change ships as one unit with the cheapest sound rollback, a backup taken first and rehearsed once on a copy, and a read of it blocks only on lost data or a failing rollback. It bounds rule 24's migration-on-a-copy clause rather than replacing it, and its Enforced-by is generic, a consumer-bound review-round cap or convention. (2) A direction closes what it contradicts: the unit landing a direction disposes of each open entry it contradicts, and a later stage revising a direction states the revision as one, never leaving it implicit in a plan's cut; the revision lists the code its superseded path produced, each item marked delete or keep with a reason, and is done only when the deletions land, since dead-code deletion fires on unreachable code alone and a still-wired duplicate survives it. (3) Done means an outcome check passed: an entry whose value is an outcome names its check when planned, from a set (an oracle reading the outcome, a measurement, a consult, operator acceptance), acceptance opt-in and never the default; an entry naming none closes as today. A move of existing code is checked as a move, by a survival measure of the source (verbatim copy, mechanical rename, adaptation at one seam, every hunk outside the seam justified), since an outcome oracle passes a rewrite. Re-verified 2026-12-06 by scope: rules 24, 34 and 37 carry none of them, rule 2 removes duplication but runs no deletion sweep at a revision, and lifecycle-kit/SPEC.md §The steering vocabulary lets a later stage revise a direction without saying how.
+
+**Deliverable:** feature: each rule authored with its Enforced-by, each cuttable alone; rule 3's mechanism half is [outcome-check-observation](#outcome-check-observation), so its Enforced-by names convention until that lands.
+
+**Open (2026-12-06, scope, escalated to the lead):** whether rule 2's stated revision also returns to the operator before work proceeds on it, which narrows the revision lifecycle-kit/SPEC.md §The steering vocabulary grants a later stage and reaches that kit too, or is reported in the revising stage's hand-back, which stays inside doctrine-kit.
+
+**Cost while deferred:** an adopter repeats the failure each rule names: review rounds multiplied on a one-time change, a backlog planned from entries a direction contradicted, an item done whose outcome no one checked. About a third of a build session with a spec stage, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close, from an adopter's proposals and their corrections; the deletion sweep and the survival measure folded in by scope the same day from two further adopter asks, whose ranking clause, a refactor removing a second implementation ranked by what it removes, spec weighs against the close drain. Owner lookup: `reversibility`, `contradicts`, `outcome check` in this file and the disposed-findings record, the icebox's installer-uninstall entry only, distinct; owner doctrine-kit/DOCTRINE.md.
+
+### outcome-check-observation
+
+[cost: event/low] [surface: queue-kit]
+
+The mechanism half of [adopter-craft-rules](#adopter-craft-rules)' outcome-check rule: the `observed-by` tag takes only a remote run as its observation (queue-kit/SPEC.md §The tag algebra), and `discharge:` belongs to a ruling, its `manual` operand prior art for the shape, tied to no queue entry's Done move.
+
+**Deliverable:** feature, design-pending: the observation predicate widened to a consumer-selected set of check kinds, operator acceptance opt-in per entry, with the Done move refused until the named check's result is recorded; or a refusal recorded in that section.
+
+**Cost while deferred:** the rule is held by convention alone. About half a build session with a spec stage, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close, from an adopter's candidate; held out of the next scope's set on the budget. Owner lookup: `observed-by`, `acceptance` in this file and the disposed-findings record, none; owner queue-kit/SPEC.md §The tag algebra.
+
+### tree-terms-verb-flag-form
+
+[cost: event/low] [surface: gate-sdk]
+
+`check-tree-terms` matches a retired name only as a contiguous run (gate-sdk/SPEC.md §The lexicon), so a retired command form whose flag is separated from its verb by other arguments is never found. Data-free repro: a lexicon retiring `tool grant --release` and a tracked line `tool grant --item X --release` report clean.
+
+**Deliverable:** feature, design-pending: a lexicon entry kind for a verb plus a flag, hitting where the flag follows the verb on the same command, bounded by end of line or a shell separator.
+
+**Cost while deferred:** an adopter's retired flag form survives where another argument intervenes; its only stopgap, `check-portability-floor`'s ERE roster, reads as a portability finding. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close, from an adopter ask marked not blocking. Owner lookup: `verb plus a flag`, `contiguous` in this file and the disposed-findings record, none; adjacent [tree-terms-tip-below-root](#tree-terms-tip-below-root), distinct; owner gate-sdk/SPEC.md §The lexicon.
+
+### foreign-run-verdict-line
+
+[cost: event/low] [surface: delegation-kit]
+
+`--foreign-run` and `--foreign-resume` print their verdict line on stdout only, so a caller that died mid-turn cannot tell OK from REFUSED or FAILED afterwards, though the run directory's report and stderr survive until the key's next free run. Data-free repro: kill only the parent shell of a `--foreign-run`, let the turn end OK, and nothing under the key's run directory records the verdict.
+
+**Deliverable:** feature, design-pending: the exact stdout line written atomically to a fixed file in the run directory before the clone's removal, cleared with the other returns on the key's next run; or a `--forget <key>` verb for the clearing.
+
+**Cost while deferred:** a caller restarted mid-turn re-runs a turn whose verdict it lost. About a fifth of a build session with a spec stage, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close, from an adopter ask marked not blocking. Owner lookup: `verdict line`, `result.line` in this file and the disposed-findings record, one 2026-10-04 record on a FAILED open's patch, distinct; owner delegation-kit/SPEC.md §The foreign-vendor run.
+
+### catalog-refresh-arm
+
+[cost: event/low] [surface: companion]
+
+The Spec Kit catalog refresh at each release (RELEASING.md step 8) is composed by hand: the refresh issue's title and its four moved fields, the version, the companion archive's URL, its digest from the `.sha256` sidecar and the changelog URL.
+
+**Deliverable:** feature, design-pending: an arm printing that issue's title and fields off the tag.
+
+**Cost while deferred:** each release's close composes it by hand, three edits at the last one. About a tenth of a build session, inferred. Filed 2026-12-05 by verdict-fidelity-pass' close after its drain. Owner lookup: `catalog refresh`, `refresh issue` in this file and the disposed-findings record, none; adjacent [speckit-default-catalog](#speckit-default-catalog), distinct; owner RELEASING.md step 8 and companion/SPEC.md §The Spec Kit extension.
 
 ## Icebox
 
