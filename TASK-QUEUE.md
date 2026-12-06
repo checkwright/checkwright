@@ -1,12 +1,35 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: field-fidelity-pass
+  **Set record**
+
+  **The unit set (2026-12-06, scope, lead decision, not a ruling):** adopter asks sized to about 6% of a budget shared with two adopters, walking no align. Must land: `problem-probe-field-fidelity`, as debt, and `todo-liveness-resolver`, a canon-kit amendment spec authors and promotes. Should land: `pattern-required-errexit`. Cut to Deferred: `runner-wall-clock-cap` and `run-annotation-reader`, which lead the next set, then `guard-inline-eval-exec`, `scaffold-diff-arm`, `direction-revision-return` and `one-time-access-findings`. Cut rule: musts first, then shoulds in rank while the set stays inside the budget and walks no align; amendment files in two component dirs fire check-stage-entry assertion C, so a second feature amendment is cut. If build runs long, `pattern-required-errexit` goes; the musts are never cut. Composition: bundled, drain 3 against inflow 4.6, the budget binding. Push need: 1 against 2, the closing push.
+
+  **Release (2026-12-06, scope, lead decision):** close cuts v0.72.0 if both musts land, since both reach adopters; a must that misses moves the cut to the next close.
+
+  **The seam (2026-12-06, scope):** the resolver is generic mechanism, a consumer item-lookup command knob beside the queue-file default, under Policy-as-choice; the tracker and the wrapper binding it stay the consumer's. The field-fidelity fixes are mechanism already in the declaration cohort and the upgrade template (gate-sdk/SPEC.md §The provenance seam).
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### problem-probe-field-fidelity
+
+Three places where the shipped problem-and-probe field is held more loosely than installer/SPEC.md §The upgrade contract states it. First, lifecycle-kit/templates/upgrade.md step 2 runs each bullet's probe after phase A has replaced kits, retired shell config and regenerated artifacts, but the SPEC defines the probe as run in the consumer's tree before upgrading. Second, `check-tightened-gates-grammar`'s field predicate finds the labels anywhere in the bullet, so a field inside the lead token passes. It also takes a probe command with nothing after it, and skips the whole of a section whose first content line is `None.`, since the declaration reader's none test reads only that line; its fixtures carry none of the three negatives. Third, RELEASING.md's compose step says each field carries over and that the transcription is held by a gate, but `check-release-declaration-parity` compares lead tokens only, so a note swapping a declared probe for another well-formed one passes.
+
+**Deliverable:** debt, converging on the SPEC's field as stated: upgrade.md reads the target note and runs its probes before phase A; the predicate holds the field after the lead token, a probe command's meaning and the mixed `None.` section, each with a negative fixture; the parity gate compares the fields RELEASING.md says carry over, the SPEC's parity sentence widened in the same commit. Re-verified 2026-12-06 at scope against `carries_field`, `section_is_none` and upgrade.md's steps 1 and 2.
+
+**Cost while deferred:** a probe can answer unaffected after phase A erased its evidence, and a malformed or swapped field ships green. About half a spec-and-build pass, inferred. Filed 2026-12-06 by problem-probe-pass' close, merging three bullets from its second-vendor review, the `None.` skip confirmed by reading the reader. Owner lookup: `carries_field`, `section_is_none`, `phase A` with `probe` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract.
+
+### pattern-required-errexit
+
+gate-sdk/SPEC.md's pattern-path split says its third case runs `gate_msg_pattern_files`' required-path classification under `bash -e` as well. But the unit test in native/src/knobs/gate_sdk.rs runs every required-path case under `bash -c`, and its errexit loop pins the required path to a readable file, varying only the local path. The SPEC's errexit claim for required paths is therefore unexercised.
+
+**Deliverable:** required-path cases under `bash -e` in that test, or the SPEC sentence narrowed to the local path.
+
+**Cost while deferred:** a regression killing an errexit caller on a required path ships green. A small build, inferred. Filed 2026-12-06 by problem-probe-pass' close from its second-vendor review, confirmed by reading the test. Owner lookup: `required-path` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg.
 
 ## Deferred
 
@@ -354,26 +377,6 @@ The stricter form of doctrine-kit/DOCTRINE.md's *A unit deletes what it leaves b
 
 **Cost while deferred:** a revision proceeds on the revising stage's judgment and its giver learns of it only from the relayed hand-back, after work has run on it. About a third of a spec-and-build pass, inferred. Filed 2026-12-06 by problem-probe-pass' close, merging two inbox bullets, one from its spec and one from its build. Owner lookup: `giver`, `revision to the` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The steering vocabulary.
 
-### problem-probe-field-fidelity
-
-[cost: once/high] [surface: installer]
-
-Three places where the shipped problem-and-probe field is held more loosely than installer/SPEC.md §The upgrade contract states it. First, lifecycle-kit/templates/upgrade.md step 2 runs each bullet's probe after phase A has replaced kits, retired shell config and regenerated artifacts, but the SPEC defines the probe as run in the consumer's tree before upgrading. Second, `check-tightened-gates-grammar`'s field predicate finds the labels anywhere in the bullet, so a field inside the lead token passes. It also takes a probe command with nothing after it, and skips the whole of a section whose first content line is `None.`, since the declaration reader's none test reads only that line; its fixtures carry none of the three negatives. Third, RELEASING.md's compose step says each field carries over and that the transcription is held by a gate, but `check-release-declaration-parity` compares lead tokens only, so a note swapping a declared probe for another well-formed one passes.
-
-**Deliverable:** design-pending: upgrade.md runs the probes before phase A, or the SPEC narrows; the predicate holds placement and the mixed `None.` section with negative fixtures; the parity gate compares the fields, or RELEASING.md names their preservation a review step.
-
-**Cost while deferred:** a probe can answer unaffected after phase A erased its evidence, and a malformed or swapped field ships green. About half a spec-and-build pass, inferred. Filed 2026-12-06 by problem-probe-pass' close, merging three bullets from its second-vendor review, the `None.` skip confirmed by reading the reader. Owner lookup: `carries_field`, `section_is_none`, `phase A` with `probe` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract.
-
-### pattern-required-errexit
-
-[cost: once/low] [surface: gate-sdk]
-
-gate-sdk/SPEC.md's pattern-path split says its third case runs `gate_msg_pattern_files`' required-path classification under `bash -e` as well. But the unit test in native/src/knobs/gate_sdk.rs runs every required-path case under `bash -c`, and its errexit loop pins the required path to a readable file, varying only the local path. The SPEC's errexit claim for required paths is therefore unexercised.
-
-**Deliverable:** required-path cases under `bash -e` in that test, or the SPEC sentence narrowed to the local path.
-
-**Cost while deferred:** a regression killing an errexit caller on a required path ships green. A small build, inferred. Filed 2026-12-06 by problem-probe-pass' close from its second-vendor review, confirmed by reading the test. Owner lookup: `required-path` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg.
-
 ### one-time-access-findings
 
 [cost: once/low] [surface: doctrine-kit]
@@ -414,6 +417,8 @@ The same adopter ask's third piece: a diff on an item the [todo-liveness-resolve
 
 **Cost while deferred:** an adopter carries an outer timeout until it ships, and a printing hang in any consumer's battery runs to that wrapper or forever. About a third of a spec-and-build pass, inferred. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask marked not urgent. Owner lookup: `wall-clock`, `STALL_MINUTES` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
 
+**Next set (2026-12-06, field-fidelity-pass' scope, lead decision):** cut here because a second component's amendment fires the audit stage; it leads the next set beside [run-annotation-reader](#run-annotation-reader), one align covering both on the gate-sdk surface.
+
 ### run-annotation-reader
 
 [cost: iteration/low] [surface: gate-sdk]
@@ -423,6 +428,8 @@ No kit reads the check-run annotations of a watched CI run, so a runner-image or
 **Deliverable:** amendment, design-pending: a read-only arm listing a run's annotations (level, path, message) under the curl/gh floor, with a fixture, and the close template's watch reading it on every watched run and filing a non-trivial one as a gap. Filing into a consumer's own notice system stays the consumer's; no sensor daemon. It spans gate-sdk and lifecycle-kit, so its iteration walks the audit stage.
 
 **Cost while deferred:** every close pays a per-job hand read, and a consumer with no such binding misses the notices outright. About half a spec-and-build pass with an audit stage, inferred. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask it reshaped. Owner lookup: `annotation` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md's arm roster and lifecycle-kit's close template.
+
+**Next set (2026-12-06, field-fidelity-pass' scope, lead decision):** first-tier by its class, cut here because joining walks the audit stage; it leads the next set beside [runner-wall-clock-cap](#runner-wall-clock-cap).
 
 ### guard-inline-eval-exec
 
