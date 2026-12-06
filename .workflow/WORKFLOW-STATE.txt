@@ -5,3 +5,4 @@
 ---
 
 field-fidelity-pass scope a8575bb9 2026-12-06 5226309b4
+field-fidelity-pass spec a65abf5c 2026-12-06 145bdd4b0
