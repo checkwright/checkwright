@@ -375,11 +375,21 @@ doctrine-kit/DOCTRINE.md's *Rigor matches reversibility and reuse* lets a review
 
 [cost: event/low] [surface: canon-kit]
 
-The same adopter ask's third piece: a diff on an item the `todo-liveness-resolver` classes `once` that adds source or tests carrying no `TODO(task: <item>)` marker reds, so scaffolding for a one-time act cannot land unmarked. It would enforce doctrine-kit/DOCTRINE.md's *A unit deletes what it leaves behind*.
+The same adopter ask's third piece: a diff on an item the task resolver's lookup command classes `once` (canon-kit/SPEC.md §The shared spec adapters) that adds source or tests carrying no `TODO(task: <item>)` marker reds, so scaffolding for a one-time act cannot land unmarked. It would enforce doctrine-kit/DOCTRINE.md's *A unit deletes what it leaves behind*.
 
-**Deliverable:** amendment, design-pending: the arm, its range read and how a diff names its item, once the resolver carries the class word.
+**Deliverable:** amendment, design-pending: the arm, its range read and how a diff names its item, reading the class word the resolver now answers.
 
-**Cost while deferred:** scaffolding added with no marker escapes the liveness check and is caught by review alone. About a spec-and-build pass, inferred, design-bearing. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask that ranks it behind the resolver. Owner lookup as for the resolver, none; owner canon-kit/SPEC.md §check-todo-task-liveness.
+**Cost while deferred:** scaffolding added with no marker escapes the liveness check and is caught by review alone. About a spec-and-build pass, inferred, design-bearing. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask that ranked it behind the resolver, which has landed. Owner lookup: `scaffold`, `once` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-todo-task-liveness.
+
+### windows-lookup-spawn-coverage
+
+[cost: event/low] [surface: canon-kit]
+
+No Windows CI leg runs a fixture suite, so the task resolver's lookup command (canon-kit/SPEC.md §The shared spec adapters) is exercised on Windows only by the cross-compile and the crate's unit tests, and `native/src/spec.rs` holds no Rust test of the spawn. Its Windows claims, a batch-file wrapper receiving no interpreted character, a carriage return read as whitespace and the tree kill at the bound, run on no Windows host. The same holds for any case that lives only in a fixture or a `gate-tests/` script.
+
+**Deliverable:** a step on the x64 Windows crate leg running `check-todo-task-liveness.test.sh`'s lookup cases, the way that leg already runs `session-context-spawn.test.sh` (gate-sdk/SPEC.md §check-crate-arms), with a `.cmd` wrapper among them; or a Rust test of the spawn the Windows crate tests run.
+
+**Cost while deferred:** a Windows adopter setting the lookup command meets any spawn defect first, at exit 3 on every precommit. About a quarter of a build session, inferred. Filed 2026-12-06 by field-fidelity-pass' close, from its validate's finding relayed by the lead. Owner lookup: `Windows` with `fixture`, `spawn`, `lookup` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The shared spec adapters, the leg gate-sdk/SPEC.md §check-crate-arms.
 
 ### runner-wall-clock-cap
 
@@ -1160,8 +1170,4 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so an unreadable knob file exits 3 and a malformed finder knob exits 2 as gate-sdk/SPEC.md §Output contract rules; dormant because no reader in or out of the tree is known to branch 2 against 3, and it returns on one that does.
 
 ## Done
-
-- problem-probe-field-fidelity
-- pattern-required-errexit
-- todo-liveness-resolver
 
