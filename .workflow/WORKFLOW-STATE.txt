@@ -5,3 +5,4 @@
 ---
 
 problem-probe-pass scope a672885a 2026-12-06 405ed2b86
+problem-probe-pass spec ab9e6a65 2026-12-06 1a75b5bc9
