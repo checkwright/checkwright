@@ -305,7 +305,7 @@ Native reads of a required configured file that test `is_file()` and refuse at e
 
 [not-icebox-eligible: 2026-12-06 carries the operator direction, 2026-12-06, in its body] [cost: event/low] [surface: docs]
 
-Operator direction, 2026-12-06: the problem-and-probe framing of `release-note-problem-probe` extends to the public documentation, so a project considering adoption sees, per kit or feature, the problems it solves with an example, beside the probe a release note carries. Cut from that entry's set by lead decision under the budget, not a ruling.
+Operator direction, 2026-12-06: the problem-and-probe framing release notes carry (installer/SPEC.md §The upgrade contract) extends to the public documentation, so a project considering adoption sees, per kit or feature, the problems it solves with an example, beside the probe a release note carries. Cut from problem-probe-pass' set by lead decision under the budget, not a ruling.
 
 **Deliverable:** feature, design-pending: where each kit's or feature's problem statement and example live on the site (docs/site-architecture.md), which source owns them so a page and a note do not restate each other, and a check if one is owed.
 
@@ -360,6 +360,36 @@ The stricter form of doctrine-kit/DOCTRINE.md's *A unit deletes what it leaves b
 **Deliverable:** amendment, design-pending: §The steering vocabulary narrows a later stage's revision of a direction to one returned to its giver, and the doctrine rule's hand-back clause points at it.
 
 **Cost while deferred:** a revision proceeds on the revising stage's judgment and its giver learns of it only from the relayed hand-back, after work has run on it. About a third of a spec-and-build pass, inferred. Filed 2026-12-06 by problem-probe-pass' close, merging two inbox bullets, one from its spec and one from its build. Owner lookup: `giver`, `revision to the` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The steering vocabulary.
+
+### problem-probe-field-fidelity
+
+[cost: once/high] [surface: installer]
+
+Three places where the shipped problem-and-probe field is held more loosely than installer/SPEC.md §The upgrade contract states it. First, lifecycle-kit/templates/upgrade.md step 2 runs each bullet's probe after phase A has replaced kits, retired shell config and regenerated artifacts, but the SPEC defines the probe as run in the consumer's tree before upgrading. Second, `check-tightened-gates-grammar`'s field predicate finds the labels anywhere in the bullet, so a field inside the lead token passes. It also takes a probe command with nothing after it, and skips the whole of a section whose first content line is `None.`, since the declaration reader's none test reads only that line; its fixtures carry none of the three negatives. Third, RELEASING.md's compose step says each field carries over and that the transcription is held by a gate, but `check-release-declaration-parity` compares lead tokens only, so a note swapping a declared probe for another well-formed one passes.
+
+**Deliverable:** design-pending: upgrade.md runs the probes before phase A, or the SPEC narrows; the predicate holds placement and the mixed `None.` section with negative fixtures; the parity gate compares the fields, or RELEASING.md names their preservation a review step.
+
+**Cost while deferred:** a probe can answer unaffected after phase A erased its evidence, and a malformed or swapped field ships green. About half a spec-and-build pass, inferred. Filed 2026-12-06 by problem-probe-pass' close, merging three bullets from its second-vendor review, the `None.` skip confirmed by reading the reader. Owner lookup: `carries_field`, `section_is_none`, `phase A` with `probe` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract.
+
+### pattern-required-errexit
+
+[cost: once/low] [surface: gate-sdk]
+
+gate-sdk/SPEC.md's pattern-path split says its third case runs `gate_msg_pattern_files`' required-path classification under `bash -e` as well. But the unit test in native/src/knobs/gate_sdk.rs runs every required-path case under `bash -c`, and its errexit loop pins the required path to a readable file, varying only the local path. The SPEC's errexit claim for required paths is therefore unexercised.
+
+**Deliverable:** required-path cases under `bash -e` in that test, or the SPEC sentence narrowed to the local path.
+
+**Cost while deferred:** a regression killing an errexit caller on a required path ships green. A small build, inferred. Filed 2026-12-06 by problem-probe-pass' close from its second-vendor review, confirmed by reading the test. Owner lookup: `required-path` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-commit-msg.
+
+### one-time-access-findings
+
+[cost: once/low] [surface: doctrine-kit]
+
+doctrine-kit/DOCTRINE.md's *Rigor matches reversibility and reuse* lets a review of a one-time change block only on lost data or a failed rollback. A one-time access or permissions repair that grants the wrong principal loses no data and rolls back cleanly, yet the rollback does not undo the exposure.
+
+**Deliverable:** design-pending: the rule bounds its waiver to changes whose material effects the rollback reverses, and keeps correctness and access-control findings blocking, or states why it does not.
+
+**Cost while deferred:** an adopter applying the rule as written may ship an access repair over an unheld finding. A doctrine edit, inferred. Filed 2026-12-06 by problem-probe-pass' close from its second-vendor review, a policy reading. Owner lookup: `access-control`, `principal` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
 
 ## Icebox
 
@@ -1106,9 +1136,4 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so an unreadable knob file exits 3 and a malformed finder knob exits 2 as gate-sdk/SPEC.md §Output contract rules; dormant because no reader in or out of the tree is known to branch 2 against 3, and it returns on one that does.
 
 ## Done
-
-- queue-operand-history-reads
-- pattern-files-shell-split
-- release-note-problem-probe
-- adopter-craft-rules
 
