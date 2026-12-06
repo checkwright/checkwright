@@ -1,12 +1,12 @@
 # SPEC amendment: adopter-craft-rules
 
-Pairs `adopter-craft-rules`. An adopter proposed three craft rules from its own delivery: rigor sized to how reversible and how reused a change is, a direction that closes what it contradicts, and a done that waits on its outcome check. This amendment adds the three to doctrine-kit/DOCTRINE.md's craft section in generic form. Each is cuttable alone, and the deltas run in the order the set record keeps them, the first cut last.
+Pairs `adopter-craft-rules`. An adopter proposed three craft rules from its own delivery: rigor sized to how reversible and how reused a change is, a unit that deletes what it leaves behind, a revised direction included, and a done that waits on its outcome check. This amendment adds the three to doctrine-kit/DOCTRINE.md's craft section in generic form. Each is cuttable alone, and the deltas run in the order the set record keeps them, the first cut last.
 
 **What the tree does today**, each bullet with the probe that settled it:
 
 - The craft section ends at *A project shipping a tool its adopters run is that tool's first adopter*. Each rule carries *Under agent work*, *Enforced by* and its own `*Stages:*` paragraph. Probe: `grep -n '^[0-9]*\. \*\*\|Stages:' doctrine-kit/DOCTRINE.md | tail -n 4`.
 - *Non-additive change ships its migration* tests a migration on a copy and never on live state, with no bound on the rigor a one-time change takes. Probe: `grep -n 'Non-additive change ships' doctrine-kit/DOCTRINE.md`.
-- *Enforcement-first* removes a duplicate, but no rule sweeps what a superseded path produced when a direction is revised, and *Scope-gated intake* sends a debt-shaped gap to the closing stage's drain with no rank for a removal too large for it. Probe: `grep -n 'Enforcement-first\|closing stage.s drain' doctrine-kit/DOCTRINE.md`.
+- *Enforcement-first* ranks removing a duplicate above gating it but obliges no unit to delete what it leaves unused, duplicated or superseded; no rule sweeps what a superseded path produced when a direction is revised, and *Scope-gated intake* sends a debt-shaped gap to the closing stage's drain with no rank for a removal too large for it. Probe: `grep -n 'Enforcement-first\|closing stage.s drain' doctrine-kit/DOCTRINE.md`.
 - A later stage may revise a direction on better facts, with no form for saying so. Probe: `./native/target/release/checkwright-gates --emit md-section lifecycle-kit/SPEC.md "The steering vocabulary"`.
 - No rule ties an entry's done to a check of its outcome, or measures a move of code by what of its source survives. *Name the revert signal first* names a process change's baseline before it lands, never an entry's check. Probe: `grep -n 'outcome\|verbatim' doctrine-kit/DOCTRINE.md`, whose hits are that rule and *Quiet green, loud red*'s verbatim failure output.
 
@@ -38,15 +38,15 @@ Each rule appends at the craft section's end, numbered on from the last rule the
 >
 >     *Stages:* scope, build, close
 
-### (3) *A direction closes what it contradicts* {design-bearing} {user-facing: a new craft rule, the adopter's second proposal with the deletion sweep and the removal rank folded in; cut first}
+### (3) *A unit deletes what it leaves behind* {design-bearing} {user-facing: a new craft rule, the adopter's second proposal widened to a general deletion rule, the revised direction its instance, with the deletion sweep and the removal rank folded in; cut first}
 
 **Not yet applied.** The craft section gains:
 
-> **A direction closes what it contradicts.** The unit that lands a direction disposes of each open entry the direction contradicts, closing or rewriting it, so no later plan is built on it. A later stage that revises a direction states the revision as one in its hand-back, and the session relaying that hand-back carries it to whoever gave the direction. A revision is never left implicit in a plan's cut. It lists what the superseded path produced, each item marked delete or keep with a reason, and it is done when the deletions land. Removal work too large for the closing stage's drain ranks by what it removes, never as a feature that adds nothing.
+> **A unit deletes what it leaves behind.** A unit deletes, in the change that lands it, what it leaves unused, duplicated or superseded, and no later cleanup step is assumed to catch it. A revised direction is the instance most often missed. The unit that lands a direction disposes of each open entry the direction contradicts, closing or rewriting it, so no later plan is built on it. A later stage that revises a direction states the revision as one in its hand-back, and the session relaying that hand-back carries it to whoever gave the direction. A revision is never left implicit in a plan's cut. It lists what the superseded path produced, each item marked delete or keep with a reason, and it is done when the deletions land. Removing what earlier work left behind ranks by what it removes, never as a feature that adds nothing. Whether a change reports its lines added beside its lines deleted, or a gate measures dead and duplicate code, is the adopter's calibration.
 >
->     *Under agent work:* an agent plans from the entries it reads, and a contradicted entry reads as live work until something closes it. A revision folded silently into a plan's cut leaves the direction's giver believing the old path stands. And dead-code deletion finds only unreachable code, so a superseded path still wired beside its replacement survives every sweep, and only the list of what it produced finds it.
+>     *Under agent work:* an agent stops once the new path works, and the old one still compiles and passes, so nothing it reads says it is dead. An agent plans from the entries it reads, and a contradicted entry reads as live work until something closes it. A revision folded silently into a plan's cut leaves the direction's giver believing the old path stands. And dead-code deletion finds only unreachable code, so a superseded path still wired beside its replacement survives every sweep, and only the list of what it produced finds it.
 >
->     *Enforced by:* convention. Whether an entry contradicts a direction, and whether a revision reached its giver, leave nothing a check reads.
+>     *Enforced by:* convention. *Enforcement-first* ranks removing a duplicate above gating it, and this rule makes a unit's own leavings its own to remove. What a change superseded, whether an entry contradicts a direction, and whether a revision reached its giver leave nothing a check reads.
 >
 >     *Stages:* scope, spec, build
 
