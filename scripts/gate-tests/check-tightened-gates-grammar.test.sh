@@ -4,6 +4,7 @@
 # repo's roster. Over the reject case's tree such a roster reads no note yet still
 # reads the declaration surface's other sections, so its unreadable behavior bullet
 # reds and its gates bullet, a section the roster no longer names, is not read.
+# The field cases need real tags, which only a scratch repository holds.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -37,9 +38,33 @@ elif ! grep -qF "no release note read: the release-section roster carries no gat
     echo "  FAIL [platforms-only]: exit 0 but the clean line does not say no note was read: $out"; fails=$((fails + 1))
 fi
 
+# The note under composition, an untagged note in a scratch repository, owes every
+# declared bullet the problem-and-probe field; a tagged note is never read for it.
+# $1=case  $2=bullet tail  $3=tag the note?  $4=want exit  $5=want text
+compose_case() {
+    local d="$tmp/$1"
+    mkdir -p "$d/posts"
+    git -C "$d" init -q 2>/dev/null
+    git -C "$d" config user.email t@example.invalid
+    git -C "$d" config user.name t
+    cp "$DIR/gate-tests/check-tightened-gates-grammar/good/release-declarations.md" "$d/"
+    printf -- '---\nrelease: v99.1.0\n---\n\n## New and tightened gates\n\n- `check-x` — tightened.%s\n\n## Behavior changes\n\nNone.\n' "$2" >"$d/posts/note.md"
+    git -C "$d" add . && git -C "$d" commit -qm seed
+    [[ "$3" == tag ]] && git -C "$d" tag -a v99.1.0 -m v99.1.0
+    printf '%s\n' 'GATE_SDK_RELEASE_SECTIONS[] = gates: New and tightened gates' 'GATE_SDK_RELEASE_SECTIONS[] = behavior: Behavior changes' >"$tmp/gate-sdk-config.knobs"
+    out="$( cd "$d" && gate_env GATE_SDK_KNOB_FILE="$tmp/gate-sdk-config.knobs" && gate_run check-tightened-gates-grammar "$DIR" posts release-declarations.md 2>&1 )"; rc=$?
+    if [[ "$rc" -ne "$4" ]] || ! grep -qF "$5" <<<"$out"; then
+        echo "  FAIL [$1]: want exit $4 naming '$5', got $rc -- $out"; fails=$((fails + 1))
+    fi
+}
+
+compose_case untagged-without-field "" untagged 1 "posts/note.md: 'New and tightened gates' bullet lacks its problem-and-probe field"
+compose_case untagged-with-field " Problem: a miss. Probe: none, every consumer meets it." untagged 0 "1 note(s) under composition carry the field"
+compose_case tagged-without-field "" tag 0 "0 note(s) under composition carry the field"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-tightened-gates-grammar.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-tightened-gates-grammar.test.sh: clean (a behavior-only roster reads the surface's behavior section and reds on it, and a roster with no section the surface carries passes reading no note; 2 cases)"
+echo "check-tightened-gates-grammar.test.sh: clean (a behavior-only roster reads the surface's behavior section and reds on it, a roster with no section the surface carries passes reading no note, and an untagged note reds without the problem-and-probe field and passes with it while a tagged one is never read for it; 5 cases)"
 exit 0

@@ -360,7 +360,7 @@ fn apply_phase_a(held: &Held, cloned: &Cloned, target: &Target, env: &[(String, 
 }
 
 // spec: installer/SPEC.md §impact — one declaration-bearing bullet: its text, its lead token under
-// its section's rule, and every name it carries, the lead and each code span
+// its section's rule, and every name it carries before its `Problem:` label, the lead and each code span
 #[derive(Debug, PartialEq)]
 struct Bullet {
     text: String,
@@ -392,7 +392,7 @@ fn note_bullets(text: &str, roster: &[Section]) -> Vec<Bullet> {
             let body = body.strip_prefix(['-', '*']).unwrap_or(body).trim();
             let lead = declaration::bullet_token(line, rule).map(String::from);
             let mut names: Vec<String> = lead.iter().cloned().collect();
-            names.extend(code_spans(body));
+            names.extend(code_spans(declaration::declaration(body)));
             at.push((offset, Bullet { text: body.to_string(), lead, names }));
         }
     }
@@ -560,6 +560,17 @@ mod tests {
         assert!(!reaches(&b, &[], &[("K", args(&["rel/*.md"]))]));
         assert!(reaches(&b, &[], &[("K", args(&["~/x"]))]));
         assert!(!reaches(&b, &[], &[]));
+    }
+
+    // spec: installer/SPEC.md §impact — a probe's command is never read as a name, and a bullet
+    // without the field reads every span
+    #[test]
+    fn a_probe_span_reaches_nothing() {
+        let note = "## Gates\n\n- `check-b` tightened. Problem: x. Probe: `check-a --x 'docs/*'` — y.\n\n## Knobs\n\n- `K_ONE` — new\n";
+        let b = note_bullets(note, &roster());
+        assert_eq!(b[0].names, ["check-b", "check-b"]);
+        assert!(!reaches(&b[0], &args(&["check-a"]), &[("K", args(&["rel/x"]))]));
+        assert_eq!(b[1].names, ["K_ONE", "K_ONE"]);
     }
 
     // spec: installer/SPEC.md §impact — the reds off the summary line, a green run none, and a red run

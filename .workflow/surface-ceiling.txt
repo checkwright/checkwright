@@ -152,7 +152,7 @@
 361cp gate-sdk/templates/practices.md
 388316cp guard-kit/SPEC.md
 4439cp guard-kit/templates/close-triage.md
-411072cp installer/SPEC.md
+412035cp installer/SPEC.md
 448211cp lifecycle-kit/SPEC.md
 8155cp lifecycle-kit/templates/consult.md
 1212cp lifecycle-kit/templates/frames/project-critique.md
@@ -167,7 +167,7 @@
 21971cp lifecycle-kit/templates/stages/scope.md
 10536cp lifecycle-kit/templates/stages/spec.md
 6847cp lifecycle-kit/templates/stages/validate.md
-2830cp lifecycle-kit/templates/upgrade.md
+2943cp lifecycle-kit/templates/upgrade.md
 25248cp plugin/SPEC.md
 167610cp queue-kit/SPEC.md
 1392cp queue-kit/templates/TASK-QUEUE.md

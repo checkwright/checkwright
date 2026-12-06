@@ -2,7 +2,7 @@
 
 ## New and tightened gates
 
-- `check-gamma` — landed new, well-formed.
+- `check-gamma` — landed new, well-formed. Problem: a malformed thing passed. Probe: none, every consumer meets it.
 - **guard-kit rule `git_c_root`** — a bolded lead, the pending-surface shape nothing read at commit.
 
 ## Knob changes
@@ -11,5 +11,7 @@
 
 ## Behavior changes
 
-- **guard-kit rule `git_c_root`** — the shape this section takes.
+- **guard-kit rule `git_c_root`** — the shape this section takes. Problem: a miss. Probe: none, every consumer meets it.
 - a behavior bullet with no bold lead token at all.
+- **a missing problem** — what moved. Probe: `git log -1` — an error means you are affected.
+- **a bare probe** — what moved. Problem: a miss. Probe: run git log and look.

@@ -104,6 +104,15 @@ pub fn after_lead_token(line: &str) -> Option<&str> {
     lead_split(line).map(|(_, rest)| rest)
 }
 
+// spec: installer/SPEC.md §impact — a bullet's text before its problem-and-probe field, the corpus a
+// reader of the change's own text takes, so a probe's command never widens it
+pub fn declaration(bullet: &str) -> &str {
+    bullet.find(PROBLEM).map_or(bullet, |i| &bullet[..i])
+}
+
+pub const PROBLEM: &str = "Problem: ";
+pub const PROBE: &str = "Probe: ";
+
 fn bold_lead(line: &str) -> Option<&str> {
     let body = bullet_body(line)?;
     let inner = body.strip_prefix("**")?;
@@ -418,6 +427,12 @@ None of the above reaches a vendored tree that shadows it.
         assert_eq!(bullet_token("- `KIT_A` → `KIT_B`", TokenRule::Backticked), Some("KIT_A"));
         assert_eq!(bullet_token("- **`kit/bin/t.sh`** refuses", TokenRule::Bolded), Some("`kit/bin/t.sh`"));
         assert_eq!(bullet_token("- **x** y", TokenRule::GateName), None);
+    }
+
+    #[test]
+    fn a_declaration_stops_at_the_problem_label() {
+        assert_eq!(declaration("- `K` — new. Problem: x. Probe: `a → b` — y."), "- `K` — new. ");
+        assert_eq!(declaration("- `K` → `L` — renamed."), "- `K` → `L` — renamed.");
     }
 
     // spec: gate-sdk/SPEC.md §lib/declaration.sh — a drained surface is its header line alone, so

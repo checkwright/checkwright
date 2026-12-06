@@ -1,9 +1,10 @@
 // spec: installer/SPEC.md §The upgrade contract — every release note's gates section, under its
 // roster heading or an alias, resolves to an explicit `None` or to a non-empty set of backticked bare gate names; a
-// non-`none` section yielding no tokens is the silently-empty declaration the smoke cannot see
+// non-`none` section yielding no tokens is the silently-empty declaration; each declared bullet carries its field
 use crate::declaration;
 use crate::declaration::{SectionVerdict, TokenRule};
 use crate::exit::Fault;
+use crate::gates::release_bump;
 use crate::gates::release_bump::read_text;
 use crate::release_sections;
 use crate::walk;
@@ -80,6 +81,15 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         }
     }
 
+    // spec: installer/SPEC.md §The upgrade contract — the note under composition carries the field in the
+    // surface's sections; a tagged note is never read for it
+    let mut composing = 0usize;
+    for (_, path) in release_bump::untagged_notes(Path::new(posts)).map_err(Fault::tool)? {
+        let text = read_text(&path).map_err(Fault::input)?;
+        composing += 1;
+        errors.extend(field_findings(&path, &text, &roster));
+    }
+
     // spec: installer/SPEC.md §The upgrade contract — the release declaration surface is held to the
     // same grammar at every commit; a surface not yet carrying the section, or carrying it empty, is
     // a declaration still accumulating, never a finding
@@ -97,6 +107,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         let (found, read) = surface_findings(&surface, &text, &roster);
         errors.extend(found);
         surface_sections = read;
+        errors.extend(field_findings(&surface, &text, &roster));
     } else if args.get(1).is_some_and(|a| !a.is_empty()) {
         return Err(Fault::refused(format!("declaration surface not found: {}", surface)));
     }
@@ -110,7 +121,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             println!("  {}", e);
         }
         let gates_rule = if gates.is_some() { format!("a '{}' bullet's lead token is a backticked, unbolded bare gate name directly after the bullet marker (- `check-foo` — …); strip any bold emphasis and add the backticks. A release that landed or tightened no gate states a bare \"None.\" body instead. The surface's other sections take their own rule: ", section) } else { "each surface section takes its own rule: ".to_string() };
-        println!("  help: {}{}. installer/SPEC.md §The upgrade contract owns the grammar; a mechanical consumer reads these tokens as the release's allowed-red set, so a section that parses to nothing disarms it silently.", gates_rule, surface_rules(&roster));
+        println!("  help: {}{}. Every declared bullet on the surface and in the note under composition carries, on its own line after what moved, `Problem: <the failure a consumer met>` then `Probe: ` and either a backticked command followed by what its result means or `none` and why no command decides it. installer/SPEC.md §The upgrade contract owns the grammar; a mechanical consumer reads these tokens as the release's allowed-red set, so a section that parses to nothing disarms it silently.", gates_rule, surface_rules(&roster));
         return Ok(1);
     }
     let read = if gates.is_some() {
@@ -119,8 +130,9 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         "no release note read: the release-section roster carries no gates role".to_string()
     };
     println!(
-        "TIGHTENED-GATES-GRAMMAR: clean ({}; declaration surface {} {})",
+        "TIGHTENED-GATES-GRAMMAR: clean ({}; {} note(s) under composition carry the field; declaration surface {} {})",
         read,
+        composing,
         surface,
         if surface_read { format!("read: {} section(s)", surface_sections) } else { "absent".to_string() }
     );
@@ -174,9 +186,75 @@ fn surface_findings(surface: &str, text: &str, roster: &[release_sections::Secti
     (errors, read)
 }
 
+// spec: installer/SPEC.md §The upgrade contract — `Problem: ` and a non-blank clause, then a later
+// `Probe: ` opening a backtick span closed on the line or `none` and a non-blank reason; each label
+// at its first occurrence
+fn carries_field(bullet: &str) -> bool {
+    let (Some(p), Some(q)) = (bullet.find(declaration::PROBLEM), bullet.find(declaration::PROBE)) else {
+        return false;
+    };
+    let clause_at = p + declaration::PROBLEM.len();
+    if q < clause_at || bullet[clause_at..q].trim().is_empty() {
+        return false;
+    }
+    let probe = &bullet[q + declaration::PROBE.len()..];
+    if let Some(span) = probe.strip_prefix('`') {
+        return span.find('`').is_some_and(|e| !span[..e].trim().is_empty());
+    }
+    probe
+        .strip_prefix("none")
+        .filter(|r| !r.starts_with(|c: char| c.is_alphanumeric()))
+        .is_some_and(|r| r.chars().any(char::is_alphanumeric))
+}
+
+// spec: installer/SPEC.md §The upgrade contract — the field on every bullet whose lead token reads, in
+// each section the surface carries; an unreadable lead is the lead-token finding's, never a second one
+fn field_findings(file: &str, text: &str, roster: &[release_sections::Section]) -> Vec<String> {
+    let mut errors = Vec::new();
+    for (s, rule) in surface_roles(roster) {
+        let names = s.names();
+        if matches!(declaration::section_tokens(text, &names, rule), SectionVerdict::Absent | SectionVerdict::ExplicitNone) {
+            continue;
+        }
+        for line in declaration::section_bullets(text, &names).unwrap_or_default() {
+            if declaration::bullet_token(line, rule).is_some() && !carries_field(line) {
+                errors.push(format!(
+                    "{}: '{}' bullet lacks its problem-and-probe field: {}",
+                    file,
+                    s.heading,
+                    line.chars().take(72).collect::<String>()
+                ));
+            }
+        }
+    }
+    errors
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_field_is_a_problem_clause_then_a_backticked_or_none_probe() {
+        assert!(carries_field("- `k` — new. Problem: a miss. Probe: `git log -1` — an error means affected."));
+        assert!(carries_field("- **x** — y. Problem: a miss. Probe: none, every consumer meets it."));
+        assert!(!carries_field("- `k` — new. Probe: `git log -1` — y."));
+        assert!(!carries_field("- `k` — new. Probe: `git log -1` — y. Problem: a miss."));
+        assert!(!carries_field("- `k` — new. Problem:  Probe: `git log -1` — y."));
+        assert!(!carries_field("- `k` — new. Problem: a miss. Probe: `git log -1 — y."));
+        assert!(!carries_field("- `k` — new. Problem: a miss. Probe: none."));
+        assert!(!carries_field("- `k` — new. Problem: a miss. Probe: nonexistent tool."));
+        assert!(!carries_field("- `k` — new. Problem: a miss. Probe: run git log."));
+    }
+
+    #[test]
+    fn a_bullet_with_a_readable_lead_owes_the_field_and_a_none_section_owes_nothing() {
+        let roster = release_sections::parse(&["gates: G", "behavior: B"].map(String::from), &[]).expect("roster");
+        let text = "## G\n\nNone.\n\n## B\n\n- **a** — y. Problem: p. Probe: none, opt-in.\n- **b** — y.\n- no lead.\n";
+        let found = field_findings("s.md", text, &roster);
+        assert_eq!(found.len(), 1, "{:?}", found);
+        assert!(found[0].contains("'B'") && found[0].contains("**b**"), "{:?}", found);
+    }
 
     #[test]
     fn a_note_is_a_file_whose_release_key_carries_a_v_prefixed_value() {

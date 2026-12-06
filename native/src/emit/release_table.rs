@@ -68,11 +68,11 @@ fn count(text: &str, s: &Section) -> Option<usize> {
 }
 
 // spec: installer/SPEC.md §The releases table — a gates bullet, or a knob bullet carrying the
-// arrow after its lead token: a rename or a removal, never an addition
+// arrow after its lead token and before its `Problem:` label: a rename or a removal, never an addition
 pub fn bullet_needs_action(role: Role, bullet: &str) -> bool {
     match role {
         Role::Gates => true,
-        Role::Knobs => declaration::after_lead_token(bullet).is_some_and(|rest| rest.contains(ARROW)),
+        Role::Knobs => declaration::after_lead_token(bullet).is_some_and(|rest| declaration::declaration(rest).contains(ARROW)),
         _ => false,
     }
 }
@@ -209,6 +209,8 @@ mod tests {
         );
         let action: Vec<&str> = r.iter().map(|c| c[3].as_str()).collect();
         assert_eq!(action, vec!["no", "yes", "yes", "yes"]);
+        assert!(!bullet_needs_action(Role::Knobs, "- `NEW` — new. Problem: none met. Probe: `a → b` — y."));
+        assert!(bullet_needs_action(Role::Knobs, "- `OLD` → `NEW` — renamed. Problem: x. Probe: none, every consumer meets it."));
     }
 
     #[test]

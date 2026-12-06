@@ -290,3 +290,11 @@ Where a rule below is *Enforced by* convention, no checkwright gate reads it yet
     *Enforced by:* convention. Which surfaces count as published is the project's to name. *Rehearse the published front door from a clean seat* is this rule at the release boundary, and this rule is the standing use between releases.
 
     *Stages:* build, close
+
+42. **A release note names each change's problem and its probe.** Each change a release note declares names the problem it solves, as a consumer met it, and a probe. The probe is a command the consumer runs in its own tree before upgrading, whose result says whether the change reaches it. Where no command decides it, the note says so and why, as for a change every consumer meets or one none meets until it opts in. What moved and the remedy stay. The problem and the probe let a reader skip a change that does not reach it.
+
+    *Under agent work:* the session writing a note holds the change in its fix's terms, the module and the condition corrected, so the note says what moved. A consumer triaging the release holds only its own tree, and a change stated in the fix's terms leaves it re-deriving, bullet by bullet, whether it is affected.
+
+    *Enforced by:* convention. A note's grammar is its project's own, so no kit gate reads it. A project composing notes from a declared surface can hold the field where it already reads that surface's bullets.
+
+    *Stages:* build, close

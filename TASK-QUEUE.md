@@ -13,16 +13,6 @@
 
 ## New Features
 
-### release-note-problem-probe
-
-[spec: installer/SPEC-release-note-problem-probe.md]
-
-Adopters triage each release per feature, and a note bullet gives them the change, its intent and a remedy or "Nothing to do", never the problem the change solves or a probe a consumer runs to tell whether it is affected, so the "affects us, unknown" class cannot be decided. installer/SPEC.md §The upgrade contract's roles name no such field and doctrine-kit/DOCTRINE.md has no rule for it. Re-verified 2026-12-06 by scope, reading that section's role table and the five bullets `.workflow/release-declarations.md` holds.
-
-**Deliverable:** feature: a problem-and-probe field in the declaration-bearing bullets' grammar, read by `check-tightened-gates-grammar` on the release declaration surface and the note under composition, published notes not retro-fitted; the craft rule *A release note names each change's problem and its probe*, landing with that reader; RELEASING.md's skeleton; the upgrade skill's triage step; `checkwright impact` reading no name from the field; and the surface's bullets backfilled, the v0.71.0 note composed from them. Spec settled both open questions: the field is required by this repo's own consumer-declared gate with no knob, and the release body record is unchanged.
-
-**Cost while deferred:** each note published without it leaves every adopter's triage re-deriving whether a change reaches it. About half a build session with a spec stage, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close, from an ask both adopters made. Owner lookup: `problem it solves`, `names the problem` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract.
-
 ### adopter-craft-rules
 
 [spec: doctrine-kit/SPEC-adopter-craft-rules.md]
@@ -327,7 +317,7 @@ Native reads of a required configured file that test `is_file()` and refuse at e
 
 [not-icebox-eligible: 2026-12-06 carries the operator direction, 2026-12-06, in its body] [cost: event/low] [surface: docs]
 
-Operator direction, 2026-12-06: the problem-and-probe framing of [release-note-problem-probe](#release-note-problem-probe) extends to the public documentation, so a project considering adoption sees, per kit or feature, the problems it solves with an example, beside the probe a release note carries. Cut from that entry's set by lead decision under the budget, not a ruling.
+Operator direction, 2026-12-06: the problem-and-probe framing of `release-note-problem-probe` extends to the public documentation, so a project considering adoption sees, per kit or feature, the problems it solves with an example, beside the probe a release note carries. Cut from that entry's set by lead decision under the budget, not a ruling.
 
 **Deliverable:** feature, design-pending: where each kit's or feature's problem statement and example live on the site (docs/site-architecture.md), which source owns them so a page and a note do not restate each other, and a check if one is owed.
 
@@ -1121,4 +1111,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 
 - queue-operand-history-reads
 - pattern-files-shell-split
+- release-note-problem-probe
 
