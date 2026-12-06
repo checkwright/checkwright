@@ -9,3 +9,4 @@ field-fidelity-pass spec a65abf5c 2026-12-06 145bdd4b0
 field-fidelity-pass build a555f98f 2026-12-06 f3173ad78
 field-fidelity-pass build a22a6002 2026-12-06 31f92b07a
 field-fidelity-pass validate ac3e6e77 2026-12-06 06ec63c83
+field-fidelity-pass close ae10dd07 2026-12-06 7c1756401
