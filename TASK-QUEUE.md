@@ -1,6 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: problem-probe-pass
   **Set record**
 
   **The unit set (2026-12-06, scope, lead decision, not a ruling):** adopter asks and pre-tag correctness, sized to the operator direction, 2026-12-06, on a budget shared with two adopters. Must land: `release-note-problem-probe`, its craft rule and the pending bullets' backfill, and `queue-operand-history-reads`, which no tag ships without. Should land, in rank order: `pattern-files-shell-split`, then `adopter-craft-rules`. Cut to Deferred: `docs-problem-examples`, `outcome-check-observation`, `tree-terms-verb-flag-form`, `foreign-run-verdict-line`, `catalog-refresh-arm` and `sealed-setup-skip`. Cut rule, if spec or build runs long: the craft rules go first, one at a time (rule 2, then 3, then 1), then `pattern-files-shell-split`; the two musts are never cut. Push need: 2 against 2, the closing push and the release tag.
