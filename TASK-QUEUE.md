@@ -1,17 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: verdict-fidelity-pass
-  **Set record**
-
-  **The unit set (2026-12-05, scope, lead decision, not a ruling):** adopter-reached exit and verdict faults under the operator grant. Must land: `queue-shipped-input-faults` with `operand-read-exit-split`, which share `queue::transitions` and never split. Should land, in rank order: `retired-names-shallow-boundary`, then `pattern-files-shell-split`. Cut order if build runs long, each cut filed Deferred with cause: `pattern-files-shell-split`, then `retired-names-shallow-boundary`. `fault-message-allowed-form` was cut at scope and stays Deferred, resized. Push need: 1 against 2, the closing push, inside the budget.
-
-  **The adopter's branching (2026-12-05, scope, lead-relayed adopter answer):** its receipt wait reads only the three states and takes any non-zero exit as an error, branching on neither 2 against 3 nor `kind`; `exit-status-funnel-typing` stays iced, and the adopter runs the arm inside the clone with a repository-relative path meanwhile.
-
-  **Release (2026-12-05, scope, lead decision):** deferred; the must's fault has that workaround, keeps a wait waiting rather than reporting a false landing, and the operator direction, 2026-12-05, lead-relayed, is to release less often, so the fix rides the next batched release.
-
-  **The seam (2026-12-05, scope):** every fix is generic mechanism in gate-sdk, queue-kit, lifecycle-kit and installer; no knob is added (gate-sdk/SPEC.md §The provenance seam).
-
-  The lifecycle-kit gates read this header's iteration name and the stage cursor — the last stamp in `.workflow/WORKFLOW-STATE.txt` (lifecycle-kit/SPEC.md §The state machine); queue-kit formalizes the queue format itself and gates this file. One iteration per hardening or roadmap unit; [docs/kits.md](docs/kits.md) maps the kits.
+## Iteration: —
 
 ---
 
