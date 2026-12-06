@@ -13,18 +13,6 @@
 
 ## New Features
 
-### adopter-craft-rules
-
-[spec: doctrine-kit/SPEC-adopter-craft-rules.md]
-
-An adopter proposes three craft rules from its own delivery. (1) Rigor matches reversibility and reuse: a one-time change ships as one unit with the cheapest sound rollback, a backup taken first and rehearsed once on a copy, and a read of it blocks only on lost data or a failing rollback. It bounds rule 24's migration-on-a-copy clause rather than replacing it, and its Enforced-by is generic, a consumer-bound review-round cap or convention. (2) A direction closes what it contradicts: the unit landing a direction disposes of each open entry it contradicts, and a later stage revising a direction states the revision as one, never leaving it implicit in a plan's cut; the revision lists the code its superseded path produced, each item marked delete or keep with a reason, and is done only when the deletions land, since dead-code deletion fires on unreachable code alone and a still-wired duplicate survives it. (3) Done means an outcome check passed: an entry whose value is an outcome names its check when planned, from a set (an oracle reading the outcome, a measurement, a consult, operator acceptance), acceptance opt-in and never the default; an entry naming none closes as today. A move of existing code is checked as a move, by a survival measure of the source (verbatim copy, mechanical rename, adaptation at one seam, every hunk outside the seam justified), since an outcome oracle passes a rewrite. Re-verified 2026-12-06 by scope: rules 24, 34 and 37 carry none of them, rule 2 removes duplication but runs no deletion sweep at a revision, and lifecycle-kit/SPEC.md §The steering vocabulary lets a later stage revise a direction without saying how.
-
-**Deliverable:** feature: each rule authored with its Enforced-by, each cuttable alone; rule 3's mechanism half is [outcome-check-observation](#outcome-check-observation), so its Enforced-by names convention until that lands.
-
-**Decided (2026-12-06, spec, lead decision, not a ruling):** rule 2's revision is stated in the revising stage's hand-back and relayed to the direction's giver, inside doctrine-kit; the stricter form, returned before work proceeds, is filed as a costed Deferred gap against lifecycle-kit. Spec folded the ranking clause into rule 2, and on a further adopter ask the lead relayed, widened rule 2 to *A unit deletes what it leaves behind*: a unit deletes in its own change what it leaves unused, duplicated or superseded, the revised direction its instance.
-
-**Cost while deferred:** an adopter repeats the failure each rule names: review rounds multiplied on a one-time change, a backlog planned from entries a direction contradicted, an item done whose outcome no one checked. About a third of a build session with a spec stage, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close, from an adopter's proposals and their corrections; the deletion sweep and the survival measure folded in by scope the same day from two further adopter asks, with their ranking clause. Owner lookup: `reversibility`, `contradicts`, `outcome check` in this file and the disposed-findings record, the icebox's installer-uninstall entry only, distinct; owner doctrine-kit/DOCTRINE.md.
-
 ## Technical Debt
 
 ## Deferred
@@ -327,7 +315,7 @@ Operator direction, 2026-12-06: the problem-and-probe framing of `release-note-p
 
 [cost: event/low] [surface: queue-kit]
 
-The mechanism half of [adopter-craft-rules](#adopter-craft-rules)' outcome-check rule: the `observed-by` tag takes only a remote run as its observation (queue-kit/SPEC.md §The tag algebra), and `discharge:` belongs to a ruling, its `manual` operand prior art for the shape, tied to no queue entry's Done move.
+The mechanism half of `adopter-craft-rules`' outcome-check rule: the `observed-by` tag takes only a remote run as its observation (queue-kit/SPEC.md §The tag algebra), and `discharge:` belongs to a ruling, its `manual` operand prior art for the shape, tied to no queue entry's Done move.
 
 **Deliverable:** feature, design-pending: the observation predicate widened to a consumer-selected set of check kinds, operator acceptance opt-in per entry, with the Done move refused until the named check's result is recorded; or a refusal recorded in that section.
 
@@ -1112,4 +1100,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - queue-operand-history-reads
 - pattern-files-shell-split
 - release-note-problem-probe
+- adopter-craft-rules
 

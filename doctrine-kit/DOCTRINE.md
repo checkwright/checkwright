@@ -298,3 +298,27 @@ Where a rule below is *Enforced by* convention, no checkwright gate reads it yet
     *Enforced by:* convention. A note's grammar is its project's own, so no kit gate reads it. A project composing notes from a declared surface can hold the field where it already reads that surface's bullets.
 
     *Stages:* build, close
+
+43. **Rigor matches reversibility and reuse.** A change made once and never reused, such as a one-time repair of stored data, ships as one unit with the cheapest sound rollback: a backup taken first, and the change and its restore rehearsed once on a copy. A review of it blocks only on lost data or a rollback that fails, and records any other finding without holding the change. A change consumers receive, or one that runs again, keeps its full rigor. This bounds the rehearsal *Non-additive change ships its migration* asks to one run for a change made once, and never waives it. How many review rounds a one-time change takes is the adopter's calibration.
+
+    *Under agent work:* a reviewing agent brings the same rigor to every change it reads, so a change that runs once collects round after round of findings, each round costing more than the change's whole risk. The one risk that matters, lost data with no way back, is the one a backup and a single rehearsal retire.
+
+    *Enforced by:* convention, or a review-round cap the consumer binds. Whether a change is one-time is its author's claim, read at review.
+
+    *Stages:* spec, build
+
+44. **Done means its outcome check passed.** An entry whose value is an outcome rather than an artifact names, when it is planned, the check that will show the outcome: an oracle that reads it, a measurement, a consultation, or its owner's acceptance. Acceptance is opt-in per entry and never the default. The entry is done when that check passes, not when its work lands, and an entry naming no check closes as before. A move of existing code is checked as a move, by what of its source survives: copied verbatim, renamed mechanically, adapted at one seam, and every other changed hunk justified. An outcome check passes a rewrite as readily as a move. This is *Name the revert signal first*'s sibling for planned work: that rule names a process change's signal before it lands, and this one names an entry's check before its work starts.
+
+    *Under agent work:* an agent closes an entry when its work lands and its gates pass, and a green gate says the artifact is well formed, never that the outcome happened. An agent asked to move code rewrites it as readily as it copies it, and the behavior tests pass either way, so only a survival measure tells the two apart.
+
+    *Enforced by:* convention. No check yet refuses a close whose named check has no recorded result. One would read the entry's named check at planning and that check's recorded result at the close.
+
+    *Stages:* scope, build, close
+
+45. **A unit deletes what it leaves behind.** A unit deletes, in the change that lands it, what it leaves unused, duplicated or superseded, and no later cleanup step is assumed to catch it. A revised direction is the instance most often missed. The unit that lands a direction disposes of each open entry the direction contradicts, closing or rewriting it, so no later plan is built on it. A later stage that revises a direction states the revision as one in its hand-back, and the session relaying that hand-back carries it to whoever gave the direction. A revision is never left implicit in a plan's cut. It lists what the superseded path produced, each item marked delete or keep with a reason, and it is done when the deletions land. Removing what earlier work left behind ranks by what it removes, never as a feature that adds nothing. Whether a change reports its lines added beside its lines deleted, or a gate measures dead and duplicate code, is the adopter's calibration.
+
+    *Under agent work:* an agent stops once the new path works, and the old one still compiles and passes, so nothing it reads says it is dead. An agent plans from the entries it reads, and a contradicted entry reads as live work until something closes it. A revision folded silently into a plan's cut leaves the direction's giver believing the old path stands. And dead-code deletion finds only unreachable code, so a superseded path still wired beside its replacement survives every sweep, and only the list of what it produced finds it.
+
+    *Enforced by:* convention. *Enforcement-first* ranks removing a duplicate above gating it, and this rule makes a unit's own leavings its own to remove. What a change superseded, whether an entry contradicts a direction, and whether a revision reached its giver leave nothing a check reads.
+
+    *Stages:* scope, spec, build
