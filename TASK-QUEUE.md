@@ -13,6 +13,16 @@
 
 ## New Features
 
+### release-note-problem-probe
+
+[spec: installer/SPEC-release-note-problem-probe.md]
+
+Adopters triage each release per feature, and a note bullet gives them the change, its intent and a remedy or "Nothing to do", never the problem the change solves or a probe a consumer runs to tell whether it is affected, so the "affects us, unknown" class cannot be decided. installer/SPEC.md §The upgrade contract's roles name no such field and doctrine-kit/DOCTRINE.md has no rule for it. Re-verified 2026-12-06 by scope, reading that section's role table and the five bullets `.workflow/release-declarations.md` holds.
+
+**Deliverable:** feature: a problem-and-probe field in the declaration-bearing bullets' grammar, read by `check-tightened-gates-grammar` on the release declaration surface and the note under composition, published notes not retro-fitted; the craft rule *A release note names each change's problem and its probe*, landing with that reader; RELEASING.md's skeleton; the upgrade skill's triage step; `checkwright impact` reading no name from the field; and the surface's bullets backfilled, the v0.71.0 note composed from them. Spec settled both open questions: the field is required by this repo's own consumer-declared gate with no knob, and the release body record is unchanged.
+
+**Cost while deferred:** each note published without it leaves every adopter's triage re-deriving whether a change reaches it. About half a build session with a spec stage, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close, from an ask both adopters made. Owner lookup: `problem it solves`, `names the problem` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract.
+
 ## Technical Debt
 
 ### queue-operand-history-reads
@@ -316,16 +326,6 @@ Native reads of a required configured file that test `is_file()` and refuse at e
 **Deliverable:** the unsealed cases run unconditionally and every `None` prints a SKIP line.
 
 **Cost while deferred:** on a host whose temp setup fails those cases pass unrun; every host this repo's runs reach sets it up, inferred. A few edits. Filed 2026-12-05 by verdict-fidelity-pass' close from its second-vendor review; held out of the next scope's set on its sizing under the budget. Owner lookup: `Sealed`, `SKIP` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Output contract.
-
-### release-note-problem-probe
-
-[cost: event/low] [surface: installer]
-
-Adopters triage each release per feature, and a note bullet gives them the change, its intent and a remedy or "Nothing to do", never the problem the change solves or a probe a consumer runs to tell whether it is affected, so the "affects us, unknown" class cannot be decided. installer/SPEC.md §The upgrade contract's roles name no such field and doctrine-kit/DOCTRINE.md has no rule for it. Re-verified 2026-12-06 by scope, reading that section's role table and the five pending bullets of `.workflow/release-declarations.md`.
-
-**Deliverable:** feature, design-pending: a problem-and-probe field in the declaration-bearing bullets' grammar, read by `check-tightened-gates-grammar` on the release declaration surface and the note under composition, published notes not retro-fitted; the craft rule *A release note names each change's problem and its probe*, landing with that reader; RELEASING.md's skeleton; and the pending bullets backfilled before the v0.71.0 note is composed. Open for spec: required, or a consumer-selected setting (Policy-as-choice); and the release body record, whose schema 1 is frozen.
-
-**Cost while deferred:** each note published without it leaves every adopter's triage re-deriving whether a change reaches it. About half a build session with a spec stage, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close, from an ask both adopters made. Owner lookup: `problem it solves`, `names the problem` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract.
 
 ### docs-problem-examples
 
