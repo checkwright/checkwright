@@ -25,14 +25,6 @@
 
 ## Technical Debt
 
-### problem-probe-field-fidelity
-
-Three places where the shipped problem-and-probe field is held more loosely than installer/SPEC.md §The upgrade contract states it. First, lifecycle-kit/templates/upgrade.md step 2 runs each bullet's probe after phase A has replaced kits, retired shell config and regenerated artifacts, but the SPEC defines the probe as run in the consumer's tree before upgrading. Second, `check-tightened-gates-grammar`'s field predicate finds the labels anywhere in the bullet, so a field inside the lead token passes. It also takes a probe command with nothing after it, and skips the whole of a section whose first content line is `None.`, since the declaration reader's none test reads only that line; its fixtures carry none of the three negatives. Third, RELEASING.md's compose step says each field carries over and that the transcription is held by a gate, but `check-release-declaration-parity` compares lead tokens only, so a note swapping a declared probe for another well-formed one passes.
-
-**Deliverable:** debt, converging on the SPEC's field as stated: upgrade.md reads the target note and runs its probes before phase A; the predicate holds the field after the lead token, a probe command's meaning and the mixed `None.` section, each with a negative fixture; the parity gate compares the fields RELEASING.md says carry over, the SPEC's parity sentence widened in the same commit. Re-verified 2026-12-06 at scope against `carries_field`, `section_is_none` and upgrade.md's steps 1 and 2.
-
-**Cost while deferred:** a probe can answer unaffected after phase A erased its evidence, and a malformed or swapped field ships green. About half a spec-and-build pass, inferred. Filed 2026-12-06 by problem-probe-pass' close, merging three bullets from its second-vendor review, the `None.` skip confirmed by reading the reader. Owner lookup: `carries_field`, `section_is_none`, `phase A` with `probe` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract.
-
 ### pattern-required-errexit
 
 gate-sdk/SPEC.md's pattern-path split says its third case runs `gate_msg_pattern_files`' required-path classification under `bash -e` as well. But the unit test in native/src/knobs/gate_sdk.rs runs every required-path case under `bash -c`, and its errexit loop pins the required path to a readable file, varying only the local path. The SPEC's errexit claim for required paths is therefore unexercised.
@@ -1186,4 +1178,6 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so an unreadable knob file exits 3 and a malformed finder knob exits 2 as gate-sdk/SPEC.md §Output contract rules; dormant because no reader in or out of the tree is known to branch 2 against 3, and it returns on one that does.
 
 ## Done
+
+- problem-probe-field-fidelity
 
