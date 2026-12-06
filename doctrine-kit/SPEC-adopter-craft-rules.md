@@ -50,7 +50,7 @@ Each rule appends at the craft section's end, numbered on from the last rule the
 >
 >     *Stages:* scope, spec, build
 
-The revision is stated and relayed, not returned to the direction's giver before work proceeds on it. The stricter form, which narrows what a later stage may revise on its own, is filed as a costed Deferred entry against the steering vocabulary's owner.
+The revision is stated and relayed, not returned to the direction's giver before work proceeds on it. The stricter form, which narrows what a later stage may revise on its own, is filed to the gap inbox against the steering vocabulary's owner, for that owner's own unit.
 
 ## Producers and consumers
 
@@ -66,7 +66,7 @@ Roster probe: `git grep -n 'first adopter\.\*\*' -- doctrine-kit docs/doctrine-k
 
 - `doctrine-kit/DOCTRINE.md`, the craft section (deltas 1, 2, 3).
 - `docs/doctrine-kit/DOCTRINE.md`, the generated mirror (deltas 1, 2, 3).
-- `.workflow/release-declarations.md`: a *Behavior changes* bullet led by `--emit stage-rules` naming each landed rule's new pointer, with its problem-and-probe field (deltas 1, 2, 3). Where the release-note unit's own `--emit stage-rules` bullet already sits on the surface, this unit extends that bullet rather than adding a second.
+- `.workflow/release-declarations.md`: a *Behavior changes* bullet led by `--emit stage-rules` naming each landed rule's new pointer, with its problem-and-probe field (deltas 1, 2, 3). Where the release-note unit's own `--emit stage-rules` bullet already sits on the surface, this unit extends that bullet rather than adding a second and writes no second field. Where it does not, this unit's bullet carries the field and the release-note unit extends it.
 
 ## Retired spellings
 

@@ -100,6 +100,8 @@ A bullet another unit of this iteration appends or rewrites (`queue-operand-hist
 - **This unit lands first.** The reader reds the bullet until its own landing session writes the field.
 - **The other unit lands first.** This delta writes the field on that bullet too, in the same form.
 
+The `--emit stage-rules` bullet is one bullet across this unit and `adopter-craft-rules`. Whichever lands second extends the bullet already on the surface with its rule pointers and adds no second one, and the field is written once, by the first.
+
 ## Producers and consumers
 
 - **The field.** Producers: the session landing a kit-shipped change, on the surface, and the composing session, on the note. Consumers:
@@ -109,7 +111,7 @@ A bullet another unit of this iteration appends or rewrites (`queue-operand-hist
   - The upgrading consumer, by delta 6's step and by reading the note.
   - `check-release-declaration-parity`, `check-release-change-declared`, `check-release-bump`, `--emit release-body` and the table's count cell read lead tokens and bullet counts only, and the field changes neither. Probe: `grep -rln section_bullets native/src`.
 - **The rule.** Producer: doctrine-kit/DOCTRINE.md. Consumers: `--emit stage-rules` through its trailer, in build and close; `check-doctrine-registration`'s assertion D; the docs mirror.
-- **Point 5.** Delta 3 narrows `impact`'s name corpus and the table's arrow corpus. Neither reader reds: a bullet reaching nothing prints nothing, a `no` cell is no finding, and the narrowing drops only text inside the field, which no published note carries. Delta 2 grows the grammar reader's red set by the field, and every member of the live surface is named in delta 7.
+- **Point 5.** Delta 3 narrows `impact`'s name corpus and the table's arrow corpus. Neither reader reds: a bullet reaching nothing prints nothing, a `no` cell is no finding, and the narrowing drops the field and the remedy after it from both readers' corpus, text no published note carries in that position. Delta 2 grows the grammar reader's red set by the field, and every member of the live surface is named in delta 7.
 
 ## Existing sections updated
 
@@ -121,8 +123,8 @@ Roster probe: `git grep -n 'lead-token pins bind\|It also holds the release decl
 - `doctrine-kit/DOCTRINE.md`'s craft section and its docs mirror (delta 4).
 - `RELEASING.md`, the skeleton (delta 5).
 - `lifecycle-kit/templates/upgrade.md`, step 2 (delta 6).
-- `.workflow/release-declarations.md`: the five bullets (delta 7). It also gains three *Behavior changes* bullets, each with its field: one led by `checkwright impact` (delta 3), one by `--emit stage-rules` naming the new pointer (delta 4), and one by the upgrade template (delta 6).
-- `.workflow/surface-ceiling.txt`, re-stamped for the growth the surface ratchet reports (deltas 1, 2, 3).
+- `.workflow/release-declarations.md`: the five bullets (delta 7). It also gains three *Behavior changes* bullets, each with its field: one led by `checkwright impact` (delta 3), one by `--emit stage-rules` naming each landed rule's pointer, this unit's and `adopter-craft-rules`' (delta 4), and one by the upgrade template (delta 6).
+- `.workflow/surface-ceiling.txt`, re-stamped for the growth the surface ratchet reports in `installer/SPEC.md` and `lifecycle-kit/templates/upgrade.md` (deltas 1, 2, 3, 6).
 
 ## Retired spellings
 
