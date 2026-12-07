@@ -59,10 +59,11 @@ A fourth case names a surface behind an unsearchable directory (skipped as root)
 
 ### (3) The release declarations carry both {mechanical}
 
-**Not yet applied.** `.workflow/release-declarations.md` gains three bullets, each carrying its Problem and Probe fields:
+**Not yet applied.** `.workflow/release-declarations.md` gains four bullets, each carrying its Problem and Probe fields:
 
 - Under New and tightened gates, `` `check-surface-ratchet` `` — tightened: a configured surface naming no file now refuses at exit 2. An unresolved knob now exits 2, not 3. Problem: a missing surface was skipped, so the ratchet governed nothing and passed. Probe: `bash gate-sdk/bin/run-gates.sh --emit knob-values CONTEXT_KIT_SURFACES | cut -f3 | while read -r f; do [ -f "$f" ] || echo "$f"; done`. A printed path names no file, so set the knob to the surface you mean, or create the file.
 - Under Behavior changes, **`--emit always-loaded`** — the meter, its `--ceiling` writer and its `--update-baseline` writer refuse a configured surface naming no file at exit 2, and write nothing. Problem and Probe as the gate's bullet.
+- Under Behavior changes, **an absent default always-loaded surface** — an adopter that never set `CONTEXT_KIT_SURFACES` and keeps no `CLAUDE.md` now meets exit 2 from `check-surface-ratchet` and from every `--emit always-loaded` mode, where both passed. Problem: the default named no file, so the meter measured an empty set and the ratchet passed governing nothing. Probe: `bash gate-sdk/bin/run-gates.sh --emit knob-values CONTEXT_KIT_SURFACES | cut -f3 | grep -qx CLAUDE.md && { [ -f CLAUDE.md ] || echo CLAUDE.md; }`. A printed `CLAUDE.md` is the default naming no file, so create it or set the knob to the agent file you keep.
 - Under Behavior changes, **an indexed or keyed knob exported in the environment** — refused at exit 2 at the owning kit's first resolution, naming the knob file and its local overlay. Problem: the reader dropped it unread, so a value the invoker set never applied. Probe: `bash gate-sdk/bin/run-gates.sh --emit knob-roster | awk -F'\t' '$2!="scalar"{print $1}' | sort -u | while read -r n; do printenv "$n" >/dev/null && echo "$n"; done`. A printed name is a knob your environment exports. Move it into the knob file or its overlay.
 
 ## Producers and consumers
