@@ -1245,6 +1245,27 @@ pub fn pgrep_self_match(ctx: &Ctx) -> Decided {
     Ok(None)
 }
 
+// spec: guard-kit/SPEC.md §The rule roster — rule `watch_interval`'s interval option.
+fn carries_interval(args: &[&str]) -> bool {
+    let opts = args.iter().position(|a| *a == "--").map_or(args, |end| &args[..end]);
+    opts.iter().enumerate().any(|(i, a)| match *a {
+        "-i" | "--interval" => i + 1 < opts.len(),
+        a => (a.starts_with("-i") && !a.starts_with("--")) || a.starts_with("--interval="),
+    })
+}
+
+pub fn watch_interval(ctx: &Ctx) -> Decided {
+    for ws in command_read(ctx, ctx.cmd())? {
+        let Some((head, args)) = ws.split_first() else { continue };
+        let args: Vec<&str> = args.iter().map(|w| w.value.as_str()).collect();
+        if !names_command(head, "gh") || args.get(..2) != Some(&["run", "watch"][..]) || carries_interval(&args[2..]) {
+            continue;
+        }
+        return Ok(Some(Verdict::Advise("this 'gh run watch' carries no --interval, so it polls on gh's 3-second default tick, several REST reads per tick against the hourly limit every session on the account shares. Re-issue it as 'gh run watch <run> --interval <seconds>', one watch per run and never one per job; the interval is rule bounded_wait's calibration (guard-kit/SPEC.md §The rule roster).".to_string())));
+    }
+    Ok(None)
+}
+
 pub fn bare_sleep(ctx: &Ctx) -> Decided {
     if has_expansion(ctx.raw(ctx.cmd())?) {
         return Ok(None);
@@ -1386,6 +1407,23 @@ mod tests {
         assert_eq!(code_of("ruby", "--disable-gems -e X"), Some(vec!["X".into()]));
         assert_eq!(code_of("ruby", "-h"), None);
         assert_eq!(code_of("python", "-I -c X"), Some(vec!["X".into()]));
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — rule `watch_interval`'s interval option, up to a `--`
+    #[test]
+    fn an_interval_option_is_read_in_each_spelling_before_the_end_of_options() {
+        for (args, want) in [
+            (&["123", "--interval", "30"][..], true),
+            (&["--interval=30", "123"][..], true),
+            (&["-i", "30", "123"][..], true),
+            (&["-i30", "123"][..], true),
+            (&["123", "--exit-status"][..], false),
+            (&["123", "-i"][..], false),
+            (&["123", "--", "-i30"][..], false),
+            (&["--interval-x", "123"][..], false),
+        ] {
+            assert_eq!(carries_interval(args), want, "{args:?}");
+        }
     }
 
     // spec: guard-kit/SPEC.md §The rule roster — a spelling is a call form at a word start, never a substring

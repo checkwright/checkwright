@@ -595,6 +595,21 @@ block	git 'stash' <<'EOF'@NL@x@NL@EOF
 fallthrough	cp a b
 fallthrough	install -m 755 a absent
 
+# rule `watch_interval` — a `gh run watch` carrying no interval option is advised; an interval in
+#           any spelling, another subcommand and a `gh` behind another command word pass
+advise	gh run watch 123
+advise	gh run watch 123 --exit-status
+fallthrough	gh run watch 123 --interval 30
+fallthrough	gh run watch 123 --interval=30
+fallthrough	gh run watch -i 30 123
+fallthrough	gh run watch -i30 123
+fallthrough	gh run view 123
+fallthrough	echo gh run watch
+# the sandbox allowlists `gh run watch *`, so the recorded launch of the bare form is one rule
+# `bounded_wait`'s arm (B) would grant; placed before the band, the rule advises it
+advise	gh run watch 123 > .tmp/w.log 2>&1 & echo "pid=$! run=w" > .tmp/w.run; wait; rm -f .tmp/w.run
+allow	gh run watch 123 --interval 30 > .tmp/w.log 2>&1 & echo "pid=$! run=w" > .tmp/w.run; wait; rm -f .tmp/w.run
+
 # rule `truncate_scratch` — `: > file` truncation auto-allowed iff every target is gitignored
 allow	: > scratch.txt
 fallthrough	: > tracked.txt

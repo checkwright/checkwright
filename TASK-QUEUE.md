@@ -34,16 +34,6 @@
 
 **Cost while deferred:** a caller restarted mid-turn re-runs a turn whose verdict it lost. About a fifth of a build session with a spec stage, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close, from an adopter ask marked not blocking. Owner lookup: `verdict line`, `result.line` in this file and the disposed-findings record, one 2026-10-04 record on a FAILED open's patch, distinct; owner delegation-kit/SPEC.md §The foreign-vendor run.
 
-### watch-interval-guard-rule
-
-[spec: SPEC-watch-interval.md]
-
-guard-kit/SPEC.md §The rule roster spells `gh run watch` with an explicit `--interval`, one watch per run, and no guard rule holds it: `native/src/guard/` names neither `run watch` nor `interval`. A session reaching for the bare form spends the 3-second default tick against the shared hourly REST limit unseen.
-
-**Deliverable:** a generic advise rule on a `gh run watch` carrying no `--interval`, steering to the explicit form, with its cases in `guard-kit/guard-tests/`. It moves that command's class from allow to advise.
-
-**Cost while deferred:** the rule rests on prose a session may not have loaded. About a fifth of a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close from its build's inbox bullet; not fixed at the drain, since a close never lands a verdict-moving guard change. Owner lookup: `run watch`, `--interval` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
-
 ### refresh-under-foreign-chain
 
 [spec: SPEC-refresh-held-key.md]
@@ -1151,4 +1141,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - leftover-file-gate
 - shell-views-emit
 - guard-inline-eval-exec
+- watch-interval-guard-rule
 

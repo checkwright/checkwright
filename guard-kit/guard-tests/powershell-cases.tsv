@@ -129,6 +129,7 @@ fallthrough	sleep 5
 fallthrough	bash -c 'ls'
 fallthrough	$x = 1; git status
 fallthrough	python3 -c 'exec(open("x.py").read())'
+fallthrough	gh run watch 123
 
 # rule `untrusted_bundle_read` — a reader cmdlet or alias, the call and dot-source operators and a pipe
 # binding; a handler cmdlet passes, matched without regard to case
