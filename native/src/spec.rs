@@ -2777,4 +2777,77 @@ mod tests {
         assert_eq!(leading_backticked("- `` — an empty span names nothing."), None);
         assert_eq!(leading_backticked("not a bullet at all"), None);
     }
+
+    struct LookupDir(PathBuf);
+
+    impl LookupDir {
+        fn new(case: &str) -> LookupDir {
+            let d = std::env::temp_dir().join(format!("cw-lookup-{}-{}", std::process::id(), case));
+            let _ = std::fs::remove_dir_all(&d);
+            std::fs::create_dir_all(&d).expect("scratch must be creatable");
+            LookupDir(d)
+        }
+        // spec: delegation-kit/SPEC.md §The turn-end liveness hook — a stub is written by a child
+        // process, so no sibling test's fork inherits a write descriptor and meets `ETXTBSY`
+        fn stub(&self, name: &str, unix: &str, windows: &str) -> String {
+            let (file, text) = if cfg!(unix) {
+                (name.to_string(), format!("#!/usr/bin/env bash\n{}\n", unix))
+            } else {
+                (format!("{}.cmd", name), format!("@echo off\r\n{}\r\n", windows))
+            };
+            let p = self.0.join(file).display().to_string();
+            let writer = crate::proc::run(
+                &crate::programs::BASH,
+                &["-c", "printf '%s' \"$1\" > \"$2\" && chmod +x \"$2\"", "stub", &text, &p],
+            )
+            .expect("the stub writer must spawn");
+            if let Some(report) = writer.failure_report() {
+                panic!("the stub writer failed for {}: {}", p, report);
+            }
+            p
+        }
+        fn resolver(&self, stub: String, secs: u64) -> TaskResolver {
+            let argv = vec![stub, "--state".to_string()];
+            TaskResolver { source: TaskSource::Command { argv, secs, root: self.0.clone() } }
+        }
+    }
+
+    impl Drop for LookupDir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    // spec: canon-kit/SPEC.md §The shared spec adapters — the lookup spawn on each host: a batch-file
+    // wrapper on Windows, whose answer ends in a carriage return, receives the slug last, unaltered
+    #[test]
+    fn a_lookup_answering_in_crlf_reads_live_and_receives_the_slug_last() {
+        let d = LookupDir::new("crlf");
+        let stub = d.stub("lookup", "printf '%s\\n' \"$@\" > args\nprintf 'live once\\r\\n'", "(echo %*)>args\r\necho live once");
+        let got = d.resolver(stub, 30).resolve("some-task-7").map_err(|f| f.message);
+        assert_eq!(got, Ok(Task::Live(Some(TaskClass::Once))));
+        let args = std::fs::read_to_string(d.0.join("args")).expect("the stub recorded its arguments");
+        assert_eq!(args.split_whitespace().collect::<Vec<_>>(), ["--state", "some-task-7"], "argv as received: {:?}", args);
+    }
+
+    // spec: canon-kit/SPEC.md §The shared spec adapters — a lookup past its bound is the outlived
+    // fault and is killed with its tree: a writer its child started never writes, while the same
+    // writer under a bound it fits inside does
+    #[test]
+    fn a_lookup_past_its_bound_is_the_outlived_fault_and_its_child_dies_with_it() {
+        let d = LookupDir::new("bound");
+        let writer = |marker: &str| {
+            let unix = format!("(sleep 2; echo late > {}) &\nwait", marker);
+            let windows = format!("start \"\" /b cmd /c \"ping -n 3 127.0.0.1 >nul & echo late>{}\"\r\nping -n 4 127.0.0.1 >nul", marker);
+            d.stub(&format!("{}-stub", marker), &unix, &windows)
+        };
+        let fits = d.resolver(writer("fits"), 60).resolve("fits-task").expect_err("a stub printing no answer resolved");
+        assert!(matches!(fits.kind, crate::exit::Kind::Input), "{}", fits.message);
+        assert!(d.0.join("fits").exists(), "the control writer never wrote, so the kill case proves nothing");
+        let f = d.resolver(writer("killed"), 1).resolve("killed-task").expect_err("the bound did not expire");
+        assert!(matches!(f.kind, crate::exit::Kind::Tool), "{}", f.message);
+        assert!(f.message.contains("outlived its 1-second bound (CANON_KIT_TASK_LOOKUP_TIMEOUT)"), "{}", f.message);
+        std::thread::sleep(std::time::Duration::from_secs(3));
+        assert!(!d.0.join("killed").exists(), "the lookup's child outlived the bound and wrote");
+    }
 }

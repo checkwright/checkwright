@@ -18,14 +18,6 @@
 
 ## Technical Debt
 
-### windows-lookup-spawn-coverage
-
-No Windows CI leg runs a fixture suite, so the task resolver's lookup command (canon-kit/SPEC.md §The shared spec adapters) is exercised on Windows only by the cross-compile and the crate's unit tests, and `native/src/spec.rs` holds no Rust test of the spawn. Its Windows claims, a batch-file wrapper receiving no interpreted character, a carriage return read as whitespace and the tree kill at the bound, run on no Windows host. The same holds for any case that lives only in a fixture or a `gate-tests/` script.
-
-**Deliverable:** a Rust test of the spawn in `native/src/spec.rs`'s test module, which the x64 Windows crate leg runs, with no CI shape change. It builds a `TaskResolver` over a stub written the way `stub` in `native/src/hook/stop_liveness.rs` writes one, a `.cmd` on Windows and a shebang script on unix. It holds three claims: a CRLF answer reads as `live`; the wrapper receives the slug as its last argument unaltered; and a stub sleeping past a 1-second bound returns the outlived fault, its own child killed with it. The fixture route was weighed and refused: `check-todo-task-liveness.test.sh` drives its lookup through `bash lookup.sh`, so running it on that leg exercises no batch file without a new `.cmd` case and a new leg step.
-
-**Cost while deferred:** a Windows adopter setting the lookup command meets any spawn defect first, at exit 3 on every precommit. About a fifth of a build session, inferred: one test in an existing module with a precedent stub writer, and no production change expected. Filed 2026-12-06 by field-fidelity-pass' close, from its validate's finding relayed by the lead. Owner lookup: `Windows` with `fixture`, `spawn`, `lookup` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The shared spec adapters, the leg gate-sdk/SPEC.md §check-crate-arms.
-
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -1178,4 +1170,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - help-hook-install-listing
 - ci-watch-poll-interval
 - declaration-field-residue
+- windows-lookup-spawn-coverage
 
