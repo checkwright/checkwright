@@ -74,6 +74,36 @@ guard-kit/SPEC.md §The rule roster spells `gh run watch` with an explicit `--in
 
 **Cost while deferred:** an adopter running its own hook manager meets a stale hook after each upgrade, its verdicts the previous build's. About a third of a build session with a spec stage, inferred. Filed 2026-12-07 by leftover-sweep-pass' close from the lead's inbox bullet, an adopter's report; not fixed at the drain, being new adopter-facing behaviour with a design choice. Owner lookup: `--refresh`, `hooksPath` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §install-hooks.
 
+### outcome-check-observation
+
+[spec: SPEC-outcome-check.md]
+
+The mechanism half of doctrine-kit/DOCTRINE.md's *Done means its outcome check passed*: the `observed-by` tag takes only a remote run as its observation (queue-kit/SPEC.md §The tag algebra), and `discharge:` belongs to a ruling, its `manual` operand prior art for the shape, tied to no queue entry's Done move.
+
+**Deliverable:** feature, design-pending: the observation predicate widened to a consumer-selected set of check kinds, operator acceptance opt-in per entry, with the Done move refused until the named check's result is recorded; or a refusal recorded in that section.
+
+**Cost while deferred:** the rule is held by convention alone. About half a build session with a spec stage, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close, from an adopter's candidate; held out of the next scope's set on the budget. Owner lookup: `observed-by`, `acceptance` in this file and the disposed-findings record, none; owner queue-kit/SPEC.md §The tag algebra.
+
+### scaffold-diff-arm
+
+[spec: SPEC-scaffold-marker.md]
+
+The same adopter ask's third piece: a diff on an item the task resolver's lookup command classes `once` (canon-kit/SPEC.md §The shared spec adapters) that adds source or tests carrying no `TODO(task: <item>)` marker reds, so scaffolding for a one-time act cannot land unmarked. It would enforce doctrine-kit/DOCTRINE.md's *A unit deletes what it leaves behind*.
+
+**Deliverable:** amendment, design-pending: the arm, its range read and how a diff names its item, reading the class word the resolver now answers.
+
+**Cost while deferred:** scaffolding added with no marker escapes the liveness check and is caught by review alone. About a spec-and-build pass, inferred, design-bearing. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask that ranked it behind the resolver, which has landed. Owner lookup: `scaffold`, `once` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-todo-task-liveness.
+
+### decision-id-act-gate
+
+[spec: SPEC-decision-guard.md]
+
+An adopter offers a generic gate refusing an act on a declared subject (an edit or write tool call, or a shell redirect onto a declared path; optionally a push or publish) unless it names an approved decision id, found through a consumer lookup command of `CANON_KIT_TASK_LOOKUP_CMD`'s shape. It ships its own instance at the point of use. Not taken: commit-message directions, advisory only, and settings files, which the harness owns.
+
+**Deliverable:** amendment, design-pending: the rule in guard-kit's framework (guard-kit/SPEC.md §The guard framework), its subject declaration and lookup, or a refusal recorded.
+
+**Cost while deferred:** none for this repo; the offering adopter keeps its own instance and marked it not urgent, while a second adopter ranks it first among its asks. About a spec-and-build pass, inferred. Filed 2026-12-06 by the lead after field-fidelity-pass' close, from an adopter offer; disposed at this scope. Owner lookup: `decision id` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The guard framework.
+
 ## Technical Debt
 
 ### supersession-absolute-record
@@ -395,16 +425,6 @@ Operator direction, 2026-12-06: the problem-and-probe framing release notes carr
 
 **Cost while deferred:** an evaluator reads what each kit does, never which of its own problems it answers. About a build session, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close. Owner lookup: `problem example` in this file and the disposed-findings record, none; owner docs/site-architecture.md.
 
-### outcome-check-observation
-
-[cost: event/low] [surface: queue-kit]
-
-The mechanism half of doctrine-kit/DOCTRINE.md's *Done means its outcome check passed*: the `observed-by` tag takes only a remote run as its observation (queue-kit/SPEC.md §The tag algebra), and `discharge:` belongs to a ruling, its `manual` operand prior art for the shape, tied to no queue entry's Done move.
-
-**Deliverable:** feature, design-pending: the observation predicate widened to a consumer-selected set of check kinds, operator acceptance opt-in per entry, with the Done move refused until the named check's result is recorded; or a refusal recorded in that section.
-
-**Cost while deferred:** the rule is held by convention alone. About half a build session with a spec stage, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close, from an adopter's candidate; held out of the next scope's set on the budget. Owner lookup: `observed-by`, `acceptance` in this file and the disposed-findings record, none; owner queue-kit/SPEC.md §The tag algebra.
-
 ### catalog-refresh-arm
 
 [cost: event/low] [surface: companion]
@@ -435,16 +455,6 @@ doctrine-kit/DOCTRINE.md's *Rigor matches reversibility and reuse* lets a review
 
 **Cost while deferred:** an adopter applying the rule as written may ship an access repair over an unheld finding. A doctrine edit, inferred. Filed 2026-12-06 by problem-probe-pass' close from its second-vendor review, a policy reading. Owner lookup: `access-control`, `principal` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
 
-### scaffold-diff-arm
-
-[cost: event/low] [surface: canon-kit]
-
-The same adopter ask's third piece: a diff on an item the task resolver's lookup command classes `once` (canon-kit/SPEC.md §The shared spec adapters) that adds source or tests carrying no `TODO(task: <item>)` marker reds, so scaffolding for a one-time act cannot land unmarked. It would enforce doctrine-kit/DOCTRINE.md's *A unit deletes what it leaves behind*.
-
-**Deliverable:** amendment, design-pending: the arm, its range read and how a diff names its item, reading the class word the resolver now answers.
-
-**Cost while deferred:** scaffolding added with no marker escapes the liveness check and is caught by review alone. About a spec-and-build pass, inferred, design-bearing. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask that ranked it behind the resolver, which has landed. Owner lookup: `scaffold`, `once` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-todo-task-liveness.
-
 ### shell-views-emit
 
 [cost: event/low] [surface: guard-kit]
@@ -454,18 +464,6 @@ A consumer rule (guard-kit/SPEC.md §Consumer rules) receives the harness's raw 
 **Deliverable:** amendment, design-pending: a views payload for consumer rules or a `--emit shell-views` arm printing segments and statements as JSON, keeping the no-toolchain constraint (gate-sdk/SPEC.md §The adopter constraints); a library target serves Rust consumers only.
 
 **Cost while deferred:** an adopter's reader copy drifts from the guard's at each reader change. About half a spec-and-build pass, inferred. Filed 2026-12-06 by the lead after field-fidelity-pass' close, from an adopter ask with a data-free repro; disposed at this scope. Owner lookup: `views` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Consumer rules.
-
-### decision-id-act-gate
-
-[cost: event/low] [surface: guard-kit]
-
-An adopter offers a generic gate refusing an act on a declared subject (an edit or write tool call, or a shell redirect onto a declared path; optionally a push or publish) unless it names an approved decision id, found through a consumer lookup command of `CANON_KIT_TASK_LOOKUP_CMD`'s shape. It ships its own instance at the point of use. Not taken: commit-message directions, advisory only, and settings files, which the harness owns.
-
-**Deliverable:** amendment, design-pending: the rule in guard-kit's framework (guard-kit/SPEC.md §The guard framework), its subject declaration and lookup, or a refusal recorded.
-
-**Cost while deferred:** none for this repo; the offering adopter keeps its own instance and marked it not urgent, while a second adopter names it its top pending ask. About a spec-and-build pass, inferred. Filed 2026-12-06 by the lead after field-fidelity-pass' close, from an adopter offer; disposed at this scope. Owner lookup: `decision id` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The guard framework.
-
-**Next set (2026-12-07, scope, lead decision):** cut from this set, which is sized to its theme and the runner pair; it is first-tier for the next set as the second adopter's top ask.
 
 ### heredoc-sh-escape-check
 
