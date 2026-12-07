@@ -18,7 +18,7 @@
 2414cp .claude/commands/validate.md
 13166cp CLAUDE.md
 309791cp canon-kit/SPEC.md
-5785cp canon-kit/templates/amendment.md
+5741cp canon-kit/templates/amendment.md
 29408cp companion/SPEC.md
 120756cp context-kit/SPEC.md
 2351cp context-kit/templates/close-brevity.md
@@ -134,6 +134,7 @@
 10431cp docs/posts/2026-12-05-checkwright-v0-70-0.md
 9626cp docs/posts/2026-12-06-checkwright-v0-71-0.md
 5768cp docs/posts/2026-12-06-checkwright-v0-72-0.md
+11607cp docs/posts/2026-12-07-checkwright-v0-73-0.md
 7064cp docs/projection-fan-outs.md
 1460cp docs/queue-kit/index.md
 8755cp docs/requirements.md
@@ -155,7 +156,7 @@
 388828cp guard-kit/SPEC.md
 4439cp guard-kit/templates/close-triage.md
 412787cp installer/SPEC.md
-453735cp lifecycle-kit/SPEC.md
+453717cp lifecycle-kit/SPEC.md
 1417cp lifecycle-kit/templates/audit/refactor-opportunity.md
 1623cp lifecycle-kit/templates/audit/superseded-path.md
 8155cp lifecycle-kit/templates/consult.md

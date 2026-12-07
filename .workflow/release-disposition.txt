@@ -1,3 +1,4 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
+leftover-sweep-pass release v0.73.0 — lead decision: the three musts declared-supersession-gate, cleanup-audit-classes and silent-config-drop land, with the adopter asks runner-wall-clock-cap and run-annotation-reader, all reaching adopters; the note derives a minor over v0.72.0
