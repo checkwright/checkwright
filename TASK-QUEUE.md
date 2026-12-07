@@ -1,12 +1,44 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: leftover-sweep-pass
+
+  **Set record**
+
+  **The unit set (2026-12-07, scope, lead decision, not a ruling):** leftover cleanup and refactoring exposed to adopters, on the operator direction, 2026-12-07, in two layers, a declared-supersession gate and opt-in audit classes, with ready adopter asks filling the rest. Must land: `declared-supersession-gate`, `cleanup-audit-classes` and `silent-config-drop`, amendments spec authors and promotes. Should land: `runner-wall-clock-cap` and `run-annotation-reader`, amendments spec authors and promotes, then the debt `help-hook-install-listing`, `ci-watch-poll-interval` and `declaration-field-residue`. Cut to Deferred: `decision-id-act-gate`, first-tier next, `scaffold-diff-arm`, `shell-views-emit`, `windows-lookup-spawn-coverage` and `direction-revision-return`. Cut rule, if spec or build runs long: the debt goes first, in reverse order, then the runner pair; the three musts are never cut. Amendments in several components walk align and the audit stage. Composition: bundled, drain 8 against inflow 5.2. Supersession: none mooted, `scaffold-diff-arm` independent of the supersession gate. Push need: 2 against 2, the closing push and `run-annotation-reader`'s live read.
+
+  **Release (2026-12-07, scope, lead decision):** close cuts v0.73.0 when the three musts land; a must that misses moves the cut to the next close. The `silent-config-drop` refusal of an exported indexed knob ships declared as tightened behaviour.
+
+  **The seam (2026-12-07, scope):** the declaration, the gate, the audit-class templates and the filing and probe command slots are generic mechanism; a consumer's subject kinds, its probe and filing commands, and its severity floor are consumer config under Policy-as-choice. Unused-code detection stays each toolchain's, run as a consumer gate (gate-sdk/SPEC.md §The provenance seam).
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### help-hook-install-listing
+
+The binary's `--help` leaves git-hook placement undiscoverable. Its verb block lists the adopter verbs, and its synopsis shows `--install <op>`, whose ops place an artifact or a queue source. `--install-hooks` appears only in the derived `arms:` line, one name among about a hundred and fifty on a single line. An adopter read the 0.72.0 usage and concluded that the binary has no hook install, though the arm has shipped since v0.26.0.
+
+**Deliverable:** the usage text surfaces hook placement where an adopter reads, in the verb block or the synopsis, derived from the arm table rather than hand-listed, with a usage test that holds it.
+
+**Cost while deferred:** an adopter misses the hook install and hand-wires hooks, or runs none. About a quarter of a build session, inferred. Filed 2026-12-07 by scope from an adopter report the lead relayed, probed against this tree's binary: the arm is listed but buried, not absent. Owner lookup: `--install-hooks`, `usage` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §install-hooks.
+
+### ci-watch-poll-interval
+
+`gh run watch` polls every 3s by default with several calls a tick, so a few concurrent watches over a release approach the hourly REST limit an account's sessions share. guard-kit/SPEC.md names it the sanctioned blocking primitive, and RELEASING.md and the close binding prescribe watching every run, with no rate.
+
+**Deliverable:** the sanctioned primitive spelled with `--interval 60`, or a poll ceiling per run stated at its owner, one watch per run and never one per job, and the binding and RELEASING.md following it.
+
+**Cost while deferred:** every watched push spends the shared quota at the default rate; an adopter's sessions exhausted it twice. About a tenth of a build session, inferred. Filed 2026-12-07 by the lead after field-fidelity-pass' close, from an adopter report of exhaustion this repo did not cause; disposed at this scope. Owner lookup: `poll`, `--interval` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md.
+
+### declaration-field-residue
+
+Two readings of a release declaration's problem-and-probe field. `check-release-declaration-parity` compares one field per lead token: `fields()` in `native/src/gates/release_declaration_parity.rs` keeps the first bullet's (`or_insert_with`), so a second bullet sharing a token can swap its probe and pass, and installer/SPEC.md §The upgrade contract states no token uniqueness. And the field reader's meaning test (`meant` in `native/src/declaration.rs`) passes any alphanumeric text after the probe, a remedy included, an honest limit neither gate-sdk/SPEC.md's field reader nor installer/SPEC.md states.
+
+**Deliverable:** the grammar refusing a repeated lead token in a section, or parity comparing every bullet's field; and the meaning test's honest limit stated at its owner.
+
+**Cost while deferred:** a note can swap one probe for another past parity, and a remedy passes as meaning. About a quarter of a build session, inferred. Filed 2026-12-06 by field-fidelity-pass' close second-vendor review, two inbox bullets each re-read at the cited line; disposed at this scope. Owner lookup: `lead token`, `meaning test` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract.
 
 ## Deferred
 
@@ -408,6 +440,8 @@ No kit reads the check-run annotations of a watched CI run, so a runner-image or
 
 **Next set (2026-12-06, field-fidelity-pass' scope, lead decision):** first-tier by its class, cut here because joining walks the audit stage; it leads the next set beside [runner-wall-clock-cap](#runner-wall-clock-cap).
 
+**Push (2026-12-07, scope, lead decision):** this unit spends the set's one push beyond the closing push, a mid-iteration push whose watched run the new arm reads live before close.
+
 ### guard-inline-eval-exec
 
 [cost: event/low] [surface: guard-kit]
@@ -428,6 +462,8 @@ A configured always-loaded surface that names no file passes clean. With `CONTEX
 
 **Cost while deferred:** a misconfigured consumer's ratchet governs nothing and reads green at every commit; one adopter keeps a wrapper script until it ships. About half a spec-and-build pass with an audit stage, inferred. Filed 2026-12-07 by scope from an adopter probe the lead relayed, reproduced on a scratch repository against this tree's binary. Owner lookup: `exported`, `absent surface`, `resolves to no file` in this file and the disposed-findings record, none; owners context-kit/SPEC.md §The surface ratchet and gate-sdk/SPEC.md §The knob file.
 
+**The exported knob (2026-12-07, scope, lead decision):** an exported indexed or keyed knob name is refused at exit 2, naming the knob file and its `.local` overlay as the route, not noted. A consumer exporting one today goes red, so the release declarations carry it as tightened behaviour with its problem and probe. The surface naming no file is refused on the configured-file split, which the spec already settles.
+
 ### declared-supersession-gate
 
 [cost: event/high] [surface: canon-kit]
@@ -437,6 +473,8 @@ doctrine-kit/DOCTRINE.md's *A unit deletes what it leaves behind* is enforced by
 **Deliverable:** amendment, design-pending: a declaration of what a unit supersedes, each subject bound to the task whose close arms it, and a gate that reds a declared subject still present once that task resolves closed through the task resolver (canon-kit/SPEC.md §The shared spec adapters). Built-in kinds for a tracked path, a literal spelling, and a branch or worktree; a consumer probe command, `CANON_KIT_TASK_LOOKUP_CMD`'s shape, for any other kind, out-of-tree ones included; a subject removed at a later step carries that step as its deleted-by event. No dead-code heuristic and no dead-code command knob: the declaration is the subject, and unused-code detection stays each toolchain's, run as a consumer gate.
 
 **Cost while deferred:** every supersession's leftovers are found by review or not at all, and an adopter proves its cut-over by hand. About a spec-and-build pass with an audit stage, inferred. Filed 2026-12-07 by scope on an operator direction, 2026-12-07, the lead relayed, with an adopter's requirements. Owner lookup: `supersed`, `refactor` in this file and the disposed-findings record, none; adjacent [scaffold-diff-arm](#scaffold-diff-arm), distinct, its subject unmarked new scaffolding; owner canon-kit/SPEC.md.
+
+**The scaffold arm (2026-12-07, scope, lead decision):** [scaffold-diff-arm](#scaffold-diff-arm) stays Deferred, and this unit's amendment names it as a possible later arm of the same gate.
 
 ### cleanup-audit-classes
 
@@ -448,25 +486,7 @@ No cadence reads refactoring opportunity or a superseded path no declaration nam
 
 **Cost while deferred:** refactoring is surveyed by no one, and an adopter has no shipped prompt to schedule. About a spec-and-build pass with an audit stage, inferred. Filed 2026-12-07 by scope on an operator direction, 2026-12-07, the lead relayed. Owner lookup: `refactor`, `audit class` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The audit roster.
 
-### declaration-field-residue
-
-[cost: event/low] [surface: installer]
-
-Two readings of a release declaration's problem-and-probe field. `check-release-declaration-parity` compares one field per lead token: `fields()` in `native/src/gates/release_declaration_parity.rs` keeps the first bullet's (`or_insert_with`), so a second bullet sharing a token can swap its probe and pass, and installer/SPEC.md §The upgrade contract states no token uniqueness. And the field reader's meaning test (`meant` in `native/src/declaration.rs`) passes any alphanumeric text after the probe, a remedy included, an honest limit neither gate-sdk/SPEC.md's field reader nor installer/SPEC.md states.
-
-**Deliverable:** the grammar refusing a repeated lead token in a section, or parity comparing every bullet's field; and the meaning test's honest limit stated at its owner.
-
-**Cost while deferred:** a note can swap one probe for another past parity, and a remedy passes as meaning. About a quarter of a build session, inferred. Filed 2026-12-06 by field-fidelity-pass' close second-vendor review, two inbox bullets each re-read at the cited line; disposed at this scope. Owner lookup: `lead token`, `meaning test` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract.
-
-### ci-watch-poll-interval
-
-[cost: iteration/low] [surface: guard-kit]
-
-`gh run watch` polls every 3s by default with several calls a tick, so a few concurrent watches over a release approach the hourly REST limit an account's sessions share. guard-kit/SPEC.md names it the sanctioned blocking primitive, and RELEASING.md and the close binding prescribe watching every run, with no rate.
-
-**Deliverable:** the sanctioned primitive spelled with `--interval 60`, or a poll ceiling per run stated at its owner, one watch per run and never one per job, and the binding and RELEASING.md following it.
-
-**Cost while deferred:** every watched push spends the shared quota at the default rate; an adopter's sessions exhausted it twice. About a tenth of a build session, inferred. Filed 2026-12-07 by the lead after field-fidelity-pass' close, from an adopter report of exhaustion this repo did not cause; disposed at this scope. Owner lookup: `poll`, `--interval` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md.
+**Shipped classes (2026-12-07, scope, lead decision):** the amendment rewrites §The audit roster's statement that the kit ships no class, since that is a SPEC statement with no ruling behind it. The classes ship opt-in, off among the set, file through the consumer filing command above its severity floor, and this repo's roster adopts both.
 
 ### shell-views-emit
 
@@ -488,15 +508,7 @@ An adopter offers a generic gate refusing an act on a declared subject (an edit 
 
 **Cost while deferred:** none for this repo; the offering adopter keeps its own instance and marked it not urgent, while a second adopter names it its top pending ask. About a spec-and-build pass, inferred. Filed 2026-12-06 by the lead after field-fidelity-pass' close, from an adopter offer; disposed at this scope. Owner lookup: `decision id` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The guard framework.
 
-### help-hook-install-listing
-
-[cost: event/low] [surface: gate-sdk]
-
-The binary's `--help` leaves git-hook placement undiscoverable. Its verb block lists the adopter verbs, and its synopsis shows `--install <op>`, whose ops place an artifact or a queue source. `--install-hooks` appears only in the derived `arms:` line, one name among about a hundred and fifty on a single line. An adopter read the 0.72.0 usage and concluded that the binary has no hook install, though the arm has shipped since v0.26.0.
-
-**Deliverable:** the usage text surfaces hook placement where an adopter reads, in the verb block or the synopsis, derived from the arm table rather than hand-listed, with a usage test that holds it.
-
-**Cost while deferred:** an adopter misses the hook install and hand-wires hooks, or runs none. About a quarter of a build session, inferred. Filed 2026-12-07 by scope from an adopter report the lead relayed, probed against this tree's binary: the arm is listed but buried, not absent. Owner lookup: `--install-hooks`, `usage` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §install-hooks.
+**Next set (2026-12-07, scope, lead decision):** cut from this set, which is sized to its theme and the runner pair; it is first-tier for the next set as the second adopter's top ask.
 
 ## Icebox
 
