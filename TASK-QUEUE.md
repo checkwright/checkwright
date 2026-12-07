@@ -18,14 +18,6 @@
 
 ## Technical Debt
 
-### declaration-field-residue
-
-Two readings of a release declaration's problem-and-probe field. `check-release-declaration-parity` compares one field per lead token: `fields()` in `native/src/gates/release_declaration_parity.rs` keeps the first bullet's (`or_insert_with`), so a second bullet sharing a token can swap its probe and pass, and installer/SPEC.md §The upgrade contract states no token uniqueness. And the field reader's meaning test (`meant` in `native/src/declaration.rs`) passes any alphanumeric text after the probe, a remedy included, an honest limit neither gate-sdk/SPEC.md's field reader nor installer/SPEC.md states.
-
-**Deliverable:** the grammar refusing a repeated lead token in a section, or parity comparing every bullet's field; and the meaning test's honest limit stated at its owner.
-
-**Cost while deferred:** a note can swap one probe for another past parity, and a remedy passes as meaning. About a quarter of a build session, inferred. Filed 2026-12-06 by field-fidelity-pass' close second-vendor review, two inbox bullets each re-read at the cited line; disposed at this scope. Owner lookup: `lead token`, `meaning test` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract.
-
 ### windows-lookup-spawn-coverage
 
 No Windows CI leg runs a fixture suite, so the task resolver's lookup command (canon-kit/SPEC.md §The shared spec adapters) is exercised on Windows only by the cross-compile and the crate's unit tests, and `native/src/spec.rs` holds no Rust test of the spawn. Its Windows claims, a batch-file wrapper receiving no interpreted character, a carriage return read as whitespace and the tree kill at the bound, run on no Windows host. The same holds for any case that lives only in a fixture or a `gate-tests/` script.
@@ -1185,4 +1177,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - run-annotation-reader
 - help-hook-install-listing
 - ci-watch-poll-interval
+- declaration-field-residue
 

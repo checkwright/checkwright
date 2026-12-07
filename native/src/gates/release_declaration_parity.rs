@@ -60,33 +60,47 @@ fn note_tokens(text: &str, file: &str, s: &Section, rule: TokenRule) -> Result<R
     }
 }
 
-// spec: installer/SPEC.md §The upgrade contract — each token's problem-and-probe field, the Problem
-// clause and the probe's command or `none`, which composition carries over unedited; a bullet whose
-// field is absent or malformed holds `None`, so it differs from any well-formed one
-fn fields(text: &str, s: &Section, rule: TokenRule) -> BTreeMap<String, Option<(String, String)>> {
-    let mut out = BTreeMap::new();
+// spec: installer/SPEC.md §The upgrade contract — the field of every bullet under a token, sorted;
+// a bullet whose field is absent or malformed holds `None`, unequal to any well-formed one
+type Field = Option<(String, String)>;
+
+fn fields(text: &str, s: &Section, rule: TokenRule) -> BTreeMap<String, Vec<Field>> {
+    let mut out: BTreeMap<String, Vec<Field>> = BTreeMap::new();
     for line in declaration::section_bullets(text, &s.names()).unwrap_or_default() {
         if let Some(t) = declaration::bullet_token(line, rule) {
-            out.entry(t.to_string()).or_insert_with(|| declaration::field(line, rule));
+            out.entry(t.to_string()).or_default().push(declaration::field(line, rule));
         }
+    }
+    for v in out.values_mut() {
+        v.sort();
     }
     out
 }
 
-fn field_drift(note: &BTreeMap<String, Option<(String, String)>>, surface: &BTreeMap<String, Option<(String, String)>>) -> Vec<String> {
+fn column(v: &[Field], probe: bool) -> Vec<&str> {
+    let mut c: Vec<&str> = v.iter().flatten().map(|(p, q)| if probe { q.as_str() } else { p.as_str() }).collect();
+    c.sort_unstable();
+    c
+}
+
+fn field_drift(note: &BTreeMap<String, Vec<Field>>, surface: &BTreeMap<String, Vec<Field>>) -> Vec<String> {
     let mut out = Vec::new();
     for (t, want) in surface {
         let Some(got) = note.get(t) else { continue };
         if got == want {
             continue;
         }
-        let what = match (want, got) {
-            (Some((p, q)), Some((np, nq))) => match (p != np, q != nq) {
+        let what = if got.len() != want.len() {
+            "bullet count under the token"
+        } else if want.iter().chain(got).any(Option::is_none) {
+            "field missing or malformed on one side"
+        } else {
+            match (column(want, false) != column(got, false), column(want, true) != column(got, true)) {
                 (true, true) => "Problem and Probe",
                 (true, false) => "Problem",
-                _ => "Probe",
-            },
-            _ => "field missing or malformed on one side",
+                (false, true) => "Probe",
+                (false, false) => "Problem and Probe paired across bullets",
+            }
         };
         out.push(format!("{} ({})", t, what));
     }
@@ -353,6 +367,17 @@ mod tests {
         assert_eq!(field_drift(&of("- **a** — x. Problem: p. Probe: `git log -2` — y.\n- **b** — x. Problem: p. Probe: none, z."), &surface), vec!["a (Probe)"]);
         assert_eq!(field_drift(&of("- **a** — x. Problem: q. Probe: `git log -1` — y.\n- **b** — x. Problem: p. Probe: none, z."), &surface), vec!["a (Problem)"]);
         assert_eq!(field_drift(&of("- **a** — x.\n- **b** — x. Problem: p. Probe: none, z."), &surface), vec!["a (field missing or malformed on one side)"]);
+    }
+
+    #[test]
+    fn every_bullet_sharing_a_token_is_held_not_only_the_first() {
+        let s = &release_sections::parse(&["behavior: B"].map(String::from), &[]).expect("roster")[0];
+        let of = |b: &str| fields(&format!("## B\n\n{}\n", b), s, TokenRule::Bolded);
+        let surface = of("- **a** — x. Problem: p. Probe: `git log -1` — y.\n- **a** — w. Problem: q. Probe: `git log -2` — y.");
+        assert!(field_drift(&of("- **a** — w. Problem: q. Probe: `git log -2` — y.\n- **a** — x. Problem: p. Probe: `git log -1` — y."), &surface).is_empty(), "order is not drift");
+        assert_eq!(field_drift(&of("- **a** — x. Problem: p. Probe: `git log -1` — y.\n- **a** — w. Problem: q. Probe: `git log -3` — y."), &surface), vec!["a (Probe)"], "the second bullet's probe is read");
+        assert_eq!(field_drift(&of("- **a** — x. Problem: p. Probe: `git log -2` — y.\n- **a** — w. Problem: q. Probe: `git log -1` — y."), &surface), vec!["a (Problem and Probe paired across bullets)"]);
+        assert_eq!(field_drift(&of("- **a** — x. Problem: p. Probe: `git log -1` — y."), &surface), vec!["a (bullet count under the token)"]);
     }
 
     #[test]
