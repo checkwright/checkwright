@@ -20,16 +20,16 @@ Pairs `run-annotation-reader`. No kit reads the check-run annotations of a watch
 
 **Not yet applied.** In gate-sdk/SPEC.md §The non-gate arm, a paragraph follows the `--usage-poll` disposition:
 
-> **`--run-annotations <run id>` lists a GitHub Actions run's check-run annotations.** It spawns `<program> api` once for the run's job list, paginated, then once per job for that job's annotations, each a check run of the same id, resolving the repository from `gh`'s own context, the clone's remote or `GH_REPO`. `<program>` is `GATE_SDK_RUN_ANNOTATIONS_CMD`, `gh` by default. It prints one line per annotation, in job order and then the API's order, `<level> <job>: <path>:<line> <message>`. `<level>` is the API's `notice`, `warning` or `failure`, and a message's line breaks print as spaces. It closes with `RUN-ANNOTATIONS: <n> annotation(s) across <j> job(s)`. It writes nothing and judges nothing: a session reads the lines.
+> **`--run-annotations <run id>` lists a GitHub Actions run's check-run annotations.** It spawns `<program> api` once for the run's job list, paginated, then once per job for that job's annotations, each a check run of the same id, resolving the repository from `gh`'s own context, the clone's remote or `GH_REPO`. `<program>` is `GATE_SDK_GH`, `gh` by default. It prints one line per annotation, in job order and then the API's order, `<level> <job>: <path>:<line> <message>`. `<level>` is the API's `notice`, `warning` or `failure`, and a message's line breaks print as spaces. It closes with `RUN-ANNOTATIONS: <n> annotation(s) across <j> job(s)`. It writes nothing and judges nothing: a session reads the lines.
 >
 > - It reads once, after the run completes, and never polls: 1 plus N REST calls for a run of N jobs.
 > - **Exit 0** for any count. **Exit 2** for a run id that is not a positive decimal, a further operand or an unknown flag, and for the program not resolving, with the spawn error naming the program and the knob. **Exit 3** for a `gh` call that exits non-zero, as for an unauthenticated `gh`, an unknown run or an unreachable host, naming the call and relaying `gh`'s stderr. Exit 3 also covers a call that outlives `GATE_SDK_RUN_ANNOTATIONS_TIMEOUT` seconds, killed with its tree, and a reply that is not the JSON the call names.
-> - It spawns a program that reaches the network, so it takes a bare-flag `Arm::Run` spelling and is one of the crate's network spawners. Its knob roster is `GATE_SDK_RUN_ANNOTATIONS_CMD` and `GATE_SDK_RUN_ANNOTATIONS_TIMEOUT`.
+> - It spawns a program that reaches the network, so it takes a bare-flag `Arm::Run` spelling and is one of the crate's network spawners. Its knob roster is `GATE_SDK_GH` and `GATE_SDK_RUN_ANNOTATIONS_TIMEOUT`.
 > - *Honest limit:* the arm reads what the API keeps. An annotation outside the API's retention, or past the per-check-run cap GitHub applies, is not listed.
 
-The network-spawner paragraph gains `--run-annotations` (a consumer's `GATE_SDK_RUN_ANNOTATIONS_CMD`, `gh` by default). §Layout and configuration gains:
+The network-spawner paragraph gains `--run-annotations` (a consumer's `GATE_SDK_GH`, `gh` by default). §Layout and configuration gains:
 
-> - `GATE_SDK_RUN_ANNOTATIONS_CMD` (default `gh`; empty takes the default): the program `--run-annotations` spawns, one word by name or path, with no shell, as `GATE_SDK_POWERSHELL` names its host. An adopter points it at a wrapper, such as an account switch or a GitHub Enterprise host.
+> - `GATE_SDK_GH` (default `gh`; empty takes the default): the `gh` program the binary spawns, `--run-annotations` its current reader, one word by name or path, with no shell, as `GATE_SDK_POWERSHELL` names its host. It names a program, as `GATE_SDK_GH_HOST` names a host. An adopter points it at a wrapper, such as an account switch or a GitHub Enterprise host.
 > - `GATE_SDK_RUN_ANNOTATIONS_TIMEOUT` (default `60`): positive integer seconds bounding each `gh` call `--run-annotations` makes; the validator refuses any other value.
 
 In code:
@@ -37,7 +37,7 @@ In code:
 - `native/src/emit/run_annotations.rs` holds the two reply parsers and the line renderer as pure functions. Unit cases run on canned replies: a job list across two pages, jobs with zero, one and several annotations, a multi-line message, an annotation with no path, and a reply that is not the shape named.
 - The spawn is `proc::run_bounded_capture` on the `gh` program (delta 2).
 - The arm-table row is `Arm::Run`, with the knob roster above. The crate's fence-safe disjointness test lists it.
-- `native/src/knobs/gate_sdk.rs` gains `Row::scalar("GATE_SDK_RUN_ANNOTATIONS_CMD", "gh").empty_takes_default()` and `Row::scalar("GATE_SDK_RUN_ANNOTATIONS_TIMEOUT", "60")`, with the timeout's validator case.
+- `native/src/knobs/gate_sdk.rs` gains `Row::scalar("GATE_SDK_GH", "gh").empty_takes_default()` and `Row::scalar("GATE_SDK_RUN_ANNOTATIONS_TIMEOUT", "60")`, with the timeout's validator case.
 - `gate-sdk/gate-tests/run-annotations.test.sh` puts a stub `gh` first on `PATH`, and covers:
   - a two-job run printing in order;
   - a run with no annotations;
@@ -50,11 +50,11 @@ In code:
 
 ### (2) `gh` is the consumer's requirement, named by a knob {design-bearing} {user-facing: the lead ruling of this iteration — `doctor` never fails an adopter for a program it needs only conditionally, so `gh` joins no probe roster, the arm names it through a knob and the arm's exit 2 is the only signal}
 
-**Not yet applied.** `native/src/toolfloor.rs`'s `PROBE_SET` gains no `gh` element, so `--emit env-probe`, `doctor` and the generated toolchain table are unchanged. An adopter without the program meets the arm's exit 2, which names it and `GATE_SDK_RUN_ANNOTATIONS_CMD`, and nothing else.
+**Not yet applied.** `native/src/toolfloor.rs`'s `PROBE_SET` gains no `gh` element, so `--emit env-probe`, `doctor` and the generated toolchain table are unchanged. An adopter without the program meets the arm's exit 2, which names it and `GATE_SDK_GH`, and nothing else.
 
 `docs/requirements.md`'s `gh` row in the block `doctor` does not probe extends its purpose. Its Needed cell reads *optional: to check the build attestation, or to run `--run-annotations`*, and its Why cell names the arm beside the attestation check.
 
-The spawn is `Program::consumer("GATE_SDK_RUN_ANNOTATIONS_CMD", <the knob's word>)`, so `gh` is the consumer's requirement and no member of the program roster. `native/src/programs.rs` gains no row, and its unit test holding each adopter-side member to the floor, `PROBE_SET` or the payload does not read a consumer program. The program resolves before the spawn, by name on `PATH` or by path, as `GATE_SDK_POWERSHELL`'s host does (gate-sdk/SPEC.md §The gate-authoring surface). A word that resolves nowhere is exit 2 with the spawn error, which carries the program and the knob that named it.
+The spawn is `Program::consumer("GATE_SDK_GH", <the knob's word>)`, so `gh` is the consumer's requirement and no member of the program roster. `native/src/programs.rs` gains no row, and its unit test holding each adopter-side member to the floor, `PROBE_SET` or the payload does not read a consumer program. The program resolves before the spawn, by name on `PATH` or by path, as `GATE_SDK_POWERSHELL`'s host does (gate-sdk/SPEC.md §The gate-authoring surface). A word that resolves nowhere is exit 2 with the spawn error, which carries the program and the knob that named it.
 
 ### (3) Close reads annotations on every watched run {design-bearing} {user-facing: the deliverable as filed — the close template's watch reading the arm on every watched run and filing a non-trivial notice as a gap}
 
@@ -71,7 +71,7 @@ This repo's binding, `.claude/commands/close.md`'s `push-budget` slot, has its s
 **Not yet applied.** `.workflow/release-declarations.md` gains these bullets:
 
 - Under Behavior changes, **`--run-annotations`** — new. Problem: a notice on a green CI run went unseen unless a reader opened each job. Probe: `git remote get-url origin`, where a GitHub remote is the one the arm reads.
-- Under Knob changes, `GATE_SDK_RUN_ANNOTATIONS_CMD` — new. Probe: none, since it names the program of a new arm only.
+- Under Knob changes, `GATE_SDK_GH` — new. Probe: none, since it names the program of a new arm only.
 - Under Knob changes, `GATE_SDK_RUN_ANNOTATIONS_TIMEOUT` — new. Probe: none, since it bounds a new arm only.
 
 ## Producers and consumers
