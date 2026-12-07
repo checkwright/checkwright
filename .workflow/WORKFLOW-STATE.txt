@@ -9,3 +9,4 @@ leftover-sweep-pass spec afd7555a 2026-12-07 92a8e40b7
 leftover-sweep-pass align a7541dd4 2026-12-07 3eb7d8204
 leftover-sweep-pass build ac27ac13 2026-12-07 a1c3e83ed
 leftover-sweep-pass validate aa3d1cd4 2026-12-07 1751153d6
+leftover-sweep-pass close ab867a73 2026-12-07 a2750b656
