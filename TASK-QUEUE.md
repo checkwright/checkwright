@@ -106,14 +106,6 @@ A consumer rule (guard-kit/SPEC.md §Consumer rules) receives the harness's raw 
 
 ## Technical Debt
 
-### release-decl-gate-corpus
-
-The release declaration surface, `.workflow/release-declarations.md`, sits outside `check-door-binding`'s and `check-knob-citation`'s corpora. A landing session can declare a probe through the bash front-end stub, or state a knob default there, and the red arrives only at close, when the composed note meets those gates and parity forces the surface's probe to be rewritten too. leftover-sweep-pass' close rewrote three probes from the stub to the binary in both files.
-
-**Deliverable:** the surface joins `GUARD_KIT_DOOR_ROOTS`, a plain consumer list. `check-knob-citation` reads `CANON_KIT_MANIFEST_FILES`, so the surface joins that list as well, which also brings every manifest gate and the measured-surface globs bound to it; the build joins it where those gates read it clean, else states the residue at gate-sdk/SPEC.md §upgrade-smoke.
-
-**Cost while deferred:** each close composing a note re-buys a probe rewrite in two files. About a tenth of a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close, as a gap bullet; promoted at the next scope, re-verified there by reading `scripts/guard-config.knobs` and the manifest knob in `scripts/canon-config.knobs`. Owner lookup: `release-declarations`, `DOOR_ROOTS` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §upgrade-smoke.
-
 ### sealed-setup-skip
 
 `exit::sealed::Sealed::new` turns every setup failure into `None` with no SKIP line (only its account-reads-past-permissions branch prints one), and its callers return on `None` before their cases that need no seal. So the pattern-split parity and required-split tests in `native/src/knobs/gate_sdk.rs` skip their absent, directory, ENOTDIR, dangling-link and loop cases, and the message-operand tests of `check-commit-msg`, `check-commit-subject` and `check-stamp-subject` skip their absent case, silently. Re-verified 2026-12-06 by scope, reading `Sealed::new`; the skip path not run.
@@ -1201,4 +1193,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - crate-duplicate-helpers
 - supersession-absolute-record
 - footprint-surface-refusal
+- release-decl-gate-corpus
 

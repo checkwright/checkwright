@@ -4,6 +4,7 @@
 GUARD_KIT_DOOR_ROOTS[] = README.md
 GUARD_KIT_DOOR_ROOTS[] = docs
 GUARD_KIT_DOOR_ROOTS[] = native/src
+GUARD_KIT_DOOR_ROOTS[] = .workflow/release-declarations.md
 
 # spec: guard-kit/SPEC.md §compare-settings-allow — witnesses that a local-overlay glob is too broad; probes, not a roster, so no completeness is claimed
 GUARD_KIT_BREADTH_PROBES[] = Bash(git reset --hard)
