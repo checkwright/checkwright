@@ -45,6 +45,7 @@ check-prose-tells
 check-provenance-seam
 check-restatement-patterns
 check-rule-id-coverage
+check-scaffold-marker
 check-spec-fence-balance
 check-spec-pointer
 check-supersession

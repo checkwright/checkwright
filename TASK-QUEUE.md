@@ -54,16 +54,6 @@ The mechanism half of doctrine-kit/DOCTRINE.md's *Done means its outcome check p
 
 **Cost while deferred:** the rule is held by convention alone. About half a build session with a spec stage, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close, from an adopter's candidate; held out of the next scope's set on the budget. Owner lookup: `observed-by`, `acceptance` in this file and the disposed-findings record, none; owner queue-kit/SPEC.md §The tag algebra.
 
-### scaffold-diff-arm
-
-[spec: SPEC-scaffold-marker.md]
-
-The same adopter ask's third piece: a diff on an item the task resolver's lookup command classes `once` (canon-kit/SPEC.md §The shared spec adapters) that adds source or tests carrying no `TODO(task: <item>)` marker reds, so scaffolding for a one-time act cannot land unmarked. It would enforce doctrine-kit/DOCTRINE.md's *A unit deletes what it leaves behind*.
-
-**Deliverable:** amendment, design-pending: the arm, its range read and how a diff names its item, reading the class word the resolver now answers.
-
-**Cost while deferred:** scaffolding added with no marker escapes the liveness check and is caught by review alone. About a spec-and-build pass, inferred, design-bearing. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask that ranked it behind the resolver, which has landed. Owner lookup: `scaffold`, `once` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-todo-task-liveness.
-
 ## Technical Debt
 
 ## Deferred
@@ -1142,4 +1132,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - shell-views-emit
 - guard-inline-eval-exec
 - watch-interval-guard-rule
+- scaffold-diff-arm
 

@@ -19,6 +19,7 @@ pub const KIT: Kit = Kit {
         Row::derived("CANON_KIT_QUEUE_FILE", Shape::Scalar, queue_file, &["GATE_SDK_QUEUE_FILE"]),
         Row::indexed("CANON_KIT_TASK_LOOKUP_CMD", &[]),
         Row::scalar("CANON_KIT_TASK_LOOKUP_TIMEOUT", "10"),
+        Row::indexed("CANON_KIT_SCAFFOLD_ITEM_CMD", &[]),
         Row::scalar("CANON_KIT_SUPERSESSION_FILE", ""),
         Row::indexed("CANON_KIT_SUPERSESSION_PROBE_CMD", &[]),
         Row::scalar("CANON_KIT_SUPERSESSION_PROBE_TIMEOUT", "10"),

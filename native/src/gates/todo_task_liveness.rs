@@ -87,7 +87,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
 // spec: canon-kit/SPEC.md §check-todo-task-liveness — the marker needs a resolvable slug after
 // the colon, so the bare roster literal a tool carries never self-matches. Every occurrence on
 // the line is taken, the scan resuming past each match as awk's own loop does.
-fn markers(line: &str) -> Vec<String> {
+pub(crate) fn markers(line: &str) -> Vec<String> {
     const LEAD: &[u8] = b"TODO(task:";
     let b = line.as_bytes();
     let mut out: Vec<String> = Vec::new();

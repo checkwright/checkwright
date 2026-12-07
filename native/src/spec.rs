@@ -424,8 +424,8 @@ pub fn queue_slugs(path: &Path) -> Result<QueueSlugs, String> {
     Ok(out)
 }
 
-const LOOKUP_CMD: &str = "CANON_KIT_TASK_LOOKUP_CMD";
-const LOOKUP_TIMEOUT: &str = "CANON_KIT_TASK_LOOKUP_TIMEOUT";
+pub(crate) const LOOKUP_CMD: &str = "CANON_KIT_TASK_LOOKUP_CMD";
+pub(crate) const LOOKUP_TIMEOUT: &str = "CANON_KIT_TASK_LOOKUP_TIMEOUT";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum TaskClass {

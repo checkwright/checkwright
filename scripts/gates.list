@@ -166,6 +166,7 @@ check-spec-pointer
 check-todo-task-liveness
 check-deprecation-task
 check-supersession
+check-scaffold-marker
 check-evidence-baseline
 check-evidence-manifest
 check-battery-roster

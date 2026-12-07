@@ -147,6 +147,7 @@ pub mod roadmap_fresh;
 pub mod root_tiering;
 pub mod rule_citation;
 pub mod rule_id_coverage;
+pub mod scaffold_marker;
 pub mod scratch_citation;
 pub mod settings_paths;
 pub mod settings_pins;
@@ -1402,6 +1403,28 @@ pub const REGISTRY: &[GateEntry] = &[
         ],
         "canon-kit",
         &[("git", "")],
+    ),
+    // spec: canon-kit/SPEC.md §check-scaffold-marker — the comment surface's walk, read against the
+    // merge base; the lookup command is the only task source it reads, so no queue knob joins
+    (
+        "check-scaffold-marker",
+        scaffold_marker::run,
+        COMMENT_SURFACE_ROOTS,
+        &[
+            "GATE_SDK_PRUNE_DIRS",
+            "GATE_SDK_PRUNE_EXTRA_DIRS",
+            "GATE_SDK_KIT_DIRS",
+            "GATE_SDK_WORKFLOW_DIR",
+            "GATE_SDK_BASE_REF",
+            "CANON_KIT_SCAN_KIT_ROOTS",
+            "CANON_KIT_COMMENT_SURFACE",
+            "CANON_KIT_COMMENT_ACTIONS",
+            "CANON_KIT_SCAFFOLD_ITEM_CMD",
+            "CANON_KIT_TASK_LOOKUP_CMD",
+            "CANON_KIT_TASK_LOOKUP_TIMEOUT",
+        ],
+        "canon-kit",
+        &[("git", ""), ("?", "CANON_KIT_SCAFFOLD_ITEM_CMD"), ("?", "CANON_KIT_TASK_LOOKUP_CMD")],
     ),
     (
         "check-roadmap-fresh",

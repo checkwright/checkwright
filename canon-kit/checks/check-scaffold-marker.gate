@@ -1,0 +1,4 @@
+# graph: couples=*.sh,*.gate,knob:GATE_SDK_WORKFLOW_DIR/*,knob:CANON_KIT_COMMENT_SURFACE,*.yml,*.yaml,knob:CANON_KIT_COMMENT_ACTIONS,knob:CANON_KIT_SCAFFOLD_ITEM_CMD,knob:CANON_KIT_TASK_LOOKUP_CMD dir=one valve=none tier=precommit
+# install: zero-config
+# armed-by: CANON_KIT_SCAFFOLD_ITEM_CMD
+# spec: canon-kit/SPEC.md §check-scaffold-marker — each governed file a branch adds lines to for an item the resolver classes once binds the item on an added line

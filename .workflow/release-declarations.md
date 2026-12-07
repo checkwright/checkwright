@@ -4,6 +4,8 @@
 
 - `check-leftover-files` — new, `on-surface`: no tracked file, or none under a root `GATE_SDK_LEFTOVER_ROOTS` names, is a patch, merge or editor leftover (`*.orig`, `*.rej`, a merge tool's `_BASE_` copy, a swap file). Problem: a tree or an install stage could ship a patch, merge or editor leftover with no gate refusing it. Probe: `git ls-files | grep -E '\.(orig|rej)$'` — a hit is a leftover the gate now refuses, and none means nothing to do. To adopt it, register it in your `gates.list` (gate-sdk/SPEC.md §check-leftover-files).
 - `check-gate-substrate-parity` — if you vendor gate-sdk, assertion I reds on the new `check-leftover-files` until you register it or declare `# unregistered: check-leftover-files — <reason>` in your `gates.list` (gate-sdk/SPEC.md §check-gate-substrate-parity). Problem: a kit member neither registered nor declared is one an adopter never decided on. Probe: none, the red names the member itself. Register it or declare it unregistered.
+- `check-scaffold-marker` — new, `zero-config`, disarmed until `CANON_KIT_SCAFFOLD_ITEM_CMD` is set: each file on the comment surface a branch adds lines to for an item the task lookup classes `once` carries `TODO(task: <item>)` on an added line (canon-kit/SPEC.md §check-scaffold-marker). Problem: scaffolding for a one-time item could land unmarked and outlive the item. Probe: none, since an unset knob reads clean. Nothing to do until you set the item command.
+- `check-gate-substrate-parity` — if you vendor canon-kit, assertion I reds on the new `check-scaffold-marker` until you register it or declare `# unregistered: check-scaffold-marker — <reason>` in your `gates.list` (gate-sdk/SPEC.md §check-gate-substrate-parity). Problem: a kit member neither registered nor declared is one an adopter never decided on. Probe: none, the red names the member itself. Register it or declare it unregistered.
 
 ## Knob changes
 
@@ -12,6 +14,7 @@
 - `GATE_SDK_LEFTOVER_GLOBS` — new: basename globs that gate refuses beside the classes, default empty. Problem: no gate read the leftover set a consumer meant to refuse. Probe: none, a knob no consumer meets until it registers the gate. Nothing to do.
 - `GATE_SDK_LEFTOVER_ALLOW` — new: path globs that gate never reports, default empty. Problem: no gate read the leftover set a consumer meant to refuse. Probe: none, a knob no consumer meets until it registers the gate. Nothing to do.
 - `GUARD_KIT_INLINE_EVAL` — new: rule `inline_eval`'s selector, its values and default owned by guard-kit/SPEC.md §Layout and configuration; `advise` lets the call run with the corrective, and `off` keeps the previous verdicts. Problem: a file's content ran as code past the guard whenever a session spelled the loader inline. Probe: none, a knob no consumer needs to set to take the default; set `advise` or `off` to keep a flow the default blocks.
+- `CANON_KIT_SCAFFOLD_ITEM_CMD` — new: the command printing the items a change serves, one slug a line, default empty, which disarms `check-scaffold-marker`; it needs `CANON_KIT_TASK_LOOKUP_CMD` set beside it. Problem: no gate learned which one-time item a change served. Probe: none, a knob no consumer meets until it opts in. Nothing to do.
 
 ## Behavior changes
 

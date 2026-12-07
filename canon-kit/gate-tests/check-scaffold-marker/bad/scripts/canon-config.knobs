@@ -1,0 +1,5 @@
+# spec: canon-kit/SPEC.md §check-scaffold-marker — an item the lookup answers unknown is a finding read before any base
+CANON_KIT_SCAFFOLD_ITEM_CMD[] = bash
+CANON_KIT_SCAFFOLD_ITEM_CMD[] = items.sh
+CANON_KIT_TASK_LOOKUP_CMD[] = bash
+CANON_KIT_TASK_LOOKUP_CMD[] = lookup.sh

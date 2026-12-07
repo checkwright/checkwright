@@ -179,6 +179,7 @@ The rows below derive from the class registries — the gate registry, the KPI r
 | [canon-kit](canon-kit/index.md) | check-todo-task-liveness | precommit |
 | [canon-kit](canon-kit/index.md) | check-deprecation-task | precommit |
 | [canon-kit](canon-kit/index.md) | check-supersession | precommit |
+| [canon-kit](canon-kit/index.md) | check-scaffold-marker | precommit |
 | [evidence-kit](evidence-kit/index.md) | check-evidence-baseline | precommit |
 | [evidence-kit](evidence-kit/index.md) | check-evidence-manifest | precommit |
 | [evidence-kit](evidence-kit/index.md) | check-battery-roster | precommit |
