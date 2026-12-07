@@ -104,6 +104,16 @@ An adopter offers a generic gate refusing an act on a declared subject (an edit 
 
 **Cost while deferred:** none for this repo; the offering adopter keeps its own instance and marked it not urgent, while a second adopter ranks it first among its asks. About a spec-and-build pass, inferred. Filed 2026-12-06 by the lead after field-fidelity-pass' close, from an adopter offer; disposed at this scope. Owner lookup: `decision id` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The guard framework.
 
+### shell-views-emit
+
+[spec: SPEC-guard-json-calls.md]
+
+A consumer rule (guard-kit/SPEC.md §Consumer rules) receives the harness's raw hook payload, not the shell reader's views, `native/Cargo.toml` builds no library target, and no mode prints a command's views. So a consumer rule wanting a program and verb with heredoc bodies and quoted spans inert re-implements the reader; an adopter carries its own copy until this ships.
+
+**Deliverable:** amendment: a `--guard-json` mode printing, as JSON, each call's bounds with the separator ending it and each word's quoted, escaped, expanded and brace-expanded marks, keeping the no-toolchain constraint (gate-sdk/SPEC.md §The adopter constraints). The lead's ruling at spec, from the adopter's confirmation, narrowed it from a views payload to these two reads; a library target serves Rust consumers only.
+
+**Cost while deferred:** an adopter's reader copy drifts from the guard's at each reader change. About half a spec-and-build pass, inferred. Filed 2026-12-06 by the lead after field-fidelity-pass' close, from an adopter ask with a data-free repro; disposed at this scope. Owner lookup: `views` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Consumer rules.
+
 ## Technical Debt
 
 ### supersession-absolute-record
@@ -454,16 +464,6 @@ doctrine-kit/DOCTRINE.md's *Rigor matches reversibility and reuse* lets a review
 **Deliverable:** design-pending: the rule bounds its waiver to changes whose material effects the rollback reverses, and keeps correctness and access-control findings blocking, or states why it does not.
 
 **Cost while deferred:** an adopter applying the rule as written may ship an access repair over an unheld finding. A doctrine edit, inferred. Filed 2026-12-06 by problem-probe-pass' close from its second-vendor review, a policy reading. Owner lookup: `access-control`, `principal` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
-
-### shell-views-emit
-
-[cost: event/low] [surface: guard-kit]
-
-A consumer rule (guard-kit/SPEC.md §Consumer rules) receives the harness's raw hook payload, not the shell reader's views, `native/Cargo.toml` builds no library target, and no mode prints a command's views. So a consumer rule wanting a program and verb with heredoc bodies and quoted spans inert re-implements the reader; an adopter carries its own copy until this ships.
-
-**Deliverable:** amendment, design-pending: a views payload for consumer rules or a `--emit shell-views` arm printing segments and statements as JSON, keeping the no-toolchain constraint (gate-sdk/SPEC.md §The adopter constraints); a library target serves Rust consumers only.
-
-**Cost while deferred:** an adopter's reader copy drifts from the guard's at each reader change. About half a spec-and-build pass, inferred. Filed 2026-12-06 by the lead after field-fidelity-pass' close, from an adopter ask with a data-free repro; disposed at this scope. Owner lookup: `views` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Consumer rules.
 
 ### heredoc-sh-escape-check
 
