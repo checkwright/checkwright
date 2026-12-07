@@ -741,6 +741,8 @@ Those rules take the PowerShell reader's segments, quoting and words, and otherw
   - **`pgrep -f <pattern>` as a condition**, a pattern match the methodology forbids where a recorded PID is available ([delegation-kit/SPEC.md §The delegation model](../delegation-kit/SPEC.md#the-delegation-model), the ruling behind rule `pgrep_self_match`).
   - **`gh` as a condition.** Waiting on a CI run has a sanctioned blocking primitive (`gh run watch`), and admitting `gh` would widen a read-only roster into a network tool.
 
+  **The primitive is spelled with an explicit `--interval`, one watch per run and never one per job.** Its 3-second default tick spends several REST reads, all against the hourly limit an account's sessions share, so a few concurrent default watches over a release approach it. The interval is the consumer's calibration against that limit. It counts every other read of the same run beside the ticks, among them `--run-annotations`' one read of the job list plus one per job ([gate-sdk/SPEC.md §The non-gate arm](../gate-sdk/SPEC.md#the-non-gate-arm)).
+
   **The honest limit is the shared walk's.** It is command-text-shaped, so a wait loop inside a script body is invisible to clause (a), as it is to rule `background_no_record`. Such a waiter's launch meets that rule's block, and spelled with its record it meets arm (B)'s grant.
 
   **Arm (B), the recorded launch.** Rule `background_no_record`'s corrective names one canonical spelling, and this arm grants it when **every** clause below holds:

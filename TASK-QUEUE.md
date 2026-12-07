@@ -18,14 +18,6 @@
 
 ## Technical Debt
 
-### ci-watch-poll-interval
-
-`gh run watch` polls every 3s by default with several calls a tick, so a few concurrent watches over a release approach the hourly REST limit an account's sessions share. guard-kit/SPEC.md names it the sanctioned blocking primitive, and RELEASING.md and the close binding prescribe watching every run, with no rate.
-
-**Deliverable:** the sanctioned primitive spelled with `--interval 60`, or a poll ceiling per run stated at its owner, one watch per run and never one per job, and the binding and RELEASING.md following it.
-
-**Cost while deferred:** every watched push spends the shared quota at the default rate; an adopter's sessions exhausted it twice. About a tenth of a build session, inferred. Filed 2026-12-07 by the lead after field-fidelity-pass' close, from an adopter report of exhaustion this repo did not cause; disposed at this scope. Owner lookup: `poll`, `--interval` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md.
-
 ### declaration-field-residue
 
 Two readings of a release declaration's problem-and-probe field. `check-release-declaration-parity` compares one field per lead token: `fields()` in `native/src/gates/release_declaration_parity.rs` keeps the first bullet's (`or_insert_with`), so a second bullet sharing a token can swap its probe and pass, and installer/SPEC.md §The upgrade contract states no token uniqueness. And the field reader's meaning test (`meant` in `native/src/declaration.rs`) passes any alphanumeric text after the probe, a remedy included, an honest limit neither gate-sdk/SPEC.md's field reader nor installer/SPEC.md states.
@@ -1192,4 +1184,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - runner-wall-clock-cap
 - run-annotation-reader
 - help-hook-install-listing
+- ci-watch-poll-interval
 
