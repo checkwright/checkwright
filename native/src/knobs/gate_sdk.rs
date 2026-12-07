@@ -435,7 +435,7 @@ mod tests {
     fn the_shell_local_pattern_split_answers_what_the_optional_reader_does() {
         use crate::exit::{read_optional, sealed::Sealed};
         let env = knobenv::lock();
-        let Some(s) = Sealed::new("pattern-split") else { return };
+        let s = Sealed::new("pattern-split");
         let dir = std::env::temp_dir().join(format!("checkwright-pattern-split.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("scratch");
@@ -447,7 +447,10 @@ mod tests {
         let lib = Path::new(env!("CARGO_MANIFEST_DIR")).join("../gate-sdk/lib/gate.sh");
         let lib = lib.to_string_lossy();
         env.set("GATE_SDK_MSG_PATTERN_FILES", &at("plain"));
-        let cases = [at("gone"), at("gone/deeper"), at("plain/under"), at("plain"), at(""), s.behind(), at("loop-a/x"), at("dangling"), at("dangling/x")];
+        let cases: Vec<String> = [at("gone"), at("gone/deeper"), at("plain/under"), at("plain"), at(""), at("loop-a/x"), at("dangling"), at("dangling/x")]
+            .into_iter()
+            .chain(s.behind())
+            .collect();
         for path in &cases {
             env.set("GATE_SDK_MSG_PATTERN_FILES_LOCAL", path);
             let out = crate::proc::run(&crate::programs::BASH, &["-c", "source \"$1\" && gate_msg_pattern_files", "bash", &lib])
@@ -471,7 +474,7 @@ mod tests {
     fn the_shell_required_pattern_split_answers_what_the_required_lookup_does() {
         use crate::exit::{lookup, sealed::Sealed, Lookup};
         let env = knobenv::lock();
-        let Some(s) = Sealed::new("required-split") else { return };
+        let s = Sealed::new("required-split");
         let dir = std::env::temp_dir().join(format!("checkwright-required-split.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("subdir")).expect("scratch");
@@ -483,7 +486,10 @@ mod tests {
         let lib = Path::new(env!("CARGO_MANIFEST_DIR")).join("../gate-sdk/lib/gate.sh");
         let lib = lib.to_string_lossy();
         env.set("GATE_SDK_MSG_PATTERN_FILES_LOCAL", &at("plain"));
-        let cases = [at("gone"), at("gone/deeper"), at("plain/under"), at("plain"), at("subdir"), s.behind(), at("loop-a/x"), at("dangling"), at("dangling/x")];
+        let cases: Vec<String> = [at("gone"), at("gone/deeper"), at("plain/under"), at("plain"), at("subdir"), at("loop-a/x"), at("dangling"), at("dangling/x")]
+            .into_iter()
+            .chain(s.behind())
+            .collect();
         for path in &cases {
             env.set("GATE_SDK_MSG_PATTERN_FILES", path);
             let want = match lookup(Path::new(path)) {
@@ -498,7 +504,8 @@ mod tests {
             }
         }
         env.set("GATE_SDK_MSG_PATTERN_FILES", &at("plain"));
-        for (path, want) in [(at("gone"), 0), (s.behind(), 3), (at("loop-a/x"), 3)] {
+        let errexit = [(Some(at("gone")), 0), (s.behind(), 3), (Some(at("loop-a/x")), 3)];
+        for (path, want) in errexit.into_iter().filter_map(|(p, w)| Some((p?, w))) {
             env.set("GATE_SDK_MSG_PATTERN_FILES_LOCAL", &path);
             let out = crate::proc::run(&crate::programs::BASH, &["-ec", "source \"$1\"; gate_msg_pattern_files", "bash", &lib])
                 .expect("cannot run the shell library");

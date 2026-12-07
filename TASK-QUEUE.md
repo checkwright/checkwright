@@ -106,14 +106,6 @@ A consumer rule (guard-kit/SPEC.md §Consumer rules) receives the harness's raw 
 
 ## Technical Debt
 
-### sealed-setup-skip
-
-`exit::sealed::Sealed::new` turns every setup failure into `None` with no SKIP line (only its account-reads-past-permissions branch prints one), and its callers return on `None` before their cases that need no seal. So the pattern-split parity and required-split tests in `native/src/knobs/gate_sdk.rs` skip their absent, directory, ENOTDIR, dangling-link and loop cases, and the message-operand tests of `check-commit-msg`, `check-commit-subject` and `check-stamp-subject` skip their absent case, silently. Re-verified 2026-12-06 by scope, reading `Sealed::new`; the skip path not run.
-
-**Deliverable:** the unsealed cases run unconditionally and every `None` prints a SKIP line.
-
-**Cost while deferred:** on a host whose temp setup fails those cases pass unrun; every host this repo's runs reach sets it up, inferred. A few edits. Filed 2026-12-05 by verdict-fidelity-pass' close from its second-vendor review; held out of the next scope's set on its sizing under the budget. Owner lookup: `Sealed`, `SKIP` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Output contract.
-
 ### task-economics-minutes
 
 An adopter asked for tokens and minutes per delegated task key, proposing an optional task key on each spend record. The premise fell in part: `--task-economics` (drift-kit/SPEC.md §The task-economics arm, shipped in v0.65.0) already keys spend by the consumer's `DRIFT_KIT_TASK_KEY_CMD`, one row per key and model with tokens and cost. What it lacks is wall-clock time per key, and the record-carried key is the adopter's alternative to the agent-id key source.
@@ -1194,4 +1186,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - supersession-absolute-record
 - footprint-surface-refusal
 - release-decl-gate-corpus
+- sealed-setup-skip
 

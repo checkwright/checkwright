@@ -211,7 +211,8 @@ pub fn error_document(contract: &str, kind: Kind) -> String {
 }
 
 // spec: gate-sdk/SPEC.md §Output contract — the unreached case a site's unit test drives: a path
-// behind a directory sealed for the run, `None` where the account reads past permissions
+// behind a directory sealed for the run, `None` from `behind` where the seal could not be made, the
+// reason on a SKIP line; the absent path needs no seal, so a site's other cases run regardless
 #[cfg(all(test, unix))]
 pub mod sealed {
     use std::os::unix::fs::PermissionsExt;
@@ -219,25 +220,40 @@ pub mod sealed {
 
     pub struct Sealed {
         root: PathBuf,
+        sealed: bool,
     }
 
     impl Sealed {
-        pub fn new(tag: &str) -> Option<Self> {
-            let root = crate::proc::temp_base().ok()?.join(format!("sealed-{}-{}", tag, std::process::id()));
-            let _ = std::fs::remove_dir_all(&root);
-            std::fs::create_dir_all(root.join("sealed")).ok()?;
-            std::fs::write(root.join("sealed/file"), "x\n").ok()?;
-            std::fs::set_permissions(root.join("sealed"), std::fs::Permissions::from_mode(0o000)).ok()?;
-            let s = Sealed { root };
-            if std::fs::metadata(s.root.join("sealed/file")).is_ok() {
-                eprintln!("SKIP: this account reads past a directory's permissions, so no file is unreached");
-                return None;
+        pub fn new(tag: &str) -> Self {
+            let name = format!("sealed-{}-{}", tag, std::process::id());
+            let (mut s, made) = match crate::proc::temp_base() {
+                Ok(base) => (Sealed { root: base.join(name), sealed: false }, Ok(())),
+                Err(e) => (Sealed { root: PathBuf::from("no-temp-base").join(name), sealed: false }, Err(format!("no temp base: {}", e))),
+            };
+            match made.and_then(|()| s.seal()) {
+                Ok(()) => s.sealed = true,
+                Err(why) => eprintln!("SKIP: {} — the unreached case of {} does not run", why, tag),
             }
-            Some(s)
+            s
         }
 
-        pub fn behind(&self) -> String {
-            self.root.join("sealed/file").display().to_string()
+        fn seal(&self) -> Result<(), String> {
+            let setup = |what: &str, r: std::io::Result<()>| r.map_err(|e| format!("{} failed: {}", what, e));
+            let _ = std::fs::remove_dir_all(&self.root);
+            setup("creating the sealed directory", std::fs::create_dir_all(self.root.join("sealed")))?;
+            setup("writing the sealed file", std::fs::write(self.root.join("sealed/file"), "x\n"))?;
+            setup(
+                "sealing the directory",
+                std::fs::set_permissions(self.root.join("sealed"), std::fs::Permissions::from_mode(0o000)),
+            )?;
+            if std::fs::metadata(self.root.join("sealed/file")).is_ok() {
+                return Err("this account reads past a directory's permissions, so no file is unreached".to_string());
+            }
+            Ok(())
+        }
+
+        pub fn behind(&self) -> Option<String> {
+            self.sealed.then(|| self.root.join("sealed/file").display().to_string())
         }
 
         pub fn absent(&self) -> String {

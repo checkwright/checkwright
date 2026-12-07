@@ -152,11 +152,13 @@ mod tests {
     #[test]
     fn an_unreached_message_file_is_input_and_an_absent_one_refused() {
         let _knobs = crate::knobenv::lock();
-        let Some(s) = crate::exit::sealed::Sealed::new("stamp-subject") else { return };
-        assert_eq!(super::run(&[s.behind()]), crate::exit::INPUT);
+        let s = crate::exit::sealed::Sealed::new("stamp-subject");
         assert_eq!(super::run(&[s.absent()]), crate::exit::REFUSED);
-        assert_eq!(super::super::dispatch_entry::run(&[s.behind()]), crate::exit::INPUT);
         assert_eq!(super::super::dispatch_entry::run(&[s.absent()]), crate::exit::REFUSED);
+        if let Some(behind) = s.behind() {
+            assert_eq!(super::run(std::slice::from_ref(&behind)), crate::exit::INPUT);
+            assert_eq!(super::super::dispatch_entry::run(&[behind]), crate::exit::INPUT);
+        }
     }
 
     // spec: lifecycle-kit/SPEC.md §check-stamp-subject — the last added stamp decides; a waiver

@@ -625,9 +625,11 @@ mod tests {
     #[test]
     fn an_unreached_message_file_is_input_and_an_absent_one_refused() {
         let _knobs = crate::knobenv::lock();
-        let Some(s) = crate::exit::sealed::Sealed::new("commit-subject") else { return };
-        assert_eq!(run(&[s.behind()]), exit::INPUT);
+        let s = crate::exit::sealed::Sealed::new("commit-subject");
         assert_eq!(run(&[s.absent()]), exit::REFUSED);
+        if let Some(behind) = s.behind() {
+            assert_eq!(run(&[behind]), exit::INPUT);
+        }
     }
 
     #[test]

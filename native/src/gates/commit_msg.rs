@@ -787,16 +787,18 @@ mod tests {
     #[test]
     fn an_unreached_message_or_records_file_is_input_and_an_absent_one_refused() {
         let knobs = crate::knobenv::lock();
-        let Some(s) = crate::exit::sealed::Sealed::new("commit-msg") else { return };
+        let s = crate::exit::sealed::Sealed::new("commit-msg");
         knobs.set("GATE_SDK_COMMIT_MSG_RETIRED", "");
-        assert_eq!(run(&[s.behind()]), exit::INPUT);
         assert_eq!(run(&[s.absent()]), exit::REFUSED);
         let code = |at: String| {
             knobs.set(RECORDS_KNOB, &at);
             read_records("check-commit-msg", "COMMIT-MSG").err()
         };
-        assert_eq!(code(s.behind()), Some(exit::INPUT));
         assert_eq!(code(s.absent()), Some(exit::REFUSED));
+        if let Some(behind) = s.behind() {
+            assert_eq!(run(std::slice::from_ref(&behind)), exit::INPUT);
+            assert_eq!(code(behind), Some(exit::INPUT));
+        }
         knobs.remove(RECORDS_KNOB);
     }
 
