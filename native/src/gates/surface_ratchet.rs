@@ -29,9 +29,9 @@ pub fn run(_args: &[String]) -> i32 {
     };
     let governed = match always_loaded::governed() {
         Ok(g) => g,
-        Err(e) => {
-            eprintln!("{}: {}", NAME, e);
-            return exit::TOOL;
+        Err(f) => {
+            eprintln!("{}: {}", NAME, f);
+            return f.status();
         }
     };
 

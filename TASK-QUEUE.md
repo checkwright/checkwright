@@ -16,18 +16,6 @@
 
 ## New Features
 
-### silent-config-drop
-
-[spec: SPEC-silent-config-drop.md]
-
-A configured always-loaded surface that names no file passes clean. With `CONTEXT_KIT_SURFACES` set in the knob file to a missing path, `--emit always-loaded --ceiling` writes `0 governed file(s)` at exit 0, the meter reads `0cp`, and `check-surface-ratchet` is clean, because `governed()` and `measure()` in `native/src/emit/always_loaded.rs` skip a name that is not a file, as context-kit/SPEC.md §The surface ratchet sanctions. `check-brevity` refuses the same file at exit 2. An adopter met it through a second route: the knob exported in the environment, which gate-sdk/SPEC.md §The knob file gives an indexed knob no override for, is dropped with no notice, so even an in-tree surface reads `0 governed`. An absolute out-of-tree path set in a knob file is governed today, which is the adopter's real need.
-
-**Deliverable:** amendment, design-pending: a configured surface resolving to no file refused on gate-sdk/SPEC.md §Fail-closed contract's configured-file split, in the ratchet, its ceiling writer and the meter; and an exported indexed or keyed knob name refused or noted rather than dropped, its shape the authoring stage's.
-
-**Cost while deferred:** a misconfigured consumer's ratchet governs nothing and reads green at every commit; one adopter keeps a wrapper script until it ships. About half a spec-and-build pass with an audit stage, inferred. Filed 2026-12-07 by scope from an adopter probe the lead relayed, reproduced on a scratch repository against this tree's binary. Owner lookup: `exported`, `absent surface`, `resolves to no file` in this file and the disposed-findings record, none; owners context-kit/SPEC.md §The surface ratchet and gate-sdk/SPEC.md §The knob file.
-
-**The exported knob (2026-12-07, scope, lead decision):** an exported indexed or keyed knob name is refused at exit 2, naming the knob file and its `.local` overlay as the route, not noted. A consumer exporting one today goes red, so the release declarations carry it as tightened behaviour with its problem and probe. The surface naming no file is refused on the configured-file split, which the spec already settles.
-
 ### declared-supersession-gate
 
 [spec: SPEC-supersession.md]
@@ -1255,4 +1243,6 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so an unreadable knob file exits 3 and a malformed finder knob exits 2 as gate-sdk/SPEC.md §Output contract rules; dormant because no reader in or out of the tree is known to branch 2 against 3, and it returns on one that does.
 
 ## Done
+
+- silent-config-drop
 

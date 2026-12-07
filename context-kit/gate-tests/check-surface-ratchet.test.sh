@@ -69,9 +69,53 @@ check_case "well-formed-ceiling-is-clean" 0 "SURFACE-RATCHET: clean (1 governed 
 # deleted surface would add a violation by removing one.
 check_case "row-for-an-absent-file-is-ignored" 0 "SURFACE-RATCHET: clean (1 governed file" narrowed
 
+# A configured surface naming no file is refused, never counted as zero: the gate, the ceiling
+# writer and the bare meter each exit 2, and the writer leaves the ceiling it would have rewritten.
+cat >"$SANDBOX/missing.knobs" <<EOF
+CONTEXT_KIT_SURFACES[] = $SANDBOX/AGENTS.md
+CONTEXT_KIT_CEILING_FILE = $SANDBOX/missing.txt
+EOF
+printf '# contract: x\n7cp %s\n' "$SANDBOX/AGENTS.md" >"$SANDBOX/missing.txt"
+cp "$SANDBOX/missing.txt" "$SANDBOX/missing.before"
+check_case "missing-surface-is-refused" 2 "$SANDBOX/AGENTS.md" missing
+check_arm() {  # $1=label  $2=want-rc  $3=want-substring  $4=config-name  $5.. = meter mode
+    local label="$1" want="$2" sub="$3" name="$4" out rc
+    shift 4
+    out="$(export CONTEXT_KIT_KNOB_FILE="$SANDBOX/$name.knobs"; gate_arm_run --emit always-loaded "$@" 2>&1)"; rc=$?
+    if [[ "$rc" -ne "$want" ]] || ! grep -qF -- "$sub" <<<"$out"; then
+        echo "  FAIL [$label]: want exit $want naming '$sub', got $rc -- $out"; fails=$((fails + 1))
+    fi
+}
+check_arm "missing-surface-ceiling-writer-is-refused" 2 "$SANDBOX/AGENTS.md" missing --ceiling
+cmp -s "$SANDBOX/missing.txt" "$SANDBOX/missing.before" \
+    || { echo "  FAIL [missing-surface-ceiling-writer-writes-nothing]: the ceiling file changed"; fails=$((fails + 1)); }
+check_arm "missing-surface-meter-is-refused" 2 "$SANDBOX/AGENTS.md" missing
+
+# A surface behind a directory the lookup cannot search is input, not absent.
+locked=skipped
+if [[ "$(id -u)" != 0 ]] && mkdir -p "$SANDBOX/locked" && : >"$SANDBOX/locked/CLAUDE.md" && chmod 000 "$SANDBOX/locked"; then
+    locked=run
+    cat >"$SANDBOX/unsearchable.knobs" <<EOF
+CONTEXT_KIT_SURFACES[] = $SANDBOX/locked/CLAUDE.md
+CONTEXT_KIT_CEILING_FILE = $SANDBOX/sized.txt
+EOF
+    check_case "unsearchable-surface-is-input" 3 "$SANDBOX/locked/CLAUDE.md" unsearchable
+    chmod 700 "$SANDBOX/locked"
+else
+    echo "  SKIP [unsearchable-surface-is-input]: this account reads past a directory's permissions, so no surface is unreachable; the case declares the skip."
+fi
+
+# An indexed knob exported in the environment is refused naming the overlay that would set it,
+# never dropped unread.
+: >"$SANDBOX/overlay.local.knobs"
+out="$(export CONTEXT_KIT_KNOB_FILE="$SANDBOX/sized.knobs" CONTEXT_KIT_LOCAL_KNOB_FILE="$SANDBOX/overlay.local.knobs" CONTEXT_KIT_SURFACES="$SANDBOX/CLAUDE.md"; gate_run check-surface-ratchet "$DIR/checks" 2>&1)"; rc=$?
+if [[ "$rc" -ne 2 ]] || ! grep -qF -- "$SANDBOX/overlay.local.knobs" <<<"$out"; then
+    echo "  FAIL [exported-indexed-knob-is-refused]: want exit 2 naming the overlay, got $rc -- $out"; fails=$((fails + 1))
+fi
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-surface-ratchet.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-surface-ratchet.test.sh: clean (absent file exit 2, unparsable row and line-unit row exit 3, well-formed file clean, stale row ignored, 5 cases)"
+echo "check-surface-ratchet.test.sh: clean (absent file exit 2, unparsable row and line-unit row exit 3, well-formed file clean, stale row ignored, missing surface exit 2 in the gate, the writer and the meter, unsearchable surface $locked, exported indexed knob exit 2)"
 exit 0

@@ -148,35 +148,45 @@ fn hook_cp(argv: &[String]) -> u64 {
 // never enters it; `git ls-files` resolves the pathspecs rather than a walk re-implementing them.
 // spec: gate-sdk/SPEC.md §Fail-closed contract — a `git` that could not list is an error rather
 // than an empty match, which would silently shrink the governed set to the surfaces alone.
-pub fn governed() -> Result<Vec<(String, u64)>, String> {
-    governed_fault().map_err(|f| f.message)
-}
-
-fn governed_fault() -> Result<Vec<(String, u64)>, Fault> {
-    let mut paths = walk::knob_array("CONTEXT_KIT_SURFACES").map_err(Fault::refused)?;
+pub fn governed() -> Result<Vec<(String, u64)>, Fault> {
+    let surfaces = walk::knob_array("CONTEXT_KIT_SURFACES").map_err(Fault::refused)?;
     let specs = walk::knob_array("CONTEXT_KIT_RATCHET_PATHS").map_err(Fault::refused)?;
     let specs: Vec<&str> = specs.iter().map(String::as_str).filter(|s| !s.is_empty()).collect();
-    if !specs.is_empty() {
-        paths.extend(
-            crate::listing::tracked(None, &specs)
-                .map_err(|e| Fault::tool(e.text_or(|_| "git ls-files could not list the ratchet pathspecs".to_string())))?,
-        );
-    }
-    paths.sort();
-    paths.dedup();
-    // spec: context-kit/SPEC.md §The surface ratchet — size is the meter's code-point count; a
-    // governed name that is not a readable file contributes nothing, as `measure` does with an
-    // absent surface.
     let mut out: Vec<(String, u64)> = Vec::new();
-    for p in paths {
-        if p.is_empty() || !std::path::Path::new(&p).is_file() {
-            continue;
-        }
-        if let Ok(b) = std::fs::read(&p) {
+    for p in surfaces.iter().filter(|p| !p.is_empty()) {
+        out.push((p.clone(), cp_of(&surface_bytes(p)?)));
+    }
+    if !specs.is_empty() {
+        let matched = crate::listing::tracked(None, &specs)
+            .map_err(|e| Fault::tool(e.text_or(|_| "git ls-files could not list the ratchet pathspecs".to_string())))?;
+        // spec: context-kit/SPEC.md §The surface ratchet — a matched file absent from the working
+        // tree is a deletion the commit makes
+        for p in matched {
+            if p.is_empty() || out.iter().any(|(q, _)| *q == p) || !std::path::Path::new(&p).is_file() {
+                continue;
+            }
+            let b = std::fs::read(&p).map_err(|e| Fault::input(format!("cannot read the governed file {}: {}", p, e)))?;
             out.push((p, cp_of(&b)));
         }
     }
+    out.sort();
+    out.dedup();
     Ok(out)
+}
+
+// spec: context-kit/SPEC.md §The always-loaded meter — a surface is a configured file on the output
+// contract's split: no regular file at its path is refused, a failed lookup or read is input, and
+// no surface is ever counted as zero
+fn surface_bytes(p: &str) -> Result<Vec<u8>, Fault> {
+    let unread = |e: std::io::Error| Fault::input(format!("cannot read the always-loaded surface {}: {}", p, e));
+    match crate::exit::lookup(std::path::Path::new(p)) {
+        crate::exit::Lookup::Absent => Err(Fault::refused(format!(
+            "CONTEXT_KIT_SURFACES names {}, which is no file \u{2014} set the knob to the surface you mean, or create the file",
+            p
+        ))),
+        crate::exit::Lookup::Unreached(e) => Err(unread(e)),
+        crate::exit::Lookup::File => std::fs::read(p).map_err(unread),
+    }
 }
 
 // spec: context-kit/SPEC.md §The surface ratchet — the ceiling file: `<n>cp <path>` rows under a
@@ -213,7 +223,7 @@ pub fn ceiling_rows(path: &str) -> Result<Vec<(u64, String)>, String> {
 // size, so one act raises a grown file and locks a cut made beside it. Rows come out sorted by
 // path because the governed set is. The write is checked, the baseline arm's own refusal shape.
 pub fn write_ceiling(path: &str) -> Result<String, Fault> {
-    let rows = governed_fault()?;
+    let rows = governed()?;
     let mut body = String::from(CEILING_HEADER);
     body.push('\n');
     for (file, size) in &rows {
@@ -229,7 +239,7 @@ pub fn write_ceiling(path: &str) -> Result<String, Fault> {
 
 // spec: context-kit/SPEC.md §The always-loaded meter — the surfaces' size at a past commit, read
 // through one batched blob reader the caller holds, so a reader of many commits spawns one `git`;
-// a path the commit does not carry counts zero, as an absent surface does live.
+// a path the commit does not carry counts zero, since a surface added since had no size at it.
 // spec: drift-kit/SPEC.md §The statistics view — the always-loaded line reads each close commit here
 pub(crate) fn surface_at(blobs: &mut Blobs, commit: &str, surfaces: &[String]) -> u64 {
     surfaces
@@ -248,19 +258,14 @@ pub(crate) fn blobs() -> Option<Blobs> {
 
 // spec: context-kit/SPEC.md §The always-loaded meter — `start` is the iteration-start commit the
 // caller read, empty when there is none, which leaves every start figure absent.
-pub fn measure(start: &str) -> Result<Measurement, String> {
-    let surfaces = walk::knob_array("CONTEXT_KIT_SURFACES")?;
+pub fn measure(start: &str) -> Result<Measurement, Fault> {
+    let surfaces = walk::knob_array("CONTEXT_KIT_SURFACES").map_err(Fault::refused)?;
     let mut surface = 0u64;
-    for f in &surfaces {
-        if !std::path::Path::new(f).is_file() {
-            continue;
-        }
-        if let Ok(b) = std::fs::read(f) {
-            surface += cp_of(&b);
-        }
+    for f in surfaces.iter().filter(|f| !f.is_empty()) {
+        surface += cp_of(&surface_bytes(f)?);
     }
-    let hook = hook_cp(&walk::knob_array("CONTEXT_KIT_HOOK_CMD")?);
-    let row = baseline_row(&walk::knob_scalar("CONTEXT_KIT_BASELINE_FILE")?);
+    let hook = hook_cp(&walk::knob_array("CONTEXT_KIT_HOOK_CMD").map_err(Fault::refused)?);
+    let row = baseline_row(&walk::knob_scalar("CONTEXT_KIT_BASELINE_FILE").map_err(Fault::refused)?);
     let start_surface = if start.is_empty() {
         None
     } else {
@@ -434,7 +439,7 @@ fn mode(args: &[String]) -> Result<Option<&str>, String> {
 pub fn emit(args: &[String]) -> Result<String, Fault> {
     let selected = mode(args).map_err(Fault::usage)?;
     let state = walk::knob_scalar("CONTEXT_KIT_STATE_FILE").map_err(Fault::refused)?;
-    let m = measure(&stages::iteration_start(&state)).map_err(Fault::refused)?;
+    let m = measure(&stages::iteration_start(&state))?;
     let baseline_file = walk::knob_scalar("CONTEXT_KIT_BASELINE_FILE").map_err(Fault::refused)?;
     match selected {
         Some("--growth") => growth(&m, &baseline_file),

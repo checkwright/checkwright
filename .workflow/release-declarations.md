@@ -1,1 +1,10 @@
 # contract: gate-sdk/SPEC.md §upgrade-smoke — the accumulating release declaration surface; the note's declaration-bearing sections in the note's grammar, Platforms excepted since composition derives it, appended by the session landing a kit-shipped change or the one discovering its omission, composed into the release note and drained to this header at the tag.
+
+## New and tightened gates
+
+- `check-surface-ratchet` — tightened: a configured surface naming no file now refuses at exit 2, the default `CLAUDE.md` included, so an adopter that never set `CONTEXT_KIT_SURFACES` and keeps no `CLAUDE.md` meets it too; an unresolved knob now exits 2, not 3. Problem: a missing surface was skipped, so the ratchet governed nothing and passed. Probe: `bash gate-sdk/bin/run-gates.sh --emit knob-values CONTEXT_KIT_SURFACES | cut -f3 | while read -r f; do [ -f "$f" ] || echo "$f"; done` — a printed path names no file. Set the knob to the surface you mean, or create the file.
+
+## Behavior changes
+
+- **`--emit always-loaded`** — the meter, its `--ceiling` writer and its `--update-baseline` writer refuse a configured surface naming no file at exit 2, and write nothing. Problem: a missing surface counted zero, so the meter read `0cp` and the writers recorded `0 governed file(s)`. Probe: `bash gate-sdk/bin/run-gates.sh --emit knob-values CONTEXT_KIT_SURFACES | cut -f3 | while read -r f; do [ -f "$f" ] || echo "$f"; done` — a printed path names no file. Set the knob to the surface you mean, or create the file.
+- **an indexed or keyed knob exported in the environment** — refused at exit 2 at the owning kit's first resolution, naming the knob file and its local overlay. Problem: the reader dropped it unread, so a value the invoker set never applied. Probe: `bash gate-sdk/bin/run-gates.sh --emit knob-roster | awk -F'\t' '$2!="scalar"{print $1}' | sort -u | while read -r n; do printenv "$n" >/dev/null && echo "$n"; done` — a printed name is a knob your environment exports. Move it into the knob file or its overlay.

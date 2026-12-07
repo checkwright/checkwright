@@ -15,9 +15,11 @@ const AGENT: &str = "DOCTRINE_KIT_AGENT_FILE";
 const MANIFEST: &str = "EVIDENCE_KIT_MANIFEST_FILE";
 const BASELINE: &str = "EVIDENCE_KIT_BASELINE_FILE";
 const ABSENT: &str = ".tmp/seed-census-absent/seed";
-// spec: gate-sdk/SPEC.md §lib/test-hermetic.sh — every kit's gitignored overlay is pinned to one
-// empty file, so a seat's local knobs never reach the census
-const EMPTY_OVERLAY: &str = ".tmp/seed-census-overlay.knobs";
+// spec: gate-sdk/SPEC.md §lib/test-hermetic.sh — every kit's gitignored overlay is pinned to a file
+// of the census's own, so a seat's local knobs never reach the census
+// spec: gate-sdk/SPEC.md §The knob file — an indexed seed knob is set in that overlay, since the
+// environment refuses one
+const OVERLAY_DIR: &str = ".tmp/seed-census-overlay";
 // spec: gate-sdk/SPEC.md §The install disposition — a member whose input the census cannot reach
 // in this tree is named here, never passed silently
 const SKIP: &[&str] = &[];
@@ -48,8 +50,8 @@ fn kit_prefixes(text: &str) -> Vec<String> {
 }
 
 // spec: gate-sdk/SPEC.md §The install disposition — the knobs resolving to the seed path, every
-// row of the roster whose default is the seed knob's own
-fn seed_knobs(text: &str, seed_knob: &str) -> Vec<String> {
+// row of the roster whose default is the seed knob's own, with its shape
+fn seed_knobs(text: &str, seed_knob: &str) -> Vec<(String, String)> {
     let rows: Vec<Vec<&str>> = text.lines().map(|l| l.split('\t').collect()).collect();
     let seed = rows
         .iter()
@@ -57,7 +59,10 @@ fn seed_knobs(text: &str, seed_knob: &str) -> Vec<String> {
         .and_then(|r| r.get(2))
         .expect("the roster carries no seed knob")
         .to_string();
-    rows.iter().filter(|r| r.get(2) == Some(&seed.as_str())).map(|r| r[0].to_string()).collect()
+    rows.iter()
+        .filter(|r| r.get(2) == Some(&seed.as_str()))
+        .map(|r| (r[0].to_string(), r[1].to_string()))
+        .collect()
 }
 
 struct Member {
@@ -121,12 +126,26 @@ fn census(seed_knob: &str) {
     let root = repo();
     assert!(!root.join(ABSENT).exists(), "the census path must be absent");
     let text = roster(&root);
-    let knobs = seed_knobs(&text, seed_knob);
+    let shaped = seed_knobs(&text, seed_knob);
+    let knobs: Vec<String> = shaped.iter().map(|(n, _)| n.clone()).collect();
     assert!(knobs.iter().any(|k| k == seed_knob), "the seed knobs were not read");
-    let overlay = root.join(EMPTY_OVERLAY);
-    std::fs::create_dir_all(overlay.parent().expect("the overlay sits in a directory")).expect("cannot make the overlay's directory");
-    std::fs::write(&overlay, "").expect("cannot write the empty overlay");
+    assert!(shaped.iter().all(|(_, s)| s != "keyed"), "a keyed seed knob has no element line the census writes");
+    let dir = root.join(OVERLAY_DIR).join(seed_knob);
+    std::fs::create_dir_all(&dir).expect("cannot make the overlay's directory");
     let prefixes = kit_prefixes(&text);
+    let overlays: Vec<(String, PathBuf)> = prefixes
+        .iter()
+        .map(|p| {
+            let body: String = shaped
+                .iter()
+                .filter(|(n, s)| s == "indexed" && n.starts_with(&format!("{}_", p)))
+                .map(|(n, _)| format!("{}[] = {}\n", n, ABSENT))
+                .collect();
+            let file = dir.join(format!("{}.knobs", p));
+            std::fs::write(&file, body).expect("cannot write an overlay");
+            (p.clone(), file)
+        })
+        .collect();
     assert!(prefixes.iter().any(|p| seed_knob.starts_with(p.as_str())), "the kit prefixes were not read");
     let members = coupling_members(&root, &knobs);
     assert!(members.iter().any(|m| m.requires), "no member declares a requirement on {}, so the census holds nothing", seed_knob);
@@ -137,11 +156,11 @@ fn census(seed_knob: &str) {
         }
         let mut cmd = common::scrubbed(BIN);
         cmd.arg(&m.name).current_dir(&root);
-        for k in &knobs {
+        for (k, _) in shaped.iter().filter(|(_, s)| s == "scalar") {
             cmd.env(k, ABSENT);
         }
-        for p in &prefixes {
-            cmd.env(format!("{}_LOCAL_KNOB_FILE", p), &overlay);
+        for (p, file) in &overlays {
+            cmd.env(format!("{}_LOCAL_KNOB_FILE", p), file);
         }
         let out = cmd.output().expect("cannot run a member");
         let passed = out.status.success();

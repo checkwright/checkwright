@@ -1160,9 +1160,28 @@ fn input(name: &str) -> Result<(Value, Origin), String> {
     lookup(name)
 }
 
+// spec: gate-sdk/SPEC.md §The knob file — an exported indexed or keyed name is refused naming the two
+// file layers that set it, each the locator's value when set, else its default path
+fn exported_message(kit: &'static Kit, row: &Row) -> String {
+    let dir = gates_dir();
+    let file = |var: String, default: String| std::env::var(var).ok().filter(|v| !v.is_empty()).unwrap_or(default);
+    let tracked = file(kit.knob_file_var(), format!("{}/{}-config.knobs", dir, kit.stem()));
+    let local = file(kit.local_knob_file_var(), format!("{}/{}-config.local.knobs", dir, kit.stem()));
+    let article = if row.shape == Shape::Indexed { "an" } else { "a" };
+    format!(
+        "{}: {} is {} {} knob, and the environment sets no indexed or keyed knob — set it in {} or {}",
+        kit.root,
+        row.name,
+        article,
+        row.shape.word(),
+        tracked,
+        local
+    )
+}
+
 // spec: gate-sdk/SPEC.md §The knob file — the kit validator runs once per process per kit, at its
 // first resolution, and refuses with every finding under the kit's malformed-config lead line; a
-// retired scalar exported in the environment is refused there too
+// retired scalar or an indexed or keyed name exported in the environment is refused there too
 fn validated(kit: &'static Kit) -> Result<(), String> {
     let key = cache_key(kit);
     if let Some((_, r)) = checked()
@@ -1176,6 +1195,9 @@ fn validated(kit: &'static Kit) -> Result<(), String> {
     let run = || -> Result<(), String> {
         if let Some((name, replacement)) = kit.retired.iter().find(|(n, _)| std::env::var_os(n).is_some()) {
             return Err(format!("{}: {}", kit.root, retired_message(name, replacement)));
+        }
+        if let Some(row) = kit.rows.iter().find(|r| r.shape != Shape::Scalar && std::env::var_os(r.name).is_some()) {
+            return Err(exported_message(kit, row));
         }
         let Some((noun, check)) = kit.validate else {
             return Ok(());
@@ -1603,11 +1625,14 @@ mod tests {
     }
 
     #[test]
-    fn an_indexed_knob_takes_no_environment_override_and_is_replaced_whole() {
+    fn an_indexed_knob_is_refused_from_the_environment_and_replaced_whole() {
         let env = knobenv::lock();
         let s = Scratch::new("indexed");
         clean(&env, &s.dir());
         env.set("SITE_KIT_EXEMPT_PATHS", "from-env");
+        assert!(wire("SITE_KIT_EXEMPT_PATHS").unwrap_err().contains("SITE_KIT_EXEMPT_PATHS is an indexed knob"));
+        env.remove("SITE_KIT_EXEMPT_PATHS");
+        reset(&env);
         assert_eq!(wire("SITE_KIT_EXEMPT_PATHS").unwrap(), "*/gate-tests/*\t*docs/posts/*");
         s.write("site-config.knobs", "SITE_KIT_EXEMPT_PATHS[] = only one\n");
         reset(&env);
@@ -1950,6 +1975,30 @@ mod tests {
         s.write("gate-sdk-config.sh", "GATE_SDK_TMP_DIR=x\n");
         reset(&env);
         assert!(resolve("GATE_SDK_TMP_DIR").unwrap_err().contains("gate-sdk-config.knobs"));
+        clean(&env, &s.dir());
+        restore(&env);
+    }
+
+    // spec: gate-sdk/SPEC.md §The knob file — an exported indexed or keyed name is refused at the
+    // kit's first resolution naming both file layers, and an exported scalar still resolves
+    #[test]
+    fn an_exported_indexed_knob_is_refused_naming_both_files() {
+        let env = knobenv::lock();
+        let s = Scratch::new("exported-indexed");
+        clean(&env, &s.dir());
+        env.set("CONTEXT_KIT_BREVITY_CAP", "400");
+        reset(&env);
+        assert_eq!(resolve("CONTEXT_KIT_BREVITY_CAP").unwrap().0, Value::Scalar("400".into()));
+        env.set("CONTEXT_KIT_SURFACES", "AGENTS.md");
+        reset(&env);
+        let e = resolve("CONTEXT_KIT_BREVITY_CAP").unwrap_err();
+        assert!(e.starts_with("context-kit: CONTEXT_KIT_SURFACES is an indexed knob"), "{}", e);
+        assert!(
+            e.contains(&format!("{}/context-config.knobs", s.dir()))
+                && e.contains(&format!("{}/context-config.local.knobs", s.dir())),
+            "{}",
+            e
+        );
         clean(&env, &s.dir());
         restore(&env);
     }
