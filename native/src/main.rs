@@ -222,6 +222,7 @@ fn adopter_usage() -> String {
     for (flag, _) in installer::VERBS {
         out.push_str(&format!("  {}\n", flag));
     }
+    out.push_str(&format!("{}: {}\n", HOOK_POINTER.0, HOOK_POINTER.1));
     out.push_str("\ngate harness:\n");
     out.push_str(&harness_roster());
     out.push_str("\nhttps://checkwright.dev\n");
@@ -237,10 +238,18 @@ fn harness_roster() -> String {
     let mut out = format!("  adopter verbs: {}\n", verbs);
     out.push_str(&format!("  usage: {}\n", HARNESS_USAGE));
     out.push_str(&format!("  arms: {}\n", emit::arms().join(", ")));
-    out.push_str("  gate subcommands: --list\n");
-    out.push_str("  knobs, each with its default: --emit knob-roster\n");
+    for (what, arm) in POINTERS {
+        out.push_str(&format!("  {}: {}\n", what, arm));
+    }
     out
 }
+
+// spec: gate-sdk/SPEC.md §The non-gate arm — each pointer names an arm the roster also lists
+const POINTERS: &[(&str, &str)] = &[("gate subcommands", "--list"), ("knobs, each with its default", "--emit knob-roster")];
+
+// spec: gate-sdk/SPEC.md §install-hooks — the one arm an adopter runs beside the verbs, pointed to
+// from the verb block, where an adopter stops reading
+const HOOK_POINTER: (&str, &str) = ("git hooks, placed per clone by the binary run directly", "--install-hooks");
 
 fn no_subcommand_refusal() -> String {
     format!("checkwright-gates: no subcommand given\n{}", harness_roster())
@@ -479,9 +488,16 @@ mod tests {
         for arm in super::emit::arms() {
             assert!(usage.contains(&format!(" {},", arm)) || usage.contains(&format!(" {}\n", arm)), "{} not in the help", arm);
         }
-        for pointer in ["--list", "--emit knob-roster"] {
+        for (_, pointer) in super::POINTERS {
             assert!(usage.lines().any(|l| l.ends_with(&format!(": {}", pointer))), "{} not pointed to: {}", pointer, usage);
+            let argv: Vec<String> = pointer.split(' ').map(String::from).collect();
+            assert!(super::known_arm(&super::normalize(argv)[0]), "{} points at no arm", pointer);
         }
+        let block = usage.split_once("\ngate harness:\n").map(|(b, _)| b).expect("the help heads its roster");
+        let last = super::installer::VERBS.last().expect("a verb").0;
+        let after = block.split_once(&format!("  {}\n", last)).map(|(_, a)| a).expect("the block lists the last verb");
+        assert_eq!(after, format!("{}: {}\n", super::HOOK_POINTER.0, super::HOOK_POINTER.1), "the verb block does not close on the hook pointer");
+        assert!(super::emit::lookup(super::HOOK_POINTER.1).is_some(), "the hook pointer names no arm-table row");
         let refusal = super::no_subcommand_refusal();
         let (head, roster) = refusal.split_once('\n').expect("the refusal has a roster after its line");
         assert_eq!(head, "checkwright-gates: no subcommand given");

@@ -18,14 +18,6 @@
 
 ## Technical Debt
 
-### help-hook-install-listing
-
-The binary's `--help` leaves git-hook placement undiscoverable. Its verb block lists the adopter verbs, and its synopsis shows `--install <op>`, whose ops place an artifact or a queue source. `--install-hooks` appears only in the derived `arms:` line, one name among about a hundred and fifty on a single line. An adopter read the 0.72.0 usage and concluded that the binary has no hook install, though the arm has shipped since v0.26.0.
-
-**Deliverable:** the usage text surfaces hook placement where an adopter reads, in the verb block or the synopsis, derived from the arm table rather than hand-listed, with a usage test that holds it.
-
-**Cost while deferred:** an adopter misses the hook install and hand-wires hooks, or runs none. About a quarter of a build session, inferred. Filed 2026-12-07 by scope from an adopter report the lead relayed, probed against this tree's binary: the arm is listed but buried, not absent. Owner lookup: `--install-hooks`, `usage` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §install-hooks.
-
 ### ci-watch-poll-interval
 
 `gh run watch` polls every 3s by default with several calls a tick, so a few concurrent watches over a release approach the hourly REST limit an account's sessions share. guard-kit/SPEC.md names it the sanctioned blocking primitive, and RELEASING.md and the close binding prescribe watching every run, with no rate.
@@ -1199,4 +1191,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - cleanup-audit-classes
 - runner-wall-clock-cap
 - run-annotation-reader
+- help-hook-install-listing
 
