@@ -211,9 +211,11 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>] [--require-
           identity gate's own finding, 2 or 3 each refusal gate-sdk/SPEC.md
           §install-hooks lists; unavailable is 3. With --refresh it only
           re-places the served hooks and a forwarding hook for each live hook
-          in the recorded directory, of a clone already opted in, printing
-          'install-hooks: refreshed <hooks-dir>'; in a clone not opted in, or
-          off the work-tree top, it does nothing at exit 0. With --force it
+          in the recorded directory, of a clone whose hooks directory holds a
+          served hook, printing 'install-hooks: refreshed <hooks-dir>' and a
+          second line where core.hooksPath names another directory or none; in
+          a clone holding no served hook, or off the work-tree top, it does
+          nothing at exit 0. With --force it
           chains a foreign core.hooksPath that GATE_SDK_HOOKS_FOREIGN_PATH=refuse
           would refuse, for that run only. Takes no other argument.
   --enter-stage  appends the invocation stamp that IS a stage transition, after

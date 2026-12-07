@@ -38,7 +38,7 @@ const FOREIGN_KNOB: &str = "GATE_SDK_HOOKS_FOREIGN_PATH";
 // positional, so any other token is a refusal before any knob resolves; usage itself lives on this
 // arm's own front-end `case` arm, which the class gives every member holding one.
 const USAGE: &str = "usage: --install-hooks [--refresh | --force]
-  --refresh re-places the hooks of a clone already opted in and changes nothing else.
+  --refresh re-places the hooks of a clone whose hooks directory holds a served hook and changes nothing else.
   --force chains a foreign core.hooksPath that GATE_SDK_HOOKS_FOREIGN_PATH=refuse would refuse, this run only.
   Takes no other argument: the rest of the input is the GATE_SDK_* configuration.";
 
@@ -62,7 +62,7 @@ fn absent(bin: &str) -> String {
 
 // spec: gate-sdk/SPEC.md §install-hooks — the hooks directory `--refresh` re-places into: `None`
 // off the work-tree top, where the binary's path and the directory would resolve against another
-// tree, and in a clone not opted in, which a refresh never opts in
+// tree, and where the directory holds no served hook, so a refresh never opts a clone in
 fn refresh_target(here: &str) -> Result<Option<PathBuf>, Fault> {
     let Some(top) = walk::toplevel_in_opt(here).map_err(Fault::tool)? else {
         return Ok(None);
@@ -71,15 +71,32 @@ fn refresh_target(here: &str) -> Result<Option<PathBuf>, Fault> {
         return Ok(None);
     }
     match hook_launcher::hooks_dir(here).map_err(Fault::refused)? {
-        Some(dir) if hook_launcher::opted_in(here, &dir).map_err(Fault::refused)? => Ok(Some(dir)),
+        Some(dir) if hook_launcher::holds_served(&dir) => Ok(Some(dir)),
         _ => Ok(None),
     }
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — the second line where the key names another directory or
+// none, since the placed hooks then run only where another tool's hooks start them
+fn held_key_line(here: &str, hooks_dir: &Path) -> Result<Option<String>, Fault> {
+    if hook_launcher::opted_in(here, hooks_dir).map_err(Fault::refused)? {
+        return Ok(None);
+    }
+    Ok(Some(match hook_launcher::hooks_path(here).map_err(Fault::refused)? {
+        Some(v) => format!(
+            "install-hooks: core.hooksPath names {}, so these hooks run only where that directory's hooks start them",
+            v
+        ),
+        None => "install-hooks: core.hooksPath is unset, so these hooks run only where another tool's hooks start them"
+            .to_string(),
+    }))
 }
 
 // spec: gate-sdk/SPEC.md §install-hooks — the files re-placed and nothing else: no config write, no
 // identity rung, no receipt
 fn refresh() -> Result<i32, Fault> {
-    let Some(hooks_dir) = refresh_target(&walk::cwd().map_err(Fault::tool)?)? else {
+    let here = walk::cwd().map_err(Fault::tool)?;
+    let Some(hooks_dir) = refresh_target(&here)? else {
         return Ok(0);
     };
     let bin = walk::knob_scalar("GATE_SDK_NATIVE_BIN").map_err(Fault::refused)?;
@@ -88,6 +105,9 @@ fn refresh() -> Result<i32, Fault> {
     }
     refresh_place(Path::new(&bin), &hooks_dir)?;
     println!("install-hooks: refreshed {}", hooks_dir.display());
+    if let Some(line) = held_key_line(&here, &hooks_dir)? {
+        println!("{}", line);
+    }
     Ok(0)
 }
 
@@ -718,9 +738,10 @@ mod tests {
     }
 
     // spec: gate-sdk/SPEC.md §install-hooks — a refresh has a target only at the work-tree top of a
-    // clone whose `core.hooksPath` names the hooks directory, so its caller never opts a clone in
+    // clone whose hooks directory holds a served hook, whoever holds the key, so its caller never
+    // opts a clone in
     #[test]
-    fn refresh_targets_only_the_top_of_a_clone_already_opted_in() {
+    fn refresh_targets_only_the_top_of_a_clone_holding_a_served_hook() {
         let _knobs = crate::knobenv::lock();
         let d = std::env::temp_dir().join(format!("checkwright-install-hooks-refresh.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
@@ -728,18 +749,37 @@ mod tests {
         let top = walk::normalize_abs(&d.join("repo").display().to_string());
         let sub = format!("{}/sub", top);
         proc::run(&programs::GIT, &["-C", &top, "init", "-q"]).expect("git init");
-        let unopted = refresh_target(&top);
         let hooks = hook_launcher::hooks_dir(&top).expect("a hooks directory read").expect("a hooks directory");
+        let absent = refresh_target(&top);
+        std::fs::create_dir_all(&hooks).expect("hooks dir");
+        let empty_unset = refresh_target(&top);
+        proc::run(&programs::GIT, &["-C", &top, "config", "core.hooksPath", &hooks.display().to_string()]).expect("git config");
+        let empty_keyed = refresh_target(&top);
+        let keyed_line = held_key_line(&top, &hooks);
+        std::fs::write(hooks.join(hook_launcher::file_name("pre-commit")), "placed\n").expect("hook");
+        let keyed = refresh_target(&top);
         let elsewhere = d.join("elsewhere").display().to_string();
         proc::run(&programs::GIT, &["-C", &top, "config", "core.hooksPath", &elsewhere]).expect("git config");
-        let other_path = refresh_target(&top);
-        proc::run(&programs::GIT, &["-C", &top, "config", "core.hooksPath", &hooks.display().to_string()]).expect("git config");
-        let opted = refresh_target(&top);
+        let held = refresh_target(&top);
+        let held_line = held_key_line(&top, &hooks);
+        proc::run(&programs::GIT, &["-C", &top, "config", "--unset", "core.hooksPath"]).expect("git config");
+        let unset_line = held_key_line(&top, &hooks);
         let below = refresh_target(&sub);
         let _ = std::fs::remove_dir_all(&d);
-        assert_eq!(unopted, Ok(None));
-        assert_eq!(other_path, Ok(None));
-        assert_eq!(opted, Ok(Some(hooks)));
+        assert_eq!(absent, Ok(None));
+        assert_eq!(empty_unset, Ok(None));
+        assert_eq!(empty_keyed, Ok(None));
+        assert_eq!(keyed_line, Ok(None));
+        assert_eq!(keyed, Ok(Some(hooks.clone())));
+        assert_eq!(held, Ok(Some(hooks)));
+        assert_eq!(
+            held_line,
+            Ok(Some(format!(
+                "install-hooks: core.hooksPath names {}, so these hooks run only where that directory's hooks start them",
+                elsewhere
+            )))
+        );
+        assert!(matches!(unset_line, Ok(Some(ref l)) if l.contains("core.hooksPath is unset")), "{:?}", unset_line);
         assert_eq!(below, Ok(None));
     }
 

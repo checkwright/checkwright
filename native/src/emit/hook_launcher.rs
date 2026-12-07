@@ -105,20 +105,30 @@ pub fn same_dir(a: &Path, b: &Path) -> bool {
     physical(a) == physical(b)
 }
 
-// spec: gate-sdk/SPEC.md §install-hooks — opted in is `core.hooksPath` naming the hooks directory
-pub fn opted_in(root: &str, dir: &Path) -> Result<bool, String> {
+// spec: gate-sdk/SPEC.md §install-hooks — the held-key line names the key as git prints it
+pub fn hooks_path(root: &str) -> Result<Option<String>, String> {
     let Ok(out) = proc::run(&programs::GIT, &["-C", root, "config", "--get", "core.hooksPath"]) else {
-        return Ok(false);
+        return Ok(None);
     };
     let raw = out.stdout().unwrap_or_default();
     let value = std::str::from_utf8(raw)
         .map_err(|_| walk::not_utf8("core.hooksPath", walk::escaped_bytes(raw).trim()))?
         .trim();
-    Ok(!value.is_empty() && same_dir(Path::new(&walk::physical_against(root, value)), dir))
+    Ok((!value.is_empty()).then(|| value.to_string()))
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — opted in is `core.hooksPath` naming the hooks directory
+pub fn opted_in(root: &str, dir: &Path) -> Result<bool, String> {
+    Ok(hooks_path(root)?.is_some_and(|v| same_dir(Path::new(&walk::physical_against(root, &v)), dir)))
 }
 
 pub fn missing(dir: &Path) -> Vec<String> {
     SERVED.iter().map(|h| file_name(h)).filter(|f| !dir.join(f).is_file()).collect()
+}
+
+// spec: gate-sdk/SPEC.md §install-hooks — `--refresh`'s predicate: a served hook in the hooks directory
+pub fn holds_served(dir: &Path) -> bool {
+    missing(dir).len() < SERVED.len()
 }
 
 // spec: installer/SPEC.md §The binary mode — under an untracked binary the remedy is the fetch

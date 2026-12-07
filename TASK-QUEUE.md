@@ -34,16 +34,6 @@
 
 **Cost while deferred:** a caller restarted mid-turn re-runs a turn whose verdict it lost. About a fifth of a build session with a spec stage, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close, from an adopter ask marked not blocking. Owner lookup: `verdict line`, `result.line` in this file and the disposed-findings record, one 2026-10-04 record on a FAILED open's patch, distinct; owner delegation-kit/SPEC.md §The foreign-vendor run.
 
-### refresh-under-foreign-chain
-
-[spec: SPEC-refresh-held-key.md]
-
-`--install-hooks --refresh` acts only where `core.hooksPath` already names the hooks directory (gate-sdk/SPEC.md §install-hooks). A clone whose foreign hook manager owns the key and calls the gate hooks from its own directory, the route that section's refusal offers, cannot re-place them after a binary upgrade, so a placed hook can lag the new binary with no supported refresh short of unsetting the key.
-
-**Deliverable:** feature, design-pending: `--refresh` reaching a clone whose recorded or routed hooks directory the gates serve with the key held elsewhere, or a doctor line reporting a placed hook older than the binary.
-
-**Cost while deferred:** an adopter running its own hook manager meets a stale hook after each upgrade, its verdicts the previous build's. About a third of a build session with a spec stage, inferred. Filed 2026-12-07 by leftover-sweep-pass' close from the lead's inbox bullet, an adopter's report; not fixed at the drain, being new adopter-facing behaviour with a design choice. Owner lookup: `--refresh`, `hooksPath` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §install-hooks.
-
 ### outcome-check-observation
 
 [spec: SPEC-outcome-check.md]
@@ -1133,4 +1123,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - guard-inline-eval-exec
 - watch-interval-guard-rule
 - scaffold-diff-arm
+- refresh-under-foreign-chain
 
