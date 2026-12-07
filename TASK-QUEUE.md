@@ -44,6 +44,36 @@ No gate refuses patch, merge or editor leftovers in a tree: `*.orig`, `*.rej` an
 
 **Cost while deferred:** a caller restarted mid-turn re-runs a turn whose verdict it lost. About a fifth of a build session with a spec stage, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close, from an adopter ask marked not blocking. Owner lookup: `verdict line`, `result.line` in this file and the disposed-findings record, one 2026-10-04 record on a FAILED open's patch, distinct; owner delegation-kit/SPEC.md §The foreign-vendor run.
 
+### guard-inline-eval-exec
+
+[spec: SPEC-inline-eval.md]
+
+guard-kit judges interpreter heredoc bodies and scratch-script bodies (rule `script_interpreter`) but not inline interpreter code. So `python3 -c 'exec(open(f).read())'`, or `node -e`, `perl -e` or `ruby -e` doing eval or exec over data read at run time, passes, running a file's content as code without the file ever being named as a script.
+
+**Deliverable:** amendment, design-pending: a rule over the `-c`/`-e` code argument denying eval or exec, and each language's equivalents, applied to data read at run time, steering to running the file as a named script. Consumer-selectable, off among the set; a per-language spelling roster with a fixture pair per interpreter.
+
+**Cost while deferred:** a file's content runs as code past the guard whenever a session spells it inline. About half a spec-and-build pass, inferred. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask. Owner lookup: `inline`, `-c` with `exec` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
+
+### watch-interval-guard-rule
+
+[spec: SPEC-watch-interval.md]
+
+guard-kit/SPEC.md §The rule roster spells `gh run watch` with an explicit `--interval`, one watch per run, and no guard rule holds it: `native/src/guard/` names neither `run watch` nor `interval`. A session reaching for the bare form spends the 3-second default tick against the shared hourly REST limit unseen.
+
+**Deliverable:** a generic advise rule on a `gh run watch` carrying no `--interval`, steering to the explicit form, with its cases in `guard-kit/guard-tests/`. It moves that command's class from allow to advise.
+
+**Cost while deferred:** the rule rests on prose a session may not have loaded. About a fifth of a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close from its build's inbox bullet; not fixed at the drain, since a close never lands a verdict-moving guard change. Owner lookup: `run watch`, `--interval` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
+
+### refresh-under-foreign-chain
+
+[spec: SPEC-refresh-held-key.md]
+
+`--install-hooks --refresh` acts only where `core.hooksPath` already names the hooks directory (gate-sdk/SPEC.md §install-hooks). A clone whose foreign hook manager owns the key and calls the gate hooks from its own directory, the route that section's refusal offers, cannot re-place them after a binary upgrade, so a placed hook can lag the new binary with no supported refresh short of unsetting the key.
+
+**Deliverable:** feature, design-pending: `--refresh` reaching a clone whose recorded or routed hooks directory the gates serve with the key held elsewhere, or a doctor line reporting a placed hook older than the binary.
+
+**Cost while deferred:** an adopter running its own hook manager meets a stale hook after each upgrade, its verdicts the previous build's. About a third of a build session with a spec stage, inferred. Filed 2026-12-07 by leftover-sweep-pass' close from the lead's inbox bullet, an adopter's report; not fixed at the drain, being new adopter-facing behaviour with a design choice. Owner lookup: `--refresh`, `hooksPath` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §install-hooks.
+
 ## Technical Debt
 
 ### supersession-absolute-record
@@ -415,16 +445,6 @@ The same adopter ask's third piece: a diff on an item the task resolver's lookup
 
 **Cost while deferred:** scaffolding added with no marker escapes the liveness check and is caught by review alone. About a spec-and-build pass, inferred, design-bearing. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask that ranked it behind the resolver, which has landed. Owner lookup: `scaffold`, `once` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-todo-task-liveness.
 
-### guard-inline-eval-exec
-
-[cost: event/low] [surface: guard-kit]
-
-guard-kit judges interpreter heredoc bodies and scratch-script bodies (rule `script_interpreter`) but not inline interpreter code. So `python3 -c 'exec(open(f).read())'`, or `node -e`, `perl -e` or `ruby -e` doing eval or exec over data read at run time, passes, running a file's content as code without the file ever being named as a script.
-
-**Deliverable:** amendment, design-pending: a rule over the `-c`/`-e` code argument denying eval or exec, and each language's equivalents, applied to data read at run time, steering to running the file as a named script. Consumer-selectable, off among the set; a per-language spelling roster with a fixture pair per interpreter.
-
-**Cost while deferred:** a file's content runs as code past the guard whenever a session spells it inline. About half a spec-and-build pass, inferred. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask. Owner lookup: `inline`, `-c` with `exec` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
-
 ### shell-views-emit
 
 [cost: event/low] [surface: guard-kit]
@@ -446,26 +466,6 @@ An adopter offers a generic gate refusing an act on a declared subject (an edit 
 **Cost while deferred:** none for this repo; the offering adopter keeps its own instance and marked it not urgent, while a second adopter names it its top pending ask. About a spec-and-build pass, inferred. Filed 2026-12-06 by the lead after field-fidelity-pass' close, from an adopter offer; disposed at this scope. Owner lookup: `decision id` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The guard framework.
 
 **Next set (2026-12-07, scope, lead decision):** cut from this set, which is sized to its theme and the runner pair; it is first-tier for the next set as the second adopter's top ask.
-
-### watch-interval-guard-rule
-
-[cost: event/low] [surface: guard-kit]
-
-guard-kit/SPEC.md §The rule roster spells `gh run watch` with an explicit `--interval`, one watch per run, and no guard rule holds it: `native/src/guard/` names neither `run watch` nor `interval`. A session reaching for the bare form spends the 3-second default tick against the shared hourly REST limit unseen.
-
-**Deliverable:** a generic advise rule on a `gh run watch` carrying no `--interval`, steering to the explicit form, with its cases in `guard-kit/guard-tests/`. It moves that command's class from allow to advise.
-
-**Cost while deferred:** the rule rests on prose a session may not have loaded. About a fifth of a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close from its build's inbox bullet; not fixed at the drain, since a close never lands a verdict-moving guard change. Owner lookup: `run watch`, `--interval` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
-
-### refresh-under-foreign-chain
-
-[cost: event/low] [surface: gate-sdk]
-
-`--install-hooks --refresh` acts only where `core.hooksPath` already names the hooks directory (gate-sdk/SPEC.md §install-hooks). A clone whose foreign hook manager owns the key and calls the gate hooks from its own directory, the route that section's refusal offers, cannot re-place them after a binary upgrade, so a placed hook can lag the new binary with no supported refresh short of unsetting the key.
-
-**Deliverable:** feature, design-pending: `--refresh` reaching a clone whose recorded or routed hooks directory the gates serve with the key held elsewhere, or a doctor line reporting a placed hook older than the binary.
-
-**Cost while deferred:** an adopter running its own hook manager meets a stale hook after each upgrade, its verdicts the previous build's. About a third of a build session with a spec stage, inferred. Filed 2026-12-07 by leftover-sweep-pass' close from the lead's inbox bullet, an adopter's report; not fixed at the drain, being new adopter-facing behaviour with a design choice. Owner lookup: `--refresh`, `hooksPath` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §install-hooks.
 
 ### heredoc-sh-escape-check
 
