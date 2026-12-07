@@ -47,7 +47,7 @@ case "\$3" in
         echo '{"total_count":2,"jobs":[{"id":8,"name":"build"}]}' ;;
     */check-runs/7/*)
         if [ "\$mode" = none ]; then echo '[]'; exit 0; fi
-        echo '[{"annotation_level":"warning","path":"a.sh","start_line":3,"message":"first\\nline"}]' ;;
+        printf '%s\n' '[{"annotation_level":"warning","path":"a.sh","start_line":3,"message":"first\\nline"}]' ;;
     */check-runs/8/*)
         echo '[{"annotation_level":"notice","path":".github","start_line":1,"message":"image"},{"annotation_level":"failure","path":"b.rs","start_line":9,"message":"red"}]' ;;
 esac
