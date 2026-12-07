@@ -373,8 +373,8 @@ pub(crate) struct Outcome {
     required: Option<String>,
     // spec: gate-sdk/SPEC.md §run-gates — the `after=` prerequisite a member that never started names
     skipped: Option<String>,
-    // spec: gate-sdk/SPEC.md §run-gates — a member the stall bound stopped, its `--json` cause
-    stalled: bool,
+    // spec: gate-sdk/SPEC.md §run-gates — the bound that stopped a member, its `--json` cause
+    stopped: Option<proc::Bound>,
     ms: u128,
 }
 
@@ -870,29 +870,42 @@ pub(crate) struct Dispatch<'a> {
     pub(crate) unset: &'a [OsString],
     // spec: gate-sdk/SPEC.md §run-gates — set to each child's private directory, `member_tmp_env`'s answer
     pub(crate) tmp_env: &'a [String],
-    // spec: gate-sdk/SPEC.md §run-gates — the stall bound's minutes, `stall_minutes`' answer
-    pub(crate) stall: Option<u64>,
+    // spec: gate-sdk/SPEC.md §run-gates — the stall bound's and the cap's minutes, `bounds`' answer
+    pub(crate) bounds: Bounds,
 }
 
-// spec: gate-sdk/SPEC.md §run-gates — the stall bound's knob, and the grace its stop gives a tree
+// spec: gate-sdk/SPEC.md §run-gates — each in minutes, `None` where its knob is empty
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Bounds {
+    pub(crate) stall: Option<u64>,
+    pub(crate) cap: Option<u64>,
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — the two bounds' knobs, and the grace their stop gives a tree
 // between the first signal and `SIGKILL`
 pub(crate) const STALL_KNOB: &str = "GATE_SDK_STALL_MINUTES";
+pub(crate) const CAP_KNOB: &str = "GATE_SDK_CAP_MINUTES";
 const STALL_GRACE: u64 = 30;
+
+pub(crate) fn bound_refusal(knob: &str, value: &str) -> String {
+    format!("{} must be a positive integer, or empty for no bound (got '{}')", knob, value)
+}
 
 // spec: gate-sdk/SPEC.md §run-gates — read before the first member; a set bound restores `SIGCHLD`'s
 // default first, since its wait observes each member's exit as the foreign run's does
-pub(crate) fn stall_minutes() -> Result<Option<u64>, String> {
-    let value = walk::knob_scalar(STALL_KNOB)?;
-    if value.is_empty() {
-        return Ok(None);
-    }
-    match crate::knobs::gate_sdk::positive(&value) {
-        Some(n) => {
-            proc::restore_child_status();
-            Ok(Some(n as u64))
+pub(crate) fn bounds() -> Result<Bounds, String> {
+    let minutes = |knob: &str| -> Result<Option<u64>, String> {
+        let value = walk::knob_scalar(knob)?;
+        if value.is_empty() {
+            return Ok(None);
         }
-        None => Err(format!("{} must be a positive integer, or empty for no bound (got '{}')", STALL_KNOB, value)),
+        crate::knobs::gate_sdk::positive(&value).map(|n| Some(n as u64)).ok_or_else(|| bound_refusal(knob, &value))
+    };
+    let bounds = Bounds { stall: minutes(STALL_KNOB)?, cap: minutes(CAP_KNOB)? };
+    if bounds.stall.is_some() || bounds.cap.is_some() {
+        proc::restore_child_status();
     }
+    Ok(bounds)
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — the invariant line's reserved prefix, held here because the
@@ -986,7 +999,7 @@ pub(crate) fn dispatch_one(d: &Dispatch, idx: usize, sel: &Selected) -> Outcome 
         exit: (tail == DISPATCH_TAIL).then_some(exit::TOOL),
         required: None,
         skipped: None,
-        stalled: false,
+        stopped: None,
         ms,
     };
     let src = match registry::resolve(&sel.name, d.resolve_dirs) {
@@ -1034,11 +1047,13 @@ pub(crate) fn dispatch_one(d: &Dispatch, idx: usize, sel: &Selected) -> Outcome 
         );
     }
     let capture = d.scratch.join(format!("c{}", idx));
-    let stall = d.stall.map(|minutes| proc::Stall {
-        after: std::time::Duration::from_secs(minutes.saturating_mul(60)),
+    let after = |minutes: u64| std::time::Duration::from_secs(minutes.saturating_mul(60));
+    let bounds = (d.bounds.stall.is_some() || d.bounds.cap.is_some()).then(|| proc::Bounds {
+        stall: d.bounds.stall.map(after),
+        cap: d.bounds.cap.map(after),
         stop: proc::Stop { grace: STALL_GRACE },
     });
-    match proc::dispatch(&program, &args, &tmpdir, d.scratch, &capture, &env, d.unset, stall) {
+    match proc::dispatch(&program, &args, &tmpdir, d.scratch, &capture, &env, d.unset, bounds) {
         Err(e) => fail(DISPATCH_TAIL, e, started.elapsed().as_millis()),
         Ok(done) => {
             let ms = started.elapsed().as_millis();
@@ -1051,13 +1066,14 @@ pub(crate) fn dispatch_one(d: &Dispatch, idx: usize, sel: &Selected) -> Outcome 
                     exit: Some(done.code),
                     required: None,
                     skipped: None,
-                    stalled: false,
+                    stopped: None,
                     ms,
                 }
             } else {
-                let tail = match d.stall.filter(|_| done.stalled) {
-                    Some(minutes) => stalled_tail(minutes),
-                    None => format!("exit {}", done.code),
+                let tail = match (done.stopped, d.bounds.stall, d.bounds.cap) {
+                    (Some(proc::Bound::Stall), Some(minutes), _) => stalled_tail(minutes),
+                    (Some(proc::Bound::Cap), _, Some(minutes)) => capped_tail(minutes),
+                    _ => format!("exit {}", done.code),
                 };
                 Outcome {
                     tail: format!("  FAIL: {} ({}){}", sel.name, tail, invariant(d, &sel.name)),
@@ -1067,7 +1083,7 @@ pub(crate) fn dispatch_one(d: &Dispatch, idx: usize, sel: &Selected) -> Outcome 
                     exit: Some(done.code),
                     required: None,
                     skipped: None,
-                    stalled: done.stalled,
+                    stopped: done.stopped,
                     ms,
                 }
             }
@@ -1079,6 +1095,11 @@ pub(crate) fn dispatch_one(d: &Dispatch, idx: usize, sel: &Selected) -> Outcome 
 // not be judged takes
 fn stalled_tail(minutes: u64) -> String {
     format!("stalled {} min, exit {}", minutes, exit::TOOL)
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — a member stopped at the cap, its tail the stalled one's shape
+fn capped_tail(minutes: u64) -> String {
+    format!("capped {} min, exit {}", minutes, exit::TOOL)
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — a declared omission keeps `All N gates passed.` honest as the
@@ -1163,7 +1184,7 @@ fn write_timings(path: &Path, order: &[Selected], outcomes: &[Outcome]) {
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — the `--json` document's version, under the verdict-contract rule
-const CONTRACT: &str = "1.2.0";
+const CONTRACT: &str = "1.3.0";
 
 pub fn run(args: &[String]) -> i32 {
     let parsed = match parse(args) {
@@ -1419,7 +1440,7 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
             return Err(exit::Kind::Refused);
         }
     };
-    let stall = match stall_minutes() {
+    let bounds = match bounds() {
         Ok(v) => v,
         Err(e) => {
             eprintln!("{}: {}", TOOL, e);
@@ -1436,7 +1457,7 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
         env: &[],
         unset: &unset,
         tmp_env: &tmp_env,
-        stall,
+        bounds,
     };
 
     let (scope, omissions) = if !parsed.only.is_empty() {
@@ -1586,7 +1607,8 @@ fn member_entry(name: &str, o: &Outcome) -> Value {
     if o.failed && o.errored {
         let cause = match o.exit {
             _ if o.required.is_some() => REQUIRED_CAUSE,
-            _ if o.stalled => STALLED_CAUSE,
+            _ if o.stopped == Some(proc::Bound::Stall) => STALLED_CAUSE,
+            _ if o.stopped == Some(proc::Bound::Cap) => CAPPED_CAUSE,
             None => exit::Kind::Refused.word(),
             Some(c) if c == exit::REFUSED => exit::Kind::Refused.word(),
             Some(_) => exit::Kind::Tool.word(),
@@ -1614,6 +1636,7 @@ fn overlay_note(path: &str) -> String {
 pub(crate) const REQUIRE_APPLICABLE: &str = "GATE_SDK_REQUIRE_APPLICABLE";
 const REQUIRED_CAUSE: &str = "notApplicable";
 const STALLED_CAUSE: &str = "stalled";
+const CAPPED_CAUSE: &str = "capped";
 const REQUIRED_TAIL: &str = "not applicable, required";
 
 fn require_applicable() -> Result<bool, String> {
@@ -1842,7 +1865,7 @@ fn dispatch_all(d: &Dispatch, selected: &[Selected], order: &[Order], required: 
                     exit: None,
                     required: None,
                     skipped: Some(selected[j].name.clone()),
-                    stalled: false,
+                    stopped: None,
                     ms: 0,
                 };
             }
@@ -1861,7 +1884,7 @@ fn dispatch_all(d: &Dispatch, selected: &[Selected], order: &[Order], required: 
                     exit: Some(exit::TOOL),
                     required: None,
                     skipped: None,
-                    stalled: false,
+                    stopped: None,
                     ms: 0,
                 })
         })
@@ -2158,7 +2181,7 @@ mod tests {
             exit: None,
             required: None,
             skipped: None,
-            stalled: false,
+            stopped: None,
             ms: 0,
         };
         assert_eq!(verdict_status(&[o(false, false), o(false, false)]), 0);
@@ -2192,7 +2215,7 @@ mod tests {
             exit: Some(code),
             required: None,
             skipped: None,
-            stalled: false,
+            stopped: None,
             ms: 0,
         };
         let mut na = ran(0, "M: clean (not applicable: M_GLOBS is unset)\n");
@@ -2287,11 +2310,33 @@ mod tests {
             exit: Some(exit::TOOL),
             required: None,
             skipped: None,
-            stalled: true,
+            stopped: Some(proc::Bound::Stall),
             ms: 0,
         };
         assert_eq!(verdict_status(std::slice::from_ref(&o)), exit::TOOL);
         assert_eq!(member_entry("m", &o).to_string(), r#"{"error":"stalled","exit":3,"kind":"error","name":"m"}"#);
+    }
+
+    // spec: gate-sdk/SPEC.md §run-gates — a member stopped at the cap reads as a stalled one does,
+    // its tail and cause naming the cap
+    #[test]
+    fn a_capped_member_reads_as_an_error_at_exit_3_caused_capped() {
+        assert_eq!(capped_tail(30), "capped 30 min, exit 3");
+        let line = format!("  FAIL: m ({})", capped_tail(30));
+        assert_eq!(crate::emit::parse_gates_log::tail(&line).as_deref(), Some("m fail"));
+        let o = Outcome {
+            tail: line,
+            output: Vec::new(),
+            failed: true,
+            errored: true,
+            exit: Some(exit::TOOL),
+            required: None,
+            skipped: None,
+            stopped: Some(proc::Bound::Cap),
+            ms: 0,
+        };
+        assert_eq!(verdict_status(std::slice::from_ref(&o)), exit::TOOL);
+        assert_eq!(member_entry("m", &o).to_string(), r#"{"error":"capped","exit":3,"kind":"error","name":"m"}"#);
     }
 
     // spec: gate-sdk/SPEC.md §run-gates — the goldens are the documents byte for byte, each
@@ -2307,7 +2352,7 @@ mod tests {
             exit: Some(code),
             required: None,
             skipped: None,
-            stalled: false,
+            stopped: None,
             ms: 0,
         };
         let unjudged = |exit: Option<i32>| Outcome {
@@ -2318,7 +2363,7 @@ mod tests {
             exit,
             required: None,
             skipped: None,
-            stalled: false,
+            stopped: None,
             ms: 0,
         };
         let mut applies_not = ran(0, "CHECK-B: clean (not applicable: CHECK_B_GLOBS is unset)\n");
@@ -2331,10 +2376,10 @@ mod tests {
             exit: None,
             required: None,
             skipped: Some("check-a".into()),
-            stalled: false,
+            stopped: None,
             ms: 0,
         };
-        let names = ["check-a", "check-b", "check-c"];
+        let names = ["check-a", "check-b", "check-c", "check-d"];
         let doc = |scope: sarif::Scope, outcomes: Vec<Outcome>, omissions: &[sarif::Omission]| {
             let entries = names.iter().zip(&outcomes).map(|(n, o)| member_entry(n, o)).collect();
             document(verdict_status(&outcomes), scope, &p, entries, omissions)
@@ -2345,8 +2390,9 @@ mod tests {
             &[sarif::Omission { line: 3, name: "check-c", reason: "unshipped" }],
         );
         let fail = doc(sarif::Scope::Only, vec![ran(1, "a.md:1: finding\n"), ran(2, "check-b: refused\n"), skipped], &[]);
-        let stalled = Outcome { stalled: true, ..unjudged(Some(exit::TOOL)) };
-        let error = doc(sarif::Scope::For, vec![unjudged(None), unjudged(Some(exit::TOOL)), stalled], &[]);
+        let stalled = Outcome { stopped: Some(proc::Bound::Stall), ..unjudged(Some(exit::TOOL)) };
+        let capped = Outcome { stopped: Some(proc::Bound::Cap), ..unjudged(Some(exit::TOOL)) };
+        let error = doc(sarif::Scope::For, vec![unjudged(None), unjudged(Some(exit::TOOL)), stalled, capped], &[]);
         let required = doc(sarif::Scope::Only, vec![ran(0, "CHECK-A: clean (3 files)\n"), applies_not], &[]);
         let refusal = exit::error_document(CONTRACT, exit::Kind::Refused);
         for (got, golden) in [

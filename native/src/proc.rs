@@ -1993,14 +1993,22 @@ pub mod recorder {
 pub struct Dispatched {
     pub code: i32,
     pub output: Vec<u8>,
-    pub stalled: bool,
+    pub stopped: Option<Bound>,
 }
 
-// spec: gate-sdk/SPEC.md §run-gates — the stall bound: how long the capture may go without growth,
-// and the stop its tree then takes
+// spec: gate-sdk/SPEC.md §run-gates — the bound that stopped a member
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Bound {
+    Stall,
+    Cap,
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — the stall bound and the cap: how long the capture may go
+// without growth, how long the member may run in all, and the stop its tree then takes
 #[derive(Clone, Copy)]
-pub struct Stall {
-    pub after: std::time::Duration,
+pub struct Bounds {
+    pub stall: Option<std::time::Duration>,
+    pub cap: Option<std::time::Duration>,
     pub stop: Stop,
 }
 
@@ -2061,7 +2069,7 @@ pub fn dispatch(
     capture: &std::path::Path,
     env: &[(String, String)],
     unset: &[std::ffi::OsString],
-    stall: Option<Stall>,
+    bounds: Option<Bounds>,
 ) -> Result<Dispatched, String> {
     let io_err = |what: &str, e: std::io::Error| {
         format!(
@@ -2078,29 +2086,42 @@ pub fn dispatch(
         .stdout(std::process::Stdio::from(out))
         .stderr(std::process::Stdio::from(err));
     member_env(&mut cmd, tmpdir, run_scratch, env, unset);
-    let (code, stalled) = match stall {
-        None => (exit_code(&cmd.status().map_err(|e| io_err("spawn", e))?), false),
-        Some(stall) => {
+    let (code, stopped) = match bounds {
+        None => (exit_code(&cmd.status().map_err(|e| io_err("spawn", e))?), None),
+        Some(bounds) => {
             let mut tree = Tree::spawn_caught(cmd, false).map_err(|e| io_err("spawn", e))?;
             // spec: gate-sdk/SPEC.md §run-gates — the size is read through the runner's own handle on
             // the capture, so no path is reopened while the member writes it
-            let (mut size, mut grew) = (0, std::time::Instant::now());
+            let started = std::time::Instant::now();
+            let (mut size, mut grew, mut fired) = (0, started, None);
             let mut due = || {
                 let now = probe.metadata().map_or(size, |m| m.len());
                 if now != size {
                     (size, grew) = (now, std::time::Instant::now());
                 }
-                grew.elapsed() >= stall.after
+                fired = first_due(bounds.stall.map(|after| grew + after), bounds.cap.map(|cap| started + cap));
+                fired.is_some()
             };
-            match tree.wait_until(&mut due, stall.stop, false).0 {
-                Ended::Exited(status) => (exit_code(&status), false),
-                Ended::TimedOut => (crate::exit::TOOL, true),
+            match tree.wait_until(&mut due, bounds.stop, false).0 {
+                Ended::Exited(status) => (exit_code(&status), None),
+                Ended::TimedOut => (crate::exit::TOOL, fired),
                 Ended::Lost(e) => return Err(io_err("wait", e)),
             }
         }
     };
     let output = std::fs::read(capture).map_err(|e| io_err("read the capture file", e))?;
-    Ok(Dispatched { code, output, stalled })
+    Ok(Dispatched { code, output, stopped })
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — under both bounds the first to fall due names the stop
+fn first_due(stall: Option<std::time::Instant>, cap: Option<std::time::Instant>) -> Option<Bound> {
+    let now = std::time::Instant::now();
+    match (stall.filter(|at| *at <= now), cap.filter(|at| *at <= now)) {
+        (Some(s), Some(c)) if c < s => Some(Bound::Cap),
+        (Some(_), _) => Some(Bound::Stall),
+        (None, Some(_)) => Some(Bound::Cap),
+        (None, None) => None,
+    }
 }
 
 pub(crate) fn member_env(
@@ -2374,18 +2395,26 @@ pub(crate) mod tests {
     // spec: gate-sdk/SPEC.md §The gate-authoring surface — `dispatch` is a raw spawn, so bash is
     // resolved first as `registry::invocation` resolves it; a bare name reaches System32's WSL launcher
     fn stalled_dispatch(dir: &Path, script: &str, after_ms: u64, grace: u64) -> (Dispatched, std::time::Duration) {
+        bounded_dispatch(dir, script, Some(after_ms), None, grace)
+    }
+
+    fn bounded_dispatch(dir: &Path, script: &str, stall_ms: Option<u64>, cap_ms: Option<u64>, grace: u64) -> (Dispatched, std::time::Duration) {
         let args: Vec<String> = ["-c", script].iter().map(|s| s.to_string()).collect();
-        let stall = Stall { after: std::time::Duration::from_millis(after_ms), stop: Stop { grace } };
+        let bounds = Bounds {
+            stall: stall_ms.map(std::time::Duration::from_millis),
+            cap: cap_ms.map(std::time::Duration::from_millis),
+            stop: Stop { grace },
+        };
         let bash = BASH.at(spawn_target(BASH.invocation()).expect("bash resolves").into_owned());
         let started = std::time::Instant::now();
-        let done = dispatch(&bash, &args, &dir.join("t"), dir, &dir.join("c"), &[], &[], Some(stall)).expect("bash spawns");
+        let done = dispatch(&bash, &args, &dir.join("t"), dir, &dir.join("c"), &[], &[], Some(bounds)).expect("bash spawns");
         (done, started.elapsed())
     }
 
     fn told(done: &Dispatched, took: std::time::Duration) -> String {
         format!(
-            "stalled={} code={} after {:?}; output: {:?}",
-            done.stalled,
+            "stopped={:?} code={} after {:?}; output: {:?}",
+            done.stopped,
             done.code,
             took,
             String::from_utf8_lossy(&done.output)
@@ -2401,7 +2430,7 @@ pub(crate) mod tests {
         let marker = dir.join("late").to_string_lossy().replace('\\', "/");
         let script = format!("echo started; (sleep 2; echo late > '{}') >/dev/null 2>&1 & sleep 60", marker);
         let (done, took) = stalled_dispatch(&dir, &script, 1000, 30);
-        assert!(done.stalled, "the silent member was not reported stalled: {}", told(&done, took));
+        assert!(done.stopped == Some(Bound::Stall), "the silent member was not reported stalled: {}", told(&done, took));
         assert_eq!(done.code, crate::exit::TOOL, "{}", told(&done, took));
         assert!(took < std::time::Duration::from_secs(30), "the stop waited out the member: {}", told(&done, took));
         assert!(took >= std::time::Duration::from_millis(1000), "the stop landed before the bound: {}", told(&done, took));
@@ -2417,10 +2446,49 @@ pub(crate) mod tests {
     fn a_member_whose_output_grows_runs_past_the_stall_bound() {
         let dir = stall_scratch("growing");
         let (done, took) = stalled_dispatch(&dir, "for i in 1 2 3 4 5 6; do echo $i; sleep 0.2; done; exit 1", 700, 30);
-        assert!(!done.stalled, "a member still printing was stopped: {}", told(&done, took));
+        assert!(done.stopped.is_none(), "a member still printing was stopped: {}", told(&done, took));
         assert_eq!(done.code, 1, "{}", told(&done, took));
         assert!(took >= std::time::Duration::from_millis(1000), "the member did not run past the bound: {}", told(&done, took));
         assert_eq!(String::from_utf8_lossy(&done.output).lines().count(), 6, "{}", told(&done, took));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // spec: gate-sdk/SPEC.md §run-gates — growth does not reset the cap, so a member printing past
+    // it is stopped and reported capped at exit 3
+    #[test]
+    fn a_member_printing_past_the_cap_is_stopped_and_reported_capped() {
+        let dir = stall_scratch("capped");
+        let (done, took) = bounded_dispatch(&dir, "while :; do echo tick; sleep 0.1; done", None, Some(800), 30);
+        assert_eq!(done.stopped, Some(Bound::Cap), "{}", told(&done, took));
+        assert_eq!(done.code, crate::exit::TOOL, "{}", told(&done, took));
+        assert!(took >= std::time::Duration::from_millis(800), "the stop landed before the cap: {}", told(&done, took));
+        assert!(took < std::time::Duration::from_secs(30), "the stop waited out the member: {}", told(&done, took));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // spec: gate-sdk/SPEC.md §run-gates — a member finishing under the cap is not stopped, and its
+    // exit is its own
+    #[test]
+    fn a_member_finishing_under_the_cap_is_not_stopped() {
+        let dir = stall_scratch("undercap");
+        let (done, took) = bounded_dispatch(&dir, "echo one; sleep 0.2; echo two; exit 1", None, Some(60_000), 30);
+        assert!(done.stopped.is_none(), "{}", told(&done, took));
+        assert_eq!(done.code, 1, "{}", told(&done, took));
+        assert_eq!(String::from_utf8_lossy(&done.output).lines().count(), 2, "{}", told(&done, took));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // spec: gate-sdk/SPEC.md §run-gates — under both bounds the first to fall due names the stop: a
+    // silent member reports stalled, a printing one capped
+    #[test]
+    fn under_both_bounds_the_first_due_names_the_stop() {
+        let dir = stall_scratch("both-silent");
+        let (done, took) = bounded_dispatch(&dir, "echo started; sleep 60", Some(700), Some(5_000), 30);
+        assert_eq!(done.stopped, Some(Bound::Stall), "{}", told(&done, took));
+        let _ = std::fs::remove_dir_all(&dir);
+        let dir = stall_scratch("both-printing");
+        let (done, took) = bounded_dispatch(&dir, "while :; do echo tick; sleep 0.1; done", Some(700), Some(1_200), 30);
+        assert_eq!(done.stopped, Some(Bound::Cap), "{}", told(&done, took));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -2433,7 +2501,7 @@ pub(crate) mod tests {
         let pid = dir.join("pid").to_string_lossy().into_owned();
         let script = format!("bash -c 'trap \"\" TERM; echo $$ > {}; exec sleep 60' & wait", pid);
         let (done, took) = stalled_dispatch(&dir, &script, 1500, 1);
-        assert!(done.stalled);
+        assert!(done.stopped == Some(Bound::Stall));
         assert!(took < std::time::Duration::from_secs(20), "the grace did not end in SIGKILL: {:?}", took);
         let grandchild: libc::pid_t = std::fs::read_to_string(&pid).expect("the grandchild wrote its pid").trim().parse().expect("a pid");
         // spec: gate-sdk/SPEC.md §The settings cohort, and the crate's first dependency — a null
@@ -2454,7 +2522,7 @@ pub(crate) mod tests {
         let marker = dir.join("late").to_string_lossy().replace('\\', "/");
         let script = format!("(sleep 1; echo late > '{}') >/dev/null 2>&1 &", marker);
         let (done, took) = stalled_dispatch(&dir, &script, 60_000, 30);
-        assert!(!done.stalled && done.code == 0, "{}", told(&done, took));
+        assert!(done.stopped.is_none() && done.code == 0, "{}", told(&done, took));
         let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
         while !dir.join("late").exists() {
             assert!(std::time::Instant::now() < end, "the bounded member's exit stopped its writer");

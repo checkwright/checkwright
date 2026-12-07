@@ -90,6 +90,15 @@ run_json GATE_SDK_STALL_MINUTES=0
 [[ "$err" == *"GATE_SDK_STALL_MINUTES must be a positive integer"* ]] || fail "stall" "the refusal does not name the knob" "$err"
 [[ -z "$(ls -A "$stamps")" ]] || fail "stall" "a member ran before the refusal"
 
+run_json GATE_SDK_JOBS=4 GATE_SDK_CAP_MINUTES=5
+[[ "$rc" -eq 0 ]] || fail "capped" "expected exit 0 under a cap, got $rc" "$err"
+ran a && ran b && ran c || fail "capped" "a member did not run under the cap"
+
+run_json GATE_SDK_CAP_MINUTES=0
+[[ "$rc" -eq 2 ]] || fail "cap" "expected exit 2, got $rc" "$err"
+[[ "$err" == *"GATE_SDK_CAP_MINUTES must be a positive integer"* ]] || fail "cap" "the refusal does not name the knob" "$err"
+[[ -z "$(ls -A "$stamps")" ]] || fail "cap" "a member ran before the refusal"
+
 member a ' after=b' 'echo "A: clean (one file)"'
 run_json
 [[ "$rc" -eq 2 ]] || fail "below" "expected exit 2, got $rc" "$err"
@@ -103,5 +112,5 @@ run_json
 [[ -z "$(ls -A "$stamps")" ]] || fail "unregistered" "a member ran before the refusal"
 
 [[ "$fails" -eq 0 ]] || { echo "run-ordering.test: $fails assertion(s) failed"; exit 1; }
-echo "run-ordering.test: clean (a member after a failing one was skipped on its own line after FAILED and in the document, one after a passing one started once it ended, two members of one group never overlapped under four workers, --only left the prerequisite out, an after= naming a member below or none refused at exit 2 with nothing run, a stall bound of 5 ran every member to exit 0 and one of 0 refused at exit 2 naming the knob with nothing run)"
+echo "run-ordering.test: clean (a member after a failing one was skipped on its own line after FAILED and in the document, one after a passing one started once it ended, two members of one group never overlapped under four workers, --only left the prerequisite out, an after= naming a member below or none refused at exit 2 with nothing run, a stall bound of 5 and a cap of 5 each ran every member to exit 0, and either of 0 refused at exit 2 naming its knob with nothing run)"
 exit 0

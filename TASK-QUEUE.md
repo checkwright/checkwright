@@ -16,18 +16,6 @@
 
 ## New Features
 
-### runner-wall-clock-cap
-
-[spec: gate-sdk/SPEC-wall-clock-cap.md]
-
-`GATE_SDK_STALL_MINUTES` stops a silent battery member only. A member that hangs while printing runs unbounded: on v0.70.0 with the knob at 1, a silent member stopped at 60s with exit 3, while one printing every 5s ran 150s, exited 0 and was never stopped. An adopter keeps its own outer timeout around the battery to cover it.
-
-**Deliverable:** amendment, design-pending: a per-member wall-clock cap knob beside the stall knob, stopping a member at the cap with the stall arm's named stop line and exit code, with a fixture pair and a smoke case, so a caller drops its wrapper. The name is the authoring stage's.
-
-**Cost while deferred:** an adopter carries an outer timeout until it ships, and a printing hang in any consumer's battery runs to that wrapper or forever. About a third of a spec-and-build pass, inferred. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask marked not urgent. Owner lookup: `wall-clock`, `STALL_MINUTES` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
-
-**Next set (2026-12-06, field-fidelity-pass' scope, lead decision):** cut here because a second component's amendment fires the audit stage; it leads the next set beside [run-annotation-reader](#run-annotation-reader), one align covering both on the gate-sdk surface.
-
 ### run-annotation-reader
 
 [spec: SPEC-run-annotations.md]
@@ -38,7 +26,7 @@ No kit reads the check-run annotations of a watched CI run, so a runner-image or
 
 **Cost while deferred:** every close pays a per-job hand read, and a consumer with no such binding misses the notices outright. About half a spec-and-build pass with an audit stage, inferred. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask it reshaped. Owner lookup: `annotation` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md's arm roster and lifecycle-kit's close template.
 
-**Next set (2026-12-06, field-fidelity-pass' scope, lead decision):** first-tier by its class, cut here because joining walks the audit stage; it leads the next set beside [runner-wall-clock-cap](#runner-wall-clock-cap).
+**Next set (2026-12-06, field-fidelity-pass' scope, lead decision):** first-tier by its class, cut here because joining walks the audit stage; it leads the next set beside `runner-wall-clock-cap`.
 
 **Push (2026-12-07, scope, lead decision):** this unit spends the set's one push beyond the closing push, a mid-iteration push whose watched run the new arm reads live before close.
 
@@ -1223,4 +1211,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 - silent-config-drop
 - declared-supersession-gate
 - cleanup-audit-classes
+- runner-wall-clock-cap
 
