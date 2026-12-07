@@ -4,7 +4,7 @@ Pairs `outcome-check-observation`. doctrine-kit/DOCTRINE.md's *Done means its ou
 
 **What the tree does today**, each bullet with the probe that settled it:
 
-- `[observed-by:]` is the one completion-predicate tag, its value opaque to every gate and its one reader the promotion transition's push placement. Probe: queue-kit/SPEC.md §The tag algebra, the `[observed-by:]` bullet.
+- `[observed-by:]` is the one completion-predicate tag, its value opaque to every gate (`check-stage-entry` reads its presence), the value's one reader a human at the promotion transition. Probe: queue-kit/SPEC.md §The tag algebra, the `[observed-by:]` bullet.
 - `done` refuses on an entry's own content already, a deferred `[roadmap:]` entry, so a content refusal is the verb's precedent and not a caller-authority decision. Probe: §The queue verbs, the `done` bullet, and the paragraph "**A verb moves an entry; it never decides whether the caller may.**"
 - A Done move rewrites the entry to a bare `- <slug>` line, dropping every tag, and `check-task-conservation` diffs `HEAD`'s live set against the worktree. Probe: §check-task-conservation, its third paragraph.
 - A tag value checked against a set has its precedent in `check-task-names`' `[blocked-by:]` resolution and `check-roadmap-fresh` assertion B. Probe: §check-task-names' third bullet; §check-roadmap-fresh.
@@ -25,7 +25,7 @@ Pairs `outcome-check-observation`. doctrine-kit/DOCTRINE.md's *Done means its ou
 **Not yet applied.** queue-kit/SPEC.md §The tag algebra gains, after the `[observed-by:]` bullet:
 
 > - `[outcome-check: <kind> <check>]` — outcome-check marker: the entry's value is an outcome, and `<check>` names the check that will show it, written when the entry is planned (doctrine-kit/DOCTRINE.md, *Done means its outcome check passed*). `<kind>` is one word from `QUEUE_KIT_OUTCOME_KINDS`, and `<check>` is non-empty free text. At most one per entry, lead-line-scoped. Acceptance is opt-in because only an entry's own tag names a kind; an entry carrying none closes as before.
-> - `[outcome-result: <pointer>]` — the record of the named check's passing result: a commit, a run, a measurement's file or a consultation's record, opaque to every gate as `[observed-by:]`'s value is. It is non-empty, at most one per entry, lead-line-scoped, and stands only beside `[outcome-check:]`. The session that ran the check writes it, in the commit making the Done move or before it. An entry closed without its outcome, mooted or ruled wontfix, records the moot's or the ruling's pointer, so the exit still names its grounds.
+> - `[outcome-result: <pointer>]` — the record of the named check's passing result: a commit, a run, a measurement's file or a consultation's record, opaque to every gate as `[observed-by:]`'s value is. It is non-empty, at most one per entry, lead-line-scoped, and stands only beside `[outcome-check:]`. The session that ran the check writes it in a commit before the Done move's, so the extent `HEAD` holds carries it, which assertion C below reads. An entry closed without its outcome, mooted or ruled wontfix, records the moot's or the ruling's pointer, so the exit still names its grounds.
 
 The paragraph "**`[observed-by:]` is not redundant with `[precondition-ok:]`.**" gains a sibling after it:
 
@@ -59,7 +59,7 @@ In code: `native/src/emit/queue_verbs.rs` (the `done` refusal), `native/src/gate
 - `queue-kit/gate-tests/queue-verbs.test.sh` gains the `done` refusal and the move with the result recorded.
 - `queue-kit/gate-tests/check-task-conservation.test.sh` gains assertion C's hand move with and without the result.
 - `queue-kit/gate-tests/check-tag-lead-line/` gains both tags on a body line in its bad case.
-- `.workflow/release-declarations.md` gains, under Behavior changes: **`--queue done`, `check-task-conservation`, `check-task-names`** — an entry naming an outcome check closes only with its result recorded. Problem: an outcome entry closed when its work landed. Probe: `grep -c "outcome-check:" <queue file>`; zero means nothing moves. Under Knob changes, **`QUEUE_KIT_OUTCOME_KINDS`** — new; empty turns the tags off.
+- `.workflow/release-declarations.md` gains, under New and tightened gates, `check-task-conservation`, `check-task-names` and `check-tag-lead-line`, one bullet each — tightened: an entry naming an outcome check closes only with its result recorded, and the two new tags are held to their grammar. Problem: an outcome entry closed when its work landed. Probe: `grep -c "outcome-check:" <queue file>`; zero means nothing moves. Under Behavior changes, **`--queue done`** — refuses an entry carrying `[outcome-check:]` and no `[outcome-result:]`. Problem and Probe as above. Under Knob changes, `QUEUE_KIT_OUTCOME_KINDS` — new; empty turns the tags off. Problem: no gate held an entry's named outcome check to a recorded result. Probe: none, a knob no consumer meets until it opts in.
 
 ## Producers and consumers
 
@@ -77,6 +77,7 @@ Roster probe: `grep -n "observed-by\|^### check-task-conservation\|^### check-ta
 - `native/src/emit/queue_verbs.rs`, `native/src/gates/task_conservation.rs`, `native/src/gates/task_names.rs`, `native/src/knobs/queue_kit.rs` and `native/src/gates/tag_lead_line.rs` (delta 2).
 - `doctrine-kit/DOCTRINE.md` (delta 3).
 - `queue-kit/gate-tests/`, `.workflow/release-declarations.md` (delta 4).
+- `.workflow/surface-ceiling.txt`, re-stamped with the growth it ratchets (all deltas).
 - `docs/queue-kit/SPEC.md`, `docs/doctrine-kit/DOCTRINE.md`, `docs/llms-full.txt` and the enum and knob projections their freshness gates name (all deltas).
 
 ## Retired spellings

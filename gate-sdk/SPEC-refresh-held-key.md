@@ -7,7 +7,7 @@ Pairs `refresh-under-foreign-chain`. `--install-hooks --refresh` re-places a clo
 - The refresh target is the opted-in predicate alone. Probe: `grep -n "fn refresh_target" -A 12 native/src/emit/install_hooks.rs`, its match arm on `hook_launcher::opted_in`.
 - A placed hook never judges: it resolves `GATE_SDK_NATIVE_BIN` and starts that binary, so a lagging hook keeps its own build's launcher behaviour, never its verdicts. Probe: gate-sdk/SPEC.md §git-hook, **A placed hook therefore never judges**. The entry's "its verdicts the previous build's" is therefore narrower in fact: the no-install verdict, the overlay switch and the chain run are what lag.
 - The refusal's first route, a foreign hook calling `<bin> --git-hook`, places nothing in the hooks directory and starts the binary itself, so it has no hook to lag. Probe: §install-hooks, the `GATE_SDK_HOOKS_FOREIGN_PATH=refuse` bullet, and the route case in `gate-tests/native-git-hooks.test.sh`.
-- The lag needs an opt-in followed by the key moving: a manager repointing `core.hooksPath` after `--install-hooks` ran, its hooks calling the gate hooks directory's launchers. A build's refresh then exits 0 silently. Probe: `native-git-hooks.test.sh` case 15 holds the silent exit for a clone not opted in; no case moves the key after an opt-in.
+- The lag needs an opt-in followed by the key moving: a manager repointing `core.hooksPath` after `--install-hooks` ran, its hooks calling the gate hooks directory's launchers. A build's refresh then exits 0 silently. Probe: `native-git-hooks.test.sh` case 16 holds the silent exit for a clone not opted in, case 15 the replaced-binary refresh; no case moves the key after an opt-in.
 - The installer's placement rewrites the binary's file in place, so a hook linked to it follows an `update` with no refresh; the lag needs a writer that replaces the file, the crate build among them. Probe: §git-hook's paragraph naming installer/SPEC.md §Placement.
 
 **Why widen the refresh and not add a doctor line.** The entry offers both. The refresh is already called unconditionally by the one writer that replaces the binary here, `build-native.sh`, so widening its target closes the lag where it opens, in one component. A doctor line would report the lag and leave its repair a manual step, and it would cross into installer/SPEC.md §doctor for a reading the refresh makes moot.
@@ -22,7 +22,7 @@ Pairs `refresh-under-foreign-chain`. `--install-hooks --refresh` re-places a clo
 
 > **`--refresh` re-places the files of a clone whose hooks directory holds a served hook, and changes nothing else**: no config write, no identity rung, no receipt. The files are the served hooks and a forwarding hook for each live hook in the recorded directory, and the record is not rewritten. It prints `install-hooks: refreshed <hooks-dir>`. Where `core.hooksPath` does not name the hooks directory it prints a second line, `install-hooks: core.hooksPath names <value>, so these hooks run only where that directory's hooks start them`, `<value>` the key as git prints it, `unset` where it is. A hooks directory holding no served hook, or a working directory that is not the work-tree top, is a silent exit 0, so a build script may call it unconditionally.
 
-Its first bullet re-phrases to:
+Its first bullet, **Opted in**, stays: the bare run, `uninstall` and `doctor` cite it, and its closing sentences about the option's caller and the three skipped things move to the bullet added beside it:
 
 > - **A served hook in the hooks directory** is the refresh's predicate, not the key, since a clone that opted in and then let another tool take `core.hooksPath` may still start the placed launchers from that tool's hooks. The directory is created by an opt-in alone, so the option's caller never opts a clone in. None of the three things it skips changes when a file is re-placed.
 
@@ -37,7 +37,7 @@ In code:
 
 ### (2) The scenario case {mechanical}
 
-**Not yet applied.** `gate-sdk/gate-tests/native-git-hooks.test.sh` gains a case after 15: opt in, point `core.hooksPath` at a directory whose `pre-commit` starts the gate hooks directory's `pre-commit`, replace the binary's file, run `--refresh`, and find both hooks byte-identical to the new binary by digest, the key unchanged, and both lines printed. Its header's `--refresh` clause names the held key. §install-hooks' case paragraph counts it.
+**Not yet applied.** `gate-sdk/gate-tests/native-git-hooks.test.sh` gains a case after 16, which holds the not-opted-in silence, case 15 holding the replaced-binary refresh: opt in, point `core.hooksPath` at a directory whose `pre-commit` starts the gate hooks directory's `pre-commit`, replace the binary's file, run `--refresh`, and find both hooks byte-identical to the new binary by digest, the key unchanged, and both lines printed. Its header's `--refresh` clause names the held key. §install-hooks' case paragraph counts it.
 
 ### (3) The release declaration {mechanical}
 
@@ -54,7 +54,9 @@ In code:
 
 Roster probe: `grep -n "acts only where\|already opted in\|not opted in stays silent" gate-sdk/SPEC.md`; `grep -rn "already opted in" native/src`; `grep -rn "hook_launcher::opted_in" native/src`.
 
-- `gate-sdk/SPEC.md` §install-hooks (deltas 1 and 2).
+- `gate-sdk/SPEC.md` §install-hooks (deltas 1 and 2), including its sentence that `--refresh` with `core.hooksPath` unset places nothing and leaves the key unset, which a served hook in the hooks directory now falsifies, and §build-native's two "opted-in" phrases for the one predicate and the tree it runs in (delta 1).
+- `native/src/runner.rs:215`'s "a clone not opted in" and `install_hooks.rs`' usage line and its comments at the opted-in test (delta 1); the test header and clean line of `native-git-hooks.test.sh` (delta 2).
+- `.workflow/surface-ceiling.txt`, re-stamped with the growth it ratchets (all deltas).
 - `native/src/emit/install_hooks.rs`, `native/src/runner.rs` (delta 1).
 - `gate-sdk/gate-tests/native-git-hooks.test.sh` (delta 2).
 - `.workflow/release-declarations.md` (delta 3).

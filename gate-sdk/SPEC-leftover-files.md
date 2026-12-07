@@ -5,11 +5,11 @@ Pairs `leftover-file-gate`. No gate refuses the files a patch, a merge tool or a
 **What the tree does today**, each bullet with the probe that settled it:
 
 - No shipped gate reads these patterns. Probe: `grep -rn '\.orig\|\.rej\|\.porig' native/src/gates`, no hit.
-- This repo tracks no file any default class matches, so registering the gate here is green at landing. Probe: `git ls-files | grep -E '\.(orig|rej|porig)$|\.(BACKUP|BASE|LOCAL|REMOTE)\.|_(BACKUP|BASE|LOCAL|REMOTE)_[0-9]|~$|\.sw[a-p]$|(^|/)\.#|(^|/)#.*#$'`, exit 1 over 3546 tracked paths.
+- This repo tracks no file any default class matches, so registering the gate here is green at landing. Probe: `git ls-files | grep -E '\.(orig|rej|porig)$|\.(BACKUP|BASE|LOCAL|REMOTE)\.|_(BACKUP|BASE|LOCAL|REMOTE)_[0-9]|~$|\.sw[a-p]$|(^|/)\.#|(^|/)#.*#$'`, exit 1 over the tracked paths.
 - None of the patterns is gitignored here, so the fixture files commit without `-f`. Probe: `git check-ignore -v x.orig x.rej a~ .a.swp x_BASE_1.c x.BASE.c '#a#' .#a`, exit 1.
 - git's own merge tool spells its side files `<stem>_BACKUP_<pid><ext>`, `_BASE_`, `_LOCAL_` and `_REMOTE_`, and keeps its backup as `<file>.orig`; the dotted `.BACKUP.` form is other tools'. Probe: `grep -n 'BACKUP=' /usr/libexec/git-core/git-mergetool` on git 2.56.1.
 - The crate's whole-string glob matcher takes `*`, `?` and bracket classes. Probe: `grep -n "b'\['" native/src/walk.rs`, in `glob_here`.
-- A path-set knob read as operands-else-knob has precedent in `GATE_SDK_PIPEFAIL_PATHS` (gate-sdk/SPEC.md §check-pipefail-readers), and an all-path trigger in `couples=* … trigger=*` (`grep -h "^# graph:" */checks/*.gate | grep 'couples=\*'`, four members).
+- A path-set knob read as operands-else-knob has precedent in `GATE_SDK_PIPEFAIL_PATHS` (gate-sdk/SPEC.md §check-pipefail-readers), and an all-path trigger in `couples=* … trigger=*` (`grep -h "^# graph:" */checks/*.gate | grep -E 'couples=\*[ ,]' | grep -c 'trigger=\*'`, four members).
 
 **Why a tracked-tree default and an on-disk walk for a named root.** A leftover beside a developer's edit is untracked scratch until someone stages it, and a pre-commit red on a file nobody is committing teaches bypassing; the tracked listing is what a clone receives. A stage directory is build output, untracked or ignored by construction, so a root the consumer names is walked on disk, untracked and ignored files read. That settles the entry's open question.
 
@@ -59,7 +59,7 @@ In code:
 **Not yet applied.** `gate-sdk/gate-tests/check-leftover-files/`:
 
 - `bad/` — `args` is `stage`; `stage/README.md.orig`, `stage/lib/app_BASE_4242.c` and `stage/.notes.md.swp` each fire, under the class each names in `expect.txt`, with the `help:` line. This is the adopter's repro: a stage directory holding `README.md.orig`.
-- `good/` — no `args`, so the tracked mode reads the case's committed files: `README.md`, `notes.original`, `DATABASE.md` and `my_LOCAL_notes.md`, each a near-miss.
+- `good/` — `args` is `stage`; `stage/README.md`, `stage/notes.original`, `stage/DATABASE.md` and `stage/my_LOCAL_notes.md`, each a near-miss. A case runs in its own directory with no repository of its own, so the pair holds the walk mode; the tracked mode is the scenario test's below.
 
 `gate-sdk/gate-tests/check-leftover-files.test.sh`, through `gate_run`, covers what the pair cannot: a tracked-mode red on a committed leftover in a temp repository and the same file untracked passing; `GATE_SDK_LEFTOVER_ROOTS` naming an untracked stage; an absent root at exit 2; `GATE_SDK_LEFTOVER_CLASSES=patch` passing a swap file; a consumer glob firing as `GLOB`; the allow valve; an unknown class and the empty selection at exit 2; a non-repo cwd with no root at exit 2.
 
@@ -69,7 +69,8 @@ In code:
 
 - `scripts/gates.list` registers `check-leftover-files`, default knobs, over the tracked tree; the probe above makes it green at landing.
 - `gate-sdk/README.md`'s `gate-roster` block gains the gate (§check-readme-roster).
-- `.workflow/release-declarations.md` gains, under Behavior changes, **`check-leftover-files`** — new, `on-surface`. Problem: a tree or an install stage could ship a patch, merge or editor leftover with no gate refusing it. Probe: `git ls-files | grep -E '\.(orig|rej)$'`. Under Knob changes, the four `GATE_SDK_LEFTOVER_*` knobs — new. Probe: none, since they configure a new gate only.
+- `gate-sdk/smoke/install.sh` registers `check-leftover-files` in its registry heredoc, or declares it `# unregistered:`, since `check-gate-substrate-parity` assertions I and J red a kit member neither registers nor declares, and `check-install-disposition` assertion B reads the smoke scripts (gate-sdk/SPEC.md §Consumer smoke).
+- `.workflow/release-declarations.md` gains, under New and tightened gates, `check-leftover-files` — new, `on-surface`. Problem: a tree or an install stage could ship a patch, merge or editor leftover with no gate refusing it. Probe: `git ls-files | grep -E '\.(orig|rej)$'`; a hit is a leftover the gate now refuses, and none means nothing to do. Under the same section, `check-gate-substrate-parity` — if you vendor gate-sdk, assertion I reds on the new `check-leftover-files` until you register it or declare `# unregistered: check-leftover-files — <reason>` in your `gates.list`. Problem: a kit member neither registered nor declared is one an adopter never decided on. Probe: none, the red names the member itself. Under Knob changes, one bullet per knob, each led by its backticked name, `GATE_SDK_LEFTOVER_ROOTS`, `GATE_SDK_LEFTOVER_CLASSES`, `GATE_SDK_LEFTOVER_GLOBS` and `GATE_SDK_LEFTOVER_ALLOW`, each `— new` with its default. Problem: no gate read the leftover set a consumer meant to refuse. Probe: none, a knob no consumer meets until it registers the gate.
 - The generated projections the new member moves regenerate by their own commands (docs/generated-projections.md): `docs/check-graph.html`, `docs/enforcement.md`, the docs mirrors, `docs/llms-full.txt` and whichever footprint and value pages their freshness gates name.
 
 ## Producers and consumers
@@ -80,7 +81,7 @@ In code:
 - **The fixture pair.** Consumers: `--run-gate-tests`, and `check-gate-fixture-coverage`, which reds a registered member without one (delta 2).
 - **The registry line.** Consumers: the battery, the hook's `# graph:` dispatch, and `check-readme-roster`, which holds the kit README's roster to the kit's `checks/` (delta 3).
 - **Point 5.** No delta narrows a corpus; the gate is new.
-- **Point 6.** Each class's patterns are named in delta 1, each with a firing name in delta 2's cases.
+- **Point 6.** Each class's patterns are named in delta 1, each with a firing name in delta 1's unit cases.
 
 ## Existing sections updated
 
@@ -89,7 +90,8 @@ Roster probe: `grep -n "GATE_SDK_EXEC_GLOBS\|^### check-exec-bit" gate-sdk/SPEC.
 - `gate-sdk/SPEC.md` §Layout and configuration and the new §check-leftover-files (delta 1).
 - `native/src/gates/leftover_files.rs`, `native/src/gates/mod.rs`, `native/src/knobs/gate_sdk.rs`, `gate-sdk/checks/check-leftover-files.gate` (delta 1).
 - `gate-sdk/gate-tests/check-leftover-files/`, `gate-sdk/gate-tests/check-leftover-files.test.sh` (delta 2).
-- `scripts/gates.list`, `gate-sdk/README.md`, `.workflow/release-declarations.md` (delta 3).
+- `scripts/gates.list`, `gate-sdk/README.md`, `gate-sdk/smoke/install.sh`, `.workflow/release-declarations.md` (delta 3).
+- `.workflow/surface-ceiling.txt`, re-stamped with the growth it ratchets (all deltas).
 - `docs/gate-sdk/SPEC.md`, `docs/gate-sdk/README.md`, `docs/check-graph.html`, `docs/enforcement.md`, `docs/llms-full.txt` (all deltas).
 
 ## Retired spellings

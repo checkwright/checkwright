@@ -36,7 +36,7 @@ Pairs `scaffold-diff-arm`. The task resolver answers a class word under a lookup
 >
 > **Honest limits.** The gate proves the file binds the item, not that each hunk does, so a file with one marked hunk passes its unmarked others. It reads the items the command names, and a change whose item the command misses is unread. The class is the tracker's at run time, so an item reclassed after its scaffolding landed changes nothing already committed. A file off the comment surface, a fixture or a data file, is unread.
 >
-> **Declared by `check-scaffold-marker.gate`, dispatching to the binary**, `# install: zero-config`, tier `precommit`, its `couples=` the comment-surface knob, both command knobs and `*.gate`.
+> **Declared by `check-scaffold-marker.gate`, dispatching to the binary**, `# install: zero-config`, tier `precommit`, its `couples=` the comment surface's own set as `check-todo-task-liveness.gate` couples it (`*.sh`, `*.gate`, `*.yml`, `*.yaml`, the workflow directory, `CANON_KIT_COMMENT_SURFACE` and `CANON_KIT_COMMENT_ACTIONS`) and both command knobs, and `GATE_SDK_BASE_REF` among the knobs it reads.
 
 §check-supersession's paragraph "*Additive extension, not taken:* an arm reading a commit range …" is deleted, its design now this section.
 
@@ -59,7 +59,8 @@ In code: `native/src/gates/scaffold_marker.rs`, reading `since_base` for the ran
 
 - `scripts/gates.list` registers `check-scaffold-marker` beside `check-supersession`; with no item command set here it is the clean skip, as its descriptor declares.
 - `canon-kit/README.md`'s gate roster gains the gate (gate-sdk/SPEC.md §check-readme-roster).
-- `.workflow/release-declarations.md` gains, under Behavior changes, **`check-scaffold-marker`** — new, armed by its knob. Problem: scaffolding for a one-time item could land unmarked and outlive the item. Probe: none, since an unset knob reads clean. Under Knob changes, **`CANON_KIT_SCAFFOLD_ITEM_CMD`** — new.
+- `canon-kit/smoke/install.sh` registers `check-scaffold-marker` in its registry heredoc beside `check-supersession`, or declares it `# unregistered:`, as `check-gate-substrate-parity` assertions I and J and `check-install-disposition` assertion B read it (gate-sdk/SPEC.md §Consumer smoke).
+- `.workflow/release-declarations.md` gains, under New and tightened gates, `check-scaffold-marker` — new, zero-config, disarmed until its knob is set. Problem: scaffolding for a one-time item could land unmarked and outlive the item. Probe: none, since an unset knob reads clean. Under the same section, `check-gate-substrate-parity` — if you vendor canon-kit, assertion I reds on the new `check-scaffold-marker` until you register it or declare `# unregistered: check-scaffold-marker — <reason>` in your `gates.list`. Problem: a kit member neither registered nor declared is one an adopter never decided on. Probe: none, the red names the member itself. Under Knob changes, `CANON_KIT_SCAFFOLD_ITEM_CMD` — new: the command printing the item a change serves, default empty, which disarms the gate. Problem: no gate learned which one-time item a change served. Probe: none, a knob no consumer meets until it opts in.
 - The generated projections the new member moves regenerate by their own commands (docs/generated-projections.md): `docs/check-graph.html`, `docs/enforcement.md`, the docs mirrors, `docs/llms-full.txt` and whichever footprint and value pages their freshness gates name.
 
 ## Producers and consumers
@@ -79,7 +80,10 @@ Roster probe: `grep -n "Additive extension, not taken\|CANON_KIT_TASK_LOOKUP_CMD
 - `canon-kit/SPEC.md` §Layout and configuration, §check-supersession and the new §check-scaffold-marker (delta 1).
 - `native/src/gates/scaffold_marker.rs`, `native/src/gates/mod.rs`, `native/src/knobs/canon_kit.rs`, `canon-kit/checks/check-scaffold-marker.gate` (delta 1).
 - `canon-kit/gate-tests/check-scaffold-marker/`, `canon-kit/gate-tests/check-scaffold-marker.test.sh` (delta 2).
-- `scripts/gates.list`, `canon-kit/README.md`, `.workflow/release-declarations.md` and the projections named in delta 3 (delta 3).
+- `scripts/gates.list`, `canon-kit/README.md`, `canon-kit/smoke/install.sh`, `.workflow/release-declarations.md` and the projections named in delta 3 (delta 3).
+- `doctrine-kit/DOCTRINE.md` rule *A unit deletes what it leaves behind*, whose *Enforced by* line names `check-supersession` alone and gains this gate, with its docs mirror (delta 1).
+- `gate-sdk/SPEC.md` §The since-base corpus, whose list of readers gains this gate (delta 1).
+- `.workflow/surface-ceiling.txt`, re-stamped with the growth it ratchets (all deltas).
 
 ## Retired spellings
 

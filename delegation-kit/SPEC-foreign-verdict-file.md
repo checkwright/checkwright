@@ -5,7 +5,7 @@ Pairs `foreign-run-verdict-line`. `--foreign-run` and `--foreign-resume` print t
 **What the tree does today**, each bullet with the probe that settled it:
 
 - Each arm prints its line at one site and writes it nowhere. Probe: `grep -n 'println!("{}", v.line)' native/src/emit/foreign_run.rs`, two hits, `run` and `resume`; `grep -n "verdict.txt\|result.line" native/src/emit/foreign_run.rs`, none.
-- The returns clear at one point, `clear_returns`, after the occupied-key checks, and a resume rotates the previous turn's report and standard error before its spawn. Probe: `grep -n "fn clear_returns\|clear_returns(\|report.{}.txt\|rename" native/src/emit/foreign_run.rs`.
+- The returns clear at one point, `clear_returns`, after the occupied-key checks, and a resume rotates the previous turn's report and standard error before its spawn. Probe: `grep -n "fn clear_returns\|clear_returns(\|\"{}.{}.txt\"\|rename" native/src/emit/foreign_run.rs`.
 - A one-shot `OK` and a one-shot `FAILED` leave the same files, so the directory alone does not tell them apart: both remove the clone and keep `report.txt` and `stderr.txt`. Probe: the two `remove_dir_all(&tree)` sites before `run.failed` and `run.line("OK", 0)` in `foreign_run`.
 - The crate has a sibling-and-rename writer. Probe: `grep -n "pub fn write_atomically" native/src/install.rs`.
 
@@ -30,7 +30,7 @@ Pairs `foreign-run-verdict-line`. `--foreign-run` and `--foreign-resume` print t
 In code, `native/src/emit/foreign_run.rs`:
 
 - One writer, beside `render`, writes the rendered line through `install::write_atomically`, the crate's sibling-and-rename write, and every path named above calls it before its clone removal. The one-shot `OK`, the `FAILED` after a spawn and the not-resumable closure compute their line before `remove_dir_all(&tree)` rather than after it.
-- `clear_returns` lists `verdict.txt` and its rotated names; the resume rotation moves it.
+- `clear_returns` lists `verdict.txt`, and its rotated-name loop gains the `verdict.` stem beside `report.` and `stderr.`; the resume rotation moves it. The writer runs at each `Verdict` construction after `clear_returns`, the workspace path's sites (`in_workspace`) included, which have no clone to remove, and not only before the clone's removal.
 - Unit cases: a one-shot `OK` and a one-shot `FAILED` leave files that differ only in `verdict.txt`'s word; an occupied-key refusal and a paused resume leave the earlier `verdict.txt` byte-identical; a resumed turn rotates it; `--close` writes `CLOSED`; the file's bytes equal the printed line.
 
 ### (2) The test-plan paragraph and the release declaration {mechanical}
@@ -54,6 +54,7 @@ Roster probe: `grep -n "report.txt\|report.<n>.txt\|reads its run directory" del
 - `delegation-kit/SPEC.md` §The foreign-vendor run, §Resuming a session, §The line contract (delta 1) and §Testing (delta 2).
 - `native/src/emit/foreign_run.rs` (delta 1).
 - `native/tests/foreign_stop.rs`, `.workflow/release-declarations.md` (delta 2).
+- `.workflow/surface-ceiling.txt`, re-stamped with the growth it ratchets (all deltas).
 - `docs/delegation-kit/SPEC.md`, `docs/llms-full.txt` (all deltas).
 
 ## Retired spellings

@@ -21,7 +21,7 @@ Pairs `tree-terms-verb-flag-form`. A lexicon's retired name hits a line only as 
 
 > - Each `<retired name>` is a spelling the term replaced, trimmed and non-empty, compared as a term is. A name holding the standalone word `...` is a **split name**: its **head** is the text before that word and its **tail** the text after it, each non-empty, for a form whose parts other words may separate.
 
-The malformed-row sentence gains, after "a retired name equal to a term the same file defines in the same context": "a retired name holding `...` as a word more than once, or with an empty head or tail,".
+The malformed-row sentence, "a second row for one term and context, or a retired name equal to a term the same file defines in the same context, is malformed", becomes "a second row for one term and context, a retired name equal to a term the same file defines in the same context, or a retired name holding `...` as a word more than once or with an empty head or tail, is malformed".
 
 The paragraph "**A name hits a line**" gains, after its worked examples:
 
@@ -44,7 +44,7 @@ In code, `native/src/lexicon.rs`:
 
 ### (3) The release declaration {mechanical}
 
-**Not yet applied.** `.workflow/release-declarations.md` gains, under Behavior changes: **`check-tree-terms`** — a retired name holding a standalone `...` now hits where its tail follows its head on one command. Problem: a retired command form with an argument between its verb and its flag passed. Probe: `grep -nP "\t.*(^|[ \t])\.\.\.([ \t]|$)" <each GATE_SDK_LEXICONS file>`; a hit is a row whose reading moves, and none means nothing to do.
+**Not yet applied.** `.workflow/release-declarations.md` gains, under New and tightened gates: `check-tree-terms` — tightened: a retired name holding a standalone `...` now hits where its tail follows its head on one command. Problem: a retired command form with an argument between its verb and its flag passed. Probe: `grep -nP "\t.*(^|[ \t])\.\.\.([ \t]|$)" <each GATE_SDK_LEXICONS file>`; a hit is a row whose reading moves, and none means nothing to do.
 
 ## Producers and consumers
 
@@ -58,9 +58,11 @@ In code, `native/src/lexicon.rs`:
 Roster probe: `grep -rn "mentions(" native/src --include=*.rs`; `grep -n "lexicon cases\|term-retired.*cases\|message arm's cases" gate-sdk/SPEC.md`.
 
 - `gate-sdk/SPEC.md` §The lexicon (delta 1) and §check-tree-terms' test inventory (delta 2).
+- `docs/ddd.md`, whose retired-name paragraph gains one sentence on the split name (delta 1).
 - `native/src/lexicon.rs`, `native/src/gates/tree_terms.rs`, `native/src/gates/commit_msg.rs`, `native/src/emit/term_retired.rs` (delta 1).
 - `gate-sdk/gate-tests/check-tree-terms.test.sh`, `gate-sdk/gate-tests/commit-msg-range.test.sh` (delta 2).
 - `.workflow/release-declarations.md` (delta 3).
+- `.workflow/surface-ceiling.txt`, re-stamped with the growth it ratchets (all deltas).
 - `docs/gate-sdk/SPEC.md`, `docs/llms-full.txt` (all deltas).
 
 ## Retired spellings

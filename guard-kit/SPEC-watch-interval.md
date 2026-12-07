@@ -8,7 +8,7 @@ Pairs `watch-interval-guard-rule`. guard-kit/SPEC.md §The rule roster, in rule 
 - The bare form falls through the generic ruleset, and in this repo the settings file's allow answers it. Probe: `echo 'gh run watch 123' | bash gate-sdk/bin/run-gates.sh --guard-verdict --sandbox --stdin`, `fallthrough`; `grep -n "gh run watch" .claude/settings.json`.
 - The interval rule is prose in rule `bounded_wait`'s item, beside its refusal of `gh` as a condition. Probe: `grep -n "explicit \`--interval\`" guard-kit/SPEC.md`.
 - `gh run watch` takes `-i`/`--interval` in seconds, default 3. Probe: `gh run watch --help`.
-- An advise lets the call proceed and changes no permission verdict, so the harness's own path still decides the call. Probe: guard-kit/SPEC.md §The shell guard's verdict list, and gate-sdk/SPEC.md §The non-gate arm on the before-tool-call advise envelope, "which reaches the session model and changes no verdict".
+- An advise lets the call proceed and changes no permission verdict, so the harness's own path still decides the call. Probe: guard-kit/SPEC.md §The shell guard's verdict list, and gate-sdk/SPEC.md §The harness-integration arm, "which reaches the session model and changes no verdict".
 
 **Why an advise and not a block.** The bare form is a correct wait whose cost is the shared limit's, and one watch alone never reaches it, so a block would refuse a working call to protect a budget only concurrency spends. The advise reaches the session at the call, which the prose cannot when it is not loaded.
 
@@ -68,6 +68,7 @@ Roster probe: `grep -n "admits rule\|(\`truncate_scratch\`)\|explicit \`--interv
 - `native/src/guard/rules/tools.rs`, `native/src/guard/rules/mod.rs` (delta 1).
 - `guard-kit/guard-tests/cases.tsv`, `guard-kit/guard-tests/powershell-cases.tsv` (delta 2).
 - `.workflow/release-declarations.md` (delta 3).
+- `.workflow/surface-ceiling.txt`, re-stamped with the growth it ratchets (all deltas).
 - `docs/guard-kit/SPEC.md`, `docs/llms-full.txt` (all deltas).
 
 ## Retired spellings

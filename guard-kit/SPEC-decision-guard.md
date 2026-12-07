@@ -31,7 +31,7 @@ Pairs `decision-id-act-gate`. An adopter runs its own guard refusing an act on a
 > An act on a path a recorded decision governs names the decision that approves it, so no act reverses one silently. The `decision-guard` member holds the edit and write tools to it, and the `decision_act` rule holds a shell write. Both read one predicate, `native/src/guard/decision.rs`. With `GUARD_KIT_DECISION_LOOKUP_CMD` empty both are off.
 >
 > - **The subject** is the act's target path, read as §Untrusted downloads reads one: against the payload's working directory where relative, compared lexically with `..` folded, and made relative to the toplevel. A path outside the toplevel is no subject and is not looked up. A shell command's subjects are its **write targets alone**, never every path word in it: the redirect targets rule `bounded_write` reads by value (`valued_targets`, `native/src/guard/rules/mod.rs`) and the targets of the write utilities its operand grammar reads (`write_targets`, `native/src/guard/rules/grants.rs`, a `GUARD_KIT_WRITE_BINS` member's operands, a removal included). A read operand, a path inside a quoted argument and a utility outside that roster are no subject.
-> - **The path form.** Both lookup forms receive the subject as an **absolute, canonical** path: symlinks resolved, `..` and `.` folded. Where the file does not exist yet, its parent directory is canonicalized and the name appended. The lookup does its own prefix matching against its governed paths; the guard passes no relative form.
+> - **The path form.** Both lookup forms receive the subject as an **absolute, canonical** path: symlinks resolved, `..` and `.` folded. Where the file does not exist yet, its parent directory is canonicalized and the name appended, as `walk::physical_against` resolves a path (gate-sdk/SPEC.md §The crate's crosser), in the crate's one path dialect, through a parent that does not exist either. The lookup does its own prefix matching against its governed paths; the guard passes no relative form.
 > - **The lookup** is `GUARD_KIT_DECISION_LOOKUP_CMD`, spawned under canon-kit/SPEC.md §The shared spec adapters' spawn terms for a lookup command: its operands appended after the argv's last element, no shell, standard input null, the toplevel as working directory, killed with every process it started at `GUARD_KIT_DECISION_LOOKUP_TIMEOUT` seconds. A carriage return before a newline is whitespace. It has two forms:
 >   - **the subject form**, operands `subject <path>`, `<path>` in the path form above, answers the ids governing the path, one per line, or the one line `none`;
 >   - **the check form**, operands `check <id> <path>`, `<path>` in the path form above, answers the one line `approved`, `pending` or `unknown`.
@@ -43,7 +43,7 @@ Pairs `decision-id-act-gate`. An adopter runs its own guard refusing an act on a
 >
 > **Honest limits.** The guard reads that an act names an id the lookup approves for its path, never that the act does what the decision approved. The record of which id each act named is the call's own text. Every act on a path in the tree spawns the subject form once, so the lookup's speed is each edit's. A write by any other route, a program writing a path it takes as an operand, a utility outside `GUARD_KIT_WRITE_BINS` and a `git checkout`, is unread. A subject-form fault fails open, loudly.
 
-§The rule roster gains an item after rule `exec_in_place_write`'s:
+§The rule roster gains an item immediately after rule `exec_in_place_write`'s, ahead of the item the watch-interval amendment adds:
 
 > - **A shell write onto a governed path** (`decision_act`) — Declares `raw`, `sq dq hd` and `dequoted`, the views its target reading takes. The command's write targets (§The decision guard, the subject) are judged in order by that section's verdict, the first that blocks deciding: **blocked** on a governed target with no id or an id not approved, and passing otherwise to the rules after it. The id is read off the raw view. A target spelled through an expansion is rule `expansion`'s, and a file a program opens itself, a utility outside `GUARD_KIT_WRITE_BINS` and an invocation the operand grammar does not read fall through.
 >   - **Placed before the auto-allow band**, so rule `bounded_write` never grants a write the decision guard refuses.
@@ -61,7 +61,7 @@ In code:
 
 - `native/src/guard/decision.rs`: the subject read, the token read, both lookup forms and the verdict, the spawn shared with canon-kit's resolver spawn rather than copied.
 - `native/src/hook/decision.rs`: the member, registered in `native/src/hook/mod.rs`' member table, its knob roster and its source map, as `untrusted-read-guard` is.
-- `native/src/guard/rules/` gains `decision_act`, registered in `native/src/guard/rules/mod.rs` after `exec_in_place_write`, `BASH` only; it calls `valued_targets` and `write_targets`, the second made `pub(super)`, and writes no third target reader.
+- `native/src/guard/rules/` gains `decision_act`, registered in `native/src/guard/rules/mod.rs` immediately after `exec_in_place_write`, `BASH` only, so an advise ending the walk never passes a governed write; it calls `valued_targets` and `write_targets`, the second made `pub(super)`, and writes no third target reader.
 - The subject's canonical form is made in `native/src/guard/decision.rs` once, for the member and the rule.
 - `native/src/knobs/guard_kit.rs` gains the two rows and their validator lines.
 
@@ -72,7 +72,7 @@ In code:
 - `guard-kit/templates/settings-hooks.json` gains the `decision-guard` entry on `Edit|Write|NotebookEdit`, and its `//` line names it.
 - `plugin/hooks/hooks.json` gains the same entry; `guard-kit/README.md`'s wiring step names the member as optional.
 - `guard-kit/templates/guard-config.knobs` gains the two commented knob lines.
-- `docs/hooks/` gains the member's page on `untrusted-read-guard.md`'s shape, where the docs roster asks one.
+- `docs/hooks/` may gain the member's page, optional for a tree-bound member (gate-sdk/SPEC.md §check-hook-knobs-fresh), carrying no `init --user` line, since a tree-bound member is refused there.
 - `.claude/settings.json` here registers nothing new: no lookup is set here, and the member on an empty command is inert.
 
 ### (3) The cases {mechanical}
@@ -86,7 +86,7 @@ In code:
 
 ### (4) The release declaration {mechanical}
 
-**Not yet applied.** `.workflow/release-declarations.md` gains, under Behavior changes: **guard-kit's `decision-guard` member and `decision_act` rule** — new, off until `GUARD_KIT_DECISION_LOOKUP_CMD` is set. Problem: an act on a path a recorded decision governs could reverse it silently, unless an adopter wrote its own guard. Probe: none, since an empty lookup changes no verdict. Under Knob changes, the two `GUARD_KIT_DECISION_*` knobs — new.
+**Not yet applied.** `.workflow/release-declarations.md` gains, under Behavior changes: **guard-kit's `decision-guard` member and `decision_act` rule** — new, off until `GUARD_KIT_DECISION_LOOKUP_CMD` is set. Problem: an act on a path a recorded decision governs could reverse it silently, unless an adopter wrote its own guard. Probe: none, since an empty lookup changes no verdict. Under Knob changes, one bullet each: `GUARD_KIT_DECISION_LOOKUP_CMD` — new: the command knob, default empty, which turns the decision guard off, and `GUARD_KIT_DECISION_LOOKUP_TIMEOUT` — new: positive integer seconds bounding each lookup, default `10`. Problem: no knob named the lookup an adopter's decision guard needed. Probe: none, knobs no consumer meets until it opts in.
 
 ## Producers and consumers
 
@@ -104,8 +104,9 @@ In code:
 Roster probe: `grep -n "^## Untrusted downloads\|(\`exec_in_place_write\`)\|An artifact whose grammar a kit owns\|GUARD_KIT_UNTRUSTED_PREFIXES" guard-kit/SPEC.md`; `grep -rln "untrusted-read-guard" --exclude-dir=docs --exclude-dir=target .`.
 
 - `guard-kit/SPEC.md` §The generic ruleset, §The rule roster, §Layout and configuration and the new §The decision guard (delta 1); §Testing (delta 3).
-- `native/src/guard/decision.rs`, `native/src/hook/decision.rs`, `native/src/hook/mod.rs`, `native/src/guard/rules/mod.rs`, `native/src/knobs/guard_kit.rs` (delta 1).
-- `guard-kit/templates/settings-hooks.json`, `plugin/hooks/hooks.json`, `guard-kit/README.md`, `guard-kit/templates/guard-config.knobs`, `docs/hooks/` (delta 2).
+- `native/src/guard/decision.rs`, `native/src/hook/decision.rs`, `native/src/hook/mod.rs`, `native/src/guard/rules/mod.rs`, `native/src/guard/mod.rs` (its module list), `native/src/guard/host.rs` (the `Host` field and `KNOBS` rows the rule reads the lookup through), `native/src/knobs/guard_kit.rs` (delta 1).
+- `native/src/hook/binding.rs` (the NotebookEdit tool and its payload fields), `gate-sdk/SPEC.md` §The hook contract's binding table and its count of the members that read the tree, and the `hook/mod.rs` test holding that count (delta 1).
+- `guard-kit/templates/settings-hooks.json`, `plugin/hooks/hooks.json`, `guard-kit/README.md`, `guard-kit/templates/guard-config.knobs`, `docs/hooks/`, an optional page for a tree-bound member, carrying no `init --user` line (gate-sdk/SPEC.md §check-hook-knobs-fresh) (delta 2).
 - `guard-kit/gate-tests/decision-guard.test.sh`, `guard-kit/guard-tests/cases.tsv` (delta 3).
 - `.workflow/release-declarations.md` (delta 4).
 - `docs/guard-kit/SPEC.md`, `docs/llms-full.txt`, `.workflow/surface-ceiling.txt` and the projections their freshness gates name (all deltas).

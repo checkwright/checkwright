@@ -130,7 +130,7 @@ A consumer rule (guard-kit/SPEC.md §Consumer rules) receives the harness's raw 
 
 **Ruled at the 2026-12-07 scope, from the specs:** debt, not a question. §bin/footprint's always-loaded tier reuses the meter's surface set, whose members are configured files, and gate-sdk/SPEC.md §Output contract's split refuses a required configured file with no regular file at 2. A skip is the silent drop the meter's own sentence refuses: a surface read as empty.
 
-**Deliverable:** the footprint read refuses alike, through the meter's surface read or `exit::read_configured`, with a case, and §bin/footprint's tier bullet saying so.
+**Deliverable:** the footprint read refuses alike, through `exit::read_configured`, or the meter's `surface_bytes` made `pub(crate)`, with a case, and §bin/footprint's tier bullet saying so.
 
 **Cost while deferred:** a publisher whose surface knob misnames a file publishes zero always-loaded cost and `check-footprint-fresh` passes it. About a tenth of a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close from its superseded-path sweep, as a gap bullet; promoted at the next scope. Owner lookup: `footprint`, `CONTEXT_KIT_SURFACES` in this file and the disposed-findings record, one 2026-12-03 record on the packer footprint, distinct; owner context-kit/SPEC.md §bin/footprint.
 
@@ -138,7 +138,7 @@ A consumer rule (guard-kit/SPEC.md §Consumer rules) receives the harness's raw 
 
 The release declaration surface, `.workflow/release-declarations.md`, sits outside `check-door-binding`'s and `check-knob-citation`'s corpora. A landing session can declare a probe through the bash front-end stub, or state a knob default there, and the red arrives only at close, when the composed note meets those gates and parity forces the surface's probe to be rewritten too. leftover-sweep-pass' close rewrote three probes from the stub to the binary in both files.
 
-**Deliverable:** the surface joins `GUARD_KIT_DOOR_ROOTS`, a plain consumer list. `check-knob-citation` reads the manifest set, so joining it there brings every manifest gate; the build joins it where those gates read it clean, else states the residue at gate-sdk/SPEC.md §upgrade-smoke.
+**Deliverable:** the surface joins `GUARD_KIT_DOOR_ROOTS`, a plain consumer list. `check-knob-citation` reads `CANON_KIT_MANIFEST_FILES`, so the surface joins that list as well, which also brings every manifest gate and the measured-surface globs bound to it; the build joins it where those gates read it clean, else states the residue at gate-sdk/SPEC.md §upgrade-smoke.
 
 **Cost while deferred:** each close composing a note re-buys a probe rewrite in two files. About a tenth of a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close, as a gap bullet; promoted at the next scope, re-verified there by reading `scripts/guard-config.knobs` and the manifest knob in `scripts/canon-config.knobs`. Owner lookup: `release-declarations`, `DOOR_ROOTS` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §upgrade-smoke.
 
@@ -147,17 +147,17 @@ The release declaration surface, `.workflow/release-declarations.md`, sits outsi
 Four copies the leftover-sweep-pass close's refactor-opportunity audit found in the crate, each re-read at the current tip:
 
 - `refusals` in `native/src/emit/audit_file.rs` repeats `check-audit-findings`' assertion A and B assembly in `native/src/gates/audit_findings.rs`: the roster block lookup, declared verdicts else `LIFECYCLE_KIT_AUDIT_VERDICTS`, `verdict_in`, `severities_in` and the sort.
-- `program` in `native/src/emit/run_annotations.rs` copies `substrate::resolve_host`, only the refusal noun differing.
+- `program` in `native/src/emit/run_annotations.rs` copies `substrate::resolve_host`, differing in the refusal sentence and the fault class its caller maps.
 - The consumer-probe spawn in `native/src/gates/supersession.rs` repeats the task-lookup spawn in `native/src/spec.rs`, copied again in `native/src/emit/audit_file.rs`: the operands, `Program::consumer`, `run_bounded_capture` and the three refusal messages.
 - `exported_message` in `native/src/knobs/mod.rs` repeats `unread_overlays`' layer-file rule, the default layer names spelled twice more.
 
-**Deliverable:** one shared function per pair, each copy calling it: the A and B assembly as one `pub(crate)` function, `resolve_host` taking the noun, one bounded consumer spawn returning stdout or the `Fault`, and one `Kit` method returning a layer's path. No verdict moves.
+**Deliverable:** one shared function per pair, each copy calling it: the A and B assembly after each caller's own roster read as one `pub(crate)` function, `resolve_host` taking the noun with `program` mapping to `Fault::refused`, one bounded consumer spawn taking the consumer and timeout knob names and the caller's framing of its three reasons and returning stdout or the `Fault`, and one `Kit` method returning a layer's path. No verdict moves.
 
 **Cost while deferred:** each copy can drift from the reading it duplicates, the filing arm from the gate it files for. About a third of a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close audit as four gap bullets; merged and promoted at the next scope. Owner lookup: `resolve_host`, `run_bounded_capture`, `exported_message` in this file and the disposed-findings record, none.
 
 ### sealed-setup-skip
 
-`exit::sealed::Sealed::new` turns every setup failure into `None` with no SKIP line, and its callers return on `None` before their cases that need no seal. So the pattern-split parity test in `native/src/knobs/gate_sdk.rs` skips its absent, directory, ENOTDIR, dangling-link and loop cases, and the message-operand tests of `check-commit-msg`, `check-commit-subject` and `check-stamp-subject` skip their absent case, silently. Re-verified 2026-12-06 by scope, reading `Sealed::new`; the skip path not run.
+`exit::sealed::Sealed::new` turns every setup failure into `None` with no SKIP line (only its account-reads-past-permissions branch prints one), and its callers return on `None` before their cases that need no seal. So the pattern-split parity and required-split tests in `native/src/knobs/gate_sdk.rs` skip their absent, directory, ENOTDIR, dangling-link and loop cases, and the message-operand tests of `check-commit-msg`, `check-commit-subject` and `check-stamp-subject` skip their absent case, silently. Re-verified 2026-12-06 by scope, reading `Sealed::new`; the skip path not run.
 
 **Deliverable:** the unsealed cases run unconditionally and every `None` prints a SKIP line.
 
