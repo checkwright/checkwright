@@ -40,6 +40,7 @@ In code:
   - under both bounds, a silent member reports stalled and a printing one reports capped.
 - `native/src/emit/git_hook.rs` passes the cap where it passes the stall bound.
 - `gate-sdk/gate-tests/run-ordering.test.sh` holds the knob end to end beside the stall bound's cases: a registry run under `GATE_SDK_CAP_MINUTES=5` passes, and a value of `0` refuses at exit 2 naming the knob with no member run.
+- Coverage is the unit cases above and those two. No fixture pair applies to a runner knob, since a fixture pair holds a gate, and no smoke case is owed: a stop at the cap needs a run of at least a minute.
 
 ### (2) The run document names the cap {design-bearing}
 
