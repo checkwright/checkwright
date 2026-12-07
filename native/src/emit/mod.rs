@@ -100,6 +100,7 @@ pub mod test_stack_plan;
 pub mod roadmap;
 pub mod roadmap_lag;
 pub mod ruling_staleness;
+pub mod run_annotations;
 pub mod run_config_variant;
 pub mod run_consumer_smoke;
 pub mod guard_ps_variants;
@@ -948,6 +949,9 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
     // spec: lifecycle-kit/SPEC.md §The filing arm — an `Arm::Run` because it spawns a consumer's
     // filing command, and a network spawner for that reason
     ("--audit-file", Arm::Run(audit_file::run), audit_file::KNOBS),
+    // spec: gate-sdk/SPEC.md §The non-gate arm — an `Arm::Run` because it spawns the consumer's
+    // `gh`, and a network spawner for that reason
+    ("--run-annotations", Arm::Run(run_annotations::run), run_annotations::KNOBS),
     // spec: gate-sdk/SPEC.md §run-gates — an `Arm::Run` because a stored verdict is an answer at 0,
     // a malformed or unconfigured request 2 and an unreadable record 3, a split the collapse erases
     (
@@ -1408,6 +1412,7 @@ mod tests {
             "--import-gate-run",
             "--run-validate",
             "--audit-file",
+            "--run-annotations",
         ];
         for arm in NETWORK_ARMS {
             assert!(lookup(arm).is_some(), "{} names no arm-table row", arm);

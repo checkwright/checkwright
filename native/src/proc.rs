@@ -1265,7 +1265,7 @@ pub fn run_bounded_capture(
     env: &[(&str, &str)],
     cwd: Option<&std::path::Path>,
 ) -> Result<Option<(i32, Vec<u8>)>, String> {
-    capture_bounded(program, args, secs, env, cwd, None)
+    Ok(capture_bounded(program, args, secs, env, cwd, None, false)?.map(|(code, out, _)| (code, out)))
 }
 
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — the spend extractor's spawn, stopped as a group
@@ -1276,7 +1276,19 @@ pub fn run_bounded_capture_stopped<A: AsRef<std::ffi::OsStr>>(
     cwd: Option<&std::path::Path>,
     stop: Stop,
 ) -> Result<Option<(i32, Vec<u8>)>, String> {
-    capture_bounded(program, args, secs, &[], cwd, Some(stop))
+    Ok(capture_bounded(program, args, secs, &[], cwd, Some(stop), false)?.map(|(code, out, _)| (code, out)))
+}
+
+pub type Captured = (i32, Vec<u8>, Vec<u8>);
+
+// spec: gate-sdk/SPEC.md §The non-gate arm — `run_bounded_capture` for a caller that relays the
+// child's stderr on a non-zero exit, killed with its tree at the bound
+pub fn run_bounded_capture_err(
+    program: &Program,
+    args: &[&str],
+    secs: u64,
+) -> Result<Option<Captured>, String> {
+    capture_bounded(program, args, secs, &[], None, None, true)
 }
 
 fn capture_bounded<A: AsRef<std::ffi::OsStr>>(
@@ -1286,7 +1298,8 @@ fn capture_bounded<A: AsRef<std::ffi::OsStr>>(
     env: &[(&str, &str)],
     cwd: Option<&std::path::Path>,
     stop: Option<Stop>,
-) -> Result<Option<(i32, Vec<u8>)>, String> {
+    keep_err: bool,
+) -> Result<Option<Captured>, String> {
     #[cfg(test)]
     recorder::note(program.invocation());
     let spawn_err = |e: std::io::Error| {
@@ -1295,18 +1308,40 @@ fn capture_bounded<A: AsRef<std::ffi::OsStr>>(
             program.label(), e
         )
     };
-    let capture = temp_base()?.join(format!(
-        "checkwright-bounded.{}.{}",
-        std::process::id(),
-        MERGE_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
-    ));
+    let base = temp_base()?;
+    let name = |tag: &str| {
+        base.join(format!(
+            "checkwright-bounded{}.{}.{}",
+            tag,
+            std::process::id(),
+            MERGE_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+        ))
+    };
+    let capture = name("");
+    let err_capture = keep_err.then(|| name(".err"));
+    let clean = || {
+        let _ = std::fs::remove_file(&capture);
+        if let Some(p) = &err_capture {
+            let _ = std::fs::remove_file(p);
+        }
+    };
     let out = std::fs::File::create(&capture).map_err(spawn_err)?;
-    let mut cmd = command(program, spawn_target(program.invocation())?.as_ref());
+    let err = match &err_capture {
+        Some(p) => std::process::Stdio::from(std::fs::File::create(p).map_err(|e| {
+            clean();
+            spawn_err(e)
+        })?),
+        None => std::process::Stdio::null(),
+    };
+    let mut cmd = command(program, spawn_target(program.invocation()).map_err(|e| {
+        clean();
+        e
+    })?.as_ref());
     cmd.args(args)
         .envs(env.iter().copied())
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::from(out))
-        .stderr(std::process::Stdio::null());
+        .stderr(err);
     if let Some(dir) = cwd {
         cmd.current_dir(dir);
     }
@@ -1315,7 +1350,7 @@ fn capture_bounded<A: AsRef<std::ffi::OsStr>>(
         None => Tree::spawn(cmd),
     };
     let mut tree = spawned.map_err(|e| {
-        let _ = std::fs::remove_file(&capture);
+        clean();
         spawn_err(e)
     })?;
     let deadline = deadline_after(std::time::Instant::now(), secs);
@@ -1324,7 +1359,7 @@ fn capture_bounded<A: AsRef<std::ffi::OsStr>>(
             Ended::Exited(status) => Some(exit_code(&status)),
             Ended::TimedOut => None,
             Ended::Lost(e) => {
-                let _ = std::fs::remove_file(&capture);
+                clean();
                 return Err(format!("cannot wait for {}: {}", program, e));
             }
         }
@@ -1337,7 +1372,7 @@ fn capture_bounded<A: AsRef<std::ffi::OsStr>>(
                     if !reaped_already(&e) {
                         tree.kill();
                     }
-                    let _ = std::fs::remove_file(&capture);
+                    clean();
                     return Err(format!("cannot wait for {}: {}", program, e));
                 }
             }
@@ -1348,9 +1383,16 @@ fn capture_bounded<A: AsRef<std::ffi::OsStr>>(
             std::thread::sleep(POLL);
         }
     };
-    let bytes = std::fs::read(&capture).map_err(spawn_err)?;
-    let _ = std::fs::remove_file(&capture);
-    Ok(outcome.map(|code| (code, bytes)))
+    let bytes = std::fs::read(&capture).map_err(|e| {
+        clean();
+        spawn_err(e)
+    })?;
+    let err_bytes = match &err_capture {
+        Some(p) => std::fs::read(p).unwrap_or_default(),
+        None => Vec::new(),
+    };
+    clean();
+    Ok(outcome.map(|code| (code, bytes, err_bytes)))
 }
 
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — a wait error leaves no child of ours behind:
@@ -2251,6 +2293,15 @@ pub(crate) mod tests {
         std::thread::sleep(std::time::Duration::from_secs(4));
         assert!(!dir.join("killed").exists(), "the grandchild outlived the bound and wrote");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // spec: gate-sdk/SPEC.md §The non-gate arm — the stderr-keeping capture holds each stream apart,
+    // and its bound expires as the plain capture's does
+    #[test]
+    fn the_stderr_keeping_capture_returns_both_streams() {
+        let got = run_bounded_capture_err(&BASH, &["-c", "printf out; printf err >&2; exit 4"], 30).expect("bash spawns");
+        assert_eq!(got, Some((4, b"out".to_vec(), b"err".to_vec())));
+        assert_eq!(run_bounded_capture_err(&BASH, &["-c", "sleep 5"], 1).expect("bash spawns"), None);
     }
 
     // spec: installer/SPEC.md §The update notice — the largest seconds value the positive validators

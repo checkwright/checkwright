@@ -158,6 +158,10 @@ fn floor_refusals(v: &Values) -> Vec<String> {
             errs.push(format!("{} must be a positive integer (got '{}')", name, s));
         }
     }
+    // spec: gate-sdk/SPEC.md §Layout and configuration — a bound in seconds is a count
+    if let Some(s) = scalar(v, "GATE_SDK_RUN_ANNOTATIONS_TIMEOUT").filter(|s| positive(s).is_none()) {
+        errs.push(format!("GATE_SDK_RUN_ANNOTATIONS_TIMEOUT must be a positive integer (got '{}')", s));
+    }
     // spec: gate-sdk/SPEC.md §run-gates — empty is no bound, so only a set value is a count
     for knob in [crate::runner::STALL_KNOB, crate::runner::CAP_KNOB] {
         if let Some(s) = scalar(v, knob).filter(|s| !s.is_empty() && positive(s).is_none()) {
@@ -315,6 +319,8 @@ pub const KIT: Kit = Kit {
         Row::scalar("GATE_SDK_REQUIRE_APPLICABLE", "off").empty_takes_default(),
         Row::scalar("GATE_SDK_STALL_MINUTES", ""),
         Row::scalar("GATE_SDK_CAP_MINUTES", ""),
+        Row::scalar("GATE_SDK_GH", "gh").empty_takes_default(),
+        Row::scalar("GATE_SDK_RUN_ANNOTATIONS_TIMEOUT", "60").empty_takes_default(),
         Row::scalar("GATE_SDK_PSSCRIPTANALYZER_EXCLUDE", "").words(),
         Row::scalar("GATE_SDK_GRAPH_EXTERNAL_REFS", "").empty_takes_default().words(),
         Row::derived("GATE_SDK_MSG_PATTERN_FILES", Shape::Scalar, msg_pattern_files, GATES).empty_takes_default().words(),
@@ -560,6 +566,8 @@ mod tests {
             (&[("GATE_SDK_CAP_MINUTES", "0")], false),
             (&[("GATE_SDK_CAP_MINUTES", "1.5")], false),
             (&[("GATE_SDK_STALL_MINUTES", "5"), ("GATE_SDK_CAP_MINUTES", "30")], true),
+            (&[("GATE_SDK_RUN_ANNOTATIONS_TIMEOUT", "1")], true),
+            (&[("GATE_SDK_RUN_ANNOTATIONS_TIMEOUT", "0")], false),
         ];
         let names = [
             "GATE_SDK_PIPEFAIL_WAIVER_MIN",
@@ -567,6 +575,7 @@ mod tests {
             "GATE_SDK_STALE_LITERAL_LETTERS",
             "GATE_SDK_STALL_MINUTES",
             "GATE_SDK_CAP_MINUTES",
+            "GATE_SDK_RUN_ANNOTATIONS_TIMEOUT",
         ];
         for (set, ok) in cases {
             for (n, value) in *set {

@@ -55,7 +55,7 @@ The install itself and the optional docs gates need these as well. `doctor` does
 | Windows PowerShell | 5.1 | required to install on Windows | the one-line install, the install block and the bootstrap run under it; its `Get-FileHash` checks the digests |
 | `tar.exe` | Windows 10 version 1803 | required to install on Windows | the install block unpacks the tarball with `System32\tar.exe` |
 | Git for Windows | `git` at the floor above | required to install on Windows | it supplies `git`, and once the install page's `PATH` block has run, the `sh` and `sha256sum` `npx` runs the bootstrap with; `bash` only where a row above owes it |
-| `gh` | any carrying `gh attestation` | optional: to check the build attestation | the one-line install runs `gh attestation verify` when `gh` is signed in, and says so when it is not |
+| `gh` | any carrying `gh attestation` | optional: for the attestation check or `--run-annotations` | the one-line install runs `gh attestation verify` when `gh` is signed in, and says so when it is not; `--run-annotations` reads runs through it |
 | `jq` | any | optional: to read the attestation check by hand on Linux and macOS | the manual verify step prints what `gh` verified through `jq`; the Windows block reads it without `jq` |
 | Node | 8.2 | optional: only to install with npx | the first Node to bundle an npm carrying `npx` |
 | Ruby | 2.3 | optional: only if you register site-kit's docs gates | the two gems below need it |
@@ -76,10 +76,10 @@ A repository install commits the profile's kit files, the gate binary under the 
 
 | Profile | Kits | Files | Of which gate-tests | Size |
 | --- | --- | --- | --- | --- |
-| `starter` | 1 | 810 | 740 | 640 kB |
+| `starter` | 1 | 810 | 740 | 650 kB |
 | `workflow` | 3 | 1,100 | 990 | 1.2 MB |
 | `delegation` | 8 | 1,400 | 1,200 | 1.8 MB |
-| `prose` | 2 | 1,300 | 1,200 | 910 kB |
+| `prose` | 2 | 1,300 | 1,200 | 920 kB |
 | `full` | 11 | 2,000 | 1,700 | 2.2 MB |
 
 | Kit | Files | Of which gate-tests | Size |
@@ -90,7 +90,7 @@ A repository install commits the profile's kit files, the gate binary under the 
 | doctrine-kit | 13 | 10 | 95 kB |
 | drift-kit | 15 | 7 | 28 kB |
 | evidence-kit | 70 | 63 | 110 kB |
-| gate-sdk | 810 | 740 | 640 kB |
+| gate-sdk | 810 | 740 | 650 kB |
 | guard-kit | 44 | 32 | 250 kB |
 | lifecycle-kit | 220 | 190 | 460 kB |
 | queue-kit | 85 | 71 | 100 kB |
