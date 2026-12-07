@@ -242,7 +242,7 @@ The measured set is **derived, not maintained**: every top-level directory carry
 
 Each kit is measured in the always-loaded and load-triggered tiers:
 
-- **Always-loaded** — the block a kit generates between its own `begin`/`end` markers in the configured surface files (`CONTEXT_KIT_SURFACES`), the agent-file text the kit injects into every session's context. This reuses the always-loaded meter's surface set; most kits inject nothing and score zero here. A block's trailing newlines fold to one before it is counted, and an empty block is skipped.
+- **Always-loaded** — the block a kit generates between its own `begin`/`end` markers in the configured surface files (`CONTEXT_KIT_SURFACES`), the agent-file text the kit injects into every session's context. This reuses the always-loaded meter's surface set, and a surface naming no file is refused at exit 2 as the meter refuses it, never read as an empty tier; most kits inject nothing and score zero here. A block's trailing newlines fold to one before it is counted, and an empty block is skipped.
 - **Load-triggered** — the skill and template markdown the kit ships under its `templates/` tree, pulled into context only when its trigger fires. Gate-test fixtures sit outside `templates/`, so they never enter the count.
 
 **Numbers ruling.** Code-point counts are exact, each tier counted with the meter's measure, and the cell reads `<n>cp · ~<t>t`. The token column is a *labeled estimate*: integer bytes/4, carried with a leading `~` and stated inline as model-tokenizer-dependent, never a false-precision figure, so a tier under four bytes reads `~0t`. An empty tier renders as an em dash.

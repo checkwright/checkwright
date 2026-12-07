@@ -106,16 +106,6 @@ A consumer rule (guard-kit/SPEC.md §Consumer rules) receives the harness's raw 
 
 ## Technical Debt
 
-### footprint-surface-refusal
-
-`--emit footprint` skips a configured `CONTEXT_KIT_SURFACES` entry with no regular file (`kit_always` in `native/src/emit/footprint.rs`), so every kit's always-loaded tier reads zero over a misconfigured surface. The always-loaded meter refuses the same entry at exit 2 (context-kit/SPEC.md §The always-loaded meter, *Each surface is a configured file*).
-
-**Ruled at the 2026-12-07 scope, from the specs:** debt, not a question. §bin/footprint's always-loaded tier reuses the meter's surface set, whose members are configured files, and gate-sdk/SPEC.md §Output contract's split refuses a required configured file with no regular file at 2. A skip is the silent drop the meter's own sentence refuses: a surface read as empty.
-
-**Deliverable:** the footprint read refuses alike, through `exit::read_configured`, or the meter's `surface_bytes` made `pub(crate)`, with a case, and §bin/footprint's tier bullet saying so.
-
-**Cost while deferred:** a publisher whose surface knob misnames a file publishes zero always-loaded cost and `check-footprint-fresh` passes it. About a tenth of a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close from its superseded-path sweep, as a gap bullet; promoted at the next scope. Owner lookup: `footprint`, `CONTEXT_KIT_SURFACES` in this file and the disposed-findings record, one 2026-12-03 record on the packer footprint, distinct; owner context-kit/SPEC.md §bin/footprint.
-
 ### release-decl-gate-corpus
 
 The release declaration surface, `.workflow/release-declarations.md`, sits outside `check-door-binding`'s and `check-knob-citation`'s corpora. A landing session can declare a probe through the bash front-end stub, or state a knob default there, and the red arrives only at close, when the composed note meets those gates and parity forces the surface's probe to be rewritten too. leftover-sweep-pass' close rewrote three probes from the stub to the binary in both files.
@@ -1210,4 +1200,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 
 - crate-duplicate-helpers
 - supersession-absolute-record
+- footprint-surface-refusal
 

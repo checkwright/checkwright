@@ -177,7 +177,7 @@ pub fn governed() -> Result<Vec<(String, u64)>, Fault> {
 // spec: context-kit/SPEC.md §The always-loaded meter — a surface is a configured file on the output
 // contract's split: no regular file at its path is refused, a failed lookup or read is input, and
 // no surface is ever counted as zero
-fn surface_bytes(p: &str) -> Result<Vec<u8>, Fault> {
+pub(crate) fn surface_bytes(p: &str) -> Result<Vec<u8>, Fault> {
     let unread = |e: std::io::Error| Fault::input(format!("cannot read the always-loaded surface {}: {}", p, e));
     match crate::exit::lookup(std::path::Path::new(p)) {
         crate::exit::Lookup::Absent => Err(Fault::refused(format!(

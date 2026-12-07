@@ -52,10 +52,7 @@ fn kit_always(kit: &str, surfaces: &[String]) -> Result<Tally, Fault> {
     let mut cp = 0usize;
     let mut bytes = 0usize;
     for sf in surfaces {
-        if !Path::new(sf).is_file() {
-            continue;
-        }
-        let text = fresh::read_captured(sf).map_err(Fault::input)?;
+        let text = String::from_utf8_lossy(&super::always_loaded::surface_bytes(sf)?).into_owned();
         let mut inb = false;
         let mut block: Vec<&str> = Vec::new();
         for line in fresh::file_lines(&text) {
@@ -210,5 +207,23 @@ mod tests {
         assert_eq!(cell(&Tally { cp: 0, bytes: 0 }), "\u{2014}");
         assert_eq!(cell(&Tally { cp: 2, bytes: 9 }), "2cp \u{b7} ~2t");
         assert_eq!(cell(&Tally { cp: 1, bytes: 3 }), "1cp \u{b7} ~0t");
+    }
+
+    // spec: context-kit/SPEC.md §bin/footprint — a configured surface naming no file is refused at
+    // the meter's exit 2, never read as an empty tier
+    #[test]
+    fn a_surface_naming_no_file_is_refused_not_skipped() {
+        let dir = std::env::temp_dir().join(format!("ck-footprint-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("scratch");
+        let real = dir.join("AGENTS.md");
+        std::fs::write(&real, "<!-- k:begin -->\nrule\n<!-- k:end -->\n").expect("write");
+        let real = real.display().to_string();
+        let missing = dir.join("MISSING.md").display().to_string();
+        assert_eq!(kit_always("k", std::slice::from_ref(&real)).expect("a regular file measures").cp, 4);
+        let refused = kit_always("k", &[real, missing.clone()]).err().expect("a missing surface refuses");
+        assert_eq!(refused.status(), crate::exit::REFUSED);
+        assert!(refused.message.contains(&missing) && refused.message.contains("CONTEXT_KIT_SURFACES"), "{}", refused.message);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

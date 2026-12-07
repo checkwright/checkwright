@@ -2153,7 +2153,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             (".", "glob:lit:*/SPEC.md", "", ""),
             ("?", "", "", "dynamic@src/emit/enforcement_map.rs:369 via emit::value_rollup::emit"),
-            ("?", "", "", "dynamic@src/emit/footprint.rs:92 via emit::value_rollup::emit"),
+            ("?", "", "", "dynamic@src/emit/footprint.rs:89 via emit::value_rollup::emit"),
         ],
         &[
             "GATE_SDK_GATES_DIR",
@@ -2259,7 +2259,7 @@ pub const REGISTRY: &[GateEntry] = &[
         footprint_fresh::run,
         &[
             (".", "glob:lit:*/SPEC.md", "", ""),
-            ("?", "", "", "dynamic@src/emit/footprint.rs:92 via emit::footprint::emit"),
+            ("?", "", "", "dynamic@src/emit/footprint.rs:89 via emit::footprint::emit"),
         ],
         &["CONTEXT_KIT_SURFACES", "CONTEXT_KIT_FOOTPRINT_FILE", "GATE_SDK_NATIVE_BIN"],
         "-",
