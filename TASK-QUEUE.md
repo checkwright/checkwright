@@ -16,18 +16,6 @@
 
 ## New Features
 
-### cleanup-audit-classes
-
-[spec: SPEC-cleanup-audit-classes.md]
-
-No cadence reads refactoring opportunity or a superseded path no declaration names. lifecycle-kit/SPEC.md §The audit roster ships no class, close's brevity pass trims prose only, the second-vendor review hunts defects, and drift-kit's `kpi-task-split` measures the feature and debt split with nothing acting on it.
-
-**Deliverable:** amendment, design-pending: kit-shipped opt-in audit classes, refactor-opportunity and superseded-path, each a prompt template and a seed roster block a consumer selects, off among the set; event-keyed due-ness, release prep at least; findings filed as costed deferred entries, never refactored in the close, through a consumer filing command where the consumer's tracker owns triage, and a consumer severity floor below which a finding is reported but not filed; a doctrine rule for the audit half, and rule 45's enforcement line updated. This repo's roster adopts both.
-
-**Cost while deferred:** refactoring is surveyed by no one, and an adopter has no shipped prompt to schedule. About a spec-and-build pass with an audit stage, inferred. Filed 2026-12-07 by scope on an operator direction, 2026-12-07, the lead relayed. Owner lookup: `refactor`, `audit class` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The audit roster.
-
-**Shipped classes (2026-12-07, scope, lead decision):** the amendment rewrites §The audit roster's statement that the kit ships no class, since that is a SPEC statement with no ruling behind it. The classes ship opt-in, off among the set, file through the consumer filing command above its severity floor, and this repo's roster adopts both.
-
 ### runner-wall-clock-cap
 
 [spec: gate-sdk/SPEC-wall-clock-cap.md]
@@ -1234,4 +1222,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 
 - silent-config-drop
 - declared-supersession-gate
+- cleanup-audit-classes
 

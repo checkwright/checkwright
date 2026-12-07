@@ -119,6 +119,21 @@ fn cursor() -> Result<(String, bool), Fault> {
     Ok((stage, closing))
 }
 
+// spec: lifecycle-kit/SPEC.md §The committed gap inbox — the capture arms' one append: the contract
+// header seeded on a first filing, then one dated bullet; returns the bullet
+pub(crate) fn append_bullet(path: &std::path::Path, spelled: &str, prose: &str) -> Result<String, Fault> {
+    if let Some(dir) = path.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    if !path.is_file() {
+        std::fs::write(path, CONTRACT_HEADER).map_err(|e| Fault::tool(format!("cannot seed {}: {}", spelled, e)))?;
+    }
+    let line = bullet(&super::kpi::today_iso(), prose);
+    super::file_survey::append(path, &format!("{}\n", line))
+        .map_err(|e| Fault::tool(format!("cannot append to {}: {}", spelled, e)))?;
+    Ok(line)
+}
+
 pub fn emit(args: &[String]) -> Result<String, Fault> {
     let fields =
         super::file_survey::positionals(args, "prose").map_err(|e| Fault::usage(format!("{}\n{}", e, USAGE)))?;
@@ -136,13 +151,6 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
 
     let (inbox, spelled) = super::file_survey::anchored_fault("LIFECYCLE_KIT_GAP_INBOX_FILE")?;
     let path = std::path::Path::new(&inbox);
-    if let Some(dir) = path.parent() {
-        let _ = std::fs::create_dir_all(dir);
-    }
-    if !path.is_file() {
-        std::fs::write(path, CONTRACT_HEADER)
-            .map_err(|e| Fault::tool(format!("cannot seed {}: {}", spelled, e)))?;
-    }
 
     let (queue, _) = super::file_survey::anchored_fault("LIFECYCLE_KIT_QUEUE_FILE")?;
     let slug = std::fs::read(queue)
@@ -152,9 +160,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
     let (stage, closing) = cursor()?;
     let first = crate::walk::knob_scalar("LIFECYCLE_KIT_FIRST_STAGE").map_err(Fault::refused)?;
 
-    let line = bullet(&super::kpi::today_iso(), prose);
-    super::file_survey::append(path, &format!("{}\n", line))
-        .map_err(|e| Fault::tool(format!("cannot append to {}: {}", spelled, e)))?;
+    let line = append_bullet(path, &spelled, prose)?;
 
     let (disposed, _) = super::file_survey::anchored_fault("LIFECYCLE_KIT_DISPOSED_FILE")?;
     let record_text = std::fs::read(disposed)

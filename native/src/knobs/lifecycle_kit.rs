@@ -140,6 +140,10 @@ pub const KIT: Kit = Kit {
         Row::scalar("LIFECYCLE_KIT_AUDIT_ROSTER_LINE_CAP", "1500"),
         Row::indexed("LIFECYCLE_KIT_AUDIT_FINDINGS_GLOBS", &[]),
         Row::indexed("LIFECYCLE_KIT_AUDIT_VERDICTS", &["clear", "findings", "declined"]),
+        Row::indexed("LIFECYCLE_KIT_AUDIT_SEVERITIES", &[]),
+        Row::scalar("LIFECYCLE_KIT_AUDIT_FILE_FLOOR", ""),
+        Row::indexed("LIFECYCLE_KIT_AUDIT_FILE_CMD", &[]),
+        Row::scalar("LIFECYCLE_KIT_AUDIT_FILE_TIMEOUT", "30"),
         Row::derived(
             "LIFECYCLE_KIT_PERMANENT_SURFACE_GLOBS",
             Shape::Indexed,
@@ -191,7 +195,7 @@ fn validate(v: &Values) -> Vec<String> {
             errs.push(format!("{} is empty", n));
         }
     }
-    for n in ["LIFECYCLE_KIT_SHIM_NGRAM", "LIFECYCLE_KIT_RECURRENCE_THRESHOLD"] {
+    for n in ["LIFECYCLE_KIT_SHIM_NGRAM", "LIFECYCLE_KIT_RECURRENCE_THRESHOLD", "LIFECYCLE_KIT_AUDIT_FILE_TIMEOUT"] {
         if let Some(s) = scalar(v, n) {
             if !positive(s) {
                 errs.push(format!("{} '{}' is not a positive integer", n, s));
@@ -211,6 +215,23 @@ fn validate(v: &Values) -> Vec<String> {
             } else if words[..n].contains(w) {
                 errs.push(format!("LIFECYCLE_KIT_AUDIT_VERDICTS names '{}' twice", w));
             }
+        }
+    }
+    // spec: lifecycle-kit/SPEC.md §Layout and configuration — the severity words, lowest first, and a
+    // floor that is one of them
+    let severities: &[String] = indexed(v, "LIFECYCLE_KIT_AUDIT_SEVERITIES").unwrap_or(&[]);
+    for (n, w) in severities.iter().enumerate() {
+        if !crate::gates::audit_roster::word(w) {
+            errs.push(format!("LIFECYCLE_KIT_AUDIT_SEVERITIES word '{}' is off the grammar [a-z][a-z0-9-]*", w));
+        } else if severities[..n].contains(w) {
+            errs.push(format!("LIFECYCLE_KIT_AUDIT_SEVERITIES names '{}' twice", w));
+        }
+    }
+    if let Some(f) = scalar(v, "LIFECYCLE_KIT_AUDIT_FILE_FLOOR").filter(|f| !f.is_empty()) {
+        if severities.is_empty() {
+            errs.push(format!("LIFECYCLE_KIT_AUDIT_FILE_FLOOR '{}' is set but LIFECYCLE_KIT_AUDIT_SEVERITIES is empty", f));
+        } else if !severities.iter().any(|s| s == f) {
+            errs.push(format!("LIFECYCLE_KIT_AUDIT_FILE_FLOOR '{}' is not in LIFECYCLE_KIT_AUDIT_SEVERITIES", f));
         }
     }
     if let Some(b) = scalar(v, "LIFECYCLE_KIT_SESSION_BOUNDARY") {
@@ -397,6 +418,32 @@ mod tests {
         }
         assert_eq!(run("-").len(), 1);
         assert!(run("judgment").is_empty() && run("a-class-no-roster-holds").is_empty());
+    }
+
+    // spec: lifecycle-kit/SPEC.md §Layout and configuration — the filing knobs' refusals, each on its
+    // own shape, beside a set that passes
+    #[test]
+    fn a_severity_set_floor_or_filing_bound_off_its_shape_is_refused() {
+        let run = |sev: &[&str], floor: &str, timeout: &str| {
+            let mut v: Values = Values::new();
+            v.insert("LIFECYCLE_KIT_AUDIT_SEVERITIES", (Value::Indexed(sev.iter().map(|s| s.to_string()).collect()), Origin::Tracked));
+            v.insert("LIFECYCLE_KIT_AUDIT_FILE_FLOOR", (Value::Scalar(floor.to_string()), Origin::Tracked));
+            v.insert("LIFECYCLE_KIT_AUDIT_FILE_TIMEOUT", (Value::Scalar(timeout.to_string()), Origin::Tracked));
+            validate(&v).into_iter().filter(|e| e.contains("AUDIT")).collect::<Vec<_>>()
+        };
+        let cases: &[(&str, &[&str], &str, &str)] = &[
+            ("word 'High' is off the grammar", &["low", "High"], "", "30"),
+            ("names 'low' twice", &["low", "low"], "", "30"),
+            ("FLOOR 'low' is set but LIFECYCLE_KIT_AUDIT_SEVERITIES is empty", &[], "low", "30"),
+            ("FLOOR 'mid' is not in LIFECYCLE_KIT_AUDIT_SEVERITIES", &["low", "high"], "mid", "30"),
+            ("TIMEOUT '0' is not a positive integer", &[], "", "0"),
+        ];
+        for (want, sev, floor, timeout) in cases {
+            let errs = run(sev, floor, timeout);
+            assert!(errs.iter().any(|e| e.contains(want)), "{:?}/{}/{} did not refuse with '{}': {:?}", sev, floor, timeout, want, errs);
+        }
+        assert!(run(&["low", "high"], "high", "30").is_empty());
+        assert!(run(&[], "", "30").is_empty());
     }
 
     #[test]

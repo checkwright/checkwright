@@ -127,3 +127,17 @@ last: field-fidelity-pass close
 corpus: rust-toolchain.toml read in the close session beside the newest rust-lang/rust release; due on release prep
 hits: 1
 declined: the pin names 1.98.1 and the newest stable is still 1.100.1, unchanged; held under the iced toolchain-pin-trails-stable
+
+class: refactor-opportunity
+scope: structure a change would now simplify, swept over native/src and the kit bin/ and checks/ trees; each finding names its site and the change that removes it, filed through --audit-file to the gap inbox
+due: event:release-prep
+prompt: lifecycle-kit/templates/audit/refactor-opportunity.md
+paths: native/src '*-kit/bin/*' '*-kit/checks/*'
+last: never
+
+class: superseded-path
+scope: a path still wired beside its replacement that no supersession record declares, swept over native/src, the kit bin/ and checks/ trees, the kit SPECs and templates, skipping what .workflow/supersessions.txt declares; each finding names the survivor and the replacement it shadows, filed through --audit-file to the gap inbox
+due: event:release-prep
+prompt: lifecycle-kit/templates/audit/superseded-path.md
+paths: native/src '*-kit/bin/*' '*-kit/checks/*' '*-kit/SPEC.md' '*-kit/templates/*'
+last: never

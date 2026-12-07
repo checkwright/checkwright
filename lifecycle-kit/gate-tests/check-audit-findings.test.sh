@@ -4,7 +4,7 @@
 # the verdict against the default set, because a fixture's rev names nothing in the host's tree.
 # This file drives the tree assertion (C) through --tree in a sandbox repository: a real rev and
 # line, an absent rev, a path absent at rev, a line past the file's end, a class the roster lacks
-# and a class-declared verdict set; it also covers bare mode's inert shape and its tracked corpus.
+# and a class-declared verdict set; a set severity list's word on each note; it also covers bare mode's inert shape and its tracked corpus.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -96,9 +96,20 @@ git -C "$repo" add audits/weekly.txt
 printf 'LIFECYCLE_KIT_AUDIT_FINDINGS_GLOBS[] = audits/*.txt\n' >"$SANDBOX/globs.knobs"
 check_case "bare-tracked-only" 0 "bare, shape, verdict and tree over LIFECYCLE_KIT_AUDIT_FINDINGS_GLOBS: 1 record(s)" "$R" "LIFECYCLE_KIT_KNOB_FILE=$SANDBOX/globs.knobs" --
 
+# --- a set severity list: each note opens with one of its words, in every mode ---
+printf 'LIFECYCLE_KIT_AUDIT_SEVERITIES[] = low\nLIFECYCLE_KIT_AUDIT_SEVERITIES[] = high\n' >"$SANDBOX/sev.knobs"
+S="LIFECYCLE_KIT_KNOB_FILE=$SANDBOX/sev.knobs"
+record sev-word.txt stale-identifier "$rev" findings "docs/guide.md:1 high the first line"
+check_case "a-severity-word" 0 "1 record(s), 1 finding line(s)" "$S" -- sev-word.txt
+record sev-none.txt stale-identifier "$rev" findings "docs/guide.md:1 the first line"
+check_case "a-severity-missing" 1 "opens with 'the', no word of LIFECYCLE_KIT_AUDIT_SEVERITIES (low, high)" "$S" -- sev-none.txt
+record sev-off.txt stale-identifier "$rev" findings "docs/guide.md:1 urgent the first line"
+check_case "a-severity-off-the-set" 1 "opens with 'urgent'" "$S" -- sev-off.txt
+check_case "a-severity-default-empty" 0 "1 record(s), 1 finding line(s)" -- sev-none.txt
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-audit-findings.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-audit-findings.test.sh: clean (the tree assertion over a real rev and line, an absent rev, a path absent at rev, a line past the end, an unrostered class and a declared verdict set admitting and replacing the default; --tree's two refusals; bare mode inert and reading tracked records only, 11 cases)"
+echo "check-audit-findings.test.sh: clean (the tree assertion over a real rev and line, an absent rev, a path absent at rev, a line past the end, an unrostered class and a declared verdict set admitting and replacing the default; --tree's two refusals; bare mode inert and reading tracked records only; a set severity list admitting a note opening with its word and refusing one with no word or a word off the set, unread at the empty default, 15 cases)"
 exit 0

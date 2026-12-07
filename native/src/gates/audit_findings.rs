@@ -18,6 +18,7 @@ pub(crate) struct Cite {
     pub line: usize,
     pub path: String,
     pub at: usize,
+    pub note: String,
 }
 
 #[derive(Debug, Default, PartialEq)]
@@ -35,7 +36,7 @@ fn key_line(line: &str) -> Option<(&str, &str)> {
 
 // spec: lifecycle-kit/SPEC.md §The findings record — `<path>:<line> <note>`, the line a positive
 // decimal and the note non-empty
-fn cite(val: &str) -> Result<(String, usize), String> {
+fn cite(val: &str) -> Result<(String, usize, String), String> {
     let (loc, note) = val.split_once(' ').unwrap_or((val, ""));
     let Some((path, n)) = loc.rsplit_once(':') else {
         return Err(format!("finding '{}' carries no '<path>:<line>' location", val));
@@ -48,7 +49,7 @@ fn cite(val: &str) -> Result<(String, usize), String> {
         _ if path.is_empty() => Err(format!("finding '{}' names no path before ':'", val)),
         None => Err(format!("finding '{}' has no positive decimal line after '{}:'", val, path)),
         Some(_) if note.trim().is_empty() => Err(format!("finding '{}' carries no note after its location", val)),
-        Some(l) => Ok((path.to_string(), l)),
+        Some(l) => Ok((path.to_string(), l, note.trim().to_string())),
     }
 }
 
@@ -96,7 +97,7 @@ pub(crate) fn read(text: &str) -> (Option<Record>, Vec<(usize, String)>) {
             "verdict" => &mut rec.verdict,
             _ => {
                 match cite(val) {
-                    Ok((path, at)) => rec.cites.push(Cite { line: fnr, path, at }),
+                    Ok((path, at, note)) => rec.cites.push(Cite { line: fnr, path, at, note }),
                     Err(e) => findings.push((fnr, e)),
                 }
                 continue;
@@ -123,9 +124,33 @@ pub(crate) fn read(text: &str) -> (Option<Record>, Vec<(usize, String)>) {
 }
 
 // spec: lifecycle-kit/SPEC.md §check-audit-findings — assertion B over one verdict set
-fn verdict_in(rec: &Record, set: &[String], from: &str) -> Option<(usize, String)> {
+pub(crate) fn verdict_in(rec: &Record, set: &[String], from: &str) -> Option<(usize, String)> {
     let (v, l) = rec.verdict.as_ref()?;
     (!set.contains(v)).then(|| (*l, format!("verdict '{}' is not in {} ({})", v, from, set.join(", "))))
+}
+
+// spec: lifecycle-kit/SPEC.md §check-audit-findings — assertion A under a non-empty severity set:
+// each note opens with one of its words, then a space
+pub(crate) fn severities_in(rec: &Record, severities: &[String]) -> Vec<(usize, String)> {
+    if severities.is_empty() {
+        return Vec::new();
+    }
+    rec.cites
+        .iter()
+        .filter(|c| severity(&c.note, severities).is_none())
+        .map(|c| {
+            let first = c.note.split(' ').next().unwrap_or_default();
+            (c.line, format!("note '{}' opens with '{}', no word of LIFECYCLE_KIT_AUDIT_SEVERITIES ({}) then a space", c.note, first, severities.join(", ")))
+        })
+        .collect()
+}
+
+// spec: lifecycle-kit/SPEC.md §The filing arm — a note's severity is its first word, its rank that
+// word's place in the set, lowest first
+pub(crate) fn severity(note: &str, severities: &[String]) -> Option<usize> {
+    let (first, rest) = note.split_once(' ')?;
+    (!rest.trim().is_empty()).then_some(())?;
+    severities.iter().position(|s| s == first)
 }
 
 fn git_ok(args: &[&str]) -> Result<Option<Vec<u8>>, String> {
@@ -204,6 +229,10 @@ pub fn run(args: &[String]) -> i32 {
         Ok(v) => v,
         Err(e) => return fail(e, exit::REFUSED),
     };
+    let severities = match walk::knob_array("LIFECYCLE_KIT_AUDIT_SEVERITIES") {
+        Ok(v) => v,
+        Err(e) => return fail(e, exit::REFUSED),
+    };
     let (files, label, runs_c) = match &mode {
         Mode::Files(f) => (f.clone(), "file argument(s), shape and verdict against LIFECYCLE_KIT_AUDIT_VERDICTS", false),
         Mode::Tree(f) => (vec![f.clone()], "--tree, shape, verdict and tree", true),
@@ -276,6 +305,7 @@ pub fn run(args: &[String]) -> i32 {
                 None => (default_set.as_slice(), "LIFECYCLE_KIT_AUDIT_VERDICTS"),
             };
             found.extend(verdict_in(&rec, set, from));
+            found.extend(severities_in(&rec, &severities));
             if let Some(r) = &roster {
                 match tree(&rec, r) {
                     Ok(t) => found.extend(t),
@@ -318,7 +348,13 @@ mod tests {
         assert!(f.is_empty(), "{:?}", f);
         let rec = rec.unwrap();
         assert_eq!(rec.class.as_ref().map(|c| c.0.as_str()), Some("weekly"));
-        assert_eq!(rec.cites, vec![Cite { line: 8, path: "src/a.rs".into(), at: 12 }, Cite { line: 9, path: "docs/b.md".into(), at: 3 }]);
+        assert_eq!(
+            rec.cites,
+            vec![
+                Cite { line: 8, path: "src/a.rs".into(), at: 12, note: "an unchecked read".into() },
+                Cite { line: 9, path: "docs/b.md".into(), at: 3, note: "stale count".into() }
+            ]
+        );
         assert!(verdict_in(&rec, &["clear".into(), "findings".into()], "set").is_none());
     }
 
@@ -344,6 +380,19 @@ mod tests {
         let (rec, _) = read(&format!("{}\nclass: c\nrev: {}\nverdict: maybe\n", HEADER, REV));
         assert!(verdict_in(&rec.unwrap(), &["clear".into()], "set").is_some_and(|f| f.1.contains("'maybe' is not in set")));
         assert_eq!((line_count(b""), line_count(b"a\nb\n"), line_count(b"a\nb")), (0, 2, 2));
+    }
+
+    // spec: lifecycle-kit/SPEC.md §check-audit-findings — assertion A's severity word, read only
+    // under a non-empty set
+    #[test]
+    fn a_note_opens_with_a_severity_word_only_under_a_set() {
+        let (rec, _) = read(&format!("{}\nclass: c\nrev: {}\nverdict: findings\nfinding: a.rs:1 high a leak\nfinding: a.rs:2 a leak\nfinding: a.rs:3 urgent a leak\nfinding: a.rs:4 low\n", HEADER, REV));
+        let rec = rec.unwrap();
+        assert!(severities_in(&rec, &[]).is_empty());
+        let set: Vec<String> = ["low", "high"].iter().map(|s| s.to_string()).collect();
+        let lines: Vec<usize> = severities_in(&rec, &set).iter().map(|f| f.0).collect();
+        assert_eq!(lines, vec![6, 7, 8]);
+        assert_eq!((severity("high a leak", &set), severity("low x", &set)), (Some(1), Some(0)));
     }
 
     #[test]

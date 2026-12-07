@@ -6,6 +6,7 @@ pub mod agent_tiers;
 pub mod agents_md_smoke;
 pub mod always_loaded;
 pub mod audit_due;
+pub mod audit_file;
 pub mod baseline_claims;
 pub mod capture_drain;
 pub mod cite_survey;
@@ -944,6 +945,9 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
     // spec: gate-sdk/SPEC.md §run-gates — the battery runner: the class's first member
     // that returns a verdict rather than a document, and the reason the table is keyed by flag
     ("--run", Arm::Run(crate::runner::run), crate::runner::KNOBS),
+    // spec: lifecycle-kit/SPEC.md §The filing arm — an `Arm::Run` because it spawns a consumer's
+    // filing command, and a network spawner for that reason
+    ("--audit-file", Arm::Run(audit_file::run), audit_file::KNOBS),
     // spec: gate-sdk/SPEC.md §run-gates — an `Arm::Run` because a stored verdict is an answer at 0,
     // a malformed or unconfigured request 2 and an unreadable record 3, a split the collapse erases
     (
@@ -1403,6 +1407,7 @@ mod tests {
             "--verify-gate-run",
             "--import-gate-run",
             "--run-validate",
+            "--audit-file",
         ];
         for arm in NETWORK_ARMS {
             assert!(lookup(arm).is_some(), "{} names no arm-table row", arm);

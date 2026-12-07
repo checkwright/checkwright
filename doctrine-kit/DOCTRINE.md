@@ -319,6 +319,14 @@ Where a rule below is *Enforced by* convention, no checkwright gate reads it yet
 
     *Under agent work:* an agent stops once the new path works, and the old one still compiles and passes, so nothing it reads says it is dead. An agent plans from the entries it reads, and a contradicted entry reads as live work until something closes it. A revision folded silently into a plan's cut leaves the direction's giver believing the old path stands. And dead-code deletion finds only unreachable code, so a superseded path still wired beside its replacement survives every sweep, and only the list of what it produced finds it.
 
-    *Enforced by:* `check-supersession` for what a unit declares it supersedes ([canon-kit/SPEC.md](../canon-kit/SPEC.md) §check-supersession): each subject is held gone once its task closes. *Enforcement-first* ranks removing a duplicate above gating it, and this rule makes a unit's own leavings its own to remove. What a change superseded without declaring it, whether an entry contradicts a direction, and whether a revision reached its giver leave nothing a check reads.
+    *Enforced by:* `check-supersession` for what a unit declares it supersedes ([canon-kit/SPEC.md](../canon-kit/SPEC.md) §check-supersession): each subject is held gone once its task closes. What a unit superseded without declaring it is swept on a cadence, under *A cadence sweeps for what units left behind*. *Enforcement-first* ranks removing a duplicate above gating it, and this rule makes a unit's own leavings its own to remove. What a change superseded without declaring it, whether an entry contradicts a direction, and whether a revision reached its giver leave nothing a check reads.
 
     *Stages:* scope, spec, build
+
+46. **A cadence sweeps for what units left behind.** A unit removes its own leavings (*A unit deletes what it leaves behind*). What escapes it is swept on a cadence the adopter names: structure a change would now simplify, and a path still wired beside its replacement that no declaration named. A sweep reads and files and edits nothing. Each finding becomes a costed item that intake ranks against the rest, so a refactor competes as work rather than riding a close. A consumer may set a floor below which a finding is reported and not filed; the floor is its statement of what is no gap. Which classes a tree sweeps, and their cadence, is the adopter's calibration.
+
+    *Under agent work:* an agent asked to look for improvement while closing a unit makes the improvement, in a change no one planned or reviewed as one. One that is never asked looks only where its task points, so a structure every task touches and none owns is read by no one.
+
+    *Enforced by:* lifecycle-kit's audit roster, which makes a class due at its events and records each sweep ([lifecycle-kit/SPEC.md](../lifecycle-kit/SPEC.md) §The audit roster), and `check-audit-findings` on the record a sweep files. Whether a sweep read well, and whether a finding is true, are the review's.
+
+    *Stages:* close

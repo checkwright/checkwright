@@ -67,7 +67,9 @@ After install the battery is red at `check-stage-evidence` until your first `/sc
 
 1. Narrow the hand-edit window: register the gate binary `GATE_SDK_NATIVE_BIN` names, under `<project-dir>`, as the `command` of a `PreToolUse(Write|Edit)` hook, with `--hook workflow-state-guard` as its `args` (guard-kit's `templates/settings-hooks.json` carries the block, with `<project-dir>`, your harness's project-directory variable, spelled for Claude Code, and the binary as a placeholder its note says how to replace). It refuses an agent write to the stage-stamp file, whose only sanctioned writer is the `--enter-stage` arm — the gates that would catch a hand-stamp all fire at commit, and an uncommitted one moves the cursor for a whole session ([SPEC.md §check-stage-evidence](SPEC.md#check-stage-evidence)). With `LIFECYCLE_KIT_STAGE_SESSION_TYPES` set, it also refuses a dispatched stage session's write before that session's stamp, and its write outside the scratch dir once the cursor has left its stage. Requires guard-kit vendored. <!-- harness-binding: a wiring instruction an adopter pastes -->
 
-2. Reshape the machine: copy `templates/lifecycle-config.knobs` into your gates dir and set stages, predecessors, drain/audit stages, section names, or file paths, one `NAME = value` or `NAME[] = element` line each. Defaults are this repo's own lifecycle; `--emit knob-roster` on the gate binary `GATE_SDK_NATIVE_BIN` names prints them.
+2. Adopt an audit class: copy a seed block from `templates/audit/*.md` into the roster `LIFECYCLE_KIT_AUDIT_ROSTER_FILE` names, and edit its `scope:`, `due:` and `paths:` to your tree. Each class is off until its block is in the roster, and a sweep's findings record is filed with `--audit-file` ([SPEC.md §The shipped classes](SPEC.md#the-shipped-classes)).
+
+3. Reshape the machine: copy `templates/lifecycle-config.knobs` into your gates dir and set stages, predecessors, drain/audit stages, section names, or file paths, one `NAME = value` or `NAME[] = element` line each. Defaults are this repo's own lifecycle; `--emit knob-roster` on the gate binary `GATE_SDK_NATIVE_BIN` names prints them.
 
 ## Use
 
@@ -89,6 +91,7 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 "$gates" --emit journal --lead "<finding>"   # a lead session: append to the lead journal its opener opened
 "$gates" --emit cite-survey "<heading-substring>"   # one carried survey, inline-ready
 "$gates" --emit audit-due --now <YYYY-MM-DDTHH:MM:SSZ> [--event <name>]…   # one JSON line per roster class due now
+"$gates" --audit-file <record>   # file a findings record's findings, through LIFECYCLE_KIT_AUDIT_FILE_CMD or the gap inbox
 "$gates" --emit stage-contract <stage> [--mode sweep]   # a stage's contract for a foreign agent in a clone, which commits nothing
 "$gates" --emit session-id                       # the canonical stamp id, by the derivation order
 "$gates" --emit ruling-staleness ["<ruling name>"…]  # fired conditions, undeclared ones, citing sites

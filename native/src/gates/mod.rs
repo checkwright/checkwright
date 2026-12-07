@@ -1793,6 +1793,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "LIFECYCLE_KIT_AUDIT_FINDINGS_GLOBS",
             "LIFECYCLE_KIT_AUDIT_VERDICTS",
+            "LIFECYCLE_KIT_AUDIT_SEVERITIES",
             "LIFECYCLE_KIT_AUDIT_ROSTER_FILE",
             "LIFECYCLE_KIT_STAGES",
         ],

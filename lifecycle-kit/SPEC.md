@@ -226,6 +226,10 @@ No gate reads the clause. *"This commit renames a knob"* is not decidable from a
 - `LIFECYCLE_KIT_AUDIT_ROSTER_LINE_CAP` — positive integer bytes bounding every roster line (§check-audit-roster), or `off`; default `1500`. A stated policy on `QUEUE_KIT_ENTRY_CAP`'s posture, sized so a `scope` line holds a class's standing readings as a paragraph while a dozen-class roster at the cap still reads whole in one pass. `off` drops assertion B and leaves A, C, D and E. The table validator refuses any other value at exit 2.
 - `LIFECYCLE_KIT_AUDIT_FINDINGS_GLOBS` — array of path globs naming tracked findings records (§check-audit-findings); **default empty**. Whether a consumer commits its records is its choice, and empty leaves the gate's bare mode inert.
 - `LIFECYCLE_KIT_AUDIT_VERDICTS` — array of verdict words, the set a class without `verdicts:` takes (§The findings record); default `clear`, `findings`, `declined`. A calibration a consumer may rename. The table validator refuses an empty set, a word off `[a-z][a-z0-9-]*` and a repeated word, each at exit 2.
+- `LIFECYCLE_KIT_AUDIT_SEVERITIES` — array of severity words, lowest first, each matching `[a-z][a-z0-9-]*` with none repeated (§The filing arm); **default empty**, no severity read.
+- `LIFECYCLE_KIT_AUDIT_FILE_FLOOR` — the lowest severity §The filing arm files; default empty, every finding filed. A value outside `LIFECYCLE_KIT_AUDIT_SEVERITIES` is refused at exit 2.
+- `LIFECYCLE_KIT_AUDIT_FILE_CMD` — a command knob, default empty: the consumer's filing command (§The filing arm). Empty, findings go to the gap inbox.
+- `LIFECYCLE_KIT_AUDIT_FILE_TIMEOUT` — positive integer seconds bounding each filing command; default `30`.
 - `LIFECYCLE_KIT_PERMANENT_SURFACE_GLOBS` — array of path globs for the surfaces held to the no-retrieval-pointer rule (§check-scratch-citation); default the queue file alone (`${GATE_SDK_QUEUE_FILE:-TASK-QUEUE.md}`, through `LIFECYCLE_KIT_QUEUE_FILE`). The queue is the one permanent surface this kit owns, so the default is non-vacuous in every consumer and over-reaches in none. The forbidden targets derive from the consumer's own truncate configuration.
 - `LIFECYCLE_KIT_BOUNDARY_TRUNCATE` — extra files reset to their header at the iteration boundary; default empty. Adding a member also widens `check-scratch-citation`'s forbidden-target set, because both read `stages::supersede_set`.
 - `LIFECYCLE_KIT_BOUNDARY_PRESERVE` — keep-list of **scratch-root names**, each an immediate child of the scratch dir, that the iteration-boundary wipe spares whole (§bin/enter-stage.sh); an entry containing `/` spares nothing and the boundary report names it. Default empty. Boundary-only, and paired with the scratch dir it reads (`GATE_SDK_TMP_DIR`) rather than a directory knob of its own. **The tier split matters:** the `.gitkeep` exemption and the lead journal below are kit invariants this knob cannot unset, and this knob layers the consumer keep-list on top of them.
@@ -626,7 +630,7 @@ The complaint behind the merge is real, since the two frictions compete for one 
 
 ## The audit roster
 
-**The audit roster** is the capture mechanism of doctrine-kit's Enforcement-first carve-out. A class that no check can decide cleanly stays a stated manual duty, and a duty with no named cadence is one no session performs. So the class joins a tracked roster that the close stage reviews, with event-keyed due-ness: a named observable event — a contract edit, a release prep, a template upgrade, a new member on a governed surface — beats an iteration counter no surface tracks. The roster is hand-curated, not derived. Which classes escape a clean check is a judgment no tool enumerates, so Derivation-first's ladder lands on state-once-at-the-owner. The roster and its review step replace a gate; they are not one. Which classes a tree runs is consumer content: the blocks live in the consumer's file, and the kit ships no class.
+**The audit roster** is the capture mechanism of doctrine-kit's Enforcement-first carve-out. A class that no check can decide cleanly stays a stated manual duty, and a duty with no named cadence is one no session performs. So the class joins a tracked roster that the close stage reviews, with event-keyed due-ness: a named observable event — a contract edit, a release prep, a template upgrade, a new member on a governed surface — beats an iteration counter no surface tracks. The roster is hand-curated, not derived. Which classes escape a clean check is a judgment no tool enumerates, so Derivation-first's ladder lands on state-once-at-the-owner. The roster and its review step replace a gate; they are not one. Which classes a tree runs is consumer content: the blocks live in the consumer's file. The kit ships two classes as seeds, each off until a consumer copies its block in (§The shipped classes).
 
 **The surface.** `LIFECYCLE_KIT_AUDIT_ROSTER_FILE` names it, and the knob defaults empty. A tracked record file carries a `# contract:` pointer header, then one block per class, separated by blank lines:
 
@@ -714,6 +718,28 @@ finding: <path>:<line> <note>
 The record opens at the line `# audit-findings v1` and runs to the first blank line, the first line opening with a code fence, or the end of the file, so a transcript's preamble and postscript and a fence wrapping the record are not read. `class`, `rev` and `verdict` come once each, in that order, followed by zero or more `finding:` lines. `<line>` is a positive decimal, and `<note>` is non-empty. `verdict` is exactly one word from the class's set (`verdicts:`, else `LIFECYCLE_KIT_AUDIT_VERDICTS`), so a value naming two words is no verdict. A file holds exactly one record. A class's `prompt:` asks the sweep for one, and `rev` is the commit the sweep's tree was cut from.
 
 Which verdict goes with which findings is the class's own semantics, and a consumer may declare words of its own. So the record's shape is checked (§check-audit-findings), and the verdict's agreement with its finding lines is not.
+
+### The shipped classes
+
+The kit ships two classes under `templates/audit/`. Each file is a prompt a sweep runs from, and it closes with a seed roster block in a fence for a consumer to copy into its roster. The seed carries `class:`, `scope:`, `due: event:release-prep`, `prompt:` naming the vendored template and `last: never`. A consumer adopts a class by copying the block, and edits `scope:`, `due:` and `paths:` to its own tree. The template stays the kit's, so a re-vendor reaches it, as for a stage template's binding shim (§templates/stages/). Neither class runs until its block is in the roster.
+
+- **`refactor-opportunity`** reads the corpus for structure a change would simplify: one mechanism spelled twice, a helper that grew a second job, a seam carrying a parameter no caller varies, and a module that every change to one concept edits. Each finding names the site and the change that would remove it.
+- **`superseded-path`** reads the corpus for a path still wired beside its replacement. Examples are two arms answering one question, a fallback whose trigger cannot fire, and a compatibility shim whose last caller moved. It reads the consumer's supersession record, where one is configured (canon-kit/SPEC.md §check-supersession), and skips what that record already declares. Each finding names the survivor and the replacement it shadows. It does not hunt unreachable code, which is the toolchain's unused-code check.
+
+Each prompt asks for a findings record (§The findings record), and asks the sweep to read only, editing nothing. Where `LIFECYCLE_KIT_AUDIT_SEVERITIES` is non-empty, it asks the sweep to open each note with one of its words, read off `--emit knob-values LIFECYCLE_KIT_AUDIT_SEVERITIES`. The record is filed by §The filing arm.
+
+### The filing arm
+
+`--audit-file <record>` reads one findings record and routes each `finding:` line. Every finding is filed unless it falls below the floor, in which case it is printed as `report: <class> <path>:<line> <note>` and filed nowhere. A finding's severity is its note's first word, read only when `LIFECYCLE_KIT_AUDIT_SEVERITIES` is non-empty. A finding falls below the floor when its severity ranks under `LIFECYCLE_KIT_AUDIT_FILE_FLOOR` in that order.
+
+- **No command:** the arm appends one gap-inbox bullet per filed finding, its prose `audit <class>: <path>:<line> <note> (rev <12-hex>)`, through the capture arms' shared append, which seeds the inbox when absent (§The committed gap inbox). A finding whose prose the inbox already carries is skipped and printed as `already filed: <class> <path>:<line>`, so a re-run files nothing twice. The bullets are ordinary gap captures, and the drain disposes of each one.
+- **A command:** the arm spawns `LIFECYCLE_KIT_AUDIT_FILE_CMD` once per filed finding. The operands are the class, the record's `rev`, `<path>:<line>` and the note, appended after the argv's last element. It runs with no shell, standard input null, the repository's toplevel as working directory, and is killed with every process it started at `LIFECYCLE_KIT_AUDIT_FILE_TIMEOUT` seconds. Deduplication is the tracker's.
+
+It prints `filed: <class> <path>:<line>` per filed finding and a closing count of filed and reported findings. **Exit 2:** no operand, a record that §check-audit-findings's A or B refuses, or no command beside an empty `LIFECYCLE_KIT_GAP_INBOX_FILE` or in a linked worktree. The record is read through that gate's parser, against the class's set. The linked worktree is where the capture arms refuse (§The committed gap inbox, *An isolated child files nothing*). **Exit 3:** an unreadable record or inbox, and a command that cannot run, exits non-zero or outlives its bound. The error names the finding it stopped at, and the findings filed before it stand.
+
+The arm spawns a consumer's command, so it takes a bare-flag `Arm::Run` spelling and is a network spawner (gate-sdk/SPEC.md §The non-gate arm). Its knob roster is the four knobs of §Layout and configuration's audit-filing rows, `LIFECYCLE_KIT_AUDIT_VERDICTS`, `LIFECYCLE_KIT_AUDIT_ROSTER_FILE` and `LIFECYCLE_KIT_GAP_INBOX_FILE`. `gate-tests/audit-file.test.sh` drives it in a sandbox repository.
+
+*Honest limit:* a severity is the sweep's word, so the floor sorts what the sweep ranked, not what it found.
 
 ## Testing
 
@@ -1633,7 +1659,7 @@ Its `# graph:` couples the knob-named roster, the queue file and the state file 
 
 Invariant: a findings record has the shape §The findings record states, its verdict is a word of its class's set, and every location it cites exists in the tree it names.
 
-- **(A) Shape.** Exactly one record per file, its keys in order, no stray line, and every `finding:` well-formed.
+- **(A) Shape.** Exactly one record per file, its keys in order, no stray line, and every `finding:` well-formed. Where `LIFECYCLE_KIT_AUDIT_SEVERITIES` is non-empty, each finding's note opens with one of its words, then a space.
 - **(B) Verdict.** The verdict is one word of the set its class declares, or of `LIFECYCLE_KIT_AUDIT_VERDICTS` when the class declares none.
 - **(C) Tree.** `class` names a block of the configured roster, read through §check-audit-roster's shared block reader, whose `verdicts:` is the set B holds the record to. `rev` is a 40-hex commit that exists (`git cat-file -e`, §check-survey-record's probe). Each finding's `<path>` is a file in `rev`'s tree, and `<line>` is no greater than that file's line count at `rev`.
 
@@ -1649,10 +1675,10 @@ The four gate-sdk contracts (gate-sdk/SPEC.md §The gate model):
 
 - **Output**: the single `AUDIT-FINDINGS: clean` line and a `help:` naming the record's grammar section on the finding path.
 - **Fail-closed**: exit 2 on `--tree` with no file, on an empty roster knob in any mode running C, on an unknown flag and on an unresolvable knob. Exit 3 on an unreadable record or roster, no git repository in a mode running C, and a failed git read.
-- **Fixture pair**: a `good/`+`bad/` pair under `gate-tests/`, driven through the hermetic file arguments. The bad case carries two headers in one file, a two-word verdict, a verdict outside the default set, a `finding:` with no line and a dropped `rev:`. The good case is a record wrapped in a fence after a prose preamble, one with no findings and one with three. `gate-tests/check-audit-findings.test.sh` drives C in a sandbox repo: a real rev and line, an absent rev, a path absent at `rev`, a line past the file's end, a class the roster lacks and a class-declared verdict set. It also covers the inert bare shape and a bare corpus that reads tracked records only.
+- **Fixture pair**: a `good/`+`bad/` pair under `gate-tests/`, driven through the hermetic file arguments. The bad case carries two headers in one file, a two-word verdict, a verdict outside the default set, a `finding:` with no line and a dropped `rev:`. The good case is a record wrapped in a fence after a prose preamble, one with no findings and one with three. `gate-tests/check-audit-findings.test.sh` drives C in a sandbox repo: a real rev and line, an absent rev, a path absent at `rev`, a line past the file's end, a class the roster lacks and a class-declared verdict set. It drives A under a set severity list: a note opening with a word, a note without one and a word outside the set. It also covers the inert bare shape and a bare corpus that reads tracked records only.
 - **Self-lint**: registration in this repo's `gates.list`.
 
-Its `# graph:` couples `LIFECYCLE_KIT_AUDIT_FINDINGS_GLOBS`, `LIFECYCLE_KIT_AUDIT_VERDICTS` and `LIFECYCLE_KIT_AUDIT_ROSTER_FILE` at `tier=precommit`, `install: on-surface`.
+Its `# graph:` couples `LIFECYCLE_KIT_AUDIT_FINDINGS_GLOBS`, `LIFECYCLE_KIT_AUDIT_VERDICTS`, `LIFECYCLE_KIT_AUDIT_SEVERITIES` and `LIFECYCLE_KIT_AUDIT_ROSTER_FILE` at `tier=precommit`, `install: on-surface`.
 
 *Not gated:* whether a finding is true, and whether the verdict agrees with the findings. Both are the reading's.
 
