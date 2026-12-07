@@ -56,6 +56,7 @@ pub const KIT: Kit = Kit {
         Row::scalar("QUEUE_KIT_ROADMAP_FILE", ""),
         Row::scalar("QUEUE_KIT_ROADMAP_MARKER", "roadmap"),
         Row::indexed("QUEUE_KIT_RELEASE_TAGS", &["*"]),
+        Row::indexed("QUEUE_KIT_OUTCOME_KINDS", &["oracle", "measurement", "consultation", "acceptance"]),
     ],
     validate: Some(("queue config", validate)),
     open_family: false,

@@ -69,6 +69,34 @@ fn bare_done_slug(line: &str) -> Option<&str> {
     }
 }
 
+// spec: queue-kit/SPEC.md §check-task-names — the outcome tags' grammar on one tag line: a known kind
+// and a non-empty check, a non-empty result standing beside a check, and at most one of each
+fn outcome_faults(line: &str, kinds: &[String]) -> Vec<String> {
+    let (checks, results) = queue::outcome_tags(line);
+    let mut out = Vec::new();
+    for c in &checks {
+        let (kind, check) = c.split_once(char::is_whitespace).unwrap_or((c, ""));
+        if !kinds.iter().any(|k| k == kind) {
+            out.push(format!("[outcome-check: {}] names no kind in QUEUE_KIT_OUTCOME_KINDS", c));
+        } else if check.trim().is_empty() {
+            out.push(format!("[outcome-check: {}] names no check", c));
+        }
+    }
+    for r in &results {
+        if r.is_empty() {
+            out.push("[outcome-result:] records no pointer".to_string());
+        } else if checks.is_empty() {
+            out.push(format!("[outcome-result: {}] stands on no [outcome-check:]", r));
+        }
+    }
+    for (n, name) in [(checks.len(), "outcome-check"), (results.len(), "outcome-result")] {
+        if n > 1 {
+            out.push(format!("{} [{}:] tags on one entry", n, name));
+        }
+    }
+    out
+}
+
 // spec: queue-kit/SPEC.md §check-task-names — the placeholder arm's reduction: indentation, a
 // bullet marker, emphasis and a trailing period stripped, the rest matched case-insensitively
 fn placeholder<'a>(line: &str, tokens: &'a [String]) -> Option<&'a str> {
@@ -115,7 +143,15 @@ pub fn run(args: &[String]) -> i32 {
             return exit::REFUSED;
         }
     };
+    let kinds = match queue::knob_array("QUEUE_KIT_OUTCOME_KINDS") {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("check-task-names: {}", e);
+            return exit::REFUSED;
+        }
+    };
 
+    let mut outcome: Vec<String> = Vec::new();
     let (mut missing, mut invalid, mut dup, mut baddone) =
         (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut held: Vec<String> = Vec::new();
@@ -149,6 +185,9 @@ pub fn run(args: &[String]) -> i32 {
         if let Some(t) = e.tag_line {
             for r in blocked_refs(lines[t]) {
                 brefs.push((r, t + 1));
+            }
+            for f in outcome_faults(lines[t], &kinds) {
+                outcome.push(format!("{}:{}: {}: {}", file, t + 1, e.slug, f));
             }
         }
     }
@@ -236,7 +275,8 @@ pub fn run(args: &[String]) -> i32 {
         + stale.len()
         + dangling.len()
         + unlinked.len()
-        + held.len();
+        + held.len()
+        + outcome.len();
     if total > 0 {
         let Some(door) = super::door_or_report("check-task-names", "--emit queue-migrate --write <queue-file>.") else {
             return exit::REFUSED;
@@ -315,6 +355,14 @@ pub fn run(args: &[String]) -> i32 {
             &held,
             &["  help: an empty section is its heading alone: delete the line."],
         );
+        block(
+            &["check-task-names: outcome tag out of its grammar:"],
+            &outcome,
+            &[
+                "  help: '[outcome-check: <kind> <check>]' names a QUEUE_KIT_OUTCOME_KINDS word and the check;",
+                "        '[outcome-result: <pointer>]' stands beside it; at most one of each per entry.",
+            ],
+        );
         return 1;
     }
 
@@ -340,6 +388,21 @@ mod tests {
         );
         assert!(blocked_refs("[blocked-by: ]").is_empty());
         assert!(blocked_refs("[blocked-by: Upper]").is_empty());
+    }
+
+    // spec: queue-kit/SPEC.md §check-task-names — the outcome tags' value bullet, each fault alone
+    #[test]
+    fn an_outcome_tag_is_held_to_its_grammar() {
+        let k: Vec<String> = ["oracle", "acceptance"].iter().map(|s| s.to_string()).collect();
+        assert!(outcome_faults("[outcome-check: oracle the run reads green] [outcome-result: run 42]", &k).is_empty());
+        assert!(outcome_faults("[spec: a.md]", &k).is_empty());
+        assert!(outcome_faults("[outcome-check: vibes it feels done]", &k)[0].contains("no kind"));
+        assert!(outcome_faults("[outcome-check: oracle]", &k)[0].contains("names no check"));
+        assert!(outcome_faults("[outcome-result: run 42]", &k)[0].contains("stands on no"));
+        assert!(outcome_faults("[outcome-check: oracle x] [outcome-result: ]", &k)[0].contains("no pointer"));
+        let two = outcome_faults("[outcome-check: oracle x] [outcome-check: acceptance y]", &k);
+        assert_eq!(two, vec!["2 [outcome-check:] tags on one entry".to_string()]);
+        assert!(outcome_faults("[outcome-check: oracle x]", &[])[0].contains("no kind"));
     }
 
     #[test]

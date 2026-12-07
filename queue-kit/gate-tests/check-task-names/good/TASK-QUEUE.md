@@ -22,6 +22,8 @@ a nested unit of beta.
 
 ### tidy-logs
 
+[outcome-check: measurement the duplicate-line count reads zero] [outcome-result: run 42]
+
 collapse the duplicated log lines.
 
 - ```text

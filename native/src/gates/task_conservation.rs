@@ -46,6 +46,18 @@ fn over_ceiling(head: &str, work: &str, sec: &queue::Sections, max: usize) -> Ve
         .collect()
 }
 
+// spec: queue-kit/SPEC.md §check-task-conservation — assertion C: a slug live at HEAD and done in the
+// worktree, whose HEAD extent names an outcome check and records no result, with that check
+fn unrecorded(head: &str, work: &str, sec: &queue::Sections) -> Vec<(String, String)> {
+    let done: HashSet<String> = queue::done_slugs(work, sec).into_iter().collect();
+    let lines: Vec<&str> = head.lines().collect();
+    queue::entries(&lines, sec)
+        .into_iter()
+        .filter(|e| done.contains(&e.slug))
+        .filter_map(|e| queue::unmet_outcome(e.tags(&lines)).map(|c| (e.slug.clone(), c.to_string())))
+        .collect()
+}
+
 pub fn run(args: &[String]) -> i32 {
     let sec = match queue::Sections::with_done() {
         Ok(s) => s,
@@ -144,6 +156,17 @@ pub fn run(args: &[String]) -> i32 {
         }
         println!("  help: shorten the slug before it lands — it becomes the entry's heading and anchor.");
     }
+    let unmet = unrecorded(&head, &work, &sec);
+    if !unmet.is_empty() {
+        red = true;
+        println!("check-task-conservation: slug(s) moved to done while HEAD's entry names an outcome check");
+        println!("and records no [outcome-result:]:");
+        for (s, c) in &unmet {
+            println!("  {} [outcome-check: {}]", s, c);
+        }
+        println!("  help: restore the entry and commit [outcome-result: <pointer>] on its tag line before the");
+        println!("        move; an entry mooted or ruled wontfix drops [outcome-check:] in that commit instead.");
+    }
     if red {
         return 1;
     }
@@ -217,5 +240,23 @@ mod tests {
         );
         assert!(over_ceiling(head, work, &sections(), 19).is_empty());
         assert!(over_ceiling("", "## New Features\n### abc\nx\n", &sections(), 3).is_empty());
+    }
+
+    // spec: queue-kit/SPEC.md §check-task-conservation — assertion C reads HEAD's extent of a slug the
+    // worktree moved to done: a check with no result reds, a recorded result or a check removed before
+    // the move is clean, and a slug done at HEAD is never re-read
+    #[test]
+    fn a_move_past_an_unmet_outcome_check_is_red() {
+        let work = "## New Features\n## Done\n- a\n";
+        let unmet = "## New Features\n### a\n\n[outcome-check: oracle the run reads green]\n\nx\n";
+        assert_eq!(
+            unrecorded(unmet, work, &sections()),
+            vec![("a".to_string(), "oracle the run reads green".to_string())]
+        );
+        let met = "## New Features\n### a\n\n[outcome-check: oracle the run] [outcome-result: run 42]\n\nx\n";
+        assert!(unrecorded(met, work, &sections()).is_empty());
+        assert!(unrecorded("## New Features\n### a\n\nx\n", work, &sections()).is_empty());
+        assert!(unrecorded(unmet, "## New Features\n### a\n\n[outcome-check: oracle r]\n", &sections()).is_empty());
+        assert!(unrecorded("## New Features\n## Done\n- a\n", work, &sections()).is_empty());
     }
 }

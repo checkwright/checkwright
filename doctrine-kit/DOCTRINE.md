@@ -311,7 +311,7 @@ Where a rule below is *Enforced by* convention, no checkwright gate reads it yet
 
     *Under agent work:* an agent closes an entry when its work lands and its gates pass, and a green gate says the artifact is well formed, never that the outcome happened. An agent asked to move code rewrites it as readily as it copies it, and the behavior tests pass either way, so only a survival measure tells the two apart.
 
-    *Enforced by:* convention. No check yet refuses a close whose named check has no recorded result. One would read the entry's named check at planning and that check's recorded result at the close.
+    *Enforced by:* <!-- prose-enum-exempt: names the tag pair this rule's mechanism is, not the task-tag set --> queue-kit's `[outcome-check:]` and `[outcome-result:]` tags (queue-kit/SPEC.md §The tag algebra): the Done move is refused while an entry names a check and records no result. The record is read, never verified.
 
     *Stages:* scope, build, close
 

@@ -175,9 +175,25 @@ for refusal in "promote no-such-slug New Features" "recur def-d 2026-04-30" "ice
     cmp -s "$SANDBOX/before.md" "$SANDBOX/TASK-QUEUE.md" || note refusal-unchanged "'$refusal' changed the file"
 done
 
+# --- done refuses an outcome check with no result, and moves the entry once one is recorded -
+checks=$((checks + 1))
+sed 's|^\[cost: event/low\] \[surface: gates\]$|& [outcome-check: oracle the run reads green]|' \
+    "$SANDBOX/TASK-QUEUE.md" >"$SANDBOX/next.md" && mv "$SANDBOX/next.md" "$SANDBOX/TASK-QUEUE.md"
+cp "$SANDBOX/TASK-QUEUE.md" "$SANDBOX/before.md"
+out="$(verb "done" def-a)"; rc=$?
+[[ "$rc" -eq 2 ]] || note outcome-exit "an unmet outcome check exited $rc rather than 2: $out"
+grep -qF '[outcome-check: oracle the run reads green] and no [outcome-result:]' <<<"$out" \
+    || note outcome-refusal "the refusal does not name the check and the tag to write: $out"
+cmp -s "$SANDBOX/before.md" "$SANDBOX/TASK-QUEUE.md" || note outcome-unchanged "the refused move changed the file"
+sed 's|reads green\]$|& [outcome-result: run 42]|' "$SANDBOX/TASK-QUEUE.md" >"$SANDBOX/next.md" \
+    && mv "$SANDBOX/next.md" "$SANDBOX/TASK-QUEUE.md"
+out="$(verb "done" def-a)"; rc=$?
+[[ "$rc" -eq 0 ]] || note outcome-move "a recorded result did not take the move (exit $rc): $out"
+grep -qx -- '- def-a' "$SANDBOX/TASK-QUEUE.md" || note outcome-done "def-a is not in the done section: $(cat "$SANDBOX/TASK-QUEUE.md")"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "queue-verbs.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "queue-verbs.test.sh: clean (promote and icebox build a history that demote and thaw read back — position, board tags and body restored — queue-history prints its rows oldest first and refuses a slug in no set, a planted post-check red exits 1 with the move written, and a refusal exits 2 with the file unchanged; $checks checks)"
+echo "queue-verbs.test.sh: clean (promote and icebox build a history that demote and thaw read back — position, board tags and body restored — queue-history prints its rows oldest first and refuses a slug in no set, a planted post-check red exits 1 with the move written, a refusal exits 2 with the file unchanged, and done refuses an outcome check with no result and moves the entry once one is recorded; $checks checks)"
 exit 0

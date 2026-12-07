@@ -512,6 +512,14 @@ fn done_move(doc: &mut Doc, sec: &Sections, slug: &str) -> Acts {
             slug, e.section
         ));
     }
+    if let Some(check) = queue::unmet_outcome(&dropped.join(" ")) {
+        return Err(format!(
+            "{} carries [outcome-check: {}] and no [outcome-result:]: commit [outcome-result: <pointer>] on its tag line, \
+             naming where the check's passing result lives, before the move; an entry mooted or ruled wontfix \
+             drops [outcome-check:] in that commit instead",
+            slug, check
+        ));
+    }
     doc.take(&e);
     let (h, end) = doc.section(&sec.done)?;
     let last = doc.last_content(h, end);
@@ -998,6 +1006,18 @@ one sentence.
         assert!(refused(&["done", "def-c"]).contains("[roadmap:]"));
         assert!(refused(&["done", "def-b"]).contains("lost [\"def-b-sub\"]"));
         assert!(refused(&["done", "old-f"]).contains("done section"));
+    }
+
+    // spec: queue-kit/SPEC.md §The queue verbs — done refuses an entry naming an outcome check with no
+    // result recorded, and moves it once the result stands beside the check
+    #[test]
+    fn done_refuses_an_outcome_check_with_no_result() {
+        let unmet = Q.replace("[spec: SPEC-a.md]", "[spec: SPEC-a.md] [outcome-check: oracle the adopter run reads green]");
+        let Err(e) = run_with(&["done", "live-a"], &unmet, &NoHistory, "") else { panic!("an unmet check moved") };
+        assert!(e.contains("[outcome-check: oracle the adopter run reads green] and no [outcome-result:]"), "{}", e);
+        let met = unmet.replace("green]", "green] [outcome-result: run 42]");
+        let t = run_with(&["done", "live-a"], &met, &NoHistory, "").expect("a recorded result moves").text.expect("written");
+        assert_eq!(place(&t, "live-a"), "Done");
     }
 
     // spec: queue-kit/SPEC.md §The queue verbs — the done section emptied with its heading kept, and

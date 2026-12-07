@@ -458,6 +458,19 @@ pub fn field_tags<'a>(line: &'a str, name: &str) -> Vec<FieldTag<'a>> {
     out
 }
 
+// spec: queue-kit/SPEC.md §The tag algebra — every `[outcome-check:]` and every `[outcome-result:]`
+// value on a tag line, trimmed; shared, so the done verb and the gates reading them never disagree
+pub fn outcome_tags(line: &str) -> (Vec<&str>, Vec<&str>) {
+    let values = |name| field_tags(line, name).into_iter().map(|t| t.raw.trim()).collect();
+    (values("outcome-check"), values("outcome-result"))
+}
+
+// spec: queue-kit/SPEC.md §The tag algebra — the check an entry names and has no result recorded for
+pub fn unmet_outcome(line: &str) -> Option<&str> {
+    let (checks, results) = outcome_tags(line);
+    checks.first().copied().filter(|_| results.is_empty())
+}
+
 // spec: queue-kit/SPEC.md §Layout and configuration — the unit a record size is measured in
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Unit {

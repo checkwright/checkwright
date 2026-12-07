@@ -28,6 +28,18 @@ a heading whose text is no slug.
 
 ## Deferred
 
+### gamma-task
+
+[outcome-check: vibes it feels done]
+
+an outcome check naming no configured kind.
+
+### delta-task
+
+[outcome-result: run 42]
+
+a result recorded with no check beside it.
+
 ## Done
 
 - gone-task

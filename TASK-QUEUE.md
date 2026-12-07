@@ -14,16 +14,6 @@
 
 ## New Features
 
-### outcome-check-observation
-
-[spec: SPEC-outcome-check.md]
-
-The mechanism half of doctrine-kit/DOCTRINE.md's *Done means its outcome check passed*: the `observed-by` tag takes only a remote run as its observation (queue-kit/SPEC.md §The tag algebra), and `discharge:` belongs to a ruling, its `manual` operand prior art for the shape, tied to no queue entry's Done move.
-
-**Deliverable:** feature, design-pending: the observation predicate widened to a consumer-selected set of check kinds, operator acceptance opt-in per entry, with the Done move refused until the named check's result is recorded; or a refusal recorded in that section.
-
-**Cost while deferred:** the rule is held by convention alone. About half a build session with a spec stage, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close, from an adopter's candidate; held out of the next scope's set on the budget. Owner lookup: `observed-by`, `acceptance` in this file and the disposed-findings record, none; owner queue-kit/SPEC.md §The tag algebra.
-
 ## Technical Debt
 
 ## Deferred
@@ -1106,4 +1096,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - refresh-under-foreign-chain
 - tree-terms-verb-flag-form
 - foreign-run-verdict-line
+- outcome-check-observation
 

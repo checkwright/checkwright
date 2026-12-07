@@ -8,3 +8,5 @@
 [roadmap-summary] in the body
 [not-icebox-eligible] in the body
 [attend] in the body
+[outcome-check] in the body
+[outcome-result] in the body

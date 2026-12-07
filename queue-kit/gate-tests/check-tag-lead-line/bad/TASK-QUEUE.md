@@ -20,6 +20,10 @@ a drain-spanning surface whose exemption reflowed off the lead line: [drain-exem
 
 a unit whose producer declaration reflowed off the lead line: [observed-by: ci-run] so the promotion-time reader never sees it.
 
+### zeta-feature
+
+an outcome unit whose check and result reflowed off the lead line: [outcome-check: oracle the run reads green] [outcome-result: run 42] so the done move never reads them.
+
 ## Technical Debt
 
 ## Deferred

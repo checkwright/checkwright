@@ -10,4 +10,7 @@ live entry cited in backticks rather than linked
 TASK-QUEUE.md:9: `tidy-logs`
 placeholder token standing where an entry would
 TASK-QUEUE.md:27: 'none' outside every entry
-TASK-QUEUE.md:34: done slug 'none'
+TASK-QUEUE.md:46: done slug 'none'
+outcome tag out of its grammar
+TASK-QUEUE.md:33: gamma-task: [outcome-check: vibes it feels done] names no kind in QUEUE_KIT_OUTCOME_KINDS
+TASK-QUEUE.md:39: delta-task: [outcome-result: run 42] stands on no [outcome-check:]

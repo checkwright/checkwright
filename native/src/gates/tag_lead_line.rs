@@ -19,6 +19,8 @@ pub const CLASSES: &[&str] = &[
     "recurrence:",
     "roadmap-summary:",
     "not-icebox-eligible:",
+    "outcome-check:",
+    "outcome-result:",
 ];
 
 // spec: queue-kit/SPEC.md §check-tag-lead-line — the terminator strip, held once in the module
