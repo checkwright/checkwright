@@ -279,7 +279,7 @@ pub fn invocation(name: &str, decl: &str, self_exe: &str) -> Result<Invocation, 
                     crate::substrate::KNOB
                 )));
             }
-            let program = crate::substrate::resolve_host("GATE_SDK_POWERSHELL", &host).map_err(Fault::tool)?;
+            let program = crate::substrate::resolve_host("GATE_SDK_POWERSHELL", &host, "a PowerShell host").map_err(Fault::tool)?;
             (program, crate::substrate::host_args(&target))
         }
     };

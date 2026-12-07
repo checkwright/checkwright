@@ -524,23 +524,8 @@ impl TaskResolver {
         }
         let mut args: Vec<&str> = argv[1..].iter().map(String::as_str).collect();
         args.push(slug);
-        let prog = programs::Program::consumer("CANON_KIT_TASK_LOOKUP_CMD", argv[0].as_str());
         let failed = |what: String| format!("{}: the lookup of '{}' {} — treating as failure (not clean)", LOOKUP_CMD, slug, what);
-        let done = crate::proc::run_bounded_capture(&prog, &args, secs, &[], Some(root))
-            .map_err(|e| Fault::tool(failed(format!("could not run: {}", e))))?;
-        let Some((code, bytes)) = done else {
-            return Err(Fault::tool(failed(format!(
-                "outlived its {}-second bound ({}) and was killed",
-                secs, LOOKUP_TIMEOUT
-            ))));
-        };
-        if code != 0 {
-            return Err(Fault::tool(failed(format!(
-                "exited {}, printing '{}'",
-                code,
-                String::from_utf8_lossy(&bytes).trim_end()
-            ))));
-        }
+        let bytes = crate::proc::consumer_spawn("CANON_KIT_TASK_LOOKUP_CMD", LOOKUP_TIMEOUT, &argv[0], &args, secs, root, failed)?;
         let text = String::from_utf8(bytes).map_err(|_| Fault::input(failed("printed output that is not UTF-8".to_string())))?;
         let Some(task) = task_answer(&text) else {
             return Err(Fault::input(failed(format!(

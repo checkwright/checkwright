@@ -160,7 +160,7 @@ fn invoke(r: &Resolved, ctx: &Ctx, trend: bool, env: &[(String, String)], host: 
                 return Err(host_off());
             }
             args = substrate::host_args(p);
-            match substrate::resolve_host("GATE_SDK_POWERSHELL", host) {
+            match substrate::resolve_host("GATE_SDK_POWERSHELL", host, "a PowerShell host") {
                 Ok(program) => program,
                 Err(_) => return Ok(None),
             }

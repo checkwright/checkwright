@@ -59,24 +59,25 @@ pub fn host_refusal(knob: &str, value: &str) -> Option<String> {
 }
 
 // spec: gate-sdk/SPEC.md §The gate-authoring surface — the host is resolved before the spawn, so a
-// spawn that takes its program verbatim receives a path; `ground` is the knob that named it
-pub fn resolve_host(ground: &'static str, host: &str) -> Result<Program, String> {
+// spawn that takes its program verbatim receives a path; `ground` is the knob that named it and
+// `noun` what it must resolve to
+pub fn resolve_host(ground: &'static str, host: &str, noun: &str) -> Result<Program, String> {
     let program = Program::consumer(ground, host);
     if host.chars().any(std::path::is_separator) {
         return if std::path::Path::new(host).is_file() {
             Ok(program)
         } else {
-            Err(unresolved(ground, host))
+            Err(unresolved(ground, host, noun))
         };
     }
     match crate::proc::which(host) {
         Some(path) => Ok(program.at(path)),
-        None => Err(unresolved(ground, host)),
+        None => Err(unresolved(ground, host, noun)),
     }
 }
 
-fn unresolved(ground: &str, host: &str) -> String {
-    format!("{} names '{}', which does not resolve to a PowerShell host here", ground, host)
+fn unresolved(ground: &str, host: &str, noun: &str) -> String {
+    format!("{} names '{}', which does not resolve to {} here", ground, host, noun)
 }
 
 // spec: gate-sdk/SPEC.md §The gate-authoring surface — the argv a PowerShell target starts with:
@@ -146,12 +147,14 @@ mod tests {
     // must resolve on `PATH`; either refusal names the knob
     #[test]
     fn an_unresolvable_host_is_refused_naming_its_knob() {
-        let e = resolve_host("GATE_SDK_POWERSHELL", "/no/such/dir/pwsh").err().unwrap_or_default();
+        let e = resolve_host("GATE_SDK_POWERSHELL", "/no/such/dir/pwsh", "a PowerShell host").err().unwrap_or_default();
         assert!(e.contains("GATE_SDK_POWERSHELL") && e.contains("does not resolve"), "{}", e);
-        let e = resolve_host("GATE_SDK_POWERSHELL", "checkwright-no-such-host").err().unwrap_or_default();
+        let e = resolve_host("GATE_SDK_POWERSHELL", "checkwright-no-such-host", "a PowerShell host").err().unwrap_or_default();
         assert!(e.contains("does not resolve"), "{}", e);
+        let e = resolve_host("GATE_SDK_GH", "checkwright-no-such-host", "a program").err().unwrap_or_default();
+        assert_eq!(e, "GATE_SDK_GH names 'checkwright-no-such-host', which does not resolve to a program here");
         let bash = crate::proc::which("bash").expect("bash");
-        let p = resolve_host("GATE_SDK_POWERSHELL", &bash).expect("a file path resolves as given");
+        let p = resolve_host("GATE_SDK_POWERSHELL", &bash, "a PowerShell host").expect("a file path resolves as given");
         assert_eq!(p.invocation(), bash);
     }
 }

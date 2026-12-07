@@ -106,7 +106,7 @@ run GATE_SDK_GH="$other/my-gh" 42
     || fail "by-path" "the stub the knob names by path did not receive api first (exit $rc)" "$(cat "$scratch/argv")$err"
 
 run GATE_SDK_GH=no-such-gh-anywhere 42
-[[ "$rc" -eq 2 && "$err" == *"no-such-gh-anywhere"*"GATE_SDK_GH"* ]] \
+[[ "$rc" -eq 2 && "$err" == *"GATE_SDK_GH"*"no-such-gh-anywhere"* ]] \
     || fail "unresolved" "expected exit 2 naming the program and the knob (exit $rc)" "$err"
 [[ ! -s "$scratch/argv" ]] || fail "unresolved" "a gh ran"
 

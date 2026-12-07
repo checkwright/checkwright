@@ -1279,6 +1279,27 @@ pub fn run_bounded_capture_stopped<A: AsRef<std::ffi::OsStr>>(
     Ok(capture_bounded(program, args, secs, &[], cwd, Some(stop), false)?.map(|(code, out, _)| (code, out)))
 }
 
+// spec: gate-sdk/SPEC.md §The program roster — one bounded consumer spawn: `frame` words each of its
+// three failures, raised as a tool fault, and exit 0 returns the child's stdout
+pub(crate) fn consumer_spawn(
+    ground: &'static str,
+    timeout_knob: &str,
+    command: &str,
+    args: &[&str],
+    secs: u64,
+    cwd: &std::path::Path,
+    frame: impl Fn(String) -> String,
+) -> Result<Vec<u8>, crate::exit::Fault> {
+    let fault = |what: String| crate::exit::Fault::tool(frame(what));
+    let prog = Program::consumer(ground, command);
+    let done = run_bounded_capture(&prog, args, secs, &[], Some(cwd)).map_err(|e| fault(format!("could not run: {}", e)))?;
+    match done {
+        None => Err(fault(format!("outlived its {}-second bound ({}) and was killed", secs, timeout_knob))),
+        Some((0, out)) => Ok(out),
+        Some((code, out)) => Err(fault(format!("exited {}, printing '{}'", code, String::from_utf8_lossy(&out).trim_end()))),
+    }
+}
+
 pub type Captured = (i32, Vec<u8>, Vec<u8>);
 
 // spec: gate-sdk/SPEC.md §The non-gate arm — `run_bounded_capture` for a caller that relays the
@@ -2302,6 +2323,24 @@ pub(crate) mod tests {
         let got = run_bounded_capture_err(&BASH, &["-c", "printf out; printf err >&2; exit 4"], 30).expect("bash spawns");
         assert_eq!(got, Some((4, b"out".to_vec(), b"err".to_vec())));
         assert_eq!(run_bounded_capture_err(&BASH, &["-c", "sleep 5"], 1).expect("bash spawns"), None);
+    }
+
+    // spec: gate-sdk/SPEC.md §The program roster — the consumer spawn returns stdout on exit 0 and
+    // words each of its three failures through the caller's frame, as a tool fault
+    #[test]
+    fn the_consumer_spawn_returns_stdout_and_frames_each_failure() {
+        let cwd = std::env::temp_dir();
+        let run = |script: &str, secs: u64| {
+            consumer_spawn("CANON_KIT_TASK_LOOKUP_CMD", "A_TIMEOUT", "bash", &["-c", script], secs, &cwd, |w| format!("framed {}", w))
+        };
+        assert_eq!(run("printf live", 30).expect("exit 0 returns stdout"), b"live".to_vec());
+        let exited = run("printf nope; exit 3", 30).expect_err("a non-zero exit refuses");
+        assert_eq!((exited.kind, exited.message.as_str()), (crate::exit::Kind::Tool, "framed exited 3, printing 'nope'"));
+        let expired = run("sleep 5", 1).expect_err("an expired bound refuses");
+        assert_eq!(expired.message, "framed outlived its 1-second bound (A_TIMEOUT) and was killed");
+        let missing = consumer_spawn("CANON_KIT_TASK_LOOKUP_CMD", "A_TIMEOUT", "checkwright-no-such-program", &[], 30, &cwd, |w| w)
+            .expect_err("an unrunnable command refuses");
+        assert!(missing.message.starts_with("could not run: "), "{}", missing.message);
     }
 
     // spec: installer/SPEC.md §The update notice — the largest seconds value the positive validators

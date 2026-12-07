@@ -131,7 +131,7 @@ fn interpreter_for(target: &str, text: &str, host: &str) -> Result<Program, Stri
             target, HOST_KNOB
         ));
     }
-    crate::substrate::resolve_host("GUARD_KIT_SCRATCH_POWERSHELL", host).map_err(|e| format!("refusing {} — {}", target, e))
+    crate::substrate::resolve_host("GUARD_KIT_SCRATCH_POWERSHELL", host, "a PowerShell host").map_err(|e| format!("refusing {} — {}", target, e))
 }
 
 // spec: guard-kit/SPEC.md §scratch-run — the refusal order is the contract: every refusal fires

@@ -3,7 +3,7 @@
 use crate::exit::{self, Fault};
 use crate::gates::audit_findings::{self, Cite, Record};
 use crate::gates::audit_roster;
-use crate::{proc, programs, stages, walk};
+use crate::{proc, stages, walk};
 
 pub const KNOBS: &[&str] = &[
     "LIFECYCLE_KIT_AUDIT_SEVERITIES",
@@ -42,28 +42,19 @@ fn carries(inbox: &str, prose: &str) -> bool {
 // spec: lifecycle-kit/SPEC.md §The filing arm — A and B as check-audit-findings reads them, the
 // verdict against the class's declared set where the roster reads, else the default set
 fn refusals(rec: &Record, found: Vec<(usize, String)>, severities: &[String]) -> Result<Vec<(usize, String)>, Fault> {
-    let mut found = found;
     let default_set = walk::knob_array("LIFECYCLE_KIT_AUDIT_VERDICTS").map_err(Fault::refused)?;
     let roster = walk::knob_scalar("LIFECYCLE_KIT_AUDIT_ROSTER_FILE").map_err(Fault::refused)?;
-    let declared = match (roster.is_empty(), &rec.class) {
-        (false, Some((c, _))) => match std::fs::read(&roster) {
+    let read = match (roster.is_empty(), &rec.class) {
+        (false, Some(_)) => match std::fs::read(&roster) {
             Ok(b) => {
                 let stage_roster = stages::stages().map_err(Fault::refused)?;
-                let r = audit_roster::read(&String::from_utf8_lossy(&b), &stage_roster);
-                r.blocks.iter().find(|b| b.class() == Some(c.as_str())).and_then(|b| b.verdicts())
+                Some(audit_roster::read(&String::from_utf8_lossy(&b), &stage_roster))
             }
             Err(_) => None,
         },
         _ => None,
     };
-    let (set, from) = match &declared {
-        Some(v) => (v.as_slice(), "its class's verdicts set"),
-        None => (default_set.as_slice(), "LIFECYCLE_KIT_AUDIT_VERDICTS"),
-    };
-    found.extend(audit_findings::verdict_in(rec, set, from));
-    found.extend(audit_findings::severities_in(rec, severities));
-    found.sort_by_key(|x| x.0);
-    Ok(found)
+    Ok(audit_findings::assemble(rec, found, read.as_ref(), &default_set, severities))
 }
 
 struct Filer {
@@ -89,17 +80,11 @@ impl Filer {
             super::file_gap::append_bullet(std::path::Path::new(path), spelled, &p)?;
             return Ok(true);
         }
-        let failed = |what: String| Fault::tool(format!("LIFECYCLE_KIT_AUDIT_FILE_CMD {} for {} — stopped; the findings filed before it stand", what, at));
+        let frame = |what: String| format!("LIFECYCLE_KIT_AUDIT_FILE_CMD {} for {} — stopped; the findings filed before it stand", what, at);
         let mut args: Vec<&str> = self.cmd[1..].iter().map(String::as_str).collect();
         args.extend([class, rev, at.as_str(), c.note.as_str()]);
-        let prog = programs::Program::consumer("LIFECYCLE_KIT_AUDIT_FILE_CMD", self.cmd[0].as_str());
-        let done = proc::run_bounded_capture(&prog, &args, self.secs, &[], Some(std::path::Path::new(&self.root)))
-            .map_err(|e| failed(format!("could not run: {}", e)))?;
-        match done {
-            None => Err(failed(format!("outlived its {}-second bound (LIFECYCLE_KIT_AUDIT_FILE_TIMEOUT) and was killed", self.secs))),
-            Some((0, _)) => Ok(true),
-            Some((code, out)) => Err(failed(format!("exited {}, printing '{}'", code, String::from_utf8_lossy(&out).trim_end()))),
-        }
+        proc::consumer_spawn("LIFECYCLE_KIT_AUDIT_FILE_CMD", "LIFECYCLE_KIT_AUDIT_FILE_TIMEOUT", &self.cmd[0], &args, self.secs, std::path::Path::new(&self.root), frame)
+            .map(|_| true)
     }
 }
 

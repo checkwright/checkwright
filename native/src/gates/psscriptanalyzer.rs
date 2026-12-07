@@ -95,7 +95,7 @@ pub fn run(args: &[String]) -> i32 {
     }
     // spec: gate-sdk/SPEC.md §Fail-closed contract — the host is probed before the targets are
     // globbed, so a tree with nothing to lint and no host reports the host
-    let program = match substrate::resolve_host("GATE_SDK_POWERSHELL", &host) {
+    let program = match substrate::resolve_host("GATE_SDK_POWERSHELL", &host, "a PowerShell host") {
         Ok(p) => p,
         Err(e) => {
             return refuse(exit::TOOL, &[

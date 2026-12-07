@@ -94,15 +94,7 @@ pub(crate) fn run_id(arg: &str) -> Option<u64> {
 // path or on PATH, as `GATE_SDK_POWERSHELL` names its host
 fn program() -> Result<programs::Program, Fault> {
     let word = walk::knob_scalar("GATE_SDK_GH").map_err(Fault::refused)?;
-    let program = programs::Program::consumer("GATE_SDK_GH", word.as_str());
-    let unresolved = Fault::refused(format!("cannot run '{}' (named by GATE_SDK_GH): it resolves to no program here", word));
-    if word.chars().any(std::path::is_separator) {
-        return if std::path::Path::new(&word).is_file() { Ok(program) } else { Err(unresolved) };
-    }
-    match proc::which(&word) {
-        Some(path) => Ok(program.at(path)),
-        None => Err(unresolved),
-    }
+    crate::substrate::resolve_host("GATE_SDK_GH", &word, "a program").map_err(Fault::refused)
 }
 
 fn call(gh: &programs::Program, secs: u64, endpoint: &str) -> Result<Vec<u8>, Fault> {

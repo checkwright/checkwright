@@ -250,21 +250,11 @@ impl Probes<'_> {
                 Ok(self.worktrees.iter().flatten().any(|w| *w == want).then_some(None))
             }
             _ => {
-                let failed = |what: String| {
-                    Fault::tool(format!("{}: the probe of {} {} {} — treating as failure (not clean)", PROBE_CMD, s.kind, s.subject, what))
-                };
+                let failed = |what: String| format!("{}: the probe of {} {} {} — treating as failure (not clean)", PROBE_CMD, s.kind, s.subject, what);
                 let mut args: Vec<&str> = self.probe[1..].iter().map(String::as_str).collect();
                 args.push(&s.kind);
                 args.push(&s.subject);
-                let prog = programs::Program::consumer("CANON_KIT_SUPERSESSION_PROBE_CMD", self.probe[0].as_str());
-                let done = proc::run_bounded_capture(&prog, &args, self.secs, &[], Some(Path::new(self.root)))
-                    .map_err(|e| failed(format!("could not run: {}", e)))?;
-                let Some((code, bytes)) = done else {
-                    return Err(failed(format!("outlived its {}-second bound ({}) and was killed", self.secs, PROBE_TIMEOUT)));
-                };
-                if code != 0 {
-                    return Err(failed(format!("exited {}, printing '{}'", code, String::from_utf8_lossy(&bytes).trim_end())));
-                }
+                let bytes = proc::consumer_spawn("CANON_KIT_SUPERSESSION_PROBE_CMD", PROBE_TIMEOUT, &self.probe[0], &args, self.secs, Path::new(self.root), failed)?;
                 let text = String::from_utf8_lossy(&bytes);
                 let Some(present) = probe_answer(&text) else {
                     return Err(Fault::input(format!(

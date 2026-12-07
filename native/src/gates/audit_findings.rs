@@ -129,6 +129,31 @@ pub(crate) fn verdict_in(rec: &Record, set: &[String], from: &str) -> Option<(us
     (!set.contains(v)).then(|| (*l, format!("verdict '{}' is not in {} ({})", v, from, set.join(", "))))
 }
 
+// spec: lifecycle-kit/SPEC.md §check-audit-findings — A and B over one record after the caller's own
+// roster read: the verdict against its class's declared set where the roster reads, else the default
+// set, then the severities, the findings sorted by line
+pub(crate) fn assemble(
+    rec: &Record,
+    mut found: Vec<(usize, String)>,
+    roster: Option<&audit_roster::Roster>,
+    default_set: &[String],
+    severities: &[String],
+) -> Vec<(usize, String)> {
+    let block = roster.and_then(|r| {
+        let c = rec.class.as_ref()?;
+        r.blocks.iter().find(|b| b.class() == Some(c.0.as_str()))
+    });
+    let declared = block.and_then(|b| b.verdicts());
+    let (set, from) = match &declared {
+        Some(v) => (v.as_slice(), "its class's verdicts set"),
+        None => (default_set, "LIFECYCLE_KIT_AUDIT_VERDICTS"),
+    };
+    found.extend(verdict_in(rec, set, from));
+    found.extend(severities_in(rec, severities));
+    found.sort_by_key(|x| x.0);
+    found
+}
+
 // spec: lifecycle-kit/SPEC.md §check-audit-findings — assertion A under a non-empty severity set:
 // each note opens with one of its words, then a space
 pub(crate) fn severities_in(rec: &Record, severities: &[String]) -> Vec<(usize, String)> {
@@ -295,17 +320,7 @@ pub fn run(args: &[String]) -> i32 {
         if let Some(rec) = rec {
             records += 1;
             cites += rec.cites.len();
-            let block = roster.as_ref().and_then(|r| {
-                let c = rec.class.as_ref()?;
-                r.blocks.iter().find(|b| b.class() == Some(c.0.as_str()))
-            });
-            let declared = block.and_then(|b| b.verdicts());
-            let (set, from) = match &declared {
-                Some(v) => (v.as_slice(), "its class's verdicts set"),
-                None => (default_set.as_slice(), "LIFECYCLE_KIT_AUDIT_VERDICTS"),
-            };
-            found.extend(verdict_in(&rec, set, from));
-            found.extend(severities_in(&rec, &severities));
+            found = assemble(&rec, found, roster.as_ref(), &default_set, &severities);
             if let Some(r) = &roster {
                 match tree(&rec, r) {
                     Ok(t) => found.extend(t),

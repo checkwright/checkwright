@@ -132,19 +132,6 @@ The release declaration surface, `.workflow/release-declarations.md`, sits outsi
 
 **Cost while deferred:** each close composing a note re-buys a probe rewrite in two files. About a tenth of a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close, as a gap bullet; promoted at the next scope, re-verified there by reading `scripts/guard-config.knobs` and the manifest knob in `scripts/canon-config.knobs`. Owner lookup: `release-declarations`, `DOOR_ROOTS` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §upgrade-smoke.
 
-### crate-duplicate-helpers
-
-Four copies the leftover-sweep-pass close's refactor-opportunity audit found in the crate, each re-read at the current tip:
-
-- `refusals` in `native/src/emit/audit_file.rs` repeats `check-audit-findings`' assertion A and B assembly in `native/src/gates/audit_findings.rs`: the roster block lookup, declared verdicts else `LIFECYCLE_KIT_AUDIT_VERDICTS`, `verdict_in`, `severities_in` and the sort.
-- `program` in `native/src/emit/run_annotations.rs` copies `substrate::resolve_host`, differing in the refusal sentence and the fault class its caller maps.
-- The consumer-probe spawn in `native/src/gates/supersession.rs` repeats the task-lookup spawn in `native/src/spec.rs`, copied again in `native/src/emit/audit_file.rs`: the operands, `Program::consumer`, `run_bounded_capture` and the three refusal messages.
-- `exported_message` in `native/src/knobs/mod.rs` repeats `unread_overlays`' layer-file rule, the default layer names spelled twice more.
-
-**Deliverable:** one shared function per pair, each copy calling it; the bounded consumer-spawn extraction is the one `scaffold-marker` calls, so it is built first in the iteration: the A and B assembly after each caller's own roster read as one `pub(crate)` function, `resolve_host` taking the noun with `program` mapping to `Fault::refused`, one bounded consumer spawn taking the consumer and timeout knob names and the caller's framing of its three reasons and returning stdout or the `Fault`, and one `Kit` method returning a layer's path. No verdict moves.
-
-**Cost while deferred:** each copy can drift from the reading it duplicates, the filing arm from the gate it files for. About a third of a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close audit as four gap bullets; merged and promoted at the next scope. Owner lookup: `resolve_host`, `run_bounded_capture`, `exported_message` in this file and the disposed-findings record, none.
-
 ### sealed-setup-skip
 
 `exit::sealed::Sealed::new` turns every setup failure into `None` with no SKIP line (only its account-reads-past-permissions branch prints one), and its callers return on `None` before their cases that need no seal. So the pattern-split parity and required-split tests in `native/src/knobs/gate_sdk.rs` skip their absent, directory, ENOTDIR, dangling-link and loop cases, and the message-operand tests of `check-commit-msg`, `check-commit-subject` and `check-stamp-subject` skip their absent case, silently. Re-verified 2026-12-06 by scope, reading `Sealed::new`; the skip path not run.
@@ -1228,4 +1215,6 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 check-command-liveness asserts neither the flags after a verb nor a verb path inside a shell fence, each needing a grammar the verb list lacks (canon-kit/SPEC.md §check-command-liveness).
 
 ## Done
+
+- crate-duplicate-helpers
 

@@ -349,6 +349,13 @@ impl Kit {
         format!("{}LOCAL_KNOB_FILE", self.prefix())
     }
 
+    // spec: gate-sdk/SPEC.md §The knob file — a file layer's path: its locator's value when set, else
+    // the kit's default path under the gates dir
+    pub fn layer_path(&self, local: bool) -> String {
+        let (var, suffix) = if local { (self.local_knob_file_var(), "-config.local.knobs") } else { (self.knob_file_var(), "-config.knobs") };
+        std::env::var(var).ok().filter(|v| !v.is_empty()).unwrap_or_else(|| format!("{}/{}{}", gates_dir(), self.stem(), suffix))
+    }
+
     fn row(&self, name: &str) -> Option<&'static Row> {
         self.rows.iter().find(|r| r.name == name)
     }
@@ -558,13 +565,9 @@ pub fn unread_overlays() -> Vec<String> {
     if crate::hook::knob_file().is_some() || !matches!(overlays(), Ok(false)) {
         return Vec::new();
     }
-    let dir = gates_dir();
     STATIC_KITS
         .iter()
-        .map(|kit| match std::env::var(kit.local_knob_file_var()).ok().filter(|v| !v.is_empty()) {
-            Some(named) => named,
-            None => format!("{}/{}-config.local.knobs", dir, kit.stem()),
-        })
+        .map(|kit| kit.layer_path(true))
         .filter(|p| Path::new(p).is_file())
         .collect()
 }
@@ -1163,10 +1166,7 @@ fn input(name: &str) -> Result<(Value, Origin), String> {
 // spec: gate-sdk/SPEC.md §The knob file — an exported indexed or keyed name is refused naming the two
 // file layers that set it, each the locator's value when set, else its default path
 fn exported_message(kit: &'static Kit, row: &Row) -> String {
-    let dir = gates_dir();
-    let file = |var: String, default: String| std::env::var(var).ok().filter(|v| !v.is_empty()).unwrap_or(default);
-    let tracked = file(kit.knob_file_var(), format!("{}/{}-config.knobs", dir, kit.stem()));
-    let local = file(kit.local_knob_file_var(), format!("{}/{}-config.local.knobs", dir, kit.stem()));
+    let (tracked, local) = (kit.layer_path(false), kit.layer_path(true));
     let article = if row.shape == Shape::Indexed { "an" } else { "a" };
     format!(
         "{}: {} is {} {} knob, and the environment sets no indexed or keyed knob — set it in {} or {}",
