@@ -405,7 +405,15 @@ pub fn heredoc_extents(cmd: &str) -> Vec<std::ops::Range<usize>> {
 type Scanned = (String, Vec<std::ops::Range<usize>>, Vec<String>);
 
 fn scan(cmd: &str, w: Wants) -> Scanned {
+    scan_comments(cmd, w, false).0
+}
+
+// spec: guard-kit/SPEC.md §Consumer rules — with `comments`, the scan also answers the call split's
+// comments as byte ranges, on the call walk's word boundary. No other reader asks for them.
+fn scan_comments(cmd: &str, w: Wants, comments: bool) -> (Scanned, Vec<std::ops::Range<usize>>) {
     let b = cmd.as_bytes();
+    let mut open = false;
+    let mut dropped = Vec::new();
     let n = b.len();
     let mut out: Vec<u8> = Vec::with_capacity(n);
     let mut span: Vec<u8> = Vec::new();
@@ -472,16 +480,36 @@ fn scan(cmd: &str, w: Wants) -> Scanned {
 
         let k = b[i..]
             .iter()
-            .position(|&c| c == b'"' || c == b'\'' || c == b'\\' || c == b'<' || c == b'\n')
+            .position(|&c| c == b'"' || c == b'\'' || c == b'\\' || c == b'<' || c == b'\n' || (comments && c == b'#'))
             .unwrap_or(n - i);
         if k > 0 {
             out.extend_from_slice(&b[i..i + k]);
+            let mut j = i;
+            while comments && j < i + k {
+                (open, j) = match call_sep(b, j) {
+                    _ if b[j] == b' ' || b[j] == b'\t' => (false, j + 1),
+                    Some(sep) => (false, j + sep.len()),
+                    None => (true, j + 1),
+                };
+            }
             i += k;
             if i >= n {
                 continue;
             }
         }
         let ch = b[i];
+        if comments && ch == b'#' && !open {
+            let end = b[i..].iter().position(|&c| c == b'\n').map_or(n, |k| i + k);
+            dropped.push(i..end);
+            out.extend_from_slice(&b[i..end]);
+            i = end;
+            continue;
+        }
+        match ch {
+            b'\n' => open = false,
+            b'\\' if b.get(i + 1) == Some(&b'\n') => {}
+            _ => open = true,
+        }
         if ch == b'\'' {
             state = if dollar_quote(b, i) { State::AnsiC } else { State::Sq };
             span.clear();
@@ -563,7 +591,7 @@ fn scan(cmd: &str, w: Wants) -> Scanned {
     if !span.is_empty() {
         out.extend_from_slice(&span);
     }
-    (String::from_utf8_lossy(&out).into_owned(), extents, bodies)
+    ((String::from_utf8_lossy(&out).into_owned(), extents, bodies), dropped)
 }
 
 // spec: guard-kit/SPEC.md §The reader and its views — the dequoted view; `None` where it and the
@@ -970,10 +998,19 @@ impl CallAcc {
 }
 
 // spec: guard-kit/SPEC.md §Consumer rules — the call split: what bash runs as separate calls, each word
-// with its marks; `None` wherever the word read answers nothing
+// with its marks, read once its comments are dropped; `None` wherever the word read answers nothing
 pub fn calls(raw: &str) -> Option<Vec<Call>> {
-    word_read(raw)?;
-    let t = text::chomp(raw);
+    let whole = text::chomp(raw);
+    let (_, dropped) = scan_comments(whole, Wants::default(), true);
+    let mut kept = String::with_capacity(whole.len());
+    let mut from = 0;
+    for r in dropped {
+        kept.push_str(&whole[from..r.start]);
+        from = r.end;
+    }
+    kept.push_str(&whole[from..]);
+    word_read(&kept)?;
+    let t = text::chomp(&kept);
     let (_, extents, _) = scan(t, Wants::default());
     let b = t.as_bytes();
     let mut acc = CallAcc { calls: Vec::new(), words: Vec::new(), open: None, line_first: 0, line_opens: false };
@@ -1015,9 +1052,6 @@ pub fn calls(raw: &str) -> Option<Vec<Call>> {
             b' ' | b'\t' => {
                 acc.end_word();
                 i += 1;
-            }
-            b'#' if acc.open.is_none() => {
-                i = b[i..].iter().position(|&c| c == b'\n').map_or(b.len(), |k| i + k);
             }
             b'<' if b[i..].starts_with(b"<<<") => {
                 acc.bare(b"<<<");
@@ -1683,6 +1717,13 @@ mod tests {
         assert_eq!(call_words("a # b; c\nd"), vec![vec!["a"], vec!["d"]]);
         assert_eq!(call_words("a#b $# c"), vec![vec!["a#b", "$#", "c"]]);
         assert_eq!(call_words("a;# b\nc"), vec![vec!["a"], vec!["c"]]);
+        assert_eq!(call_words("echo a # it's fine"), vec![vec!["echo", "a"]]);
+        assert_eq!(call_words("echo a # say \"hi\nb"), vec![vec!["echo", "a"], vec!["b"]]);
+        assert_eq!(call_words("x # it's\ncat <<EOF\ny; z\nEOF\nls"), vec![vec!["x"], vec!["cat", "<<EOF"], vec!["ls"]]);
+        assert_eq!(call_words("cat <<EOF # it's\nb'c\nEOF"), vec![vec!["cat", "<<EOF"]]);
+        assert_eq!(call_words("echo a#b'c d'"), vec![vec!["echo", "a#bc d"]]);
+        assert_eq!(call_words("echo '#x' \"# y\" \\#z"), vec![vec!["echo", "#x", "# y", "#z"]]);
+        assert_eq!(calls("echo a 'b # c"), None, "a # inside an open quote starts no comment");
         let body = "cat <<'EOF'\n$x {a,b}; y\nEOF\necho y";
         assert_eq!(call_words(body), vec![vec!["cat", "<<'EOF'"], vec!["echo", "y"]]);
         let hd = calls(body).expect("the call read answers");

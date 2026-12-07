@@ -204,6 +204,9 @@ eq "calls-powershell" "$(payload 'git status' PowerShell | "$BIN" --guard-json c
 payload 'echo "x' | "$BIN" --guard-json calls >"$tmp/refused" 2>/dev/null
 eq "calls-refusal-status" "$?" 3
 eq "calls-refusal-stdout" "$(wc -c <"$tmp/refused" | tr -d ' ')" 0
+payload "echo a # it's fine" | "$BIN" --guard-json calls >"$tmp/commented"
+eq "calls-comment-quote-status" "$?" 0
+eq "calls-comment-quote-words" "$("$BIN" --guard-json field '.calls[0].count' <"$tmp/commented")" 2
 payload x | "$BIN" --guard-json calls sq >/dev/null 2>&1
 eq "calls-operand-usage" "$?" 2
 
