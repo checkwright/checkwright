@@ -300,6 +300,21 @@ fi
 out="$(lexrun own.lexicon '' GATE_SDK_LEXICON_EXEMPT=/retired.txt)"
 expect lexicon-exempt-rooted 2 'GATE_SDK_LEXICON_EXEMPT' "${out##*$'\n'}" "$out"
 
+# --- a split retired name: its tail after its head on one command reds, a `;` parts
+# the command, and a row splitting twice is malformed.
+printf 'cargo\tshipping\tThe goods.\ttool grant ... --release\n' > "$SANDBOX/lex/split.lexicon"
+printf 'cargo\tshipping\tThe goods.\ta ... b ... c\n' > "$SANDBOX/lex/split-twice.lexicon"
+printf 'tool grant --item X --release\n' > "$SANDBOX/lex/split-hit.txt"
+printf 'tool grant x; other --release\n' > "$SANDBOX/lex/split-parted.txt"
+git -C "$SANDBOX/lex" add split.lexicon split-twice.lexicon split-hit.txt split-parted.txt
+out="$(lexrun split.lexicon '')"
+expect lexicon-split-hit 1 'split-hit.txt:1: [TERM-RETIRED]' "${out##*$'\n'}" "$out"
+if grep -qF 'split-parted.txt' <<<"$out"; then
+    echo "  FAIL [lexicon-split-parted]: a tail past a ';' was matched -- $out"; fails=$((fails + 1))
+fi
+out="$(lexrun split-twice.lexicon '')"
+expect lexicon-split-twice 2 'split-twice.lexicon:1: retired name 1 holds' "${out##*$'\n'}" "$out"
+
 # --- --emit term-retired: the rows a rollout burns down, from the root and below it.
 retrun() {  # $1 = directory under the lex repo, $2 = own lexicons, $3.. = NAME=VALUE pins, then -- and the arm's argv; rc last
     local out rc dir="$1" own="$2" pins=()
@@ -327,6 +342,11 @@ if [[ "$out" != "$none" ]]; then
 fi
 out="$(retrun . colon.lexicon)"
 expect term-retired-colon 0 'colon.txt:1:Ask::Pin' "${out##*$'\n'}" "$out"
+out="$(retrun . split.lexicon)"
+expect term-retired-split 0 'split-hit.txt:1:tool grant ... --release' "${out##*$'\n'}" "$out"
+if grep -qF 'split-parted.txt' <<<"$out"; then
+    echo "  FAIL [term-retired-split]: a tail past a ';' printed a row -- $out"; fails=$((fails + 1))
+fi
 out="$(retrun . '')"
 if [[ "$out" != "$none" ]]; then
     echo "  FAIL [term-retired-no-lexicon]: no own lexicon must print nothing -- $out"; fails=$((fails + 1))

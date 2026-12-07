@@ -252,7 +252,7 @@ expect "retired first commit" 0 "$out" "; 0 retired name(s) read"
 printf '%s\n' 'plain' > "$mrepo/a.txt"; mcommit 'feat: the root casket'
 out="$(run_in_mrepo parent "$tmp/casket.msg" "$tmp/patterns.list")"
 expect "retired parent lacks the lexicon" 0 "$out" "; 0 retired name(s) read"
-printf 'crate\tshipping\tA box of goods.\tcasket\n' > "$mrepo/lex.list"; mcommit 'chore: retire casket for crate'
+printf 'crate\tshipping\tA box of goods.\tcasket\tpack ... --tight\n' > "$mrepo/lex.list"; mcommit 'chore: retire casket for crate'
 retiring="$(git -C "$mrepo" rev-parse --short HEAD)"
 out="$(run_in_mrepo parent "$tmp/casket.msg" "$tmp/patterns.list")"
 expect "retired hook" 1 "$out" "casket.msg:1: [TERM-RETIRED] casket (now crate)" "in the retired name's place" "re-issue"
@@ -261,7 +261,10 @@ out="$(run_in_mrepo parent "$tmp/amend.msg" "$tmp/patterns.list")"
 expect "retired amend of the retiring commit" 1 "$out" "amend.msg:1: [TERM-RETIRED] casket (now crate)"
 printf '%s\n' 'chore: pack the crate' > "$tmp/crate.msg"
 out="$(run_in_mrepo parent "$tmp/crate.msg" "$tmp/patterns.list")"
-expect "retired hook clean" 0 "$out" "; 1 retired name(s) read"
+expect "retired hook clean" 0 "$out" "; 2 retired name(s) read"
+printf '%s\n' 'chore: pack the crate --tight' > "$tmp/split.msg"
+out="$(run_in_mrepo parent "$tmp/split.msg" "$tmp/patterns.list")"
+expect "retired split name" 1 "$out" "split.msg:1: [TERM-RETIRED] pack ... --tight (now crate)"
 printf '%s\n' 'more' >> "$mrepo/a.txt"; mcommit 'docs: pack the casket'
 naming="$(git -C "$mrepo" rev-parse --short HEAD)"
 out="$(run_in_mrepo parent --range HEAD "$tmp/patterns.list")"

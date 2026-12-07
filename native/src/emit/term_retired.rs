@@ -21,13 +21,13 @@ fn file_hits(path: &str, bytes: &[u8], names: &[String]) -> Vec<Hit> {
     if walk::binary(bytes) {
         return names
             .iter()
-            .filter(|n| lines.iter().any(|l| lexicon::mentions(l, n)))
+            .filter(|n| lines.iter().any(|l| lexicon::retired_hits(l, n)))
             .map(|n| (path.to_string(), None, n.clone()))
             .collect();
     }
     let mut out = Vec::new();
     for (i, l) in lines.iter().enumerate() {
-        for n in names.iter().filter(|n| lexicon::mentions(l, n)) {
+        for n in names.iter().filter(|n| lexicon::retired_hits(l, n)) {
             out.push((path.to_string(), Some(i + 1), n.clone()));
         }
     }

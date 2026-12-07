@@ -14,16 +14,6 @@
 
 ## New Features
 
-### tree-terms-verb-flag-form
-
-[spec: SPEC-lexicon-split-names.md]
-
-`check-tree-terms` matches a retired name only as a contiguous run (gate-sdk/SPEC.md §The lexicon), so a retired command form whose flag is separated from its verb by other arguments is never found. Data-free repro: a lexicon retiring `tool grant --release` and a tracked line `tool grant --item X --release` report clean.
-
-**Deliverable:** feature, design-pending: a lexicon entry kind for a verb plus a flag, hitting where the flag follows the verb on the same command, bounded by end of line or a shell separator.
-
-**Cost while deferred:** an adopter's retired flag form survives where another argument intervenes; its only stopgap, `check-portability-floor`'s ERE roster, reads as a portability finding. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close, from an adopter ask marked not blocking. Owner lookup: `verb plus a flag`, `contiguous` in this file and the disposed-findings record, none; adjacent [tree-terms-tip-below-root](#tree-terms-tip-below-root), distinct; owner gate-sdk/SPEC.md §The lexicon.
-
 ### foreign-run-verdict-line
 
 [spec: SPEC-foreign-verdict-file.md]
@@ -1124,4 +1114,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - watch-interval-guard-rule
 - scaffold-diff-arm
 - refresh-under-foreign-chain
+- tree-terms-verb-flag-form
 

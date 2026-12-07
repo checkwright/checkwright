@@ -216,7 +216,7 @@ fn distinct<'a>(names: impl IntoIterator<Item = &'a Retired>) -> Vec<Retired> {
 fn retired_records(label: &str, message: &str, names: &[Retired]) -> Vec<String> {
     let mut out = Vec::new();
     for (i, line) in fresh::file_lines(message).iter().enumerate() {
-        let mut hit: Vec<&Retired> = names.iter().filter(|r| lexicon::mentions(line, &r.name)).collect();
+        let mut hit: Vec<&Retired> = names.iter().filter(|r| lexicon::retired_hits(line, &r.name)).collect();
         hit.sort_by_key(|r| lexicon::fold(&r.name));
         out.extend(hit.into_iter().map(|r| format!("{}:{}: [{}] {} (now {})", label, i + 1, RETIRED_ID, r.name, r.term)));
     }

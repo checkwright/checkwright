@@ -62,6 +62,53 @@ pub fn mentions(line: &str, name: &str) -> bool {
     })
 }
 
+const SPLIT: &str = "...";
+
+// spec: gate-sdk/SPEC.md §The lexicon — a split name's head and tail, the words either side of its
+// one standalone `...`; `None` for a whole name, and for a malformed split, which `parse` refuses
+fn split(name: &str) -> Option<(String, String)> {
+    let words: Vec<&str> = name.split([' ', '\t']).filter(|w| !w.is_empty()).collect();
+    let at = words.iter().position(|w| *w == SPLIT)?;
+    let (head, tail) = (&words[..at], &words[at + 1..]);
+    (!head.is_empty() && !tail.is_empty() && !tail.contains(&SPLIT)).then(|| (head.join(" "), tail.join(" ")))
+}
+
+fn split_malformed(name: &str) -> bool {
+    name.split([' ', '\t']).any(|w| w == SPLIT) && split(name).is_none()
+}
+
+fn command_end(b: u8) -> bool {
+    matches!(b, b';' | b'|' | b'&')
+}
+
+// spec: gate-sdk/SPEC.md §The lexicon — a retired name hits a line: a whole name as `mentions`
+// reads it, a split name where its tail follows a head hit on the same command
+pub fn retired_hits(line: &str, name: &str) -> bool {
+    let Some((head, tail)) = split(name) else {
+        return mentions(line, name);
+    };
+    let line = collapse(line);
+    let (l, h, t) = (line.as_bytes(), head.as_bytes(), tail.as_bytes());
+    if h.len() + t.len() > l.len() {
+        return false;
+    }
+    let head_at = |at: usize| {
+        l[at..at + h.len()].eq_ignore_ascii_case(h)
+            && (at == 0 || !word_byte(l[at - 1]))
+            && l.get(at + h.len()).map_or(true, |b| !word_byte(*b))
+    };
+    let tail_from = |from: usize| {
+        (from + 1..=l.len().saturating_sub(t.len()))
+            .take_while(|p| !command_end(l[*p - 1]))
+            .any(|p| {
+                l[p - 1] == b' '
+                    && l[p..p + t.len()].eq_ignore_ascii_case(t)
+                    && l.get(p + t.len()).map_or(true, |b| *b == b' ' || *b == b'=' || command_end(*b))
+            })
+    };
+    (0..=l.len() - h.len()).any(|at| head_at(at) && tail_from(at + h.len()))
+}
+
 fn context_ok(c: &str) -> bool {
     let head = |x: &u8| x.is_ascii_lowercase() || x.is_ascii_digit();
     let b = c.as_bytes();
@@ -76,6 +123,7 @@ pub enum Why {
     Context,
     Repeat,
     RetiredIsTerm(usize),
+    Split(usize),
     NotUtf8,
 }
 
@@ -101,6 +149,7 @@ pub fn described(file: &str, bad: Bad) -> String {
         Why::Context => "the context is off its grammar, [a-z0-9][a-z0-9-]*".to_string(),
         Why::Repeat => "the term is a second row for one term and context".to_string(),
         Why::RetiredIsTerm(i) => format!("{} is a term this file defines in the same context", field_name(i)),
+        Why::Split(i) => format!("{} holds `...` as a word more than once or with an empty head or tail", field_name(i)),
         Why::NotUtf8 => "the line is not UTF-8".to_string(),
     };
     format!("{}:{}: {} (gate-sdk/SPEC.md §The lexicon)", file, bad.line, what)
@@ -129,6 +178,9 @@ pub fn parse(text: &str) -> Result<Vec<Row>, Bad> {
         }
         if !context_ok(fields[1]) {
             return Err(bad(Why::Context));
+        }
+        if let Some(at) = fields.iter().skip(3).position(|f| split_malformed(f)) {
+            return Err(bad(Why::Split(at + 3)));
         }
         let row = Row {
             line: i + 1,
@@ -403,6 +455,47 @@ mod tests {
                 assert!(!mentions(l, name), "{} in {}", name, l);
             }
         }
+    }
+
+    // spec: gate-sdk/SPEC.md §The lexicon — a split name hits where its tail follows its head on
+    // one command, the tail bounded by its own right edge
+    #[test]
+    fn a_split_name_hits_where_its_tail_follows_its_head_on_one_command() {
+        let name = "tool grant ... --release";
+        for hit in [
+            "tool grant --item X --release",
+            "tool grant --release=now",
+            "tool grant --release",
+            "run: tool grant x --release | tee log",
+            "TOOL  Grant x --RELEASE",
+            "tool grant x --release; other",
+        ] {
+            assert!(retired_hits(hit, name), "{}", hit);
+        }
+        for miss in [
+            "tool grant --release-all",
+            "tool grant x; other --release",
+            "tool grant x | other --release",
+            "tool grant x && other --release",
+            "other --release",
+            "tool granted --release",
+            "tool grant x--release",
+            "--release tool grant",
+        ] {
+            assert!(!retired_hits(miss, name), "{}", miss);
+        }
+        assert!(retired_hits("the old name", "old name"), "a whole name reads as mentions does");
+        assert!(!retired_hits("tool grant --release", "tool grant --release ..."), "a malformed split is no split");
+    }
+
+    #[test]
+    fn a_split_name_holds_one_dots_word_between_a_head_and_a_tail() {
+        assert_eq!(why("t\tc\tm\ta ... b ... c\n"), Err((1, Why::Split(3))));
+        assert_eq!(why("t\tc\tm\tok\t... b\n"), Err((1, Why::Split(4))));
+        assert_eq!(why("t\tc\tm\ta ...\n"), Err((1, Why::Split(3))));
+        assert_eq!(why("t\tc\tm\ta ... b\ta...b\n"), Ok(()));
+        let said = described("lex.list", Bad { line: 2, why: Why::Split(3) });
+        assert!(said.contains("retired name 1 holds `...` as a word"), "{}", said);
     }
 
     #[test]

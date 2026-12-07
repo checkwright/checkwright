@@ -71,7 +71,7 @@ fn line_ids<'a>(line: &str, judged: &Judged<'a>, terms: &'a [Entry]) -> BTreeSet
     for t in terms.iter().filter(|t| word_hit(line.as_bytes(), t.text.as_bytes())) {
         ids.insert(t.id_or(DEFAULT_ID));
     }
-    if judged.retired.iter().any(|r| lexicon::mentions(line, r)) {
+    if judged.retired.iter().any(|r| lexicon::retired_hits(line, r)) {
         ids.insert(RETIRED_ID);
     }
     ids
