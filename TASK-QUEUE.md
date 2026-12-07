@@ -1,12 +1,77 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: adopter-asks-pass
+
+  **Set record**
+
+  **The unit set (2026-12-07, scope, lead decision, not a ruling):** features adopter projects asked for, on the lead's theme, with cheap debt in gates adopters run riding as hardening. Must land: `leftover-file-gate` and `decision-id-act-gate`, amendments spec authors and promotes. Should land, in cut order: `task-economics-minutes`, debt whose deliverable is the recorded refusal; then `shell-views-emit`, `guard-inline-eval-exec`, `scaffold-diff-arm`, `refresh-under-foreign-chain`, `tree-terms-verb-flag-form`, `foreign-run-verdict-line`, `outcome-check-observation` and `watch-interval-guard-rule`, amendments spec authors and promotes. Debt: `supersession-absolute-record`, `footprint-surface-refusal`, `release-decl-gate-corpus`, `crate-duplicate-helpers` and `sealed-setup-skip`. Cut rule, if spec or build runs long: the shoulds go first from the bottom up, then the debt in reverse order; the two musts are never cut. Amendments in several components walk align and the audit stage. Composition: bundled, every unit an adopter ask or debt in a gate adopters run; drain 16 against inflow 5.4. Supersession: none, the three adjacent pairs ruled independent in the survey record. Push need: 2 against 2, inside the budget: the closing push and one build-end push, so CI's Windows and macOS legs run the new native gate and guard code first.
+
+  **Release (2026-12-07, scope, lead decision):** close cuts a release once `leftover-file-gate` and `decision-id-act-gate` land, the whole batch riding that one cut; a must that misses moves the cut to the next close.
+
+  **The seam (2026-12-07, scope):** each new gate and guard rule, its knobs and fixture pair are generic mechanism; a consumer's leftover pattern set and path set, its decision-id lookup command and declared subjects, and which guard rules it selects are consumer config under Policy-as-choice. No adopter's vocabulary enters a kit literal (gate-sdk/SPEC.md §The provenance seam).
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### supersession-absolute-record
+
+`check-supersession` keeps its own record in the spelling corpus when `CANON_KIT_SUPERSESSION_FILE` is an absolute path. `native/src/gates/supersession.rs` strips only a leading `./` from the record path before the held-path compare against `git ls-files`' toplevel-relative names (`spelling_corpus` in `native/src/spec.rs`), so every armed spelling subject matches its own `spelling:` line. canon-kit/SPEC.md §check-supersession reads the corpus as the tracked tree less the record itself.
+
+**Deliverable:** the record path normalized to the toplevel-relative form before it is excluded, with a case holding an absolute knob value.
+
+**Cost while deferred:** a consumer naming its record by absolute path reds on every armed spelling subject, the hit its own record line. About a tenth of a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close from its second-vendor review, as a gap bullet; promoted at the next scope, re-verified there by reading the strip before the held-path push. Owner lookup: `absolute path`, `SUPERSESSION_FILE`, `strip_dot_slash` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-supersession.
+
+### footprint-surface-refusal
+
+`--emit footprint` skips a configured `CONTEXT_KIT_SURFACES` entry with no regular file (`kit_always` in `native/src/emit/footprint.rs`), so every kit's always-loaded tier reads zero over a misconfigured surface. The always-loaded meter refuses the same entry at exit 2 (context-kit/SPEC.md §The always-loaded meter, *Each surface is a configured file*).
+
+**Ruled at the 2026-12-07 scope, from the specs:** debt, not a question. §bin/footprint's always-loaded tier reuses the meter's surface set, whose members are configured files, and gate-sdk/SPEC.md §Output contract's split refuses a required configured file with no regular file at 2. A skip is the silent drop the meter's own sentence refuses: a surface read as empty.
+
+**Deliverable:** the footprint read refuses alike, through the meter's surface read or `exit::read_configured`, with a case, and §bin/footprint's tier bullet saying so.
+
+**Cost while deferred:** a publisher whose surface knob misnames a file publishes zero always-loaded cost and `check-footprint-fresh` passes it. About a tenth of a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close from its superseded-path sweep, as a gap bullet; promoted at the next scope. Owner lookup: `footprint`, `CONTEXT_KIT_SURFACES` in this file and the disposed-findings record, one 2026-12-03 record on the packer footprint, distinct; owner context-kit/SPEC.md §bin/footprint.
+
+### release-decl-gate-corpus
+
+The release declaration surface, `.workflow/release-declarations.md`, sits outside `check-door-binding`'s and `check-knob-citation`'s corpora. A landing session can declare a probe through the bash front-end stub, or state a knob default there, and the red arrives only at close, when the composed note meets those gates and parity forces the surface's probe to be rewritten too. leftover-sweep-pass' close rewrote three probes from the stub to the binary in both files.
+
+**Deliverable:** the surface joins `GUARD_KIT_DOOR_ROOTS`, a plain consumer list. `check-knob-citation` reads the manifest set, so joining it there brings every manifest gate; the build joins it where those gates read it clean, else states the residue at gate-sdk/SPEC.md §upgrade-smoke.
+
+**Cost while deferred:** each close composing a note re-buys a probe rewrite in two files. About a tenth of a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close, as a gap bullet; promoted at the next scope, re-verified there by reading `scripts/guard-config.knobs` and the manifest knob in `scripts/canon-config.knobs`. Owner lookup: `release-declarations`, `DOOR_ROOTS` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §upgrade-smoke.
+
+### crate-duplicate-helpers
+
+Four copies the leftover-sweep-pass close's refactor-opportunity audit found in the crate, each re-read at the current tip:
+
+- `refusals` in `native/src/emit/audit_file.rs` repeats `check-audit-findings`' assertion A and B assembly in `native/src/gates/audit_findings.rs`: the roster block lookup, declared verdicts else `LIFECYCLE_KIT_AUDIT_VERDICTS`, `verdict_in`, `severities_in` and the sort.
+- `program` in `native/src/emit/run_annotations.rs` copies `substrate::resolve_host`, only the refusal noun differing.
+- The consumer-probe spawn in `native/src/gates/supersession.rs` repeats the task-lookup spawn in `native/src/spec.rs`, copied again in `native/src/emit/audit_file.rs`: the operands, `Program::consumer`, `run_bounded_capture` and the three refusal messages.
+- `exported_message` in `native/src/knobs/mod.rs` repeats `unread_overlays`' layer-file rule, the default layer names spelled twice more.
+
+**Deliverable:** one shared function per pair, each copy calling it: the A and B assembly as one `pub(crate)` function, `resolve_host` taking the noun, one bounded consumer spawn returning stdout or the `Fault`, and one `Kit` method returning a layer's path. No verdict moves.
+
+**Cost while deferred:** each copy can drift from the reading it duplicates, the filing arm from the gate it files for. About a third of a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close audit as four gap bullets; merged and promoted at the next scope. Owner lookup: `resolve_host`, `run_bounded_capture`, `exported_message` in this file and the disposed-findings record, none.
+
+### sealed-setup-skip
+
+`exit::sealed::Sealed::new` turns every setup failure into `None` with no SKIP line, and its callers return on `None` before their cases that need no seal. So the pattern-split parity test in `native/src/knobs/gate_sdk.rs` skips its absent, directory, ENOTDIR, dangling-link and loop cases, and the message-operand tests of `check-commit-msg`, `check-commit-subject` and `check-stamp-subject` skip their absent case, silently. Re-verified 2026-12-06 by scope, reading `Sealed::new`; the skip path not run.
+
+**Deliverable:** the unsealed cases run unconditionally and every `None` prints a SKIP line.
+
+**Cost while deferred:** on a host whose temp setup fails those cases pass unrun; every host this repo's runs reach sets it up, inferred. A few edits. Filed 2026-12-05 by verdict-fidelity-pass' close from its second-vendor review; held out of the next scope's set on its sizing under the budget. Owner lookup: `Sealed`, `SKIP` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Output contract.
+
+### task-economics-minutes
+
+An adopter asked for tokens and minutes per delegated task key, proposing an optional task key on each spend record. The premise fell in part: `--task-economics` (drift-kit/SPEC.md §The task-economics arm, shipped in v0.65.0) already keys spend by the consumer's `DRIFT_KIT_TASK_KEY_CMD`, one row per key and model with tokens and cost. What it lacks is wall-clock time per key, and the record-carried key is the adopter's alternative to the agent-id key source.
+
+**Deliverable:** the refusal recorded in drift-kit/SPEC.md §The task-economics arm, on two grounds. No duration column: an adopter keeping a task tracker already records wall-clock time per task there, so a drift-kit duration would duplicate it. No record-carried key: the key comes from `DRIFT_KIT_TASK_KEY_CMD` alone, so any later build reads it there.
+
+**Answered (2026-12-07 adopter poll, lead-relayed):** both adopters decline it. Each records time per task in its own tracker and supplies drift-kit's keys through `DRIFT_KIT_TASK_KEY_CMD`. Lead decision at this scope, not a ruling: the deliverable is the refusal.
+
+**Cost while deferred:** a reader meets the open ask and no recorded answer. About a tenth of a build session, inferred. Filed 2026-12-04 by adopter-edges-pass' close from an adopter ask in its inbox; re-verified by reading that section and `git tag --contains` on its landing. Owner lookup: `task-economics`, `task key` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
 
 ## Deferred
 
@@ -164,18 +229,6 @@ Rule `untrusted_bundle_read`'s PowerShell arm sees a download path only as a lit
 
 **Cost while deferred:** a PowerShell read of a download through a variable or a here-string passes unchecked. About a third of a build session, inferred. Filed 2026-12-04 by adopter-edges-pass' close from an inbox bullet of its build; re-verified by reading that honest-limits line. Not fixed at the drain: it moves the guard's verdict from allow to block on those spellings. Owner lookup: `here-string`, `PowerShell read` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
 
-### task-economics-minutes
-
-[cost: event/low] [surface: drift-kit]
-
-An adopter asked for tokens and minutes per delegated task key, proposing an optional task key on each spend record. The premise fell in part: `--task-economics` (drift-kit/SPEC.md §The task-economics arm, shipped in v0.65.0) already keys spend by the consumer's `DRIFT_KIT_TASK_KEY_CMD`, one row per key and model with tokens and cost. What it lacks is wall-clock time per key, and the record-carried key is the adopter's alternative to the agent-id key source.
-
-**Deliverable:** feature, design-pending: a duration column on the task log, or a refusal recorded in that section; the record-carried key is weighed against the key source with the adopter's reply to the pointer.
-
-**Cost while deferred:** an adopter reads per-task spend but not per-task time. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-04 by adopter-edges-pass' close from an adopter ask in its inbox; re-verified by reading that section and `git tag --contains` on its landing. Owner lookup: `task-economics`, `task key` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
-
-**Unclaimed (2026-12-04 adopter poll, lead-relayed):** no polled adopter claims it, and the one that probed sets no `DRIFT_KIT_TASK_KEY_CMD` and holds no answer on the key-source pointer; held out of adopter-protocol-pass (lead decision).
-
 ### guard-rule-session-scope
 
 [cost: event/low] [surface: guard-kit]
@@ -271,16 +324,6 @@ Native reads of a required configured file that test `is_file()` and refuse at e
 **Cost while deferred:** a gate that cannot reach a required configured file reads as missing (2) rather than unreadable (3); the one adopter on record branches on neither. Sized at this close: 79 `is_file()` lines within three lines of a refusal, across 59 files in `native/src`, an upper bound. Most of a build session with the self-lint, inferred. Filed 2026-12-05 by verdict-fidelity-pass' close from its build's inbox bullet; re-verified by reading the eight named sites, each `is_file()` then a refusal. Not fixed at the drain: the site set is unread past those eight, and its catcher adds a governed name. Owner lookup: `is_file`, `read_configured`, `exit::present`, `configured-file split` in this file and the disposed-findings record, none; [fault-message-allowed-form](#fault-message-allowed-form) is adjacent and distinct, its subject a refusal's text rather than its exit; owner gate-sdk/SPEC.md §Output contract.
 
 **Inferred, not run:** which of the 79 lines read a required configured file, rather than an optional one or a non-configured path — `grep -rn -A3 "is_file()" native/src`, each hit read against its knob.
-
-### sealed-setup-skip
-
-[cost: once/low] [surface: gate-sdk]
-
-`exit::sealed::Sealed::new` turns every setup failure into `None` with no SKIP line, and its callers return on `None` before their cases that need no seal. So the pattern-split parity test in `native/src/knobs/gate_sdk.rs` skips its absent, directory, ENOTDIR, dangling-link and loop cases, and the message-operand tests of `check-commit-msg`, `check-commit-subject` and `check-stamp-subject` skip their absent case, silently. Re-verified 2026-12-06 by scope, reading `Sealed::new`; the skip path not run.
-
-**Deliverable:** the unsealed cases run unconditionally and every `None` prints a SKIP line.
-
-**Cost while deferred:** on a host whose temp setup fails those cases pass unrun; every host this repo's runs reach sets it up, inferred. A few edits. Filed 2026-12-05 by verdict-fidelity-pass' close from its second-vendor review; held out of the next scope's set on its sizing under the budget. Owner lookup: `Sealed`, `SKIP` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Output contract.
 
 ### docs-problem-examples
 
@@ -433,53 +476,6 @@ No gate refuses patch, merge or editor leftovers in a tree: `*.orig`, `*.rej` an
 **Deliverable:** feature, design-pending: a born-native gate over a consumer-configured path set, default the tracked tree, its pattern set a consumer knob under Policy-as-choice, with a `good/`+`bad/` fixture pair. Spec settles its name, its knobs and whether a configured root's untracked files are read.
 
 **Cost while deferred:** an adopter keeps a local check it asks to retire. About half a build session with a spec stage, inferred. Filed 2026-12-07 by the lead after leftover-sweep-pass' close, from an adopter ask, as a gap bullet; promoted at the next scope. Owner lookup: `leftover`, `.orig`, `.rej` in this file and the disposed-findings record, none; no shipped gate reads those patterns. Owner gate-sdk/SPEC.md.
-
-### supersession-absolute-record
-
-[cost: event/low] [surface: canon-kit]
-
-`check-supersession` keeps its own record in the spelling corpus when `CANON_KIT_SUPERSESSION_FILE` is an absolute path. `native/src/gates/supersession.rs` strips only a leading `./` from the record path before the held-path compare against `git ls-files`' toplevel-relative names (`spelling_corpus` in `native/src/spec.rs`), so every armed spelling subject matches its own `spelling:` line. canon-kit/SPEC.md §check-supersession reads the corpus as the tracked tree less the record itself.
-
-**Deliverable:** the record path normalized to the toplevel-relative form before it is excluded, with a case holding an absolute knob value.
-
-**Cost while deferred:** a consumer naming its record by absolute path reds on every armed spelling subject, the hit its own record line. About a tenth of a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close from its second-vendor review, as a gap bullet; promoted at the next scope, re-verified there by reading the strip before the held-path push. Owner lookup: `absolute path`, `SUPERSESSION_FILE`, `strip_dot_slash` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-supersession.
-
-### footprint-surface-refusal
-
-[cost: event/low] [surface: context-kit]
-
-`--emit footprint` skips a configured `CONTEXT_KIT_SURFACES` entry with no regular file (`kit_always` in `native/src/emit/footprint.rs`), so every kit's always-loaded tier reads zero over a misconfigured surface. The always-loaded meter refuses the same entry at exit 2 (context-kit/SPEC.md §The always-loaded meter, *Each surface is a configured file*).
-
-**Ruled at the 2026-12-07 scope, from the specs:** debt, not a question. §bin/footprint's always-loaded tier reuses the meter's surface set, whose members are configured files, and gate-sdk/SPEC.md §Output contract's split refuses a required configured file with no regular file at 2. A skip is the silent drop the meter's own sentence refuses: a surface read as empty.
-
-**Deliverable:** the footprint read refuses alike, through the meter's surface read or `exit::read_configured`, with a case, and §bin/footprint's tier bullet saying so.
-
-**Cost while deferred:** a publisher whose surface knob misnames a file publishes zero always-loaded cost and `check-footprint-fresh` passes it. About a tenth of a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close from its superseded-path sweep, as a gap bullet; promoted at the next scope. Owner lookup: `footprint`, `CONTEXT_KIT_SURFACES` in this file and the disposed-findings record, one 2026-12-03 record on the packer footprint, distinct; owner context-kit/SPEC.md §bin/footprint.
-
-### release-decl-gate-corpus
-
-[cost: event/low] [surface: scripts]
-
-The release declaration surface, `.workflow/release-declarations.md`, sits outside `check-door-binding`'s and `check-knob-citation`'s corpora. A landing session can declare a probe through the bash front-end stub, or state a knob default there, and the red arrives only at close, when the composed note meets those gates and parity forces the surface's probe to be rewritten too. leftover-sweep-pass' close rewrote three probes from the stub to the binary in both files.
-
-**Deliverable:** the surface joins `GUARD_KIT_DOOR_ROOTS`, a plain consumer list. `check-knob-citation` reads the manifest set, so joining it there brings every manifest gate; the build joins it where those gates read it clean, else states the residue at gate-sdk/SPEC.md §upgrade-smoke.
-
-**Cost while deferred:** each close composing a note re-buys a probe rewrite in two files. About a tenth of a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close, as a gap bullet; promoted at the next scope, re-verified there by reading `scripts/guard-config.knobs` and the manifest knob in `scripts/canon-config.knobs`. Owner lookup: `release-declarations`, `DOOR_ROOTS` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §upgrade-smoke.
-
-### crate-duplicate-helpers
-
-[cost: event/low] [surface: native]
-
-Four copies the leftover-sweep-pass close's refactor-opportunity audit found in the crate, each re-read at the current tip:
-
-- `refusals` in `native/src/emit/audit_file.rs` repeats `check-audit-findings`' assertion A and B assembly in `native/src/gates/audit_findings.rs`: the roster block lookup, declared verdicts else `LIFECYCLE_KIT_AUDIT_VERDICTS`, `verdict_in`, `severities_in` and the sort.
-- `program` in `native/src/emit/run_annotations.rs` copies `substrate::resolve_host`, only the refusal noun differing.
-- The consumer-probe spawn in `native/src/gates/supersession.rs` repeats the task-lookup spawn in `native/src/spec.rs`, copied again in `native/src/emit/audit_file.rs`: the operands, `Program::consumer`, `run_bounded_capture` and the three refusal messages.
-- `exported_message` in `native/src/knobs/mod.rs` repeats `unread_overlays`' layer-file rule, the default layer names spelled twice more.
-
-**Deliverable:** one shared function per pair, each copy calling it: the A and B assembly as one `pub(crate)` function, `resolve_host` taking the noun, one bounded consumer spawn returning stdout or the `Fault`, and one `Kit` method returning a layer's path. No verdict moves.
-
-**Cost while deferred:** each copy can drift from the reading it duplicates, the filing arm from the gate it files for. About a third of a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close audit as four gap bullets; merged and promoted at the next scope. Owner lookup: `resolve_host`, `run_bounded_capture`, `exported_message` in this file and the disposed-findings record, none.
 
 ## Icebox
 
