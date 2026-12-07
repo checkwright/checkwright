@@ -134,10 +134,44 @@ pub fn json_words(payload: Option<&serde_json::Value>) -> Option<Vec<String>> {
     Some(segs.iter().map(|ws| line(ws)).collect())
 }
 
-// spec: guard-kit/SPEC.md §The shell guard — `--guard-json <mode> [<arg>…]`, the reads and
-// renders a consumer rule command calls; every mode exits 0 and only a usage error exits 2.
+// spec: guard-kit/SPEC.md §Consumer rules — `--guard-json calls`: the bash command's calls as one JSON
+// object; nothing wherever there is no bash command to read, and `Err` where the word read refuses it.
+pub fn json_calls(payload: Option<&serde_json::Value>) -> Result<Option<String>, String> {
+    use serde_json::json;
+    let Some(p) = payload else { return Ok(None) };
+    if p.get("tool_name").and_then(|t| t.as_str()) != Some(crate::hook::binding::TOOL_BASH) {
+        return Ok(None);
+    }
+    let Some(cmd) = command_of(p).filter(|c| reader::control_byte(c).is_none()) else { return Ok(None) };
+    let calls = bash::calls(cmd).ok_or_else(|| {
+        "the word read answers nothing for this command (an unterminated quoted span among the cases), so no call was read".to_string()
+    })?;
+    let rendered: Vec<serde_json::Value> = calls
+        .iter()
+        .map(|c| {
+            let words: Vec<serde_json::Value> = c
+                .words
+                .iter()
+                .map(|w| {
+                    let m = w.marks;
+                    json!({"value": w.value, "marks": {"quoted": m.quoted, "escaped": m.escaped, "expanded": m.expanded, "brace_expanded": m.brace_expanded}})
+                })
+                .collect();
+            let mut call = json!({"count": words.len(), "words": words, "heredoc": c.heredoc});
+            if let Some(s) = &c.separator {
+                call["separator"] = json!(s);
+            }
+            call
+        })
+        .collect();
+    Ok(Some(json!({"schema": 1, "count": rendered.len(), "calls": rendered}).to_string()))
+}
+
+// spec: guard-kit/SPEC.md §Consumer rules — `--guard-json <mode> [<arg>…]`, the reads and renders a
+// consumer rule command calls; every mode exits 0 but a usage error, which exits 2, and the `calls`
+// refusal, which exits 3.
 pub fn json_arm(args: &[String]) -> i32 {
-    let usage = "  usage: checkwright-gates --guard-json field <path> | --guard-json field-or-empty <path> | --guard-json view <view> | --guard-json words | --guard-json allow-entries <settings-file> | --guard-json advise <msg> | --guard-json allow <reason> | --guard-json rewrite <cmd> <reason>";
+    let usage = "  usage: checkwright-gates --guard-json field <path> | --guard-json field-or-empty <path> | --guard-json view <view> | --guard-json words | --guard-json calls | --guard-json allow-entries <settings-file> | --guard-json advise <msg> | --guard-json allow <reason> | --guard-json rewrite <cmd> <reason>";
     let arg = |i: usize| args.get(i).map(String::as_str);
     // spec: guard-kit/SPEC.md §Consumer rules — a view is named by its declaration spelling, as one
     // operand or as its words; `body` names no view of a whole command, since it takes an index.
@@ -154,6 +188,13 @@ pub fn json_arm(args: &[String]) -> i32 {
             let payload = crate::hook::read_payload();
             json_words(payload.as_ref())
         }
+        (Some("calls"), None, None) => match json_calls(crate::hook::read_payload().as_ref()) {
+            Ok(line) => line.map(|l| vec![l]),
+            Err(why) => {
+                eprintln!("checkwright-gates: --guard-json calls: {} — nothing could be read; treating as failure (not clean)", why);
+                return crate::exit::INPUT;
+            }
+        },
         (Some(m @ ("field" | "field-or-empty")), Some(path), None) => {
             let payload = crate::hook::read_payload();
             json_field(payload.as_ref(), path, m == "field-or-empty").map(|v| vec![v])
@@ -326,7 +367,39 @@ mod tests {
         assert_eq!(allow_envelope_with("why", None), allow_envelope("why"));
     }
 
-    // spec: guard-kit/SPEC.md §The shell guard — only a usage error exits 2
+    // spec: guard-kit/SPEC.md §Consumer rules — `calls` prints one object with a schema, a count per
+    // array, a separator where one ends the call, and four marks on every word; nothing where there is
+    // no bash command, and a refusal where the word read answers nothing
+    #[test]
+    fn calls_print_one_object_or_nothing_or_refuse() {
+        let calls = |tool: &str, command: &str| {
+            let p = serde_json::json!({"tool_name": tool, "tool_input": {"command": command}});
+            json_calls(Some(&p))
+        };
+        let line = calls("Bash", "git -C x status && echo \"$y\"\n").expect("read").expect("a line");
+        assert!(!line.contains('\n'));
+        let v: serde_json::Value = serde_json::from_str(&line).expect("the line must parse");
+        assert_eq!(v["schema"], 1);
+        assert!(v["schema"].is_number());
+        assert_eq!(v["count"], 2);
+        assert_eq!(v["calls"][0]["count"], 4);
+        assert_eq!(v["calls"][0]["separator"], "&&");
+        assert!(v["calls"][1].get("separator").is_none());
+        assert_eq!(v["calls"][0]["heredoc"], false);
+        assert_eq!(v["calls"][1]["words"][1]["value"], "$y");
+        let marks = &v["calls"][1]["words"][1]["marks"];
+        for (k, want) in [("quoted", true), ("escaped", false), ("expanded", true), ("brace_expanded", false)] {
+            assert_eq!(marks[k], want, "{k}");
+        }
+        assert_eq!(calls("PowerShell", "git status"), Ok(None));
+        assert_eq!(calls("Read", "ls"), Ok(None));
+        assert_eq!(calls("Bash", "\n"), Ok(None));
+        assert_eq!(calls("Bash", "echo \u{1} x"), Ok(None));
+        assert_eq!(json_calls(None), Ok(None));
+        assert!(calls("Bash", "echo \"x").is_err());
+    }
+
+    // spec: guard-kit/SPEC.md §Consumer rules — a usage error exits 2
     #[test]
     fn a_malformed_invocation_is_the_one_exit_2() {
         let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
@@ -338,6 +411,7 @@ mod tests {
         assert_eq!(json_arm(&s(&["view", "body"])), 2);
         assert_eq!(json_arm(&s(&["view", "dq"])), 2);
         assert_eq!(json_arm(&s(&["words", "sq"])), 2);
+        assert_eq!(json_arm(&s(&["calls", "x"])), 2);
         assert_eq!(json_arm(&s(&["allow-entries", "/no/such/settings.json"])), 0);
     }
 

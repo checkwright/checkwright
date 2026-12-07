@@ -191,6 +191,22 @@ eq "words-non-bash" "$(words 'echo "a"' Read | wc -c | tr -d ' ')" 0
 payload x | "$BIN" --guard-json words sq >/dev/null 2>&1
 eq "words-operand-usage" "$?" 2
 
+# --- calls: one JSON object a shell consumer reads through field and field-or-empty
+payload 'git -C x status && echo {a,b} | wc -l' >"$tmp/chain"
+"$BIN" --guard-json calls <"$tmp/chain" >"$tmp/calls"
+eq "calls-schema" "$("$BIN" --guard-json field .schema <"$tmp/calls")" 1
+eq "calls-count" "$("$BIN" --guard-json field .count <"$tmp/calls")" 3
+eq "calls-separator" "$("$BIN" --guard-json field '.calls[0].separator' <"$tmp/calls")" '&&'
+eq "calls-verb" "$("$BIN" --guard-json field '.calls[0].words[3].value' <"$tmp/calls")" status
+eq "calls-mark" "$("$BIN" --guard-json field-or-empty '.calls[1].words[1].marks.brace_expanded' <"$tmp/calls")" true
+eq "calls-mark-absent" "$("$BIN" --guard-json field-or-empty '.calls[0].words[0].marks.expanded' <"$tmp/calls")" ""
+eq "calls-powershell" "$(payload 'git status' PowerShell | "$BIN" --guard-json calls | wc -c | tr -d ' ')" 0
+payload 'echo "x' | "$BIN" --guard-json calls >"$tmp/refused" 2>/dev/null
+eq "calls-refusal-status" "$?" 3
+eq "calls-refusal-stdout" "$(wc -c <"$tmp/refused" | tr -d ' ')" 0
+payload x | "$BIN" --guard-json calls sq >/dev/null 2>&1
+eq "calls-operand-usage" "$?" 2
+
 # --- a raw control byte could forge the reader's own marks: the member blocks naming it, before any
 #     rule and with no fall-through, and view prints nothing
 forged='{"tool_name":"Bash","tool_input":{"command":"make build \u0001 x"}}'
@@ -362,5 +378,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "consumer-rules.test: $fails of $checks assertion(s) failed"
     exit 1
 fi
-echo "consumer-rules.test: ok ($checks assertions; the consumer command reads the payload bytes as received with the working directory and environment inherited, a block and a decision are relayed verbatim ahead of the generic ruleset, an empty result falls through to it, a fault — non-zero-non-2 exit, unparseable or non-object stdout, a command that cannot start — rides the ruleset's own answer and never silences it, an empty knob runs no stage; --guard-json field reads bytes verbatim, view prints the named view through the tool's reader, nothing for a tool no reader serves, and words prints the word read's values a segment a line, nothing where the read answers nothing, and refuses an operand; a raw control byte is blocked by name before any rule; --run-guard-tests' consumer lane drives the consumer's rows against its command from the arm's working directory, reds a mismatch either way, is silent where no table is named, and refuses a table with no command or no file at exit 2, and derives its rows' re-spellings only under a named limits table, held from both sides and refused with no cases table or no table file at exit 2 and with an unparseable table at exit 3; its variant lane counts the four tables' derived rows, reds a limit row nothing needs and refuses a limits table with no file at exit 2 and one it cannot parse at exit 3; the tool guard relays the tool command's block, advise and allow, passes silently on no decision and on an empty knob, reads the child id, and advises rather than blocks on a fault or a malformed knob; its tool lane greens a row per class, reds a mismatch by its label, and refuses a table with no command or no file at exit 2 and an input that is no JSON object at exit 3)"
+echo "consumer-rules.test: ok ($checks assertions; the consumer command reads the payload bytes as received with the working directory and environment inherited, a block and a decision are relayed verbatim ahead of the generic ruleset, an empty result falls through to it, a fault — non-zero-non-2 exit, unparseable or non-object stdout, a command that cannot start — rides the ruleset's own answer and never silences it, an empty knob runs no stage; --guard-json field reads bytes verbatim, view prints the named view through the tool's reader, nothing for a tool no reader serves, and words prints the word read's values a segment a line, nothing where the read answers nothing, and refuses an operand; calls prints one JSON object a consumer reads back through field and field-or-empty, nothing for a PowerShell payload, and refuses a command the word read cannot read at exit 3 and an operand at 2; a raw control byte is blocked by name before any rule; --run-guard-tests' consumer lane drives the consumer's rows against its command from the arm's working directory, reds a mismatch either way, is silent where no table is named, and refuses a table with no command or no file at exit 2, and derives its rows' re-spellings only under a named limits table, held from both sides and refused with no cases table or no table file at exit 2 and with an unparseable table at exit 3; its variant lane counts the four tables' derived rows, reds a limit row nothing needs and refuses a limits table with no file at exit 2 and one it cannot parse at exit 3; the tool guard relays the tool command's block, advise and allow, passes silently on no decision and on an empty knob, reads the child id, and advises rather than blocks on a fault or a malformed knob; its tool lane greens a row per class, reds a mismatch by its label, and refuses a table with no command or no file at exit 2 and an input that is no JSON object at exit 3)"
 exit 0

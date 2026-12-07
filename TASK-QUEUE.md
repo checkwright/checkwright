@@ -84,16 +84,6 @@ The same adopter ask's third piece: a diff on an item the task resolver's lookup
 
 **Cost while deferred:** scaffolding added with no marker escapes the liveness check and is caught by review alone. About a spec-and-build pass, inferred, design-bearing. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask that ranked it behind the resolver, which has landed. Owner lookup: `scaffold`, `once` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-todo-task-liveness.
 
-### shell-views-emit
-
-[spec: SPEC-guard-json-calls.md]
-
-A consumer rule (guard-kit/SPEC.md §Consumer rules) receives the harness's raw hook payload, not the shell reader's views, `native/Cargo.toml` builds no library target, and no mode prints a command's views. So a consumer rule wanting a program and verb with heredoc bodies and quoted spans inert re-implements the reader; an adopter carries its own copy until this ships.
-
-**Deliverable:** amendment: a `--guard-json` mode printing, as JSON, each call's bounds with the separator ending it and each word's quoted, escaped, expanded and brace-expanded marks, keeping the no-toolchain constraint (gate-sdk/SPEC.md §The adopter constraints). The lead's ruling at spec, from the adopter's confirmation, narrowed it from a views payload to these two reads; a library target serves Rust consumers only.
-
-**Cost while deferred:** an adopter's reader copy drifts from the guard's at each reader change. About half a spec-and-build pass, inferred. Filed 2026-12-06 by the lead after field-fidelity-pass' close, from an adopter ask with a data-free repro; disposed at this scope. Owner lookup: `views` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Consumer rules.
-
 ## Technical Debt
 
 ## Deferred
@@ -1169,4 +1159,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - sealed-setup-skip
 - task-economics-minutes
 - leftover-file-gate
+- shell-views-emit
 

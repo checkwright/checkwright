@@ -786,6 +786,269 @@ fn ansi_c(content: &[u8]) -> Option<Vec<u8>> {
     Some(out)
 }
 
+// spec: guard-kit/SPEC.md §The reader and its views — a double-quoted span opening at `i`: the offset
+// of its closing quote, its value, and the text an expansion is read from, each escaped byte a NUL
+fn dq_span(b: &[u8], i: usize) -> Option<(usize, Vec<u8>, Vec<u8>)> {
+    let (mut value, mut live) = (Vec::new(), Vec::new());
+    let mut k = i + 1;
+    loop {
+        match *b.get(k)? {
+            b'"' => break,
+            b'\\' => {
+                match *b.get(k + 1)? {
+                    b'\n' => {}
+                    c @ (b'$' | b'`' | b'"' | b'\\') => {
+                        value.push(c);
+                        live.push(0);
+                    }
+                    c => {
+                        value.extend_from_slice(&[b'\\', c]);
+                        live.extend_from_slice(&[b'\\', c]);
+                    }
+                }
+                k += 2;
+            }
+            c => {
+                value.push(c);
+                live.push(c);
+                k += 1;
+            }
+        }
+    }
+    Some((k, value, live))
+}
+
+// spec: guard-kit/SPEC.md §Consumer rules — a word's four marks, each read off its pieces
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub struct Marks {
+    pub quoted: bool,
+    pub escaped: bool,
+    pub expanded: bool,
+    pub brace_expanded: bool,
+}
+
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct CallWord {
+    pub value: String,
+    pub marks: Marks,
+}
+
+// spec: guard-kit/SPEC.md §Consumer rules — one call: its words, the separator ending it as spelled
+// (a newline as the two characters `\n`), and whether its line opens a heredoc
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Call {
+    pub words: Vec<CallWord>,
+    pub separator: Option<String>,
+    pub heredoc: bool,
+}
+
+const CALL_SEPS: &[&[u8]] = &[b"||", b"&&", b"|&", b";", b"|", b"&", b"\n"];
+
+// spec: guard-kit/SPEC.md §Consumer rules — the call split's separator at `i`; a `&` or `|` inside a
+// redirect operator (`>&`, `<&`, `&>`, `&>>`, `>|`) cuts nothing
+fn call_sep(b: &[u8], i: usize) -> Option<&'static [u8]> {
+    let s = *CALL_SEPS.iter().find(|s| b[i..].starts_with(s))?;
+    let after = |ops: &[u8]| i > 0 && ops.contains(&b[i - 1]) && !escaped(b, i - 1);
+    match s {
+        b"&" if after(b"<>") || b.get(i + 1) == Some(&b'>') => None,
+        b"|" if after(b">") => None,
+        _ => Some(s),
+    }
+}
+
+// spec: guard-kit/SPEC.md §Consumer rules — a word the call read holds open: its value, the text an
+// expansion is read from (bare and double-quoted bytes), and its bare bytes alone, every other piece a NUL
+#[derive(Default)]
+struct OpenWord {
+    value: Vec<u8>,
+    live: Vec<u8>,
+    bare: Vec<u8>,
+    quoted: bool,
+    escaped: bool,
+}
+
+impl OpenWord {
+    fn marks(&self) -> Marks {
+        let special = |n: u8| n.is_ascii_alphanumeric() || b"_@*#?-$!{(".contains(&n);
+        let expansion = self
+            .live
+            .iter()
+            .enumerate()
+            .any(|(k, &c)| c == b'`' || (c == b'$' && self.live.get(k + 1).is_some_and(|&n| special(n))));
+        let process = self.bare.windows(2).any(|w| w == b"<(" || w == b">(");
+        Marks { quoted: self.quoted, escaped: self.escaped, expanded: expansion || process, brace_expanded: brace(&self.bare) }
+    }
+}
+
+// spec: guard-kit/SPEC.md §Consumer rules — an unquoted, unescaped `{…}`, not a `${`, holding a `,` or
+// a `..` at its own depth
+fn brace(bare: &[u8]) -> bool {
+    let mut open: Vec<(bool, bool)> = Vec::new();
+    for (k, &c) in bare.iter().enumerate() {
+        match c {
+            b'{' => open.push((k == 0 || bare[k - 1] != b'$', false)),
+            b',' => open.last_mut().into_iter().for_each(|o| o.1 = true),
+            b'.' if bare.get(k + 1) == Some(&b'.') => open.last_mut().into_iter().for_each(|o| o.1 = true),
+            b'}' if open.pop().is_some_and(|(candidate, list)| candidate && list) => return true,
+            _ => {}
+        }
+    }
+    false
+}
+
+struct CallAcc {
+    calls: Vec<Call>,
+    words: Vec<CallWord>,
+    open: Option<OpenWord>,
+    line_first: usize,
+    line_opens: bool,
+}
+
+impl CallAcc {
+    fn word(&mut self) -> &mut OpenWord {
+        self.open.get_or_insert_with(OpenWord::default)
+    }
+
+    fn bare(&mut self, bytes: &[u8]) {
+        for &c in bytes {
+            if is_space(c) {
+                self.end_word();
+            } else {
+                self.byte(c);
+            }
+        }
+    }
+
+    fn byte(&mut self, c: u8) {
+        let w = self.word();
+        w.value.push(c);
+        w.live.push(c);
+        w.bare.push(c);
+    }
+
+    fn escaped(&mut self, value: &[u8]) {
+        let w = self.word();
+        w.value.extend_from_slice(value);
+        w.live.push(0);
+        w.bare.push(0);
+        w.escaped = true;
+    }
+
+    fn quoted(&mut self, value: &[u8], live: &[u8]) {
+        let w = self.word();
+        w.value.extend_from_slice(value);
+        w.live.push(0);
+        w.live.extend_from_slice(live);
+        w.live.push(0);
+        w.bare.push(0);
+        w.quoted = true;
+    }
+
+    fn end_word(&mut self) {
+        if let Some(w) = self.open.take() {
+            let value = String::from_utf8_lossy(&w.value).into_owned();
+            self.words.push(CallWord { value, marks: w.marks() });
+        }
+    }
+
+    fn end_call(&mut self, sep: Option<&[u8]>) {
+        self.end_word();
+        if self.words.is_empty() {
+            return;
+        }
+        let separator = sep.map(|s| if s == b"\n" { "\\n".to_string() } else { String::from_utf8_lossy(s).into_owned() });
+        self.calls.push(Call { words: std::mem::take(&mut self.words), separator, heredoc: false });
+    }
+
+    fn end_line(&mut self) {
+        if self.line_opens {
+            self.calls[self.line_first..].iter_mut().for_each(|c| c.heredoc = true);
+        }
+        self.line_first = self.calls.len();
+        self.line_opens = false;
+    }
+}
+
+// spec: guard-kit/SPEC.md §Consumer rules — the call split: what bash runs as separate calls, each word
+// with its marks; `None` wherever the word read answers nothing
+pub fn calls(raw: &str) -> Option<Vec<Call>> {
+    word_read(raw)?;
+    let t = text::chomp(raw);
+    let (_, extents, _) = scan(t, Wants::default());
+    let b = t.as_bytes();
+    let mut acc = CallAcc { calls: Vec::new(), words: Vec::new(), open: None, line_first: 0, line_opens: false };
+    let (mut i, mut at) = (0usize, 0usize);
+    while i < b.len() {
+        if let Some(e) = extents.get(at).filter(|e| i >= e.start) {
+            i = i.max(e.end);
+            at += 1;
+            continue;
+        }
+        match b[i] {
+            b'\\' => {
+                match b.get(i + 1) {
+                    Some(b'\n') => {}
+                    Some(c) => acc.escaped(&[*c]),
+                    None => acc.escaped(b""),
+                }
+                i += 2;
+            }
+            b'$' if b.get(past_continuations(b, i + 1)) == Some(&b'\'') && dollar_quote(b, past_continuations(b, i + 1)) => {
+                let q = past_continuations(b, i + 1);
+                let k = ansi_c_close(&b[q + 1..])?;
+                acc.quoted(&ansi_c(&b[q + 1..q + 1 + k])?, b"");
+                i = q + k + 2;
+            }
+            b'\'' => {
+                let k = b[i + 1..].iter().position(|&c| c == b'\'')?;
+                acc.quoted(&b[i + 1..i + 1 + k], b"");
+                i += k + 2;
+            }
+            b'"' => {
+                if dollar_quote(b, i) {
+                    return None;
+                }
+                let (k, value, live) = dq_span(b, i)?;
+                acc.quoted(&value, &live);
+                i = k + 1;
+            }
+            b' ' | b'\t' => {
+                acc.end_word();
+                i += 1;
+            }
+            b'#' if acc.open.is_none() => {
+                i = b[i..].iter().position(|&c| c == b'\n').map_or(b.len(), |k| i + k);
+            }
+            b'<' if b[i..].starts_with(b"<<<") => {
+                acc.bare(b"<<<");
+                i += 3;
+            }
+            b'<' if heredoc_header(&b[i..]).is_some() => {
+                let len = heredoc_header(&b[i..]).map_or(1, |h| h.0);
+                acc.bare(&b[i..i + len]);
+                acc.line_opens = true;
+                i += len;
+            }
+            c => match call_sep(b, i) {
+                Some(s) => {
+                    acc.end_call(Some(s));
+                    if s == b"\n" {
+                        acc.end_line();
+                    }
+                    i += s.len();
+                }
+                None => {
+                    acc.byte(c);
+                    i += 1;
+                }
+            },
+        }
+    }
+    acc.end_call(None);
+    acc.end_line();
+    Some(acc.calls)
+}
+
 // spec: guard-kit/SPEC.md §The reader and its views — the word read; `None` where the dequoted view
 // cannot be aligned outside a heredoc, or where the walk and the compound split of the skeleton part.
 pub fn word_read(raw: &str) -> Option<Vec<Vec<Word>>> {
@@ -862,25 +1125,7 @@ pub fn word_read(raw: &str) -> Option<Vec<Vec<Word>>> {
                 if dollar_quote(b, i) {
                     return None;
                 }
-                let mut value: Vec<u8> = Vec::new();
-                let mut k = i + 1;
-                loop {
-                    match *b.get(k)? {
-                        b'"' => break,
-                        b'\\' => {
-                            match *b.get(k + 1)? {
-                                b'\n' => {}
-                                c @ (b'$' | b'`' | b'"' | b'\\') => value.push(c),
-                                c => value.extend_from_slice(&[b'\\', c]),
-                            }
-                            k += 2;
-                        }
-                        c => {
-                            value.push(c);
-                            k += 1;
-                        }
-                    }
-                }
+                let (k, value, _) = dq_span(b, i)?;
                 if heredoc && b[i..=k].contains(&b'\n') {
                     return None;
                 }
@@ -1393,5 +1638,90 @@ mod tests {
             vec![format!("cat <<'EOF' >> f\n{HD_MARK}\nEOF"), " ls".to_string()]
         );
         assert_eq!(residue_statements("a && b\n\nc"), vec!["a ", " b", "c"]);
+    }
+
+    fn call_words(t: &str) -> Vec<Vec<String>> {
+        calls(t).expect("the call read answers").iter().map(|c| c.words.iter().map(|w| w.value.clone()).collect()).collect()
+    }
+
+    fn seps(t: &str) -> Vec<Option<String>> {
+        calls(t).expect("the call read answers").into_iter().map(|c| c.separator).collect()
+    }
+
+    // spec: guard-kit/SPEC.md §Consumer rules — the call split cuts where bash ends a simple command or a
+    // pipeline stage, and a separator inside a redirect operator or a quoted span cuts nothing
+    #[test]
+    fn the_call_split_cuts_where_bash_ends_a_call() {
+        let s = |v: &[&str]| v.iter().map(|x| Some(x.to_string())).collect::<Vec<_>>();
+        let mut want = s(&["&&", "||", ";", "|", "|&", "&"]);
+        want.push(None);
+        assert_eq!(seps("a && b || c; d | e |& f & g"), want);
+        assert_eq!(call_words("a && b || c; d | e |& f & g").len(), 7);
+        assert_eq!(call_words("a >&2 && b"), vec![vec!["a", ">&2"], vec!["b"]]);
+        assert_eq!(call_words("a &>/dev/null; b"), vec![vec!["a", "&>/dev/null"], vec!["b"]]);
+        assert_eq!(call_words("a &>>log"), vec![vec!["a", "&>>log"]]);
+        assert_eq!(call_words("a <&3"), vec![vec!["a", "<&3"]]);
+        assert_eq!(call_words("a >| f"), vec![vec!["a", ">|", "f"]]);
+        assert_eq!(call_words("cmd '&&' \"a;b\" x\\;"), vec![vec!["cmd", "&&", "a;b", "x;"]]);
+        assert_eq!(seps("a &"), vec![Some("&".to_string())]);
+        assert_eq!(seps("a\nb"), vec![Some("\\n".to_string()), None]);
+        let hd = calls("cat <<EOF\nx; y\nEOF\nls").expect("the call read answers");
+        assert_eq!(hd.iter().map(|c| c.words.iter().map(|w| w.value.as_str()).collect::<Vec<_>>()).collect::<Vec<_>>(), vec![vec!["cat", "<<EOF"], vec!["ls"]]);
+        assert_eq!(hd.iter().map(|c| c.heredoc).collect::<Vec<_>>(), vec![true, false]);
+    }
+
+    // spec: guard-kit/SPEC.md §Consumer rules — the call split's rulings: a continuation removed, a
+    // comment dropped, a heredoc in no word, and a refusal wherever the word read answers nothing
+    #[test]
+    fn the_call_split_s_rulings_hold_one_case_each() {
+        assert_eq!(call_words("ec\\\nho a"), vec![vec!["echo", "a"]]);
+        assert_eq!(call_words("echo a \\\nb"), vec![vec!["echo", "a", "b"]]);
+        let ps = calls("cat <(ls) >(wc)").expect("the call read answers");
+        assert_eq!(ps[0].words.iter().map(|w| w.marks.expanded).collect::<Vec<_>>(), vec![false, true, true]);
+        assert!(calls("cat x").expect("the call read answers")[0].words.iter().all(|w| !w.marks.expanded));
+        assert_eq!(call_words("a # b; c"), vec![vec!["a"]]);
+        assert_eq!(call_words("a # b; c\nd"), vec![vec!["a"], vec!["d"]]);
+        assert_eq!(call_words("a#b $# c"), vec![vec!["a#b", "$#", "c"]]);
+        assert_eq!(call_words("a;# b\nc"), vec![vec!["a"], vec!["c"]]);
+        let body = "cat <<'EOF'\n$x {a,b}; y\nEOF\necho y";
+        assert_eq!(call_words(body), vec![vec!["cat", "<<'EOF'"], vec!["echo", "y"]]);
+        let hd = calls(body).expect("the call read answers");
+        assert_eq!(hd.iter().map(|c| c.heredoc).collect::<Vec<_>>(), vec![true, false]);
+        assert_eq!(hd[0].separator.as_deref(), Some("\\n"));
+        assert_eq!(calls("echo \"x"), None);
+        assert_eq!(calls("echo 'x"), None);
+    }
+
+    fn marks_of(word: &str) -> Marks {
+        let c = calls(&format!("x {word}")).expect("the call read answers");
+        assert_eq!(c.len(), 1, "{word}");
+        assert_eq!(c[0].words.len(), 2, "{word}");
+        c[0].words[1].marks
+    }
+
+    // spec: guard-kit/SPEC.md §Consumer rules — each word carries exactly the marks its pieces earn
+    #[test]
+    fn each_word_carries_exactly_its_marks() {
+        let m = |quoted, escaped, expanded, brace_expanded| Marks { quoted, escaped, expanded, brace_expanded };
+        assert_eq!(marks_of("git"), m(false, false, false, false));
+        assert_eq!(marks_of("'git'"), m(true, false, false, false));
+        assert_eq!(marks_of("g\\it"), m(false, true, false, false));
+        assert_eq!(marks_of("$GIT"), m(false, false, true, false));
+        assert_eq!(marks_of("\"${G}\""), m(true, false, true, false));
+        assert_eq!(marks_of("$(which)"), m(false, false, true, false));
+        assert_eq!(marks_of("`which`"), m(false, false, true, false));
+        assert_eq!(marks_of("git{,x}"), m(false, false, false, true));
+        assert_eq!(marks_of("{a..c}"), m(false, false, false, true));
+        assert_eq!(marks_of("{x}"), m(false, false, false, false));
+        assert_eq!(marks_of("$'g\\x69t'"), m(true, false, false, false));
+        assert_eq!(marks_of("'$GIT'"), m(true, false, false, false));
+        assert_eq!(marks_of("\\$GIT"), m(false, true, false, false));
+        assert_eq!(marks_of("\"\\$GIT\""), m(true, false, false, false));
+        assert_eq!(marks_of("\"$\"x"), m(true, false, false, false));
+        assert_eq!(marks_of("${a,b}"), m(false, false, true, false));
+        assert_eq!(marks_of("{a','b}"), m(true, false, false, false));
+        assert_eq!(marks_of("$$"), m(false, false, true, false));
+        assert_eq!(marks_of("cost$"), m(false, false, false, false));
+        assert!(calls("x $(which git)").expect("the call read answers")[0].words[1].marks.expanded);
     }
 }
