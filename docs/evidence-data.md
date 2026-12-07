@@ -357,3 +357,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | verdict-fidelity-pass | sc · · b v c | 0f/2d | 0 | 22s clean | 179 |
 | problem-probe-pass | sc sp a b v c | 2f/2d | 2 · ≤0d | 22s clean | 179 |
 | field-fidelity-pass | sc sp · b v c | 1f/1d | 1 · ≤0d | 22s clean | 179 |
+| leftover-sweep-pass | sc sp a b v c | 6f/2d | 5 · ≤0d | 29s clean | 180 |

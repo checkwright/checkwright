@@ -28,7 +28,7 @@ Every top-level directory carrying a `SPEC.md` takes a row, kit or not, and one 
 
 | kit | always-loaded | load-triggered |
 | --- | --- | --- |
-| canon-kit | — | 5785cp · ~1531t |
+| canon-kit | — | 5741cp · ~1521t |
 | companion | — | — |
 | context-kit | — | 2351cp · ~594t |
 | delegation-kit | — | 55343cp · ~14020t |
@@ -42,4 +42,4 @@ Every top-level directory carrying a `SPEC.md` takes a row, kit or not, and one 
 | plugin | — | — |
 | queue-kit | — | 1392cp · ~359t |
 | site-kit | — | — |
-| **total** | 3418cp · ~865t | 232649cp · ~58798t |
+| **total** | 3418cp · ~865t | 232605cp · ~58788t |

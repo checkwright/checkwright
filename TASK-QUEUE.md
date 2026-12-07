@@ -142,18 +142,6 @@ A declared mode where an outside tool renders the queue file and the iteration h
 
 **Cost while deferred:** an outside state owner keeps the queue and stamps in step by hand. Surfaced 2026-11-15 by a design review the operator relayed at this scope. Owner lookup: `state owner`, `rendered by` in this file, none; owner lifecycle-kit/SPEC.md §The state machine.
 
-### command-liveness-flags-fences
-
-[cost: event/low] [surface: canon-kit]
-
-`check-command-liveness` leaves two rounds unasserted, both named in canon-kit/SPEC.md §check-command-liveness's *Deliberately not asserted*: the flags after a verb, which need a per-verb flag grammar the verb list's lines do not carry, and a verb path inside a shell fence, whose head §check-fence-command-head reads and whose verbs no gate walks.
-
-**Deliverable:** design-pending, a feature: a list-grammar extension declaring each verb's flags, and a fence reader over the same verb tree, each with its fixture pair, or a refusal of either recorded in that section.
-
-**Value case, own need only:** the adopter that once named the flags the next round, re-polled 2026-12-01 (lead-relayed), does not run the gate, so it ranks on this repo's prose, whose `--emit` and `--queue` flags and fenced verbs it would hold.
-
-**Cost while deferred:** a doc naming a dropped flag, or a dead verb inside a shell fence, passes; paid when the tool renames a flag or a verb a fence cites. About one iteration with a spec stage, inferred. Filed 2026-11-29 by prose-command-liveness-pass' close from an inbox bullet of its spec session. Re-verified by reading that section's *Deliberately not asserted* line. Owner lookup: `flag grammar`, `fence` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-command-liveness.
-
 ### release-body-existing-compare
 
 [observed-by: publish] [cost: event/low] [surface: installer]
@@ -415,6 +403,36 @@ An adopter offers a generic gate refusing an act on a declared subject (an edit 
 **Cost while deferred:** none for this repo; the offering adopter keeps its own instance and marked it not urgent, while a second adopter names it its top pending ask. About a spec-and-build pass, inferred. Filed 2026-12-06 by the lead after field-fidelity-pass' close, from an adopter offer; disposed at this scope. Owner lookup: `decision id` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The guard framework.
 
 **Next set (2026-12-07, scope, lead decision):** cut from this set, which is sized to its theme and the runner pair; it is first-tier for the next set as the second adopter's top ask.
+
+### watch-interval-guard-rule
+
+[cost: event/low] [surface: guard-kit]
+
+guard-kit/SPEC.md §The rule roster spells `gh run watch` with an explicit `--interval`, one watch per run, and no guard rule holds it: `native/src/guard/` names neither `run watch` nor `interval`. A session reaching for the bare form spends the 3-second default tick against the shared hourly REST limit unseen.
+
+**Deliverable:** a generic advise rule on a `gh run watch` carrying no `--interval`, steering to the explicit form, with its cases in `guard-kit/guard-tests/`. It moves that command's class from allow to advise.
+
+**Cost while deferred:** the rule rests on prose a session may not have loaded. About a fifth of a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close from its build's inbox bullet; not fixed at the drain, since a close never lands a verdict-moving guard change. Owner lookup: `run watch`, `--interval` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
+
+### refresh-under-foreign-chain
+
+[cost: event/low] [surface: gate-sdk]
+
+`--install-hooks --refresh` acts only where `core.hooksPath` already names the hooks directory (gate-sdk/SPEC.md §install-hooks). A clone whose foreign hook manager owns the key and calls the gate hooks from its own directory, the route that section's refusal offers, cannot re-place them after a binary upgrade, so a placed hook can lag the new binary with no supported refresh short of unsetting the key.
+
+**Deliverable:** feature, design-pending: `--refresh` reaching a clone whose recorded or routed hooks directory the gates serve with the key held elsewhere, or a doctor line reporting a placed hook older than the binary.
+
+**Cost while deferred:** an adopter running its own hook manager meets a stale hook after each upgrade, its verdicts the previous build's. About a third of a build session with a spec stage, inferred. Filed 2026-12-07 by leftover-sweep-pass' close from the lead's inbox bullet, an adopter's report; not fixed at the drain, being new adopter-facing behaviour with a design choice. Owner lookup: `--refresh`, `hooksPath` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §install-hooks.
+
+### heredoc-sh-escape-check
+
+[cost: event/low] [surface: gate-sdk]
+
+A `#!/bin/sh` stub a test writes through a heredoc and that `echo`es a backslash escape passes under a bash `sh` and fails under dash, which expands the escape. `check-shellcheck` lints `*.sh` files and never sees a heredoc body as a script (gate-sdk/SPEC.md §check-shellcheck), so the suite passes locally and reds on CI; the run-annotations stub hit it this iteration and was fixed through `printf '%s\n'`.
+
+**Deliverable:** design-pending: either a check over test scripts flagging an `echo` with a backslash argument inside a heredoc whose body opens with `#!/bin/sh`, born native with its fixture pair, or one CI run of the gate-test suites with `sh` resolving to dash.
+
+**Cost while deferred:** the next such stub reds a push after a green local run, one hotfix each. About half a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close from the hotfix's inbox bullet; not fixed at the drain, since either route adds a gate or a CI leg. Owner lookup: `heredoc`, `dash` in this file and the disposed-findings record, one 2026-12-04 record on an interpreter heredoc's guard verdict, distinct; owner gate-sdk/SPEC.md §check-shellcheck.
 
 ## Icebox
 
@@ -1160,15 +1178,9 @@ The manual-install PowerShell attestation-verify block has not been run on a Win
 
 Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so an unreadable knob file exits 3 and a malformed finder knob exits 2 as gate-sdk/SPEC.md §Output contract rules; dormant because no reader in or out of the tree is known to branch 2 against 3, and it returns on one that does.
 
-## Done
+### command-liveness-flags-fences
 
-- silent-config-drop
-- declared-supersession-gate
-- cleanup-audit-classes
-- runner-wall-clock-cap
-- run-annotation-reader
-- help-hook-install-listing
-- ci-watch-poll-interval
-- declaration-field-residue
-- windows-lookup-spawn-coverage
+check-command-liveness asserts neither the flags after a verb nor a verb path inside a shell fence, each needing a grammar the verb list lacks (canon-kit/SPEC.md §check-command-liveness).
+
+## Done
 

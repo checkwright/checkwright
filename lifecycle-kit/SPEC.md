@@ -737,7 +737,7 @@ Each prompt asks for a findings record (§The findings record), and asks the swe
 
 It prints `filed: <class> <path>:<line>` per filed finding and a closing count of filed and reported findings. **Exit 2:** no operand, a record that §check-audit-findings's A or B refuses, or no command beside an empty `LIFECYCLE_KIT_GAP_INBOX_FILE` or in a linked worktree. The record is read through that gate's parser, against the class's set. The linked worktree is where the capture arms refuse (§The committed gap inbox, *An isolated child files nothing*). **Exit 3:** an unreadable record or inbox, and a command that cannot run, exits non-zero or outlives its bound. The error names the finding it stopped at, and the findings filed before it stand.
 
-The arm spawns a consumer's command, so it takes a bare-flag `Arm::Run` spelling and is a network spawner (gate-sdk/SPEC.md §The non-gate arm). Its knob roster is the four knobs of §Layout and configuration's audit-filing rows, `LIFECYCLE_KIT_AUDIT_VERDICTS`, `LIFECYCLE_KIT_AUDIT_ROSTER_FILE` and `LIFECYCLE_KIT_GAP_INBOX_FILE`. `gate-tests/audit-file.test.sh` drives it in a sandbox repository.
+The arm spawns a consumer's command, so it takes a bare-flag `Arm::Run` spelling and is a network spawner (gate-sdk/SPEC.md §The non-gate arm). Its knob roster is §Layout and configuration's audit-filing rows, `LIFECYCLE_KIT_AUDIT_VERDICTS`, `LIFECYCLE_KIT_AUDIT_ROSTER_FILE` and `LIFECYCLE_KIT_GAP_INBOX_FILE`. `gate-tests/audit-file.test.sh` drives it in a sandbox repository.
 
 *Honest limit:* a severity is the sweep's word, so the floor sorts what the sweep ranked, not what it found.
 

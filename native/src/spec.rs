@@ -454,7 +454,7 @@ enum TaskSource {
     Command { argv: Vec<String>, secs: u64, root: PathBuf },
 }
 
-// spec: canon-kit/SPEC.md §The shared spec adapters — the task resolver both liveness gates read
+// spec: canon-kit/SPEC.md §The shared spec adapters — the task resolver the task-marker gates and check-supersession read
 pub struct TaskResolver {
     source: TaskSource,
 }

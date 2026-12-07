@@ -9,11 +9,8 @@
   COMPONENT here is any top-level directory that owns a body of work, whether
   or not it is a kit — so a unit landing in a non-kit component is sited in
   that component's directory like any other, and only a unit spanning several
-  components takes the repo root. The
-  basename need not match that entry's slug: the ref resolves as a bare
-  basename tree-wide, and swapping a long slug into the tag can push the
-  entry's tag line past a wrapped queue's budget — so a shorter basename than
-  the slug is the fix, not a mismatch to avoid. It
+  components takes the repo root. The basename need not match the entry's
+  slug: the ref resolves as a bare basename tree-wide. It
   describes ONLY what is added or changed — do not restate the canonical spec.
   It is a transition artifact: merged into the canonical spec and deleted when
   the work completes (an amendment never outlives its implementation).
@@ -62,7 +59,9 @@
      goes stale the moment any of them lands. For a target deliberately owned by
      no delta, tag `<!-- update-target-exempt: <reason> -->` on the bullet's first
      line or the one above — the reason is mandatory. Checked by
-     check-amendment-update-target. -->
+     check-amendment-update-target. Open each bullet with its backticked path:
+     a later one excuses no survivor (canon-kit/SPEC.md
+     §check-amendment-retired-spelling). -->
 
 <!-- The one sanctioned copy exemption: an amendment may embed a wire-contract
      delta (e.g. a fenced proto block) until merge, because it is the design
