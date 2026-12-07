@@ -1,16 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: leftover-sweep-pass
-
-  **Set record**
-
-  **The unit set (2026-12-07, scope, lead decision, not a ruling):** leftover cleanup and refactoring exposed to adopters, on the operator direction, 2026-12-07, in two layers, a declared-supersession gate and opt-in audit classes, with ready adopter asks filling the rest. Must land: `declared-supersession-gate`, `cleanup-audit-classes` and `silent-config-drop`, amendments spec authors and promotes. Should land: `runner-wall-clock-cap` and `run-annotation-reader`, amendments spec authors and promotes, then the debt `help-hook-install-listing`, `ci-watch-poll-interval` and `declaration-field-residue`. Cut to Deferred: `decision-id-act-gate`, first-tier next, `scaffold-diff-arm`, `shell-views-emit`, `windows-lookup-spawn-coverage` and `direction-revision-return`. Cut rule, if spec or build runs long: the debt goes first, in reverse order, then the runner pair; the three musts are never cut. Amendments in several components walk align and the audit stage. Composition: bundled, drain 8 against inflow 5.2. Supersession: none mooted, `scaffold-diff-arm` independent of the supersession gate. Push need: 2 against 2, the closing push and `run-annotation-reader`'s live read.
-
-  **Release (2026-12-07, scope, lead decision):** close cuts v0.73.0 when the three musts land; a must that misses moves the cut to the next close. The `silent-config-drop` refusal of an exported indexed knob ships declared as tightened behaviour.
-
-  **Set widened (2026-12-07, spec, lead decision):** `windows-lookup-spawn-coverage` leaves the cut and joins the debt, last in the cut order, so it goes first if the rule fires. The route is a Rust test of the spawn in `native/src/spec.rs`, which the x64 Windows crate leg already runs, and no CI shape changes. Composition: drain 9 against inflow 5.2.
-
-  **The seam (2026-12-07, scope):** the declaration, the gate, the audit-class templates and the filing and probe command slots are generic mechanism; a consumer's subject kinds, its probe and filing commands, and its severity floor are consumer config under Policy-as-choice. Unused-code detection stays each toolchain's, run as a consumer gate (gate-sdk/SPEC.md §The provenance seam).
+## Iteration: —
 
 ---
 
