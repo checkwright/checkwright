@@ -424,6 +424,63 @@ A `#!/bin/sh` stub a test writes through a heredoc and that `echo`es a backslash
 
 **Cost while deferred:** the next such stub reds a push after a green local run, one hotfix each. About half a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close from the hotfix's inbox bullet; not fixed at the drain, since either route adds a gate or a CI leg. Owner lookup: `heredoc`, `dash` in this file and the disposed-findings record, one 2026-12-04 record on an interpreter heredoc's guard verdict, distinct; owner gate-sdk/SPEC.md §check-shellcheck.
 
+### leftover-file-gate
+
+[cost: event/low] [surface: gate-sdk]
+
+No gate refuses patch, merge or editor leftovers in a tree: `*.orig`, `*.rej` and `*.porig`, a merge tool's `*.BACKUP.*`, `*.BASE.*`, `*.LOCAL.*` and `*.REMOTE.*` copies, and editor swap and backup files. So the tracked tree, or a stage an install builds, can ship them. Data-free repro: a stage holding `README.md.orig` is clean today and should be refused.
+
+**Deliverable:** feature, design-pending: a born-native gate over a consumer-configured path set, default the tracked tree, its pattern set a consumer knob under Policy-as-choice, with a `good/`+`bad/` fixture pair. Spec settles its name, its knobs and whether a configured root's untracked files are read.
+
+**Cost while deferred:** an adopter keeps a local check it asks to retire. About half a build session with a spec stage, inferred. Filed 2026-12-07 by the lead after leftover-sweep-pass' close, from an adopter ask, as a gap bullet; promoted at the next scope. Owner lookup: `leftover`, `.orig`, `.rej` in this file and the disposed-findings record, none; no shipped gate reads those patterns. Owner gate-sdk/SPEC.md.
+
+### supersession-absolute-record
+
+[cost: event/low] [surface: canon-kit]
+
+`check-supersession` keeps its own record in the spelling corpus when `CANON_KIT_SUPERSESSION_FILE` is an absolute path. `native/src/gates/supersession.rs` strips only a leading `./` from the record path before the held-path compare against `git ls-files`' toplevel-relative names (`spelling_corpus` in `native/src/spec.rs`), so every armed spelling subject matches its own `spelling:` line. canon-kit/SPEC.md §check-supersession reads the corpus as the tracked tree less the record itself.
+
+**Deliverable:** the record path normalized to the toplevel-relative form before it is excluded, with a case holding an absolute knob value.
+
+**Cost while deferred:** a consumer naming its record by absolute path reds on every armed spelling subject, the hit its own record line. About a tenth of a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close from its second-vendor review, as a gap bullet; promoted at the next scope, re-verified there by reading the strip before the held-path push. Owner lookup: `absolute path`, `SUPERSESSION_FILE`, `strip_dot_slash` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-supersession.
+
+### footprint-surface-refusal
+
+[cost: event/low] [surface: context-kit]
+
+`--emit footprint` skips a configured `CONTEXT_KIT_SURFACES` entry with no regular file (`kit_always` in `native/src/emit/footprint.rs`), so every kit's always-loaded tier reads zero over a misconfigured surface. The always-loaded meter refuses the same entry at exit 2 (context-kit/SPEC.md §The always-loaded meter, *Each surface is a configured file*).
+
+**Ruled at the 2026-12-07 scope, from the specs:** debt, not a question. §bin/footprint's always-loaded tier reuses the meter's surface set, whose members are configured files, and gate-sdk/SPEC.md §Output contract's split refuses a required configured file with no regular file at 2. A skip is the silent drop the meter's own sentence refuses: a surface read as empty.
+
+**Deliverable:** the footprint read refuses alike, through the meter's surface read or `exit::read_configured`, with a case, and §bin/footprint's tier bullet saying so.
+
+**Cost while deferred:** a publisher whose surface knob misnames a file publishes zero always-loaded cost and `check-footprint-fresh` passes it. About a tenth of a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close from its superseded-path sweep, as a gap bullet; promoted at the next scope. Owner lookup: `footprint`, `CONTEXT_KIT_SURFACES` in this file and the disposed-findings record, one 2026-12-03 record on the packer footprint, distinct; owner context-kit/SPEC.md §bin/footprint.
+
+### release-decl-gate-corpus
+
+[cost: event/low] [surface: scripts]
+
+The release declaration surface, `.workflow/release-declarations.md`, sits outside `check-door-binding`'s and `check-knob-citation`'s corpora. A landing session can declare a probe through the bash front-end stub, or state a knob default there, and the red arrives only at close, when the composed note meets those gates and parity forces the surface's probe to be rewritten too. leftover-sweep-pass' close rewrote three probes from the stub to the binary in both files.
+
+**Deliverable:** the surface joins `GUARD_KIT_DOOR_ROOTS`, a plain consumer list. `check-knob-citation` reads the manifest set, so joining it there brings every manifest gate; the build joins it where those gates read it clean, else states the residue at gate-sdk/SPEC.md §upgrade-smoke.
+
+**Cost while deferred:** each close composing a note re-buys a probe rewrite in two files. About a tenth of a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close, as a gap bullet; promoted at the next scope, re-verified there by reading `scripts/guard-config.knobs` and the manifest knob in `scripts/canon-config.knobs`. Owner lookup: `release-declarations`, `DOOR_ROOTS` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §upgrade-smoke.
+
+### crate-duplicate-helpers
+
+[cost: event/low] [surface: native]
+
+Four copies the leftover-sweep-pass close's refactor-opportunity audit found in the crate, each re-read at the current tip:
+
+- `refusals` in `native/src/emit/audit_file.rs` repeats `check-audit-findings`' assertion A and B assembly in `native/src/gates/audit_findings.rs`: the roster block lookup, declared verdicts else `LIFECYCLE_KIT_AUDIT_VERDICTS`, `verdict_in`, `severities_in` and the sort.
+- `program` in `native/src/emit/run_annotations.rs` copies `substrate::resolve_host`, only the refusal noun differing.
+- The consumer-probe spawn in `native/src/gates/supersession.rs` repeats the task-lookup spawn in `native/src/spec.rs`, copied again in `native/src/emit/audit_file.rs`: the operands, `Program::consumer`, `run_bounded_capture` and the three refusal messages.
+- `exported_message` in `native/src/knobs/mod.rs` repeats `unread_overlays`' layer-file rule, the default layer names spelled twice more.
+
+**Deliverable:** one shared function per pair, each copy calling it: the A and B assembly as one `pub(crate)` function, `resolve_host` taking the noun, one bounded consumer spawn returning stdout or the `Fault`, and one `Kit` method returning a layer's path. No verdict moves.
+
+**Cost while deferred:** each copy can drift from the reading it duplicates, the filing arm from the gate it files for. About a third of a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close audit as four gap bullets; merged and promoted at the next scope. Owner lookup: `resolve_host`, `run_bounded_capture`, `exported_message` in this file and the disposed-findings record, none.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
