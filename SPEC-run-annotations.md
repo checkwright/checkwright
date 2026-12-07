@@ -92,7 +92,7 @@ Roster probe: `grep -n "usage-poll\|network spawners" gate-sdk/SPEC.md`; `grep -
 - `docs/gate-sdk/SPEC.md`, the docs mirror (delta 1).
 - `native/src/emit/run_annotations.rs`, the arm table, `native/src/knobs/gate_sdk.rs`, `gate-sdk/gate-tests/run-annotations.test.sh` (delta 1).
 - `native/src/programs.rs`, `native/src/toolfloor.rs`, `context-kit/SPEC.md` §bin/env-probe and its docs mirror, `docs/requirements.md` (delta 2).
-- `lifecycle-kit/templates/stages/close.md` (delta 3).
+- The unit cases that spell the roster's contents move with the new element: `a_conditional_member_is_owed_only_where_the_selection_reaches_it` in `native/src/toolfloor.rs`, and the toolchain-block cases in `native/src/installer/doctor.rs` (delta 2). Probe: `grep -n '"bash", "curl", "shellcheck"\|vec!\["git"\]' native/src/toolfloor.rs`.- `lifecycle-kit/templates/stages/close.md` (delta 3).
 - `.claude/commands/close.md` (delta 3).
 - `.workflow/release-declarations.md` (delta 4).
 

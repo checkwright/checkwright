@@ -28,7 +28,7 @@ The grounds bullet *Why output growth and not wall time* is replaced by:
 
 > - **Why two bounds.** Output growth tells a wedged member from a long one, so the stall bound needs no tuning per member. A member that hangs while it prints still grows, and only a wall-clock cap stops it. A cap is a number per tree, above the slowest member on the slowest host, so a consumer sets the stall bound alone, the cap alone, or both.
 
-The *Why off by default* bullet reads *A default bound or cap would error …*. The *Honest limit* bullet's first sentence becomes *Growth and the clock are sampled, so a stop lands up to one sampling interval after either bound.* The tails sentence in the paragraph above the stall bound gains `(capped N min, exit 3)` after `(stalled N min, exit 3)`.
+The *Why off by default* bullet reads *A default bound or cap would error …*. The *Honest limit* bullet's first sentence becomes *Growth and the clock are sampled, so a stop lands up to one sampling interval after either bound.* Its keep-alive sentence becomes *A member that prints a keep-alive line forever is never stalled, and only the cap stops it.* The tails sentence in the paragraph above the stall bound gains `(capped N min, exit 3)` after `(stalled N min, exit 3)`.
 
 In code:
 
@@ -39,6 +39,7 @@ In code:
   - a member finishing under the cap is not stopped;
   - under both bounds, a silent member reports stalled and a printing one reports capped.
 - `native/src/emit/git_hook.rs` passes the cap where it passes the stall bound.
+- `gate-sdk/gate-tests/run-ordering.test.sh` holds the knob end to end beside the stall bound's cases: a registry run under `GATE_SDK_CAP_MINUTES=5` passes, and a value of `0` refuses at exit 2 naming the knob with no member run.
 
 ### (2) The run document names the cap {design-bearing}
 
@@ -75,7 +76,7 @@ Roster probe: `grep -n "STALL_MINUTES\|stalled N min\|Why output growth\|1\.2\.0
 
 - `gate-sdk/SPEC.md` §Layout and configuration, §run-gates and its run-document section (deltas 1 and 2).
 - `docs/gate-sdk/SPEC.md`, the docs mirror (deltas 1 and 2).
-- `native/src/knobs/gate_sdk.rs`, `native/src/runner.rs`, `native/src/proc.rs`, `native/src/emit/git_hook.rs` (delta 1).
+- `native/src/knobs/gate_sdk.rs`, `native/src/runner.rs`, `native/src/proc.rs`, `native/src/emit/git_hook.rs`, `gate-sdk/gate-tests/run-ordering.test.sh` (delta 1).
 - `docs/contracts/run/v1/` and its five goldens (delta 2).
 - `.workflow/release-declarations.md` (delta 3).
 

@@ -76,7 +76,9 @@ In code:
 
 ### (3) The severity word is part of the record's shape {design-bearing}
 
-**Not yet applied.** In lifecycle-kit/SPEC.md §check-audit-findings, assertion B gains a sentence: *Where `LIFECYCLE_KIT_AUDIT_SEVERITIES` is non-empty, each finding's note opens with one of its words, then a space.* The assertion runs in every mode. The fixture pair runs at the default empty set, so `check-audit-findings.test.sh` gains a case with a set severity list: a note with a word, a note without one, and a word outside the set.
+**Not yet applied.** In lifecycle-kit/SPEC.md §check-audit-findings, assertion A, the shape of a finding, gains a sentence: *Where `LIFECYCLE_KIT_AUDIT_SEVERITIES` is non-empty, each finding's note opens with one of its words, then a space.* Assertion B keeps the verdict alone. The assertion runs in every mode. The fixture pair runs at the default empty set, so `check-audit-findings.test.sh` gains a case with a set severity list: a note with a word, a note without one, and a word outside the set.
+
+The gate reads the knob, so its `# graph:` line and the sentence in §check-audit-findings that lists what it couples gain `LIFECYCLE_KIT_AUDIT_SEVERITIES`, as does the knob declaration on the member's row in `native/src/gates/mod.rs`.
 
 §The findings record's grammar stands. The severity is the note's first word, not a field, so a consumer with no severity set writes the record as before.
 
@@ -125,18 +127,18 @@ Its last sentence, which names what leaves nothing a check reads, is unchanged: 
 
 - **The templates.** Producer: the kit. Consumers: a sweep given the prompt, and the consumer copying the seed block. `check-audit-roster` assertion E reads a block's `prompt:` path. This repo's two blocks reach both readers (delta 6).
 - **The seed block.** Producer: the template. Consumers: `check-audit-roster` once the block is copied, the due query on `event:release-prep`, and close step 8.
-- **The findings record's severity word.** Producer: the sweep, under a non-empty set. Consumers: `check-audit-findings` B (delta 3) and the filing arm's router (delta 2).
+- **The findings record's severity word.** Producer: the sweep, under a non-empty set. Consumers: `check-audit-findings` A (delta 3) and the filing arm's router (delta 2).
 - **The filing arm.** Producer: close step 8 (delta 4), or a consumer's scheduler after `check-audit-findings --tree`. Consumers:
   - with no command, the gap inbox, read by the drain and by `check-gap-inbox-neutrality`, whose grammar the bullet meets;
   - with a command, the consumer's tracker.
 - **The four knobs.** Producer: the consumer. Consumers:
   - the validator (delta 2);
   - the arm (delta 2);
-  - `check-audit-findings` B, for the severity set (delta 3);
+  - `check-audit-findings` A, for the severity set (delta 3);
   - the prompts, which read the severity set (delta 1).
 - **The four knobs in this repo.** This repo sets none of them. The command, floor and severity arms are reached by `audit-file.test.sh` and the `check-audit-findings` case. That holds Point 1 for each knob, as for any adopter setting one.
 - **Rule 46.** Producer: doctrine-kit. Consumers: `--emit stage-rules close`, and `check-doctrine-registration` assertion D, which reads its trailer.
-- **Point 5.** Delta 3 narrows what B accepts, but only under a non-empty severity set. `check-audit-findings`, the one reader, holds this repo's records: its globs are empty and its set is empty, so nothing reds. A consumer opting in writes its records to the new shape from its first sweep.
+- **Point 5.** Delta 3 narrows what A accepts, but only under a non-empty severity set. `check-audit-findings`, the one reader, holds this repo's records: its globs are empty and its set is empty, so nothing reds. A consumer opting in writes its records to the new shape from its first sweep.
 - **Point 6.** The seed's members are the two classes. Each one's satisfying value is a template at `lifecycle-kit/templates/audit/<class>.md`, a fenced seed block in it passing `check-audit-roster` once copied, and a copied block in this repo's roster. The knob members are the four rows, each with its default in delta 2.
 
 **Inferred, cannot run before build:** — the arm, the templates and the doctrine rule are unbuilt.
@@ -147,13 +149,14 @@ Its last sentence, which names what leaves nothing a check reads, is unchanged: 
 
 ## Existing sections updated
 
-Roster probe: `grep -n "kit ships no class\|AUDIT_VERDICTS\|(B) Verdict" lifecycle-kit/SPEC.md`; `grep -n "Review the audit roster" lifecycle-kit/templates/stages/close.md`; `grep -n "network spawners" gate-sdk/SPEC.md`; `grep -n "^45\." doctrine-kit/DOCTRINE.md`.
+Roster probe: `grep -n "kit ships no class\|AUDIT_VERDICTS\|(A) Shape" lifecycle-kit/SPEC.md`; `grep -n "Review the audit roster" lifecycle-kit/templates/stages/close.md`; `grep -n "network spawners" gate-sdk/SPEC.md`; `grep -n "^45\." doctrine-kit/DOCTRINE.md`.
 
 - `lifecycle-kit/SPEC.md` §The audit roster and the new §The shipped classes (delta 1), §Layout and configuration and the new §The filing arm (delta 2), §check-audit-findings (delta 3).
 - `docs/lifecycle-kit/SPEC.md`, the docs mirror (deltas 1-3).
 - `lifecycle-kit/templates/audit/refactor-opportunity.md` and `lifecycle-kit/templates/audit/superseded-path.md` (delta 1).
 - `native/src/knobs/lifecycle_kit.rs`, `native/src/audit_file.rs`, the arm table, `gate-sdk/SPEC.md` §The non-gate arm and its docs mirror, and `lifecycle-kit/gate-tests/audit-file.test.sh` (delta 2).
-- `native/src/gates/audit_findings.rs` and `lifecycle-kit/gate-tests/check-audit-findings.test.sh` (delta 3).
+- `native/src/gates/audit_findings.rs`, `native/src/gates/mod.rs`, `lifecycle-kit/checks/check-audit-findings.gate` and `lifecycle-kit/gate-tests/check-audit-findings.test.sh` (delta 3).
+- The projections the new template files move, each regenerated by its freshness gate's printed command (docs/generated-projections.md): `docs/footprint.md` and the `docs/value.md` rollup that joins it (delta 1), and `docs/check-graph.html` (delta 3).
 - `lifecycle-kit/templates/stages/close.md` (delta 4).
 - `doctrine-kit/DOCTRINE.md` and its docs mirror (delta 5).
 - `.workflow/audit-roster.txt` (delta 6).
