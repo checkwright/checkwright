@@ -62,6 +62,20 @@ No cadence reads refactoring opportunity or a superseded path no declaration nam
 
 **Next set (2026-12-06, field-fidelity-pass' scope, lead decision):** cut here because a second component's amendment fires the audit stage; it leads the next set beside [run-annotation-reader](#run-annotation-reader), one align covering both on the gate-sdk surface.
 
+### run-annotation-reader
+
+[spec: SPEC-run-annotations.md]
+
+No kit reads the check-run annotations of a watched CI run, so a runner-image or deprecation notice on a green run goes unseen unless a reader opens the run. This repo's close binding reads them by hand, one API call per job, on every watched push. An adopter asks for the reader.
+
+**Deliverable:** amendment, design-pending: a read-only arm listing a run's annotations (level, path, message) under the curl/gh floor, with a fixture, and the close template's watch reading it on every watched run and filing a non-trivial one as a gap. Filing into a consumer's own notice system stays the consumer's; no sensor daemon. It spans gate-sdk and lifecycle-kit, so its iteration walks the audit stage.
+
+**Cost while deferred:** every close pays a per-job hand read, and a consumer with no such binding misses the notices outright. About half a spec-and-build pass with an audit stage, inferred. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask it reshaped. Owner lookup: `annotation` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md's arm roster and lifecycle-kit's close template.
+
+**Next set (2026-12-06, field-fidelity-pass' scope, lead decision):** first-tier by its class, cut here because joining walks the audit stage; it leads the next set beside [runner-wall-clock-cap](#runner-wall-clock-cap).
+
+**Push (2026-12-07, scope, lead decision):** this unit spends the set's one push beyond the closing push, a mid-iteration push whose watched run the new arm reads live before close.
+
 ## Technical Debt
 
 ### help-hook-install-listing
@@ -463,20 +477,6 @@ No Windows CI leg runs a fixture suite, so the task resolver's lookup command (c
 **Deliverable:** a step on the x64 Windows crate leg running `check-todo-task-liveness.test.sh`'s lookup cases, the way that leg already runs `session-context-spawn.test.sh` (gate-sdk/SPEC.md §check-crate-arms), with a `.cmd` wrapper among them; or a Rust test of the spawn the Windows crate tests run.
 
 **Cost while deferred:** a Windows adopter setting the lookup command meets any spawn defect first, at exit 3 on every precommit. About a quarter of a build session, inferred. Filed 2026-12-06 by field-fidelity-pass' close, from its validate's finding relayed by the lead. Owner lookup: `Windows` with `fixture`, `spawn`, `lookup` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The shared spec adapters, the leg gate-sdk/SPEC.md §check-crate-arms.
-
-### run-annotation-reader
-
-[cost: iteration/low] [surface: gate-sdk]
-
-No kit reads the check-run annotations of a watched CI run, so a runner-image or deprecation notice on a green run goes unseen unless a reader opens the run. This repo's close binding reads them by hand, one API call per job, on every watched push. An adopter asks for the reader.
-
-**Deliverable:** amendment, design-pending: a read-only arm listing a run's annotations (level, path, message) under the curl/gh floor, with a fixture, and the close template's watch reading it on every watched run and filing a non-trivial one as a gap. Filing into a consumer's own notice system stays the consumer's; no sensor daemon. It spans gate-sdk and lifecycle-kit, so its iteration walks the audit stage.
-
-**Cost while deferred:** every close pays a per-job hand read, and a consumer with no such binding misses the notices outright. About half a spec-and-build pass with an audit stage, inferred. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask it reshaped. Owner lookup: `annotation` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md's arm roster and lifecycle-kit's close template.
-
-**Next set (2026-12-06, field-fidelity-pass' scope, lead decision):** first-tier by its class, cut here because joining walks the audit stage; it leads the next set beside [runner-wall-clock-cap](#runner-wall-clock-cap).
-
-**Push (2026-12-07, scope, lead decision):** this unit spends the set's one push beyond the closing push, a mid-iteration push whose watched run the new arm reads live before close.
 
 ### guard-inline-eval-exec
 
