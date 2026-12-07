@@ -24,6 +24,26 @@ No gate refuses patch, merge or editor leftovers in a tree: `*.orig`, `*.rej` an
 
 **Cost while deferred:** an adopter keeps a local check it asks to retire. About half a build session with a spec stage, inferred. Filed 2026-12-07 by the lead after leftover-sweep-pass' close, from an adopter ask, as a gap bullet; promoted at the next scope. Owner lookup: `leftover`, `.orig`, `.rej` in this file and the disposed-findings record, none; no shipped gate reads those patterns. Owner gate-sdk/SPEC.md.
 
+### tree-terms-verb-flag-form
+
+[spec: SPEC-lexicon-split-names.md]
+
+`check-tree-terms` matches a retired name only as a contiguous run (gate-sdk/SPEC.md §The lexicon), so a retired command form whose flag is separated from its verb by other arguments is never found. Data-free repro: a lexicon retiring `tool grant --release` and a tracked line `tool grant --item X --release` report clean.
+
+**Deliverable:** feature, design-pending: a lexicon entry kind for a verb plus a flag, hitting where the flag follows the verb on the same command, bounded by end of line or a shell separator.
+
+**Cost while deferred:** an adopter's retired flag form survives where another argument intervenes; its only stopgap, `check-portability-floor`'s ERE roster, reads as a portability finding. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close, from an adopter ask marked not blocking. Owner lookup: `verb plus a flag`, `contiguous` in this file and the disposed-findings record, none; adjacent [tree-terms-tip-below-root](#tree-terms-tip-below-root), distinct; owner gate-sdk/SPEC.md §The lexicon.
+
+### foreign-run-verdict-line
+
+[spec: SPEC-foreign-verdict-file.md]
+
+`--foreign-run` and `--foreign-resume` print their verdict line on stdout only, so a caller that died mid-turn cannot tell OK from REFUSED or FAILED afterwards, though the run directory's report and stderr survive until the key's next free run. Data-free repro: kill only the parent shell of a `--foreign-run`, let the turn end OK, and nothing under the key's run directory records the verdict.
+
+**Deliverable:** feature, design-pending: the exact stdout line written atomically to a fixed file in the run directory before the clone's removal, cleared with the other returns on the key's next run; or a `--forget <key>` verb for the clearing.
+
+**Cost while deferred:** a caller restarted mid-turn re-runs a turn whose verdict it lost. About a fifth of a build session with a spec stage, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close, from an adopter ask marked not blocking. Owner lookup: `verdict line`, `result.line` in this file and the disposed-findings record, one 2026-10-04 record on a FAILED open's patch, distinct; owner delegation-kit/SPEC.md §The foreign-vendor run.
+
 ## Technical Debt
 
 ### supersession-absolute-record
@@ -354,26 +374,6 @@ The mechanism half of doctrine-kit/DOCTRINE.md's *Done means its outcome check p
 **Deliverable:** feature, design-pending: the observation predicate widened to a consumer-selected set of check kinds, operator acceptance opt-in per entry, with the Done move refused until the named check's result is recorded; or a refusal recorded in that section.
 
 **Cost while deferred:** the rule is held by convention alone. About half a build session with a spec stage, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close, from an adopter's candidate; held out of the next scope's set on the budget. Owner lookup: `observed-by`, `acceptance` in this file and the disposed-findings record, none; owner queue-kit/SPEC.md §The tag algebra.
-
-### tree-terms-verb-flag-form
-
-[cost: event/low] [surface: gate-sdk]
-
-`check-tree-terms` matches a retired name only as a contiguous run (gate-sdk/SPEC.md §The lexicon), so a retired command form whose flag is separated from its verb by other arguments is never found. Data-free repro: a lexicon retiring `tool grant --release` and a tracked line `tool grant --item X --release` report clean.
-
-**Deliverable:** feature, design-pending: a lexicon entry kind for a verb plus a flag, hitting where the flag follows the verb on the same command, bounded by end of line or a shell separator.
-
-**Cost while deferred:** an adopter's retired flag form survives where another argument intervenes; its only stopgap, `check-portability-floor`'s ERE roster, reads as a portability finding. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close, from an adopter ask marked not blocking. Owner lookup: `verb plus a flag`, `contiguous` in this file and the disposed-findings record, none; adjacent [tree-terms-tip-below-root](#tree-terms-tip-below-root), distinct; owner gate-sdk/SPEC.md §The lexicon.
-
-### foreign-run-verdict-line
-
-[cost: event/low] [surface: delegation-kit]
-
-`--foreign-run` and `--foreign-resume` print their verdict line on stdout only, so a caller that died mid-turn cannot tell OK from REFUSED or FAILED afterwards, though the run directory's report and stderr survive until the key's next free run. Data-free repro: kill only the parent shell of a `--foreign-run`, let the turn end OK, and nothing under the key's run directory records the verdict.
-
-**Deliverable:** feature, design-pending: the exact stdout line written atomically to a fixed file in the run directory before the clone's removal, cleared with the other returns on the key's next run; or a `--forget <key>` verb for the clearing.
-
-**Cost while deferred:** a caller restarted mid-turn re-runs a turn whose verdict it lost. About a fifth of a build session with a spec stage, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close, from an adopter ask marked not blocking. Owner lookup: `verdict line`, `result.line` in this file and the disposed-findings record, one 2026-10-04 record on a FAILED open's patch, distinct; owner delegation-kit/SPEC.md §The foreign-vendor run.
 
 ### catalog-refresh-arm
 
