@@ -20,12 +20,12 @@ Pairs `outcome-check-observation`. doctrine-kit/DOCTRINE.md's *Done means its ou
 
 ## What changes
 
-### (1) The two tags and the kind set {design-bearing} {user-facing: the entry's deliverable as filed by the lead from an adopter's candidate — check kinds a consumer selects, acceptance opt-in per entry, the Done move refused until the named check's result is recorded; doctrine-kit/DOCTRINE.md's Done-means-its-outcome-check-passed rule names the same shape on its Enforced-by line}
+### (1) The two tags and the kind set {design-bearing} {user-facing: the entry's deliverable as filed by the lead from an adopter's candidate — check kinds a consumer selects, acceptance opt-in per entry, the Done move refused until the named check's result is recorded; doctrine-kit/DOCTRINE.md's Done-means-its-outcome-check-passed rule names the same shape on its Enforced-by line; the two sibling tags in place of a widened `[observed-by:]` are the lead's ruling at this iteration's spec stage}
 
 **Not yet applied.** queue-kit/SPEC.md §The tag algebra gains, after the `[observed-by:]` bullet:
 
 > - `[outcome-check: <kind> <check>]` — outcome-check marker: the entry's value is an outcome, and `<check>` names the check that will show it, written when the entry is planned (doctrine-kit/DOCTRINE.md, *Done means its outcome check passed*). `<kind>` is one word from `QUEUE_KIT_OUTCOME_KINDS`, and `<check>` is non-empty free text. At most one per entry, lead-line-scoped. Acceptance is opt-in because only an entry's own tag names a kind; an entry carrying none closes as before.
-> - `[outcome-result: <pointer>]` — the record of the named check's passing result: a commit, a run, a measurement's file or a consultation's record, opaque to every gate as `[observed-by:]`'s value is. It is non-empty, at most one per entry, lead-line-scoped, and stands only beside `[outcome-check:]`. The session that ran the check writes it in a commit before the Done move's, so the extent `HEAD` holds carries it, which assertion C below reads. An entry closed without its outcome, mooted or ruled wontfix, records the moot's or the ruling's pointer, so the exit still names its grounds.
+> - `[outcome-result: <pointer>]` — the record of the named check's passing result: a commit, a run, a measurement's file or a consultation's record, opaque to every gate as `[observed-by:]`'s value is. It is non-empty, at most one per entry, lead-line-scoped, and stands only beside `[outcome-check:]`. The session that ran the check writes it in a commit before the Done move's, so the extent `HEAD` holds carries it, which assertion C below reads. An entry closed as mooted or ruled wontfix is exempt from the refusal: nothing was observed, so there is no result to require. Its session removes `[outcome-check:]` in a commit before the Done move, naming the moot or the ruling in that commit's message, so the move meets no check left unmet.
 
 The paragraph "**`[observed-by:]` is not redundant with `[precondition-ok:]`.**" gains a sibling after it:
 
@@ -37,7 +37,7 @@ The paragraph "**`[observed-by:]` is not redundant with `[precondition-ok:]`.**"
 
 §check-tag-lead-line's governed set gains `[outcome-check:]` and `[outcome-result:]`, the move-time readers below reading lead lines alone.
 
-### (2) The refusals {design-bearing}
+### (2) The refusals {design-bearing} {user-facing: the entry's deliverable as filed — the Done move refused until the named check's result is recorded, here by the verb, the conservation gate and the names gate; an exit by moot or wontfix exempt, the lead's ruling at align}
 
 **Not yet applied.**
 

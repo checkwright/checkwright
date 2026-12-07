@@ -20,13 +20,13 @@ Pairs `watch-interval-guard-rule`. guard-kit/SPEC.md §The rule roster, in rule 
 
 ### (1) The rule and its admission {design-bearing} {user-facing: the entry's deliverable as filed by a close from its build's inbox bullet — a generic advise rule on a gh run watch carrying no --interval, steering to the explicit form, moving that command's class from allow to advise}
 
-**Not yet applied.** guard-kit/SPEC.md §The generic ruleset's admission bullets gain a third:
+**Not yet applied.** guard-kit/SPEC.md §The generic ruleset's admission clause, "harness behavior, shell-substrate behavior, or behavior over an artifact whose grammar a kit owns", gains a fourth half, "or the argv of a primitive this kit's own prose sanctions", and its admission bullets gain one for it. The sentence "Each half of the clause admits nothing a project owns, and a half is added only with the rule that forces it" counts no half and stands. The two-part test's first-part list, "its subject is a fact about something other than the shell: git's own argv, the tracked tree, …", gains `gh`'s own argv under the sanctioned CI wait. The bullet:
 
 > - **A primitive this kit's own prose sanctions** admits the `watch_interval` rule. `gh run watch` is the CI wait rule `bounded_wait`'s item names as the sanctioned blocking primitive, and the interval it is spelled with is that item's rule. The rule reads the primitive's own argv and interprets no project vocabulary; a CI tool the kit does not sanction stays out.
 
 §The rule roster gains an item before rule `truncate_scratch`'s:
 
-> - **A CI watch with no interval** (`watch_interval`) — Declares `raw`, `sq dq hd` and `dequoted`. Shells `bash` and `powershell`. A segment whose program is `gh`, by value through the command read and past a wrapper, and whose next two words are `run` and `watch`, carrying no interval option among the words after them up to a `--`, is **advised**. An interval option is `-i` with its value as the next word or glued (`-i30`), or `--interval` with its value as the next word or after `=`. The advise names the 3-second default tick, its several REST reads per tick against the hourly limit an account's sessions share, and the re-issue with `--interval <seconds>`, one watch per run and never one per job, pointing at rule `bounded_wait`'s item for the calibration. Under PowerShell the program is compared by its final path component less a trailing `.exe`, without regard to case, and the words come through the word read.
+> - **A CI watch with no interval** (`watch_interval`) — Declares `raw`, `sq dq hd` and `dequoted`. Shells `bash`. A segment whose program is `gh`, by value through the command read and past a wrapper, and whose next two words are `run` and `watch`, carrying no interval option among the words after them up to a `--`, is **advised**. An interval option is `-i` with its value as the next word or glued (`-i30`), or `--interval` with its value as the next word or after `=`. The advise names the 3-second default tick, its several REST reads per tick against the hourly limit an account's sessions share, and the re-issue with `--interval <seconds>`, one watch per run and never one per job, pointing at rule `bounded_wait`'s item for the calibration. The rule is Bash-only: a `gh run watch` under the PowerShell tool is unread, and that is its honest limit.
 >   - **What passes:** a watch carrying an interval, whatever its value; `gh run view`, `gh run list` and every other subcommand; a `gh` behind another command word; and a `gh` option before `run`, which the walk does not model and declines.
 >   - **Placed before the auto-allow band and after the blocking rules on backgrounding and waits.** Rule `bounded_wait`'s arm (B) grants a recorded launch of an allowlisted command, so a backgrounded bare watch would be granted before a later rule saw it. An unrecorded launch still meets rule `background_no_record`'s block first.
 
@@ -34,19 +34,20 @@ The sentence in rule `bounded_wait`'s item, "**The primitive is spelled with an 
 
 **Spelling until it lands.** Every text here spells the new rule as the `watch_interval` rule, since `check-guard-registration` holds a rule citation to an existing roster item; the merged prose cites it in §The generic ruleset's citation grammar.
 
-§The generic ruleset's two-part test needs no edit: the rule's subject is `gh`'s own argv, which its first part's list reads as `git`'s does, and its test needs no PowerShell vocabulary.
+The rule's shells clause names `bash` alone, so the two-part test's second part is not reached; PowerShell stays a stated limit until a measured case earns it.
 
 In code:
 
-- `native/src/guard/rules/tools.rs` gains `watch_interval`, reading through the command read as rule `cat_file` does, and under PowerShell through the word read.
-- `native/src/guard/rules/mod.rs` registers it immediately before `truncate_scratch`, `BOTH`.
+- `native/src/guard/rules/tools.rs` gains `watch_interval`, reading through the command read as rule `cat_file` does.
+- `native/src/guard/rules/mod.rs` registers it immediately before `truncate_scratch`, `BASH` only.
 
 ### (2) The cases {mechanical}
 
 **Not yet applied.**
 
 - `guard-kit/guard-tests/cases.tsv` gains a block under a `# rule \`watch_interval\`` comment: `gh run watch 123` and `gh run watch 123 --exit-status` advise; `gh run watch 123 --interval 30`, `gh run watch 123 --interval=30`, `gh run watch -i 30 123`, `gh run watch -i30 123`, `gh run view 123` and `echo gh run watch` fall through; a canonical recorded background launch of the bare form advises.
-- `guard-kit/guard-tests/powershell-cases.tsv` gains `gh run watch 123` advising and `gh.exe run watch 123 -i 30` falling through.
+- `guard-kit/guard-tests/powershell-cases.tsv` gains one row: `gh run watch 123` through the PowerShell tool falls through, the rule being Bash-only.
+- §Testing's sandbox `.claude/settings.json` gains a tenth allowlist entry, `Bash(gh run watch *)`, as this repo's settings carry, so rule `bounded_wait`'s arm (B) grants the recorded launch of the bare watch and the case row below witnesses the placement; the nine-entry count in that paragraph becomes ten, and `native/src/emit/run_guard_tests.rs` writes the entry.
 - §Testing's case-table paragraph names the new block in its own voice.
 
 ### (3) The release declaration {mechanical}
@@ -64,9 +65,9 @@ In code:
 
 Roster probe: `grep -n "admits rule\|(\`truncate_scratch\`)\|explicit \`--interval\`" guard-kit/SPEC.md`; `grep -n "truncate_scratch" native/src/guard/rules/mod.rs`.
 
-- `guard-kit/SPEC.md` §The generic ruleset and §The rule roster (delta 1), §Testing (delta 2).
+- `guard-kit/SPEC.md` §The generic ruleset, including its admission clause, its admission bullets and its two-part test's first-part list, and §The rule roster (delta 1), §Testing and its sandbox allowlist paragraph (delta 2).
 - `native/src/guard/rules/tools.rs`, `native/src/guard/rules/mod.rs` (delta 1).
-- `guard-kit/guard-tests/cases.tsv`, `guard-kit/guard-tests/powershell-cases.tsv` (delta 2).
+- `guard-kit/guard-tests/cases.tsv`, `guard-kit/guard-tests/powershell-cases.tsv`, `native/src/emit/run_guard_tests.rs` (delta 2).
 - `.workflow/release-declarations.md` (delta 3).
 - `.workflow/surface-ceiling.txt`, re-stamped with the growth it ratchets (all deltas).
 - `docs/guard-kit/SPEC.md`, `docs/llms-full.txt` (all deltas).

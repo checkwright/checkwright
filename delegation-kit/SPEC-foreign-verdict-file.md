@@ -19,7 +19,7 @@ Pairs `foreign-run-verdict-line`. `--foreign-run` and `--foreign-resume` print t
 
 **Not yet applied.** delegation-kit/SPEC.md §The foreign-vendor run, **What returns, and how it lands.**, gains a bullet after `report.txt`'s:
 
-> - `verdict.txt` holds the line the arm prints, the same bytes and its newline, so a caller that lost standard output reads the verdict from the run directory. The arm writes it to a sibling name and renames it into place before it removes the clone and before it prints. `--foreign-run` writes it for every line it prints once it has cleared the key's returns, and it is cleared with them. `--foreign-resume` writes it for every line it prints once it has rotated the previous turn's returns, rotating `verdict.txt` to `verdict.<n>.txt` with them, and `--close` writes its `CLOSED` line. A command that stops before that point writes nothing, so the file is always the verdict of the report beside it, and a turn that died after the rotation leaves none.
+> - `verdict.txt` holds the line the arm prints, the same bytes and its newline, so a caller that lost standard output reads the verdict from the run directory. The arm writes it to a sibling name and renames it into place before it removes the clone and before it prints. `--foreign-run` writes it for every line it prints once it has cleared the key's returns, and it is cleared with them. `--foreign-resume` writes it for every line it prints once it has rotated the previous turn's returns, rotating `verdict.txt` to `verdict.<n>.txt` with them, and `--close` writes nothing to it, since it clears and rotates nothing and keeps every report. A command that stops before that point writes nothing, so the file is always the verdict of the report beside it, and a turn that died after the rotation leaves none.
 
 §Resuming a session's rotation sentence re-phrases to: "Then, before the spawn, the previous turn's `report.txt`, `stderr.txt` and `verdict.txt` move to `report.<n>.txt`, `stderr.<n>.txt` and `verdict.<n>.txt`, `<n>` the turn they came from, so every turn's return survives."
 
@@ -31,7 +31,7 @@ In code, `native/src/emit/foreign_run.rs`:
 
 - One writer, beside `render`, writes the rendered line through `install::write_atomically`, the crate's sibling-and-rename write, and every path named above calls it before its clone removal. The one-shot `OK`, the `FAILED` after a spawn and the not-resumable closure compute their line before `remove_dir_all(&tree)` rather than after it.
 - `clear_returns` lists `verdict.txt`, and its rotated-name loop gains the `verdict.` stem beside `report.` and `stderr.`; the resume rotation moves it. The writer runs at each `Verdict` construction after `clear_returns`, the workspace path's sites (`in_workspace`) included, which have no clone to remove, and not only before the clone's removal.
-- Unit cases: a one-shot `OK` and a one-shot `FAILED` leave files that differ only in `verdict.txt`'s word; an occupied-key refusal and a paused resume leave the earlier `verdict.txt` byte-identical; a resumed turn rotates it; `--close` writes `CLOSED`; the file's bytes equal the printed line.
+- Unit cases: a one-shot `OK` and a one-shot `FAILED` leave files that differ only in `verdict.txt`'s word; an occupied-key refusal and a paused resume leave the earlier `verdict.txt` byte-identical; a resumed turn rotates it; `--close` leaves `verdict.txt` byte-identical; the file's bytes equal the printed line.
 
 ### (2) The test-plan paragraph and the release declaration {mechanical}
 

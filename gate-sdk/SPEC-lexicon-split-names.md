@@ -15,7 +15,7 @@ Pairs `tree-terms-verb-flag-form`. A lexicon's retired name hits a line only as 
 
 ## What changes
 
-### (1) The split retired name {design-bearing} {user-facing: the entry's deliverable as filed from an adopter ask — a lexicon entry kind for a verb plus a flag, hitting where the flag follows the verb on the same command, bounded by end of line or a shell separator}
+### (1) The split retired name {design-bearing} {user-facing: the entry's deliverable as filed from an adopter ask — a lexicon entry kind for a verb plus a flag, spelled as a retired name holding a standalone `...` word between its head and its tail, the lead's ruling at align keeping that form, hitting where the tail follows the head on the same command, bounded by end of line or a shell separator}
 
 **Not yet applied.** gate-sdk/SPEC.md §The lexicon's retired-name bullet re-phrases to:
 

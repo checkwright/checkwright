@@ -5,15 +5,15 @@ Pairs `leftover-file-gate`. No gate refuses the files a patch, a merge tool or a
 **What the tree does today**, each bullet with the probe that settled it:
 
 - No shipped gate reads these patterns. Probe: `grep -rn '\.orig\|\.rej\|\.porig' native/src/gates`, no hit.
-- This repo tracks no file any default class matches, so registering the gate here is green at landing. Probe: `git ls-files | grep -E '\.(orig|rej|porig)$|\.(BACKUP|BASE|LOCAL|REMOTE)\.|_(BACKUP|BASE|LOCAL|REMOTE)_[0-9]|~$|\.sw[a-p]$|(^|/)\.#|(^|/)#.*#$'`, exit 1 over the tracked paths.
-- None of the patterns is gitignored here, so the fixture files commit without `-f`. Probe: `git check-ignore -v x.orig x.rej a~ .a.swp x_BASE_1.c x.BASE.c '#a#' .#a`, exit 1.
-- git's own merge tool spells its side files `<stem>_BACKUP_<pid><ext>`, `_BASE_`, `_LOCAL_` and `_REMOTE_`, and keeps its backup as `<file>.orig`; the dotted `.BACKUP.` form is other tools'. Probe: `grep -n 'BACKUP=' /usr/libexec/git-core/git-mergetool` on git 2.56.1.
+- This repo tracks no file any default class matches, so registering the gate here is green at landing. Probe: `git ls-files | grep -E '\.(orig|rej|porig)$|_(BACKUP|BASE|LOCAL|REMOTE)_[0-9]|_(LOCAL_LCONFL|REMOTE_RCONFL)_[0-9]|~$|\.sw[a-p]$|(^|/)\.#|(^|/)#.*#$'`, exit 1 over the tracked paths.
+- None of the patterns is gitignored here, so the fixture files commit without `-f`. Probe: `git check-ignore -v x.orig x.rej a~ .a.swp x_BASE_1.c x_LOCAL_LCONFL_1.c '#a#' .#a`, exit 1.
+- git's merge tool writes exactly these side files, each `<stem>_<NAME>_<pid><ext>`: `_BACKUP_`, `_BASE_`, `_LOCAL_` and `_REMOTE_`, and, under `mergetool.hideResolved`, `_LOCAL_LCONFL_` and `_REMOTE_RCONFL_`; it keeps its backup as `<file>.orig`. A dotted `.BASE.` spelling is none of git's, so no class carries it. Probe: `grep -n '_BACKUP_\|_LCONFL_\|_RCONFL_\|\.orig' /usr/libexec/git-core/git-mergetool` on git 2.56.1, the assignments of `BACKUP`, `LOCAL`, `LCONFL`, `REMOTE`, `RCONFL` and `BASE`.
 - The crate's whole-string glob matcher takes `*`, `?` and bracket classes. Probe: `grep -n "b'\['" native/src/walk.rs`, in `glob_here`.
 - A path-set knob read as operands-else-knob has precedent in `GATE_SDK_PIPEFAIL_PATHS` (gate-sdk/SPEC.md §check-pipefail-readers), and an all-path trigger in `couples=* … trigger=*` (`grep -h "^# graph:" */checks/*.gate | grep -E 'couples=\*[ ,]' | grep -c 'trigger=\*'`, four members).
 
 **Why a tracked-tree default and an on-disk walk for a named root.** A leftover beside a developer's edit is untracked scratch until someone stages it, and a pre-commit red on a file nobody is committing teaches bypassing; the tracked listing is what a clone receives. A stage directory is build output, untracked or ignored by construction, so a root the consumer names is walked on disk, untracked and ignored files read. That settles the entry's open question.
 
-**Why the classes are a selection and `off` is unregistering.** Which leftovers a consumer refuses is a class set another adopter could reasonably set differently (doctrine-kit/DOCTRINE.md, Policy-as-choice): a tree may track a `*.orig` fixture for patch tooling, or a `*~` file a generator emits. Each class is therefore deselectable, and a consumer's own globs extend the set. With no class and no glob selected the gate's whole predicate is gone, and that `off` is the registry's: the gate refuses the empty selection rather than passing on nothing.
+**Why the classes are a selection and `off` is an empty one.** Which leftovers a consumer refuses is a class set another adopter could reasonably set differently (doctrine-kit/DOCTRINE.md, Policy-as-choice): a tree may track a `*.orig` fixture for patch tooling, or a `*~` file a generator emits. Each class is therefore deselectable, and a consumer's own globs extend the set. With no class selected the gate's whole predicate is gone, and that is `off`, one of the selectable values: the gate prints its clean line asserting nothing, and its descriptor declares `# armed-by: GATE_SDK_LEFTOVER_CLASSES`, so `doctor` reports it disarmed rather than as coverage (§The install disposition).
 
 **Why `on-surface`.** Holding the tracked tree to a leftover-free set is a house rule: a tracked `*.orig` is not wrong on its own terms the way a dangling link is (§The install disposition). So `init` does not register it; an adopter opts in by its `gates.list` line.
 
@@ -32,10 +32,10 @@ Pairs `leftover-file-gate`. No gate refuses the files a patch, a merge tool or a
 > **The pattern set** is the union of the selected classes and the consumer's globs:
 >
 > - `patch` — `*.orig`, `*.rej`, `*.porig`;
-> - `merge` — `*.BACKUP.*`, `*.BASE.*`, `*.LOCAL.*`, `*.REMOTE.*`, and git's own spelling `*_BACKUP_[0-9]*`, `*_BASE_[0-9]*`, `*_LOCAL_[0-9]*`, `*_REMOTE_[0-9]*`;
+> - `merge` — what `git mergetool` writes beside the merged file: `*_BACKUP_[0-9]*`, `*_BASE_[0-9]*`, `*_LOCAL_[0-9]*`, `*_REMOTE_[0-9]*`, `*_LOCAL_LCONFL_[0-9]*` and `*_REMOTE_RCONFL_[0-9]*`, its `.orig` backup being the `patch` class';
 > - `editor` — `*~`, `.*.sw[a-p]`, `.#*`, `#*#`.
 >
-> `GATE_SDK_LEFTOVER_CLASSES` selects the classes and `GATE_SDK_LEFTOVER_GLOBS` adds basename globs. A class word outside the three refuses at exit 2, and so does a selection naming no class and no glob: that is the gate turned off, which unregistering it already says (doctrine-kit/DOCTRINE.md, Policy-as-choice). `GATE_SDK_LEFTOVER_ALLOW` is the per-path valve: a path matching one of its globs, `*` spanning `/`, against the path as reported, is no finding.
+> `GATE_SDK_LEFTOVER_CLASSES` selects the classes and `GATE_SDK_LEFTOVER_GLOBS` adds basename globs. A class word outside the three refuses at exit 2. An empty `GATE_SDK_LEFTOVER_CLASSES` is the gate off, its globs and valve unread (doctrine-kit/DOCTRINE.md, Policy-as-choice): the gate asserts nothing and says so. `GATE_SDK_LEFTOVER_ALLOW` is the per-path valve: a path matching one of its globs, `*` spanning `/`, against the path as reported, is no finding.
 >
 > A finding is `<path>: [<CLASS>] leftover file matching '<pattern>'`, `<CLASS>` the class upper-cased or `GLOB` for a consumer glob, the path toplevel-relative in the tracked mode and root-prefixed in a walk. The `help:` line says to delete the file, or to name it in `GATE_SDK_LEFTOVER_ALLOW` where it is meant to ship. The clean line counts the files judged and names the corpus, `tracked tree` or the roots. The `# graph:` is `couples=* dir=one valve=none tier=precommit trigger=*`, so any staged path, a knob file among them, re-fires it.
 >
@@ -50,9 +50,9 @@ gate-sdk/SPEC.md §Layout and configuration gains, beside `GATE_SDK_EXEC_GLOBS`:
 
 In code:
 
-- `native/src/gates/leftover_files.rs`: the class table as one `const`, the corpus read, the matcher loop and the output. Unit cases hold each class pattern against a firing and a near-miss name (`notes.original`, `DATABASE.md`, `my_LOCAL_notes.md`, `swap.md`), and the empty-selection and unknown-class refusals.
+- `native/src/gates/leftover_files.rs`: the class table as one `const`, the corpus read, the matcher loop and the output. Unit cases hold each class pattern against a firing and a near-miss name (`notes.original`, `DATABASE.md`, `my_LOCAL_notes.md`, `swap.md`), the unknown-class refusal and the empty-class-selection skip.
 - `native/src/gates/mod.rs` registers the member; `native/src/knobs/gate_sdk.rs` gains the four rows as whitespace-list scalars (`.words()`), the classes row validated against the three words.
-- `gate-sdk/checks/check-leftover-files.gate` carries the `# graph:`, `# install: on-surface` and `# spec:` lines.
+- `gate-sdk/checks/check-leftover-files.gate` carries the `# graph:`, `# install: on-surface`, `# armed-by: GATE_SDK_LEFTOVER_CLASSES` and `# spec:` lines.
 
 ### (2) The fixture pair and the scenario test {design-bearing}
 
@@ -61,7 +61,7 @@ In code:
 - `bad/` — `args` is `stage`; `stage/README.md.orig`, `stage/lib/app_BASE_4242.c` and `stage/.notes.md.swp` each fire, under the class each names in `expect.txt`, with the `help:` line. This is the adopter's repro: a stage directory holding `README.md.orig`.
 - `good/` — `args` is `stage`; `stage/README.md`, `stage/notes.original`, `stage/DATABASE.md` and `stage/my_LOCAL_notes.md`, each a near-miss. A case runs in its own directory with no repository of its own, so the pair holds the walk mode; the tracked mode is the scenario test's below.
 
-`gate-sdk/gate-tests/check-leftover-files.test.sh`, through `gate_run`, covers what the pair cannot: a tracked-mode red on a committed leftover in a temp repository and the same file untracked passing; `GATE_SDK_LEFTOVER_ROOTS` naming an untracked stage; an absent root at exit 2; `GATE_SDK_LEFTOVER_CLASSES=patch` passing a swap file; a consumer glob firing as `GLOB`; the allow valve; an unknown class and the empty selection at exit 2; a non-repo cwd with no root at exit 2.
+`gate-sdk/gate-tests/check-leftover-files.test.sh`, through `gate_run`, covers what the pair cannot: a tracked-mode red on a committed leftover in a temp repository and the same file untracked passing; `GATE_SDK_LEFTOVER_ROOTS` naming an untracked stage; an absent root at exit 2; `GATE_SDK_LEFTOVER_CLASSES=patch` passing a swap file; a consumer glob firing as `GLOB`; the allow valve; an unknown class at exit 2 and an empty class selection the clean skip; a non-repo cwd with no root at exit 2.
 
 ### (3) Registration here, the roster and the declaration {mechanical}
 

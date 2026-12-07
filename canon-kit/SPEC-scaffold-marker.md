@@ -6,7 +6,7 @@ Pairs `scaffold-diff-arm`. The task resolver answers a class word under a lookup
 
 - The class word is answered only under `CANON_KIT_TASK_LOOKUP_CMD`; the queue source answers liveness alone. Probe: §The shared spec adapters, the **The answer** bullet.
 - The design is recorded as an extension not taken, in the record gate's section. Probe: `grep -n "Additive extension, not taken" canon-kit/SPEC.md`, its hit in §check-supersession.
-- A gate reading a branch's change against its merge base, with a fixture selector standing in for the base, has precedent in `check-migration-guard`. Probe: gate-sdk/SPEC.md §The since-base corpus; §check-migration-guard's `--base-dir` paragraph.
+- A gate reading a branch's change against its merge base has `since_base`'s `changed` and `hunks` modes to read it through. Probe: gate-sdk/SPEC.md §The since-base corpus; `grep -n "fn changed\|fn hunks" native/src/since_base.rs`.
 - No gate learns which item a change serves: the liveness gates read the item off each marker, and a commit names none. Probe: `grep -n "task: <slug>" canon-kit/SPEC.md`, every binding a marker's or the record's.
 
 **Why a consumer command names the items.** Where a change's item is recorded is the consumer's convention: a branch name, a tracker's assignment, a commit trailer or a cursor file. A command knob reads any of them without the kit spelling one, on the task resolver's own ground, and a command printing nothing names no item. Reading the items off the range's own markers would pass exactly the case the gate exists for, a range carrying none.
@@ -17,7 +17,7 @@ Pairs `scaffold-diff-arm`. The task resolver answers a class word under a lookup
 
 ## What changes
 
-### (1) The gate {design-bearing} {user-facing: the entry's deliverable as filed by the lead from an adopter ask — a check on a diff for an item the resolver classes once, refusing added source or tests with no TODO(task: <item>) marker; its range read and how a diff names its item are the spec's}
+### (1) The gate {design-bearing} {user-facing: the entry's deliverable as filed by the lead from an adopter ask — a check on a diff for an item the resolver classes once, refusing added source or tests with no TODO(task: <item>) marker; the lead's rulings at align settle the rest — the unit is the file, the items come from a consumer command, and the corpus is the files changed since the merge base}
 
 **Not yet applied.** canon-kit/SPEC.md gains a section after §check-supersession:
 
@@ -32,9 +32,7 @@ Pairs `scaffold-diff-arm`. The task resolver answers a class word under a lookup
 >
 > **Arming.** The descriptor declares `# armed-by: CANON_KIT_SCAFFOLD_ITEM_CMD`, so an empty knob is the clean skip naming the disarmed state, read before any base is resolved. The item command set with no `CANON_KIT_TASK_LOOKUP_CMD` is refused at exit 2 naming both knobs, since the queue source answers no class and the gate would read clean on nothing. A base the since-base corpus refuses is its exit 2; an item command that cannot run, exits non-zero, outlives its bound or prints a line off the binding grammar, a lookup that fails, and a git failure are exit 3, printing no findings.
 >
-> **`--base-dir <dir>`** is the pair's input-corpus selector, as for gate-sdk/SPEC.md §check-migration-guard: a directory whose files stand in for the merge base's, a path absent there being added whole, with no merge base resolved. `--base-dir` beside `--base` refuses at exit 2.
->
-> **Honest limits.** The gate proves the file binds the item, not that each hunk does, so a file with one marked hunk passes its unmarked others. It reads the items the command names, and a change whose item the command misses is unread. The class is the tracker's at run time, so an item reclassed after its scaffolding landed changes nothing already committed. A file off the comment surface, a fixture or a data file, is unread.
+> **Honest limits.** The gate proves the file binds the item, not that each hunk does, so a file with one marked hunk passes its unmarked others. It reads the items the command names, and a change whose item the command misses is unread. The class is the tracker's at run time, so an item reclassed after its scaffolding landed changes nothing already committed. A file off the comment surface, a fixture or a data file, is unread, and so is a file added and still untracked: the range is `since_base`'s `changed` set, git's tracked paths, so the check reads at pre-commit, where an added file is staged, and a battery run over unstaged additions does not see them.
 >
 > **Declared by `check-scaffold-marker.gate`, dispatching to the binary**, `# install: zero-config`, tier `precommit`, its `couples=` the comment surface's own set as `check-todo-task-liveness.gate` couples it (`*.sh`, `*.gate`, `*.yml`, `*.yaml`, the workflow directory, `CANON_KIT_COMMENT_SURFACE` and `CANON_KIT_COMMENT_ACTIONS`) and both command knobs, and `GATE_SDK_BASE_REF` among the knobs it reads.
 
@@ -44,14 +42,14 @@ Pairs `scaffold-diff-arm`. The task resolver answers a class word under a lookup
 
 > - `CANON_KIT_SCAFFOLD_ITEM_CMD` — a command knob, default empty: the command printing the items a change serves, one slug a line, for `check-scaffold-marker`. Empty is off. Its timeout is `CANON_KIT_TASK_LOOKUP_TIMEOUT`.
 
-In code: `native/src/gates/scaffold_marker.rs`, reading `since_base` for the range and the hunks, `spec::comment_surface` for the corpus and `spec::TaskResolver` for each item, its spawn shared with the resolver's rather than copied; its registration in `native/src/gates/mod.rs`; `native/src/knobs/canon_kit.rs` gains the command row; `canon-kit/checks/check-scaffold-marker.gate`.
+In code: `native/src/gates/scaffold_marker.rs`, reading `since_base` for the range and the hunks, `spec::comment_surface` for the corpus and `spec::TaskResolver` for each item, its item-command spawn through the bounded consumer-spawn helper that `crate-duplicate-helpers` extracts and builds first, rather than a copy; its registration in `native/src/gates/mod.rs`; `native/src/knobs/canon_kit.rs` gains the command row; `canon-kit/checks/check-scaffold-marker.gate`.
 
 ### (2) The fixture pair and the scenario suite {design-bearing}
 
 **Not yet applied.**
 
-- `canon-kit/gate-tests/check-scaffold-marker/{good,bad}/`, each with `args` passing `--base-dir base`, a case-local item command printing one slug and a case-local lookup answering `live once` for it, pointed at by case-local knobs. `bad/` holds an added file with no marker, an edited file whose only marker predates the range, and an item the lookup answers `unknown`. `good/` holds an added file and an edited file each binding the item on an added line, a deleted file, and an added file off the comment surface.
-- `canon-kit/gate-tests/check-scaffold-marker.test.sh` holds what the pair cannot: a real merge base in a throwaway repository, the item command printing nothing, a `live reusable` item, the knob set with no lookup command at exit 2, and an item command exiting non-zero at exit 3.
+- `canon-kit/gate-tests/check-scaffold-marker/{good,bad}/`: a case dir has no merge base, so the pair holds the arming ends alone. `bad/` sets `CANON_KIT_SCAFFOLD_ITEM_CMD` with no lookup command, the refusal at exit 2 naming both knobs; `good/` leaves the item command empty, the clean skip naming the disarmed state.
+- `canon-kit/gate-tests/check-scaffold-marker.test.sh` builds a scenario repository with a real merge base and a case-local item command and lookup answering `live once`, and reads it through `since_base`'s `changed` and `hunks` modes. It holds the findings: an added file with no marker, an edited file whose only marker predates the range, an item the lookup answers `unknown`; and the passes: an added file and an edited file each binding the item on an added line, a deleted file, an added file off the comment surface, the item command printing nothing, a `live reusable` item. It holds also the item command exiting non-zero at exit 3.
 
 ### (3) Registration here, the roster and the declaration {mechanical}
 

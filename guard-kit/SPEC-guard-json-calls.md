@@ -27,7 +27,7 @@ Pairs `shell-views-emit`. A consumer rule (§Consumer rules) that needs a comman
 
 ## What changes
 
-### (1) The mode and its section text {design-bearing} {user-facing: the entry's deliverable as narrowed by the lead's ruling at this spec stage from the adopter's confirmation — each call's bounds with its separator, and per-word marks quoted, escaped, expanded and brace-expanded, keeping the no-toolchain constraint}
+### (1) The mode and its section text {design-bearing} {user-facing: the entry's deliverable as narrowed by the lead's ruling at this spec stage from the adopter's confirmation — each call's bounds with its separator, and per-word marks quoted, escaped, expanded and brace_expanded, keeping the no-toolchain constraint}
 
 **Not yet applied.** §Consumer rules' mode list gains, after the `words` bullet:
 
@@ -36,13 +36,13 @@ Pairs `shell-views-emit`. A consumer rule (§Consumer rules) that needs a comman
 >     - `quoted`: the word holds a quoted span, of any quote form;
 >     - `escaped`: it holds a backslash escape outside quotes;
 >     - `expanded`: it holds a parameter, a command or an arithmetic expansion the shell performs, unquoted or in a double-quoted span: a `$` before a name, a digit, a special parameter, a `{` or a `(`, or a backtick; and a process substitution, an unquoted `<(` or `>(`;
->     - `brace-expanded`: an unquoted, unescaped `{…}` in it holds a `,` or a `..` at its own depth.
+>     - `brace_expanded`: an unquoted, unescaped `{…}` in it holds a `,` or a `..` at its own depth.
 >   - **The call split** cuts where bash ends a simple command or a pipeline stage: at `&&`, `||`, `;`, `|`, `|&`, a lone `&`, and an unquoted newline. A separator inside a quoted span, an escaped one, and a `&` or `|` inside a redirect operator (`>&`, `<&`, `&>`, `&>>`, `>|`) cut nothing. A trailing `&` is the last call's separator, so a backgrounded call reads as one. A backslash before a newline outside single quotes is removed as the shell removes it: it cuts no call and breaks no word. A comment starts at an unquoted `#` that begins a word, at the start of a call or after a blank; it runs to its line's newline, its words are dropped, and a separator inside it cuts nothing, so `a # b; c` is one call, `a`. A `#` inside a word (`a#b`, `$#`) starts none. A heredoc's body and terminator lines are no call and none of their text is a word: the opener's call, which carries `heredoc` true, ends at its line's newline, and the next call starts after the terminator.
 >   - **Read through `field`.** A shell consumer stores the line once and pipes it to `--guard-json field '.calls[1].words[0].value'`, and to `field-or-empty` for a mark.
->   - **A refusal.** Where the word read answers nothing for a bash command, an unterminated quoted span among the cases, the mode prints no JSON and exits with a status other than 0 and other than 2, which is the usage error, naming the refusal on standard error. A zero exit with no output is no read: a PowerShell command, another tool's payload, an empty command, a payload that does not parse and a command the member blocks for a control byte print nothing and exit 0, as `words` does. Only a status other than 0 and 2 marks a bash command the reader refused.
+>   - **A refusal.** Where the word read answers nothing for a bash command, an unterminated quoted span among the cases, the mode prints no JSON and exits 3, `exit::INPUT`, naming the refusal on standard error; 2 stays the usage error. A zero exit with no output is no read: a PowerShell command, another tool's payload, an empty command, a payload that does not parse and a command the member blocks for a control byte print nothing and exit 0, as `words` does. Only exit 3 marks a bash command the reader refused.
 >   - **Honest limits.** A separator inside an unquoted `$(…)`, a backtick substitution, a process substitution or a `( … )` group cuts where the call split meets it, as the compound split cuts there, so a substitution's interior can read as calls, and a process substitution's `expanded` mark rides only the word holding its opener. A value marked `expanded` holds the expansion as spelled, never its result. PowerShell is unread: its call operator is `&`, its escape the backtick, and no reading of them here is measured.
 
-§Writing a consumer rule's substring discipline names `calls` beside `words`: a rule matching a call's command word and verb reads them off `calls`, where a word marked `expanded` or `brace-expanded` is not the literal its value spells.
+§Writing a consumer rule's substring discipline names `calls` beside `words`: a rule matching a call's command word and verb reads them off `calls`, where a word marked `expanded` or `brace_expanded` is not the literal its value spells.
 
 In code:
 
@@ -54,7 +54,7 @@ In code:
 **Not yet applied.**
 
 - Unit tests in `native/src/guard/bash.rs` for the call split: `a && b || c; d | e |& f & g` gives seven calls with their separators; `a >&2 && b`, `a &>/dev/null; b`, `a >| f` and `cmd '&&' "a;b" x\;` each keep their redirect or quoted span inside one call; `a &` is one call ending in `&`; a heredoc opener's call is followed by the call after its terminator.
-- Unit tests for the call split's rulings, one each: a backslash-newline inside a word (`ec\<newline>ho a`) and between words give one call and no break; `cat <(ls) >(wc)` carries `expanded` on both words and `cat x` on neither; `a # b; c` is one call and `a#b $# c` keeps its three words; a `cat <<EOF` command's body and terminator are in no word, the opener's call carries `heredoc` true and the others false; the object's `schema` is the integer `1`; an unterminated quoted span refuses with no output and a status other than 0 and 2.
+- Unit tests for the call split's rulings, one each: a backslash-newline inside a word (`ec\<newline>ho a`) and between words give one call and no break; `cat <(ls) >(wc)` carries `expanded` on both words and `cat x` on neither; `a # b; c` is one call and `a#b $# c` keeps its three words; a `cat <<EOF` command's body and terminator are in no word, the opener's call carries `heredoc` true and the others false; the object's `schema` is the integer `1`; an unterminated quoted span refuses with no output and exit 3.
 - Unit tests for the marks: `git`, `'git'`, `g\it`, `$GIT`, `"${G}"`, `$(which git)`, `` `which git` ``, `git{,x}`, `{a..c}` and a bare `{x}` each carry exactly their marks.
 - `guard-kit/gate-tests/consumer-rules.test.sh` gains the seam cases: `calls` over a chained git command printing its call count, a separator and a mark through `field` and `field-or-empty`; nothing and exit 0 for a PowerShell payload; the refusal's status and an empty standard output for an unterminated quoted span; `schema` read through `field`; the usage error on an operand.
 - §Testing's `--guard-json` seam-case paragraph names the new cases in its own voice.

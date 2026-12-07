@@ -4,9 +4,9 @@
 
   **Set record**
 
-  **The unit set (2026-12-07, scope, lead decision, not a ruling):** features adopter projects asked for, on the lead's theme, with cheap debt in gates adopters run riding as hardening. Must land: `leftover-file-gate` and `decision-id-act-gate`, amendments spec authors and promotes. Should land, in cut order: `task-economics-minutes`, debt whose deliverable is the recorded refusal; then `shell-views-emit`, `guard-inline-eval-exec`, `scaffold-diff-arm`, `refresh-under-foreign-chain`, `tree-terms-verb-flag-form`, `foreign-run-verdict-line`, `outcome-check-observation` and `watch-interval-guard-rule`, amendments spec authors and promotes. Debt: `supersession-absolute-record`, `footprint-surface-refusal`, `release-decl-gate-corpus`, `crate-duplicate-helpers` and `sealed-setup-skip`. Cut rule, if spec or build runs long: the shoulds go first from the bottom up, then the debt in reverse order; the two musts are never cut. Amendments in several components walk align and the audit stage. Composition: bundled, every unit an adopter ask or debt in a gate adopters run; drain 16 against inflow 5.4. Supersession: none, the three adjacent pairs ruled independent in the survey record. Push need: 2 against 2, inside the budget: the closing push and one build-end push, so CI's Windows and macOS legs run the new native gate and guard code first.
+  **The unit set (2026-12-07, scope, lead decision, not a ruling):** features adopter projects asked for, on the lead's theme, with cheap debt in gates adopters run riding as hardening. Must land: `leftover-file-gate`, an amendment spec authors and promotes; `decision-id-act-gate` was a must until align demoted it, the adopter that ranked it first having re-ranked it to adopt later (its tracker does not back the lookup, and deleting the code plus `check-supersession` in CI already covers the reversals it would catch, the guard only catching them earlier), and no adopter claims it now; it returns to Deferred with its amendment withdrawn (lead decision, not a ruling). Should land, in cut order: `task-economics-minutes`, debt whose deliverable is the recorded refusal; then `shell-views-emit`, `guard-inline-eval-exec`, `scaffold-diff-arm`, `refresh-under-foreign-chain`, `tree-terms-verb-flag-form`, `foreign-run-verdict-line`, `outcome-check-observation` and `watch-interval-guard-rule`, amendments spec authors and promotes. Debt: `supersession-absolute-record`, `footprint-surface-refusal`, `release-decl-gate-corpus`, `crate-duplicate-helpers` and `sealed-setup-skip`. Build order: `crate-duplicate-helpers` first, its bounded consumer-spawn extraction being the helper `scaffold-marker` calls (lead decision at align, not a ruling). Cut rule, if spec or build runs long: the shoulds go first from the bottom up, then the debt in reverse order; the must is never cut. Amendments in several components walk align and the audit stage. Composition: bundled, every unit an adopter ask or debt in a gate adopters run; drain 16 against inflow 5.4. Supersession: none, the three adjacent pairs ruled independent in the survey record. Push need: 2 against 2, inside the budget: the closing push and one build-end push, so CI's Windows and macOS legs run the new native gate and guard code first.
 
-  **Release (2026-12-07, scope, lead decision):** close cuts a release once `leftover-file-gate` and `decision-id-act-gate` land, the whole batch riding that one cut; a must that misses moves the cut to the next close.
+  **Release (2026-12-07, scope, lead decision):** close cuts a release once `leftover-file-gate` lands, the whole batch riding that one cut (amended at align, 2026-12-07, lead decision, on `decision-id-act-gate`'s demotion); a must that misses moves the cut to the next close.
 
   **The seam (2026-12-07, scope):** each new gate and guard rule, its knobs and fixture pair are generic mechanism; a consumer's leftover pattern set and path set, its decision-id lookup command and declared subjects, and which guard rules it selects are consumer config under Policy-as-choice. No adopter's vocabulary enters a kit literal (gate-sdk/SPEC.md §The provenance seam).
 
@@ -94,16 +94,6 @@ The same adopter ask's third piece: a diff on an item the task resolver's lookup
 
 **Cost while deferred:** scaffolding added with no marker escapes the liveness check and is caught by review alone. About a spec-and-build pass, inferred, design-bearing. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask that ranked it behind the resolver, which has landed. Owner lookup: `scaffold`, `once` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-todo-task-liveness.
 
-### decision-id-act-gate
-
-[spec: SPEC-decision-guard.md]
-
-An adopter offers a generic gate refusing an act on a declared subject (an edit or write tool call, or a shell redirect onto a declared path; optionally a push or publish) unless it names an approved decision id, found through a consumer lookup command of `CANON_KIT_TASK_LOOKUP_CMD`'s shape. It ships its own instance at the point of use. Not taken: commit-message directions, advisory only, and settings files, which the harness owns.
-
-**Deliverable:** amendment, design-pending: the rule in guard-kit's framework (guard-kit/SPEC.md §The guard framework), its subject declaration and lookup, or a refusal recorded.
-
-**Cost while deferred:** none for this repo; the offering adopter keeps its own instance and marked it not urgent, while a second adopter ranks it first among its asks. About a spec-and-build pass, inferred. Filed 2026-12-06 by the lead after field-fidelity-pass' close, from an adopter offer; disposed at this scope. Owner lookup: `decision id` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The guard framework.
-
 ### shell-views-emit
 
 [spec: SPEC-guard-json-calls.md]
@@ -151,7 +141,7 @@ Four copies the leftover-sweep-pass close's refactor-opportunity audit found in 
 - The consumer-probe spawn in `native/src/gates/supersession.rs` repeats the task-lookup spawn in `native/src/spec.rs`, copied again in `native/src/emit/audit_file.rs`: the operands, `Program::consumer`, `run_bounded_capture` and the three refusal messages.
 - `exported_message` in `native/src/knobs/mod.rs` repeats `unread_overlays`' layer-file rule, the default layer names spelled twice more.
 
-**Deliverable:** one shared function per pair, each copy calling it: the A and B assembly after each caller's own roster read as one `pub(crate)` function, `resolve_host` taking the noun with `program` mapping to `Fault::refused`, one bounded consumer spawn taking the consumer and timeout knob names and the caller's framing of its three reasons and returning stdout or the `Fault`, and one `Kit` method returning a layer's path. No verdict moves.
+**Deliverable:** one shared function per pair, each copy calling it; the bounded consumer-spawn extraction is the one `scaffold-marker` calls, so it is built first in the iteration: the A and B assembly after each caller's own roster read as one `pub(crate)` function, `resolve_host` taking the noun with `program` mapping to `Fault::refused`, one bounded consumer spawn taking the consumer and timeout knob names and the caller's framing of its three reasons and returning stdout or the `Fault`, and one `Kit` method returning a layer's path. No verdict moves.
 
 **Cost while deferred:** each copy can drift from the reading it duplicates, the filing arm from the gate it files for. About a third of a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close audit as four gap bullets; merged and promoted at the next scope. Owner lookup: `resolve_host`, `run_bounded_capture`, `exported_message` in this file and the disposed-findings record, none.
 
@@ -464,6 +454,20 @@ doctrine-kit/DOCTRINE.md's *Rigor matches reversibility and reuse* lets a review
 **Deliverable:** design-pending: the rule bounds its waiver to changes whose material effects the rollback reverses, and keeps correctness and access-control findings blocking, or states why it does not.
 
 **Cost while deferred:** an adopter applying the rule as written may ship an access repair over an unheld finding. A doctrine edit, inferred. Filed 2026-12-06 by problem-probe-pass' close from its second-vendor review, a policy reading. Owner lookup: `access-control`, `principal` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
+
+### decision-id-act-gate
+
+[cost: event/low] [surface: guard-kit]
+
+An adopter offers a generic gate refusing an act on a declared subject (an edit or write tool call, or a shell redirect onto a declared path; optionally a push or publish) unless it names an approved decision id, found through a consumer lookup command of `CANON_KIT_TASK_LOOKUP_CMD`'s shape. It ships its own instance at the point of use. Not taken: commit-message directions, advisory only, and settings files, which the harness owns.
+
+**Deliverable:** amendment, design-pending: the rule in guard-kit's framework (guard-kit/SPEC.md §The guard framework), its subject declaration and lookup, or a refusal recorded.
+
+**Demoted from adopter-asks-pass (2026-12-07, align, lead decision, not a ruling):** the adopter that ranked it first re-ranked it to adopt later, its tracker not backing the lookup and deleting the code plus `check-supersession` in CI already covering the reversals it would catch, the guard only catching them earlier. No adopter claims it now. A full amendment was drafted and withdrawn at that iteration; recover it from `guard-kit/SPEC-decision-guard.md`'s history. Its open design points, where a reopening starts: the firing case rows cannot fire in the guard-test sandbox, so they move to a `.test.sh`; the shell write-target extraction, one `segment_write_targets` shared with `bounded_write`; the NotebookEdit payload fields, never measured; renderings whose payload carries no text field, where the member declines; the `{user-facing}` items the mark left open; and lexical against canonical containment of the subject.
+
+**Trigger:** a path-bound reversal reaches a commit despite `check-supersession`.
+
+**Cost while deferred:** none for this repo; the offering adopter keeps its own instance and marked it not urgent, and no adopter now claims it. About a spec-and-build pass, inferred. Filed 2026-12-06 by the lead after field-fidelity-pass' close, from an adopter offer; disposed at this scope. Owner lookup: `decision id` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The guard framework.
 
 ### heredoc-sh-escape-check
 
