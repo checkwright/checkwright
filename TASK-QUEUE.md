@@ -8,6 +8,8 @@
 
   **Release (2026-12-07, scope, lead decision):** close cuts v0.73.0 when the three musts land; a must that misses moves the cut to the next close. The `silent-config-drop` refusal of an exported indexed knob ships declared as tightened behaviour.
 
+  **Set widened (2026-12-07, spec, lead decision):** `windows-lookup-spawn-coverage` leaves the cut and joins the debt, last in the cut order, so it goes first if the rule fires. The route is a Rust test of the spawn in `native/src/spec.rs`, which the x64 Windows crate leg already runs, and no CI shape changes. Composition: drain 9 against inflow 5.2.
+
   **The seam (2026-12-07, scope):** the declaration, the gate, the audit-class templates and the filing and probe command slots are generic mechanism; a consumer's subject kinds, its probe and filing commands, and its severity floor are consumer config under Policy-as-choice. Unused-code detection stays each toolchain's, run as a consumer gate (gate-sdk/SPEC.md §The provenance seam).
 
 ---
@@ -101,6 +103,14 @@ Two readings of a release declaration's problem-and-probe field. `check-release-
 **Deliverable:** the grammar refusing a repeated lead token in a section, or parity comparing every bullet's field; and the meaning test's honest limit stated at its owner.
 
 **Cost while deferred:** a note can swap one probe for another past parity, and a remedy passes as meaning. About a quarter of a build session, inferred. Filed 2026-12-06 by field-fidelity-pass' close second-vendor review, two inbox bullets each re-read at the cited line; disposed at this scope. Owner lookup: `lead token`, `meaning test` in this file and the disposed-findings record, none; owner installer/SPEC.md §The upgrade contract.
+
+### windows-lookup-spawn-coverage
+
+No Windows CI leg runs a fixture suite, so the task resolver's lookup command (canon-kit/SPEC.md §The shared spec adapters) is exercised on Windows only by the cross-compile and the crate's unit tests, and `native/src/spec.rs` holds no Rust test of the spawn. Its Windows claims, a batch-file wrapper receiving no interpreted character, a carriage return read as whitespace and the tree kill at the bound, run on no Windows host. The same holds for any case that lives only in a fixture or a `gate-tests/` script.
+
+**Deliverable:** a Rust test of the spawn in `native/src/spec.rs`'s test module, which the x64 Windows crate leg runs, with no CI shape change. It builds a `TaskResolver` over a stub written the way `stub` in `native/src/hook/stop_liveness.rs` writes one, a `.cmd` on Windows and a shebang script on unix. It holds three claims: a CRLF answer reads as `live`; the wrapper receives the slug as its last argument unaltered; and a stub sleeping past a 1-second bound returns the outlived fault, its own child killed with it. The fixture route was weighed and refused: `check-todo-task-liveness.test.sh` drives its lookup through `bash lookup.sh`, so running it on that leg exercises no batch file without a new `.cmd` case and a new leg step.
+
+**Cost while deferred:** a Windows adopter setting the lookup command meets any spawn defect first, at exit 3 on every precommit. About a fifth of a build session, inferred: one test in an existing module with a precedent stub writer, and no production change expected. Filed 2026-12-06 by field-fidelity-pass' close, from its validate's finding relayed by the lead. Owner lookup: `Windows` with `fixture`, `spawn`, `lookup` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The shared spec adapters, the leg gate-sdk/SPEC.md §check-crate-arms.
 
 ## Deferred
 
@@ -467,16 +477,6 @@ The same adopter ask's third piece: a diff on an item the task resolver's lookup
 **Deliverable:** amendment, design-pending: the arm, its range read and how a diff names its item, reading the class word the resolver now answers.
 
 **Cost while deferred:** scaffolding added with no marker escapes the liveness check and is caught by review alone. About a spec-and-build pass, inferred, design-bearing. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask that ranked it behind the resolver, which has landed. Owner lookup: `scaffold`, `once` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-todo-task-liveness.
-
-### windows-lookup-spawn-coverage
-
-[cost: event/low] [surface: canon-kit]
-
-No Windows CI leg runs a fixture suite, so the task resolver's lookup command (canon-kit/SPEC.md §The shared spec adapters) is exercised on Windows only by the cross-compile and the crate's unit tests, and `native/src/spec.rs` holds no Rust test of the spawn. Its Windows claims, a batch-file wrapper receiving no interpreted character, a carriage return read as whitespace and the tree kill at the bound, run on no Windows host. The same holds for any case that lives only in a fixture or a `gate-tests/` script.
-
-**Deliverable:** a step on the x64 Windows crate leg running `check-todo-task-liveness.test.sh`'s lookup cases, the way that leg already runs `session-context-spawn.test.sh` (gate-sdk/SPEC.md §check-crate-arms), with a `.cmd` wrapper among them; or a Rust test of the spawn the Windows crate tests run.
-
-**Cost while deferred:** a Windows adopter setting the lookup command meets any spawn defect first, at exit 3 on every precommit. About a quarter of a build session, inferred. Filed 2026-12-06 by field-fidelity-pass' close, from its validate's finding relayed by the lead. Owner lookup: `Windows` with `fixture`, `spawn`, `lookup` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The shared spec adapters, the leg gate-sdk/SPEC.md §check-crate-arms.
 
 ### guard-inline-eval-exec
 
