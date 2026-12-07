@@ -6,3 +6,4 @@
 
 adopter-asks-pass scope a4a1cf81 2026-12-07 59fb2c60a
 adopter-asks-pass spec a1b532bf 2026-12-07 ec194abb2
+adopter-asks-pass align a707b460 2026-12-07 37b0d0d5b
