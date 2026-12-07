@@ -447,6 +447,8 @@ The tool names are the harness's transcript vocabulary, the coupling class [§Th
 - **Why its own arm, not a selector on the meters.** A consumer with stamps and no task source would pay a spawn per run for a notice if a bare meter run read the source. The `--emit-` family is fence-safe by derivation, which a consumer's command would end. Each run reads the inputs its join needs.
 - **Why one key token.** A fixed field count would carry one adopter's tracker into the kit's log grammar. The consumer's own reader splits the token it composed.
 - **Why the subtree folds in.** The fan-out row is separate because a stage's own burn and its delegation are both decision inputs. A task's spend is the question here, and its agents' children are part of it.
+- **Why no duration column.** A row carries tokens and cost, never wall-clock time. A consumer keeping a task tracker already records time per task there, so a duration here would duplicate it, and the two would drift.
+- **Why no record-carried key.** The key comes from `DRIFT_KIT_TASK_KEY_CMD` alone. A key carried on each spend record would be a second source beside the agent-id join, and a later build reads the key from the command.
 
 **Degradation.** An empty `DRIFT_KIT_TASK_KEY_CMD` is a 0-exit notice naming the knob. A command that cannot be spawned or exits non-zero is a notice naming it, with no row written. The meta layer's absence costs the fold and nothing else: a named agent's own transcript still takes its row. Every other branch is the stamp join's, the price table's included.
 

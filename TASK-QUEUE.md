@@ -106,16 +106,6 @@ A consumer rule (guard-kit/SPEC.md §Consumer rules) receives the harness's raw 
 
 ## Technical Debt
 
-### task-economics-minutes
-
-An adopter asked for tokens and minutes per delegated task key, proposing an optional task key on each spend record. The premise fell in part: `--task-economics` (drift-kit/SPEC.md §The task-economics arm, shipped in v0.65.0) already keys spend by the consumer's `DRIFT_KIT_TASK_KEY_CMD`, one row per key and model with tokens and cost. What it lacks is wall-clock time per key, and the record-carried key is the adopter's alternative to the agent-id key source.
-
-**Deliverable:** the refusal recorded in drift-kit/SPEC.md §The task-economics arm, on two grounds. No duration column: an adopter keeping a task tracker already records wall-clock time per task there, so a drift-kit duration would duplicate it. No record-carried key: the key comes from `DRIFT_KIT_TASK_KEY_CMD` alone, so any later build reads it there.
-
-**Answered (2026-12-07 adopter poll, lead-relayed):** both adopters decline it. Each records time per task in its own tracker and supplies drift-kit's keys through `DRIFT_KIT_TASK_KEY_CMD`. Lead decision at this scope, not a ruling: the deliverable is the refusal.
-
-**Cost while deferred:** a reader meets the open ask and no recorded answer. About a tenth of a build session, inferred. Filed 2026-12-04 by adopter-edges-pass' close from an adopter ask in its inbox; re-verified by reading that section and `git tag --contains` on its landing. Owner lookup: `task-economics`, `task key` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
-
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -1187,4 +1177,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - footprint-surface-refusal
 - release-decl-gate-corpus
 - sealed-setup-skip
+- task-economics-minutes
 
