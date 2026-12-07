@@ -50,6 +50,18 @@ No cadence reads refactoring opportunity or a superseded path no declaration nam
 
 **Shipped classes (2026-12-07, scope, lead decision):** the amendment rewrites §The audit roster's statement that the kit ships no class, since that is a SPEC statement with no ruling behind it. The classes ship opt-in, off among the set, file through the consumer filing command above its severity floor, and this repo's roster adopts both.
 
+### runner-wall-clock-cap
+
+[spec: gate-sdk/SPEC-wall-clock-cap.md]
+
+`GATE_SDK_STALL_MINUTES` stops a silent battery member only. A member that hangs while printing runs unbounded: on v0.70.0 with the knob at 1, a silent member stopped at 60s with exit 3, while one printing every 5s ran 150s, exited 0 and was never stopped. An adopter keeps its own outer timeout around the battery to cover it.
+
+**Deliverable:** amendment, design-pending: a per-member wall-clock cap knob beside the stall knob, stopping a member at the cap with the stall arm's named stop line and exit code, with a fixture pair and a smoke case, so a caller drops its wrapper. The name is the authoring stage's.
+
+**Cost while deferred:** an adopter carries an outer timeout until it ships, and a printing hang in any consumer's battery runs to that wrapper or forever. About a third of a spec-and-build pass, inferred. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask marked not urgent. Owner lookup: `wall-clock`, `STALL_MINUTES` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
+
+**Next set (2026-12-06, field-fidelity-pass' scope, lead decision):** cut here because a second component's amendment fires the audit stage; it leads the next set beside [run-annotation-reader](#run-annotation-reader), one align covering both on the gate-sdk surface.
+
 ## Technical Debt
 
 ### help-hook-install-listing
@@ -451,18 +463,6 @@ No Windows CI leg runs a fixture suite, so the task resolver's lookup command (c
 **Deliverable:** a step on the x64 Windows crate leg running `check-todo-task-liveness.test.sh`'s lookup cases, the way that leg already runs `session-context-spawn.test.sh` (gate-sdk/SPEC.md §check-crate-arms), with a `.cmd` wrapper among them; or a Rust test of the spawn the Windows crate tests run.
 
 **Cost while deferred:** a Windows adopter setting the lookup command meets any spawn defect first, at exit 3 on every precommit. About a quarter of a build session, inferred. Filed 2026-12-06 by field-fidelity-pass' close, from its validate's finding relayed by the lead. Owner lookup: `Windows` with `fixture`, `spawn`, `lookup` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The shared spec adapters, the leg gate-sdk/SPEC.md §check-crate-arms.
-
-### runner-wall-clock-cap
-
-[cost: event/low] [surface: gate-sdk]
-
-`GATE_SDK_STALL_MINUTES` stops a silent battery member only. A member that hangs while printing runs unbounded: on v0.70.0 with the knob at 1, a silent member stopped at 60s with exit 3, while one printing every 5s ran 150s, exited 0 and was never stopped. An adopter keeps its own outer timeout around the battery to cover it.
-
-**Deliverable:** amendment, design-pending: a per-member wall-clock cap knob beside the stall knob, stopping a member at the cap with the stall arm's named stop line and exit code, with a fixture pair and a smoke case, so a caller drops its wrapper. The name is the authoring stage's.
-
-**Cost while deferred:** an adopter carries an outer timeout until it ships, and a printing hang in any consumer's battery runs to that wrapper or forever. About a third of a spec-and-build pass, inferred. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask marked not urgent. Owner lookup: `wall-clock`, `STALL_MINUTES` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
-
-**Next set (2026-12-06, field-fidelity-pass' scope, lead decision):** cut here because a second component's amendment fires the audit stage; it leads the next set beside [run-annotation-reader](#run-annotation-reader), one align covering both on the gate-sdk surface.
 
 ### run-annotation-reader
 
