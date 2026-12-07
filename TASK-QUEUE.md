@@ -1,13 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: field-fidelity-pass
-  **Set record**
-
-  **The unit set (2026-12-06, scope, lead decision, not a ruling):** adopter asks sized to about 6% of a budget shared with two adopters, walking no align. Must land: `problem-probe-field-fidelity`, as debt, and `todo-liveness-resolver`, a canon-kit amendment spec authors and promotes. Should land: `pattern-required-errexit`. Cut to Deferred: `runner-wall-clock-cap` and `run-annotation-reader`, which lead the next set, then `guard-inline-eval-exec`, `scaffold-diff-arm`, `direction-revision-return` and `one-time-access-findings`. Cut rule: musts first, then shoulds in rank while the set stays inside the budget and walks no align; amendment files in two component dirs fire check-stage-entry assertion C, so a second feature amendment is cut. If build runs long, `pattern-required-errexit` goes; the musts are never cut. Composition: bundled, drain 3 against inflow 4.6, the budget binding. Push need: 1 against 2, the closing push.
-
-  **Release (2026-12-06, scope, lead decision):** close cuts v0.72.0 if both musts land, since both reach adopters; a must that misses moves the cut to the next close.
-
-  **The seam (2026-12-06, scope):** the resolver is generic mechanism, a consumer item-lookup command knob beside the queue-file default, under Policy-as-choice; the tracker and the wrapper binding it stay the consumer's. The field-fidelity fixes are mechanism already in the declaration cohort and the upgrade template (gate-sdk/SPEC.md §The provenance seam).
+## Iteration: —
 
 ---
 
