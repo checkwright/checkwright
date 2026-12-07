@@ -26,6 +26,18 @@ A configured always-loaded surface that names no file passes clean. With `CONTEX
 
 **The exported knob (2026-12-07, scope, lead decision):** an exported indexed or keyed knob name is refused at exit 2, naming the knob file and its `.local` overlay as the route, not noted. A consumer exporting one today goes red, so the release declarations carry it as tightened behaviour with its problem and probe. The surface naming no file is refused on the configured-file split, which the spec already settles.
 
+### declared-supersession-gate
+
+[spec: SPEC-supersession.md]
+
+doctrine-kit/DOCTRINE.md's *A unit deletes what it leaves behind* is enforced by convention, and dead-code tooling finds only unreachable code, so a superseded path still wired beside its replacement survives every sweep. An adopter's cut-over supersedes a CLI verb family, a database table and its triggers, a config line, scaffold files on disk and doc references at once, and wants each proven gone, including subjects outside the git tree and backups a forward-only install removes at a later step. A second adopter's leftovers are branches and worktrees after a unit lands and README lines stale after a code change; its toolchain already reds dead code in CI.
+
+**Deliverable:** amendment, design-pending: a declaration of what a unit supersedes, each subject bound to the task whose close arms it, and a gate that reds a declared subject still present once that task resolves closed through the task resolver (canon-kit/SPEC.md §The shared spec adapters). Built-in kinds for a tracked path, a literal spelling, and a branch or worktree; a consumer probe command, `CANON_KIT_TASK_LOOKUP_CMD`'s shape, for any other kind, out-of-tree ones included; a subject removed at a later step carries that step as its deleted-by event. No dead-code heuristic and no dead-code command knob: the declaration is the subject, and unused-code detection stays each toolchain's, run as a consumer gate.
+
+**Cost while deferred:** every supersession's leftovers are found by review or not at all, and an adopter proves its cut-over by hand. About a spec-and-build pass with an audit stage, inferred. Filed 2026-12-07 by scope on an operator direction, 2026-12-07, the lead relayed, with an adopter's requirements. Owner lookup: `supersed`, `refactor` in this file and the disposed-findings record, none; adjacent [scaffold-diff-arm](#scaffold-diff-arm), distinct, its subject unmarked new scaffolding; owner canon-kit/SPEC.md.
+
+**The scaffold arm (2026-12-07, scope, lead decision):** [scaffold-diff-arm](#scaffold-diff-arm) stays Deferred, and this unit's amendment names it as a possible later arm of the same gate.
+
 ## Technical Debt
 
 ### help-hook-install-listing
@@ -463,18 +475,6 @@ guard-kit judges interpreter heredoc bodies and scratch-script bodies (rule `scr
 **Deliverable:** amendment, design-pending: a rule over the `-c`/`-e` code argument denying eval or exec, and each language's equivalents, applied to data read at run time, steering to running the file as a named script. Consumer-selectable, off among the set; a per-language spelling roster with a fixture pair per interpreter.
 
 **Cost while deferred:** a file's content runs as code past the guard whenever a session spells it inline. About half a spec-and-build pass, inferred. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask. Owner lookup: `inline`, `-c` with `exec` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
-
-### declared-supersession-gate
-
-[cost: event/high] [surface: canon-kit]
-
-doctrine-kit/DOCTRINE.md's *A unit deletes what it leaves behind* is enforced by convention, and dead-code tooling finds only unreachable code, so a superseded path still wired beside its replacement survives every sweep. An adopter's cut-over supersedes a CLI verb family, a database table and its triggers, a config line, scaffold files on disk and doc references at once, and wants each proven gone, including subjects outside the git tree and backups a forward-only install removes at a later step. A second adopter's leftovers are branches and worktrees after a unit lands and README lines stale after a code change; its toolchain already reds dead code in CI.
-
-**Deliverable:** amendment, design-pending: a declaration of what a unit supersedes, each subject bound to the task whose close arms it, and a gate that reds a declared subject still present once that task resolves closed through the task resolver (canon-kit/SPEC.md §The shared spec adapters). Built-in kinds for a tracked path, a literal spelling, and a branch or worktree; a consumer probe command, `CANON_KIT_TASK_LOOKUP_CMD`'s shape, for any other kind, out-of-tree ones included; a subject removed at a later step carries that step as its deleted-by event. No dead-code heuristic and no dead-code command knob: the declaration is the subject, and unused-code detection stays each toolchain's, run as a consumer gate.
-
-**Cost while deferred:** every supersession's leftovers are found by review or not at all, and an adopter proves its cut-over by hand. About a spec-and-build pass with an audit stage, inferred. Filed 2026-12-07 by scope on an operator direction, 2026-12-07, the lead relayed, with an adopter's requirements. Owner lookup: `supersed`, `refactor` in this file and the disposed-findings record, none; adjacent [scaffold-diff-arm](#scaffold-diff-arm), distinct, its subject unmarked new scaffolding; owner canon-kit/SPEC.md.
-
-**The scaffold arm (2026-12-07, scope, lead decision):** [scaffold-diff-arm](#scaffold-diff-arm) stays Deferred, and this unit's amendment names it as a possible later arm of the same gate.
 
 ### cleanup-audit-classes
 
