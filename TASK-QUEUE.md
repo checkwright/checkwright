@@ -14,16 +14,6 @@
 
 ## New Features
 
-### foreign-run-verdict-line
-
-[spec: SPEC-foreign-verdict-file.md]
-
-`--foreign-run` and `--foreign-resume` print their verdict line on stdout only, so a caller that died mid-turn cannot tell OK from REFUSED or FAILED afterwards, though the run directory's report and stderr survive until the key's next free run. Data-free repro: kill only the parent shell of a `--foreign-run`, let the turn end OK, and nothing under the key's run directory records the verdict.
-
-**Deliverable:** feature, design-pending: the exact stdout line written atomically to a fixed file in the run directory before the clone's removal, cleared with the other returns on the key's next run; or a `--forget <key>` verb for the clearing.
-
-**Cost while deferred:** a caller restarted mid-turn re-runs a turn whose verdict it lost. About a fifth of a build session with a spec stage, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close, from an adopter ask marked not blocking. Owner lookup: `verdict line`, `result.line` in this file and the disposed-findings record, one 2026-10-04 record on a FAILED open's patch, distinct; owner delegation-kit/SPEC.md §The foreign-vendor run.
-
 ### outcome-check-observation
 
 [spec: SPEC-outcome-check.md]
@@ -1115,4 +1105,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - scaffold-diff-arm
 - refresh-under-foreign-chain
 - tree-terms-verb-flag-form
+- foreign-run-verdict-line
 

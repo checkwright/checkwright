@@ -45,16 +45,20 @@ impl Scratch {
         self.0.join(rel)
     }
 
-    // spec: delegation-kit/SPEC.md §Testing — the arm's argv, behind `prefix` (a launcher's words) and
-    // with `path` first on the search path where given
     fn spawn(&self, prefix: &[&str], path: Option<&Path>) -> Child {
+        self.launch(prefix, path, &["--foreign-run", "s", &self.at("prompt.md").display().to_string(), "--key", "k"])
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — the arm's argv `arm`, behind `prefix` (a launcher's
+    // words) and with `path` first on the search path where given
+    fn launch(&self, prefix: &[&str], path: Option<&Path>, arm: &[&str]) -> Child {
         let (program, rest) = match prefix.split_first() {
             Some((p, rest)) => (p.to_string(), rest.iter().map(|w| w.to_string()).collect()),
             None => (BIN.to_string(), Vec::new()),
         };
         let mut c = common::scrubbed(program);
         c.args(rest)
-            .args(["--foreign-run", "s", &self.at("prompt.md").display().to_string(), "--key", "k"])
+            .args(arm)
             .current_dir(self.at("src"))
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
@@ -128,6 +132,37 @@ fn an_interrupt_during_the_turn_stops_the_group_and_ends_the_arm_by_it() {
     assert_eq!(out.status.signal(), Some(libc::SIGINT), "{:?}: {}", out.status, String::from_utf8_lossy(&out.stderr));
     assert!(out.stdout.is_empty(), "an interrupted arm printed: {}", String::from_utf8_lossy(&out.stdout));
     assert!(s.at("trapped").exists(), "the group never saw the interrupt");
+}
+
+// spec: delegation-kit/SPEC.md §Testing — a resumed turn stopped after the rotation leaves no
+// `verdict.txt`: the open's is rotated, and the stopped turn's state is unknown
+#[test]
+fn a_turn_stopped_after_the_rotation_leaves_no_verdict() {
+    let dir = std::env::temp_dir().join(format!("checkwright-foreign-stop-{}-verdict", std::process::id()));
+    let adapter = format!(
+        "if [ -e '{o}' ]; then echo > '{s}'; while :; do sleep 0.1; done; fi\necho > '{o}'\necho opened\n",
+        o = dir.join("opened").display(),
+        s = dir.join("started").display()
+    );
+    let s = Scratch::new("verdict", &adapter);
+    let script = s.at("adapter.sh").display().to_string();
+    let knobs = ["ADAPTERS", "RESUME"]
+        .iter()
+        .map(|k| format!("DELEGATION_KIT_FOREIGN_{k}[] = s=bash\nDELEGATION_KIT_FOREIGN_{k}[] = s={script}\n"))
+        .collect::<String>();
+    std::fs::write(s.at("src/scripts/delegation-config.knobs"), knobs).expect("the consumer knob file");
+    let open = s.spawn(&[], None).wait_with_output().expect("the open ran");
+    let line = String::from_utf8_lossy(&open.stdout).into_owned();
+    assert!(open.status.success() && line.contains("resumable"), "{}\n{}", line, String::from_utf8_lossy(&open.stderr));
+    let run = s.at("src/.tmp/foreign/k");
+    assert_eq!(std::fs::read_to_string(run.join("verdict.txt")).ok().as_deref(), Some(line.as_str()));
+    let child = s.launch(&[], None, &["--foreign-resume", "k", &s.at("prompt.md").display().to_string()]);
+    s.appears("started");
+    interrupt(&child);
+    let out = child.wait_with_output().expect("the resume ran");
+    assert_eq!(out.status.signal(), Some(libc::SIGINT), "{:?}: {}", out.status, String::from_utf8_lossy(&out.stderr));
+    assert!(!run.join("verdict.txt").exists(), "a stopped turn left a verdict");
+    assert_eq!(std::fs::read_to_string(run.join("verdict.1.txt")).ok().as_deref(), Some(line.as_str()), "the open's verdict is rotated");
 }
 
 // spec: delegation-kit/SPEC.md §Testing — a `SIGINT` during the clone ends the arm by it at once under

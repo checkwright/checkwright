@@ -377,6 +377,7 @@ struct Run<'a> {
     report: Option<PathBuf>,
     patch: Option<PathBuf>,
     sent: Option<PathBuf>,
+    verdict: Option<PathBuf>,
 }
 
 // spec: delegation-kit/SPEC.md §The line contract — `contract` opens every line
@@ -449,6 +450,18 @@ fn render(prefix: &str, fields: &[String], tail: &str) -> String {
     format!("{}: contract={} {} -> {}", prefix, CONTRACT, fields.join(" "), one_line(tail))
 }
 
+// spec: delegation-kit/SPEC.md §The foreign-vendor run — `verdict.txt` holds the printed line and its
+// newline, written only by a command that cleared or rotated the returns; a failed write is named on
+// standard error and changes no verdict
+fn recorded(arm: &str, file: &Option<PathBuf>, v: Verdict) -> Verdict {
+    if let Some(file) = file {
+        if let Err(why) = crate::install::write_atomically(file, format!("{}\n", v.line).as_bytes()) {
+            eprintln!("{}: verdict: {}", arm, why);
+        }
+    }
+    v
+}
+
 fn mode_name(sweep: bool) -> &'static str {
     if sweep {
         "sweep"
@@ -459,7 +472,7 @@ fn mode_name(sweep: bool) -> &'static str {
 
 impl Run<'_> {
     fn line(&self, verdict: &str, code: i32) -> Verdict {
-        Verdict {
+        let v = Verdict {
             line: render(
                 "foreign-run",
                 &[
@@ -479,7 +492,8 @@ impl Run<'_> {
                 verdict,
             ),
             code,
-        }
+        };
+        recorded("foreign-run", &self.verdict, v)
     }
 
     fn failed(&self, why: &str) -> Verdict {
@@ -816,11 +830,11 @@ impl Session {
 // spec: delegation-kit/SPEC.md §Resuming a session — every turn's return survives a new open only
 // as long as its session does: a new run under the key starts from no rotated report
 fn clear_returns(dir: &Path) {
-    for f in ["report.txt", "stderr.txt", "change.patch", "refs.txt", "sent.txt"] {
+    for f in ["verdict.txt", "report.txt", "stderr.txt", "change.patch", "refs.txt", "sent.txt"] {
         let _ = std::fs::remove_file(dir.join(f));
     }
     for (name, is_dir) in walk::list_dir(dir).unwrap_or_default() {
-        let rotated = ["report.", "stderr."].iter().any(|p| {
+        let rotated = ["verdict.", "report.", "stderr."].iter().any(|p| {
             name.strip_prefix(p)
                 .and_then(|r| r.strip_suffix(".txt"))
                 .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
@@ -1117,7 +1131,7 @@ fn in_workspace(cfg: &Config, mut run: Run, w: &Workspace, argv: &[String], pair
 fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
     let dir = PathBuf::from(&cfg.base).join("foreign").join(&a.key);
     let mut run =
-        Run { args: a, class: None, sandbox: None, dir, budget: "-", exit: "-".to_string(), wall: "-".to_string(), spend: unspent(), report: None, patch: None, sent: None };
+        Run { args: a, class: None, sandbox: None, dir, budget: "-", exit: "-".to_string(), wall: "-".to_string(), spend: unspent(), report: None, patch: None, sent: None, verdict: None };
     let argv = argv_of(&cfg.adapters, &a.adapter);
     if argv.is_empty() {
         return run.failed(&format!("no adapter '{}' is configured in DELEGATION_KIT_FOREIGN_ADAPTERS", a.adapter));
@@ -1181,22 +1195,23 @@ fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
     let stderr = run.dir.join("stderr.txt");
     let patch = run.dir.join("change.patch");
     clear_returns(&run.dir);
+    run.verdict = Some(run.dir.join("verdict.txt"));
+    // spec: delegation-kit/SPEC.md §The foreign-vendor run — each verdict from here on is rendered,
+    // and so written, before the clone it judges is removed
+    let removed = |v: Verdict| {
+        let _ = std::fs::remove_dir_all(&tree);
+        v
+    };
     if let Some(w) = &workspace {
         return in_workspace(cfg, run, w, &argv, &pair, &confine, &prompt);
     }
     let base = match clone(&cfg.repo, &tree) {
         Ok(h) => h,
-        Err(e) => {
-            let _ = std::fs::remove_dir_all(&tree);
-            return run.failed(&format!("clone: {}", e));
-        }
+        Err(e) => return removed(run.failed(&format!("clone: {}", e))),
     };
     let before = match refs(&tree) {
         Ok(r) => r,
-        Err(e) => {
-            let _ = std::fs::remove_dir_all(&tree);
-            return run.failed(&format!("clone: {}", e));
-        }
+        Err(e) => return removed(run.failed(&format!("clone: {}", e))),
     };
     let mut words = substitute(&argv, &prompt, None, &pair, &confine);
     let s = Spawn {
@@ -1215,10 +1230,7 @@ fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
             run.wall = ran.elapsed.as_millis().to_string();
             ran.waited
         }
-        Err(e) => {
-            let _ = std::fs::remove_dir_all(&tree);
-            return run.failed(&format!("spawn: {}", e));
-        }
+        Err(e) => return removed(run.failed(&format!("spawn: {}", e))),
     };
     run.report = Some(report.clone());
     run.exit = exit_word(&status);
@@ -1238,22 +1250,17 @@ fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
     run.spend = spend(cfg, "foreign-run", &a.adapter, &run.dir);
     if let Err(why) = done {
         after_failed_turn(&cfg.budget, &a.adapter, &run.dir, &run.exit, &why);
-        let _ = std::fs::remove_dir_all(&tree);
-        return run.failed(&why);
+        return removed(run.failed(&why));
     }
     let form = argv_of(&cfg.resume, &a.adapter);
     if form.is_empty() {
-        let _ = std::fs::remove_dir_all(&tree);
-        return run.line("OK", 0);
+        return removed(run.line("OK", 0));
     }
     // spec: delegation-kit/SPEC.md §The foreign-vendor run — the cleanup, or the session: a resumable
     // adapter's `OK` keeps the clone and records the binding beside it
     let marker = argv_of(&cfg.markers, &a.adapter).into_iter().next();
     let id = marker.as_deref().and_then(|m| session_id(m, &[&report, &stderr]));
-    let not_resumable = |why: String| {
-        let _ = std::fs::remove_dir_all(&tree);
-        run.line(&format!("OK — not resumable ({})", why), 0)
-    };
+    let not_resumable = |why: String| removed(run.line(&format!("OK — not resumable ({})", why), 0));
     if id.is_none() && form.iter().any(|w| w.contains(SESSION_TOKEN)) {
         return not_resumable(format!(
             "no session id followed the marker '{}' in the turn's output",
@@ -1283,6 +1290,7 @@ struct Turn<'a> {
     spend: String,
     report: Option<PathBuf>,
     patch: Option<PathBuf>,
+    verdict: Option<PathBuf>,
 }
 
 impl<'a> Turn<'a> {
@@ -1302,11 +1310,12 @@ impl<'a> Turn<'a> {
             spend: unspent(),
             report: None,
             patch: None,
+            verdict: None,
         }
     }
 
     fn line(&self, verdict: &str, code: i32) -> Verdict {
-        Verdict {
+        let v = Verdict {
             line: render(
                 "foreign-resume",
                 &[
@@ -1326,7 +1335,8 @@ impl<'a> Turn<'a> {
                 verdict,
             ),
             code,
-        }
+        };
+        recorded("foreign-resume", &self.verdict, v)
     }
 
     fn failed(&self, why: &str) -> Verdict {
@@ -1409,13 +1419,17 @@ fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
     }
     let report = dir.join("report.txt");
     let stderr = dir.join("stderr.txt");
-    for (from, stem) in [(&report, "report"), (&stderr, "stderr")] {
+    let verdict = dir.join("verdict.txt");
+    // spec: delegation-kit/SPEC.md §Resuming a session — the verdict rotates first, so a rotation
+    // failing part-way leaves no verdict beside a report it did not judge
+    for (from, stem) in [(&verdict, "verdict"), (&report, "report"), (&stderr, "stderr")] {
         if from.exists() {
             if let Err(e) = std::fs::rename(from, dir.join(format!("{}.{}.txt", stem, s.turn))) {
                 return t.failed(&format!("cannot rotate {}: {}", from.display(), e));
             }
         }
     }
+    t.verdict = Some(verdict);
     let next = Session { turn: s.turn + 1, ..s };
     t.turn = next.turn.to_string();
     let advance = |t: &Turn, why: &str| {
@@ -1612,6 +1626,7 @@ pub fn run(argv: &[String]) -> i32 {
                 report: None,
                 patch: None,
                 sent: None,
+                verdict: None,
             }
             .failed(&format!("config: {}", e))
         }
@@ -2414,6 +2429,7 @@ mod tests {
         assert!(v.code == 0 && v.line.ends_with(&format!("patch=none sent={} -> OK", sent.display())), "{}", v.line);
         let report = std::fs::read_to_string(sent.with_file_name("report.txt")).expect("the report");
         assert!(report.contains("in-workspace") && report.contains("not a git repository"), "{}", report);
+        assert_eq!(std::fs::read_to_string(sent.with_file_name("verdict.txt")).ok(), Some(format!("{}\n", v.line)));
         let hex = crate::sha256::hex;
         let listed = |prompt: &[u8], extra: &str| {
             format!(
@@ -2479,7 +2495,7 @@ mod tests {
         let w = workspace_shape(&cfg, &a, &ws.display().to_string()).expect("the shape");
         let dir = r.root.join("tmp").join("foreign").join("gone");
         std::fs::create_dir_all(&dir).expect("the run's directory");
-        let run = Run { args: &a, class: None, sandbox: None, dir: dir.clone(), budget: "-", exit: "-".to_string(), wall: "-".to_string(), spend: unspent(), report: None, patch: None, sent: None };
+        let run = Run { args: &a, class: None, sandbox: None, dir: dir.clone(), budget: "-", exit: "-".to_string(), wall: "-".to_string(), spend: unspent(), report: None, patch: None, sent: None, verdict: None };
         let gone = r.root.join("gone.md");
         let v = in_workspace(&cfg, run, &w, &strings(RO), &Pair::default(), &Confine::default(), &gone);
         assert!(v.code == 2 && v.line.contains(&format!("sent=none -> FAILED (cannot read the prompt file {}: ", gone.display())), "{}", v.line);
@@ -2836,9 +2852,11 @@ mod tests {
         let r = Repo::new("budget-resume");
         let open = r.session_cfg(OPEN_STDOUT, RESUME_ECHO, MARKER, 60);
         assert_eq!(foreign_run(&open, &r.args("s", false)).code, 0);
+        let opened = r.read("verdict.txt");
         let paused = r.budgeted(r.session_cfg(OPEN_STDOUT, RESUME_ECHO, MARKER, 60), "s", "90", 0);
         let v = foreign_resume(&paused, "prompt", "answer.md");
         assert_eq!(v.code, 2, "{}", v.line);
+        assert!(opened.ends_with("-> OK — resumable: --foreign-resume prompt <prompt-file>\n") && r.read("verdict.txt") == opened, "a paused turn keeps the open's verdict");
         assert!(v.line.starts_with("foreign-resume: contract=1.0.0 adapter=s mode=audit class=- sandbox=- key=prompt turn=1 budget=PAUSE exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none patch=none -> FAILED (budget: used=90% "), "{}", v.line);
         assert!(r.read("session.txt").contains(" turn=1 "), "{}", r.read("session.txt"));
         assert!(r.run_dir().join("report.txt").is_file() && !r.run_dir().join("report.1.txt").exists(), "nothing is rotated");
@@ -2942,6 +2960,39 @@ mod tests {
         let reopened = foreign_run(&cfg, &r.args("s", false));
         assert_eq!(reopened.code, 0, "{}", reopened.line);
         assert!(!r.run_dir().join("report.1.txt").exists(), "a new open starts from no rotated report");
+    }
+
+    // spec: delegation-kit/SPEC.md §Testing — `verdict.txt` is the printed line: a one-shot `OK` and
+    // `FAILED` leave the same files and differ in its word, an occupied key keeps the earlier file, a
+    // resume rotates it, `--close` leaves it, and a new open clears the rotated one
+    #[test]
+    fn the_verdict_file_holds_the_printed_line() {
+        let r = Repo::new("verdict");
+        let held = |v: &Verdict| r.read("verdict.txt") == format!("{}\n", v.line);
+        let listing = || {
+            let mut names: Vec<String> = walk::list_dir(&r.run_dir()).unwrap_or_default().into_iter().map(|(n, _)| n).collect();
+            names.sort();
+            names
+        };
+        let ok = foreign_run(&r.cfg(&["s=bash", "s=-c", "s=echo done"], 60), &r.args("s", false));
+        assert!(ok.line.ends_with("-> OK") && held(&ok), "{}", ok.line);
+        let after_ok = listing();
+        let failed = foreign_run(&r.cfg(&["s=bash", "s=-c", "s=echo done; exit 3"], 60), &r.args("s", false));
+        assert!(failed.line.ends_with("-> FAILED (the adapter exited 3)") && held(&failed), "{}", failed.line);
+        assert_eq!(listing(), after_ok, "a one-shot OK and FAILED leave the same files");
+        assert_eq!(after_ok, strings(&["report.txt", "stderr.txt", "verdict.txt"]));
+        let cfg = r.session_cfg(OPEN_STDOUT, RESUME_ECHO, MARKER, 60);
+        let open = foreign_run(&cfg, &r.args("s", false));
+        assert!(held(&open), "{}", open.line);
+        let occupied = foreign_run(&cfg, &r.args("s", false));
+        assert!(occupied.code == 2 && held(&open), "an occupied key keeps the open's verdict: {}", occupied.line);
+        let turn = foreign_resume(&cfg, "prompt", "answer.md");
+        assert!(turn.code == 0 && held(&turn), "{}", turn.line);
+        assert_eq!(r.read("verdict.1.txt"), format!("{}\n", open.line), "the open's verdict is rotated");
+        assert_eq!(foreign_close(&cfg, "prompt").code, 0);
+        assert!(held(&turn), "close writes nothing to the verdict");
+        let reopened = foreign_run(&cfg, &r.args("s", false));
+        assert!(held(&reopened) && !r.run_dir().join("verdict.1.txt").exists(), "a new open clears the rotated verdict");
     }
 
     // spec: lifecycle-kit/SPEC.md §templates/consult.md — the shipped critique frame rides an
@@ -3330,6 +3381,7 @@ mod tests {
             report: (exit != "-").then(|| PathBuf::from(format!("/work/.tmp/foreign/{}/report.txt", args.key))),
             patch: None,
             sent: None,
+            verdict: None,
         }
     }
 
