@@ -14,16 +14,6 @@
 
 ## New Features
 
-### leftover-file-gate
-
-[spec: SPEC-leftover-files.md]
-
-No gate refuses patch, merge or editor leftovers in a tree: `*.orig`, `*.rej` and `*.porig`, a merge tool's `*.BACKUP.*`, `*.BASE.*`, `*.LOCAL.*` and `*.REMOTE.*` copies, and editor swap and backup files. So the tracked tree, or a stage an install builds, can ship them. Data-free repro: a stage holding `README.md.orig` is clean today and should be refused.
-
-**Deliverable:** feature, design-pending: a born-native gate over a consumer-configured path set, default the tracked tree, its pattern set a consumer knob under Policy-as-choice, with a `good/`+`bad/` fixture pair. Spec settles its name, its knobs and whether a configured root's untracked files are read.
-
-**Cost while deferred:** an adopter keeps a local check it asks to retire. About half a build session with a spec stage, inferred. Filed 2026-12-07 by the lead after leftover-sweep-pass' close, from an adopter ask, as a gap bullet; promoted at the next scope. Owner lookup: `leftover`, `.orig`, `.rej` in this file and the disposed-findings record, none; no shipped gate reads those patterns. Owner gate-sdk/SPEC.md.
-
 ### tree-terms-verb-flag-form
 
 [spec: SPEC-lexicon-split-names.md]
@@ -1178,4 +1168,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - release-decl-gate-corpus
 - sealed-setup-skip
 - task-economics-minutes
+- leftover-file-gate
 

@@ -92,6 +92,7 @@ check-smoke-entry-guard
 check-core-files
 check-identity
 check-exec-bit
+check-leftover-files
 check-root-tiering
 check-workflow-tiering
 check-action-pinning

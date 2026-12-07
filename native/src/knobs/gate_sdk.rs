@@ -227,6 +227,12 @@ fn validate(v: &Values) -> Vec<String> {
     if let Some(s) = scalar(v, "GATE_SDK_PIPEFAIL_ALL").filter(|s| !matches!(*s, "0" | "1")) {
         errs.push(format!("GATE_SDK_PIPEFAIL_ALL must be 0|1 (got '{}')", s));
     }
+    // spec: gate-sdk/SPEC.md §check-leftover-files — a class word outside the three refuses, so a
+    // misspelt one never reads as a narrower selection
+    if let Some(s) = scalar(v, "GATE_SDK_LEFTOVER_CLASSES") {
+        let words: Vec<String> = s.split_whitespace().map(String::from).collect();
+        errs.extend(crate::gates::leftover_files::class_refusal(&words));
+    }
     errs.extend(floor_refusals(v));
     errs.extend(refs_refusals(v));
     errs.extend(unrelated_refs_refusal(v));
@@ -310,6 +316,10 @@ pub const KIT: Kit = Kit {
         Row::scalar("GATE_SDK_COMMIT_MSG_RETIRED", "off").empty_takes_default(),
         Row::derived("GATE_SDK_EXEC_GLOBS", Shape::Scalar, exec_globs, GATES).empty_takes_default().words(),
         Row::scalar("GATE_SDK_EXEC_PRUNE", "gate-tests fixtures templates smoke").empty_takes_default().words(),
+        Row::scalar("GATE_SDK_LEFTOVER_ROOTS", "").empty_takes_default().words(),
+        Row::scalar("GATE_SDK_LEFTOVER_CLASSES", "patch merge editor").words(),
+        Row::scalar("GATE_SDK_LEFTOVER_GLOBS", "").empty_takes_default().words(),
+        Row::scalar("GATE_SDK_LEFTOVER_ALLOW", "").empty_takes_default().words(),
         Row::scalar("GATE_SDK_LINT_EXTRA_DIRS", "").empty_takes_default().words(),
         Row::scalar("GATE_SDK_POWERSHELL", ""),
         Row::scalar("GATE_SDK_HOOKS_FOREIGN_PATH", "chain").empty_takes_default(),

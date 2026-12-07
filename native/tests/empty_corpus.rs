@@ -10,6 +10,10 @@ const BIN: &str = env!("CARGO_BIN_EXE_checkwright-gates");
 
 const NOT_APPLICABLE: &str = "not applicable: ";
 
+// spec: gate-sdk/SPEC.md §Output contract — a real pass is admitted by name with the opening it
+// prints: a gate whose corpus is every tracked path reads the scratch repository's one file
+const REAL_PASSES: &[(&str, &str)] = &[("check-leftover-files", "1 file(s) judged in the tracked tree;")];
+
 struct Scratch(PathBuf);
 
 impl Drop for Scratch {
@@ -72,7 +76,8 @@ fn a_gate_passing_an_empty_corpus_says_not_applicable() {
         };
         passed += 1;
         let rest = clean.split_once(": clean (").map_or("", |(_, r)| r);
-        if !rest.starts_with(NOT_APPLICABLE) {
+        let admitted = REAL_PASSES.iter().any(|(g, opening)| g == gate && rest.starts_with(opening));
+        if !rest.starts_with(NOT_APPLICABLE) && !admitted {
             unsignalled.push(format!("{}: {}", gate, clean));
         }
     }

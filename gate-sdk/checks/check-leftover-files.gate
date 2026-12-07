@@ -1,0 +1,4 @@
+# graph: couples=* dir=one valve=none tier=precommit trigger=*
+# install: on-surface
+# armed-by: GATE_SDK_LEFTOVER_CLASSES
+# spec: gate-sdk/SPEC.md §check-leftover-files — no file in the corpus is a patch, merge or editor leftover, a file a tool wrote beside the one it worked on and nobody meant to ship

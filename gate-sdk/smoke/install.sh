@@ -41,6 +41,7 @@ check-assertion-strength
 check-commit-subject
 check-core-files
 check-exec-bit
+check-leftover-files
 check-identity
 check-kit-enum
 check-path-dialect

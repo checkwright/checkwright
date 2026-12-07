@@ -100,6 +100,7 @@ pub mod kit_registration;
 pub mod kit_roots_dialect;
 pub mod knob_citation;
 pub mod knob_default_coupling;
+pub mod leftover_files;
 pub mod lesson_disposition;
 pub mod lifecycle_registration;
 pub mod llms_fresh;
@@ -2822,6 +2823,23 @@ pub const REGISTRY: &[GateEntry] = &[
         exec_bit::run,
         &[],
         &["GATE_SDK_EXEC_GLOBS", "GATE_SDK_EXEC_PRUNE"],
+        "gate-sdk",
+        &[("git", "")],
+    ),
+    // spec: gate-sdk/SPEC.md §check-reads-couples — `?` because the walked set is the member's own
+    // operands, else a knob's list of directories; the tracked mode is `git ls-files`, no walk
+    (
+        "check-leftover-files",
+        leftover_files::run,
+        &[("?", "", "", "dynamic@src/gates/leftover_files.rs:92")],
+        &[
+            "GATE_SDK_LEFTOVER_ROOTS",
+            "GATE_SDK_LEFTOVER_CLASSES",
+            "GATE_SDK_LEFTOVER_GLOBS",
+            "GATE_SDK_LEFTOVER_ALLOW",
+            "GATE_SDK_PRUNE_DIRS",
+            "GATE_SDK_PRUNE_EXTRA_DIRS",
+        ],
         "gate-sdk",
         &[("git", "")],
     ),

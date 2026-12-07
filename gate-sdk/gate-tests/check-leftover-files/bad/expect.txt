@@ -1,0 +1,4 @@
+stage/README.md.orig: [PATCH] leftover file matching '*.orig'
+stage/lib/app_BASE_4242.c: [MERGE] leftover file matching '*_BASE_[0-9]*'
+stage/.notes.md.swp: [EDITOR] leftover file matching '.*.sw[a-p]'
+help: delete each file
