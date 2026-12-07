@@ -106,14 +106,6 @@ A consumer rule (guard-kit/SPEC.md §Consumer rules) receives the harness's raw 
 
 ## Technical Debt
 
-### supersession-absolute-record
-
-`check-supersession` keeps its own record in the spelling corpus when `CANON_KIT_SUPERSESSION_FILE` is an absolute path. `native/src/gates/supersession.rs` strips only a leading `./` from the record path before the held-path compare against `git ls-files`' toplevel-relative names (`spelling_corpus` in `native/src/spec.rs`), so every armed spelling subject matches its own `spelling:` line. canon-kit/SPEC.md §check-supersession reads the corpus as the tracked tree less the record itself.
-
-**Deliverable:** the record path normalized to the toplevel-relative form before it is excluded, with a case holding an absolute knob value.
-
-**Cost while deferred:** a consumer naming its record by absolute path reds on every armed spelling subject, the hit its own record line. About a tenth of a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close from its second-vendor review, as a gap bullet; promoted at the next scope, re-verified there by reading the strip before the held-path push. Owner lookup: `absolute path`, `SUPERSESSION_FILE`, `strip_dot_slash` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-supersession.
-
 ### footprint-surface-refusal
 
 `--emit footprint` skips a configured `CONTEXT_KIT_SURFACES` entry with no regular file (`kit_always` in `native/src/emit/footprint.rs`), so every kit's always-loaded tier reads zero over a misconfigured surface. The always-loaded meter refuses the same entry at exit 2 (context-kit/SPEC.md §The always-loaded meter, *Each surface is a configured file*).
@@ -1217,4 +1209,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 ## Done
 
 - crate-duplicate-helpers
+- supersession-absolute-record
 

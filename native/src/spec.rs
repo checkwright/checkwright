@@ -650,6 +650,22 @@ pub fn strip_dot_slash(s: &str) -> String {
     s.strip_prefix("./").unwrap_or(s).to_string()
 }
 
+// spec: canon-kit/SPEC.md §check-supersession — a record path in the form `git ls-files` names it: an
+// absolute path under the toplevel (as spelled, else resolved through its links) reduced to its tail
+pub fn toplevel_relative(path: &str) -> String {
+    let plain = strip_dot_slash(path);
+    if !walk::host_absolute(&plain) {
+        return plain;
+    }
+    let Ok(Some(top)) = walk::toplevel_opt() else { return plain };
+    let resolved = walk::canonicalize(&plain);
+    let tail = [Some(plain.as_str()), resolved.as_deref().map(walk::strip_extended_prefix)]
+        .into_iter()
+        .flatten()
+        .find_map(|p| walk::rel_under(&top, p).map(str::to_string));
+    tail.unwrap_or(plain)
+}
+
 // spec: canon-kit/SPEC.md §check-md-refs — the heading-to-anchor slug rule, held here rather than
 // in either reader: `check-md-refs` resolves an `#anchor` against it and the runner's invariant
 // line builds a published fragment with it, and two copies is how the two would come to disagree

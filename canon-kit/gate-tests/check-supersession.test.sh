@@ -130,9 +130,19 @@ printf '%s\n' 'task: done-unit' 'path: kept.txt' '' 'task: other-unit' 'path: ke
     | record 'CANON_KIT_TASK_LOOKUP_CMD[] = bash' 'CANON_KIT_TASK_LOOKUP_CMD[] = lookup.sh'
 check_case "lookup-closed-once" 1 "path kept.txt is still present — done-unit closed (once)"
 
+# A record named by an absolute path is held out of the spelling corpus as a relative one is: its own
+# spelling line is no hit.
+printf '%s\n' 'task: done-unit' 'spelling: zzz-retired-word' | record
+echo "CANON_KIT_SUPERSESSION_FILE = $(cd "$REPO" && pwd)/supersessions.txt" >"$SANDBOX/cfg.knobs"
+git -C "$REPO" add supersessions.txt
+check_case "absolute-record-held-out-of-corpus" 0 "1 subject(s) armed and gone"
+printf '%s\n' 'task: done-unit' 'spelling: zzz-retired-word' | record
+git -C "$REPO" add supersessions.txt
+check_case "relative-record-held-out-of-corpus" 0 "1 subject(s) armed and gone"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-supersession.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-supersession.test.sh: clean (disarmed + record/grammar/unprobed/timeout/no-source refusals + unknown arms + live pending + branch and worktree kinds + probe answers, failures and bound + lookup closed-once)"
+echo "check-supersession.test.sh: clean (disarmed + record/grammar/unprobed/timeout/no-source refusals + unknown arms + live pending + branch and worktree kinds + a record named absolute + probe answers, failures and bound + lookup closed-once)"
 exit 0

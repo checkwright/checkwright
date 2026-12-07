@@ -880,7 +880,7 @@ task: <slug>
 **An armed subject still present is a finding.** The built-in kinds, each probed from the scan root, the toplevel in a battery run:
 
 - `path` — a tracked path, a file or a directory: present while `git ls-files` lists anything at or under it, matched literally.
-- `spelling` — a literal: present while a tracked file carries it, byte for byte. The corpus is the tracked tree less the record itself, the amendment set (`CANON_KIT_AMENDMENT_GLOB`), and `CANON_KIT_RETIRED_SPELLING_EXCLUDE`, the history-bearing surfaces.
+- `spelling` — a literal: present while a tracked file carries it, byte for byte. The corpus is the tracked tree less the record itself (named by absolute path or relative, it is held out alike), the amendment set (`CANON_KIT_AMENDMENT_GLOB`), and `CANON_KIT_RETIRED_SPELLING_EXCLUDE`, the history-bearing surfaces.
 - `branch` — a branch name: present while `refs/heads/<name>` or any `refs/remotes/<remote>/<name>` exists.
 - `worktree` — a path, absolute or relative to the scan root: present while `git worktree list` names a worktree there.
 

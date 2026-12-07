@@ -212,7 +212,7 @@ impl Probes<'_> {
                         .into_iter()
                         .map(|p| spec::strip_dot_slash(&p.display().to_string()))
                         .collect();
-                    held.push(spec::strip_dot_slash(&self.record));
+                    held.push(spec::toplevel_relative(&self.record));
                     let mut files = Vec::new();
                     for p in listing::on_disk(None, spec::spelling_corpus(self.root, &held, "spelling corpus")?) {
                         if !Path::new(&p).is_file() {
