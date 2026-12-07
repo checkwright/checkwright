@@ -2,7 +2,7 @@
 // tool or a kit arm does better, and the waits and process queries that cannot end.
 use super::{
     command_read, command_word, git_read, git_walk_of, has_expansion, has_substitution, is_banner, loop_span, passed_read, past_wrappers, pipe_members, segment_depths,
-    moves_repository, names_command, names_stdin, on_ro_roster, passed_words, ro_invocation_clear, unheredoc, unopened, GitWalk,
+    moves_repository, names_command, names_stdin, on_ro_roster, passed_words, plain_word, ro_invocation_clear, unheredoc, unopened, GitWalk,
 };
 use crate::ere::Ere;
 use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Verdict};
@@ -21,6 +21,7 @@ struct Program {
     inline: bool,
     operands: Vec<String>,
     scripts: Vec<String>,
+    code: Vec<String>,
     from_file: bool,
     unmodelled: bool,
 }
@@ -49,7 +50,7 @@ fn sed_plain_option(t: &str) -> bool {
 
 // spec: guard-kit/SPEC.md §The generic ruleset — rule `sed_file`'s one program-then-operands walk,
 // per tool: the program word, its file operands and every program text on the command line; `None`
-// on an awk, perl or python option the table does not carry.
+// on an awk, perl, python, node or ruby option the table does not carry.
 fn program_operands(tool: &str, seg: &str) -> Option<Program> {
     program_walk(tool, words(seg).into_iter().skip(1).map(text::unsentinel).collect())
 }
@@ -70,7 +71,12 @@ fn program_walk(tool: &str, toks: Vec<String>) -> Option<Program> {
                 p.scripts.push(tok.clone());
                 have_prog = true;
             }
+            if skip == "code" {
+                p.code.push(tok.clone());
+                have_prog = true;
+            }
             if skip == "text" {
+                p.code.push(tok.clone());
                 p.prog = tok.clone();
                 p.inline = true;
                 have_prog = true;
@@ -143,8 +149,9 @@ fn program_walk(tool: &str, toks: Vec<String>) -> Option<Program> {
                                 '0' | 'l' => bundle = bundle.trim_start_matches(|c: char| c.is_ascii_digit()),
                                 'e' | 'E' => {
                                     if bundle.is_empty() {
-                                        skip = "prog";
+                                        skip = "code";
                                     } else {
+                                        p.code.push(bundle.to_string());
                                         have_prog = true;
                                     }
                                     bundle = "";
@@ -188,6 +195,80 @@ fn program_walk(tool: &str, toks: Vec<String>) -> Option<Program> {
                     _ if t.starts_with('-') => return None,
                     _ => false,
                 },
+                "node" => match t {
+                    "--" => {
+                        ends = true;
+                        true
+                    }
+                    "-" => {
+                        have_prog = true;
+                        ends = true;
+                        true
+                    }
+                    "-e" | "--eval" | "-p" | "--print" | "-pe" => {
+                        skip = "code";
+                        true
+                    }
+                    _ if t.starts_with("--eval=") || t.starts_with("--print=") => {
+                        p.code.push(t.split_once('=').map_or("", |(_, v)| v).to_string());
+                        have_prog = true;
+                        true
+                    }
+                    _ if NODE_VALUED.contains(&t) => {
+                        skip = "arg";
+                        true
+                    }
+                    _ if t.starts_with("--") && NODE_VALUED.contains(&t.split_once('=').map_or("", |(o, _)| o)) => true,
+                    _ if NODE_SWITCHES.contains(&t) => true,
+                    _ if t.starts_with('-') => return None,
+                    _ => false,
+                },
+                "ruby" => match t {
+                    "--" => {
+                        ends = true;
+                        true
+                    }
+                    "-" => {
+                        have_prog = true;
+                        ends = true;
+                        true
+                    }
+                    _ if t.starts_with("--") => {
+                        if !RUBY_LONG.iter().any(|o| t == *o || (o.ends_with('=') && t.starts_with(o))) {
+                            return None;
+                        }
+                        true
+                    }
+                    _ if t.starts_with('-') => {
+                        let mut bundle = &t[1..];
+                        while let Some(letter) = bundle.chars().next() {
+                            bundle = &bundle[letter.len_utf8()..];
+                            match letter {
+                                'a' | 'c' | 'd' | 'l' | 'n' | 'p' | 's' | 'v' | 'w' | 'y' | 'S' | 'U' => {}
+                                '0' | 'T' | 'W' => bundle = bundle.trim_start_matches(|c: char| c.is_ascii_digit()),
+                                'F' | 'K' | 'x' => bundle = "",
+                                'r' | 'I' | 'C' | 'E' => {
+                                    if bundle.is_empty() {
+                                        skip = "arg";
+                                    }
+                                    bundle = "";
+                                }
+                                'e' => {
+                                    if bundle.is_empty() {
+                                        skip = "code";
+                                    } else {
+                                        p.code.push(bundle.to_string());
+                                        have_prog = true;
+                                    }
+                                    bundle = "";
+                                }
+                                _ => return None,
+                            }
+                        }
+                        true
+                    }
+                    _ => false,
+                },
                 _ => false,
             };
             if handled {
@@ -198,11 +279,192 @@ fn program_walk(tool: &str, toks: Vec<String>) -> Option<Program> {
             p.scripts.push(tok.clone());
             p.prog = tok;
             have_prog = true;
+            ends |= matches!(tool, "node" | "ruby");
         } else {
             p.operands.push(tok);
         }
     }
     Some(p)
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — rule `inline_eval`'s node walk: the options taking a value,
+// separate or after `=`, and the switches taking none.
+const NODE_VALUED: &[&str] =
+    &["-r", "--require", "--import", "--input-type", "-C", "--conditions", "--loader", "--experimental-loader", "--env-file", "--title"];
+const NODE_SWITCHES: &[&str] = &[
+    "--no-warnings",
+    "--no-deprecation",
+    "--trace-warnings",
+    "--trace-deprecation",
+    "--trace-uncaught",
+    "--enable-source-maps",
+    "--preserve-symlinks",
+    "--experimental-vm-modules",
+    "--abort-on-uncaught-exception",
+];
+
+// spec: guard-kit/SPEC.md §The rule roster — rule `inline_eval`'s ruby walk: the long options, a
+// trailing `=` taking its value glued.
+const RUBY_LONG: &[&str] = &[
+    "--disable-gems",
+    "--disable-did_you_mean",
+    "--jit",
+    "--yjit",
+    "--verbose",
+    "--disable=",
+    "--enable=",
+    "--encoding=",
+    "--external-encoding=",
+    "--internal-encoding=",
+];
+
+enum Spelling {
+    Call(&'static str),
+    Readline,
+    DoPath,
+}
+use Spelling::{Call, DoPath, Readline};
+
+struct Language {
+    names: &'static [&'static str],
+    versioned: Option<&'static str>,
+    walk: &'static str,
+    evaluations: &'static [Spelling],
+    reads: &'static [Spelling],
+    loaders: &'static [Spelling],
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — rule `inline_eval`'s language table, the roster item's
+// spellings; a spelling change edits both in one commit.
+const LANGUAGES: &[Language] = &[
+    Language {
+        names: &["python", "python3"],
+        versioned: Some("python3."),
+        walk: "python",
+        evaluations: &[Call("exec("), Call("eval("), Call("compile(")],
+        reads: &[Call("open("), Call(".read_text("), Call(".read_bytes("), Call("sys.stdin"), Call("urlopen(")],
+        loaders: &[Call("runpy.run_path(")],
+    },
+    Language {
+        names: &["node", "nodejs"],
+        versioned: None,
+        walk: "node",
+        evaluations: &[
+            Call("eval("),
+            Call("Function("),
+            Call("vm.runInContext("),
+            Call("vm.runInNewContext("),
+            Call("vm.runInThisContext("),
+            Call("vm.Script("),
+        ],
+        reads: &[
+            Call("readFileSync("),
+            Call(".readFileSync("),
+            Call("readFile("),
+            Call(".readFile("),
+            Call("process.stdin"),
+            Call("fetch("),
+        ],
+        loaders: &[],
+    },
+    Language {
+        names: &["perl"],
+        versioned: None,
+        walk: "perl",
+        evaluations: &[Call("eval")],
+        reads: &[Call("open"), Readline, Call("STDIN")],
+        loaders: &[DoPath],
+    },
+    Language {
+        names: &["ruby"],
+        versioned: None,
+        walk: "ruby",
+        evaluations: &[Call("eval"), Call("instance_eval"), Call("class_eval"), Call("binding.eval")],
+        reads: &[
+            Call("File.read"),
+            Call("IO.read"),
+            Call("File.open"),
+            Call("STDIN"),
+            Call("$stdin"),
+            Call("gets"),
+            Call("ARGF"),
+        ],
+        loaders: &[Call("load")],
+    },
+];
+
+impl Language {
+    fn named(&self, program: &str) -> bool {
+        self.names.contains(&program)
+            || self.versioned.is_some_and(|v| program.strip_prefix(v).is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())))
+    }
+
+    fn fires(&self, code: &str) -> bool {
+        let any = |set: &[Spelling]| set.iter().any(|s| spelled(code, s));
+        any(self.loaders) || (any(self.evaluations) && any(self.reads))
+    }
+}
+
+fn word_byte(b: u8) -> bool {
+    b.is_ascii_alphanumeric() || b == b'_'
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — rule `inline_eval`'s call form at a word start: no word
+// byte or `.` before it unless it opens with `.`, and no word byte after one ending in a word byte.
+fn call_at(code: &str, sp: &str) -> Vec<usize> {
+    let b = code.as_bytes();
+    code.match_indices(sp)
+        .filter(|&(i, _)| sp.starts_with('.') || i == 0 || !(word_byte(b[i - 1]) || b[i - 1] == b'.'))
+        .map(|(i, _)| i + sp.len())
+        .filter(|&end| !sp.bytes().last().is_some_and(word_byte) || !b.get(end).is_some_and(|&c| word_byte(c)))
+        .collect()
+}
+
+fn spelled(code: &str, sp: &Spelling) -> bool {
+    match sp {
+        Call(s) => !call_at(code, s).is_empty(),
+        DoPath => call_at(code, "do").into_iter().any(|end| matches!(code[end..].trim_start().bytes().next(), Some(b'"' | b'\'' | b'$'))),
+        Readline => code.match_indices('<').any(|(i, _)| {
+            let rest = code[i + 1..].strip_prefix('$').unwrap_or(&code[i + 1..]);
+            rest.trim_start_matches(|c: char| c.is_ascii_alphanumeric() || c == '_').starts_with('>')
+        }),
+    }
+}
+
+// spec: guard-kit/SPEC.md §The rule roster — rule `inline_eval`: each segment's program by value past a
+// wrapper, off the command read or the dequoted view's words where the word read answers nothing, and
+// its code arguments judged against its language's spellings.
+pub fn inline_eval(ctx: &Ctx) -> Decided {
+    let mode = ctx.host().inline_eval.as_str();
+    if mode == "off" {
+        return Ok(None);
+    }
+    let c = ctx.cmd();
+    let segments: Vec<Vec<Word>> = if ctx.word_read(c)?.is_some() {
+        command_read(ctx, c)?
+    } else if let Some(v) = ctx.dequoted(c)? {
+        ctx.segments(&v)
+            .iter()
+            .map(|seg| past_wrappers(ctx, words(trim_start(seg)).into_iter().map(|w| plain_word(&text::unsentinel(w))).collect()))
+            .collect()
+    } else {
+        return Ok(None);
+    };
+    for ws in segments {
+        let Some((head, args)) = ws.split_first() else { continue };
+        let program = head.value.rsplit('/').next().unwrap_or("");
+        let Some(lang) = LANGUAGES.iter().find(|l| l.named(program)) else { continue };
+        let Some(p) = program_walk(lang.walk, args.iter().map(|w| text::unsentinel(&w.value)).collect()) else { continue };
+        if !p.code.iter().any(|code| lang.fires(code)) {
+            continue;
+        }
+        return Ok(Some(if mode == "advise" {
+            Verdict::Advise(format!("this inline '{p}' code argument evaluates code it reads at run time, so the approver saw a loader and not the code that runs. Run the file as a named script instead: '{p} <file>'.", p = program))
+        } else {
+            Verdict::Block(format!("don't let an inline '{p}' code argument evaluate code it reads at run time — the approver sees a loader, not the code that runs. Run the file as a named script: '{p} <file>' shows the file it runs. If you genuinely need the inline loader, run it yourself with !<command>.", p = program))
+        }));
+    }
+    Ok(None)
 }
 
 pub fn sed_file(ctx: &Ctx) -> Decided {
@@ -1103,5 +1365,51 @@ mod tests {
         ] {
             assert!(!awk_program_clear(no), "{} should withhold", no);
         }
+    }
+
+    fn code_of(tool: &str, args: &str) -> Option<Vec<String>> {
+        program_walk(tool, args.split(' ').map(String::from).collect()).map(|p| p.code)
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — rule `inline_eval` reads every code argument its walk sizes
+    #[test]
+    fn the_code_walks_record_each_inline_argument() {
+        assert_eq!(code_of("perl", "-e X -E Y"), Some(vec!["X".into(), "Y".into()]));
+        assert_eq!(code_of("perl", "-neX"), Some(vec!["X".into()]));
+        assert_eq!(code_of("perl", "-pi.bak -e X f"), Some(vec!["X".into()]));
+        assert_eq!(code_of("node", "--no-warnings -r ts-node -e X"), Some(vec!["X".into()]));
+        assert_eq!(code_of("node", "--eval=X"), Some(vec!["X".into()]));
+        assert_eq!(code_of("node", "x.js -e X"), Some(vec![]));
+        assert_eq!(code_of("node", "--inspect -e X"), None);
+        assert_eq!(code_of("ruby", "-rjson -ne X"), Some(vec!["X".into()]));
+        assert_eq!(code_of("ruby", "-I lib -W0 -eX"), Some(vec!["X".into()]));
+        assert_eq!(code_of("ruby", "--disable-gems -e X"), Some(vec!["X".into()]));
+        assert_eq!(code_of("ruby", "-h"), None);
+        assert_eq!(code_of("python", "-I -c X"), Some(vec!["X".into()]));
+    }
+
+    // spec: guard-kit/SPEC.md §The rule roster — a spelling is a call form at a word start, never a substring
+    #[test]
+    fn a_spelling_matches_only_as_a_call_form_at_a_word_start() {
+        let lang = |name: &str| LANGUAGES.iter().find(|l| l.named(name)).expect("a table language");
+        assert!(lang("python3.12").fires("exec(open(f).read())"));
+        assert!(lang("python").fires("import runpy; runpy.run_path(f)"));
+        assert!(lang("python3").fires("eval(sys.stdin.read())"));
+        assert!(!lang("python3").fires("ast.literal_eval(open(f).read())"));
+        assert!(!lang("python3").fires("re.compile(p); open(f)"));
+        assert!(!lang("python3").fires("eval(\"1+1\")"));
+        assert!(!lang("python3").fires("print(open(f).read())"));
+        assert!(LANGUAGES.iter().all(|l| !l.named("python3.") && !l.named("python3.x") && !l.named("deno")));
+        assert!(lang("node").fires("eval(require(\"fs\").readFileSync(\"x.js\"))"));
+        assert!(lang("nodejs").fires("vm.runInNewContext(readFileSync(f))"));
+        assert!(!lang("node").fires("JSON.parse(require(\"fs\").readFileSync(f))"));
+        assert!(lang("perl").fires("eval do { local $/; open my $f, \"<\", \"x.pl\"; <$f> }"));
+        assert!(lang("perl").fires("do \"x.pl\""));
+        assert!(lang("perl").fires("eval <STDIN>"));
+        assert!(!lang("perl").fires("do { 1 }; open my $f, \"<\", \"x\""));
+        assert!(lang("ruby").fires("eval(File.read(\"x.rb\"))"));
+        assert!(lang("ruby").fires("load \"x.rb\""));
+        assert!(!lang("ruby").fires("evaluate(gets)"));
+        assert!(!lang("ruby").fires("loaded = File.read(f)"));
     }
 }

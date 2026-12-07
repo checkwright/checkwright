@@ -33,6 +33,7 @@ pub static TABLE: &[Rule] = &[
     Rule { name: "expansion", shells: BASH, views: &[SqHdq, SqDqHdq], test: spelling::expansion },
     Rule { name: "brace_glyph", shells: BASH, views: &[Raw, SqDqHd, Dequoted], test: spelling::brace_glyph },
     Rule { name: "sed_file", shells: BASH, views: &[Raw, SqDqHd, Dequoted, View::Body], test: tools::sed_file },
+    Rule { name: "inline_eval", shells: BASH, views: &[Raw, SqDqHd, Dequoted], test: tools::inline_eval },
     Rule { name: "find_glob", shells: BASH, views: &[Raw, SqDqHd, Dequoted], test: tools::find_glob },
     Rule { name: "find_exec", shells: BASH, views: &[Raw, SqDqHd, Dequoted], test: tools::find_exec },
     Rule { name: "cat_file", shells: BASH, views: &[Raw, SqDqHd, Dequoted], test: tools::cat_file },
@@ -991,10 +992,10 @@ mod tests {
     #[test]
     fn the_table_rows_are_distinct_and_their_views_spell() {
         let mut names: Vec<&str> = TABLE.iter().map(|r| r.name).collect();
-        assert_eq!(names.len(), 34);
+        assert_eq!(names.len(), 35);
         names.sort();
         names.dedup();
-        assert_eq!(names.len(), 34);
+        assert_eq!(names.len(), 35);
         for r in TABLE {
             let mut spelt: Vec<&str> = r.views.iter().map(|v| v.spelling()).collect();
             let n = spelt.len();

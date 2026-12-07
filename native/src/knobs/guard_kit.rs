@@ -51,6 +51,7 @@ pub const KIT: Kit = Kit {
         Row::scalar("GUARD_KIT_WORKTREE_READS", "read-only"),
         Row::scalar("GUARD_KIT_SCRATCH_POWERSHELL", ""),
         Row::scalar("GUARD_KIT_EXEC_OVERWRITE", "block").empty_takes_default(),
+        Row::scalar("GUARD_KIT_INLINE_EVAL", "block").empty_takes_default(),
         Row::indexed("GUARD_KIT_UNTRUSTED_ROOTS", &["~/Downloads"]),
         Row::scalar("GUARD_KIT_UNTRUSTED_PREFIXES", "").words(),
         Row::scalar(
@@ -81,6 +82,9 @@ fn validate(v: &Values) -> Vec<String> {
     }
     if let Some(s) = scalar(v, "GUARD_KIT_EXEC_OVERWRITE").filter(|s| !matches!(*s, "block" | "advise" | "off" | "")) {
         errs.push(format!("GUARD_KIT_EXEC_OVERWRITE must be block|advise|off (got '{}')", s));
+    }
+    if let Some(s) = scalar(v, "GUARD_KIT_INLINE_EVAL").filter(|s| !matches!(*s, "block" | "advise" | "off" | "")) {
+        errs.push(format!("GUARD_KIT_INLINE_EVAL must be block|advise|off (got '{}')", s));
     }
     if let Some(s) = scalar(v, "GUARD_KIT_GREP_BINARY_NOTE").filter(|s| !matches!(*s, "on" | "off" | "")) {
         errs.push(format!("GUARD_KIT_GREP_BINARY_NOTE must be on|off (got '{}')", s));

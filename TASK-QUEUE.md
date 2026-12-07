@@ -34,16 +34,6 @@
 
 **Cost while deferred:** a caller restarted mid-turn re-runs a turn whose verdict it lost. About a fifth of a build session with a spec stage, inferred. Filed 2026-12-06 by the lead after verdict-fidelity-pass' close, from an adopter ask marked not blocking. Owner lookup: `verdict line`, `result.line` in this file and the disposed-findings record, one 2026-10-04 record on a FAILED open's patch, distinct; owner delegation-kit/SPEC.md §The foreign-vendor run.
 
-### guard-inline-eval-exec
-
-[spec: SPEC-inline-eval.md]
-
-guard-kit judges interpreter heredoc bodies and scratch-script bodies (rule `script_interpreter`) but not inline interpreter code. So `python3 -c 'exec(open(f).read())'`, or `node -e`, `perl -e` or `ruby -e` doing eval or exec over data read at run time, passes, running a file's content as code without the file ever being named as a script.
-
-**Deliverable:** amendment, design-pending: a rule over the `-c`/`-e` code argument denying eval or exec, and each language's equivalents, applied to data read at run time, steering to running the file as a named script. Consumer-selectable, off among the set; a per-language spelling roster with a fixture pair per interpreter.
-
-**Cost while deferred:** a file's content runs as code past the guard whenever a session spells it inline. About half a spec-and-build pass, inferred. Filed 2026-12-06 by the lead after problem-probe-pass' close, from an adopter ask. Owner lookup: `inline`, `-c` with `exec` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
-
 ### watch-interval-guard-rule
 
 [spec: SPEC-watch-interval.md]
@@ -1160,4 +1150,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - task-economics-minutes
 - leftover-file-gate
 - shell-views-emit
+- guard-inline-eval-exec
 

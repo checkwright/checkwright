@@ -284,6 +284,37 @@ block	python3 - <<'PY'@NL@p = 'notes.md'@NL@s = open(p).read()@NL@open(p, 'w').w
 block	python3 -c "p='notes.md'; s=open(p).read(); open(p,'w').write(s.replace('a', 'b'))" && make build
 fallthrough	python3 - <<'PY'@NL@import re@NL@for p in ['a.md', 'b.md']:@NL@    s = open(p).read()@NL@    open(p, 'w').write(re.sub('old', 'new', s).replace('c', 'd'))@NL@PY@NL@make build
 
+# rule `inline_eval` — an interpreter's inline code argument that evaluates code it reads at run
+#          time, or runs a loader, blocks, per interpreter; an evaluation of a literal, a read with
+#          no evaluation, a spelling inside a longer name, a library require, a heredoc loader and
+#          a bash -c body pass
+block	python3 -c 'exec(open("x.py").read())'
+block	python3 -c 'import runpy; runpy.run_path("x.py")'
+block	python3.12 -c 'exec(open("x.py").read())'
+block	python3 -I -c 'exec(open("x.py").read())'
+fallthrough	python3 -c 'print(eval("1+1"))'
+fallthrough	python3 -c 'print(open("x.py").read())'
+fallthrough	python3 -c 'import ast; print(ast.literal_eval(open("x.txt").read()))'
+fallthrough	python3 -c 'import re; print(re.compile("a").match(open("x.txt").read()))'
+block	node -e 'eval(require("fs").readFileSync("x.js", "utf8"))'
+block	node --eval 'eval(require("fs").readFileSync("x.js", "utf8"))'
+block	node -p 'eval(require("fs").readFileSync("x.js", "utf8"))'
+fallthrough	node -e 'console.log(eval("1+1"))'
+fallthrough	node -e 'console.log(require("fs").readFileSync("x.js", "utf8"))'
+fallthrough	node -e 'console.log(require("json"))'
+block	perl -e 'eval do { local $/; open my $f, "<", "x.pl"; <$f> }'
+block	perl -e 'do "x.pl"'
+fallthrough	perl -e 'print eval "1+1"'
+fallthrough	perl -e 'open my $f, "<", "x.txt"; print <$f>'
+block	ruby -e 'eval(File.read("x.rb"))'
+block	ruby -e 'load "x.rb"'
+fallthrough	ruby -e 'puts eval("1+1")'
+fallthrough	ruby -e 'puts File.read("x.rb")'
+fallthrough	ruby -e 'evaluate(gets)'
+fallthrough	python3 - <<'PY'@NL@exec(open("x.py").read())@NL@PY
+# a bash -c body is rule `shell_wrapper`'s block, never this rule's
+block	bash -c 'python3 -c "exec(open(1).read())"'
+
 # rule `find_glob` — listing-only find steered to Glob, alone or as a ';'-batch of listings
 #          (a literal banner between them is fine); action-predicate / piped /
 #          redirected / mixed forms untouched

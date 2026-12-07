@@ -50,6 +50,9 @@
 # spec: guard-kit/SPEC.md §The rule roster — rule `exec_in_place_write`'s selector (default block); advise notes the in-place write over an executable and lets it run, off declines
 # GUARD_KIT_EXEC_OVERWRITE = advise
 
+# spec: guard-kit/SPEC.md §The rule roster — rule `inline_eval`'s selector (default block); advise notes an inline code argument evaluating what it reads at run time and lets it run, off declines
+# GUARD_KIT_INLINE_EVAL = advise
+
 # spec: guard-kit/SPEC.md §Untrusted downloads — the roots whose contents a host-side reader may not take (default ~/Downloads); an added private directory belongs in the .local overlay, and this and the prefixes both empty turn the rule and the member off
 # GUARD_KIT_UNTRUSTED_ROOTS[] = ~/Downloads
 # GUARD_KIT_UNTRUSTED_ROOTS[] = ~/inbox
