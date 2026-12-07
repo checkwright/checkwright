@@ -16,18 +16,6 @@
 
 ## New Features
 
-### declared-supersession-gate
-
-[spec: SPEC-supersession.md]
-
-doctrine-kit/DOCTRINE.md's *A unit deletes what it leaves behind* is enforced by convention, and dead-code tooling finds only unreachable code, so a superseded path still wired beside its replacement survives every sweep. An adopter's cut-over supersedes a CLI verb family, a database table and its triggers, a config line, scaffold files on disk and doc references at once, and wants each proven gone, including subjects outside the git tree and backups a forward-only install removes at a later step. A second adopter's leftovers are branches and worktrees after a unit lands and README lines stale after a code change; its toolchain already reds dead code in CI.
-
-**Deliverable:** amendment, design-pending: a declaration of what a unit supersedes, each subject bound to the task whose close arms it, and a gate that reds a declared subject still present once that task resolves closed through the task resolver (canon-kit/SPEC.md §The shared spec adapters). Built-in kinds for a tracked path, a literal spelling, and a branch or worktree; a consumer probe command, `CANON_KIT_TASK_LOOKUP_CMD`'s shape, for any other kind, out-of-tree ones included; a subject removed at a later step carries that step as its deleted-by event. No dead-code heuristic and no dead-code command knob: the declaration is the subject, and unused-code detection stays each toolchain's, run as a consumer gate.
-
-**Cost while deferred:** every supersession's leftovers are found by review or not at all, and an adopter proves its cut-over by hand. About a spec-and-build pass with an audit stage, inferred. Filed 2026-12-07 by scope on an operator direction, 2026-12-07, the lead relayed, with an adopter's requirements. Owner lookup: `supersed`, `refactor` in this file and the disposed-findings record, none; adjacent [scaffold-diff-arm](#scaffold-diff-arm), distinct, its subject unmarked new scaffolding; owner canon-kit/SPEC.md.
-
-**The scaffold arm (2026-12-07, scope, lead decision):** [scaffold-diff-arm](#scaffold-diff-arm) stays Deferred, and this unit's amendment names it as a possible later arm of the same gate.
-
 ### cleanup-audit-classes
 
 [spec: SPEC-cleanup-audit-classes.md]
@@ -1245,4 +1233,5 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 ## Done
 
 - silent-config-drop
+- declared-supersession-gate
 

@@ -183,6 +183,7 @@ pub mod release_declaration_parity;
 pub mod release_change_declared;
 pub mod release_assets;
 pub mod release_body;
+pub mod supersession;
 pub mod tracking_claim;
 pub mod tree_terms;
 pub mod unmarked_claim;
@@ -1365,6 +1366,32 @@ pub const REGISTRY: &[GateEntry] = &[
             "CANON_KIT_COMMENT_SURFACE",
             "CANON_KIT_COMMENT_ACTIONS",
             "CANON_KIT_DEPRECATION_MARKERS",
+            "CANON_KIT_QUEUE_FILE",
+            "CANON_KIT_ACTIVE_SECTIONS",
+            "CANON_KIT_DEFERRED_SECTION",
+            "CANON_KIT_ICEBOX_SECTION",
+            "CANON_KIT_TASK_LOOKUP_CMD",
+            "CANON_KIT_TASK_LOOKUP_TIMEOUT",
+        ],
+        "canon-kit",
+        &[("git", "")],
+    ),
+    // spec: canon-kit/SPEC.md §check-supersession — the amendment finder is the one walk, held out of the
+    // spelling corpus; the record is read by its knob and the corpus is a `git ls-files` listing
+    (
+        "check-supersession",
+        supersession::run,
+        &[(".", "name:knob:CANON_KIT_AMENDMENT_GLOB", "", "")],
+        &[
+            "GATE_SDK_PRUNE_DIRS",
+            "GATE_SDK_PRUNE_EXTRA_DIRS",
+            "GATE_SDK_KIT_DIRS",
+            "CANON_KIT_SCAN_KIT_ROOTS",
+            "CANON_KIT_AMENDMENT_GLOB",
+            "CANON_KIT_RETIRED_SPELLING_EXCLUDE",
+            "CANON_KIT_SUPERSESSION_FILE",
+            "CANON_KIT_SUPERSESSION_PROBE_CMD",
+            "CANON_KIT_SUPERSESSION_PROBE_TIMEOUT",
             "CANON_KIT_QUEUE_FILE",
             "CANON_KIT_ACTIVE_SECTIONS",
             "CANON_KIT_DEFERRED_SECTION",

@@ -3,6 +3,14 @@
 ## New and tightened gates
 
 - `check-surface-ratchet` — tightened: a configured surface naming no file now refuses at exit 2, the default `CLAUDE.md` included, so an adopter that never set `CONTEXT_KIT_SURFACES` and keeps no `CLAUDE.md` meets it too; an unresolved knob now exits 2, not 3. Problem: a missing surface was skipped, so the ratchet governed nothing and passed. Probe: `bash gate-sdk/bin/run-gates.sh --emit knob-values CONTEXT_KIT_SURFACES | cut -f3 | while read -r f; do [ -f "$f" ] || echo "$f"; done` — a printed path names no file. Set the knob to the surface you mean, or create the file.
+- `check-supersession` — new: every subject a supersession record declares (a tracked path, a spelling, a branch, a worktree, or a kind your probe command answers) is red while still present once the task it is bound to resolves closed. Problem: what a unit superseded had no check, and dead-code tooling misses a path still wired beside its replacement. Probe: none, the gate is disarmed until `CANON_KIT_SUPERSESSION_FILE` names a record. Nothing to do; to adopt it, write a record and set the knob (canon-kit/SPEC.md §check-supersession).
+
+## Knob changes
+
+- `CANON_KIT_SUPERSESSION_FILE` — new: a path, default empty, naming the supersession record `check-supersession` reads; a set value naming no file refuses at exit 2. Problem: the gate needs a record to read. Probe: none, a knob no consumer meets until it adopts the gate. Nothing to do.
+- `CANON_KIT_SUPERSESSION_PROBE_CMD` — new: a command knob, default empty, spawned with a subject's kind and subject appended for a kind the gate does not build in; it answers one line, `present` or `gone`. Problem: a superseded subject outside the tree, such as a table or a deployed verb, had no way to be proved gone. Probe: none, a knob no consumer meets until it adopts the gate. Nothing to do.
+- `CANON_KIT_SUPERSESSION_PROBE_TIMEOUT` — new: positive integer seconds bounding each probe, default `10`; a non-positive value refuses at exit 2. Problem: a probe that hung would have no bound. Probe: none, a knob no consumer meets until it adopts the gate. Nothing to do.
+- `CANON_KIT_RETIRED_SPELLING_EXCLUDE` — widened: its globs now also hold paths out of `check-supersession`'s spelling corpus. Problem: the history-bearing surfaces that narrate a retirement would otherwise red a gone spelling. Probe: none, an existing value keeps its meaning for `check-amendment-retired-spelling`. Nothing to do.
 
 ## Behavior changes
 

@@ -1,0 +1,4 @@
+# graph: couples=knob:CANON_KIT_SUPERSESSION_FILE,knob:CANON_KIT_QUEUE_FILE,knob:CANON_KIT_AMENDMENT_GLOB,*/SPEC-*.md dir=one valve=none tier=precommit trigger=*
+# install: zero-config
+# armed-by: CANON_KIT_SUPERSESSION_FILE
+# spec: canon-kit/SPEC.md §check-supersession — every subject the supersession record declares is gone once the task it is bound to resolves closed

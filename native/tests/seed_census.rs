@@ -22,7 +22,11 @@ const ABSENT: &str = ".tmp/seed-census-absent/seed";
 const OVERLAY_DIR: &str = ".tmp/seed-census-overlay";
 // spec: gate-sdk/SPEC.md §The install disposition — a member whose input the census cannot reach
 // in this tree is named here, never passed silently
-const SKIP: &[&str] = &[];
+const SKIP: &[&str] = &[
+    // spec: canon-kit/SPEC.md §check-supersession — this tree's record arms it, and an armed record
+    // refuses an absent task source; on the tree init makes it is disarmed and passes
+    "check-supersession",
+];
 
 fn repo() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).parent().expect("the crate sits under the repository").to_path_buf()

@@ -1,0 +1,7 @@
+# contract: canon-kit/SPEC.md §check-supersession
+
+task: retire-widget
+path: old-widget.txt
+spelling: frobnicate the legacy widget
+spelling: the widget backup copy
+  deleted-by: drop-backup

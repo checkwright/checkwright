@@ -1,0 +1,5 @@
+supersessions.txt:4: path old-widget.txt is still present — retire-widget closed
+supersessions.txt:5: spelling
+— retire-widget closed; first at component/notes.md:3
+supersessions.txt:6: spelling
+— drop-backup closed; first at component/backup.md:1

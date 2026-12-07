@@ -1,0 +1,2 @@
+# spec: canon-kit/SPEC.md §check-supersession — the record the pair declares its subjects in
+CANON_KIT_SUPERSESSION_FILE = supersessions.txt

@@ -1,0 +1,10 @@
+# contract: canon-kit/SPEC.md §check-supersession
+
+task: run-annotation-reader
+spelling: check-runs/<job id>/annotations
+
+task: runner-wall-clock-cap
+spelling: Why output growth and not wall time
+
+task: silent-config-drop
+spelling: as the meter counts it

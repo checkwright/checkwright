@@ -1,0 +1,470 @@
+// spec: canon-kit/SPEC.md §check-supersession — every subject the supersession record declares is
+// gone once the task it is bound to resolves closed
+use crate::exit::{self, Fault};
+use crate::{listing, proc, programs, spec, walk};
+use std::path::Path;
+
+const FILE: &str = "CANON_KIT_SUPERSESSION_FILE";
+const PROBE_CMD: &str = "CANON_KIT_SUPERSESSION_PROBE_CMD";
+const PROBE_TIMEOUT: &str = "CANON_KIT_SUPERSESSION_PROBE_TIMEOUT";
+const BUILT_IN: &[&str] = &["path", "spelling", "branch", "worktree"];
+
+pub fn run(args: &[String]) -> i32 {
+    match rule(args) {
+        Ok(rc) => rc,
+        Err(e) => {
+            eprintln!("check-supersession: {}", e);
+            e.status()
+        }
+    }
+}
+
+#[derive(Debug, PartialEq)]
+struct Subject {
+    line: usize,
+    kind: String,
+    subject: String,
+    binding: String,
+}
+
+#[derive(Debug, PartialEq)]
+struct Record {
+    blocks: usize,
+    subjects: Vec<Subject>,
+}
+
+fn is_kind(s: &str) -> bool {
+    let b = s.as_bytes();
+    !b.is_empty() && b[0].is_ascii_lowercase() && b.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'-')
+}
+
+// spec: canon-kit/SPEC.md §check-supersession — `<key>: <value>`, the value trimmed
+fn field(line: &str) -> Option<(&str, &str)> {
+    let (key, rest) = line.split_once(": ").or_else(|| line.strip_suffix(':').map(|k| (k, "")))?;
+    Some((key, rest.trim()))
+}
+
+// spec: canon-kit/SPEC.md §check-supersession — the record grammar; a line off it is refused with its number
+fn parse(text: &str) -> Result<Record, (usize, String)> {
+    let mut out = Record { blocks: 0, subjects: Vec::new() };
+    let mut task: Option<(usize, String)> = None;
+    let mut in_block = false;
+    let mut block_subjects = 0usize;
+    let mut bound_above = true;
+    let close = |task: &Option<(usize, String)>, n: usize| -> Result<(), (usize, String)> {
+        match task {
+            Some((at, slug)) if n == 0 => Err((*at, format!("task: {} names no subject line", slug))),
+            _ => Ok(()),
+        }
+    };
+    for (i, raw) in text.lines().enumerate() {
+        let ln = i + 1;
+        let trimmed = raw.trim();
+        if trimmed.starts_with('#') {
+            continue;
+        }
+        if trimmed.is_empty() {
+            if in_block {
+                close(&task, block_subjects)?;
+            }
+            in_block = false;
+            continue;
+        }
+        let indented = raw.starts_with(' ') || raw.starts_with('\t');
+        if indented {
+            let Some(("deleted-by", slug)) = field(trimmed) else {
+                return Err((ln, "an indented line is a 'deleted-by: <slug>' line only".to_string()));
+            };
+            if !in_block || block_subjects == 0 || bound_above {
+                return Err((ln, "deleted-by: has no subject line above it to bind".to_string()));
+            }
+            if !spec::is_slug(slug) {
+                return Err((ln, format!("deleted-by: '{}' is not a slug ([a-z0-9][a-z0-9-]*)", slug)));
+            }
+            if let Some(s) = out.subjects.last_mut() {
+                s.binding = slug.to_string();
+            }
+            bound_above = true;
+            continue;
+        }
+        let Some((key, value)) = field(trimmed) else {
+            return Err((ln, "not a '<kind>: <subject>' line".to_string()));
+        };
+        if key == "task" {
+            if in_block {
+                return Err((ln, "a task: line inside a block — a blank line separates blocks".to_string()));
+            }
+            if !spec::is_slug(value) {
+                return Err((ln, format!("task: '{}' is not a slug ([a-z0-9][a-z0-9-]*)", value)));
+            }
+            task = Some((ln, value.to_string()));
+            in_block = true;
+            block_subjects = 0;
+            bound_above = true;
+            out.blocks += 1;
+            continue;
+        }
+        if !in_block {
+            return Err((ln, "a subject line before its block's task: line".to_string()));
+        }
+        if key == "deleted-by" {
+            return Err((ln, "deleted-by: is indented under the subject line it binds".to_string()));
+        }
+        if !is_kind(key) {
+            return Err((ln, format!("kind '{}' is not [a-z][a-z0-9-]*", key)));
+        }
+        if value.is_empty() {
+            return Err((ln, format!("{}: names an empty subject", key)));
+        }
+        let binding = task.as_ref().map(|(_, s)| s.clone()).unwrap_or_default();
+        out.subjects.push(Subject { line: ln, kind: key.to_string(), subject: value.to_string(), binding });
+        block_subjects += 1;
+        bound_above = false;
+    }
+    if in_block {
+        close(&task, block_subjects)?;
+    }
+    Ok(out)
+}
+
+// spec: canon-kit/SPEC.md §check-supersession — one line, `present` or `gone`; a carriage return before
+// the newline is whitespace
+fn probe_answer(text: &str) -> Option<bool> {
+    let line = text.strip_suffix('\n').unwrap_or(text);
+    if line.contains('\n') {
+        return None;
+    }
+    match line.split_ascii_whitespace().collect::<Vec<_>>().as_slice() {
+        ["present"] => Some(true),
+        ["gone"] => Some(false),
+        _ => None,
+    }
+}
+
+// spec: canon-kit/SPEC.md §check-supersession — `refs/heads/<name>`, or `refs/remotes/<remote>/<name>`
+fn branch_present(refs: &[String], name: &str) -> bool {
+    refs.iter().any(|r| {
+        r.strip_prefix("refs/heads/") == Some(name)
+            || r.strip_prefix("refs/remotes/")
+                .and_then(|rest| rest.strip_suffix(name))
+                .and_then(|remote| remote.strip_suffix('/'))
+                .is_some_and(|remote| !remote.is_empty() && !remote.contains('/'))
+    })
+}
+
+fn git_out(args: &[&str]) -> Result<String, Fault> {
+    let done = proc::run(&programs::GIT, args).map_err(Fault::tool)?;
+    match done.stdout() {
+        Some(b) => Ok(String::from_utf8_lossy(b).into_owned()),
+        None => Err(Fault::tool(format!(
+            "git {} failed ({}) — the subjects could not be probed; treating as failure (not clean)",
+            args.join(" "),
+            done.failure_report().unwrap_or_default()
+        ))),
+    }
+}
+
+fn first_at(hay: &[u8], needle: &[u8]) -> Option<usize> {
+    if needle.is_empty() || needle.len() > hay.len() {
+        return None;
+    }
+    hay.windows(needle.len()).position(|w| w == needle)
+}
+
+// spec: canon-kit/SPEC.md §check-supersession — each built-in probe's input, read once per run and only
+// for a kind an armed subject names
+struct Probes<'a> {
+    root: &'a str,
+    record: String,
+    corpus: Option<Vec<(String, Vec<u8>)>>,
+    refs: Option<Vec<String>>,
+    worktrees: Option<Vec<std::path::PathBuf>>,
+    probe: Vec<String>,
+    secs: u64,
+}
+
+fn same_place(a: &str) -> std::path::PathBuf {
+    let p = std::path::PathBuf::from(a);
+    walk::canonical_path(&p).unwrap_or(p)
+}
+
+impl Probes<'_> {
+    fn under_root(&self, p: &str) -> String {
+        if self.root == "." {
+            p.to_string()
+        } else {
+            format!("{}/{}", self.root.trim_end_matches('/'), p)
+        }
+    }
+
+    // spec: canon-kit/SPEC.md §check-supersession — `Some(first surface)` for a present spelling
+    fn present(&mut self, s: &Subject) -> Result<Option<Option<String>>, Fault> {
+        match s.kind.as_str() {
+            "path" => {
+                let spec = format!(":(literal){}", self.under_root(&s.subject));
+                let hits = listing::tracked(None, &[spec.as_str()]).map_err(|e| Fault::tool(e.text()))?;
+                Ok((!hits.is_empty()).then_some(None))
+            }
+            "spelling" => {
+                if self.corpus.is_none() {
+                    let mut held: Vec<String> = spec::amendments_strict(self.root)
+                        .map_err(Fault::input)?
+                        .into_iter()
+                        .map(|p| spec::strip_dot_slash(&p.display().to_string()))
+                        .collect();
+                    held.push(spec::strip_dot_slash(&self.record));
+                    let mut files = Vec::new();
+                    for p in listing::on_disk(None, spec::spelling_corpus(self.root, &held, "spelling corpus")?) {
+                        if !Path::new(&p).is_file() {
+                            continue;
+                        }
+                        let bytes = std::fs::read(&p).map_err(|e| Fault::input(format!("cannot read {}: {}", p, e)))?;
+                        files.push((p, bytes));
+                    }
+                    self.corpus = Some(files);
+                }
+                let needle = s.subject.as_bytes();
+                for (p, bytes) in self.corpus.iter().flatten() {
+                    if let Some(at) = first_at(bytes, needle) {
+                        let line = bytes[..at].iter().filter(|b| **b == b'\n').count() + 1;
+                        return Ok(Some(Some(format!("{}:{}", p, line))));
+                    }
+                }
+                Ok(None)
+            }
+            "branch" => {
+                if self.refs.is_none() {
+                    let text = git_out(&["for-each-ref", "--format=%(refname)", "refs/heads/", "refs/remotes/"])?;
+                    self.refs = Some(text.lines().map(str::to_string).collect());
+                }
+                Ok(branch_present(self.refs.as_deref().unwrap_or_default(), &s.subject).then_some(None))
+            }
+            "worktree" => {
+                if self.worktrees.is_none() {
+                    let text = git_out(&["worktree", "list", "--porcelain"])?;
+                    let listed = text.lines().filter_map(|l| l.strip_prefix("worktree ")).map(same_place).collect();
+                    self.worktrees = Some(listed);
+                }
+                let base = walk::abs_against(&walk::cwd().map_err(Fault::tool)?, self.root);
+                let want = same_place(&walk::abs_against(&base, &s.subject));
+                Ok(self.worktrees.iter().flatten().any(|w| *w == want).then_some(None))
+            }
+            _ => {
+                let failed = |what: String| {
+                    Fault::tool(format!("{}: the probe of {} {} {} — treating as failure (not clean)", PROBE_CMD, s.kind, s.subject, what))
+                };
+                let mut args: Vec<&str> = self.probe[1..].iter().map(String::as_str).collect();
+                args.push(&s.kind);
+                args.push(&s.subject);
+                let prog = programs::Program::consumer("CANON_KIT_SUPERSESSION_PROBE_CMD", self.probe[0].as_str());
+                let done = proc::run_bounded_capture(&prog, &args, self.secs, &[], Some(Path::new(self.root)))
+                    .map_err(|e| failed(format!("could not run: {}", e)))?;
+                let Some((code, bytes)) = done else {
+                    return Err(failed(format!("outlived its {}-second bound ({}) and was killed", self.secs, PROBE_TIMEOUT)));
+                };
+                if code != 0 {
+                    return Err(failed(format!("exited {}, printing '{}'", code, String::from_utf8_lossy(&bytes).trim_end())));
+                }
+                let text = String::from_utf8_lossy(&bytes);
+                let Some(present) = probe_answer(&text) else {
+                    return Err(Fault::input(format!(
+                        "{}: the probe of {} {} printed '{}', not one line of 'present' or 'gone' — treating as failure (not clean)",
+                        PROBE_CMD,
+                        s.kind,
+                        s.subject,
+                        text.trim_end()
+                    )));
+                };
+                Ok(present.then_some(None))
+            }
+        }
+    }
+}
+
+fn state(t: spec::Task) -> String {
+    match t {
+        spec::Task::Closed(None) => "closed".to_string(),
+        spec::Task::Closed(Some(spec::TaskClass::Once)) => "closed (once)".to_string(),
+        spec::Task::Closed(Some(spec::TaskClass::Reusable)) => "closed (reusable)".to_string(),
+        _ => "unresolved".to_string(),
+    }
+}
+
+fn rule(args: &[String]) -> Result<i32, Fault> {
+    let root = args.first().map(String::as_str).unwrap_or(".");
+    if !Path::new(root).is_dir() {
+        return Err(Fault::refused(format!("not a directory: {}", root)));
+    }
+    let file = spec::knob_pub(FILE).map_err(Fault::refused)?;
+    if file.is_empty() {
+        println!("SUPERSESSION: clean (not applicable: {} is empty — no supersession record names a subject to prove gone)", FILE);
+        return Ok(0);
+    }
+    let text = exit::read_configured(&file, "supersession record")?;
+    let record = parse(&text).map_err(|(n, why)| Fault::refused(format!("{}:{}: {}", file, n, why)))?;
+    let probe = spec::command(PROBE_CMD).map_err(Fault::refused)?;
+    if probe.iter().all(String::is_empty) {
+        if let Some(s) = record.subjects.iter().find(|s| !BUILT_IN.contains(&s.kind.as_str())) {
+            return Err(Fault::refused(format!(
+                "{}:{}: kind '{}' is no built-in kind ({}) and {} is empty — an unprobed subject would read as gone; set the probe command or use a built-in kind",
+                file,
+                s.line,
+                s.kind,
+                BUILT_IN.join(", "),
+                PROBE_CMD
+            )));
+        }
+    }
+    let raw = spec::knob_pub(PROBE_TIMEOUT).map_err(Fault::refused)?;
+    let secs: u64 = raw
+        .parse()
+        .map_err(|e| Fault::refused(format!("{} is '{}', not an integer despite table validation: {}", PROBE_TIMEOUT, raw, e)))?;
+    // spec: canon-kit/SPEC.md §check-supersession — here the record is the subject and the consumer named
+    // it, so a record no task source can arm is refused rather than read clean
+    let tasks = match spec::TaskResolver::open(root, None)? {
+        spec::OpenedTasks::Resolver(r) => r,
+        spec::OpenedTasks::NoQueue(queue) => {
+            return Err(Fault::refused(format!(
+                "no task source: nothing at the queue path {} and CANON_KIT_TASK_LOOKUP_CMD is empty — no task in {} could arm",
+                queue, file
+            )));
+        }
+    };
+
+    let mut answers: Vec<(String, spec::Task)> = Vec::new();
+    for s in &record.subjects {
+        if !answers.iter().any(|(b, _)| *b == s.binding) {
+            answers.push((s.binding.clone(), tasks.resolve(&s.binding)?));
+        }
+    }
+    let mut probes = Probes { root, record: file.clone(), corpus: None, refs: None, worktrees: None, probe, secs };
+    let mut findings: Vec<String> = Vec::new();
+    let (mut gone, mut pending) = (0usize, 0usize);
+    for s in &record.subjects {
+        let answer = answers.iter().find(|(b, _)| *b == s.binding).map(|(_, t)| *t).unwrap_or(spec::Task::Unknown);
+        if matches!(answer, spec::Task::Live(_)) {
+            pending += 1;
+            continue;
+        }
+        match probes.present(s)? {
+            None => gone += 1,
+            Some(at) => findings.push(format!(
+                "{}:{}: {} {} is still present — {} {}{}",
+                file,
+                s.line,
+                s.kind,
+                s.subject,
+                s.binding,
+                state(answer),
+                at.map(|a| format!("; first at {}", a)).unwrap_or_default()
+            )),
+        }
+    }
+
+    if !findings.is_empty() {
+        println!("SUPERSESSION: {} violation(s):", findings.len());
+        for f in &findings {
+            println!("  {}", f);
+        }
+        println!("  help: a subject arms once its task resolves closed or unknown, and must then be gone — delete the superseded path, spelling, branch or worktree (or the consumer's own subject), or correct a mistyped slug; the block stays as a guard against the subject coming back until you delete it.");
+        return Ok(1);
+    }
+    println!(
+        "SUPERSESSION: clean ({} block(s) in {}; {} subject(s) armed and gone, {} pending, through {})",
+        record.blocks,
+        file,
+        gone,
+        pending,
+        tasks.source()
+    );
+    Ok(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn subj(line: usize, kind: &str, subject: &str, binding: &str) -> Subject {
+        Subject { line, kind: kind.to_string(), subject: subject.to_string(), binding: binding.to_string() }
+    }
+
+    #[test]
+    fn a_block_of_each_kind_and_a_deleted_by_binding_parse() {
+        let text = "task: retire-x\npath: old/tool.sh\nspelling: the old phrase\n  deleted-by: drop-backup\nbranch: feature/x\nworktree: ../wt\ntable: legacy_rows\n";
+        let r = parse(text).unwrap();
+        assert_eq!(r.blocks, 1);
+        assert_eq!(
+            r.subjects,
+            vec![
+                subj(2, "path", "old/tool.sh", "retire-x"),
+                subj(3, "spelling", "the old phrase", "drop-backup"),
+                subj(5, "branch", "feature/x", "retire-x"),
+                subj(6, "worktree", "../wt", "retire-x"),
+                subj(7, "table", "legacy_rows", "retire-x"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_comment_and_a_trailing_blank_are_ignored_and_blank_lines_separate_blocks() {
+        let text = "# contract: x\n\ntask: a\n  # note\npath: p\n\ntask: b\nspelling: s\n\n\n";
+        let r = parse(text).unwrap();
+        assert_eq!(r.blocks, 2);
+        assert_eq!(r.subjects, vec![subj(5, "path", "p", "a"), subj(8, "spelling", "s", "b")]);
+    }
+
+    #[test]
+    fn an_indented_line_with_no_subject_above_it_is_refused() {
+        assert_eq!(parse("task: a\n  deleted-by: b\npath: p\n").unwrap_err().0, 2);
+        assert_eq!(parse("task: a\npath: p\n  deleted-by: b\n  deleted-by: c\n").unwrap_err().0, 4);
+        assert_eq!(parse("task: a\npath: p\n  path: q\n").unwrap_err().0, 3);
+    }
+
+    #[test]
+    fn a_subject_before_any_task_and_a_task_with_no_subject_are_refused() {
+        assert_eq!(parse("path: p\n").unwrap_err().0, 1);
+        assert_eq!(parse("task: a\n\ntask: b\npath: p\n").unwrap_err().0, 1);
+        assert_eq!(parse("task: a\npath: p\n\ntask: b\n").unwrap_err().0, 4);
+        assert_eq!(parse("task: a\npath: p\ntask: b\npath: q\n").unwrap_err().0, 3);
+    }
+
+    #[test]
+    fn a_kind_off_the_grammar_and_an_empty_subject_are_refused() {
+        assert_eq!(parse("task: a\nPath: p\n").unwrap_err().0, 2);
+        assert_eq!(parse("task: a\n9path: p\n").unwrap_err().0, 2);
+        assert_eq!(parse("task: a\npath:p\n").unwrap_err().0, 2);
+        assert_eq!(parse("task: a\npath: \n").unwrap_err().0, 2);
+        assert_eq!(parse("task: a\npath:\n").unwrap_err().0, 2);
+        assert_eq!(parse("task: a\ndeleted-by: b\n").unwrap_err().0, 2);
+    }
+
+    #[test]
+    fn a_slug_off_the_binding_grammar_is_refused() {
+        assert_eq!(parse("task: Retire\npath: p\n").unwrap_err().0, 1);
+        assert_eq!(parse("task: a b\npath: p\n").unwrap_err().0, 1);
+        assert_eq!(parse("task: a\npath: p\n  deleted-by: -x\n").unwrap_err().0, 3);
+    }
+
+    #[test]
+    fn the_probe_answer_is_one_line_of_present_or_gone() {
+        assert_eq!(probe_answer("present\n"), Some(true));
+        assert_eq!(probe_answer("gone"), Some(false));
+        assert_eq!(probe_answer("gone\r\n"), Some(false));
+        assert_eq!(probe_answer(""), None);
+        assert_eq!(probe_answer("gone\npresent\n"), None);
+        assert_eq!(probe_answer("absent\n"), None);
+    }
+
+    #[test]
+    fn a_branch_is_a_local_head_or_a_remote_tracking_ref_of_one_remote() {
+        let refs: Vec<String> = ["refs/heads/main", "refs/remotes/origin/feature/x", "refs/remotes/up/stale"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        assert!(branch_present(&refs, "main"));
+        assert!(branch_present(&refs, "feature/x"));
+        assert!(branch_present(&refs, "stale"));
+        assert!(!branch_present(&refs, "x"));
+        assert!(!branch_present(&refs, "origin/feature/x"));
+    }
+}

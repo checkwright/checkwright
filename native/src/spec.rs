@@ -176,6 +176,23 @@ fn amendments_walk(root: &str, strict: bool) -> Result<Vec<PathBuf>, String> {
     prune_kit_roots(root, hits)
 }
 
+// spec: canon-kit/SPEC.md §The shared spec adapters — the tracked corpus a spelling is read over: `git ls-files`
+// under the root, minus the paths the caller holds out, minus `CANON_KIT_RETIRED_SPELLING_EXCLUDE`
+pub fn spelling_corpus(root: &str, held: &[String], what: &str) -> Result<Vec<String>, Fault> {
+    if walk::toplevel_opt().map_err(Fault::tool)?.is_none() {
+        return Err(Fault::refused(format!("not a git repository — cannot enumerate the {}", what)));
+    }
+    let listing = crate::listing::tracked(None, &[root]).map_err(|e| {
+        Fault::tool(e.text_or(|code| format!("git ls-files exited {} — the {} could not be enumerated", code.unwrap_or(-1), what)))
+    })?;
+    let exclude = knob_array("CANON_KIT_RETIRED_SPELLING_EXCLUDE").map_err(Fault::refused)?;
+    Ok(listing
+        .into_iter()
+        .filter(|p| !held.iter().any(|a| a == p))
+        .filter(|p| !exclude.iter().any(|g| walk::pattern_match(g, p)))
+        .collect())
+}
+
 // spec: canon-kit/SPEC.md §The shared spec adapters — the sorted spelling the two spec-corpus members read,
 // where the shell pipes the finder through `sort`. A byte sort, per the kit-roots cohort's
 // ruling that the compiled form implements set semantics rather than a locale's collation.
@@ -580,7 +597,7 @@ fn trim_posix_end(s: &str) -> &str {
     &s[..e]
 }
 
-fn is_slug(s: &str) -> bool {
+pub fn is_slug(s: &str) -> bool {
     let b = s.as_bytes();
     if b.is_empty() || !(b[0].is_ascii_lowercase() || b[0].is_ascii_digit()) {
         return false;

@@ -19,6 +19,9 @@ pub const KIT: Kit = Kit {
         Row::derived("CANON_KIT_QUEUE_FILE", Shape::Scalar, queue_file, &["GATE_SDK_QUEUE_FILE"]),
         Row::indexed("CANON_KIT_TASK_LOOKUP_CMD", &[]),
         Row::scalar("CANON_KIT_TASK_LOOKUP_TIMEOUT", "10"),
+        Row::scalar("CANON_KIT_SUPERSESSION_FILE", ""),
+        Row::indexed("CANON_KIT_SUPERSESSION_PROBE_CMD", &[]),
+        Row::scalar("CANON_KIT_SUPERSESSION_PROBE_TIMEOUT", "10"),
         Row::indexed("CANON_KIT_DEPRECATION_MARKERS", &[]),
         Row::indexed("CANON_KIT_FEATURE_SECTIONS", &["New Features"]),
         Row::indexed("CANON_KIT_ACTIVE_SECTIONS", &["New Features", "Technical Debt"]),
@@ -358,6 +361,7 @@ fn validate(v: &Values) -> Vec<String> {
         "CANON_KIT_SEAM_SLUG_MIN_LEN",
         "CANON_KIT_KNOB_CITATION_LITERAL_SPAN",
         "CANON_KIT_TASK_LOOKUP_TIMEOUT",
+        "CANON_KIT_SUPERSESSION_PROBE_TIMEOUT",
     ] {
         if let Some(s) = scalar(v, n).filter(|s| !positive(s)) {
             errs.push(format!("{} must be a positive integer (got '{}')", n, s));
@@ -763,15 +767,17 @@ mod tests {
     }
 
     #[test]
-    fn a_task_lookup_bound_that_is_not_positive_is_refused() {
-        let at = |s: &str| -> Vec<String> {
-            let mut v = Values::new();
-            v.insert("CANON_KIT_TASK_LOOKUP_TIMEOUT", (Value::Scalar(s.to_string()), super::super::Origin::Default));
-            validate(&v).into_iter().filter(|e| e.contains("CANON_KIT_TASK_LOOKUP_TIMEOUT")).collect()
-        };
-        assert!(at("10").is_empty());
-        for bad in ["0", "", "-1", "1.5", "ten"] {
-            assert_eq!(at(bad).len(), 1, "{}", bad);
+    fn a_task_lookup_or_supersession_probe_bound_that_is_not_positive_is_refused() {
+        for name in ["CANON_KIT_TASK_LOOKUP_TIMEOUT", "CANON_KIT_SUPERSESSION_PROBE_TIMEOUT"] {
+            let at = |s: &str| -> Vec<String> {
+                let mut v = Values::new();
+                v.insert(name, (Value::Scalar(s.to_string()), super::super::Origin::Default));
+                validate(&v).into_iter().filter(|e| e.contains(name)).collect()
+            };
+            assert!(at("10").is_empty(), "{}", name);
+            for bad in ["0", "", "-1", "1.5", "ten"] {
+                assert_eq!(at(bad).len(), 1, "{} {}", name, bad);
+            }
         }
     }
 

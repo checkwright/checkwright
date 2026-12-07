@@ -1,0 +1,1 @@
+the superseded widget, still tracked after its task closed

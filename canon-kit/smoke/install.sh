@@ -47,6 +47,7 @@ check-restatement-patterns
 check-rule-id-coverage
 check-spec-fence-balance
 check-spec-pointer
+check-supersession
 check-task-label-resolution
 check-task-path-claim
 check-todo-task-liveness

@@ -3,7 +3,6 @@
 // `## Existing sections updated` roster names
 use crate::exit::Fault;
 use crate::spec;
-use crate::walk;
 use std::path::Path;
 
 const EXEMPT: &str = "retired-spelling-exempt:";
@@ -181,28 +180,6 @@ struct Declared {
     spelling: String,
 }
 
-// spec: canon-kit/SPEC.md §check-amendment-retired-spelling — the reconciliation corpus:
-// `git ls-files` minus the amendment set, minus the configured exclusion
-fn corpus(root: &str, amendments: &[String]) -> Result<Vec<String>, Fault> {
-    if crate::walk::toplevel_opt().map_err(Fault::tool)?.is_none() {
-        return Err(Fault::refused("not a git repository — cannot enumerate the reconciliation corpus"));
-    }
-    let listing = crate::listing::tracked(None, &[root]).map_err(|e| {
-        Fault::tool(e.text_or(|code| {
-            format!(
-                "git ls-files exited {} — the reconciliation corpus could not be enumerated",
-                code.unwrap_or(-1)
-            )
-        }))
-    })?;
-    let exclude = spec::knob_array_pub(EXCLUDE_KNOB).map_err(Fault::refused)?;
-    Ok(listing
-        .into_iter()
-        .filter(|p| !amendments.iter().any(|a| a == p))
-        .filter(|p| !exclude.iter().any(|g| walk::pattern_match(g, p)))
-        .collect())
-}
-
 fn rule(args: &[String]) -> Result<i32, Fault> {
     let root = args.first().map(String::as_str).unwrap_or(".");
     if !Path::new(root).is_dir() {
@@ -319,7 +296,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             let text = spec::read_text(Path::new(f)).map_err(Fault::input)?;
             rosters.push((f.clone(), scan(&text).roster_paths));
         }
-        let paths = corpus(root, &files)?;
+        let paths = spec::spelling_corpus(root, &files, "reconciliation corpus")?;
         for path in &paths {
             let p = Path::new(path);
             if !p.is_file() {

@@ -68,6 +68,7 @@ Vendor the kit beside [gate-sdk](https://github.com/checkwright/checkwright/tree
    check-prose-tells            # needs prose surfaces (mechanical AI-prose tells)
    check-prose-bounds           # needs governed prose (sentence, unit and repeated-phrase bounds)
    check-deprecation-task       # needs a deprecation-marker vocabulary
+   check-supersession           # needs a supersession record (each declared subject gone once its task closes)
    ```
 
    They resolve through gate-sdk's registry path (your gates dir first, then each kit's `checks/`), and the pre-commit hook runs the precommit-tier ones their `# graph:` manifests trigger, read at commit. `--install-hooks` on the gate binary `GATE_SDK_NATIVE_BIN` names places both hooks in a clone once, and a gate registered later is reached with no re-install.

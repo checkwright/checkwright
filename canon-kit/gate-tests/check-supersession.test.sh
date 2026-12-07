@@ -1,0 +1,138 @@
+#!/usr/bin/env bash
+# Behavioral test of what the good/bad pair cannot spell: the branch and worktree
+# kinds, the probe command's answers, failures and bound, an unknown slug arming,
+# the lookup-command source, and each exit-2 refusal. Every case runs in a
+# sandbox git repository; every indexed knob rides a knob file, never the environment.
+#
+# Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
+set -uo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
+
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"   # canon-kit/
+SANDBOX="$(mktemp -d)"
+trap 'rm -rf "$SANDBOX"' EXIT
+REPO="$SANDBOX/repo"
+mkdir -p "$REPO"
+
+fails=0
+git -C "$REPO" init -q
+git -C "$REPO" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m root
+
+cat >"$REPO/TASK-QUEUE.md" <<'EOF'
+# TASK-QUEUE.md — sandbox
+
+## Iteration: fixture
+
+---
+
+## New Features
+
+### live-unit
+
+a unit in flight.
+
+## Technical Debt
+
+## Deferred
+
+## Done
+
+- done-unit
+
+## Lessons Learned
+EOF
+git -C "$REPO" add TASK-QUEUE.md
+
+record() {  # stdin = the record body; writes it and a knob file naming it, plus any extra knob lines given
+    cat >"$REPO/supersessions.txt"
+    { echo 'CANON_KIT_SUPERSESSION_FILE = supersessions.txt'; printf '%s\n' "$@"; } >"$SANDBOX/cfg.knobs"
+}
+
+check_case() {  # $1=label  $2=want-rc  $3=want-substring  $4..=env assignments
+    local label="$1" want="$2" sub="$3"; shift 3
+    local out rc
+    out="$(cd "$REPO" && gate_env CANON_KIT_KNOB_FILE="$SANDBOX/cfg.knobs" "$@" && gate_run check-supersession "$DIR/checks" 2>&1)"; rc=$?
+    if [[ "$rc" -ne "$want" ]]; then
+        echo "  FAIL [$label]: want exit $want, got $rc -- $out"; fails=$((fails + 1)); return
+    fi
+    if [[ -n "$sub" ]] && ! grep -qF -- "$sub" <<<"$out"; then
+        echo "  FAIL [$label]: exit $rc OK but output lacks '$sub':"; printf '    %s\n' "$out"
+        fails=$((fails + 1))
+    fi
+}
+
+# The empty knob is the disarmed state, named on the clean line.
+: >"$SANDBOX/cfg.knobs"
+check_case "empty-knob-disarmed" 0 "not applicable: CANON_KIT_SUPERSESSION_FILE is empty"
+
+# A record knob naming no file is refused; so is a line off the grammar.
+echo 'CANON_KIT_SUPERSESSION_FILE = missing.txt' >"$SANDBOX/cfg.knobs"
+check_case "record-names-no-file" 2 "no supersession record at missing.txt"
+printf '%s\n' 'task: done-unit' 'Path: x' | record
+check_case "malformed-line" 2 "supersessions.txt:2: kind 'Path'"
+
+# A consumer kind with no probe configured is refused, since it would read as gone.
+printf '%s\n' 'task: done-unit' 'table: legacy_rows' | record
+check_case "consumer-kind-unprobed" 2 "CANON_KIT_SUPERSESSION_PROBE_CMD is empty"
+
+# A probe bound that is not a positive integer is refused at the knob table.
+printf '%s\n' 'task: done-unit' 'path: gone.txt' | record 'CANON_KIT_SUPERSESSION_PROBE_TIMEOUT = 0'
+check_case "non-positive-timeout" 2 "CANON_KIT_SUPERSESSION_PROBE_TIMEOUT must be a positive integer"
+
+# The queue source with nothing at the queue path is no task source.
+printf '%s\n' 'task: done-unit' 'path: gone.txt' | record
+check_case "no-task-source" 2 "no task source" CANON_KIT_QUEUE_FILE="$SANDBOX/nope.md"
+
+# An unknown slug arms its subjects, and the finding names it unresolved.
+echo kept >"$REPO/kept.txt"
+git -C "$REPO" add kept.txt
+printf '%s\n' 'task: never-filed' 'path: kept.txt' | record
+check_case "unknown-slug-arms" 1 "path kept.txt is still present — never-filed unresolved"
+
+# A live binding leaves its subject pending.
+printf '%s\n' 'task: live-unit' 'path: kept.txt' | record
+check_case "live-pending" 0 "0 subject(s) armed and gone, 1 pending"
+
+# The branch kind reads a local head and a remote-tracking ref of one remote.
+git -C "$REPO" branch old-feature
+git -C "$REPO" update-ref refs/remotes/origin/old-upstream HEAD
+printf '%s\n' 'task: done-unit' 'branch: old-feature' 'branch: old-upstream' | record
+check_case "branch-local-present" 1 "branch old-feature is still present — done-unit closed"
+check_case "branch-remote-present" 1 "branch old-upstream is still present — done-unit closed"
+git -C "$REPO" branch -q -D old-feature
+git -C "$REPO" update-ref -d refs/remotes/origin/old-upstream
+check_case "branch-gone" 0 "2 subject(s) armed and gone"
+
+# The worktree kind reads git worktree list, the subject relative to the scan root.
+git -C "$REPO" worktree add -q "$SANDBOX/old-wt" HEAD 2>/dev/null
+printf '%s\n' 'task: done-unit' 'worktree: ../old-wt' | record
+check_case "worktree-present" 1 "worktree ../old-wt is still present — done-unit closed"
+git -C "$REPO" worktree remove --force "$SANDBOX/old-wt"
+check_case "worktree-gone" 0 "1 subject(s) armed and gone"
+
+# The probe command answers a consumer kind, spawned once per armed subject only.
+printf '%s\n' 'case "$2" in present-*) echo present ;; gone-*) printf "gone\r\n" ;; slow-*) sleep 5; echo gone ;; noisy-*) echo maybe ;; *) exit 4 ;; esac' >"$REPO/probe.sh"
+probe=('CANON_KIT_SUPERSESSION_PROBE_CMD[] = bash' 'CANON_KIT_SUPERSESSION_PROBE_CMD[] = probe.sh')
+printf '%s\n' 'task: done-unit' 'table: present-rows' | record "${probe[@]}"
+check_case "probe-present" 1 "table present-rows is still present — done-unit closed"
+printf '%s\n' 'task: done-unit' 'table: gone-rows' '' 'task: live-unit' 'table: failing-rows' | record "${probe[@]}"
+check_case "probe-gone-crlf-and-pending-unspawned" 0 "1 subject(s) armed and gone, 1 pending"
+printf '%s\n' 'task: done-unit' 'table: failing-rows' | record "${probe[@]}"
+check_case "probe-exits-non-zero" 3 "exited 4"
+printf '%s\n' 'task: done-unit' 'table: noisy-rows' | record "${probe[@]}"
+check_case "probe-unknown-word" 3 "not one line of 'present' or 'gone'"
+printf '%s\n' 'task: done-unit' 'table: slow-rows' | record "${probe[@]}" 'CANON_KIT_SUPERSESSION_PROBE_TIMEOUT = 1'
+check_case "probe-outlives-bound" 3 "outlived its 1-second bound"
+
+# Under the lookup command a closed answer arms, the finding naming its class.
+printf '%s\n' 'case "$1" in done-*) echo "closed once" ;; *) echo "live reusable" ;; esac' >"$REPO/lookup.sh"
+printf '%s\n' 'task: done-unit' 'path: kept.txt' '' 'task: other-unit' 'path: kept.txt' \
+    | record 'CANON_KIT_TASK_LOOKUP_CMD[] = bash' 'CANON_KIT_TASK_LOOKUP_CMD[] = lookup.sh'
+check_case "lookup-closed-once" 1 "path kept.txt is still present — done-unit closed (once)"
+
+if [[ "$fails" -gt 0 ]]; then
+    echo "check-supersession.test.sh: $fails case(s) failed"
+    exit 1
+fi
+echo "check-supersession.test.sh: clean (disarmed + record/grammar/unprobed/timeout/no-source refusals + unknown arms + live pending + branch and worktree kinds + probe answers, failures and bound + lookup closed-once)"
+exit 0
