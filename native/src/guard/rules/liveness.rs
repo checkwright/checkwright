@@ -367,7 +367,12 @@ pub fn wait_no_producer(ctx: &Ctx) -> Decided {
     if !(h.background || shell_backgrounds(&s)) {
         return Ok(None);
     }
-    let Some((lead, cond, body, _)) = lone_loop(&s) else { return Ok(None) };
+    let Some((lead, cond, body, _)) = lone_loop(&s) else {
+        if loop_tokens(&s).is_none() && words(&s).iter().any(|w| matches!(*w, "until" | "while")) {
+            return unread("a do/done the loop walk cannot balance".to_string());
+        }
+        return Ok(None);
+    };
     if !wait_statements_clear(ctx, &lead) {
         return Ok(None);
     }

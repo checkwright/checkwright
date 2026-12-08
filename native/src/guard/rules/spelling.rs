@@ -2,7 +2,7 @@
 // resolve, steered to the one it can.
 use super::grants::rewrite_granted;
 use super::reach::path_word;
-use super::{command_read, escape_char, literal_call, redirect_values, command_word, git_read, git_walk_of, names_command, passed_read, GitWalk};
+use super::{command_read, escape_char, literal_call, redirect_values, command_word, git_read, git_walk_of, names_command, passed_read, unread, GitWalk};
 use crate::guard::engine::{Cmd, Ctx, Decided, Shell, Verdict};
 use crate::guard::host::{knob_scalar_value, same_file};
 use crate::guard::reader::View::{SqDqHd, SqDqHdq, SqHdq};
@@ -56,6 +56,7 @@ pub fn git_c_root(ctx: &Ctx) -> Decided {
     }
     let passed = passed_read(ctx, ctx.cmd())?;
     let commands = command_read(ctx, ctx.cmd())?;
+    let mut unmodelled = None;
     for (i, seg) in ctx.segments(&cmd).iter().enumerate() {
         if seg.contains('=') {
             if let Some(v) = knob_echo(raw, words(seg).into_iter().map(str::to_string).collect()) {
@@ -75,10 +76,12 @@ pub fn git_c_root(ctx: &Ctx) -> Decided {
         let head = commands.get(i).and_then(|ws| ws.first()).map(|w| w.value.as_str()).filter(|v| v.contains('/'));
         let w = head.unwrap_or_else(|| head_word(&cmdseg));
         if let Some(words) = gits.get(i).and_then(Option::as_ref) {
-            if let Ok(Some(globals)) = git_walk_of(words, GitWalk::Globals) {
-                if globals.iter().any(|g| g == "-c") {
+            match git_walk_of(words, GitWalk::Globals) {
+                Ok(Some(globals)) if globals.iter().any(|g| g == "-c") => {
                     return block("drop the 'git -c <key>=<value>' override and run the bare 'git <subcommand>' — a pager or color override has no effect without a terminal, and the bare form is allowlisted and resolves on the match. A '-c' form is never granted: a '-c' key can name a program the subcommand runs (core.pager, core.fsmonitor, core.sshCommand, alias.*), which is also why the harness's matcher does not see through it. If you genuinely need the config override, run it yourself with !<command>.");
                 }
+                Err(what) if words.iter().any(|w| w == "-c") => unmodelled = unmodelled.or(Some(what)),
+                _ => {}
             }
         }
         if !w.contains('/') {
@@ -89,7 +92,7 @@ pub fn git_c_root(ctx: &Ctx) -> Decided {
             return block(format!("use the bare wrapper name '{b}' rather than '{w}' — the harness's matcher strips a bare '{b}' before it matches, so the wrapped command resolves on its own allowlist entry, while an absolute spelling is matched as itself and costs an out-of-band permission decision. A format option only the binary takes ('/usr/bin/time -f') has no stripped spelling; if you genuinely need it, run it yourself with !<command>.", b = base, w = w));
         }
     }
-    Ok(None)
+    unmodelled.map_or(Ok(None), unread)
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — rule `git_c_root`'s arm (d), one skeleton segment at

@@ -274,6 +274,15 @@ delegation-kit's agent-budget-guard and agent-dispatch-guard and lifecycle-kit's
   - rule `commit_only_paths` on `commit` with a second git segment;
   - rule `git_stash` on `stash` on the main checkout, also marking a stash verb it does not know;
   - rule `rm_tracked` on `rm`, also marking an `rm` operand it cannot size;
+  - rule `git_c_root` on a segment carrying `-c`;
+  - rule `git_grep` on `grep`;
+  - rule `git_rewrite` on `commit` or `reset`;
+- rule `sed_file` marks an unmodelled `sed` option, on a `sed` call reading a file operand;
+- rule `pgrep_self_match` marks an unmodelled `pgrep` or `pkill` option, on a call carrying `-f`;
+- rule `bare_sleep` marks a `sleep` command word its loop walk cannot place inside a loop span or outside one;
+- rule `find_exec` marks a `find` segment carrying `-exec` and no `{}`, where the word read cannot align the call;
+- rule `wait_no_producer` marks a backgrounded `until` or `while` whose `do`/`done` its loop walk cannot balance;
+- rule `emitter_write` marks an emitter's redirect target carrying a quote;
 - rule `script_interpreter` marks an interpreter or host option it cannot size, where an operand names a scratch dir;
 - rule `shell_wrapper` marks a shell option ahead of a `-c` it carries in a cluster or later;
 - rule `inline_eval` marks an interpreter option its walk does not model, ahead of a word its test fires on;

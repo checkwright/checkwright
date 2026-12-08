@@ -22,16 +22,28 @@ pub fn git_rewrite(ctx: &Ctx) -> Decided {
             opts.iter().any(|o| w.strip_prefix(o).is_some_and(|r| !r.starts_with(|c: char| c.is_ascii_alphanumeric() || c == '_')))
         })
     };
+    let mut unmodelled = None;
     let rewrites = git_read(ctx, ctx.cmd())?.iter().flatten().any(|words| {
-        let ws = git_walk_of(words, GitWalk::Args).ok().flatten().unwrap_or_default();
+        let ws = match git_walk_of(words, GitWalk::Args) {
+            Ok(ws) => ws.unwrap_or_default(),
+            Err(what) => {
+                if words.iter().any(|w| w == "commit" || w == "reset") {
+                    unmodelled.get_or_insert(what);
+                }
+                return false;
+            }
+        };
         match ws.first().map(String::as_str) {
             Some("commit") => carries(&ws[1..], &["-F", "--file", "--amend"]),
             Some("reset") => carries(&ws[1..], &["--soft"]),
             _ => false,
         }
     });
-    if !rewrites || refused(ctx, ctx.cmd())? {
+    if (!rewrites && unmodelled.is_none()) || refused(ctx, ctx.cmd())? {
         return Ok(None);
+    }
+    if let (false, Some(what)) = (rewrites, unmodelled) {
+        return unread(what);
     }
     Ok(Some(Verdict::Advise("re-verify volatile git state before this history rewrite (DOCTRINE.md: Re-verify volatile state before a git history rewrite): confirm HEAD with 'git log --oneline -3' before an amend or squash; after a 'git reset --soft' re-stage and verify staged content with 'git show :<path>' before committing (the soft reset keeps the old index snapshot); carry the message in the command ('-m', or '-F -' from a heredoc) — a scratch message file may be another session's, and a leftover lands the wrong message with exit 0; if you must use a file, write it in this same command and read the result back with 'git log -1 --format=%B'; and rewrite the message when amending so it states the combined change.".to_string()).into()))
 }

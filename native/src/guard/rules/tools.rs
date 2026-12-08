@@ -23,7 +23,7 @@ struct Program {
     scripts: Vec<String>,
     code: Vec<String>,
     from_file: bool,
-    unmodelled: bool,
+    unmodelled: Option<String>,
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — rule `ro_pipeline`'s `sed` discriminator: the options
@@ -115,7 +115,7 @@ fn program_walk(tool: &str, toks: Vec<String>) -> Option<Program> {
                     } else if t.len() > 2 && !t.starts_with("--") && t.ends_with('e') && sed_plain_option(&t[..t.len() - 1]) {
                         skip = "script";
                     } else if t.len() >= 2 && t.starts_with('-') && !sed_plain_option(t) {
-                        p.unmodelled = true;
+                        p.unmodelled.get_or_insert(format!("the sed option '{}'", t));
                     }
                     t.len() >= 2 && t.starts_with('-')
                 }
@@ -452,14 +452,18 @@ pub fn inline_eval(ctx: &Ctx) -> Decided {
 pub fn sed_file(ctx: &Ctx) -> Decided {
     let s = ctx.view(ctx.cmd(), SqDqHd)?;
     let door = &ctx.host().door;
+    let mut unmodelled = None;
     for passed in passed_read(ctx, ctx.cmd())? {
         let Some((tool, toks)) = segment_tool(ctx, &passed, &["sed", "perl"]) else { continue };
         let Some(p) = program_walk(tool, toks) else { continue };
         if p.inplace && (tool == "sed" || !p.operands.is_empty()) {
             return block(format!("don't rewrite a file with '{} -i' — use the rewrite arm: '{} --rewrite [--regex] [--expect <n>] [--] <find> <replace> <file>…' replaces a literal (or, with --regex, a line-scoped POSIX ERE) with fixed text across every named file and prints each changed span. For an edit a fixed replacement cannot express (a capture group, a deletion keyed on context), use the Edit tool. If you genuinely need the in-place edit, run it yourself with !<command>.", tool, door));
         }
-        if tool == "sed" && !p.operands.is_empty() && !p.unmodelled {
-            return block("don't read a file through 'sed' — use the Read tool (offset/limit for a line range): it returns numbered lines and registers the file for a later Edit. For a markdown section, the consumer's section extractor beats a line range. If you genuinely need sed, pipe into it or run it yourself with !<command>.");
+        if tool == "sed" && !p.operands.is_empty() {
+            match p.unmodelled {
+                None => return block("don't read a file through 'sed' — use the Read tool (offset/limit for a line range): it returns numbered lines and registers the file for a later Edit. For a markdown section, the consumer's section extractor beats a line range. If you genuinely need sed, pipe into it or run it yourself with !<command>."),
+                Some(what) => unmodelled = unmodelled.or(Some(what)),
+            }
         }
     }
     if let Some(v) = awk_read(ctx, ctx.cmd(), &s)? {
@@ -468,7 +472,10 @@ pub fn sed_file(ctx: &Ctx) -> Decided {
     if let Some(v) = stream_range(ctx, ctx.cmd(), &s)? {
         return Ok(Some(v.into()));
     }
-    python_rewrite(ctx, ctx.cmd(), &s)
+    match python_rewrite(ctx, ctx.cmd(), &s)? {
+        None => unmodelled.map_or(Ok(None), unread),
+        decided => Ok(decided),
+    }
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — `<word>[[:space:]]*`, the word then a blank.
@@ -545,7 +552,7 @@ fn stream_range(ctx: &Ctx, c: &Cmd, s: &str) -> Result<Option<Verdict>, Fault> {
     for stmt in tool_members(ctx, c, s, &["sed", "awk"])? {
         for (tool, toks) in stmt.into_iter().skip(1).flatten() {
             let Some(p) = program_walk(tool, toks.clone()) else { continue };
-            if !p.operands.is_empty() || p.from_file || p.unmodelled || p.inplace || p.scripts.len() != 1 {
+            if !p.operands.is_empty() || p.from_file || p.unmodelled.is_some() || p.inplace || p.scripts.len() != 1 {
                 continue;
             }
             let range = match tool {
@@ -570,7 +577,7 @@ fn stream_range(ctx: &Ctx, c: &Cmd, s: &str) -> Result<Option<Verdict>, Fault> {
 // `awk` segment whose every program text is on the command line and clears the static check.
 pub(super) fn program_clear(tool: &str, dseg: &str) -> bool {
     let Some(p) = program_operands(tool, dseg) else { return false };
-    if p.from_file || p.unmodelled || p.inplace || p.scripts.is_empty() {
+    if p.from_file || p.unmodelled.is_some() || p.inplace || p.scripts.is_empty() {
         return false;
     }
     p.scripts.iter().all(|s| match tool {
@@ -1007,7 +1014,12 @@ pub fn find_exec(ctx: &Ctx) -> Decided {
     if !s.contains("-exec") {
         return Ok(None);
     }
-    let Some(read) = ctx.word_read(c)? else { return Ok(None) };
+    let Some(read) = ctx.word_read(c)? else {
+        if ctx.segments(&s).iter().any(|seg| head_word(trim_start(seg)) == "find" && !seg.contains("{}")) {
+            return unread("a 'find' whose words the word read cannot align".to_string());
+        }
+        return Ok(None);
+    };
     let h = ctx.host();
     let heredoc = unheredoc(ctx, &s);
     if heredoc.is_some() && names_stdin(&read) {
@@ -1085,7 +1097,11 @@ pub fn git_grep(ctx: &Ctx) -> Decided {
     let read: Vec<Option<Vec<String>>> =
         git_read(ctx, ctx.cmd())?.into_iter().enumerate().filter(|(i, _)| residue.get(*i) != Some(&true)).map(|(_, r)| r).collect();
     let [Some(passed)] = read.as_slice() else { return Ok(None) };
-    let moved = git_walk_of(passed, GitWalk::Globals).ok().flatten().map_or(true, |g| g.iter().any(|g| moves_repository(g)));
+    let moved = match git_walk_of(passed, GitWalk::Globals) {
+        Ok(globals) => globals.map_or(true, |g| g.iter().any(|g| moves_repository(g))),
+        Err(what) if passed.iter().any(|w| w == "grep") => return unread(what),
+        Err(_) => true,
+    };
     let toks = git_walk_of(passed, GitWalk::Args).ok().flatten().unwrap_or_default();
     if moved || toks.first().map(String::as_str) != Some("grep") {
         return Ok(None);
@@ -1116,10 +1132,12 @@ pub fn git_grep(ctx: &Ctx) -> Decided {
     block("don't search with 'git grep' over the working tree — use the Grep tool: it returns matching lines (files registered for a later Read) and needs no permission decision at all. If your toolset carries no Grep tool, bare 'grep -rn <pattern> <path>' searches the same working tree. A 'git grep' naming a revision, searching the index (--cached), or piped into a consumer is untouched — those reach beyond the working tree the Grep tool sees. If you genuinely need git grep, run it yourself with !<command>.")
 }
 
-// spec: guard-kit/SPEC.md §The generic ruleset — rule `pgrep_self_match`'s pattern operand: the ERE
-// `-f` scans argv for, read whole across its blanks, with its case flag; `None` where the options
-// cannot be walked without guessing or `-x`/`-v` void the self-match argument.
-fn pgrep_pattern(toks: &[&str], spelled: bool) -> Option<(bool, String)> {
+// spec: guard-kit/SPEC.md §The generic ruleset — rule `pgrep_self_match`'s `-f` ERE with its case flag;
+// `None` where `-x`/`-v` void the self-match argument or no `-f` carries the walk, `Err` naming an
+// unmodelled option under `-f` (§The unread posture).
+fn pgrep_pattern(toks: &[&str], spelled: bool) -> Result<Option<(bool, String)>, String> {
+    let full = toks.iter().any(|t| *t == "--full" || (t.len() > 1 && t.starts_with('-') && !t.starts_with("--") && t.contains('f')));
+    let unmodelled = |t: &str| if full { Err(format!("the option '{}' ahead of a '-f' pattern", t)) } else { Ok(None) };
     let (mut pat, mut have_f, mut skip, mut icase) = (String::new(), false, false, false);
     let mut open: Option<char> = None;
     for &tok in toks {
@@ -1141,28 +1159,30 @@ fn pgrep_pattern(toks: &[&str], spelled: bool) -> Option<(bool, String)> {
         }
         match tok {
             "--full" => have_f = true,
-            "--exact" | "--inverse" => return None,
+            "--exact" | "--inverse" => return Ok(None),
             "--ignore-case" => icase = true,
             "--count" | "--newest" | "--oldest" | "--list-name" | "--list-full" | "--lightweight" => {}
             "--signal" | "--parent" | "--pgroup" | "--group" | "--session" | "--terminal" | "--euid" | "--uid"
             | "--delimiter" => skip = true,
-            t if t.starts_with("--") => return None,
+            t if t.starts_with("--") => return unmodelled(t),
             t if t.len() >= 2 && t.starts_with('-') && t.as_bytes()[1].is_ascii_digit() => {}
             "-d" | "-P" | "-g" | "-G" | "-s" | "-t" | "-u" | "-U" => skip = true,
             t if t.starts_with('-') => {
+                if t[1..].contains(['v', 'x']) {
+                    return Ok(None);
+                }
                 for ch in t[1..].chars() {
                     match ch {
                         'f' => have_f = true,
                         'i' => icase = true,
-                        'v' | 'x' => return None,
                         'a' | 'c' | 'l' | 'n' | 'o' | 'w' => {}
-                        _ => return None,
+                        _ => return unmodelled(t),
                     }
                 }
             }
             t => {
                 if !pat.is_empty() {
-                    return None;
+                    return Ok(None);
                 }
                 pat = t.to_string();
                 for q in ['\'', '"'].into_iter().filter(|_| spelled) {
@@ -1174,10 +1194,10 @@ fn pgrep_pattern(toks: &[&str], spelled: bool) -> Option<(bool, String)> {
         }
     }
     if !have_f || pat.is_empty() || open.is_some() {
-        return None;
+        return Ok(None);
     }
     if !spelled {
-        return Some((icase, pat));
+        return Ok(Some((icase, pat)));
     }
     for q in ['\'', '"'] {
         if pat.len() >= 2 && pat.starts_with(q) && pat.ends_with(q) {
@@ -1186,9 +1206,9 @@ fn pgrep_pattern(toks: &[&str], spelled: bool) -> Option<(bool, String)> {
         }
     }
     if pat.is_empty() || pat.contains(['\'', '"']) {
-        return None;
+        return Ok(None);
     }
-    Some((icase, pat))
+    Ok(Some((icase, pat)))
 }
 
 pub fn pgrep_self_match(ctx: &Ctx) -> Decided {
@@ -1197,11 +1217,18 @@ pub fn pgrep_self_match(ctx: &Ctx) -> Decided {
         return Ok(None);
     }
     let mut found: Vec<(bool, String)> = Vec::new();
+    let mut unmodelled = None;
+    let mut take = |walked: Result<Option<(bool, String)>, String>| match walked {
+        Ok(pattern) => found.extend(pattern),
+        Err(what) => {
+            unmodelled.get_or_insert(what);
+        }
+    };
     for seg in ctx.segments(raw).iter().flat_map(|s| s.split('&').map(String::from).collect::<Vec<_>>()) {
         let cmdseg = command_word(&seg);
         let toks = words(&cmdseg);
         if matches!(toks.first(), Some(&"pgrep") | Some(&"pkill")) {
-            found.extend(pgrep_pattern(&toks[1..], true));
+            take(pgrep_pattern(&toks[1..], true));
         }
     }
     if ctx.word_read(ctx.cmd())?.is_some() {
@@ -1211,7 +1238,7 @@ pub fn pgrep_self_match(ctx: &Ctx) -> Decided {
                 let Some((head, args)) = ws.split_first() else { continue };
                 if names_command(head, "pgrep") || names_command(head, "pkill") {
                     let values: Vec<&str> = args.iter().map(|w| w.value.as_str()).collect();
-                    found.extend(pgrep_pattern(&values, false));
+                    take(pgrep_pattern(&values, false));
                 }
             }
         }
@@ -1224,7 +1251,7 @@ pub fn pgrep_self_match(ctx: &Ctx) -> Decided {
         }
         return block(format!("don't query process liveness with 'pgrep -f {}' — '-f' matches full argv, and the harness runs this command through a wrapper whose argv carries the whole command text, pattern included, so the pattern always finds at least that wrapper: a wait loop never exits, a one-shot query always answers running, and a pkill signals its own wrapper. Nothing reds: the work finishes and the only symptom is the foreground cap absorbing an unbounded wait. Wait on the work's own artifact instead (an evidence file, a lock, an exit marker the work itself writes), or — where liveness genuinely is the condition — 'kill -0 <pid>' against a PID you recorded, whoever started that producer: a child you backgrounded yourself counts, and its PID is the one you recorded at launch, one line 'pid=<n> run=<key>' in a '<key>.run' file under your gitignored scratch dir. A pattern is a guess about a process table that includes the guesser; a PID is an identity. If you genuinely need pgrep, run it yourself with !<command>.", pat));
     }
-    Ok(None)
+    unmodelled.map_or(Ok(None), unread)
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — rule `watch_interval`'s interval option.
@@ -1253,14 +1280,16 @@ pub fn bare_sleep(ctx: &Ctx) -> Decided {
         return Ok(None);
     }
     let s = ctx.view(ctx.cmd(), SqDqHd)?;
-    let Some(span) = loop_span(&s) else { return Ok(None) };
+    let commands = command_read(ctx, ctx.cmd())?;
+    let sleeps = commands.iter().any(|ws| ws.first().is_some_and(|w| names_command(w, "sleep")));
+    let unattributed = || if sleeps { unread("a 'sleep' the loop walk cannot attribute to a span or outside one".to_string()) } else { Ok(None) };
+    let Some(span) = loop_span(&s) else { return unattributed() };
     let bare = span.iter().any(|(depth, cmdpos, tok)| tok == "sleep" && *cmdpos && *depth == 0)
         || match segment_depths(&s, ctx.segments(&s).len()) {
-            Some(depths) => command_read(ctx, ctx.cmd())?
-                .iter()
-                .zip(depths)
-                .any(|(ws, d)| d == Some(0) && ws.first().is_some_and(|w| names_command(w, "sleep"))),
-            None => false,
+            Some(depths) => {
+                commands.iter().zip(depths).any(|(ws, d)| d == Some(0) && ws.first().is_some_and(|w| names_command(w, "sleep")))
+            }
+            None => return unattributed(),
         };
     if !bare {
         return Ok(None);

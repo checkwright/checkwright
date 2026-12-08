@@ -5,7 +5,7 @@ use super::{
     command_read, escape_char, has_substitution, inert_value, is_banner, is_bare_allow, is_ro_segment, is_ro_xargs,
     lead_keyword, literal_call, live_dollar, noclobber, nulled_by_value, on_ro_roster, passed_read, pipe_members, redirect_targets, redirect_values,
     ro_forms_clear, valued_targets, ro_forms_clear_except, ro_forms_kit, segment_core,
-    shell_backgrounds, strip_redirect_op, unheredoc, unredirected_words, xargs_command_index,
+    shell_backgrounds, strip_redirect_op, unheredoc, unread, unredirected_words, xargs_command_index,
 };
 use crate::guard::allow_match;
 use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Verdict};
@@ -86,13 +86,14 @@ fn only_heredoc_residue(ctx: &Ctx, s: &str) -> bool {
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — rule `emitter_write`'s clauses (0), (a) and (c) on one
-// statement's targets by value: each that is no inert target, `None` where the rule cannot test it.
-fn emitter_targets(ctx: &Ctx, s: &str, lead: &str, targets: &[String]) -> Option<Vec<String>> {
+// statement's targets by value: each that is no inert target, `None` where the rule's subject is not
+// this statement, `Err` naming a target the read cannot test (§The unread posture).
+fn emitter_targets(ctx: &Ctx, s: &str, lead: &str, targets: &[String]) -> Result<Option<Vec<String>>, String> {
     if shell_backgrounds(s) || !only_heredoc_residue(ctx, s) {
-        return None;
+        return Ok(None);
     }
     if !ctx.host().append_bins.iter().any(|b| b == lead) {
-        return None;
+        return Ok(None);
     }
     let mut out = Vec::new();
     for tgt in targets {
@@ -100,11 +101,11 @@ fn emitter_targets(ctx: &Ctx, s: &str, lead: &str, targets: &[String]) -> Option
             continue;
         }
         if tgt.contains(['"', '\'']) {
-            return None;
+            return Err(format!("the redirect target '{}', which carries a quote", tgt));
         }
         out.push(tgt.to_string());
     }
-    (!out.is_empty()).then_some(out)
+    Ok((!out.is_empty()).then_some(out))
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — each statement's redirect-pair targets, an fd-dup
@@ -165,7 +166,7 @@ pub fn append_scratch(ctx: &Ctx) -> Decided {
         return Ok(None);
     }
     let valued = statement_targets(ctx, std::slice::from_ref(&s))?.concat();
-    let Some(targets) = emitter_targets(ctx, &s, statement_lead(&s), &valued) else { return Ok(None) };
+    let Ok(Some(targets)) = emitter_targets(ctx, &s, statement_lead(&s), &valued) else { return Ok(None) };
     if !targets.iter().all(|t| !t.contains('\0') && ctx.host().ignored(t) && !through_link(t)) {
         return Ok(None);
     }
@@ -870,11 +871,19 @@ pub fn emitter_write(ctx: &Ctx) -> Decided {
             _ => skel.to_string(),
         }
     };
+    let mut unmodelled = None;
     if stmts.len() > 1 {
         let valued = statement_targets(ctx, &stmts)?;
         for (j, stmt) in stmts.iter().enumerate() {
             let lead = lead_of(j, stmt);
-            let Some(targets) = emitter_targets(ctx, stmt, &lead, &valued[j]) else { continue };
+            let targets = match emitter_targets(ctx, stmt, &lead, &valued[j]) {
+                Ok(Some(targets)) => targets,
+                Ok(None) => continue,
+                Err(what) => {
+                    unmodelled.get_or_insert(what);
+                    continue;
+                }
+            };
             let unignored: Vec<&String> = targets.iter().filter(|t| !h.ignored(t)).collect();
             if unignored.is_empty() {
                 if stmt.contains('\0') || !literal_call("append_scratch", stmt) {
@@ -888,10 +897,14 @@ pub fn emitter_write(ctx: &Ctx) -> Decided {
             let un: Vec<String> = unignored.iter().map(|s| shown(s)).collect();
             return block(format!("write {} with the Write or Edit tool as its own call instead of the '{}' redirect, and issue the rest of this command as a separate one: git does not ignore the target, so no rule grants the write, and compounding it takes the whole call off the match path. If you genuinely need the compound, run it yourself with !<command>.", un.join(" "), lead));
         }
-        return Ok(None);
+        return unmodelled.map_or(Ok(None), unread);
     }
     let valued = statement_targets(ctx, std::slice::from_ref(&s))?.concat();
-    let Some(targets) = emitter_targets(ctx, &s, &lead_of(0, &s), &valued) else { return Ok(None) };
+    let targets = match emitter_targets(ctx, &s, &lead_of(0, &s), &valued) {
+        Ok(Some(targets)) => targets,
+        Ok(None) => return Ok(None),
+        Err(what) => return unread(what),
+    };
     if targets.iter().any(|t| t.starts_with("/dev/")) {
         return Ok(None);
     }

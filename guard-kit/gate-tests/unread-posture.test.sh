@@ -29,11 +29,12 @@ printf 'GUARD_KIT_UNREAD_POSTURE = refuse\nGUARD_KIT_INLINE_EVAL = advise\nGUARD
 printf 'GUARD_KIT_UNREAD_POSTURE = refuse\nGUARD_KIT_INLINE_EVAL = off\nGUARD_KIT_EXEC_OVERWRITE = off\n' >"$tmp/refuse-off.knobs"
 printf 'GUARD_KIT_UNREAD_POSTURE = block\n' >"$tmp/bad.knobs"
 
-payload() {  # $1=command
+extra=""
+payload() {  # $1=command; $extra is spliced into tool_input after it
     local c="$1"
     c="${c//\\/\\\\}"
     c="${c//\"/\\\"}"
-    printf '{"tool_name":"Bash","tool_input":{"command":"%s"}}' "$c"
+    printf '{"tool_name":"Bash","tool_input":{"command":"%s"%s}}' "$c" "$extra"
 }
 
 # block, advise or pass; the member's stdout lands in $tmp/out, its stderr in $tmp/err, and the
@@ -107,6 +108,21 @@ want "exec-block"      "$tmp/refuse.knobs"        "$copy" block "refused${tab}ex
 want "exec-advise"     "$tmp/refuse-advise.knobs" "$copy" advise "advised${tab}exec_in_place_write" ""
 want "exec-off"        "$tmp/refuse-off.knobs"    "$copy" pass "" ""
 
+# --- one tripped-but-unread call per advise-row site: an advisory and an `advised` line under refuse,
+# the walk's verdict standing, and nothing logged under off
+want "gitc-refuse"     "$tmp/refuse.knobs" "git -x -c a=b log" advise "advised${tab}git_c_root" "the git global option '-x'"
+want "gitgrep-refuse"  "$tmp/refuse.knobs" "git -x grep foo" advise "advised${tab}git_grep" ""
+want "rewrite-refuse"  "$tmp/refuse.knobs" "git -x commit --amend" advise "advised${tab}git_rewrite" ""
+want "sed-refuse"      "$tmp/refuse.knobs" "sed --follow-symlinks -n 1p tool" advise "advised${tab}sed_file" "the sed option '--follow-symlinks'"
+want "pgrep-refuse"    "$tmp/refuse.knobs" "pgrep --frob -f foo" advise "advised${tab}pgrep_self_match" "the option '--frob' ahead of a '-f' pattern"
+want "sleep-refuse"    "$tmp/refuse.knobs" "sleep 1; echo a; done" advise "advised${tab}bare_sleep" ""
+want "find-refuse"     "$tmp/refuse.knobs" "find . -exec ls ';' # '" advise "advised${tab}find_exec" ""
+want "emitter-refuse"  "$tmp/refuse.knobs" "echo x >> .tmp/a\\'b" advise "advised${tab}emitter_write" "carries a quote"
+extra=',"run_in_background":true'
+want "wait-refuse"     "$tmp/refuse.knobs" "until [ -f x ]; do echo; done; done" advise "advised${tab}wait_no_producer" "cannot balance"
+extra=""
+want "sed-off"         "$tmp/off.knobs"    "sed --follow-symlinks -n 1p tool" pass "" ""
+
 # --- a call no rule trips passes under refuse with nothing logged, and a refused knob value blocks
 want "untripped"       "$tmp/refuse.knobs" "git -x status" pass "" ""
 want "refused-value"   "$tmp/bad.knobs"    "git status" block "" "GUARD_KIT_UNREAD_POSTURE must be off|advise|refuse (got 'block')"
@@ -115,5 +131,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "unread-posture.test: $fails of $checks assertion(s) failed"
     exit 1
 fi
-echo "unread-posture.test: ok ($checks assertions; a tripped-but-unread call to a deny row blocks under refuse with a refused line and its simple form is decided on its merits, advises with an advised line under advise and passes unlogged under off; the two selector-bound rules follow their selectors; an untripped call passes, and a refused knob value blocks)"
+echo "unread-posture.test: ok ($checks assertions; a tripped-but-unread call to a deny row blocks under refuse with a refused line and its simple form is decided on its merits, advises with an advised line under advise and passes unlogged under off; each advise-row site advises with an advised line under refuse; the two selector-bound rules follow their selectors; an untripped call passes, and a refused knob value blocks)"
 exit 0
