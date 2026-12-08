@@ -51,10 +51,11 @@ Roster probe: `git grep -n -e "vendor Checkwright kits" -e "in the commit subjec
 
 - `installer/SPEC.md` §init — the profile-phrase sentence (delta 1).
 - `installer/SPEC.md` §The consumer smoke — the complement legs' sentence (delta 2).
-- `native/src/installer/init.rs` — the message function, both commits taking it, and its unit test (delta 1).
+- `native/src/installer/init.rs` — the message function, both commits taking it, its unit test, and the comment above the phrase builder that says the commit subject shares the phrase (delta 1).
 - `native/src/emit/installer_smoke/companion.rs` — the body read and its refusal's noun (delta 2).
 - `.github/workflows/platform-legs.yml` — the PowerShell leg's match (delta 3).
 - `.workflow/release-declarations.md` — a behaviour change: `init`'s vendoring commit subject is `chore: vendor Checkwright v<X.Y.Z>`, and the profile phrase is in the commit's body. Problem: a long kit selection wrote a subject past a commit-message check's width. Probe: none, since the subject is written at install time and an adopter's history is not rewritten (delta 1).
+- `.workflow/surface-ceiling.txt` — the row for installer/SPEC.md, re-stamped with `--emit always-loaded --ceiling` (deltas 1 and 2).
 - `docs/installer/SPEC.md` — the generated mirror (all deltas).
 
 ## Retired spellings

@@ -99,7 +99,7 @@ The knob is an indexed row in canon-kit's knob table, at its empty default. The 
 >
 > **Exit 2 and 3:** a catalog the reader refuses (§The enforcement catalog), and **exit 3** for an unreadable file.
 
-**The descriptor paragraph** couples `knob:CANON_KIT_RESTATEMENT_PATTERN_GLOBS` and `knob:CANON_KIT_ENFORCEMENT_CATALOGS`, so a catalog edit triggers the gate. `install: zero-config` and the `armed-by:` line stand. An empty pattern knob beside empty catalogs is the clean line's `no pattern declared`.
+**The descriptor paragraph** couples `knob:CANON_KIT_RESTATEMENT_PATTERN_GLOBS` and `knob:CANON_KIT_ENFORCEMENT_CATALOGS`, so a catalog edit triggers the gate. `install: zero-config` and the `armed-by:` line stand: `doctor` still names the gate disarmed while no surface is declared, since the line's one reader asks about the surface. A configured catalog is read and refused even then, as the *Red* paragraph says. An empty pattern knob beside empty catalogs is the clean line's `no pattern declared`.
 
 **The honest limit** adds that the gate holds a catalog's anchors, never its `enforces` prose. A restatement the owner wrote no anchor for stays the audit class's to find.
 
@@ -131,12 +131,12 @@ A third bullet follows `superseded-path`:
 >   - **enforceable** — a check whose mode is `off` holds it, or the owner runs a mechanism of a kind that could, so the owner is asked;
 >   - **guidance** — no check could hold it, so it is kept. Guidance is no finding.
 >
->   Each finding names its sort, the owner, and the check's id where one holds the rule. A line `check-restatement-patterns` already reds belongs to that gate and is skipped. With no catalog configured, the class has nothing to sort against, and the sweep says so in place of a record. Its seed is due on `event:instruction-surface-edit` and `event:enforcement-catalog-change`, which are events the consumer's scheduler passes.
+>   Each finding names its sort, the owner, and the check's id where one holds the rule. A line `check-restatement-patterns` already reds belongs to that gate and is skipped. With no catalog configured, the class has nothing to sort against, and the sweep writes a findings record with no `finding:` line and says in its report that no catalog is configured. Its seed is due on `event:instruction-surface-edit` and `event:enforcement-catalog-change`, which are events the consumer's scheduler passes.
 
 The new file is `lifecycle-kit/templates/audit/enforcement-catalog.md`, shaped like `superseded-path.md`: an intro line, `## The sweep` with numbered steps, the filing line, and `## The seed block`. The sweep's steps:
 
 1. Read the corpus the block names in `scope:` and `paths:`.
-2. Read each catalog that `--emit knob-values CANON_KIT_ENFORCEMENT_CATALOGS` prints, and stop with the no-catalog report where it prints none.
+2. Read each catalog that `--emit knob-values CANON_KIT_ENFORCEMENT_CATALOGS` prints, one path per line. Where its one line has an empty third field, no catalog is configured: write the record with no `finding:` line, say so in the report, and stop.
 3. Read each rule the corpus states, and match it against each check's `enforces` and `trigger`.
 4. Sort each rule as above, skipping a line the gate's anchors already match.
 5. Write the findings record, one `finding:` line per enforced or enforceable rule, with the severity word first where `--emit knob-values LIFECYCLE_KIT_AUDIT_SEVERITIES` prints a set.
@@ -163,7 +163,7 @@ This repo configures no catalog, so it leaves the class unadopted, as it does an
   - `kind`: the audit's enforceable sort.
   - `mode`: the gate, which skips `off`, and the audit's sort.
   - `enforces` and `trigger`: the audit's match.
-  - `source`: the gate's help and the audit's cut.
+  - `source`: the audit's cut, and a human reading the finding's catalog. The reader holds it non-empty.
   - `anchors`: the gate.
 - **`CANON_KIT_ENFORCEMENT_CATALOGS`.** Producer: the consumer's knob file, defaulting to empty. Consumers:
   - the table validator;

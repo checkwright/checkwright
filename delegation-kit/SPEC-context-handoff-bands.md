@@ -29,9 +29,13 @@ The knob is a scalar row in delegation-kit's knob table at `4`, validated by the
 
 *The reading's* paragraph naming the size gains nothing: the bands are read only when the size is set. A refused bands read is the loud notice a refused size gives, naming the bands knob, since the hook blocks nothing (*Fail-open-but-loud*, as it stands).
 
+*Fail-open-but-loud* gains one bullet after the refused size's:
+
+> - a bands count that is not a positive integer, naming the knob;
+
 `band` in `native/src/hook/context_size.rs` takes the band count as its third operand and keeps its `u128` arithmetic: the context past the size and the count are each below 2^64, so their product cannot overflow it. `decide` reads the count beside the size. The hook table row lists both knobs, so the `--emit hook-knobs` block on the hook's page gains a row, regenerated. The census reads no band and is unchanged.
 
-### (3) The adopter-facing prose {mechanical}
+### (3) The adopter-facing prose {mechanical} {user-facing: the cadence sentences follow the entry's knob, and the default cadence they name is unchanged}
 
 **Not yet applied.** Two pages say "each quarter":
 
@@ -46,7 +50,7 @@ The knob is a scalar row in delegation-kit's knob table at `4`, validated by the
 - The knob table's tests refuse `0`, an empty value and `1.5` for the bands knob, each naming it.
 - `delegation-kit/gate-tests/context-size-advisory.test.sh` gains a case under `DELEGATION_KIT_CONTEXT_HANDOFF_BANDS=2`: the 120 to 130 step it advises on at the default is silent, and a 140 to 155 step advises. A refused bands value gives the loud notice naming the bands knob.
 
-delegation-kit/SPEC.md §Testing names the two-band case beside "a quarter past" and the refused bands value beside the refused size.
+delegation-kit/SPEC.md §Testing's sentence on the advisory script, which counts "the four silences and the two loud notices", is re-phrased to name the two-band case beside "a quarter past" and the refused bands value beside the refused size, and drops both counts, since the new silence and the new notice would each leave one stale.
 
 ## Producers and consumers
 
@@ -62,6 +66,7 @@ Roster probe: `git grep -l -e "further quarter of" -e "at each quarter" -e "DELE
 - `delegation-kit/SPEC.md` §The context-size check — the band sentence and the refused-bands notice (delta 2).
 - `delegation-kit/SPEC.md` §Layout and configuration — the knob bullet (delta 1).
 - `delegation-kit/SPEC.md` §Testing — the two-band case and the refused bands value (delta 4).
+- `.workflow/surface-ceiling.txt` — the row for delegation-kit/SPEC.md, re-stamped with `--emit always-loaded --ceiling` (deltas 1, 2 and 4).
 - `delegation-kit/templates/delegation-config.knobs` — the knob, commented at its default (delta 1).
 - `delegation-kit/README.md` — step 6's cadence (delta 3).
 - `docs/hooks/context-size-advisory.md` — the cadence sentence, the knob sentence and the regenerated knob block (deltas 2 and 3).
