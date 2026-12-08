@@ -104,15 +104,20 @@ pub fn rewrite_envelope_with(cmd: &str, reason: &str, context: Option<&str>) -> 
     crate::hook::binding::allow_envelope(reason, Some(cmd), context)
 }
 
+// spec: guard-kit/SPEC.md §Consumer rules — the preamble of the three `--guard-json` views: the tool
+// name and the command, none for an absent payload or command or a command carrying a control byte.
+fn payload_command(payload: Option<&serde_json::Value>) -> Option<(&str, &str)> {
+    let p = payload?;
+    let tool = p.get("tool_name")?.as_str()?;
+    let cmd = command_of(p)?;
+    reader::control_byte(cmd).is_none().then_some((tool, cmd))
+}
+
 // spec: guard-kit/SPEC.md §Consumer rules — `--guard-json view`: nothing for each case that section
 // lists, or for a dequoted view the skeleton cannot be aligned with.
 pub fn json_view(payload: Option<&serde_json::Value>, view: reader::View) -> Option<String> {
-    let p = payload?;
-    let (reader, _) = reader_for(p.get("tool_name")?.as_str()?)?;
-    let cmd = command_of(p)?;
-    if reader::control_byte(cmd).is_some() {
-        return None;
-    }
+    let (tool, cmd) = payload_command(payload)?;
+    let (reader, _) = reader_for(tool)?;
     reader.view(cmd, view).map(|v| reader::unmark(&v))
 }
 
@@ -120,12 +125,8 @@ pub fn json_view(payload: Option<&serde_json::Value>, view: reader::View) -> Opt
 // command `view` reads, one line per segment; nothing wherever `view` prints nothing or the read
 // answers nothing.
 pub fn json_words(payload: Option<&serde_json::Value>) -> Option<Vec<String>> {
-    let p = payload?;
-    let (reader, _) = reader_for(p.get("tool_name")?.as_str()?)?;
-    let cmd = command_of(p)?;
-    if reader::control_byte(cmd).is_some() {
-        return None;
-    }
+    let (tool, cmd) = payload_command(payload)?;
+    let (reader, _) = reader_for(tool)?;
     let segs = reader.word_read(cmd)?;
     let line = |ws: &[reader::Word]| {
         let vals: Vec<String> = ws.iter().map(|w| reader::unmark(&w.value).replace('\\', "\\\\").replace('\t', "\\t").replace('\n', "\\n")).collect();
@@ -138,11 +139,7 @@ pub fn json_words(payload: Option<&serde_json::Value>) -> Option<Vec<String>> {
 // object; nothing wherever there is no bash command to read, and `Err` where the word read refuses it.
 pub fn json_calls(payload: Option<&serde_json::Value>) -> Result<Option<String>, String> {
     use serde_json::json;
-    let Some(p) = payload else { return Ok(None) };
-    if p.get("tool_name").and_then(|t| t.as_str()) != Some(crate::hook::binding::TOOL_BASH) {
-        return Ok(None);
-    }
-    let Some(cmd) = command_of(p).filter(|c| reader::control_byte(c).is_none()) else { return Ok(None) };
+    let Some((crate::hook::binding::TOOL_BASH, cmd)) = payload_command(payload) else { return Ok(None) };
     let calls = bash::calls(cmd).ok_or_else(|| {
         "the word read answers nothing for this command (an unterminated quoted span among the cases), so no call was read".to_string()
     })?;

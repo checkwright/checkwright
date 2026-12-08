@@ -16,14 +16,6 @@
 
 ## Technical Debt
 
-### guard-json-preamble
-
-`json_view`, `json_words` and `json_calls` in `native/src/guard/mod.rs` each open with the same payload, `command_of` and control-byte preamble, `json_calls` adding its bash-tool check.
-
-**Deliverable:** debt: one helper returning the command or none for a payload, `json_calls` adding its tool check to it.
-
-**Cost while deferred:** a payload-reading fix lands three times. A twentieth of a build session, inferred. Filed 2026-12-08 by adopter-asks-pass' close from its refactor-opportunity audit. Owner lookup: `json_view`, `preamble` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The reader and its views.
-
 ### foreign-run-returns-table
 
 `native/src/emit/foreign_run.rs` spells its three-return roster (verdict, report, stderr) in `clear_returns`' file list and rotated-prefix list and again in the rotation list, with `verdict.txt`, `report.txt` and `stderr.txt` literal at three more sites.
@@ -1128,4 +1120,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - turn-end-context-size-check
 - knob-timeout-parse-helper
 - interpreter-bundle-table
+- guard-json-preamble
 
