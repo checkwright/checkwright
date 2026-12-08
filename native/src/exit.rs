@@ -212,7 +212,7 @@ pub fn error_document(contract: &str, kind: Kind) -> String {
 
 // spec: gate-sdk/SPEC.md §Output contract — the unreached case a site's unit test drives: a path
 // behind a directory sealed for the run, `None` from `behind` where the seal could not be made, the
-// reason on a SKIP line; the absent path needs no seal, so a site's other cases run regardless
+// reason on a SKIP line; the absent and under-a-file paths need no seal, so other cases run regardless
 #[cfg(all(test, unix))]
 pub mod sealed {
     use std::os::unix::fs::PermissionsExt;
@@ -241,7 +241,8 @@ pub mod sealed {
             let setup = |what: &str, r: std::io::Result<()>| r.map_err(|e| format!("{} failed: {}", what, e));
             let _ = std::fs::remove_dir_all(&self.root);
             setup("creating the sealed directory", std::fs::create_dir_all(self.root.join("sealed")))?;
-            setup("writing the sealed file", std::fs::write(self.root.join("sealed/file"), "x\n"))?;
+            setup("writing the plain file", std::fs::write(self.root.join("plain"), "x\n"))?;
+            setup("writing the sealed file",std::fs::write(self.root.join("sealed/file"), "x\n"))?;
             setup(
                 "sealing the directory",
                 std::fs::set_permissions(self.root.join("sealed"), std::fs::Permissions::from_mode(0o000)),
@@ -258,6 +259,18 @@ pub mod sealed {
 
         pub fn absent(&self) -> String {
             self.root.join("gone").display().to_string()
+        }
+
+        pub fn plain(&self) -> String {
+            self.root.join("plain").display().to_string()
+        }
+
+        pub fn under_plain(&self) -> String {
+            self.root.join("plain/under").display().to_string()
+        }
+
+        pub fn root(&self) -> &std::path::Path {
+            &self.root
         }
     }
 
@@ -300,29 +313,19 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_required_file_under_a_regular_file_is_absent_and_one_unreached_is_input() {
-        use std::os::unix::fs::PermissionsExt;
-        let dir = std::env::temp_dir().join(format!("exit-lookup-{}", std::process::id()));
-        std::fs::create_dir_all(dir.join("sealed")).expect("cannot make the scratch dir");
-        std::fs::write(dir.join("plain"), "x\n").expect("cannot write the scratch file");
-        std::fs::write(dir.join("sealed/list"), "x\n").expect("cannot write the scratch file");
-        let under = dir.join("plain/list");
+        let s = sealed::Sealed::new("exit-lookup");
+        let under = Path::new(&s.under_plain()).to_path_buf();
         assert_eq!(read_configured(&under, "list").unwrap_err().kind, Kind::Refused);
         assert_eq!(Fault::reading(&under, "m").kind, Kind::Refused);
-        let sealed = dir.join("sealed");
-        std::fs::set_permissions(&sealed, std::fs::Permissions::from_mode(0o000)).expect("chmod");
-        let behind = sealed.join("list");
-        if std::fs::metadata(&behind).is_ok() {
-            eprintln!("SKIP: this account reads past a directory's permissions, so no file is unreached");
-        } else {
-            assert_eq!(read_configured(&behind, "list").unwrap_err().kind, Kind::Input);
-            assert_eq!(Fault::reading(&behind, "m").kind, Kind::Input);
-            assert_eq!(present(&behind, "list").unwrap_err().kind, Kind::Input);
+        if let Some(behind) = s.behind() {
+            let behind = Path::new(&behind);
+            assert_eq!(read_configured(behind, "list").unwrap_err().kind, Kind::Input);
+            assert_eq!(Fault::reading(behind, "m").kind, Kind::Input);
+            assert_eq!(present(behind, "list").unwrap_err().kind, Kind::Input);
         }
         assert_eq!(present(&under, "list").unwrap_err().kind, Kind::Refused);
-        assert_eq!(present(&dir.join("gone"), "list").unwrap_err().kind, Kind::Refused);
-        assert!(present(&dir.join("plain"), "list").is_ok());
-        std::fs::set_permissions(&sealed, std::fs::Permissions::from_mode(0o755)).expect("chmod");
-        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(present(Path::new(&s.absent()), "list").unwrap_err().kind, Kind::Refused);
+        assert!(present(Path::new(&s.plain()), "list").is_ok());
     }
 
     #[test]

@@ -16,14 +16,6 @@
 
 ## Technical Debt
 
-### sealed-fixture-routing
-
-The sealed-directory test fixture `Sealed` in `native/src/exit.rs`, which skips on an account that reads past permissions, is spelled again by hand in `commit_msg.rs`, `tree_terms.rs`, `exit.rs` and `spec.rs` (seal, probe, assert, unseal), and in `release_body.rs` and `installer/personal.rs` outside that set.
-
-**Deliverable:** debt: each site routed through `Sealed::behind()`, extended with a plain-file case where a site needs one.
-
-**Cost while deferred:** the seal, its root-account skip and its unseal are kept in step by hand across six sites, as read at `commit_msg.rs`, and a fix to one drifts from the rest. A fifth of a build session, inferred. Filed 2026-12-08 by adopter-asks-pass' close from its refactor-opportunity audit. Owner lookup: `Sealed`, `seal` in this file and the disposed-findings record, [configured-read-exit-sweep](#configured-read-exit-sweep) (its unit cases on `exit::sealed`), adjacent and distinct; owner gate-sdk/SPEC.md §Fail-closed contract.
-
 ### bash-tokenizer-walk
 
 `calls()` and `word_read()` in `native/src/guard/bash.rs` are twin tokenizer loops with the same arms for backslash, `$'`, single and double quote, blank, `<<<` and heredoc header, differing in the accumulator and the separator set (`CALL_SEPS` is `COMPOUND_SEPS` plus `&`); `calls()` runs `word_read` first as a gate.
@@ -1114,4 +1106,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - interpreter-bundle-table
 - guard-json-preamble
 - foreign-run-returns-table
+- sealed-fixture-routing
 

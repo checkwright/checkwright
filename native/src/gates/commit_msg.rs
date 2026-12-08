@@ -808,25 +808,18 @@ mod tests {
     fn a_required_directory_is_refused_at_2_and_an_unreached_file_is_input_at_3() {
         let d = std::env::temp_dir().join(format!("checkwright-pattern-dir.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
-        std::fs::create_dir_all(d.join("sealed")).expect("scratch");
-        std::fs::write(d.join("sealed/p.list"), "x\n").expect("pattern file");
+        std::fs::create_dir_all(d.join("dir")).expect("scratch");
         std::fs::write(d.join("plain.list"), "x\n").expect("pattern file");
         let at = |rel: &str| d.join(rel).display().to_string();
-        assert_eq!(required_readable(&at("sealed")).unwrap_err().status(), exit::REFUSED);
+        assert_eq!(required_readable(&at("dir")).unwrap_err().status(), exit::REFUSED);
         assert_eq!(required_readable(&at("absent.list")).unwrap_err().status(), exit::REFUSED);
         assert_eq!(required_readable(&at("plain.list/under")).unwrap_err().status(), exit::REFUSED);
         assert!(required_readable(&at("plain.list")).is_ok());
         #[cfg(unix)]
         {
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(d.join("sealed"), std::fs::Permissions::from_mode(0o000)).expect("seal");
-            let blind = std::fs::metadata(d.join("sealed/p.list")).is_err();
-            let rc = required_readable(&at("sealed/p.list"));
-            std::fs::set_permissions(d.join("sealed"), std::fs::Permissions::from_mode(0o755)).expect("unseal");
-            if blind {
-                assert_eq!(rc.unwrap_err().status(), exit::INPUT);
-            } else {
-                eprintln!("skipped: this account reads past a directory's permissions, so no file is unreached");
+            let s = crate::exit::sealed::Sealed::new("commit-msg-pattern");
+            if let Some(behind) = s.behind() {
+                assert_eq!(required_readable(&behind).unwrap_err().status(), exit::INPUT);
             }
         }
         let _ = std::fs::remove_dir_all(&d);

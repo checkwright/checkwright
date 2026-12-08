@@ -521,26 +521,20 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_lockless_reap_refuses_over_an_unreadable_listed_path() {
-        use std::os::unix::fs::PermissionsExt;
-        let dir = std::env::temp_dir().join(format!("cw-personal-unreadable-{}", std::process::id()));
-        std::fs::remove_dir_all(&dir).ok();
-        std::fs::create_dir_all(dir.join("locked")).expect("cannot make the scratch repo");
-        crate::proc::run(&programs::GIT, &["-C", &dir.to_string_lossy(), "init", "-q"]).expect("git did not spawn");
-        let e = exclude(&dir).expect("no exclude file");
-        std::fs::create_dir_all(e.path.parent().expect("an info dir")).expect("cannot make info/");
-        let seeded = format!("{}\n/locked/gates.list\n{}\n", PERSONAL_BEGIN, PERSONAL_END);
-        std::fs::write(&e.path, &seeded).expect("cannot seed the exclude file");
-        std::fs::write(dir.join("locked/gates.list"), "kept\n").expect("cannot write the listed file");
-        std::fs::set_permissions(dir.join("locked"), std::fs::Permissions::from_mode(0o000)).expect("cannot lock the directory");
-        let privileged = std::fs::symlink_metadata(dir.join("locked/gates.list")).is_ok();
-        let got = lockless(&dir, false).map(|r| r.map(|(_, plan)| plan.len()));
-        std::fs::set_permissions(dir.join("locked"), std::fs::Permissions::from_mode(0o755)).expect("cannot unlock the directory");
-        if !privileged {
-            let err = got.expect_err("an unreadable listed path read as absent");
-            assert!(err.contains("locked/gates.list"), "the refusal names no path: {}", err);
-            assert_eq!(std::fs::read_to_string(&e.path).expect("cannot read the exclude file"), seeded, "the block moved");
+        let s = crate::exit::sealed::Sealed::new("personal-unreadable");
+        if s.behind().is_none() {
+            return;
         }
-        std::fs::remove_dir_all(&dir).ok();
+        let dir = s.root();
+        crate::proc::run(&programs::GIT, &["-C", &dir.to_string_lossy(), "init", "-q"]).expect("git did not spawn");
+        let e = exclude(dir).expect("no exclude file");
+        std::fs::create_dir_all(e.path.parent().expect("an info dir")).expect("cannot make info/");
+        let seeded = format!("{}\n/sealed/file\n{}\n", PERSONAL_BEGIN, PERSONAL_END);
+        std::fs::write(&e.path, &seeded).expect("cannot seed the exclude file");
+        let got = lockless(dir, false).map(|r| r.map(|(_, plan)| plan.len()));
+        let err = got.expect_err("an unreadable listed path read as absent");
+        assert!(err.contains("sealed/file"), "the refusal names no path: {}", err);
+        assert_eq!(std::fs::read_to_string(&e.path).expect("cannot read the exclude file"), seeded, "the block moved");
     }
 
     // spec: gate-sdk/SPEC.md §lib/inject.sh — an exclude-file link to an absent path outside the

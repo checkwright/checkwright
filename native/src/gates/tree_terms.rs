@@ -871,22 +871,10 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_pattern_file_under_a_regular_file_is_refused_and_one_unreached_is_input() {
-        use std::os::unix::fs::PermissionsExt;
-        let dir = std::env::temp_dir().join(format!("tree-terms-own-{}", std::process::id()));
-        std::fs::create_dir_all(dir.join("sealed")).expect("cannot make the scratch dir");
-        std::fs::write(dir.join("plain"), "x\n").expect("cannot write the scratch file");
-        std::fs::write(dir.join("sealed/patterns.list"), "x\n").expect("cannot write the scratch file");
-        let under = dir.join("plain/patterns.list").display().to_string();
-        assert_eq!(own_files(&[under]).unwrap_err().kind, crate::exit::Kind::Refused);
-        let sealed = dir.join("sealed");
-        std::fs::set_permissions(&sealed, std::fs::Permissions::from_mode(0o000)).expect("chmod");
-        let behind = sealed.join("patterns.list");
-        if std::fs::metadata(&behind).is_ok() {
-            eprintln!("SKIP: this account reads past a directory's permissions, so no file is unreached");
-        } else {
-            assert_eq!(own_files(&[behind.display().to_string()]).unwrap_err().kind, crate::exit::Kind::Input);
+        let s = crate::exit::sealed::Sealed::new("tree-terms-own");
+        assert_eq!(own_files(&[s.under_plain()]).unwrap_err().kind, crate::exit::Kind::Refused);
+        if let Some(behind) = s.behind() {
+            assert_eq!(own_files(&[behind]).unwrap_err().kind, crate::exit::Kind::Input);
         }
-        std::fs::set_permissions(&sealed, std::fs::Permissions::from_mode(0o755)).expect("chmod");
-        let _ = std::fs::remove_dir_all(&dir);
     }
 }

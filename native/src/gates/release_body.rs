@@ -257,21 +257,11 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_body_under_an_unsearchable_directory_is_present_unreadable_at_3() {
-        use std::os::unix::fs::PermissionsExt;
         let _knobs = crate::knobenv::lock();
-        let d = scratch("sealed");
-        let sealed = d.join("sealed");
-        fs::create_dir(&sealed).unwrap();
-        let body = sealed.join("body.txt");
-        fs::write(&body, "release-body: 1\n").unwrap();
-        fs::set_permissions(&sealed, fs::Permissions::from_mode(0o000)).unwrap();
-        let blind = body.try_exists().is_err();
-        let rc = (bodies(vec![body.display().to_string()]), battery(vec![body.display().to_string()]));
-        fs::set_permissions(&sealed, fs::Permissions::from_mode(0o755)).unwrap();
-        let _ = fs::remove_dir_all(&d);
-        if blind {
-            assert_eq!(rc.0.unwrap_err().status(), crate::exit::INPUT);
-            assert_eq!(rc.1.unwrap_err().status(), crate::exit::INPUT);
+        let s = crate::exit::sealed::Sealed::new("release-body");
+        if let Some(behind) = s.behind() {
+            assert_eq!(bodies(vec![behind.clone()]).unwrap_err().status(), crate::exit::INPUT);
+            assert_eq!(battery(vec![behind]).unwrap_err().status(), crate::exit::INPUT);
         }
     }
 }
