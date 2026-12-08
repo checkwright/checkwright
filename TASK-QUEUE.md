@@ -346,11 +346,11 @@ evidence-kit's test controls re-run a suite under a consumer env assignment and 
 
 [cost: iteration/low] [surface: guard-kit]
 
-guard-kit/SPEC.md §The unread posture gives `advise` rows to rules whose walks decline on unmodelled constructs but mark no unread site: `git_c_root`, `git_grep`, `git_rewrite`, `sed_file`, `pgrep_pattern`, `bare_sleep`, `find_exec`, `wait_no_producer`'s lone loop, `emitter_targets`, `grant_path_slot`'s undecided arm, `worktree_confinement`'s tilde skip and `background_no_record`'s loop tokens. So under `advise` or `refuse` those declines stay silent and the close triage cannot count them. The `shell_wrapper` decline on a wrapper its walk cannot open marks nothing either.
+guard-kit/SPEC.md §The unread posture gives table rows to rules whose walks decline on unmodelled constructs but mark no unread site. The `advise` rows: `git_c_root`, `git_grep`, `git_rewrite`, `sed_file`, `pgrep_self_match`'s pattern walk, `bare_sleep`, `find_exec`, `wait_no_producer`'s lone loop and `emitter_write`'s target read. The `deny` rows: `grant_path_slot`'s undecided arm, `worktree_confinement`'s tilde skip, `background_no_record`'s loop tokens and `shell_wrapper`'s decline on a wrapper its walk cannot open. So under `advise` or `refuse` those declines stay silent and the close triage cannot count them.
 
 **Deliverable:** each site a mark at its decline, listed under §The unread posture's marked sites, with an `unread-posture.test.sh` row.
 
-**Cost while deferred:** each close's unread-log count covers the deny-row families alone, so the revert signal this repo's `refuse` binding reads is blind to these declines. About the size of the deny-row marking in the posture's landing, one build unit, inferred. Filed 2026-12-08 by guard-posture-pass' close from its build's inbox bullet; re-verified by reading `find_exec` and `git_grep` in native/src/guard/rules/tools.rs, which decline with `Ok(None)` where their read is short. Not fixed at the drain: marking `shell_wrapper`, a `deny` row, moves a call it cannot open from pass to block under `refuse`. Owner lookup: `unread site`, `advise row`, `unread posture` in this file and the disposed-findings record, none; adjacent [guard-rule-session-scope](#guard-rule-session-scope), distinct; owner guard-kit/SPEC.md §The unread posture.
+**Cost while deferred:** each close's unread-log count covers the deny-row families alone, so the revert signal this repo's `refuse` binding reads is blind to these declines. About the size of the deny-row marking in the posture's landing, one build unit, inferred. Filed 2026-12-08 by guard-posture-pass' close from its build's inbox bullet; re-verified by reading `find_exec` and `git_grep` in native/src/guard/rules/tools.rs, which decline with `Ok(None)` where their read is short. Not fixed at the drain: marking a `deny` row's site, `shell_wrapper`'s say, moves a call it cannot read from pass to block under `refuse`. Owner lookup: `unread site`, `advise row`, `unread posture` in this file and the disposed-findings record, none; adjacent [guard-rule-session-scope](#guard-rule-session-scope), distinct; owner guard-kit/SPEC.md §The unread posture.
 
 ### enforcement-catalog-audit
 
@@ -504,7 +504,7 @@ Index-page enums are ungated.
 
 ### context-pressure-signal
 
-Compaction timing has no per-session signal.
+A top-level session has no context-pressure signal that suggests compaction before the harness compacts it.
 
 ### post-immutability-machine-read-carveout
 

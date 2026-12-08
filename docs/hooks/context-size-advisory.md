@@ -2,7 +2,7 @@
 title: The context-size hook
 nav_parent: install
 nav_child_order: 11
-since: unreleased
+since: v0.75.0
 description: The context-size-advisory hook tells a dispatched agent, on its next tool call, that its context is past the hand-off size you set, blocks nothing, and installs on its own, for one user, with no repository.
 ---
 

@@ -244,7 +244,7 @@ fn redundancy_section(r: &Report, local_path: &str, out: &mut String) {
         "help: remove each listed entry from {} \u{2014} the committed pattern on the\n",
         local_path
     ));
-    out.push_str("      right already grants it (run at close, triage step 4).\n");
+    out.push_str("      right already grants it (run at the close triage's prune step).\n");
 }
 
 fn render(local_path: &str, r: &Report, probes: &[String], count_only: bool) -> String {

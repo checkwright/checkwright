@@ -22,7 +22,7 @@
 29408cp companion/SPEC.md
 120860cp context-kit/SPEC.md
 2351cp context-kit/templates/close-brevity.md
-370182cp delegation-kit/SPEC.md
+370163cp delegation-kit/SPEC.md
 40489cp delegation-kit/templates/agent-execution.md
 5032cp delegation-kit/templates/clauses.md
 3397cp delegation-kit/templates/dispatch-checklists.md
@@ -43,7 +43,7 @@
 1259cp docs/guard-kit/index.md
 4617cp docs/hooks/agent-budget-guard.md
 4937cp docs/hooks/agent-dispatch-guard.md
-4158cp docs/hooks/context-size-advisory.md
+4155cp docs/hooks/context-size-advisory.md
 3272cp docs/hooks/escalation-guard.md
 7312cp docs/hooks/subagent-stop-liveness.md
 5256cp docs/hooks/untrusted-read-guard.md
@@ -137,6 +137,7 @@
 5768cp docs/posts/2026-12-06-checkwright-v0-72-0.md
 11607cp docs/posts/2026-12-07-checkwright-v0-73-0.md
 11898cp docs/posts/2026-12-08-checkwright-v0-74-0.md
+7387cp docs/posts/2026-12-08-checkwright-v0-75-0.md
 7064cp docs/projection-fan-outs.md
 1491cp docs/queue-kit/index.md
 8757cp docs/requirements.md
@@ -155,7 +156,7 @@
 3130cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md
-417288cp guard-kit/SPEC.md
+417276cp guard-kit/SPEC.md
 4905cp guard-kit/templates/close-triage.md
 412982cp installer/SPEC.md
 453717cp lifecycle-kit/SPEC.md
