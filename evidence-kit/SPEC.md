@@ -50,6 +50,7 @@ Knobs, this repo's surface names as defaults:
 - `EVIDENCE_KIT_STATEMENT_FILE` — where `--run-validate` writes the run's Statement (§bin/run-validate.sh, *The Statement*); default empty, which writes none.
 - `EVIDENCE_KIT_STATEMENT_CMD` — the command whose stdout is the Statement the verify and import arms read when given no input (§verify-gate-run); default empty, the off. It is a **command knob** (gate-sdk/SPEC.md §The knob file): an indexed knob holding an argv one element per line, taking no environment override, spawned directly through the crate's program resolver with no shell, unlike the word-split `EVIDENCE_KIT_RUN_<suite>` scalars.
 - `EVIDENCE_KIT_STATEMENT_WRITE_CMD` — the command `--run-validate` hands the run's Statement to on stdin, with the subject commit appended (§bin/run-validate.sh, *The Statement*). Default empty, which stores none. A command knob like `EVIDENCE_KIT_STATEMENT_CMD`, its read counterpart, so a consumer on native Windows names its own interpreter.
+- `EVIDENCE_KIT_TEST_FUNCTIONS_CMD` — the lister `--test-function-plan` spawns (§The test-function plan). It defaults empty, which makes the arm refuse. It is a **command knob**, on `EVIDENCE_KIT_STATEMENT_CMD`'s terms. The kit ships no lister, since every lister reads a language.
 - `EVIDENCE_KIT_VERIFY_REQUIRE` — the space-separated requirement words the verify arm adds as its check 6 (§verify-gate-run): `head`, that the subject is `HEAD` itself, and `verdict`, that every suite is `clean`; default empty, which adds none. A set and not two booleans: a merge predicate is usually both, one environment override tightens a single CI call, and a further requirement joins as a word.
 - `EVIDENCE_KIT_TREE_UNTRACKED` — `ignore` or `count`, whether `--run-validate`'s per-suite tree read counts an untracked path (§Evidence manifest); default `ignore`, the provenance block's tracked-only read.
 - `EVIDENCE_KIT_IMPORTED_RUNS` — `refuse` or `accept`, whether `--import-gate-run` may record a Statement (§import-gate-run); default `refuse`.
@@ -659,6 +660,88 @@ A unit test in the arm's module byte-compares each golden against the renderer. 
 
 - **Why malformed plans are published.** A caller that pins `1.x` parses strictly. A strict parser is proved only by what it refuses, and a caller cannot build these refusals from the schema alone without reading it the same way the arm does.
 
+### The test-function plan
+
+The test-scope plan stops at a package, so a changed test that never ran reads as covered by its package's green run. Two arms close that gap: a plan naming the test functions a branch changed and the runner filter selecting them, and a verdict naming every listed test with no result line in the run. What a test function is, and how a diff reveals one, is language knowledge, so it stays behind the consumer's command.
+
+**`--test-function-plan [--base <ref>] [--head <rev>] [--filter libtest|regex]`** is an `Arm::Run` member dispatched to `native/src/emit/test_function_plan.rs`. It takes a bare-flag spelling because it spawns a consumer's command, which may reach the network, so it stays out of the fence-safe set (gate-sdk/SPEC.md §The non-gate arm). `--base` and `--head` are gate-sdk/SPEC.md §The since-base corpus's. The head defaults to `HEAD`, and the corpus is always read in its head-commit mode, as §The test-scope plan's is, so the arm reads no working tree and its plan names the commit it was computed from. Each flag is given at most once, with a non-empty value. The arm declares `GATE_SDK_BASE_REF`.
+
+**The lister.** `EVIDENCE_KIT_TEST_FUNCTIONS_CMD` names the consumer's command. It is spawned from the repository's top with no shell. Two operands are appended: the merge base and the head commit, each a full hex object name. Its stderr passes through to the arm's. Its stdout is one test name per line, and the line terminator, `\n` or `\r\n`, is stripped. A name is spelled exactly as the scenario the consumer's parser prints for that test (§The evidence adapters), so the verdict below compares bytes and never interprets a name. The command reads the diff itself, since what a test function is, and which hunk changed one, is its language's to answer.
+
+**The lister's output is read strictly.** Each rule it breaks is an `input` fault at exit 3 naming the line, never a plan over the rest:
+
+- A line that is empty or holds whitespace is refused, since a scenario is a whitespace-free field.
+- Output that is not UTF-8 is refused.
+- Output over §The test shards' read cap is refused.
+
+A name given twice is listed once. An empty output is a plan with no names.
+
+**Fail-closed.** Each of these is a `tool` fault at exit 3 with no plan:
+
+- a lister that cannot be spawned;
+- a lister that exits non-zero, since a lister that failed partway can list too few names;
+- a lister killed by a signal.
+
+An empty knob is a refusal at exit 2 naming the knob. A malformed argument vector, or a `--filter` outside the two forms, `none` among them, is also a refusal at exit 2.
+
+**The filter** is the arguments the consumer's runner selects the names by. The kit ships a set of forms, and the consumer selects one with `--filter`. With no `--filter`, the form is `none`.
+
+- `none`: `args` is empty, and the plan is a list of names alone.
+- `libtest`: `args` is `--exact` followed by each name. The caller passes it after the test tool's `--`.
+- `regex`: `args` is one pattern, `^(<n1>|<n2>|…)$`. Each name's regex metacharacters `\ . + * ? ( ) | [ ] { } ^ $` are backslash-escaped, so a runner whose name filter is a regular expression matches each name whole.
+
+**A plan with no names selects nothing.** The caller runs nothing at function grain. A `libtest` or `regex` filter over no names would select every test, so its `args` is empty. Empty `names` with empty `args` is the plan's whole statement that the run is skipped.
+
+**The plan** is one object on stdout at contract `1.0.0`, with keys sorted and no insignificant whitespace:
+
+| key | value |
+|---|---|
+| `contract` | the document's version |
+| `inputs` | `base`, the merge base; `head`, the head commit; and `names`, the SHA-256 in lowercase hex of the lister's stdout bytes as read |
+| `names` | the distinct names, in byte order |
+| `filter` | `{"form":…,"args":[…]}`, the form and the arguments above |
+
+At exit 2 or 3 the arm prints the error document, as §The test-scope plan's does, since its caller is a machine.
+
+- **Why a command and not a parser in the kit.** A test function's boundary is the language's syntax, and its runner's naming is the toolchain's. Any reader of either in the kit would carry one language into a kit whose plan already leaves the toolchain to the caller (§The test-scope plan, *Why a fed document*).
+- **Why the names are the parser's spelling.** The verdict compares the two byte for byte. A name spelled any other way would need a mapping, and the kit would then own a language's naming.
+- **Why the filter is an operand and not a knob.** It is a choice of output, bound where the caller dispatches its runner, and the argument vector the caller logs records it.
+- **Honest limit.** The plan is the lister's word. A lister that misses a changed function lists too few names, and the verdict cannot see the omission. Running the package's whole suite stays the caller's floor, and the function plan is an ordering inside it, as the scoped stage is.
+- **Honest limit.** `libtest` matches a name against each test binary's tests. A name two binaries share selects both, and `parse-libtest-json` collapses them into one scenario.
+
+**`--test-function-verdict <plan> (<scenarios> | -)`** is an `Arm::Run` member dispatched to `native/src/emit/test_function_verdict.rs`. It reads a function plan, and the scenario lines a parser printed for the run (§The evidence adapters), from a file or from stdin. Both inputs are read under §The test shards' read cap. The plan is read strictly, by the published schema's rules and the byte order it cannot state, and a field the reader does not name is ignored. A scenario line is read by its first two fields, and a blank line is skipped; a line whose second field is not `pass`, `fail` or `ignore` is an input fault naming the line, never a line read around.
+
+- A name **ran** when a scenario line's first field equals it byte for byte.
+- A name is **ignored** when its only status is `ignore`.
+- A name is **unrun** when no line names it.
+
+**What it prints.** One `unrun: <name>` line per unrun name, then one `ignored: <name>` line per ignored name, each group in byte order. Then the summary: `test-function-verdict: <n> name(s), <r> ran, <i> ignored, <u> unrun`.
+
+**Exit:**
+
+- 0 when no name is unrun;
+- 1 when one or more names are unrun;
+- 2 on a malformed argument vector;
+- 3 on an input fault: a plan that breaks the published schema's rules, at a contract major other than 1, or unreadable scenarios.
+
+Exit 1 is a verdict, so the arm takes the bare-flag `Arm::Run` spelling (gate-sdk/SPEC.md §The non-gate arm). A plan with no names is clean.
+
+- **Why presence and not status.** A failed test fails its suite's own verdict. What the suite's verdict cannot see is a listed test with no line at all: the filter missed it, the runner skipped its binary, or the lister named it in a spelling the parser does not print. The verdict owns that gap and no other.
+- **Why ignored is no failure.** A test the run reports ignored was accounted for, as the shard merge reads it (§The test shards). It is printed so a reader sees a changed test that did not execute. A caller that treats it as a failure reads the summary's count.
+
+**The published contract.** `docs/contracts/test-function-plan/v1/` holds:
+
+- `schema.json`, the plan's JSON Schema, draft 2020-12. It holds `names` distinct, `filter.form` to its three values, `args` empty for `none` and wherever `names` is empty, `base` and `head` to 40 or 64 lowercase hex digits, and the contract to major `1`. Byte order is a rule the schema cannot state, so its description states it and a strict reader holds it.
+- Goldens from one fixed lister output, whose names carry a `::` and a `.` and one name twice:
+  - `plan.json`, form `none`;
+  - `libtest.json`;
+  - `regex.json`, the escaping visible;
+  - `empty.json`, no names under `libtest`, `args` empty;
+  - `error.json`, the error document for a lister exiting non-zero.
+- `malformed/`, plans a strict reader refuses, each breaking the one rule its name says: `contract-major.json`, `names-unsorted.json`, `names-duplicate.json`, `form-unknown.json` and `args-without-names.json`.
+
+§The test-scope plan's golden rule applies. A unit test in the plan arm's module byte-compares each golden with the renderer, and holds the schema's property names and `required` sets equal to what the renderer writes. A sibling test checks each malformed file against the schema rules and the byte order with the crate's schema-rules reader: each breaks exactly its named rule, and the goldens break none. The verdict arm's unit tests read the goldens as their plans. `gate-tests/test-function-plan.test.sh` runs both arms over a throwaway repository and a bash lister, holding the plan's bytes to the goldens.
+
 ### The test shards
 
 **A test shard run** spreads one suite over N shards and proves it ran whole. Two arms bound it. `--emit test-shard-plan` splits a caller-built test list into a plan, and `--merge-test-shards` judges the plan against the shards' results. Everything between them is the caller's: which host runs which shard, how a shard dispatches its tests, and how its output becomes a result document. Neither arm runs cargo or reads git.
@@ -1216,6 +1299,12 @@ The validate stage records evidence on a commit later than the entry stamp (asse
   - `unscoped` and `omitted` are produced by the path classes over the corpus's changed paths, and consumed by the caller's log and its scoped step, and in tree by the unit tests and the rules test.
   - The error document is produced at exit 2 or 3 and read by the caller after the status. A refused plan never scopes, so a fault cannot shorten a run: the caller's remaining step is the full suite.
   - Its contract (`docs/contracts/test-scope-plan/v1/`) is produced by the commit that changes the renderer, landing the goldens with it. It is consumed by the module's golden and rules tests, and by outside callers through the site, who test a strict reader against `malformed/`.
+- **The test-function plan** (§The test-function plan):
+  - The lister's output is produced by the consumer's command under `EVIDENCE_KIT_TEST_FUNCTIONS_CMD`, and consumed by the plan arm and its `inputs.names` digest. The knob is produced by the consumer's knob file, and consumed by the plan arm, `--emit knob-roster` and the table validator.
+  - The plan is produced by `--test-function-plan`. The caller's runner step reads `filter.args` and `names`; the verdict arm reads `names`; a reader holding the plan to its branch reads `inputs`. The plan module's tests read every key.
+  - The scenario lines are produced by a parser arm or the consumer's own parser, and consumed by `--test-function-verdict`, whose exit status, `unrun:` and `ignored:` lines and summary the caller reads.
+  - The plan arm's error document, at exit 2 or 3, follows the status the caller reads first. A plan refused names no test, so the caller's floor stays the package's whole suite.
+  - The contract (`docs/contracts/test-function-plan/v1/`) lands with the commit changing the renderer, goldens and all. Both modules' tests, `gate-tests/test-function-plan.test.sh` and outside callers through the site consume it.
 - **The test shards** (§The test shards):
   - The test list is produced by a caller's list step, from its own target enumeration and test listing at the head checkout, and consumed by `--emit test-shard-plan` and its `inputs.list` digest.
   - The plan is produced by the split arm. It is consumed by the caller's scheduler, which hands shard `<i>` its targets' `args` and `tests`; by each shard's result writer, which carries the plan digest; and by `--merge-test-shards`, which recomputes its assignment and judges against it. `inputs.list` and `inputs.shards` are read by the caller, holding the plan to the list it fed, and by the merge, which recomputes the assignment at `inputs.shards`. In tree, the arm's unit tests read every key.

@@ -1,0 +1,1 @@
+{"contract":"2.0.0","filter":{"args":[],"form":"none"},"inputs":{"base":"1111111111111111111111111111111111111111","head":"2222222222222222222222222222222222222222","names":"e55ab5dcf51a0ae5d737f84b5da75109025259431ad8f2192f4713c38a7ea1d9"},"names":["cli::refuses_empty","config::v1.2_loads","parse::reads_a_line"]}

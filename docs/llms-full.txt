@@ -559,7 +559,7 @@ A repository install commits the profile's kit files, the gate binary under the 
 | delegation-kit | 57 | 43 | 120 kB |
 | doctrine-kit | 13 | 10 | 97 kB |
 | drift-kit | 15 | 7 | 28 kB |
-| evidence-kit | 70 | 63 | 110 kB |
+| evidence-kit | 71 | 64 | 110 kB |
 | gate-sdk | 820 | 750 | 660 kB |
 | guard-kit | 46 | 34 | 270 kB |
 | lifecycle-kit | 220 | 190 | 460 kB |

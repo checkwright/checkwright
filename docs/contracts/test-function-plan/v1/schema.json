@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://checkwright.dev/contracts/test-function-plan/v1/schema.json",
+  "title": "Checkwright test-function plan v1",
+  "description": "The test functions a branch changed, as the consumer's lister names them, and the runner filter that selects them. names are distinct and ascend in byte order, a rule this schema cannot state and a strict reader holds. A plan with no names selects nothing, and its filter args are empty: the caller runs nothing at function grain. A reader refuses a contract major it does not know, and ignores fields it does not know.",
+  "type": "object",
+  "required": ["contract", "filter", "inputs", "names"],
+  "if": { "required": ["names"], "properties": { "names": { "maxItems": 0 } } },
+  "then": { "properties": { "filter": { "properties": { "args": { "maxItems": 0 } } } } },
+  "properties": {
+    "contract": {
+      "description": "The document's version, a Semantic Versioning 2.0 string; this major is 1.",
+      "type": "string",
+      "pattern": "^1\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(\\.(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*)?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$"
+    },
+    "inputs": {
+      "description": "What the plan was computed from.",
+      "type": "object",
+      "required": ["base", "head", "names"],
+      "properties": {
+        "base": { "description": "The merge base the lister was given, never the base ref's tip.", "$ref": "#/$defs/commit" },
+        "head": { "description": "The head commit the lister was given.", "$ref": "#/$defs/commit" },
+        "names": { "description": "The SHA-256 of the lister's stdout bytes as read.", "$ref": "#/$defs/sha256" }
+      }
+    },
+    "names": {
+      "description": "The distinct test names, in byte order, each one whitespace-free field spelled as the consumer's parser prints its scenario.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "filter": { "$ref": "#/$defs/filter" }
+  },
+  "$defs": {
+    "commit": { "type": "string", "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$" },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "filter": {
+      "description": "The arguments the caller's runner selects the names by: none, none at all; libtest, --exact then each name, after the test tool's --; regex, one pattern matching each name whole.",
+      "type": "object",
+      "required": ["args", "form"],
+      "properties": {
+        "form": { "enum": ["libtest", "none", "regex"] },
+        "args": { "type": "array", "items": { "type": "string" } }
+      },
+      "if": { "required": ["form"], "properties": { "form": { "const": "none" } } },
+      "then": { "properties": { "args": { "maxItems": 0 } } }
+    }
+  }
+}

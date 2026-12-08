@@ -95,6 +95,8 @@ pub mod support_table;
 pub mod task_economics;
 pub mod term_overlap;
 pub mod term_retired;
+pub mod test_function_plan;
+pub mod test_function_verdict;
 pub mod test_scope_plan;
 pub mod test_shard_plan;
 pub mod test_stack_plan;
@@ -1192,6 +1194,20 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         Arm::Run(merge_test_shards::run),
         merge_test_shards::KNOBS,
     ),
+    // spec: evidence-kit/SPEC.md §The test-function plan — an `Arm::Run` because it spawns the
+    // consumer's lister, which may reach the network, so it stays out of the fence-safe set
+    (
+        "--test-function-plan",
+        Arm::Run(test_function_plan::run),
+        test_function_plan::KNOBS,
+    ),
+    // spec: evidence-kit/SPEC.md §The test-function plan — an `Arm::Run` because 1 is a listed name
+    // with no result line, which the `--emit-` collapse would report as an unreadable input
+    (
+        "--test-function-verdict",
+        Arm::Run(test_function_verdict::run),
+        test_function_verdict::KNOBS,
+    ),
     // spec: evidence-kit/SPEC.md §The test stack — an `Arm::Run` because 1 is a stack that does not
     // pass, 2 a refused set and 3 an unreadable input, a difference the `--emit-` collapse would erase
     (
@@ -1421,6 +1437,7 @@ mod tests {
             "--run-validate",
             "--audit-file",
             "--run-annotations",
+            "--test-function-plan",
         ];
         for arm in NETWORK_ARMS {
             assert!(lookup(arm).is_some(), "{} names no arm-table row", arm);

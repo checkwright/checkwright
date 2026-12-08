@@ -49,6 +49,9 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>] [--require-
        --verify-gate-run [--json] [<file> | -] judge a gate-run Statement against this tree
        --import-gate-run [<file> | -]          verify a Statement and record its suites
        --merge-test-shards <plan> <result>...  judge a test-shard plan's results into one verdict
+       --test-function-plan [--base <ref>] [--head <rev>] [--filter libtest|regex]
+                                               the test functions a branch changed, and their filter
+       --test-function-verdict <plan> (<scenarios> | -)  name each planned test with no result line
        --merge-test-stack [--scoped-unowned] [--expect <head>=<digest>]... <plan> <evidence>...
                                                judge one verification per stack head into a stack verdict
        --verdict-lookup <tree> <kit-ver> <digest>  the verdict a run stored under that key
@@ -288,6 +291,19 @@ pub const USAGE: &str = r#"usage: --run [--json] [--gates-dir <dir>] [--require-
           two commits, a shard the plan lacks) or argument, 3 a plan or result
           that could not be read or judged, each over a 4 MiB read cap;
           unavailable is 3. The error document is on stdout at 2 and 3.
+  --test-function-plan  spawns the EVIDENCE_KIT_TEST_FUNCTIONS_CMD argv from
+          the repository's top with the merge base and the head appended,
+          reads one test name per stdout line, and prints one versioned plan
+          JSON object: the distinct names and the --filter form's runner
+          arguments (none by default). Exit 0 a plan, 2 an empty knob or a
+          refused argument, 3 a lister that failed or printed a malformed
+          name; the error document is on stdout at 2 and 3.
+  --test-function-verdict  reads a plan from --test-function-plan and the
+          scenario lines a parser printed for the run, from <scenarios> or
+          stdin for `-`, and prints one unrun: or ignored: line per such name
+          and a summary. Exit 0 every name ran or was ignored, 1 a name
+          unrun, 2 a refused argument, 3 a plan or scenario line that could
+          not be read, each over a 4 MiB read cap.
   --merge-test-stack  reads a plan from --emit test-stack-plan and one
           verification per stack head (a test-shard verdict whose stage names
           the head, or a test-scope plan with nothing to run), and prints one

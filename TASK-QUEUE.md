@@ -26,16 +26,6 @@ No check holds an agent to handing off past a context size: an adopter measured 
 
 **Cost while deferred:** an over-full agent keeps working past the size its consumer's rule sets. About a spec-and-build pass, inferred. Surfaced 2026-11-14 by a production adopter's handoff (ask 5); filed at liveness-arm-adoption-pass' scope. Owner lookup: `context-size`, `per-task` in this file, none; owner delegation-kit/SPEC.md §model-verdict.
 
-### changed-test-functions
-
-[spec: SPEC-changed-test-functions.md]
-
-`--emit test-scope-plan` maps a diff to packages and stops there. An adopter keeps its own arm listing the test functions a diff touches or adds, building the runner filter from them, and flagging any listed name with no result line in the run's log.
-
-**Deliverable:** feature, design-pending: a function-grain arm whose language seam is a consumer command, the filter it emits, and the result check evidence-kit owns, with its contract beside the scope plan's.
-
-**Cost while deferred:** a changed test that never ran reads as covered by its package's green run. About a spec-and-build pass, inferred. Filed 2026-12-08 by the lead from an adopter's tooling audit after adopter-asks-pass' close. Owner lookup: `test function`, `function-grain` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md, beside `--emit test-scope-plan`.
-
 ## Technical Debt
 
 ### knob-timeout-parse-helper
@@ -1162,4 +1152,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - leftover-gitlink-entries
 - guard-unreadable-refusal
 - compaction-census
+- changed-test-functions
 

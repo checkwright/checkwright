@@ -404,6 +404,7 @@ pub(crate) mod rules {
                 }
                 "minItems" => v.as_array().is_some_and(|a| (a.len() as u64) < sub.as_u64().unwrap()),
                 "maxItems" => v.as_array().is_some_and(|a| (a.len() as u64) > sub.as_u64().unwrap()),
+                "uniqueItems" => sub.as_bool().unwrap() && v.as_array().is_some_and(|a| a.iter().enumerate().any(|(i, x)| a[..i].contains(x))),
                 "if" => {
                     let mut probe = Vec::new();
                     eval(root, sub, v, &at, &mut probe);
