@@ -356,7 +356,7 @@ gate-sdk/SPEC.md §check-migration-guard's **No clash** reds every branch adding
 
 [cost: iteration/low] [surface: guard-kit]
 
-guard-kit/SPEC.md §The unread posture's `deny` rows `grant_path_slot`, `worktree_confinement`, `background_no_record` and `shell_wrapper` decline on what they cannot read and mark no unread site, so under `refuse` they stay fail-open with no refused or advised line. Marking them naively refuses calls whose simple form is the call itself or is refused again, the revert trigger's second clause in `scripts/guard-config.knobs`. The filer's sites, inferred: `grant_path_slot`'s undecided exits come before a pattern match establishes the trigger, and a heredoc-fed check script under a `*/checks/*` grant keeps the heredoc in its simple form. `worktree_confinement`'s `path_root` reads no root for a `~` word. `background_no_record`'s `loop_tokens` reads nothing on a syntax error or a `done)` case arm. `shell_wrapper` skips a `command` lead followed by an option unmarked (native/src/guard/rules/reach.rs), so `command -p bash -c x` simplifies to `bash -c x`, which the rule blocks on its own test.
+guard-kit/SPEC.md §The unread posture's `deny` rows `grant_path_slot`, `worktree_confinement`, `background_no_record` and `shell_wrapper` decline on what they cannot read and mark no unread site, so under `refuse` they stay fail-open with no refused or advised line. Marking them naively refuses calls whose simple form is the call itself or is refused again, the revert trigger's second clause in `scripts/guard-config.knobs`. The filer's sites, inferred: `grant_path_slot`'s undecided exits come before a pattern match establishes the trigger, and a heredoc-fed check script under a `*/checks/*` grant keeps the heredoc in its simple form. `worktree_confinement` reads no root for a `~` word. `background_no_record` reads no loop on a syntax error or a `done)` case arm. `shell_wrapper` skips a `command` lead followed by an option unmarked (native/src/guard/rules/reach.rs), so `command -p bash -c x` simplifies to `bash -c x`, which the rule blocks on its own test.
 
 **Deliverable:** design, per row, a marked site's trigger and its decided simple form so marking under `refuse` never refuses a call whose simple form is itself or is refused again; then the marks, listed under §The unread posture's marked sites, each with an `unread-posture.test.sh` row.
 
@@ -416,7 +416,7 @@ drift-kit's `--task-economics` measures per-task tokens and cost from transcript
 
 [cost: event/high] [surface: evidence-kit]
 
-Validate's CI-evidence reuse missed after a queue close-out `git rm`'d a merged `SPEC-*.md` amendment: the delete sits outside `EVIDENCE_KIT_REUSE_IGNORE` (`.workflow/`, `TASK-QUEUE.md`), so content equality against the CI-covered push failed and all 22 suites re-ran locally, about 25 minutes.
+Validate's CI-evidence reuse missed after a queue close-out `git rm`'d a merged `SPEC-*.md` amendment: the delete sits outside what `EVIDENCE_KIT_REUSE_IGNORE` lists, so content equality against the CI-covered push failed and all 22 suites re-ran locally, about 25 minutes.
 
 **Deliverable:** design-pending: either the amendment merge-delete lands before the build-end push, an ordering rule in lifecycle-kit/templates/stages/build.md for units held on a remote verdict, or the reuse read treats a pure deletion of a file no suite reads as equal. The second option's premise is open: canon-kit's amendment gates read amendment files in the battery, so an amendment may be no such file.
 

@@ -17,7 +17,7 @@
 1155cp .claude/commands/spec.md
 2414cp .claude/commands/validate.md
 13166cp CLAUDE.md
-320319cp canon-kit/SPEC.md
+320315cp canon-kit/SPEC.md
 5741cp canon-kit/templates/amendment.md
 29408cp companion/SPEC.md
 120860cp context-kit/SPEC.md
@@ -138,6 +138,7 @@
 11607cp docs/posts/2026-12-07-checkwright-v0-73-0.md
 11898cp docs/posts/2026-12-08-checkwright-v0-74-0.md
 7387cp docs/posts/2026-12-08-checkwright-v0-75-0.md
+6759cp docs/posts/2026-12-09-checkwright-v0-76-0.md
 7064cp docs/projection-fan-outs.md
 1491cp docs/queue-kit/index.md
 8757cp docs/requirements.md
