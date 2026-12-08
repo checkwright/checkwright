@@ -12,7 +12,7 @@ This is one session hook you can run on its own, without adopting a kit: you ins
 
 ## What it advises
 
-This hook runs before every tool call. On a call made by a dispatched agent, it reads the agent's own transcript for its context size: the input, cache-write and cache-read tokens of its newest assistant record. When that size first passes the hand-off size you set, and again at each quarter of the size past it, the call goes through with an advisory as added context. The advisory names the context, the size and the knob, and tells the agent to finish the step in hand, land its findings and hand back. It never blocks. The reading, the bands and the stated limits are [delegation-kit/SPEC.md §The context-size check](../delegation-kit/SPEC.md#the-context-size-check), and the wiring is [§Layout and configuration](../delegation-kit/SPEC.md#layout-and-configuration).
+This hook runs before every tool call. On a call made by a dispatched agent, it reads the agent's own transcript for its context size: the input, cache-write and cache-read tokens of its newest assistant record. When that size first passes the hand-off size you set, and again at each band past it, a quarter of the size apart by default, the call goes through with an advisory as added context. The advisory names the context, the size and the knob, and tells the agent to finish the step in hand, land its findings and hand back. It never blocks. The reading, the bands and the stated limits are [delegation-kit/SPEC.md §The context-size check](../delegation-kit/SPEC.md#the-context-size-check), and the wiring is [§Layout and configuration](../delegation-kit/SPEC.md#layout-and-configuration).
 
 ## What it reads
 
@@ -33,10 +33,11 @@ This hook runs before every tool call. On a call made by a dispatched agent, it 
 | Knob | Kit | Shape | Default |
 | --- | --- | --- | --- |
 | `DELEGATION_KIT_CONTEXT_HANDOFF` | delegation-kit | scalar | (empty) |
+| `DELEGATION_KIT_CONTEXT_HANDOFF_BANDS` | delegation-kit | scalar | `4` |
 
 <!-- hook-knobs:end -->
 
-The size is off until you set it: with `DELEGATION_KIT_CONTEXT_HANDOFF` empty, the hook stays silent on every call. Set it in the knob file to a token count your own hand-off rule names. To see how your dispatched agents run against a size before you wire the hook, run the gate binary with `--emit context-census --all`.
+The size is off until you set it: with `DELEGATION_KIT_CONTEXT_HANDOFF` empty, the hook stays silent on every call. Set it in the knob file to a token count your own hand-off rule names. `DELEGATION_KIT_CONTEXT_HANDOFF_BANDS` sets how many advisories each further size past it brings. Before you wire the hook, you can see how your dispatched agents run against a size by running the gate binary with `--emit context-census --all`.
 
 ## Installing it alone
 

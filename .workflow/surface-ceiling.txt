@@ -22,7 +22,7 @@
 29408cp companion/SPEC.md
 120860cp context-kit/SPEC.md
 2351cp context-kit/templates/close-brevity.md
-370240cp delegation-kit/SPEC.md
+370795cp delegation-kit/SPEC.md
 40489cp delegation-kit/templates/agent-execution.md
 5032cp delegation-kit/templates/clauses.md
 3397cp delegation-kit/templates/dispatch-checklists.md
@@ -43,7 +43,7 @@
 1259cp docs/guard-kit/index.md
 4617cp docs/hooks/agent-budget-guard.md
 4937cp docs/hooks/agent-dispatch-guard.md
-4155cp docs/hooks/context-size-advisory.md
+4365cp docs/hooks/context-size-advisory.md
 3272cp docs/hooks/escalation-guard.md
 7312cp docs/hooks/subagent-stop-liveness.md
 5256cp docs/hooks/untrusted-read-guard.md

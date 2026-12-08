@@ -83,6 +83,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("DELEGATION_KIT_FOREIGN_HARNESS", &[]),
         Row::scalar("DELEGATION_KIT_SESSIONS_DIR", ""),
         Row::scalar("DELEGATION_KIT_CONTEXT_HANDOFF", ""),
+        Row::scalar("DELEGATION_KIT_CONTEXT_HANDOFF_BANDS", "4"),
         Row::indexed("DELEGATION_KIT_STATUSLINE_INBOXES", &[]),
         Row::indexed("DELEGATION_KIT_FOREIGN_ADAPTERS", &[]),
         Row::scalar("DELEGATION_KIT_FOREIGN_TIMEOUT", "1800"),
@@ -171,6 +172,9 @@ fn validate(v: &Values) -> Vec<String> {
     }
     if let Some(s) = scalar(v, "DELEGATION_KIT_CONTEXT_HANDOFF").filter(|s| !s.is_empty() && positive_of::<u64>(s).is_none()) {
         errs.push(format!("DELEGATION_KIT_CONTEXT_HANDOFF must be empty or a positive integer (got '{}')", s));
+    }
+    if let Some(s) = scalar(v, "DELEGATION_KIT_CONTEXT_HANDOFF_BANDS").filter(|s| positive_of::<u64>(s).is_none()) {
+        errs.push(format!("DELEGATION_KIT_CONTEXT_HANDOFF_BANDS must be a positive integer (got '{}')", s));
     }
     if let Some(s) = scalar(v, "DELEGATION_KIT_FOREIGN_KILL_GRACE").filter(|s| kill_grace(s).is_none()) {
         errs.push(format!("DELEGATION_KIT_FOREIGN_KILL_GRACE must be an integer from 0 to {} (got '{}')", KILL_GRACE_MAX, s));
@@ -503,6 +507,29 @@ mod tests {
             let errs = run(bad);
             assert!(
                 errs.len() == 1 && errs[0].contains("DELEGATION_KIT_CONTEXT_HANDOFF must be empty or a positive integer"),
+                "'{}' must refuse: {:?}",
+                bad,
+                errs
+            );
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §Layout and configuration — the band count is a positive integer
+    // the reader can hold, empty refused
+    #[test]
+    fn the_band_count_admits_only_a_positive_integer() {
+        let run = |s: &str| {
+            let mut v: Values = Values::new();
+            v.insert("DELEGATION_KIT_CONTEXT_HANDOFF_BANDS", (Value::Scalar(s.to_string()), Origin::Tracked));
+            validate(&v)
+        };
+        for good in ["1", "4", "10"] {
+            assert!(run(good).is_empty(), "'{}' must pass", good);
+        }
+        for bad in ["0", "", "1.5", "-1", "four", "99999999999999999999999"] {
+            let errs = run(bad);
+            assert!(
+                errs.len() == 1 && errs[0].contains("DELEGATION_KIT_CONTEXT_HANDOFF_BANDS must be a positive integer"),
                 "'{}' must refuse: {:?}",
                 bad,
                 errs

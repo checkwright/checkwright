@@ -111,7 +111,7 @@ pub const HOOKS: &[Row] = &[
     (
         context_size::NAME,
         |p| context_size::run(p.value()),
-        &[context_size::KNOB],
+        &[context_size::KNOB, context_size::BANDS_KNOB],
         "delegation-kit",
         true,
         binding::EVENT_BEFORE_TOOL_CALL,
@@ -568,7 +568,7 @@ pub fn knob_reads(member: &str) -> Result<(), String> {
     }
     match member {
         "subagent-stop-liveness" => stop_liveness::inputs().map(drop),
-        context_size::NAME => context_size::size().map(drop),
+        context_size::NAME => context_size::size().and_then(|s| s.map_or(Ok(()), |_| context_size::bands().map(drop))),
         "escalation-guard" => Ok(()),
         "wakeup-guard" => wakeup::record_target().map(drop),
         "agent-budget-guard" => verdict::config_fault().map_or(Ok(()), Err),

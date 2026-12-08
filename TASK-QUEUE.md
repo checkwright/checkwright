@@ -24,16 +24,6 @@ An adopter asks for a shorter installer commit subject. native/src/installer/ini
 
 **Cost while deferred:** each such install's commit is rewritten by hand. One small amendment and one build unit, inferred. Filed 2026-12-08 by the lead after guard-posture-pass' close, from an adopter ask; re-verified at the next scope by reading init.rs' message format. Owner lookup: `vendor Checkwright`, `commit subject` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
 
-### context-handoff-bands
-
-[spec: SPEC-context-handoff-bands.md]
-
-native/src/hook/context_size.rs re-advises a dispatched agent once per further quarter of `DELEGATION_KIT_CONTEXT_HANDOFF`, the literal 4 in the band arithmetic. The check's contract holds at any cadence, so the 4 is a baked calibration under Policy-as-choice.
-
-**Deliverable:** feature, an amendment: a `DELEGATION_KIT_CONTEXT_HANDOFF_BANDS` knob, default 4, its table validation, and the quarter sentence in delegation-kit/SPEC.md §The context-size check moved with it.
-
-**Cost while deferred:** an adopter wanting a sparser or denser advisory cadence edits nothing it may edit. About a tenth of a spec-and-build pass, inferred. Filed 2026-12-08 by guard-posture-pass' close from its baked-calibration audit; re-verified at the next scope by reading the band arithmetic. Not fixed at the drain: it adds a knob. Owner lookup: `BANDS`, `quarter` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The context-size check.
-
 ### enforcement-catalog-audit
 
 [spec: SPEC-enforcement-catalog.md]
@@ -1169,4 +1159,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - census-sessions-dir-unlisted
 - session8-predicate
 - knob-parse-respells
+- context-handoff-bands
 

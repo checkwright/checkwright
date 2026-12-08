@@ -7,6 +7,7 @@ use std::collections::HashSet;
 
 pub const NAME: &str = "context-size-advisory";
 pub const KNOB: &str = "DELEGATION_KIT_CONTEXT_HANDOFF";
+pub const BANDS_KNOB: &str = "DELEGATION_KIT_CONTEXT_HANDOFF_BANDS";
 
 // spec: delegation-kit/SPEC.md §The context-size check — the tail read's bound: a chunk at a time,
 // never past the window, whatever the transcript's length
@@ -65,13 +66,21 @@ pub(crate) fn size() -> Result<Option<u64>, String> {
         .ok_or_else(|| format!("{} must be empty or a positive integer (got '{}')", KNOB, v))
 }
 
+// spec: delegation-kit/SPEC.md §The context-size check — the bands per size, read once the size is
+// set; a refused count is the loud notice a refused size gives
+pub(crate) fn bands() -> Result<u64, String> {
+    let v = crate::walk::knob_scalar(BANDS_KNOB)?;
+    crate::knobs::gate_sdk::positive_of::<u64>(&v)
+        .ok_or_else(|| format!("{} must be a positive integer (got '{}')", BANDS_KNOB, v))
+}
+
 // spec: delegation-kit/SPEC.md §The context-size check — band 0 below the size, band 1 from it, and
-// one more band per further quarter of it
-pub fn band(context: u64, size: u64) -> u64 {
+// one more band per further `1/bands` of it
+pub fn band(context: u64, size: u64, bands: u64) -> u64 {
     if context < size {
         return 0;
     }
-    let past = u128::from(context - size) * 4 / u128::from(size);
+    let past = u128::from(context - size) * u128::from(bands) / u128::from(size);
     u64::try_from(past).unwrap_or(u64::MAX).saturating_add(1)
 }
 
@@ -126,10 +135,10 @@ fn advisory(context: u64, size: u64) -> String {
 
 // spec: delegation-kit/SPEC.md §The context-size check — what the advisory decides, off the two
 // newest contexts: it speaks at the newest record's band crossing and is silent otherwise
-pub fn crossed(contexts: &[u64], size: u64) -> Option<u64> {
+pub fn crossed(contexts: &[u64], size: u64, bands: u64) -> Option<u64> {
     let now = *contexts.first()?;
-    let before = contexts.get(1).map_or(0, |c| band(*c, size));
-    (band(now, size) > before).then_some(now)
+    let before = contexts.get(1).map_or(0, |c| band(*c, size, bands));
+    (band(now, size, bands) > before).then_some(now)
 }
 
 // spec: delegation-kit/SPEC.md §The context-size check — what a call gets: nothing, the advisory, or
@@ -155,6 +164,10 @@ pub fn decide(payload: Option<&Value>) -> Said {
         Ok(None) => return Said::Silent,
         Err(e) => return Said::Unchecked(format!("{}, so this agent's context was not checked", e)),
     };
+    let bands = match bands() {
+        Ok(b) => b,
+        Err(e) => return Said::Unchecked(format!("{}, so this agent's context was not checked", e)),
+    };
     let unchecked = |why: &str| {
         Said::Unchecked(format!(
             "{}, so this agent's context was not checked against the hand-off size of {} ({})",
@@ -164,7 +177,7 @@ pub fn decide(payload: Option<&Value>) -> Said {
     match newest_two(&hook::field(payload, &[binding::TRANSCRIPT_PATH])) {
         Err(e) => unchecked(&e),
         Ok(c) if c.is_empty() => unchecked("the transcript holds no usage record within the read window"),
-        Ok(c) => crossed(&c, size).map_or(Said::Silent, |now| Said::Advise(advisory(now, size))),
+        Ok(c) => crossed(&c, size, bands).map_or(Said::Silent, |now| Said::Advise(advisory(now, size))),
     }
 }
 
@@ -210,16 +223,24 @@ pub(crate) mod tests {
         assert_eq!((r[1].line, r[1].context), (5, 105));
     }
 
-    // spec: delegation-kit/SPEC.md §The context-size check — the bands: the size, then each quarter
+    // spec: delegation-kit/SPEC.md §The context-size check — the bands: the size, then each `1/bands`
+    // of it, a quarter at the default
     #[test]
-    fn a_band_is_the_size_then_each_quarter_past_it() {
-        assert_eq!([99, 100, 124, 125, 149, 150, 200].map(|c| band(c, 100)), [0, 1, 1, 2, 2, 3, 5]);
-        assert_eq!(crossed(&[100, 99], 100), Some(100));
-        assert_eq!(crossed(&[100], 100), Some(100));
-        assert_eq!(crossed(&[124, 100], 100), None);
-        assert_eq!(crossed(&[125, 124], 100), Some(125));
-        assert_eq!(crossed(&[99, 130], 100), None);
-        assert_eq!(crossed(&[], 100), None);
+    fn a_band_is_the_size_then_each_further_share_past_it() {
+        let at = [99, 100, 124, 125, 149, 150, 200];
+        assert_eq!(at.map(|c| band(c, 100, 4)), [0, 1, 1, 2, 2, 3, 5]);
+        assert_eq!(at.map(|c| band(c, 100, 2)), [0, 1, 1, 1, 1, 2, 3]);
+        assert_eq!(at.map(|c| band(c, 100, 1)), [0, 1, 1, 1, 1, 1, 2]);
+        assert_eq!(band(u64::MAX, u64::MAX, u64::MAX), 1);
+        assert_eq!(band(u64::MAX, 1, u64::MAX), u64::MAX);
+        assert_eq!(crossed(&[100, 99], 100, 4), Some(100));
+        assert_eq!(crossed(&[100], 100, 4), Some(100));
+        assert_eq!(crossed(&[124, 100], 100, 4), None);
+        assert_eq!(crossed(&[125, 124], 100, 4), Some(125));
+        assert_eq!(crossed(&[99, 130], 100, 4), None);
+        assert_eq!(crossed(&[], 100, 4), None);
+        assert_eq!(crossed(&[130, 120], 100, 2), None);
+        assert_eq!(crossed(&[155, 140], 100, 2), Some(155));
     }
 
     struct Fixture {
@@ -284,8 +305,26 @@ pub(crate) mod tests {
             }
             assert_eq!(decide(Some(&payload(false, &p))), Said::Silent, "{:?}", seq);
         }
-        m.set(KNOB, "");
+        m.set(BANDS_KNOB, "2");
+        for (seq, want) in [([120u64, 130], None), ([140, 155], Some(155u64))] {
+            let lines: Vec<String> =
+                seq.iter().enumerate().map(|(i, c)| assistant(&format!("m{}", i), 0, 0, *c, 1)).collect();
+            let p = fx.transcript(&lines);
+            let said = decide(Some(&payload(true, &p)));
+            match want {
+                Some(now) => assert_eq!(said, Said::Advise(advisory(now, 100)), "{:?} at two bands", seq),
+                None => assert_eq!(said, Said::Silent, "{:?} at two bands", seq),
+            }
+        }
         let p = fx.transcript(&[assistant("a", 0, 0, 500, 1)]);
+        for bad in ["0", "", "1.5"] {
+            m.set(BANDS_KNOB, bad);
+            assert!(bands().is_err_and(|e| e.contains(BANDS_KNOB)), "'{}' must be refused naming the knob", bad);
+            let Said::Unchecked(why) = decide(Some(&payload(true, &p))) else { panic!("'{}' was not loud", bad) };
+            assert!(why.contains(BANDS_KNOB), "{}", why);
+        }
+        m.set(BANDS_KNOB, "4");
+        m.set(KNOB, "");
         assert_eq!(decide(Some(&payload(true, &p))), Said::Silent, "an empty size must be off");
     }
 

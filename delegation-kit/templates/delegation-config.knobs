@@ -68,3 +68,6 @@
 
 # spec: delegation-kit/SPEC.md §The context-size check — the context size, in tokens, past which a dispatched agent is advised to hand off; a positive integer; default empty, which is off
 # DELEGATION_KIT_CONTEXT_HANDOFF = <tokens>
+
+# spec: delegation-kit/SPEC.md §The context-size check — how many advisories each further size past the hand-off size brings; a positive integer; default 4, one at each further quarter
+# DELEGATION_KIT_CONTEXT_HANDOFF_BANDS = 4
