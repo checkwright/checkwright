@@ -6,3 +6,4 @@
 
 guard-posture-pass scope a91f3a78 2026-12-08 f152abbb5
 guard-posture-pass spec a579d107 2026-12-08 5b17ec76a
+guard-posture-pass align a8ce6189 2026-12-08 19c7f8da9
