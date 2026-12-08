@@ -1,5 +1,5 @@
-# name<TAB>views[<TAB>shells], in dispatch order
-alpha	sq dq hd
+# name<TAB>views[<TAB>shells[<TAB>posture]], in dispatch order
+alpha	sq dq hd	bash	deny
 beta	dequoted; raw; sq dq hd
 
-gamma	sq hdq; sq dq hdq	bash, powershell
+gamma	sq hdq; sq dq hdq	bash, powershell	selector:GUARD_KIT_GAMMA

@@ -60,6 +60,13 @@ check_case "table-line-without-tab" "guard-kit/SPEC.md" "$tmp/no-tab.tsv" 3 "a t
 printf 'alpha\tdq\n' >"$tmp/bad-view.tsv"
 check_case "table-line-unknown-view" "guard-kit/SPEC.md" "$tmp/bad-view.tsv" 3 "a table line of no known shape"
 
+printf 'alpha	sq dq hd	bash	block
+' >"$tmp/bad-posture.tsv"
+check_case "table-line-unknown-posture" "guard-kit/SPEC.md" "$tmp/bad-posture.tsv" 3 "a table line of no known shape"
+
+sed 's/| deny |/| refuse |/' "$GOOD/guard-kit/SPEC.md" >"$tmp/bad-posture-cell.md"
+check_case "posture-cell-unknown" "$tmp/bad-posture-cell.md" "table.tsv" 3 "a posture row the grammar cannot read"
+
 check_case "spec-unreadable" "$tmp/absent.md" "table.tsv" 3 "cannot read"
 check_case "table-unreadable" "guard-kit/SPEC.md" "$tmp/absent.tsv" 3 "cannot read"
 
@@ -67,5 +74,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-guard-registration.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "check-guard-registration.test: ok (the good pair is clean here too; an absent roster, a roster with no item, a declaration naming an unknown view or left unclosed, a shells clause naming an unknown shell or left unclosed, a table line with no tab, an unknown view or an unknown shell, and an unreadable spec or table each refuse at exit 3 naming what could not be read)"
+echo "check-guard-registration.test: ok (the good pair is clean here too; an absent roster, a roster with no item, a declaration naming an unknown view or left unclosed, a shells clause naming an unknown shell or left unclosed, a table line with no tab, an unknown view, an unknown shell or an unknown posture, a posture row naming an unknown posture, and an unreadable spec or table each refuse at exit 3 naming what could not be read)"
 exit 0

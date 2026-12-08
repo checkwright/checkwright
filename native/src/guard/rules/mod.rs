@@ -1,6 +1,6 @@
 // spec: guard-kit/SPEC.md §The generic ruleset — the rule table, in dispatch order, and the tests the
 // rules share. A rule reaches a view only through its context.
-use super::engine::{Cmd, Ctx, Fault, Rule, Shell};
+use super::engine::{Cmd, Ctx, Decided, Fault, Posture, Rule, Shell, Verdict};
 use super::host::Host;
 use super::reader::{View, Word};
 use super::text::{self, grep_q, head_word, statement_amp, trim, trim_blank_start, trim_start, words};
@@ -18,86 +18,118 @@ const BOTH: &[Shell] = &[Shell::Bash, Shell::PowerShell];
 
 use View::{Dequoted, Hdq, Raw, Sq, SqDqHd, SqDqHdq, SqHdq};
 
+const SEEN: &[View] = &[Raw, SqDqHd, Dequoted];
+const NONE: Posture = Posture::None;
+const DENY: Posture = Posture::Deny;
+const ADVISE: Posture = Posture::Advise;
+
 pub static TABLE: &[Rule] = &[
     Rule {
         name: "untrusted_bundle_read",
         shells: BOTH,
         views: &[Raw, SqDqHd, Dequoted, View::Body],
+        posture: DENY,
         test: bundle::untrusted_bundle_read,
     },
-    Rule { name: "cd_compound", shells: BOTH, views: &[Raw, SqDqHd, Dequoted], test: spelling::cd_compound },
-    Rule { name: "git_c_root", shells: BASH, views: &[Raw, SqDqHd, Dequoted], test: spelling::git_c_root },
-    Rule { name: "scratch_redirect", shells: BOTH, views: &[Raw, SqDqHd, Dequoted], test: spelling::scratch_redirect },
-    Rule { name: "abs_script", shells: BASH, views: &[Raw, SqDqHd, Dequoted], test: spelling::abs_script },
-    Rule { name: "abs_prefix", shells: BASH, views: &[SqDqHd], test: spelling::abs_prefix },
-    Rule { name: "expansion", shells: BASH, views: &[SqHdq, SqDqHdq], test: spelling::expansion },
-    Rule { name: "brace_glyph", shells: BASH, views: &[Raw, SqDqHd, Dequoted], test: spelling::brace_glyph },
-    Rule { name: "sed_file", shells: BASH, views: &[Raw, SqDqHd, Dequoted, View::Body], test: tools::sed_file },
-    Rule { name: "inline_eval", shells: BASH, views: &[Raw, SqDqHd, Dequoted], test: tools::inline_eval },
-    Rule { name: "find_glob", shells: BASH, views: &[Raw, SqDqHd, Dequoted], test: tools::find_glob },
-    Rule { name: "find_exec", shells: BASH, views: &[Raw, SqDqHd, Dequoted], test: tools::find_exec },
-    Rule { name: "cat_file", shells: BASH, views: &[Raw, SqDqHd, Dequoted], test: tools::cat_file },
-    Rule { name: "git_grep", shells: BOTH, views: &[Raw, SqDqHd, Dequoted], test: tools::git_grep },
-    Rule { name: "pgrep_self_match", shells: BASH, views: &[Raw, SqDqHd, Dequoted], test: tools::pgrep_self_match },
-    Rule { name: "bare_sleep", shells: BASH, views: &[Raw, SqDqHd, Dequoted], test: tools::bare_sleep },
+    Rule { name: "cd_compound", shells: BOTH, views: SEEN, posture: ADVISE, test: spelling::cd_compound },
+    Rule { name: "git_c_root", shells: BASH, views: SEEN, posture: ADVISE, test: spelling::git_c_root },
+    Rule { name: "scratch_redirect", shells: BOTH, views: SEEN, posture: ADVISE, test: spelling::scratch_redirect },
+    Rule { name: "abs_script", shells: BASH, views: SEEN, posture: NONE, test: spelling::abs_script },
+    Rule { name: "abs_prefix", shells: BASH, views: &[SqDqHd], posture: ADVISE, test: spelling::abs_prefix },
+    Rule { name: "expansion", shells: BASH, views: &[SqHdq, SqDqHdq], posture: ADVISE, test: spelling::expansion },
+    Rule { name: "brace_glyph", shells: BASH, views: SEEN, posture: ADVISE, test: spelling::brace_glyph },
+    Rule {
+        name: "sed_file",
+        shells: BASH,
+        views: &[Raw, SqDqHd, Dequoted, View::Body],
+        posture: ADVISE,
+        test: tools::sed_file,
+    },
+    Rule {
+        name: "inline_eval",
+        shells: BASH,
+        views: SEEN,
+        posture: Posture::Selector("GUARD_KIT_INLINE_EVAL"),
+        test: tools::inline_eval,
+    },
+    Rule { name: "find_glob", shells: BASH, views: SEEN, posture: ADVISE, test: tools::find_glob },
+    Rule { name: "find_exec", shells: BASH, views: SEEN, posture: ADVISE, test: tools::find_exec },
+    Rule { name: "cat_file", shells: BASH, views: SEEN, posture: ADVISE, test: tools::cat_file },
+    Rule { name: "git_grep", shells: BOTH, views: SEEN, posture: ADVISE, test: tools::git_grep },
+    Rule { name: "pgrep_self_match", shells: BASH, views: SEEN, posture: ADVISE, test: tools::pgrep_self_match },
+    Rule { name: "bare_sleep", shells: BASH, views: SEEN, posture: ADVISE, test: tools::bare_sleep },
     Rule {
         name: "git_mutation_under_producer",
         shells: BOTH,
-        views: &[Raw, SqDqHd, Dequoted],
+        views: SEEN,
+        posture: DENY,
         test: liveness::git_mutation_under_producer,
     },
-    Rule {
-        name: "background_no_record",
-        shells: BOTH,
-        views: &[Raw, SqDqHd, Dequoted],
-        test: liveness::background_no_record,
-    },
-    Rule { name: "wait_no_producer", shells: BASH, views: &[Raw, SqDqHd], test: liveness::wait_no_producer },
+    Rule { name: "background_no_record", shells: BOTH, views: SEEN, posture: DENY, test: liveness::background_no_record },
+    Rule { name: "wait_no_producer", shells: BASH, views: &[Raw, SqDqHd], posture: ADVISE, test: liveness::wait_no_producer },
     Rule {
         name: "commit_only_paths",
         shells: BOTH,
         views: &[Raw, SqHdq, SqDqHd, Dequoted],
+        posture: DENY,
         test: reach::commit_only_paths,
     },
-    Rule { name: "git_stash", shells: BOTH, views: &[Raw, SqDqHd, Dequoted], test: reach::git_stash },
+    Rule { name: "git_stash", shells: BOTH, views: SEEN, posture: DENY, test: reach::git_stash },
     Rule {
         name: "exec_in_place_write",
         shells: BASH,
-        views: &[Raw, SqDqHd, Dequoted],
+        views: SEEN,
+        posture: Posture::Selector("GUARD_KIT_EXEC_OVERWRITE"),
         test: exec::exec_in_place_write,
     },
-    Rule { name: "watch_interval", shells: BASH, views: &[Raw, SqDqHd, Dequoted], test: tools::watch_interval },
-    Rule { name: "truncate_scratch", shells: BASH, views: &[SqDqHd], test: grants::truncate_scratch },
-    Rule { name: "append_scratch", shells: BASH, views: &[Raw, Hdq, SqDqHd, Dequoted], test: grants::append_scratch },
-    Rule { name: "ro_pipeline", shells: BASH, views: &[Raw, SqDqHd, Dequoted], test: grants::ro_pipeline },
+    Rule { name: "watch_interval", shells: BASH, views: SEEN, posture: ADVISE, test: tools::watch_interval },
+    Rule { name: "truncate_scratch", shells: BASH, views: &[SqDqHd], posture: NONE, test: grants::truncate_scratch },
+    Rule {
+        name: "append_scratch",
+        shells: BASH,
+        views: &[Raw, Hdq, SqDqHd, Dequoted],
+        posture: NONE,
+        test: grants::append_scratch,
+    },
+    Rule { name: "ro_pipeline", shells: BASH, views: SEEN, posture: NONE, test: grants::ro_pipeline },
     Rule {
         name: "bounded_wait",
         shells: BASH,
         views: &[Raw, Sq, SqDqHd, Dequoted],
+        posture: NONE,
         test: liveness::bounded_wait,
     },
     Rule {
         name: "bounded_write",
         shells: BASH,
         views: &[Raw, SqHdq, SqDqHd, Dequoted],
+        posture: NONE,
         test: grants::bounded_write,
     },
-    Rule { name: "allowlist_chain", shells: BASH, views: &[Raw, SqDqHd, Dequoted], test: grants::allowlist_chain },
-    Rule { name: "git_rewrite", shells: BOTH, views: &[Raw, SqDqHd, Dequoted], test: reach::git_rewrite },
-    Rule { name: "rm_tracked", shells: BOTH, views: &[Raw, SqDqHd, Dequoted], test: reach::rm_tracked },
-    Rule { name: "script_interpreter", shells: BOTH, views: &[Raw, SqDqHd, Dequoted], test: reach::script_interpreter },
+    Rule { name: "allowlist_chain", shells: BASH, views: SEEN, posture: ADVISE, test: grants::allowlist_chain },
+    Rule { name: "git_rewrite", shells: BOTH, views: SEEN, posture: ADVISE, test: reach::git_rewrite },
+    Rule { name: "rm_tracked", shells: BOTH, views: SEEN, posture: DENY, test: reach::rm_tracked },
+    Rule { name: "script_interpreter", shells: BOTH, views: SEEN, posture: DENY, test: reach::script_interpreter },
     Rule {
         name: "grant_path_slot",
         shells: BASH,
         views: &[Raw, SqHdq, SqDqHd, Dequoted],
+        posture: DENY,
         test: grants::grant_path_slot,
     },
-    Rule { name: "emitter_write", shells: BASH, views: &[Raw, Hdq, SqDqHd, Dequoted], test: grants::emitter_write },
-    Rule { name: "shell_wrapper", shells: BASH, views: &[Raw, SqDqHd, Dequoted], test: reach::shell_wrapper },
+    Rule {
+        name: "emitter_write",
+        shells: BASH,
+        views: &[Raw, Hdq, SqDqHd, Dequoted],
+        posture: ADVISE,
+        test: grants::emitter_write,
+    },
+    Rule { name: "shell_wrapper", shells: BASH, views: SEEN, posture: DENY, test: reach::shell_wrapper },
     Rule {
         name: "worktree_confinement",
         shells: BOTH,
         views: &[Raw, SqHdq, SqDqHd, Dequoted],
+        posture: DENY,
         test: reach::worktree_confinement,
     },
 ];
@@ -360,6 +392,21 @@ fn git_walk_of(words: &[String], mode: GitWalk) -> Option<Vec<String>> {
 }
 
 fn git_walk<'a>(words: impl Iterator<Item = &'a str>, mode: GitWalk) -> Option<Vec<String>> {
+    git_scan(words, mode).ok().flatten()
+}
+
+// spec: guard-kit/SPEC.md §The unread posture — the global option a git walk declined on, where the
+// decline was on a construct the walk does not model rather than on a call with no subcommand.
+fn git_unmodelled(words: &[String]) -> Option<String> {
+    git_scan(words.iter().map(String::as_str), GitWalk::Sub).err()
+}
+
+// spec: guard-kit/SPEC.md §The unread posture — the unread outcome, carrying the construct.
+fn unread(what: String) -> Decided {
+    Ok(Some(Verdict::Unread(what)))
+}
+
+fn git_scan<'a>(words: impl Iterator<Item = &'a str>, mode: GitWalk) -> Result<Option<Vec<String>>, String> {
     let mut globals: Vec<String> = Vec::new();
     let mut out: Vec<String> = Vec::new();
     let (mut first, mut expect_arg, mut found) = (true, false, false);
@@ -370,7 +417,7 @@ fn git_walk<'a>(words: impl Iterator<Item = &'a str>, mode: GitWalk) -> Option<V
         }
         if first {
             if tok != "git" {
-                return None;
+                return Ok(None);
             }
             first = false;
             continue;
@@ -393,10 +440,11 @@ fn git_walk<'a>(words: impl Iterator<Item = &'a str>, mode: GitWalk) -> Option<V
             "-p" | "-P" | "--paginate" | "--no-pager" | "--bare" | "--no-replace-objects"
             | "--literal-pathspecs" | "--no-literal-pathspecs" | "--glob-pathspecs"
             | "--noglob-pathspecs" | "--icase-pathspecs" | "--no-optional-locks" => globals.push(tok.to_string()),
-            t if t.starts_with('-') => return None,
+            "--version" | "-v" | "--help" | "-h" | "--html-path" | "--man-path" | "--info-path" => return Ok(None),
+            t if t.starts_with('-') => return Err(format!("the git global option '{}'", t)),
             _ => match mode {
-                GitWalk::Globals => return Some(globals),
-                GitWalk::Sub => return Some(vec![tok.to_string()]),
+                GitWalk::Globals => return Ok(Some(globals)),
+                GitWalk::Sub => return Ok(Some(vec![tok.to_string()])),
                 GitWalk::Args => {
                     out.push(tok.to_string());
                     found = true;
@@ -404,7 +452,7 @@ fn git_walk<'a>(words: impl Iterator<Item = &'a str>, mode: GitWalk) -> Option<V
             },
         }
     }
-    found.then_some(out)
+    Ok(found.then_some(out))
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — every redirect target in a skeleton that names a

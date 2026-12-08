@@ -4,14 +4,16 @@ use super::host::Host;
 use super::reader::{Reader, View, Word};
 use super::rules::{literal_call, TABLE};
 
-// spec: guard-kit/SPEC.md §The shell guard — the four decisions a rule can take; each renders as
-// the envelope the library printed.
-#[derive(Debug, PartialEq, Eq)]
+// spec: guard-kit/SPEC.md §The shell guard — the four decisions a rule can take, each rendered as
+// the envelope the library printed, and the unread outcome the engine resolves by the posture
+// (§The unread posture), which carries the construct the rule's walk did not model.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Verdict {
     Block(String),
     Advise(String),
     Allow(String),
     Rewrite(String, String),
+    Unread(String),
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — a rule asked for a view its row does not declare.
@@ -46,13 +48,60 @@ impl Shell {
     }
 }
 
+// spec: guard-kit/SPEC.md §The unread posture — a rule's posture row: none, a fixed posture, or the
+// rule's own block/advise/off selector, named by its knob.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Posture {
+    None,
+    Deny,
+    Advise,
+    Selector(&'static str),
+}
+
+impl Posture {
+    pub fn spelling(self) -> Option<String> {
+        match self {
+            Posture::None => None,
+            Posture::Deny => Some("deny".to_string()),
+            Posture::Advise => Some("advise".to_string()),
+            Posture::Selector(k) => Some(format!("selector:{}", k)),
+        }
+    }
+}
+
 // spec: guard-kit/SPEC.md §The generic ruleset — one row: the rule's name, the shells it applies to,
-// the views it declares, and its test.
+// the views it declares, its unread posture, and its test.
 pub struct Rule {
     pub name: &'static str,
     pub shells: &'static [Shell],
     pub views: &'static [View],
+    pub posture: Posture,
     pub test: fn(&Ctx) -> Decided,
+}
+
+// spec: guard-kit/SPEC.md §The unread posture — what an unread outcome does under the knob and the
+// rule's row: nothing, an advisory, or a refusal.
+#[derive(PartialEq, Eq, Debug)]
+enum Unread {
+    Silent,
+    Advised,
+    Refused,
+}
+
+fn unread_class(rule: &Rule, host: &Host) -> Unread {
+    let posture = match rule.posture {
+        Posture::Selector(knob) => match host.selector(knob) {
+            "advise" => Posture::Advise,
+            "off" => Posture::None,
+            _ => Posture::Deny,
+        },
+        p => p,
+    };
+    match (host.unread_posture.as_str(), posture) {
+        (_, Posture::None) | ("off" | "", _) => Unread::Silent,
+        ("refuse", Posture::Deny) => Unread::Refused,
+        _ => Unread::Advised,
+    }
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — a command a rule holds but cannot read except
@@ -185,23 +234,60 @@ pub fn row(name: &str) -> &'static Rule {
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the first rule that decides ends the call; a view
 // fault decides nothing and says so loudly.
-pub fn decide(reader: &dyn Reader, shell: Shell, host: &Host, cmd: &Cmd) -> Option<Verdict> {
-    decide_over(TABLE, reader, shell, host, cmd)
+// spec: guard-kit/SPEC.md §The unread posture — the walk, each advised unread outcome pushed as an
+// advisory that rides the verdict as a note does.
+pub fn decide(reader: &dyn Reader, shell: Shell, host: &Host, cmd: &Cmd, notes: &mut Vec<String>) -> Option<Verdict> {
+    decide_over(TABLE, reader, shell, host, cmd, notes)
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — a grant or a rewrite on a call the literal test
-// refuses is a decline, and the walk goes on.
-fn decide_over(table: &'static [Rule], reader: &dyn Reader, shell: Shell, host: &Host, cmd: &Cmd) -> Option<Verdict> {
+// refuses is a decline, and the walk goes on; an unread outcome is resolved by the posture.
+fn decide_over(
+    table: &'static [Rule],
+    reader: &dyn Reader,
+    shell: Shell,
+    host: &Host,
+    cmd: &Cmd,
+    notes: &mut Vec<String>,
+) -> Option<Verdict> {
     for rule in table.iter().filter(|r| r.shells.contains(&shell)) {
         let ctx = Ctx { reader, shell, rule, host, cmd };
         match (rule.test)(&ctx) {
             Ok(Some(Verdict::Allow(_) | Verdict::Rewrite(..))) if !literal_call(rule.name, &cmd.0) => {}
+            Ok(Some(Verdict::Unread(what))) => match unread_class(rule, host) {
+                Unread::Silent => {}
+                Unread::Advised => {
+                    host.log_unread("advised", rule.name, &cmd.0, shell);
+                    notes.push(unread_advice(rule.name, &what));
+                }
+                Unread::Refused => {
+                    host.log_unread("refused", rule.name, &cmd.0, shell);
+                    return Some(Verdict::Block(refusal(rule.name, &what)));
+                }
+            },
             Ok(Some(v)) => return Some(v),
             Ok(None) => {}
             Err(f) => return Some(Verdict::Advise(fault_message(&f))),
         }
     }
     None
+}
+
+// spec: guard-kit/SPEC.md §The unread posture — the simple-command form a refusal and an advisory name.
+const SIMPLE_FORM: &str = "the same call with each word unquoted and unescaped, no `command` lead, one statement per call, and the construct named here dropped or spelled as the rule reads it";
+
+pub fn unread_advice(rule: &str, what: &str) -> String {
+    format!(
+        "shell-guard: rule `{}` could not read this call — {} — so it did not decide it. To have it judged, re-issue it in the simple form the rule reads: {}.",
+        rule, what, SIMPLE_FORM
+    )
+}
+
+pub fn refusal(rule: &str, what: &str) -> String {
+    format!(
+        "rule `{}` cannot read this call — {} — and this project refuses what a guard cannot read (GUARD_KIT_UNREAD_POSTURE=refuse), since no later gate reads this act and a prompt on a shape nobody reads guards nothing. Re-issue it in the simple form the rule reads: {}. That form is decided on its merits. If you genuinely need this spelling, run it yourself with !<command>.",
+        rule, what, SIMPLE_FORM
+    )
 }
 
 pub fn fault_message(f: &Fault) -> String {
@@ -228,14 +314,81 @@ mod tests {
         Ok(Some(Verdict::Block("stub".to_string())))
     }
 
+    fn unread(_: &Ctx) -> Decided {
+        Ok(Some(Verdict::Unread("the stub construct".to_string())))
+    }
+
+    const NONE: Posture = Posture::None;
+
     static GRANTS: &[Rule] = &[
-        Rule { name: "stub_grant", shells: &[Shell::Bash], views: &[], test: grant },
-        Rule { name: "stub_rewrite", shells: &[Shell::Bash], views: &[], test: rewrite },
+        Rule { name: "stub_grant", shells: &[Shell::Bash], views: &[], posture: NONE, test: grant },
+        Rule { name: "stub_rewrite", shells: &[Shell::Bash], views: &[], posture: NONE, test: rewrite },
     ];
     static STEERS: &[Rule] = &[
-        Rule { name: "stub_grant", shells: &[Shell::Bash], views: &[], test: grant },
-        Rule { name: "stub_steer", shells: &[Shell::Bash], views: &[], test: steer },
+        Rule { name: "stub_grant", shells: &[Shell::Bash], views: &[], posture: NONE, test: grant },
+        Rule { name: "stub_steer", shells: &[Shell::Bash], views: &[], posture: NONE, test: steer },
     ];
+    static UNREAD: &[Rule] = &[
+        Rule { name: "stub_advise", shells: &[Shell::Bash], views: &[], posture: Posture::Advise, test: unread },
+        Rule { name: "stub_deny", shells: &[Shell::Bash], views: &[], posture: Posture::Deny, test: unread },
+        Rule { name: "stub_steer", shells: &[Shell::Bash], views: &[], posture: NONE, test: steer },
+    ];
+    static SELECTED: &[Rule] = &[
+        Rule {
+            name: "stub_selector",
+            shells: &[Shell::Bash],
+            views: &[],
+            posture: Posture::Selector("GUARD_KIT_INLINE_EVAL"),
+            test: unread,
+        },
+        Rule { name: "stub_steer", shells: &[Shell::Bash], views: &[], posture: NONE, test: steer },
+    ];
+
+    // spec: guard-kit/SPEC.md §The unread posture — off is a silent decline; advise notes every
+    // unread rule and the walk goes on; refuse blocks at a deny row's position and advises an advise
+    // row's; a selector row reads its selector's value
+    #[test]
+    fn an_unread_outcome_is_resolved_by_the_posture_and_the_row() {
+        let _knobs = crate::knobenv::lock();
+        let mut host = Host::load(false).expect("the guard's knobs load");
+        let dir = std::env::temp_dir().join(format!("unread-engine-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("a scratch dir");
+        host.unread_log = dir.join("unread.log").to_string_lossy().into_owned();
+        let reader = super::super::bash::Bash;
+        let steer = Some(Verdict::Block("stub".to_string()));
+        let ask = |host: &Host, table: &'static [Rule]| {
+            let mut notes = Vec::new();
+            let v = decide_over(table, &reader, Shell::Bash, host, &Cmd::new("ls"), &mut notes);
+            (v, notes.len())
+        };
+        host.unread_posture = "off".to_string();
+        assert_eq!(ask(&host, UNREAD), (steer.clone(), 0));
+        host.unread_posture = "advise".to_string();
+        assert_eq!(ask(&host, UNREAD), (steer.clone(), 2));
+        host.unread_posture = "refuse".to_string();
+        let (v, notes) = ask(&host, UNREAD);
+        assert!(matches!(&v, Some(Verdict::Block(m)) if m.contains("`stub_deny` cannot read")), "{:?}", v);
+        assert_eq!(notes, 1);
+        host.inline_eval = "off".to_string();
+        assert_eq!(ask(&host, SELECTED), (steer.clone(), 0));
+        host.inline_eval = "advise".to_string();
+        assert_eq!(ask(&host, SELECTED), (steer.clone(), 1));
+        host.inline_eval = "block".to_string();
+        assert!(matches!(ask(&host, SELECTED).0, Some(Verdict::Block(m)) if m.contains("stub_selector")));
+        let log = std::fs::read_to_string(&host.unread_log).expect("the unread log is written");
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(
+            log.lines().collect::<Vec<_>>(),
+            vec![
+                "advised\tstub_advise\tls",
+                "advised\tstub_deny\tls",
+                "advised\tstub_advise\tls",
+                "refused\tstub_deny\tls",
+                "advised\tstub_selector\tls",
+                "refused\tstub_selector\tls",
+            ]
+        );
+    }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — the engine holds the literal test over every
     // grant verdict, so a rule that omits it grants nothing outside it and a later rule still reads
@@ -245,7 +398,7 @@ mod tests {
         let _knobs = crate::knobenv::lock();
         let host = Host::load(false).expect("the guard's knobs load");
         let reader = super::super::bash::Bash;
-        let ask = |table: &'static [Rule], c: &str| decide_over(table, &reader, Shell::Bash, &host, &Cmd::new(c));
+        let ask = |table: &'static [Rule], c: &str| decide_over(table, &reader, Shell::Bash, &host, &Cmd::new(c), &mut Vec::new());
         assert_eq!(ask(GRANTS, "echo a >> .tmp/j.md"), Some(Verdict::Allow("stub".to_string())));
         for refused in [
             "echo \"a b\" >> .tmp/j.md",

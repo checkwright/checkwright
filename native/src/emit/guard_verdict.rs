@@ -164,6 +164,7 @@ fn verdict(ask: Ask) -> Result<(String, String), Fault> {
     let hits = format!("{}/guard-verdict.{}.prior-art.log", tmp, std::process::id());
     let answer = table::ask(&bin, &root, [&log, &hits], &payload);
     let _ = std::fs::remove_file(&log);
+    let _ = std::fs::remove_file(table::unread_log(&log));
     let _ = std::fs::remove_file(&hits);
     drop(sandbox);
     drop(held);

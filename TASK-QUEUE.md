@@ -14,18 +14,6 @@
 
 ## New Features
 
-### guard-unreadable-refusal
-
-[spec: SPEC-unreadable-refusal.md]
-
-An adopter asks for the posture *a guard refuses what it cannot read*. A text guard meeting a shape it cannot fully read, in a call that trips a rule, fails open to the harness prompt (guard-kit/SPEC.md §The fail-open postures), which under agent-driven work stalls the run or is rubber-stamped. The adopter's own push guard took three fix rounds, each review finding a new escaping form (quoted values, `eval`, brace expansion, `env -S`, a later pipe stage, a same-text git function), and measured 26 guard refusals a day over 1004 sessions, most false.
-
-**Deliverable:** amendment, design-pending: (1) the doctrine rule: a guard judges simple commands precisely, and a call that trips a rule while carrying a shape it cannot fully read is refused naming the simple-command or script-file form that passes, never analysed further or handed to a prompt; the act's own gate stays the authority, and where none exists the guard is the gate and fails closed; (2) guard-kit's block rules move to that refusal for the tripping-text case, default against a consumer selector ruled at scope (Policy-as-choice), declared as a tightening with a probe; (3) a malfunction (an unparseable payload, a tool no reader serves) stays fail-open but loud, as §The fail-open postures' fail-open-but-loud posture already is; (4) a per-rule fault-posture table, deny or loud fail-open, with grounds. Revert signal, the adopter's: its refusal rate at most half its baseline over 14 days after its own instance lands; revert if a push skips its act gate.
-
-**Default against selector, settled at the 2026-12-08 scope on doctrine-kit/DOCTRINE.md's Policy-as-choice, not escalated:** a fail-or-skip disposition is a policy by the rule's own list, so (2) ships as a consumer-selectable posture with today's prompt among the set. Being older than its knob, its kit default is the shipped value, so an upgrade moves no verdict; a consumer selecting the refusal takes the tightening, and this repo binds its own choice at spec.
-
-**Cost while deferred:** none for this repo while the adopter lands its own instance; each unreadable shape that trips a rule still reaches the harness prompt. About a spec-and-build pass, inferred. Filed 2026-12-08 by adopter-asks-pass' close from its 2026-12-07 inbox bullet; not fixed at the drain, since it moves guard verdicts, which a close files and never lands. Owner lookup: `cannot read`, `fail-open`, `refusal rate` in this file and the disposed-findings record, one 2026-10-14 record on a variant-lane row, distinct; owner guard-kit/SPEC.md §The fail-open postures and doctrine-kit/DOCTRINE.md.
-
 ### turn-end-context-size-check
 
 [spec: SPEC-context-size-check.md] [recurrence: 2026-12-08]
@@ -1182,4 +1170,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 
 - inline-eval-script-operand
 - leftover-gitlink-entries
+- guard-unreadable-refusal
 

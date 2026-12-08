@@ -507,11 +507,18 @@ pub(crate) fn ask(bin: &str, root: &str, logs: [&str; 2], payload: &str) -> Resu
     ask_in(bin, root, logs, payload, &[])
 }
 
+// spec: guard-kit/SPEC.md §Testing — an ask's unread log rides beside its friction log, never the
+// project's own.
+pub(crate) fn unread_log(friction: &str) -> String {
+    format!("{}.unread", friction)
+}
+
 // spec: guard-kit/SPEC.md §Testing — the ask under a lane's own knob values, set over the sandbox's
 fn ask_in(bin: &str, root: &str, logs: [&str; 2], payload: &str, lane: &[(&str, &str)]) -> Result<(i32, String, String), Fault> {
     let mut set = vec![
         ("GUARD_KIT_LOG".to_string(), logs[0].to_string()),
         ("GUARD_KIT_PRIOR_ART_LOG".to_string(), logs[1].to_string()),
+        ("GUARD_KIT_UNREAD_LOG".to_string(), unread_log(logs[0])),
         ("GATE_SDK_NATIVE_BIN".to_string(), bin.to_string()),
         ("PWD".to_string(), root.to_string()),
     ];

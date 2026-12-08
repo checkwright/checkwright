@@ -4,7 +4,7 @@
 use super::grants::{slot_reach, through_link, Reach};
 use super::reach::{interpreter_reach, refused, rm_tracked_reach};
 use super::{
-    background_statements, command_word, dups_onto_file, git_read, git_walk_of, has_expansion, has_substitution, inert_target, inert_value, is_banner, is_ro_segment,
+    background_statements, command_word, dups_onto_file, git_read, git_unmodelled, git_walk_of, unread, has_expansion, has_substitution, inert_target, inert_value, is_banner, is_ro_segment,
     noclobber,
     loop_tokens, redirect_targets, ro_forms_clear, ro_forms_clear_statements, segment_core,
     shell_backgrounds, strip_redirect_op, unredirected_words, valued_targets, GitWalk,
@@ -20,23 +20,35 @@ pub fn git_mutation_under_producer(ctx: &Ctx) -> Decided {
         return Ok(None);
     }
     let mut writes: Vec<String> = Vec::new();
-    for words in git_read(ctx, ctx.cmd())?.iter().flatten() {
-        let Some(sub) = git_walk_of(words, GitWalk::Sub) else { continue };
-        let sub = &sub[0];
-        if matches!(
-            sub.as_str(),
+    let mut unmodelled = None;
+    let mutates = |w: &str| {
+        matches!(
+            w,
             "add" | "commit" | "rm" | "mv" | "restore" | "checkout" | "switch" | "reset" | "stash" | "merge"
                 | "rebase" | "cherry-pick" | "revert" | "apply" | "am" | "clean"
-        ) {
+        )
+    };
+    for words in git_read(ctx, ctx.cmd())?.iter().flatten() {
+        let Some(sub) = git_walk_of(words, GitWalk::Sub) else {
+            if words.iter().any(|w| mutates(w)) {
+                unmodelled = unmodelled.or_else(|| git_unmodelled(words));
+            }
+            continue;
+        };
+        let sub = &sub[0];
+        if mutates(sub) {
             writes.push(format!("git {}", sub));
         }
     }
-    if writes.is_empty() {
+    if writes.is_empty() && unmodelled.is_none() {
         return Ok(None);
     }
     let runs = ctx.host().live_run_records();
     if runs.is_empty() {
         return Ok(None);
+    }
+    if let (true, Some(what)) = (writes.is_empty(), unmodelled) {
+        return unread(what);
     }
     Ok(Some(Verdict::Block(format!("don't run '{}' while a producer you recorded is still running — {} names a live pid, and a tracked-tree mutation under a live producer is what the wait rule exists to prevent: the run is still writing, so a commit taken now dirties the worktree underneath it and its verdict has to be discarded and re-run. Two exits, both cheap: wait for that producer on its own artifact (loop on the recorded pid's liveness, 'until ! kill -0 <pid> 2>/dev/null; do sleep 5; done', backgrounded so its completion notifies you), or — if the producer has already exited — delete its .run file, which is not a workaround but the statement of fact becoming false and being retracted. Read-only git ('status', 'log', 'diff', 'show') is untouched. If you genuinely need this mutation now, run it yourself with !<command>.", writes[0], runs.join("; ")))))
 }

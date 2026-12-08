@@ -293,7 +293,7 @@ mod tests {
         let _knobs = crate::knobenv::lock();
         let host = host::Host::load(false).expect("the guard's knobs load");
         for cmd in ["echo x > \"README.md\"", "printf x >> 'README.md'", "cat >> \"README.md\" <<'EOF'\nx\nEOF"] {
-            match engine::decide(&bash::Bash, engine::Shell::Bash, &host, &engine::Cmd::new(cmd)) {
+            match engine::decide(&bash::Bash, engine::Shell::Bash, &host, &engine::Cmd::new(cmd), &mut Vec::new()) {
                 Some(engine::Verdict::Block(m)) => {
                     assert!(m.contains("'README.md'"), "{}: {}", cmd, m);
                     assert!(!m.contains('\0') && !m.contains("'DQ'") && !m.contains("'SQ'"), "{}: {}", cmd, m);

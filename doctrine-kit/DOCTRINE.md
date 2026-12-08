@@ -330,3 +330,11 @@ Where a rule below is *Enforced by* convention, no checkwright gate reads it yet
     *Enforced by:* lifecycle-kit's audit roster, which makes a class due at its events and records each sweep ([lifecycle-kit/SPEC.md](../lifecycle-kit/SPEC.md) §The audit roster), and `check-audit-findings` on the record a sweep files. Whether a sweep read well, and whether a finding is true, are the review's.
 
     *Stages:* close
+
+47. **A guard refuses what it cannot read.** A guard judges the simple forms of the calls it guards precisely. A call that trips one of its rules while carrying a shape the guard cannot fully read is refused. The refusal names the simple form the guard does read, and the call is neither analysed further nor handed to a prompt. Where the act has a gate of its own, that gate stays the authority, and the guard only warns. Where the act has no gate of its own, the guard is the gate and fails closed. A guard that cannot run at all is a different case and refuses nothing: for a payload it cannot parse, or a tool it has no reader for, it lets the call pass and says loudly what it did not enforce. Which rules refuse and which only warn, and whether a consumer takes the refusal at all, is the adopter's calibration.
+
+    *Under agent work:* an unread shape handed to a permission prompt either stalls an unattended run or is approved by a reader who has no time to read it, so the prompt guards nothing. Teaching the guard one more escaping form invites the next, and an agent trying variant spellings wins that race. Refusing the unread shape ends the race at the cost of one re-issue in the simple form.
+
+    *Enforced by:* partly mechanism. guard-kit's shell guard carries the posture as a consumer-selectable set with a per-rule table, and `check-guard-registration` holds that table in lockstep with the rules ([guard-kit/SPEC.md](../guard-kit/SPEC.md) §The unread posture). Whether a guard's simple forms are read precisely, and whether a refusal's named form passes, are judged at review. This rule is *A refusal names the nearest allowed form*'s sibling for a guard: that rule says what a refusal must carry, and this one says when a guard that cannot read must refuse.
+
+    *Stages:* spec, build

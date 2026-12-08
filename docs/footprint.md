@@ -36,10 +36,10 @@ Every top-level directory carrying a `SPEC.md` takes a row, kit or not, and one 
 | drift-kit | — | 8045cp · ~2032t |
 | evidence-kit | — | — |
 | gate-sdk | — | 3942cp · ~993t |
-| guard-kit | — | 4439cp · ~1125t |
+| guard-kit | — | 4905cp · ~1242t |
 | installer | — | — |
 | lifecycle-kit | 1118cp · ~281t | 151352cp · ~38142t |
 | plugin | — | — |
 | queue-kit | — | 1392cp · ~359t |
 | site-kit | — | — |
-| **total** | 3418cp · ~865t | 232605cp · ~58788t |
+| **total** | 3418cp · ~865t | 233071cp · ~58905t |

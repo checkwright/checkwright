@@ -26,7 +26,9 @@ pub(crate) enum Stage {
 }
 
 pub fn run(payload: &Payload) -> i32 {
-    let Some(p) = payload.value() else { return 0 };
+    let Some(p) = payload.value() else {
+        return unparsed(payload.bytes());
+    };
     let argv = match host::consumer_cmd() {
         Ok(a) => a,
         Err(e) => return refused(&e),
@@ -48,8 +50,14 @@ pub fn run(payload: &Payload) -> i32 {
     };
     let fault = fault.as_deref();
     let selected = p.get(TOOL_NAME).and_then(Value::as_str).and_then(crate::guard::reader_for);
-    let (Some((reader, shell)), Some(cmd)) = (selected, crate::guard::command_of(p)) else {
-        return fault.map_or(0, hook::advise);
+    let Some((reader, shell)) = selected else {
+        return hook::advise(&with_fault(&unserved(p.get(TOOL_NAME)), fault));
+    };
+    let Some(cmd) = crate::guard::command_of(p) else {
+        return hook::advise(&with_fault(
+            "shell-guard: this payload's tool input carries no command string, so no rule ran and the call takes the harness's own permission path. A shell tool call sends its command in tool_input.command.",
+            fault,
+        ));
     };
     if let Some(c) = reader::control_byte(cmd) {
         return control_byte_block(c, fault);
@@ -61,7 +69,7 @@ pub fn run(payload: &Payload) -> i32 {
         Err(e) => return refused(&e),
     };
     host.payload_cwd = p.get(WORKING_DIR).and_then(Value::as_str).map(String::from);
-    let notes: Vec<String> = match shell {
+    let mut notes: Vec<String> = match shell {
         engine::Shell::Bash => {
             [prior_art::note(&host, cmd, p.get(WORKING_DIR).and_then(Value::as_str)), binary_count::note(&host, cmd)]
                 .into_iter()
@@ -70,18 +78,21 @@ pub fn run(payload: &Payload) -> i32 {
         }
         engine::Shell::PowerShell => Vec::new(),
     };
+    let mut unread = Vec::new();
+    let verdict = engine::decide(reader, shell, &host, &Cmd::new(cmd), &mut unread).map(|v| match v {
+        Verdict::Block(m) => Verdict::Block(reader::unmark(&m)),
+        Verdict::Advise(m) => Verdict::Advise(reader::unmark(&m)),
+        Verdict::Allow(r) => Verdict::Allow(reader::unmark(&r)),
+        Verdict::Rewrite(c, r) => Verdict::Rewrite(reader::unmark(&c), reader::unmark(&r)),
+        Verdict::Unread(m) => Verdict::Unread(reader::unmark(&m)),
+    });
+    notes.extend(unread.iter().map(|m| reader::unmark(m)));
     let note = (!notes.is_empty()).then(|| notes.join("\n"));
     let carried = match (note, fault) {
         (Some(n), Some(f)) => Some(format!("{}\n{}", n, f)),
         (n, f) => n.or_else(|| f.map(String::from)),
     };
     let fault = carried.as_deref();
-    let verdict = engine::decide(reader, shell, &host, &Cmd::new(cmd)).map(|v| match v {
-        Verdict::Block(m) => Verdict::Block(reader::unmark(&m)),
-        Verdict::Advise(m) => Verdict::Advise(reader::unmark(&m)),
-        Verdict::Allow(r) => Verdict::Allow(reader::unmark(&r)),
-        Verdict::Rewrite(c, r) => Verdict::Rewrite(reader::unmark(&c), reader::unmark(&r)),
-    });
     match verdict {
         Some(Verdict::Block(m)) => {
             let code = hook::block(NAME, &m);
@@ -99,11 +110,42 @@ pub fn run(payload: &Payload) -> i32 {
             println!("{}", crate::guard::rewrite_envelope_with(&c, &r, fault));
             0
         }
-        None => {
+        Some(Verdict::Unread(_)) | None => {
             host.log_fallthrough(cmd, shell);
             fault.map_or(0, hook::advise)
         }
     }
+}
+
+// spec: guard-kit/SPEC.md §The shell guard — an absent or empty payload marks a hand run and stays
+// silent; one that is present but does not parse advises, naming the parse failure.
+fn unparsed(bytes: &[u8]) -> i32 {
+    match serde_json::from_slice::<Value>(bytes) {
+        Err(e) if !bytes.iter().all(u8::is_ascii_whitespace) => hook::advise(&format!(
+            "shell-guard: the hook payload does not parse as JSON ({}), so no rule ran and the call takes the harness's own permission path.",
+            e
+        )),
+        _ => 0,
+    }
+}
+
+// spec: guard-kit/SPEC.md §The shell guard — a tool no reader serves advises, naming the tool and the
+// tool guard a matcher reaching it is owed.
+fn unserved(tool: Option<&Value>) -> String {
+    let named = match tool.and_then(Value::as_str) {
+        Some(t) => format!("`{}`", t),
+        None => "a payload with no tool name".to_string(),
+    };
+    format!(
+        "shell-guard: no reader serves {}, so no rule ran. The shell guard serves the {} and {} tools; a matcher reaching another tool is wired to the tool guard (guard-kit's tool-guard member).",
+        named,
+        crate::hook::binding::TOOL_BASH,
+        crate::hook::binding::TOOL_POWERSHELL
+    )
+}
+
+fn with_fault(msg: &str, fault: Option<&str>) -> String {
+    fault.map_or(msg.to_string(), |f| format!("{}\n{}", msg, f))
 }
 
 // spec: guard-kit/SPEC.md §The shell guard — a refused knob read keeps the block, with the
@@ -197,11 +239,23 @@ mod tests {
         assert_eq!(refused("the knob file is unreadable"), 2);
     }
 
-    // spec: guard-kit/SPEC.md §The shell guard — a call with no parseable payload exits 0 before
+    // spec: guard-kit/SPEC.md §The shell guard — an absent or empty payload exits 0 silently before
     // any knob or consumer command is read
     #[test]
     fn a_missing_payload_is_let_through() {
         let _knobs = crate::knobenv::lock();
         assert_eq!(run(&Payload { bytes: Vec::new(), value: None }), 0);
+        assert_eq!(run(&Payload { bytes: b" \n".to_vec(), value: None }), 0);
+    }
+
+    // spec: guard-kit/SPEC.md §The shell guard — a present payload that does not parse exits 0 with
+    // an advisory, and a tool no reader serves is named
+    #[test]
+    fn an_unparseable_payload_and_an_unserved_tool_advise() {
+        let _knobs = crate::knobenv::lock();
+        assert_eq!(run(&Payload { bytes: b"{not json".to_vec(), value: None }), 0);
+        assert!(unserved(Some(&Value::String("Write".to_string()))).contains("`Write`"));
+        assert!(unserved(None).contains("no tool name"));
+        assert_eq!(with_fault("a", Some("b")), "a\nb");
     }
 }

@@ -53,6 +53,12 @@
 # spec: guard-kit/SPEC.md §The rule roster — rule `inline_eval`'s selector (default block); advise notes an inline code argument evaluating what it reads at run time and lets it run, off declines
 # GUARD_KIT_INLINE_EVAL = advise
 
+# spec: guard-kit/SPEC.md §The unread posture — what a rule tripped by a call it cannot read does (default off); advise notes and logs it, refuse blocks it under a deny row
+# GUARD_KIT_UNREAD_POSTURE = advise
+
+# spec: guard-kit/SPEC.md §The unread posture — the unread log the close-stage triage drains; per-iteration scratch, gitignore it
+# GUARD_KIT_UNREAD_LOG = .workflow/unread-calls.log
+
 # spec: guard-kit/SPEC.md §Untrusted downloads — the roots whose contents a host-side reader may not take (default ~/Downloads); an added private directory belongs in the .local overlay, and this and the prefixes both empty turn the rule and the member off
 # GUARD_KIT_UNTRUSTED_ROOTS[] = ~/Downloads
 # GUARD_KIT_UNTRUSTED_ROOTS[] = ~/inbox

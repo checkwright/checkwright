@@ -90,12 +90,12 @@ So an absent hook command *silently disables* a policy hook rather than refusing
 
 **The call**, in order:
 
-1. The member reads stdin whole, once. An absent, empty or unparseable payload exits 0 with nothing written.
+1. The member reads stdin whole, once. An absent or empty payload exits 0 with nothing written: no harness sends one, so it marks a hand run, and an advisory there is noise. A payload that is present but does not parse exits 0 with an advisory naming the parse failure: no rule ran, and the call takes the harness's own permission path.
 2. On any payload that parses, the consumer stage runs first, whatever the tool (§Consumer rules), and a consumer decision ends the call.
-3. The payload's tool name selects a **shell reader**: the bash shell tool selects the bash reader and the PowerShell one the PowerShell reader. Any other tool name, or a payload whose tool input carries no command string, exits 0 with nothing written and nothing logged. The command the rules read is the tool input's command with its trailing newlines stripped.
+3. The payload's tool name selects a **shell reader**: the bash shell tool selects the bash reader and the PowerShell one the PowerShell reader. Any other tool name exits 0 with an advisory naming the tool. The advisory says the shell guard serves the bash and PowerShell tools, and that a matcher reaching another tool is wired to the tool guard (§The tool guard). A payload whose tool input carries no command string exits 0 with an advisory naming the missing field. Neither is logged. A consumer-stage fault rides either advisory. The command the rules read is the tool input's command with its trailing newlines stripped.
 4. A command carrying a C0 control byte other than tab, line feed or carriage return is blocked before any rule runs, with the byte named in hex and the escape that spells it. No shell needs the raw byte, and the reader's own marks are drawn from that range (§The reader and its views), so passing it would let the byte forge one.
 5. The knobs are read, and a bash call's prior-art and binary-count notes are computed (§The prior-art advisory, §The binary-count note). Each note rides whatever verdict the walk returns.
-6. The rules whose rows name the reader's shell run in table order (§The generic ruleset), and the first rule that decides ends the call.
+6. The rules whose rows name the reader's shell run in table order (§The generic ruleset), and the first rule that decides ends the call. A rule tripped but unread is resolved by the unread posture (§The unread posture).
 7. A call nothing decided appends its fall-through line to the friction log and exits 0.
 
 **The verdicts,** each rendered through the crate's hook-JSON serializer (gate-sdk/SPEC.md §The non-gate arm) and never quoted by hand:
@@ -249,11 +249,85 @@ A model wider than the harness is the failure that matters here: it would let co
 
 ### The fail-open postures
 
-Fail-open is the default posture: an unparseable payload, a tool no reader serves and a view fault each leave the call to the harness's own permission path. The one sanctioned fail-closed shape is a deny-guard whose hook *matcher* already proves the tool identity (see wakeup-guard): there, a logging or parse failure still denies. The refused knob read and the control-byte refusal (§The shell guard) are this member's two blocks that decide no rule, each on the ground stated there; the tool guard declines on its refused read instead (§The tool guard).
+Fail-open is the default posture for a malfunction: an unparseable payload, a tool no reader serves and a view fault each leave the call to the harness's own permission path, and each says so (the fail-open-but-loud posture below). A call the guard can read but a rule cannot is no malfunction. §The unread posture decides it. The one sanctioned fail-closed shape is a deny-guard whose hook *matcher* already proves the tool identity (see wakeup-guard): there, a logging or parse failure still denies. The refused knob read and the control-byte refusal (§The shell guard) are this member's two blocks that decide no rule, each on the ground stated there; the tool guard declines on its refused read instead (§The tool guard).
 
 **A third posture, fail-open-but-loud**, covers a deny-guard whose matcher proves the tool but whose rule turns on a **payload field**. wakeup-guard's rule *is* the tool, so a parse failure that denies costs nothing, while a rule needing a field cannot say that: denying on a parse failure would wedge every call its matcher covers. Passing silently is the opposite failure and the worse one, since it ships an unenforceable claim that reports success. So the guard **allows the call and emits an advisory naming the rule it could not enforce**: a degraded enforcement is visible, never silently folded. The view fault above and a consumer-command fault (§Consumer rules) are this member's instances. One delivery constraint comes with the posture: a guard degrading *because* the binary is unreachable cannot render through the binary, and the front end's own fail-open path answers that case for every hook member (gate-sdk/SPEC.md §The harness-integration arm).
 
 delegation-kit's agent-budget-guard and agent-dispatch-guard and lifecycle-kit's workflow-state-guard are guards in the same class, each a harness-integration arm in its own compiled module (gate-sdk/SPEC.md §The non-gate arm) reproducing these postures and rendering through the same hook-JSON serializer, so the envelope shape has one producer. agent-dispatch-guard is the shipped instance of the fail-open-but-loud posture (delegation-kit/SPEC.md §The delegation model). **The kit owning the rule ships the guard**: workflow-state-guard reads its path-bearing field in-crate, and the state file's path lives with lifecycle-kit, never here, so guard-kit gains no dependency on a kit it does not otherwise know about (lifecycle-kit/SPEC.md §check-stage-evidence).
+
+### The unread posture
+
+**A rule is tripped but unread** on a call when two things hold. First, its **trigger** occurs in the call: the program word the table below names, compared by value with the dequoted view's words, past a wrapper. Second, its walk then declines on a construct it does not model, which is the decline in §The generic ruleset's first shared direction, short of a decision. The rule returns the **unread** outcome there instead of declining. Any other decline stays a decline. A grant or a rewrite never returns unread: a missed grant costs one permission decision, never a blessed call.
+
+**What the engine does with an unread outcome turns on `GUARD_KIT_UNREAD_POSTURE`:**
+
+- `off`, the default, keeps the shipped behaviour. Unread is a decline and the walk goes on, with nothing logged and nothing said.
+- `advise` changes no verdict. Unread is a decline and the walk goes on. An advisory naming each unread rule and its construct rides whatever verdict the walk returns, as a note does (call step 5). Each unread rule appends an `advised` line to the unread log (below). This is the measurement setting, which gives a consumer the baseline its revert signal compares against.
+- `refuse` applies the table. Under a `deny` row, unread ends the walk with a block at that rule's position, as a deciding rule does, and appends a `refused` line. Under an `advise` row, unread is taken as under the `advise` value.
+
+**The refusal**, rendered as the rule's block is (§The shell guard), names three things: the rule, the construct its walk did not model, and the **simple-command form** the rule reads. That form is the same call with each word unquoted and unescaped, no `command` lead, and one statement per call. It is read and decided on its merits, so it may itself be refused by the rule's ordinary test. The script-file form is named only where the rule's own corrective names it, since under a deny rule it would steer the call around the rule that refused it. The other route is the act's own gate: where the act has one, the table gives that rule an `advise` row, so no refusal stands in front of that gate.
+
+**The marked sites.** A rule marks only the declines its trigger reaches on the act its subject covers, so a call carrying the trigger as data, or reaching the rule's walk without its act, still declines:
+
+- the git rules mark a git global option or subcommand option the walk does not model, on a segment carrying the act's verb:
+  - rule `git_mutation_under_producer` on a mutating verb, reading unread only while a run record is live;
+  - rule `commit_only_paths` on `commit` with a second git segment;
+  - rule `git_stash` on `stash` on the main checkout, also marking a stash verb it does not know;
+  - rule `rm_tracked` on `rm`, also marking an `rm` operand it cannot size;
+- rule `script_interpreter` marks an interpreter or host option it cannot size, where an operand names a scratch dir;
+- rule `shell_wrapper` marks a shell option ahead of a `-c` it carries in a cluster or later;
+- rule `inline_eval` marks an interpreter option its walk does not model, ahead of a word its test fires on;
+- rule `exec_in_place_write` marks a `cp` or `install` option its walk does not model, where an operand names an existing executable file.
+
+A git walk's terminal options (`--version`, `--help`, the three path options) are modelled, as a call naming no subcommand. A rule with a table row and no marked site holds its posture for its first mark; rule `expansion`'s declines are its own decisions, so it marks none.
+
+**The table** carries every rule outside the auto-allow band and rule `abs_script`. Each row gives the rule's trigger, its posture and the posture's ground. The ground is one test: **does the act have a gate after this rule?**
+
+- `deny` — a miss lands a write or a read that no later gate reads. The guard is the gate.
+- `advise` — a miss costs a permission decision, a re-issue or wall-clock time. Or the act's own gate (a commit hook, a push gate, the harness prompt the steer exists to save) still holds it.
+
+A rule that carries its own block/advise/off selector takes its posture from the selector's value: `block` reads as `deny`, `advise` as `advise`, and `off` gives no unread outcome at all.
+
+| rule | trigger | posture | ground |
+|---|---|---|---|
+| `untrusted_bundle_read` | a bundle-path word | deny | the read is the act, and no later gate sees its bytes |
+| `cd_compound` | `cd` | advise | spelling steer: a miss costs a prompt |
+| `git_c_root` | `git` | advise | spelling steer |
+| `scratch_redirect` | a redirect | advise | spelling steer |
+| `abs_prefix` | the root path | advise | spelling steer |
+| `expansion` | `$`, a backtick | advise | spelling steer; its read is the reader's own |
+| `brace_glyph` | `{` | advise | spelling steer |
+| `sed_file` | `sed`, `awk`, `perl`, `python` | advise | tool steer |
+| `inline_eval` | an interpreter | `GUARD_KIT_INLINE_EVAL` | its own selector |
+| `find_glob` | `find` | advise | tool steer |
+| `find_exec` | `find` | advise | tool steer |
+| `cat_file` | `cat` | advise | tool steer |
+| `git_grep` | `git` | advise | tool steer |
+| `pgrep_self_match` | `pgrep`, `pkill` | advise | a miss costs a wait that never ends, not a write |
+| `bare_sleep` | `sleep` | advise | a miss costs wall-clock time |
+| `git_mutation_under_producer` | `git` | deny | a tracked-tree write under a live producer, which no later gate reads |
+| `background_no_record` | a backgrounded call | deny | no later reader learns of an unrecorded producer |
+| `wait_no_producer` | a loop keyword | advise | a miss costs wall-clock time |
+| `commit_only_paths` | `git` | deny | a swept foreign path commits under the wrong message, and no gate reads authorship |
+| `git_stash` | `git` | deny | a concurrent session's edits leave the tree, and no gate sees it |
+| `exec_in_place_write` | `cp`, `install` | `GUARD_KIT_EXEC_OVERWRITE` | its own selector |
+| `watch_interval` | `gh` | advise | a miss costs rate-limit budget |
+| `allowlist_chain` | an allowlisted lead | advise | a miss costs the prompt the steer exists to save |
+| `git_rewrite` | `git` | advise | advisory by design; the commit's own gates still run |
+| `rm_tracked` | `rm` | deny | an unstaged deletion that a later `add -A` sweeps, which no gate reads |
+| `script_interpreter` | an interpreter | deny | the approver cannot see the body, so the prompt is no gate |
+| `grant_path_slot` | a committed pattern's match | deny | the harness's own matcher grants what the guard declines |
+| `emitter_write` | an emitter | advise | a miss costs a prompt |
+| `shell_wrapper` | `bash`, `sh` | deny | the payload is invisible to every rule and to the matcher |
+| `worktree_confinement` | a main-checkout path | deny | a write past the isolation boundary, which no gate reads |
+
+The table is keyed by rule name, so a later per-rule selector extends it rather than replacing it. An inserted rule takes a row in the same commit (`check-guard-registration`, assertion E). The PowerShell reader runs the same outcome for the rules whose shells clause names it.
+
+**The unread log** is `GUARD_KIT_UNREAD_LOG`. Each line is `<refused|advised><TAB><rule><TAB><command>`, with the command in the friction log's entry encoding, a PowerShell call's line led by `PowerShell` and a tab as a fall-through line is. It is per-iteration capture: the close-stage triage counts it per rule and drains it (§The close-stage triage step). It declares itself on the close-surface roster as the hit log does:
+
+close-surface: .workflow/unread-calls.log advisory reclaim=bash gate-sdk/bin/run-gates.sh --emit capture-drain .workflow/unread-calls.log
+
+**What it does not hold, stated:** the trigger is a word match, so a call that carries a rule's program only as data trips it. Under `refuse` such a call is refused when that rule also declines on an unmodelled construct. The refusal costs one re-issue in the simple form, and the `refused` line records it, which is the input to the revert signal.
 
 ## Consumer rules
 
@@ -457,7 +531,7 @@ Those rules take the PowerShell reader's segments, quoting and words, and otherw
 
 **The shared directions.** Each is stated once here, and an item names only where it departs from one.
 
-- **A decline biases toward passing.** A rule declines rather than guesses: on an expansion or a substitution anywhere in the command, whose shapes rule `expansion` already blocks, and on an option, word or construct its walk does not model. Each such decline errs toward passing rather than toward a false block.
+- **A decline biases toward passing.** A rule declines rather than guesses: on an expansion or a substitution anywhere in the command, whose shapes rule `expansion` already blocks, and on an option, word or construct its walk does not model. Each such decline errs toward passing rather than toward a false block. A decline its trigger reached is the unread outcome (§The unread posture).
 - **A rule reads a word as its item says.** An item that reads words by their value says so:
   - Under bash rules `cd_compound`, `find_glob`, `cat_file` and `bare_sleep` read each command word through the command read (§The reader and its views), by value, by path and past a wrapper, a banner's included.
   - Rule `ro_pipeline` reads a member's command word by value through the word read, compared whole and not past a wrapper.
@@ -1171,7 +1245,7 @@ The key derivation, the verdict's shapes and exclusions, the grant test's readin
 
 `--guard-verdict [--sandbox] [--powershell] [--background] [--bin <binary>] (--stdin | [--] <command>)` prints the decision the shell guard returns for `<command>`. **The member is the gate binary's arm**, reached as `bash gate-sdk/bin/run-gates.sh --guard-verdict …`. It is spelled bare because its child runs the consumer's rule command and any binary `--bin` names (gate-sdk/SPEC.md §The non-gate arm).
 
-**What it asks.** It builds the hook payload with `--run-guard-tests`' own builder, carrying the command, the PowerShell shell tool under `--powershell` (else the bash one), and the background flag under `--background` (gate-sdk/SPEC.md §The hook contract). It spawns `<binary> --hook shell-guard` with the payload on stdin. `<binary>` is the running binary, or the path `--bin` names, so a released binary is asked the same question. To ask one, extract it from the Release's per-target archive `checkwright-gates-<version>-<target>.tar.gz`, check it against the sidecar beside it, and mark it executable. No arm fetches it: a fetch would make the arm a network spawner and a second copy of the bootstraps' target resolution and digest check (installer/SPEC.md §The gate binary). The child's `GATE_SDK_NATIVE_BIN` names the binary asked, and its `GUARD_KIT_LOG` and `GUARD_KIT_PRIOR_ART_LOG` each name a file of the arm's own under `GATE_SDK_TMP_DIR`, removed once the child exits. So a verdict probe never files a synthetic command as friction, nor counts a synthetic prior-art hit (§The prior-art advisory).
+**What it asks.** It builds the hook payload with `--run-guard-tests`' own builder, carrying the command, the PowerShell shell tool under `--powershell` (else the bash one), and the background flag under `--background` (gate-sdk/SPEC.md §The hook contract). It spawns `<binary> --hook shell-guard` with the payload on stdin. `<binary>` is the running binary, or the path `--bin` names, so a released binary is asked the same question. To ask one, extract it from the Release's per-target archive `checkwright-gates-<version>-<target>.tar.gz`, check it against the sidecar beside it, and mark it executable. No arm fetches it: a fetch would make the arm a network spawner and a second copy of the bootstraps' target resolution and digest check (installer/SPEC.md §The gate binary). The child's `GATE_SDK_NATIVE_BIN` names the binary asked, and its `GUARD_KIT_LOG`, `GUARD_KIT_PRIOR_ART_LOG` and `GUARD_KIT_UNREAD_LOG` each name a file of the arm's own under `GATE_SDK_TMP_DIR`, removed once the child exits. So a verdict probe never files a synthetic command as friction, nor counts a synthetic prior-art hit (§The prior-art advisory) or a synthetic unread call (§The unread posture).
 
 **Where it asks.**
 
@@ -1314,10 +1388,11 @@ It is the mechanical floor under lifecycle-kit's lead protocol (lifecycle-kit/SP
 `templates/close-triage.md` is the recurring step a consumer splices into its close-stage skill, filling the `housekeeping` slot of lifecycle-kit's close template. The step, in order:
 
 1. Drain the friction log, run `scan-prompts` over the drain, and resolve each recurring pattern by the triage criterion.
-2. Drain and review the wakeup log, if present.
-3. Run `compare-settings-allow` and take its **three** dispositions: prune the listed redundant local entries, and prune the listed dead-path ones. For each narrowing candidate the breadth report names, narrow the glob or record its breadth as intended in a `GUARD_KIT_BREADTH_DECLARED` entry in the committed config. That moves it to the report's declared section and stops it re-reporting.
-4. By judgment, prune the remaining one-off exact-string local entries and promote recurring safe patterns to the committed settings as globs.
-5. Remove the drained friction log.
+2. Drain the unread log, if present. Count its lines per rule and per class (`refused`, `advised`), and judge each `refused` line: a refusal of a call whose act the rule's subject does not cover is a **false refusal**. File a rule whose read the counts show is short as a gap.
+3. Drain and review the wakeup log, if present.
+4. Run `compare-settings-allow` and take its **three** dispositions: prune the listed redundant local entries, and prune the listed dead-path ones. For each narrowing candidate the breadth report names, narrow the glob or record its breadth as intended in a `GUARD_KIT_BREADTH_DECLARED` entry in the committed config. That moves it to the report's declared section and stops it re-reporting.
+5. By judgment, prune the remaining one-off exact-string local entries and promote recurring safe patterns to the committed settings as globs.
+6. Remove the drained friction log.
 
 Pruning holds two judgments the reports cannot make. An entry naming a **script path** rather than a fixed command is not content-pinned, since it grants whatever the file says at run time; its sanctioned form is the `--scratch-run` arm (§scratch-run), whose echo is the compensating control. And widening the committed set is the consumer's call: a session does not widen its own auto-allow set on its own say-so. The goal is a small local set, every durable pattern in the committed, reviewable allowlist, and no local glob auto-allowing a command the consumer declared bad. One step, two reports, one reader: no new invocation point and no new schedule.
 
@@ -1343,6 +1418,7 @@ guard-kit/
   gate-tests/untrusted-read-guard.test.sh  # the untrusted-read-guard member's Read, Grep and Glob payloads under a sandbox HOME
   gate-tests/exec-overwrite.test.sh  # rule `exec_in_place_write`'s firing cases and its knob's values, which read a file's mode on the host
   gate-tests/inline-eval.test.sh  # rule `inline_eval`'s knob values, which the decision table's one sandbox config cannot vary
+  gate-tests/unread-posture.test.sh  # the unread posture's three values, the two selector-bound rules under each selector value and the unread log, which the decision table's one sandbox config cannot vary
   gate-tests/consumer-rules.test.sh  # the consumer stage's protocol, the tool guard's, --guard-json's seam cases and the consumer and tool lanes'
   gate-tests/door-binding-corpus.test.sh  # assertion C's two fail-closed exits, which a one-pair harness cannot spell
   gate-tests/guard-config-knobs.test.sh  # the knob values a decision-table row cannot vary, each under a sandbox GUARD_KIT_KNOB_FILE: the prior-art advisory's notes and hit log among them, and the knob refusals' block
@@ -1389,11 +1465,13 @@ These knobs hold the consumer's own vocabulary: `GUARD_KIT_BREADTH_PROBES`, `GUA
 - `GUARD_KIT_WORKTREE_READS` — rule `worktree_confinement`'s admission selector, `read-only` or `off`; default `read-only`, on the measured ground that a harness build may carry no search tool, so with the admission off a search of an untracked main-checkout corpus from a linked worktree has no route. `off` admits no shell read of the main checkout and leaves the harness's read tool as the one route to a named file; the journal append is unaffected. The kit's validator refuses any other value. A selector rather than a fixed behaviour because whether shell reads of the main checkout are admitted at all is a calibration, and its `off` leaves the write half standing (doctrine-kit/DOCTRINE.md, Policy-as-choice).
 - `GUARD_KIT_EXEC_OVERWRITE` — rule `exec_in_place_write`'s selector, `block`, `advise` or `off`; default `block`, and an empty value takes the default. The kit's validator refuses any other value. A selector on `GUARD_KIT_WORKTREE_READS`' ground: whether an in-place write over an executable is refused, noted or let through is a calibration.
 - `GUARD_KIT_INLINE_EVAL` — rule `inline_eval`'s selector, read as `GUARD_KIT_EXEC_OVERWRITE` is: the same three values, default `block`, the empty value and a refused value alike. A selector on `GUARD_KIT_WORKTREE_READS`' ground: whether inline code evaluating what it reads is refused, noted or let through is a calibration.
+- `GUARD_KIT_UNREAD_POSTURE` — the unread-outcome selector (§The unread posture), read as `GUARD_KIT_EXEC_OVERWRITE` is but over `off`, `advise` and `refuse`, default `off`. It is a selector on `GUARD_KIT_WORKTREE_READS`' ground: whether a guard refuses what it cannot read is a calibration, and `off` keeps the shipped behaviour (doctrine-kit/DOCTRINE.md, Policy-as-choice).
+- `GUARD_KIT_UNREAD_LOG` — derived default `${GATE_SDK_WORKFLOW_DIR:-.workflow}/unread-calls.log`, the unread log (§The unread posture).
 - `GUARD_KIT_UNTRUSTED_ROOTS` — array of paths whose contents are bundle paths (§Untrusted downloads); default `("~/Downloads")`. A member is absolute, `~/`-led, or relative to the toplevel. Empty, it turns the root half off. The default names a directory every desktop host carries, no private path, so it crosses no seam; an added member naming a private directory lives in the `.local` overlay.
 - `GUARD_KIT_UNTRUSTED_PREFIXES` — a whitespace list of component prefixes, each making a path holding a component that opens it a bundle path; default empty. The kit's validator refuses a member holding `/`, naming the knob, since a prefix is one component.
 - `GUARD_KIT_UNTRUSTED_HANDLERS` — a whitespace list of the programs rule `untrusted_bundle_read` lets take a bundle path; default `ls cp mv rm ln mkdir rmdir touch chmod stat du find xargs cd pushd test [ [[ echo printf realpath readlink basename dirname rsync cksum md5sum b2sum sha1sum sha224sum sha256sum sha384sum sha512sum shasum Get-ChildItem gci dir Copy-Item cpi copy Move-Item mi move Remove-Item ri del erase rd Rename-Item rni ren New-Item ni Get-Item gi Get-FileHash Test-Path Resolve-Path Split-Path Join-Path Set-Location sl chdir Push-Location Write-Output Write-Host Set-Content Add-Content Out-File Out-Null Out-String Select-Object Sort-Object Where-Object Measure-Object Format-Table Format-List`. A program is compared by its command word's last path component, and under PowerShell without regard to case and less a trailing `.exe`. One knob serves both shells, since no PowerShell member is a bash program that reads a file's bytes. `find` and `xargs` are handlers, because the rule judges the programs they run.
 
-All three logs are per-iteration scratch: a consumer gitignores them even where its workflow dir is otherwise committed.
+All four logs are per-iteration scratch: a consumer gitignores them even where its workflow dir is otherwise committed.
 
 ## Testing
 
@@ -1401,7 +1479,7 @@ The gate contracts do not fit hooks: a guard speaks exit 2 and hook JSON, not `O
 
 **The member is an `Arm::Run` and an arm-table row, both forced.** The contract is a four-valued exit: 0 clean, 1 one or more verdict mismatches, 2 a request it refuses, 3 a harness precondition it could not meet. The evidence-kit suite reads the verdict, not the report, and an `Arm::Emit` collapses it to 0, 2 or 3. The arm is a table member rather than a hardcoded top-level flag because it is **configured**: it needs where guard-kit is vendored, gate-sdk's `GATE_SDK_KIT_DIRS` (gate-sdk/SPEC.md §The non-gate arm, *the family is forced for any tool that needs configuration*). `bin/run-gates.sh` hands every unrecognised leading `--<token>` to `exec_arm`, so the front-end needs no edit. In a tree that does not vendor guard-kit the arm is unresolvable, as `--emit-scan-prompts` is: a refusal with a message at exit 2, not a defect.
 
-**The declared roster is `GATE_SDK_KIT_DIRS`, `GATE_SDK_TMP_DIR`, `GUARD_KIT_CONSUMER_RULES_CMD`, `GUARD_KIT_CONSUMER_CASES`, `GUARD_KIT_CONSUMER_VARIANT_LIMITS`, `GUARD_KIT_TOOL_RULES_CMD` and `GUARD_KIT_TOOL_CASES`.** The arm reads the five consumer knobs itself, since the consumer and tool lanes spawn the consumer's command without the member. `GUARD_KIT_LOG` is not declared because the arm **overrides** it with a path inside its own sandbox: declaring it would resolve a consumer's *live* friction log into a synthetic run, the pollution the ad-hoc probe rule below prevents. The guard's other `GUARD_KIT_*` knobs are not declared because the spawned member resolves every one itself (§The shell guard). The arm instead exports the running binary's absolute path as `GATE_SDK_NATIVE_BIN` into each case. The repo-relative default names nothing from inside the sandbox, and the member reads that knob for its steer door and rule `git_c_root`'s arm (d).
+**The declared roster is `GATE_SDK_KIT_DIRS`, `GATE_SDK_TMP_DIR`, `GUARD_KIT_CONSUMER_RULES_CMD`, `GUARD_KIT_CONSUMER_CASES`, `GUARD_KIT_CONSUMER_VARIANT_LIMITS`, `GUARD_KIT_TOOL_RULES_CMD` and `GUARD_KIT_TOOL_CASES`.** The arm reads the five consumer knobs itself, since the consumer and tool lanes spawn the consumer's command without the member. `GUARD_KIT_LOG` is not declared because the arm **overrides** it with a path inside its own sandbox: declaring it would resolve a consumer's *live* friction log into a synthetic run, the pollution the ad-hoc probe rule below prevents. `GUARD_KIT_UNREAD_LOG` is overridden with a path beside it on the same ground, so a synthetic unread call never reaches the revert signal (§The unread posture). The guard's other `GUARD_KIT_*` knobs are not declared because the spawned member resolves every one itself (§The shell guard). The arm instead exports the running binary's absolute path as `GATE_SDK_NATIVE_BIN` into each case. The repo-relative default names nothing from inside the sandbox, and the member reads that knob for its steer door and rule `git_c_root`'s arm (d).
 
 **The subject is in-crate, and the arm stays an arm.** Each case spawns the running binary as `<binary> --hook shell-guard`, directly and with no front end. Its environment carries `GUARD_KIT_LOG` and `GATE_SDK_NATIVE_BIN`, its working directory is the sandbox, and the hook payload is on its stdin. The consumer's knob file is not in the sandbox, so no consumer stage runs, which is what the kit's table needs. The harness:
 
@@ -1654,12 +1732,13 @@ Rule `watch_interval`'s block in `cases.tsv` holds the bare watch advised, alone
 
 ### check-guard-registration
 
-Invariant: §The rule roster, the crate's rule table and every rule citation agree. The roster and the table are one list, in one order, with one set of declared views and one set of shells per rule, and every citation names a rule the roster carries. It holds four assertions, each a finding at exit 1:
+Invariant: §The rule roster, the crate's rule table and every rule citation agree. The roster and the table are one list, in one order, with one set of declared views and one set of shells per rule, and every citation names a rule the roster carries, and §The unread posture's table gives each rule the table's posture. It holds five assertions, each a finding at exit 1:
 
 - **A, the roster grammar.** Every top-level bullet of §The rule roster carries exactly one `` (`<name>`) `` token right after its bold title, and the names are distinct. A name is `[a-z][a-z0-9_]*`.
 - **B, the order.** The roster's names in order equal the table's names in dispatch order, and a finding prints the diff (`<` roster, `>` table).
 - **C, the declarations.** Every item carries exactly one declaration clause and at most one shells clause (§The generic ruleset's item grammar). Its views equal the table's views for that rule, and its shells — `bash` where it carries no shells clause — equal the table's shells for that rule, each as sets. A finding names the rule and both sides.
 - **D, the citations.** Every citation in §The generic ruleset's citation grammar resolves to a roster name. The tracked files under the SPEC's own directory, guard-kit's tree, and under the crate's guard module (`guard/` beneath `GATE_SDK_NATIVE_SRC`) are read for the bare and the qualified form alike. Every other tracked file is read for the qualified form, outside the workflow directory (`GATE_SDK_WORKFLOW_DIR`) and the pruned directories (`GATE_SDK_PRUNE_DIRS`, `GATE_SDK_PRUNE_EXTRA_DIRS`). A workflow file is a record, and a record answers what happened; a pruned fixture tree carries citations as exemplars, this gate's own bad case among them. Within guard-kit's tree and the guard module no rule may be cited by number: a `[Rr]ules?[ -][(]?[0-9]+` token is a finding, the hyphenated and the parenthesized spellings included, so an ordinal list in parentheses after the rule noun reds as a bare ordinal does. An amendment in guard-kit's tree joins the corpus once staged, so it names a rule it introduces by its title rather than as a citation until its item lands in the roster.
+- **E, the posture table.** §The unread posture's table names each rule at most once. Every name resolves to a roster name. Each row's posture equals the crate table's posture for that rule. A rule the crate gives a posture has a row, and a rule with no posture has none. A finding names the rule and both sides. An absent §The unread posture reads as an empty table, so a crate table giving no rule a posture is clean against it.
 
 **The inputs.** §The rule roster is read as the section's own body, from its heading to the next heading of any level. An item runs from its `- ` lead line through every following blank or indented line, and ends at the first unindented non-blank line. The rule table is read in process, from the binary running the gate, because that binary is the one built from this tree (gate-sdk/SPEC.md §check-gate-binary-fresh holds it fresh). A crate that is absent, as in every vendored tree, leaves the guard module out of the corpus and nothing else. The corpus is enumerated by `git ls-files` from the working directory, so a fixture case reads its own files.
 
@@ -1669,14 +1748,15 @@ Invariant: §The rule roster, the crate's rule table and every rule citation agr
 - an absent §The rule roster, or one with no item;
 - a declaration clause the grammar cannot parse, a view spelling the reader does not carry included;
 - a shells clause the grammar cannot parse, a shell name the crate does not carry included;
-- a table-file line of any other shape;
+- a table-file line of any other shape, an unparseable posture field included;
+- a posture row in §The unread posture whose name cell is no backticked name or whose posture cell is not `deny`, `advise` or a backticked knob;
 - a failed `git ls-files`.
 
-The gate refuses to guess at a roster it cannot read, because a guessed roster passes a skipped rule. The clean line is `GUARD-REGISTRATION: clean (<n> rule(s): roster, table order, declared views and <m> citation(s) in lockstep)`.
+The gate refuses to guess at a roster it cannot read, because a guessed roster passes a skipped rule. The clean line is `GUARD-REGISTRATION: clean (<n> rule(s): roster, table order, declared views, <p> posture row(s) and <m> citation(s) in lockstep)`.
 
-The gate takes no knob of its own. It finds guard-kit the way `--run-guard-tests` does, as the kit root whose basename is `guard-kit` among the derived kit roots, so a relocated `GATE_SDK_KIT_DIRS` moves it too. The positional form `check-guard-registration [spec-file [table-file]]` points it at a synthetic pair. A table file is one line per rule in dispatch order, `<name><TAB><view>[; <view>…][<TAB><shell>[, <shell>…]]`, an absent third field reading as `bash`, and a blank line or a `#` line is skipped.
+The gate takes no knob of its own. It finds guard-kit the way `--run-guard-tests` does, as the kit root whose basename is `guard-kit` among the derived kit roots, so a relocated `GATE_SDK_KIT_DIRS` moves it too. The positional form `check-guard-registration [spec-file [table-file]]` points it at a synthetic pair. A table file is one line per rule in dispatch order, `<name><TAB><view>[; <view>…][<TAB><shell>[, <shell>…][<TAB><posture>]]`, an absent third field reading as `bash` and an absent fourth as no posture, and a blank line or a `#` line is skipped. A posture is `deny`, `advise` or `selector:<KNOB>`. A line carrying a posture spells its shells field in full, `bash` included, so the absent third field keeps its one reading.
 
-The gate is registered from this repo's gates dir rather than shipped in a kit `checks/`, because its subject exists only where guard-kit is authored. A consumer's rules are its own command (§Consumer rules), never a row of the crate's table, so no consumer tree holds an instance to red on. Its fixture pair holds one roster in lockstep over a synthetic table, a two-shell item among it, and one tree firing all four assertions, a shells mismatch among them. The exit-3 cases a one-pair harness cannot hold, a roster absent, a malformed declaration or shells clause and a malformed table line, are the sibling `check-guard-registration.test.sh`.
+The gate is registered from this repo's gates dir rather than shipped in a kit `checks/`, because its subject exists only where guard-kit is authored. A consumer's rules are its own command (§Consumer rules), never a row of the crate's table, so no consumer tree holds an instance to red on. Its fixture pair holds one roster in lockstep over a synthetic table, a two-shell item and posture rows among it, and one tree firing all five assertions, a shells mismatch and a posture mismatch among them. The exit-3 cases a one-pair harness cannot hold, a roster absent, a malformed declaration or shells clause, a malformed table line and a malformed posture cell, are the sibling `check-guard-registration.test.sh`.
 
 **What it does not hold, stated:** a *bare* citation outside guard-kit's tree and the guard module (`rule` and a backticked name, with no qualifier) is not read. The qualifier is the discriminator that stops the gate from claiming another kit's rule vocabulary. An amendment minting a rule cites it bare there until the roster carries the name. Since no rule carries a number, a writer who drops the qualifier still names the rule, and a later rename is the only way such a citation can go stale. A list broken by other words is read up to the break: in rules `truncate_scratch`, `bounded_wait`'s arm (B2) and `emitter_write`, the last name is not resolved.
 

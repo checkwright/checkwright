@@ -9,3 +9,8 @@ a rule cited by number (`rule-5`)
 a rule cited by number (`rules (3`)
 `rule `omega`` names `omega`, which no roster item carries
 `guard-kit rule `retired_name`` names `retired_name`, which no roster item carries
+rule `gamma` takes the posture `advise` where the table holds `deny`
+rule `beta` takes the posture `deny` where the table holds none
+posture row `ghost` names a rule no roster item carries
+posture row `gamma` repeats a rule an earlier row names
+rule `alpha` holds the posture `advise` in the table where §The unread posture has no row for it

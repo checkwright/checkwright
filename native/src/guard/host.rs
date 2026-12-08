@@ -28,6 +28,8 @@ pub const KNOBS: &[&str] = &[
     "GUARD_KIT_GREP_BINARY_NOTE",
     "GUARD_KIT_EXEC_OVERWRITE",
     "GUARD_KIT_INLINE_EVAL",
+    "GUARD_KIT_UNREAD_POSTURE",
+    "GUARD_KIT_UNREAD_LOG",
     "GUARD_KIT_UNTRUSTED_ROOTS",
     "GUARD_KIT_UNTRUSTED_PREFIXES",
     "GUARD_KIT_UNTRUSTED_HANDLERS",
@@ -63,6 +65,8 @@ pub struct Host {
     pub grep_binary_note: String,
     pub exec_overwrite: String,
     pub inline_eval: String,
+    pub unread_posture: String,
+    pub unread_log: String,
     pub payload_cwd: Option<String>,
     pub untrusted: super::untrusted::Config,
     pub door: String,
@@ -129,6 +133,8 @@ impl Host {
             grep_binary_note: scalar("GUARD_KIT_GREP_BINARY_NOTE")?,
             exec_overwrite: scalar("GUARD_KIT_EXEC_OVERWRITE")?,
             inline_eval: scalar("GUARD_KIT_INLINE_EVAL")?,
+            unread_posture: scalar("GUARD_KIT_UNREAD_POSTURE")?,
+            unread_log: scalar("GUARD_KIT_UNREAD_LOG")?,
             payload_cwd: None,
             untrusted: super::untrusted::Config::load()?,
             door,
@@ -327,17 +333,45 @@ impl Host {
     // analysis bound plus one and encoded so one call stays one decodable line; a PowerShell call
     // leads with its tool name and the one raw tab no encoded command carries.
     pub fn log_fallthrough(&self, cmd: &str, shell: Shell) {
-        use std::io::Write;
-        let cut: String = cmd.chars().take(10001).collect();
-        let line = cut.replace('\\', "\\\\").replace('\n', "\\n").replace('\t', "\\t");
+        let line = encoded(cmd);
         let line = match shell {
             Shell::Bash => line,
             Shell::PowerShell => format!("PowerShell\t{}", line),
         };
-        let log = walk::capture_path(&self.log);
-        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&log) {
-            let _ = writeln!(f, "{}", line);
+        append(&self.log, &line);
+    }
+
+    // spec: guard-kit/SPEC.md §The unread posture — `<refused|advised><TAB><rule><TAB><command>`, the
+    // command in the fall-through line's encoding, a PowerShell call's led by its tool name.
+    pub fn log_unread(&self, class: &str, rule: &str, cmd: &str, shell: Shell) {
+        let command = match shell {
+            Shell::Bash => encoded(cmd),
+            Shell::PowerShell => format!("PowerShell\t{}", encoded(cmd)),
+        };
+        append(&self.unread_log, &format!("{}\t{}\t{}", class, rule, command));
+    }
+
+    // spec: guard-kit/SPEC.md §The unread posture — a selector row's value, by the selector's knob.
+    pub fn selector(&self, knob: &str) -> &str {
+        match knob {
+            "GUARD_KIT_INLINE_EVAL" => &self.inline_eval,
+            "GUARD_KIT_EXEC_OVERWRITE" => &self.exec_overwrite,
+            _ => "",
         }
+    }
+}
+
+fn encoded(cmd: &str) -> String {
+    let cut: String = cmd.chars().take(10001).collect();
+    cut.replace('\\', "\\\\").replace('\n', "\\n").replace('\t', "\\t")
+}
+
+// spec: guard-kit/SPEC.md §The shell guard — a log line is appended best-effort and never affects
+// the decision.
+fn append(log: &str, line: &str) {
+    use std::io::Write;
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(walk::capture_path(log)) {
+        let _ = writeln!(f, "{}", line);
     }
 }
 

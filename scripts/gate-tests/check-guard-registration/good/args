@@ -3,5 +3,7 @@
 # every citation in the kit tree and every qualified one outside it resolves. A
 # list under a later heading is not the roster, a bare or numbered citation
 # outside the kit is not read, and the workflow directory's record is skipped.
+# Two rows carry a posture, one a selector, each with its row in §The unread
+# posture, and the row with none has no posture row.
 guard-kit/SPEC.md
 table.tsv

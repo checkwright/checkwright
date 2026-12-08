@@ -1,7 +1,7 @@
 // spec: guard-kit/SPEC.md §The generic ruleset — the rules that judge what a command reaches: a
 // history rewrite, a tracked deletion, a scratch body, a wrapped payload, the main checkout.
 use super::{
-    command_read, command_word, git_read, passed_read, git_walk_of, has_expansion, inert_target, is_banner, is_ro_segment,
+    command_read, command_word, git_read, git_unmodelled, passed_read, git_walk_of, has_expansion, unread, inert_target, is_banner, is_ro_segment,
     moves_repository, names_command, plain_word, program_bearing, ro_forms_clear, segment_core, shell_backgrounds, GitWalk,
 };
 use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Shell, Verdict};
@@ -103,8 +103,8 @@ fn commit_long(name: &str) -> Option<CommitLong> {
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — rule `commit_only_paths`'s test on a commit's words: true
-// when it takes the whole index, `None` where a word cannot be read without guessing.
-fn commits_whole_index(args: &[String]) -> Option<bool> {
+// when it takes the whole index, the word where one cannot be read without guessing.
+fn commits_whole_index(args: &[String]) -> Result<bool, String> {
     let (mut paths, mut whole, mut skip, mut ends) = (false, false, false, false);
     let mut i = 0usize;
     while i < args.len() {
@@ -129,7 +129,7 @@ fn commits_whole_index(args: &[String]) -> Option<bool> {
             if name.starts_with("no-") {
                 continue;
             }
-            match commit_long(name)? {
+            match commit_long(name).ok_or_else(|| format!("the git commit option '{}'", w))? {
                 CommitLong::Valued(n) => {
                     if n == "pathspec-from-file" {
                         paths = true;
@@ -151,14 +151,14 @@ fn commits_whole_index(args: &[String]) -> Option<bool> {
                         skip = k + 1 == bundle.len();
                         break;
                     }
-                    _ => return None,
+                    _ => return Err(format!("the git commit option '{}'", w)),
                 }
             }
             continue;
         }
         paths = true;
     }
-    Some(whole || !paths)
+    Ok(whole || !paths)
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — rule `commit_only_paths`: a `git add` and, after it, a
@@ -174,17 +174,29 @@ pub fn commit_only_paths(ctx: &Ctx) -> Decided {
         return Ok(None);
     }
     let mut added = false;
-    for words in git_read(ctx, c)?.iter().flatten() {
-        let Some(ws) = git_walk_of(words, GitWalk::Args) else { continue };
+    let read = git_read(ctx, c)?;
+    let gits: Vec<&Vec<String>> = read.iter().flatten().collect();
+    let mut unmodelled = None;
+    for words in &gits {
+        let Some(ws) = git_walk_of(words, GitWalk::Args) else {
+            if gits.len() > 1 && gits.iter().flat_map(|g| g.iter()).any(|w| w == "commit") {
+                unmodelled = unmodelled.or_else(|| git_unmodelled(words));
+            }
+            continue;
+        };
         match ws.first().map(String::as_str) {
             Some("add") => added = true,
-            Some("commit") if added && commits_whole_index(&ws[1..]) == Some(true) => {
-                return block("don't stage with 'git add' and then commit the whole index in one call — a pathless 'git commit', or one carrying -a or -i, commits everything staged, so a path a concurrent session staged in this shared index rides your commit under your message. Name the paths: 'git commit -o <path>… -m '<msg>'' commits exactly those paths whatever else is staged; a new file is 'git add'ed first, in this same call or its own. A lone pathless 'git commit' is untouched. If you genuinely mean the whole index, run it yourself with !<command>.");
-            }
+            Some("commit") if added => match commits_whole_index(&ws[1..]) {
+                Ok(true) => {
+                    return block("don't stage with 'git add' and then commit the whole index in one call — a pathless 'git commit', or one carrying -a or -i, commits everything staged, so a path a concurrent session staged in this shared index rides your commit under your message. Name the paths: 'git commit -o <path>… -m '<msg>'' commits exactly those paths whatever else is staged; a new file is 'git add'ed first, in this same call or its own. A lone pathless 'git commit' is untouched. If you genuinely mean the whole index, run it yourself with !<command>.");
+                }
+                Ok(false) => {}
+                Err(what) => unmodelled = unmodelled.or(Some(what)),
+            },
             _ => {}
         }
     }
-    Ok(None)
+    unmodelled.map_or(Ok(None), unread)
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — rule `git_stash`'s verb read: whether the word after
@@ -206,28 +218,52 @@ pub fn git_stash(ctx: &Ctx) -> Decided {
     if ctx.expands(c, has_expansion)? {
         return Ok(None);
     }
+    let main = || ctx.host().roots().main.is_empty();
+    let mut unmodelled = None;
     for passed in git_read(ctx, c)?.iter().flatten() {
-        let Some(globals) = git_walk_of(passed, GitWalk::Globals) else { continue };
+        let Some(globals) = git_walk_of(passed, GitWalk::Globals) else {
+            if passed.iter().any(|w| w == "stash") {
+                unmodelled = unmodelled.or_else(|| git_unmodelled(passed));
+            }
+            continue;
+        };
         if globals.iter().any(|g| moves_repository(g)) {
             continue;
         }
         let ws = git_walk_of(passed, GitWalk::Args).unwrap_or_default();
-        if ws.first().map(String::as_str) != Some("stash") || stash_rewrites(ws.get(1).map(String::as_str)) != Some(true) {
+        if ws.first().map(String::as_str) != Some("stash") {
             continue;
         }
+        match stash_rewrites(ws.get(1).map(String::as_str)) {
+            Some(true) => {}
+            Some(false) => continue,
+            None => {
+                unmodelled = unmodelled.or_else(|| ws.get(1).map(|v| format!("the stash verb '{}'", v)));
+                continue;
+            }
+        }
         let h = ctx.host();
-        if !h.roots().main.is_empty() {
+        if !main() {
             return Ok(None);
         }
         let form = ws.get(1).filter(|v| !v.starts_with('-')).map_or("git stash".to_string(), |v| format!("git stash {}", v));
         return block(format!("don't run '{form}' on the main checkout — a stash rewrites the working tree and the index every session in this checkout stands on: it takes every uncommitted edit in the tree, a concurrent session's among them, out from under it and puts them back at a moment that session did not choose. Two exits: to read or build another revision, 'git worktree add {home}/<name> <rev>', removed with 'git worktree remove {home}/<name>' when done; to set your own edits aside, commit them, naming their paths ('git commit -o <path>… -m '<msg>''). 'git stash list', 'show', 'create', 'store', 'drop' and 'clear' are untouched, and so is every stash from a linked worktree, which has an index and files of its own. If you genuinely need the stash, run it yourself with !<command>.", form = form, home = h.first_scratch()));
     }
-    Ok(None)
+    match unmodelled {
+        Some(what) if main() => unread(what),
+        _ => Ok(None),
+    }
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — rule `rm_tracked`'s test, a block for it and a
 // predicate for rule `bounded_wait`'s arm (B): the first refusal, or none.
 pub fn rm_tracked_reach(ctx: &Ctx, c: &Cmd) -> Result<Option<String>, Fault> {
+    rm_tracked_noting(ctx, c, &mut None)
+}
+
+// spec: guard-kit/SPEC.md §The unread posture — the walk, noting the first construct it could not
+// read on a deletion it reached.
+fn rm_tracked_noting(ctx: &Ctx, c: &Cmd, unmodelled: &mut Option<String>) -> Result<Option<String>, Fault> {
     if ctx.expands(c, has_expansion)? {
         return Ok(None);
     }
@@ -238,7 +274,12 @@ pub fn rm_tracked_reach(ctx: &Ctx, c: &Cmd) -> Result<Option<String>, Fault> {
     for (i, seg) in ctx.segments(&s).iter().enumerate() {
         let seg = trim_start(seg);
         if let Some(passed) = gits.get(i).and_then(Option::as_ref) {
-            let ws = git_walk_of(passed, GitWalk::Args).unwrap_or_default();
+            let Some(ws) = git_walk_of(passed, GitWalk::Args) else {
+                if unmodelled.is_none() && passed.iter().any(|w| w == "rm") {
+                    *unmodelled = git_unmodelled(passed);
+                }
+                continue;
+            };
             if ws.first().map(String::as_str) != Some("rm") {
                 continue;
             }
@@ -262,7 +303,14 @@ pub fn rm_tracked_reach(ctx: &Ctx, c: &Cmd) -> Result<Option<String>, Fault> {
             }
             let args = args.iter().filter(|w| !w.value.starts_with('-'));
             let operands: Vec<Operand> = if words.is_some() {
-                args.filter_map(bash_operand).collect()
+                args.filter_map(|w| {
+                    let o = bash_operand(w);
+                    if o.is_none() && unmodelled.is_none() {
+                        *unmodelled = Some(format!("the operand '{}'", w.spelling));
+                    }
+                    o
+                })
+                .collect()
             } else {
                 args.map(|w| Operand { test: w.value.clone(), glob: false, value: w.value.clone(), spelling: w.value.clone() })
                     .collect()
@@ -526,9 +574,10 @@ fn ps_word(p: &str) -> String {
 }
 
 pub fn rm_tracked(ctx: &Ctx) -> Decided {
-    match rm_tracked_reach(ctx, ctx.cmd())? {
+    let mut unmodelled = None;
+    match rm_tracked_noting(ctx, ctx.cmd(), &mut unmodelled)? {
         Some(m) => block(m),
-        None => Ok(None),
+        None => unmodelled.map_or(Ok(None), unread),
     }
 }
 
@@ -584,7 +633,7 @@ pub(super) fn redirect_word(tok: &str) -> Option<bool> {
 
 // spec: guard-kit/SPEC.md §The generic ruleset — an interpreter takes its program body from a -c/-e
 // argument, its first bare operand, or stdin; `None` on an option the walk cannot size.
-fn interpreter_body(toks: &[&str], arm: char) -> Option<Body> {
+fn interpreter_body(toks: &[&str], arm: char) -> Result<Body, String> {
     let mut skip = false;
     for &tok in toks.iter().skip(1) {
         if skip {
@@ -592,25 +641,25 @@ fn interpreter_body(toks: &[&str], arm: char) -> Option<Body> {
             continue;
         }
         match tok {
-            "-c" | "--command" | "-m" | "--module" => return Some(Body::Inline),
+            "-c" | "--command" | "-m" | "--module" => return Ok(Body::Inline),
             "-e" | "--eval" => {
                 if arm != 'a' {
-                    return Some(Body::Inline);
+                    return Ok(Body::Inline);
                 }
             }
-            "-" | "/dev/stdin" | "/dev/fd/0" => return Some(Body::Stdin),
+            "-" | "/dev/stdin" | "/dev/fd/0" => return Ok(Body::Stdin),
             "--" => {}
             _ if redirect_word(tok).is_some() => skip = redirect_word(tok) == Some(true),
             _ if tok.starts_with('-') => {
                 let rest = &tok[1..];
                 if rest.starts_with('-') || !rest.chars().all(|c| "BEIOilnstuvx".contains(c)) {
-                    return None;
+                    return Err(format!("the interpreter option '{}'", tok));
                 }
             }
-            _ => return Some(Body::File(tok.to_string())),
+            _ => return Ok(Body::File(tok.to_string())),
         }
     }
-    Some(Body::Stdin)
+    Ok(Body::Stdin)
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — rule `script_interpreter`'s `<` sources by value: a bare
@@ -666,7 +715,7 @@ const PS_SWITCHES: &[&str] = &[
 // spec: guard-kit/SPEC.md §The rule roster — the host's own CLI grammar: `-File`'s operand or the
 // first bare word is the body, `-Command` and `-EncodedCommand` carry it inline, a `-` after `-File`
 // or `-Command` or no body word at all is stdin, and any other option declines.
-fn powershell_body(toks: &[&str]) -> Option<Body> {
+fn powershell_body(toks: &[&str]) -> Result<Body, String> {
     let mut i = 1usize;
     while i < toks.len() {
         let tok = toks[i];
@@ -676,31 +725,31 @@ fn powershell_body(toks: &[&str]) -> Option<Body> {
             continue;
         }
         if tok == "-" {
-            return Some(Body::Stdin);
+            return Ok(Body::Stdin);
         }
         let Some(name) = tok.strip_prefix('-').map(str::to_ascii_lowercase) else {
-            return Some(Body::File(tok.to_string()));
+            return Ok(Body::File(tok.to_string()));
         };
         let is = |full: &str| !name.is_empty() && full.starts_with(name.as_str());
         match PS_BODY_OPTS.iter().find(|o| is(o)) {
             Some(&"file") => {
                 return match toks.get(i) {
-                    Some(&"-") => Some(Body::Stdin),
-                    Some(w) => Some(Body::File(w.to_string())),
-                    None => None,
+                    Some(&"-") => Ok(Body::Stdin),
+                    Some(w) => Ok(Body::File(w.to_string())),
+                    None => Err(format!("the host option '{}' with no operand", tok)),
                 }
             }
-            Some(&"command") if toks.get(i) == Some(&"-") => return Some(Body::Stdin),
-            Some(_) => return Some(Body::Inline),
+            Some(&"command") if toks.get(i) == Some(&"-") => return Ok(Body::Stdin),
+            Some(_) => return Ok(Body::Inline),
             None => {}
         }
         if matches!(name.as_str(), "ep" | "wd") || PS_VALUED_OPTS.iter().any(|o| is(o)) {
             i += 1;
         } else if !PS_SWITCHES.iter().any(|o| is(o)) {
-            return None;
+            return Err(format!("the host option '{}'", tok));
         }
     }
-    Some(Body::Stdin)
+    Ok(Body::Stdin)
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — where a body source sits: under the main checkout's
@@ -779,6 +828,12 @@ fn powershell_form(ctx: &Ctx, toks: &[&str], string_lead: bool, producers: &[Vec
 // a predicate for rule `bounded_wait`'s arm (B): the first interpreter taking its body from a scratch
 // path, as its arm, its word and the body source.
 pub fn interpreter_reach(ctx: &Ctx, c: &Cmd) -> Result<Option<Reach>, Fault> {
+    interpreter_reach_noting(ctx, c, &mut None)
+}
+
+// spec: guard-kit/SPEC.md §The unread posture — the walk, noting the first option it could not size
+// on an interpreter it reached.
+fn interpreter_reach_noting(ctx: &Ctx, c: &Cmd, unmodelled: &mut Option<String>) -> Result<Option<Reach>, Fault> {
     let raw = ctx.raw(c)?;
     let ps = ctx.shell() == Shell::PowerShell;
     let read = ctx.word_read(c)?;
@@ -825,13 +880,21 @@ pub fn interpreter_reach(ctx: &Ctx, c: &Cmd) -> Result<Option<Reach>, Fault> {
             let hit = |src: &str, home: Home| Some((arm, word.clone(), src.to_string(), home));
             let own = read.as_ref().filter(|_| lifted.is_some()).and_then(|r| r.get(at - 1));
             match body {
-                None => continue,
-                Some(Body::File(p)) => {
+                Err(what) => {
+                    let operand = toks.iter().enumerate().skip(1).any(|(k, t)| {
+                        redirect_word(t).is_none() && redirect_word(toks[k - 1]) != Some(true) && names_scratch(ctx, t)
+                    });
+                    if operand {
+                        unmodelled.get_or_insert(what);
+                    }
+                    continue;
+                }
+                Ok(Body::File(p)) => {
                     if let Some(home) = scratch_home(ctx, &p) {
                         return Ok(hit(&p, home));
                     }
                 }
-                Some(Body::Stdin) => {
+                Ok(Body::Stdin) => {
                     let sources: Vec<String> = match own {
                         Some(ws) => input_sources(ws),
                         None => text::grep_o("(^|[^<])<[[:blank:]]*[^[:blank:]\n<>|;&]+", pipe)
@@ -859,13 +922,13 @@ pub fn interpreter_reach(ctx: &Ctx, c: &Cmd) -> Result<Option<Reach>, Fault> {
                         }
                     }
                 }
-                Some(Body::Inline) if !ps => {
+                Ok(Body::Inline) if !ps => {
                     let subst = text::grep_o(r"`[^`]*`|\$\([^)]*\)", raw);
                     if subst.iter().any(|span| names_scratch(ctx, span)) {
                         return Ok(hit("a command substitution", Home::Here));
                     }
                 }
-                Some(Body::Inline) => {}
+                Ok(Body::Inline) => {}
             }
         }
     }
@@ -883,7 +946,10 @@ fn runner(ctx: &Ctx) -> String {
 }
 
 pub fn script_interpreter(ctx: &Ctx) -> Decided {
-    let Some((arm, word, src, home)) = interpreter_reach(ctx, ctx.cmd())? else { return Ok(None) };
+    let mut unmodelled = None;
+    let Some((arm, word, src, home)) = interpreter_reach_noting(ctx, ctx.cmd(), &mut unmodelled)? else {
+        return unmodelled.map_or(Ok(None), unread);
+    };
     let runner = runner(ctx);
     let host = &ctx.host().scratch_powershell;
     let ps_on = arm == 'c' && !host.is_empty();
@@ -929,6 +995,7 @@ pub fn shell_wrapper(ctx: &Ctx) -> Decided {
     if !(raw.contains("sh") || dequoted.contains("sh")) {
         return Ok(None);
     }
+    let mut unmodelled = None;
     for ws in passed_read(ctx, ctx.cmd())? {
         let lead = ws.iter().take_while(|w| w.value == "command").count();
         if ws.get(lead).is_some_and(|w| w.value.starts_with('-')) {
@@ -936,12 +1003,23 @@ pub fn shell_wrapper(ctx: &Ctx) -> Decided {
         }
         let Some((head, args)) = ws[lead.min(ws.len())..].split_first() else { continue };
         let word = head.value.rsplit('/').next().unwrap_or("");
-        if !matches!(word, "bash" | "sh") || args.first().map(|w| w.value.as_str()) != Some("-c") {
+        if !matches!(word, "bash" | "sh") {
+            continue;
+        }
+        let first = args.first().map_or("", |w| w.value.as_str());
+        if first != "-c" {
+            let carries_c = args.iter().any(|w| {
+                let v = w.value.as_str();
+                v.len() > 1 && v.starts_with('-') && !v.starts_with("--") && v[1..].contains('c')
+            });
+            if first.starts_with('-') && carries_c {
+                unmodelled = unmodelled.or_else(|| Some(format!("the shell option '{}' ahead of '-c'", first)));
+            }
             continue;
         }
         return block(format!("don't wrap a command in '{} -c': the payload sits inside one quoted argument, so neither the allowlist nor any guard rule can read what it runs. Run the payload as the command itself, or, for a body that needs a shell of its own, write it to a scratch script and run it through '{} --scratch-run <script>'. If you genuinely need the wrapper, run it yourself with !<command>.", word, ctx.host().door));
     }
-    Ok(None)
+    unmodelled.map_or(Ok(None), unread)
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — rule `worktree_confinement`'s test as a predicate,

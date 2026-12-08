@@ -47,7 +47,7 @@ Vendor the kit beside [gate-sdk](https://github.com/checkwright/checkwright/tree
 
    Then review `templates/settings-allow.json` against [guard-kit/SPEC.md §The recommended allowlist](SPEC.md#the-recommended-allowlist), and union the entries you accept into that file's `permissions.allow`. <!-- harness-binding: a wiring instruction an adopter pastes -->
 
-3. Gitignore the two scratch logs (`.workflow/prompt-friction.log`, `.workflow/wakeup-attempts.log`) and their drain companions (`.workflow/*.drain`, `.workflow/*.drain.part`) — both logs are per-iteration, drained at close.
+3. Gitignore the scratch logs (`.workflow/prompt-friction.log`, `.workflow/wakeup-attempts.log`, `.workflow/prior-art-hits.log`, `.workflow/unread-calls.log`) and their drain companions (`.workflow/*.drain`, `.workflow/*.drain.part`) — each log is per-iteration, drained at close.
 
 4. Splice `templates/close-triage.md` into your close-stage skill (it fills lifecycle-kit's `housekeeping` slot, close step 4).
 

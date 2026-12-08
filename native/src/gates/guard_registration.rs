@@ -14,6 +14,8 @@ const SECTION: &str = "The rule roster";
 const CLAUSE: &str = "Declares `";
 const SHELLS: &str = "Shells `";
 const QUALIFIER: &str = "guard-kit ";
+// consumer-value-exempt: guard-kit/SPEC.md's section, a kit constant the docs mirror also carries
+const POSTURES: &str = "The unread posture";
 
 struct Item {
     line: usize,
@@ -26,6 +28,13 @@ struct Row {
     name: String,
     views: Vec<View>,
     shells: Vec<Shell>,
+    posture: Option<String>,
+}
+
+struct PostureRow {
+    line: usize,
+    name: String,
+    posture: String,
 }
 
 struct Citation {
@@ -54,7 +63,9 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         Some(f) => table_file(&read(&f).map_err(Fault::input)?, &f).map_err(Fault::input)?,
         None => compiled(),
     };
-    let items = roster(&read(&spec).map_err(Fault::input)?, &spec).map_err(Fault::input)?;
+    let spec_text = read(&spec).map_err(Fault::input)?;
+    let items = roster(&spec_text, &spec).map_err(Fault::input)?;
+    let postures = posture_table(&spec_text, &spec).map_err(Fault::input)?;
     let mut findings = 0usize;
 
     let mut grammar = false;
@@ -173,6 +184,50 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     }
 
     let names: BTreeSet<&str> = listed.iter().copied().collect();
+    let mut posturing = false;
+    let mut rowed: BTreeSet<&str> = BTreeSet::new();
+    for p in &postures {
+        if !rowed.insert(p.name.as_str()) {
+            println!("{}:{}: posture row `{}` repeats a rule an earlier row names", spec, p.line, p.name);
+            posturing = true;
+            findings += 1;
+            continue;
+        }
+        if !names.contains(p.name.as_str()) {
+            println!("{}:{}: posture row `{}` names a rule no roster item carries", spec, p.line, p.name);
+            posturing = true;
+            findings += 1;
+            continue;
+        }
+        let held = table.iter().find(|r| r.name == p.name).and_then(|r| r.posture.as_deref());
+        if held != Some(p.posture.as_str()) {
+            println!(
+                "{}:{}: rule `{}` takes the posture `{}` where the table holds {}",
+                spec,
+                p.line,
+                p.name,
+                p.posture,
+                held.map_or("none".to_string(), |h| format!("`{}`", h))
+            );
+            posturing = true;
+            findings += 1;
+        }
+    }
+    for r in table.iter().filter(|r| r.posture.is_some() && !rowed.contains(r.name.as_str())) {
+        println!(
+            "{}: rule `{}` holds the posture `{}` in the table where §{} has no row for it",
+            spec,
+            r.name,
+            r.posture.as_deref().unwrap_or(""),
+            POSTURES
+        );
+        posturing = true;
+        findings += 1;
+    }
+    if posturing {
+        println!("  help: give §{} one row per rule the table gives a posture, carrying that posture — `deny`, `advise` or the selector's backticked knob", POSTURES);
+    }
+
     let kit_dir = match Path::new(&spec).parent().map(|p| p.to_string_lossy().into_owned()) {
         Some(p) if !p.is_empty() => p,
         _ => ".".to_string(),
@@ -230,8 +285,9 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         return Ok(1);
     }
     println!(
-        "GUARD-REGISTRATION: clean ({} rule(s): roster, table order, declared views and {} citation(s) in lockstep)",
+        "GUARD-REGISTRATION: clean ({} rule(s): roster, table order, declared views, {} posture row(s) and {} citation(s) in lockstep)",
         items.len(),
+        postures.len(),
         cited
     );
     Ok(0)
@@ -281,7 +337,12 @@ fn ls(pathspec: &str) -> Result<Vec<String>, String> {
 fn compiled() -> Vec<Row> {
     crate::guard::rule_table()
         .iter()
-        .map(|r| Row { name: r.name.to_string(), views: r.views.to_vec(), shells: r.shells.to_vec() })
+        .map(|r| Row {
+            name: r.name.to_string(),
+            views: r.views.to_vec(),
+            shells: r.shells.to_vec(),
+            posture: r.posture.spelling(),
+        })
         .collect()
 }
 
@@ -299,22 +360,37 @@ fn spelled(views: &BTreeSet<&str>) -> String {
     }
 }
 
+// spec: guard-kit/SPEC.md §check-guard-registration — `deny`, `advise` or `selector:<KNOB>`
+fn posture_spelling(s: &str) -> bool {
+    match s.strip_prefix("selector:") {
+        Some(k) => is_knob(k),
+        None => matches!(s, "deny" | "advise"),
+    }
+}
+
+fn is_knob(s: &str) -> bool {
+    let mut c = s.chars();
+    matches!(c.next(), Some('A'..='Z')) && c.all(|ch| ch.is_ascii_uppercase() || ch.is_ascii_digit() || ch == '_')
+}
+
 // spec: guard-kit/SPEC.md §check-guard-registration — `<name><TAB><view>[; <view>…][<TAB><shell>[,
-// <shell>…]]`, an absent third field read as `bash`, a blank or `#` line skipped, any other line a
-// refusal
+// <shell>…][<TAB><posture>]]`, an absent third field read as `bash` and an absent fourth as no
+// posture, a blank or `#` line skipped, any other line a refusal
 fn table_file(text: &str, path: &str) -> Result<Vec<Row>, String> {
     let mut rows = Vec::new();
     for (n, line) in text.lines().enumerate() {
         if line.trim().is_empty() || line.starts_with('#') {
             continue;
         }
-        let bad = || format!("{}:{}: a table line of no known shape ({}) — the gate reads `<name><TAB><view>[; <view>…][<TAB><shell>[, <shell>…]]`", path, n + 1, line);
-        let (name, rest) = line.split_once('\t').ok_or_else(bad)?;
-        let (views, shells) = match rest.split_once('\t') {
-            Some((v, s)) => (v, Some(s)),
-            None => (rest, None),
+        let bad = || format!("{}:{}: a table line of no known shape ({}) — the gate reads `<name><TAB><view>[; <view>…][<TAB><shell>[, <shell>…][<TAB><posture>]]`", path, n + 1, line);
+        let fields: Vec<&str> = line.split('\t').collect();
+        let (name, views, shells, posture) = match fields[..] {
+            [name, views] => (name, views, None, None),
+            [name, views, shells] => (name, views, Some(shells), None),
+            [name, views, shells, posture] => (name, views, Some(shells), Some(posture)),
+            _ => return Err(bad()),
         };
-        if !is_name(name) || shells.is_some_and(|s| s.contains('\t')) {
+        if !is_name(name) || posture.is_some_and(|p| !posture_spelling(p)) {
             return Err(bad());
         }
         let views = views
@@ -326,7 +402,51 @@ fn table_file(text: &str, path: &str) -> Result<Vec<Row>, String> {
             None => vec![Shell::Bash],
             Some(s) => s.split(", ").map(Shell::from_spelling).collect::<Option<Vec<Shell>>>().ok_or_else(bad)?,
         };
-        rows.push(Row { name: name.to_string(), views, shells });
+        rows.push(Row { name: name.to_string(), views, shells, posture: posture.map(String::from) });
+    }
+    Ok(rows)
+}
+
+// spec: guard-kit/SPEC.md §check-guard-registration — §The unread posture's table rows, a row a
+// line opening `` | `<name>` ``, its third cell `deny`, `advise` or a backticked knob; an absent
+// section an empty table, any other row a refusal
+fn posture_table(text: &str, path: &str) -> Result<Vec<PostureRow>, String> {
+    let mut inside = false;
+    let mut fence = crate::spec::Fence::default();
+    let mut rows = Vec::new();
+    for (n, line) in text.lines().enumerate() {
+        fence.delimits(line);
+        if !fence.is_open() {
+            if let Some(h) = heading(line) {
+                if inside {
+                    break;
+                }
+                inside = h == POSTURES;
+                continue;
+            }
+        }
+        if !inside || !line.starts_with("| `") {
+            continue;
+        }
+        let bad = || {
+            format!(
+                "{}:{}: a posture row the grammar cannot read ({}) — the gate reads `` | `<name>` | <trigger> | <posture> | <ground> | `` with the posture `deny`, `advise` or a backticked knob",
+                path,
+                n + 1,
+                line
+            )
+        };
+        let cells: Vec<&str> = line.trim_end().trim_end_matches('|').split('|').skip(1).map(str::trim).collect();
+        let [rule, _, posture, _] = cells[..] else {
+            return Err(bad());
+        };
+        let name = rule.strip_prefix('`').and_then(|r| r.strip_suffix('`')).filter(|r| is_name(r)).ok_or_else(bad)?;
+        let posture = match posture.strip_prefix('`').and_then(|p| p.strip_suffix('`')) {
+            Some(k) if is_knob(k) => format!("selector:{}", k),
+            None if matches!(posture, "deny" | "advise") => posture.to_string(),
+            _ => return Err(bad()),
+        };
+        rows.push(PostureRow { line: n + 1, name: name.to_string(), posture });
     }
     Ok(rows)
 }
@@ -620,6 +740,26 @@ mod tests {
         assert_eq!(s[0].shells, vec![Shell::Bash, Shell::PowerShell]);
         assert!(table_file("alpha\traw\tzsh\n", "t").is_err());
         assert!(table_file("alpha\traw\tbash\tx\n", "t").is_err());
+        let p = table_file("alpha\traw\tbash\tdeny\nbeta\traw\tbash\tselector:GUARD_KIT_INLINE_EVAL\n", "t").unwrap();
+        assert_eq!(p[0].posture.as_deref(), Some("deny"));
+        assert_eq!(p[1].posture.as_deref(), Some("selector:GUARD_KIT_INLINE_EVAL"));
+        assert_eq!(t[0].posture, None);
+        assert!(table_file("alpha\traw\tbash\tdeny\tx\n", "t").is_err());
+        assert!(table_file("alpha\traw\tbash\tselector:x\n", "t").is_err());
+    }
+
+    #[test]
+    fn a_posture_row_reads_a_name_and_a_posture_cell_or_refuses() {
+        let spec = "### The unread posture\n\n| rule | trigger | posture | ground |\n|---|---|---|---|\n| `a` | `x` | deny | g |\n| `b` | y | `GUARD_KIT_EXEC_OVERWRITE` | g |\n\n### Next\n| `c` | z | advise | g |\n";
+        let rows = posture_table(spec, "s").unwrap();
+        assert_eq!(
+            rows.iter().map(|r| (r.name.as_str(), r.posture.as_str())).collect::<Vec<_>>(),
+            vec![("a", "deny"), ("b", "selector:GUARD_KIT_EXEC_OVERWRITE")]
+        );
+        assert_eq!(rows[0].line, 5);
+        assert!(posture_table("## Other\n| `a` | x | maybe | g |\n", "s").unwrap().is_empty());
+        assert!(posture_table("### The unread posture\n| `a` | x | maybe | g |\n", "s").is_err());
+        assert!(posture_table("### The unread posture\n| `a` | x | deny |\n", "s").is_err());
     }
 
     #[test]

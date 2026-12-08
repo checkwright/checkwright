@@ -135,10 +135,15 @@ has "none-generic" "$tmp/err" "shell-guard: "
 checks=$((checks + 1))
 [[ ! -e "$tmp/seen" ]] || fail "none-no-stage" "a consumer command ran"
 
-# --- the stage runs whatever the tool, and a tool no reader serves is otherwise left alone
+# --- the stage runs whatever the tool, and a tool no reader serves is otherwise let through with an
+#     advisory naming it, unlogged, a Write payload among them
 eq "tool-block-status" "$(member "$(knobs block)" "$(payload "ls" Read)")" 2
 eq "tool-empty-status" "$(member "$(knobs empty)" "$(payload "$generic_block" Read)")" 0
-eq "tool-empty-stdout" "$(cat "$tmp/out")" ""
+has "tool-empty-advise" "$tmp/out" "no reader serves \`Read\`"
+eq "tool-write-status" "$(member "$tmp/none.knobs" '{"tool_name":"Write","tool_input":{"file_path":"a.md","content":"x"}}')" 0
+has "tool-write-advise" "$tmp/out" "no reader serves \`Write\`"
+checks=$((checks + 1))
+[[ ! -e "$tmp/friction.log" ]] || fail "tool-write-unlogged" "a fall-through was logged: $(cat "$tmp/friction.log")"
 
 # --- the command inherits the working directory and the environment
 (cd "$tmp/cwd" && payload ls | CONSUMER_PROBE=inherited GUARD_KIT_KNOB_FILE="$(knobs env)" GUARD_KIT_LOG="$tmp/friction.log" "$BIN" --hook shell-guard >/dev/null 2>&1)

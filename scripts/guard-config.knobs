@@ -42,6 +42,11 @@ GUARD_KIT_CONSUMER_VARIANT_LIMITS = scripts/guard-rules-variant-limits.tsv
 # spec: guard-kit/SPEC.md §Layout and configuration — this harness build carries no dedicated Glob or Grep tool in either session class, probed with a ToolSearch selecting both in a main and in a dispatched session, so guard-kit rules `find_glob` and `git_grep` stay inert and bare find and grep stay the working forms
 GUARD_KIT_SEARCH_TOOLS =
 
+# spec: guard-kit/SPEC.md §The unread posture — this repo takes the refusal as the kit's first adopter.
+# Revert to advise, by a recorded decision at a close, when its triage finds two false refusals in one
+# iteration, or a refused line whose named simple form the same rule then refused on its read.
+GUARD_KIT_UNREAD_POSTURE = refuse
+
 # spec: guard-kit/SPEC.md §Layout and configuration — the policy rosters this repo relies on, bound at the members its guard decides with so a kit default's move moves no decision here (Policy-as-choice); each read-only member keeps its form declaration from the kit's table
 GUARD_KIT_RO_BINS[] = grep
 GUARD_KIT_RO_BINS[] = egrep

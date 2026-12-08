@@ -1,7 +1,7 @@
 // spec: guard-kit/SPEC.md §The generic ruleset — the tool steers: a shell spelling of what a dedicated
 // tool or a kit arm does better, and the waits and process queries that cannot end.
 use super::{
-    command_read, command_word, git_read, git_walk_of, has_expansion, has_substitution, is_banner, loop_span, passed_read, past_wrappers, pipe_members, segment_depths,
+    command_read, command_word, git_read, git_walk_of, has_expansion, unread, has_substitution, is_banner, loop_span, passed_read, past_wrappers, pipe_members, segment_depths,
     moves_repository, names_command, names_stdin, on_ro_roster, passed_words, plain_word, ro_invocation_clear, unheredoc, unopened, GitWalk,
 };
 use crate::ere::Ere;
@@ -450,11 +450,17 @@ pub fn inline_eval(ctx: &Ctx) -> Decided {
     } else {
         return Ok(None);
     };
+    let mut unmodelled = None;
     for ws in segments {
         let Some((head, args)) = ws.split_first() else { continue };
         let program = head.value.rsplit('/').next().unwrap_or("");
         let Some(lang) = LANGUAGES.iter().find(|l| l.named(program)) else { continue };
-        let Some(p) = program_walk(lang.walk, args.iter().map(|w| text::unsentinel(&w.value)).collect()) else { continue };
+        let Some(p) = program_walk(lang.walk, args.iter().map(|w| text::unsentinel(&w.value)).collect()) else {
+            if unmodelled.is_none() && args.iter().any(|w| lang.fires(&text::unsentinel(&w.value))) {
+                unmodelled = Some(format!("an option of '{}' its walk does not model, ahead of a code word that loads code at run time", program));
+            }
+            continue;
+        };
         if !p.code.iter().any(|code| lang.fires(code)) {
             continue;
         }
@@ -464,7 +470,7 @@ pub fn inline_eval(ctx: &Ctx) -> Decided {
             Verdict::Block(format!("don't let an inline '{p}' code argument evaluate code it reads at run time — the approver sees a loader, not the code that runs. Run the file as a named script: '{p} <file>' shows the file it runs. If you genuinely need the inline loader, run it yourself with !<command>.", p = program))
         }));
     }
-    Ok(None)
+    unmodelled.map_or(Ok(None), unread)
 }
 
 pub fn sed_file(ctx: &Ctx) -> Decided {

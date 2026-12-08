@@ -1,6 +1,6 @@
 // spec: guard-kit/SPEC.md §The rule roster — rule `exec_in_place_write`: a `cp` or `install` whose
 // target is an existing executable regular file, steered to a copy beside it renamed over it.
-use super::{command_read, has_expansion, names_command};
+use super::{command_read, has_expansion, names_command, unread};
 use crate::guard::engine::{Ctx, Decided, Verdict};
 use crate::walk;
 use std::path::Path;
@@ -82,9 +82,10 @@ struct Write {
     parents: bool,
 }
 
-// spec: guard-kit/SPEC.md §The rule roster — the option walk: `None` where the segment replaces the
-// file rather than writing into it, or carries an option the walk does not model.
-fn walk_options(program: Program, args: &[String]) -> Option<Write> {
+// spec: guard-kit/SPEC.md §The rule roster — the option walk: `Ok(None)` where the segment replaces
+// the file rather than writing into it, `Err` naming an option the walk does not model.
+fn walk_options(program: Program, args: &[String]) -> Result<Option<Write>, String> {
+    let unread = |a: &str| format!("the {} option '{}'", program.name(), a);
     let mut w = Write::default();
     let mut it = args.iter();
     let mut ended = false;
@@ -98,22 +99,22 @@ fn walk_options(program: Program, args: &[String]) -> Option<Write> {
                 Some((n, v)) => (n, Some(v.to_string())),
                 None => (long, None),
             };
-            match program.long(name)? {
-                Long::Replaces => return None,
+            match program.long(name).ok_or_else(|| unread(a))? {
+                Long::Replaces => return Ok(None),
                 Long::Flag => {}
                 Long::NoTarget => w.no_target = true,
                 Long::Parents => w.parents = true,
                 Long::JoinedOnly => {
-                    joined?;
+                    joined.ok_or_else(|| unread(a))?;
                 }
                 Long::Valued => {
                     if joined.is_none() {
-                        it.next()?;
+                        it.next().ok_or_else(|| unread(a))?;
                     }
                 }
                 Long::Target => w.target_dir = Some(match joined {
                     Some(v) => v,
-                    None => it.next()?.clone(),
+                    None => it.next().ok_or_else(|| unread(a))?.clone(),
                 }),
             }
         } else {
@@ -121,24 +122,24 @@ fn walk_options(program: Program, args: &[String]) -> Option<Write> {
             for (i, l) in letters.char_indices() {
                 if program.valued().contains(l) {
                     let rest = &letters[i + l.len_utf8()..];
-                    let value = if rest.is_empty() { it.next()?.clone() } else { rest.to_string() };
+                    let value = if rest.is_empty() { it.next().ok_or_else(|| unread(a))?.clone() } else { rest.to_string() };
                     if l == 't' {
                         w.target_dir = Some(value);
                     }
                     break;
                 }
                 if !program.flags().contains(l) {
-                    return None;
+                    return Err(unread(a));
                 }
                 match (program, l) {
-                    (_, 'b') | (Program::Install, 'd') => return None,
+                    (_, 'b') | (Program::Install, 'd') => return Ok(None),
                     (_, 'T') => w.no_target = true,
                     _ => {}
                 }
             }
         }
     }
-    Some(w)
+    Ok(Some(w))
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — a source's name under a target directory: its last
@@ -198,6 +199,7 @@ pub fn exec_in_place_write(ctx: &Ctx) -> Decided {
     if ctx.expands(c, has_expansion)? {
         return Ok(None);
     }
+    let mut unmodelled = None;
     for ws in command_read(ctx, c)? {
         let Some((head, rest)) = ws.split_first() else { continue };
         let program = if names_command(head, "cp") {
@@ -208,10 +210,19 @@ pub fn exec_in_place_write(ctx: &Ctx) -> Decided {
             continue;
         };
         let args: Vec<String> = rest.iter().map(|w| w.value.clone()).collect();
-        let Some(write) = walk_options(program, &args) else { continue };
         let at = |t: &str| match &ctx.host().payload_cwd {
             Some(d) if walk::path_root(t).is_none() => walk::abs_against(d, t),
             _ => t.to_string(),
+        };
+        let write = match walk_options(program, &args) {
+            Ok(Some(write)) => write,
+            Ok(None) => continue,
+            Err(what) => {
+                if unmodelled.is_none() && args.iter().any(|a| !a.starts_with('-') && executable_file(&at(a))) {
+                    unmodelled = Some(what);
+                }
+                continue;
+            }
         };
         let is_dir = |p: &str| std::fs::metadata(at(p)).is_ok_and(|m| m.is_dir());
         let Some(t) = targets(&write, is_dir).into_iter().find(|t| executable_file(&at(t))) else { continue };
@@ -222,7 +233,7 @@ pub fn exec_in_place_write(ctx: &Ctx) -> Decided {
             Verdict::Block(format!("don't '{}' onto the executable '{}' in place — write a temporary copy beside it, then rename it over the target: '{}'. If you genuinely need the in-place write, run it yourself with !<command>.", program.name(), t, swap))
         }));
     }
-    Ok(None)
+    unmodelled.map_or(Ok(None), unread)
 }
 
 #[cfg(test)]
@@ -230,7 +241,7 @@ mod tests {
     use super::*;
 
     fn walk(program: Program, args: &str) -> Option<Write> {
-        walk_options(program, &args.split_whitespace().map(String::from).collect::<Vec<_>>())
+        walk_options(program, &args.split_whitespace().map(String::from).collect::<Vec<_>>()).ok().flatten()
     }
 
     fn derived(program: Program, args: &str, dirs: &[&str]) -> Vec<String> {
