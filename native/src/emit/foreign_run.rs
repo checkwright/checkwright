@@ -827,15 +827,26 @@ impl Session {
     }
 }
 
+// spec: delegation-kit/SPEC.md §Resuming a session — the returns' stems, in rotation order
+const VERDICT: &str = "verdict";
+const REPORT: &str = "report";
+const STDERR: &str = "stderr";
+const RETURNS: [&str; 3] = [VERDICT, REPORT, STDERR];
+
+fn returned(stem: &str) -> String {
+    format!("{}.txt", stem)
+}
+
 // spec: delegation-kit/SPEC.md §Resuming a session — every turn's return survives a new open only
 // as long as its session does: a new run under the key starts from no rotated report
 fn clear_returns(dir: &Path) {
-    for f in ["verdict.txt", "report.txt", "stderr.txt", "change.patch", "refs.txt", "sent.txt"] {
+    for f in RETURNS.map(returned).into_iter().chain(["change.patch", "refs.txt", "sent.txt"].map(String::from)) {
         let _ = std::fs::remove_file(dir.join(f));
     }
     for (name, is_dir) in walk::list_dir(dir).unwrap_or_default() {
-        let rotated = ["verdict.", "report.", "stderr."].iter().any(|p| {
-            name.strip_prefix(p)
+        let rotated = RETURNS.iter().any(|stem| {
+            name.strip_prefix(stem)
+                .and_then(|r| r.strip_prefix('.'))
                 .and_then(|r| r.strip_suffix(".txt"))
                 .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
         });
@@ -1074,8 +1085,8 @@ fn in_workspace(cfg: &Config, mut run: Run, w: &Workspace, argv: &[String], pair
         let _ = std::fs::remove_file(&sent);
         return run.failed(&why);
     }
-    let report = run.dir.join("report.txt");
-    let stderr = run.dir.join("stderr.txt");
+    let report = run.dir.join(returned(REPORT));
+    let stderr = run.dir.join(returned(STDERR));
     let mut words = substitute(argv, prompt, None, pair, confine);
     let s = Spawn {
         program: Program::consumer("DELEGATION_KIT_FOREIGN_ADAPTERS", program_word(words.remove(0))),
@@ -1106,7 +1117,7 @@ fn in_workspace(cfg: &Config, mut run: Run, w: &Workspace, argv: &[String], pair
         run.spend = spend(cfg, "foreign-run", &a.adapter, &run.dir);
         return run.line(&format!("REFUSED (workspace wrote: {})", path), 1);
     }
-    let done = judged(cfg, &status, false, &run.dir.join("report.txt"));
+    let done = judged(cfg, &status, false, &run.dir.join(returned(REPORT)));
     run.spend = spend(cfg, "foreign-run", &a.adapter, &run.dir);
     let walked = |ran: bool| ran.then(|| first_difference(&w.snapshot, &snapshot(&w.root))).flatten();
     let mut wrote = walked(!argv_of(&cfg.spend, &a.adapter).is_empty()).map(|p| format!("extractor wrote {}", p));
@@ -1191,11 +1202,11 @@ fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
     if let Err(e) = std::fs::create_dir_all(&run.dir) {
         return run.failed(&format!("cannot create {}: {}", run.dir.display(), e));
     }
-    let report = run.dir.join("report.txt");
-    let stderr = run.dir.join("stderr.txt");
+    let report = run.dir.join(returned(REPORT));
+    let stderr = run.dir.join(returned(STDERR));
     let patch = run.dir.join("change.patch");
     clear_returns(&run.dir);
-    run.verdict = Some(run.dir.join("verdict.txt"));
+    run.verdict = Some(run.dir.join(returned(VERDICT)));
     // spec: delegation-kit/SPEC.md §The foreign-vendor run — each verdict from here on is rendered,
     // and so written, before the clone it judges is removed
     let removed = |v: Verdict| {
@@ -1417,14 +1428,15 @@ fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
     if keyed.code == 1 {
         return t.failed(&paused(&keyed));
     }
-    let report = dir.join("report.txt");
-    let stderr = dir.join("stderr.txt");
-    let verdict = dir.join("verdict.txt");
+    let report = dir.join(returned(REPORT));
+    let stderr = dir.join(returned(STDERR));
+    let verdict = dir.join(returned(VERDICT));
     // spec: delegation-kit/SPEC.md §Resuming a session — the verdict rotates first, so a rotation
     // failing part-way leaves no verdict beside a report it did not judge
-    for (from, stem) in [(&verdict, "verdict"), (&report, "report"), (&stderr, "stderr")] {
+    for stem in RETURNS {
+        let from = dir.join(returned(stem));
         if from.exists() {
-            if let Err(e) = std::fs::rename(from, dir.join(format!("{}.{}.txt", stem, s.turn))) {
+            if let Err(e) = std::fs::rename(&from, dir.join(format!("{}.{}.txt", stem, s.turn))) {
                 return t.failed(&format!("cannot rotate {}: {}", from.display(), e));
             }
         }

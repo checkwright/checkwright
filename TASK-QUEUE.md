@@ -16,14 +16,6 @@
 
 ## Technical Debt
 
-### foreign-run-returns-table
-
-`native/src/emit/foreign_run.rs` spells its three-return roster (verdict, report, stderr) in `clear_returns`' file list and rotated-prefix list and again in the rotation list, with `verdict.txt`, `report.txt` and `stderr.txt` literal at three more sites.
-
-**Deliverable:** debt: one table of stems from which the file name, the rotated prefix and the rotation loop derive.
-
-**Cost while deferred:** adding a return edits five places. A tenth of a build session, inferred. Filed 2026-12-08 by adopter-asks-pass' close from its refactor-opportunity audit. Owner lookup: `clear_returns`, `rotation` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
-
 ### sealed-fixture-routing
 
 The sealed-directory test fixture `Sealed` in `native/src/exit.rs`, which skips on an account that reads past permissions, is spelled again by hand in `commit_msg.rs`, `tree_terms.rs`, `exit.rs` and `spec.rs` (seal, probe, assert, unseal), and in `release_body.rs` and `installer/personal.rs` outside that set.
@@ -1121,4 +1113,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - knob-timeout-parse-helper
 - interpreter-bundle-table
 - guard-json-preamble
+- foreign-run-returns-table
 
