@@ -11,6 +11,7 @@ pub mod baseline_claims;
 pub mod capture_drain;
 pub mod cite_survey;
 pub mod close_surfaces;
+pub mod compaction_census;
 pub mod compare_settings_allow;
 pub mod csmoke;
 pub mod demo;
@@ -764,6 +765,13 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         "--emit-manual-ops",
         Arm::Emit(manual_ops::emit, Grammar::Parsed(manual_ops::USAGE)),
         manual_ops::KNOBS,
+    ),
+    // spec: drift-kit/SPEC.md §The compaction census — an `Arm::Emit` on the overhead meter's own
+    // test: advisory, so no `1` is load-bearing
+    (
+        "--emit-compaction-census",
+        Arm::Emit(compaction_census::emit, Grammar::Parsed(compaction_census::USAGE)),
+        compaction_census::KNOBS,
     ),
     // spec: drift-kit/SPEC.md §The queue-flow arm — an `Arm::Emit` because exit is always 0 bar a
     // usage error, so no `1` is load-bearing; its roster is the KPI's pool knobs plus the state

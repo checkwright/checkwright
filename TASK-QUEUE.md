@@ -22,19 +22,9 @@ No check holds an agent to handing off past a context size: an adopter measured 
 
 **Deliverable:** design-pending, a feature: the threshold's knob, the check's verdict and a per-dispatch measurement line.
 
-**Recurred 2026-12-08, thawed at the next scope.** An adopter's tooling audit (gap bullet of 2026-12-08, filed by the lead after adopter-asks-pass' close) names two halves it runs itself: (a) a before-tool-call advisory telling a dispatched agent past a configured context size to hand off, advisory only, never a block; (b) a per-agent peak-context census over transcripts flagging an agent that passed the size with no hand-off. Both generic, the threshold one consumer knob. The only context gauge today is the top-level `--statusline` arm. **Owner ruled at scope:** delegation-kit for both halves, since it owns the dispatch hand-off and `--model-verdict` already reads a dispatched agent's newest usage record; the compaction census stays drift-kit's ([compaction-census](#compaction-census)).
+**Recurred 2026-12-08, thawed at the next scope.** An adopter's tooling audit (gap bullet of 2026-12-08, filed by the lead after adopter-asks-pass' close) names two halves it runs itself: (a) a before-tool-call advisory telling a dispatched agent past a configured context size to hand off, advisory only, never a block; (b) a per-agent peak-context census over transcripts flagging an agent that passed the size with no hand-off. Both generic, the threshold one consumer knob. The only context gauge today is the top-level `--statusline` arm. **Owner ruled at scope:** delegation-kit for both halves, since it owns the dispatch hand-off and `--model-verdict` already reads a dispatched agent's newest usage record; the compaction census stays drift-kit's (`compaction-census`).
 
 **Cost while deferred:** an over-full agent keeps working past the size its consumer's rule sets. About a spec-and-build pass, inferred. Surfaced 2026-11-14 by a production adopter's handoff (ask 5); filed at liveness-arm-adoption-pass' scope. Owner lookup: `context-size`, `per-task` in this file, none; owner delegation-kit/SPEC.md §model-verdict.
-
-### compaction-census
-
-[spec: SPEC-compaction-census.md]
-
-drift-kit's meters read harness transcripts for tokens and cost and record nothing about compactions. An adopter keeps its own per-session record of the compaction count, each compaction's trigger and the context size before it.
-
-**Deliverable:** feature, design-pending: a drift-kit series or log over transcripts giving those three per session, its home section and its transcript fields measured rather than read off documentation.
-
-**Cost while deferred:** compaction timing stays unmeasured, so a lead's compaction rule is argued from impression. About a third of a spec-and-build pass, inferred. Filed 2026-12-08 by the lead from an adopter's tooling audit after adopter-asks-pass' close. Owner lookup: `compaction` in this file and the disposed-findings record, the iced [context-pressure-signal](#context-pressure-signal) (a live percentage suggesting compaction, statusline-sourced) and [lead-agent-id-compaction-defense](#lead-agent-id-compaction-defense), both distinct; owner drift-kit/SPEC.md.
 
 ### changed-test-functions
 
@@ -1171,4 +1161,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - inline-eval-script-operand
 - leftover-gitlink-entries
 - guard-unreadable-refusal
+- compaction-census
 

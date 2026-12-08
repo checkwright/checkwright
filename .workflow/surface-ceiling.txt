@@ -8,7 +8,7 @@
 1411cp .claude/commands/agent-execution.md
 551cp .claude/commands/align.md
 1223cp .claude/commands/build.md
-10190cp .claude/commands/close.md
+10336cp .claude/commands/close.md
 2355cp .claude/commands/consult.md
 1451cp .claude/commands/economics.md
 7080cp .claude/commands/lead.md
@@ -145,7 +145,7 @@
 3411cp docs/speckit.md
 2523cp docs/value.md
 37242cp doctrine-kit/SPEC.md
-161424cp drift-kit/SPEC.md
+166645cp drift-kit/SPEC.md
 667cp drift-kit/templates/clauses.md
 2698cp drift-kit/templates/close-knowledge.md
 4680cp drift-kit/templates/economics.md

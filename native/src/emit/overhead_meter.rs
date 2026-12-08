@@ -140,7 +140,7 @@ fn rewrite_keyed(path: &std::path::Path, session8: &str, line: &str) -> std::io:
     f.write_all(kept.as_bytes())
 }
 
-fn inputs() -> Result<crate::sessions::Inputs, Fault> {
+pub(crate) fn inputs() -> Result<crate::sessions::Inputs, Fault> {
     let var = |n: &str| std::env::var(n).unwrap_or_default();
     let pwd = var("PWD");
     let here = if pwd.is_empty() {
@@ -163,7 +163,7 @@ const DELEGATED: &str = "overhead-meter: a delegated session cannot identify its
      — pass it: --emit overhead-meter <transcript.jsonl | session8>\n  help: the usual operand \
      is this session's own stage stamp id.\n";
 
-enum Target {
+pub(crate) enum Target {
     Measure(String, &'static str),
     Absent(String),
     Delegated,
@@ -171,7 +171,8 @@ enum Target {
 
 // spec: drift-kit/SPEC.md §The overhead meter — a bare invocation measures only a transcript it
 // can identify, on the shared delegation verdict; an operand is a path, else a `session8`.
-fn target(given: Option<&str>, i: &crate::sessions::Inputs) -> Target {
+// spec: drift-kit/SPEC.md §The compaction census — its bare form identifies a session this way
+pub(crate) fn target(given: Option<&str>, i: &crate::sessions::Inputs) -> Target {
     use crate::sessions::{delegation, find, newest, sessions_dir, top_level, Delegation};
     if let Some(op) = given {
         if std::path::Path::new(op).is_file() {

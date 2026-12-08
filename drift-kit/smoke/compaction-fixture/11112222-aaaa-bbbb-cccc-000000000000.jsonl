@@ -1,0 +1,4 @@
+{"type":"user","timestamp":"2026-01-02T09:00:00.000Z","message":{"role":"user","content":"start"}}
+{"type":"system","subtype":"compact_boundary","content":"Conversation compacted","timestamp":"2026-01-02T10:00:00.000Z","compactMetadata":{"trigger":"auto","preTokens":150000,"postTokens":20000}}
+{"type":"user","isCompactSummary":true,"timestamp":"2026-01-02T10:00:01.000Z","message":{"role":"user","content":"summary"}}
+{"type":"system","subtype":"compact_boundary","content":"Conversation compacted","timestamp":"2026-01-03T11:00:00.000Z","compactMetadata":{"trigger":"manual","preTokens":90000,"postTokens":15000}}

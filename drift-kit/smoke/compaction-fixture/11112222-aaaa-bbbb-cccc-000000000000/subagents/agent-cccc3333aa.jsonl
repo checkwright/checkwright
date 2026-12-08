@@ -1,0 +1,2 @@
+{"type":"user","timestamp":"2026-01-02T09:30:00.000Z","message":{"role":"user","content":"dispatched"}}
+{"type":"system","subtype":"compact_boundary","content":"Conversation compacted","timestamp":"2026-01-02T09:45:00.000Z","compactMetadata":{"trigger":"auto","preTokens":160000,"postTokens":18000}}

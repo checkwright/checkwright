@@ -74,6 +74,10 @@ fn manual_ops_log(resolve: Resolve) -> Result<Value, String> {
     under(resolve, "DRIFT_KIT_METRIC_DIR", "manual-ops-log.txt")
 }
 
+fn compaction_log(resolve: Resolve) -> Result<Value, String> {
+    under(resolve, "DRIFT_KIT_METRIC_DIR", "compaction-log.txt")
+}
+
 fn task_economics_log(resolve: Resolve) -> Result<Value, String> {
     under(resolve, "DRIFT_KIT_METRIC_DIR", "task-economics-log.txt")
 }
@@ -167,6 +171,12 @@ pub const KIT: Kit = Kit {
         Row::derived("DRIFT_KIT_MANUAL_OPS_LOG", Shape::Scalar, manual_ops_log, &["DRIFT_KIT_METRIC_DIR"]),
         Row::indexed("DRIFT_KIT_MANUAL_OPS_IGNORE", &[]),
         Row::scalar("DRIFT_KIT_MANUAL_OPS_TOP", "10"),
+        Row::derived(
+            "DRIFT_KIT_COMPACTION_LOG",
+            Shape::Scalar,
+            compaction_log,
+            &["DRIFT_KIT_METRIC_DIR"],
+        ),
         Row::indexed("DRIFT_KIT_TASK_KEY_CMD", &[]),
         Row::derived(
             "DRIFT_KIT_TASK_ECONOMICS_LOG",

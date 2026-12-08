@@ -292,9 +292,93 @@ pub fn every_transcript(i: &Inputs) -> Vec<String> {
         .collect()
 }
 
+// spec: drift-kit/SPEC.md §The compaction census — the harness's record shape, measured on real
+// transcripts; the one place it is spelled
+const COMPACT_SUBTYPE: &str = "compact_boundary";
+const COMPACT_META: &str = "compactMetadata";
+
+// spec: drift-kit/SPEC.md §The compaction census — `trigger` is the read word, `?` or `-`, and a
+// count is `None` where the line reads `-`
+#[derive(Debug, PartialEq, Eq)]
+pub struct Compaction {
+    pub line: usize,
+    pub date: Option<String>,
+    pub trigger: String,
+    pub pre: Option<u64>,
+    pub post: Option<u64>,
+}
+
+// spec: drift-kit/SPEC.md §The compaction census — the one reader, in transcript order
+pub fn compactions(body: &str) -> Vec<Compaction> {
+    body.lines()
+        .enumerate()
+        .filter(|(_, l)| l.contains(COMPACT_SUBTYPE))
+        .filter_map(|(n, l)| compaction(n, l))
+        .collect()
+}
+
+fn compaction(line: usize, text: &str) -> Option<Compaction> {
+    let v = serde_json::from_str::<serde_json::Value>(text).ok()?;
+    let field = |k: &str| v.get(k).and_then(|x| x.as_str());
+    if field("type") != Some("system") || field("subtype") != Some(COMPACT_SUBTYPE) {
+        return None;
+    }
+    let meta = v.get(COMPACT_META);
+    let count = |k: &str| meta.and_then(|m| m.get(k)).and_then(|x| x.as_u64());
+    let trigger = match meta.and_then(|m| m.get("trigger")) {
+        None => "-",
+        Some(t) => t
+            .as_str()
+            .filter(|w| !w.is_empty() && w.bytes().all(|b| b.is_ascii_lowercase()))
+            .unwrap_or("?"),
+    };
+    Some(Compaction {
+        line,
+        date: field("timestamp")
+            .and_then(|t| t.get(..10))
+            .filter(|d| crate::emit::kpi::is_iso_day(d))
+            .map(str::to_string),
+        trigger: trigger.to_string(),
+        pre: count("preTokens"),
+        post: count("postTokens"),
+    })
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{key, slug};
+    use super::{compactions, key, slug, Compaction};
+
+    // spec: drift-kit/SPEC.md §The compaction census — the record's recognition and its fields
+    #[test]
+    fn the_reader_takes_each_compaction_in_order_with_its_line() {
+        let body = [
+            r#"{"type":"system","subtype":"compact_boundary","timestamp":"2026-11-26T08:37:00Z","compactMetadata":{"trigger":"auto","preTokens":167215,"postTokens":25802}}"#,
+            r#"{"type":"system","subtype":"other","content":"compact_boundary"}"#,
+            r#"{"type":"system","subtype":"compact_boundary"#,
+            r#"{"type":"system","subtype":"compact_boundary","timestamp":"x","compactMetadata":{"trigger":"manual","preTokens":"12","postTokens":7}}"#,
+            r#"{"type":"system","subtype":"compact_boundary"}"#,
+            r#"{"type":"system","subtype":"compact_boundary","compactMetadata":{"trigger":"overflow"}}"#,
+            r#"{"type":"system","subtype":"compact_boundary","compactMetadata":{"trigger":"Auto Now","preTokens":1.5}}"#,
+        ]
+        .join("\n");
+        let c = |line, date: Option<&str>, trigger: &str, pre, post| Compaction {
+            line,
+            date: date.map(str::to_string),
+            trigger: trigger.to_string(),
+            pre,
+            post,
+        };
+        assert_eq!(
+            compactions(&body),
+            vec![
+                c(0, Some("2026-11-26"), "auto", Some(167215), Some(25802)),
+                c(3, None, "manual", None, Some(7)),
+                c(4, None, "-", None, None),
+                c(5, None, "overflow", None, None),
+                c(6, None, "?", None, None),
+            ]
+        );
+    }
 
     // spec: lifecycle-kit/SPEC.md §bin/session-id.sh — a reader spelling `HOME` itself misses the
     // harness's home on Windows, so every reader names `HOME_VAR`

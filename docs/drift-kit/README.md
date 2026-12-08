@@ -61,6 +61,7 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 "$gates" --emit stage-economics  # real spend by stage × model × iteration (stamps ⋈ transcripts ⋈ price table)
 "$gates" --emit statistics [<n>]  # the per-iteration figures charted into one local HTML view
 "$gates" --emit manual-ops [iteration]  # the shell shapes and hand-edited paths an iteration's sessions repeated, ranked as tooling candidates
+"$gates" --emit compaction-census [--all]  # each compaction a session and its agents recorded: trigger, context before and after (or pass a transcript path or a session8)
 "$gates" --task-economics [--manual-ops <task>]  # spend per task key × model, keyed by your own key-source command instead of stamps
 "$gates" --price-coverage  # which running model ids the price table cannot price; with a page command set, whether the pricing page moved
 "$gates" --emit file-install [--author] [--] <kind> <field>...  # record one observed install, held proof, red or check-in (four kinds, four arities); --author files the author seat's own
@@ -71,6 +72,8 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 `--selection-probe` is the agent-selection probe ([drift-kit/SPEC.md §The agent-selection probe](SPEC.md#the-agent-selection-probe)): it runs each agent's argv from a fresh empty directory outside any repository with a prompt appended, and records one `named`, `unnamed`, `failed` or `timed-out` line per agent and prompt in a private record under your metric dir (`DRIFT_KIT_SELECTION_RECORD`), keeping each answer beside it (`DRIFT_KIT_SELECTION_ANSWERS_DIR`). It is off until you bind `DRIFT_KIT_SELECTION_AGENTS`, `DRIFT_KIT_SELECTION_PROMPTS` and `DRIFT_KIT_SELECTION_SUBJECT`; `DRIFT_KIT_SELECTION_TIMEOUT` bounds each call. Run it by hand only: each run spends on every bound agent's account.
 
 `--emit overhead-meter` is the overhead meter ([drift-kit/SPEC.md §The overhead meter](SPEC.md#the-overhead-meter)): a byte-proxy over a session transcript that reports what fraction of the volume was governance versus task work, logging one line per session for `kpi-overhead` — the methodology's own cost, measured so efficiency claims cut both ways. Advisory and content-free: it emits counts only, never transcript text.
+
+`--emit compaction-census` is the compaction census ([drift-kit/SPEC.md §The compaction census](SPEC.md#the-compaction-census)): it logs one line per compaction a transcript recorded, its trigger and the context before and after it, into `DRIFT_KIT_COMPACTION_LOG` under your metric dir, so a compaction rule is argued from counts. Run it at close beside the overhead meter. Advisory and content-free.
 
 The `trajectory` emit arm is the published-evidence extractor ([drift-kit/SPEC.md §The published-evidence extractor](SPEC.md#the-published-evidence-extractor)): a pure function of committed git history that emits one row per closed iteration — stages run, commit shape, amendment latency, validate attestations, gate-roster growth — for a consumer to pin behind a freshness gate.
 

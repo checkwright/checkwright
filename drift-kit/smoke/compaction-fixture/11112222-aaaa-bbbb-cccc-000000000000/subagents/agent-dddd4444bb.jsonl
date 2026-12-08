@@ -1,0 +1,2 @@
+{"type":"user","timestamp":"2026-01-02T09:40:00.000Z","message":{"role":"user","content":"dispatched"}}
+{"type":"system","subtype":"informational","content":"compact_boundary is not this record's subtype","timestamp":"2026-01-02T09:41:00.000Z"}

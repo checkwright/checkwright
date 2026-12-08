@@ -1,0 +1,272 @@
+// spec: drift-kit/SPEC.md §The compaction census — per transcript, the compactions the shared reader
+// returns, logged one line each and summarized on stdout.
+// spec: gate-sdk/SPEC.md §The non-gate arm — an arm table member because it reads consumer knobs,
+// and `Arm::Emit` because exit is 0 bar a refusal, so no `1` is load-bearing.
+use super::overhead_meter::Target;
+use crate::exit::Fault;
+use crate::hook::binding::{SUBAGENTS_DIR, TRANSCRIPT_SUFFIX};
+use crate::sessions::{compactions, key, normalize, Compaction};
+
+pub const KNOBS: &[&str] = &[
+    "DRIFT_KIT_SESSIONS_DIR",
+    "DRIFT_KIT_METRIC_DIR",
+    "DRIFT_KIT_COMPACTION_LOG",
+];
+
+pub const USAGE: &str = "usage: --emit compaction-census [--all | transcript.jsonl | session8]\n  \
+     session8: an eight-character session id, read with its children's transcripts\n  --all: \
+     every transcript under DRIFT_KIT_SESSIONS_DIR\n  bare: a top-level session's own \
+     transcript and its children's; a delegated session must pass the operand";
+
+const ALL: &str = "--all";
+
+const DELEGATED: &str = "compaction-census: a delegated session cannot identify its own \
+     transcript — pass it: --emit compaction-census <transcript.jsonl | session8>\n  help: the \
+     usual operand is this session's own stage stamp id.\n";
+
+enum Scope {
+    All,
+    Alone(String),
+    Family(Option<String>),
+}
+
+// spec: drift-kit/SPEC.md §The compaction census — a `.jsonl` or existing path is read alone, a
+// session8 is eight characters of an id, and anything else is refused
+fn scope(args: &[String]) -> Result<Scope, Fault> {
+    match args {
+        [] => Ok(Scope::Family(None)),
+        [a] if a == ALL => Ok(Scope::All),
+        [a] if a.ends_with(TRANSCRIPT_SUFFIX) || std::path::Path::new(a).is_file() => {
+            Ok(Scope::Alone(a.clone()))
+        }
+        [a] if a.chars().count() == 8 && a.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') => {
+            Ok(Scope::Family(Some(a.clone())))
+        }
+        [a] => Err(Fault::usage(format!(
+            "compaction-census: '{}' is neither a transcript path, a session8 nor --all\n{}",
+            a, USAGE
+        ))),
+        _ => Err(Fault::usage(USAGE)),
+    }
+}
+
+// spec: drift-kit/SPEC.md §The compaction census — a transcript under `subagents/` is a dispatched
+// agent's, keyed by its parent session and itself; any other is a session's own
+fn keys(path: &str) -> (String, String) {
+    let p = std::path::Path::new(path);
+    let parent = p.parent();
+    if parent.and_then(|d| d.file_name()).is_some_and(|n| n == SUBAGENTS_DIR) {
+        let session = parent
+            .and_then(|d| d.parent())
+            .and_then(|d| d.file_name())
+            .map(|n| normalize(&n.to_string_lossy()))
+            .unwrap_or_else(|| "-".to_string());
+        return (session, key(path));
+    }
+    (key(path), "-".to_string())
+}
+
+// spec: drift-kit/SPEC.md §The compaction census — a session's transcript with its children's: a
+// top-level session's whole `subagents/` dir, a dispatched agent's descendants by their meta edges
+fn family(path: &str, dir: &str) -> Vec<String> {
+    let mut out = vec![path.to_string()];
+    let p = std::path::Path::new(path);
+    let sub = p.parent().filter(|d| d.file_name().is_some_and(|n| n == SUBAGENTS_DIR));
+    let glob = |d: &str| crate::walk::glob_entries_soft(&format!("{}/*{}", d, TRANSCRIPT_SUFFIX));
+    match sub {
+        None => {
+            let stem = path.strip_suffix(TRANSCRIPT_SUFFIX).unwrap_or(path);
+            out.extend(glob(&format!("{}/{}", stem, SUBAGENTS_DIR)));
+        }
+        Some(sub) => {
+            let walk = super::stage_economics::ParentWalk::read(dir);
+            out.extend(
+                glob(&sub.display().to_string())
+                    .into_iter()
+                    .filter(|c| c != path && walk.nearest(c, |x| x == path).is_some()),
+            );
+        }
+    }
+    out
+}
+
+fn dash(n: Option<u64>) -> String {
+    n.map_or_else(|| "-".to_string(), |n| n.to_string())
+}
+
+fn log_line(session: &str, agent: &str, n: usize, c: &Compaction) -> String {
+    format!(
+        "{} {} {} {} trigger={} pre={} post={}",
+        c.date.as_deref().unwrap_or("-"),
+        session,
+        agent,
+        n,
+        c.trigger,
+        dash(c.pre),
+        dash(c.post)
+    )
+}
+
+fn summary_line(session: &str, agent: &str, found: &[Compaction]) -> String {
+    let count = |w: &str| found.iter().filter(|c| c.trigger == w).count();
+    let pre: Vec<String> = found.iter().map(|c| dash(c.pre)).collect();
+    format!(
+        "{} {} compactions={} auto={} manual={} pre={}\n",
+        session,
+        agent,
+        found.len(),
+        count("auto"),
+        count("manual"),
+        pre.join(",")
+    )
+}
+
+// spec: drift-kit/SPEC.md §The compaction census — a re-measure replaces each `(session8, agent8)`
+// key's lines where its first one stood, and appends a key not yet logged
+fn rewritten(existing: &str, fresh: &[((String, String), Vec<String>)]) -> String {
+    let key_of = |l: &str| {
+        let mut f = l.split(' ').skip(1);
+        Some((f.next()?.to_string(), f.next()?.to_string()))
+    };
+    let mut placed = std::collections::HashSet::new();
+    let mut out: Vec<String> = Vec::new();
+    for l in existing.lines().filter(|l| !l.is_empty()) {
+        match key_of(l).and_then(|k| fresh.iter().find(|(fk, _)| *fk == k)) {
+            Some((k, lines)) => {
+                if placed.insert(k.clone()) {
+                    out.extend(lines.iter().cloned());
+                }
+            }
+            None => out.push(l.to_string()),
+        }
+    }
+    for (k, lines) in fresh {
+        if !placed.contains(k) {
+            out.extend(lines.iter().cloned());
+        }
+    }
+    out.iter().map(|l| format!("{}\n", l)).collect()
+}
+
+fn write_log(log: &str, fresh: &[((String, String), Vec<String>)]) -> Result<(), Fault> {
+    let path = std::path::PathBuf::from(crate::walk::capture_path(log));
+    let existing = std::fs::read_to_string(&path).unwrap_or_default();
+    let next = rewritten(&existing, fresh);
+    if next == existing {
+        return Ok(());
+    }
+    if let Some(d) = path.parent() {
+        let _ = std::fs::create_dir_all(d);
+    }
+    std::fs::write(&path, next).map_err(|e| Fault::tool(format!("cannot write {}: {}", log, e)))
+}
+
+pub fn emit(args: &[String]) -> Result<String, Fault> {
+    let scope = scope(args)?;
+    let log = crate::walk::knob_scalar("DRIFT_KIT_COMPACTION_LOG").map_err(Fault::refused)?;
+    let i = super::overhead_meter::inputs()?;
+    let dir = crate::sessions::sessions_dir(&i);
+    let (transcripts, all) = match scope {
+        Scope::All => (crate::sessions::every_transcript(&i), true),
+        Scope::Alone(path) if std::path::Path::new(&path).is_file() => (vec![path], false),
+        Scope::Alone(path) => return Ok(absent(&path)),
+        Scope::Family(given) => match super::overhead_meter::target(given.as_deref(), &i) {
+            Target::Measure(path, _) => (family(&path, &dir), false),
+            Target::Absent(named) => return Ok(absent(&named)),
+            Target::Delegated => return Ok(DELEGATED.to_string()),
+        },
+    };
+    census(&transcripts, all, &log)
+}
+
+fn absent(named: &str) -> String {
+    format!(
+        "compaction-census: no transcript to read{}\n  help: pass a transcript path or a session8, \
+         or set DRIFT_KIT_SESSIONS_DIR to the agent transcript dir.\n",
+        if named.is_empty() {
+            String::new()
+        } else {
+            format!(": {}", named)
+        }
+    )
+}
+
+fn census(transcripts: &[String], all: bool, log: &str) -> Result<String, Fault> {
+    let mut out = String::new();
+    let mut fresh = Vec::new();
+    let (mut total, mut holding) = (0usize, 0usize);
+    for t in transcripts {
+        let body = std::fs::read(t)
+            .map_err(|e| Fault::input(format!("cannot read the transcript {}: {}", t, e)))?;
+        let found = compactions(&String::from_utf8_lossy(&body));
+        let (session, agent) = keys(t);
+        let lines = found
+            .iter()
+            .enumerate()
+            .map(|(n, c)| log_line(&session, &agent, n + 1, c))
+            .collect();
+        if !found.is_empty() {
+            total += found.len();
+            holding += 1;
+            if !all {
+                out.push_str(&summary_line(&session, &agent, &found));
+            }
+        }
+        fresh.push(((session, agent), lines));
+    }
+    write_log(log, &fresh)?;
+    out.push_str(&format!(
+        "compaction-census: {} compaction(s) in {} of {} transcript(s)\n",
+        total,
+        holding,
+        transcripts.len()
+    ));
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // spec: drift-kit/SPEC.md §The compaction census — an agent keys by its parent session and its
+    // own id, a session by its own id and `-`
+    #[test]
+    fn a_transcript_keys_by_its_session_and_agent() {
+        assert_eq!(
+            keys("/s/11112222-3333/subagents/agent-aaaabbbb00.jsonl"),
+            ("11112222".to_string(), "aaaabbbb".to_string())
+        );
+        assert_eq!(keys("/s/11112222-3333.jsonl"), ("11112222".to_string(), "-".to_string()));
+    }
+
+    // spec: drift-kit/SPEC.md §The compaction census — the operand grammar and its refusals
+    #[test]
+    fn the_operand_is_a_path_a_session8_or_all_and_nothing_else() {
+        let a = |s: &[&str]| scope(&s.iter().map(|x| x.to_string()).collect::<Vec<_>>());
+        assert!(matches!(a(&[]), Ok(Scope::Family(None))));
+        assert!(matches!(a(&["--all"]), Ok(Scope::All)));
+        assert!(matches!(a(&["x/missing.jsonl"]), Ok(Scope::Alone(_))));
+        assert!(matches!(a(&["aaaabbbb"]), Ok(Scope::Family(Some(_)))));
+        for bad in [&["not-a-key"][..], &["aaaa bbb"], &["--every"], &["aaaabbbb", "--all"]] {
+            assert!(matches!(a(bad), Err(f) if f.status() == 2), "{:?} was not refused", bad);
+        }
+    }
+
+    // spec: drift-kit/SPEC.md §The compaction census — a key's lines are replaced where they stood,
+    // another key's stand, and a transcript holding none drops its old lines
+    #[test]
+    fn a_re_measure_replaces_its_keys_lines_in_place() {
+        let k = |s: &str, a: &str| (s.to_string(), a.to_string());
+        let existing = "d s1 - 1 trigger=auto pre=1 post=1\nd s2 - 1 trigger=auto pre=2 post=2\n\
+                        d s1 - 2 trigger=auto pre=3 post=3\n";
+        let fresh = vec![
+            (k("s1", "-"), vec!["d s1 - 1 trigger=manual pre=9 post=9".to_string()]),
+            (k("s3", "a1"), vec!["d s3 a1 1 trigger=auto pre=4 post=4".to_string()]),
+            (k("s2", "-"), Vec::new()),
+        ];
+        assert_eq!(
+            rewritten(existing, &fresh),
+            "d s1 - 1 trigger=manual pre=9 post=9\nd s3 a1 1 trigger=auto pre=4 post=4\n"
+        );
+    }
+}

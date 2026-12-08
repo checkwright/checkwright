@@ -1118,6 +1118,35 @@ grep -q '^manual-ops: no sessions dir ' <<<"$(MO_DIR="$work/no-such-sessions" mo
     || fail "manual-ops with no sessions dir did not print its notice"
 [[ ! -e "$molog" ]] || fail "a manual-ops notice run wrote the log"
 
+# spec: drift-kit/SPEC.md §Testing — the compaction census through its arm over its sandbox
+# sessions dir: a lead with two compactions, a child with one and a child with none.
+cclog="$work/compaction-log.txt"
+ccen() { DRIFT_KIT_SESSIONS_DIR="$SMOKE_KIT_ROOT/smoke/compaction-fixture" \
+    DRIFT_KIT_COMPACTION_LOG="$cclog" bash "$DRIFT_ARM" --emit compaction-census "$@"; }
+set +e
+ccout="$(ccen 11112222)"; ccrc=$?
+set -e
+[[ "$ccrc" -eq 0 ]] || fail "compaction-census exited $ccrc (advisory tool must exit 0)"
+[[ "$ccout" == "11112222 - compactions=2 auto=1 manual=1 pre=150000,90000
+11112222 cccc3333 compactions=1 auto=1 manual=0 pre=160000
+compaction-census: 3 compaction(s) in 2 of 3 transcript(s)" ]] \
+    || fail "compaction-census stdout lost a transcript's counts or the summary: $ccout"
+[[ "$(cat "$cclog")" == "2026-01-02 11112222 - 1 trigger=auto pre=150000 post=20000
+2026-01-03 11112222 - 2 trigger=manual pre=90000 post=15000
+2026-01-02 11112222 cccc3333 1 trigger=auto pre=160000 post=18000" ]] \
+    || fail "the compaction log lost its grammar, the lead's '-' column or an ordinal: $(cat "$cclog")"
+cp "$cclog" "$work/compaction-log.first"
+ccen 11112222 >/dev/null
+cmp -s "$work/compaction-log.first" "$cclog" || fail "a compaction-census re-measure was not byte-identical: $(cat "$cclog")"
+[[ "$(ccen --all)" == 'compaction-census: 3 compaction(s) in 2 of 3 transcript(s)' ]] \
+    || fail "compaction-census --all printed more than its summary"
+grep -q '^compaction-census: no transcript to read: eeeeffff$' <<<"$(ccen eeeeffff)" \
+    || fail "compaction-census did not print the missing-transcript notice"
+set +e
+ccen 'not a key' >/dev/null 2>&1; ccbad=$?
+set -e
+[[ "$ccbad" -eq 2 ]] || fail "compaction-census took a malformed operand (exit $ccbad, want 2)"
+
 # spec: drift-kit/SPEC.md §Testing — the task-keyed fixture set: a lead, two named agents, one with a
 # child whose meta record names it, an unnamed agent, and a key source printing a malformed line.
 tedir="$work/te-sessions"; tesub="$tedir/telead0001dead/subagents"; mkdir -p "$tesub"

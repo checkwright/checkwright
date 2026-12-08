@@ -424,6 +424,53 @@ It is advisory by the overhead meter's contract (§The overhead meter): exit is 
 
 The tool names are the harness's transcript vocabulary, the coupling class §The stage-economics meter's fan-out row already reads; a renamed tool fails as a visible zero, never a wrong count.
 
+## The compaction census
+
+**The record.** A transcript line is a **compaction** when its `type` is `"system"` and its `subtype` is `"compact_boundary"`. The reader takes three fields from its `compactMetadata`:
+
+- `trigger`, kept verbatim when it is one lowercase word, read as `?` when it is anything else, and as `-` when it is absent;
+- `preTokens`, the context before the compaction;
+- `postTokens`, the context after it.
+
+A missing or non-integer count reads `-`. A record whose metadata is absent still counts as a compaction, with every field `-`, so a change in the harness's record shape shows up in the log rather than lowering the count. Its date is the ISO day of its `timestamp`, `-` when that is unreadable. The field names are the harness's, so they were measured on real transcripts rather than taken from its documentation. An unparseable line is skipped.
+
+**One reader.** The reader is a single crate function in `native/src/sessions.rs` returning the compactions of one transcript in order. Each compaction carries its record's zero-based line index in the transcript, so a consumer can order a compaction against the transcript's other records. Every kit that counts compactions calls it, and none spells the record a second time.
+
+**`--emit compaction-census [--all | transcript.jsonl | session8]`** reads transcripts through the shared two-tier scan. It treats a top-level session and each of its dispatched agents as separate contexts, so each transcript is its own unit.
+
+**Which transcripts it reads:**
+
+- A `session8`, eight letters, digits or hyphens, reads that session's transcript through the shared inverse lookup, with its children's. A top-level session's children are every transcript in its `subagents/` dir. A dispatched agent's are its descendants by the meta-record edges §The stage-economics meter's fan-out row walks.
+- A `.jsonl` operand, or any existing file, is read alone.
+- `--all` reads every transcript under `DRIFT_KIT_SESSIONS_DIR`.
+- A bare invocation reads the session it can identify, with its children's, as §The overhead meter's bare form identifies one, and that section's delegated-session notice applies unchanged.
+
+**The log.** `DRIFT_KIT_COMPACTION_LOG` gets one line per compaction:
+
+`<date> <session8> <agent8|-> <n> trigger=<word|?|-> pre=<tok|-> post=<tok|->`
+
+- `agent8` is the dispatched agent's id with its `agent-` prefix stripped and cut to eight characters. It is `-` for the session's own transcript.
+- `n` is the compaction's ordinal in its transcript, counting from 1.
+- The per-transcript count is the largest `n` its lines carry. No count field is logged, since it is derived.
+- A re-measure replaces every line keyed by `(session8, agent8)` where the key's first line stood, and appends a key not yet logged, so the log never doubles and a second run over unchanged inputs leaves it byte-identical.
+- A transcript holding no compaction writes no line, and a run with nothing to write leaves the log as it found it.
+
+**The printout.** stdout gets one line per transcript holding at least one compaction:
+
+`<session8> <agent8|-> compactions=<n> auto=<a> manual=<m> pre=<p1>,<p2>,…`
+
+Here `auto` and `manual` count those two trigger words. Any other trigger word is counted in `n` alone. A summary follows, `compaction-census: <c> compaction(s) in <t> of <r> transcript(s)`. With `--all` only the summary is printed, so an unbounded read never means unbounded output, and the log still takes every line. An operand naming no transcript prints a notice naming it.
+
+**Exit.** The census is advisory, as the meters are. It exits 0 on every report, an empty one and a missing transcript's notice included. It exits 2 on a malformed operand or an unresolvable knob, and 3 on a transcript it cannot read or a log write that fails.
+
+**What it does not measure, stated:**
+
+- The census reads what a compaction recorded. It does not judge whether the compaction came too late. That judgment is the consumer's rule.
+- Its delegation-kit sibling flags a dispatched agent that passed a configured size and ran on until the harness compacted it (delegation-kit/SPEC.md).
+- No transcript content is written out, only counts.
+
+The log's producer is the consumer's close binding, beside its overhead-meter run, and any ad-hoc run. No kit KPI reads it: a consumer reading compaction timing is its reader.
+
 ## The task-economics arm
 
 **`--task-economics [--manual-ops <task>]` keys transcripts by the consumer's tasks instead of by stamps.** It is an `Arm::Run`, since its key source is a consumer command that may reach the network, and the two `--emit-` meter arms spawn no consumer command (§The price-coverage arm is the same reason). The stamp join of §The stage-economics meter stays the default and is not touched. An argument other than the one operand, or a `--manual-ops` with no task, is a usage error at exit 2. A knob that does not resolve also exits 2, naming the knob, and a log write that fails is exit 3, as the meters' are. Exit is 0 on every other path, among them an empty key-source knob and a key source that cannot run or exits non-zero, each a notice that writes no row.
@@ -620,6 +667,7 @@ drift-kit/
   smoke/install.sh
   smoke/overhead-fixture.jsonl   # synthetic transcript driving the classifier smoke
   smoke/manual-ops-fixture.jsonl # synthetic transcript driving the manual-operation meter smoke
+  smoke/compaction-fixture/      # sandbox sessions dir driving the compaction census smoke
 ```
 
 Registers one gate, `check-drift-clauses`, the parity gate of its adopt arm (§install-drift), with its fixture pair under `gate-tests/`. Every other surface is advisory, so no `smoke/violation.sh`, and **every other assertion this kit makes runs from `smoke/install.sh`**, reached by `--run-consumer-smoke` with **every** kit vendored. One invocation a session reaches for first does not work:
@@ -632,7 +680,7 @@ Config is a **knob file**: copy `templates/drift-config.knobs` into the gates di
 
 **drift-kit's family is open to consumer scalars**, for §The KPI plugin contract: in its knob files a scalar line naming an undeclared `DRIFT_KIT_` name is a consumer knob. It resolves through the same precedence as a declared scalar, with no default and no validator, and only the family read that exports it to plugins reads it. An undeclared name written as an indexed or keyed line is still refused, and so are the locators `DRIFT_KIT_KNOB_FILE`, `DRIFT_KIT_LOCAL_KNOB_FILE` and `DRIFT_KIT_CONFIG_FILE` set in a file. **Honest limit:** a misspelled declared name in drift-kit's file reads as a consumer knob rather than a refusal.
 
-**A sibling kit's fact keeps drift-kit's own knob.** `DRIFT_KIT_SESSIONS_DIR`, `DRIFT_KIT_STATE_FILE` and `DRIFT_KIT_STAGES` re-derive what lifecycle-kit also derives rather than importing a sibling kit's bin contract. Where the derivation below the knob is shared in-crate (§The overhead meter, §The stage-economics meter), the sharing happens after the knob has resolved to a value. **A metric-dir member** (`DRIFT_KIT_OVERHEAD_LOG`, `DRIFT_KIT_STAGE_ECONOMICS_LOG`, `DRIFT_KIT_MANUAL_OPS_LOG`, `DRIFT_KIT_TASK_ECONOMICS_LOG`, `DRIFT_KIT_MANUAL_OPS_TASK_LOG`, the two install records, `DRIFT_KIT_SELECTION_RECORD`, `DRIFT_KIT_SELECTION_ANSWERS_DIR` and `DRIFT_KIT_STATISTICS_FILE`) defaults under `DRIFT_KIT_METRIC_DIR`, so a set metric dir moves it. It is gitignored with that dir, its writer creates the dirname, and the table is the one resolver of its default. Knobs:
+**A sibling kit's fact keeps drift-kit's own knob.** `DRIFT_KIT_SESSIONS_DIR`, `DRIFT_KIT_STATE_FILE` and `DRIFT_KIT_STAGES` re-derive what lifecycle-kit also derives rather than importing a sibling kit's bin contract. Where the derivation below the knob is shared in-crate (§The overhead meter, §The stage-economics meter), the sharing happens after the knob has resolved to a value. **A metric-dir member** (`DRIFT_KIT_OVERHEAD_LOG`, `DRIFT_KIT_STAGE_ECONOMICS_LOG`, `DRIFT_KIT_MANUAL_OPS_LOG`, `DRIFT_KIT_COMPACTION_LOG`, `DRIFT_KIT_TASK_ECONOMICS_LOG`, `DRIFT_KIT_MANUAL_OPS_TASK_LOG`, the two install records, `DRIFT_KIT_SELECTION_RECORD`, `DRIFT_KIT_SELECTION_ANSWERS_DIR` and `DRIFT_KIT_STATISTICS_FILE`) defaults under `DRIFT_KIT_METRIC_DIR`, so a set metric dir moves it. It is gitignored with that dir, its writer creates the dirname, and the table is the one resolver of its default. Knobs:
 
 - `DRIFT_KIT_KPIS_FILE` — the KPI registry; default `${GATE_SDK_GATES_DIR}/kpis.list` **when that file exists, else empty**. The roster renders the path unprobed. The two adoption modes are the ones the enforcement map states for every registry it reads — *adopted-but-broken refuses where not-adopted degrades*:
   - **Set explicitly** — environment, local overlay or tracked file — **to a path that is not a file** is adopted-but-broken. The table validator, which reads the value's origin, refuses at exit 2 naming the knob, so a misconfigured registry gets a failure rather than a quietly shorter page.
@@ -668,6 +716,7 @@ Config is a **knob file**: copy `templates/drift-config.knobs` into the gates di
 - `DRIFT_KIT_MANUAL_OPS_TASK_LOG` — the log under `--task-economics --manual-ops`; default `.metric/manual-ops-task-log.txt`, derived under `DRIFT_KIT_METRIC_DIR`.
 - `DRIFT_KIT_MANUAL_OPS_IGNORE` — array of keys the meter drops as ordinary work, matched whole against a shell shape or an edit path; default empty, ranking every key.
 - `DRIFT_KIT_MANUAL_OPS_TOP` — positive integer, default `10`: how many keys the meter prints and logs.
+- `DRIFT_KIT_COMPACTION_LOG` — the compaction census's log (§The compaction census); default `.metric/compaction-log.txt`, derived under `DRIFT_KIT_METRIC_DIR`.
 - `DRIFT_KIT_INSTALL_RECORD` — the install-observation record (§The install-observation record); default `.metric/install-observations.log`, derived as `${DRIFT_KIT_METRIC_DIR}/install-observations.log`. The capture arm and the projection both read it there.
 - `DRIFT_KIT_AUTHOR_INSTALL_RECORD` — the author seat's install-observation record (§The install-observation record); default `.metric/author-install-observations.log`, beside the non-author record. The capture arm is its one reader and writer.
 - `DRIFT_KIT_SELECTION_AGENTS` — keyed: each key an agent's name, each value its argv split on blanks, so no word of it carries a blank. Default empty, the probe off (§The agent-selection probe).
@@ -730,6 +779,7 @@ The arms and the fixture-stable members, each over purpose-built inputs:
   - The capture arm: the line grammar of each of the four kinds, and the per-kind key rules, a re-filed `install`, `proof` and `checkin` each replacing and a re-filed `red` appending. The `--author` routing into a throwaway `DRIFT_KIT_AUTHOR_INSTALL_RECORD`, the projection's blindness to it, and a misplaced flag refused. One refusal per class — an unknown kind, the wrong arity, an empty positional, a closed-set field outside its set, and a flag in a positional slot — each leaves the record unchanged. A refusal that wrote is the failure the exit code alone would not show.
   - The projection: each block's denominator over that record, a `proof` whose `<id>` has no install line counted nowhere, the sorted group-by order, the byte-identity of two emissions over one unchanged record, and the `unrostered` classification against a throwaway gates file. The record-absent degradation is asserted to be the counted zero rather than a missing block, the reading the committed page rests on.
 - **The manual-operation meter** runs through its arm over its own sessions dir, state file and log, with `smoke/manual-ops-fixture.jsonl` as one stamped session's transcript, carrying a repeated block id, another tool and an unparseable line, beside a second stamped session. The smoke asserts the printed lines' fields and order where two keys tie on calls and differ on sessions. A key a throwaway knob file's `DRIFT_KIT_MANUAL_OPS_IGNORE` names is absent, and `DRIFT_KIT_MANUAL_OPS_TOP` bounds the ranking. The log keeps its grammar, a re-run leaves it byte-identical, and a pre-seeded line for a key under another iteration raises its `<iterations>` to 2. An edit off the repository keys as `(outside)`, and no command text reaches the output or the log. With no stamp or no sessions dir, the run prints a 0-exit notice and writes no log.
+- **The compaction census** runs through its arm over `smoke/compaction-fixture/`, a sandbox sessions dir: one top-level transcript holding two compactions, a child under its `subagents/` holding one, and a second child holding none. The smoke asserts the log grammar, the `-` agent column for the lead, the per-transcript ordinals, the stdout counts and the summary. A re-measure leaves the log byte-identical, `--all` prints the summary alone, a transcript the dir does not hold prints the missing-transcript notice, and a malformed operand exits 2. The reader's record cases are its crate tests.
 - **The task-economics arm** runs through the front end over the task-keyed fixture set, its own sessions dir and logs. It holds a lead transcript, two named agents, one with a child whose meta record names it, and an unnamed agent. Its key-source script prints the two keys and one malformed line. The smoke asserts one row per `(key, model)` dated by its latest timestamped turn, and the child's usage folded into its parent's row. It asserts the unnamed agent and the lead in the under-count bound, the malformed line counted, a byte-identical re-run and an untouched stage log. A `--manual-ops` case over the same set asserts its log line. An empty knob prints its notice, and a `--manual-ops` with no task exits 2.
 - **The agent-selection probe** runs through the front end with a throwaway knob file binding four stub agents, each argv `bash <script>` over a script the smoke writes, since an argv word carries no blank and a `bash -c` script of one word could not sleep. One stub prints an answer naming the subject in another case, and one prints an answer naming none. A third exits non-zero, and a fourth sleeps past a one-second timeout. The temporary directory is a throwaway one under a git ceiling, so the run is cold wherever the smoke runs. The smoke asserts:
   - each verdict and line, in key order, and the closing count;
