@@ -386,19 +386,10 @@ fn moves_repository(global: &str) -> bool {
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — git's global options consumed so the subcommand is
-// reached, over the words the git read answers; an option the walk does not recognize declines.
-fn git_walk_of(words: &[String], mode: GitWalk) -> Option<Vec<String>> {
-    git_walk(words.iter().map(String::as_str), mode)
-}
-
-fn git_walk<'a>(words: impl Iterator<Item = &'a str>, mode: GitWalk) -> Option<Vec<String>> {
-    git_scan(words, mode).ok().flatten()
-}
-
-// spec: guard-kit/SPEC.md §The unread posture — the global option a git walk declined on, where the
-// decline was on a construct the walk does not model rather than on a call with no subcommand.
-fn git_unmodelled(words: &[String]) -> Option<String> {
-    git_scan(words.iter().map(String::as_str), GitWalk::Sub).err()
+// reached, over the words the git read answers: `Ok(None)` on a call naming no subcommand, `Err`
+// naming the global option the walk does not model (§The unread posture).
+fn git_walk_of(words: &[String], mode: GitWalk) -> Result<Option<Vec<String>>, String> {
+    git_scan(words.iter().map(String::as_str), mode)
 }
 
 // spec: guard-kit/SPEC.md §The unread posture — the unread outcome, carrying the construct.
@@ -1181,13 +1172,16 @@ mod tests {
     fn the_shared_walks_read_as_the_library_did() {
         assert_eq!(command_word("  while ! kill -0 1"), "kill -0 1");
         assert_eq!(segment_core(" grep x f > out 2>&1 < in "), "grep x f");
-        let sub = |t: &str, mode| git_walk(text::all_words(t).into_iter(), mode);
+        let sub = |t: &str, mode| git_scan(text::all_words(t).into_iter(), mode);
         assert_eq!(
             sub("git -C . --no-pager commit -m x", GitWalk::Sub),
-            Some(vec!["commit".to_string()])
+            Ok(Some(vec!["commit".to_string()]))
         );
-        assert_eq!(sub("git --frob commit", GitWalk::Sub), None);
-        assert_eq!(sub("git -c a=b log", GitWalk::Globals), Some(vec!["-c".to_string()]));
+        for mode in [GitWalk::Sub, GitWalk::Globals, GitWalk::Args] {
+            assert_eq!(sub("git --frob commit", mode), Err("the git global option '--frob'".to_string()));
+            assert_eq!(sub("git --version", mode), Ok(None));
+        }
+        assert_eq!(sub("git -c a=b log", GitWalk::Globals), Ok(Some(vec!["-c".to_string()])));
         assert_eq!(xargs_command_index("xargs -0 -n 1 grep x"), Ok(Some(4)));
         assert_eq!(xargs_command_index("xargs --bogus grep"), Err(()));
         assert!(loop_span("until x; do sleep 1; done").is_some());

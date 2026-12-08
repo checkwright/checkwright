@@ -42,14 +42,6 @@ An adopter asks for an enforcement-catalog audit: a lifecycle-kit audit-roster s
 
 ## Technical Debt
 
-### git-walk-scan-result
-
-In native/src/guard/rules/mod.rs `git_walk` discards the scan's `Err`, which `git_unmodelled` re-scans to recover for the unread marks in liveness.rs and reach.rs (four call sites).
-
-**Deliverable:** debt: `git_walk_of` returns the scan `Result` and `git_unmodelled` goes; no guard verdict moves, the guard-test table the witness.
-
-**Cost while deferred:** each git rule scans twice, and a scan fix lands in two readers. About a tenth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its refactor-opportunity audit (rev 4d024f03ffba); re-verified at the next scope by grep, seven `git_unmodelled` sites. Owner lookup: `git_walk`, `git_unmodelled` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The unread posture.
-
 ### unread-advise-row-sites
 
 guard-kit/SPEC.md §The unread posture gives table rows to rules whose walks decline on unmodelled constructs but mark no unread site. The `advise` rows: `git_c_root`, `git_grep`, `git_rewrite`, `sed_file`, `pgrep_self_match`'s pattern walk, `bare_sleep`, `find_exec`, `wait_no_producer`'s lone loop and `emitter_write`'s target read. The `deny` rows: `grant_path_slot`'s undecided arm, `worktree_confinement`'s tilde skip, `background_no_record`'s loop tokens and `shell_wrapper`'s decline on a wrapper its walk cannot open. So under `advise` or `refuse` those declines stay silent and the close triage cannot count them.
@@ -1141,4 +1133,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - test-function-form-table
 - unread-outcome-owner
 - host-unread-selector
+- git-walk-scan-result
 

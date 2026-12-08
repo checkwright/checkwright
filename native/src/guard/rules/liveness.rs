@@ -4,7 +4,7 @@
 use super::grants::{slot_reach, through_link, Reach};
 use super::reach::{interpreter_reach, refused, rm_tracked_reach};
 use super::{
-    background_statements, command_word, dups_onto_file, git_read, git_unmodelled, git_walk_of, unread, has_expansion, has_substitution, inert_target, inert_value, is_banner, is_ro_segment,
+    background_statements, command_word, dups_onto_file, git_read, git_walk_of, unread, has_expansion, has_substitution, inert_target, inert_value, is_banner, is_ro_segment,
     noclobber,
     loop_tokens, redirect_targets, ro_forms_clear, ro_forms_clear_statements, segment_core,
     shell_backgrounds, strip_redirect_op, unredirected_words, valued_targets, GitWalk,
@@ -29,11 +29,15 @@ pub fn git_mutation_under_producer(ctx: &Ctx) -> Decided {
         )
     };
     for words in git_read(ctx, ctx.cmd())?.iter().flatten() {
-        let Some(sub) = git_walk_of(words, GitWalk::Sub) else {
-            if words.iter().any(|w| mutates(w)) {
-                unmodelled = unmodelled.or_else(|| git_unmodelled(words));
+        let sub = match git_walk_of(words, GitWalk::Sub) {
+            Ok(Some(sub)) => sub,
+            Ok(None) => continue,
+            Err(what) => {
+                if words.iter().any(|w| mutates(w)) {
+                    unmodelled = unmodelled.or(Some(what));
+                }
+                continue;
             }
-            continue;
         };
         let sub = &sub[0];
         if mutates(sub) {

@@ -1085,8 +1085,8 @@ pub fn git_grep(ctx: &Ctx) -> Decided {
     let read: Vec<Option<Vec<String>>> =
         git_read(ctx, ctx.cmd())?.into_iter().enumerate().filter(|(i, _)| residue.get(*i) != Some(&true)).map(|(_, r)| r).collect();
     let [Some(passed)] = read.as_slice() else { return Ok(None) };
-    let moved = git_walk_of(passed, GitWalk::Globals).map_or(true, |g| g.iter().any(|g| moves_repository(g)));
-    let toks = git_walk_of(passed, GitWalk::Args).unwrap_or_default();
+    let moved = git_walk_of(passed, GitWalk::Globals).ok().flatten().map_or(true, |g| g.iter().any(|g| moves_repository(g)));
+    let toks = git_walk_of(passed, GitWalk::Args).ok().flatten().unwrap_or_default();
     if moved || toks.first().map(String::as_str) != Some("grep") {
         return Ok(None);
     }

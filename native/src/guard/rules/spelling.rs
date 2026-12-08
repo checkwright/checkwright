@@ -75,7 +75,7 @@ pub fn git_c_root(ctx: &Ctx) -> Decided {
         let head = commands.get(i).and_then(|ws| ws.first()).map(|w| w.value.as_str()).filter(|v| v.contains('/'));
         let w = head.unwrap_or_else(|| head_word(&cmdseg));
         if let Some(words) = gits.get(i).and_then(Option::as_ref) {
-            if let Some(globals) = git_walk_of(words, GitWalk::Globals) {
+            if let Ok(Some(globals)) = git_walk_of(words, GitWalk::Globals) {
                 if globals.iter().any(|g| g == "-c") {
                     return block("drop the 'git -c <key>=<value>' override and run the bare 'git <subcommand>' — a pager or color override has no effect without a terminal, and the bare form is allowlisted and resolves on the match. A '-c' form is never granted: a '-c' key can name a program the subcommand runs (core.pager, core.fsmonitor, core.sshCommand, alias.*), which is also why the harness's matcher does not see through it. If you genuinely need the config override, run it yourself with !<command>.");
                 }

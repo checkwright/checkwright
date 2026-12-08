@@ -1,7 +1,7 @@
 // spec: guard-kit/SPEC.md §The generic ruleset — the rules that judge what a command reaches: a
 // history rewrite, a tracked deletion, a scratch body, a wrapped payload, the main checkout.
 use super::{
-    command_read, command_word, git_read, git_unmodelled, passed_read, git_walk_of, has_expansion, unread, inert_target, is_banner, is_ro_segment,
+    command_read, command_word, git_read, passed_read, git_walk_of, has_expansion, unread, inert_target, is_banner, is_ro_segment,
     moves_repository, names_command, plain_word, program_bearing, ro_forms_clear, segment_core, shell_backgrounds, GitWalk,
 };
 use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Shell, Verdict};
@@ -23,7 +23,7 @@ pub fn git_rewrite(ctx: &Ctx) -> Decided {
         })
     };
     let rewrites = git_read(ctx, ctx.cmd())?.iter().flatten().any(|words| {
-        let ws = git_walk_of(words, GitWalk::Args).unwrap_or_default();
+        let ws = git_walk_of(words, GitWalk::Args).ok().flatten().unwrap_or_default();
         match ws.first().map(String::as_str) {
             Some("commit") => carries(&ws[1..], &["-F", "--file", "--amend"]),
             Some("reset") => carries(&ws[1..], &["--soft"]),
@@ -178,11 +178,15 @@ pub fn commit_only_paths(ctx: &Ctx) -> Decided {
     let gits: Vec<&Vec<String>> = read.iter().flatten().collect();
     let mut unmodelled = None;
     for words in &gits {
-        let Some(ws) = git_walk_of(words, GitWalk::Args) else {
-            if gits.len() > 1 && gits.iter().flat_map(|g| g.iter()).any(|w| w == "commit") {
-                unmodelled = unmodelled.or_else(|| git_unmodelled(words));
+        let ws = match git_walk_of(words, GitWalk::Args) {
+            Ok(Some(ws)) => ws,
+            Ok(None) => continue,
+            Err(what) => {
+                if gits.len() > 1 && gits.iter().flat_map(|g| g.iter()).any(|w| w == "commit") {
+                    unmodelled = unmodelled.or(Some(what));
+                }
+                continue;
             }
-            continue;
         };
         match ws.first().map(String::as_str) {
             Some("add") => added = true,
@@ -221,16 +225,20 @@ pub fn git_stash(ctx: &Ctx) -> Decided {
     let main = || ctx.host().roots().main.is_empty();
     let mut unmodelled = None;
     for passed in git_read(ctx, c)?.iter().flatten() {
-        let Some(globals) = git_walk_of(passed, GitWalk::Globals) else {
-            if passed.iter().any(|w| w == "stash") {
-                unmodelled = unmodelled.or_else(|| git_unmodelled(passed));
+        let globals = match git_walk_of(passed, GitWalk::Globals) {
+            Ok(Some(globals)) => globals,
+            Ok(None) => continue,
+            Err(what) => {
+                if passed.iter().any(|w| w == "stash") {
+                    unmodelled = unmodelled.or(Some(what));
+                }
+                continue;
             }
-            continue;
         };
         if globals.iter().any(|g| moves_repository(g)) {
             continue;
         }
-        let ws = git_walk_of(passed, GitWalk::Args).unwrap_or_default();
+        let ws = git_walk_of(passed, GitWalk::Args).ok().flatten().unwrap_or_default();
         if ws.first().map(String::as_str) != Some("stash") {
             continue;
         }
@@ -274,11 +282,15 @@ fn rm_tracked_noting(ctx: &Ctx, c: &Cmd, unmodelled: &mut Option<String>) -> Res
     for (i, seg) in ctx.segments(&s).iter().enumerate() {
         let seg = trim_start(seg);
         if let Some(passed) = gits.get(i).and_then(Option::as_ref) {
-            let Some(ws) = git_walk_of(passed, GitWalk::Args) else {
-                if unmodelled.is_none() && passed.iter().any(|w| w == "rm") {
-                    *unmodelled = git_unmodelled(passed);
+            let ws = match git_walk_of(passed, GitWalk::Args) {
+                Ok(Some(ws)) => ws,
+                Ok(None) => continue,
+                Err(what) => {
+                    if unmodelled.is_none() && passed.iter().any(|w| w == "rm") {
+                        *unmodelled = Some(what);
+                    }
+                    continue;
                 }
-                continue;
             };
             if ws.first().map(String::as_str) != Some("rm") {
                 continue;
