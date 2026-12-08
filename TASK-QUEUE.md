@@ -1,12 +1,106 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: enforcement-catalog-pass
+
+  **Set record**
+
+  **The unit set (2026-12-08, scope, lead decision, not a ruling):** adopter asks plus hardening of what v0.75.0 shipped, led by the two census defects a second-vendor review confirmed in that release. Must land: `compaction-log-unreadable` and `census-sessions-dir-unlisted`, debt; `enforcement-catalog-audit` and `installer-short-commit-subject`, amendments spec authors and promotes. Should land, debt: `unread-advise-row-sites`, `unread-outcome-owner`, `host-unread-selector`, `git-walk-scan-result`, `session8-predicate`, `knob-parse-respells`, `test-function-form-table` and `sealed-locked-file-case`; and `context-handoff-bands`, an amendment spec authors and promotes. Build order: `sealed-locked-file-case`, `compaction-log-unreadable`, `census-sessions-dir-unlisted`, `session8-predicate`, `knob-parse-respells`, `context-handoff-bands`, `unread-outcome-owner`, `host-unread-selector`, `git-walk-scan-result`, `unread-advise-row-sites`, `test-function-form-table`, `installer-short-commit-subject`, `enforcement-catalog-audit`. Cut rule, if spec or build runs long, first cut first: `test-function-form-table`, `session8-predicate`, `knob-parse-respells`, `sealed-locked-file-case`, `git-walk-scan-result`, `context-handoff-bands`, `host-unread-selector`, `unread-outcome-owner`, `unread-advise-row-sites`; a must is never cut. `enforcement-catalog-audit` spans lifecycle-kit, canon-kit and docs/contracts/, so it walks align and the audit stage; spec carries its relayed rulings as amended on the entry, unchanged, or warns the lead before landing. Composition: bundled, the guard-kit unread-posture surface carrying five units and the native census and sessions modules five, the rest adopter asks; drain 13 against inflow 5.0. Supersession: `compaction-log-unreadable` reshaped by `sealed-locked-file-case`; `session8-predicate` reshaped by `census-sessions-dir-unlisted`; `unread-advise-row-sites` reshaped by `unread-outcome-owner` and `git-walk-scan-result`; `context-handoff-bands` reshaped by `knob-parse-respells`; the searched names are in the survey record. Push need: 2 against 2, inside the budget: one build-end push shared by the three entries carrying a push-need line, and the closing push.
+
+  **Release (2026-12-08, scope, lead decision):** close cuts a release once `compaction-log-unreadable` and `census-sessions-dir-unlisted` land, the whole batch riding that one cut; a census must that misses moves the cut to the next close. No hotfix or patch release: both defects need an unreadable log or an unlistable dir, and both arms are advisory.
+
+  **The seam (2026-12-08, scope):** the catalog contract and its schema, the audit seed class and prompt, the catalog-list knob, the bands knob, the census exits and the installer subject format are generic mechanism with fixtures; each adopter's catalogs, restatement globs and patterns are consumer config. The catalog's closed `kind` set names mechanisms, never one adopter's vocabulary (gate-sdk/SPEC.md §The provenance seam).
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### sealed-locked-file-case
+
+`sealed-fixture-routing` left two chmod-000 cases off the `exit::sealed` fixture: native/src/spec.rs `an_untracked_prose_candidate_is_never_read` locks a file inside a git tree the finder globs, rather than a path behind a sealed directory, and native/tests/hook_knobs.rs, in the integration crate that cannot reach the `cfg(test)` fixture, locks a file by hand.
+
+**Deliverable:** debt: a locked-file case on the fixture and a home for it the integration crate reaches, both cases routed through it, and [compaction-log-unreadable](#compaction-log-unreadable)'s locked-log case after them; the home is a mechanics call build makes.
+
+**Push need (2026-12-08, inside the budget):** the build-end push, shared with [census-sessions-dir-unlisted](#census-sessions-dir-unlisted) and [unread-advise-row-sites](#unread-advise-row-sites), so CI's Windows and macOS legs run the permission flips no local run reaches.
+
+**Cost while deferred:** two permission flips stay hand-rolled beside the fixture that owns the rest, each carrying its own privilege skip or restore, and the next locked-file case copies one. A fixture method and a test-support home, about a tenth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its build's inbox bullet; re-verified by reading both sites' `set_permissions` calls. Not fixed at the drain: where a fixture the integration crate reaches lives is a design call the landed entry left open. Owner lookup: `Sealed`, `chmod` in this file and the disposed-findings record, none; adjacent [configured-read-exit-sweep](#configured-read-exit-sweep), distinct; owner native/src/exit.rs's `sealed` module.
+
+### compaction-log-unreadable
+
+`write_log` in native/src/emit/compaction_census.rs reads the existing `DRIFT_KIT_COMPACTION_LOG` with `read_to_string(..).unwrap_or_default()`, so an unreadable or non-UTF-8 log reads as empty and the rewrite replaces it with this run's lines alone, dropping every other session's. The log is an optional configured file, so gate-sdk/SPEC.md §Output contract owes 3 for anything at the path that cannot be read, and only a missing log starts empty.
+
+**Deliverable:** debt: the read splits not-found (empty) from every other failure (exit 3, the log untouched), with a unit case on a locked log and drift-kit/SPEC.md §The compaction census's exit clause naming the unreadable log.
+
+**Cost while deferred:** a census run over a log it cannot read destroys the log's history, the shipped v0.75.0 behaviour. About a tenth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its second-vendor review; re-verified at the next scope by reading `write_log`. Not fixed at the drain: it moves an exit status. Owner lookup: `write_log`, `compaction log` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The compaction census.
+
+### census-sessions-dir-unlisted
+
+`--emit context-census --all` over a sessions dir that exists and cannot be listed exits 0 with an empty census: native/src/emit/context_census.rs tests only `is_dir()`, and `sessions::every_transcript` reads through `walk::glob_entries_soft`, which swallows the enumeration error. `--emit compaction-census --all` reads the same function. delegation-kit/SPEC.md §The context-size check states 3 only for a dir that is not a directory, narrower than the deleted amendment's unreadable dir, but gate-sdk/SPEC.md §Output contract already settles it: a degraded listing never reads as an empty corpus, and a lookup failing other than as not-found is 3.
+
+**Deliverable:** debt: a fallible transcript listing the two census arms read, exit 3 on a sessions dir they cannot list, the meters keeping the soft read; a case in `gate-tests/context-census.test.sh` behind a sealed dir, and both SPECs' exit clauses naming it.
+
+**Push need (2026-12-08, inside the budget):** the shared build-end push, so CI's Windows and macOS legs run the sealed-dir case.
+
+**Cost while deferred:** a census over an unlistable dir reports nothing at exit 0, which a caller reads as no session past the size. About a fifth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its second-vendor review; re-verified at the next scope by reading `every_transcript` and the census's `is_dir()` test. Not fixed at the drain: it moves an exit status. Owner lookup: `context-census`, `sessions dir` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The context-size check, with drift-kit/SPEC.md §The compaction census.
+
+### session8-predicate
+
+The session8 operand predicate (eight characters of an id) is spelled in native/src/emit/context_census.rs and compaction_census.rs, and as count-only variants in hook/model_verdict.rs and emit/overhead_meter.rs.
+
+**Deliverable:** debt: one `sessions::is_session8` every reader calls.
+
+**Cost while deferred:** an operand-grammar change lands four times or diverges. A twentieth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its refactor-opportunity audit (rev 4d024f03ffba). Owner lookup: `session8 predicate`, `is_session8` in this file and the disposed-findings record, none; owner native/src/sessions.rs.
+
+### knob-parse-respells
+
+Two knob-value parsers respell an owner's. native/src/knobs/delegation_kit.rs' `positive()` and `digits()` copy knobs/gate_sdk.rs' `count` and `positive`; native/src/gates/prose_tells.rs' `numeric()` respells the table-validated refusal `spec::knob_int` owns, one call above its own `knob_int` use.
+
+**Deliverable:** debt: delegation-kit calls the gate-sdk pair or one shared positive-integer parser; the float thresholds route through `knob_int`'s refusal with a message that does not say integer.
+
+**Cost while deferred:** a parse or message fix lands twice. A tenth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its refactor-opportunity audit (rev 4d024f03ffba), two bullets merged. Owner lookup: `positive-integer`, `knob_int` in this file and the disposed-findings record, none; adjacent iced [exit-status-funnel-typing](#exit-status-funnel-typing), distinct; owner gate-sdk/SPEC.md §Output contract.
+
+### unread-outcome-owner
+
+The unread outcome has two owners. native/src/hook/shell_guard.rs handles `Verdict::Unread` in two arms although `engine.rs` resolves every unread outcome before `decide` returns. And `unread_class`'s selector `"off"` arm cannot fire for a shipped rule, since `inline_eval` and `exec_in_place_write` return before any unread outcome when their selector reads off.
+
+**Deliverable:** debt: a rule-outcome type split from the engine verdict, so `decide` returns no `Unread`; the off answer given one owner, the engine skipping an off selector's rule with the rules' early returns dropped, or the arm dropped. No guard verdict moves.
+
+**Cost while deferred:** a reader of the hook meets arms for a variant it never receives, and an off-selector fix may land on the dead side. About a fifth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its refactor-opportunity and superseded-path audits (rev 4d024f03ffba), two bullets merged. Owner lookup: `Verdict::Unread`, `Posture::None` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The unread posture.
+
+### host-unread-selector
+
+Two native/src/guard/host.rs findings, merged: `selector()` maps knob strings with a catch-all `""` that `engine.rs`' `unread_class` reads as deny, so a `Posture::Selector` naming an unmapped knob refuses silently; and `log_unread` respells `log_fallthrough`'s PowerShell-led encoding.
+
+**Deliverable:** debt: the selector keyed by an enum or a `Host` accessor, so an unmapped selector cannot compile, and one encoding helper both log writers call; no guard verdict moves.
+
+**Cost while deferred:** the next selector row added without its host arm refuses every unread call it marks, with no finding. A tenth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its refactor-opportunity audit (rev 4d024f03ffba), two bullets merged; re-verified at the next scope by reading `selector()` and `unread_class`. Owner lookup: `selector`, `log_unread` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The unread posture.
+
+### git-walk-scan-result
+
+In native/src/guard/rules/mod.rs `git_walk` discards the scan's `Err`, which `git_unmodelled` re-scans to recover for the unread marks in liveness.rs and reach.rs (four call sites).
+
+**Deliverable:** debt: `git_walk_of` returns the scan `Result` and `git_unmodelled` goes; no guard verdict moves, the guard-test table the witness.
+
+**Cost while deferred:** each git rule scans twice, and a scan fix lands in two readers. About a tenth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its refactor-opportunity audit (rev 4d024f03ffba); re-verified at the next scope by grep, seven `git_unmodelled` sites. Owner lookup: `git_walk`, `git_unmodelled` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The unread posture.
+
+### unread-advise-row-sites
+
+guard-kit/SPEC.md §The unread posture gives table rows to rules whose walks decline on unmodelled constructs but mark no unread site. The `advise` rows: `git_c_root`, `git_grep`, `git_rewrite`, `sed_file`, `pgrep_self_match`'s pattern walk, `bare_sleep`, `find_exec`, `wait_no_producer`'s lone loop and `emitter_write`'s target read. The `deny` rows: `grant_path_slot`'s undecided arm, `worktree_confinement`'s tilde skip, `background_no_record`'s loop tokens and `shell_wrapper`'s decline on a wrapper its walk cannot open. So under `advise` or `refuse` those declines stay silent and the close triage cannot count them.
+
+**Deliverable:** each site a mark at its decline, listed under §The unread posture's marked sites, with an `unread-posture.test.sh` row.
+
+**Push need (2026-12-08, inside the budget):** the shared build-end push, so CI's Windows and macOS legs run the marks, which move a `deny` row's call to block under `refuse`.
+
+**Cost while deferred:** each close's unread-log count covers the deny-row families alone, so the revert signal this repo's `refuse` binding reads is blind to these declines. About the size of the deny-row marking in the posture's landing, one build unit, inferred. Filed 2026-12-08 by guard-posture-pass' close from its build's inbox bullet; re-verified by reading `find_exec` and `git_grep` in native/src/guard/rules/tools.rs, which decline with `Ok(None)` where their read is short. Not fixed at the drain: marking a `deny` row's site, `shell_wrapper`'s say, moves a call it cannot read from pass to block under `refuse`. Owner lookup: `unread site`, `advise row`, `unread posture` in this file and the disposed-findings record, none; adjacent [guard-rule-session-scope](#guard-rule-session-scope), distinct; owner guard-kit/SPEC.md §The unread posture.
+
+### test-function-form-table
+
+The filter-form set is spelled three times: native/src/emit/test_function_verdict.rs beside `Form::word` and `parse` in test_function_plan.rs.
+
+**Deliverable:** debt: one `Form` table that `word`, `parse` and the verdict check read.
+
+**Cost while deferred:** a new filter form lands in three places. A twentieth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its refactor-opportunity audit (rev 4d024f03ffba). Owner lookup: `Form table`, `filter form` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The test-function plan.
 
 ## Deferred
 
@@ -334,117 +428,19 @@ evidence-kit's test controls re-run a suite under a consumer env assignment and 
 
 **Cost while deferred:** a mutation hunk outside any flag ships active and its control witnesses the wrong defect; the asking adopter holds its own check and ranked the ask low. About half a build session, inferred. Filed 2026-12-08 by the lead from an adopter's tooling audit after adopter-asks-pass' close; kept rather than declined as language-specific, since a consumer pattern carries the language. Owner lookup: `mutation`, `hunk` in this file and the disposed-findings record, one 2026-11-30 record on a control's switch, distinct; owner evidence-kit/SPEC.md §Test controls.
 
-### unread-advise-row-sites
-
-[cost: iteration/low] [surface: guard-kit]
-
-guard-kit/SPEC.md §The unread posture gives table rows to rules whose walks decline on unmodelled constructs but mark no unread site. The `advise` rows: `git_c_root`, `git_grep`, `git_rewrite`, `sed_file`, `pgrep_self_match`'s pattern walk, `bare_sleep`, `find_exec`, `wait_no_producer`'s lone loop and `emitter_write`'s target read. The `deny` rows: `grant_path_slot`'s undecided arm, `worktree_confinement`'s tilde skip, `background_no_record`'s loop tokens and `shell_wrapper`'s decline on a wrapper its walk cannot open. So under `advise` or `refuse` those declines stay silent and the close triage cannot count them.
-
-**Deliverable:** each site a mark at its decline, listed under §The unread posture's marked sites, with an `unread-posture.test.sh` row.
-
-**Cost while deferred:** each close's unread-log count covers the deny-row families alone, so the revert signal this repo's `refuse` binding reads is blind to these declines. About the size of the deny-row marking in the posture's landing, one build unit, inferred. Filed 2026-12-08 by guard-posture-pass' close from its build's inbox bullet; re-verified by reading `find_exec` and `git_grep` in native/src/guard/rules/tools.rs, which decline with `Ok(None)` where their read is short. Not fixed at the drain: marking a `deny` row's site, `shell_wrapper`'s say, moves a call it cannot read from pass to block under `refuse`. Owner lookup: `unread site`, `advise row`, `unread posture` in this file and the disposed-findings record, none; adjacent [guard-rule-session-scope](#guard-rule-session-scope), distinct; owner guard-kit/SPEC.md §The unread posture.
-
 ### enforcement-catalog-audit
 
 [cost: event/low] [surface: lifecycle-kit]
 
 An adopter asks for an enforcement-catalog audit: a lifecycle-kit audit-roster seed class plus a shipped prompt that classes each instruction-surface rule as enforced (cut), enforceable (ask its owner) or guidance (keep), against consumer enforcement catalogs. It is due when an instruction surface is edited or a catalog changes.
 
-**Provisional format rulings, relayed by the lead to the adopter as binding unless spec finds grounds, which spec must warn of before landing (carried verbatim):** Publish the catalog contract at docs/contracts/enforcement-catalog/v1/ with an owning SPEC section. The format is one versioned JSON document per owner: schema, owner, checks[id, kind, mode, enforces, trigger, source, anchors]. kind is a closed set by mechanism (hook, land-check, brief-rule, items-check, other) and the event goes in trigger. anchors are case-sensitive per-line POSIX ERE, fed to canon-kit check-restatement-patterns; the consumer knob takes a list of catalogs. Optional later arm: derive restatement patterns from catalog anchors.
+**Provisional format rulings, relayed by the lead to the adopter as binding unless spec finds grounds, which spec must warn of before landing (carried verbatim but for the lead amendment below):** Publish the catalog contract at docs/contracts/enforcement-catalog/v1/ with an owning SPEC section. The format is one versioned JSON document per owner: schema, owner, checks[id, kind, mode, enforces, trigger, source, anchors]. kind is a closed set by mechanism (hook, change-gate, brief-rule, record-check, other) and the event goes in trigger. anchors are case-sensitive per-line POSIX ERE, fed to canon-kit check-restatement-patterns; the consumer knob takes a list of catalogs.
+
+**Lead amendment of the relayed rulings (2026-12-08, scope, lead decision, not a ruling):** under the provenance seam, `land-check` and `items-check` were one adopter's vocabulary and are renamed by mechanism: `hook` a harness tool-call or event hook, `change-gate` any check gating a change landing (commit, push, merge), `brief-rule` delegation-kit's term, `record-check` a check over tracked records or items, `other`; an unknown value is still refused, and the lead told the adopters before their emitter ships. In v1 `check-restatement-patterns` reads anchors directly from the catalogs the list knob names, a second pattern source beside `CANON_KIT_RESTATEMENT_PATTERNS`; the optional derive arm is dropped, since under Derivation-first the catalog owns its anchors, read at use time, never copied into a knob.
 
 **Deliverable:** amendment, design-pending: the seed class and its prompt in lifecycle-kit/SPEC.md §The shipped classes, the catalog contract published under the path above with its owning SPEC section, and the catalog-list knob feeding canon-kit's check-restatement-patterns.
 
 **Cost while deferred:** the asking adopter sorts its instruction surfaces against its catalogs by hand, and a rule an adopter's check already enforces stays restated in the surface each session loads. One spec amendment plus one build unit, inferred. Filed 2026-12-08 by guard-posture-pass' close from the lead's inbox bullet; not fixed at the drain, since it adds a seed class, a published contract and a knob, and not forwarded, since it asks no ruling. Owner lookup: `enforcement catalog`, `docs/contracts` in this file and the disposed-findings record, none; docs/contracts/ holds no catalog contract; owner lifecycle-kit/SPEC.md §The shipped classes, with canon-kit/SPEC.md §check-restatement-patterns.
-
-### sealed-locked-file-case
-
-[cost: once/low] [surface: native]
-
-`sealed-fixture-routing` left two chmod-000 cases off the `exit::sealed` fixture: native/src/spec.rs `an_untracked_prose_candidate_is_never_read` locks a file inside a git tree the finder globs, rather than a path behind a sealed directory, and native/tests/hook_knobs.rs, in the integration crate that cannot reach the `cfg(test)` fixture, locks a file by hand.
-
-**Deliverable:** design-pending: a locked-file case on the fixture and a home for it the integration crate reaches, both cases routed through it.
-
-**Cost while deferred:** two permission flips stay hand-rolled beside the fixture that owns the rest, each carrying its own privilege skip or restore, and the next locked-file case copies one. A fixture method and a test-support home, about a tenth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its build's inbox bullet; re-verified by reading both sites' `set_permissions` calls. Not fixed at the drain: where a fixture the integration crate reaches lives is a design call the landed entry left open. Owner lookup: `Sealed`, `chmod` in this file and the disposed-findings record, none; adjacent [configured-read-exit-sweep](#configured-read-exit-sweep), distinct; owner native/src/exit.rs's `sealed` module.
-
-### compaction-log-unreadable
-
-[cost: event/high] [surface: drift-kit]
-
-`write_log` in native/src/emit/compaction_census.rs reads the existing `DRIFT_KIT_COMPACTION_LOG` with `read_to_string(..).unwrap_or_default()`, so an unreadable or non-UTF-8 log reads as empty and the rewrite replaces it with this run's lines alone, dropping every other session's. The log is an optional configured file, so gate-sdk/SPEC.md §Output contract owes 3 for anything at the path that cannot be read, and only a missing log starts empty.
-
-**Deliverable:** debt: the read splits not-found (empty) from every other failure (exit 3, the log untouched), with a unit case on a locked log and drift-kit/SPEC.md §The compaction census's exit clause naming the unreadable log.
-
-**Cost while deferred:** a census run over a log it cannot read destroys the log's history, the shipped v0.75.0 behaviour. About a tenth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its second-vendor review; re-verified at the next scope by reading `write_log`. Not fixed at the drain: it moves an exit status. Owner lookup: `write_log`, `compaction log` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The compaction census.
-
-### census-sessions-dir-unlisted
-
-[cost: event/low] [surface: delegation-kit]
-
-`--emit context-census --all` over a sessions dir that exists and cannot be listed exits 0 with an empty census: native/src/emit/context_census.rs tests only `is_dir()`, and `sessions::every_transcript` reads through `walk::glob_entries_soft`, which swallows the enumeration error. `--emit compaction-census --all` reads the same function. delegation-kit/SPEC.md §The context-size check states 3 only for a dir that is not a directory, narrower than the deleted amendment's unreadable dir, but gate-sdk/SPEC.md §Output contract already settles it: a degraded listing never reads as an empty corpus, and a lookup failing other than as not-found is 3.
-
-**Deliverable:** debt: a fallible transcript listing the two census arms read, exit 3 on a sessions dir they cannot list, the meters keeping the soft read; a case in `gate-tests/context-census.test.sh` behind a sealed dir, and both SPECs' exit clauses naming it.
-
-**Cost while deferred:** a census over an unlistable dir reports nothing at exit 0, which a caller reads as no session past the size. About a fifth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its second-vendor review; re-verified at the next scope by reading `every_transcript` and the census's `is_dir()` test. Not fixed at the drain: it moves an exit status. Owner lookup: `context-census`, `sessions dir` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The context-size check, with drift-kit/SPEC.md §The compaction census.
-
-### git-walk-scan-result
-
-[cost: event/low] [surface: guard-kit]
-
-In native/src/guard/rules/mod.rs `git_walk` discards the scan's `Err`, which `git_unmodelled` re-scans to recover for the unread marks in liveness.rs and reach.rs (four call sites).
-
-**Deliverable:** debt: `git_walk_of` returns the scan `Result` and `git_unmodelled` goes; no guard verdict moves, the guard-test table the witness.
-
-**Cost while deferred:** each git rule scans twice, and a scan fix lands in two readers. About a tenth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its refactor-opportunity audit (rev 4d024f03ffba); re-verified at the next scope by grep, seven `git_unmodelled` sites. Owner lookup: `git_walk`, `git_unmodelled` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The unread posture.
-
-### session8-predicate
-
-[cost: event/low] [surface: native]
-
-The session8 operand predicate (eight characters of an id) is spelled in native/src/emit/context_census.rs and compaction_census.rs, and as count-only variants in hook/model_verdict.rs and emit/overhead_meter.rs.
-
-**Deliverable:** debt: one `sessions::is_session8` every reader calls.
-
-**Cost while deferred:** an operand-grammar change lands four times or diverges. A twentieth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its refactor-opportunity audit (rev 4d024f03ffba). Owner lookup: `session8 predicate`, `is_session8` in this file and the disposed-findings record, none; owner native/src/sessions.rs.
-
-### test-function-form-table
-
-[cost: event/low] [surface: evidence-kit]
-
-The filter-form set is spelled three times: native/src/emit/test_function_verdict.rs beside `Form::word` and `parse` in test_function_plan.rs.
-
-**Deliverable:** debt: one `Form` table that `word`, `parse` and the verdict check read.
-
-**Cost while deferred:** a new filter form lands in three places. A twentieth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its refactor-opportunity audit (rev 4d024f03ffba). Owner lookup: `Form table`, `filter form` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The test-function plan.
-
-### host-unread-selector
-
-[cost: event/low] [surface: guard-kit]
-
-Two native/src/guard/host.rs findings, merged: `selector()` maps knob strings with a catch-all `""` that `engine.rs`' `unread_class` reads as deny, so a `Posture::Selector` naming an unmapped knob refuses silently; and `log_unread` respells `log_fallthrough`'s PowerShell-led encoding.
-
-**Deliverable:** debt: the selector keyed by an enum or a `Host` accessor, so an unmapped selector cannot compile, and one encoding helper both log writers call; no guard verdict moves.
-
-**Cost while deferred:** the next selector row added without its host arm refuses every unread call it marks, with no finding. A tenth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its refactor-opportunity audit (rev 4d024f03ffba), two bullets merged; re-verified at the next scope by reading `selector()` and `unread_class`. Owner lookup: `selector`, `log_unread` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The unread posture.
-
-### unread-outcome-owner
-
-[cost: event/low] [surface: guard-kit]
-
-The unread outcome has two owners. native/src/hook/shell_guard.rs handles `Verdict::Unread` in two arms although `engine.rs` resolves every unread outcome before `decide` returns. And `unread_class`'s selector `"off"` arm cannot fire for a shipped rule, since `inline_eval` and `exec_in_place_write` return before any unread outcome when their selector reads off.
-
-**Deliverable:** debt: a rule-outcome type split from the engine verdict, so `decide` returns no `Unread`; the off answer given one owner, the engine skipping an off selector's rule with the rules' early returns dropped, or the arm dropped. No guard verdict moves.
-
-**Cost while deferred:** a reader of the hook meets arms for a variant it never receives, and an off-selector fix may land on the dead side. About a fifth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its refactor-opportunity and superseded-path audits (rev 4d024f03ffba), two bullets merged. Owner lookup: `Verdict::Unread`, `Posture::None` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The unread posture.
-
-### knob-parse-respells
-
-[cost: event/low] [surface: native]
-
-Two knob-value parsers respell an owner's. native/src/knobs/delegation_kit.rs' `positive()` and `digits()` copy knobs/gate_sdk.rs' `count` and `positive`; native/src/gates/prose_tells.rs' `numeric()` respells the table-validated refusal `spec::knob_int` owns, one call above its own `knob_int` use.
-
-**Deliverable:** debt: delegation-kit calls the gate-sdk pair or one shared positive-integer parser; the float thresholds route through `knob_int`'s refusal with a message that does not say integer.
-
-**Cost while deferred:** a parse or message fix lands twice. A tenth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its refactor-opportunity audit (rev 4d024f03ffba), two bullets merged. Owner lookup: `positive-integer`, `knob_int` in this file and the disposed-findings record, none; adjacent iced [exit-status-funnel-typing](#exit-status-funnel-typing), distinct; owner gate-sdk/SPEC.md §Output contract.
 
 ### context-handoff-bands
 

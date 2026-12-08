@@ -4,4 +4,4 @@
 
 ---
 
-— scope adce7b13 2026-12-08 3a747b39a
+enforcement-catalog-pass scope adce7b13 2026-12-08 3a747b39a
