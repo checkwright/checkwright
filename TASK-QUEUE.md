@@ -1092,19 +1092,3 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 
 ## Done
 
-- crate-duplicate-helpers
-- supersession-absolute-record
-- footprint-surface-refusal
-- release-decl-gate-corpus
-- sealed-setup-skip
-- task-economics-minutes
-- leftover-file-gate
-- shell-views-emit
-- guard-inline-eval-exec
-- watch-interval-guard-rule
-- scaffold-diff-arm
-- refresh-under-foreign-chain
-- tree-terms-verb-flag-form
-- foreign-run-verdict-line
-- outcome-check-observation
-
