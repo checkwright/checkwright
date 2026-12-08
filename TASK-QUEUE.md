@@ -14,18 +14,6 @@
 
 ## New Features
 
-### turn-end-context-size-check
-
-[spec: SPEC-context-size-check.md] [recurrence: 2026-12-08]
-
-No check holds an agent to handing off past a context size: an adopter measured code agents at 144k tokens per turn on average, 86% of agent tokens, and its rule goes unenforced. Joined, on consult advice of 2026-11-14: token and wall time per task at hand-back is the same read, since the child-turn-end payload names the agent's transcript and model-verdict already reads its newest usage record (delegation-kit/SPEC.md §model-verdict), and the stage-economics meter carries no dispatch dimension. Refused for now: a per-task spend throttle, as agent-budget-guard blocks on the account window and a per-task budget is a work engine's figure.
-
-**Deliverable:** design-pending, a feature: the threshold's knob, the check's verdict and a per-dispatch measurement line.
-
-**Recurred 2026-12-08, thawed at the next scope.** An adopter's tooling audit (gap bullet of 2026-12-08, filed by the lead after adopter-asks-pass' close) names two halves it runs itself: (a) a before-tool-call advisory telling a dispatched agent past a configured context size to hand off, advisory only, never a block; (b) a per-agent peak-context census over transcripts flagging an agent that passed the size with no hand-off. Both generic, the threshold one consumer knob. The only context gauge today is the top-level `--statusline` arm. **Owner ruled at scope:** delegation-kit for both halves, since it owns the dispatch hand-off and `--model-verdict` already reads a dispatched agent's newest usage record; the compaction census stays drift-kit's (`compaction-census`).
-
-**Cost while deferred:** an over-full agent keeps working past the size its consumer's rule sets. About a spec-and-build pass, inferred. Surfaced 2026-11-14 by a production adopter's handoff (ask 5); filed at liveness-arm-adoption-pass' scope. Owner lookup: `context-size`, `per-task` in this file, none; owner delegation-kit/SPEC.md §model-verdict.
-
 ## Technical Debt
 
 ### knob-timeout-parse-helper
@@ -1153,4 +1141,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - guard-unreadable-refusal
 - compaction-census
 - changed-test-functions
+- turn-end-context-size-check
 

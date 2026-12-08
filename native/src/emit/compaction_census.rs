@@ -52,7 +52,7 @@ fn scope(args: &[String]) -> Result<Scope, Fault> {
 
 // spec: drift-kit/SPEC.md §The compaction census — a transcript under `subagents/` is a dispatched
 // agent's, keyed by its parent session and itself; any other is a session's own
-fn keys(path: &str) -> (String, String) {
+pub(crate) fn keys(path: &str) -> (String, String) {
     let p = std::path::Path::new(path);
     let parent = p.parent();
     if parent.and_then(|d| d.file_name()).is_some_and(|n| n == SUBAGENTS_DIR) {
@@ -68,7 +68,7 @@ fn keys(path: &str) -> (String, String) {
 
 // spec: drift-kit/SPEC.md §The compaction census — a session's transcript with its children's: a
 // top-level session's whole `subagents/` dir, a dispatched agent's descendants by their meta edges
-fn family(path: &str, dir: &str) -> Vec<String> {
+pub(crate) fn family(path: &str, dir: &str) -> Vec<String> {
     let mut out = vec![path.to_string()];
     let p = std::path::Path::new(path);
     let sub = p.parent().filter(|d| d.file_name().is_some_and(|n| n == SUBAGENTS_DIR));

@@ -25,6 +25,7 @@ pub const SESSION_ID: &str = "session_id";
 pub const WORKING_DIR: &str = "cwd";
 pub const CHILD_ID: &str = "agent_id";
 pub const CHILD_TYPE: &str = "agent_type";
+pub const TRANSCRIPT_PATH: &str = "transcript_path";
 
 pub const TOOL_NAME: &str = "tool_name";
 pub const TOOL_INPUT: &str = "tool_input";
@@ -69,6 +70,7 @@ pub const PROJECTS_DIR: &str = "projects";
 pub const SUBAGENTS_DIR: &str = "subagents";
 pub const TRANSCRIPT_SUFFIX: &str = ".jsonl";
 pub const META_SUFFIX: &str = ".meta.json";
+pub const META_AGENT_TYPE: &str = "agentType";
 pub const PARENT_AGENT_ID: &str = "parentAgentId";
 pub const TOOL_USE_BLOCK: &str = "tool_use";
 
@@ -92,7 +94,6 @@ pub const DECISION_BLOCK: &str = "block";
 #[cfg_attr(not(test), allow(dead_code))]
 pub const UNREAD: &[&str] = &[
     "Stop",
-    "transcript_path",
     "permission_mode",
     "prompt_id",
     "effort",
@@ -105,7 +106,6 @@ pub const UNREAD: &[&str] = &[
     "onFailure",
     "spawnDepth",
     "isFork",
-    "agentType",
     "reason",
 ];
 

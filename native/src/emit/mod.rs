@@ -12,6 +12,7 @@ pub mod capture_drain;
 pub mod cite_survey;
 pub mod close_surfaces;
 pub mod compaction_census;
+pub mod context_census;
 pub mod compare_settings_allow;
 pub mod csmoke;
 pub mod demo;
@@ -774,6 +775,13 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         "--emit-compaction-census",
         Arm::Emit(compaction_census::emit, Grammar::Parsed(compaction_census::USAGE)),
         compaction_census::KNOBS,
+    ),
+    // spec: delegation-kit/SPEC.md §The context-size check — an `Arm::Emit` on the compaction
+    // census's own test: a report, so no `1` is load-bearing
+    (
+        "--emit-context-census",
+        Arm::Emit(context_census::emit, Grammar::Parsed(context_census::USAGE)),
+        context_census::KNOBS,
     ),
     // spec: drift-kit/SPEC.md §The queue-flow arm — an `Arm::Emit` because exit is always 0 bar a
     // usage error, so no `1` is load-bearing; its roster is the KPI's pool knobs plus the state

@@ -7,6 +7,7 @@ use serde_json::Value;
 pub mod antigravity;
 pub mod binding;
 pub mod budget;
+pub mod context_size;
 pub mod dispatch;
 pub mod escalation;
 pub mod model_verdict;
@@ -103,6 +104,17 @@ pub const HOOKS: &[Row] = &[
         "delegation-kit",
         true,
         binding::EVENT_CHILD_TURN_END,
+        &[],
+    ),
+    // spec: delegation-kit/SPEC.md §The context-size check — the one before-tool-call row with no
+    // tools: it registers with no matcher, so every tool call fires it
+    (
+        context_size::NAME,
+        |p| context_size::run(p.value()),
+        &[context_size::KNOB],
+        "delegation-kit",
+        true,
+        binding::EVENT_BEFORE_TOOL_CALL,
         &[],
     ),
     (
@@ -556,6 +568,7 @@ pub fn knob_reads(member: &str) -> Result<(), String> {
     }
     match member {
         "subagent-stop-liveness" => stop_liveness::inputs().map(drop),
+        context_size::NAME => context_size::size().map(drop),
         "escalation-guard" => Ok(()),
         "wakeup-guard" => wakeup::record_target().map(drop),
         "agent-budget-guard" => verdict::config_fault().map_or(Ok(()), Err),
@@ -790,10 +803,10 @@ mod tests {
         assert_eq!(decline("m", "r", None), 0);
     }
 
-    // spec: gate-sdk/SPEC.md §The harness-integration arm — every row weighed: six members read
+    // spec: gate-sdk/SPEC.md §The harness-integration arm — every row weighed: seven members read
     // nothing a repository holds, and four read the tree, each row's comment saying why
     #[test]
-    fn six_members_are_tree_free_and_four_read_the_tree() {
+    fn seven_members_are_tree_free_and_four_read_the_tree() {
         let mut free = tree_free_members();
         free.sort_unstable();
         assert_eq!(
@@ -801,6 +814,7 @@ mod tests {
             [
                 "agent-budget-guard",
                 "agent-dispatch-guard",
+                "context-size-advisory",
                 "escalation-guard",
                 "subagent-stop-liveness",
                 "untrusted-read-guard",
@@ -813,15 +827,22 @@ mod tests {
     }
 
     // spec: gate-sdk/SPEC.md §The harness-integration arm — a before-tool-call row names the tools it
-    // registers on, and a row on an event that takes no matcher names none
+    // registers on, bar the one member every tool call fires, and a row on an event that takes no
+    // matcher names none
     #[test]
     fn every_before_tool_call_row_carries_a_matcher() {
+        const EVERY_CALL: &[&str] = &[context_size::NAME];
         for (name, _, _, _, _, event, tools) in HOOKS {
-            assert_eq!(*event == binding::EVENT_BEFORE_TOOL_CALL, !tools.is_empty(), "{}'s matcher", name);
+            let wants = *event == binding::EVENT_BEFORE_TOOL_CALL && !EVERY_CALL.contains(name);
+            assert_eq!(wants, !tools.is_empty(), "{}'s matcher", name);
+        }
+        for name in EVERY_CALL {
+            assert_eq!(event(name), Some(binding::EVENT_BEFORE_TOOL_CALL), "{}'s event", name);
         }
         assert_eq!(matcher("wakeup-guard").as_deref(), Some("ScheduleWakeup|CronCreate"));
         assert_eq!(matcher("tool-guard").as_deref(), Some("Read|Grep|Glob|Edit|Write|Monitor"));
         assert_eq!(matcher("subagent-stop-liveness").as_deref(), Some(""));
+        assert_eq!(matcher(context_size::NAME).as_deref(), Some(""));
     }
 
     // spec: gate-sdk/SPEC.md §The harness-integration arm — the project-scope wiring guard-kit ships
@@ -891,6 +912,7 @@ mod tests {
             ("agent-budget-guard", include_str!("budget.rs")),
             ("agent-dispatch-guard", include_str!("dispatch.rs")),
             ("subagent-stop-liveness", include_str!("stop_liveness.rs")),
+            (context_size::NAME, include_str!("context_size.rs")),
             ("escalation-guard", include_str!("escalation.rs")),
             ("session-context", include_str!("session_context.rs")),
             ("shell-guard", include_str!("shell_guard.rs")),

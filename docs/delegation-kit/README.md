@@ -51,6 +51,8 @@ Vendor the kit beside [gate-sdk](https://github.com/checkwright/checkwright/tree
 
 5. Install the clauses: name each agent definition or agent file a dispatched agent loads in one `DELEGATION_KIT_CLAUSE_TARGETS[] = <path>` element of your delegation config, repo-root-relative or absolute, then run the gate binary `GATE_SDK_NATIVE_BIN` names with `--install-delegation`. It writes each clause of `templates/clauses.md` as its own marked block, and a re-run refreshes them. Name the clauses a target takes in one `DELEGATION_KIT_TARGET_CLAUSES[<path>] = <clause>,…` line; decline a single clause in one target by replacing its block's content with `<!-- delegation-kit-clause-trim: <reason> -->`, which every re-run keeps. `--clauses <name>[,<name>…]` narrows a run and `--remove` takes the blocks out again; run it before removing the kit, since `uninstall` leaves them ([SPEC.md §install-delegation](SPEC.md#install-delegation)).
 
+6. Hold dispatched agents to a hand-off size: set `DELEGATION_KIT_CONTEXT_HANDOFF` to a token count in your delegation config, then register the same binary as a hook's `command` under `PreToolUse` with no matcher, with `--hook context-size-advisory` as its `args`. On a dispatched agent's tool call it advises, never blocks, once the agent's context passes the size and again at each quarter past it ([SPEC.md §The context-size check](SPEC.md#the-context-size-check)). With the knob empty it stays silent, and unwired it is inert. <!-- harness-binding: a wiring instruction an adopter pastes -->
+
 ## Use
 
 Run these arms with the gate binary `GATE_SDK_NATIVE_BIN` names, where `init` places it. In PowerShell, spell each line `./scripts/checkwright-gates <arm>` at the repository root, with `.exe` on native Windows:
@@ -65,6 +67,7 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 "$gates" --foreign-run <adapter> --budget       # that adapter's budget verdict, spawning nothing: exit 0 OK/RESET-OK, 1 PAUSE, 2 STALE/OFF
 "$gates" --foreign-resume <key> <prompt-file>  # the next turn of a session a resumable adapter opened: exit 0 OK, 1 REFUSED, 2 FAILED; --close ends it
 "$gates" --emit usage-trend          # footprint trend over the sample log (needs DELEGATION_KIT_USAGE_HISTORY)
+"$gates" --emit context-census --all # per dispatched agent: peak context, tokens, wall time, and no-handoff past DELEGATION_KIT_CONTEXT_HANDOFF
 "$gates" --wait-probe sweep          # wait-primitive probe: the harness-uninvolved reproducer (sleeps for its declared sweep)
 "$gates" --wait-probe report         # classify the recorded trials and print the verdict (exit 1 when none are)
 ```

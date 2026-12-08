@@ -22,7 +22,7 @@
 29408cp companion/SPEC.md
 120860cp context-kit/SPEC.md
 2351cp context-kit/templates/close-brevity.md
-361088cp delegation-kit/SPEC.md
+370182cp delegation-kit/SPEC.md
 40489cp delegation-kit/templates/agent-execution.md
 5032cp delegation-kit/templates/clauses.md
 3397cp delegation-kit/templates/dispatch-checklists.md
@@ -43,6 +43,7 @@
 1259cp docs/guard-kit/index.md
 4617cp docs/hooks/agent-budget-guard.md
 4937cp docs/hooks/agent-dispatch-guard.md
+4158cp docs/hooks/context-size-advisory.md
 3272cp docs/hooks/escalation-guard.md
 7312cp docs/hooks/subagent-stop-liveness.md
 5256cp docs/hooks/untrusted-read-guard.md
@@ -50,7 +51,7 @@
 5308cp docs/index.md
 9838cp docs/install-block-contracts.md
 8916cp docs/install-parity-contracts.md
-10676cp docs/install.md
+10724cp docs/install.md
 1608cp docs/kits.md
 1458cp docs/lifecycle-kit/index.md
 4040cp docs/maintenance.md
@@ -150,13 +151,13 @@
 2698cp drift-kit/templates/close-knowledge.md
 4680cp drift-kit/templates/economics.md
 225565cp evidence-kit/SPEC.md
-1347795cp gate-sdk/SPEC.md
+1348075cp gate-sdk/SPEC.md
 3130cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md
 417288cp guard-kit/SPEC.md
 4905cp guard-kit/templates/close-triage.md
-412787cp installer/SPEC.md
+412982cp installer/SPEC.md
 453717cp lifecycle-kit/SPEC.md
 1417cp lifecycle-kit/templates/audit/refactor-opportunity.md
 1623cp lifecycle-kit/templates/audit/superseded-path.md

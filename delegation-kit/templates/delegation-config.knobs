@@ -65,3 +65,6 @@
 # spec: delegation-kit/SPEC.md §The keyed verdict — the keyed pause thresholds, short window and long; each defaults to the account-keyed knob it derives from
 # DELEGATION_KIT_FOREIGN_PAUSE_PCT = <percent>
 # DELEGATION_KIT_FOREIGN_PAUSE_PCT_LONG = <percent>
+
+# spec: delegation-kit/SPEC.md §The context-size check — the context size, in tokens, past which a dispatched agent is advised to hand off; a positive integer; default empty, which is off
+# DELEGATION_KIT_CONTEXT_HANDOFF = <tokens>

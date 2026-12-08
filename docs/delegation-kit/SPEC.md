@@ -802,6 +802,74 @@ Emits one verdict line naming the model the session runs on and, with `--expect 
 
 **Two shapes were weighed and refused.** *Stamping the model into `--enter-stage`'s record* would change the stamp grammar of lifecycle-kit's state machine for a fact a stage session can ask for at the moment it needs it. It would also leave a consultation, which stamps nothing, uncovered. *Refusing the delegated case, as the overhead meter does*: the meter must never measure a sibling's transcript, because its output is a logged cost. A verdict prints the transcript key it read, and its caller can check that key against its own stamp id or pass its id as the operand, so a verdict can take the newest transcript where a meter cannot.
 
+## The context-size check
+
+A consumer's rule may hold a dispatched agent to handing off once its context passes a size, and nothing in the agent's own turn tells it that it has. This section gives the rule both halves: a before-tool-call **advisory** that tells a dispatched agent it is past the size, and a **context census** that reports, per dispatched agent, how far it ran and whether it ran on until the harness compacted it.
+
+**The reading.** A transcript's **context** at an assistant record is the sum of that record's `input_tokens`, `cache_creation_input_tokens` and `cache_read_input_tokens`. The record is the last line carrying its message id, read as [drift-kit/SPEC.md §The stage-economics meter](../drift-kit/SPEC.md#the-stage-economics-meter) deduplicates, through the meter's own per-record reader. A record whose usage is all zero is skipped, as [§model-verdict](#model-verdict) skips one, and an unparseable line is skipped. The reading is one crate function, which the advisory and the census both call.
+
+**The sum is a lower bound** on the harness's own count of the context. A tool result lands after the last assistant record, so the record cannot count it. On a turn with large tool results the advisory can therefore fire up to one tool result late. Measured against the harness's count, the sum was never above it.
+
+- **The method,** for a later session to re-run: for each compaction record, take its pre-compaction count, which `--emit compaction-census` logs ([drift-kit/SPEC.md §The compaction census](../drift-kit/SPEC.md#the-compaction-census)), and the reading at the newest assistant record before the compaction's line. The sum holds when no pair reads it above the count.
+- **The remaining gap:** the harness's own context percentage is taken against its auto-compact window, a value the consumer configures, and nothing in the kit reads that window. So the size is a token count, and the kit never compares it with a percentage.
+
+**The size** is `DELEGATION_KIT_CONTEXT_HANDOFF`, a token count. When it is empty, the default, the advisory is off and the census reports peaks with no flag.
+
+### The advisory hook
+
+`context-size-advisory` is a before-tool-call hook member. It registers on that event with no matcher, so every tool call fires it ([§Layout and configuration](#layout-and-configuration) owns the wiring).
+
+**When it is silent.** It exits 0 with nothing written when any of these holds:
+
+- the payload carries no `agent_id`, since a top-level session has the statusline's gauge;
+- the size is empty;
+- the newest record crosses no band.
+
+**When it advises.** The first band is the size itself, and each further quarter of the size is another band. The newest record **crosses a band** when it sits in a higher band than the assistant record before it, and a record below the size sits in no band. So the advisory fires at the crossing and again at each quarter past it, not on every call. A compaction drops the context, so a later re-crossing advises again.
+
+**What it says.** The advisory names the context, the size and the knob that sets it. It tells the agent to finish the step in hand, land its findings in its journal and hand back, and that its dispatcher re-dispatches what remains. It never blocks: whether to stop is the agent's call and its dispatcher's.
+
+**Reading the transcript.** It reads the transcript the payload names backward from its tail, in fixed chunks, until it holds the two newest distinct assistant records. It reads no further back than a fixed window the crate sets, so a call costs a bounded read whatever the transcript's length. A line that straddles the window's edge is not read.
+
+**Fail-open-but-loud.** Each of these allows the call with the loud notice of [guard-kit/SPEC.md §The fail-open postures](../guard-kit/SPEC.md#the-fail-open-postures):
+
+- a carried `--knobs` fault, named before anything else, so a top-level call names it too, as every tree-free member routes it ([gate-sdk/SPEC.md §The harness-integration arm](../gate-sdk/SPEC.md#the-harness-integration-arm));
+- a size that is neither empty nor a positive integer, naming the knob;
+- a transcript it cannot read, or a payload naming none, naming the failure and the size it could not check;
+- a transcript holding no usage record within the window.
+
+**What it does not hold, stated:**
+
+- parallel tool calls in one assistant message share a newest record, so a crossing advises once per call in that message;
+- a dispatched agent's own context is the only one read, so a fan-out below it is each child's own check.
+
+### The context census
+
+`bash gate-sdk/bin/run-gates.sh --emit context-census [--all | <session8 | transcript.jsonl>...]` reads dispatched-agent transcripts, an agent's being one whose directory is `subagents`.
+
+- **Bare,** it reads the agents below the transcript the delegation-aware derivation names, as [§model-verdict](#model-verdict) resolves one: a top-level caller's dispatched agents, and a dispatched caller's own descendants.
+- **`--all`** reads every agent transcript under `DELEGATION_KIT_SESSIONS_DIR`, and stands alone.
+- **A `session8`** names a session through the shared inverse lookup, and its agents are read.
+- **A `.jsonl` operand** is read as given. Session and path operands mix, and a transcript named twice is read once.
+
+**The line.** One line per agent, oldest first by its first timestamp, then by path:
+
+`<session8> <agent8> <agent-type> peak=<n> tokens=<n> wall=<seconds> past=<yes|no> after=<n> compacted=<n> <ok|no-handoff>`
+
+- `session8` and `agent8` are the keys [drift-kit/SPEC.md §The compaction census](../drift-kit/SPEC.md#the-compaction-census) defines for its log.
+- `agent-type` is the transcript's sibling `.meta.json` `agentType`, or `-`.
+- `peak` is the largest context, and `tokens` the sum of all four usage fields over the deduplicated records.
+- `wall` is the span from the first timestamped line to the last, or `-` where none carries a timestamp.
+- `past` says whether any record reached the size. `after` counts the assistant records after the first one that did, and `compacted` the compaction records after it, read through drift-kit's one compaction reader.
+- The flag is `no-handoff` when `compacted` is at least 1: the agent passed the size and ran on until the harness compacted it. Otherwise it is `ok`.
+- With the size empty, `past`, `after`, `compacted` and the flag read `-`.
+
+A summary line follows, `context-census: <n> agent(s), <p> past <size>, <f> no-handoff`, whose counts read `-` with the size empty.
+
+**Why compaction is the flag.** No transcript record marks a hand-off. Every dispatched agent ends with its last message, so its ending says nothing about when it should have ended. A compaction after the crossing is measured and unambiguous: the agent was still working when the harness had to drop its context. `after` sits beside it for a reader's own judgment, and no threshold on it is minted.
+
+**Exit.** It is an `Arm::Emit` and exits 0 on any report, empty included. It exits 2 on a malformed operand, a refused size, a session it cannot resolve and a named `.jsonl` that is no file. It exits 3 on a sessions dir that is not a directory, for every form but an all-path operand list, and on a transcript it cannot read. Its declared knobs are `DELEGATION_KIT_CONTEXT_HANDOFF` and `DELEGATION_KIT_SESSIONS_DIR`.
+
 ## Trend reporter
 
 `bash gate-sdk/bin/run-gates.sh --emit usage-trend [--] [history-file]` reads the history log and reports how the footprint evolves. It is advisory tooling, never a gate: exit **0** when a report is emitted, **2** when the knob is unset or the history is missing, **3** when it is unreadable, never **1**, since it renders no verdict and the verdict stays the sole pause authority. The source signal is known-noisy: a rolling-window reading spikes and reverts when the next push corrects a harness over-report. So the reporter separates signal from noise by the window's one physical constraint: within a segment, true usage never decreases.
@@ -1189,6 +1257,8 @@ delegation-kit/
   checks/check-agent-tier-explicit.gate  # hermetic, binary-dispatched: every agent definition declares an explicit model:
   gate-tests/check-gate-tamper/{good,bad}/
   gate-tests/check-gate-tamper.test.sh  # the live and range arms, over throwaway git repos
+  gate-tests/context-census.test.sh  # the census arm over a sandbox sessions dir
+  gate-tests/context-size-advisory.test.sh  # the advisory hook fed as the harness feeds it
   gate-tests/check-agent-tier-explicit/{good,bad}/
   checks/check-brief-authority.gate  # binary-dispatched: a brief operand grants no forbidden authority
   gate-tests/check-brief-authority/{good,bad}/
@@ -1244,6 +1314,7 @@ Config is a **knob file**: copy `templates/delegation-config.knobs` into the gat
 - `DELEGATION_KIT_FOREIGN_TIER_MODEL` — a foreign harness's rows ([§The tier binding](#the-tier-binding)): indexed, each element `<harness>/<class>=<model>[,<effort>]`, harness and class each a name in `[a-z0-9-]`; default empty. The validator refuses what the binding's does, with a harness and class bound twice in place of a class, less the all-digit and leading-token refusals: no reader matches a running model against a foreign row. A row whose harness no adapter names is not refused, since the rows may be tracked while the adapters sit in an overlay a fresh clone lacks. The kit ships no row, since a row names a vendor's model.
 - `DELEGATION_KIT_FOREIGN_HARNESS` — the harness of each foreign adapter that takes a class ([§The foreign-vendor run](#the-foreign-vendor-run)): indexed, at most one `<adapter>=<harness>` element per adapter; default empty. The validator refuses a malformed element, a harness outside `[a-z0-9-]`, an adapter `DELEGATION_KIT_FOREIGN_ADAPTERS` does not configure and a second element for one adapter. It holds two facts together with the adapter forms: an adapter it names carries `@MODEL@` in its `DELEGATION_KIT_FOREIGN_ADAPTERS` form, `@EFFORT@` being optional, and an adapter it does not name carries neither token in that form or its resume form.
 - `DELEGATION_KIT_SESSIONS_DIR` — the transcript directory `--model-verdict` reads ([§model-verdict](#model-verdict)); default empty, which derives `<config-home>/projects/<cwd-slug>` through the crate's one derivation ([lifecycle-kit/SPEC.md §bin/session-id.sh](../lifecycle-kit/SPEC.md#binsession-idsh)), the same emptiness drift-kit's `DRIFT_KIT_SESSIONS_DIR` takes. A kit resolves its own knob and hands the answer to the shared module. So this knob, drift-kit's and lifecycle-kit's environment-only `LIFECYCLE_KIT_SESSIONS_DIR` are three names for one default.
+- `DELEGATION_KIT_CONTEXT_HANDOFF` — the context size, in tokens, past which a dispatched agent is advised to hand off ([§The context-size check](#the-context-size-check)). The default is empty, which is off. A non-empty value that is not a positive integer is refused at validation. The size is a consumer's rule, so the kit ships none (doctrine-kit/DOCTRINE.md, Policy-as-choice).
 - `DELEGATION_KIT_STATUSLINE_INBOXES` — array of `<label>=<path>` elements, each a repo-root-relative bullet file the status line counts ([§The statusline arm](#the-statusline-arm)); default empty, which renders no inbox group. The table validator refuses an element with no `=`, an empty label or an empty path, at exit 2.
 - `DELEGATION_KIT_FOREIGN_ADAPTERS` — the foreign adapters `--foreign-run` spawns ([§The foreign-vendor run](#the-foreign-vendor-run)): indexed, each element `<adapter>=<word>`, an adapter's argv being its words in element order. Default empty, which configures no adapter. The table validator refuses an element with no `=`, an adapter name outside `[a-z0-9-]` or an empty word. A word containing `@PROMPT_FILE@` has the prompt file's absolute path substituted, on a class-taking adapter `@MODEL@` and `@EFFORT@` the pair its run's class resolves to, and on a policy-taking adapter `@SANDBOX@` the word its run's policy resolves to. The kit ships no adapter, since every one names a vendor's program, so a consumer's adapters usually live in the gitignored `.local` overlay.
 - `DELEGATION_KIT_FOREIGN_TIMEOUT` — the wall-clock bound on one foreign run, in seconds; default `1800`, validated a positive integer by the table validator. A run outliving it is stopped ([§The foreign-vendor run](#the-foreign-vendor-run), **The stop**) and reads as failed.
@@ -1264,7 +1335,9 @@ Config is a **knob file**: copy `templates/delegation-config.knobs` into the gat
 
 `agent-budget-guard` is a hook, not a gate, so it registers under `PreToolUse` matcher `Agent` in the consumer's harness settings file (beside the guard-kit Bash guard) rather than in `gates.list`. Wire the binary `GATE_SDK_NATIVE_BIN` names under `<project-dir>`, as `command`, with `--hook agent-budget-guard` as `args` (the anchor and the exec form: [guard-kit/SPEC.md §The shell guard](../guard-kit/SPEC.md#the-shell-guard)). The verdict rule is compiled into the same binary, so the guard calls it **in process** and resolves no path; its declared knob slice is `--usage-verdict`'s twelve ([§usage-verdict](#usage-verdict)). Registration is the whole opt-in: unwired, the guard is inert. A consumer's session brief may also print the verdict line at SessionStart; context-kit's template stays uncoupled from delegation-kit. It runs with no repository. There `DELEGATION_KIT_USAGE_FILE`, `DELEGATION_KIT_CRED_FILE`, `DELEGATION_KIT_ACCOUNT_CONFIG` and a non-empty `DELEGATION_KIT_USAGE_HISTORY` must be absolute, and so must `DELEGATION_KIT_REFRESH_CMD`'s first element where it carries a separator. Their derived defaults are absolute wherever the home directory is set. A relative value is the `STALE` verdict naming the knob, which advises and never blocks ([§usage-verdict](#usage-verdict)). The `PAUSE` corrective names the `--knobs` file as where a threshold is raised, since there is no project settings file. <!-- harness-binding: wiring prose naming the settings file's event and matcher keys -->
 
-`subagent-stop-liveness` is a third hook, and the only one on a non-`PreToolUse` event. It registers under `SubagentStop` in the consumer's harness settings file — an event that takes **no matcher**, so the entry carries a `hooks` array alone and is not tool-scoped, the shape a `SessionStart` entry already has. Wire the same binary as `command`, with `--hook subagent-stop-liveness` as `args`; it sources no kit lib at all ([§The turn-end liveness hook](#the-turn-end-liveness-hook) owns why) and reads its own compiled `check-producer-liveness` unless `DELEGATION_KIT_LIVENESS_CMD` overrides it, so wiring alone is enough and no reader path is owed. A consumer registering it outside any repository supplies `GATE_SDK_TMP_DIR` and `DELEGATION_KIT_STOP_LOG` absolute, through the environment or an absolute `<KIT>_KNOB_FILE` of the kit owning each. Registration is again the whole opt-in, and here the opt-in is also the consent: the wiring is a permission-surface write, so it is the consumer's own act and never an agent session's. <!-- harness-binding: wiring prose naming the settings file's event and matcher keys -->
+`subagent-stop-liveness` is a third hook, and the kit's only one on a non-`PreToolUse` event. It registers under `SubagentStop` in the consumer's harness settings file — an event that takes **no matcher**, so the entry carries a `hooks` array alone and is not tool-scoped, the shape a `SessionStart` entry already has. Wire the same binary as `command`, with `--hook subagent-stop-liveness` as `args`; it sources no kit lib at all ([§The turn-end liveness hook](#the-turn-end-liveness-hook) owns why) and reads its own compiled `check-producer-liveness` unless `DELEGATION_KIT_LIVENESS_CMD` overrides it, so wiring alone is enough and no reader path is owed. A consumer registering it outside any repository supplies `GATE_SDK_TMP_DIR` and `DELEGATION_KIT_STOP_LOG` absolute, through the environment or an absolute `<KIT>_KNOB_FILE` of the kit owning each. Registration is again the whole opt-in, and here the opt-in is also the consent: the wiring is a permission-surface write, so it is the consumer's own act and never an agent session's. <!-- harness-binding: wiring prose naming the settings file's event and matcher keys -->
+
+`context-size-advisory` is a fourth hook. It registers under `PreToolUse` with **no matcher**, so its entry carries a `hooks` array alone and every tool call fires it. Wire the same binary as `command`, with `--hook context-size-advisory` as `args`. Registration is the whole opt-in, and an empty `DELEGATION_KIT_CONTEXT_HANDOFF` leaves a wired hook silent. It runs with no repository, and there `DELEGATION_KIT_SESSIONS_DIR` is not read, since the payload names the transcript. <!-- harness-binding: the advisory's registration, an event key with no matcher key -->
 
 `agent-dispatch-guard` is a second hook on that same matcher, registered the same way and **independently**. The harness fires every hook a matcher carries and any exit 2 blocks, so neither guard knows about the other and a consumer may wire either alone ([§The delegation model](#the-delegation-model) owns why they are two hook members). It reads the consumer's delegation config for D2's and D4's rosters, D5's switch, the agent-definition directory D5 looks a type up in, and D6's tier binding, and nothing else. Registration is again the whole opt-in: unwired, it is inert. An unwired dispatch guard is the exact failure shape it exists to catch, so a consumer that delegates wires it. It runs with no repository. With D5 switched on, `DELEGATION_KIT_AGENT_DIR` must then be absolute, and a relative one, the default included, leaves D5 unenforced with its note. The other rules read names, not paths. **Honest limit:** a user-scope guard looks a type up in the one agent dir its knob names, never in the project the call fires in, and D6's refusal names the knob-values door as the consumer's tree spells it.
 
@@ -1296,6 +1369,14 @@ The kit's gates speak the full gate contract (`<GATE>: clean (…)` / findings +
 - a range carrying one co-staged gate edit, or one exemption added beside the file it excuses, exits 1 naming that commit, and a root commit in the range is read against the empty tree;
 - a merge in the range is counted and not judged, and the commits it brings in are;
 - a malformed range, an unknown revision and `--range` beside `--fixture` exit 2.
+
+**The context-size check** ([§The context-size check](#the-context-size-check)) is tested in two layers. Its module unit tests run over synthetic transcripts:
+
+- the reading: a streamed id counts once, and an all-zero record and an unparseable line read nothing;
+- the hook: its band crossings, re-crossing after a compaction, its silences, its loud notices, and a tail read that joins chunks and stops at the window;
+- the census: the four flag cases, the meta-file type and its `-`, and the operand grammar.
+
+Two `--run-gate-tests` scripts drive the binary as an adopter does. `gate-tests/context-census.test.sh` runs the arm over a sandbox sessions dir holding two top-level sessions and their agents. It holds the bare, `--all`, `session8` and `.jsonl` forms, the empty size, and the exit-2 and exit-3 refusals. `gate-tests/context-size-advisory.test.sh` feeds the hook payloads as the harness feeds them, and holds the crossing, a quarter past, the four silences and the two loud notices.
 
 **The `usage-verdict` decision table.** `usage-verdict` renders a three-state verdict, not a clean/violation pair, so it takes a decision table rather than the gate contract. `usage-tests/cases.tsv` pairs an expected verdict token (`OK`/`PAUSE`/`STALE`/`RESET-OK`) and exit code with scenario knobs: percentage (or the five-hour pair empty or absent), snapshot age offset, reset offset, credential age, the snapshot's `account` and the live identity. The crate test module `native/src/usage_tests.rs` reads that table off disk. It materializes each case as a generated snapshot file and asserts verdict and exit code. Timestamps are computed relative to *now*, because static fixtures would age into permanent STALE.
 

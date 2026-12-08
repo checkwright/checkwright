@@ -54,7 +54,7 @@ fn parse(args: &[String]) -> Result<Args, String> {
     Ok(out)
 }
 
-fn inputs() -> Result<Inputs, String> {
+pub(crate) fn inputs() -> Result<Inputs, String> {
     let var = |n: &str| std::env::var(n).unwrap_or_default();
     let pwd = var("PWD");
     let here = if pwd.is_empty() { walk::cwd()? } else { pwd };
@@ -71,7 +71,7 @@ fn inputs() -> Result<Inputs, String> {
 
 // spec: delegation-kit/SPEC.md §model-verdict — which transcript: a `.jsonl` path as given, an
 // eight-character key through the shared inverse lookup, else the delegation-aware pick
-fn transcript(operand: Option<&str>, i: &Inputs) -> Option<String> {
+pub(crate) fn transcript(operand: Option<&str>, i: &Inputs) -> Option<String> {
     if let Some(op) = operand {
         if std::path::Path::new(op).is_file() {
             return Some(op.to_string());

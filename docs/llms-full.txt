@@ -482,7 +482,7 @@ Its last line is the verdict, and its exit status says the same: `PROVE: held`, 
 - **Every step of the install**, run by hand: [Manual steps](https://checkwright.dev/manual-install.html).
 - **Managing, uninstalling and upgrading**: [Maintenance](https://checkwright.dev/maintenance.html).
 - **CI from the binary alone**: [Binary-only CI](https://checkwright.dev/binary-only.html).
-- **One session hook**, no repository: the [turn-end](https://checkwright.dev/hooks/subagent-stop-liveness.html), [wakeup](https://checkwright.dev/hooks/wakeup-guard.html), [escalation](https://checkwright.dev/hooks/escalation-guard.html), [budget](https://checkwright.dev/hooks/agent-budget-guard.html), [dispatch](https://checkwright.dev/hooks/agent-dispatch-guard.html) or [untrusted-read](https://checkwright.dev/hooks/untrusted-read-guard.html) hook.
+- **One session hook**, no repository: the [turn-end](https://checkwright.dev/hooks/subagent-stop-liveness.html), [wakeup](https://checkwright.dev/hooks/wakeup-guard.html), [escalation](https://checkwright.dev/hooks/escalation-guard.html), [budget](https://checkwright.dev/hooks/agent-budget-guard.html), [dispatch](https://checkwright.dev/hooks/agent-dispatch-guard.html), [untrusted-read](https://checkwright.dev/hooks/untrusted-read-guard.html) or [context-size](https://checkwright.dev/hooks/context-size-advisory.html) hook.
 
 Back to the [kit map](https://checkwright.dev/#the-kits) or [why Checkwright](https://checkwright.dev/methodology.html).
 
@@ -546,7 +546,7 @@ A repository install commits the profile's kit files, the gate binary under the 
 
 | Profile | Kits | Files | Of which gate-tests | Size |
 | --- | --- | --- | --- | --- |
-| `starter` | 1 | 820 | 750 | 660 kB |
+| `starter` | 1 | 820 | 760 | 660 kB |
 | `workflow` | 3 | 1,100 | 1,000 | 1.2 MB |
 | `delegation` | 8 | 1,400 | 1,200 | 1.9 MB |
 | `prose` | 2 | 1,300 | 1,200 | 940 kB |
@@ -556,11 +556,11 @@ A repository install commits the profile's kit files, the gate binary under the 
 | --- | --- | --- | --- |
 | canon-kit | 500 | 450 | 280 kB |
 | context-kit | 69 | 47 | 51 kB |
-| delegation-kit | 57 | 43 | 120 kB |
+| delegation-kit | 59 | 45 | 130 kB |
 | doctrine-kit | 13 | 10 | 97 kB |
 | drift-kit | 15 | 7 | 28 kB |
 | evidence-kit | 71 | 64 | 110 kB |
-| gate-sdk | 820 | 750 | 660 kB |
+| gate-sdk | 820 | 760 | 660 kB |
 | guard-kit | 46 | 34 | 270 kB |
 | lifecycle-kit | 220 | 190 | 460 kB |
 | queue-kit | 85 | 71 | 100 kB |
@@ -1219,6 +1219,58 @@ The install never writes your settings: merging the entry is yours to do. `--dry
 ## Removing it
 
 Run the install line with `uninstall --user` in place of `init --user untrusted-read-guard`. It removes the binary, the user manifest and every knob file you left unedited. It then prints a `settings:` reminder: delete the `PreToolUse` entry from your settings file yourself. What it removes and keeps is [installer/SPEC.md §uninstall](https://checkwright.dev/installer/SPEC.html#uninstall).
+
+Source: https://checkwright.dev/hooks/context-size-advisory.html
+
+# The `context-size-advisory` hook
+
+This is one session hook you can run on its own, without adopting a kit: you install it for your user and add one entry to your coding agent's settings. This page tells you what it does and how to try it; each section links the specification that owns the detail. The other ways to install are on the [install page](https://checkwright.dev/install.html).
+
+## What it advises
+
+This hook runs before every tool call. On a call made by a dispatched agent, it reads the agent's own transcript for its context size: the input, cache-write and cache-read tokens of its newest assistant record. When that size first passes the hand-off size you set, and again at each quarter of the size past it, the call goes through with an advisory as added context. The advisory names the context, the size and the knob, and tells the agent to finish the step in hand, land its findings and hand back. It never blocks. The reading, the bands and the stated limits are [delegation-kit/SPEC.md §The context-size check](https://checkwright.dev/delegation-kit/SPEC.html#the-context-size-check), and the wiring is [§Layout and configuration](https://checkwright.dev/delegation-kit/SPEC.html#layout-and-configuration).
+
+## What it reads
+
+- **The hook's payload**, for whether the call is a dispatched agent's and where its transcript is. A top-level session's calls are left alone.
+- **The transcript's tail**, read backward only as far as its two newest assistant records, within a bounded window.
+- **Its knob file**, named in the settings entry after `--knobs`. It reads no repository, so it runs from whatever directory the agent starts it in.
+
+## How it exits
+
+- **Always exit 0.** A call below the size, or in a band it already advised on, gets nothing.
+- **A transcript it cannot read, or a knob it cannot use**: the call goes through with a notice naming the failure, since the size went unchecked.
+- **On trial**, every call appends one line to the observe log instead, and nothing is enforced.
+
+## Its knobs
+
+| Knob | Kit | Shape | Default |
+| --- | --- | --- | --- |
+| `DELEGATION_KIT_CONTEXT_HANDOFF` | delegation-kit | scalar | (empty) |
+
+The size is off until you set it: with `DELEGATION_KIT_CONTEXT_HANDOFF` empty, the hook stays silent on every call. Set it in the knob file to a token count your own hand-off rule names. To see how your dispatched agents run against a size before you wire the hook, run the gate binary with `--emit context-census --all`.
+
+## Installing it alone
+
+On macOS and Linux:
+
+```sh
+curl -fsSL https://checkwright.dev/install.sh | sh -s -- init --user context-size-advisory
+```
+
+On Windows, in PowerShell:
+
+```powershell
+& ([scriptblock]::Create((irm https://checkwright.dev/install.ps1))) init --user context-size-advisory
+```
+
+It needs no repository and writes into none. It places the binary and the knob file in your per-user data directory and prints a `settings:` block holding the agent and version the entry needs, the settings file to merge it into, one JSON line running the placed binary on `PreToolUse`, with no matcher, with `--hook context-size-advisory --knobs <the knob file>`, a `hand-off size:` line naming the knob to set, and a `trial:` line. The install never writes your settings: merging the entry is yours to do. The directories and the knob file are [installer/SPEC.md §The user install](https://checkwright.dev/installer/SPEC.html#the-user-install).
+
+**Try it before it advises.** Put `--observe` after `context-size-advisory` in the entry's `args`, and take it out once the observe log shows the advisories you want.
+
+## Removing it
+
+Run the install line with `uninstall --user` in place of `init --user context-size-advisory`, then delete the `PreToolUse` entry from your settings file yourself, as its `settings:` reminder says. What it removes and keeps is [installer/SPEC.md §uninstall](https://checkwright.dev/installer/SPEC.html#uninstall).
 
 Source: https://checkwright.dev/spec-toolkits.html
 

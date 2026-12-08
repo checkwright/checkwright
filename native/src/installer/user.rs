@@ -589,6 +589,14 @@ fn settings_block(d: &Dirs, member: &str, bin: &Path, knob: &Path, out: &mut dyn
                 knob_s
             );
         }
+        hook::context_size::NAME => {
+            let _ = writeln!(
+                out,
+                "  hand-off size: the advisory is off until you set {} in {} to a token count.",
+                hook::context_size::KNOB,
+                knob_s
+            );
+        }
         _ => {}
     }
 }
@@ -921,7 +929,7 @@ mod tests {
         let s = Scratch::new("members");
         let d = s.dirs();
         let members: Vec<&str> = crate::hook::HOOKS.iter().filter(|r| r.4).map(|r| r.0).collect();
-        assert_eq!(members.len(), 6, "{:?}", members);
+        assert_eq!(members.len(), 7, "{:?}", members);
         for m in members {
             let mut out = Vec::new();
             init_one(&d, &s.source("1.2.0"), m, &flags(false, false), &mut out).expect("init");
@@ -946,6 +954,7 @@ mod tests {
             assert_eq!(text.contains(WAKEUP_LOG_KNOB), m == WAKEUP, "{}", m);
             assert_eq!(report.contains("launch records:"), m == STOP_LIVENESS, "{}", m);
             assert_eq!(report.contains("attempt log:"), m == WAKEUP, "{}", m);
+            assert_eq!(report.contains("hand-off size:"), m == crate::hook::context_size::NAME, "{}", m);
             let _marked = crate::hook::Marked::new(&format!("user-{}", m), Some(&text));
             assert_eq!(crate::hook::knob_reads(m), Ok(()), "{}", m);
         }

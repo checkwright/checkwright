@@ -81,6 +81,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("DELEGATION_KIT_FOREIGN_TIER_MODEL", &[]),
         Row::indexed("DELEGATION_KIT_FOREIGN_HARNESS", &[]),
         Row::scalar("DELEGATION_KIT_SESSIONS_DIR", ""),
+        Row::scalar("DELEGATION_KIT_CONTEXT_HANDOFF", ""),
         Row::indexed("DELEGATION_KIT_STATUSLINE_INBOXES", &[]),
         Row::indexed("DELEGATION_KIT_FOREIGN_ADAPTERS", &[]),
         Row::scalar("DELEGATION_KIT_FOREIGN_TIMEOUT", "1800"),
@@ -123,6 +124,12 @@ pub const KIT: Kit = Kit {
 
 pub(crate) fn digits(s: &str) -> bool {
     !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())
+}
+
+// spec: delegation-kit/SPEC.md §The context-size check — the size as a count, `None` for zero, a
+// non-digit or a count past the reader's range
+pub(crate) fn positive(s: &str) -> Option<u64> {
+    s.parse::<u64>().ok().filter(|n| digits(s) && *n > 0)
 }
 
 // spec: delegation-kit/SPEC.md §Layout and configuration — the stop's grace in seconds, `None` off its range
@@ -170,6 +177,9 @@ fn validate(v: &Values) -> Vec<String> {
         if let Some(s) = scalar(v, n).filter(|s| !digits(s) || s.bytes().all(|b| b == b'0')) {
             errs.push(format!("{} must be a positive integer (got '{}')", n, s));
         }
+    }
+    if let Some(s) = scalar(v, "DELEGATION_KIT_CONTEXT_HANDOFF").filter(|s| !s.is_empty() && positive(s).is_none()) {
+        errs.push(format!("DELEGATION_KIT_CONTEXT_HANDOFF must be empty or a positive integer (got '{}')", s));
     }
     if let Some(s) = scalar(v, "DELEGATION_KIT_FOREIGN_KILL_GRACE").filter(|s| kill_grace(s).is_none()) {
         errs.push(format!("DELEGATION_KIT_FOREIGN_KILL_GRACE must be an integer from 0 to {} (got '{}')", KILL_GRACE_MAX, s));
@@ -479,6 +489,29 @@ mod tests {
             let errs = run(bad);
             assert!(
                 errs.len() == 1 && errs[0].contains("DELEGATION_KIT_STOP_STALL_AGE must be a non-negative integer"),
+                "'{}' must refuse: {:?}",
+                bad,
+                errs
+            );
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §Layout and configuration — the hand-off size is empty or a
+    // positive integer the reader can hold
+    #[test]
+    fn the_hand_off_size_admits_empty_or_a_positive_integer() {
+        let run = |s: &str| {
+            let mut v: Values = Values::new();
+            v.insert("DELEGATION_KIT_CONTEXT_HANDOFF", (Value::Scalar(s.to_string()), Origin::Tracked));
+            validate(&v)
+        };
+        for good in ["", "1", "150000"] {
+            assert!(run(good).is_empty(), "'{}' must pass", good);
+        }
+        for bad in ["0", "000", "-1", "1.5", "150k", "99999999999999999999999"] {
+            let errs = run(bad);
+            assert!(
+                errs.len() == 1 && errs[0].contains("DELEGATION_KIT_CONTEXT_HANDOFF must be empty or a positive integer"),
                 "'{}' must refuse: {:?}",
                 bad,
                 errs
