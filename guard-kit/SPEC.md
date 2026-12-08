@@ -295,7 +295,7 @@ A rule that carries its own block/advise/off selector takes its posture from the
 | `git_c_root` | `git` | advise | spelling steer |
 | `scratch_redirect` | a redirect | advise | spelling steer |
 | `abs_prefix` | the root path | advise | spelling steer |
-| `expansion` | `$`, a backtick | advise | spelling steer; its read is the reader's own |
+| `expansion` | `$` | advise | spelling steer; its read is the reader's own |
 | `brace_glyph` | `{` | advise | spelling steer |
 | `sed_file` | `sed`, `awk`, `perl`, `python` | advise | tool steer |
 | `inline_eval` | an interpreter | `GUARD_KIT_INLINE_EVAL` | its own selector |
