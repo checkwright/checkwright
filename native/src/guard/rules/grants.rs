@@ -16,11 +16,11 @@ use crate::guard::text::{self, grep_q, head_word, trim, trim_start, unsentinel, 
 use crate::walk;
 
 fn allow(m: &str) -> Decided {
-    Ok(Some(Verdict::Allow(m.to_string())))
+    Ok(Some(Verdict::Allow(m.to_string()).into()))
 }
 
 fn block(m: impl Into<String>) -> Decided {
-    Ok(Some(Verdict::Block(m.into())))
+    Ok(Some(Verdict::Block(m.into()).into()))
 }
 
 pub fn truncate_scratch(ctx: &Ctx) -> Decided {

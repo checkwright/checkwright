@@ -5,15 +5,27 @@ use super::reader::{Reader, View, Word};
 use super::rules::{literal_call, TABLE};
 
 // spec: guard-kit/SPEC.md §The shell guard — the four decisions a rule can take, each rendered as
-// the envelope the library printed, and the unread outcome the engine resolves by the posture
-// (§The unread posture), which carries the construct the rule's walk did not model.
+// the envelope the library printed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Verdict {
     Block(String),
     Advise(String),
     Allow(String),
     Rewrite(String, String),
+}
+
+// spec: guard-kit/SPEC.md §The unread posture — what a rule's test returns: a decision, or the unread
+// outcome carrying the construct its walk did not model, which the engine alone resolves.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Outcome {
+    Decides(Verdict),
     Unread(String),
+}
+
+impl From<Verdict> for Outcome {
+    fn from(v: Verdict) -> Outcome {
+        Outcome::Decides(v)
+    }
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — a rule asked for a view its row does not declare.
@@ -23,7 +35,7 @@ pub struct Fault {
     pub view: View,
 }
 
-pub type Decided = Result<Option<Verdict>, Fault>;
+pub type Decided = Result<Option<Outcome>, Fault>;
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the shells a rule applies to, spelled as an item's
 // shells clause writes them.
@@ -92,7 +104,6 @@ fn unread_class(rule: &Rule, host: &Host) -> Unread {
     let posture = match rule.posture {
         Posture::Selector(knob) => match host.selector(knob) {
             "advise" => Posture::Advise,
-            "off" => Posture::None,
             _ => Posture::Deny,
         },
         p => p,
@@ -242,6 +253,8 @@ pub fn decide(reader: &dyn Reader, shell: Shell, host: &Host, cmd: &Cmd, notes: 
 
 // spec: guard-kit/SPEC.md §The generic ruleset — a grant or a rewrite on a call the literal test
 // refuses is a decline, and the walk goes on; an unread outcome is resolved by the posture.
+// spec: guard-kit/SPEC.md §The rule roster — a rule whose own selector reads `off` declines, so the
+// walk never runs it.
 fn decide_over(
     table: &'static [Rule],
     reader: &dyn Reader,
@@ -250,11 +263,12 @@ fn decide_over(
     cmd: &Cmd,
     notes: &mut Vec<String>,
 ) -> Option<Verdict> {
-    for rule in table.iter().filter(|r| r.shells.contains(&shell)) {
+    let on = |r: &Rule| !matches!(r.posture, Posture::Selector(knob) if host.selector(knob) == "off");
+    for rule in table.iter().filter(|r| r.shells.contains(&shell) && on(r)) {
         let ctx = Ctx { reader, shell, rule, host, cmd };
         match (rule.test)(&ctx) {
-            Ok(Some(Verdict::Allow(_) | Verdict::Rewrite(..))) if !literal_call(rule.name, &cmd.0) => {}
-            Ok(Some(Verdict::Unread(what))) => match unread_class(rule, host) {
+            Ok(Some(Outcome::Decides(Verdict::Allow(_) | Verdict::Rewrite(..)))) if !literal_call(rule.name, &cmd.0) => {}
+            Ok(Some(Outcome::Unread(what))) => match unread_class(rule, host) {
                 Unread::Silent => {}
                 Unread::Advised => {
                     host.log_unread("advised", rule.name, &cmd.0, shell);
@@ -265,7 +279,7 @@ fn decide_over(
                     return Some(Verdict::Block(refusal(rule.name, &what)));
                 }
             },
-            Ok(Some(v)) => return Some(v),
+            Ok(Some(Outcome::Decides(v))) => return Some(v),
             Ok(None) => {}
             Err(f) => return Some(Verdict::Advise(fault_message(&f))),
         }
@@ -303,19 +317,19 @@ mod tests {
     use super::*;
 
     fn grant(_: &Ctx) -> Decided {
-        Ok(Some(Verdict::Allow("stub".to_string())))
+        Ok(Some(Verdict::Allow("stub".to_string()).into()))
     }
 
     fn rewrite(_: &Ctx) -> Decided {
-        Ok(Some(Verdict::Rewrite("ls".to_string(), "stub".to_string())))
+        Ok(Some(Verdict::Rewrite("ls".to_string(), "stub".to_string()).into()))
     }
 
     fn steer(_: &Ctx) -> Decided {
-        Ok(Some(Verdict::Block("stub".to_string())))
+        Ok(Some(Verdict::Block("stub".to_string()).into()))
     }
 
     fn unread(_: &Ctx) -> Decided {
-        Ok(Some(Verdict::Unread("the stub construct".to_string())))
+        Ok(Some(Outcome::Unread("the stub construct".to_string())))
     }
 
     const NONE: Posture = Posture::None;

@@ -42,14 +42,6 @@ An adopter asks for an enforcement-catalog audit: a lifecycle-kit audit-roster s
 
 ## Technical Debt
 
-### unread-outcome-owner
-
-The unread outcome has two owners. native/src/hook/shell_guard.rs handles `Verdict::Unread` in two arms although `engine.rs` resolves every unread outcome before `decide` returns. And `unread_class`'s selector `"off"` arm cannot fire for a shipped rule, since `inline_eval` and `exec_in_place_write` return before any unread outcome when their selector reads off.
-
-**Deliverable:** debt: a rule-outcome type split from the engine verdict, so `decide` returns no `Unread`; the off answer given one owner, the engine skipping an off selector's rule with the rules' early returns dropped, or the arm dropped. No guard verdict moves.
-
-**Cost while deferred:** a reader of the hook meets arms for a variant it never receives, and an off-selector fix may land on the dead side. About a fifth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its refactor-opportunity and superseded-path audits (rev 4d024f03ffba), two bullets merged. Owner lookup: `Verdict::Unread`, `Posture::None` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The unread posture.
-
 ### host-unread-selector
 
 Two native/src/guard/host.rs findings, merged: `selector()` maps knob strings with a catch-all `""` that `engine.rs`' `unread_class` reads as deny, so a `Posture::Selector` naming an unmapped knob refuses silently; and `log_unread` respells `log_fallthrough`'s PowerShell-led encoding.
@@ -1155,4 +1147,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - knob-parse-respells
 - context-handoff-bands
 - test-function-form-table
+- unread-outcome-owner
 

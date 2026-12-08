@@ -84,7 +84,6 @@ pub fn run(payload: &Payload) -> i32 {
         Verdict::Advise(m) => Verdict::Advise(reader::unmark(&m)),
         Verdict::Allow(r) => Verdict::Allow(reader::unmark(&r)),
         Verdict::Rewrite(c, r) => Verdict::Rewrite(reader::unmark(&c), reader::unmark(&r)),
-        Verdict::Unread(m) => Verdict::Unread(reader::unmark(&m)),
     });
     notes.extend(unread.iter().map(|m| reader::unmark(m)));
     let note = (!notes.is_empty()).then(|| notes.join("\n"));
@@ -110,7 +109,7 @@ pub fn run(payload: &Payload) -> i32 {
             println!("{}", crate::guard::rewrite_envelope_with(&c, &r, fault));
             0
         }
-        Some(Verdict::Unread(_)) | None => {
+        None => {
             host.log_fallthrough(cmd, shell);
             fault.map_or(0, hook::advise)
         }

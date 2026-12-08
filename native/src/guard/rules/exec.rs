@@ -1,7 +1,7 @@
 // spec: guard-kit/SPEC.md §The rule roster — rule `exec_in_place_write`: a `cp` or `install` whose
 // target is an existing executable regular file, steered to a copy beside it renamed over it.
 use super::{command_read, has_expansion, names_command, unread};
-use crate::guard::engine::{Ctx, Decided, Verdict};
+use crate::guard::engine::{Ctx, Decided, Outcome, Verdict};
 use crate::walk;
 use std::path::Path;
 
@@ -192,9 +192,6 @@ fn executable_file(_: &str) -> bool {
 
 pub fn exec_in_place_write(ctx: &Ctx) -> Decided {
     let mode = ctx.host().exec_overwrite.as_str();
-    if mode == "off" {
-        return Ok(None);
-    }
     let c = ctx.cmd();
     if ctx.expands(c, has_expansion)? {
         return Ok(None);
@@ -227,11 +224,11 @@ pub fn exec_in_place_write(ctx: &Ctx) -> Decided {
         let is_dir = |p: &str| std::fs::metadata(at(p)).is_ok_and(|m| m.is_dir());
         let Some(t) = targets(&write, is_dir).into_iter().find(|t| executable_file(&at(t))) else { continue };
         let swap = format!("{p} <src> {t}.new && mv {t}.new {t}", p = program.name(), t = t);
-        return Ok(Some(if mode == "advise" {
+        return Ok(Some(Outcome::from(if mode == "advise" {
             Verdict::Advise(format!("this '{}' writes onto the executable '{}' in place. Write a temporary copy beside it, then rename it over the target: '{}'.", program.name(), t, swap))
         } else {
             Verdict::Block(format!("don't '{}' onto the executable '{}' in place — write a temporary copy beside it, then rename it over the target: '{}'. If you genuinely need the in-place write, run it yourself with !<command>.", program.name(), t, swap))
-        }));
+        })));
     }
     unmodelled.map_or(Ok(None), unread)
 }

@@ -10,7 +10,7 @@ use crate::guard::reader::{DQ_MARK, SQ_MARK};
 use crate::guard::text::{grep_q, head_word, trim, trim_end, trim_start, words};
 
 fn block(m: impl Into<String>) -> Decided {
-    Ok(Some(Verdict::Block(m.into())))
+    Ok(Some(Verdict::Block(m.into()).into()))
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — rule `cd_compound`'s PowerShell location commands,
@@ -59,7 +59,7 @@ pub fn git_c_root(ctx: &Ctx) -> Decided {
     for (i, seg) in ctx.segments(&cmd).iter().enumerate() {
         if seg.contains('=') {
             if let Some(v) = knob_echo(raw, words(seg).into_iter().map(str::to_string).collect()) {
-                return Ok(Some(v));
+                return Ok(Some(v.into()));
             }
             let ws = passed.get(i).map_or(&[][..], |ws| ws.as_slice());
             let ws = &ws[ws.iter().take_while(|w| w.value == "command").count()..];
@@ -67,7 +67,7 @@ pub fn git_c_root(ctx: &Ctx) -> Decided {
                 let shape = if matches!(first.value.as_str(), "export" | "env") { &first.value } else { &first.live };
                 let lifted = std::iter::once(shape.clone()).chain(rest.iter().map(|w| w.live.clone())).collect();
                 if let Some(v) = knob_echo(raw, lifted) {
-                    return Ok(Some(v));
+                    return Ok(Some(v.into()));
                 }
             }
         }
@@ -217,7 +217,7 @@ pub fn abs_script(ctx: &Ctx) -> Decided {
                 return Ok(Some(Verdict::Rewrite(
                     relcmd,
                     "abs repo read-only script normalized to relative (shell-guard)".to_string(),
-                )));
+                ).into()));
             }
             break;
         }
@@ -268,7 +268,7 @@ pub fn brace_glyph(ctx: &Ctx) -> Decided {
             return Ok(Some(Verdict::Rewrite(
                 rw,
                 "bare {} placeholder single-quoted so the harness matcher passes it (shell-guard)".to_string(),
-            )));
+            ).into()));
         }
         return block("quote each bare {} placeholder yourself, spelling it '{}' — the harness's matcher refuses a bare '{' glyph, and this guard rewrites the placeholder silently only when the rewritten command is allowlisted and stays inside its grant's path slots, which this one does not. The quoted spelling passes the same literal {} to the command, and the call then reaches the harness's own permission decision. If you genuinely need the bare form, run it yourself with !<command>.");
     }

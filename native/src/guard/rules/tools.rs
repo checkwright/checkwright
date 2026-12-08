@@ -5,13 +5,13 @@ use super::{
     moves_repository, names_command, names_stdin, on_ro_roster, passed_words, plain_word, ro_invocation_clear, unheredoc, unopened, GitWalk,
 };
 use crate::ere::Ere;
-use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Verdict};
+use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Outcome, Verdict};
 use crate::guard::reader::View::SqDqHd;
 use crate::guard::reader::Word;
 use crate::guard::text::{self, grep_q, head_word, trim_start, words};
 
 fn block(m: impl Into<String>) -> Decided {
-    Ok(Some(Verdict::Block(m.into())))
+    Ok(Some(Verdict::Block(m.into()).into()))
 }
 
 #[derive(Default)]
@@ -415,9 +415,6 @@ fn spelled(code: &str, sp: &Spelling) -> bool {
 // its code arguments judged against its language's spellings.
 pub fn inline_eval(ctx: &Ctx) -> Decided {
     let mode = ctx.host().inline_eval.as_str();
-    if mode == "off" {
-        return Ok(None);
-    }
     let c = ctx.cmd();
     let segments: Vec<Vec<Word>> = if ctx.word_read(c)?.is_some() {
         command_read(ctx, c)?
@@ -443,11 +440,11 @@ pub fn inline_eval(ctx: &Ctx) -> Decided {
         if !p.code.iter().any(|code| lang.fires(code)) {
             continue;
         }
-        return Ok(Some(if mode == "advise" {
+        return Ok(Some(Outcome::from(if mode == "advise" {
             Verdict::Advise(format!("this inline '{p}' code argument evaluates code it reads at run time, so the approver saw a loader and not the code that runs. Run the file as a named script instead: '{p} <file>'.", p = program))
         } else {
             Verdict::Block(format!("don't let an inline '{p}' code argument evaluate code it reads at run time — the approver sees a loader, not the code that runs. Run the file as a named script: '{p} <file>' shows the file it runs. If you genuinely need the inline loader, run it yourself with !<command>.", p = program))
-        }));
+        })));
     }
     unmodelled.map_or(Ok(None), unread)
 }
@@ -466,10 +463,10 @@ pub fn sed_file(ctx: &Ctx) -> Decided {
         }
     }
     if let Some(v) = awk_read(ctx, ctx.cmd(), &s)? {
-        return Ok(Some(v));
+        return Ok(Some(v.into()));
     }
     if let Some(v) = stream_range(ctx, ctx.cmd(), &s)? {
-        return Ok(Some(v));
+        return Ok(Some(v.into()));
     }
     python_rewrite(ctx, ctx.cmd(), &s)
 }
@@ -1246,7 +1243,7 @@ pub fn watch_interval(ctx: &Ctx) -> Decided {
         if !names_command(head, "gh") || args.get(..2) != Some(&["run", "watch"][..]) || carries_interval(&args[2..]) {
             continue;
         }
-        return Ok(Some(Verdict::Advise("this 'gh run watch' carries no --interval, so it polls on gh's 3-second default tick, several REST reads per tick against the hourly limit every session on the account shares. Re-issue it as 'gh run watch <run> --interval <seconds>', one watch per run and never one per job; the interval is rule bounded_wait's calibration (guard-kit/SPEC.md §The rule roster).".to_string())));
+        return Ok(Some(Verdict::Advise("this 'gh run watch' carries no --interval, so it polls on gh's 3-second default tick, several REST reads per tick against the hourly limit every session on the account shares. Re-issue it as 'gh run watch <run> --interval <seconds>', one watch per run and never one per job; the interval is rule bounded_wait's calibration (guard-kit/SPEC.md §The rule roster).".to_string()).into()));
     }
     Ok(None)
 }

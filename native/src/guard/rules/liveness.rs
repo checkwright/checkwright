@@ -50,7 +50,7 @@ pub fn git_mutation_under_producer(ctx: &Ctx) -> Decided {
     if let (true, Some(what)) = (writes.is_empty(), unmodelled) {
         return unread(what);
     }
-    Ok(Some(Verdict::Block(format!("don't run '{}' while a producer you recorded is still running — {} names a live pid, and a tracked-tree mutation under a live producer is what the wait rule exists to prevent: the run is still writing, so a commit taken now dirties the worktree underneath it and its verdict has to be discarded and re-run. Two exits, both cheap: wait for that producer on its own artifact (loop on the recorded pid's liveness, 'until ! kill -0 <pid> 2>/dev/null; do sleep 5; done', backgrounded so its completion notifies you), or — if the producer has already exited — delete its .run file, which is not a workaround but the statement of fact becoming false and being retracted. Read-only git ('status', 'log', 'diff', 'show') is untouched. If you genuinely need this mutation now, run it yourself with !<command>.", writes[0], runs.join("; ")))))
+    Ok(Some(Verdict::Block(format!("don't run '{}' while a producer you recorded is still running — {} names a live pid, and a tracked-tree mutation under a live producer is what the wait rule exists to prevent: the run is still writing, so a commit taken now dirties the worktree underneath it and its verdict has to be discarded and re-run. Two exits, both cheap: wait for that producer on its own artifact (loop on the recorded pid's liveness, 'until ! kill -0 <pid> 2>/dev/null; do sleep 5; done', backgrounded so its completion notifies you), or — if the producer has already exited — delete its .run file, which is not a workaround but the statement of fact becoming false and being retracted. Read-only git ('status', 'log', 'diff', 'show') is untouched. If you genuinely need this mutation now, run it yourself with !<command>.", writes[0], runs.join("; "))).into()))
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — a child that writes nothing has nothing for a later
@@ -247,7 +247,7 @@ fn ps_background_no_record(ctx: &Ctx) -> Decided {
         return Ok(None);
     }
     let home = h.scratch_homes().into_iter().next().unwrap_or_default();
-    Ok(Some(Verdict::Block(format!("this PowerShell call backgrounds a process and writes no liveness record — re-issue it with the record written first, in this spelling: 'Set-Content -NoNewline -Path {h}/<key>.run -Value \"pid=$PID run=<key>`n\"; try {{ <command> }} finally {{ Remove-Item {h}/<key>.run }}'. $PID is the process running the command, so the record reads held exactly while the command runs, and the -NoNewline with the trailing `n is what makes the record parse: a plain Set-Content or a '>' writes a CRLF record, which reads as corrupt. Give a Start-Process launch -Wait inside that spelling rather than leaving it detached. The record is what gives the tracked-tree-mutation rule its reach, so a commit taken while this process is still writing is refused rather than silently taken. An inline wait loop ('while (<cond>) {{ Start-Sleep 5 }}') owes no record. No guard grant applies under PowerShell, so the spelling costs one permission decision. If you genuinely need an unrecorded launch, run it yourself with !<command>.", h = home))))
+    Ok(Some(Verdict::Block(format!("this PowerShell call backgrounds a process and writes no liveness record — re-issue it with the record written first, in this spelling: 'Set-Content -NoNewline -Path {h}/<key>.run -Value \"pid=$PID run=<key>`n\"; try {{ <command> }} finally {{ Remove-Item {h}/<key>.run }}'. $PID is the process running the command, so the record reads held exactly while the command runs, and the -NoNewline with the trailing `n is what makes the record parse: a plain Set-Content or a '>' writes a CRLF record, which reads as corrupt. Give a Start-Process launch -Wait inside that spelling rather than leaving it detached. The record is what gives the tracked-tree-mutation rule its reach, so a commit taken while this process is still writing is refused rather than silently taken. An inline wait loop ('while (<cond>) {{ Start-Sleep 5 }}') owes no record. No guard grant applies under PowerShell, so the spelling costs one permission decision. If you genuinely need an unrecorded launch, run it yourself with !<command>.", h = home)).into()))
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — rule `wait_no_producer`'s clause (b) body test, which rule
@@ -345,7 +345,7 @@ pub fn background_no_record(ctx: &Ctx) -> Decided {
         return Ok(None);
     }
     let home = h.scratch_homes().into_iter().next().unwrap_or_default();
-    Ok(Some(Verdict::Block(format!("this call backgrounds a child and writes no liveness record — re-issue it with the record written at the launch, in this spelling: '<command> [<redirects>] & echo \"pid=$! run=<key>\" > {h}/<key>.run; wait; rm -f {h}/<key>.run'. The 'wait' keeps the call alive until the child exits, so a backgrounded call's completion notification means the producer finished, and the trailing 'rm -f' retracts the record at exactly that moment. That spelling of an allowlisted command is granted outright, so complying costs no permission decision. The record buys two things nothing else does: it is what gives the tracked-tree-mutation rule its reach, so a commit taken while this child is still writing is refused rather than silently taken; and it is what lets the next arrival tell whether the producer is still writing instead of guessing at a process table. An inline wait loop and a read-only pipeline owe no record; a wait behind a script name cannot be read here and takes the record like any launch. If you genuinely need an unrecorded launch, run it yourself with !<command>.", h = home))))
+    Ok(Some(Verdict::Block(format!("this call backgrounds a child and writes no liveness record — re-issue it with the record written at the launch, in this spelling: '<command> [<redirects>] & echo \"pid=$! run=<key>\" > {h}/<key>.run; wait; rm -f {h}/<key>.run'. The 'wait' keeps the call alive until the child exits, so a backgrounded call's completion notification means the producer finished, and the trailing 'rm -f' retracts the record at exactly that moment. That spelling of an allowlisted command is granted outright, so complying costs no permission decision. The record buys two things nothing else does: it is what gives the tracked-tree-mutation rule its reach, so a commit taken while this child is still writing is refused rather than silently taken; and it is what lets the next arrival tell whether the producer is still writing instead of guessing at a process table. An inline wait loop and a read-only pipeline owe no record; a wait behind a script name cannot be read here and takes the record like any launch. If you genuinely need an unrecorded launch, run it yourself with !<command>.", h = home)).into()))
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — rule `wait_no_producer`'s clause (c): a shell test,
@@ -376,7 +376,7 @@ pub fn wait_no_producer(ctx: &Ctx) -> Decided {
         return Ok(None);
     }
     let home = h.scratch_homes().into_iter().next().unwrap_or_default();
-    Ok(Some(Verdict::Block(format!("this call backgrounds a wait on a file condition while no liveness record names a live producer — nothing this session is entitled to wait on can make that condition true, so the loop would hold the turn open until someone kills it. A wait launched to hold a turn open is the finding itself. Three lawful exits: (1) a shell producer is launched first, with its liveness record under {h}/ ('<command> [<redirects>] & echo \"pid=$! run=<key>\" > {h}/<key>.run; wait; rm -f {h}/<key>.run'), and the wait then passes — or wait on that recorded pid's liveness instead ('while kill -0 <pid> 2>/dev/null; do sleep 5; done'), which ends with the producer; (2) an Agent child is awaited by its completion notification, which needs no wait loop at all — where your harness delivers your report through a hand-back call, end the turn without that call and the child's hand-back arrives as your next turn; (3) a question to your caller is asked and the turn ended, never waited on. If you genuinely need this wait, run it yourself with !<command>.", h = home))))
+    Ok(Some(Verdict::Block(format!("this call backgrounds a wait on a file condition while no liveness record names a live producer — nothing this session is entitled to wait on can make that condition true, so the loop would hold the turn open until someone kills it. A wait launched to hold a turn open is the finding itself. Three lawful exits: (1) a shell producer is launched first, with its liveness record under {h}/ ('<command> [<redirects>] & echo \"pid=$! run=<key>\" > {h}/<key>.run; wait; rm -f {h}/<key>.run'), and the wait then passes — or wait on that recorded pid's liveness instead ('while kill -0 <pid> 2>/dev/null; do sleep 5; done'), which ends with the producer; (2) an Agent child is awaited by its completion notification, which needs no wait loop at all — where your harness delivers your report through a hand-back call, end the turn without that call and the child's hand-back arrives as your next turn; (3) a question to your caller is asked and the turn ended, never waited on. If you genuinely need this wait, run it yourself with !<command>.", h = home)).into()))
 }
 
 fn wait_redirects_inert(ctx: &Ctx, seg: &str) -> bool {
@@ -628,7 +628,7 @@ pub fn bounded_wait(ctx: &Ctx) -> Decided {
         return Ok(None);
     }
     if recorded_launch(ctx)? {
-        return Ok(Some(Verdict::Allow("recorded launch of an allowlisted command (shell-guard auto-allow)".to_string())));
+        return Ok(Some(Verdict::Allow("recorded launch of an allowlisted command (shell-guard auto-allow)".to_string()).into()));
     }
     let s = ctx.view(ctx.cmd(), SqDqHd)?;
     if s.contains(['\'', '"']) || shell_backgrounds(&s) {
@@ -677,5 +677,5 @@ pub fn bounded_wait(ctx: &Ctx) -> Decided {
     if !ro_forms_clear(ctx, ctx.cmd())? {
         return Ok(None);
     }
-    Ok(Some(Verdict::Allow("bounded in-turn wait (shell-guard auto-allow)".to_string())))
+    Ok(Some(Verdict::Allow("bounded in-turn wait (shell-guard auto-allow)".to_string()).into()))
 }

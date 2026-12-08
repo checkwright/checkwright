@@ -1,6 +1,6 @@
 // spec: guard-kit/SPEC.md §The generic ruleset — the rule table, in dispatch order, and the tests the
 // rules share. A rule reaches a view only through its context.
-use super::engine::{Cmd, Ctx, Decided, Fault, Posture, Rule, Shell, Verdict};
+use super::engine::{Cmd, Ctx, Decided, Fault, Outcome, Posture, Rule, Shell};
 use super::host::Host;
 use super::reader::{View, Word};
 use super::text::{self, grep_q, head_word, statement_amp, trim, trim_blank_start, trim_start, words};
@@ -403,7 +403,7 @@ fn git_unmodelled(words: &[String]) -> Option<String> {
 
 // spec: guard-kit/SPEC.md §The unread posture — the unread outcome, carrying the construct.
 fn unread(what: String) -> Decided {
-    Ok(Some(Verdict::Unread(what)))
+    Ok(Some(Outcome::Unread(what)))
 }
 
 fn git_scan<'a>(words: impl Iterator<Item = &'a str>, mode: GitWalk) -> Result<Option<Vec<String>>, String> {

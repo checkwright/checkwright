@@ -13,7 +13,7 @@ use crate::guard::text::{self, grep_q, head_word, trim_start, unsentinel, words}
 use crate::walk;
 
 fn block(m: impl Into<String>) -> Decided {
-    Ok(Some(Verdict::Block(m.into())))
+    Ok(Some(Verdict::Block(m.into()).into()))
 }
 
 pub fn git_rewrite(ctx: &Ctx) -> Decided {
@@ -33,7 +33,7 @@ pub fn git_rewrite(ctx: &Ctx) -> Decided {
     if !rewrites || refused(ctx, ctx.cmd())? {
         return Ok(None);
     }
-    Ok(Some(Verdict::Advise("re-verify volatile git state before this history rewrite (DOCTRINE.md: Re-verify volatile state before a git history rewrite): confirm HEAD with 'git log --oneline -3' before an amend or squash; after a 'git reset --soft' re-stage and verify staged content with 'git show :<path>' before committing (the soft reset keeps the old index snapshot); carry the message in the command ('-m', or '-F -' from a heredoc) — a scratch message file may be another session's, and a leftover lands the wrong message with exit 0; if you must use a file, write it in this same command and read the result back with 'git log -1 --format=%B'; and rewrite the message when amending so it states the combined change.".to_string())))
+    Ok(Some(Verdict::Advise("re-verify volatile git state before this history rewrite (DOCTRINE.md: Re-verify volatile state before a git history rewrite): confirm HEAD with 'git log --oneline -3' before an amend or squash; after a 'git reset --soft' re-stage and verify staged content with 'git show :<path>' before committing (the soft reset keeps the old index snapshot); carry the message in the command ('-m', or '-F -' from a heredoc) — a scratch message file may be another session's, and a leftover lands the wrong message with exit 0; if you must use a file, write it in this same command and read the result back with 'git log -1 --format=%B'; and rewrite the message when amending so it states the combined change.".to_string()).into()))
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — rule `commit_only_paths`'s long options of `git commit`,
