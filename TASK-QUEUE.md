@@ -1120,16 +1120,3 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 
 ## Done
 
-- inline-eval-script-operand
-- leftover-gitlink-entries
-- guard-unreadable-refusal
-- compaction-census
-- changed-test-functions
-- turn-end-context-size-check
-- knob-timeout-parse-helper
-- interpreter-bundle-table
-- guard-json-preamble
-- foreign-run-returns-table
-- sealed-fixture-routing
-- bash-tokenizer-walk
-
