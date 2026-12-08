@@ -48,6 +48,16 @@ drift-kit's meters read harness transcripts for tokens and cost and record nothi
 
 **Cost while deferred:** compaction timing stays unmeasured, so a lead's compaction rule is argued from impression. About a third of a spec-and-build pass, inferred. Filed 2026-12-08 by the lead from an adopter's tooling audit after adopter-asks-pass' close. Owner lookup: `compaction` in this file and the disposed-findings record, the iced [context-pressure-signal](#context-pressure-signal) (a live percentage suggesting compaction, statusline-sourced) and [lead-agent-id-compaction-defense](#lead-agent-id-compaction-defense), both distinct; owner drift-kit/SPEC.md.
 
+### changed-test-functions
+
+[spec: SPEC-changed-test-functions.md]
+
+`--emit test-scope-plan` maps a diff to packages and stops there. An adopter keeps its own arm listing the test functions a diff touches or adds, building the runner filter from them, and flagging any listed name with no result line in the run's log.
+
+**Deliverable:** feature, design-pending: a function-grain arm whose language seam is a consumer command, the filter it emits, and the result check evidence-kit owns, with its contract beside the scope plan's.
+
+**Cost while deferred:** a changed test that never ran reads as covered by its package's green run. About a spec-and-build pass, inferred. Filed 2026-12-08 by the lead from an adopter's tooling audit after adopter-asks-pass' close. Owner lookup: `test function`, `function-grain` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md, beside `--emit test-scope-plan`.
+
 ## Technical Debt
 
 ### inline-eval-script-operand
@@ -429,16 +439,6 @@ A `#!/bin/sh` stub a test writes through a heredoc and that `echo`es a backslash
 **Deliverable:** design-pending: either a check over test scripts flagging an `echo` with a backslash argument inside a heredoc whose body opens with `#!/bin/sh`, born native with its fixture pair, or one CI run of the gate-test suites with `sh` resolving to dash.
 
 **Cost while deferred:** the next such stub reds a push after a green local run, one hotfix each. About half a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close from the hotfix's inbox bullet; not fixed at the drain, since either route adds a gate or a CI leg. Owner lookup: `heredoc`, `dash` in this file and the disposed-findings record, one 2026-12-04 record on an interpreter heredoc's guard verdict, distinct; owner gate-sdk/SPEC.md §check-shellcheck.
-
-### changed-test-functions
-
-[cost: event/low] [surface: evidence-kit]
-
-`--emit test-scope-plan` maps a diff to packages and stops there. An adopter keeps its own arm listing the test functions a diff touches or adds, building the runner filter from them, and flagging any listed name with no result line in the run's log.
-
-**Deliverable:** feature, design-pending: a function-grain arm whose language seam is a consumer command, the filter it emits, and the result check evidence-kit owns, with its contract beside the scope plan's.
-
-**Cost while deferred:** a changed test that never ran reads as covered by its package's green run. About a spec-and-build pass, inferred. Filed 2026-12-08 by the lead from an adopter's tooling audit after adopter-asks-pass' close. Owner lookup: `test function`, `function-grain` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md, beside `--emit test-scope-plan`.
 
 ### mutation-hunk-flag
 
