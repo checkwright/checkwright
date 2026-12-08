@@ -315,8 +315,8 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | verdict-contract-residue-pass | sc sp · b v c | 2f/4d | 1 · ≤1d | 21s clean | 158 |
 | input-shape-refusal-pass | sc · · b v c | 0f/7d | 0 | 21s clean | 158 |
 | peer-adoption-channel-pass | sc sp a b v c | 9f/1d | 5 · ≤0d | 21s clean | 159 |
-| adopter-asks-pass | sc sp a b v c | 6f/3d | 3 · ≤0d | 100s 1✗ | 160 |
-| adopter-followthrough-pass | sc sp a b v c | 10f/4d | 5 · ≤0d | 42s clean | 161 |
+| adopter-asks-pass | sc sp a b v c | 209f/151d | 18 · ≤1d | 100s 1✗ | 182 |
+| adopter-followthrough-pass | sc sp a b v c | 0f/0d | 0 | 42s clean | 161 |
 | machine-verdict-pass | sc sp a b v c | 4f/6d | 4 · ≤0d | 21s clean | 161 |
 | content-checks-pass | sc sp · b v c | 10f/3d | 7 · ≤1d | 21s clean | 168 |
 | migration-parity-pass | sc sp a b v c | 4f/5d | 2 · ≤0d | 21s clean | 168 |

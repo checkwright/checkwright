@@ -332,6 +332,16 @@ A `#!/bin/sh` stub a test writes through a heredoc and that `echo`es a backslash
 
 **Cost while deferred:** the next such stub reds a push after a green local run, one hotfix each. About half a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close from the hotfix's inbox bullet; not fixed at the drain, since either route adds a gate or a CI leg. Owner lookup: `heredoc`, `dash` in this file and the disposed-findings record, one 2026-12-04 record on an interpreter heredoc's guard verdict, distinct; owner gate-sdk/SPEC.md §check-shellcheck.
 
+### guard-unreadable-refusal
+
+[cost: event/low] [surface: guard-kit]
+
+An adopter asks for the posture *a guard refuses what it cannot read*. A text guard meeting a shape it cannot fully read, in a call that trips a rule, fails open to the harness prompt (guard-kit/SPEC.md §The fail-open postures), which under agent-driven work stalls the run or is rubber-stamped. The adopter's own push guard took three fix rounds, each review finding a new escaping form (quoted values, `eval`, brace expansion, `env -S`, a later pipe stage, a same-text git function), and measured 26 guard refusals a day over 1004 sessions, most false.
+
+**Deliverable:** amendment, design-pending: (1) the doctrine rule: a guard judges simple commands precisely, and a call that trips a rule while carrying a shape it cannot fully read is refused naming the simple-command or script-file form that passes, never analysed further or handed to a prompt; the act's own gate stays the authority, and where none exists the guard is the gate and fails closed; (2) guard-kit's block rules move to that refusal for the tripping-text case, default against a consumer selector ruled at scope (Policy-as-choice), declared as a tightening with a probe; (3) a malfunction (an unparseable payload, a tool no reader serves) stays fail-open but loud, as §The fail-open postures' third posture already is; (4) a per-rule fault-posture table, deny or loud fail-open, with grounds. Revert signal, the adopter's: its refusal rate at most half its baseline over 14 days after its own instance lands; revert if a push skips its act gate.
+
+**Cost while deferred:** none for this repo while the adopter lands its own instance; each unreadable shape that trips a rule still reaches the harness prompt. About a spec-and-build pass, inferred. Filed 2026-12-08 by adopter-asks-pass' close from its 2026-12-07 inbox bullet; not fixed at the drain, since it moves guard verdicts, which a close files and never lands. Owner lookup: `cannot read`, `fail-open`, `refusal rate` in this file and the disposed-findings record, one 2026-10-14 record on a variant-lane row, distinct; owner guard-kit/SPEC.md §The fail-open postures and doctrine-kit/DOCTRINE.md.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
