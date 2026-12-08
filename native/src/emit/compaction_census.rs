@@ -150,7 +150,7 @@ fn rewritten(existing: &str, fresh: &[((String, String), Vec<String>)]) -> Strin
 
 fn write_log(log: &str, fresh: &[((String, String), Vec<String>)]) -> Result<(), Fault> {
     let path = std::path::PathBuf::from(crate::walk::capture_path(log));
-    let existing = std::fs::read_to_string(&path).unwrap_or_default();
+    let existing = crate::exit::read_optional(&path.display().to_string(), "compaction log")?.unwrap_or_default();
     let next = rewritten(&existing, fresh);
     if next == existing {
         return Ok(());
@@ -268,5 +268,31 @@ mod tests {
             rewritten(existing, &fresh),
             "d s1 - 1 trigger=manual pre=9 post=9\nd s3 a1 1 trigger=auto pre=4 post=4\n"
         );
+    }
+
+    // spec: drift-kit/SPEC.md §The compaction census — a missing log starts empty, every other
+    // failure to read it is 3 with the log untouched
+    #[cfg(unix)]
+    #[test]
+    fn a_log_that_cannot_be_read_is_exit_3_and_left_alone() {
+        let dir = std::env::temp_dir().join(format!("compaction-log-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("cannot make the scratch dir");
+        let fresh = vec![(("s1".to_string(), "-".to_string()), vec!["d s1 - 1 trigger=auto pre=1 post=1".to_string()])];
+        let fresh_log = dir.join("fresh.txt");
+        assert!(write_log(&fresh_log.display().to_string(), &fresh).is_ok());
+        assert_eq!(std::fs::read_to_string(&fresh_log).expect("written"), "d s1 - 1 trigger=auto pre=1 post=1\n");
+        let non_utf8 = dir.join("binary.txt");
+        std::fs::write(&non_utf8, [0xffu8, 0xfe]).expect("cannot write the scratch log");
+        let f = write_log(&non_utf8.display().to_string(), &fresh).unwrap_err();
+        assert_eq!(f.status(), 3, "{}", f);
+        assert_eq!(std::fs::read(&non_utf8).expect("kept"), vec![0xffu8, 0xfe]);
+        let locked = dir.join("locked.txt");
+        std::fs::write(&locked, "d s2 - 1 trigger=auto pre=2 post=2\n").expect("cannot write the scratch log");
+        if let Some(_held) = crate::exit::sealed::Locked::lock(&locked, "a-locked-compaction-log") {
+            let f = write_log(&locked.display().to_string(), &fresh).unwrap_err();
+            assert_eq!(f.status(), 3, "{}", f);
+        }
+        assert_eq!(std::fs::read_to_string(&locked).expect("kept"), "d s2 - 1 trigger=auto pre=2 post=2\n");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

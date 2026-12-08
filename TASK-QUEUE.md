@@ -50,14 +50,6 @@ An adopter asks for an enforcement-catalog audit: a lifecycle-kit audit-roster s
 
 ## Technical Debt
 
-### compaction-log-unreadable
-
-`write_log` in native/src/emit/compaction_census.rs reads the existing `DRIFT_KIT_COMPACTION_LOG` with `read_to_string(..).unwrap_or_default()`, so an unreadable or non-UTF-8 log reads as empty and the rewrite replaces it with this run's lines alone, dropping every other session's. The log is an optional configured file, so gate-sdk/SPEC.md §Output contract owes 3 for anything at the path that cannot be read, and only a missing log starts empty.
-
-**Deliverable:** debt: the read splits not-found (empty) from every other failure (exit 3, the log untouched), with a unit case on a locked log and drift-kit/SPEC.md §The compaction census's exit clause naming the unreadable log.
-
-**Cost while deferred:** a census run over a log it cannot read destroys the log's history, the shipped v0.75.0 behaviour. About a tenth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its second-vendor review; re-verified at the next scope by reading `write_log`. Not fixed at the drain: it moves an exit status. Owner lookup: `write_log`, `compaction log` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The compaction census.
-
 ### census-sessions-dir-unlisted
 
 `--emit context-census --all` over a sessions dir that exists and cannot be listed exits 0 with an empty census: native/src/emit/context_census.rs tests only `is_dir()`, and `sessions::every_transcript` reads through `walk::glob_entries_soft`, which swallows the enumeration error. `--emit compaction-census --all` reads the same function. delegation-kit/SPEC.md §The context-size check states 3 only for a dir that is not a directory, narrower than the deleted amendment's unreadable dir, but gate-sdk/SPEC.md §Output contract already settles it: a degraded listing never reads as an empty corpus, and a lookup failing other than as not-found is 3.
@@ -1199,4 +1191,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 ## Done
 
 - sealed-locked-file-case
+- compaction-log-unreadable
 
