@@ -16,14 +16,6 @@ pub fn run(args: &[String]) -> i32 {
     }
 }
 
-// spec: canon-kit/SPEC.md §check-prose-tells — every threshold is validated by the kit's knob
-// table (§Layout and configuration) before this gate ever reads it, so a numeric parse here
-// cannot fail — a failure is a bug in that validator, not a malformed consumer value
-fn numeric(s: &str) -> Result<f64, String> {
-    s.parse::<f64>()
-        .map_err(|e| format!("{} is not numeric despite table validation: {}", s, e))
-}
-
 fn abbr_min(s: &str) -> Result<Option<usize>, Fault> {
     if s == "off" {
         return Ok(None);
@@ -544,17 +536,22 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         .filter(|a| !a.is_empty())
         .collect();
 
-    let emdash_max_raw = walk::knob_scalar("CANON_KIT_PROSE_TELL_EMDASH_MAX").map_err(Fault::refused)?;
-    let contrast_max_raw = walk::knob_scalar("CANON_KIT_PROSE_TELL_CONTRAST_MAX").map_err(Fault::refused)?;
-    let tricolon_max_raw = walk::knob_scalar("CANON_KIT_PROSE_TELL_TRICOLON_MAX").map_err(Fault::refused)?;
+    let threshold = |name: &str| -> Result<(String, f64), Fault> {
+        let raw = walk::knob_scalar(name).map_err(Fault::refused)?;
+        let n = spec::knob_number(name, &raw)?;
+        Ok((raw, n))
+    };
+    let (emdash_max_raw, emdash_max) = threshold("CANON_KIT_PROSE_TELL_EMDASH_MAX")?;
+    let (contrast_max_raw, contrast_max) = threshold("CANON_KIT_PROSE_TELL_CONTRAST_MAX")?;
+    let (tricolon_max_raw, tricolon_max) = threshold("CANON_KIT_PROSE_TELL_TRICOLON_MAX")?;
     let th = Thresholds {
-        emdash_max: numeric(&emdash_max_raw).map_err(Fault::refused)?,
+        emdash_max,
         emdash_max_raw,
-        contrast_max: numeric(&contrast_max_raw).map_err(Fault::refused)?,
+        contrast_max,
         contrast_max_raw,
-        rhythm_min: numeric(&walk::knob_scalar("CANON_KIT_PROSE_TELL_RHYTHM_MIN_SENTENCES").map_err(Fault::refused)?).map_err(Fault::refused)?,
-        rhythm_cv_min: numeric(&walk::knob_scalar("CANON_KIT_PROSE_TELL_RHYTHM_CV_MIN").map_err(Fault::refused)?).map_err(Fault::refused)?,
-        tricolon_max: numeric(&tricolon_max_raw).map_err(Fault::refused)?,
+        rhythm_min: threshold("CANON_KIT_PROSE_TELL_RHYTHM_MIN_SENTENCES")?.1,
+        rhythm_cv_min: threshold("CANON_KIT_PROSE_TELL_RHYTHM_CV_MIN")?.1,
+        tricolon_max,
         tricolon_max_raw,
         abbr_min: abbr_min(&walk::knob_scalar("CANON_KIT_PROSE_TELL_ABBR_MIN_LEN").map_err(Fault::refused)?)?,
     };

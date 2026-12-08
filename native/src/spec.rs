@@ -634,8 +634,24 @@ pub fn knob_int<T: std::str::FromStr>(name: &str, raw: &str) -> Result<T, Fault>
 where
     T::Err: std::fmt::Display,
 {
+    knob_validated(name, raw, "an integer")
+}
+
+// spec: gate-sdk/SPEC.md §Output contract — `knob_int`'s refusal for a threshold the table validated
+// as a decimal, the message naming a number
+pub fn knob_number<T: std::str::FromStr>(name: &str, raw: &str) -> Result<T, Fault>
+where
+    T::Err: std::fmt::Display,
+{
+    knob_validated(name, raw, "a number")
+}
+
+fn knob_validated<T: std::str::FromStr>(name: &str, raw: &str, what: &str) -> Result<T, Fault>
+where
+    T::Err: std::fmt::Display,
+{
     raw.parse()
-        .map_err(|e| Fault::refused(format!("{} is '{}', not an integer despite table validation: {}", name, raw, e)))
+        .map_err(|e| Fault::refused(format!("{} is '{}', not {} despite table validation: {}", name, raw, what, e)))
 }
 
 // spec: gate-sdk/SPEC.md §The POSIX ERE matcher — the one shape a member turns an `EreError`
@@ -2246,6 +2262,18 @@ fn delimited(b: &[u8], d: u8, nonempty: bool) -> Option<(usize, usize)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: gate-sdk/SPEC.md §Output contract — a threshold the table validated as a decimal refuses
+    // through the integer refusal's shape, naming a number
+    #[test]
+    fn a_threshold_that_fails_its_parse_refuses_naming_a_number() {
+        assert_eq!(knob_number::<f64>("K_T", "1.5").unwrap(), 1.5);
+        let f = knob_number::<f64>("K_T", "x").unwrap_err();
+        assert_eq!(f.status(), 2);
+        assert!(f.contains("K_T is 'x', not a number despite table validation") && !f.contains("integer"), "{}", f);
+        let f = knob_int::<u64>("K_I", "1.5").unwrap_err();
+        assert!(f.contains("K_I is '1.5', not an integer despite table validation"), "{}", f);
+    }
 
     #[test]
     fn a_task_answer_is_one_line_of_the_grammar() {

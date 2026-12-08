@@ -138,15 +138,26 @@ fn native_bin(_resolve: Resolve) -> Result<Value, String> {
 
 // spec: gate-sdk/SPEC.md §Layout and configuration — a count spelled in ASCII digits alone, so a
 // sign or a blank refuses rather than parses
+pub(crate) fn digits(s: &str) -> bool {
+    !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())
+}
+
+pub(crate) fn count_of<T: std::str::FromStr>(s: &str) -> Option<T> {
+    digits(s).then(|| s.parse().ok()).flatten()
+}
+
 pub(crate) fn count(s: &str) -> Option<usize> {
-    if s.is_empty() || !s.bytes().all(|b| b.is_ascii_digit()) {
-        return None;
-    }
-    s.parse().ok()
+    count_of(s)
+}
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — a positive count in the reader's own integer
+// type, `None` for zero, a non-digit or a count past that type's range
+pub(crate) fn positive_of<T: std::str::FromStr + PartialOrd + From<u8>>(s: &str) -> Option<T> {
+    count_of(s).filter(|n| *n > T::from(0))
 }
 
 pub(crate) fn positive(s: &str) -> Option<usize> {
-    count(s).filter(|n| *n > 0)
+    positive_of(s)
 }
 
 // spec: gate-sdk/SPEC.md §Layout and configuration — the three counting floors; the letters floor
@@ -423,6 +434,23 @@ mod tests {
     use super::super::{reset, resolve, Value};
     use crate::knobenv;
     use std::path::Path;
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — a positive count is ASCII digits alone, in
+    // the reader's own range: no sign, blank, zero or overflow reads as one, whatever the type
+    #[test]
+    fn a_positive_count_is_digits_alone_in_the_readers_range() {
+        use super::{count, positive, positive_of};
+        assert_eq!(positive_of::<u64>("18446744073709551615"), Some(u64::MAX));
+        assert_eq!(positive_of::<u64>("18446744073709551616"), None);
+        assert_eq!(positive_of::<u8>("255"), Some(255));
+        assert_eq!(positive_of::<u8>("256"), None);
+        for bad in ["", "0", "00", "+1", "-1", " 1", "1.5", "1e3"] {
+            assert_eq!(positive_of::<u64>(bad), None, "{:?}", bad);
+            assert_eq!(positive(bad), None, "{:?}", bad);
+        }
+        assert_eq!(count("0"), Some(0));
+        assert_eq!(positive("12"), Some(12));
+    }
 
     // spec: gate-sdk/SPEC.md §lib/gate.sh — one pre-binary accessor's answer, read out of a bash that
     // sources the library under this process's environment

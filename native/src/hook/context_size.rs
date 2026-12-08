@@ -60,7 +60,7 @@ pub(crate) fn size() -> Result<Option<u64>, String> {
     if v.is_empty() {
         return Ok(None);
     }
-    crate::knobs::delegation_kit::positive(&v)
+    crate::knobs::gate_sdk::positive_of::<u64>(&v)
         .map(Some)
         .ok_or_else(|| format!("{} must be empty or a positive integer (got '{}')", KNOB, v))
 }

@@ -652,7 +652,7 @@ fn parse_spend(out: &[u8]) -> Result<String, String> {
         let shaped = if at == cost {
             crate::knobs::delegation_kit::numeric(value)
         } else {
-            crate::knobs::delegation_kit::digits(value)
+            crate::knobs::gate_sdk::digits(value)
         };
         if value != "-" && !shaped {
             return Err(format!("'{}' is not a {}", token, if at == cost { "cost" } else { "count" }));

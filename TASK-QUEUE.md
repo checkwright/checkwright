@@ -50,14 +50,6 @@ An adopter asks for an enforcement-catalog audit: a lifecycle-kit audit-roster s
 
 ## Technical Debt
 
-### knob-parse-respells
-
-Two knob-value parsers respell an owner's. native/src/knobs/delegation_kit.rs' `positive()` and `digits()` copy knobs/gate_sdk.rs' `count` and `positive`; native/src/gates/prose_tells.rs' `numeric()` respells the table-validated refusal `spec::knob_int` owns, one call above its own `knob_int` use.
-
-**Deliverable:** debt: delegation-kit calls the gate-sdk pair or one shared positive-integer parser; the float thresholds route through `knob_int`'s refusal with a message that does not say integer.
-
-**Cost while deferred:** a parse or message fix lands twice. A tenth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its refactor-opportunity audit (rev 4d024f03ffba), two bullets merged. Owner lookup: `positive-integer`, `knob_int` in this file and the disposed-findings record, none; adjacent iced [exit-status-funnel-typing](#exit-status-funnel-typing), distinct; owner gate-sdk/SPEC.md §Output contract.
-
 ### unread-outcome-owner
 
 The unread outcome has two owners. native/src/hook/shell_guard.rs handles `Verdict::Unread` in two arms although `engine.rs` resolves every unread outcome before `decide` returns. And `unread_class`'s selector `"off"` arm cannot fire for a shipped rule, since `inline_eval` and `exec_in_place_write` return before any unread outcome when their selector reads off.
@@ -1176,4 +1168,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - compaction-log-unreadable
 - census-sessions-dir-unlisted
 - session8-predicate
+- knob-parse-respells
 

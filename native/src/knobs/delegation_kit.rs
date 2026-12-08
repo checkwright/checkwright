@@ -1,5 +1,6 @@
 // spec: delegation-kit/SPEC.md §Layout and configuration — delegation-kit's static knob table and
 // validator
+use super::gate_sdk::{count_of, digits, positive_of};
 use super::{indexed, scalar, Kit, Resolve, Row, Shape, Value, Values};
 
 fn input_scalar(resolve: Resolve, name: &str) -> Result<String, String> {
@@ -122,21 +123,11 @@ pub const KIT: Kit = Kit {
     env_only: &[],
 };
 
-pub(crate) fn digits(s: &str) -> bool {
-    !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())
-}
-
-// spec: delegation-kit/SPEC.md §The context-size check — the size as a count, `None` for zero, a
-// non-digit or a count past the reader's range
-pub(crate) fn positive(s: &str) -> Option<u64> {
-    s.parse::<u64>().ok().filter(|n| digits(s) && *n > 0)
-}
-
 // spec: delegation-kit/SPEC.md §Layout and configuration — the stop's grace in seconds, `None` off its range
 pub(crate) const KILL_GRACE_MAX: u64 = 300;
 
 pub(crate) fn kill_grace(s: &str) -> Option<u64> {
-    s.parse::<u64>().ok().filter(|g| digits(s) && *g <= KILL_GRACE_MAX)
+    count_of::<u64>(s).filter(|g| *g <= KILL_GRACE_MAX)
 }
 
 // spec: delegation-kit/SPEC.md §Layout and configuration — `^[0-9]+(\.[0-9]+)?$`
@@ -178,7 +169,7 @@ fn validate(v: &Values) -> Vec<String> {
             errs.push(format!("{} must be a positive integer (got '{}')", n, s));
         }
     }
-    if let Some(s) = scalar(v, "DELEGATION_KIT_CONTEXT_HANDOFF").filter(|s| !s.is_empty() && positive(s).is_none()) {
+    if let Some(s) = scalar(v, "DELEGATION_KIT_CONTEXT_HANDOFF").filter(|s| !s.is_empty() && positive_of::<u64>(s).is_none()) {
         errs.push(format!("DELEGATION_KIT_CONTEXT_HANDOFF must be empty or a positive integer (got '{}')", s));
     }
     if let Some(s) = scalar(v, "DELEGATION_KIT_FOREIGN_KILL_GRACE").filter(|s| kill_grace(s).is_none()) {
