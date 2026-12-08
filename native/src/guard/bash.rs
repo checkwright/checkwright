@@ -930,6 +930,8 @@ struct CallAcc {
     open: Option<OpenWord>,
     line_first: usize,
     line_opens: bool,
+    extents: Vec<std::ops::Range<usize>>,
+    at: usize,
 }
 
 impl CallAcc {
@@ -997,6 +999,227 @@ impl CallAcc {
     }
 }
 
+// spec: guard-kit/SPEC.md §The reader and its views — the one tokenizer walk behind the word read and
+// the call split: each takes its accumulator and its separator set, so a quoting rule lives here once
+trait Tokens {
+    fn extent(&mut self, b: &[u8], i: &mut usize) -> bool;
+    fn escape(&mut self, raw: &[u8], value: &[u8]);
+    fn ansi(&mut self, span: &[u8], content: &[u8]) -> Option<()>;
+    fn single(&mut self, span: &[u8], inner: &[u8]) -> Option<()>;
+    fn double(&mut self, span: &[u8], value: &[u8], live: &[u8]) -> Option<()>;
+    fn blank(&mut self);
+    fn bare(&mut self, bytes: &[u8]);
+    fn opener(&mut self, bytes: &[u8]) {
+        self.bare(bytes);
+    }
+    fn separator(&mut self, sep: &[u8]);
+    fn byte(&mut self, c: u8);
+}
+
+fn walk_tokens(b: &[u8], sep_at: fn(&[u8], usize) -> Option<&'static [u8]>, acc: &mut impl Tokens) -> Option<()> {
+    let mut i = 0usize;
+    while i < b.len() {
+        if acc.extent(b, &mut i) {
+            continue;
+        }
+        match b[i] {
+            b'\\' => {
+                match b.get(i + 1) {
+                    Some(b'\n') => {}
+                    Some(c) => acc.escape(&b[i..i + 2], std::slice::from_ref(c)),
+                    None => acc.escape(b"\\", b""),
+                }
+                i += 2;
+            }
+            b'$' if b.get(past_continuations(b, i + 1)) == Some(&b'\'') && dollar_quote(b, past_continuations(b, i + 1)) => {
+                let q = past_continuations(b, i + 1);
+                let k = ansi_c_close(&b[q + 1..])?;
+                acc.ansi(&b[i..q + k + 2], &b[q + 1..q + 1 + k])?;
+                i = q + k + 2;
+            }
+            b'\'' => {
+                let k = b[i + 1..].iter().position(|&c| c == b'\'')?;
+                acc.single(&b[i..i + k + 2], &b[i + 1..i + 1 + k])?;
+                i += k + 2;
+            }
+            b'"' => {
+                if dollar_quote(b, i) {
+                    return None;
+                }
+                let (k, value, live) = dq_span(b, i)?;
+                acc.double(&b[i..=k], &value, &live)?;
+                i = k + 1;
+            }
+            b' ' | b'\t' => {
+                acc.blank();
+                i += 1;
+            }
+            b'<' if b[i..].starts_with(b"<<<") => {
+                acc.bare(b"<<<");
+                i += 3;
+            }
+            b'<' if heredoc_header(&b[i..]).is_some() => {
+                let len = heredoc_header(&b[i..]).map_or(1, |h| h.0);
+                acc.opener(&b[i..i + len]);
+                i += len;
+            }
+            c => match sep_at(b, i) {
+                Some(s) => {
+                    acc.separator(s);
+                    i += s.len();
+                }
+                None => {
+                    acc.byte(c);
+                    i += 1;
+                }
+            },
+        }
+    }
+    Some(())
+}
+
+impl Tokens for CallAcc {
+    fn extent(&mut self, _b: &[u8], i: &mut usize) -> bool {
+        let Some(end) = self.extents.get(self.at).filter(|e| *i >= e.start).map(|e| e.end) else { return false };
+        *i = (*i).max(end);
+        self.at += 1;
+        true
+    }
+
+    fn escape(&mut self, _raw: &[u8], value: &[u8]) {
+        self.escaped(value);
+    }
+
+    fn ansi(&mut self, _span: &[u8], content: &[u8]) -> Option<()> {
+        self.quoted(&ansi_c(content)?, b"");
+        Some(())
+    }
+
+    fn single(&mut self, _span: &[u8], inner: &[u8]) -> Option<()> {
+        self.quoted(inner, b"");
+        Some(())
+    }
+
+    fn double(&mut self, _span: &[u8], value: &[u8], live: &[u8]) -> Option<()> {
+        self.quoted(value, live);
+        Some(())
+    }
+
+    fn blank(&mut self) {
+        self.end_word();
+    }
+
+    fn bare(&mut self, bytes: &[u8]) {
+        CallAcc::bare(self, bytes);
+    }
+
+    fn opener(&mut self, bytes: &[u8]) {
+        CallAcc::bare(self, bytes);
+        self.line_opens = true;
+    }
+
+    fn separator(&mut self, sep: &[u8]) {
+        self.end_call(Some(sep));
+        if sep == b"\n" {
+            self.end_line();
+        }
+    }
+
+    fn byte(&mut self, c: u8) {
+        CallAcc::byte(self, c);
+    }
+}
+
+struct WordRead {
+    acc: WordAcc,
+    heredoc: bool,
+    extents: Vec<std::ops::Range<usize>>,
+    bodies: Vec<String>,
+    at: usize,
+    term_at: Option<usize>,
+}
+
+impl Tokens for WordRead {
+    fn extent(&mut self, b: &[u8], i: &mut usize) -> bool {
+        let Some(e) = self.extents.get(self.at).cloned() else { return false };
+        if *i == e.start && self.term_at.is_none() {
+            let held = self.bodies[self.at].len();
+            if held == 0 {
+                self.term_at = Some(*i);
+            } else {
+                let end = (e.start + held - 1).min(b.len());
+                self.acc.piece(&b[*i..end], HD_MARK.as_bytes(), HD_MARK.as_bytes());
+                self.term_at = Some(end + 1);
+                *i = end;
+                return true;
+            }
+        }
+        if self.term_at == Some(*i) {
+            Tokens::bare(self, &b[*i..e.end]);
+            *i = e.end;
+            self.at += 1;
+            self.term_at = None;
+            return true;
+        }
+        false
+    }
+
+    fn escape(&mut self, raw: &[u8], value: &[u8]) {
+        self.acc.piece(raw, value, raw);
+    }
+
+    fn ansi(&mut self, span: &[u8], content: &[u8]) -> Option<()> {
+        if content.contains(&b'\n') {
+            return None;
+        }
+        let (live, value) = (format!("${SQ_MARK}"), ansi_c(content)?);
+        self.acc.ansi_c_piece(span, &value, live.as_bytes(), resolved_ansi_c(content).is_some());
+        Some(())
+    }
+
+    fn single(&mut self, span: &[u8], inner: &[u8]) -> Option<()> {
+        if self.heredoc && inner.contains(&b'\n') {
+            return None;
+        }
+        self.acc.piece(span, inner, SQ_MARK.as_bytes());
+        Some(())
+    }
+
+    fn double(&mut self, span: &[u8], value: &[u8], _live: &[u8]) -> Option<()> {
+        if self.heredoc && span.contains(&b'\n') {
+            return None;
+        }
+        self.acc.piece(span, value, DQ_MARK.as_bytes());
+        Some(())
+    }
+
+    fn blank(&mut self) {
+        self.acc.end_word();
+    }
+
+    fn bare(&mut self, bytes: &[u8]) {
+        for &c in bytes {
+            if is_space(c) {
+                self.acc.end_word();
+            } else {
+                self.acc.piece(&[c], &[c], &[c]);
+            }
+        }
+    }
+
+    fn separator(&mut self, _sep: &[u8]) {
+        self.acc.end_segment();
+    }
+
+    fn byte(&mut self, c: u8) {
+        self.acc.piece(&[c], &[c], &[c]);
+    }
+}
+
+fn compound_sep(b: &[u8], i: usize) -> Option<&'static [u8]> {
+    COMPOUND_SEPS.iter().find(|s| b[i..].starts_with(s)).copied()
+}
+
 // spec: guard-kit/SPEC.md §Consumer rules — the call split: what bash runs as separate calls, each word
 // with its marks, read once its comments are dropped; `None` wherever the word read answers nothing
 pub fn calls(raw: &str) -> Option<Vec<Call>> {
@@ -1012,72 +1235,8 @@ pub fn calls(raw: &str) -> Option<Vec<Call>> {
     word_read(&kept)?;
     let t = text::chomp(&kept);
     let (_, extents, _) = scan(t, Wants::default());
-    let b = t.as_bytes();
-    let mut acc = CallAcc { calls: Vec::new(), words: Vec::new(), open: None, line_first: 0, line_opens: false };
-    let (mut i, mut at) = (0usize, 0usize);
-    while i < b.len() {
-        if let Some(e) = extents.get(at).filter(|e| i >= e.start) {
-            i = i.max(e.end);
-            at += 1;
-            continue;
-        }
-        match b[i] {
-            b'\\' => {
-                match b.get(i + 1) {
-                    Some(b'\n') => {}
-                    Some(c) => acc.escaped(&[*c]),
-                    None => acc.escaped(b""),
-                }
-                i += 2;
-            }
-            b'$' if b.get(past_continuations(b, i + 1)) == Some(&b'\'') && dollar_quote(b, past_continuations(b, i + 1)) => {
-                let q = past_continuations(b, i + 1);
-                let k = ansi_c_close(&b[q + 1..])?;
-                acc.quoted(&ansi_c(&b[q + 1..q + 1 + k])?, b"");
-                i = q + k + 2;
-            }
-            b'\'' => {
-                let k = b[i + 1..].iter().position(|&c| c == b'\'')?;
-                acc.quoted(&b[i + 1..i + 1 + k], b"");
-                i += k + 2;
-            }
-            b'"' => {
-                if dollar_quote(b, i) {
-                    return None;
-                }
-                let (k, value, live) = dq_span(b, i)?;
-                acc.quoted(&value, &live);
-                i = k + 1;
-            }
-            b' ' | b'\t' => {
-                acc.end_word();
-                i += 1;
-            }
-            b'<' if b[i..].starts_with(b"<<<") => {
-                acc.bare(b"<<<");
-                i += 3;
-            }
-            b'<' if heredoc_header(&b[i..]).is_some() => {
-                let len = heredoc_header(&b[i..]).map_or(1, |h| h.0);
-                acc.bare(&b[i..i + len]);
-                acc.line_opens = true;
-                i += len;
-            }
-            c => match call_sep(b, i) {
-                Some(s) => {
-                    acc.end_call(Some(s));
-                    if s == b"\n" {
-                        acc.end_line();
-                    }
-                    i += s.len();
-                }
-                None => {
-                    acc.byte(c);
-                    i += 1;
-                }
-            },
-        }
-    }
+    let mut acc = CallAcc { calls: Vec::new(), words: Vec::new(), open: None, line_first: 0, line_opens: false, extents, at: 0 };
+    walk_tokens(t.as_bytes(), call_sep, &mut acc)?;
     acc.end_call(None);
     acc.end_line();
     Some(acc.calls)
@@ -1092,106 +1251,9 @@ pub fn word_read(raw: &str) -> Option<Vec<Vec<Word>>> {
     if !heredoc {
         dequoted(raw)?;
     }
-    let b = t.as_bytes();
-    let mut acc = WordAcc::new();
-    let mut i = 0usize;
-    let (mut at, mut term_at) = (0usize, None::<usize>);
-    let bare = |acc: &mut WordAcc, bytes: &[u8]| {
-        for &c in bytes {
-            if is_space(c) {
-                acc.end_word();
-            } else {
-                acc.piece(&[c], &[c], &[c]);
-            }
-        }
-    };
-    while i < b.len() {
-        if let Some(e) = extents.get(at) {
-            if i == e.start && term_at.is_none() {
-                let held = bodies[at].len();
-                if held == 0 {
-                    term_at = Some(i);
-                } else {
-                    let end = (e.start + held - 1).min(b.len());
-                    acc.piece(&b[i..end], HD_MARK.as_bytes(), HD_MARK.as_bytes());
-                    term_at = Some(end + 1);
-                    i = end;
-                    continue;
-                }
-            }
-            if term_at == Some(i) {
-                bare(&mut acc, &b[i..e.end]);
-                i = e.end;
-                at += 1;
-                term_at = None;
-                continue;
-            }
-        }
-        match b[i] {
-            b'\\' => {
-                match b.get(i + 1) {
-                    Some(b'\n') => {}
-                    Some(c) => acc.piece(&b[i..i + 2], &[*c], &b[i..i + 2]),
-                    None => acc.piece(b"\\", b"", b"\\"),
-                }
-                i += 2;
-            }
-            b'$' if b.get(past_continuations(b, i + 1)) == Some(&b'\'') && dollar_quote(b, past_continuations(b, i + 1)) => {
-                let q = past_continuations(b, i + 1);
-                let k = ansi_c_close(&b[q + 1..])?;
-                let content = &b[q + 1..q + 1 + k];
-                if content.contains(&b'\n') {
-                    return None;
-                }
-                let (live, value) = (format!("${SQ_MARK}"), ansi_c(content)?);
-                acc.ansi_c_piece(&b[i..q + k + 2], &value, live.as_bytes(), resolved_ansi_c(content).is_some());
-                i = q + k + 2;
-            }
-            b'\'' => {
-                let k = b[i + 1..].iter().position(|&c| c == b'\'')?;
-                if heredoc && b[i + 1..i + 1 + k].contains(&b'\n') {
-                    return None;
-                }
-                acc.piece(&b[i..i + k + 2], &b[i + 1..i + 1 + k], SQ_MARK.as_bytes());
-                i += k + 2;
-            }
-            b'"' => {
-                if dollar_quote(b, i) {
-                    return None;
-                }
-                let (k, value, _) = dq_span(b, i)?;
-                if heredoc && b[i..=k].contains(&b'\n') {
-                    return None;
-                }
-                acc.piece(&b[i..=k], &value, DQ_MARK.as_bytes());
-                i = k + 1;
-            }
-            b' ' | b'\t' => {
-                acc.end_word();
-                i += 1;
-            }
-            b'<' if b[i..].starts_with(b"<<<") => {
-                bare(&mut acc, b"<<<");
-                i += 3;
-            }
-            b'<' if heredoc_header(&b[i..]).is_some() => {
-                let len = heredoc_header(&b[i..]).map_or(1, |h| h.0);
-                bare(&mut acc, &b[i..i + len]);
-                i += len;
-            }
-            c => match COMPOUND_SEPS.iter().find(|s| b[i..].starts_with(s)) {
-                Some(s) => {
-                    acc.end_segment();
-                    i += s.len();
-                }
-                None => {
-                    acc.piece(&[c], &[c], &[c]);
-                    i += 1;
-                }
-            },
-        }
-    }
-    let read = acc.finish();
+    let mut reading = WordRead { acc: WordAcc::new(), heredoc, extents, bodies, at: 0, term_at: None };
+    walk_tokens(t.as_bytes(), compound_sep, &mut reading)?;
+    let read = reading.acc.finish();
     let skel = skeleton(raw, Wants { sq: true, dq: true, hd: true, hdq: false });
     let segs = split_compound(text::chomp(&skel));
     let aligned = segs.len() == read.len()

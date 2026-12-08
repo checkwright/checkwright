@@ -16,14 +16,6 @@
 
 ## Technical Debt
 
-### bash-tokenizer-walk
-
-`calls()` and `word_read()` in `native/src/guard/bash.rs` are twin tokenizer loops with the same arms for backslash, `$'`, single and double quote, blank, `<<<` and heredoc header, differing in the accumulator and the separator set (`CALL_SEPS` is `COMPOUND_SEPS` plus `&`); `calls()` runs `word_read` first as a gate.
-
-**Deliverable:** debt: one walk generic over an accumulator, the separator set a parameter, so a quoting fix lands once; no guard verdict moves, the guard-test table and the variant lane the witness.
-
-**Cost while deferred:** a quoting fix to the bash reader lands twice or diverges. About a third of a build session, inferred. Filed 2026-12-08 by adopter-asks-pass' close from its refactor-opportunity audit. Owner lookup: `tokenizer`, `CALL_SEPS` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The reader and its views.
-
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -1107,4 +1099,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - guard-json-preamble
 - foreign-run-returns-table
 - sealed-fixture-routing
+- bash-tokenizer-walk
 
