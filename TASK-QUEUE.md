@@ -1168,17 +1168,3 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 
 ## Done
 
-- sealed-locked-file-case
-- compaction-log-unreadable
-- census-sessions-dir-unlisted
-- session8-predicate
-- knob-parse-respells
-- context-handoff-bands
-- test-function-form-table
-- unread-outcome-owner
-- host-unread-selector
-- git-walk-scan-result
-- unread-advise-row-sites
-- enforcement-catalog-audit
-- installer-short-commit-subject
-
