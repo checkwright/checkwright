@@ -79,7 +79,7 @@ fn corpus(roots: &[String]) -> Result<(Vec<String>, String), Fault> {
         let top = walk::toplevel_opt().map_err(Fault::tool)?.ok_or_else(|| {
             Fault::refused("not a git repository and no root named — cannot enumerate the tracked tree")
         })?;
-        let listing = crate::listing::tracked(Some(&top), &[]).map_err(|e| Fault::tool(e.text()))?;
+        let listing = crate::listing::tracked_files(Some(&top), &[]).map_err(|e| Fault::tool(e.text()))?;
         let files = listing.into_iter().filter(|p| !walk::path_pruned(p, &prune)).collect();
         return Ok((files, "the tracked tree".to_string()));
     }

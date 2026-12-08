@@ -60,14 +60,6 @@ drift-kit's meters read harness transcripts for tokens and cost and record nothi
 
 ## Technical Debt
 
-### leftover-gitlink-entries
-
-`check-leftover-files`' tracked corpus (`native/src/gates/leftover_files.rs` `corpus()`, through `crate::listing::tracked`) keeps every `git ls-files` entry, gitlinks included, so a submodule named `dep.orig` reds as a leftover although gate-sdk/SPEC.md §check-leftover-files says a directory is never a finding, and the root walk already skips directories.
-
-**Deliverable:** debt: the tracked arm drops mode-160000 entries through `listing::GITLINK`, as `install_size.rs` and `audit_roster.rs` already test it, with a fixture row holding a gitlink named by a leftover pattern.
-
-**Cost while deferred:** an adopter with a submodule whose name matches a leftover pattern takes a red it cannot clear but by renaming the submodule. About a tenth of a build session, inferred. Filed 2026-12-08 by adopter-asks-pass' close from its second-vendor review; re-verified at the next scope by reading `corpus()`, which filters nothing. Not fixed at the drain: it moves a gate verdict. Owner lookup: `gitlink`, `submodule` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-leftover-files.
-
 ### knob-timeout-parse-helper
 
 Seven crate modules spell the same integer parse of a timeout knob with the refusal "not an integer despite table validation": `spec.rs` (`TaskResolver::open`), `scaffold_marker.rs` (`secs()`, a copy of the same knob's), `supersession.rs`, `prose_tells.rs`, `prose_bounds.rs`, `command_liveness.rs` and `duplicate_text.rs`. In `scaffold_marker.rs` the `OpenedTasks::NoQueue` arm also survives beside the lookup-empty refusal that replaced it: `TaskResolver::open` returns the command source whenever the lookup command is non-empty, so after that refusal the arm cannot be reached there.
@@ -1189,4 +1181,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 ## Done
 
 - inline-eval-script-operand
+- leftover-gitlink-entries
 

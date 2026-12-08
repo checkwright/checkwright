@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Behavioral test of check-leftover-files over what the good/+bad/ pair cannot reach: the
-# tracked-tree mode in a repository of its own, the roots knob, the refusals at exit 2, the class
+# tracked-tree mode in a repository of its own, a gitlink in it, the roots knob, the refusals at exit 2, the class
 # selection, a consumer glob, the allow valve and the empty selection that is the gate off.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
@@ -41,6 +41,14 @@ git -C "$repo" add docs/guide.md.orig
 git -C "$repo" -c user.name=t -c user.email=t@t commit -qm leftover
 out="$( cd "$repo/docs" && gate_run check-leftover-files "$CHECKS" 2>&1 )"; rc=$?
 expect tracked-red 1 "docs/guide.md.orig: [PATCH] leftover file matching '*.orig'" "$rc" "$out"
+
+# --- a submodule is a directory, never a finding: a gitlink named by a leftover pattern is no file judged.
+sha="$(git -C "$repo" rev-parse HEAD)"
+git -C "$repo" update-index --add --cacheinfo "160000,$sha,deps/vendored.orig"
+out="$( cd "$repo" && gate_env 'GATE_SDK_LEFTOVER_ALLOW=*/guide.md.orig' \
+    && gate_run check-leftover-files "$CHECKS" 2>&1 )"; rc=$?
+expect gitlink-skipped 0 'LEFTOVER-FILES: clean (2 file(s) judged in the tracked tree' "$rc" "$out"
+git -C "$repo" rm -q --cached deps/vendored.orig
 
 # --- the allow valve: a path glob, '*' spanning '/', names a leftover meant to ship.
 out="$( cd "$repo" && gate_env 'GATE_SDK_LEFTOVER_ALLOW=*/guide.md.orig' \
@@ -91,5 +99,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-leftover-files.test.sh: $fails of $cases case(s) failed"
     exit 1
 fi
-echo "check-leftover-files.test.sh: clean ($cases cases: tracked and walked corpora, the refusals, the selection, the glob, the valve and off)"
+echo "check-leftover-files.test.sh: clean ($cases cases: tracked and walked corpora, a gitlink, the refusals, the selection, the glob, the valve and off)"
 exit 0

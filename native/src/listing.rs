@@ -32,6 +32,20 @@ pub fn tracked(top: Option<&str>, pathspecs: &[&str]) -> Result<Vec<String>, Ref
 // spec: gate-sdk/SPEC.md §Fail-closed contract — a submodule root's index mode: a tracked path that is no file
 pub const GITLINK: &str = "160000";
 
+// spec: gate-sdk/SPEC.md §Fail-closed contract — the tracked set less its gitlinks, each path once across merge stages
+pub fn tracked_files(top: Option<&str>, pathspecs: &[&str]) -> Result<Vec<String>, Refusal> {
+    let mut argv: Vec<&str> = vec!["ls-files", "-s", "-z", "--"];
+    argv.extend(pathspecs);
+    let mut out: Vec<String> = Vec::new();
+    for entry in names(top, &argv)? {
+        let (meta, path) = entry.split_once('\t').unwrap_or(("", &entry));
+        if meta.split(' ').next() != Some(GITLINK) && out.last().map(String::as_str) != Some(path) {
+            out.push(path.to_string());
+        }
+    }
+    Ok(out)
+}
+
 // spec: gate-sdk/SPEC.md §Fail-closed contract — a listed name the working tree has deleted is absent, never unreadable
 pub fn on_disk(top: Option<&str>, names: Vec<String>) -> Vec<String> {
     names
@@ -276,6 +290,22 @@ mod tests {
         let kept = listed.map(|l| on_disk(Some(&top), l));
         let _ = std::fs::remove_dir_all(&base);
         assert_eq!(kept.expect("the listing succeeds"), ["kept.md"]);
+    }
+
+    #[test]
+    fn the_file_listing_drops_a_gitlink_and_lists_a_conflicted_path_once() {
+        let (base, top) = scratch("gitlink");
+        std::fs::write(base.join("kept.md"), "x\n").expect("write");
+        assert!(git(&["-C", &top, "add", "--", "kept.md"]));
+        let sha = proc::run(&programs::GIT, &["-C", &top, "hash-object", "-w", "kept.md"]).expect("git runs");
+        let sha = String::from_utf8_lossy(sha.stdout().expect("hashed")).trim().to_string();
+        assert!(git(&["-C", &top, "update-index", "--add", "--cacheinfo", &format!("{},{},dep.orig", GITLINK, sha)]));
+        let staged: String = (1..=3).map(|n| format!("100644 {} {}\tboth.md\n", sha, n)).collect();
+        let fed = proc::run_with_stdin(&programs::GIT, &["-C", &top, "update-index", "--index-info"], staged.as_bytes());
+        let listed = tracked_files(Some(&top), &[]);
+        let _ = std::fs::remove_dir_all(&base);
+        assert!(fed.expect("git runs").stdout().is_some());
+        assert_eq!(listed.expect("the listing succeeds"), ["both.md", "kept.md"]);
     }
 
     #[test]
