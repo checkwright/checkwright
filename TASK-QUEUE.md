@@ -366,6 +366,106 @@ An adopter asks for an enforcement-catalog audit: a lifecycle-kit audit-roster s
 
 **Cost while deferred:** two permission flips stay hand-rolled beside the fixture that owns the rest, each carrying its own privilege skip or restore, and the next locked-file case copies one. A fixture method and a test-support home, about a tenth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its build's inbox bullet; re-verified by reading both sites' `set_permissions` calls. Not fixed at the drain: where a fixture the integration crate reaches lives is a design call the landed entry left open. Owner lookup: `Sealed`, `chmod` in this file and the disposed-findings record, none; adjacent [configured-read-exit-sweep](#configured-read-exit-sweep), distinct; owner native/src/exit.rs's `sealed` module.
 
+### compaction-log-unreadable
+
+[cost: event/high] [surface: drift-kit]
+
+`write_log` in native/src/emit/compaction_census.rs reads the existing `DRIFT_KIT_COMPACTION_LOG` with `read_to_string(..).unwrap_or_default()`, so an unreadable or non-UTF-8 log reads as empty and the rewrite replaces it with this run's lines alone, dropping every other session's. The log is an optional configured file, so gate-sdk/SPEC.md §Output contract owes 3 for anything at the path that cannot be read, and only a missing log starts empty.
+
+**Deliverable:** debt: the read splits not-found (empty) from every other failure (exit 3, the log untouched), with a unit case on a locked log and drift-kit/SPEC.md §The compaction census's exit clause naming the unreadable log.
+
+**Cost while deferred:** a census run over a log it cannot read destroys the log's history, the shipped v0.75.0 behaviour. About a tenth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its second-vendor review; re-verified at the next scope by reading `write_log`. Not fixed at the drain: it moves an exit status. Owner lookup: `write_log`, `compaction log` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The compaction census.
+
+### census-sessions-dir-unlisted
+
+[cost: event/low] [surface: delegation-kit]
+
+`--emit context-census --all` over a sessions dir that exists and cannot be listed exits 0 with an empty census: native/src/emit/context_census.rs tests only `is_dir()`, and `sessions::every_transcript` reads through `walk::glob_entries_soft`, which swallows the enumeration error. `--emit compaction-census --all` reads the same function. delegation-kit/SPEC.md §The context-size check states 3 only for a dir that is not a directory, narrower than the deleted amendment's unreadable dir, but gate-sdk/SPEC.md §Output contract already settles it: a degraded listing never reads as an empty corpus, and a lookup failing other than as not-found is 3.
+
+**Deliverable:** debt: a fallible transcript listing the two census arms read, exit 3 on a sessions dir they cannot list, the meters keeping the soft read; a case in `gate-tests/context-census.test.sh` behind a sealed dir, and both SPECs' exit clauses naming it.
+
+**Cost while deferred:** a census over an unlistable dir reports nothing at exit 0, which a caller reads as no session past the size. About a fifth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its second-vendor review; re-verified at the next scope by reading `every_transcript` and the census's `is_dir()` test. Not fixed at the drain: it moves an exit status. Owner lookup: `context-census`, `sessions dir` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The context-size check, with drift-kit/SPEC.md §The compaction census.
+
+### git-walk-scan-result
+
+[cost: event/low] [surface: guard-kit]
+
+In native/src/guard/rules/mod.rs `git_walk` discards the scan's `Err`, which `git_unmodelled` re-scans to recover for the unread marks in liveness.rs and reach.rs (four call sites).
+
+**Deliverable:** debt: `git_walk_of` returns the scan `Result` and `git_unmodelled` goes; no guard verdict moves, the guard-test table the witness.
+
+**Cost while deferred:** each git rule scans twice, and a scan fix lands in two readers. About a tenth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its refactor-opportunity audit (rev 4d024f03ffba); re-verified at the next scope by grep, seven `git_unmodelled` sites. Owner lookup: `git_walk`, `git_unmodelled` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The unread posture.
+
+### session8-predicate
+
+[cost: event/low] [surface: native]
+
+The session8 operand predicate (eight characters of an id) is spelled in native/src/emit/context_census.rs and compaction_census.rs, and as count-only variants in hook/model_verdict.rs and emit/overhead_meter.rs.
+
+**Deliverable:** debt: one `sessions::is_session8` every reader calls.
+
+**Cost while deferred:** an operand-grammar change lands four times or diverges. A twentieth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its refactor-opportunity audit (rev 4d024f03ffba). Owner lookup: `session8 predicate`, `is_session8` in this file and the disposed-findings record, none; owner native/src/sessions.rs.
+
+### test-function-form-table
+
+[cost: event/low] [surface: evidence-kit]
+
+The filter-form set is spelled three times: native/src/emit/test_function_verdict.rs beside `Form::word` and `parse` in test_function_plan.rs.
+
+**Deliverable:** debt: one `Form` table that `word`, `parse` and the verdict check read.
+
+**Cost while deferred:** a new filter form lands in three places. A twentieth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its refactor-opportunity audit (rev 4d024f03ffba). Owner lookup: `Form table`, `filter form` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The test-function plan.
+
+### host-unread-selector
+
+[cost: event/low] [surface: guard-kit]
+
+Two native/src/guard/host.rs findings, merged: `selector()` maps knob strings with a catch-all `""` that `engine.rs`' `unread_class` reads as deny, so a `Posture::Selector` naming an unmapped knob refuses silently; and `log_unread` respells `log_fallthrough`'s PowerShell-led encoding.
+
+**Deliverable:** debt: the selector keyed by an enum or a `Host` accessor, so an unmapped selector cannot compile, and one encoding helper both log writers call; no guard verdict moves.
+
+**Cost while deferred:** the next selector row added without its host arm refuses every unread call it marks, with no finding. A tenth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its refactor-opportunity audit (rev 4d024f03ffba), two bullets merged; re-verified at the next scope by reading `selector()` and `unread_class`. Owner lookup: `selector`, `log_unread` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The unread posture.
+
+### unread-outcome-owner
+
+[cost: event/low] [surface: guard-kit]
+
+The unread outcome has two owners. native/src/hook/shell_guard.rs handles `Verdict::Unread` in two arms although `engine.rs` resolves every unread outcome before `decide` returns. And `unread_class`'s selector `"off"` arm cannot fire for a shipped rule, since `inline_eval` and `exec_in_place_write` return before any unread outcome when their selector reads off.
+
+**Deliverable:** debt: a rule-outcome type split from the engine verdict, so `decide` returns no `Unread`; the off answer given one owner, the engine skipping an off selector's rule with the rules' early returns dropped, or the arm dropped. No guard verdict moves.
+
+**Cost while deferred:** a reader of the hook meets arms for a variant it never receives, and an off-selector fix may land on the dead side. About a fifth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its refactor-opportunity and superseded-path audits (rev 4d024f03ffba), two bullets merged. Owner lookup: `Verdict::Unread`, `Posture::None` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The unread posture.
+
+### knob-parse-respells
+
+[cost: event/low] [surface: native]
+
+Two knob-value parsers respell an owner's. native/src/knobs/delegation_kit.rs' `positive()` and `digits()` copy knobs/gate_sdk.rs' `count` and `positive`; native/src/gates/prose_tells.rs' `numeric()` respells the table-validated refusal `spec::knob_int` owns, one call above its own `knob_int` use.
+
+**Deliverable:** debt: delegation-kit calls the gate-sdk pair or one shared positive-integer parser; the float thresholds route through `knob_int`'s refusal with a message that does not say integer.
+
+**Cost while deferred:** a parse or message fix lands twice. A tenth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its refactor-opportunity audit (rev 4d024f03ffba), two bullets merged. Owner lookup: `positive-integer`, `knob_int` in this file and the disposed-findings record, none; adjacent iced [exit-status-funnel-typing](#exit-status-funnel-typing), distinct; owner gate-sdk/SPEC.md §Output contract.
+
+### context-handoff-bands
+
+[cost: event/low] [surface: delegation-kit]
+
+native/src/hook/context_size.rs re-advises a dispatched agent once per further quarter of `DELEGATION_KIT_CONTEXT_HANDOFF`, the literal 4 in the band arithmetic. The check's contract holds at any cadence, so the 4 is a baked calibration under Policy-as-choice.
+
+**Deliverable:** feature, an amendment: a `DELEGATION_KIT_CONTEXT_HANDOFF_BANDS` knob, default 4, its table validation, and the quarter sentence in delegation-kit/SPEC.md §The context-size check moved with it.
+
+**Cost while deferred:** an adopter wanting a sparser or denser advisory cadence edits nothing it may edit. About a tenth of a spec-and-build pass, inferred. Filed 2026-12-08 by guard-posture-pass' close from its baked-calibration audit; re-verified at the next scope by reading the band arithmetic. Not fixed at the drain: it adds a knob. Owner lookup: `BANDS`, `quarter` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The context-size check.
+
+### installer-short-commit-subject
+
+[cost: event/low] [surface: installer]
+
+An adopter asks for a shorter installer commit subject. native/src/installer/init.rs builds `chore: vendor Checkwright kits (<profile phrase>, v<ver>)`, and installer/SPEC.md puts the profile phrase in the subject. A long kit selection reached 139 columns and failed the adopter's 72-column commit-message check, so it squashes by hand at land.
+
+**Deliverable:** feature, an amendment: subject `chore: vendor Checkwright v<X.Y.Z>`, the profile phrase moved to the body; the installer/SPEC.md sentence changes, and the `INIT:` reports keep the phrase.
+
+**Cost while deferred:** each such install's commit is rewritten by hand. One small amendment and one build unit, inferred. Filed 2026-12-08 by the lead after guard-posture-pass' close, from an adopter ask; re-verified at the next scope by reading init.rs' message format. Owner lookup: `vendor Checkwright`, `commit subject` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
