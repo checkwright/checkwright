@@ -34,6 +34,20 @@ native/src/hook/context_size.rs re-advises a dispatched agent once per further q
 
 **Cost while deferred:** an adopter wanting a sparser or denser advisory cadence edits nothing it may edit. About a tenth of a spec-and-build pass, inferred. Filed 2026-12-08 by guard-posture-pass' close from its baked-calibration audit; re-verified at the next scope by reading the band arithmetic. Not fixed at the drain: it adds a knob. Owner lookup: `BANDS`, `quarter` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The context-size check.
 
+### enforcement-catalog-audit
+
+[spec: SPEC-enforcement-catalog.md]
+
+An adopter asks for an enforcement-catalog audit: a lifecycle-kit audit-roster seed class plus a shipped prompt that classes each instruction-surface rule as enforced (cut), enforceable (ask its owner) or guidance (keep), against consumer enforcement catalogs. It is due when an instruction surface is edited or a catalog changes.
+
+**Provisional format rulings, relayed by the lead to the adopter as binding unless spec finds grounds, which spec must warn of before landing (carried verbatim but for the lead amendment below):** Publish the catalog contract at docs/contracts/enforcement-catalog/v1/ with an owning SPEC section. The format is one versioned JSON document per owner: schema, owner, checks[id, kind, mode, enforces, trigger, source, anchors]. kind is a closed set by mechanism (hook, change-gate, brief-rule, record-check, other) and the event goes in trigger. anchors are case-sensitive per-line POSIX ERE, fed to canon-kit check-restatement-patterns; the consumer knob takes a list of catalogs.
+
+**Lead amendment of the relayed rulings (2026-12-08, scope, lead decision, not a ruling):** under the provenance seam, `land-check` and `items-check` were one adopter's vocabulary and are renamed by mechanism: `hook` a harness tool-call or event hook, `change-gate` any check gating a change landing (commit, push, merge), `brief-rule` delegation-kit's term, `record-check` a check over tracked records or items, `other`; an unknown value is still refused, and the lead told the adopters before their emitter ships. In v1 `check-restatement-patterns` reads anchors directly from the catalogs the list knob names, a second pattern source beside `CANON_KIT_RESTATEMENT_PATTERNS`; the optional derive arm is dropped, since under Derivation-first the catalog owns its anchors, read at use time, never copied into a knob.
+
+**Deliverable:** amendment, design-pending: the seed class and its prompt in lifecycle-kit/SPEC.md §The shipped classes, the catalog contract published under the path above with its owning SPEC section, and the catalog-list knob feeding canon-kit's check-restatement-patterns.
+
+**Cost while deferred:** the asking adopter sorts its instruction surfaces against its catalogs by hand, and a rule an adopter's check already enforces stays restated in the surface each session loads. One spec amendment plus one build unit, inferred. Filed 2026-12-08 by guard-posture-pass' close from the lead's inbox bullet; not fixed at the drain, since it adds a seed class, a published contract and a knob, and not forwarded, since it asks no ruling. Owner lookup: `enforcement catalog`, `docs/contracts` in this file and the disposed-findings record, none; docs/contracts/ holds no catalog contract; owner lifecycle-kit/SPEC.md §The shipped classes, with canon-kit/SPEC.md §check-restatement-patterns.
+
 ## Technical Debt
 
 ### sealed-locked-file-case
@@ -447,20 +461,6 @@ evidence-kit's test controls re-run a suite under a consumer env assignment and 
 **Deliverable:** design-pending: a check that each changed hunk in a declared mutation range names a declared flag, the flag-reference spelling a consumer pattern so no language is baked in, or a refusal recorded in evidence-kit/SPEC.md §Test controls.
 
 **Cost while deferred:** a mutation hunk outside any flag ships active and its control witnesses the wrong defect; the asking adopter holds its own check and ranked the ask low. About half a build session, inferred. Filed 2026-12-08 by the lead from an adopter's tooling audit after adopter-asks-pass' close; kept rather than declined as language-specific, since a consumer pattern carries the language. Owner lookup: `mutation`, `hunk` in this file and the disposed-findings record, one 2026-11-30 record on a control's switch, distinct; owner evidence-kit/SPEC.md §Test controls.
-
-### enforcement-catalog-audit
-
-[cost: event/low] [surface: lifecycle-kit]
-
-An adopter asks for an enforcement-catalog audit: a lifecycle-kit audit-roster seed class plus a shipped prompt that classes each instruction-surface rule as enforced (cut), enforceable (ask its owner) or guidance (keep), against consumer enforcement catalogs. It is due when an instruction surface is edited or a catalog changes.
-
-**Provisional format rulings, relayed by the lead to the adopter as binding unless spec finds grounds, which spec must warn of before landing (carried verbatim but for the lead amendment below):** Publish the catalog contract at docs/contracts/enforcement-catalog/v1/ with an owning SPEC section. The format is one versioned JSON document per owner: schema, owner, checks[id, kind, mode, enforces, trigger, source, anchors]. kind is a closed set by mechanism (hook, change-gate, brief-rule, record-check, other) and the event goes in trigger. anchors are case-sensitive per-line POSIX ERE, fed to canon-kit check-restatement-patterns; the consumer knob takes a list of catalogs.
-
-**Lead amendment of the relayed rulings (2026-12-08, scope, lead decision, not a ruling):** under the provenance seam, `land-check` and `items-check` were one adopter's vocabulary and are renamed by mechanism: `hook` a harness tool-call or event hook, `change-gate` any check gating a change landing (commit, push, merge), `brief-rule` delegation-kit's term, `record-check` a check over tracked records or items, `other`; an unknown value is still refused, and the lead told the adopters before their emitter ships. In v1 `check-restatement-patterns` reads anchors directly from the catalogs the list knob names, a second pattern source beside `CANON_KIT_RESTATEMENT_PATTERNS`; the optional derive arm is dropped, since under Derivation-first the catalog owns its anchors, read at use time, never copied into a knob.
-
-**Deliverable:** amendment, design-pending: the seed class and its prompt in lifecycle-kit/SPEC.md §The shipped classes, the catalog contract published under the path above with its owning SPEC section, and the catalog-list knob feeding canon-kit's check-restatement-patterns.
-
-**Cost while deferred:** the asking adopter sorts its instruction surfaces against its catalogs by hand, and a rule an adopter's check already enforces stays restated in the surface each session loads. One spec amendment plus one build unit, inferred. Filed 2026-12-08 by guard-posture-pass' close from the lead's inbox bullet; not fixed at the drain, since it adds a seed class, a published contract and a knob, and not forwarded, since it asks no ruling. Owner lookup: `enforcement catalog`, `docs/contracts` in this file and the disposed-findings record, none; docs/contracts/ holds no catalog contract; owner lifecycle-kit/SPEC.md §The shipped classes, with canon-kit/SPEC.md §check-restatement-patterns.
 
 ## Icebox
 
