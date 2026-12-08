@@ -1,6 +1,6 @@
 // spec: guard-kit/SPEC.md §Layout and configuration — what the rules read beside the command: the
 // guard's knobs, resolved in process, and the working tree they are asked about.
-use super::engine::Shell;
+use super::engine::{Selector, Shell};
 use crate::evidence::{lock_read, LockRead};
 use crate::knobs::{self, Value};
 use crate::{proc, programs, walk};
@@ -329,41 +329,35 @@ impl Host {
         out
     }
 
-    // spec: guard-kit/SPEC.md §The shell guard — the fall-through line, cut to the harness's
-    // analysis bound plus one and encoded so one call stays one decodable line; a PowerShell call
-    // leads with its tool name and the one raw tab no encoded command carries.
     pub fn log_fallthrough(&self, cmd: &str, shell: Shell) {
-        let line = encoded(cmd);
-        let line = match shell {
-            Shell::Bash => line,
-            Shell::PowerShell => format!("PowerShell\t{}", line),
-        };
-        append(&self.log, &line);
+        append(&self.log, &encoded(cmd, shell));
     }
 
     // spec: guard-kit/SPEC.md §The unread posture — `<refused|advised><TAB><rule><TAB><command>`, the
-    // command in the fall-through line's encoding, a PowerShell call's led by its tool name.
+    // command in the fall-through line's encoding.
     pub fn log_unread(&self, class: &str, rule: &str, cmd: &str, shell: Shell) {
-        let command = match shell {
-            Shell::Bash => encoded(cmd),
-            Shell::PowerShell => format!("PowerShell\t{}", encoded(cmd)),
-        };
-        append(&self.unread_log, &format!("{}\t{}\t{}", class, rule, command));
+        append(&self.unread_log, &format!("{}\t{}\t{}", class, rule, encoded(cmd, shell)));
     }
 
-    // spec: guard-kit/SPEC.md §The unread posture — a selector row's value, by the selector's knob.
-    pub fn selector(&self, knob: &str) -> &str {
-        match knob {
-            "GUARD_KIT_INLINE_EVAL" => &self.inline_eval,
-            "GUARD_KIT_EXEC_OVERWRITE" => &self.exec_overwrite,
-            _ => "",
+    // spec: guard-kit/SPEC.md §The unread posture — a selector row's value.
+    pub fn selector(&self, s: Selector) -> &str {
+        match s {
+            Selector::InlineEval => &self.inline_eval,
+            Selector::ExecOverwrite => &self.exec_overwrite,
         }
     }
 }
 
-fn encoded(cmd: &str) -> String {
+// spec: guard-kit/SPEC.md §The shell guard — the fall-through line, cut to the harness's analysis
+// bound plus one and encoded so one call stays one decodable line; a PowerShell call leads with its
+// tool name and the one raw tab no encoded command carries.
+fn encoded(cmd: &str, shell: Shell) -> String {
     let cut: String = cmd.chars().take(10001).collect();
-    cut.replace('\\', "\\\\").replace('\n', "\\n").replace('\t', "\\t")
+    let line = cut.replace('\\', "\\\\").replace('\n', "\\n").replace('\t', "\\t");
+    match shell {
+        Shell::Bash => line,
+        Shell::PowerShell => format!("PowerShell\t{}", line),
+    }
 }
 
 // spec: guard-kit/SPEC.md §The shell guard — a log line is appended best-effort and never affects
@@ -436,5 +430,28 @@ mod tests {
         assert!(under("/a/b", "/a"));
         assert!(under("/a", "/a"));
         assert!(!under("/ab", "/a"));
+    }
+
+    // spec: guard-kit/SPEC.md §The unread posture — the unread line carries the command in the
+    // fall-through line's encoding, a PowerShell call's led by its tool name
+    #[test]
+    fn both_logs_encode_a_command_alike() {
+        let _knobs = crate::knobenv::lock();
+        let mut host = Host::load(false).expect("the guard's knobs load");
+        let dir = std::env::temp_dir().join(format!("host-logs-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("a scratch dir");
+        host.log = dir.join("friction.log").to_string_lossy().into_owned();
+        host.unread_log = dir.join("unread.log").to_string_lossy().into_owned();
+        let cmd = "a\tb\\c\nd";
+        for shell in [Shell::Bash, Shell::PowerShell] {
+            host.log_fallthrough(cmd, shell);
+            host.log_unread("advised", "r", cmd, shell);
+        }
+        let read = |p: &str| std::fs::read_to_string(p).expect("the log is written");
+        let (friction, unread) = (read(&host.log), read(&host.unread_log));
+        let _ = std::fs::remove_dir_all(&dir);
+        let want = ["a\\tb\\\\c\\nd", "PowerShell\ta\\tb\\\\c\\nd"];
+        assert_eq!(friction.lines().collect::<Vec<_>>(), want);
+        assert_eq!(unread.lines().collect::<Vec<_>>(), want.map(|w| format!("advised\tr\t{}", w)));
     }
 }

@@ -42,14 +42,6 @@ An adopter asks for an enforcement-catalog audit: a lifecycle-kit audit-roster s
 
 ## Technical Debt
 
-### host-unread-selector
-
-Two native/src/guard/host.rs findings, merged: `selector()` maps knob strings with a catch-all `""` that `engine.rs`' `unread_class` reads as deny, so a `Posture::Selector` naming an unmapped knob refuses silently; and `log_unread` respells `log_fallthrough`'s PowerShell-led encoding.
-
-**Deliverable:** debt: the selector keyed by an enum or a `Host` accessor, so an unmapped selector cannot compile, and one encoding helper both log writers call; no guard verdict moves.
-
-**Cost while deferred:** the next selector row added without its host arm refuses every unread call it marks, with no finding. A tenth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its refactor-opportunity audit (rev 4d024f03ffba), two bullets merged; re-verified at the next scope by reading `selector()` and `unread_class`. Owner lookup: `selector`, `log_unread` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The unread posture.
-
 ### git-walk-scan-result
 
 In native/src/guard/rules/mod.rs `git_walk` discards the scan's `Err`, which `git_unmodelled` re-scans to recover for the unread marks in liveness.rs and reach.rs (four call sites).
@@ -1148,4 +1140,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - context-handoff-bands
 - test-function-form-table
 - unread-outcome-owner
+- host-unread-selector
 

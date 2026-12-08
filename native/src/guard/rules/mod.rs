@@ -1,6 +1,6 @@
 // spec: guard-kit/SPEC.md §The generic ruleset — the rule table, in dispatch order, and the tests the
 // rules share. A rule reaches a view only through its context.
-use super::engine::{Cmd, Ctx, Decided, Fault, Outcome, Posture, Rule, Shell};
+use super::engine::{Cmd, Ctx, Decided, Fault, Outcome, Posture, Rule, Selector, Shell};
 use super::host::Host;
 use super::reader::{View, Word};
 use super::text::{self, grep_q, head_word, statement_amp, trim, trim_blank_start, trim_start, words};
@@ -49,7 +49,7 @@ pub static TABLE: &[Rule] = &[
         name: "inline_eval",
         shells: BASH,
         views: SEEN,
-        posture: Posture::Selector("GUARD_KIT_INLINE_EVAL"),
+        posture: Posture::Selector(Selector::InlineEval),
         test: tools::inline_eval,
     },
     Rule { name: "find_glob", shells: BASH, views: SEEN, posture: ADVISE, test: tools::find_glob },
@@ -79,7 +79,7 @@ pub static TABLE: &[Rule] = &[
         name: "exec_in_place_write",
         shells: BASH,
         views: SEEN,
-        posture: Posture::Selector("GUARD_KIT_EXEC_OVERWRITE"),
+        posture: Posture::Selector(Selector::ExecOverwrite),
         test: exec::exec_in_place_write,
     },
     Rule { name: "watch_interval", shells: BASH, views: SEEN, posture: ADVISE, test: tools::watch_interval },

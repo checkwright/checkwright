@@ -67,7 +67,7 @@ pub enum Posture {
     None,
     Deny,
     Advise,
-    Selector(&'static str),
+    Selector(Selector),
 }
 
 impl Posture {
@@ -76,7 +76,24 @@ impl Posture {
             Posture::None => None,
             Posture::Deny => Some("deny".to_string()),
             Posture::Advise => Some("advise".to_string()),
-            Posture::Selector(k) => Some(format!("selector:{}", k)),
+            Posture::Selector(s) => Some(format!("selector:{}", s.knob())),
+        }
+    }
+}
+
+// spec: guard-kit/SPEC.md §The unread posture — the rules' own block/advise/off selectors, each read
+// through the host by variant, so a selector row with no host value cannot compile.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Selector {
+    InlineEval,
+    ExecOverwrite,
+}
+
+impl Selector {
+    pub fn knob(self) -> &'static str {
+        match self {
+            Selector::InlineEval => "GUARD_KIT_INLINE_EVAL",
+            Selector::ExecOverwrite => "GUARD_KIT_EXEC_OVERWRITE",
         }
     }
 }
@@ -102,7 +119,7 @@ enum Unread {
 
 fn unread_class(rule: &Rule, host: &Host) -> Unread {
     let posture = match rule.posture {
-        Posture::Selector(knob) => match host.selector(knob) {
+        Posture::Selector(s) => match host.selector(s) {
             "advise" => Posture::Advise,
             _ => Posture::Deny,
         },
@@ -263,7 +280,7 @@ fn decide_over(
     cmd: &Cmd,
     notes: &mut Vec<String>,
 ) -> Option<Verdict> {
-    let on = |r: &Rule| !matches!(r.posture, Posture::Selector(knob) if host.selector(knob) == "off");
+    let on = |r: &Rule| !matches!(r.posture, Posture::Selector(s) if host.selector(s) == "off");
     for rule in table.iter().filter(|r| r.shells.contains(&shell) && on(r)) {
         let ctx = Ctx { reader, shell, rule, host, cmd };
         match (rule.test)(&ctx) {
@@ -352,7 +369,7 @@ mod tests {
             name: "stub_selector",
             shells: &[Shell::Bash],
             views: &[],
-            posture: Posture::Selector("GUARD_KIT_INLINE_EVAL"),
+            posture: Posture::Selector(Selector::InlineEval),
             test: unread,
         },
         Rule { name: "stub_steer", shells: &[Shell::Bash], views: &[], posture: NONE, test: steer },
