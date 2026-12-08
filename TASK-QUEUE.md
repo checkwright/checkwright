@@ -1,14 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: adopter-asks-pass
-
-  **Set record**
-
-  **The unit set (2026-12-07, scope, lead decision, not a ruling):** features adopter projects asked for, on the lead's theme, with cheap debt in gates adopters run riding as hardening. Must land: `leftover-file-gate`, an amendment spec authors and promotes; `decision-id-act-gate` was a must until align demoted it, the adopter that ranked it first having re-ranked it to adopt later (its tracker does not back the lookup, and deleting the code plus `check-supersession` in CI already covers the reversals it would catch, the guard only catching them earlier), and no adopter claims it now; it returns to Deferred with its amendment withdrawn (lead decision, not a ruling). Should land, in cut order: `task-economics-minutes`, debt whose deliverable is the recorded refusal; then `shell-views-emit`, `guard-inline-eval-exec`, `scaffold-diff-arm`, `refresh-under-foreign-chain`, `tree-terms-verb-flag-form`, `foreign-run-verdict-line`, `outcome-check-observation` and `watch-interval-guard-rule`, amendments spec authors and promotes. Debt: `supersession-absolute-record`, `footprint-surface-refusal`, `release-decl-gate-corpus`, `crate-duplicate-helpers` and `sealed-setup-skip`. Build order: `crate-duplicate-helpers` first, its bounded consumer-spawn extraction being the helper `scaffold-marker` calls (lead decision at align, not a ruling). Cut rule, if spec or build runs long: the shoulds go first from the bottom up, then the debt in reverse order; the must is never cut. Amendments in several components walk align and the audit stage. Composition: bundled, every unit an adopter ask or debt in a gate adopters run; drain 16 against inflow 5.4. Supersession: none, the three adjacent pairs ruled independent in the survey record. Push need: 2 against 2, inside the budget: the closing push and one build-end push, so CI's Windows and macOS legs run the new native gate and guard code first.
-
-  **Release (2026-12-07, scope, lead decision):** close cuts a release once `leftover-file-gate` lands, the whole batch riding that one cut (amended at align, 2026-12-07, lead decision, on `decision-id-act-gate`'s demotion); a must that misses moves the cut to the next close.
-
-  **The seam (2026-12-07, scope):** each new gate and guard rule, its knobs and fixture pair are generic mechanism; a consumer's leftover pattern set and path set, its decision-id lookup command and declared subjects, and which guard rules it selects are consumer config under Policy-as-choice. No adopter's vocabulary enters a kit literal (gate-sdk/SPEC.md §The provenance seam).
+## Iteration: —
 
 ---
 
