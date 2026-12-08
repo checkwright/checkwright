@@ -41,7 +41,7 @@ fn scope(args: &[String]) -> Result<Scope, Fault> {
         .map(|a| {
             if a.ends_with(TRANSCRIPT_SUFFIX) {
                 Ok(Operand::Path(a.clone()))
-            } else if a.chars().count() == 8 && a.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+            } else if sessions::is_session8(a) {
                 Ok(Operand::Session(a.clone()))
             } else {
                 Err(Fault::usage(format!(

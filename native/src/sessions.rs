@@ -41,6 +41,12 @@ pub fn key(path: &str) -> String {
     normalize(base.strip_suffix(TRANSCRIPT_SUFFIX).unwrap_or(base))
 }
 
+// spec: drift-kit/SPEC.md §The compaction census — the `session8` operand: eight letters, digits or
+// hyphens, the one predicate every reader of the operand calls
+pub fn is_session8(s: &str) -> bool {
+    s.chars().count() == 8 && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+}
+
 // spec: lifecycle-kit/SPEC.md §bin/session-id.sh — the harness's own cut and hash, values it owns,
 // so neither is a knob
 const SLUG_CAP: usize = 200;
@@ -369,7 +375,19 @@ fn compaction(line: usize, text: &str) -> Option<Compaction> {
 
 #[cfg(test)]
 mod tests {
-    use super::{compactions, key, slug, Compaction};
+    use super::{compactions, is_session8, key, slug, Compaction};
+
+    // spec: drift-kit/SPEC.md §The compaction census — eight letters, digits or hyphens, counted in
+    // characters
+    #[test]
+    fn a_session8_is_eight_letters_digits_or_hyphens() {
+        for ok in ["1111aaaa", "ab-12-cd", "ABCDEFGH"] {
+            assert!(is_session8(ok), "{}", ok);
+        }
+        for bad in ["", "1111aaa", "1111aaaaa", "ab_12_cd", "ab*12*cd", "a b c d e", "ééééééééé", "ab/cd/ef"] {
+            assert!(!is_session8(bad), "{}", bad);
+        }
+    }
     #[cfg(unix)]
     use super::{every_transcript_listed, Inputs};
 

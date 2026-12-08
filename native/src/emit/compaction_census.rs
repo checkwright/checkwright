@@ -39,7 +39,7 @@ fn scope(args: &[String]) -> Result<Scope, Fault> {
         [a] if a.ends_with(TRANSCRIPT_SUFFIX) || std::path::Path::new(a).is_file() => {
             Ok(Scope::Alone(a.clone()))
         }
-        [a] if a.chars().count() == 8 && a.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') => {
+        [a] if crate::sessions::is_session8(a) => {
             Ok(Scope::Family(Some(a.clone())))
         }
         [a] => Err(Fault::usage(format!(

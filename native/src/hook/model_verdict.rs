@@ -76,7 +76,7 @@ pub(crate) fn transcript(operand: Option<&str>, i: &Inputs) -> Option<String> {
         if std::path::Path::new(op).is_file() {
             return Some(op.to_string());
         }
-        return Some(op).filter(|k| k.chars().count() == 8).and_then(|k| sessions::find(i, k));
+        return Some(op).filter(|k| sessions::is_session8(k)).and_then(|k| sessions::find(i, k));
     }
     let path = match sessions::delegation(i) {
         Delegation::TopLevel(id) => sessions::top_level(&sessions::sessions_dir(i), &id),

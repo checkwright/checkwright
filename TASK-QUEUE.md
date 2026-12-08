@@ -50,14 +50,6 @@ An adopter asks for an enforcement-catalog audit: a lifecycle-kit audit-roster s
 
 ## Technical Debt
 
-### session8-predicate
-
-The session8 operand predicate (eight characters of an id) is spelled in native/src/emit/context_census.rs and compaction_census.rs, and as count-only variants in hook/model_verdict.rs and emit/overhead_meter.rs.
-
-**Deliverable:** debt: one `sessions::is_session8` every reader calls.
-
-**Cost while deferred:** an operand-grammar change lands four times or diverges. A twentieth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its refactor-opportunity audit (rev 4d024f03ffba). Owner lookup: `session8 predicate`, `is_session8` in this file and the disposed-findings record, none; owner native/src/sessions.rs.
-
 ### knob-parse-respells
 
 Two knob-value parsers respell an owner's. native/src/knobs/delegation_kit.rs' `positive()` and `digits()` copy knobs/gate_sdk.rs' `count` and `positive`; native/src/gates/prose_tells.rs' `numeric()` respells the table-validated refusal `spec::knob_int` owns, one call above its own `knob_int` use.
@@ -1183,4 +1175,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - sealed-locked-file-case
 - compaction-log-unreadable
 - census-sessions-dir-unlisted
+- session8-predicate
 

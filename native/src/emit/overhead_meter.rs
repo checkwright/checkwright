@@ -173,12 +173,12 @@ pub(crate) enum Target {
 // can identify, on the shared delegation verdict; an operand is a path, else a `session8`.
 // spec: drift-kit/SPEC.md §The compaction census — its bare form identifies a session this way
 pub(crate) fn target(given: Option<&str>, i: &crate::sessions::Inputs) -> Target {
-    use crate::sessions::{delegation, find, newest, sessions_dir, top_level, Delegation};
+    use crate::sessions::{delegation, find, is_session8, newest, sessions_dir, top_level, Delegation};
     if let Some(op) = given {
         if std::path::Path::new(op).is_file() {
             return Target::Measure(op.to_string(), "");
         }
-        let found = Some(op).filter(|k| k.chars().count() == 8).and_then(|k| find(i, k));
+        let found = Some(op).filter(|k| is_session8(k)).and_then(|k| find(i, k));
         return match found {
             Some(path) => Target::Measure(path, ""),
             None => Target::Absent(op.to_string()),
