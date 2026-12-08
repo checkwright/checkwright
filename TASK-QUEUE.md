@@ -14,18 +14,6 @@
 
 ## New Features
 
-### installer-short-commit-subject
-
-[spec: SPEC-short-commit-subject.md]
-
-An adopter asks for a shorter installer commit subject. native/src/installer/init.rs builds `chore: vendor Checkwright kits (<profile phrase>, v<ver>)`, and installer/SPEC.md puts the profile phrase in the subject. A long kit selection reached 139 columns and failed the adopter's 72-column commit-message check, so it squashes by hand at land.
-
-**Deliverable:** feature, an amendment: subject `chore: vendor Checkwright v<X.Y.Z>`, the profile phrase moved to the body; the installer/SPEC.md sentence changes, and the `INIT:` reports keep the phrase.
-
-**Push need (2026-12-08, inside the budget):** the shared build-end push, so the `install-smoke-pwsh-windows` leg, which runs on a Windows runner alone, reads the new subject match.
-
-**Cost while deferred:** each such install's commit is rewritten by hand. One small amendment and one build unit, inferred. Filed 2026-12-08 by the lead after guard-posture-pass' close, from an adopter ask; re-verified at the next scope by reading init.rs' message format. Owner lookup: `vendor Checkwright`, `commit subject` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
-
 ## Technical Debt
 
 ## Deferred
@@ -1112,4 +1100,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - git-walk-scan-result
 - unread-advise-row-sites
 - enforcement-catalog-audit
+- installer-short-commit-subject
 
