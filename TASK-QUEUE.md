@@ -14,6 +14,16 @@
 
 ## New Features
 
+### installer-short-commit-subject
+
+[spec: SPEC-short-commit-subject.md]
+
+An adopter asks for a shorter installer commit subject. native/src/installer/init.rs builds `chore: vendor Checkwright kits (<profile phrase>, v<ver>)`, and installer/SPEC.md puts the profile phrase in the subject. A long kit selection reached 139 columns and failed the adopter's 72-column commit-message check, so it squashes by hand at land.
+
+**Deliverable:** feature, an amendment: subject `chore: vendor Checkwright v<X.Y.Z>`, the profile phrase moved to the body; the installer/SPEC.md sentence changes, and the `INIT:` reports keep the phrase.
+
+**Cost while deferred:** each such install's commit is rewritten by hand. One small amendment and one build unit, inferred. Filed 2026-12-08 by the lead after guard-posture-pass' close, from an adopter ask; re-verified at the next scope by reading init.rs' message format. Owner lookup: `vendor Checkwright`, `commit subject` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
+
 ## Technical Debt
 
 ### sealed-locked-file-case
@@ -451,16 +461,6 @@ native/src/hook/context_size.rs re-advises a dispatched agent once per further q
 **Deliverable:** feature, an amendment: a `DELEGATION_KIT_CONTEXT_HANDOFF_BANDS` knob, default 4, its table validation, and the quarter sentence in delegation-kit/SPEC.md §The context-size check moved with it.
 
 **Cost while deferred:** an adopter wanting a sparser or denser advisory cadence edits nothing it may edit. About a tenth of a spec-and-build pass, inferred. Filed 2026-12-08 by guard-posture-pass' close from its baked-calibration audit; re-verified at the next scope by reading the band arithmetic. Not fixed at the drain: it adds a knob. Owner lookup: `BANDS`, `quarter` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The context-size check.
-
-### installer-short-commit-subject
-
-[cost: event/low] [surface: installer]
-
-An adopter asks for a shorter installer commit subject. native/src/installer/init.rs builds `chore: vendor Checkwright kits (<profile phrase>, v<ver>)`, and installer/SPEC.md puts the profile phrase in the subject. A long kit selection reached 139 columns and failed the adopter's 72-column commit-message check, so it squashes by hand at land.
-
-**Deliverable:** feature, an amendment: subject `chore: vendor Checkwright v<X.Y.Z>`, the profile phrase moved to the body; the installer/SPEC.md sentence changes, and the `INIT:` reports keep the phrase.
-
-**Cost while deferred:** each such install's commit is rewritten by hand. One small amendment and one build unit, inferred. Filed 2026-12-08 by the lead after guard-posture-pass' close, from an adopter ask; re-verified at the next scope by reading init.rs' message format. Owner lookup: `vendor Checkwright`, `commit subject` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
 
 ## Icebox
 
