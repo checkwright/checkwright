@@ -167,7 +167,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
     let i = super::overhead_meter::inputs()?;
     let dir = crate::sessions::sessions_dir(&i);
     let (transcripts, all) = match scope {
-        Scope::All => (crate::sessions::every_transcript(&i), true),
+        Scope::All => (crate::sessions::every_transcript_listed(&i)?, true),
         Scope::Alone(path) if std::path::Path::new(&path).is_file() => (vec![path], false),
         Scope::Alone(path) => return Ok(absent(&path)),
         Scope::Family(given) => match super::overhead_meter::target(given.as_deref(), &i) {

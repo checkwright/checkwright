@@ -1146,6 +1146,14 @@ set +e
 ccen 'not a key' >/dev/null 2>&1; ccbad=$?
 set -e
 [[ "$ccbad" -eq 2 ]] || fail "compaction-census took a malformed operand (exit $ccbad, want 2)"
+if [[ "$(id -u)" != 0 ]] && mkdir "$work/cc-sealed" && chmod 000 "$work/cc-sealed" && ! ls "$work/cc-sealed" >/dev/null 2>&1; then
+    set +e
+    DRIFT_KIT_SESSIONS_DIR="$work/cc-sealed" DRIFT_KIT_COMPACTION_LOG="$cclog" \
+        bash "$DRIFT_ARM" --emit compaction-census --all >/dev/null 2>&1; ccsealed=$?
+    set -e
+    chmod 755 "$work/cc-sealed"
+    [[ "$ccsealed" -eq 3 ]] || fail "compaction-census --all over a sessions dir it cannot list exited $ccsealed, want 3"
+fi
 
 # spec: drift-kit/SPEC.md §Testing — the task-keyed fixture set: a lead, two named agents, one with a
 # child whose meta record names it, an unnamed agent, and a key source printing a malformed line.

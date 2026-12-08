@@ -84,7 +84,7 @@ fn transcripts(scope: Scope) -> Result<Vec<String>, Fault> {
         ))
     };
     match scope {
-        Scope::All => Ok(sessions::every_transcript(&i).into_iter().filter(|t| is_agent(t)).collect()),
+        Scope::All => Ok(sessions::every_transcript_listed(&i)?.into_iter().filter(|t| is_agent(t)).collect()),
         Scope::Bare => {
             let s = model_verdict::transcript(None, &i).ok_or_else(|| unresolved(" from this environment"))?;
             Ok(children(&s, &dir))

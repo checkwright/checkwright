@@ -50,16 +50,6 @@ An adopter asks for an enforcement-catalog audit: a lifecycle-kit audit-roster s
 
 ## Technical Debt
 
-### census-sessions-dir-unlisted
-
-`--emit context-census --all` over a sessions dir that exists and cannot be listed exits 0 with an empty census: native/src/emit/context_census.rs tests only `is_dir()`, and `sessions::every_transcript` reads through `walk::glob_entries_soft`, which swallows the enumeration error. `--emit compaction-census --all` reads the same function. delegation-kit/SPEC.md §The context-size check states 3 only for a dir that is not a directory, narrower than the deleted amendment's unreadable dir, but gate-sdk/SPEC.md §Output contract already settles it: a degraded listing never reads as an empty corpus, and a lookup failing other than as not-found is 3.
-
-**Deliverable:** debt: a fallible transcript listing the two census arms read, exit 3 on a sessions dir they cannot list, the meters keeping the soft read; a case in `gate-tests/context-census.test.sh` behind a sealed dir, and both SPECs' exit clauses naming it.
-
-**Push need (2026-12-08, inside the budget):** the shared build-end push, so CI's Windows and macOS legs run the sealed-dir case.
-
-**Cost while deferred:** a census over an unlistable dir reports nothing at exit 0, which a caller reads as no session past the size. About a fifth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its second-vendor review; re-verified at the next scope by reading `every_transcript` and the census's `is_dir()` test. Not fixed at the drain: it moves an exit status. Owner lookup: `context-census`, `sessions dir` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The context-size check, with drift-kit/SPEC.md §The compaction census.
-
 ### session8-predicate
 
 The session8 operand predicate (eight characters of an id) is spelled in native/src/emit/context_census.rs and compaction_census.rs, and as count-only variants in hook/model_verdict.rs and emit/overhead_meter.rs.
@@ -1192,4 +1182,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 
 - sealed-locked-file-case
 - compaction-log-unreadable
+- census-sessions-dir-unlisted
 

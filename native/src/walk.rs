@@ -1689,6 +1689,13 @@ pub fn dir_readable(p: &Path) -> bool {
     fs::read_dir(p).is_ok()
 }
 
+// spec: gate-sdk/SPEC.md §Output contract — a directory's entries with the failure kept, for a
+// reader that must tell a dir it cannot list from one that is empty; it records nothing, so it
+// feeds no corpus a recorder observes
+pub fn dir_entries(p: &Path) -> std::io::Result<Vec<PathBuf>> {
+    fs::read_dir(p)?.map(|e| e.map(|e| e.path())).collect()
+}
+
 fn subdirs(base: &Path, skip: &Descent) -> Result<Vec<PathBuf>, String> {
     let rd = match fs::read_dir(base) {
         Ok(r) => r,

@@ -292,6 +292,29 @@ pub fn every_transcript(i: &Inputs) -> Vec<String> {
         .collect()
 }
 
+// spec: gate-sdk/SPEC.md §Output contract — the census arms' listing: a sessions dir, or a session's
+// `subagents` dir, that exists and cannot be listed is a failure, never an empty corpus; one that names
+// nothing is empty, and the meters keep `every_transcript`'s soft read
+pub fn every_transcript_listed(i: &Inputs) -> Result<Vec<String>, crate::exit::Fault> {
+    let dir = sessions_dir(i);
+    let unlisted = |d: &str, e: &std::io::Error| {
+        crate::exit::Fault::input(format!("cannot list the sessions dir {}: {}", d, e))
+    };
+    let top = match crate::walk::dir_entries(std::path::Path::new(&dir)) {
+        Ok(entries) => entries,
+        Err(e) if crate::exit::names_nothing(&e) => return Ok(Vec::new()),
+        Err(e) => return Err(unlisted(&dir, &e)),
+    };
+    for ent in top {
+        let sub = ent.join(SUBAGENTS_DIR);
+        match crate::walk::dir_entries(&sub) {
+            Err(e) if !crate::exit::names_nothing(&e) => return Err(unlisted(&sub.display().to_string(), &e)),
+            _ => {}
+        }
+    }
+    Ok(every_transcript(i))
+}
+
 // spec: drift-kit/SPEC.md §The compaction census — the harness's record shape, measured on real
 // transcripts; the one place it is spelled
 const COMPACT_SUBTYPE: &str = "compact_boundary";
@@ -347,6 +370,42 @@ fn compaction(line: usize, text: &str) -> Option<Compaction> {
 #[cfg(test)]
 mod tests {
     use super::{compactions, key, slug, Compaction};
+    #[cfg(unix)]
+    use super::{every_transcript_listed, Inputs};
+
+    #[cfg(unix)]
+    fn inputs_at(dir: &str) -> Inputs {
+        Inputs {
+            session_id: String::new(),
+            harness_id: String::new(),
+            child: String::new(),
+            sessions_dir: dir.to_string(),
+            config_home: String::new(),
+            home: String::new(),
+            here: String::new(),
+        }
+    }
+
+    // spec: gate-sdk/SPEC.md §Output contract — the census listing: a dir naming nothing is an
+    // empty corpus, one that exists and cannot be listed is exit 3, a listable one lists
+    #[cfg(unix)]
+    #[test]
+    fn a_sessions_dir_that_cannot_be_listed_is_input_not_empty() {
+        let s = crate::exit::sealed::Sealed::new("sessions-listing");
+        assert_eq!(every_transcript_listed(&inputs_at(&s.absent())).unwrap(), Vec::<String>::new());
+        assert_eq!(every_transcript_listed(&inputs_at(&s.plain())).unwrap(), Vec::<String>::new());
+        let dir = s.root().join("live").display().to_string();
+        let top = std::path::Path::new(&dir).join("abc12345/subagents");
+        std::fs::create_dir_all(&top).expect("cannot make the agent dir");
+        std::fs::write(top.join("agent-x.jsonl"), "\n").expect("cannot write the transcript");
+        assert_eq!(every_transcript_listed(&inputs_at(&dir)).unwrap().len(), 1);
+        if let Some(behind) = s.behind() {
+            let sealed = std::path::Path::new(&behind).parent().expect("the sealed dir").display().to_string();
+            let f = every_transcript_listed(&inputs_at(&sealed)).unwrap_err();
+            assert_eq!(f.status(), 3, "{}", f);
+            assert!(f.contains("cannot list the sessions dir"), "{}", f);
+        }
+    }
 
     // spec: drift-kit/SPEC.md §The compaction census — the record's recognition and its fields
     #[test]

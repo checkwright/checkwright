@@ -461,7 +461,7 @@ A missing or non-integer count reads `-`. A record whose metadata is absent stil
 
 Here `auto` and `manual` count those two trigger words. Any other trigger word is counted in `n` alone. A summary follows, `compaction-census: <c> compaction(s) in <t> of <r> transcript(s)`. With `--all` only the summary is printed, so an unbounded read never means unbounded output, and the log still takes every line. An operand naming no transcript prints a notice naming it.
 
-**Exit.** The census is advisory, as the meters are. It exits 0 on every report, an empty one and a missing transcript's notice included. It exits 2 on a malformed operand or an unresolvable knob, and 3 on a transcript it cannot read, a log write that fails, or a log it cannot read. Only a missing log starts empty, so an unreadable or non-UTF-8 one is left untouched.
+**Exit.** The census is advisory, as the meters are. It exits 0 on every report, an empty one and a missing transcript's notice included. It exits 2 on a malformed operand or an unresolvable knob, and 3 on a transcript it cannot read, a sessions dir `--all` cannot list, a log write that fails, or a log it cannot read. Only a missing log starts empty, so an unreadable or non-UTF-8 one is left untouched.
 
 **What it does not measure, stated:**
 

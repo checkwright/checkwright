@@ -861,7 +861,7 @@ A summary line follows, `context-census: <n> agent(s), <p> past <size>, <f> no-h
 
 **Why compaction is the flag.** No transcript record marks a hand-off. Every dispatched agent ends with its last message, so its ending says nothing about when it should have ended. A compaction after the crossing is measured and unambiguous: the agent was still working when the harness had to drop its context. `after` sits beside it for a reader's own judgment, and no threshold on it is minted.
 
-**Exit.** It is an `Arm::Emit` and exits 0 on any report, empty included. It exits 2 on a malformed operand, a refused size, a session it cannot resolve and a named `.jsonl` that is no file. It exits 3 on a sessions dir that is not a directory, for every form but an all-path operand list, and on a transcript it cannot read. Its declared knobs are `DELEGATION_KIT_CONTEXT_HANDOFF` and `DELEGATION_KIT_SESSIONS_DIR`.
+**Exit.** It is an `Arm::Emit` and exits 0 on any report, empty included. It exits 2 on a malformed operand, a refused size, a session it cannot resolve and a named `.jsonl` that is no file. It exits 3 on a sessions dir that is not a directory, for every form but an all-path operand list, on a sessions dir, or a session's `subagents` dir, that `--all` cannot list, and on a transcript it cannot read. Its declared knobs are `DELEGATION_KIT_CONTEXT_HANDOFF` and `DELEGATION_KIT_SESSIONS_DIR`.
 
 ## Trend reporter
 
