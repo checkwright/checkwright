@@ -279,7 +279,7 @@ fn program_walk(tool: &str, toks: Vec<String>) -> Option<Program> {
             p.scripts.push(tok.clone());
             p.prog = tok;
             have_prog = true;
-            ends |= matches!(tool, "node" | "ruby");
+            ends |= matches!(tool, "node" | "ruby" | "perl" | "python");
         } else {
             p.operands.push(tok);
         }
@@ -1407,6 +1407,9 @@ mod tests {
         assert_eq!(code_of("ruby", "--disable-gems -e X"), Some(vec!["X".into()]));
         assert_eq!(code_of("ruby", "-h"), None);
         assert_eq!(code_of("python", "-I -c X"), Some(vec!["X".into()]));
+        assert_eq!(code_of("python", "x.py -c X"), Some(vec![]));
+        assert_eq!(code_of("perl", "x.pl -e X"), Some(vec![]));
+        assert_eq!(code_of("ruby", "x.rb -e X"), Some(vec![]));
     }
 
     // spec: guard-kit/SPEC.md §The rule roster — rule `watch_interval`'s interval option, up to a `--`

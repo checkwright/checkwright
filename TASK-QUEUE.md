@@ -60,14 +60,6 @@ drift-kit's meters read harness transcripts for tokens and cost and record nothi
 
 ## Technical Debt
 
-### inline-eval-script-operand
-
-Rule `inline_eval`'s option walk (`native/src/guard/rules/tools.rs`, the `have_prog` arm, which ends the walk at the script operand for node and ruby only) keeps reading python and perl options after the script operand. So `python3 script.py -c '<loader>'` is blocked although that `-c` is the script's own argument, and guard-kit/SPEC.md §The rule roster scopes the rule to the interpreter's inline code argument.
-
-**Deliverable:** debt: the walk ends at the script operand for python and perl as for node and ruby, with guard-test rows for each language's script-then-flag spelling allowed and its inline spelling still blocked.
-
-**Cost while deferred:** every adopter on v0.74.0 running a script whose own argument is spelled `-c` or `-e` is blocked with a wrong steer. About a tenth of a build session, inferred. Filed 2026-12-08 by adopter-asks-pass' close from its second-vendor review, re-read and held there; re-verified at the next scope by `--guard-verdict --sandbox` on `python3 script.py -c 'exec(open("p.py").read())'`, which prints `block`, while `node script.js -e 'x'` falls through. Not fixed at the drain: it moves a guard verdict. Owner lookup: `inline_eval`, `script operand` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
-
 ### leftover-gitlink-entries
 
 `check-leftover-files`' tracked corpus (`native/src/gates/leftover_files.rs` `corpus()`, through `crate::listing::tracked`) keeps every `git ls-files` entry, gitlinks included, so a submodule named `dep.orig` reds as a leftover although gate-sdk/SPEC.md §check-leftover-files says a directory is never a finding, and the root walk already skips directories.
@@ -1195,4 +1187,6 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 check-command-liveness asserts neither the flags after a verb nor a verb path inside a shell fence, each needing a grammar the verb list lacks (canon-kit/SPEC.md §check-command-liveness).
 
 ## Done
+
+- inline-eval-script-operand
 

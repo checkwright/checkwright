@@ -258,6 +258,8 @@ advise	grep -rl foo src | xargs perl -pi -e s/a/b/
 fallthrough	perl -pi -e 's/a/b/'
 fallthrough	perl -I lib -pi -e 's/a/b/' notes.md
 fallthrough	perl -ne 'print if /x/' notes.md
+#          the script word ends perl's options, so an -i after it is the script's own argument
+fallthrough	perl script.pl -i notes.md
 fallthrough	bash gate-sdk/bin/run-gates.sh --rewrite --regex 'a|b' 'c' notes.md
 # a heredoc beside the call leaves its options read by value
 block	sed -'n' '1,60p' TASK-QUEUE.md <<'EOF'@NL@x@NL@EOF
@@ -312,6 +314,11 @@ fallthrough	ruby -e 'puts eval("1+1")'
 fallthrough	ruby -e 'puts File.read("x.rb")'
 fallthrough	ruby -e 'evaluate(gets)'
 fallthrough	python3 - <<'PY'@NL@exec(open("x.py").read())@NL@PY
+# the script word ends each interpreter's options, so a code option after it is the script's own argument
+fallthrough	python3 script.py -c 'exec(open("p.py").read())'
+fallthrough	perl script.pl -e 'do "x.pl"'
+fallthrough	node script.js -e 'eval(require("fs").readFileSync("x.js", "utf8"))'
+fallthrough	ruby script.rb -e 'load "x.rb"'
 # a bash -c body is rule `shell_wrapper`'s block, never this rule's
 block	bash -c 'python3 -c "exec(open(1).read())"'
 
