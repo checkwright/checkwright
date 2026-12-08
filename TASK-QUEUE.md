@@ -342,6 +342,86 @@ evidence-kit's test controls re-run a suite under a consumer env assignment and 
 
 **Cost while deferred:** a mutation hunk outside any flag ships active and its control witnesses the wrong defect; the asking adopter holds its own check and ranked the ask low. About half a build session, inferred. Filed 2026-12-08 by the lead from an adopter's tooling audit after adopter-asks-pass' close; kept rather than declined as language-specific, since a consumer pattern carries the language. Owner lookup: `mutation`, `hunk` in this file and the disposed-findings record, one 2026-11-30 record on a control's switch, distinct; owner evidence-kit/SPEC.md §Test controls.
 
+### migration-clash-first-claim
+
+[cost: event/high] [surface: gate-sdk]
+
+gate-sdk/SPEC.md §check-migration-guard's **No clash** reds every branch adding a number another unmerged ref adds, so two branches claiming one number both red. An adopter's own migration lint reds only the later claim by author time, and it retires that lint onto the gate only if the gate can let the first claimant win. Ranked by the lead: it retires a whole adopter module.
+
+**Deliverable:** amendment: a selectable clash policy per Policy-as-choice, `both` the default and `first-by-author-time`, with its knob, the author-time read and its tie rule stated, and a fixture pair per policy.
+
+**Cost while deferred:** the adopter keeps a duplicate migration lint beside the gate. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified against **No clash**, which reads each ref's additions with no order between claimants. Not fixed at the drain, since it adds a knob and a policy, a spec amendment's work. Owner lookup: `clash`, `first claim`, `author time` in this file and the disposed-findings record, one 2026-11-30 record on the cross-branch read, distinct; owner gate-sdk/SPEC.md §check-migration-guard.
+
+### deny-row-unread-sites
+
+[cost: iteration/low] [surface: guard-kit]
+
+guard-kit/SPEC.md §The unread posture's `deny` rows `grant_path_slot`, `worktree_confinement`, `background_no_record` and `shell_wrapper` decline on what they cannot read and mark no unread site, so under `refuse` they stay fail-open with no refused or advised line. Marking them naively refuses calls whose simple form is the call itself or is refused again, the revert trigger's second clause in `scripts/guard-config.knobs`. The filer's sites, inferred: `grant_path_slot`'s undecided exits come before a pattern match establishes the trigger, and a heredoc-fed check script under a `*/checks/*` grant keeps the heredoc in its simple form. `worktree_confinement`'s `path_root` reads no root for a `~` word. `background_no_record`'s `loop_tokens` reads nothing on a syntax error or a `done)` case arm. `shell_wrapper` skips a `command` lead followed by an option unmarked (native/src/guard/rules/reach.rs), so `command -p bash -c x` simplifies to `bash -c x`, which the rule blocks on its own test.
+
+**Deliverable:** design, per row, a marked site's trigger and its decided simple form so marking under `refuse` never refuses a call whose simple form is itself or is refused again; then the marks, listed under §The unread posture's marked sites, each with an `unread-posture.test.sh` row.
+
+**Cost while deferred:** the four deny rows stay fail-open on what they cannot read, and each close's unread-log count is blind to them. One build unit after a design pass, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the build's inbox bullet, split from the done `unread-advise-row-sites` by lead ruling (a). Not fixed at the drain: each mark moves a call's verdict from pass to block under `refuse`, and a close files a verdict-moving guard change and never lands one. Owner lookup: `deny row`, `unread site` in this file and the disposed-findings record, none; the 2026-10-21 `background_no_record` record judged a compound wait's read-only tail, distinct; owner guard-kit/SPEC.md §The unread posture.
+
+### shell-guard-monitor-tool
+
+[cost: session/low] [surface: guard-kit]
+
+guard-kit's shell guard judges the Bash and PowerShell tools only. A command an agent runs through the Monitor tool is never read, so a sandboxed-read or other shell rule is bypassed there; `tool-guard`'s matcher names Monitor, but it runs only the consumer's own command.
+
+**Deliverable:** shell-guard registered on Monitor's command field with the same rule set and its decision-table rows, or a stated reason in guard-kit/SPEC.md it cannot be.
+
+**Cost while deferred:** every session using Monitor runs its commands unguarded, and an adopter keeps its own guard for them. About half a build session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: `tool-guard`'s matcher in native/src/hook/mod.rs names Monitor and the shell guard's does not. Not fixed at the drain: registering the guard on a new tool moves every Monitor command's verdict, and a close files a verdict-moving guard change and never lands one. Owner lookup: `Monitor` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The shell guard.
+
+### stale-literals-reachability
+
+[cost: event/low] [surface: gate-sdk]
+
+gate-sdk's `--emit stale-literals` flags a test asserting a removed literal anywhere in the tree. An adopter's own lint scopes it by crate reachability, so a literal removed from crate A never flags a test of crate B that cannot reach A.
+
+**Deliverable:** amendment: an opt-in reachability scope reading the workspace dependency graph, `cargo metadata` where present, off by default.
+
+**Cost while deferred:** cross-crate false positives keep that adopter on its own lint. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: gate-sdk/SPEC.md's stale-literal corpus names no reachability scope. Not fixed at the drain, since it adds a knob and a graph read. Owner lookup: `reachab`, `stale-literal` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The since-base corpus.
+
+### path-names-manifest-names
+
+[cost: event/low] [surface: gate-sdk]
+
+gate-sdk's `check-path-names` judges paths only. An adopter's names lint also refuses a deny term in a `Cargo.toml` package name and its `[[bin]]` names, which no path carries.
+
+**Deliverable:** amendment: the deny-term check extended to manifest-declared names, `Cargo.toml`'s `package.name` and `[[bin]].name` first, behind the existing deny list, with a fixture pair.
+
+**Cost while deferred:** the adopter keeps a names lint for the manifest half. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: gate-sdk/SPEC.md §check-path-names reads path components alone. Not fixed at the drain, since it widens a gate's corpus, a declared behavior change. Owner lookup: `package name`, `Cargo.toml` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-path-names.
+
+### pipefail-unset-scope
+
+[cost: event/low] [surface: gate-sdk]
+
+gate-sdk/SPEC.md §The shell reader turns the `pipefail` scope on at `set -o pipefail` and never off, so `check-pipefail-readers` and `check-script-preflight`'s early-exit rule refuse a reader after `set +o pipefail`, where it is safe. An adopter's script lint honours the unset.
+
+**Deliverable:** the shared reader tracks `set +o pipefail` lexically under the same frame rules as the set, its unit test and a fixture row per member gate.
+
+**Cost while deferred:** false refusals keep that adopter on its own script preflight. About a quarter of a build session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: `sets_pipefail` in native/src/shell_lines.rs only ever turns a frame's scope on. Not fixed at the drain: it moves three gates' verdicts, a declared behavior change a build's validate reads before a release carries it. Owner lookup: `set +o` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The shell reader.
+
+### task-economics-usage-source
+
+[cost: event/low] [surface: drift-kit]
+
+drift-kit's `--task-economics` measures per-task tokens and cost from transcripts. An adopter already holds that measure as task rows in its own store, so the kit measures twice and the two figures can disagree.
+
+**Deliverable:** amendment: a command knob sourcing per-task usage from the consumer, the transcript measure the default.
+
+**Cost while deferred:** double measurement and divergent figures for that adopter. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: drift-kit/SPEC.md §The task-economics arm takes its keys from `DRIFT_KIT_TASK_KEY_CMD` and its usage from transcripts alone. Not fixed at the drain, since it adds a knob. Owner lookup: `task-economics` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
+
+### amendment-delete-reuse-miss
+
+[cost: event/high] [surface: evidence-kit]
+
+Validate's CI-evidence reuse missed after a queue close-out `git rm`'d a merged `SPEC-*.md` amendment: the delete sits outside `EVIDENCE_KIT_REUSE_IGNORE` (`.workflow/`, `TASK-QUEUE.md`), so content equality against the CI-covered push failed and all 22 suites re-ran locally, about 25 minutes.
+
+**Deliverable:** design-pending: either the amendment merge-delete lands before the build-end push, an ordering rule in lifecycle-kit/templates/stages/build.md for units held on a remote verdict, or the reuse read treats a pure deletion of a file no suite reads as equal. The second option's premise is open: canon-kit's amendment gates read amendment files in the battery, so an amendment may be no such file.
+
+**Cost while deferred:** about 25 minutes of local re-run per iteration whose close-out deletes an amendment after the push. A template line or a reuse rule, a tenth of a session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: 6d36a52d6 deletes `installer/SPEC-short-commit-subject.md` and the reuse knob ignores only the two paths. Not fixed at the drain: the two routes are a design choice between a template rule and a reuse rule. Owner lookup: `reuse`, `merge-delete` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §bin/run-validate.sh.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).

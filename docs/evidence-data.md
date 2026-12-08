@@ -359,3 +359,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | field-fidelity-pass | sc sp · b v c | 1f/1d | 1 · ≤0d | 22s clean | 179 |
 | leftover-sweep-pass | sc sp a b v c | 6f/2d | 5 · ≤0d | 29s clean | 180 |
 | guard-posture-pass | sc sp a b v c | 13f/15d | 14 · ≤1d | 22s clean | 182 |
+| enforcement-catalog-pass | sc sp a b v c | 4f/9d | 3 · ≤0d | 36s clean | 182 |

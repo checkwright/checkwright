@@ -1,4 +1,5 @@
 // spec: drift-kit/SPEC.md §Layout and configuration — drift-kit's static knob table and validator
+use super::gate_sdk::{digits, is_positive as positive};
 use super::{scalar, set_but_missing, Kit, Origin, Resolve, Row, Shape, Value, Values};
 
 fn input_scalar(resolve: Resolve, name: &str) -> Result<(String, Origin), String> {
@@ -212,11 +213,9 @@ pub const KIT: Kit = Kit {
 // refuse a value outside their stated shape.
 fn validate(v: &Values) -> Vec<String> {
     let mut errs: Vec<String> = set_but_missing(v, "DRIFT_KIT_KPIS_FILE").into_iter().collect();
-    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
     if let Some(s) = scalar(v, "DRIFT_KIT_PRICE_COVERAGE_DAYS").filter(|s| !digits(s)) {
         errs.push(format!("DRIFT_KIT_PRICE_COVERAGE_DAYS '{}' is not a non-negative integer", s));
     }
-    let positive = |s: &str| digits(s) && !s.bytes().all(|b| b == b'0');
     for name in ["DRIFT_KIT_PRICE_PAGE_TIMEOUT", "DRIFT_KIT_SELECTION_TIMEOUT"] {
         if let Some(s) = scalar(v, name).filter(|s| !positive(s)) {
             errs.push(format!("{} '{}' is not a positive integer", name, s));

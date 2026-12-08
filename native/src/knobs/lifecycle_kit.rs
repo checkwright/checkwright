@@ -1,5 +1,6 @@
 // spec: lifecycle-kit/SPEC.md §Layout and configuration — lifecycle-kit's static knob table and the
 // stage machine's validator
+use super::gate_sdk::is_positive as positive;
 use super::{indexed, keyed, scalar, Kit, Resolve, Row, Shape, Value, Values};
 
 fn input_scalar(resolve: Resolve, name: &str) -> Result<String, String> {
@@ -168,10 +169,6 @@ pub const KIT: Kit = Kit {
     // `smoke/` is withheld from the payload, so this is its one definition site.
     env_only: &["LIFECYCLE_KIT_SESSIONS_DIR"],
 };
-
-fn positive(v: &str) -> bool {
-    v.bytes().next().is_some_and(|b| (b'1'..=b'9').contains(&b)) && v.bytes().all(|b| b.is_ascii_digit())
-}
 
 // spec: lifecycle-kit/SPEC.md §Layout and configuration — a broken machine gates nothing: the stage
 // relations, the switches, the journal placeholder and the lock-reason pattern

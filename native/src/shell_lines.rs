@@ -1,5 +1,6 @@
 // spec: gate-sdk/SPEC.md §The shell reader — the one reader of shell text for the shell content
 // gates: logical lines, code and comment halves, pipelines and their stages, `pipefail` scope
+use crate::knobs::gate_sdk::is_positive as positive;
 use std::borrow::Cow;
 
 pub struct Options<'a> {
@@ -1203,16 +1204,8 @@ fn loop_breaks(script: &Script, ci: usize) -> bool {
     false
 }
 
-fn digits(s: &str) -> bool {
-    !s.is_empty() && s.bytes().all(|c| c.is_ascii_digit())
-}
-
 fn unquoted(w: &Word) -> bool {
     !w.quoted && !w.expands && w.raw == w.value
-}
-
-fn positive(s: &str) -> bool {
-    digits(s) && s.bytes().any(|c| c != b'0')
 }
 
 // spec: gate-sdk/SPEC.md §The shell reader — the grep flags under which the first N output lines

@@ -1,4 +1,5 @@
 // spec: canon-kit/SPEC.md §Layout and configuration — canon-kit's static knob table and validator
+use super::gate_sdk::{digits, is_positive as positive};
 use super::{indexed, keyed, scalar, Kit, Packing, Resolve, Row, Shape, Value, Values};
 
 // spec: canon-kit/SPEC.md §Layout and configuration — `CANON_KIT_EMBED_LANGS`' element packing
@@ -252,14 +253,6 @@ pub const KIT: Kit = Kit {
     retired: &[],
     env_only: &[],
 };
-
-fn digits(v: &str) -> bool {
-    !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit())
-}
-
-fn positive(v: &str) -> bool {
-    digits(v) && v.bytes().any(|b| b != b'0')
-}
 
 // spec: canon-kit/SPEC.md §Layout and configuration — `^0?\.[0-9]+$|^1(\.0+)?$`
 fn fraction(v: &str) -> bool {

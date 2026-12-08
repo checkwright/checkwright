@@ -1,4 +1,5 @@
 // spec: queue-kit/SPEC.md §Layout and configuration — queue-kit's static knob table and validator
+use super::gate_sdk::is_positive as positive;
 use super::{indexed, scalar, Kit, Resolve, Row, Shape, Value, Values};
 
 fn queue_file(resolve: Resolve) -> Result<Value, String> {
@@ -64,10 +65,6 @@ pub const KIT: Kit = Kit {
     retired: &[("QUEUE_KIT_ENTRY_LINE_CAP", "QUEUE_KIT_ENTRY_CAP")],
     env_only: &[],
 };
-
-fn positive(v: &str) -> bool {
-    !v.is_empty() && v.bytes().all(|b| b.is_ascii_digit()) && !v.trim_start_matches('0').is_empty()
-}
 
 // spec: queue-kit/SPEC.md §Layout and configuration — a broken grammar gates nothing: emptiness,
 // positive integers, the icebox apart from the deferred section, no section name ending in `:`,

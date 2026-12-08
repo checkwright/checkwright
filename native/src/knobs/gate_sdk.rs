@@ -160,6 +160,12 @@ pub(crate) fn positive(s: &str) -> Option<usize> {
     positive_of(s)
 }
 
+// spec: gate-sdk/SPEC.md §Layout and configuration — a positive count as a predicate, unbounded by
+// any integer type, for a validator that never reads the value
+pub(crate) fn is_positive(s: &str) -> bool {
+    digits(s) && s.bytes().any(|b| b != b'0')
+}
+
 // spec: gate-sdk/SPEC.md §Layout and configuration — the three counting floors; the letters floor
 // above the characters floor is refused naming both, since no fragment could count
 fn floor_refusals(v: &Values) -> Vec<String> {
