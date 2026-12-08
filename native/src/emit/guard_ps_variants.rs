@@ -67,7 +67,7 @@ fn verb_noun(text: &str) -> bool {
     alphabetic(parts.next()) && alphabetic(parts.next()) && parts.next().is_none()
 }
 
-// spec: guard-kit/SPEC.md §Testing — a site PowerShell may read as a number takes no quote.
+// spec: guard-kit/SPEC.md §Testing — a site PowerShell may read as a number takes no quote and no backtick.
 fn numeric(text: &str) -> bool {
     let b = text.as_bytes();
     b[0].is_ascii_digit() || (b[0] == b'.' && b.get(1).is_some_and(u8::is_ascii_digit))
@@ -98,11 +98,12 @@ pub fn derive(cell: &str) -> Vec<Variant> {
                 cell: format!("{}{}{}", &cell[..site.start], with, &cell[site.start + site.text.len()..]),
             });
         };
-        if !site.lead && !numeric(site.text) {
+        let number = numeric(site.text);
+        if !site.lead && !number {
             push("ps-sq-arg".to_string(), format!("'{}'", site.text));
             push("ps-dq-arg".to_string(), format!("\"{}\"", site.text));
         }
-        if let Some(with) = ticked(site.text) {
+        if let Some(with) = ticked(site.text).filter(|_| !number) {
             push(format!("ps-tick-{}", kind), with);
         }
         if site.lead && verb_noun(site.text) {
@@ -158,6 +159,16 @@ mod tests {
         assert_eq!(cells("git tab", "ps-tick-arg"), Vec::<String>::new(), "a, b and the rest spell a control character");
         assert_eq!(cells("git x10", "ps-tick-arg"), Vec::<String>::new(), "a digit is no letter");
         assert_eq!(cells("git sTATUS", "ps-tick-arg"), ["git sTATU`S"], "either case");
+    }
+
+    #[test]
+    fn a_site_powershell_may_read_as_a_number_takes_no_backtick() {
+        for cell in ["x 7L", "x 0x1F", "x 10kb", "x 1e3"] {
+            assert_eq!(cells(cell, "ps-tick-arg"), Vec::<String>::new(), "{}", cell);
+        }
+        assert_eq!(cells("7L | wc", "ps-tick-lead"), ["7L | w`c"], "a lead is skipped alike");
+        assert_eq!(cells("watch 7L r2", "ps-tick-arg"), Vec::<String>::new(), "r2 ticks nothing either, its letter at the half");
+        assert_eq!(cells("watch 7L rx", "ps-tick-arg"), ["watch 7L r`x"]);
     }
 
     #[test]
