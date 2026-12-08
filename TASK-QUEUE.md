@@ -342,6 +342,38 @@ evidence-kit's test controls re-run a suite under a consumer env assignment and 
 
 **Cost while deferred:** a mutation hunk outside any flag ships active and its control witnesses the wrong defect; the asking adopter holds its own check and ranked the ask low. About half a build session, inferred. Filed 2026-12-08 by the lead from an adopter's tooling audit after adopter-asks-pass' close; kept rather than declined as language-specific, since a consumer pattern carries the language. Owner lookup: `mutation`, `hunk` in this file and the disposed-findings record, one 2026-11-30 record on a control's switch, distinct; owner evidence-kit/SPEC.md §Test controls.
 
+### unread-advise-row-sites
+
+[cost: iteration/low] [surface: guard-kit]
+
+guard-kit/SPEC.md §The unread posture gives `advise` rows to rules whose walks decline on unmodelled constructs but mark no unread site: `git_c_root`, `git_grep`, `git_rewrite`, `sed_file`, `pgrep_pattern`, `bare_sleep`, `find_exec`, `wait_no_producer`'s lone loop, `emitter_targets`, `grant_path_slot`'s undecided arm, `worktree_confinement`'s tilde skip and `background_no_record`'s loop tokens. So under `advise` or `refuse` those declines stay silent and the close triage cannot count them. The `shell_wrapper` decline on a wrapper its walk cannot open marks nothing either.
+
+**Deliverable:** each site a mark at its decline, listed under §The unread posture's marked sites, with an `unread-posture.test.sh` row.
+
+**Cost while deferred:** each close's unread-log count covers the deny-row families alone, so the revert signal this repo's `refuse` binding reads is blind to these declines. About the size of the deny-row marking in the posture's landing, one build unit, inferred. Filed 2026-12-08 by guard-posture-pass' close from its build's inbox bullet; re-verified by reading `find_exec` and `git_grep` in native/src/guard/rules/tools.rs, which decline with `Ok(None)` where their read is short. Not fixed at the drain: marking `shell_wrapper`, a `deny` row, moves a call it cannot open from pass to block under `refuse`. Owner lookup: `unread site`, `advise row`, `unread posture` in this file and the disposed-findings record, none; adjacent [guard-rule-session-scope](#guard-rule-session-scope), distinct; owner guard-kit/SPEC.md §The unread posture.
+
+### enforcement-catalog-audit
+
+[cost: event/low] [surface: lifecycle-kit]
+
+An adopter asks for an enforcement-catalog audit: a lifecycle-kit audit-roster seed class plus a shipped prompt that classes each instruction-surface rule as enforced (cut), enforceable (ask its owner) or guidance (keep), against consumer enforcement catalogs. It is due when an instruction surface is edited or a catalog changes.
+
+**Provisional format rulings, relayed by the lead to the adopter as binding unless spec finds grounds, which spec must warn of before landing (carried verbatim):** Publish the catalog contract at docs/contracts/enforcement-catalog/v1/ with an owning SPEC section. The format is one versioned JSON document per owner: schema, owner, checks[id, kind, mode, enforces, trigger, source, anchors]. kind is a closed set by mechanism (hook, land-check, brief-rule, items-check, other) and the event goes in trigger. anchors are case-sensitive per-line POSIX ERE, fed to canon-kit check-restatement-patterns; the consumer knob takes a list of catalogs. Optional later arm: derive restatement patterns from catalog anchors.
+
+**Deliverable:** amendment, design-pending: the seed class and its prompt in lifecycle-kit/SPEC.md §The shipped classes, the catalog contract published under the path above with its owning SPEC section, and the catalog-list knob feeding canon-kit's check-restatement-patterns.
+
+**Cost while deferred:** the asking adopter sorts its instruction surfaces against its catalogs by hand, and a rule an adopter's check already enforces stays restated in the surface each session loads. One spec amendment plus one build unit, inferred. Filed 2026-12-08 by guard-posture-pass' close from the lead's inbox bullet; not fixed at the drain, since it adds a seed class, a published contract and a knob, and not forwarded, since it asks no ruling. Owner lookup: `enforcement catalog`, `docs/contracts` in this file and the disposed-findings record, none; docs/contracts/ holds no catalog contract; owner lifecycle-kit/SPEC.md §The shipped classes, with canon-kit/SPEC.md §check-restatement-patterns.
+
+### sealed-locked-file-case
+
+[cost: once/low] [surface: native]
+
+`sealed-fixture-routing` left two chmod-000 cases off the `exit::sealed` fixture: native/src/spec.rs `an_untracked_prose_candidate_is_never_read` locks a file inside a git tree the finder globs, rather than a path behind a sealed directory, and native/tests/hook_knobs.rs, in the integration crate that cannot reach the `cfg(test)` fixture, locks a file by hand.
+
+**Deliverable:** design-pending: a locked-file case on the fixture and a home for it the integration crate reaches, both cases routed through it.
+
+**Cost while deferred:** two permission flips stay hand-rolled beside the fixture that owns the rest, each carrying its own privilege skip or restore, and the next locked-file case copies one. A fixture method and a test-support home, about a tenth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its build's inbox bullet; re-verified by reading both sites' `set_permissions` calls. Not fixed at the drain: where a fixture the integration crate reaches lives is a design call the landed entry left open. Owner lookup: `Sealed`, `chmod` in this file and the disposed-findings record, none; adjacent [configured-read-exit-sweep](#configured-read-exit-sweep), distinct; owner native/src/exit.rs's `sealed` module.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
