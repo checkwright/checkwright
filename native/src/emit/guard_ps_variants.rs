@@ -67,6 +67,12 @@ fn verb_noun(text: &str) -> bool {
     alphabetic(parts.next()) && alphabetic(parts.next()) && parts.next().is_none()
 }
 
+// spec: guard-kit/SPEC.md §Testing — a site PowerShell may read as a number takes no quote.
+fn numeric(text: &str) -> bool {
+    let b = text.as_bytes();
+    b[0].is_ascii_digit() || (b[0] == b'.' && b.get(1).is_some_and(u8::is_ascii_digit))
+}
+
 fn aliases(text: &str) -> Option<&'static [&'static str]> {
     ALIASES.iter().find(|(cmdlet, _)| cmdlet.eq_ignore_ascii_case(text)).map(|(_, names)| *names)
 }
@@ -92,7 +98,7 @@ pub fn derive(cell: &str) -> Vec<Variant> {
                 cell: format!("{}{}{}", &cell[..site.start], with, &cell[site.start + site.text.len()..]),
             });
         };
-        if !site.lead {
+        if !site.lead && !numeric(site.text) {
             push("ps-sq-arg".to_string(), format!("'{}'", site.text));
             push("ps-dq-arg".to_string(), format!("\"{}\"", site.text));
         }
@@ -132,6 +138,17 @@ mod tests {
         assert_eq!(cells("pwsh -File .tmp\\x.ps1", "ps-sq-arg"), ["pwsh -File '.tmp\\x.ps1'"], "a parameter is no site");
         assert_eq!(cells("git stash x", "ps-sq-arg"), ["git 'stash' x"], "a one-character token");
         assert_eq!(cells("git status > out.log 2>&1", "ps-sq-arg"), ["git 'status' > out.log 2>&1", "git status > 'out.log' 2>&1"]);
+    }
+
+    #[test]
+    fn a_site_powershell_may_read_as_a_number_is_not_quoted() {
+        for cell in ["watch 123", "x 0x1F", "x 10kb", "x 7L", "x 1.5", "x 1e3", "x .5"] {
+            assert_eq!(cells(cell, "ps-sq-arg"), Vec::<String>::new(), "{}", cell);
+            assert_eq!(cells(cell, "ps-dq-arg"), Vec::<String>::new(), "{}", cell);
+        }
+        assert_eq!(cells("gh run watch 123 r2", "ps-sq-arg"), ["gh 'run' watch 123 r2", "gh run 'watch' 123 r2", "gh run watch 123 'r2'"]);
+        assert_eq!(cells("gh run watch 123 r2", "ps-dq-arg"), ["gh \"run\" watch 123 r2", "gh run \"watch\" 123 r2", "gh run watch 123 \"r2\""]);
+        assert_eq!(cells("pwsh .tmp/x.ps1", "ps-sq-arg"), ["pwsh '.tmp/x.ps1'"], "a dot ahead of a letter leads no number");
     }
 
     #[test]
