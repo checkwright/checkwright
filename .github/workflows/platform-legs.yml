@@ -1298,7 +1298,7 @@ jobs:
                 ($null -ne $lock -and $lock.artifact.target -eq $target) `
                 "manifest target '$(if ($null -ne $lock) { $lock.artifact.target } else { '<no manifest>' })' against host '$target'"
           Check "init committed the vendoring and left the consumer worktree clean" `
-                ((git -C $consumer log --oneline -1) -match 'vendor Checkwright kits' -and -not (git -C $consumer status --porcelain)) `
+                ((git -C $consumer log --oneline -1) -match 'vendor Checkwright v' -and -not (git -C $consumer status --porcelain)) `
                 "log=$(git -C $consumer log --oneline -1) status=$(git -C $consumer status --porcelain)"
 
           # spec: installer/SPEC.md §demo — the demo verb's oracle on a PowerShell adopter's path

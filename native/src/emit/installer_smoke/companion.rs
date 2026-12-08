@@ -195,8 +195,8 @@ fn install(state: &Run, tk: &str, label: &str, words: &[String]) -> Result<Strin
     // spec: installer/SPEC.md §The consumer smoke — a line leaving kits out is reported and committed
     // as the profile phrase naming each of them, not as the bare profile
     let init_line = first_starting(&out(&m), "INIT:").to_string();
-    let subject = git_out(&c, &["log", "-1", "--format=%s"])?.trim().to_string();
-    for (what, text) in [("INIT: line", &init_line), ("commit subject", &subject)] {
+    let body = git_out(&c, &["log", "-1", "--format=%b"])?.trim().to_string();
+    for (what, text) in [("INIT: line", &init_line), ("commit body", &body)] {
         let unnamed: Vec<String> = without_kits(words).into_iter().filter(|k| !text.contains(k.as_str())).collect();
         if !unnamed.is_empty() {
             return Err(why(format!(

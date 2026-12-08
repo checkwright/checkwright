@@ -22,6 +22,8 @@ An adopter asks for a shorter installer commit subject. native/src/installer/ini
 
 **Deliverable:** feature, an amendment: subject `chore: vendor Checkwright v<X.Y.Z>`, the profile phrase moved to the body; the installer/SPEC.md sentence changes, and the `INIT:` reports keep the phrase.
 
+**Push need (2026-12-08, inside the budget):** the shared build-end push, so the `install-smoke-pwsh-windows` leg, which runs on a Windows runner alone, reads the new subject match.
+
 **Cost while deferred:** each such install's commit is rewritten by hand. One small amendment and one build unit, inferred. Filed 2026-12-08 by the lead after guard-posture-pass' close, from an adopter ask; re-verified at the next scope by reading init.rs' message format. Owner lookup: `vendor Checkwright`, `commit subject` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
 
 ### enforcement-catalog-audit

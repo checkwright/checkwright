@@ -473,7 +473,7 @@ fn merged_knobs(existing: &str, composed: &str, declared: &[(String, String)]) -
 }
 
 // spec: installer/SPEC.md §init — the install is named by its profile and the kits a selection adds
-// or removes, each list in payload order; `INIT:` and the commit subject share this one phrase
+// or removes, each list in payload order; `INIT:` and the commit body share this one phrase
 fn profile_phrase(profile_name: &str, profile_kits: &[String], kits: &[String]) -> String {
     let join = |names: Vec<&String>| -> String {
         match names.split_last() {
@@ -495,6 +495,25 @@ fn profile_phrase(profile_name: &str, profile_kits: &[String], kits: &[String]) 
         out.push_str(&format!(" without {}", join(removed)));
     }
     out
+}
+
+const BODY_WIDTH: usize = 72;
+
+// spec: installer/SPEC.md §init — the vendoring commit's message: a subject naming the version
+// alone, a blank line, and the profile phrase wrapped on spaces; a word wider than the line stands
+// on its own
+fn vendoring_message(phrase: &str, version: &str) -> String {
+    let mut lines: Vec<String> = Vec::new();
+    for word in phrase.split(' ').filter(|w| !w.is_empty()) {
+        match lines.last_mut() {
+            Some(line) if line.chars().count() + 1 + word.chars().count() <= BODY_WIDTH => {
+                line.push(' ');
+                line.push_str(word);
+            }
+            _ => lines.push(word.to_string()),
+        }
+    }
+    format!("chore: vendor Checkwright v{}\n\n{}", version, lines.join("\n"))
 }
 
 fn plan_gates(pkg: &Package, kits: &[String], profile_name: &str) -> String {
@@ -1325,7 +1344,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     // spec: installer/SPEC.md §init — idempotence is a property of the tree, so a re-run that
     // changed nothing exits clean rather than on an empty commit. The predicate reads the index and
     // stays the guard on whether a commit is attempted at all.
-    let message = format!("chore: vendor Checkwright kits ({}, v{})", phrase, version);
+    let message = vendoring_message(&phrase, &version);
     if super::git_code(&root, &["diff", "--cached", "--quiet"]) == Some(0) {
         // spec: installer/SPEC.md §init — a run init considers a no-op still commits what it
         // rewrote, so this asks what the predicate above cannot: whether the roster differs from the
@@ -2103,6 +2122,28 @@ mod tests {
             profile_phrase("small", &v(&["a-kit", "b-kit"]), &v(&["b-kit", "c-kit", "d-kit"])),
             "small profile with c-kit and d-kit without a-kit"
         );
+    }
+
+    // spec: installer/SPEC.md §init — the vendoring message's subject names the version alone, its body
+    // is the phrase wrapped at 72 characters, and a word wider than the line stands on its own
+    #[test]
+    fn the_vendoring_subject_is_the_version_and_the_body_is_the_wrapped_phrase() {
+        let v = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let kits: Vec<String> = (0..12).map(|n| format!("kit-number-{}-with-a-long-name", n)).collect();
+        let phrase = profile_phrase("starter", &v(&["a-kit"]), &kits);
+        assert!(phrase.chars().count() > 139, "{}", phrase);
+        let message = vendoring_message(&phrase, "1.2.3");
+        let (subject, body) = message.split_once("\n\n").expect("a subject, a blank line and a body");
+        assert_eq!(subject, "chore: vendor Checkwright v1.2.3");
+        assert!(body.lines().count() > 1);
+        for line in body.lines() {
+            assert!(line.chars().count() <= BODY_WIDTH || !line.contains(' '), "{}", line);
+        }
+        assert_eq!(body.split_whitespace().collect::<Vec<_>>().join(" "), phrase);
+        let wide = "x".repeat(BODY_WIDTH + 9);
+        let message = vendoring_message(&format!("a {} b", wide), "1.2.3");
+        assert_eq!(message.split_once("\n\n").map(|(_, b)| b), Some(format!("a\n{}\nb", wide).as_str()));
+        assert_eq!(vendoring_message("full profile", "9.9.9"), "chore: vendor Checkwright v9.9.9\n\nfull profile");
     }
 
     // spec: installer/SPEC.md §The verbs — the flag grammar: both `--profile` spellings, the three
