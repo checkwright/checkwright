@@ -81,7 +81,7 @@ Pairs `compaction-census`. drift-kit's meters read harness transcripts for token
 
 > - `DRIFT_KIT_COMPACTION_LOG` — the compaction census's log; default `.metric/compaction-log.txt`, derived under `DRIFT_KIT_METRIC_DIR`.
 
-The metric-dir member roster in that section's lead paragraph gains it. `templates/drift-config.knobs` gains the knob commented at its default.
+`DRIFT_KIT_METRIC_DIR`'s entry names no member roster, so none gains it. `templates/drift-config.knobs` gains the knob commented at its default.
 
 This repo's close binding (`.claude/commands/close.md`, the housekeeping step) adds `--emit compaction-census <session-id>`, passing the same closing-stamp id, beside its overhead-meter run. The log then has a producer at every close, as the overhead log does. No kit KPI reads it yet. A consumer reading it is the reader, and the paragraph says so.
 
@@ -116,17 +116,18 @@ Kit mechanism: the record's recognition, the three fields, the log grammar and t
 
 - **The reader.** Producer: the crate function, over one transcript. Consumers: the census arm, and delegation-kit's context census (`turn-end-context-size-check`'s amendment, delta 3), whichever build lands first.
 - **`DRIFT_KIT_COMPACTION_LOG`.** Producer: the arm, fed by this repo's close binding and by any ad-hoc run. Consumers: a lead or consumer reading compaction timing. No kit reader is minted, and the section states that.
-- **The knob.** Producer: the consumer's knob file. Consumers: the arm, `--emit knob-roster` and the metric-dir member roster.
-- **Point 2, roster-holding readers.** The arm table in `native/src/emit/mod.rs`, the knob table, the metric-dir member list and the template. Probe: `git grep -n "DRIFT_KIT_TASK_ECONOMICS_LOG" -- drift-kit native/src` lists every roster a metric-dir member sits in.
+- **The knob.** Producer: the consumer's knob file. Consumers: the arm and `--emit knob-roster`.
+- **Point 2, roster-holding readers.** The arm table in `native/src/emit/mod.rs`, the knob table and the template. Probe: `git grep -n "DRIFT_KIT_TASK_ECONOMICS_LOG" -- drift-kit native/src` lists every roster a metric-dir member sits in.
 - **Point 5, narrowing.** None. The arm is a new reader, and the log is a new file under a gitignored dir.
 
 ## Existing sections updated
 
-Roster probe: `git grep -n "metric-dir member" -- drift-kit gate-sdk/SPEC.md`.
+Roster probe: `git grep -n "DRIFT_KIT_MANUAL_OPS_LOG" -- drift-kit native/src` lists every roster a sibling metric-dir log sits in.
 
 - `drift-kit/SPEC.md`: the new §The compaction census (deltas 1 and 2).
-- `drift-kit/SPEC.md` §Layout and configuration: the knob and the metric-dir member roster (delta 3).
+- `drift-kit/SPEC.md` §Layout and configuration: the knob, and the layout block's line for the new smoke fixture (deltas 3 and 4).
 - `drift-kit/SPEC.md` §Testing: the fixture smoke (delta 4).
+- `drift-kit/smoke/install.sh` and the new `drift-kit/smoke/compaction-fixture/`, the arm's driver and its fixture (delta 4).
 - `drift-kit/templates/drift-config.knobs` (delta 3).
 - `.claude/commands/close.md`: the housekeeping meter step (delta 3).
 - `native/src/emit/mod.rs`, a new `native/src/emit/compaction_census.rs` and the shared reader beside the two-tier scan in `native/src/sessions.rs` (deltas 1 and 2).

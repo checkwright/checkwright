@@ -67,6 +67,7 @@ Wiring is §Layout and configuration's, and so is the opt-in, which is registrat
 >
 > `<session8> <agent8> <agent-type> peak=<n> tokens=<n> wall=<seconds> past=<yes|no> after=<n> compacted=<n> <ok|no-handoff>`
 >
+> - `session8` and `agent8` are the keys drift-kit/SPEC.md §The compaction census defines for its log: the top-level session's eight-character id, and the dispatched agent's id with its `agent-` prefix stripped and cut to eight characters.
 > - `agent-type` is the transcript's sibling `.meta.json` `agentType`, or `-`.
 > - `tokens` is the deduplicated sum of all four usage fields.
 > - `wall` is the span from the first record's timestamp to the last's.
@@ -87,7 +88,7 @@ The compaction record's shape is read through the one reader `compaction-census`
 
 **Not yet applied.** delegation-kit/SPEC.md §Layout and configuration gains:
 
-> - `DELEGATION_KIT_CONTEXT_HANDOFF` — the context size, in tokens, past which a dispatched agent is advised to hand off (§The context-size check). The default is empty, which is off. A value that is not a positive integer is refused at validation. The size is a consumer's rule, so the kit ships none (doctrine-kit/DOCTRINE.md, Policy-as-choice).
+> - `DELEGATION_KIT_CONTEXT_HANDOFF` — the context size, in tokens, past which a dispatched agent is advised to hand off (§The context-size check). The default is empty, which is off. A non-empty value that is not a positive integer is refused at validation. The size is a consumer's rule, so the kit ships none (doctrine-kit/DOCTRINE.md, Policy-as-choice).
 
 A wiring paragraph is added after subagent-stop-liveness's. `context-size-advisory` registers under `PreToolUse` with no matcher. Wire the same binary as `command`, with `--hook context-size-advisory` as `args`. Registration is the whole opt-in. The hook runs with no repository, and there `DELEGATION_KIT_SESSIONS_DIR` is not read, since the payload names the transcript. The paragraph carries the `harness-binding:` tag its siblings carry. `templates/delegation-config.knobs` gains the knob, commented at its empty default.
 
@@ -124,7 +125,7 @@ Roster probe: `git grep -n -e "matcher \`Agent\`" -e "three hook" -e "third hook
 - `delegation-kit/SPEC.md` §Testing — the two test files (delta 5).
 - `delegation-kit/templates/delegation-config.knobs` (delta 4).
 - `gate-sdk/SPEC.md` §The hook contract — the binding table's row for a no-matcher `PreToolUse` registration, where the table does not already record one (delta 2).
-- `native/src/hook/mod.rs`, a new `native/src/hook/context_size.rs`, a new `native/src/emit/context_census.rs` and the knob table (deltas 1 to 4).
+- `native/src/hook/mod.rs`, a new `native/src/hook/context_size.rs`, a new `native/src/emit/context_census.rs` and the knob table (deltas 1 to 4). Where this build lands first it also lands the shared compaction reader in `native/src/sessions.rs`, the module `compaction-census`'s amendment names for it.
 - `.workflow/release-declarations.md`, Knob changes: `DELEGATION_KIT_CONTEXT_HANDOFF` — new. Problem: an over-full dispatched agent keeps working past its consumer's hand-off size. Probe: none decides it, since the default is off and the hook is opt-in (delta 4).
 - `docs/delegation-kit/SPEC.md` — the generated mirror (all deltas).
 

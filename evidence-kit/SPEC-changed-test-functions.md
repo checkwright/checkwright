@@ -20,7 +20,7 @@ This amendment gives evidence-kit two arms, a plan and a verdict. `--test-functi
 
 **Not yet applied.** evidence-kit/SPEC.md gains `### The test-function plan`, after §The test-scope plan:
 
-> **`--test-function-plan [--base <ref>] [--head <rev>] [--filter libtest|regex]`** is an `Arm::Run` member dispatched to `native/src/emit/test_function_plan.rs`. It takes a bare-flag spelling because it spawns a consumer's command, which may reach the network, so it stays out of the fence-safe set (gate-sdk/SPEC.md §The non-gate arm). `--base` and `--head` are gate-sdk/SPEC.md §The since-base corpus's, and the arm declares `GATE_SDK_BASE_REF`.
+> **`--test-function-plan [--base <ref>] [--head <rev>] [--filter libtest|regex]`** is an `Arm::Run` member dispatched to `native/src/emit/test_function_plan.rs`. It takes a bare-flag spelling because it spawns a consumer's command, which may reach the network, so it stays out of the fence-safe set (gate-sdk/SPEC.md §The non-gate arm). `--base` and `--head` are gate-sdk/SPEC.md §The since-base corpus's, and the arm declares `GATE_SDK_BASE_REF`. The head defaults to `HEAD`, and the corpus is always read in its head-commit mode, as §The test-scope plan's is, so the arm reads no working tree and its plan names the commit it was computed from.
 >
 > **The lister.** `EVIDENCE_KIT_TEST_FUNCTIONS_CMD` names the consumer's command. It is spawned from the repository's top with no shell. Two operands are appended: the merge base and the head commit, each a full hex object name. Its stdout is one test name per line, and the line terminator is stripped. A name is spelled exactly as the scenario the consumer's parser prints for that test (§The evidence adapters), so the verdict below compares bytes and never interprets a name. The command reads the diff itself, since what a test function is, and which hunk changed one, is its language's to answer.
 >
@@ -46,7 +46,7 @@ This amendment gives evidence-kit two arms, a plan and a verdict. `--test-functi
 > - `libtest`: `args` is `--exact` followed by each name. The caller passes it after the test tool's `--`.
 > - `regex`: `args` is one pattern, `^(<n1>|<n2>|…)$`. Each name's regex metacharacters `\ . + * ? ( ) | [ ] { } ^ $` are backslash-escaped, so a runner whose name filter is a regular expression matches each name whole.
 >
-> **A plan with no names selects nothing, and the caller runs nothing at function grain.** A `libtest` or `regex` filter over no names would select every test, so its `args` is empty and the plan states the run is skipped.
+> **A plan with no names selects nothing, and the caller runs nothing at function grain.** A `libtest` or `regex` filter over no names would select every test, so its `args` is empty, and empty `names` with empty `args` is the plan's whole statement that the run is skipped.
 >
 > **The plan** is one object on stdout at contract `1.0.0`, with keys sorted and no insignificant whitespace:
 >
@@ -158,7 +158,11 @@ The kit owns the mechanism: the plan, the filter forms, the verdict and the cont
 
 ## Existing sections updated
 
-Roster probe: `git grep -n "merge-test-shards" -- gate-sdk/SPEC.md`. gate-sdk/SPEC.md §The non-gate arm keeps its rosters. Its verdict-document roster does not fit either arm: the plan carries no verdict, and the verdict prints no document. Neither arm is fence-safe.
+Roster probe: `git grep -n "merge-test-shards" -- gate-sdk/SPEC.md native/src`. gate-sdk/SPEC.md §The non-gate arm's verdict-document roster does not fit either arm: the plan carries no verdict, and the verdict prints no document. Neither arm is fence-safe, so `FENCE_SAFE_ARMS` keeps its members.
+
+- `gate-sdk/SPEC.md` §The non-gate arm: the list of members forced out of the `--emit-` spelling gains `--test-function-verdict`, whose 1 is a verdict. The paragraph naming the arms that spawn a consumer's command gains `--test-function-plan`, through `EVIDENCE_KIT_TEST_FUNCTIONS_CMD` (deltas 1 and 2).
+- `gate-sdk/SPEC.md` §The since-base corpus: the sentence naming the readers that take the head-commit mode gains `--test-function-plan` (delta 1).
+- `native/src/runner.rs`: the usage and help lines each arm carries beside `--merge-test-shards` (deltas 1 and 2).
 
 - `evidence-kit/SPEC.md`: the new §The test-function plan (deltas 1 and 2).
 - `evidence-kit/SPEC.md` §Layout and configuration: the knob (delta 3).

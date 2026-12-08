@@ -119,7 +119,7 @@ These advisories do not depend on the posture knob. The fail-open-but-loud postu
 
 > - **E, the posture table.** §The unread posture's table names each rule at most once. Every name resolves to a roster name. Each row's posture equals the crate table's posture for that rule. A rule the crate gives a posture has a row, and a rule with no posture has none. A finding names the rule and both sides.
 
-The table file's grammar gains an optional fourth field, `<posture>`, which is `deny`, `advise`, `selector:<KNOB>` or absent (none). The section's resolution list adds an unparseable posture cell, at exit 3. The fixture pair gains a row in lockstep on the `good/` side and a posture mismatch on the `bad/` side. The sibling test gains a malformed posture cell. The clean line adds the row count.
+The table file's grammar gains an optional fourth field, `<posture>`, which is `deny`, `advise`, `selector:<KNOB>` or absent (none). The section's resolution list adds an unparseable posture cell, at exit 3. The fixture pair gains a row in lockstep on the `good/` side and a posture mismatch on the `bad/` side. The sibling test gains a malformed posture cell. The clean line adds the row count. The section's count of its assertions, "four" in its lead sentence and again in its fixture sentence, reads five.
 
 ### (6) The knobs and the triage step {mechanical}
 
@@ -195,7 +195,8 @@ Roster probe: `git grep -n -e "fail-open" -e "unparseable payload" -e "no reader
 - `guard-kit/SPEC.md` §The close-stage triage step — the drain step and the close-surface line (deltas 2 and 6).
 - `guard-kit/SPEC.md` §Testing — the two arms' log override (delta 6).
 - `guard-kit/templates/close-triage.md` and `guard-kit/templates/guard-config.knobs` (delta 6).
-- `native/src/guard/engine.rs`, `native/src/guard/rules/*.rs`, `native/src/guard/host.rs`, `native/src/knobs/guard_kit.rs`, `native/src/hook/shell_guard.rs` and the registration gate's module (deltas 3 to 5).
+- `native/src/guard/engine.rs`, `native/src/guard/rules/*.rs`, `native/src/guard/host.rs`, `native/src/knobs/guard_kit.rs`, `native/src/hook/shell_guard.rs` and the registration gate's module (deltas 3 to 5), and `native/src/emit/run_guard_tests.rs` and `native/src/emit/guard_verdict.rs`, which point the log at scratch (delta 6).
+- `.gitignore` and `guard-kit/README.md` step 3's list of scratch logs to gitignore, each gaining the unread log (delta 6). Probe: `git grep -n "prompt-friction.log" -- .gitignore guard-kit/README.md`.
 - `scripts/guard-config.knobs` (delta 7).
 - `.workflow/release-declarations.md`, in the note grammar (installer/SPEC.md) (deltas 4 and 6):
   - Knob changes: `GUARD_KIT_UNREAD_POSTURE` — new, and `GUARD_KIT_UNREAD_LOG` — new. Problem: a rule meeting a shape it cannot read hands the call to a prompt. Probe: none decides it, since the default changes nothing and a consumer opts in.
