@@ -2663,7 +2663,6 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn an_untracked_prose_candidate_is_never_read() {
-        use std::os::unix::fs::PermissionsExt;
         let env = crate::knobenv::lock();
         let (d, tree) = finder_sandbox(&env, "unread", "CANON_KIT_PROSE_SURFACE_GLOBS[] = notes/*.md\n");
         std::fs::create_dir_all(tree.join("notes")).expect("scratch");
@@ -2671,10 +2670,9 @@ mod tests {
         std::fs::write(tree.join("notes/locked.md"), "prose\n").expect("write");
         git_in(&tree, &["init", "-q"]);
         git_in(&tree, &["add", "notes/kept.md"]);
-        let locked = tree.join("notes/locked.md");
-        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).expect("chmod");
+        let lock = crate::exit::sealed::Locked::lock(&tree.join("notes/locked.md"), "an-untracked-prose-candidate");
         let result = found(&tree);
-        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o644)).expect("chmod");
+        drop(lock);
         assert_eq!(result, Ok(vec!["notes/kept.md".to_string()]));
         finder_done(&env, &d);
     }

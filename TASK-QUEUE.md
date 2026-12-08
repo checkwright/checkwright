@@ -50,16 +50,6 @@ An adopter asks for an enforcement-catalog audit: a lifecycle-kit audit-roster s
 
 ## Technical Debt
 
-### sealed-locked-file-case
-
-`sealed-fixture-routing` left two chmod-000 cases off the `exit::sealed` fixture: native/src/spec.rs `an_untracked_prose_candidate_is_never_read` locks a file inside a git tree the finder globs, rather than a path behind a sealed directory, and native/tests/hook_knobs.rs, in the integration crate that cannot reach the `cfg(test)` fixture, locks a file by hand.
-
-**Deliverable:** debt: a locked-file case on the fixture and a home for it the integration crate reaches, both cases routed through it, and [compaction-log-unreadable](#compaction-log-unreadable)'s locked-log case after them; the home is a mechanics call build makes.
-
-**Push need (2026-12-08, inside the budget):** the build-end push, shared with [census-sessions-dir-unlisted](#census-sessions-dir-unlisted) and [unread-advise-row-sites](#unread-advise-row-sites), so CI's Windows and macOS legs run the permission flips no local run reaches.
-
-**Cost while deferred:** two permission flips stay hand-rolled beside the fixture that owns the rest, each carrying its own privilege skip or restore, and the next locked-file case copies one. A fixture method and a test-support home, about a tenth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its build's inbox bullet; re-verified by reading both sites' `set_permissions` calls. Not fixed at the drain: where a fixture the integration crate reaches lives is a design call the landed entry left open. Owner lookup: `Sealed`, `chmod` in this file and the disposed-findings record, none; adjacent [configured-read-exit-sweep](#configured-read-exit-sweep), distinct; owner native/src/exit.rs's `sealed` module.
-
 ### compaction-log-unreadable
 
 `write_log` in native/src/emit/compaction_census.rs reads the existing `DRIFT_KIT_COMPACTION_LOG` with `read_to_string(..).unwrap_or_default()`, so an unreadable or non-UTF-8 log reads as empty and the rewrite replaces it with this run's lines alone, dropping every other session's. The log is an optional configured file, so gate-sdk/SPEC.md §Output contract owes 3 for anything at the path that cannot be read, and only a missing log starts empty.
@@ -1207,4 +1197,6 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 check-command-liveness asserts neither the flags after a verb nor a verb path inside a shell fence, each needing a grammar the verb list lacks (canon-kit/SPEC.md §check-command-liveness).
 
 ## Done
+
+- sealed-locked-file-case
 

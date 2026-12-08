@@ -218,6 +218,8 @@ pub mod sealed {
     use std::os::unix::fs::PermissionsExt;
     use std::path::PathBuf;
 
+    pub use crate::locked_file::Locked;
+
     pub struct Sealed {
         root: PathBuf,
         sealed: bool,

@@ -9,6 +9,12 @@ use std::sync::OnceLock;
 
 static GLOBAL: OnceLock<PathBuf> = OnceLock::new();
 
+// spec: gate-sdk/SPEC.md §Output contract — the `cfg(test)` fixture in `exit` is out of this crate's
+// reach, so its locked-file half is the one std-only source both crates include
+#[cfg(unix)]
+#[path = "../../src/locked_file.rs"]
+pub mod locked_file;
+
 pub fn command(program: impl AsRef<OsStr>) -> Command {
     let mut c = Command::new(program);
     pin(&mut c);

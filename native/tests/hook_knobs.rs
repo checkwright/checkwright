@@ -198,13 +198,11 @@ fn every_tree_free_member_routes_the_carried_fault() {
 #[cfg(unix)]
 #[test]
 fn an_unreadable_knob_file_declines() {
-    use std::os::unix::fs::PermissionsExt;
     let s = Scratch::new("unreadable");
     let file = s.user_knobs();
-    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o000)).expect("chmod");
-    if std::fs::read(&file).is_ok() {
+    let Some(_locked) = common::locked_file::Locked::lock(std::path::Path::new(&file), "an-unreadable-knob-file") else {
         return;
-    }
+    };
     declined(&fire(&s, &s.at("free"), &[MEMBER, "--knobs", &file], &[], RUNNING), &[&file]);
 }
 

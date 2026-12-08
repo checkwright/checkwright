@@ -50,6 +50,8 @@ mod knobs;
 mod lexicon;
 mod listing;
 mod literals;
+#[cfg(all(test, unix))]
+mod locked_file;
 mod marker;
 mod nav;
 mod output;
