@@ -24,13 +24,11 @@ fn numeric(s: &str) -> Result<f64, String> {
         .map_err(|e| format!("{} is not numeric despite table validation: {}", s, e))
 }
 
-fn abbr_min(s: &str) -> Result<Option<usize>, String> {
+fn abbr_min(s: &str) -> Result<Option<usize>, Fault> {
     if s == "off" {
         return Ok(None);
     }
-    s.parse::<usize>()
-        .map(Some)
-        .map_err(|e| format!("{} is not an integer despite table validation: {}", s, e))
+    spec::knob_int("CANON_KIT_PROSE_TELL_ABBR_MIN_LEN", s).map(Some)
 }
 
 struct Thresholds {
@@ -558,7 +556,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         rhythm_cv_min: numeric(&walk::knob_scalar("CANON_KIT_PROSE_TELL_RHYTHM_CV_MIN").map_err(Fault::refused)?).map_err(Fault::refused)?,
         tricolon_max: numeric(&tricolon_max_raw).map_err(Fault::refused)?,
         tricolon_max_raw,
-        abbr_min: abbr_min(&walk::knob_scalar("CANON_KIT_PROSE_TELL_ABBR_MIN_LEN").map_err(Fault::refused)?).map_err(Fault::refused)?,
+        abbr_min: abbr_min(&walk::knob_scalar("CANON_KIT_PROSE_TELL_ABBR_MIN_LEN").map_err(Fault::refused)?)?,
     };
 
     let contrast_re = Ere::compile("not[^.]*(—|, but)[^.]*it('s| is)")

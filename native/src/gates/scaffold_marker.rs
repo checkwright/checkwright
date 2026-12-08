@@ -54,8 +54,7 @@ fn items(out: &[u8]) -> Result<Vec<String>, String> {
 
 fn secs() -> Result<u64, Fault> {
     let raw = spec::knob_pub(spec::LOOKUP_TIMEOUT).map_err(Fault::refused)?;
-    raw.parse()
-        .map_err(|e| Fault::refused(format!("{} is '{}', not an integer despite table validation: {}", spec::LOOKUP_TIMEOUT, raw, e)))
+    spec::knob_int(spec::LOOKUP_TIMEOUT, &raw)
 }
 
 fn rule(args: &[String]) -> Result<i32, Fault> {
@@ -84,11 +83,8 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         println!("SCAFFOLD-MARKER: clean ({} ({}) named no item — the change serves none)", ITEM_CMD, argv[0]);
         return Ok(0);
     }
-    let tasks = match spec::TaskResolver::open(".", None)? {
-        spec::OpenedTasks::Resolver(r) => r,
-        spec::OpenedTasks::NoQueue(queue) => {
-            return Err(Fault::refused(format!("{} resolved no lookup command and no queue at {}", spec::LOOKUP_CMD, queue)));
-        }
+    let spec::OpenedTasks::Resolver(tasks) = spec::TaskResolver::open(".", None)? else {
+        unreachable!("the lookup command is non-empty, so open answers with its resolver and no queue is read")
     };
     let mut findings: Vec<String> = Vec::new();
     let mut armed: Vec<String> = Vec::new();

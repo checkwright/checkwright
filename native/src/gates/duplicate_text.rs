@@ -191,9 +191,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     // spec: canon-kit/SPEC.md §Layout and configuration — both scalars are validated by the kit's
     // knob table before this gate reads them, so a parse failure here is a validator bug
     let raw_n = walk::knob_scalar(MIN_KNOB).map_err(Fault::refused)?;
-    let n: usize = raw_n
-        .parse()
-        .map_err(|e| Fault::refused(format!("{} is '{}', not an integer despite table validation: {}", MIN_KNOB, raw_n, e)))?;
+    let n: usize = spec::knob_int(MIN_KNOB, &raw_n)?;
     let within_file = walk::knob_scalar(WITHIN_KNOB).map_err(Fault::refused)? == "on";
     let excluded: HashSet<PathBuf> = expand(root, &walk::knob_array(EXCLUDE_KNOB).map_err(Fault::refused)?)?
         .into_iter()

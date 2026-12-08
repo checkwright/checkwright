@@ -16,14 +16,6 @@
 
 ## Technical Debt
 
-### knob-timeout-parse-helper
-
-Seven crate modules spell the same integer parse of a timeout knob with the refusal "not an integer despite table validation": `spec.rs` (`TaskResolver::open`), `scaffold_marker.rs` (`secs()`, a copy of the same knob's), `supersession.rs`, `prose_tells.rs`, `prose_bounds.rs`, `command_liveness.rs` and `duplicate_text.rs`. In `scaffold_marker.rs` the `OpenedTasks::NoQueue` arm also survives beside the lookup-empty refusal that replaced it: `TaskResolver::open` returns the command source whenever the lookup command is non-empty, so after that refusal the arm cannot be reached there.
-
-**Deliverable:** debt: one helper returning the bound or the refused `Fault`, called from the seven; the shadowed arm becomes an unreachable-by-construction `expect`, or the refusal goes and the arm answers.
-
-**Cost while deferred:** a fix to the parse or its message lands seven times. About a fifth of a build session, inferred. Filed 2026-12-08 by adopter-asks-pass' close from its refactor-opportunity and superseded-path audits; widened at the next scope from three sites to the seven a grep for the refusal's text finds, the class a prior close declined as its weakest. Owner lookup: `NoQueue`, `despite table validation` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Output contract.
-
 ### interpreter-bundle-table
 
 In `native/src/guard/rules/tools.rs` the perl short-flag bundle loop and the ruby one are one mechanism spelled twice (peel a letter; no-argument, digit-trailing, glued-argument and code-taking sets; reject otherwise), the `--` and `-` arms repeat across the awk, perl, node and ruby arms, and `Language.walk` equals `names[0]` in all four rows.
@@ -1142,4 +1134,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - compaction-census
 - changed-test-functions
 - turn-end-context-size-check
+- knob-timeout-parse-helper
 

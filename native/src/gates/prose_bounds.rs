@@ -18,14 +18,12 @@ pub fn run(args: &[String]) -> i32 {
 
 // spec: canon-kit/SPEC.md §Layout and configuration — every bound is validated by the kit's knob
 // table before this gate reads it, so a parse failure here is a validator bug
-fn bound(name: &str) -> Result<Option<usize>, String> {
-    let v = walk::knob_scalar(name)?;
+fn bound(name: &str) -> Result<Option<usize>, Fault> {
+    let v = walk::knob_scalar(name).map_err(Fault::refused)?;
     if v == "off" {
         return Ok(None);
     }
-    v.parse::<usize>()
-        .map(Some)
-        .map_err(|e| format!("{} is '{}', not an integer despite table validation: {}", name, v, e))
+    spec::knob_int(name, &v).map(Some)
 }
 
 struct Bounds {
@@ -198,10 +196,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         return Err(Fault::refused(format!("not a directory: {}", root)));
     }
     let b = Bounds {
-        sentence_max: bound("CANON_KIT_PROSE_BOUND_SENTENCE_MAX").map_err(Fault::refused)?,
-        paragraph_max: bound("CANON_KIT_PROSE_BOUND_PARAGRAPH_MAX").map_err(Fault::refused)?,
-        repeat_words: bound("CANON_KIT_PROSE_BOUND_REPEAT_WORDS").map_err(Fault::refused)?,
-        repeat_min: bound("CANON_KIT_PROSE_BOUND_REPEAT_MIN").map_err(Fault::refused)?.unwrap_or(usize::MAX),
+        sentence_max: bound("CANON_KIT_PROSE_BOUND_SENTENCE_MAX")?,
+        paragraph_max: bound("CANON_KIT_PROSE_BOUND_PARAGRAPH_MAX")?,
+        repeat_words: bound("CANON_KIT_PROSE_BOUND_REPEAT_WORDS")?,
+        repeat_min: bound("CANON_KIT_PROSE_BOUND_REPEAT_MIN")?.unwrap_or(usize::MAX),
     };
     let ceiling_file = walk::knob_scalar("CANON_KIT_PROSE_BOUND_CEILING_FILE").map_err(Fault::refused)?;
     let rows = if ceiling_file.is_empty() { None } else { Some(ceiling(&ceiling_file)?) };

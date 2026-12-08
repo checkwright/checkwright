@@ -306,9 +306,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         }
     }
     let raw = spec::knob_pub(PROBE_TIMEOUT).map_err(Fault::refused)?;
-    let secs: u64 = raw
-        .parse()
-        .map_err(|e| Fault::refused(format!("{} is '{}', not an integer despite table validation: {}", PROBE_TIMEOUT, raw, e)))?;
+    let secs: u64 = spec::knob_int(PROBE_TIMEOUT, &raw)?;
     // spec: canon-kit/SPEC.md §check-supersession — here the record is the subject and the consumer named
     // it, so a record no task source can arm is refused rather than read clean
     let tasks = match spec::TaskResolver::open(root, None)? {

@@ -82,9 +82,7 @@ pub(crate) fn load_verbs(root: &str) -> Result<(Node, String), Fault> {
         (text, format!("list {}", file))
     } else if let Some((program, rest)) = argv.split_first() {
         let raw = walk::knob_scalar(TIMEOUT_KNOB).map_err(Fault::refused)?;
-        let secs: u64 = raw.parse().map_err(|e| {
-            Fault::refused(format!("{} is '{}', not an integer despite table validation: {}", TIMEOUT_KNOB, raw, e))
-        })?;
+        let secs: u64 = spec::knob_int(TIMEOUT_KNOB, &raw)?;
         let args: Vec<&str> = rest.iter().map(String::as_str).collect();
         let prog = Program::consumer("CANON_KIT_COMMAND_LIVENESS_VERBS_CMD", program.as_str());
         let done = crate::proc::run_bounded_capture(&prog, &args, secs, &[], Some(Path::new(root)))

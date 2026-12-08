@@ -478,9 +478,7 @@ impl TaskResolver {
         let argv = command(LOOKUP_CMD).map_err(Fault::refused)?;
         if !argv.iter().all(String::is_empty) {
             let raw = knob(LOOKUP_TIMEOUT).map_err(Fault::refused)?;
-            let secs: u64 = raw.parse().map_err(|e| {
-                Fault::refused(format!("{} is '{}', not an integer despite table validation: {}", LOOKUP_TIMEOUT, raw, e))
-            })?;
+            let secs: u64 = knob_int(LOOKUP_TIMEOUT, &raw)?;
             let root = PathBuf::from(root);
             return Ok(OpenedTasks::Resolver(TaskResolver { source: TaskSource::Command { argv, secs, root } }));
         }
@@ -628,6 +626,16 @@ pub fn relative_to_cwd(p: &str) -> String {
 
 pub fn knob_pub(name: &str) -> Result<String, String> {
     knob(name)
+}
+
+// spec: gate-sdk/SPEC.md §Output contract — a knob value the kit's table validated as an integer, so
+// a parse failure is a validator bug and refuses
+pub fn knob_int<T: std::str::FromStr>(name: &str, raw: &str) -> Result<T, Fault>
+where
+    T::Err: std::fmt::Display,
+{
+    raw.parse()
+        .map_err(|e| Fault::refused(format!("{} is '{}', not an integer despite table validation: {}", name, raw, e)))
 }
 
 // spec: gate-sdk/SPEC.md §The POSIX ERE matcher — the one shape a member turns an `EreError`
