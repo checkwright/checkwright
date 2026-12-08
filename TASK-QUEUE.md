@@ -1,12 +1,84 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: guard-posture-pass
+
+  **Set record**
+
+  **The unit set (2026-12-08, scope, lead decision, not a ruling):** features adopter projects asked for, on the lead's theme, led by the two guard and gate defects an adopter's second vendor confirmed, with debt in the guard reader and rule files riding as hardening. Must land: `inline-eval-script-operand` and `leftover-gitlink-entries`, debt; `guard-unreadable-refusal`, an amendment spec authors and promotes. Should land, adopter asks, amendments spec authors and promotes: `turn-end-context-size-check`, `compaction-census` and `changed-test-functions`. Should land, debt: `knob-timeout-parse-helper`, `interpreter-bundle-table`, `guard-json-preamble`, `foreign-run-returns-table`, `sealed-fixture-routing` and `bash-tokenizer-walk`. Held out: `mutation-hunk-flag` stays deferred, a consumer pattern able to carry the flag spelling so no language is baked in. Build order: `inline-eval-script-operand` before `interpreter-bundle-table`, both walking the same option loop. Cut rule, if spec or build runs long, first cut first: the debt shoulds from the bottom up (`bash-tokenizer-walk`, `sealed-fixture-routing`, `foreign-run-returns-table`, `guard-json-preamble`, `interpreter-bundle-table`, `knob-timeout-parse-helper`), then the asks (`changed-test-functions`, `compaction-census`, `turn-end-context-size-check`); a must is never cut. `guard-unreadable-refusal` spans guard-kit and doctrine-kit, so it walks align and the audit stage. Composition: bundled, the guard-kit and native surfaces carrying 7 of the 12 units and every other unit an adopter ask; drain 12 against inflow 4.4. Supersession: `interpreter-bundle-table` reshaped by `inline-eval-script-operand`, fixed first; `guard-rule-session-scope` reshaped by `guard-unreadable-refusal`, whose per-rule posture table a per-rule selector extends, the scope entry staying deferred; the iced `context-pressure-signal` reshaped by `turn-end-context-size-check` and `compaction-census`; `configured-read-exit-sweep` reshaped by `sealed-fixture-routing`; the searched names are in the survey record. Push need: 2 against 2, inside the budget: the closing push and one build-end push, so CI's Windows and macOS legs run the changed guard rules and the gitlink filter first.
+
+  **Release (2026-12-08, scope, lead decision):** close cuts a release once `inline-eval-script-operand` lands, the whole batch riding that one cut; a must that misses moves the cut to the next close. No hotfix or patch release: the over-blocked shape is rare, the shipped `advise` posture of the rule is the adopter's stopgap until the cut, and fewer, larger releases are the project's cadence.
+
+  **The seam (2026-12-08, scope):** each guard posture, rule fix, census, advisory and changed-test arm, with its knobs and fixture pair, is generic mechanism; a consumer's posture selection, context-size threshold, language seam command and flag patterns are consumer config under Policy-as-choice. No adopter's vocabulary enters a kit literal (gate-sdk/SPEC.md §The provenance seam).
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### inline-eval-script-operand
+
+Rule `inline_eval`'s option walk (`native/src/guard/rules/tools.rs`, the `have_prog` arm, which ends the walk at the script operand for node and ruby only) keeps reading python and perl options after the script operand. So `python3 script.py -c '<loader>'` is blocked although that `-c` is the script's own argument, and guard-kit/SPEC.md §The rule roster scopes the rule to the interpreter's inline code argument.
+
+**Deliverable:** debt: the walk ends at the script operand for python and perl as for node and ruby, with guard-test rows for each language's script-then-flag spelling allowed and its inline spelling still blocked.
+
+**Cost while deferred:** every adopter on v0.74.0 running a script whose own argument is spelled `-c` or `-e` is blocked with a wrong steer. About a tenth of a build session, inferred. Filed 2026-12-08 by adopter-asks-pass' close from its second-vendor review, re-read and held there; re-verified at the next scope by `--guard-verdict --sandbox` on `python3 script.py -c 'exec(open("p.py").read())'`, which prints `block`, while `node script.js -e 'x'` falls through. Not fixed at the drain: it moves a guard verdict. Owner lookup: `inline_eval`, `script operand` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
+
+### leftover-gitlink-entries
+
+`check-leftover-files`' tracked corpus (`native/src/gates/leftover_files.rs` `corpus()`, through `crate::listing::tracked`) keeps every `git ls-files` entry, gitlinks included, so a submodule named `dep.orig` reds as a leftover although gate-sdk/SPEC.md §check-leftover-files says a directory is never a finding, and the root walk already skips directories.
+
+**Deliverable:** debt: the tracked arm drops mode-160000 entries through `listing::GITLINK`, as `install_size.rs` and `audit_roster.rs` already test it, with a fixture row holding a gitlink named by a leftover pattern.
+
+**Cost while deferred:** an adopter with a submodule whose name matches a leftover pattern takes a red it cannot clear but by renaming the submodule. About a tenth of a build session, inferred. Filed 2026-12-08 by adopter-asks-pass' close from its second-vendor review; re-verified at the next scope by reading `corpus()`, which filters nothing. Not fixed at the drain: it moves a gate verdict. Owner lookup: `gitlink`, `submodule` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-leftover-files.
+
+### knob-timeout-parse-helper
+
+Seven crate modules spell the same integer parse of a timeout knob with the refusal "not an integer despite table validation": `spec.rs` (`TaskResolver::open`), `scaffold_marker.rs` (`secs()`, a copy of the same knob's), `supersession.rs`, `prose_tells.rs`, `prose_bounds.rs`, `command_liveness.rs` and `duplicate_text.rs`. In `scaffold_marker.rs` the `OpenedTasks::NoQueue` arm also survives beside the lookup-empty refusal that replaced it: `TaskResolver::open` returns the command source whenever the lookup command is non-empty, so after that refusal the arm cannot be reached there.
+
+**Deliverable:** debt: one helper returning the bound or the refused `Fault`, called from the seven; the shadowed arm becomes an unreachable-by-construction `expect`, or the refusal goes and the arm answers.
+
+**Cost while deferred:** a fix to the parse or its message lands seven times. About a fifth of a build session, inferred. Filed 2026-12-08 by adopter-asks-pass' close from its refactor-opportunity and superseded-path audits; widened at the next scope from three sites to the seven a grep for the refusal's text finds, the class a prior close declined as its weakest. Owner lookup: `NoQueue`, `despite table validation` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Output contract.
+
+### interpreter-bundle-table
+
+In `native/src/guard/rules/tools.rs` the perl short-flag bundle loop and the ruby one are one mechanism spelled twice (peel a letter; no-argument, digit-trailing, glued-argument and code-taking sets; reject otherwise), the `--` and `-` arms repeat across the awk, perl, node and ruby arms, and `Language.walk` equals `names[0]` in all four rows.
+
+**Deliverable:** debt: a per-language bundle table walked by one function, and the `walk` field removed for `names[0]`; no guard verdict moves, the guard-test table the witness.
+
+**Cost while deferred:** a quoting or bundle fix lands twice in the rule adopters hit most. About a fifth of a build session, inferred. Filed 2026-12-08 by adopter-asks-pass' close from its refactor-opportunity audit, two bullets merged. Owner lookup: `bundle`, `Language.walk` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
+
+### guard-json-preamble
+
+`json_view`, `json_words` and `json_calls` in `native/src/guard/mod.rs` each open with the same payload, `command_of` and control-byte preamble, `json_calls` adding its bash-tool check.
+
+**Deliverable:** debt: one helper returning the command or none for a payload, `json_calls` adding its tool check to it.
+
+**Cost while deferred:** a payload-reading fix lands three times. A twentieth of a build session, inferred. Filed 2026-12-08 by adopter-asks-pass' close from its refactor-opportunity audit. Owner lookup: `json_view`, `preamble` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The reader and its views.
+
+### foreign-run-returns-table
+
+`native/src/emit/foreign_run.rs` spells its three-return roster (verdict, report, stderr) in `clear_returns`' file list and rotated-prefix list and again in the rotation list, with `verdict.txt`, `report.txt` and `stderr.txt` literal at three more sites.
+
+**Deliverable:** debt: one table of stems from which the file name, the rotated prefix and the rotation loop derive.
+
+**Cost while deferred:** adding a return edits five places. A tenth of a build session, inferred. Filed 2026-12-08 by adopter-asks-pass' close from its refactor-opportunity audit. Owner lookup: `clear_returns`, `rotation` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
+
+### sealed-fixture-routing
+
+The sealed-directory test fixture `Sealed` in `native/src/exit.rs`, which skips on an account that reads past permissions, is spelled again by hand in `commit_msg.rs`, `tree_terms.rs`, `exit.rs` and `spec.rs` (seal, probe, assert, unseal), and in `release_body.rs` and `installer/personal.rs` outside that set.
+
+**Deliverable:** debt: each site routed through `Sealed::behind()`, extended with a plain-file case where a site needs one.
+
+**Cost while deferred:** the seal, its root-account skip and its unseal are kept in step by hand across six sites, as read at `commit_msg.rs`, and a fix to one drifts from the rest. A fifth of a build session, inferred. Filed 2026-12-08 by adopter-asks-pass' close from its refactor-opportunity audit. Owner lookup: `Sealed`, `seal` in this file and the disposed-findings record, [configured-read-exit-sweep](#configured-read-exit-sweep) (its unit cases on `exit::sealed`), adjacent and distinct; owner gate-sdk/SPEC.md §Fail-closed contract.
+
+### bash-tokenizer-walk
+
+`calls()` and `word_read()` in `native/src/guard/bash.rs` are twin tokenizer loops with the same arms for backslash, `$'`, single and double quote, blank, `<<<` and heredoc header, differing in the accumulator and the separator set (`CALL_SEPS` is `COMPOUND_SEPS` plus `&`); `calls()` runs `word_read` first as a gate.
+
+**Deliverable:** debt: one walk generic over an accumulator, the separator set a parameter, so a quoting fix lands once; no guard verdict moves, the guard-test table and the variant lane the witness.
+
+**Cost while deferred:** a quoting fix to the bash reader lands twice or diverges. About a third of a build session, inferred. Filed 2026-12-08 by adopter-asks-pass' close from its refactor-opportunity audit. Owner lookup: `tokenizer`, `CALL_SEPS` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The reader and its views.
 
 ## Deferred
 
@@ -348,26 +420,6 @@ An adopter asks for the posture *a guard refuses what it cannot read*. A text gu
 
 **Cost while deferred:** none for this repo while the adopter lands its own instance; each unreadable shape that trips a rule still reaches the harness prompt. About a spec-and-build pass, inferred. Filed 2026-12-08 by adopter-asks-pass' close from its 2026-12-07 inbox bullet; not fixed at the drain, since it moves guard verdicts, which a close files and never lands. Owner lookup: `cannot read`, `fail-open`, `refusal rate` in this file and the disposed-findings record, one 2026-10-14 record on a variant-lane row, distinct; owner guard-kit/SPEC.md §The fail-open postures and doctrine-kit/DOCTRINE.md.
 
-### inline-eval-script-operand
-
-[cost: event/high] [surface: guard-kit]
-
-Rule `inline_eval`'s option walk (`native/src/guard/rules/tools.rs`, the `have_prog` arm, which ends the walk at the script operand for node and ruby only) keeps reading python and perl options after the script operand. So `python3 script.py -c '<loader>'` is blocked although that `-c` is the script's own argument, and guard-kit/SPEC.md §The rule roster scopes the rule to the interpreter's inline code argument.
-
-**Deliverable:** debt: the walk ends at the script operand for python and perl as for node and ruby, with guard-test rows for each language's script-then-flag spelling allowed and its inline spelling still blocked.
-
-**Cost while deferred:** every adopter on v0.74.0 running a script whose own argument is spelled `-c` or `-e` is blocked with a wrong steer. About a tenth of a build session, inferred. Filed 2026-12-08 by adopter-asks-pass' close from its second-vendor review, re-read and held there; re-verified at the next scope by `--guard-verdict --sandbox` on `python3 script.py -c 'exec(open("p.py").read())'`, which prints `block`, while `node script.js -e 'x'` falls through. Not fixed at the drain: it moves a guard verdict. Owner lookup: `inline_eval`, `script operand` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
-
-### leftover-gitlink-entries
-
-[cost: event/low] [surface: gate-sdk]
-
-`check-leftover-files`' tracked corpus (`native/src/gates/leftover_files.rs` `corpus()`, through `crate::listing::tracked`) keeps every `git ls-files` entry, gitlinks included, so a submodule named `dep.orig` reds as a leftover although gate-sdk/SPEC.md §check-leftover-files says a directory is never a finding, and the root walk already skips directories.
-
-**Deliverable:** debt: the tracked arm drops mode-160000 entries through `listing::GITLINK`, as `install_size.rs` and `audit_roster.rs` already test it, with a fixture row holding a gitlink named by a leftover pattern.
-
-**Cost while deferred:** an adopter with a submodule whose name matches a leftover pattern takes a red it cannot clear but by renaming the submodule. About a tenth of a build session, inferred. Filed 2026-12-08 by adopter-asks-pass' close from its second-vendor review; re-verified at the next scope by reading `corpus()`, which filters nothing. Not fixed at the drain: it moves a gate verdict. Owner lookup: `gitlink`, `submodule` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-leftover-files.
-
 ### compaction-census
 
 [cost: event/low] [surface: drift-kit]
@@ -397,66 +449,6 @@ evidence-kit's test controls re-run a suite under a consumer env assignment and 
 **Deliverable:** design-pending: a check that each changed hunk in a declared mutation range names a declared flag, the flag-reference spelling a consumer pattern so no language is baked in, or a refusal recorded in evidence-kit/SPEC.md §Test controls.
 
 **Cost while deferred:** a mutation hunk outside any flag ships active and its control witnesses the wrong defect; the asking adopter holds its own check and ranked the ask low. About half a build session, inferred. Filed 2026-12-08 by the lead from an adopter's tooling audit after adopter-asks-pass' close; kept rather than declined as language-specific, since a consumer pattern carries the language. Owner lookup: `mutation`, `hunk` in this file and the disposed-findings record, one 2026-11-30 record on a control's switch, distinct; owner evidence-kit/SPEC.md §Test controls.
-
-### knob-timeout-parse-helper
-
-[cost: once/low] [surface: native]
-
-Seven crate modules spell the same integer parse of a timeout knob with the refusal "not an integer despite table validation": `spec.rs` (`TaskResolver::open`), `scaffold_marker.rs` (`secs()`, a copy of the same knob's), `supersession.rs`, `prose_tells.rs`, `prose_bounds.rs`, `command_liveness.rs` and `duplicate_text.rs`. In `scaffold_marker.rs` the `OpenedTasks::NoQueue` arm also survives beside the lookup-empty refusal that replaced it: `TaskResolver::open` returns the command source whenever the lookup command is non-empty, so after that refusal the arm cannot be reached there.
-
-**Deliverable:** debt: one helper returning the bound or the refused `Fault`, called from the seven; the shadowed arm becomes an unreachable-by-construction `expect`, or the refusal goes and the arm answers.
-
-**Cost while deferred:** a fix to the parse or its message lands seven times. About a fifth of a build session, inferred. Filed 2026-12-08 by adopter-asks-pass' close from its refactor-opportunity and superseded-path audits; widened at the next scope from three sites to the seven a grep for the refusal's text finds, the class a prior close declined as its weakest. Owner lookup: `NoQueue`, `despite table validation` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Output contract.
-
-### interpreter-bundle-table
-
-[cost: once/low] [surface: native]
-
-In `native/src/guard/rules/tools.rs` the perl short-flag bundle loop and the ruby one are one mechanism spelled twice (peel a letter; no-argument, digit-trailing, glued-argument and code-taking sets; reject otherwise), the `--` and `-` arms repeat across the awk, perl, node and ruby arms, and `Language.walk` equals `names[0]` in all four rows.
-
-**Deliverable:** debt: a per-language bundle table walked by one function, and the `walk` field removed for `names[0]`; no guard verdict moves, the guard-test table the witness.
-
-**Cost while deferred:** a quoting or bundle fix lands twice in the rule adopters hit most. About a fifth of a build session, inferred. Filed 2026-12-08 by adopter-asks-pass' close from its refactor-opportunity audit, two bullets merged. Owner lookup: `bundle`, `Language.walk` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
-
-### guard-json-preamble
-
-[cost: once/low] [surface: native]
-
-`json_view`, `json_words` and `json_calls` in `native/src/guard/mod.rs` each open with the same payload, `command_of` and control-byte preamble, `json_calls` adding its bash-tool check.
-
-**Deliverable:** debt: one helper returning the command or none for a payload, `json_calls` adding its tool check to it.
-
-**Cost while deferred:** a payload-reading fix lands three times. A twentieth of a build session, inferred. Filed 2026-12-08 by adopter-asks-pass' close from its refactor-opportunity audit. Owner lookup: `json_view`, `preamble` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The reader and its views.
-
-### bash-tokenizer-walk
-
-[cost: once/low] [surface: native]
-
-`calls()` and `word_read()` in `native/src/guard/bash.rs` are twin tokenizer loops with the same arms for backslash, `$'`, single and double quote, blank, `<<<` and heredoc header, differing in the accumulator and the separator set (`CALL_SEPS` is `COMPOUND_SEPS` plus `&`); `calls()` runs `word_read` first as a gate.
-
-**Deliverable:** debt: one walk generic over an accumulator, the separator set a parameter, so a quoting fix lands once; no guard verdict moves, the guard-test table and the variant lane the witness.
-
-**Cost while deferred:** a quoting fix to the bash reader lands twice or diverges. About a third of a build session, inferred. Filed 2026-12-08 by adopter-asks-pass' close from its refactor-opportunity audit. Owner lookup: `tokenizer`, `CALL_SEPS` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The reader and its views.
-
-### foreign-run-returns-table
-
-[cost: once/low] [surface: native]
-
-`native/src/emit/foreign_run.rs` spells its three-return roster (verdict, report, stderr) in `clear_returns`' file list and rotated-prefix list and again in the rotation list, with `verdict.txt`, `report.txt` and `stderr.txt` literal at three more sites.
-
-**Deliverable:** debt: one table of stems from which the file name, the rotated prefix and the rotation loop derive.
-
-**Cost while deferred:** adding a return edits five places. A tenth of a build session, inferred. Filed 2026-12-08 by adopter-asks-pass' close from its refactor-opportunity audit. Owner lookup: `clear_returns`, `rotation` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The foreign-vendor run.
-
-### sealed-fixture-routing
-
-[cost: once/low] [surface: native]
-
-The sealed-directory test fixture `Sealed` in `native/src/exit.rs`, which skips on an account that reads past permissions, is spelled again by hand in `commit_msg.rs`, `tree_terms.rs`, `exit.rs` and `spec.rs` (seal, probe, assert, unseal), and in `release_body.rs` and `installer/personal.rs` outside that set.
-
-**Deliverable:** debt: each site routed through `Sealed::behind()`, extended with a plain-file case where a site needs one.
-
-**Cost while deferred:** the seal, its root-account skip and its unseal are kept in step by hand across six sites, as read at `commit_msg.rs`, and a fix to one drifts from the rest. A fifth of a build session, inferred. Filed 2026-12-08 by adopter-asks-pass' close from its refactor-opportunity audit. Owner lookup: `Sealed`, `seal` in this file and the disposed-findings record, [configured-read-exit-sweep](#configured-read-exit-sweep) (its unit cases on `exit::sealed`), adjacent and distinct; owner gate-sdk/SPEC.md §Fail-closed contract.
 
 ## Icebox
 
