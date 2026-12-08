@@ -38,6 +38,16 @@ No check holds an agent to handing off past a context size: an adopter measured 
 
 **Cost while deferred:** an over-full agent keeps working past the size its consumer's rule sets. About a spec-and-build pass, inferred. Surfaced 2026-11-14 by a production adopter's handoff (ask 5); filed at liveness-arm-adoption-pass' scope. Owner lookup: `context-size`, `per-task` in this file, none; owner delegation-kit/SPEC.md §model-verdict.
 
+### compaction-census
+
+[spec: SPEC-compaction-census.md]
+
+drift-kit's meters read harness transcripts for tokens and cost and record nothing about compactions. An adopter keeps its own per-session record of the compaction count, each compaction's trigger and the context size before it.
+
+**Deliverable:** feature, design-pending: a drift-kit series or log over transcripts giving those three per session, its home section and its transcript fields measured rather than read off documentation.
+
+**Cost while deferred:** compaction timing stays unmeasured, so a lead's compaction rule is argued from impression. About a third of a spec-and-build pass, inferred. Filed 2026-12-08 by the lead from an adopter's tooling audit after adopter-asks-pass' close. Owner lookup: `compaction` in this file and the disposed-findings record, the iced [context-pressure-signal](#context-pressure-signal) (a live percentage suggesting compaction, statusline-sourced) and [lead-agent-id-compaction-defense](#lead-agent-id-compaction-defense), both distinct; owner drift-kit/SPEC.md.
+
 ## Technical Debt
 
 ### inline-eval-script-operand
@@ -419,16 +429,6 @@ A `#!/bin/sh` stub a test writes through a heredoc and that `echo`es a backslash
 **Deliverable:** design-pending: either a check over test scripts flagging an `echo` with a backslash argument inside a heredoc whose body opens with `#!/bin/sh`, born native with its fixture pair, or one CI run of the gate-test suites with `sh` resolving to dash.
 
 **Cost while deferred:** the next such stub reds a push after a green local run, one hotfix each. About half a build session, inferred. Filed 2026-12-07 by leftover-sweep-pass' close from the hotfix's inbox bullet; not fixed at the drain, since either route adds a gate or a CI leg. Owner lookup: `heredoc`, `dash` in this file and the disposed-findings record, one 2026-12-04 record on an interpreter heredoc's guard verdict, distinct; owner gate-sdk/SPEC.md §check-shellcheck.
-
-### compaction-census
-
-[cost: event/low] [surface: drift-kit]
-
-drift-kit's meters read harness transcripts for tokens and cost and record nothing about compactions. An adopter keeps its own per-session record of the compaction count, each compaction's trigger and the context size before it.
-
-**Deliverable:** feature, design-pending: a drift-kit series or log over transcripts giving those three per session, its home section and its transcript fields measured rather than read off documentation.
-
-**Cost while deferred:** compaction timing stays unmeasured, so a lead's compaction rule is argued from impression. About a third of a spec-and-build pass, inferred. Filed 2026-12-08 by the lead from an adopter's tooling audit after adopter-asks-pass' close. Owner lookup: `compaction` in this file and the disposed-findings record, the iced [context-pressure-signal](#context-pressure-signal) (a live percentage suggesting compaction, statusline-sourced) and [lead-agent-id-compaction-defense](#lead-agent-id-compaction-defense), both distinct; owner drift-kit/SPEC.md.
 
 ### changed-test-functions
 
