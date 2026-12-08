@@ -1,6 +1,7 @@
 // spec: evidence-kit/SPEC.md §The test-function plan — the plan's names read against a run's
 // scenario lines: each listed name with no result line is unrun
 use super::merge_test_shards::{contract_ok, hex_of};
+use super::test_function_plan::Form;
 use super::test_shard_plan::read_capped;
 use crate::exit::Fault;
 use serde_json::Value;
@@ -36,9 +37,9 @@ pub fn read_plan(bytes: &[u8]) -> Result<Vec<String>, String> {
         names.push(s.to_string());
     }
     let filter = o.get("filter").and_then(Value::as_object).ok_or("carries no `filter` object")?;
-    let form = filter.get("form").and_then(Value::as_str).filter(|f| ["libtest", "none", "regex"].contains(f)).ok_or("carries no `filter.form` of libtest, none or regex")?;
+    let form = filter.get("form").and_then(Value::as_str).and_then(Form::named).ok_or_else(|| format!("carries no `filter.form` of {}", Form::words()))?;
     let args = filter.get("args").and_then(Value::as_array).filter(|a| a.iter().all(Value::is_string)).ok_or("carries no `filter.args` array of strings")?;
-    if !args.is_empty() && (form == "none" || names.is_empty()) {
+    if !args.is_empty() && (form == Form::None || names.is_empty()) {
         return Err("carries filter arguments where its form is none or it lists no name".to_string());
     }
     Ok(names)

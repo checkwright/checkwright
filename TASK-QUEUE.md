@@ -74,14 +74,6 @@ guard-kit/SPEC.md §The unread posture gives table rows to rules whose walks dec
 
 **Cost while deferred:** each close's unread-log count covers the deny-row families alone, so the revert signal this repo's `refuse` binding reads is blind to these declines. About the size of the deny-row marking in the posture's landing, one build unit, inferred. Filed 2026-12-08 by guard-posture-pass' close from its build's inbox bullet; re-verified by reading `find_exec` and `git_grep` in native/src/guard/rules/tools.rs, which decline with `Ok(None)` where their read is short. Not fixed at the drain: marking a `deny` row's site, `shell_wrapper`'s say, moves a call it cannot read from pass to block under `refuse`. Owner lookup: `unread site`, `advise row`, `unread posture` in this file and the disposed-findings record, none; adjacent [guard-rule-session-scope](#guard-rule-session-scope), distinct; owner guard-kit/SPEC.md §The unread posture.
 
-### test-function-form-table
-
-The filter-form set is spelled three times: native/src/emit/test_function_verdict.rs beside `Form::word` and `parse` in test_function_plan.rs.
-
-**Deliverable:** debt: one `Form` table that `word`, `parse` and the verdict check read.
-
-**Cost while deferred:** a new filter form lands in three places. A twentieth of a build session, inferred. Filed 2026-12-08 by guard-posture-pass' close from its refactor-opportunity audit (rev 4d024f03ffba). Owner lookup: `Form table`, `filter form` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The test-function plan.
-
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -1160,4 +1152,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - session8-predicate
 - knob-parse-respells
 - context-handoff-bands
+- test-function-form-table
 

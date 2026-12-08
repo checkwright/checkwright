@@ -24,8 +24,21 @@ pub enum Form {
     Regex,
 }
 
+// spec: evidence-kit/SPEC.md §The test-function plan — the filter forms, spelled once: `word` names a
+// form, `named` reads one back, and the plan's writer, its flag parser and its verdict reader all
+// go through them
 impl Form {
-    fn word(self) -> &'static str {
+    pub const ALL: [Form; 3] = [Form::None, Form::Libtest, Form::Regex];
+
+    pub fn named(word: &str) -> Option<Form> {
+        Form::ALL.into_iter().find(|f| f.word() == word)
+    }
+
+    pub fn words() -> String {
+        Form::ALL.map(Form::word).join(", ")
+    }
+
+    pub fn word(self) -> &'static str {
         match self {
             Form::None => "none",
             Form::Libtest => "libtest",
@@ -57,9 +70,13 @@ fn parse(args: &[String]) -> Result<Args, Fault> {
     }
     let form = match filter.as_deref() {
         None => Form::None,
-        Some("libtest") => Form::Libtest,
-        Some("regex") => Form::Regex,
-        Some(f) => return Err(Fault::usage(format!("--filter takes libtest or regex, not '{}'\n{}", f, USAGE))),
+        Some(f) => match Form::named(f) {
+            Some(form) if form != Form::None => form,
+            _ => {
+                let takes: Vec<&str> = Form::ALL.iter().filter(|x| **x != Form::None).map(|x| x.word()).collect();
+                return Err(Fault::usage(format!("--filter takes {}, not '{}'\n{}", takes.join(" or "), f, USAGE)));
+            }
+        },
     };
     Ok(Args { base, head, form })
 }
@@ -298,5 +315,12 @@ mod tests {
         }
         assert_eq!(parse(&owned(&["--filter", "regex", "--head", "x"])).unwrap().form, Form::Regex);
         assert_eq!(parse(&[]).unwrap().form, Form::None);
+        for form in Form::ALL {
+            assert_eq!(Form::named(form.word()), Some(form), "{:?}", form);
+            let plan = rendered(LISTED, form);
+            assert!(super::super::test_function_verdict::read_plan(plan.as_bytes()).is_ok(), "{:?}: {}", form, plan);
+        }
+        assert_eq!(Form::named("glob"), None);
+        assert!(parse(&owned(&["--filter", "none"])).is_err_and(|f| f.contains("libtest or regex")));
     }
 }
