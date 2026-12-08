@@ -1,14 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: guard-posture-pass
-
-  **Set record**
-
-  **The unit set (2026-12-08, scope, lead decision, not a ruling):** features adopter projects asked for, on the lead's theme, led by the two guard and gate defects an adopter's second vendor confirmed, with debt in the guard reader and rule files riding as hardening. Must land: `inline-eval-script-operand` and `leftover-gitlink-entries`, debt; `guard-unreadable-refusal`, an amendment spec authors and promotes. Should land, adopter asks, amendments spec authors and promotes: `turn-end-context-size-check`, `compaction-census` and `changed-test-functions`. Should land, debt: `knob-timeout-parse-helper`, `interpreter-bundle-table`, `guard-json-preamble`, `foreign-run-returns-table`, `sealed-fixture-routing` and `bash-tokenizer-walk`. Held out: `mutation-hunk-flag` stays deferred, a consumer pattern able to carry the flag spelling so no language is baked in. Build order: `inline-eval-script-operand` before `interpreter-bundle-table`, both walking the same option loop. Cut rule, if spec or build runs long, first cut first: the debt shoulds from the bottom up (`bash-tokenizer-walk`, `sealed-fixture-routing`, `foreign-run-returns-table`, `guard-json-preamble`, `interpreter-bundle-table`, `knob-timeout-parse-helper`), then the asks (`changed-test-functions`, `compaction-census`, `turn-end-context-size-check`); a must is never cut. `guard-unreadable-refusal` spans guard-kit and doctrine-kit, so it walks align and the audit stage. Composition: bundled, the guard-kit and native surfaces carrying 7 of the 12 units and every other unit an adopter ask; drain 12 against inflow 4.4. Supersession: `interpreter-bundle-table` reshaped by `inline-eval-script-operand`, fixed first; `guard-rule-session-scope` reshaped by `guard-unreadable-refusal`, whose per-rule posture table a per-rule selector extends, the scope entry staying deferred; the iced `context-pressure-signal` reshaped by `turn-end-context-size-check` and `compaction-census`; `configured-read-exit-sweep` reshaped by `sealed-fixture-routing`; the searched names are in the survey record. Push need: 2 against 2, inside the budget: the closing push and one build-end push, so CI's Windows and macOS legs run the changed guard rules and the gitlink filter first.
-
-  **Release (2026-12-08, scope, lead decision):** close cuts a release once `inline-eval-script-operand` lands, the whole batch riding that one cut; a must that misses moves the cut to the next close. No hotfix or patch release: the over-blocked shape is rare, the shipped `advise` posture of the rule is the adopter's stopgap until the cut, and fewer, larger releases are the project's cadence.
-
-  **The seam (2026-12-08, scope):** each guard posture, rule fix, census, advisory and changed-test arm, with its knobs and fixture pair, is generic mechanism; a consumer's posture selection, context-size threshold, language seam command and flag patterns are consumer config under Policy-as-choice. No adopter's vocabulary enters a kit literal (gate-sdk/SPEC.md §The provenance seam).
+## Iteration: —
 
 ---
 
