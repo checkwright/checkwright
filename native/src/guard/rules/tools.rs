@@ -86,6 +86,15 @@ fn program_walk(tool: &str, toks: Vec<String>) -> Option<Program> {
             continue;
         }
         if !ends {
+            if t == "--" && matches!(tool, "awk" | "perl" | "node" | "ruby") {
+                ends = true;
+                continue;
+            }
+            if t == "-" && matches!(tool, "python" | "node" | "ruby") {
+                have_prog = true;
+                ends = true;
+                continue;
+            }
             let handled = match tool {
                 "sed" => {
                     if t == "-i" || t.starts_with("-i") || t.starts_with("--in-place") {
@@ -111,10 +120,6 @@ fn program_walk(tool: &str, toks: Vec<String>) -> Option<Program> {
                     t.len() >= 2 && t.starts_with('-')
                 }
                 "awk" => match t {
-                    "--" => {
-                        ends = true;
-                        true
-                    }
                     "-F" | "-v" => {
                         skip = "arg";
                         true
@@ -134,34 +139,11 @@ fn program_walk(tool: &str, toks: Vec<String>) -> Option<Program> {
                     _ => false,
                 },
                 "perl" => match t {
-                    "--" => {
-                        ends = true;
-                        true
-                    }
                     "-" => return None,
                     _ if t.starts_with("--") => return None,
                     _ if t.starts_with('-') => {
-                        let mut bundle = &t[1..];
-                        while let Some(letter) = bundle.chars().next() {
-                            bundle = &bundle[letter.len_utf8()..];
-                            match letter {
-                                'a' | 'c' | 'n' | 'p' | 's' | 't' | 'T' | 'u' | 'U' | 'w' | 'W' | 'X' => {}
-                                '0' | 'l' => bundle = bundle.trim_start_matches(|c: char| c.is_ascii_digit()),
-                                'e' | 'E' => {
-                                    if bundle.is_empty() {
-                                        skip = "code";
-                                    } else {
-                                        p.code.push(bundle.to_string());
-                                        have_prog = true;
-                                    }
-                                    bundle = "";
-                                }
-                                'i' => {
-                                    p.inplace = true;
-                                    bundle = "";
-                                }
-                                _ => return None,
-                            }
+                        if !walk_bundle(&PERL_BUNDLE, &t[1..], &mut p, &mut skip, &mut have_prog) {
+                            return None;
                         }
                         true
                     }
@@ -170,11 +152,6 @@ fn program_walk(tool: &str, toks: Vec<String>) -> Option<Program> {
                 "python" => match t {
                     "-c" => {
                         skip = "text";
-                        true
-                    }
-                    "-" => {
-                        have_prog = true;
-                        ends = true;
                         true
                     }
                     "-u" | "-B" | "-E" | "-I" | "-s" | "-S" | "-O" | "-q" => true,
@@ -196,15 +173,6 @@ fn program_walk(tool: &str, toks: Vec<String>) -> Option<Program> {
                     _ => false,
                 },
                 "node" => match t {
-                    "--" => {
-                        ends = true;
-                        true
-                    }
-                    "-" => {
-                        have_prog = true;
-                        ends = true;
-                        true
-                    }
                     "-e" | "--eval" | "-p" | "--print" | "-pe" => {
                         skip = "code";
                         true
@@ -224,15 +192,6 @@ fn program_walk(tool: &str, toks: Vec<String>) -> Option<Program> {
                     _ => false,
                 },
                 "ruby" => match t {
-                    "--" => {
-                        ends = true;
-                        true
-                    }
-                    "-" => {
-                        have_prog = true;
-                        ends = true;
-                        true
-                    }
                     _ if t.starts_with("--") => {
                         if !RUBY_LONG.iter().any(|o| t == *o || (o.ends_with('=') && t.starts_with(o))) {
                             return None;
@@ -240,30 +199,8 @@ fn program_walk(tool: &str, toks: Vec<String>) -> Option<Program> {
                         true
                     }
                     _ if t.starts_with('-') => {
-                        let mut bundle = &t[1..];
-                        while let Some(letter) = bundle.chars().next() {
-                            bundle = &bundle[letter.len_utf8()..];
-                            match letter {
-                                'a' | 'c' | 'd' | 'l' | 'n' | 'p' | 's' | 'v' | 'w' | 'y' | 'S' | 'U' => {}
-                                '0' | 'T' | 'W' => bundle = bundle.trim_start_matches(|c: char| c.is_ascii_digit()),
-                                'F' | 'K' | 'x' => bundle = "",
-                                'r' | 'I' | 'C' | 'E' => {
-                                    if bundle.is_empty() {
-                                        skip = "arg";
-                                    }
-                                    bundle = "";
-                                }
-                                'e' => {
-                                    if bundle.is_empty() {
-                                        skip = "code";
-                                    } else {
-                                        p.code.push(bundle.to_string());
-                                        have_prog = true;
-                                    }
-                                    bundle = "";
-                                }
-                                _ => return None,
-                            }
+                        if !walk_bundle(&RUBY_BUNDLE, &t[1..], &mut p, &mut skip, &mut have_prog) {
+                            return None;
                         }
                         true
                     }
@@ -318,6 +255,53 @@ const RUBY_LONG: &[&str] = &[
     "--internal-encoding=",
 ];
 
+// spec: guard-kit/SPEC.md §The rule roster — rule `inline_eval`'s short-flag bundle table, one walk per
+// language; a letter in no set rejects the invocation.
+struct Bundle {
+    plain: &'static str,
+    digits: &'static str,
+    glued: &'static str,
+    valued: &'static str,
+    code: &'static str,
+    inplace: &'static str,
+}
+
+const PERL_BUNDLE: Bundle = Bundle { plain: "acnpstTuUwWX", digits: "0l", glued: "", valued: "", code: "eE", inplace: "i" };
+const RUBY_BUNDLE: Bundle = Bundle { plain: "acdlnpsvwySU", digits: "0TW", glued: "FKx", valued: "rICE", code: "e", inplace: "" };
+
+fn walk_bundle(b: &Bundle, mut bundle: &str, p: &mut Program, skip: &mut &'static str, have_prog: &mut bool) -> bool {
+    while let Some(letter) = bundle.chars().next() {
+        bundle = &bundle[letter.len_utf8()..];
+        if b.plain.contains(letter) {
+            continue;
+        }
+        if b.digits.contains(letter) {
+            bundle = bundle.trim_start_matches(|c: char| c.is_ascii_digit());
+        } else if b.glued.contains(letter) {
+            bundle = "";
+        } else if b.valued.contains(letter) {
+            if bundle.is_empty() {
+                *skip = "arg";
+            }
+            bundle = "";
+        } else if b.code.contains(letter) {
+            if bundle.is_empty() {
+                *skip = "code";
+            } else {
+                p.code.push(bundle.to_string());
+                *have_prog = true;
+            }
+            bundle = "";
+        } else if b.inplace.contains(letter) {
+            p.inplace = true;
+            bundle = "";
+        } else {
+            return false;
+        }
+    }
+    true
+}
+
 enum Spelling {
     Call(&'static str),
     Readline,
@@ -328,7 +312,6 @@ use Spelling::{Call, DoPath, Readline};
 struct Language {
     names: &'static [&'static str],
     versioned: Option<&'static str>,
-    walk: &'static str,
     evaluations: &'static [Spelling],
     reads: &'static [Spelling],
     loaders: &'static [Spelling],
@@ -340,7 +323,6 @@ const LANGUAGES: &[Language] = &[
     Language {
         names: &["python", "python3"],
         versioned: Some("python3."),
-        walk: "python",
         evaluations: &[Call("exec("), Call("eval("), Call("compile(")],
         reads: &[Call("open("), Call(".read_text("), Call(".read_bytes("), Call("sys.stdin"), Call("urlopen(")],
         loaders: &[Call("runpy.run_path(")],
@@ -348,7 +330,6 @@ const LANGUAGES: &[Language] = &[
     Language {
         names: &["node", "nodejs"],
         versioned: None,
-        walk: "node",
         evaluations: &[
             Call("eval("),
             Call("Function("),
@@ -370,7 +351,6 @@ const LANGUAGES: &[Language] = &[
     Language {
         names: &["perl"],
         versioned: None,
-        walk: "perl",
         evaluations: &[Call("eval")],
         reads: &[Call("open"), Readline, Call("STDIN")],
         loaders: &[DoPath],
@@ -378,7 +358,6 @@ const LANGUAGES: &[Language] = &[
     Language {
         names: &["ruby"],
         versioned: None,
-        walk: "ruby",
         evaluations: &[Call("eval"), Call("instance_eval"), Call("class_eval"), Call("binding.eval")],
         reads: &[
             Call("File.read"),
@@ -455,7 +434,7 @@ pub fn inline_eval(ctx: &Ctx) -> Decided {
         let Some((head, args)) = ws.split_first() else { continue };
         let program = head.value.rsplit('/').next().unwrap_or("");
         let Some(lang) = LANGUAGES.iter().find(|l| l.named(program)) else { continue };
-        let Some(p) = program_walk(lang.walk, args.iter().map(|w| text::unsentinel(&w.value)).collect()) else {
+        let Some(p) = program_walk(lang.names[0], args.iter().map(|w| text::unsentinel(&w.value)).collect()) else {
             if unmodelled.is_none() && args.iter().any(|w| lang.fires(&text::unsentinel(&w.value))) {
                 unmodelled = Some(format!("an option of '{}' its walk does not model, ahead of a code word that loads code at run time", program));
             }

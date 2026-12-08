@@ -16,14 +16,6 @@
 
 ## Technical Debt
 
-### interpreter-bundle-table
-
-In `native/src/guard/rules/tools.rs` the perl short-flag bundle loop and the ruby one are one mechanism spelled twice (peel a letter; no-argument, digit-trailing, glued-argument and code-taking sets; reject otherwise), the `--` and `-` arms repeat across the awk, perl, node and ruby arms, and `Language.walk` equals `names[0]` in all four rows.
-
-**Deliverable:** debt: a per-language bundle table walked by one function, and the `walk` field removed for `names[0]`; no guard verdict moves, the guard-test table the witness.
-
-**Cost while deferred:** a quoting or bundle fix lands twice in the rule adopters hit most. About a fifth of a build session, inferred. Filed 2026-12-08 by adopter-asks-pass' close from its refactor-opportunity audit, two bullets merged. Owner lookup: `bundle`, `Language.walk` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
-
 ### guard-json-preamble
 
 `json_view`, `json_words` and `json_calls` in `native/src/guard/mod.rs` each open with the same payload, `command_of` and control-byte preamble, `json_calls` adding its bash-tool check.
@@ -1135,4 +1127,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - changed-test-functions
 - turn-end-context-size-check
 - knob-timeout-parse-helper
+- interpreter-bundle-table
 
