@@ -24,6 +24,16 @@ An adopter asks for a shorter installer commit subject. native/src/installer/ini
 
 **Cost while deferred:** each such install's commit is rewritten by hand. One small amendment and one build unit, inferred. Filed 2026-12-08 by the lead after guard-posture-pass' close, from an adopter ask; re-verified at the next scope by reading init.rs' message format. Owner lookup: `vendor Checkwright`, `commit subject` in this file and the disposed-findings record, none; owner installer/SPEC.md §init.
 
+### context-handoff-bands
+
+[spec: SPEC-context-handoff-bands.md]
+
+native/src/hook/context_size.rs re-advises a dispatched agent once per further quarter of `DELEGATION_KIT_CONTEXT_HANDOFF`, the literal 4 in the band arithmetic. The check's contract holds at any cadence, so the 4 is a baked calibration under Policy-as-choice.
+
+**Deliverable:** feature, an amendment: a `DELEGATION_KIT_CONTEXT_HANDOFF_BANDS` knob, default 4, its table validation, and the quarter sentence in delegation-kit/SPEC.md §The context-size check moved with it.
+
+**Cost while deferred:** an adopter wanting a sparser or denser advisory cadence edits nothing it may edit. About a tenth of a spec-and-build pass, inferred. Filed 2026-12-08 by guard-posture-pass' close from its baked-calibration audit; re-verified at the next scope by reading the band arithmetic. Not fixed at the drain: it adds a knob. Owner lookup: `BANDS`, `quarter` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The context-size check.
+
 ## Technical Debt
 
 ### sealed-locked-file-case
@@ -451,16 +461,6 @@ An adopter asks for an enforcement-catalog audit: a lifecycle-kit audit-roster s
 **Deliverable:** amendment, design-pending: the seed class and its prompt in lifecycle-kit/SPEC.md §The shipped classes, the catalog contract published under the path above with its owning SPEC section, and the catalog-list knob feeding canon-kit's check-restatement-patterns.
 
 **Cost while deferred:** the asking adopter sorts its instruction surfaces against its catalogs by hand, and a rule an adopter's check already enforces stays restated in the surface each session loads. One spec amendment plus one build unit, inferred. Filed 2026-12-08 by guard-posture-pass' close from the lead's inbox bullet; not fixed at the drain, since it adds a seed class, a published contract and a knob, and not forwarded, since it asks no ruling. Owner lookup: `enforcement catalog`, `docs/contracts` in this file and the disposed-findings record, none; docs/contracts/ holds no catalog contract; owner lifecycle-kit/SPEC.md §The shipped classes, with canon-kit/SPEC.md §check-restatement-patterns.
-
-### context-handoff-bands
-
-[cost: event/low] [surface: delegation-kit]
-
-native/src/hook/context_size.rs re-advises a dispatched agent once per further quarter of `DELEGATION_KIT_CONTEXT_HANDOFF`, the literal 4 in the band arithmetic. The check's contract holds at any cadence, so the 4 is a baked calibration under Policy-as-choice.
-
-**Deliverable:** feature, an amendment: a `DELEGATION_KIT_CONTEXT_HANDOFF_BANDS` knob, default 4, its table validation, and the quarter sentence in delegation-kit/SPEC.md §The context-size check moved with it.
-
-**Cost while deferred:** an adopter wanting a sparser or denser advisory cadence edits nothing it may edit. About a tenth of a spec-and-build pass, inferred. Filed 2026-12-08 by guard-posture-pass' close from its baked-calibration audit; re-verified at the next scope by reading the band arithmetic. Not fixed at the drain: it adds a knob. Owner lookup: `BANDS`, `quarter` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The context-size check.
 
 ## Icebox
 
