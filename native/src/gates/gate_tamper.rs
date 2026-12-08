@@ -253,6 +253,7 @@ enum Corpus {
 struct Finding {
     commit: Option<String>,
     viol_a: Vec<String>,
+    armed_a: Vec<String>,
     viol_b: Vec<String>,
 }
 
@@ -362,7 +363,9 @@ fn meta_set(mut meta: Vec<String>, kit_roots: &[String], seeded: bool) -> Vec<St
 
 fn judge(staged: &[String], added: &[String], globs: &[String], meta: &[String], commit: Option<&String>) -> Finding {
     let mut viol_a: Vec<String> = Vec::new();
-    if staged.iter().any(|f| is_gate_file(f, globs)) {
+    let mut armed_a: Vec<String> = staged.iter().filter(|f| is_gate_file(f, globs)).cloned().collect();
+    armed_a.sort();
+    if !armed_a.is_empty() {
         for f in staged {
             if !is_meta(f, meta) {
                 viol_a.push(f.clone());
@@ -381,7 +384,7 @@ fn judge(staged: &[String], added: &[String], globs: &[String], meta: &[String],
             }
         }
     }
-    Finding { commit: commit.cloned(), viol_a, viol_b }
+    Finding { commit: commit.cloned(), viol_a, armed_a, viol_b }
 }
 
 fn verdict(findings: &[Finding], declared: &str, meta: &[String], read: &str, covered: usize) -> i32 {
@@ -393,6 +396,10 @@ fn verdict(findings: &[Finding], declared: &str, meta: &[String], read: &str, co
             println!("check-gate-tamper: gate edit not isolated{} — a commit touching a gate file ({} plus every registered gate and the gate library) may touch only meta-layer paths; these co-staged paths are not:", at, declared);
             for v in &f.viol_a {
                 println!("  {}", v);
+            }
+            println!("  the staged gate file(s) that armed it:");
+            for g in &f.armed_a {
+                println!("    {}", g);
             }
             println!("  help: split the gate change into its own commit (meta-layer paths only: {} and root *.md); land the product change in a separate commit", meta.join(" "));
         }
@@ -438,6 +445,20 @@ mod tests {
         assert_eq!(judge(&[gate.clone(), other.clone()], &[], &globs, &meta, None).viol_a, vec![other]);
         let unseeded = meta_set(knob, &["a-kit".to_string()], false);
         assert_eq!(judge(&[gate, wf.clone(), lock], &[], &globs, &unseeded, None).viol_a, vec![wf]);
+    }
+
+    // spec: delegation-kit/SPEC.md §Verify after every agent commit — assertion A's finding lists
+    // each staged path it judged a gate file, byte-sorted, and a commit touching none arms nothing
+    #[test]
+    fn the_finding_names_the_gate_files_that_armed_it() {
+        let globs = vec!["k/checks/check-*.sh".to_string()];
+        let staged: Vec<String> =
+            ["src/a.rs", "k/checks/check-z.sh", "k/checks/check-B.sh", "lib/gate.sh"].iter().map(|s| s.to_string()).collect();
+        let union = vec!["k/checks/check-*.sh".to_string(), "lib/gate.sh".to_string()];
+        let f = judge(&staged, &[], &union, &[], None);
+        assert_eq!(f.armed_a, ["k/checks/check-B.sh", "k/checks/check-z.sh", "lib/gate.sh"]);
+        assert_eq!(f.viol_a.len(), 4);
+        assert!(judge(&staged[..1], &[], &globs, &[], None).armed_a.is_empty());
     }
 
     // spec: delegation-kit/SPEC.md §Verify after every agent commit — the seed is read off the

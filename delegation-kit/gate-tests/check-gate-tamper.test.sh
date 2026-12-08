@@ -65,6 +65,9 @@ out="$( cd "$d" && gate_run check-gate-tamper "$CHECKS" 2>&1 )"
 if ! grep -qF "gate edit not isolated" <<<"$out"; then
     echo "  FAIL: a-not-b did not report the isolation violation: $out"; fails=$((fails + 1))
 fi
+if ! grep -qxF "    scripts/check-sample.sh" <<<"$out"; then
+    echo "  FAIL: a-not-b did not name the staged gate file that armed it: $out"; fails=$((fails + 1))
+fi
 if grep -qF "self-serving exemption" <<<"$out"; then
     echo "  FAIL: a-not-b reported a HEAD-resident exemption as newly added: $out"; fails=$((fails + 1))
 fi
