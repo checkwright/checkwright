@@ -10,3 +10,5 @@ RETRY_LIMIT=3
 Start with RETRY_LIMIT=3 on a cold cache.
 
 Retry as the retry section says, which owns the limit.
+
+Regenerate the lockfile when the nightly job asks.

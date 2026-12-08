@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://checkwright.dev/contracts/enforcement-catalog/v1/schema.json",
+  "title": "Checkwright enforcement catalog v1",
+  "description": "The checks one owner runs and the rule each enforces. Check ids are unique within the catalog, and each anchor is a POSIX ERE the matcher accepts: two rules this schema cannot state and a strict reader holds. A reader refuses a schema name or major it does not know, and ignores fields it does not know.",
+  "type": "object",
+  "required": ["checks", "owner", "schema"],
+  "properties": {
+    "schema": {
+      "description": "The contract's name and its major.",
+      "const": "enforcement-catalog/v1"
+    },
+    "owner": {
+      "description": "Who runs the checks; no two catalogs one reader is given carry the same owner.",
+      "type": "string",
+      "minLength": 1
+    },
+    "checks": {
+      "description": "The owner's checks, possibly none.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/check" }
+    }
+  },
+  "$defs": {
+    "check": {
+      "type": "object",
+      "required": ["anchors", "enforces", "id", "kind", "mode", "source", "trigger"],
+      "properties": {
+        "id": {
+          "description": "The check's name, unique within the catalog.",
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "description": "The mechanism: a harness tool-call or event hook; a check gating a change landing, such as a commit, a push or a merge; a rule a dispatch brief carries; a check over tracked records or items; or other. The event goes in trigger.",
+          "enum": ["hook", "change-gate", "brief-rule", "record-check", "other"]
+        },
+        "mode": {
+          "description": "Whether the check stops the action, lets it through with a notice, or is defined but not running.",
+          "enum": ["block", "advise", "off"]
+        },
+        "enforces": {
+          "description": "The rule the check holds, worded as an instruction surface would state it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "trigger": {
+          "description": "The event the check runs on, in the owner's vocabulary.",
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "description": "The path or URL of the check's definition; a restatement points here instead.",
+          "type": "string",
+          "minLength": 1
+        },
+        "anchors": {
+          "description": "Case-sensitive POSIX EREs, each searched over one line, matching a restatement of enforces.",
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  }
+}

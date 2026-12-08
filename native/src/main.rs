@@ -32,6 +32,7 @@ mod diff;
 mod doctrine;
 mod elf;
 mod emit;
+mod enforcement_catalog;
 mod ere;
 mod evidence;
 mod exit;

@@ -1,0 +1,51 @@
+{
+  "schema": "enforcement-catalog/v1",
+  "owner": "example-repo",
+  "checks": [
+    {
+      "id": "no-force-push",
+      "kind": "hook",
+      "mode": "block",
+      "enforces": "Never force-push a shared branch.",
+      "trigger": "before a shell tool call",
+      "source": "hooks/no-force-push.sh",
+      "anchors": ["[Nn]ever force-push", "push --force"]
+    },
+    {
+      "id": "commit-subject-length",
+      "kind": "change-gate",
+      "mode": "block",
+      "enforces": "Keep a commit subject to 72 characters.",
+      "trigger": "commit-msg",
+      "source": "checks/commit-subject.sh",
+      "anchors": ["subject (to|under|within) 72"]
+    },
+    {
+      "id": "brief-names-scope",
+      "kind": "brief-rule",
+      "mode": "advise",
+      "enforces": "A dispatch brief names the files the agent may edit.",
+      "trigger": "an agent dispatch",
+      "source": "docs/dispatch.md#scope",
+      "anchors": []
+    },
+    {
+      "id": "item-has-owner",
+      "kind": "record-check",
+      "mode": "advise",
+      "enforces": "Every open item names an owner.",
+      "trigger": "a tracker sync",
+      "source": "https://example.com/checks/item-owner",
+      "anchors": ["item names? an owner"]
+    },
+    {
+      "id": "lockfile-fresh",
+      "kind": "other",
+      "mode": "off",
+      "enforces": "Regenerate the lockfile after changing a dependency.",
+      "trigger": "a nightly job",
+      "source": "ci/lockfile.yml",
+      "anchors": ["[Rr]egenerate the lockfile"]
+    }
+  ]
+}

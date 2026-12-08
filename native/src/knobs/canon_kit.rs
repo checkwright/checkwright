@@ -66,6 +66,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("CANON_KIT_RESTATEMENT_PAGES", &[]),
         Row::indexed("CANON_KIT_RESTATEMENT_PATTERN_GLOBS", &[]),
         Row::indexed("CANON_KIT_RESTATEMENT_PATTERNS", &[]),
+        Row::indexed("CANON_KIT_ENFORCEMENT_CATALOGS", &[]),
         Row::indexed("CANON_KIT_PAGE_REPEAT_PAGES", &[]),
         Row::scalar("CANON_KIT_PAGE_REPEAT_MIN_WORDS", "8"),
         Row::indexed("CANON_KIT_PAGE_REPEAT_CHROME", &[]),
@@ -455,6 +456,7 @@ fn validate(v: &Values) -> Vec<String> {
         indexed(v, "CANON_KIT_PROCEDURE_HEADINGS").unwrap_or(&[]),
     ));
     errs.extend(restatement_pattern_refusals(indexed(v, "CANON_KIT_RESTATEMENT_PATTERNS").unwrap_or(&[])));
+    errs.extend(catalog_refusals(indexed(v, crate::enforcement_catalog::KNOB).unwrap_or(&[])));
     errs.extend(duplicate_text_refusals(
         scalar(v, "CANON_KIT_DUPLICATE_TEXT_MIN_WORDS"),
         scalar(v, "CANON_KIT_DUPLICATE_TEXT_WITHIN_FILE"),
@@ -708,9 +710,26 @@ fn restatement_pattern_refusals(patterns: &[String]) -> Vec<String> {
         .collect()
 }
 
+// spec: canon-kit/SPEC.md §The enforcement catalog — an empty member names no catalog
+fn catalog_refusals(members: &[String]) -> Vec<String> {
+    members
+        .iter()
+        .enumerate()
+        .filter(|(_, m)| m.is_empty())
+        .map(|(k, _)| format!("{}[{}] is empty: name a catalog's path, or drop the member", crate::enforcement_catalog::KNOB, k))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_empty_catalog_member_is_refused_naming_it() {
+        assert!(catalog_refusals(&["a.json".to_string()]).is_empty());
+        let e = catalog_refusals(&["a.json".to_string(), String::new()]);
+        assert_eq!(e, vec!["CANON_KIT_ENFORCEMENT_CATALOGS[1] is empty: name a catalog's path, or drop the member".to_string()]);
+    }
 
     #[test]
     fn a_restatement_pattern_the_engine_refuses_is_refused() {

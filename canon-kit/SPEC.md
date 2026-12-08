@@ -169,6 +169,7 @@ Knobs:
 - `CANON_KIT_RESTATEMENT_PAGES` — array of globs, default empty: the pages `check-docs-restatement-parity` holds to the `README.md` beside each.
 - `CANON_KIT_RESTATEMENT_PATTERN_GLOBS` — array of globs, default empty, naming the surfaces `check-restatement-patterns` reads.
 - `CANON_KIT_RESTATEMENT_PATTERNS` — array of POSIX EREs, default empty: the restatements those surfaces never carry.
+- `CANON_KIT_ENFORCEMENT_CATALOGS` — array of paths, default empty: the enforcement catalogs (§The enforcement catalog), read by `check-restatement-patterns` and by lifecycle-kit's `enforcement-catalog` audit class.
 - `CANON_KIT_PAGE_REPEAT_PAGES` — the pages `check-docs-page-repeat` holds, an array of globs, empty by default.
 - `CANON_KIT_PAGE_REPEAT_MIN_WORDS` — default `8`: the shortest sentence `check-docs-page-repeat`'s arm B counts.
 - `CANON_KIT_PAGE_REPEAT_CHROME` — the site-chrome template files `check-docs-page-repeat`'s arm C reads as part of every declared page, as globs; empty, the default, turns the arm off.
@@ -1128,20 +1129,68 @@ Invariant: every arm token and kit-knob token a declared restating page carries 
 
 **The honest limit.** The gate catches a renamed or removed arm or knob. It cannot catch a changed install *step* told in prose, which is why such prose is removed rather than left for a gate that cannot read it.
 
+### The enforcement catalog
+
+An **enforcement catalog** is one JSON document in which an owner says which checks it runs and what each enforces. It has two readers. §check-restatement-patterns reads each check's anchors as patterns, so a surface that restates a rule a check already enforces reds. lifecycle-kit's `enforcement-catalog` audit class (lifecycle-kit/SPEC.md §The shipped classes) sorts each instruction-surface rule against the catalogs. The kit never writes a catalog: its owner does, by hand or from its own check roster.
+
+- **Where:** `CANON_KIT_ENFORCEMENT_CATALOGS` holds an array of paths relative to the scan root, one per owner, and defaults to empty.
+- **The document** is one JSON object:
+  - `schema` — the literal `enforcement-catalog/v1`: the contract's name and its major. A reader refuses a name or a major it does not know, and ignores fields it does not know, so a minor addition stays additive within the major. The grounds are gate-sdk/SPEC.md §run-gates, *The verdict contract's version*: a removal or rename, or a narrowed value set, takes a new major and a new value here; an added field or value does not.
+  - `owner` — a non-empty string naming who runs the checks. No two catalogs the knob names carry the same owner.
+  - `checks` — an array of check objects. It may be empty. Each check carries:
+    - `id` — non-empty, and unique within the catalog.
+    - `kind` — the mechanism, one of:
+      - `hook`, a harness tool-call or event hook;
+      - `change-gate`, a check gating a change landing, such as a commit, a push or a merge;
+      - `brief-rule`, a rule a dispatch brief carries (delegation-kit/SPEC.md);
+      - `record-check`, a check over tracked records or items;
+      - `other`.
+
+      The event a check runs on goes in `trigger`, never in its kind. A value outside the set is refused. A new kind is a minor addition within the major.
+    - `mode` — `block`, `advise` or `off`: the check stops the action, lets it through with a notice, or is defined but not running. A value outside the set is refused.
+    - `enforces` — non-empty prose: the rule the check holds, worded as an instruction surface would state it.
+    - `trigger` — non-empty: the event the check runs on, in the owner's vocabulary.
+    - `source` — non-empty: the path or URL of the check's definition. A restatement points here instead.
+    - `anchors` — an array of POSIX EREs (gate-sdk/SPEC.md §The POSIX ERE matcher), possibly empty. Each is a case-sensitive search over one line, matching a restatement of `enforces`.
+- **Read strictly, by one reader.** `native/src/enforcement_catalog.rs` reads a catalog for every reader the crate has.
+  - Exit 2, on gate-sdk/SPEC.md §Output contract's split: a member naming no file, an empty member, or two catalogs carrying one owner, which names both.
+  - Exit 3: a file that cannot be read, is not JSON, or breaks any other rule above, the error naming the catalog, the rule, and the check's id for a check's field. The rules are a missing field or one of the wrong type, an empty required string, an unknown `schema` name or major, a kind or mode outside its set, a repeated id, and an anchor the engine refuses.
+- **The published contract** is `docs/contracts/enforcement-catalog/v1/`, served at `/contracts/enforcement-catalog/v1/`. It holds:
+  - `schema.json`;
+  - `catalog.json`, a catalog holding every kind and every mode, with one check that has no anchor;
+  - `malformed/`, each file breaking the rule its name says: `schema-unknown.json` (a `schema` naming another major), `kind-unknown.json`, `mode-unknown.json`, `id-repeated.json`, `anchor-invalid.json` and `field-missing.json`.
+
+  The reader's unit test holds the schema's property names and `required` sets equal to the fields the reader reads. It reads the golden clean, and refuses each malformed file at exit 3 naming its rule. A sibling test checks the golden and every malformed file with the crate's schema-rules reader (evidence-kit/SPEC.md §The test shards). So each malformed file breaks exactly its named rule and the golden breaks none, and the rules no schema states, the repeated id and the anchor, fall to the reader alone.
+- **Why the kit publishes a contract it never writes.** The owner's writer is the one writer the kit cannot test, so the malformed set is what that writer is tested against, as for evidence-kit's shard result.
+- **Why `kind` names the mechanism.** An auditor asks an owner to change a mechanism, so the mechanism is what the audit reads. The event is the owner's own vocabulary and goes in `trigger`.
+- **Why the anchors live in the catalog.** Each anchor is read at use time from the check it describes. A copy in `CANON_KIT_RESTATEMENT_PATTERNS` would drift from that check (Derivation-first).
+- **Honest limit.** A catalog states what its owner claims. Nothing here proves that a check enforces what `enforces` says, or that it runs in the `mode` it declares.
+
 ### check-restatement-patterns
 
-Invariant: no line of a declared surface matches a restatement pattern the consumer declares. The doctrine's instruction-surface sentence is judgment at large. The restatements a consumer can spell, such as a mechanism's knob value copied into a template or a rule's grounds pasted into an agent definition, are the decidable subset, and this gate holds them.
+Invariant: no line of a declared surface matches a restatement pattern the consumer declares, or a live anchor of an enforcement catalog it names. The doctrine's instruction-surface sentence is judgment at large. The restatements a consumer can spell, such as a mechanism's knob value copied into a template or a rule's grounds pasted into an agent definition, are the decidable subset, and this gate holds them.
 
 - **Corpus:** files matching `CANON_KIT_RESTATEMENT_PATTERN_GLOBS`, an array of globs expanded like every canon-kit glob knob, default empty.
-- **Patterns:** `CANON_KIT_RESTATEMENT_PATTERNS`, an array of POSIX EREs (gate-sdk/SPEC.md §The POSIX ERE matcher), default empty. Each is a case-sensitive search over one line. A pattern the engine refuses is malformed config, refused at exit 2 by the kit's table validator.
+- **Patterns:** two sources.
+  - `CANON_KIT_RESTATEMENT_PATTERNS`, an array of POSIX EREs (gate-sdk/SPEC.md §The POSIX ERE matcher), default empty. A pattern the engine refuses is malformed config, refused at exit 2 by the kit's table validator.
+  - The anchors of each check in each catalog `CANON_KIT_ENFORCEMENT_CATALOGS` names (§The enforcement catalog), unless the check's mode is `off`. An `off` check enforces nothing, so a surface stating its rule restates nothing.
+
+  Each pattern and each anchor is a case-sensitive search over one line.
 - **Every line is read, fenced or not.** A restated command in a fence is a restatement. Two kinds of line are held out. Generated `<!-- name:begin -->`…`<!-- name:end -->` regions are byte-gated elsewhere. A line carrying the valve with a reason is a deliberate copy.
 - **Valve:** `restatement-exempt: <reason>` on the matching line or the one above, in the shared exempt window (§The shared spec adapters). The reason is mandatory, and a reasonless valve exempts nothing and is named in the finding.
 
-**Red** is one finding per matching line and pattern: `<file>:<line>: CANON_KIT_RESTATEMENT_PATTERNS[<n>]`, then a colon and the trimmed line, a reasonless valve's note before that colon. The help says: replace the restated text with a pointer to the surface that owns it, and keep a copy that must stay with a `restatement-exempt:` reason. The clean line counts files, lines and patterns. An empty corpus knob or an empty pattern knob is a clean skip, `not applicable: no surface declared` or `not applicable: no pattern declared`, the corpus read first. **Exit 3:** an unreadable file.
+**Red** is one finding per matching line and pattern: `<file>:<line>: CANON_KIT_RESTATEMENT_PATTERNS[<n>]`, then a colon and the trimmed line, a reasonless valve's note before that colon. The help says: replace the restated text with a pointer to the surface that owns it, and keep a copy that must stay with a `restatement-exempt:` reason. A catalog finding is `<file>:<line>: <catalog> <id> anchors[<n>]`, followed by any reasonless valve's note, a colon and the trimmed line. When one prints, the help adds a line: the line restates a rule that the named check enforces, so cut it or point to the check's `source`. The clean line counts files, lines, patterns, anchors and catalogs.
 
-`tier=precommit`, and the descriptor couples `knob:CANON_KIT_RESTATEMENT_PATTERN_GLOBS`. `install: zero-config`, since the empty default scans nothing, and one `# armed-by: CANON_KIT_RESTATEMENT_PATTERN_GLOBS` line, since the grammar takes one knob (gate-sdk/SPEC.md §The install disposition): an empty `CANON_KIT_RESTATEMENT_PATTERNS` is the clean line's own `not applicable: no pattern declared`.
+The catalogs are read first, so a broken catalog is refused even where no surface is declared: this gate is the catalog's one machine reader. The skips follow in order:
 
-**Why a gate of its own.** `check-prose-tells`' phrase list is case-insensitive and literal, strips code, and arms six other assertions over the same surfaces. A consumer binding its instruction surfaces there would buy every prose tell with them. **Honest limit:** the gate holds what was declared. A restatement nobody spelt as a pattern, or one paraphrased past its pattern, stays the authoring read.
+- an empty corpus knob is `not applicable: no surface declared`;
+- no pattern from either source is `not applicable: no pattern declared`.
+
+**Exit 2 and 3:** a catalog the reader refuses (§The enforcement catalog), and **exit 3** for an unreadable file.
+
+`tier=precommit`, and the descriptor couples `knob:CANON_KIT_RESTATEMENT_PATTERN_GLOBS` and `knob:CANON_KIT_ENFORCEMENT_CATALOGS`, so a catalog edit triggers the gate. `install: zero-config`, since the empty default scans nothing, and one `# armed-by: CANON_KIT_RESTATEMENT_PATTERN_GLOBS` line, since the grammar takes one knob (gate-sdk/SPEC.md §The install disposition). `doctor` still names the gate disarmed while no surface is declared, since the line's one reader asks about the surface; a configured catalog is read and refused even then, as *Red* says. An empty pattern knob beside empty catalogs is the clean line's `not applicable: no pattern declared`.
+
+**Why a gate of its own.** `check-prose-tells`' phrase list is case-insensitive and literal, strips code, and arms six other assertions over the same surfaces. A consumer binding its instruction surfaces there would buy every prose tell with them. **Honest limit:** the gate holds what was declared. A restatement nobody spelt as a pattern, or one paraphrased past its pattern, stays the authoring read. The gate holds a catalog's anchors, never its `enforces` prose: a restatement the owner wrote no anchor for stays the `enforcement-catalog` audit class's to find.
 
 ### check-docs-page-repeat
 

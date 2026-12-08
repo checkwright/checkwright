@@ -1,8 +1,13 @@
 # contract: gate-sdk/SPEC.md §upgrade-smoke — the accumulating release declaration surface; the note's declaration-bearing sections in the note's grammar, Platforms excepted since composition derives it, appended by the session landing a kit-shipped change or the one discovering its omission, composed into the release note and drained to this header at the tag.
 
+## New and tightened gates
+
+- `check-restatement-patterns` — tightened: the gate also reads the anchors of every check whose mode is not `off` in each enforcement catalog `CANON_KIT_ENFORCEMENT_CATALOGS` names, a matching line red as `<file>:<line>: <catalog> <id> anchors[<n>]`, and a catalog the reader refuses exits 2 or 3 even where no surface is declared (canon-kit/SPEC.md §check-restatement-patterns). Problem: a rule a check already enforces stayed restated in the surfaces each session loads, and a copy of its pattern in the pattern knob drifted from the check. Probe: none decides it, since the knob defaults to empty and an empty knob reads nothing. Nothing to do; to adopt it, publish a catalog per the contract at `/contracts/enforcement-catalog/v1/` and name it in the knob.
+
 ## Knob changes
 
 - `DELEGATION_KIT_CONTEXT_HANDOFF_BANDS` — new: how many advisories each further hand-off size past the size brings, default 4, so the cadence is unchanged (delegation-kit/SPEC.md §The context-size check). Problem: the advisory's cadence was fixed at a quarter of the size. Probe: none decides it, since the default keeps the cadence and a consumer opts in.
+- `CANON_KIT_ENFORCEMENT_CATALOGS` — new, default empty: the enforcement catalogs `check-restatement-patterns` reads anchors from and the `enforcement-catalog` audit class sorts against (canon-kit/SPEC.md §The enforcement catalog). Problem: a rule an owner's check enforces stayed restated in the surfaces each session loads. Probe: none decides it, since an empty knob changes nothing.
 
 ## Behavior changes
 

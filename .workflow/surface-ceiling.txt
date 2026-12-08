@@ -17,7 +17,7 @@
 1155cp .claude/commands/spec.md
 2414cp .claude/commands/validate.md
 13166cp CLAUDE.md
-313985cp canon-kit/SPEC.md
+320319cp canon-kit/SPEC.md
 5741cp canon-kit/templates/amendment.md
 29408cp companion/SPEC.md
 120860cp context-kit/SPEC.md
@@ -159,7 +159,8 @@
 418004cp guard-kit/SPEC.md
 4905cp guard-kit/templates/close-triage.md
 413484cp installer/SPEC.md
-453717cp lifecycle-kit/SPEC.md
+454836cp lifecycle-kit/SPEC.md
+1798cp lifecycle-kit/templates/audit/enforcement-catalog.md
 1417cp lifecycle-kit/templates/audit/refactor-opportunity.md
 1623cp lifecycle-kit/templates/audit/superseded-path.md
 8155cp lifecycle-kit/templates/consult.md

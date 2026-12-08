@@ -1,1 +1,1 @@
-RESTATEMENT-PATTERNS: clean (1 file(s), 12 line(s), 2 pattern(s); no line matches a declared restatement)
+RESTATEMENT-PATTERNS: clean (1 file(s), 14 line(s), 2 pattern(s), 1 anchor(s), 1 catalog(s); no line matches a declared restatement or a catalog anchor)

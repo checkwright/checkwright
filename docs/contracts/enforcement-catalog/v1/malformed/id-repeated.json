@@ -1,0 +1,28 @@
+{
+  "schema": "enforcement-catalog/v1",
+  "owner": "example-repo",
+  "checks": [
+    {
+      "id": "no-force-push",
+      "kind": "hook",
+      "mode": "block",
+      "enforces": "Never force-push a shared branch.",
+      "trigger": "before a shell tool call",
+      "source": "hooks/no-force-push.sh",
+      "anchors": [
+        "[Nn]ever force-push"
+      ]
+    },
+    {
+      "id": "no-force-push",
+      "kind": "hook",
+      "mode": "block",
+      "enforces": "Never rewrite a pushed commit.",
+      "trigger": "before a shell tool call",
+      "source": "hooks/no-force-push.sh",
+      "anchors": [
+        "rewrite a pushed"
+      ]
+    }
+  ]
+}

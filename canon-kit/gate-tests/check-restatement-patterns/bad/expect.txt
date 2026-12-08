@@ -1,3 +1,5 @@
 templates/session.md:3: CANON_KIT_RESTATEMENT_PATTERNS[1]: Run the step once, because the hook runs first and owns the order.
 templates/session.md:6: CANON_KIT_RESTATEMENT_PATTERNS[0]: export RETRY_LIMIT=3
 templates/session.md:10: CANON_KIT_RESTATEMENT_PATTERNS[0] (its restatement-exempt valve carries no reason): Retry with RETRY_LIMIT=5 when the first pass fails.
+templates/session.md:14: catalogs/repo.json no-force-push anchors[0]: Never force-push a shared branch.
+  help: a catalog finding's line restates a rule the named check enforces: cut the line, or point to the check's source (canon-kit/SPEC.md §The enforcement catalog).

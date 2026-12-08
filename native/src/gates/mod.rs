@@ -726,6 +726,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "GATE_SDK_PRUNE_EXTRA_DIRS",
             "CANON_KIT_RESTATEMENT_PATTERN_GLOBS",
             "CANON_KIT_RESTATEMENT_PATTERNS",
+            "CANON_KIT_ENFORCEMENT_CATALOGS",
         ],
         "canon-kit",
         &[],
