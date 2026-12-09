@@ -34,6 +34,16 @@ gate-sdk/SPEC.md §check-migration-guard's **No clash** reds every branch adding
 
 **Cost while deferred:** the adopter keeps a duplicate migration lint beside the gate. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified against **No clash**, which reads each ref's additions with no order between claimants. Not fixed at the drain, since it adds a knob and a policy, a spec amendment's work. Owner lookup: `clash`, `first claim`, `author time` in this file and the disposed-findings record, one 2026-11-30 record on the cross-branch read, distinct; owner gate-sdk/SPEC.md §check-migration-guard.
 
+### stale-literals-reachability
+
+[spec: SPEC-stale-literals-reachability.md]
+
+gate-sdk's `--emit stale-literals` flags a test asserting a removed literal anywhere in the tree. An adopter's own lint scopes it by crate reachability, so a literal removed from crate A never flags a test of crate B that cannot reach A.
+
+**Deliverable:** amendment: an opt-in reachability scope reading the workspace dependency graph, `cargo metadata` where present, off by default.
+
+**Cost while deferred:** cross-crate false positives keep that adopter on its own lint. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: gate-sdk/SPEC.md's stale-literal corpus names no reachability scope. Not fixed at the drain, since it adds a knob and a graph read. Owner lookup: `reachab`, `stale-literal` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The since-base corpus.
+
 ## Technical Debt
 
 ### census-unsearchable-dir
@@ -431,16 +441,6 @@ guard-kit's shell guard judges the Bash and PowerShell tools only. A command an 
 **Deliverable:** shell-guard registered on Monitor's command field with the same rule set and its decision-table rows, or a stated reason in guard-kit/SPEC.md it cannot be.
 
 **Cost while deferred:** every session using Monitor runs its commands unguarded, and an adopter keeps its own guard for them. About half a build session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: `tool-guard`'s matcher in native/src/hook/mod.rs names Monitor and the shell guard's does not. Not fixed at the drain: registering the guard on a new tool moves every Monitor command's verdict, and a close files a verdict-moving guard change and never lands one. Owner lookup: `Monitor` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The shell guard.
-
-### stale-literals-reachability
-
-[cost: event/low] [surface: gate-sdk]
-
-gate-sdk's `--emit stale-literals` flags a test asserting a removed literal anywhere in the tree. An adopter's own lint scopes it by crate reachability, so a literal removed from crate A never flags a test of crate B that cannot reach A.
-
-**Deliverable:** amendment: an opt-in reachability scope reading the workspace dependency graph, `cargo metadata` where present, off by default.
-
-**Cost while deferred:** cross-crate false positives keep that adopter on its own lint. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: gate-sdk/SPEC.md's stale-literal corpus names no reachability scope. Not fixed at the drain, since it adds a knob and a graph read. Owner lookup: `reachab`, `stale-literal` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The since-base corpus.
 
 ### path-names-manifest-names
 
