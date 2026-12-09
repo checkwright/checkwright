@@ -55,7 +55,7 @@ In the crate: the row's tool list gains `binding::TOOL_MONITOR`; `reader_for` ma
 
 ### (4) The cases {mechanical}
 
-**Not yet applied.** The decision table gains a fifth file, `guard-tests/monitor-cases.tsv`, columns `<expected-decision> <TAB> <selector> <TAB> <command>`, each row fed by `--emit run-guard-tests` as a Monitor payload under that selector: a `cd` compound blocked by `cd_compound` as through the bash tool; a read-only `tail -f` pipeline allowed; the `while true` poll passing under `foreground` and blocked by `background_no_record` under `background`; and a blocked command under `off`, silent. The `ws` payload, which carries no command a row could hold, is a unit test of the member. §Testing's table roster names the file. `--guard-verdict` gains `--monitor`, sending the command as a Monitor payload, so the table's rows and a session's own probe reach the same path; guard-kit/SPEC.md §guard-verdict names the flag. The member's unit tests hold the selector's three values and its refusal of another, the whole-input rewrite envelope, and `unserved`'s three tool names. `native/src/hook/mod.rs`' matcher test reads `Bash|PowerShell|Monitor`.
+**Not yet applied.** The decision table gains a sixth table, `guard-tests/monitor-cases.tsv`, columns `<expected-decision> <TAB> <selector> <TAB> <command>`, each row fed by `--emit run-guard-tests` as a Monitor payload under that selector: a `cd` compound blocked by `cd_compound` as through the bash tool; a read-only `tail -f` pipeline allowed; the `while true` poll passing under `foreground` and blocked by `background_no_record` under `background`; and a blocked command under `off`, silent. The `ws` payload, which carries no command a row could hold, is a unit test of the member. §Layout and configuration's file list names the file, and §Testing's payload bullet, whose `tool_name` reads `Bash` on every row but the fourth and fifth tables', gains the sixth's `Monitor`. `--guard-verdict` gains `--monitor`, sending the command as a Monitor payload, so the table's rows and a session's own probe reach the same path; guard-kit/SPEC.md §guard-verdict names the flag. The member's unit tests hold the selector's three values and its refusal of another, the whole-input rewrite envelope, and `unserved`'s three tool names. `native/src/hook/mod.rs`' matcher test reads `Bash|PowerShell|Monitor`.
 
 ## Producers and consumers
 
@@ -71,7 +71,9 @@ Roster probe: `git grep -l "Bash|PowerShell\|serves the bash and PowerShell" -- 
 - `guard-kit/SPEC.md` §The shell guard — the matcher sentence, steps 2 and 3, *A Monitor call* and its honest limit (delta 2).
 - `guard-kit/SPEC.md` §Layout and configuration — the selector bullet (delta 1).
 - `guard-kit/SPEC.md` §guard-verdict — the `--monitor` flag (delta 4).
-- `guard-kit/SPEC.md` §Testing — the smoke's matcher bullet and the Monitor rows (deltas 3 and 4).
+- `guard-kit/SPEC.md` §Layout and configuration — the `guard-tests/` file list gains `monitor-cases.tsv` (delta 4).
+- `guard-kit/SPEC.md` §Testing — the smoke's matcher bullet, the payload bullet and the Monitor rows (deltas 3 and 4).
+- `guard-kit/SPEC.md` §The shell guard's PowerShell paragraph, "The shipped `Bash|PowerShell` matcher hands its calls to the member" — the matcher spelling (delta 3).
 - `guard-kit/README.md` — step 2's matcher (delta 3).
 - `guard-kit/templates/settings-hooks.json` — the matcher and its note (delta 2).
 - `guard-kit/templates/guard-config.knobs` — the selector, commented at its default (delta 1).
