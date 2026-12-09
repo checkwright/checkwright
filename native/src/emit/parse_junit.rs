@@ -161,8 +161,14 @@ fn start_tag(b: &[u8], at: usize) -> Result<Option<Tag>, Malformed> {
         if raw.contains(&b'<') {
             return Err(bad(&format!("attribute '{}' holds a '<'", key)));
         }
+        if attrs.iter().any(|(seen, _)| *seen == key) {
+            return Err(bad(&format!("attribute '{}' is repeated", key)));
+        }
         attrs.push((key, unescape(raw, k + 1)?));
         k += len + 2;
+        if matches!(b.get(k), Some(&c) if !(is_space(c) || c == b'>' || c == b'/')) {
+            return Err(bad("no space between two attributes"));
+        }
     }
 }
 
@@ -170,26 +176,42 @@ fn find(b: &[u8], from: usize, needle: &[u8]) -> Option<usize> {
     b[from..].windows(needle.len()).position(|w| w == needle).map(|p| from + p)
 }
 
+// spec: evidence-kit/SPEC.md §Layout and configuration — a comment, CDATA section or processing
+// instruction opening at `at`: the offset past its end, `Some(None)` where the log ends inside it
+fn markup_end(b: &[u8], at: usize) -> Option<Option<usize>> {
+    [(&b"<!--"[..], &b"-->"[..]), (b"<![CDATA[", b"]]>"), (b"<?", b"?>")]
+        .iter()
+        .find(|(open, _)| b[at..].starts_with(open))
+        .map(|(open, close)| find(b, at + open.len(), close).map(|e| e + close.len()))
+}
+
 // spec: evidence-kit/SPEC.md §Layout and configuration — `<classname>/<name>`, or `<name>` alone where
-// the classname is absent or empty, each whitespace character and `%` hex-encoded per UTF-8 byte
+// the classname is absent or empty, each whitespace character, `%` and `/` of either part hex-encoded
+// per UTF-8 byte, so the join's `/` is the name's only one
 fn scenario_name(classname: &str, name: &str) -> String {
-    let joined = if classname.is_empty() { name.to_string() } else { format!("{}/{}", classname, name) };
-    let mut out = String::new();
-    for ch in joined.chars() {
-        if ch.is_whitespace() || ch == '%' {
-            let mut buf = [0u8; 4];
-            for byte in ch.encode_utf8(&mut buf).bytes() {
-                out.push_str(&format!("%{:02X}", byte));
+    let encode = |part: &str, out: &mut String| {
+        for ch in part.chars() {
+            if ch.is_whitespace() || ch == '%' || ch == '/' {
+                let mut buf = [0u8; 4];
+                for byte in ch.encode_utf8(&mut buf).bytes() {
+                    out.push_str(&format!("%{:02X}", byte));
+                }
+            } else {
+                out.push(ch);
             }
-        } else {
-            out.push(ch);
         }
+    };
+    let mut out = String::new();
+    if !classname.is_empty() {
+        encode(classname, &mut out);
+        out.push('/');
     }
+    encode(name, &mut out);
     out
 }
 
 fn attr<'a>(tag: &'a Tag, key: &str) -> Option<&'a str> {
-    tag.attrs.iter().rev().find(|(k, _)| k == key).map(|(_, v)| v.as_str())
+    tag.attrs.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str())
 }
 
 // spec: evidence-kit/SPEC.md §Layout and configuration — a testcase directly under a testsuite is a
@@ -235,11 +257,7 @@ fn read_root(b: &[u8], root: usize, rows: &mut Vec<Row>) -> Result<usize, Malfor
             k = next;
             continue;
         }
-        let skipped = [(&b"<!--"[..], &b"-->"[..]), (b"<![CDATA[", b"]]>"), (b"<?", b"?>")]
-            .iter()
-            .find(|(open, _)| b[k..].starts_with(open))
-            .map(|(open, close)| find(b, k + open.len(), close).map(|e| e + close.len()));
-        if let Some(past) = skipped {
+        if let Some(past) = markup_end(b, k) {
             k = past.ok_or_else(cut)?;
             continue;
         }
@@ -287,12 +305,17 @@ fn read_root(b: &[u8], root: usize, rows: &mut Vec<Row>) -> Result<usize, Malfor
 }
 
 // spec: evidence-kit/SPEC.md §Layout and configuration — every root in the log, in order; text
-// outside a root is skipped
+// outside a root is skipped, and a comment, CDATA section or processing instruction there whole,
+// so a root inside one is no report
 fn testcases(b: &[u8]) -> Result<Vec<Row>, Malformed> {
     let mut rows = Vec::new();
     let mut k = 0;
     while let Some(lt) = b[k..].iter().position(|&c| c == b'<').map(|p| k + p) {
-        k = if root_at(b, lt) { read_root(b, lt, &mut rows)? } else { lt + 1 };
+        k = match markup_end(b, lt) {
+            Some(past) => past.ok_or_else(|| Malformed(lt, "markup not closed by the log's end".into()))?,
+            None if root_at(b, lt) => read_root(b, lt, &mut rows)?,
+            None => lt + 1,
+        };
     }
     Ok(rows)
 }
@@ -395,6 +418,35 @@ mod tests {
         assert_eq!(parsed(log), "plain pass\nempty%20class pass\nc%20d/50%25%09tab pass\n");
     }
 
+    // spec: evidence-kit/SPEC.md §Layout and configuration — a `/` of either part encodes, so no two
+    // testcases share a name and a failure never collapses into another testcase's pass
+    #[test]
+    fn a_slash_in_either_part_never_joins_two_names() {
+        let log = concat!(
+            "<testsuite name=\"s\">",
+            "<testcase classname=\"a/b\" name=\"c\"><failure/></testcase>",
+            "<testcase classname=\"a\" name=\"b/c\"/>",
+            "<testcase classname=\"a\" name=\"b\"><failure/></testcase>",
+            "<testcase name=\"a/b\"/>",
+            "</testsuite>",
+        );
+        assert_eq!(parsed(log), "a%2Fb/c fail\na/b%2Fc pass\na/b fail\na%2Fb pass\n");
+    }
+
+    // spec: evidence-kit/SPEC.md §Layout and configuration — a comment, CDATA section or processing
+    // instruction outside a root is skipped whole, so a root inside one is no report; one the log's
+    // end cuts refuses
+    #[test]
+    fn a_root_inside_markup_outside_a_report_is_no_report() {
+        assert_eq!(parsed("<!-- <testsuite><testcase name=\"ghost\"/></testsuite> -->\n"), "");
+        assert_eq!(parsed("<![CDATA[<testsuite><testcase name=\"ghost\"/></testsuite>]]>\n"), "");
+        let log = "<?pi <testsuite><testcase name=\"ghost\"/></testsuite> ?>\n<testsuite><testcase name=\"real\"/></testsuite>";
+        assert_eq!(parsed(log), "real pass\n");
+        let (at, m) = refused("build <!-- note\n<testsuite><testcase name=\"real\"/></testsuite>\n");
+        assert_eq!(at, 6);
+        assert!(m.contains("not closed"), "{}", m);
+    }
+
     // spec: evidence-kit/SPEC.md §Layout and configuration — a repeated name keeps its first-seen
     // place and its last testcase's status, across roots too
     #[test]
@@ -458,6 +510,11 @@ mod tests {
         assert!(m.contains("no name"), "{}", m);
         let (_, m) = refused("<testsuite><testcase name=a/></testsuite>");
         assert!(m.contains("malformed tag"), "{}", m);
+        let (at, m) = refused("<testsuite><testcase name=\"failed\" name=\"passed\"/></testsuite>");
+        assert_eq!(at, 11);
+        assert!(m.contains("attribute 'name' is repeated"), "{}", m);
+        let (_, m) = refused("<testsuite><testcase name=\"a\"classname=\"c\"/></testsuite>");
+        assert!(m.contains("no space between two attributes"), "{}", m);
         let (_, m) = refused("<testsuite><a></b></testsuite>");
         assert!(m.contains("</b> closes <a>"), "{}", m);
     }

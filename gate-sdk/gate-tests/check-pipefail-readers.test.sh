@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Behavioral test of check-pipefail-readers and its fix arm over what the good/+bad/ pair
 # cannot reach: an empty configuration, operands, the exit-2 and exit-3 classes, the
-# whole-file knob, the prune set, and the arm rewriting a tree in place.
+# whole-file knob, the scope's end, the prune set, and the arm rewriting a tree in place.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -51,6 +51,20 @@ refute operand-stale 'BASELINE-STALE' "$out"
 out="$( cd "$CASES/good" && gate_env GATE_SDK_PIPEFAIL_PATHS=tree GATE_SDK_PIPEFAIL_BASELINE=baseline.tsv GATE_SDK_PIPEFAIL_ALL=1 \
     && gate_run check-pipefail-readers "$CHECKS" 2>&1 )"; rc=$?
 expect all-files 1 'tree/no-pipefail.sh:3: [PIPEFAIL-EARLY-EXIT] head [auto-fix]' "$rc" "$out"
+
+# --- only a set invocation ends the scope: quoted text naming one and a `set --` operand leave it on.
+mkdir -p "$SANDBOX/unset"
+cat > "$SANDBOX/unset/unset-text.sh" <<'EOF'
+#!/usr/bin/env bash
+set -o pipefail
+printf '%s\n' 'set +o pipefail'
+ls | head -n 1
+set -- +o pipefail
+ls | head -n 1
+EOF
+out="$( cd "$SANDBOX/unset" && gate_run check-pipefail-readers "$CHECKS" unset-text.sh 2>&1 )"; rc=$?
+expect unset-quoted 1 'unset-text.sh:4: [PIPEFAIL-EARLY-EXIT] head [auto-fix]' "$rc" "$out"
+expect unset-operand 1 'unset-text.sh:6: [PIPEFAIL-EARLY-EXIT] head [auto-fix]' "$rc" "$out"
 
 # --- a value outside 0|1 is refused at 2.
 out="$( cd "$SANDBOX/empty" && gate_env GATE_SDK_PIPEFAIL_ALL=yes \

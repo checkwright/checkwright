@@ -126,26 +126,43 @@ pub struct ParseError {
 }
 
 // spec: gate-sdk/SPEC.md §The shell reader — `pipefail` is set by a `set` command's `-o pipefail`
-// or a combined flag word ending in `o`, never by the bare word, and unset by the same words in `+`
+// or a combined flag word ending in `o`, never by the bare word
 pub fn sets_pipefail(code: &str) -> bool {
-    flags_pipefail(code, '-')
-}
-
-pub fn unsets_pipefail(code: &str) -> bool {
-    flags_pipefail(code, '+')
-}
-
-fn flags_pipefail(code: &str, sign: char) -> bool {
     let words: Vec<&str> = code.split_whitespace().collect();
     words.contains(&"set")
-        && words.windows(2).any(|w| {
-            w[1] == "pipefail"
-                && w[0].len() >= 2
-                && w[0].starts_with(sign)
-                && !w[0].starts_with("--")
-                && w[0].ends_with('o')
-                && w[0][1..].chars().all(|c| c.is_ascii_alphabetic())
-        })
+        && words.windows(2).any(|w| w[1] == "pipefail" && w[0].ends_with('o') && flag_word(w[0]) == Some('-'))
+}
+
+fn flag_word(word: &str) -> Option<char> {
+    let sign = word.chars().next().filter(|c| matches!(c, '-' | '+'))?;
+    let letters = &word[1..];
+    (!letters.is_empty() && letters.chars().all(|c| c.is_ascii_alphabetic())).then_some(sign)
+}
+
+// spec: gate-sdk/SPEC.md §The shell reader — `pipefail` is unset only by a `set` invocation: its
+// command word past the keywords, then its flag words up to the first operand or `--`, the last
+// naming `pipefail` doing so in `+`
+pub fn unsets_pipefail(words: &[&Word]) -> bool {
+    let keyword = |w: &&&Word| !w.quoted && KEEP.contains(&w.value.as_str());
+    let mut rest = words.iter().skip_while(keyword).map(|w| w.value.as_str());
+    if rest.next() != Some("set") {
+        return false;
+    }
+    let mut off = false;
+    while let Some(word) = rest.next() {
+        let Some(sign) = flag_word(word) else { break };
+        match word.find('o') {
+            None => continue,
+            Some(at) if at + 1 == word.len() => {}
+            Some(_) => break,
+        }
+        match rest.next() {
+            Some("pipefail") => off = sign == '+',
+            Some(_) => {}
+            None => break,
+        }
+    }
+    off
 }
 
 pub fn read(text: &str, opts: &Options) -> Result<Script, ParseError> {
@@ -539,13 +556,14 @@ impl Reader<'_> {
         f.heredoc_next = None;
         f.cmd_pos = true;
         if let Some(c) = f.cmd.take() {
-            let code: Vec<&str> = self.out.commands[c].args().map(|w| w.value.as_str()).collect();
-            let code = code.join(" ");
-            if sets_pipefail(&code) {
+            let args: Vec<&Word> = self.out.commands[c].args().collect();
+            let code: Vec<&str> = args.iter().map(|w| w.value.as_str()).collect();
+            let (sets, unsets) = (sets_pipefail(&code.join(" ")), unsets_pipefail(&args));
+            if sets {
                 self.top().pipefail = true;
                 self.out.sets_pipefail = true;
             }
-            if unsets_pipefail(&code) {
+            if unsets {
                 self.top().pipefail = false;
             }
         }
@@ -1516,10 +1534,31 @@ mod tests {
         assert!(sets_pipefail("set -euo pipefail"));
         assert!(!sets_pipefail("echo pipefail"));
         assert!(!sets_pipefail("set +o pipefail"));
-        assert!(unsets_pipefail("set +o pipefail"));
-        assert!(unsets_pipefail("set +euo pipefail"));
-        assert!(!unsets_pipefail("set -o pipefail"));
-        assert!(!unsets_pipefail("echo +o pipefail"));
+    }
+
+    // spec: gate-sdk/SPEC.md §The shell reader — only a `set` invocation's own flag words unset
+    // `pipefail`; quoted text, an operand and another command's words leave the scope on
+    #[test]
+    fn pipefail_is_unset_by_a_set_invocation_alone() {
+        let ends = |line: &str| {
+            let s = script(&format!("set -o pipefail\n{}\na | head\n", line));
+            !s.pipelines.last().expect("a pipeline").pipefail
+        };
+        for line in ["set +o pipefail", "set +euo pipefail", "if set +o pipefail; then :; fi", "set -o pipefail +o pipefail"] {
+            assert!(ends(line), "{:?}", line);
+        }
+        for line in [
+            "printf '%s\\n' 'set +o pipefail'",
+            "echo set +o pipefail",
+            "set -- +o pipefail",
+            "set - +o pipefail",
+            "set x +o pipefail",
+            "set +o pipefail -o pipefail",
+            "bash -c 'set +o pipefail'",
+            "'set +o pipefail'",
+        ] {
+            assert!(!ends(line), "{:?}", line);
+        }
     }
 
     // spec: gate-sdk/SPEC.md §The shell reader — continuations and trailing operators join physical
