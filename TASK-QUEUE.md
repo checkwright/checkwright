@@ -22,16 +22,6 @@ gate-sdk/SPEC.md §check-migration-guard's **No clash** reds every branch adding
 
 **Cost while deferred:** the adopter keeps a duplicate migration lint beside the gate. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified against **No clash**, which reads each ref's additions with no order between claimants. Not fixed at the drain, since it adds a knob and a policy, a spec amendment's work. Owner lookup: `clash`, `first claim`, `author time` in this file and the disposed-findings record, one 2026-11-30 record on the cross-branch read, distinct; owner gate-sdk/SPEC.md §check-migration-guard.
 
-### stale-literals-reachability
-
-[spec: SPEC-stale-literals-reachability.md]
-
-gate-sdk's `--emit stale-literals` flags a test asserting a removed literal anywhere in the tree. An adopter's own lint scopes it by crate reachability, so a literal removed from crate A never flags a test of crate B that cannot reach A.
-
-**Deliverable:** amendment: an opt-in reachability scope reading the workspace dependency graph, `cargo metadata` where present, off by default.
-
-**Cost while deferred:** cross-crate false positives keep that adopter on its own lint. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: gate-sdk/SPEC.md's stale-literal corpus names no reachability scope. Not fixed at the drain, since it adds a knob and a graph read. Owner lookup: `reachab`, `stale-literal` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The since-base corpus.
-
 ### path-names-manifest-names
 
 [spec: SPEC-path-names-manifest-names.md] [recurrence: 2026-12-09]
@@ -1194,4 +1184,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - context-size-config-read
 - catalog-read-all-refusal
 - parse-junit
+- stale-literals-reachability
 

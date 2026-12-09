@@ -25,6 +25,7 @@ mod actions;
 mod actions_run;
 mod adopt;
 mod bashscan;
+mod cargo_workspace;
 mod count_baseline;
 mod declaration;
 mod deny_terms;

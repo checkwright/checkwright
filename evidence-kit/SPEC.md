@@ -568,6 +568,8 @@ Exit 0 means recorded. Exit 1 means a verify contradiction, with nothing written
 - Each member's directory, placed under `--root`, holds a `Cargo.toml` in the head commit's tree. A document whose member layout the head tree does not hold is therefore refused, never mapped by accident.
 - Each entry of a package's `dependencies` is an object with a `name` string, a `kind` of `null`, `"dev"` or `"build"`, and, where present, a `path` string. A `path` equal to a member's directory under `workspace_root` is an **internal edge** of that kind. Any other path, or none, is external and read no further.
 
+This reader and the owner rule of class 2 below are shared with gate-sdk/SPEC.md §The since-base corpus' `--emit stale-literals --metadata`, which checks each member's `Cargo.toml` in the working tree instead of the head commit.
+
 `--root <dir>` places `workspace_root` in the repository, relative to its top; the default is `.`. An absolute root, or one holding `..`, refuses at exit 2, as does a second positional, an unknown flag or a second `--map`. `--base` and `--head` are gate-sdk/SPEC.md §The since-base corpus's. The head defaults to `HEAD`, and the corpus is always read in its head-commit mode, so the arm reads no working tree. The arm declares `GATE_SDK_BASE_REF`.
 
 - **Why a fed document and not the manifests.** How a workspace resolves (globbed members, exclusions, inherited fields, renamed dependencies) is cargo's own rule, and a second reader of it would drift from the toolchain the caller pins. The document is that toolchain's answer.

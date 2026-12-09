@@ -2,12 +2,12 @@
 // the changed packages and their dependents as a scoped stage, then the full suite
 // spec: gate-sdk/SPEC.md §The non-gate arm — an `Arm::Emit` minted for a machine caller alone, so it
 // prints the error document at 2 and 3 with no `--json` option
+use crate::cargo_workspace::{bad, owner, read_doc, rel_join, root_of, workspace, EdgeKind, Member};
 use crate::exit::{self, Fault};
 use crate::since_base::{self, Base};
 use crate::{sha256, walk};
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
-use std::io::Read;
 
 pub const KNOBS: &[&str] = &[since_base::KNOB];
 
@@ -57,158 +57,6 @@ fn parse(args: &[String]) -> Result<Args, Fault> {
     }
     let doc = doc.ok_or_else(|| Fault::usage(format!("no metadata document named — pass a file, or - for stdin\n{}", USAGE)))?;
     Ok(Args { base, head, root, map, doc })
-}
-
-// spec: evidence-kit/SPEC.md §The test-scope plan — `--root` is repository-relative: an absolute
-// root or one holding `..` refuses, and `.` is the repository's top
-fn root_of(raw: &str) -> Result<String, Fault> {
-    if walk::path_root(raw).is_some() {
-        return Err(Fault::refused(format!("--root '{}' is absolute — name the workspace's directory relative to the repository's top", raw)));
-    }
-    let segs: Vec<&str> = raw.split(['/', '\\']).filter(|s| !s.is_empty() && *s != ".").collect();
-    if segs.contains(&"..") {
-        return Err(Fault::refused(format!("--root '{}' holds '..' — name a directory inside the repository", raw)));
-    }
-    Ok(segs.join("/"))
-}
-
-fn rel_join(parts: &[&str]) -> String {
-    parts.iter().filter(|p| !p.is_empty()).copied().collect::<Vec<&str>>().join("/")
-}
-
-// spec: evidence-kit/SPEC.md §The test-scope plan — a document path read with `\` as `/`, relative
-// to the workspace root, the empty path for the root itself; None outside it
-fn dir_in(ws_root: &str, p: &str) -> Option<String> {
-    let (ws_root, p) = (ws_root.replace('\\', "/"), p.replace('\\', "/"));
-    if !walk::at_or_under(&ws_root, &p) {
-        return None;
-    }
-    let rel = walk::rel_under(&ws_root, &p).unwrap_or("");
-    Some(rel.split('/').filter(|s| !s.is_empty() && *s != ".").collect::<Vec<&str>>().join("/"))
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum EdgeKind {
-    Normal,
-    Dev,
-    Build,
-}
-
-#[derive(Debug)]
-struct Member {
-    name: String,
-    dir: String,
-    edges: Vec<(usize, EdgeKind)>,
-}
-
-fn bad(rule: impl Into<String>) -> Fault {
-    Fault::input(format!("the metadata document {}", rule.into()))
-}
-
-fn text<'a>(v: &'a Value, key: &str, what: &str) -> Result<&'a str, Fault> {
-    v.get(key).and_then(Value::as_str).ok_or_else(|| bad(format!("gives {} no `{}` string", what, key)))
-}
-
-// spec: evidence-kit/SPEC.md §The test-scope plan — the document read strictly: every rule it
-// breaks is an `input` fault naming the rule, never a plan that scopes everything
-fn workspace(bytes: &[u8]) -> Result<Vec<Member>, Fault> {
-    let doc: Value = serde_json::from_slice(bytes).map_err(|e| bad(format!("is not JSON: {}", e)))?;
-    if !doc.is_object() {
-        return Err(bad("is not one JSON object"));
-    }
-    if doc.get("version").and_then(Value::as_u64) != Some(1) {
-        return Err(bad("has no `version` of 1 — make it with --format-version 1"));
-    }
-    let ws_root = text(&doc, "workspace_root", "the workspace")?;
-    let ids: Vec<&str> = match doc.get("workspace_members").and_then(Value::as_array) {
-        Some(a) => a.iter().map(|m| m.as_str().ok_or_else(|| bad("lists a workspace member that is not a string"))).collect::<Result<_, _>>()?,
-        None => return Err(bad("has no `workspace_members` array of strings")),
-    };
-    if ids.is_empty() {
-        return Err(bad("lists no workspace member"));
-    }
-    let packages = doc.get("packages").and_then(Value::as_array).ok_or_else(|| bad("has no `packages` array"))?;
-    let mut by_id: Vec<(&str, &Value)> = Vec::new();
-    for p in packages {
-        if !p.is_object() {
-            return Err(bad("holds a package that is not an object"));
-        }
-        let id = text(p, "id", "a package")?;
-        if !ids.contains(&id) {
-            return Err(bad(format!("holds package '{}', which is no workspace member — make it with --no-deps", id)));
-        }
-        by_id.push((id, p));
-    }
-    let mut members: Vec<Member> = Vec::new();
-    let mut raw_deps: Vec<&Vec<Value>> = Vec::new();
-    for id in &ids {
-        let mut found = by_id.iter().filter(|(i, _)| i == id);
-        let Some((_, p)) = found.next() else {
-            return Err(bad(format!("names workspace member '{}', the id of no package", id)));
-        };
-        if found.next().is_some() {
-            return Err(bad(format!("names workspace member '{}', the id of more than one package", id)));
-        }
-        let name = text(p, "name", "a package")?;
-        if members.iter().any(|m| m.name == name) {
-            return Err(bad(format!("gives two workspace members the name '{}'", name)));
-        }
-        let manifest = text(p, "manifest_path", "a package")?;
-        let cut = manifest.rfind(['/', '\\']);
-        let (parent, file) = match cut {
-            Some(i) => (&manifest[..i], &manifest[i + 1..]),
-            None => ("", manifest),
-        };
-        let dir = (file == "Cargo.toml").then(|| dir_in(ws_root, parent)).flatten().ok_or_else(|| {
-            bad(format!("gives member '{}' the manifest_path '{}', which is no Cargo.toml inside workspace_root '{}'", name, manifest, ws_root))
-        })?;
-        let deps = p
-            .get("dependencies")
-            .and_then(Value::as_array)
-            .ok_or_else(|| bad(format!("gives member '{}' no `dependencies` array", name)))?;
-        members.push(Member { name: name.to_string(), dir, edges: Vec::new() });
-        raw_deps.push(deps);
-    }
-    for (at, deps) in raw_deps.iter().enumerate() {
-        let mut edges: Vec<(usize, EdgeKind)> = Vec::new();
-        for d in deps.iter() {
-            let what = format!("a dependency of member '{}'", members[at].name);
-            if !d.is_object() {
-                return Err(bad(format!("holds {} that is not an object", what)));
-            }
-            text(d, "name", &what)?;
-            let kind = match d.get("kind") {
-                Some(Value::Null) => EdgeKind::Normal,
-                Some(Value::String(k)) if k == "dev" => EdgeKind::Dev,
-                Some(Value::String(k)) if k == "build" => EdgeKind::Build,
-                _ => return Err(bad(format!("gives {} a `kind` other than null, \"dev\" or \"build\"", what))),
-            };
-            let path = match d.get("path") {
-                None => continue,
-                Some(Value::String(s)) => s.as_str(),
-                Some(_) => return Err(bad(format!("gives {} a `path` that is not a string", what))),
-            };
-            let Some(dir) = dir_in(ws_root, path) else { continue };
-            if let Some(t) = members.iter().position(|m| m.dir == dir) {
-                if t != at {
-                    edges.push((t, kind));
-                }
-            }
-        }
-        members[at].edges = edges;
-    }
-    Ok(members)
-}
-
-// spec: evidence-kit/SPEC.md §The test-scope plan — the member whose directory is a path's deepest
-// prefix at a component boundary
-fn owner(members: &[Member], rel: &str) -> Option<usize> {
-    members
-        .iter()
-        .enumerate()
-        .filter(|(_, m)| m.dir.is_empty() || walk::under(&m.dir, rel))
-        .max_by_key(|(_, m)| m.dir.split('/').filter(|s| !s.is_empty()).count())
-        .map(|(i, _)| i)
 }
 
 // spec: evidence-kit/SPEC.md §The test-scope plan — a directory at or above `--root`, up to the
@@ -532,17 +380,6 @@ fn read_map(file: &str) -> Result<Vec<u8>, Fault> {
     std::fs::read(file).map_err(|e| Fault::input(format!("cannot read the path map {}: {}", file, e)))
 }
 
-fn read_doc(arg: &str) -> Result<Vec<u8>, Fault> {
-    let mut bytes = Vec::new();
-    if arg == "-" {
-        std::io::stdin()
-            .read_to_end(&mut bytes)
-            .map_err(|e| Fault::input(format!("cannot read the metadata document from standard input: {}", e)))?;
-        return Ok(bytes);
-    }
-    std::fs::read(arg).map_err(|e| Fault::input(format!("cannot read the metadata document {}: {}", arg, e)))
-}
-
 // spec: evidence-kit/SPEC.md §The test-scope plan — each member's directory under `--root` holds a
 // Cargo.toml in the head commit's tree, so a document whose member layout the head lacks is refused
 fn plan_from(base: &Base, root: &str, bytes: &[u8], members: &[Member], map: Option<&PathMap>) -> Result<String, Fault> {
@@ -582,42 +419,13 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::cargo_workspace::fixture::{doc, pkg};
     use crate::ere::Ere;
     use crate::exit::Kind;
     use crate::{proc, programs};
     use serde_json::json;
 
     const WS: &str = "/work/ws";
-
-    fn under_ws(ws: &str, dir: &str) -> String {
-        if dir.is_empty() { ws.to_string() } else { format!("{}/{}", ws, dir) }
-    }
-
-    fn pkg(ws: &str, name: &str, dir: &str, deps: &[(&str, Option<&str>, Option<&str>)]) -> Value {
-        let deps: Vec<Value> = deps
-            .iter()
-            .map(|(n, kind, path)| {
-                let mut d = json!({"name": n, "kind": kind, "req": "*", "target": null});
-                if let Some(p) = path {
-                    d["path"] = json!(under_ws(ws, p));
-                }
-                d
-            })
-            .collect();
-        json!({
-            "id": format!("path+file://{}#{}@0.1.0", under_ws(ws, dir), name),
-            "name": name,
-            "version": "0.1.0",
-            "manifest_path": format!("{}/Cargo.toml", under_ws(ws, dir)),
-            "dependencies": deps,
-        })
-    }
-
-    fn doc(ws: &str, pkgs: Vec<Value>) -> Vec<u8> {
-        let ids: Vec<Value> = pkgs.iter().map(|p| p["id"].clone()).collect();
-        let d = json!({"packages": pkgs, "resolve": null, "version": 1, "workspace_members": ids, "workspace_root": ws});
-        serde_json::to_vec(&d).unwrap()
-    }
 
     // spec: evidence-kit/SPEC.md §The test-scope plan — the goldens' one fixed workspace: a normal
     // chain, a dev edge with a dependent of its own, and a nested pair
@@ -742,64 +550,24 @@ mod tests {
             assert_eq!(e.status(), 2);
             assert_eq!(e.stdout.as_deref(), Some(r#"{"contract":"1.0.0","error":"refused"}"#));
         }
-        assert_eq!(root_of(".").unwrap(), "");
-        assert_eq!(root_of("./native/").unwrap(), "native");
-        assert_eq!(root_of("a\\b").unwrap(), "a/b");
     }
 
-    // spec: evidence-kit/SPEC.md §The test-scope plan — every document rule broken is an `input`
-    // fault naming it, and the arm prints the error document for it
+    // spec: evidence-kit/SPEC.md §The test-scope plan — a document breaking a rule of the shared
+    // reader is an `input` fault, and the arm prints the error document for it
     #[test]
-    fn each_document_rule_is_an_input_fault_naming_it() {
+    fn a_broken_document_prints_the_input_error_document() {
         let _knobs = crate::knobenv::lock();
-        let edit = |f: &dyn Fn(&mut Value)| {
-            let mut v: Value = serde_json::from_slice(&golden_ws()).unwrap();
-            f(&mut v);
-            serde_json::to_vec(&v).unwrap()
-        };
-        let cases: Vec<(Vec<u8>, &str)> = vec![
-            (b"not json".to_vec(), "is not JSON"),
-            (b"[]".to_vec(), "is not one JSON object"),
-            (edit(&|v| v["version"] = json!(2)), "no `version` of 1"),
-            (edit(&|v| v["workspace_root"] = json!(null)), "no `workspace_root` string"),
-            (edit(&|v| v["workspace_members"] = json!("x")), "no `workspace_members` array"),
-            (edit(&|v| v["workspace_members"][0] = json!(1)), "a workspace member that is not a string"),
-            (edit(&|v| v["workspace_members"] = json!([])), "lists no workspace member"),
-            (edit(&|v| v["packages"] = json!({})), "no `packages` array"),
-            (edit(&|v| v["packages"][0] = json!("core")), "a package that is not an object"),
-            (edit(&|v| drop(v["workspace_members"].as_array_mut().unwrap().remove(0))), "which is no workspace member"),
-            (edit(&|v| v["workspace_members"].as_array_mut().unwrap().push(json!("ghost"))), "'ghost', the id of no package"),
-            (
-                edit(&|v| {
-                    let p = v["packages"][0].clone();
-                    v["packages"].as_array_mut().unwrap().push(p)
-                }),
-                "the id of more than one package",
-            ),
-            (edit(&|v| v["packages"][1]["name"] = json!("core")), "two workspace members the name 'core'"),
-            (edit(&|v| v["packages"][0]["manifest_path"] = json!("/elsewhere/core/Cargo.toml")), "no Cargo.toml inside workspace_root"),
-            (edit(&|v| v["packages"][0]["manifest_path"] = json!("/work/ws/crates/core/Other.toml")), "no Cargo.toml inside workspace_root"),
-            (edit(&|v| drop(v["packages"][0].as_object_mut().unwrap().remove("dependencies"))), "no `dependencies` array"),
-            (edit(&|v| v["packages"][0]["dependencies"][0] = json!(3)), "of member 'core' that is not an object"),
-            (
-                edit(&|v| drop(v["packages"][0]["dependencies"][0].as_object_mut().unwrap().remove("name"))),
-                "gives a dependency of member 'core' no `name` string",
-            ),
-            (edit(&|v| v["packages"][0]["dependencies"][0]["kind"] = json!("weird")), "a `kind` other than null"),
-            (edit(&|v| v["packages"][0]["dependencies"][0]["path"] = json!(7)), "a `path` that is not a string"),
-        ];
-        for (bytes, rule) in &cases {
-            let e = workspace(bytes).expect_err(rule);
-            assert_eq!(e.kind, Kind::Input, "{}", rule);
-            assert!(e.contains(rule), "wanted '{}' in: {}", rule, e.message);
-        }
+        let mut v: Value = serde_json::from_slice(&golden_ws()).unwrap();
+        v["version"] = json!(2);
         let file = std::env::temp_dir().join(format!("cw-test-scope-doc-{}.json", std::process::id()));
-        std::fs::write(&file, &cases[2].0).unwrap();
+        std::fs::write(&file, serde_json::to_vec(&v).unwrap()).unwrap();
         let e = fault(&[&file.display().to_string()]);
         let _ = std::fs::remove_file(&file);
         assert_eq!((e.kind, e.status()), (Kind::Input, 3));
+        assert!(e.contains("no `version` of 1"), "{}", e.message);
         assert_eq!(e.stdout.as_deref(), Some(r#"{"contract":"1.0.0","error":"input"}"#));
     }
+
 
     // spec: evidence-kit/SPEC.md §The test-scope plan — each path-map rule broken is an `input`
     // fault naming it, and an unreadable map is one too
