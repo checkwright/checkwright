@@ -12,6 +12,18 @@
 
 ## New Features
 
+### parse-junit
+
+[spec: SPEC-parse-junit.md]
+
+evidence-kit ships no parser for nextest, the common Rust runner, whose stable machine form is a JUnit XML report, so an adopter retiring its own runner onto evidence-kit authors a consumer parser for per-test outcomes. The asking adopter ranks it first: it retires that override and the last piece of its runner.
+
+**Deliverable:** amendment: a kit-shipped `--emit parse-junit` arm on the parse-libtest-json precedent, one scenario per testcase, failure or error to fail, skipped to ignore, covering any JUnit-emitting runner.
+
+**Direction (2026-12-09, lead decision, not a ruling):** the JUnit XML reader stays dependency-free unless spec argues a crate in under gate-sdk/SPEC.md §The adopter constraints' footprint rule; never added silently.
+
+**Cost while deferred:** each Rust adopter writes and maintains the same parser, and one adopter's runner retirement stays blocked. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by the lead after enforcement-catalog-pass' close from an adopter request; re-verified: evidence-kit/SPEC.md names four parse arms and no JUnit reader. Owner lookup: `junit`, `nextest` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The evidence adapters.
+
 ## Technical Debt
 
 ### census-unsearchable-dir
@@ -451,18 +463,6 @@ drift-kit's `--task-economics` measures per-task tokens and cost from transcript
 **Demoted (2026-12-09, adopter relay, lead decision):** the asking adopter reports it gates nothing there, so it ranks below that adopter's lint remainders.
 
 **Cost while deferred:** double measurement and divergent figures for that adopter. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: drift-kit/SPEC.md §The task-economics arm takes its keys from `DRIFT_KIT_TASK_KEY_CMD` and its usage from transcripts alone. Not fixed at the drain, since it adds a knob. Owner lookup: `task-economics` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
-
-### parse-junit
-
-[cost: event/high] [surface: evidence-kit]
-
-evidence-kit ships no parser for nextest, the common Rust runner, whose stable machine form is a JUnit XML report, so an adopter retiring its own runner onto evidence-kit authors a consumer parser for per-test outcomes. The asking adopter ranks it first: it retires that override and the last piece of its runner.
-
-**Deliverable:** amendment: a kit-shipped `--emit parse-junit` arm on the parse-libtest-json precedent, one scenario per testcase, failure or error to fail, skipped to ignore, covering any JUnit-emitting runner.
-
-**Direction (2026-12-09, lead decision, not a ruling):** the JUnit XML reader stays dependency-free unless spec argues a crate in under gate-sdk/SPEC.md §The adopter constraints' footprint rule; never added silently.
-
-**Cost while deferred:** each Rust adopter writes and maintains the same parser, and one adopter's runner retirement stays blocked. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by the lead after enforcement-catalog-pass' close from an adopter request; re-verified: evidence-kit/SPEC.md names four parse arms and no JUnit reader. Owner lookup: `junit`, `nextest` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The evidence adapters.
 
 ### exemption-width-policy
 
