@@ -66,14 +66,6 @@ guard-kit's shell guard judges the Bash and PowerShell tools only. A command an 
 
 ## Technical Debt
 
-### pipefail-unset-scope
-
-gate-sdk/SPEC.md §The shell reader turns the `pipefail` scope on at `set -o pipefail` and never off, so `check-pipefail-readers` and `check-script-preflight`'s early-exit rule refuse a reader after `set +o pipefail`, where it is safe. An adopter's script lint honours the unset.
-
-**Deliverable:** the shared reader tracks `set +o pipefail` lexically under the same frame rules as the set, its unit test and a fixture row per member gate.
-
-**Cost while deferred:** false refusals keep that adopter on its own script preflight. About a quarter of a build session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: `sets_pipefail` in native/src/shell_lines.rs only ever turns a frame's scope on. Not fixed at the drain: it moves three gates' verdicts, a declared behavior change a build's validate reads before a release carries it. Owner lookup: `set +o` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The shell reader.
-
 ### guard-rules-helper-hoist
 
 The `block` helper is spelled identically in native/src/guard/rules/grants.rs, reach.rs, spelling.rs and tools.rs, and liveness.rs, exec.rs and bundle.rs spell its body inline at seven sites. tools.rs' `inline_eval` and exec.rs' `exec_in_place_write` read the host selector fields directly beside `Host::selector`, each spelling its own advise-else-block.
@@ -1233,4 +1225,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 ## Done
 
 - census-unsearchable-dir
+- pipefail-unset-scope
 

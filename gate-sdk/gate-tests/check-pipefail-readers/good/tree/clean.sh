@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Early-exit readers before the set, a guarded producer, a waived site, full readers, and
-# early-exit text inside quotes, a here-doc and a case pattern.
+# early-exit text inside quotes, a here-doc and a case pattern, and a reader after `set +o pipefail`.
 ls | head -1
 set -euo pipefail
 { ls || true; } | head -1
@@ -15,3 +15,5 @@ EOF
 case "$1" in
     a|b) ls | sort ;;
 esac
+set +o pipefail
+ls | grep -q x

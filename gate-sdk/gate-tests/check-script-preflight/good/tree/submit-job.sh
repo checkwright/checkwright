@@ -15,3 +15,5 @@ submit --owner=ops1 job.sh
 sbatch <<'EOF'
 pkill -P "$job"
 EOF
+set +o pipefail
+grep x in.log | head -1

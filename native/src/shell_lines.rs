@@ -126,14 +126,22 @@ pub struct ParseError {
 }
 
 // spec: gate-sdk/SPEC.md §The shell reader — `pipefail` is set by a `set` command's `-o pipefail`
-// or a combined flag word ending in `o`, never by the bare word
+// or a combined flag word ending in `o`, never by the bare word, and unset by the same words in `+`
 pub fn sets_pipefail(code: &str) -> bool {
+    flags_pipefail(code, '-')
+}
+
+pub fn unsets_pipefail(code: &str) -> bool {
+    flags_pipefail(code, '+')
+}
+
+fn flags_pipefail(code: &str, sign: char) -> bool {
     let words: Vec<&str> = code.split_whitespace().collect();
     words.contains(&"set")
         && words.windows(2).any(|w| {
             w[1] == "pipefail"
                 && w[0].len() >= 2
-                && w[0].starts_with('-')
+                && w[0].starts_with(sign)
                 && !w[0].starts_with("--")
                 && w[0].ends_with('o')
                 && w[0][1..].chars().all(|c| c.is_ascii_alphabetic())
@@ -532,9 +540,13 @@ impl Reader<'_> {
         f.cmd_pos = true;
         if let Some(c) = f.cmd.take() {
             let code: Vec<&str> = self.out.commands[c].args().map(|w| w.value.as_str()).collect();
-            if sets_pipefail(&code.join(" ")) {
+            let code = code.join(" ");
+            if sets_pipefail(&code) {
                 self.top().pipefail = true;
                 self.out.sets_pipefail = true;
+            }
+            if unsets_pipefail(&code) {
+                self.top().pipefail = false;
             }
         }
     }
@@ -1504,6 +1516,10 @@ mod tests {
         assert!(sets_pipefail("set -euo pipefail"));
         assert!(!sets_pipefail("echo pipefail"));
         assert!(!sets_pipefail("set +o pipefail"));
+        assert!(unsets_pipefail("set +o pipefail"));
+        assert!(unsets_pipefail("set +euo pipefail"));
+        assert!(!unsets_pipefail("set -o pipefail"));
+        assert!(!unsets_pipefail("echo +o pipefail"));
     }
 
     // spec: gate-sdk/SPEC.md §The shell reader — continuations and trailing operators join physical
@@ -1562,6 +1578,9 @@ mod tests {
         let s = script("( set -o pipefail )\na | head\n{ set -euo pipefail; }\nb | head\nx=$(set -o pipefail; c | head)\nd | head\n");
         let on: Vec<bool> = s.pipelines.iter().map(|p| p.pipefail).collect();
         assert_eq!(on, [false, true, true, true]);
+        let s = script("set -o pipefail\na | head\nset +o pipefail\nb | head\n( set +o pipefail; c | head )\nset -o pipefail\n{ set +o pipefail; }\nd | head\n( set -o pipefail; set +euo pipefail; e | head )\nf | head\n");
+        let on: Vec<bool> = s.pipelines.iter().map(|p| p.pipefail).collect();
+        assert_eq!(on, [true, false, false, false, false, false]);
     }
 
     // spec: gate-sdk/SPEC.md §The shell reader — an unparseable span names its line
