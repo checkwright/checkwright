@@ -4,4 +4,4 @@
 
 ---
 
-— scope a23905a3 2026-12-09 fcf132d71
+lint-retirement-pass scope a23905a3 2026-12-09 fcf132d71

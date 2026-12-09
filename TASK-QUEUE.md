@@ -1,12 +1,68 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: lint-retirement-pass
+
+  **Set record**
+
+  **The unit set (2026-12-09, scope, lead decision, not a ruling):** adopter asks that retire adopter modules, led by the census residual of v0.76.0's promise. Must land: `census-unsearchable-dir`, debt, and `parse-junit`, an amendment spec authors and promotes. Should land: the amendments `stale-literals-reachability`, `migration-clash-first-claim`, `path-names-manifest-names` and `shell-guard-monitor-tool`, which spec authors and promotes; and the debt `pipefail-unset-scope`, `guard-rules-helper-hoist`, `context-size-config-read`, `catalog-read-all-refusal` and `amendment-delete-reuse-miss`. Build order: `census-unsearchable-dir`, `parse-junit`, `stale-literals-reachability`, `migration-clash-first-claim`, `path-names-manifest-names`, `pipefail-unset-scope`, `guard-rules-helper-hoist`, `shell-guard-monitor-tool`, `context-size-config-read`, `catalog-read-all-refusal`, `amendment-delete-reuse-miss`, the last landing before the build-end push so this iteration's validate reuses CI evidence. A must is never cut. Deferred by the same ruling: `task-economics-usage-source` (demoted by its asker), `deny-row-unread-sites` (design-heavy), and the retired-names trio, the next iteration's set (on `exemption-width-policy`). Composition: bundled, the four gate-sdk lint remainders an adopter ranks, the delegation-kit census and context-size pair, and the guard-kit hoist and Monitor pair; drain 6 against inflow 4.6. Supersession: none in the set; `supersession-exempt-valve` reshaped by `exemption-width-policy`, both out of it. Push need: 2 against 2, inside the budget: one build-end push carrying every unit, so CI's Windows and macOS legs run the native changes and the r-without-x case, and the closing push.
+
+  **The seam (2026-12-09, scope):** the JUnit parse arm, the clash policy and its knob, the reachability scope, the manifest-name read, the `set +o pipefail` scope rule and the Monitor registration are generic mechanism with fixtures; each adopter's runner, migration layout, crate graph and deny terms are consumer config or input (gate-sdk/SPEC.md §The provenance seam).
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### census-unsearchable-dir
+
+native/src/sessions.rs `every_transcript_listed` checks that the sessions dir and each `subagents` dir list, then returns `every_transcript`'s soft glob, whose walk keeps a path only where it stats. A dir readable but not searchable (r without x) lists clean and every transcript under it vanishes, so `--emit context-census --all` and `--emit compaction-census --all` exit 0 over an empty census where delegation-kit/SPEC.md §The context-size check promises 3. The landed `census-sessions-dir-unlisted` fixture seals the top dir only.
+
+**Deliverable:** debt: one fallible glob walk serving both readers, the census arms faulting at 3 on any failure but not-found and the meters mapping `Err` to empty; an r-without-x case on the sealed fixture.
+
+**Push need (2026-12-09, inside the budget):** the shared build-end push, so CI's macOS leg runs the r-without-x case and its Windows leg the case's skip.
+
+**Cost while deferred:** a census over such a dir reports nothing at exit 0, a residual of the promise v0.76.0 shipped. About a fifth of a build session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from its second-vendor review and its refactor-opportunity audit (rev 87e766c529f5), two bullets merged; re-verified at the next scope by reading both functions. Not fixed at the drain: it moves an exit status. Owner lookup: `unsearchable`, `every_transcript` in this file and the disposed-findings record, the done parent only; owner delegation-kit/SPEC.md §The context-size check.
+
+### pipefail-unset-scope
+
+gate-sdk/SPEC.md §The shell reader turns the `pipefail` scope on at `set -o pipefail` and never off, so `check-pipefail-readers` and `check-script-preflight`'s early-exit rule refuse a reader after `set +o pipefail`, where it is safe. An adopter's script lint honours the unset.
+
+**Deliverable:** the shared reader tracks `set +o pipefail` lexically under the same frame rules as the set, its unit test and a fixture row per member gate.
+
+**Cost while deferred:** false refusals keep that adopter on its own script preflight. About a quarter of a build session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: `sets_pipefail` in native/src/shell_lines.rs only ever turns a frame's scope on. Not fixed at the drain: it moves three gates' verdicts, a declared behavior change a build's validate reads before a release carries it. Owner lookup: `set +o` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The shell reader.
+
+### guard-rules-helper-hoist
+
+The `block` helper is spelled identically in native/src/guard/rules/grants.rs, reach.rs, spelling.rs and tools.rs, and liveness.rs, exec.rs and bundle.rs spell its body inline at seven sites. tools.rs' `inline_eval` and exec.rs' `exec_in_place_write` read the host selector fields directly beside `Host::selector`, each spelling its own advise-else-block.
+
+**Deliverable:** debt: one `block` (and grants.rs' `allow`) in rules/mod.rs beside `unread`, every site calling it; the two rules reading through `selector(Selector::..)` with the fields private. No guard verdict moves, the guard-test table the witness.
+
+**Cost while deferred:** a decision-shape change lands in four helpers and seven inline bodies. About a tenth of a build session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from its refactor-opportunity audit (rev 87e766c529f5), two bullets merged; re-verified at the next scope by grep, four `fn block` definitions. Owner lookup: `block helper`, `selector` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The unread posture.
+
+### context-size-config-read
+
+Three native/src/hook/context_size.rs findings. `band()` narrows the u128 band to u64 with `unwrap_or(u64::MAX)`, so a `DELEGATION_KIT_CONTEXT_HANDOFF_BANDS` value the validator admits but large beside the size maps adjacent contexts to one band and `crossed()` stays silent. The size-then-bands read is spelled again at hook/mod.rs's knob reads. And `size()` and `bands()` keep refusals the delegation-kit table validator already runs first.
+
+**Deliverable:** debt: the band compared in u128, or a bands value above the size refused, with the crossing case on the extreme-value fixture; one `config()` returning the pair for `decide` and the knob reads, parsing as table-validated.
+
+**Cost while deferred:** a missed handoff crossing at an extreme knob value, and a size or bands fix landing twice. About a tenth of a build session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from its second-vendor review and its refactor-opportunity and superseded-path audits (rev 87e766c529f5), three bullets merged; re-verified at the next scope by reading `band()` and hook/mod.rs's `size().and_then` line. Not fixed at the drain: the band fix moves a hook verdict. Owner lookup: `band`, `HANDOFF_BANDS` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The context-size check.
+
+### catalog-read-all-refusal
+
+native/src/enforcement_catalog.rs `read_all` refuses an empty member, beside canon_kit.rs' `catalog_refusals`, which knob resolution runs before the gate's only `read_all` call.
+
+**Deliverable:** debt: drop the dead refusal, or share one with the knob validator.
+
+**Cost while deferred:** one refusal spelled twice, the second unreachable. A twentieth of a build session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from its superseded-path audit (rev 87e766c529f5); re-verified at the next scope by reading `read_all`. Owner lookup: `read_all`, `catalog_refusals` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The enforcement catalog.
+
+### amendment-delete-reuse-miss
+
+Validate's CI-evidence reuse missed after a queue close-out `git rm`'d a merged `SPEC-*.md` amendment: the delete sits outside what `EVIDENCE_KIT_REUSE_IGNORE` lists, so content equality against the CI-covered push failed and all 22 suites re-ran locally, about 25 minutes.
+
+**Deliverable:** design-pending: either the amendment merge-delete lands before the build-end push, an ordering rule in lifecycle-kit/templates/stages/build.md for units held on a remote verdict, or the reuse read treats a pure deletion of a file no suite reads as equal. The second option's premise is open: canon-kit's amendment gates read amendment files in the battery, so an amendment may be no such file.
+
+**Cost while deferred:** about 25 minutes of local re-run per iteration whose close-out deletes an amendment after the push. A template line or a reuse rule, a tenth of a session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: 6d36a52d6 deletes `installer/SPEC-short-commit-subject.md` and the reuse knob ignores only the two paths. Not fixed at the drain: the two routes are a design choice between a template rule and a reuse rule. Owner lookup: `reuse`, `merge-delete` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §bin/run-validate.sh.
 
 ## Deferred
 
@@ -384,16 +440,6 @@ gate-sdk's `check-path-names` judges paths only. An adopter's names lint also re
 
 **Cost while deferred:** the adopter keeps a names lint for the manifest half. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: gate-sdk/SPEC.md §check-path-names reads path components alone. Not fixed at the drain, since it widens a gate's corpus, a declared behavior change. Owner lookup: `package name`, `Cargo.toml` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-path-names.
 
-### pipefail-unset-scope
-
-[cost: event/low] [surface: gate-sdk]
-
-gate-sdk/SPEC.md §The shell reader turns the `pipefail` scope on at `set -o pipefail` and never off, so `check-pipefail-readers` and `check-script-preflight`'s early-exit rule refuse a reader after `set +o pipefail`, where it is safe. An adopter's script lint honours the unset.
-
-**Deliverable:** the shared reader tracks `set +o pipefail` lexically under the same frame rules as the set, its unit test and a fixture row per member gate.
-
-**Cost while deferred:** false refusals keep that adopter on its own script preflight. About a quarter of a build session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: `sets_pipefail` in native/src/shell_lines.rs only ever turns a frame's scope on. Not fixed at the drain: it moves three gates' verdicts, a declared behavior change a build's validate reads before a release carries it. Owner lookup: `set +o` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The shell reader.
-
 ### task-economics-usage-source
 
 [cost: event/low] [surface: drift-kit]
@@ -405,56 +451,6 @@ drift-kit's `--task-economics` measures per-task tokens and cost from transcript
 **Demoted (2026-12-09, adopter relay, lead decision):** the asking adopter reports it gates nothing there, so it ranks below that adopter's lint remainders.
 
 **Cost while deferred:** double measurement and divergent figures for that adopter. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: drift-kit/SPEC.md §The task-economics arm takes its keys from `DRIFT_KIT_TASK_KEY_CMD` and its usage from transcripts alone. Not fixed at the drain, since it adds a knob. Owner lookup: `task-economics` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
-
-### amendment-delete-reuse-miss
-
-[cost: event/high] [surface: evidence-kit]
-
-Validate's CI-evidence reuse missed after a queue close-out `git rm`'d a merged `SPEC-*.md` amendment: the delete sits outside what `EVIDENCE_KIT_REUSE_IGNORE` lists, so content equality against the CI-covered push failed and all 22 suites re-ran locally, about 25 minutes.
-
-**Deliverable:** design-pending: either the amendment merge-delete lands before the build-end push, an ordering rule in lifecycle-kit/templates/stages/build.md for units held on a remote verdict, or the reuse read treats a pure deletion of a file no suite reads as equal. The second option's premise is open: canon-kit's amendment gates read amendment files in the battery, so an amendment may be no such file.
-
-**Cost while deferred:** about 25 minutes of local re-run per iteration whose close-out deletes an amendment after the push. A template line or a reuse rule, a tenth of a session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: 6d36a52d6 deletes `installer/SPEC-short-commit-subject.md` and the reuse knob ignores only the two paths. Not fixed at the drain: the two routes are a design choice between a template rule and a reuse rule. Owner lookup: `reuse`, `merge-delete` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §bin/run-validate.sh.
-
-### census-unsearchable-dir
-
-[cost: event/low] [surface: native]
-
-native/src/sessions.rs `every_transcript_listed` checks that the sessions dir and each `subagents` dir list, then returns `every_transcript`'s soft glob, whose walk keeps a path only where it stats. A dir readable but not searchable (r without x) lists clean and every transcript under it vanishes, so `--emit context-census --all` and `--emit compaction-census --all` exit 0 over an empty census where delegation-kit/SPEC.md §The context-size check promises 3. The landed `census-sessions-dir-unlisted` fixture seals the top dir only.
-
-**Deliverable:** debt: one fallible glob walk serving both readers, the census arms faulting at 3 on any failure but not-found and the meters mapping `Err` to empty; an r-without-x case on the sealed fixture.
-
-**Cost while deferred:** a census over such a dir reports nothing at exit 0, a residual of the promise v0.76.0 shipped. About a fifth of a build session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from its second-vendor review and its refactor-opportunity audit (rev 87e766c529f5), two bullets merged; re-verified at the next scope by reading both functions. Not fixed at the drain: it moves an exit status. Owner lookup: `unsearchable`, `every_transcript` in this file and the disposed-findings record, the done parent only; owner delegation-kit/SPEC.md §The context-size check.
-
-### context-size-config-read
-
-[cost: event/low] [surface: native]
-
-Three native/src/hook/context_size.rs findings. `band()` narrows the u128 band to u64 with `unwrap_or(u64::MAX)`, so a `DELEGATION_KIT_CONTEXT_HANDOFF_BANDS` value the validator admits but large beside the size maps adjacent contexts to one band and `crossed()` stays silent. The size-then-bands read is spelled again at hook/mod.rs's knob reads. And `size()` and `bands()` keep refusals the delegation-kit table validator already runs first.
-
-**Deliverable:** debt: the band compared in u128, or a bands value above the size refused, with the crossing case on the extreme-value fixture; one `config()` returning the pair for `decide` and the knob reads, parsing as table-validated.
-
-**Cost while deferred:** a missed handoff crossing at an extreme knob value, and a size or bands fix landing twice. About a tenth of a build session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from its second-vendor review and its refactor-opportunity and superseded-path audits (rev 87e766c529f5), three bullets merged; re-verified at the next scope by reading `band()` and hook/mod.rs's `size().and_then` line. Not fixed at the drain: the band fix moves a hook verdict. Owner lookup: `band`, `HANDOFF_BANDS` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The context-size check.
-
-### guard-rules-helper-hoist
-
-[cost: event/low] [surface: native]
-
-The `block` helper is spelled identically in native/src/guard/rules/grants.rs, reach.rs, spelling.rs and tools.rs, and liveness.rs, exec.rs and bundle.rs spell its body inline at seven sites. tools.rs' `inline_eval` and exec.rs' `exec_in_place_write` read the host selector fields directly beside `Host::selector`, each spelling its own advise-else-block.
-
-**Deliverable:** debt: one `block` (and grants.rs' `allow`) in rules/mod.rs beside `unread`, every site calling it; the two rules reading through `selector(Selector::..)` with the fields private. No guard verdict moves, the guard-test table the witness.
-
-**Cost while deferred:** a decision-shape change lands in four helpers and seven inline bodies. About a tenth of a build session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from its refactor-opportunity audit (rev 87e766c529f5), two bullets merged; re-verified at the next scope by grep, four `fn block` definitions. Owner lookup: `block helper`, `selector` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The unread posture.
-
-### catalog-read-all-refusal
-
-[cost: once/low] [surface: native]
-
-native/src/enforcement_catalog.rs `read_all` refuses an empty member, beside canon_kit.rs' `catalog_refusals`, which knob resolution runs before the gate's only `read_all` call.
-
-**Deliverable:** debt: drop the dead refusal, or share one with the knob validator.
-
-**Cost while deferred:** one refusal spelled twice, the second unreachable. A twentieth of a build session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from its superseded-path audit (rev 87e766c529f5); re-verified at the next scope by reading `read_all`. Owner lookup: `read_all`, `catalog_refusals` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The enforcement catalog.
 
 ### parse-junit
 
