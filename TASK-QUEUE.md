@@ -404,6 +404,16 @@ canon-kit's `check-supersession` spelling kind has no per-line valve: a legitima
 
 **Cost while deferred:** a slug named after the arm it ships reds its own citations at the Done move, one respelling each. One native edit plus fixture once the route is chosen, inferred. Filed 2026-12-09 by lint-retirement-pass' close from the build's inbox bullet; re-verified: the SPEC's assertion B exempts a tracked file's stem alone. Not fixed at the drain: the two routes are a design choice, and the first widens a shared queue-kit test. Owner lookup: `slug-liveness`, `live-name`, `name-live` in this file and the disposed-findings record, none; owner queue-kit/SPEC.md §check-queue-slug-liveness.
 
+### pipefail-set-invocation-on
+
+[cost: event/low] [surface: gate-sdk]
+
+The shell reader's `sets_pipefail` still turns the pipefail scope on for any command whose flattened words hold `set` and a `-o pipefail` flag window, so `echo set -o pipefail`, a quoted `'set -o pipefail'` or `bash -c 'set -o pipefail; …'` puts the outer file in check-pipe-membership's and check-pipefail-readers' linted corpus, though gate-sdk/SPEC.md §The shell reader says a set command. The off side reads a set invocation since v0.77.0; this is the on side's half.
+
+**Deliverable:** route the on side through the set-invocation reading the off side uses, with a fixture row per quoted shape.
+
+**Cost while deferred:** a false lint, fail-closed: a file that only names the command is linted as if under pipefail, each such reader baselined or rewritten. One native edit and its fixture rows, inferred. Filed 2026-12-09 by lint-retirement-pass' close from the release hotfix's inbox bullet. Not fixed at the drain: narrowing the on side drops readers from consumers' linted corpus, a verdict move in a vendored gate after validate, which enters through a build. Owner lookup: `sets_pipefail`, `set -o pipefail` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The shell reader.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
