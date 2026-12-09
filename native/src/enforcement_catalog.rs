@@ -148,13 +148,11 @@ fn parse(text_of: &str) -> Result<(String, Vec<Check>), Vec<Broken>> {
 }
 
 // spec: canon-kit/SPEC.md §The enforcement catalog — each member read against the scan root: a
-// member naming no file, an empty member and a shared owner are exit 2, the rest exit 3
+// member naming no file and a shared owner are exit 2, the rest exit 3; an empty member is the
+// knob validator's refusal, made at resolution before any member is read
 pub fn read_all(root: &Path, members: &[String]) -> Result<Vec<Catalog>, Fault> {
     let mut out: Vec<Catalog> = Vec::new();
-    for (k, m) in members.iter().enumerate() {
-        if m.is_empty() {
-            return Err(Fault::refused(format!("{}[{}] is empty: name a catalog's path, or drop the member", KNOB, k)));
-        }
+    for m in members {
         let raw = crate::exit::read_configured(root.join(m), "enforcement catalog")?;
         let (owner, checks) = parse(&raw).map_err(|all| {
             let lines: Vec<String> = all.iter().map(|b| format!("  {}: {}", b.rule, b.what)).collect();
@@ -293,7 +291,7 @@ mod tests {
         assert_eq!(rules("{"), vec!["not-json"]);
     }
 
-    // spec: canon-kit/SPEC.md §The enforcement catalog — a member naming no file, an empty member
+    // spec: canon-kit/SPEC.md §The enforcement catalog — a member naming no file
     // and a shared owner are exit 2; a catalog breaking a rule is exit 3, naming catalog and rule
     #[test]
     fn the_exit_class_splits_on_the_member_and_the_document() {
@@ -302,7 +300,6 @@ mod tests {
         let kind = |m: &[&str]| read_all(&dir, &owned(m)).err().map(|e| e.kind);
         assert!(read_all(&dir, &owned(&["a.json"])).is_ok());
         assert_eq!(kind(&["missing.json"]), Some(Kind::Refused));
-        assert_eq!(kind(&["a.json", ""]), Some(Kind::Refused));
         let shared = read_all(&dir, &owned(&["a.json", "b.json"])).err().expect("a shared owner is refused");
         assert_eq!(shared.kind, Kind::Refused);
         assert!(shared.message.contains("a.json and b.json"), "{}", shared.message);

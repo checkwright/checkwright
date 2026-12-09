@@ -66,14 +66,6 @@ guard-kit's shell guard judges the Bash and PowerShell tools only. A command an 
 
 ## Technical Debt
 
-### catalog-read-all-refusal
-
-native/src/enforcement_catalog.rs `read_all` refuses an empty member, beside canon_kit.rs' `catalog_refusals`, which knob resolution runs before the gate's only `read_all` call.
-
-**Deliverable:** debt: drop the dead refusal, or share one with the knob validator.
-
-**Cost while deferred:** one refusal spelled twice, the second unreachable. A twentieth of a build session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from its superseded-path audit (rev 87e766c529f5); re-verified at the next scope by reading `read_all`. Owner lookup: `read_all`, `catalog_refusals` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The enforcement catalog.
-
 ### amendment-delete-reuse-miss
 
 Validate's CI-evidence reuse missed after a queue close-out `git rm`'d a merged `SPEC-*.md` amendment: the delete sits outside what `EVIDENCE_KIT_REUSE_IGNORE` lists, so content equality against the CI-covered push failed and all 22 suites re-ran locally, about 25 minutes.
@@ -1212,4 +1204,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - pipefail-unset-scope
 - guard-rules-helper-hoist
 - context-size-config-read
+- catalog-read-all-refusal
 
