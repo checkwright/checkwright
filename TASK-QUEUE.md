@@ -1154,14 +1154,3 @@ the asking adopter retired its names lint on check-tree-terms (manifest and file
 
 ## Done
 
-- census-unsearchable-dir
-- pipefail-unset-scope
-- guard-rules-helper-hoist
-- context-size-config-read
-- catalog-read-all-refusal
-- parse-junit
-- stale-literals-reachability
-- migration-clash-first-claim
-- amendment-delete-reuse-miss
-- shell-guard-monitor-tool
-
