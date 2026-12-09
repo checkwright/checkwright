@@ -34,14 +34,6 @@ guard-kit's shell guard judges the Bash and PowerShell tools only. A command an 
 
 ## Technical Debt
 
-### amendment-delete-reuse-miss
-
-Validate's CI-evidence reuse missed after a queue close-out `git rm`'d a merged `SPEC-*.md` amendment: the delete sits outside what `EVIDENCE_KIT_REUSE_IGNORE` lists, so content equality against the CI-covered push failed and all 22 suites re-ran locally, about 25 minutes.
-
-**Deliverable:** design-pending: either the amendment merge-delete lands before the build-end push, an ordering rule in lifecycle-kit/templates/stages/build.md for units held on a remote verdict, or the reuse read treats a pure deletion of a file no suite reads as equal. The second option's premise is open: canon-kit's amendment gates read amendment files in the battery, so an amendment may be no such file.
-
-**Cost while deferred:** about 25 minutes of local re-run per iteration whose close-out deletes an amendment after the push. A template line or a reuse rule, a tenth of a session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: 6d36a52d6 deletes `installer/SPEC-short-commit-subject.md` and the reuse knob ignores only the two paths. Not fixed at the drain: the two routes are a design choice between a template rule and a reuse rule. Owner lookup: `reuse`, `merge-delete` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §bin/run-validate.sh.
-
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -1176,4 +1168,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - parse-junit
 - stale-literals-reachability
 - migration-clash-first-claim
+- amendment-delete-reuse-miss
 
