@@ -1,7 +1,7 @@
 // spec: guard-kit/SPEC.md §The generic ruleset — the rules that judge what a command reaches: a
 // history rewrite, a tracked deletion, a scratch body, a wrapped payload, the main checkout.
 use super::{
-    command_read, command_word, git_read, passed_read, git_walk_of, has_expansion, unread, inert_target, is_banner, is_ro_segment,
+    block, command_read, command_word, git_read, passed_read, git_walk_of, has_expansion, unread, inert_target, is_banner, is_ro_segment,
     moves_repository, names_command, plain_word, program_bearing, ro_forms_clear, segment_core, shell_backgrounds, GitWalk,
 };
 use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Shell, Verdict};
@@ -11,10 +11,6 @@ use crate::guard::reader::View::{SqDqHd, SqHdq};
 use crate::guard::reader::{Word, DQ_MARK, SQ_MARK};
 use crate::guard::text::{self, grep_q, head_word, trim_start, unsentinel, words};
 use crate::walk;
-
-fn block(m: impl Into<String>) -> Decided {
-    Ok(Some(Verdict::Block(m.into()).into()))
-}
 
 pub fn git_rewrite(ctx: &Ctx) -> Decided {
     let carries = |ws: &[String], opts: &[&str]| {

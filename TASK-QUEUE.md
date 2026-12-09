@@ -66,14 +66,6 @@ guard-kit's shell guard judges the Bash and PowerShell tools only. A command an 
 
 ## Technical Debt
 
-### guard-rules-helper-hoist
-
-The `block` helper is spelled identically in native/src/guard/rules/grants.rs, reach.rs, spelling.rs and tools.rs, and liveness.rs, exec.rs and bundle.rs spell its body inline at seven sites. tools.rs' `inline_eval` and exec.rs' `exec_in_place_write` read the host selector fields directly beside `Host::selector`, each spelling its own advise-else-block.
-
-**Deliverable:** debt: one `block` (and grants.rs' `allow`) in rules/mod.rs beside `unread`, every site calling it; the two rules reading through `selector(Selector::..)` with the fields private. No guard verdict moves, the guard-test table the witness.
-
-**Cost while deferred:** a decision-shape change lands in four helpers and seven inline bodies. About a tenth of a build session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from its refactor-opportunity audit (rev 87e766c529f5), two bullets merged; re-verified at the next scope by grep, four `fn block` definitions. Owner lookup: `block helper`, `selector` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The unread posture.
-
 ### context-size-config-read
 
 Three native/src/hook/context_size.rs findings. `band()` narrows the u128 band to u64 with `unwrap_or(u64::MAX)`, so a `DELEGATION_KIT_CONTEXT_HANDOFF_BANDS` value the validator admits but large beside the size maps adjacent contexts to one band and `crossed()` stays silent. The size-then-bands read is spelled again at hook/mod.rs's knob reads. And `size()` and `bands()` keep refusals the delegation-kit table validator already runs first.
@@ -1226,4 +1218,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 
 - census-unsearchable-dir
 - pipefail-unset-scope
+- guard-rules-helper-hoist
 

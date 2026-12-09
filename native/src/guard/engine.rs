@@ -400,11 +400,11 @@ mod tests {
         let (v, notes) = ask(&host, UNREAD);
         assert!(matches!(&v, Some(Verdict::Block(m)) if m.contains("`stub_deny` cannot read")), "{:?}", v);
         assert_eq!(notes, 1);
-        host.inline_eval = "off".to_string();
+        host.set_selector(Selector::InlineEval, "off");
         assert_eq!(ask(&host, SELECTED), (steer.clone(), 0));
-        host.inline_eval = "advise".to_string();
+        host.set_selector(Selector::InlineEval, "advise");
         assert_eq!(ask(&host, SELECTED), (steer.clone(), 1));
-        host.inline_eval = "block".to_string();
+        host.set_selector(Selector::InlineEval, "block");
         assert!(matches!(ask(&host, SELECTED).0, Some(Verdict::Block(m)) if m.contains("stub_selector")));
         let log = std::fs::read_to_string(&host.unread_log).expect("the unread log is written");
         let _ = std::fs::remove_dir_all(&dir);

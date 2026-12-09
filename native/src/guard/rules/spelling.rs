@@ -2,16 +2,12 @@
 // resolve, steered to the one it can.
 use super::grants::rewrite_granted;
 use super::reach::path_word;
-use super::{command_read, escape_char, literal_call, redirect_values, command_word, git_read, git_walk_of, names_command, passed_read, unread, GitWalk};
+use super::{block, command_read, escape_char, literal_call, redirect_values, command_word, git_read, git_walk_of, names_command, passed_read, unread, GitWalk};
 use crate::guard::engine::{Cmd, Ctx, Decided, Shell, Verdict};
 use crate::guard::host::{knob_scalar_value, same_file};
 use crate::guard::reader::View::{SqDqHd, SqDqHdq, SqHdq};
 use crate::guard::reader::{DQ_MARK, SQ_MARK};
 use crate::guard::text::{grep_q, head_word, trim, trim_end, trim_start, words};
-
-fn block(m: impl Into<String>) -> Decided {
-    Ok(Some(Verdict::Block(m.into()).into()))
-}
 
 // spec: guard-kit/SPEC.md §The generic ruleset — rule `cd_compound`'s PowerShell location commands,
 // matched without regard to case.

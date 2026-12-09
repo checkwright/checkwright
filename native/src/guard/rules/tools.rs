@@ -1,18 +1,14 @@
 // spec: guard-kit/SPEC.md §The generic ruleset — the tool steers: a shell spelling of what a dedicated
 // tool or a kit arm does better, and the waits and process queries that cannot end.
 use super::{
-    command_read, command_word, git_read, git_walk_of, has_expansion, unread, has_substitution, is_banner, loop_span, passed_read, past_wrappers, pipe_members, segment_depths,
+    block, command_read, command_word, git_read, git_walk_of, has_expansion, unread, has_substitution, is_banner, loop_span, passed_read, past_wrappers, pipe_members, segment_depths,
     moves_repository, names_command, names_stdin, on_ro_roster, passed_words, plain_word, ro_invocation_clear, unheredoc, unopened, GitWalk,
 };
 use crate::ere::Ere;
-use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Outcome, Verdict};
+use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Outcome, Selector, Verdict};
 use crate::guard::reader::View::SqDqHd;
 use crate::guard::reader::Word;
 use crate::guard::text::{self, grep_q, head_word, trim_start, words};
-
-fn block(m: impl Into<String>) -> Decided {
-    Ok(Some(Verdict::Block(m.into()).into()))
-}
 
 #[derive(Default)]
 struct Program {
@@ -414,7 +410,7 @@ fn spelled(code: &str, sp: &Spelling) -> bool {
 // wrapper, off the command read or the dequoted view's words where the word read answers nothing, and
 // its code arguments judged against its language's spellings.
 pub fn inline_eval(ctx: &Ctx) -> Decided {
-    let mode = ctx.host().inline_eval.as_str();
+    let mode = ctx.host().selector(Selector::InlineEval);
     let c = ctx.cmd();
     let segments: Vec<Vec<Word>> = if ctx.word_read(c)?.is_some() {
         command_read(ctx, c)?

@@ -2,26 +2,18 @@
 // allow is given only where every clause of its test holds, and every other failure declines.
 use super::reach::{interpreter_reach, refused, rm_tracked_reach};
 use super::{
-    command_read, escape_char, has_substitution, inert_value, is_banner, is_bare_allow, is_ro_segment, is_ro_xargs,
+    allow, block, command_read, escape_char, has_substitution, inert_value, is_banner, is_bare_allow, is_ro_segment, is_ro_xargs,
     lead_keyword, literal_call, live_dollar, noclobber, nulled_by_value, on_ro_roster, passed_read, pipe_members, redirect_targets, redirect_values,
     ro_forms_clear, valued_targets, ro_forms_clear_except, ro_forms_kit, segment_core,
     shell_backgrounds, strip_redirect_op, unheredoc, unread, unredirected_words, xargs_command_index,
 };
 use crate::guard::allow_match;
-use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Verdict};
+use crate::guard::engine::{Cmd, Ctx, Decided, Fault};
 use crate::guard::host::{self, Host};
 use crate::guard::reader::View::{Hdq, SqDqHd, SqHdq};
 use crate::guard::reader::{Word, HD_MARK};
 use crate::guard::text::{self, grep_q, head_word, trim, trim_start, unsentinel, words};
 use crate::walk;
-
-fn allow(m: &str) -> Decided {
-    Ok(Some(Verdict::Allow(m.to_string()).into()))
-}
-
-fn block(m: impl Into<String>) -> Decided {
-    Ok(Some(Verdict::Block(m.into()).into()))
-}
 
 pub fn truncate_scratch(ctx: &Ctx) -> Decided {
     let cmd = ctx.view(ctx.cmd(), SqDqHd)?;

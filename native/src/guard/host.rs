@@ -63,8 +63,8 @@ pub struct Host {
     pub prior_art_map: Vec<(String, String)>,
     pub prior_art_log: String,
     pub grep_binary_note: String,
-    pub exec_overwrite: String,
-    pub inline_eval: String,
+    exec_overwrite: String,
+    inline_eval: String,
     pub unread_posture: String,
     pub unread_log: String,
     pub payload_cwd: Option<String>,
@@ -344,6 +344,14 @@ impl Host {
         match s {
             Selector::InlineEval => &self.inline_eval,
             Selector::ExecOverwrite => &self.exec_overwrite,
+        }
+    }
+
+    #[cfg(test)]
+    pub fn set_selector(&mut self, s: Selector, value: &str) {
+        match s {
+            Selector::InlineEval => self.inline_eval = value.to_string(),
+            Selector::ExecOverwrite => self.exec_overwrite = value.to_string(),
         }
     }
 }

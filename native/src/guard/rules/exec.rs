@@ -1,7 +1,7 @@
 // spec: guard-kit/SPEC.md §The rule roster — rule `exec_in_place_write`: a `cp` or `install` whose
 // target is an existing executable regular file, steered to a copy beside it renamed over it.
 use super::{command_read, has_expansion, names_command, unread};
-use crate::guard::engine::{Ctx, Decided, Outcome, Verdict};
+use crate::guard::engine::{Ctx, Decided, Outcome, Selector, Verdict};
 use crate::walk;
 use std::path::Path;
 
@@ -191,7 +191,7 @@ fn executable_file(_: &str) -> bool {
 }
 
 pub fn exec_in_place_write(ctx: &Ctx) -> Decided {
-    let mode = ctx.host().exec_overwrite.as_str();
+    let mode = ctx.host().selector(Selector::ExecOverwrite);
     let c = ctx.cmd();
     if ctx.expands(c, has_expansion)? {
         return Ok(None);

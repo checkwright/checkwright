@@ -1,8 +1,8 @@
 // spec: guard-kit/SPEC.md §The rule roster — rule `untrusted_bundle_read`: a bundle path reaching a
 // program that may interpret its bytes, on the command line, in code text, through an input redirect,
 // or through `find -exec` and `xargs`.
-use super::{command_read, escape_char, names_command, passed_words, pipe_members, plain_word};
-use crate::guard::engine::{Ctx, Decided, Shell, Verdict};
+use super::{block, command_read, escape_char, names_command, passed_words, pipe_members, plain_word};
+use crate::guard::engine::{Ctx, Decided, Shell};
 use crate::guard::prior_art::Anchors;
 use crate::guard::reader::{View::SqDqHd, Word};
 use crate::guard::text;
@@ -278,7 +278,7 @@ pub fn untrusted_bundle_read(ctx: &Ctx) -> Decided {
         return Ok(None);
     }
     if ctx.shell() == Shell::PowerShell {
-        return Ok(powershell_read(ctx, cfg, &b)?.map(|h| Verdict::Block(message(&h)).into()));
+        return powershell_read(ctx, cfg, &b)?.map_or(Ok(None), |h| block(message(&h)));
     }
     let c = ctx.cmd();
     let s = ctx.view(c, SqDqHd)?;
@@ -335,7 +335,7 @@ pub fn untrusted_bundle_read(ctx: &Ctx) -> Decided {
             },
         };
         if let Some(h) = hit {
-            return Ok(Some(Verdict::Block(message(&h)).into()));
+            return block(message(&h));
         }
     }
     Ok(None)
