@@ -24,6 +24,16 @@ evidence-kit ships no parser for nextest, the common Rust runner, whose stable m
 
 **Cost while deferred:** each Rust adopter writes and maintains the same parser, and one adopter's runner retirement stays blocked. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by the lead after enforcement-catalog-pass' close from an adopter request; re-verified: evidence-kit/SPEC.md names four parse arms and no JUnit reader. Owner lookup: `junit`, `nextest` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The evidence adapters.
 
+### migration-clash-first-claim
+
+[spec: SPEC-migration-clash-first-claim.md]
+
+gate-sdk/SPEC.md §check-migration-guard's **No clash** reds every branch adding a number another unmerged ref adds, so two branches claiming one number both red. An adopter's own migration lint reds only the later claim by author time, and it retires that lint onto the gate only if the gate can let the first claimant win. Ranked by the lead: it retires a whole adopter module.
+
+**Deliverable:** amendment: a selectable clash policy per Policy-as-choice, `both` the default and `first-by-author-time`, with its knob, the author-time read and its tie rule stated, and a fixture pair per policy.
+
+**Cost while deferred:** the adopter keeps a duplicate migration lint beside the gate. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified against **No clash**, which reads each ref's additions with no order between claimants. Not fixed at the drain, since it adds a knob and a policy, a spec amendment's work. Owner lookup: `clash`, `first claim`, `author time` in this file and the disposed-findings record, one 2026-11-30 record on the cross-branch read, distinct; owner gate-sdk/SPEC.md §check-migration-guard.
+
 ## Technical Debt
 
 ### census-unsearchable-dir
@@ -401,16 +411,6 @@ evidence-kit's test controls re-run a suite under a consumer env assignment and 
 **Deliverable:** design-pending: a check that each changed hunk in a declared mutation range names a declared flag, the flag-reference spelling a consumer pattern so no language is baked in, or a refusal recorded in evidence-kit/SPEC.md §Test controls.
 
 **Cost while deferred:** a mutation hunk outside any flag ships active and its control witnesses the wrong defect; the asking adopter holds its own check and ranked the ask low. About half a build session, inferred. Filed 2026-12-08 by the lead from an adopter's tooling audit after adopter-asks-pass' close; kept rather than declined as language-specific, since a consumer pattern carries the language. Owner lookup: `mutation`, `hunk` in this file and the disposed-findings record, one 2026-11-30 record on a control's switch, distinct; owner evidence-kit/SPEC.md §Test controls.
-
-### migration-clash-first-claim
-
-[cost: event/high] [surface: gate-sdk]
-
-gate-sdk/SPEC.md §check-migration-guard's **No clash** reds every branch adding a number another unmerged ref adds, so two branches claiming one number both red. An adopter's own migration lint reds only the later claim by author time, and it retires that lint onto the gate only if the gate can let the first claimant win. Ranked by the lead: it retires a whole adopter module.
-
-**Deliverable:** amendment: a selectable clash policy per Policy-as-choice, `both` the default and `first-by-author-time`, with its knob, the author-time read and its tie rule stated, and a fixture pair per policy.
-
-**Cost while deferred:** the adopter keeps a duplicate migration lint beside the gate. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified against **No clash**, which reads each ref's additions with no order between claimants. Not fixed at the drain, since it adds a knob and a policy, a spec amendment's work. Owner lookup: `clash`, `first claim`, `author time` in this file and the disposed-findings record, one 2026-11-30 record on the cross-branch read, distinct; owner gate-sdk/SPEC.md §check-migration-guard.
 
 ### deny-row-unread-sites
 
