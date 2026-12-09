@@ -231,7 +231,7 @@ The rows below derive from the class registries — the gate registry, the KPI r
 
 | kit | surface | event | intercepts |
 | --- | --- | --- | --- |
-| [guard-kit](guard-kit/index.md) | shell-guard | PreToolUse | Bash |
+| [guard-kit](guard-kit/index.md) | shell-guard | PreToolUse | Bash\|PowerShell\|Monitor |
 | [delegation-kit](delegation-kit/index.md) | agent-budget-guard | PreToolUse | Agent |
 | [delegation-kit](delegation-kit/index.md) | agent-dispatch-guard | PreToolUse | Agent |
 | [lifecycle-kit](lifecycle-kit/index.md) | workflow-state-guard | PreToolUse | Write\|Edit |

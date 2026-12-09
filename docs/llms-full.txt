@@ -1667,7 +1667,7 @@ The rows below derive from the class registries — the gate registry, the KPI r
 
 | kit | surface | event | intercepts |
 | --- | --- | --- | --- |
-| [guard-kit](https://checkwright.dev/guard-kit/) | shell-guard | PreToolUse | Bash |
+| [guard-kit](https://checkwright.dev/guard-kit/) | shell-guard | PreToolUse | Bash\|PowerShell\|Monitor |
 | [delegation-kit](https://checkwright.dev/delegation-kit/) | agent-budget-guard | PreToolUse | Agent |
 | [delegation-kit](https://checkwright.dev/delegation-kit/) | agent-dispatch-guard | PreToolUse | Agent |
 | [lifecycle-kit](https://checkwright.dev/lifecycle-kit/) | workflow-state-guard | PreToolUse | Write\|Edit |
