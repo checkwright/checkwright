@@ -568,7 +568,7 @@ pub fn knob_reads(member: &str) -> Result<(), String> {
     }
     match member {
         "subagent-stop-liveness" => stop_liveness::inputs().map(drop),
-        context_size::NAME => context_size::size().and_then(|s| s.map_or(Ok(()), |_| context_size::bands().map(drop))),
+        context_size::NAME => context_size::config().map(drop),
         "escalation-guard" => Ok(()),
         "wakeup-guard" => wakeup::record_target().map(drop),
         "agent-budget-guard" => verdict::config_fault().map_or(Ok(()), Err),

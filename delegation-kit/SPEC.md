@@ -818,7 +818,7 @@ A consumer's rule may hold a dispatched agent to handing off once its context pa
 - the size is empty;
 - the newest record crosses no band.
 
-**When it advises.** The first band is the size itself, and each further `1/N` of the size is another band, `N` being `DELEGATION_KIT_CONTEXT_HANDOFF_BANDS`. The newest record **crosses a band** when it sits in a higher band than the assistant record before it, and a record below the size sits in no band. So the advisory fires at the crossing and again at each band past it, a quarter of the size apart at the default, not on every call. A compaction drops the context, so a later re-crossing advises again.
+**When it advises.** The first band is the size itself, and each further `1/N` of the size is another band, `N` being `DELEGATION_KIT_CONTEXT_HANDOFF_BANDS`. The newest record **crosses a band** when it sits in a higher band than the assistant record before it, and a record below the size sits in no band. Bands are counted exactly, so no count of them merges two adjacent contexts into one band. So the advisory fires at the crossing and again at each band past it, a quarter of the size apart at the default, not on every call. A compaction drops the context, so a later re-crossing advises again.
 
 **What it says.** The advisory names the context, the size and the knob that sets it. It tells the agent to finish the step in hand, land its findings in its journal and hand back, and that its dispatcher re-dispatches what remains. It never blocks: whether to stop is the agent's call and its dispatcher's.
 

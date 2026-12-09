@@ -52,7 +52,8 @@ pub fn readings(body: &str) -> Vec<Reading> {
 }
 
 // spec: delegation-kit/SPEC.md §The context-size check — the size, `None` when the knob is empty; a
-// carried `--knobs` fault or a refused read is the error the loud advisory names
+// carried `--knobs` fault or a refused read is the error the loud advisory names; the kit's table
+// validator has refused a value that is no positive integer before this read, so it only parses
 pub(crate) fn size() -> Result<Option<u64>, String> {
     if let Some(fault) = hook::knob_fault() {
         return Err(fault);
@@ -61,27 +62,27 @@ pub(crate) fn size() -> Result<Option<u64>, String> {
     if v.is_empty() {
         return Ok(None);
     }
-    crate::knobs::gate_sdk::positive_of::<u64>(&v)
-        .map(Some)
-        .ok_or_else(|| format!("{} must be empty or a positive integer (got '{}')", KNOB, v))
+    count(KNOB, &v).map(Some)
 }
 
-// spec: delegation-kit/SPEC.md §The context-size check — the bands per size, read once the size is
-// set; a refused count is the loud notice a refused size gives
-pub(crate) fn bands() -> Result<u64, String> {
-    let v = crate::walk::knob_scalar(BANDS_KNOB)?;
-    crate::knobs::gate_sdk::positive_of::<u64>(&v)
-        .ok_or_else(|| format!("{} must be a positive integer (got '{}')", BANDS_KNOB, v))
+// spec: delegation-kit/SPEC.md §The context-size check — the size and the bands per size, the bands
+// read once the size is set; `None` while the size is empty
+pub(crate) fn config() -> Result<Option<(u64, u64)>, String> {
+    let Some(size) = size()? else { return Ok(None) };
+    count(BANDS_KNOB, &crate::walk::knob_scalar(BANDS_KNOB)?).map(|bands| Some((size, bands)))
+}
+
+fn count(knob: &str, v: &str) -> Result<u64, String> {
+    v.parse().map_err(|e| format!("{} reads '{}' as no count: {}", knob, v, e))
 }
 
 // spec: delegation-kit/SPEC.md §The context-size check — band 0 below the size, band 1 from it, and
-// one more band per further `1/bands` of it
-pub fn band(context: u64, size: u64, bands: u64) -> u64 {
+// one more band per further `1/bands` of it, counted exactly
+pub fn band(context: u64, size: u64, bands: u64) -> u128 {
     if context < size {
         return 0;
     }
-    let past = u128::from(context - size) * u128::from(bands) / u128::from(size);
-    u64::try_from(past).unwrap_or(u64::MAX).saturating_add(1)
+    u128::from(context - size) * u128::from(bands) / u128::from(size) + 1
 }
 
 // spec: delegation-kit/SPEC.md §The context-size check — the two newest readings' contexts, newest
@@ -159,13 +160,9 @@ pub fn decide(payload: Option<&Value>) -> Said {
     if hook::field(payload, &[binding::CHILD_ID]).is_empty() {
         return Said::Silent;
     }
-    let size = match size() {
-        Ok(Some(s)) => s,
+    let (size, bands) = match config() {
+        Ok(Some(c)) => c,
         Ok(None) => return Said::Silent,
-        Err(e) => return Said::Unchecked(format!("{}, so this agent's context was not checked", e)),
-    };
-    let bands = match bands() {
-        Ok(b) => b,
         Err(e) => return Said::Unchecked(format!("{}, so this agent's context was not checked", e)),
     };
     let unchecked = |why: &str| {
@@ -232,7 +229,9 @@ pub(crate) mod tests {
         assert_eq!(at.map(|c| band(c, 100, 2)), [0, 1, 1, 1, 1, 2, 3]);
         assert_eq!(at.map(|c| band(c, 100, 1)), [0, 1, 1, 1, 1, 1, 2]);
         assert_eq!(band(u64::MAX, u64::MAX, u64::MAX), 1);
-        assert_eq!(band(u64::MAX, 1, u64::MAX), u64::MAX);
+        assert_eq!(band(u64::MAX, 1, u64::MAX), u128::from(u64::MAX - 1) * u128::from(u64::MAX) + 1);
+        assert_eq!(crossed(&[u64::MAX, u64::MAX - 1], 1, u64::MAX), Some(u64::MAX));
+        assert_eq!(crossed(&[u64::MAX - 1, u64::MAX - 2], 1, u64::MAX), Some(u64::MAX - 1));
         assert_eq!(crossed(&[100, 99], 100, 4), Some(100));
         assert_eq!(crossed(&[100], 100, 4), Some(100));
         assert_eq!(crossed(&[124, 100], 100, 4), None);
@@ -319,7 +318,7 @@ pub(crate) mod tests {
         let p = fx.transcript(&[assistant("a", 0, 0, 500, 1)]);
         for bad in ["0", "", "1.5"] {
             m.set(BANDS_KNOB, bad);
-            assert!(bands().is_err_and(|e| e.contains(BANDS_KNOB)), "'{}' must be refused naming the knob", bad);
+            assert!(config().is_err_and(|e| e.contains(BANDS_KNOB)), "'{}' must be refused naming the knob", bad);
             let Said::Unchecked(why) = decide(Some(&payload(true, &p))) else { panic!("'{}' was not loud", bad) };
             assert!(why.contains(BANDS_KNOB), "{}", why);
         }

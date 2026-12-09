@@ -66,14 +66,6 @@ guard-kit's shell guard judges the Bash and PowerShell tools only. A command an 
 
 ## Technical Debt
 
-### context-size-config-read
-
-Three native/src/hook/context_size.rs findings. `band()` narrows the u128 band to u64 with `unwrap_or(u64::MAX)`, so a `DELEGATION_KIT_CONTEXT_HANDOFF_BANDS` value the validator admits but large beside the size maps adjacent contexts to one band and `crossed()` stays silent. The size-then-bands read is spelled again at hook/mod.rs's knob reads. And `size()` and `bands()` keep refusals the delegation-kit table validator already runs first.
-
-**Deliverable:** debt: the band compared in u128, or a bands value above the size refused, with the crossing case on the extreme-value fixture; one `config()` returning the pair for `decide` and the knob reads, parsing as table-validated.
-
-**Cost while deferred:** a missed handoff crossing at an extreme knob value, and a size or bands fix landing twice. About a tenth of a build session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from its second-vendor review and its refactor-opportunity and superseded-path audits (rev 87e766c529f5), three bullets merged; re-verified at the next scope by reading `band()` and hook/mod.rs's `size().and_then` line. Not fixed at the drain: the band fix moves a hook verdict. Owner lookup: `band`, `HANDOFF_BANDS` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The context-size check.
-
 ### catalog-read-all-refusal
 
 native/src/enforcement_catalog.rs `read_all` refuses an empty member, beside canon_kit.rs' `catalog_refusals`, which knob resolution runs before the gate's only `read_all` call.
@@ -1219,4 +1211,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - census-unsearchable-dir
 - pipefail-unset-scope
 - guard-rules-helper-hoist
+- context-size-config-read
 
