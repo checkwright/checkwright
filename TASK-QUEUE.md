@@ -12,16 +12,6 @@
 
 ## New Features
 
-### path-names-manifest-names
-
-[spec: SPEC-path-names-manifest-names.md] [recurrence: 2026-12-09]
-
-gate-sdk's `check-path-names` judges paths only. An adopter's names lint also refuses a deny term in a `Cargo.toml` package name and its `[[bin]]` names, which no path carries.
-
-**Deliverable:** amendment: the deny-term check extended to manifest-declared names, `Cargo.toml`'s `package.name` and `[[bin]].name` first, behind the existing deny list, with a fixture pair.
-
-**Cost while deferred:** the adopter keeps a names lint for the manifest half. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: gate-sdk/SPEC.md §check-path-names reads path components alone. Not fixed at the drain, since it widens a gate's corpus, a declared behavior change. Owner lookup: `package name`, `Cargo.toml` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-path-names.
-
 ## Technical Debt
 
 ## Deferred
@@ -1147,6 +1137,10 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 ### command-liveness-flags-fences
 
 check-command-liveness asserts neither the flags after a verb nor a verb path inside a shell fence, each needing a grammar the verb list lacks (canon-kit/SPEC.md §check-command-liveness).
+
+### path-names-manifest-names
+
+the asking adopter retired its names lint on check-tree-terms (manifest and file contents) and check-path-names (paths), and no other consumer asks.
 
 ## Done
 
