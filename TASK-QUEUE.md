@@ -44,6 +44,16 @@ gate-sdk's `--emit stale-literals` flags a test asserting a removed literal anyw
 
 **Cost while deferred:** cross-crate false positives keep that adopter on its own lint. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: gate-sdk/SPEC.md's stale-literal corpus names no reachability scope. Not fixed at the drain, since it adds a knob and a graph read. Owner lookup: `reachab`, `stale-literal` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The since-base corpus.
 
+### path-names-manifest-names
+
+[spec: SPEC-path-names-manifest-names.md] [recurrence: 2026-12-09]
+
+gate-sdk's `check-path-names` judges paths only. An adopter's names lint also refuses a deny term in a `Cargo.toml` package name and its `[[bin]]` names, which no path carries.
+
+**Deliverable:** amendment: the deny-term check extended to manifest-declared names, `Cargo.toml`'s `package.name` and `[[bin]].name` first, behind the existing deny list, with a fixture pair.
+
+**Cost while deferred:** the adopter keeps a names lint for the manifest half. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: gate-sdk/SPEC.md §check-path-names reads path components alone. Not fixed at the drain, since it widens a gate's corpus, a declared behavior change. Owner lookup: `package name`, `Cargo.toml` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-path-names.
+
 ## Technical Debt
 
 ### census-unsearchable-dir
@@ -441,16 +451,6 @@ guard-kit's shell guard judges the Bash and PowerShell tools only. A command an 
 **Deliverable:** shell-guard registered on Monitor's command field with the same rule set and its decision-table rows, or a stated reason in guard-kit/SPEC.md it cannot be.
 
 **Cost while deferred:** every session using Monitor runs its commands unguarded, and an adopter keeps its own guard for them. About half a build session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: `tool-guard`'s matcher in native/src/hook/mod.rs names Monitor and the shell guard's does not. Not fixed at the drain: registering the guard on a new tool moves every Monitor command's verdict, and a close files a verdict-moving guard change and never lands one. Owner lookup: `Monitor` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The shell guard.
-
-### path-names-manifest-names
-
-[cost: event/low] [surface: gate-sdk]
-
-gate-sdk's `check-path-names` judges paths only. An adopter's names lint also refuses a deny term in a `Cargo.toml` package name and its `[[bin]]` names, which no path carries.
-
-**Deliverable:** amendment: the deny-term check extended to manifest-declared names, `Cargo.toml`'s `package.name` and `[[bin]].name` first, behind the existing deny list, with a fixture pair.
-
-**Cost while deferred:** the adopter keeps a names lint for the manifest half. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: gate-sdk/SPEC.md §check-path-names reads path components alone. Not fixed at the drain, since it widens a gate's corpus, a declared behavior change. Owner lookup: `package name`, `Cargo.toml` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-path-names.
 
 ### task-economics-usage-source
 
