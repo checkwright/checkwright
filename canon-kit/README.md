@@ -23,7 +23,7 @@ Vendor the kit beside [gate-sdk](../gate-sdk/), which it requires, or elsewhere 
    check-spec-derivable-section # needs canonical specs
    check-spec-embedded-source   # needs canonical specs + tracked source
    check-surface-duplication    # needs a glossary (exits 2 without one)
-   check-comment-tier           # classifies comments on shell/config sources
+   check-comment-tier           # classifies source comments (shell/config by default; CANON_KIT_COMMENT_SURFACE adds any language)
    check-spec-pointer           # resolves spec:/contract: pointer targets
    check-todo-task-liveness     # resolves TODO(task:) slugs against the queue or a lookup command
    check-docs-cmd               # invoked paths + kit knobs in docs resolve

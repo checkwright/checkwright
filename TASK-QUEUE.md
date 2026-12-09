@@ -394,6 +394,16 @@ canon-kit's `check-supersession` spelling kind has no per-line valve: a legitima
 
 **Cost while deferred:** a dead script cited in an instruction surface goes unflagged. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-09 by the lead after enforcement-catalog-pass' close from an adopter request. Owner lookup: `bare script`, `script dir` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-command-liveness.
 
+### arm-name-slug-liveness
+
+[cost: event/low] [surface: queue-kit]
+
+`check-queue-slug-liveness` assertion B reds a retired slug that names a shipped non-file artifact, a gate-binary arm, since its live-name test reads tracked file stems only (queue-kit/SPEC.md §check-queue-slug-liveness). The JUnit parser arm's Done move this iteration red evidence-kit/SPEC.md's bare arm citations, worked around by spelling them `--emit parse-junit`.
+
+**Deliverable:** design-pending: either the live-name test also reads the gate binary's arm table, or scope refuses a slug equal to a shipped name; with its fixture.
+
+**Cost while deferred:** a slug named after the arm it ships reds its own citations at the Done move, one respelling each. One native edit plus fixture once the route is chosen, inferred. Filed 2026-12-09 by lint-retirement-pass' close from the build's inbox bullet; re-verified: the SPEC's assertion B exempts a tracked file's stem alone. Not fixed at the drain: the two routes are a design choice, and the first widens a shared queue-kit test. Owner lookup: `slug-liveness`, `live-name`, `name-live` in this file and the disposed-findings record, none; owner queue-kit/SPEC.md §check-queue-slug-liveness.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).

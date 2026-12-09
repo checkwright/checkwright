@@ -287,8 +287,10 @@ pub fn find(i: &Inputs, session8: &str) -> Option<String> {
 // spec: drift-kit/SPEC.md §The stage-economics meter — the whole two-tier transcript population,
 // which the under-count bound walks. A third reader of `candidate_globs` rather than a third copy
 // of the two patterns, which is what *one glob, not two* has to mean to be true.
+// spec: gate-sdk/SPEC.md §Output contract — a readout takes the soft walk, so one unreachable
+// subtree drops its own transcripts and never zeroes the population
 pub fn every_transcript(i: &Inputs) -> Vec<String> {
-    walked(i).unwrap_or_default()
+    candidate_globs(&sessions_dir(i)).iter().flat_map(|g| crate::walk::glob_entries_soft(g)).collect()
 }
 
 // spec: gate-sdk/SPEC.md §Output contract — the census arms' listing: a sessions dir, a session's
@@ -412,16 +414,19 @@ mod tests {
     }
 
     // spec: delegation-kit/SPEC.md §The context-size check — a dir readable but not searchable lists
-    // clean and hides every transcript under it: exit 3 for the census, empty for the meters
+    // clean and hides every transcript under it: exit 3 for the census, and for the meters the
+    // transcripts outside it alone
     #[cfg(unix)]
     #[test]
     fn a_transcript_dir_that_lists_but_cannot_be_searched_is_input_not_empty() {
         let s = crate::exit::sealed::Sealed::new("sessions-searching");
-        for dir in [s.listable_only(), s.listable_only_nested()].into_iter().flatten() {
+        let reached = [Vec::<String>::new(), vec![s.listable_nest_reachable()]];
+        for (dir, want) in [s.listable_only(), s.listable_only_nested()].into_iter().zip(reached) {
+            let Some(dir) = dir else { continue };
             let f = every_transcript_listed(&inputs_at(&dir)).unwrap_err();
             assert_eq!(f.status(), 3, "{}", f);
             assert!(f.contains("cannot list the sessions dir"), "{}", f);
-            assert_eq!(super::every_transcript(&inputs_at(&dir)), Vec::<String>::new());
+            assert_eq!(super::every_transcript(&inputs_at(&dir)), want);
         }
     }
 

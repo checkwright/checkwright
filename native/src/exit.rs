@@ -210,9 +210,9 @@ pub fn error_document(contract: &str, kind: Kind) -> String {
     format!("{{\"contract\":\"{}\",\"error\":\"{}\"}}\n", contract, kind.word())
 }
 
-// spec: gate-sdk/SPEC.md §Output contract — the unreached case a site's unit test drives: a path
-// behind a directory sealed for the run, `None` from `behind` where the seal could not be made, the
-// reason on a SKIP line; the absent and under-a-file paths need no seal, so other cases run regardless
+// spec: gate-sdk/SPEC.md §Output contract — the unreached case a site's unit test drives: `None`
+// from `behind` with a SKIP line only where no temp base exists or the account reads past
+// permissions, a panic where a setup step fails; the unsealed paths run regardless
 #[cfg(all(test, unix))]
 pub mod sealed {
     use std::os::unix::fs::PermissionsExt;
@@ -222,6 +222,7 @@ pub mod sealed {
 
     const LISTABLE_TOP: &str = "listable";
     const LISTABLE_SUB: &str = "listable-nest/s/subagents";
+    const LISTABLE_NEST_TOP: &str = "listable-nest/top.jsonl";
 
     pub struct Sealed {
         root: PathBuf,
@@ -243,14 +244,20 @@ pub mod sealed {
         }
 
         fn seal(&self) -> Result<(), String> {
-            let setup = |what: &str, r: std::io::Result<()>| r.map_err(|e| format!("{} failed: {}", what, e));
+            let setup = |what: &str, r: std::io::Result<()>| -> Result<(), String> {
+                r.unwrap_or_else(|e| panic!("{} failed: {} — a broken fixture setup fails, never a SKIP", what, e));
+                Ok(())
+            };
             let _ = std::fs::remove_dir_all(&self.root);
             setup("creating the sealed directory", std::fs::create_dir_all(self.root.join("sealed")))?;
             setup("writing the plain file", std::fs::write(self.root.join("plain"), "x\n"))?;
             setup("writing the sealed file",std::fs::write(self.root.join("sealed/file"), "x\n"))?;
-            setup("making the listable directories", std::fs::create_dir_all(self.root.join(LISTABLE_SUB)))?;
+            for d in [LISTABLE_TOP, LISTABLE_SUB] {
+                setup("making the listable directories", std::fs::create_dir_all(self.root.join(d)))?;
+            }
             setup("writing the listable top file", std::fs::write(self.root.join(LISTABLE_TOP).join("a.jsonl"), "x\n"))?;
             setup("writing the listable nested file", std::fs::write(self.root.join(LISTABLE_SUB).join("a.jsonl"), "x\n"))?;
+            setup("writing the reachable nest file", std::fs::write(self.root.join(LISTABLE_NEST_TOP), "x\n"))?;
             for d in [LISTABLE_TOP, LISTABLE_SUB] {
                 setup(
                     "making the directory listable only",
@@ -281,6 +288,10 @@ pub mod sealed {
         // spec: gate-sdk/SPEC.md §Output contract — a sessions dir whose `subagents` is readable but not searchable
         pub fn listable_only_nested(&self) -> Option<String> {
             self.sealed.then(|| self.root.join("listable-nest").display().to_string())
+        }
+
+        pub fn listable_nest_reachable(&self) -> String {
+            self.root.join(LISTABLE_NEST_TOP).display().to_string()
         }
 
         pub fn absent(&self) -> String {
