@@ -6,3 +6,4 @@
 
 lint-retirement-pass scope a23905a3 2026-12-09 fcf132d71
 lint-retirement-pass spec abec6516 2026-12-09 3bb578594
+lint-retirement-pass align a3aad303 2026-12-09 796ad152c
