@@ -1,14 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: enforcement-catalog-pass
-
-  **Set record**
-
-  **The unit set (2026-12-08, scope, lead decision, not a ruling):** adopter asks plus hardening of what v0.75.0 shipped, led by the two census defects a second-vendor review confirmed in that release. Must land: `compaction-log-unreadable` and `census-sessions-dir-unlisted`, debt; `enforcement-catalog-audit` and `installer-short-commit-subject`, amendments spec authors and promotes. Should land, debt: `unread-advise-row-sites`, `unread-outcome-owner`, `host-unread-selector`, `git-walk-scan-result`, `session8-predicate`, `knob-parse-respells`, `test-function-form-table` and `sealed-locked-file-case`; and `context-handoff-bands`, an amendment spec authors and promotes. Build order: `sealed-locked-file-case`, `compaction-log-unreadable`, `census-sessions-dir-unlisted`, `session8-predicate`, `knob-parse-respells`, `context-handoff-bands`, `unread-outcome-owner`, `host-unread-selector`, `git-walk-scan-result`, `unread-advise-row-sites`, `test-function-form-table`, `installer-short-commit-subject`, `enforcement-catalog-audit`. Cut rule, if spec or build runs long, first cut first: `test-function-form-table`, `session8-predicate`, `knob-parse-respells`, `sealed-locked-file-case`, `git-walk-scan-result`, `context-handoff-bands`, `host-unread-selector`, `unread-outcome-owner`, `unread-advise-row-sites`; a must is never cut. `enforcement-catalog-audit` spans lifecycle-kit, canon-kit and docs/contracts/, so it walks align and the audit stage; spec carries its relayed rulings as amended on the entry, unchanged, or warns the lead before landing. Composition: bundled, the guard-kit unread-posture surface carrying five units and the native census and sessions modules five, the rest adopter asks; drain 13 against inflow 5.0. Supersession: `compaction-log-unreadable` reshaped by `sealed-locked-file-case`; `session8-predicate` reshaped by `census-sessions-dir-unlisted`; `unread-advise-row-sites` reshaped by `unread-outcome-owner` and `git-walk-scan-result`; `context-handoff-bands` reshaped by `knob-parse-respells`; the searched names are in the survey record. Push need: 2 against 2, inside the budget: one build-end push shared by the three entries carrying a push-need line, and the closing push.
-
-  **Release (2026-12-08, scope, lead decision):** close cuts a release once `compaction-log-unreadable` and `census-sessions-dir-unlisted` land, the whole batch riding that one cut; a census must that misses moves the cut to the next close. No hotfix or patch release: both defects need an unreadable log or an unlistable dir, and both arms are advisory.
-
-  **The seam (2026-12-08, scope):** the catalog contract and its schema, the audit seed class and prompt, the catalog-list knob, the bands knob, the census exits and the installer subject format are generic mechanism with fixtures; each adopter's catalogs, restatement globs and patterns are consumer config. The catalog's closed `kind` set names mechanisms, never one adopter's vocabulary (gate-sdk/SPEC.md §The provenance seam).
+## Iteration: —
 
 ---
 
