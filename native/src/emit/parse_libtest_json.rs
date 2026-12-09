@@ -29,11 +29,15 @@ fn terminal(line: &str) -> Option<(String, &'static str, Option<String>)> {
     Some((name, status, time))
 }
 
-// spec: evidence-kit/SPEC.md §Layout and configuration — one line per test in first-seen order, a
-// name's last terminal event its status
 fn scenarios(text: &str) -> String {
+    render(text.lines().filter_map(terminal))
+}
+
+// spec: evidence-kit/SPEC.md §Layout and configuration — one line per test in first-seen order, a
+// name's last observation its status; `parse-junit` collapses its testcases through it too
+pub fn render(observed: impl Iterator<Item = (String, &'static str, Option<String>)>) -> String {
     let mut rows: Vec<(String, &'static str, Option<String>)> = Vec::new();
-    for (name, status, time) in text.lines().filter_map(terminal) {
+    for (name, status, time) in observed {
         match rows.iter_mut().find(|(n, _, _)| *n == name) {
             Some(slot) => *slot = (name, status, time),
             None => rows.push((name, status, time)),

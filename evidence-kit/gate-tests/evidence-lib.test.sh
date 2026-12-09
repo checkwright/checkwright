@@ -108,9 +108,29 @@ if [[ "$(grep -c '^new-failure' <<<"$out")" -ne 1 ]] || ! grep -qx 'new-failure 
     echo "  FAIL: a records log whose pass scenario reads FAIL:<class> must red that scenario alone: $out"; fails=$((fails + 1))
 fi
 
+# H — a JUnit suite through `parse-junit`: a green report matching the baseline's pass and fail rows
+#     is silent, and a red one whose passing testcase now carries a failure reds it alone.
+printf '# fixture\nju k::t/a pass\nju k::t/b fail some-slug\n' >"$tmp/ju.txt"
+_junit_log() {   # $1 = testcase a's body
+    printf '   Compiling k v0.1.0\n<?xml version="1.0" encoding="UTF-8"?>\n<testsuites name="nextest-run">\n<testsuite name="k::t">\n<testcase name="a" classname="k::t" time="0.01">%s</testcase>\n<testcase name="b" classname="k::t" time="0.02"><failure type="test failure">boom</failure></testcase>\n</testsuite>\n</testsuites>\n' "$1"
+}
+_junit_log '' >"$tmp/ju-green.log"
+_junit_log '<failure type="test failure">regressed</failure>' >"$tmp/ju-red.log"
+_junit() {
+    EVIDENCE_KIT_PARSER=exit-code EVIDENCE_KIT_PARSER_ju="bash $FE --emit parse-junit" _diff "$tmp/ju.txt" ju "$1" 0
+}
+out="$(_junit "$tmp/ju-green.log")"
+if grep -q '^new-failure' <<<"$out" || ! grep -qx 'rc=0' <<<"$out"; then
+    echo "  FAIL: a JUnit report matching its baseline must be silent: $out"; fails=$((fails + 1))
+fi
+out="$(_junit "$tmp/ju-red.log")"
+if [[ "$(grep -c '^new-failure' <<<"$out")" -ne 1 ]] || ! grep -qx 'new-failure ju k::t/a' <<<"$out" || ! grep -qx 'rc=1' <<<"$out"; then
+    echo "  FAIL: a JUnit report whose passing testcase now fails must red that scenario alone: $out"; fails=$((fails + 1))
+fi
+
 if [[ "$fails" -gt 0 ]]; then
     echo "evidence-lib.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "evidence-lib.test: ok (per-suite parser dispatch with global fall-through; absent-from-baseline fail reds while pass and ignore stay silent; a timed line diffs as an untimed one; a status-records suite diffs per record)"
+echo "evidence-lib.test: ok (per-suite parser dispatch with global fall-through; absent-from-baseline fail reds while pass and ignore stay silent; a timed line diffs as an untimed one; a status-records suite diffs per record; a JUnit suite diffs per testcase)"
 exit 0
