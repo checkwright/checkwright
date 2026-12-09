@@ -57,6 +57,7 @@ pub const KIT: Kit = Kit {
         Row::scalar("GUARD_KIT_EXEC_OVERWRITE", "block").empty_takes_default(),
         Row::scalar("GUARD_KIT_INLINE_EVAL", "block").empty_takes_default(),
         Row::scalar("GUARD_KIT_UNREAD_POSTURE", "off").empty_takes_default(),
+        Row::scalar("GUARD_KIT_MONITOR", "foreground").empty_takes_default(),
         Row::derived("GUARD_KIT_UNREAD_LOG", Shape::Scalar, unread_log, &["GATE_SDK_WORKFLOW_DIR"]),
         Row::indexed("GUARD_KIT_UNTRUSTED_ROOTS", &["~/Downloads"]),
         Row::scalar("GUARD_KIT_UNTRUSTED_PREFIXES", "").words(),
@@ -94,6 +95,9 @@ fn validate(v: &Values) -> Vec<String> {
     }
     if let Some(s) = scalar(v, "GUARD_KIT_UNREAD_POSTURE").filter(|s| !matches!(*s, "off" | "advise" | "refuse" | "")) {
         errs.push(format!("GUARD_KIT_UNREAD_POSTURE must be off|advise|refuse (got '{}')", s));
+    }
+    if let Some(s) = scalar(v, "GUARD_KIT_MONITOR").filter(|s| !matches!(*s, "off" | "foreground" | "background" | "")) {
+        errs.push(format!("GUARD_KIT_MONITOR must be off|foreground|background (got '{}')", s));
     }
     if let Some(s) = scalar(v, "GUARD_KIT_GREP_BINARY_NOTE").filter(|s| !matches!(*s, "on" | "off" | "")) {
         errs.push(format!("GUARD_KIT_GREP_BINARY_NOTE must be on|off (got '{}')", s));
@@ -133,5 +137,20 @@ mod tests {
         for bad in ["RELEASING.md", "§The procedure", "RELEASING.md§", " § "] {
             assert!(map_refusal("release", bad).is_some_and(|e| e.contains("release")), "{:?}", bad);
         }
+    }
+
+    // spec: guard-kit/SPEC.md §Layout and configuration — the Monitor selector takes its three values
+    // and an empty one, and refuses any other
+    #[test]
+    fn the_monitor_selector_takes_its_own_values_only() {
+        let errs = |s: &str| {
+            let mut v = Values::new();
+            v.insert("GUARD_KIT_MONITOR", (Value::Scalar(s.to_string()), crate::knobs::Origin::Tracked));
+            validate(&v)
+        };
+        for ok in ["off", "foreground", "background", ""] {
+            assert!(errs(ok).is_empty(), "{:?}", ok);
+        }
+        assert!(errs("bg").iter().any(|e| e.contains("GUARD_KIT_MONITOR") && e.contains("'bg'")));
     }
 }

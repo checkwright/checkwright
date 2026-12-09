@@ -3,6 +3,7 @@
 ## Knob changes
 
 - `GATE_SDK_MIGRATION_CLASH_POLICY` — new: which claimant of a shared migration number `check-migration-guard` reds, `both` every one or `first-by-author-time` all but the earliest by author time, default `both`, so the verdicts are unchanged (gate-sdk/SPEC.md §check-migration-guard). Problem: two branches claiming one migration number both red. Probe: none decides it, since the default keeps the verdicts.
+- `GUARD_KIT_MONITOR` — new: how the shell guard reads a Monitor call, `off`, `foreground` or `background`, default `foreground`, and the shipped wiring's and the plugin's shell-guard matcher becomes `Bash|PowerShell|Monitor` (guard-kit/SPEC.md §The shell guard). Problem: a Monitor command met no shell rule. Probe: `--guard-verdict --monitor -- 'cd x && ls'` blocks; a wiring merged before this release keeps its two-tool group until you re-merge `templates/settings-hooks.json`, and `GUARD_KIT_MONITOR = off` keeps a re-merged wiring's verdicts as they stood.
 
 ## Behavior changes
 

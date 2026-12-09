@@ -3,7 +3,7 @@
 // table's sandbox, through `--run-guard-tests`' own builder, spawn and ladder.
 use super::run_guard_tests::{self as table, Sandbox};
 use crate::exit::{self, Fault};
-use crate::hook::binding::{TOOL_BASH, TOOL_POWERSHELL};
+use crate::hook::binding::{TOOL_BASH, TOOL_MONITOR, TOOL_POWERSHELL};
 use crate::{proc, walk};
 use std::path::Path;
 
@@ -20,12 +20,13 @@ pub const KNOBS: &[&str] = &{
     out
 };
 
-const USAGE: &str = "usage: checkwright-gates --guard-verdict [--sandbox] [--powershell] [--background] [--bin <binary>] (--stdin | [--] <command>)";
+const USAGE: &str = "usage: checkwright-gates --guard-verdict [--sandbox] [--powershell | --monitor] [--background] [--bin <binary>] (--stdin | [--] <command>)";
 
 #[derive(Debug, Default, PartialEq)]
 struct Ask {
     sandbox: bool,
     powershell: bool,
+    monitor: bool,
     background: bool,
     bin: Option<String>,
     stdin: bool,
@@ -80,6 +81,7 @@ fn parse(args: &[String]) -> Result<Parsed, String> {
             "--" => escaped = true,
             "--sandbox" => ask.sandbox = true,
             "--powershell" => ask.powershell = true,
+            "--monitor" => ask.monitor = true,
             "--background" => ask.background = true,
             "--stdin" => ask.stdin = true,
             "--bin" => match rest.next() {
@@ -89,6 +91,12 @@ fn parse(args: &[String]) -> Result<Parsed, String> {
             a if a.starts_with('-') => return Err(format!("unknown option {} (a command leading with '-' follows --)", a)),
             a => operands.push(a),
         }
+    }
+    if ask.monitor && ask.powershell {
+        return Err("--monitor beside --powershell (a call names one tool)".to_string());
+    }
+    if ask.monitor && ask.background {
+        return Err("--monitor beside --background (a Monitor call is read as backgrounded by GUARD_KIT_MONITOR=background, never by a flag; set it in the environment)".to_string());
     }
     match (operands.as_slice(), ask.stdin) {
         ([_, surplus, ..], _) => Err(format!("surplus operand {} (the command is one operand; quote it)", surplus)),
@@ -159,7 +167,11 @@ fn verdict(ask: Ask) -> Result<(String, String), Fault> {
         (None, Some(t)) => t,
         (None, None) => return Err(Fault::refused("not inside a git repository; ask with --sandbox")),
     };
-    let tool = if ask.powershell { TOOL_POWERSHELL } else { TOOL_BASH };
+    let tool = match (ask.powershell, ask.monitor) {
+        (true, _) => TOOL_POWERSHELL,
+        (_, true) => TOOL_MONITOR,
+        _ => TOOL_BASH,
+    };
     let payload = table::payload(&table::substitute(&raw, &root), ask.background.then_some("true"), tool);
     let hits = format!("{}/guard-verdict.{}.prior-art.log", tmp, std::process::id());
     let answer = table::ask(&bin, &root, [&log, &hits], &payload);
@@ -204,6 +216,8 @@ mod tests {
             &["--stdin", "a"],
             &["--bin"],
             &["a", "--help"],
+            &["--monitor", "--powershell", "a"],
+            &["--monitor", "--background", "a"],
         ] {
             assert!(parse(&args(refused)).is_err(), "{:?} must refuse", refused);
         }
@@ -212,6 +226,7 @@ mod tests {
         };
         assert!(ask.stdin && ask.powershell && ask.background && ask.command.is_none());
         assert_eq!(ask.bin.as_deref(), Some("b"));
+        assert!(matches!(parse(&args(&["--monitor", "--sandbox", "a"])), Ok(Parsed::Ask(Ask { monitor: true, .. }))));
     }
 
     // spec: guard-kit/SPEC.md §guard-verdict — exactly one trailing newline goes

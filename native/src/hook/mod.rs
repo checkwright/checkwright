@@ -146,7 +146,7 @@ pub const HOOKS: &[Row] = &[
         "guard-kit",
         false,
         binding::EVENT_BEFORE_TOOL_CALL,
-        &[binding::TOOL_BASH, binding::TOOL_POWERSHELL],
+        &[binding::TOOL_BASH, binding::TOOL_POWERSHELL, binding::TOOL_MONITOR],
     ),
     // spec: gate-sdk/SPEC.md §The harness-integration arm — tree-bound: its command is the project's
     (
@@ -839,6 +839,7 @@ mod tests {
         for name in EVERY_CALL {
             assert_eq!(event(name), Some(binding::EVENT_BEFORE_TOOL_CALL), "{}'s event", name);
         }
+        assert_eq!(matcher("shell-guard").as_deref(), Some("Bash|PowerShell|Monitor"));
         assert_eq!(matcher("wakeup-guard").as_deref(), Some("ScheduleWakeup|CronCreate"));
         assert_eq!(matcher("tool-guard").as_deref(), Some("Read|Grep|Glob|Edit|Write|Monitor"));
         assert_eq!(matcher("subagent-stop-liveness").as_deref(), Some(""));

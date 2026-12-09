@@ -30,6 +30,7 @@ pub const KNOBS: &[&str] = &[
     "GUARD_KIT_INLINE_EVAL",
     "GUARD_KIT_UNREAD_POSTURE",
     "GUARD_KIT_UNREAD_LOG",
+    "GUARD_KIT_MONITOR",
     "GUARD_KIT_UNTRUSTED_ROOTS",
     "GUARD_KIT_UNTRUSTED_PREFIXES",
     "GUARD_KIT_UNTRUSTED_HANDLERS",
@@ -99,6 +100,12 @@ fn keyed(name: &str) -> Result<Vec<(String, String)>, String> {
 // shell; empty is no consumer stage.
 pub fn consumer_cmd() -> Result<Vec<String>, String> {
     list("GUARD_KIT_CONSUMER_RULES_CMD")
+}
+
+// spec: guard-kit/SPEC.md §The shell guard — how a Monitor call is read: `off`, `foreground` or
+// `background`, read before the consumer stage.
+pub fn monitor_selector() -> Result<String, String> {
+    scalar("GUARD_KIT_MONITOR")
 }
 
 // spec: guard-kit/SPEC.md §The tool guard — the tool guard's command, kept out of `KNOBS`, the shell

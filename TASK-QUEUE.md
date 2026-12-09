@@ -22,16 +22,6 @@ gate-sdk's `check-path-names` judges paths only. An adopter's names lint also re
 
 **Cost while deferred:** the adopter keeps a names lint for the manifest half. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: gate-sdk/SPEC.md §check-path-names reads path components alone. Not fixed at the drain, since it widens a gate's corpus, a declared behavior change. Owner lookup: `package name`, `Cargo.toml` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-path-names.
 
-### shell-guard-monitor-tool
-
-[spec: SPEC-shell-guard-monitor-tool.md]
-
-guard-kit's shell guard judges the Bash and PowerShell tools only. A command an agent runs through the Monitor tool is never read, so a sandboxed-read or other shell rule is bypassed there; `tool-guard`'s matcher names Monitor, but it runs only the consumer's own command.
-
-**Deliverable:** shell-guard registered on Monitor's command field with the same rule set and its decision-table rows, or a stated reason in guard-kit/SPEC.md it cannot be.
-
-**Cost while deferred:** every session using Monitor runs its commands unguarded, and an adopter keeps its own guard for them. About half a build session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: `tool-guard`'s matcher in native/src/hook/mod.rs names Monitor and the shell guard's does not. Not fixed at the drain: registering the guard on a new tool moves every Monitor command's verdict, and a close files a verdict-moving guard change and never lands one. Owner lookup: `Monitor` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The shell guard.
-
 ## Technical Debt
 
 ## Deferred
@@ -1169,4 +1159,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - stale-literals-reachability
 - migration-clash-first-claim
 - amendment-delete-reuse-miss
+- shell-guard-monitor-tool
 

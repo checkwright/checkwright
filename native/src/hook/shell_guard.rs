@@ -5,7 +5,7 @@ use crate::exit;
 use crate::guard::engine::{self, Cmd, Verdict};
 use crate::guard::host::{self, Host};
 use crate::guard::{binary_count, prior_art, reader};
-use crate::hook::binding::{BACKGROUND, TOOL_INPUT, TOOL_NAME, WORKING_DIR};
+use crate::hook::binding::{BACKGROUND, TOOL_INPUT, TOOL_MONITOR, TOOL_NAME, WORKING_DIR};
 use crate::hook::{self, Payload};
 use crate::{proc, programs};
 use serde_json::Value;
@@ -14,6 +14,9 @@ use std::io::Write;
 const NAME: &str = "shell-guard";
 
 const KNOB: &str = "GUARD_KIT_CONSUMER_RULES_CMD";
+
+const MONITOR_OFF: &str = "off";
+const MONITOR_BACKGROUND: &str = "background";
 
 // spec: guard-kit/SPEC.md §Consumer rules — what the consumer stage returned: nothing to say, a
 // decision relayed as its bytes, or a fault naming the command and what it did, which each member
@@ -28,6 +31,16 @@ pub(crate) enum Stage {
 pub fn run(payload: &Payload) -> i32 {
     let Some(p) = payload.value() else {
         return unparsed(payload.bytes());
+    };
+    let tool = p.get(TOOL_NAME).and_then(Value::as_str);
+    let monitor = if tool == Some(TOOL_MONITOR) {
+        match host::monitor_selector() {
+            Ok(s) if s == MONITOR_OFF => return 0,
+            Ok(s) => Some(s),
+            Err(e) => return refused(&e),
+        }
+    } else {
+        None
     };
     let argv = match host::consumer_cmd() {
         Ok(a) => a,
@@ -49,11 +62,13 @@ pub fn run(payload: &Payload) -> i32 {
         )),
     };
     let fault = fault.as_deref();
-    let selected = p.get(TOOL_NAME).and_then(Value::as_str).and_then(crate::guard::reader_for);
-    let Some((reader, shell)) = selected else {
+    let Some((reader, shell)) = tool.and_then(crate::guard::reader_for) else {
         return hook::advise(&with_fault(&unserved(p.get(TOOL_NAME)), fault));
     };
     let Some(cmd) = crate::guard::command_of(p) else {
+        if monitor.is_some() {
+            return 0;
+        }
         return hook::advise(&with_fault(
             "shell-guard: this payload's tool input carries no command string, so no rule ran and the call takes the harness's own permission path. A shell tool call sends its command in tool_input.command.",
             fault,
@@ -63,7 +78,10 @@ pub fn run(payload: &Payload) -> i32 {
         return control_byte_block(c, fault);
     }
     let flag = p.get(TOOL_INPUT).and_then(|i| i.get(BACKGROUND));
-    let background = matches!(flag, Some(Value::Bool(true))) || flag.and_then(Value::as_str) == Some("true");
+    let background = match &monitor {
+        Some(s) => s == MONITOR_BACKGROUND,
+        None => matches!(flag, Some(Value::Bool(true))) || flag.and_then(Value::as_str) == Some("true"),
+    };
     let mut host = match Host::load(background) {
         Ok(h) => h,
         Err(e) => return refused(&e),
@@ -106,11 +124,17 @@ pub fn run(payload: &Payload) -> i32 {
             0
         }
         Some(Verdict::Rewrite(c, r)) => {
-            println!("{}", crate::guard::rewrite_envelope_with(&c, &r, fault));
+            let envelope = match (&monitor, p.get(TOOL_INPUT)) {
+                (Some(_), Some(input)) => crate::guard::rewrite_input_envelope_with(input, &c, &r, fault),
+                _ => crate::guard::rewrite_envelope_with(&c, &r, fault),
+            };
+            println!("{}", envelope);
             0
         }
         None => {
-            host.log_fallthrough(cmd, shell);
+            if monitor.is_none() {
+                host.log_fallthrough(cmd, shell);
+            }
             fault.map_or(0, hook::advise)
         }
     }
@@ -136,10 +160,11 @@ fn unserved(tool: Option<&Value>) -> String {
         None => "a payload with no tool name".to_string(),
     };
     format!(
-        "shell-guard: no reader serves {}, so no rule ran. The shell guard serves the {} and {} tools; a matcher reaching another tool is wired to the tool guard (guard-kit's tool-guard member).",
+        "shell-guard: no reader serves {}, so no rule ran. The shell guard serves the {}, {} and {} tools; a matcher reaching another tool is wired to the tool guard (guard-kit's tool-guard member).",
         named,
         crate::hook::binding::TOOL_BASH,
-        crate::hook::binding::TOOL_POWERSHELL
+        crate::hook::binding::TOOL_POWERSHELL,
+        TOOL_MONITOR
     )
 }
 
@@ -255,6 +280,40 @@ mod tests {
         assert_eq!(run(&Payload { bytes: b"{not json".to_vec(), value: None }), 0);
         assert!(unserved(Some(&Value::String("Write".to_string()))).contains("`Write`"));
         assert!(unserved(None).contains("no tool name"));
+        assert!(unserved(None).contains("Bash, PowerShell and Monitor tools"));
         assert_eq!(with_fault("a", Some("b")), "a\nb");
+    }
+
+    // spec: guard-kit/SPEC.md §The shell guard — a Monitor call is silent under `off`, meets the bash
+    // rules as a foreground call under `foreground` and as a backgrounded one under `background`, its
+    // `ws` form runs no shell, and a selector value outside the three refuses
+    #[test]
+    fn a_monitor_call_is_read_under_its_selector() {
+        let knobs = crate::knobenv::lock();
+        let d = std::env::temp_dir().join(format!("checkwright-monitor-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).expect("scratch");
+        knobs.set("GATE_SDK_GATES_DIR", &d.display().to_string());
+        for log in ["GUARD_KIT_LOG", "GUARD_KIT_PRIOR_ART_LOG", "GUARD_KIT_UNREAD_LOG"] {
+            knobs.set(log, &d.join(log).display().to_string());
+        }
+        let ask = |input: Value| {
+            let v = serde_json::json!({"tool_name": "Monitor", "tool_input": input});
+            run(&Payload { bytes: v.to_string().into_bytes(), value: Some(v) })
+        };
+        let call = |cmd: &str| ask(serde_json::json!({"command": cmd, "description": "d", "timeout_ms": 1000}));
+        let poll = "while true; do gh api repos/o/r/issues/1/comments --jq .[].body; sleep 30; done";
+        let mut got = Vec::new();
+        for selector in ["off", "foreground", "background", "bg"] {
+            knobs.set("GUARD_KIT_MONITOR", selector);
+            crate::knobs::reset(&knobs);
+            got.push((selector, call("cd x && ls"), call(poll), ask(serde_json::json!({"ws": {"url": "ws://x"}}))));
+        }
+        for name in ["GUARD_KIT_MONITOR", "GATE_SDK_GATES_DIR", "GUARD_KIT_LOG", "GUARD_KIT_PRIOR_ART_LOG", "GUARD_KIT_UNREAD_LOG"] {
+            knobs.remove(name);
+        }
+        crate::knobs::reset(&knobs);
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(got, [("off", 0, 0, 0), ("foreground", 2, 0, 0), ("background", 2, 2, 0), ("bg", 2, 2, 2)]);
     }
 }

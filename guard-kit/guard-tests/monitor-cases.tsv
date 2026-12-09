@@ -1,0 +1,16 @@
+# spec: guard-kit/SPEC.md §Testing — the Monitor tool's reading under its selector: each row fed as
+# a Monitor payload with GUARD_KIT_MONITOR set to the row's selector.
+# Columns: <expected-decision> <TAB> <selector> <TAB> <command>.
+
+# rule `cd_compound` — a Monitor command meets the bash rules as the bash tool's command does, and
+# under `off` the guard writes nothing
+block	foreground	cd deploy && tail -f app.log
+block	background	cd deploy && tail -f app.log
+fallthrough	off	cd deploy && tail -f app.log
+
+# rule `background_no_record` — the harness's own poll shape passes under `foreground` and owes a
+# liveness record under `background`; a read-only pipeline owes none
+fallthrough	foreground	while true; do gh api repos/o/r/issues/1/comments --jq .[].body; sleep 30; done
+block	background	while true; do gh api repos/o/r/issues/1/comments --jq .[].body; sleep 30; done
+allow	foreground	tail -f .tmp/x.log | grep --line-buffered ERROR
+allow	background	tail -f .tmp/x.log | grep --line-buffered ERROR

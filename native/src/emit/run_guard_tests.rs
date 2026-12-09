@@ -7,7 +7,7 @@ use super::guard_ps_variants;
 use super::guard_variants::{self, Admit, Held, Ledger, Variant};
 use crate::exit::{self, Fault};
 use crate::guard::binary_count;
-use crate::hook::binding::{TOOL_BASH, TOOL_POWERSHELL};
+use crate::hook::binding::{TOOL_BASH, TOOL_MONITOR, TOOL_POWERSHELL};
 use crate::proc;
 use crate::programs;
 use crate::walk;
@@ -28,6 +28,9 @@ const CASES_KNOB: &str = "GUARD_KIT_CONSUMER_CASES";
 const TOOL_CMD_KNOB: &str = "GUARD_KIT_TOOL_RULES_CMD";
 const TOOL_CASES_KNOB: &str = "GUARD_KIT_TOOL_CASES";
 const LIMITS_KNOB: &str = "GUARD_KIT_CONSUMER_VARIANT_LIMITS";
+
+// spec: guard-kit/SPEC.md §Testing — set on a Monitor row from its selector column, never read here
+const MONITOR_KNOB: &str = "GUARD_KIT_MONITOR";
 
 const NAME: &str = "run-guard-tests";
 
@@ -80,7 +83,8 @@ fn execute(args: &[String]) -> Result<i32, Fault> {
     let ps_cases = positional(args, 2, &format!("{}/guard-tests/powershell-cases.tsv", kit));
     let ps_bg_cases = positional(args, 3, &format!("{}/guard-tests/powershell-background-cases.tsv", kit));
     let limits = positional(args, 4, &format!("{}/guard-tests/variant-limits.tsv", kit));
-    for f in [&cases, &bg_cases, &ps_cases, &ps_bg_cases, &limits] {
+    let monitor_cases = positional(args, 5, &format!("{}/guard-tests/monitor-cases.tsv", kit));
+    for f in [&cases, &bg_cases, &ps_cases, &ps_bg_cases, &limits, &monitor_cases] {
         if !Path::new(f).is_file() {
             return Err(Fault::refused(format!("{}: missing {}", NAME, f)));
         }
@@ -119,11 +123,17 @@ fn execute(args: &[String]) -> Result<i32, Fault> {
         let got = decide(&sandbox.root, &log, &cmd, Some(&rib), TOOL_POWERSHELL, &[])?;
         tally.check(&want, &got, &format!("[--hook shell-guard] [PowerShell] [run_in_background={}] {}", rib, cmd));
     }
+    for row in rows(&monitor_cases, 3)? {
+        let (want, selector, cmd) = (row[0].clone(), row[1].clone(), row[2].clone());
+        let cmd = substitute(&cmd, &sandbox.root);
+        let got = decide(&sandbox.root, &log, &cmd, None, TOOL_MONITOR, &[(MONITOR_KNOB, selector.as_str())])?;
+        tally.check(&want, &got, &format!("[--hook shell-guard] [Monitor {}={}] {}", MONITOR_KNOB, selector, cmd));
+    }
 
     if tally.ran == 0 {
         return Err(Fault::input(format!(
-            "{}: no cases parsed from {} / {} / {} / {}",
-            NAME, cases, bg_cases, ps_cases, ps_bg_cases
+            "{}: no cases parsed from {} / {} / {} / {} / {}",
+            NAME, cases, bg_cases, ps_cases, ps_bg_cases, monitor_cases
         )));
     }
     let kit_ran = tally.ran;
@@ -146,7 +156,7 @@ fn execute(args: &[String]) -> Result<i32, Fault> {
     });
     let tool_note = tool.map_or(String::new(), |(n, table)| format!(", and {} tool case(s) from {}", n, table));
     println!(
-        "{}: ok ({} cases across the generic ruleset, the backgrounding arm, the PowerShell reader and its backgrounding arm, and {} derived row(s) of the four tables under {} limit row(s){}{})",
+        "{}: ok ({} cases across the generic ruleset, the backgrounding arm, the PowerShell reader and its backgrounding arm, the Monitor tool, and {} derived row(s) of the four tables under {} limit row(s){}{})",
         NAME, kit_ran, derived, limit_rows, consumer_note, tool_note
     );
     Ok(0)
@@ -719,6 +729,7 @@ mod tests {
             r#"{"tool_input":{"command":"ls","run_in_background":true},"tool_name":"Bash"}"#
         );
         assert_eq!(payload("ls", None, TOOL_POWERSHELL), r#"{"tool_input":{"command":"ls"},"tool_name":"PowerShell"}"#);
+        assert_eq!(payload("ls", None, TOOL_MONITOR), r#"{"tool_input":{"command":"ls"},"tool_name":"Monitor"}"#);
     }
 
     // spec: guard-kit/SPEC.md §Testing — the tool lane's payload: substitutions on string values,

@@ -572,7 +572,7 @@ mod tests {
     fn the_antigravity_rendering_maps_each_group_and_drops_a_group_with_no_spelling() {
         let t: Value = serde_json::from_str(
             r#"{"//":"note","hooks":{"PreToolUse":[
-                {"matcher":"Bash|PowerShell","hooks":[{"type":"command","command":"${CLAUDE_PROJECT_DIR}/@GATE_SDK_NATIVE_BIN@","args":["--hook","shell-guard"]}]},
+                {"matcher":"Bash|PowerShell|Monitor","hooks":[{"type":"command","command":"${CLAUDE_PROJECT_DIR}/@GATE_SDK_NATIVE_BIN@","args":["--hook","shell-guard"]}]},
                 {"matcher":"ScheduleWakeup|CronCreate","hooks":[{"type":"command","command":"${CLAUDE_PROJECT_DIR}/@GATE_SDK_NATIVE_BIN@","args":["--hook","wakeup-guard"]}]},
                 {"matcher":"Write|Edit","hooks":[{"type":"command","command":"${CLAUDE_PROJECT_DIR}/@GATE_SDK_NATIVE_BIN@","args":["--hook","workflow-state-guard","--observe"]}]}
             ]}}"#,

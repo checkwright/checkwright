@@ -56,6 +56,9 @@
 # spec: guard-kit/SPEC.md §The unread posture — what a rule tripped by a call it cannot read does (default off); advise notes and logs it, refuse blocks it under a deny row
 # GUARD_KIT_UNREAD_POSTURE = advise
 
+# spec: guard-kit/SPEC.md §The shell guard — how the shell guard reads a Monitor call (default foreground); background reads it as a backgrounded call, off leaves it unread
+# GUARD_KIT_MONITOR = foreground
+
 # spec: guard-kit/SPEC.md §The unread posture — the unread log the close-stage triage drains; per-iteration scratch, gitignore it
 # GUARD_KIT_UNREAD_LOG = .workflow/unread-calls.log
 

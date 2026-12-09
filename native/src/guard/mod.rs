@@ -69,7 +69,7 @@ pub fn json_field(payload: Option<&serde_json::Value>, path: &str, or_empty: boo
 // shell the rule table filters on; `None` is a tool no reader serves.
 pub fn reader_for(tool: &str) -> Option<(&'static dyn reader::Reader, engine::Shell)> {
     match tool {
-        crate::hook::binding::TOOL_BASH => Some((&bash::Bash, engine::Shell::Bash)),
+        crate::hook::binding::TOOL_BASH | crate::hook::binding::TOOL_MONITOR => Some((&bash::Bash, engine::Shell::Bash)),
         crate::hook::binding::TOOL_POWERSHELL => Some((&powershell::PowerShell, engine::Shell::PowerShell)),
         _ => None,
     }
@@ -102,6 +102,11 @@ pub fn rewrite_envelope(cmd: &str, reason: &str) -> String {
 
 pub fn rewrite_envelope_with(cmd: &str, reason: &str, context: Option<&str>) -> String {
     crate::hook::binding::allow_envelope(reason, Some(cmd), context)
+}
+
+// spec: guard-kit/SPEC.md §The shell guard — a Monitor rewrite carries the payload's whole tool input
+pub fn rewrite_input_envelope_with(input: &serde_json::Value, cmd: &str, reason: &str, context: Option<&str>) -> String {
+    crate::hook::binding::rewrite_input_envelope(reason, input, cmd, context)
 }
 
 // spec: guard-kit/SPEC.md §Consumer rules — the preamble of the three `--guard-json` views: the tool
@@ -139,7 +144,10 @@ pub fn json_words(payload: Option<&serde_json::Value>) -> Option<Vec<String>> {
 // object; nothing wherever there is no bash command to read, and `Err` where the word read refuses it.
 pub fn json_calls(payload: Option<&serde_json::Value>) -> Result<Option<String>, String> {
     use serde_json::json;
-    let Some((crate::hook::binding::TOOL_BASH, cmd)) = payload_command(payload) else { return Ok(None) };
+    let Some((tool, cmd)) = payload_command(payload) else { return Ok(None) };
+    if !matches!(reader_for(tool), Some((_, engine::Shell::Bash))) {
+        return Ok(None);
+    }
     let calls = bash::calls(cmd).ok_or_else(|| {
         "the word read answers nothing for this command (an unterminated quoted span among the cases), so no call was read".to_string()
     })?;
@@ -275,6 +283,8 @@ mod tests {
         assert_eq!(json_view(Some(&bash), reader::View::Raw).as_deref(), Some("git commit -m \"x\""));
         let read = doc(r#"{"tool_name":"Read","tool_input":{"command":"ls"}}"#);
         assert_eq!(json_view(Some(&read), reader::View::Raw), None);
+        let monitor = doc(r#"{"tool_name":"Monitor","tool_input":{"command":"echo \"x\""}}"#);
+        assert_eq!(json_view(Some(&monitor), reader::View::SqDqHd).as_deref(), Some("echo DQ"));
         let empty = doc(r#"{"tool_name":"Bash","tool_input":{"command":"\n"}}"#);
         assert_eq!(json_view(Some(&empty), reader::View::Raw), None);
         assert_eq!(json_view(None, reader::View::Raw), None);
@@ -389,6 +399,7 @@ mod tests {
             assert_eq!(marks[k], want, "{k}");
         }
         assert_eq!(calls("PowerShell", "git status"), Ok(None));
+        assert!(calls("Monitor", "tail -f x | grep y").is_ok_and(|l| l.is_some()), "a Monitor command is a bash command");
         assert_eq!(calls("Read", "ls"), Ok(None));
         assert_eq!(calls("Bash", "\n"), Ok(None));
         assert_eq!(calls("Bash", "echo \u{1} x"), Ok(None));

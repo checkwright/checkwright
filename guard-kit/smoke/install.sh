@@ -107,9 +107,9 @@ if [[ "$rc" -ne 2 || "$msg" != *"'cd'"* ]]; then
 fi
 # spec: guard-kit/SPEC.md §Testing — the merged wiring hands the PowerShell tool to the member, and
 # the member reads that tool's grammar
-wired_group='[.hooks.PreToolUse[] | select(.matcher == "Bash|PowerShell") | .hooks[] | select(.args == ["--hook", "shell-guard"])]'
+wired_group='[.hooks.PreToolUse[] | select(.matcher == "Bash|PowerShell|Monitor") | .hooks[] | select(.args == ["--hook", "shell-guard"])]'
 if ! jq -e "${wired_group} | length == 1" .claude/settings.json >/dev/null; then
-    echo "guard-kit/smoke/install.sh: the merged wiring carries no Bash|PowerShell matcher group running the shell-guard" >&2
+    echo "guard-kit/smoke/install.sh: the merged wiring carries no Bash|PowerShell|Monitor matcher group running the shell-guard" >&2
     exit 1
 fi
 # spec: guard-kit/SPEC.md §Testing — the registration itself, spawned as the harness spawns it from a
