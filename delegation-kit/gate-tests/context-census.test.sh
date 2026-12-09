@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec: delegation-kit/SPEC.md §The context-size check — the census over a sandbox sessions dir holding two top-level sessions and their agents: bare reads the resolved session's agents, --all every agent, a session8 its agents, a .jsonl as given; an empty size dashes the flag columns; a malformed operand, an unresolvable session and a missing .jsonl exit 2, an absent or unlistable sessions dir 3.
+# spec: delegation-kit/SPEC.md §The context-size check — the census over a sandbox sessions dir holding two top-level sessions and their agents: bare reads the resolved session's agents, --all every agent, a session8 its agents, a .jsonl as given; an empty size dashes the flag columns; a malformed operand, an unresolvable session and a missing .jsonl exit 2, an absent, unlistable or unsearchable sessions dir 3.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -64,6 +64,11 @@ if [[ "$(id -u)" != 0 ]] && mkdir "$tmp/sealed" && chmod 000 "$tmp/sealed" && ! 
     SDIR="$tmp/sealed" _fe --all >/dev/null; rc=$?
     chmod 755 "$tmp/sealed"
     [[ "$rc" -eq 3 ]] && grep -q 'cannot list the sessions dir' "$tmp/err" || fail "a sessions dir that cannot be listed must exit 3, never an empty census (rc=$rc): $(<"$tmp/err")"
+fi
+if [[ "$(id -u)" != 0 ]] && mkdir "$tmp/listable" && : >"$tmp/listable/agent-x.jsonl" && chmod 444 "$tmp/listable" && ! [[ -e "$tmp/listable/agent-x.jsonl" ]]; then
+    SDIR="$tmp/listable" _fe --all >/dev/null; rc=$?
+    chmod 755 "$tmp/listable"
+    [[ "$rc" -eq 3 ]] && grep -q 'cannot list the sessions dir' "$tmp/err" || fail "a sessions dir readable but not searchable must exit 3, never an empty census (rc=$rc): $(<"$tmp/err")"
 fi
 
 [[ "$fails" -eq 0 ]] && { echo "context-census.test.sh: all cases passed"; exit 0; }

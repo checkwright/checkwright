@@ -66,16 +66,6 @@ guard-kit's shell guard judges the Bash and PowerShell tools only. A command an 
 
 ## Technical Debt
 
-### census-unsearchable-dir
-
-native/src/sessions.rs `every_transcript_listed` checks that the sessions dir and each `subagents` dir list, then returns `every_transcript`'s soft glob, whose walk keeps a path only where it stats. A dir readable but not searchable (r without x) lists clean and every transcript under it vanishes, so `--emit context-census --all` and `--emit compaction-census --all` exit 0 over an empty census where delegation-kit/SPEC.md §The context-size check promises 3. The landed `census-sessions-dir-unlisted` fixture seals the top dir only.
-
-**Deliverable:** debt: one fallible glob walk serving both readers, the census arms faulting at 3 on any failure but not-found and the meters mapping `Err` to empty; an r-without-x case on the sealed fixture.
-
-**Push need (2026-12-09, inside the budget):** the shared build-end push, so CI's macOS leg runs the r-without-x case and its Windows leg the case's skip.
-
-**Cost while deferred:** a census over such a dir reports nothing at exit 0, a residual of the promise v0.76.0 shipped. About a fifth of a build session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from its second-vendor review and its refactor-opportunity audit (rev 87e766c529f5), two bullets merged; re-verified at the next scope by reading both functions. Not fixed at the drain: it moves an exit status. Owner lookup: `unsearchable`, `every_transcript` in this file and the disposed-findings record, the done parent only; owner delegation-kit/SPEC.md §The context-size check.
-
 ### pipefail-unset-scope
 
 gate-sdk/SPEC.md §The shell reader turns the `pipefail` scope on at `set -o pipefail` and never off, so `check-pipefail-readers` and `check-script-preflight`'s early-exit rule refuse a reader after `set +o pipefail`, where it is safe. An adopter's script lint honours the unset.
@@ -1241,4 +1231,6 @@ Retype the knob-loader and walk::knob_* String error funnels onto exit::Fault so
 check-command-liveness asserts neither the flags after a verb nor a verb path inside a shell fence, each needing a grammar the verb list lacks (canon-kit/SPEC.md §check-command-liveness).
 
 ## Done
+
+- census-unsearchable-dir
 

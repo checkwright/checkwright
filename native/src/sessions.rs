@@ -288,37 +288,23 @@ pub fn find(i: &Inputs, session8: &str) -> Option<String> {
 // which the under-count bound walks. A third reader of `candidate_globs` rather than a third copy
 // of the two patterns, which is what *one glob, not two* has to mean to be true.
 pub fn every_transcript(i: &Inputs) -> Vec<String> {
-    let dir = sessions_dir(i);
-    if !std::path::Path::new(&dir).is_dir() {
-        return Vec::new();
-    }
-    candidate_globs(&dir)
-        .iter()
-        .flat_map(|g| crate::walk::glob_entries_soft(g))
-        .collect()
+    walked(i).unwrap_or_default()
 }
 
-// spec: gate-sdk/SPEC.md §Output contract — the census arms' listing: a sessions dir, or a session's
-// `subagents` dir, that exists and cannot be listed is a failure, never an empty corpus; one that names
-// nothing is empty, and the meters keep `every_transcript`'s soft read
+// spec: gate-sdk/SPEC.md §Output contract — the census arms' listing: a sessions dir, a session's
+// `subagents` dir, or a transcript under either that exists and cannot be listed or reached is a
+// failure, never an empty corpus; one that names nothing is empty
 pub fn every_transcript_listed(i: &Inputs) -> Result<Vec<String>, crate::exit::Fault> {
+    walked(i).map_err(|e| crate::exit::Fault::input(format!("cannot list the sessions dir {}: {}", sessions_dir(i), e)))
+}
+
+fn walked(i: &Inputs) -> Result<Vec<String>, String> {
     let dir = sessions_dir(i);
-    let unlisted = |d: &str, e: &std::io::Error| {
-        crate::exit::Fault::input(format!("cannot list the sessions dir {}: {}", d, e))
-    };
-    let top = match crate::walk::dir_entries(std::path::Path::new(&dir)) {
-        Ok(entries) => entries,
-        Err(e) if crate::exit::names_nothing(&e) => return Ok(Vec::new()),
-        Err(e) => return Err(unlisted(&dir, &e)),
-    };
-    for ent in top {
-        let sub = ent.join(SUBAGENTS_DIR);
-        match crate::walk::dir_entries(&sub) {
-            Err(e) if !crate::exit::names_nothing(&e) => return Err(unlisted(&sub.display().to_string(), &e)),
-            _ => {}
-        }
+    let mut found = Vec::new();
+    for g in candidate_globs(&dir) {
+        found.extend(crate::walk::glob_entries_listed(&g)?);
     }
-    Ok(every_transcript(i))
+    Ok(found)
 }
 
 // spec: drift-kit/SPEC.md §The compaction census — the harness's record shape, measured on real
@@ -422,6 +408,20 @@ mod tests {
             let f = every_transcript_listed(&inputs_at(&sealed)).unwrap_err();
             assert_eq!(f.status(), 3, "{}", f);
             assert!(f.contains("cannot list the sessions dir"), "{}", f);
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §The context-size check — a dir readable but not searchable lists
+    // clean and hides every transcript under it: exit 3 for the census, empty for the meters
+    #[cfg(unix)]
+    #[test]
+    fn a_transcript_dir_that_lists_but_cannot_be_searched_is_input_not_empty() {
+        let s = crate::exit::sealed::Sealed::new("sessions-searching");
+        for dir in [s.listable_only(), s.listable_only_nested()].into_iter().flatten() {
+            let f = every_transcript_listed(&inputs_at(&dir)).unwrap_err();
+            assert_eq!(f.status(), 3, "{}", f);
+            assert!(f.contains("cannot list the sessions dir"), "{}", f);
+            assert_eq!(super::every_transcript(&inputs_at(&dir)), Vec::<String>::new());
         }
     }
 

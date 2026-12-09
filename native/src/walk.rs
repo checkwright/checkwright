@@ -1614,16 +1614,30 @@ fn expand(
 // spec: gate-sdk/SPEC.md §The crate's crosser — an entry a component matches whose name is not
 // UTF-8 is refused, judged on its own bytes
 pub fn glob_entries(pattern: &str) -> Result<Vec<String>, String> {
-    expand_pattern(pattern, true)
+    expand_pattern(pattern, Mode::Strict)
 }
 
 // spec: gate-sdk/SPEC.md §The crate's crosser — soft sites answer none: a harness-owned directory,
 // read by a readout that must never block, drops a name it cannot spell
 pub fn glob_entries_soft(pattern: &str) -> Vec<String> {
-    expand_pattern(pattern, false).unwrap_or_default()
+    expand_pattern(pattern, Mode::Soft).unwrap_or_default()
 }
 
-fn expand_pattern(pattern: &str, strict: bool) -> Result<Vec<String>, String> {
+// spec: gate-sdk/SPEC.md §Output contract — the soft walk with its failures kept: what names
+// nothing is skipped, and what exists and cannot be listed or stat'd, a directory readable but not
+// searchable included, is the walk's error
+pub fn glob_entries_listed(pattern: &str) -> Result<Vec<String>, String> {
+    expand_pattern(pattern, Mode::Listed)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Mode {
+    Strict,
+    Soft,
+    Listed,
+}
+
+fn expand_pattern(pattern: &str, mode: Mode) -> Result<Vec<String>, String> {
     if pattern.is_empty() {
         return Ok(Vec::new());
     }
@@ -1637,7 +1651,7 @@ fn expand_pattern(pattern: &str, strict: bool) -> Result<Vec<String>, String> {
     let comps: Vec<&str> = pattern.split('/').filter(|c| !c.is_empty()).collect();
     let anchor = if pattern.starts_with('/') { "/" } else { "" };
     let mut out: Vec<String> = Vec::new();
-    expand_entries(anchor, &comps, &mut out, strict)?;
+    expand_entries(anchor, &comps, &mut out, mode)?;
     out.sort();
     Ok(out)
 }
@@ -1650,24 +1664,37 @@ fn glob_join(prefix: &str, name: &str) -> String {
     }
 }
 
-fn expand_entries(prefix: &str, comps: &[&str], out: &mut Vec<String>, strict: bool) -> Result<(), String> {
+fn expand_entries(prefix: &str, comps: &[&str], out: &mut Vec<String>, mode: Mode) -> Result<(), String> {
     let Some((head, rest)) = comps.split_first() else {
-        if !prefix.is_empty() && Path::new(prefix).exists() {
-            out.push(prefix.to_string());
+        if prefix.is_empty() {
+            return Ok(());
+        }
+        match fs::metadata(prefix) {
+            Ok(_) => out.push(prefix.to_string()),
+            Err(e) if mode == Mode::Listed && !crate::exit::names_nothing(&e) => {
+                return Err(format!("cannot read {}: {}", prefix, e));
+            }
+            Err(_) => {}
         }
         return Ok(());
     };
     if !has_meta(head) {
-        return expand_entries(&glob_join(prefix, head), rest, out, strict);
+        return expand_entries(&glob_join(prefix, head), rest, out, mode);
     }
     let dir = if prefix.is_empty() { "." } else { prefix };
-    let Ok(rd) = fs::read_dir(dir) else { return Ok(()) };
+    let rd = match fs::read_dir(dir) {
+        Ok(rd) => rd,
+        Err(e) if mode == Mode::Listed && !crate::exit::names_nothing(&e) => {
+            return Err(format!("cannot read {}: {}", dir, e));
+        }
+        Err(_) => return Ok(()),
+    };
     let mut names: Vec<String> = Vec::new();
     for ent in rd.flatten() {
         let name = ent.file_name();
         match name.to_str() {
             Some(n) => names.push(n.to_string()),
-            None if strict && match_component(head, &name_bytes(&name)) => {
+            None if mode == Mode::Strict && match_component(head, &name_bytes(&name)) => {
                 return Err(unspelled_entry(Reach::Glob, Path::new(dir), &name));
             }
             None => {}
@@ -1676,7 +1703,7 @@ fn expand_entries(prefix: &str, comps: &[&str], out: &mut Vec<String>, strict: b
     names.sort();
     for n in names {
         if match_component(head, n.as_bytes()) {
-            expand_entries(&glob_join(prefix, &n), rest, out, strict)?;
+            expand_entries(&glob_join(prefix, &n), rest, out, mode)?;
         }
     }
     Ok(())
@@ -1687,13 +1714,6 @@ fn expand_entries(prefix: &str, comps: &[&str], out: &mut Vec<String>, strict: b
 // deliberately not noted to the recorder unit test A observes through.
 pub fn dir_readable(p: &Path) -> bool {
     fs::read_dir(p).is_ok()
-}
-
-// spec: gate-sdk/SPEC.md §Output contract — a directory's entries with the failure kept, for a
-// reader that must tell a dir it cannot list from one that is empty; it records nothing, so it
-// feeds no corpus a recorder observes
-pub fn dir_entries(p: &Path) -> std::io::Result<Vec<PathBuf>> {
-    fs::read_dir(p)?.map(|e| e.map(|e| e.path())).collect()
 }
 
 fn subdirs(base: &Path, skip: &Descent) -> Result<Vec<PathBuf>, String> {

@@ -220,6 +220,9 @@ pub mod sealed {
 
     pub use crate::locked_file::Locked;
 
+    const LISTABLE_TOP: &str = "listable";
+    const LISTABLE_SUB: &str = "listable-nest/s/subagents";
+
     pub struct Sealed {
         root: PathBuf,
         sealed: bool,
@@ -245,11 +248,22 @@ pub mod sealed {
             setup("creating the sealed directory", std::fs::create_dir_all(self.root.join("sealed")))?;
             setup("writing the plain file", std::fs::write(self.root.join("plain"), "x\n"))?;
             setup("writing the sealed file",std::fs::write(self.root.join("sealed/file"), "x\n"))?;
+            setup("making the listable directories", std::fs::create_dir_all(self.root.join(LISTABLE_SUB)))?;
+            setup("writing the listable top file", std::fs::write(self.root.join(LISTABLE_TOP).join("a.jsonl"), "x\n"))?;
+            setup("writing the listable nested file", std::fs::write(self.root.join(LISTABLE_SUB).join("a.jsonl"), "x\n"))?;
+            for d in [LISTABLE_TOP, LISTABLE_SUB] {
+                setup(
+                    "making the directory listable only",
+                    std::fs::set_permissions(self.root.join(d), std::fs::Permissions::from_mode(0o444)),
+                )?;
+            }
             setup(
                 "sealing the directory",
                 std::fs::set_permissions(self.root.join("sealed"), std::fs::Permissions::from_mode(0o000)),
             )?;
-            if std::fs::metadata(self.root.join("sealed/file")).is_ok() {
+            if std::fs::metadata(self.root.join("sealed/file")).is_ok()
+                || std::fs::metadata(self.root.join(LISTABLE_TOP).join("a.jsonl")).is_ok()
+            {
                 return Err("this account reads past a directory's permissions, so no file is unreached".to_string());
             }
             Ok(())
@@ -257,6 +271,16 @@ pub mod sealed {
 
         pub fn behind(&self) -> Option<String> {
             self.sealed.then(|| self.root.join("sealed/file").display().to_string())
+        }
+
+        // spec: gate-sdk/SPEC.md §Output contract — a directory readable but not searchable
+        pub fn listable_only(&self) -> Option<String> {
+            self.sealed.then(|| self.root.join(LISTABLE_TOP).display().to_string())
+        }
+
+        // spec: gate-sdk/SPEC.md §Output contract — a sessions dir whose `subagents` is readable but not searchable
+        pub fn listable_only_nested(&self) -> Option<String> {
+            self.sealed.then(|| self.root.join("listable-nest").display().to_string())
         }
 
         pub fn absent(&self) -> String {
@@ -278,7 +302,9 @@ pub mod sealed {
 
     impl Drop for Sealed {
         fn drop(&mut self) {
-            let _ = std::fs::set_permissions(self.root.join("sealed"), std::fs::Permissions::from_mode(0o755));
+            for d in ["sealed", LISTABLE_TOP, LISTABLE_SUB] {
+                let _ = std::fs::set_permissions(self.root.join(d), std::fs::Permissions::from_mode(0o755));
+            }
             let _ = std::fs::remove_dir_all(&self.root);
         }
     }
