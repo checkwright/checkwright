@@ -402,6 +402,8 @@ drift-kit's `--task-economics` measures per-task tokens and cost from transcript
 
 **Deliverable:** amendment: a command knob sourcing per-task usage from the consumer, the transcript measure the default.
 
+**Demoted (2026-12-09, adopter relay, lead decision):** the asking adopter reports it gates nothing there, so it ranks below that adopter's lint remainders.
+
 **Cost while deferred:** double measurement and divergent figures for that adopter. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: drift-kit/SPEC.md §The task-economics arm takes its keys from `DRIFT_KIT_TASK_KEY_CMD` and its usage from transcripts alone. Not fixed at the drain, since it adds a knob. Owner lookup: `task-economics` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
 
 ### amendment-delete-reuse-miss
@@ -413,6 +415,90 @@ Validate's CI-evidence reuse missed after a queue close-out `git rm`'d a merged 
 **Deliverable:** design-pending: either the amendment merge-delete lands before the build-end push, an ordering rule in lifecycle-kit/templates/stages/build.md for units held on a remote verdict, or the reuse read treats a pure deletion of a file no suite reads as equal. The second option's premise is open: canon-kit's amendment gates read amendment files in the battery, so an amendment may be no such file.
 
 **Cost while deferred:** about 25 minutes of local re-run per iteration whose close-out deletes an amendment after the push. A template line or a reuse rule, a tenth of a session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: 6d36a52d6 deletes `installer/SPEC-short-commit-subject.md` and the reuse knob ignores only the two paths. Not fixed at the drain: the two routes are a design choice between a template rule and a reuse rule. Owner lookup: `reuse`, `merge-delete` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §bin/run-validate.sh.
+
+### census-unsearchable-dir
+
+[cost: event/low] [surface: native]
+
+native/src/sessions.rs `every_transcript_listed` checks that the sessions dir and each `subagents` dir list, then returns `every_transcript`'s soft glob, whose walk keeps a path only where it stats. A dir readable but not searchable (r without x) lists clean and every transcript under it vanishes, so `--emit context-census --all` and `--emit compaction-census --all` exit 0 over an empty census where delegation-kit/SPEC.md §The context-size check promises 3. The landed `census-sessions-dir-unlisted` fixture seals the top dir only.
+
+**Deliverable:** debt: one fallible glob walk serving both readers, the census arms faulting at 3 on any failure but not-found and the meters mapping `Err` to empty; an r-without-x case on the sealed fixture.
+
+**Cost while deferred:** a census over such a dir reports nothing at exit 0, a residual of the promise v0.76.0 shipped. About a fifth of a build session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from its second-vendor review and its refactor-opportunity audit (rev 87e766c529f5), two bullets merged; re-verified at the next scope by reading both functions. Not fixed at the drain: it moves an exit status. Owner lookup: `unsearchable`, `every_transcript` in this file and the disposed-findings record, the done parent only; owner delegation-kit/SPEC.md §The context-size check.
+
+### context-size-config-read
+
+[cost: event/low] [surface: native]
+
+Three native/src/hook/context_size.rs findings. `band()` narrows the u128 band to u64 with `unwrap_or(u64::MAX)`, so a `DELEGATION_KIT_CONTEXT_HANDOFF_BANDS` value the validator admits but large beside the size maps adjacent contexts to one band and `crossed()` stays silent. The size-then-bands read is spelled again at hook/mod.rs's knob reads. And `size()` and `bands()` keep refusals the delegation-kit table validator already runs first.
+
+**Deliverable:** debt: the band compared in u128, or a bands value above the size refused, with the crossing case on the extreme-value fixture; one `config()` returning the pair for `decide` and the knob reads, parsing as table-validated.
+
+**Cost while deferred:** a missed handoff crossing at an extreme knob value, and a size or bands fix landing twice. About a tenth of a build session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from its second-vendor review and its refactor-opportunity and superseded-path audits (rev 87e766c529f5), three bullets merged; re-verified at the next scope by reading `band()` and hook/mod.rs's `size().and_then` line. Not fixed at the drain: the band fix moves a hook verdict. Owner lookup: `band`, `HANDOFF_BANDS` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The context-size check.
+
+### guard-rules-helper-hoist
+
+[cost: event/low] [surface: native]
+
+The `block` helper is spelled identically in native/src/guard/rules/grants.rs, reach.rs, spelling.rs and tools.rs, and liveness.rs, exec.rs and bundle.rs spell its body inline at seven sites. tools.rs' `inline_eval` and exec.rs' `exec_in_place_write` read the host selector fields directly beside `Host::selector`, each spelling its own advise-else-block.
+
+**Deliverable:** debt: one `block` (and grants.rs' `allow`) in rules/mod.rs beside `unread`, every site calling it; the two rules reading through `selector(Selector::..)` with the fields private. No guard verdict moves, the guard-test table the witness.
+
+**Cost while deferred:** a decision-shape change lands in four helpers and seven inline bodies. About a tenth of a build session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from its refactor-opportunity audit (rev 87e766c529f5), two bullets merged; re-verified at the next scope by grep, four `fn block` definitions. Owner lookup: `block helper`, `selector` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The unread posture.
+
+### catalog-read-all-refusal
+
+[cost: once/low] [surface: native]
+
+native/src/enforcement_catalog.rs `read_all` refuses an empty member, beside canon_kit.rs' `catalog_refusals`, which knob resolution runs before the gate's only `read_all` call.
+
+**Deliverable:** debt: drop the dead refusal, or share one with the knob validator.
+
+**Cost while deferred:** one refusal spelled twice, the second unreachable. A twentieth of a build session, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from its superseded-path audit (rev 87e766c529f5); re-verified at the next scope by reading `read_all`. Owner lookup: `read_all`, `catalog_refusals` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The enforcement catalog.
+
+### parse-junit
+
+[cost: event/high] [surface: evidence-kit]
+
+evidence-kit ships no parser for nextest, the common Rust runner, whose stable machine form is a JUnit XML report, so an adopter retiring its own runner onto evidence-kit authors a consumer parser for per-test outcomes. The asking adopter ranks it first: it retires that override and the last piece of its runner.
+
+**Deliverable:** amendment: a kit-shipped `--emit parse-junit` arm on the parse-libtest-json precedent, one scenario per testcase, failure or error to fail, skipped to ignore, covering any JUnit-emitting runner.
+
+**Direction (2026-12-09, lead decision, not a ruling):** the JUnit XML reader stays dependency-free unless spec argues a crate in under gate-sdk/SPEC.md §The adopter constraints' footprint rule; never added silently.
+
+**Cost while deferred:** each Rust adopter writes and maintains the same parser, and one adopter's runner retirement stays blocked. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by the lead after enforcement-catalog-pass' close from an adopter request; re-verified: evidence-kit/SPEC.md names four parse arms and no JUnit reader. Owner lookup: `junit`, `nextest` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §The evidence adapters.
+
+### exemption-width-policy
+
+[cost: event/high] [surface: gate-sdk]
+
+An adopter's lexicon exempt glob held 318 applied install notes out of its lexicon gate and retired names survived there, with nothing flagging the width. Which paths are history is a consumer fact, so the generic mechanism is an exemption-width policy: a consumer-selectable knob, `off` the default or `file`, under which every exemption-class knob across the kits refuses at config load a glob matching more than one path or spanning a directory, naming the knob, the glob and the fix. A design input from a second adopter tree: a live exemption of 163 shipped migrations, held until a planned schema squash, would be refused outright, so the policy likely needs a bound form, a wide glob carrying a `task: <slug>` binding admitted while the item is live and red once it closes.
+
+**Deliverable:** amendment: the knob, an exemption class on the knob rosters, the config-load refusal and the bound form, with fixtures; it spans kits, so align audits it.
+
+**Set (2026-12-09, lead decision, not a ruling):** the next iteration's set with [supersession-exempt-valve](#supersession-exempt-valve) and [bare-script-span-resolver](#bare-script-span-resolver), shipped together; the valve is the per-line route this policy pushes a wide glob onto. One adopter binds `file` the day it ships.
+
+**Cost while deferred:** a wide exemption silently blinds a gate to a whole history dir. About one spec amendment with an audit pass plus a build unit, inferred. Filed 2026-12-09 by the lead after enforcement-catalog-pass' close from an adopter request, its design input bullet merged. Owner lookup: `exemption width`, `exempt glob` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
+
+### supersession-exempt-valve
+
+[cost: event/low] [surface: canon-kit]
+
+canon-kit's `check-supersession` spelling kind has no per-line valve: a legitimate surviving mention, a migration note or a changelog line, is held out only by a whole-path `CANON_KIT_RETIRED_SPELLING_EXCLUDE` glob, which blinds the gate to the rest of that file.
+
+**Deliverable:** amendment: a `supersession-exempt: <reason>` valve in the shared exempt window, the reason mandatory, as `command-liveness-exempt` takes it; set with [exemption-width-policy](#exemption-width-policy).
+
+**Cost while deferred:** the adopter widens path excludes and loses coverage. About a fifth of a build session with a spec stage, inferred. Filed 2026-12-09 by the lead after enforcement-catalog-pass' close from an adopter request; re-verified: canon-kit/SPEC.md §check-supersession names no valve. Owner lookup: `supersession-exempt`, `per-line valve` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-supersession.
+
+### bare-script-span-resolver
+
+[cost: event/low] [surface: canon-kit]
+
+`check-command-liveness` never reads a span whose first token is a bare script name such as `attach.sh`, which carries a dot and so is not program-shaped, and `check-docs-cmd` and `check-md-refs` read path-shaped tokens only, so a session doc telling an agent to run a deleted script passed every gate in an adopter's tree.
+
+**Deliverable:** amendment: a consumer-selected script-dir resolver, a knob naming the directories a bare `*.sh` or `*.ps1` span resolves against, off by default per Policy-as-choice; set with [exemption-width-policy](#exemption-width-policy).
+
+**Cost while deferred:** a dead script cited in an instruction surface goes unflagged. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-09 by the lead after enforcement-catalog-pass' close from an adopter request. Owner lookup: `bare script`, `script dir` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-command-liveness.
 
 ## Icebox
 
