@@ -12,16 +12,6 @@
 
 ## New Features
 
-### migration-clash-first-claim
-
-[spec: SPEC-migration-clash-first-claim.md]
-
-gate-sdk/SPEC.md §check-migration-guard's **No clash** reds every branch adding a number another unmerged ref adds, so two branches claiming one number both red. An adopter's own migration lint reds only the later claim by author time, and it retires that lint onto the gate only if the gate can let the first claimant win. Ranked by the lead: it retires a whole adopter module.
-
-**Deliverable:** amendment: a selectable clash policy per Policy-as-choice, `both` the default and `first-by-author-time`, with its knob, the author-time read and its tie rule stated, and a fixture pair per policy.
-
-**Cost while deferred:** the adopter keeps a duplicate migration lint beside the gate. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified against **No clash**, which reads each ref's additions with no order between claimants. Not fixed at the drain, since it adds a knob and a policy, a spec amendment's work. Owner lookup: `clash`, `first claim`, `author time` in this file and the disposed-findings record, one 2026-11-30 record on the cross-branch read, distinct; owner gate-sdk/SPEC.md §check-migration-guard.
-
 ### path-names-manifest-names
 
 [spec: SPEC-path-names-manifest-names.md] [recurrence: 2026-12-09]
@@ -1185,4 +1175,5 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 - catalog-read-all-refusal
 - parse-junit
 - stale-literals-reachability
+- migration-clash-first-claim
 

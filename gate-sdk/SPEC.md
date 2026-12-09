@@ -132,6 +132,7 @@ The kit set defaults to gate-sdk plus every sibling directory holding a `checks/
 - `GATE_SDK_MIGRATION_DESTRUCTIVE` (default `<gates-dir>/migration-destructive.list`): that member's destructive-statement list, **optional**. An absent file turns its destructive check off (see there).
 - `GATE_SDK_MIGRATION_REFS` (default `refs/heads/**`): space-separated ref globs whose unmerged refs that member reads for a clash, or `none`; empty takes the default. A glob opening with `-`, or `none` beside another word, refuses at exit 2.
 - `GATE_SDK_MIGRATION_UNRELATED_REFS` (default `off`): what that member does with a ref sharing no merge base with the base ref, `off` naming it on the verdict line, `error` refusing at exit 3; empty takes the default. Any other value refuses at exit 2.
+- `GATE_SDK_MIGRATION_CLASH_POLICY` (default `both`): which claimant of a shared migration number that member reds, `both` every one, `first-by-author-time` all but the earliest by author time (see there). Empty reads as `both`, and a value outside the two refuses at exit 2.
 - `GATE_SDK_EXEC_WRITE_PATHS` (default empty): space-separated pathspecs over the tracked tree for `check-exec-write`, the shared prune dirs applied. Empty disables the gate.
 - `GATE_SDK_EXEC_WRITE_HELPERS` (default empty): space-separated helper files that member exempts, each relative to the working directory.
 - `GATE_SDK_RUST_ORPHAN_PATHS` (default empty): the pathspecs naming `check-rust-orphan-module`'s corpus (see there). Empty turns the member off.
@@ -4110,6 +4111,17 @@ The pair points `GATE_SDK_SITE_RULES` at a case-local rules file over a case-loc
 - **No duplicate.** No two added files share a number. Every added file but the first by name that shares one reds `<path>: [MIGRATION-DUP] <n> also <first>`.
 - **No clash.** No added file shares a number with a file another unmerged ref adds, under another name: `<path>: [MIGRATION-CLASH] <n> <ref> <their-name>`, one record per ref, naming the ref's first such file by name. A ref's additions are its files under the directory that its merge base with the base ref lacks. Two refs adding one name are no clash: the names are compared and the contents never.
 
+**The clash policy** is `GATE_SDK_MIGRATION_CLASH_POLICY`. Under `both`, **No clash** reds every added file it finds, so both claimants of a number red. Under `first-by-author-time`, an added file reds against a ref only where that ref claimed the number first:
+
+- **A claim's time** is the least author time, in whole seconds, of a commit adding a file at that number under the claimant's name. For this branch it is read over `<merge base>..HEAD` for the added file's path, with `git log --no-renames --diff-filter=A --format=%at`. An addition no commit holds yet, an uncommitted file, has no time and is later than every committed claim. For a ref it is read over `<its merge base with the base ref>..<ref>` for each of its files at that number under another name, and the earliest counts.
+- **The earlier claim wins.** The added file reds, with the record **No clash** prints, only where the ref's claim time is strictly before this branch's. The ref claiming later passes this branch's file, and its own run reds it.
+- **A tie reds both**, as under `both`. Two claims in the same second have no order both sides read alike, and a tie broken by ref name would turn on a name the detached or renamed side does not hold.
+
+The clean line names a non-default policy after the refs read and any unrelated ones, `; clash policy first-by-author-time`. A file the policy passes is clean: nothing about it prints.
+
+- **Why author time.** It is the time the claim was written, and a rebase, a cherry-pick and an amend keep it. A branch rebased onto its base keeps its place in line, where committer time would hand the number to whichever branch rebased last.
+- **Why per ref and not per number.** Each ref is read against this branch alone, so the record set is the same function of two claims whichever side runs the gate, and two branches judging each other agree on which one reds.
+
 An added file carries at most one of **Order**, **No duplicate** and **No clash**, the first that applies in that order, so each case has one finding: a clash with a ref the base has already merged reads as **Order**. A file added since the merge base that the base ref's own commit already holds under its name is not this branch's addition, a file the base took by cherry-pick say, and none of **Order**, **No duplicate**, **No clash** or **Not destructive** reads it. The names are compared as for **No clash**.
 
 - **Not destructive.** In an added file, each statement is matched against each live ERE of the destructive list (§The POSIX ERE matcher). A statement is the text up to its `;` or the file's end, its `--` and `/* */` comments and single-quoted string literals stripped, each whitespace run read as one space, and ASCII upper-cased. A double-quoted identifier reads as its name, a doubled quote inside it as one. A match reds `<path>:<line>: [MIGRATION-DESTRUCTIVE] matches '<ERE>'` at the statement's first line.
@@ -4137,6 +4149,8 @@ The destructive list holds one ERE per line, `#` lines and blank lines ignored, 
 
 This repo has no migrations, so the member is registered and not applicable here. **Honest limit:** a deleted file's record names a path with no file, which §run-gates places at the registry line; and a destructive effect spelled outside the list, an `UPDATE` without `WHERE` say, passes. A ref holding an older copy of this branch's work, a remote-tracking copy under a widened ref set say, clashes with its renumbering. The git arm spawns one `cat-file --filters` per merge-base file still on disk, a cost linear in the history, and a filter driver runs under this clone's configuration, so a driver that differs between clones judges each clone by its own checkout. Both attribute readings take `.git/info/attributes` and the file `core.attributesFile` names, so a change in either moves them together and the attribute check does not see it. A `merge=union` attribute on the migration files merges such a pair cleanly, as the union of both copies, so under it a branch's copy of a file the base already holds lands with statements the destructive check never read.
 
+**Honest limit of the clash policy:** under `first-by-author-time`, an author time is the writer's own clock and a `--date` or `rebase --ignore-date` moves it, so a skewed clock or a re-dated commit can hand a number to the later writer. The per-claim read spawns one `git log` per clashing number per side, a cost that grows with the clashes found, never with the history.
+
 **`--base-dir <dir>`** is the pair's input-corpus selector: a directory whose files stand in for the merge base's migration directory, compared byte for byte, with no merge base resolved. A committed fixture is identical to `HEAD`, so a pair reading git alone could never red. `--base-dir` beside `--base` refuses at exit 2.
 
 The pair points both knobs at case-local paths. `bad/` carries an edited, a deleted and a renamed file, a misnumbered addition, two additions above the base's highest sharing one number, and a destructive statement both undeclared and declared with an empty reason. `good/` carries an unchanged history, two additions in order, a declared destructive statement, and destructive text inside a comment and a string. Its clean line carries the clash check's `--base-dir` note. The pair cannot reach the git arm, the base ref's commit or another ref, a property of the injection, so `check-migration-guard.test.sh` drives it in sandbox repositories:
@@ -4148,6 +4162,7 @@ The pair points both knobs at case-local paths. `bad/` carries an edited, a dele
 - a five-digit history with an addition, clean, and a four-digit history with a five-digit addition at 3;
 - a clash with an unmerged sibling, and none for one adding the same name with other content;
 - a sibling merged into the base after the branch forked, read as **Order** and not as **No clash**, and an addition the base took by cherry-pick under its name, clean;
+- the clash under each policy: earlier, later, tied and uncommitted claims under `first-by-author-time`, and its unknown value at 2;
 - the precedence: an addition both a duplicate and a clash prints DUP alone;
 - a detached `HEAD`, and an orphan ref skipped and named on the clean line and a red run's header;
 - the orphan and a shallow clone's sibling whose merge base is cut, each named, and each at 3 under `error`;

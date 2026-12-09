@@ -12,10 +12,33 @@ const DIR_KNOB: &str = "GATE_SDK_MIGRATION_DIR";
 const LIST_KNOB: &str = "GATE_SDK_MIGRATION_DESTRUCTIVE";
 const REFS_KNOB: &str = "GATE_SDK_MIGRATION_REFS";
 const UNRELATED_KNOB: &str = "GATE_SDK_MIGRATION_UNRELATED_REFS";
+const POLICY_KNOB: &str = "GATE_SDK_MIGRATION_CLASH_POLICY";
+const FIRST: &str = "first-by-author-time";
 const USAGE: &str = "usage: check-migration-guard [--base <ref> | --base-dir <dir>]";
 const WAIVER: &str = "migration-ok:";
 
 type Files = BTreeMap<String, u64>;
+
+// spec: gate-sdk/SPEC.md §check-migration-guard — a claim time per file name, the least author
+// time of a commit adding it; a name with no committed addition is absent
+type Claims = BTreeMap<String, u64>;
+
+// spec: gate-sdk/SPEC.md §check-migration-guard — another ref's additions, with the claim times of
+// those at a number this branch adds, read under `first-by-author-time` alone
+type Ref = (String, Files, Claims);
+
+// spec: gate-sdk/SPEC.md §check-migration-guard — `first-by-author-time` carries this branch's claim times
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Policy<'a> {
+    Both,
+    First(&'a Claims),
+}
+
+// spec: gate-sdk/SPEC.md §check-migration-guard — an addition no commit holds is later than every
+// committed claim
+fn order(t: Option<u64>) -> (bool, u64) {
+    (t.is_none(), t.unwrap_or(0))
+}
 
 pub fn run(args: &[String]) -> i32 {
     match inner(args) {
@@ -119,8 +142,9 @@ fn added(base: &Files, work: &Files, tip: &Files) -> Files {
 }
 
 // spec: gate-sdk/SPEC.md §check-migration-guard — a merge-base file gone or changed is edited; each
-// addition carries the first of ORDER against both base commits, DUP, then CLASH with each ref
-fn judge(dir: &str, base: &Files, work: &Files, edited: &BTreeSet<String>, tip: &Files, refs: &[(String, Files)]) -> Vec<String> {
+// addition carries the first of ORDER against both base commits, DUP, then CLASH with each ref the
+// policy reds it against
+fn judge(dir: &str, base: &Files, work: &Files, edited: &BTreeSet<String>, tip: &Files, refs: &[Ref], policy: Policy) -> Vec<String> {
     let mut out: Vec<String> = base
         .keys()
         .filter(|n| !work.contains_key(*n) || edited.contains(*n))
@@ -135,8 +159,16 @@ fn judge(dir: &str, base: &Files, work: &Files, edited: &BTreeSet<String>, tip: 
             out.push(format!("{}/{}: [MIGRATION-DUP] {} also {}", dir, n, spelled(n), f));
         } else {
             first.insert(*k, n.clone());
-            for (r, theirs) in refs {
-                if let Some((t, _)) = theirs.iter().find(|(t, j)| *j == k && *t != n) {
+            for (r, theirs, times) in refs {
+                let at: Vec<&String> = theirs.iter().filter(|(t, j)| *j == k && *t != n).map(|(t, _)| t).collect();
+                let Some(t) = at.first() else { continue };
+                let theirs_first = at.iter().map(|t| order(times.get(*t).copied())).min();
+                // spec: gate-sdk/SPEC.md §check-migration-guard — the earlier claim wins, and a tie reds both
+                let reds = match policy {
+                    Policy::Both => true,
+                    Policy::First(mine) => theirs_first <= Some(order(mine.get(n).copied())),
+                };
+                if reds {
                     out.push(format!("{}/{}: [MIGRATION-CLASH] {} {} {}", dir, n, spelled(n), r, t));
                 }
             }
@@ -155,11 +187,20 @@ fn git_failed(c: &proc::Completed, what: &str) -> Fault {
     Fault::tool(c.failure_report().map_or_else(|| format!("{} failed", what), |r| format!("{} failed: {}", what, r)))
 }
 
-type RefSet = (Vec<(String, Files)>, Vec<String>);
+type RefSet = (Vec<Ref>, Vec<String>);
 
-// spec: gate-sdk/SPEC.md §check-migration-guard — the ref set and each ref's additions; a ref sharing
-// no merge base with the base ref is returned apart, as unrelated
-fn ref_additions(b: &since_base::Base, dir_top: &str, globs: &[String]) -> Result<RefSet, Fault> {
+// spec: gate-sdk/SPEC.md §check-migration-guard — a claim's time: the least author time, in whole
+// seconds, of a commit in the range adding the path; none where no commit adds it
+fn claim_time(top: &str, range: &str, path: &str) -> Result<Option<u64>, Fault> {
+    let c = git(top, &["log", "--no-renames", "--diff-filter=A", "--format=%at", range, "--", path])?;
+    let out = c.stdout().ok_or_else(|| git_failed(&c, &format!("git log of {}", path)))?;
+    Ok(String::from_utf8_lossy(out).lines().filter_map(|l| l.trim().parse().ok()).min())
+}
+
+// spec: gate-sdk/SPEC.md §check-migration-guard — the ref set and each ref's additions, with the
+// claim times of those at a number in `claimed`; a ref sharing no merge base with the base ref is
+// returned apart, as unrelated
+fn ref_additions(b: &since_base::Base, dir_top: &str, globs: &[String], claimed: Option<&BTreeSet<u64>>) -> Result<RefSet, Fault> {
     let head = git(&b.top, &["symbolic-ref", "-q", "HEAD"])?;
     let own = match (head.stdout(), head.code()) {
         (Some(o), _) => Some(String::from_utf8_lossy(o).trim().to_string()),
@@ -184,7 +225,14 @@ fn ref_additions(b: &since_base::Base, dir_top: &str, globs: &[String]) -> Resul
         };
         let names = listing::names(Some(&b.top), &["diff", "--name-only", "-z", "--no-renames", "--diff-filter=A", &mb, r, "--", dir_top])
             .map_err(|e| Fault::tool(e.text()))?;
-        out.push((r.to_string(), readable(under(names, dir_top))));
+        let files = readable(under(names, dir_top));
+        let mut times = Claims::new();
+        for n in files.iter().filter(|(_, k)| claimed.is_some_and(|c| c.contains(*k))).map(|(n, _)| n) {
+            if let Some(t) = claim_time(&b.top, &format!("{}..{}", mb, r), &format!("{}/{}", dir_top, n))? {
+                times.insert(n.clone(), t);
+            }
+        }
+        out.push((r.to_string(), files, times));
     }
     Ok((out, unrelated))
 }
@@ -481,7 +529,9 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
     let dir_top = format!("{}{}", walk::cwd_prefix().map_err(Fault::tool)?, dir);
     let work = files(&dir, working(&top, &dir_top)?)?;
 
-    let (base, edited, drift, tip, refs, what, clash, skipped) = match against {
+    let first = walk::knob_scalar(POLICY_KNOB).map_err(Fault::refused)? == FIRST;
+    let mut named = String::new();
+    let (base, edited, drift, tip, refs, mine, what, clash, skipped) = match against {
         Against::Base(flag) => {
             let b = since_base::resolve(flag.as_deref(), None)?;
             let base = files(&dir, under(b.files_at_base(&dir_top)?, &dir_top))?;
@@ -489,12 +539,14 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
             let (edited, drift) = checkout_edits(&b, &dir, &dir_top, &base, &work)?;
             let tip = readable(under(b.files_at_tip(&dir_top)?, &dir_top));
             let globs = walk::knob_words(REFS_KNOB).map_err(Fault::refused)?;
-            let (refs, clash, skipped) = if globs == ["none"] {
-                (Vec::new(), format!("; clash check off: {} is none", REFS_KNOB), String::new())
+            let (refs, mine, clash, skipped) = if globs == ["none"] {
+                (Vec::new(), Claims::new(), format!("; clash check off: {} is none", REFS_KNOB), String::new())
             } else {
-                let policy = walk::knob_scalar(UNRELATED_KNOB).map_err(Fault::refused)?;
-                let (refs, unrelated) = ref_additions(&b, &dir_top, &globs)?;
-                if policy == "error" && !unrelated.is_empty() {
+                let unrelated_policy = walk::knob_scalar(UNRELATED_KNOB).map_err(Fault::refused)?;
+                let ours = added(&base, &work, &tip);
+                let claimed: BTreeSet<u64> = ours.values().copied().collect();
+                let (refs, unrelated) = ref_additions(&b, &dir_top, &globs, first.then_some(&claimed))?;
+                if unrelated_policy == "error" && !unrelated.is_empty() {
                     return Err(Fault::input(format!(
                         "{} ref(s) share no merge base with the base ref, so their additions cannot be read: {} — fetch the history \
                          their merge base needs, or narrow {} past them ({} is error)",
@@ -504,19 +556,31 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
                         UNRELATED_KNOB
                     )));
                 }
+                let mut mine = Claims::new();
+                if first {
+                    // spec: gate-sdk/SPEC.md §check-migration-guard — this branch's claim time, read once per clashing path
+                    let clashing = ours.iter().filter(|(n, k)| refs.iter().any(|(_, theirs, _)| theirs.iter().any(|(t, j)| j == *k && t != *n)));
+                    for (n, _) in clashing {
+                        if let Some(t) = claim_time(&b.top, &format!("{}..HEAD", b.commit), &format!("{}/{}", dir_top, n))? {
+                            mine.insert(n.clone(), t);
+                        }
+                    }
+                    named = format!("; clash policy {}", FIRST);
+                }
                 let read = format!(", {} other ref(s) read", refs.len());
-                (refs, read, unrelated_clause(&unrelated))
+                (refs, mine, read, unrelated_clause(&unrelated))
             };
-            (base, edited, drift, tip, refs, format!("merge base {}", b.short()), clash, skipped)
+            (base, edited, drift, tip, refs, mine, format!("merge base {}", b.short()), clash, skipped)
         }
         Against::Dir(d) => {
             let (base, edited) = from_dir(&d, &dir, &work)?;
             let off = "; clash check off: no base ref under --base-dir".to_string();
-            (base, edited, Vec::new(), Files::new(), Vec::new(), d, off, String::new())
+            (base, edited, Vec::new(), Files::new(), Vec::new(), Claims::new(), d, off, String::new())
         }
     };
 
-    let mut out = judge(&dir, &base, &work, &edited, &tip, &refs);
+    let policy = if first { Policy::First(&mine) } else { Policy::Both };
+    let mut out = judge(&dir, &base, &work, &edited, &tip, &refs, policy);
     out.extend(drift);
     let added = added(&base, &work, &tip);
     if let Some(list) = &list {
@@ -530,7 +594,7 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
 
     if out.is_empty() {
         let off = if list.is_none() { format!("; destructive check off: no list at {}", list_path) } else { String::new() };
-        println!("MIGRATION-GUARD: clean ({} migration(s), {} added, against {}{}{}{})", work.len(), added.len(), what, clash, skipped, off);
+        println!("MIGRATION-GUARD: clean ({} migration(s), {} added, against {}{}{}{}{})", work.len(), added.len(), what, clash, skipped, named, off);
         return Ok(0);
     }
     println!(
@@ -584,10 +648,10 @@ mod tests {
         let base: Files = [("0001_a.sql".to_string(), 1), ("0002_b.sql".to_string(), 2), ("0003_c.sql".to_string(), 3)].into();
         let work: Files = [("0001_a.sql".to_string(), 1), ("0003_c.sql".to_string(), 3), ("0002_late.sql".to_string(), 2), ("0004_d.sql".to_string(), 4)].into();
         let edited: BTreeSet<String> = ["0001_a.sql".to_string()].into();
-        let mut got = judge("m", &base, &work, &edited, &Files::new(), &[]);
+        let mut got = judge("m", &base, &work, &edited, &Files::new(), &[], Policy::Both);
         got.sort();
         assert_eq!(got, ["m/0001_a.sql: [MIGRATION-EDITED]", "m/0002_b.sql: [MIGRATION-EDITED]", "m/0002_late.sql: [MIGRATION-ORDER] 0002 <= 0003"]);
-        assert!(judge("m", &Files::new(), &work, &BTreeSet::new(), &Files::new(), &[]).is_empty());
+        assert!(judge("m", &Files::new(), &work, &BTreeSet::new(), &Files::new(), &[], Policy::Both).is_empty());
     }
 
     fn set(names: &[&str]) -> Files {
@@ -603,10 +667,10 @@ mod tests {
         let tip = set(&["0001_a.sql", "0002_theirs.sql", "README.md"]);
         let work = set(&["0001_a.sql", "0002_mine.sql", "0003_x.sql", "0003_y.sql", "0004_z.sql", "0005_w.sql"]);
         let refs = vec![
-            ("refs/heads/one".to_string(), set(&["0003_q.sql", "0004_r.sql", "0004_s.sql", "0005_w.sql"])),
-            ("refs/heads/two".to_string(), set(&["0004_t.sql"])),
+            ("refs/heads/one".to_string(), set(&["0003_q.sql", "0004_r.sql", "0004_s.sql", "0005_w.sql"]), Claims::new()),
+            ("refs/heads/two".to_string(), set(&["0004_t.sql"]), Claims::new()),
         ];
-        let mut got = judge("m", &base, &work, &BTreeSet::new(), &tip, &refs);
+        let mut got = judge("m", &base, &work, &BTreeSet::new(), &tip, &refs, Policy::Both);
         got.sort();
         assert_eq!(
             got,
@@ -620,6 +684,34 @@ mod tests {
         );
     }
 
+    fn claims(times: &[(&str, u64)]) -> Claims {
+        times.iter().map(|(n, t)| (n.to_string(), *t)).collect()
+    }
+
+    // spec: gate-sdk/SPEC.md §check-migration-guard — under `first-by-author-time` only a strictly
+    // earlier ref claim reds, a tie and an uncommitted addition red, a ref's earliest file is its
+    // claim; under `both` every claim reds
+    #[test]
+    fn the_earlier_claim_wins_and_a_tie_reds() {
+        let base = set(&["0001_a.sql"]);
+        let work = set(&["0001_a.sql", "0002_mine.sql"]);
+        let one = |names: &[&str], times: &[(&str, u64)]| vec![("refs/heads/one".to_string(), set(names), claims(times))];
+        let red = ["m/0002_mine.sql: [MIGRATION-CLASH] 0002 refs/heads/one 0002_theirs.sql"];
+        let cases: [(Vec<Ref>, Claims, bool, &str); 6] = [
+            (one(&["0002_theirs.sql"], &[("0002_theirs.sql", 200)]), claims(&[("0002_mine.sql", 100)]), false, "this branch earlier"),
+            (one(&["0002_theirs.sql"], &[("0002_theirs.sql", 100)]), claims(&[("0002_mine.sql", 200)]), true, "the sibling earlier"),
+            (one(&["0002_theirs.sql"], &[("0002_theirs.sql", 100)]), claims(&[("0002_mine.sql", 100)]), true, "a tie in one second"),
+            (one(&["0002_theirs.sql"], &[("0002_theirs.sql", 100)]), Claims::new(), true, "an uncommitted addition"),
+            (one(&["0002_theirs.sql", "0002_zz.sql"], &[("0002_theirs.sql", 300), ("0002_zz.sql", 50)]), claims(&[("0002_mine.sql", 100)]), true, "the sibling's earlier file"),
+            (one(&["0002_theirs.sql"], &[]), Claims::new(), true, "two claims no commit holds tie"),
+        ];
+        for (refs, mine, reds, what) in &cases {
+            let got = judge("m", &base, &work, &BTreeSet::new(), &Files::new(), refs, Policy::First(mine));
+            assert_eq!(got, if *reds { red.to_vec() } else { Vec::new() }, "{}", what);
+            assert_eq!(judge("m", &base, &work, &BTreeSet::new(), &Files::new(), refs, Policy::Both), red, "both: {}", what);
+        }
+    }
+
     // spec: gate-sdk/SPEC.md §check-migration-guard — an addition the base ref's commit holds by name
     // is the base's, so no class reads it, the destructive check included
     #[test]
@@ -627,7 +719,7 @@ mod tests {
         let base = set(&["0001_a.sql"]);
         let tip = set(&["0001_a.sql", "0002_picked.sql"]);
         let work = set(&["0001_a.sql", "0002_picked.sql", "0003_own.sql"]);
-        assert!(judge("m", &base, &work, &BTreeSet::new(), &tip, &[]).is_empty());
+        assert!(judge("m", &base, &work, &BTreeSet::new(), &tip, &[], Policy::Both).is_empty());
         assert_eq!(added(&base, &work, &tip).keys().collect::<Vec<_>>(), ["0003_own.sql"]);
         let list = vec![("DROP TABLE".to_string(), Ere::compile("DROP TABLE").expect("compiles"))];
         let reds: Vec<String> = added(&base, &work, &tip).keys().flat_map(|n| destructive(n, "DROP TABLE t;", &list)).collect();

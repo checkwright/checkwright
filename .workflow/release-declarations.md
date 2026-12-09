@@ -1,5 +1,9 @@
 # contract: gate-sdk/SPEC.md §upgrade-smoke — the accumulating release declaration surface; the note's declaration-bearing sections in the note's grammar, Platforms excepted since composition derives it, appended by the session landing a kit-shipped change or the one discovering its omission, composed into the release note and drained to this header at the tag.
 
+## Knob changes
+
+- `GATE_SDK_MIGRATION_CLASH_POLICY` — new: which claimant of a shared migration number `check-migration-guard` reds, `both` every one or `first-by-author-time` all but the earliest by author time, default `both`, so the verdicts are unchanged (gate-sdk/SPEC.md §check-migration-guard). Problem: two branches claiming one migration number both red. Probe: none decides it, since the default keeps the verdicts.
+
 ## Behavior changes
 
 - **`--emit context-census --all` and `--emit compaction-census --all`** — a sessions dir, or a session's `subagents` dir, that your account can list but not search (read without execute) now exits 3, where each exited 0 over an empty census, its transcripts unreachable (delegation-kit/SPEC.md §The context-size check, Exit; drift-kit/SPEC.md §The compaction census, Exit). Problem: such a dir read as no session past the size and no compaction. Probe: `ls -ld "$DELEGATION_KIT_SESSIONS_DIR"` (and `$DRIFT_KIT_SESSIONS_DIR`) names a mode with `r` and no `x`; a dir your account searches changes nothing. Nothing to do.

@@ -211,6 +211,57 @@ expect precedence-dup 1 'db/migrations/0003_b.sql: [MIGRATION-DUP] 0003 also 000
 expect precedence-clash 1 'db/migrations/0003_a.sql: [MIGRATION-CLASH] 0003 refs/heads/sib 0003_q.sql' "$rc" "$out"
 refute precedence-one 'db/migrations/0003_b.sql: [MIGRATION-CLASH]' "$out"
 
+# A commit on <branch> adding migrations at one author time, the topic branch checked out again after it.
+at() {  # at <repo> <branch> <epoch> <file>… — branch made from main when absent
+    local r="$1" b="$2" t="$3"
+    shift 3
+    git -C "$r" checkout -q "$b" 2>/dev/null || git -C "$r" checkout -qb "$b" main
+    for f in "$@"; do printf 'CREATE TABLE x (id INTEGER);\n' > "$r/db/migrations/$f"; done
+    git -C "$r" add db
+    GIT_AUTHOR_DATE="@$t +0000" git -C "$r" -c user.name=t -c user.email=t@e.invalid commit -qm "$*"
+    git -C "$r" checkout -q topic
+}
+policy() {  # policy <repo> <value> — the gate in <repo> under GATE_SDK_MIGRATION_CLASH_POLICY=<value>
+    ( cd "$1" && gate_env GATE_SDK_MIGRATION_DIR=db/migrations GATE_SDK_MIGRATION_DESTRUCTIVE="$LIST" \
+        GATE_SDK_MIGRATION_CLASH_POLICY="$2" && gate_run check-migration-guard "$CHECKS" 2>&1 )
+}
+
+# --- the clash under each policy: `both` reds every claimant; under `first-by-author-time` the
+# earlier claim passes, the later one, a tie and an uncommitted addition red, and a sibling's
+# earliest file at the number is its claim. An unknown value is 2, naming the knob.
+CLASH='db/migrations/0003_mine.sql: [MIGRATION-CLASH] 0003 refs/heads/sib 0003_theirs.sql'
+r="$(fresh first-earlier)"
+at "$r" sib 2000 0003_theirs.sql
+at "$r" topic 1000 0003_mine.sql
+out="$(policy "$r" first-by-author-time)"; rc=$?
+expect first-earlier 0 'clean (3 migration(s), 1 added, against merge base' "$rc" "$out"
+expect first-named 0 ', 1 other ref(s) read; clash policy first-by-author-time)' "$rc" "$out"
+out="$(policy "$r" both)"; rc=$?
+expect both-earlier 1 "$CLASH" "$rc" "$out"
+r="$(fresh first-later)"
+at "$r" sib 1000 0003_theirs.sql
+at "$r" topic 2000 0003_mine.sql
+out="$(policy "$r" first-by-author-time)"; rc=$?
+expect first-later 1 "$CLASH" "$rc" "$out"
+r="$(fresh first-tie)"
+at "$r" sib 1500 0003_theirs.sql
+at "$r" topic 1500 0003_mine.sql
+out="$(policy "$r" first-by-author-time)"; rc=$?
+expect first-tie 1 "$CLASH" "$rc" "$out"
+r="$(fresh first-uncommitted)"
+at "$r" sib 1000 0003_theirs.sql
+printf 'CREATE TABLE m (id INTEGER);\n' > "$r/db/migrations/0003_mine.sql"
+out="$(policy "$r" first-by-author-time)"; rc=$?
+expect first-uncommitted 1 "$CLASH" "$rc" "$out"
+r="$(fresh first-two)"
+at "$r" sib 3000 0003_theirs.sql
+at "$r" sib 500 0003_zz.sql
+at "$r" topic 1000 0003_mine.sql
+out="$(policy "$r" first-by-author-time)"; rc=$?
+expect first-two-files 1 "$CLASH" "$rc" "$out"
+out="$(policy "$r" first)"; rc=$?
+expect policy-unknown 2 "GATE_SDK_MIGRATION_CLASH_POLICY must be both|first-by-author-time (got 'first')" "$rc" "$out"
+
 # --- the ref set: a detached HEAD excludes no ref, an orphan is skipped and named, `none` turns the check
 # off, a glob narrows it, and a glob opening with '-' is refused at 2.
 r="$(fresh detached)"
@@ -307,5 +358,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-migration-guard.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-migration-guard.test.sh: clean (the git arm's edit, checkout-form, attribute-drift, missing-driver, delete, rename, order, width, duplicate, clash, ref-set and destructive cases, and its exit classes — $cases cases)"
+echo "check-migration-guard.test.sh: clean (the git arm's edit, checkout-form, attribute-drift, missing-driver, delete, rename, order, width, duplicate, clash under each policy, ref-set and destructive cases, and its exit classes — $cases cases)"
 exit 0

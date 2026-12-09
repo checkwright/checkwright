@@ -227,6 +227,14 @@ fn unrelated_refs_refusal(v: &Values) -> Option<String> {
         .map(|s| format!("GATE_SDK_MIGRATION_UNRELATED_REFS must be off|error (got '{}')", s))
 }
 
+// spec: gate-sdk/SPEC.md §Layout and configuration — the clash policy takes its two values only, so a
+// misspelt `first-by-author-time` refuses rather than reads as `both`
+fn clash_policy_refusal(v: &Values) -> Option<String> {
+    scalar(v, "GATE_SDK_MIGRATION_CLASH_POLICY")
+        .filter(|s| !matches!(*s, "both" | "first-by-author-time"))
+        .map(|s| format!("GATE_SDK_MIGRATION_CLASH_POLICY must be both|first-by-author-time (got '{}')", s))
+}
+
 // spec: installer/SPEC.md §The update notice — the interval takes its three values only, so a
 // misspelt `off` refuses rather than reads as the default
 fn validate(v: &Values) -> Vec<String> {
@@ -253,6 +261,7 @@ fn validate(v: &Values) -> Vec<String> {
     errs.extend(floor_refusals(v));
     errs.extend(refs_refusals(v));
     errs.extend(unrelated_refs_refusal(v));
+    errs.extend(clash_policy_refusal(v));
     // spec: installer/SPEC.md §The upgrade contract — the refusals are the roster module's, so the
     // validator and every reader share one reading of an element
     errs.extend(crate::release_sections::refusals(
@@ -371,6 +380,7 @@ pub const KIT: Kit = Kit {
         Row::derived("GATE_SDK_MIGRATION_DESTRUCTIVE", Shape::Scalar, migration_destructive, GATES).empty_takes_default(),
         Row::scalar("GATE_SDK_MIGRATION_REFS", "refs/heads/**").empty_takes_default().words(),
         Row::scalar("GATE_SDK_MIGRATION_UNRELATED_REFS", "off").empty_takes_default(),
+        Row::scalar("GATE_SDK_MIGRATION_CLASH_POLICY", "both").empty_takes_default(),
         Row::scalar("GATE_SDK_EXEC_WRITE_PATHS", "").empty_takes_default().words(),
         Row::scalar("GATE_SDK_EXEC_WRITE_HELPERS", "").empty_takes_default().words(),
         Row::scalar("GATE_SDK_RUST_ORPHAN_PATHS", "").empty_takes_default().words(),
@@ -676,6 +686,23 @@ mod tests {
         reset(&env);
         assert_eq!(resolved("GATE_SDK_MIGRATION_UNRELATED_REFS"), "off");
         env.remove("GATE_SDK_MIGRATION_UNRELATED_REFS");
+        reset(&env);
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — the clash policy takes `both` or
+    // `first-by-author-time`, any third value refusing; empty takes the default
+    #[test]
+    fn the_clash_policy_takes_both_or_first_by_author_time_alone() {
+        let env = knobenv::lock();
+        for (value, ok) in [("both", true), ("first-by-author-time", true), ("", true), ("first", false), ("Both", false)] {
+            env.set("GATE_SDK_MIGRATION_CLASH_POLICY", value);
+            reset(&env);
+            assert_eq!(resolve("GATE_SDK_MIGRATION_CLASH_POLICY").is_ok(), ok, "{}", value);
+        }
+        env.set("GATE_SDK_MIGRATION_CLASH_POLICY", "");
+        reset(&env);
+        assert_eq!(resolved("GATE_SDK_MIGRATION_CLASH_POLICY"), "both");
+        env.remove("GATE_SDK_MIGRATION_CLASH_POLICY");
         reset(&env);
     }
 
