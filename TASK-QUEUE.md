@@ -24,14 +24,6 @@ guard-kit/SPEC.md §The unread posture's `deny` rows `grant_path_slot`, `worktre
 
 ## Technical Debt
 
-### migration-guard-policy-struct
-
-native/src/gates/migration_guard.rs `inner` destructures a nine-field tuple and carries the clash policy three ways, a `first` bool, a `named` string mutated then printed, and the `Policy` enum, with `ref_additions`' `claimed` option a fourth switch. The clash membership test, a ref's addition at the same number under a different name, is spelled twice, in `judge` and again in `inner`.
-
-**Deliverable:** debt: a small struct for the tuple, `Policy` built once from the knob and the clean line's clash-policy suffix derived from it, and one `clashes_with` helper both sites call.
-
-**Cost while deferred:** a third policy or a change to what counts as a clash edits several places, one of which can be missed. About a tenth of a build session, inferred. Filed 2026-12-09 by lint-retirement-pass' close from two refactor-opportunity audit bullets (rev 77cd149863e2); re-verified at this scope, the sites unchanged since. Owner lookup: `clash policy`, `clashes_with` in this file and the disposed-findings record, one 2026-11-30 record on the cross-branch clash's corpus, distinct; owner gate-sdk/SPEC.md §check-migration-guard.
-
 ### sealed-setup-infallible
 
 native/src/exit.rs `sealed::Sealed::seal`'s `setup` closure panics on any I/O failure, so its `?` call sites never take the `Err` arm; only the final reads-past-permissions check can. The `listable-nest` literal is spelled in three places beside the `LISTABLE_*` consts.
@@ -1159,4 +1151,5 @@ the asking adopter retired its names lint on check-tree-terms (manifest and file
 - selection-drop-refusal
 - pipefail-set-invocation-on
 - arm-name-slug-liveness
+- migration-guard-policy-struct
 

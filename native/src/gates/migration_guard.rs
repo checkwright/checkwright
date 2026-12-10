@@ -28,10 +28,45 @@ type Claims = BTreeMap<String, u64>;
 type Ref = (String, Files, Claims);
 
 // spec: gate-sdk/SPEC.md §check-migration-guard — `first-by-author-time` carries this branch's claim times
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum Policy<'a> {
+#[derive(Debug, PartialEq)]
+enum Policy {
     Both,
-    First(&'a Claims),
+    First(Claims),
+}
+
+impl Policy {
+    fn from_knob() -> Result<Policy, Fault> {
+        let first = walk::knob_scalar(POLICY_KNOB).map_err(Fault::refused)? == FIRST;
+        Ok(if first { Policy::First(Claims::new()) } else { Policy::Both })
+    }
+
+    // spec: gate-sdk/SPEC.md §check-migration-guard — the clean line names `first-by-author-time`
+    // where the clash check ran under it
+    fn suffix(&self) -> String {
+        match self {
+            Policy::Both => String::new(),
+            Policy::First(_) => format!("; clash policy {}", FIRST),
+        }
+    }
+}
+
+// spec: gate-sdk/SPEC.md §check-migration-guard — a ref's additions at this addition's number
+// under another name
+fn clashes_with<'a>(theirs: &'a Files, n: &'a str, k: u64) -> impl Iterator<Item = &'a String> {
+    theirs.iter().filter(move |(t, j)| **j == k && t.as_str() != n).map(|(t, _)| t)
+}
+
+// spec: gate-sdk/SPEC.md §check-migration-guard — what the run is judged against; `refs` is none
+// where the clash check is off
+struct Reading {
+    base: Files,
+    edited: BTreeSet<String>,
+    drift: Vec<String>,
+    tip: Files,
+    refs: Option<Vec<Ref>>,
+    what: String,
+    clash: String,
+    skipped: String,
 }
 
 // spec: gate-sdk/SPEC.md §check-migration-guard — an addition no commit holds is later than every
@@ -144,7 +179,7 @@ fn added(base: &Files, work: &Files, tip: &Files) -> Files {
 // spec: gate-sdk/SPEC.md §check-migration-guard — a merge-base file gone or changed is edited; each
 // addition carries the first of ORDER against both base commits, DUP, then CLASH with each ref the
 // policy reds it against
-fn judge(dir: &str, base: &Files, work: &Files, edited: &BTreeSet<String>, tip: &Files, refs: &[Ref], policy: Policy) -> Vec<String> {
+fn judge(dir: &str, base: &Files, work: &Files, edited: &BTreeSet<String>, tip: &Files, refs: &[Ref], policy: &Policy) -> Vec<String> {
     let mut out: Vec<String> = base
         .keys()
         .filter(|n| !work.contains_key(*n) || edited.contains(*n))
@@ -160,7 +195,7 @@ fn judge(dir: &str, base: &Files, work: &Files, edited: &BTreeSet<String>, tip: 
         } else {
             first.insert(*k, n.clone());
             for (r, theirs, times) in refs {
-                let at: Vec<&String> = theirs.iter().filter(|(t, j)| *j == k && *t != n).map(|(t, _)| t).collect();
+                let at: Vec<&String> = clashes_with(theirs, n, *k).collect();
                 let Some(t) = at.first() else { continue };
                 let theirs_first = at.iter().map(|t| order(times.get(*t).copied())).min();
                 // spec: gate-sdk/SPEC.md §check-migration-guard — the earlier claim wins, and a tie reds both
@@ -529,9 +564,8 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
     let dir_top = format!("{}{}", walk::cwd_prefix().map_err(Fault::tool)?, dir);
     let work = files(&dir, working(&top, &dir_top)?)?;
 
-    let first = walk::knob_scalar(POLICY_KNOB).map_err(Fault::refused)? == FIRST;
-    let mut named = String::new();
-    let (base, edited, drift, tip, refs, mine, what, clash, skipped) = match against {
+    let mut policy = Policy::from_knob()?;
+    let r = match against {
         Against::Base(flag) => {
             let b = since_base::resolve(flag.as_deref(), None)?;
             let base = files(&dir, under(b.files_at_base(&dir_top)?, &dir_top))?;
@@ -539,12 +573,13 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
             let (edited, drift) = checkout_edits(&b, &dir, &dir_top, &base, &work)?;
             let tip = readable(under(b.files_at_tip(&dir_top)?, &dir_top));
             let globs = walk::knob_words(REFS_KNOB).map_err(Fault::refused)?;
-            let (refs, mine, clash, skipped) = if globs == ["none"] {
-                (Vec::new(), Claims::new(), format!("; clash check off: {} is none", REFS_KNOB), String::new())
+            let (refs, clash, skipped) = if globs == ["none"] {
+                (None, format!("; clash check off: {} is none", REFS_KNOB), String::new())
             } else {
                 let unrelated_policy = walk::knob_scalar(UNRELATED_KNOB).map_err(Fault::refused)?;
                 let ours = added(&base, &work, &tip);
                 let claimed: BTreeSet<u64> = ours.values().copied().collect();
+                let first = matches!(policy, Policy::First(_));
                 let (refs, unrelated) = ref_additions(&b, &dir_top, &globs, first.then_some(&claimed))?;
                 if unrelated_policy == "error" && !unrelated.is_empty() {
                     return Err(Fault::input(format!(
@@ -556,33 +591,32 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
                         UNRELATED_KNOB
                     )));
                 }
-                let mut mine = Claims::new();
-                if first {
+                if let Policy::First(mine) = &mut policy {
                     // spec: gate-sdk/SPEC.md §check-migration-guard — this branch's claim time, read once per clashing path
-                    let clashing = ours.iter().filter(|(n, k)| refs.iter().any(|(_, theirs, _)| theirs.iter().any(|(t, j)| j == *k && t != *n)));
+                    let clashing = ours.iter().filter(|(n, k)| refs.iter().any(|(_, theirs, _)| clashes_with(theirs, n, **k).next().is_some()));
                     for (n, _) in clashing {
                         if let Some(t) = claim_time(&b.top, &format!("{}..HEAD", b.commit), &format!("{}/{}", dir_top, n))? {
                             mine.insert(n.clone(), t);
                         }
                     }
-                    named = format!("; clash policy {}", FIRST);
                 }
                 let read = format!(", {} other ref(s) read", refs.len());
-                (refs, mine, read, unrelated_clause(&unrelated))
+                (Some(refs), read, unrelated_clause(&unrelated))
             };
-            (base, edited, drift, tip, refs, mine, format!("merge base {}", b.short()), clash, skipped)
+            Reading { base, edited, drift, tip, refs, what: format!("merge base {}", b.short()), clash, skipped }
         }
         Against::Dir(d) => {
             let (base, edited) = from_dir(&d, &dir, &work)?;
-            let off = "; clash check off: no base ref under --base-dir".to_string();
-            (base, edited, Vec::new(), Files::new(), Vec::new(), Claims::new(), d, off, String::new())
+            let clash = "; clash check off: no base ref under --base-dir".to_string();
+            Reading { base, edited, drift: Vec::new(), tip: Files::new(), refs: None, what: d, clash, skipped: String::new() }
         }
     };
 
-    let policy = if first { Policy::First(&mine) } else { Policy::Both };
-    let mut out = judge(&dir, &base, &work, &edited, &tip, &refs, policy);
-    out.extend(drift);
-    let added = added(&base, &work, &tip);
+    let (base, tip) = (&r.base, &r.tip);
+    let mut out = judge(&dir, base, &work, &r.edited, tip, r.refs.as_deref().unwrap_or_default(), &policy);
+    out.extend(r.drift);
+    let named = if r.refs.is_some() { policy.suffix() } else { String::new() };
+    let added = added(base, &work, tip);
     if let Some(list) = &list {
         for n in added.keys() {
             let path = format!("{}/{}", dir, n);
@@ -594,12 +628,12 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
 
     if out.is_empty() {
         let off = if list.is_none() { format!("; destructive check off: no list at {}", list_path) } else { String::new() };
-        println!("MIGRATION-GUARD: clean ({} migration(s), {} added, against {}{}{}{}{})", work.len(), added.len(), what, clash, skipped, named, off);
+        println!("MIGRATION-GUARD: clean ({} migration(s), {} added, against {}{}{}{}{})", work.len(), added.len(), r.what, r.clash, r.skipped, named, off);
         return Ok(0);
     }
     println!(
         "{}: migration(s) under {} edited, out of order, duplicated, clashing, destructive or re-attributed against {}{}:",
-        NAME, dir, what, skipped
+        NAME, dir, r.what, r.skipped
     );
     for r in &out {
         println!("{}", r);
@@ -648,14 +682,25 @@ mod tests {
         let base: Files = [("0001_a.sql".to_string(), 1), ("0002_b.sql".to_string(), 2), ("0003_c.sql".to_string(), 3)].into();
         let work: Files = [("0001_a.sql".to_string(), 1), ("0003_c.sql".to_string(), 3), ("0002_late.sql".to_string(), 2), ("0004_d.sql".to_string(), 4)].into();
         let edited: BTreeSet<String> = ["0001_a.sql".to_string()].into();
-        let mut got = judge("m", &base, &work, &edited, &Files::new(), &[], Policy::Both);
+        let mut got = judge("m", &base, &work, &edited, &Files::new(), &[], &Policy::Both);
         got.sort();
         assert_eq!(got, ["m/0001_a.sql: [MIGRATION-EDITED]", "m/0002_b.sql: [MIGRATION-EDITED]", "m/0002_late.sql: [MIGRATION-ORDER] 0002 <= 0003"]);
-        assert!(judge("m", &Files::new(), &work, &BTreeSet::new(), &Files::new(), &[], Policy::Both).is_empty());
+        assert!(judge("m", &Files::new(), &work, &BTreeSet::new(), &Files::new(), &[], &Policy::Both).is_empty());
     }
 
     fn set(names: &[&str]) -> Files {
         readable(names.iter().map(|n| n.to_string()))
+    }
+
+    // spec: gate-sdk/SPEC.md §check-migration-guard — a clash is another name at the same number,
+    // and only `first-by-author-time` names itself on the clean line
+    #[test]
+    fn a_clash_is_another_name_at_the_number_and_the_policy_names_itself() {
+        let theirs = set(&["0002_mine.sql", "0002_theirs.sql", "0003_x.sql"]);
+        assert_eq!(clashes_with(&theirs, "0002_mine.sql", 2).collect::<Vec<_>>(), ["0002_theirs.sql"]);
+        assert_eq!(clashes_with(&theirs, "0004_y.sql", 4).count(), 0);
+        assert_eq!(Policy::Both.suffix(), "");
+        assert_eq!(Policy::First(Claims::new()).suffix(), "; clash policy first-by-author-time");
     }
 
     // spec: gate-sdk/SPEC.md §check-migration-guard — ORDER reads the base ref's commit too, a shared
@@ -670,7 +715,7 @@ mod tests {
             ("refs/heads/one".to_string(), set(&["0003_q.sql", "0004_r.sql", "0004_s.sql", "0005_w.sql"]), Claims::new()),
             ("refs/heads/two".to_string(), set(&["0004_t.sql"]), Claims::new()),
         ];
-        let mut got = judge("m", &base, &work, &BTreeSet::new(), &tip, &refs, Policy::Both);
+        let mut got = judge("m", &base, &work, &BTreeSet::new(), &tip, &refs, &Policy::Both);
         got.sort();
         assert_eq!(
             got,
@@ -706,9 +751,9 @@ mod tests {
             (one(&["0002_theirs.sql"], &[]), Claims::new(), true, "two claims no commit holds tie"),
         ];
         for (refs, mine, reds, what) in &cases {
-            let got = judge("m", &base, &work, &BTreeSet::new(), &Files::new(), refs, Policy::First(mine));
+            let got = judge("m", &base, &work, &BTreeSet::new(), &Files::new(), refs, &Policy::First(mine.clone()));
             assert_eq!(got, if *reds { red.to_vec() } else { Vec::new() }, "{}", what);
-            assert_eq!(judge("m", &base, &work, &BTreeSet::new(), &Files::new(), refs, Policy::Both), red, "both: {}", what);
+            assert_eq!(judge("m", &base, &work, &BTreeSet::new(), &Files::new(), refs, &Policy::Both), red, "both: {}", what);
         }
     }
 
@@ -719,7 +764,7 @@ mod tests {
         let base = set(&["0001_a.sql"]);
         let tip = set(&["0001_a.sql", "0002_picked.sql"]);
         let work = set(&["0001_a.sql", "0002_picked.sql", "0003_own.sql"]);
-        assert!(judge("m", &base, &work, &BTreeSet::new(), &tip, &[], Policy::Both).is_empty());
+        assert!(judge("m", &base, &work, &BTreeSet::new(), &tip, &[], &Policy::Both).is_empty());
         assert_eq!(added(&base, &work, &tip).keys().collect::<Vec<_>>(), ["0003_own.sql"]);
         let list = vec![("DROP TABLE".to_string(), Ere::compile("DROP TABLE").expect("compiles"))];
         let reds: Vec<String> = added(&base, &work, &tip).keys().flat_map(|n| destructive(n, "DROP TABLE t;", &list)).collect();
