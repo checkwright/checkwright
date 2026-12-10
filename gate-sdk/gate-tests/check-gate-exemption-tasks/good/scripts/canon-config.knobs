@@ -1,0 +1,2 @@
+# spec: gate-sdk/SPEC.md §check-gate-exemption-tasks — fixture consumer config: a wide exemption glob bound to a live entry heading
+CANON_KIT_MDREF_EXCLUDE[] = docs/* task:fix-sample-surface

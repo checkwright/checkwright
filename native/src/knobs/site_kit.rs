@@ -41,6 +41,7 @@ pub const KIT: Kit = Kit {
             empty_takes_default: false,
             packing: None,
             words: false,
+            exemption: None,
         },
         Row {
             name: "SITE_KIT_SCAN_ROOT",
@@ -50,6 +51,7 @@ pub const KIT: Kit = Kit {
             empty_takes_default: false,
             packing: None,
             words: false,
+            exemption: None,
         },
         Row {
             name: "SITE_KIT_DOCS_DIR",
@@ -59,6 +61,7 @@ pub const KIT: Kit = Kit {
             empty_takes_default: false,
             packing: None,
             words: false,
+            exemption: None,
         },
         Row {
             name: "SITE_KIT_ALIASES",
@@ -68,6 +71,7 @@ pub const KIT: Kit = Kit {
             empty_takes_default: false,
             packing: None,
             words: false,
+            exemption: None,
         },
         Row {
             name: "SITE_KIT_EXEMPT_PATHS",
@@ -77,6 +81,7 @@ pub const KIT: Kit = Kit {
             empty_takes_default: false,
             packing: None,
             words: false,
+            exemption: Some(None),
         },
         Row {
             name: "SITE_KIT_HIGHLIGHT_TOKENS",
@@ -86,6 +91,7 @@ pub const KIT: Kit = Kit {
             empty_takes_default: false,
             packing: None,
             words: false,
+            exemption: None,
         },
         Row {
             name: "SITE_KIT_HIGHLIGHT_OVERRIDES",
@@ -95,6 +101,7 @@ pub const KIT: Kit = Kit {
             empty_takes_default: false,
             packing: None,
             words: false,
+            exemption: None,
         },
         Row {
             name: "SITE_KIT_HIGHLIGHT_SCOPE",
@@ -104,6 +111,7 @@ pub const KIT: Kit = Kit {
             empty_takes_default: false,
             packing: None,
             words: false,
+            exemption: None,
         },
         Row {
             name: "SITE_KIT_RENDERER",
@@ -113,6 +121,7 @@ pub const KIT: Kit = Kit {
             empty_takes_default: false,
             packing: None,
             words: false,
+            exemption: None,
         },
         Row {
             name: "SITE_KIT_RENDERER_BATCH",
@@ -122,6 +131,7 @@ pub const KIT: Kit = Kit {
             empty_takes_default: false,
             packing: None,
             words: false,
+            exemption: None,
         },
         Row {
             name: "SITE_KIT_LIQUID_PARSER",
@@ -131,6 +141,7 @@ pub const KIT: Kit = Kit {
             empty_takes_default: false,
             packing: None,
             words: false,
+            exemption: None,
         },
         Row {
             name: "SITE_KIT_LIQUID_TEMPLATES",
@@ -140,6 +151,7 @@ pub const KIT: Kit = Kit {
             empty_takes_default: false,
             packing: None,
             words: false,
+            exemption: None,
         },
         Row {
             name: "SITE_KIT_SINCE_PAGES",
@@ -149,6 +161,7 @@ pub const KIT: Kit = Kit {
             empty_takes_default: false,
             packing: None,
             words: false,
+            exemption: None,
         },
         Row {
             name: "SITE_KIT_RELEASE_NOTES_DIR",
@@ -158,6 +171,7 @@ pub const KIT: Kit = Kit {
             empty_takes_default: false,
             packing: None,
             words: true,
+            exemption: None,
         },
     ],
     validate: None,

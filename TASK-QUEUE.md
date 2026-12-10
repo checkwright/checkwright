@@ -18,7 +18,7 @@
 
 `check-command-liveness` never reads a span whose first token is a bare script name such as `attach.sh`, which carries a dot and so is not program-shaped, and `check-docs-cmd` and `check-md-refs` read path-shaped tokens only, so a session doc telling an agent to run a deleted script passed every gate in an adopter's tree.
 
-**Deliverable:** amendment: a consumer-selected script-dir resolver, a knob naming the directories a bare `*.sh` or `*.ps1` span resolves against, off by default per Policy-as-choice; set with [exemption-width-policy](#exemption-width-policy).
+**Deliverable:** amendment: a consumer-selected script-dir resolver, a knob naming the directories a bare `*.sh` or `*.ps1` span resolves against, off by default per Policy-as-choice; set with `exemption-width-policy`.
 
 **Cost while deferred:** a dead script cited in an instruction surface goes unflagged. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-09 by the lead after enforcement-catalog-pass' close from an adopter request. Owner lookup: `bare script`, `script dir` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-command-liveness.
 
@@ -63,18 +63,6 @@ guard-kit/SPEC.md §The unread posture's `deny` rows `grant_path_slot`, `worktre
 **Deliverable:** design, per row, a marked site's trigger and its decided simple form so marking under `refuse` never refuses a call whose simple form is itself or is refused again; then the marks, listed under §The unread posture's marked sites, each with an `unread-posture.test.sh` row.
 
 **Cost while deferred:** the four deny rows stay fail-open on what they cannot read, and each close's unread-log count is blind to them. One build unit after a design pass, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the build's inbox bullet, split from the done `unread-advise-row-sites` by lead ruling (a). Not fixed at the drain: each mark moves a call's verdict from pass to block under `refuse`, and a close files a verdict-moving guard change and never lands one. Owner lookup: `deny row`, `unread site` in this file and the disposed-findings record, none; the 2026-10-21 `background_no_record` record judged a compound wait's read-only tail, distinct; owner guard-kit/SPEC.md §The unread posture.
-
-### exemption-width-policy
-
-[spec: SPEC-exemption-width-policy.md]
-
-An adopter's lexicon exempt glob held 318 applied install notes out of its lexicon gate and retired names survived there, with nothing flagging the width. Which paths are history is a consumer fact, so the generic mechanism is an exemption-width policy: a consumer-selectable knob, `off` the default or `file`, under which every exemption-class knob across the kits refuses at config load a glob matching more than one path or spanning a directory, naming the knob, the glob and the fix. A design input from a second adopter tree: a live exemption of 163 shipped migrations, held until a planned schema squash, would be refused outright, so the policy likely needs a bound form, a wide glob carrying a `task: <slug>` binding admitted while the item is live and red once it closes.
-
-**Deliverable:** amendment: the knob, an exemption class on the knob rosters, the config-load refusal and the bound form, with fixtures; it spans kits, so align audits it.
-
-**Set (2026-12-09, lead decision, not a ruling):** the next iteration's set with `supersession-exempt-valve` and [bare-script-span-resolver](#bare-script-span-resolver), shipped together; the valve is the per-line route this policy pushes a wide glob onto. One adopter binds `file` the day it ships.
-
-**Cost while deferred:** a wide exemption silently blinds a gate to a whole history dir. About one spec amendment with an audit pass plus a build unit, inferred. Filed 2026-12-09 by the lead after enforcement-catalog-pass' close from an adopter request, its design input bullet merged. Owner lookup: `exemption width`, `exempt glob` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
 
 ## Technical Debt
 
@@ -1215,4 +1203,5 @@ the asking adopter retired its names lint on check-tree-terms (manifest and file
 ## Done
 
 - supersession-exempt-valve
+- exemption-width-policy
 

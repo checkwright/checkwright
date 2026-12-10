@@ -23,6 +23,7 @@ pub const KIT: Kit = Kit {
             empty_takes_default: false,
             packing: None,
             words: false,
+            exemption: None,
         },
         Row {
             name: "DOCTRINE_KIT_DOCTRINE_FILE",
@@ -32,6 +33,7 @@ pub const KIT: Kit = Kit {
             empty_takes_default: false,
             packing: None,
             words: false,
+            exemption: None,
         },
         Row {
             name: "DOCTRINE_KIT_DIGEST_SECTION",
@@ -41,6 +43,7 @@ pub const KIT: Kit = Kit {
             empty_takes_default: false,
             packing: None,
             words: false,
+            exemption: None,
         },
         Row::indexed("DOCTRINE_KIT_STAGE_MAP", &[]),
     ],

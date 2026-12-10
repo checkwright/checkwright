@@ -101,6 +101,9 @@ pub struct Row {
     // spec: gate-sdk/SPEC.md §The `# graph:` manifest — a scalar row whose value is a whitespace-joined
     // word list, which no `knob:` token can expand
     pub words: bool,
+    // spec: gate-sdk/SPEC.md §The exemption-width policy — `None` outside the exemption class, else
+    // the per-line valve its width refusal names, if any
+    pub exemption: Option<Option<&'static str>>,
 }
 
 // spec: gate-sdk/SPEC.md §The `# graph:` manifest — an element's field separator, and each field's
@@ -112,15 +115,15 @@ pub struct Packing {
 
 impl Row {
     pub const fn scalar(name: &'static str, v: &'static str) -> Row {
-        Row { name, shape: Shape::Scalar, default: Default::Scalar(v), inputs: &[], empty_takes_default: false, packing: None, words: false }
+        Row { name, shape: Shape::Scalar, default: Default::Scalar(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None }
     }
 
     pub const fn indexed(name: &'static str, v: &'static [&'static str]) -> Row {
-        Row { name, shape: Shape::Indexed, default: Default::Indexed(v), inputs: &[], empty_takes_default: false, packing: None, words: false }
+        Row { name, shape: Shape::Indexed, default: Default::Indexed(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None }
     }
 
     pub const fn keyed(name: &'static str, v: &'static [(&'static str, &'static str)]) -> Row {
-        Row { name, shape: Shape::Keyed, default: Default::Keyed(v), inputs: &[], empty_takes_default: false, packing: None, words: false }
+        Row { name, shape: Shape::Keyed, default: Default::Keyed(v), inputs: &[], empty_takes_default: false, packing: None, words: false, exemption: None }
     }
 
     pub const fn derived(
@@ -129,7 +132,7 @@ impl Row {
         f: fn(Resolve) -> Result<Value, String>,
         inputs: &'static [&'static str],
     ) -> Row {
-        Row { name, shape, default: Default::Derived(f), inputs, empty_takes_default: false, packing: None, words: false }
+        Row { name, shape, default: Default::Derived(f), inputs, empty_takes_default: false, packing: None, words: false, exemption: None }
     }
 
     pub const fn empty_takes_default(self) -> Row {
@@ -142,6 +145,14 @@ impl Row {
 
     pub const fn words(self) -> Row {
         Row { words: true, ..self }
+    }
+
+    pub const fn exempts(self) -> Row {
+        Row { exemption: Some(None), ..self }
+    }
+
+    pub const fn exempts_by(self, valve: &'static str) -> Row {
+        Row { exemption: Some(Some(valve)), ..self }
     }
 }
 
@@ -1058,9 +1069,181 @@ fn or_default_by(
         Some((Value::Scalar(s), _, _)) if s.is_empty() && row.empty_takes_default => {
             Ok((default_value(row, resolve)?, Origin::Default, false))
         }
-        Some(v) => Ok(v),
+        Some((v, origin, spliced)) => Ok((stripped(row, v), origin, spliced)),
         None => Ok((default_value(row, resolve)?, Origin::Default, false)),
     }
+}
+
+// spec: gate-sdk/SPEC.md §The exemption-width policy — the policy knob, `off` or `file`
+pub const EXEMPTION_WIDTH: &str = "GATE_SDK_EXEMPTION_WIDTH";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Binding {
+    Task(String),
+    Permanent(String),
+}
+
+// spec: gate-sdk/SPEC.md §The exemption-width policy — one value of a class row with its binding,
+// or the fault that leaves it unbound
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Bound {
+    pub raw: String,
+    pub value: String,
+    pub binding: Option<Binding>,
+    pub fault: Option<&'static str>,
+}
+
+fn binding_word(w: &str) -> Option<Result<Binding, &'static str>> {
+    if let Some(slug) = w.strip_prefix("task:") {
+        let b = slug.as_bytes();
+        return Some(match crate::registry::slug_at(b, 0) {
+            Some(end) if end == b.len() => Ok(Binding::Task(slug.to_string())),
+            _ => Err("its task: binding names no slug-shaped task"),
+        });
+    }
+    let reason = w.strip_prefix("permanent:")?;
+    let shaped = !reason.is_empty() && reason.bytes().all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c));
+    Some(if shaped { Ok(Binding::Permanent(reason.to_string())) } else { Err("its permanent: binding carries no one-word reason of [A-Za-z0-9._-]") })
+}
+
+const NO_VALUE: &str = "its binding follows no value";
+const TWO_BINDINGS: &str = "it carries two bindings";
+
+// spec: gate-sdk/SPEC.md §The exemption-width policy — an indexed element binds by its last word, a
+// word-list scalar by the word after the value
+pub fn bound(row: &Row, v: &Value) -> Vec<Bound> {
+    let item = |raw: &str, value: &str, binding: Option<Binding>, fault: Option<&'static str>| Bound {
+        raw: raw.to_string(),
+        value: value.to_string(),
+        binding,
+        fault,
+    };
+    match v {
+        Value::Indexed(els) => els
+            .iter()
+            .filter(|e| !e.trim().is_empty())
+            .map(|e| {
+                let t = e.trim();
+                let (head, last) = t.rsplit_once(char::is_whitespace).map_or(("", t), |(h, l)| (h.trim_end(), l));
+                match binding_word(last) {
+                    None => item(e, t, None, None),
+                    Some(_) if head.is_empty() => item(e, t, None, Some(NO_VALUE)),
+                    Some(Err(f)) => item(e, head, None, Some(f)),
+                    Some(Ok(_)) if binding_word(head.rsplit(char::is_whitespace).next().unwrap_or("")).is_some() => {
+                        item(e, head, None, Some(TWO_BINDINGS))
+                    }
+                    Some(Ok(b)) => item(e, head, Some(b), None),
+                }
+            })
+            .collect(),
+        Value::Scalar(s) if row.words => {
+            let mut out: Vec<Bound> = Vec::new();
+            for w in s.split_whitespace() {
+                let Some(b) = binding_word(w) else {
+                    out.push(item(w, w, None, None));
+                    continue;
+                };
+                let Some(prev) = out.last_mut().filter(|p| !p.value.is_empty()) else {
+                    out.push(item(w, "", None, Some(NO_VALUE)));
+                    continue;
+                };
+                prev.raw = format!("{} {}", prev.raw, w);
+                if prev.fault.is_some() {
+                    continue;
+                }
+                if prev.binding.is_some() {
+                    prev.binding = None;
+                    prev.fault = Some(TWO_BINDINGS);
+                    continue;
+                }
+                match b {
+                    Ok(b) => prev.binding = Some(b),
+                    Err(f) => prev.fault = Some(f),
+                }
+            }
+            out
+        }
+        Value::Scalar(s) => vec![item(s, s, None, None)],
+        Value::Keyed(_) => Vec::new(),
+    }
+}
+
+// spec: gate-sdk/SPEC.md §The exemption-width policy — the binding is stripped under every policy, so
+// no reader, in process or over the wire, sees it
+fn stripped(row: &Row, v: Value) -> Value {
+    if row.exemption.is_none() {
+        return v;
+    }
+    match &v {
+        Value::Indexed(_) => Value::Indexed(bound(row, &v).into_iter().map(|b| b.value).collect()),
+        Value::Scalar(_) if row.words => {
+            Value::Scalar(bound(row, &v).into_iter().map(|b| b.value).filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" "))
+        }
+        _ => v,
+    }
+}
+
+// spec: gate-sdk/SPEC.md §The exemption-width policy — wider than one file by spelling alone, a
+// wildcard or a directory on disk, so the verdict never moves as the tree grows
+fn wide(value: &str) -> bool {
+    value.contains(['*', '?', '[']) || Path::new(value).is_dir()
+}
+
+// spec: gate-sdk/SPEC.md §The exemption-width policy — every consumer-set value of a kit's class rows:
+// the binding grammar under every policy, the width under `file`, a kit default's value unjudged
+fn width_findings(kit: &'static Kit) -> Result<Vec<String>, String> {
+    let class: Vec<&'static Row> = kit.rows.iter().filter(|r| r.exemption.is_some()).collect();
+    if class.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut out = Vec::new();
+    let file = match lookup(EXEMPTION_WIDTH)?.0.wire().as_str() {
+        "off" => false,
+        "file" => true,
+        other => {
+            out.push(format!("{} must be off|file (got '{}')", EXEMPTION_WIDTH, other));
+            false
+        }
+    };
+    for row in class {
+        let Some((raw, _, _)) = layered(kit, row.name, row.shape)? else {
+            continue;
+        };
+        let defaults: Vec<String> = bound(row, &default_value(row, &input)?).into_iter().map(|b| b.value).collect();
+        for b in bound(row, &raw) {
+            if let Some(f) = b.fault {
+                out.push(format!("{}: `{}` — {}", row.name, b.raw, f));
+            } else if file && b.binding.is_none() && !defaults.contains(&b.value) && wide(&b.value) {
+                let valve = row.exemption.flatten().map(|v| format!(", or mark each held line {}", v)).unwrap_or_default();
+                out.push(format!(
+                    "{}: `{}` is wider than one file under {}=file — name each file, bind it with task:<slug> \
+                     or permanent:<reason> after it{}",
+                    row.name, b.value, EXEMPTION_WIDTH, valve
+                ));
+            }
+        }
+    }
+    Ok(out)
+}
+
+// spec: gate-sdk/SPEC.md §check-gate-exemption-tasks — every `task:` binding on a consumer-set class
+// value, as knob, value and slug, each class kit validated first so a malformed binding refuses
+pub fn task_bindings() -> Result<Vec<(&'static str, String, String)>, String> {
+    let mut out = Vec::new();
+    for kit in STATIC_KITS {
+        for row in kit.rows.iter().filter(|r| r.exemption.is_some()) {
+            resolve(row.name)?;
+            let Some((raw, _, _)) = layered(kit, row.name, row.shape)? else {
+                continue;
+            };
+            for b in bound(row, &raw) {
+                if let Some(Binding::Task(slug)) = b.binding {
+                    out.push((row.name, b.value, slug));
+                }
+            }
+        }
+    }
+    Ok(out)
 }
 
 // spec: canon-kit/SPEC.md §check-provenance-seam — every static indexed or keyed knob a consumer set,
@@ -1199,24 +1382,26 @@ fn validated(kit: &'static Kit) -> Result<(), String> {
         if let Some(row) = kit.rows.iter().find(|r| r.shape != Shape::Scalar && std::env::var_os(r.name).is_some()) {
             return Err(exported_message(kit, row));
         }
-        let Some((noun, check)) = kit.validate else {
-            return Ok(());
-        };
-        let mut values = Values::new();
-        for row in kit.rows {
-            values.insert(row.name, lookup(row.name)?);
+        let mut findings = Vec::new();
+        if let Some((_, check)) = kit.validate {
+            let mut values = Values::new();
+            for row in kit.rows {
+                values.insert(row.name, lookup(row.name)?);
+            }
+            for fam in kit.families.iter().filter(|f| f.derive.is_none()) {
+                let members = declared_family(kit, fam)?
+                    .into_iter()
+                    .filter_map(|(n, v)| n.strip_prefix(fam.prefix).map(|s| (s.to_string(), v)))
+                    .collect();
+                values.insert(fam.prefix, (Value::Keyed(members), Origin::Default));
+            }
+            findings = check(&values);
         }
-        for fam in kit.families.iter().filter(|f| f.derive.is_none()) {
-            let members = declared_family(kit, fam)?
-                .into_iter()
-                .filter_map(|(n, v)| n.strip_prefix(fam.prefix).map(|s| (s.to_string(), v)))
-                .collect();
-            values.insert(fam.prefix, (Value::Keyed(members), Origin::Default));
-        }
-        let findings = check(&values);
+        findings.extend(width_findings(kit)?);
         if findings.is_empty() {
             return Ok(());
         }
+        let noun = kit.validate.map_or_else(|| format!("{} config", kit.stem()), |(n, _)| n.to_string());
         Err(format!(
             "{}: malformed {} — the gates cannot run:\n  {}",
             kit.root,
@@ -1924,6 +2109,106 @@ mod tests {
         s.write("evidence-config.knobs", "EVIDENCE_KIT_SUITES[] <- EVIDENCE_KIT_FIXTURE_SUITES\n");
         reset(&env);
         assert_eq!(resolve("EVIDENCE_KIT_RUNNER_DOC").unwrap().0, Value::Scalar("README.md".into()));
+        unpin(&env);
+        clean(&env, &s.dir());
+        restore(&env);
+    }
+
+    fn values_of(row: &Row, v: Value) -> Vec<(String, Option<Binding>, Option<&'static str>)> {
+        bound(row, &v).into_iter().map(|b| (b.value, b.binding, b.fault)).collect()
+    }
+
+    #[test]
+    fn a_binding_is_the_word_after_its_value_and_a_malformed_one_is_a_fault() {
+        let (_, el) = static_row("CANON_KIT_MDREF_EXCLUDE").unwrap();
+        let (_, words) = static_row("GATE_SDK_LEXICON_EXEMPT").unwrap();
+        let task = |s: &str| Some(Binding::Task(s.into()));
+        let indexed = |e: &[&str]| Value::Indexed(e.iter().map(|s| s.to_string()).collect());
+        assert_eq!(
+            values_of(el, indexed(&["docs/*", "docs/a b.md task:live-one", "notes/* permanent:immutable.v2"])),
+            vec![
+                ("docs/*".into(), None, None),
+                ("docs/a b.md".into(), task("live-one"), None),
+                ("notes/*".into(), Some(Binding::Permanent("immutable.v2".into())), None),
+            ]
+        );
+        for (e, fault) in [
+            ("task:live-one", NO_VALUE),
+            ("docs/* task:Not_A_Slug", "its task: binding names no slug-shaped task"),
+            ("docs/* task:", "its task: binding names no slug-shaped task"),
+            ("docs/* permanent:", "its permanent: binding carries no one-word reason of [A-Za-z0-9._-]"),
+            ("docs/* permanent:a/b", "its permanent: binding carries no one-word reason of [A-Za-z0-9._-]"),
+            ("docs/* task:live-one permanent:why", TWO_BINDINGS),
+        ] {
+            let got = values_of(el, indexed(&[e]));
+            assert_eq!((got[0].1.clone(), got[0].2), (None, Some(fault)), "{}", e);
+        }
+        assert_eq!(
+            values_of(words, Value::Scalar("a/* task:live-one b.md permanent:why".into())),
+            vec![("a/*".into(), task("live-one"), None), ("b.md".into(), Some(Binding::Permanent("why".into())), None)]
+        );
+        for (s, fault) in [
+            ("task:live-one a.md", NO_VALUE),
+            ("a/* task:live-one permanent:why", TWO_BINDINGS),
+            ("a/* permanent:", "its permanent: binding carries no one-word reason of [A-Za-z0-9._-]"),
+        ] {
+            let got = values_of(words, Value::Scalar(s.into()));
+            assert_eq!(got[0].2, Some(fault), "{}", s);
+        }
+        assert_eq!(
+            stripped(words, Value::Scalar("a/* task:live-one b.md".into())),
+            Value::Scalar("a/* b.md".into())
+        );
+        assert_eq!(stripped(el, indexed(&["docs/* task:live-one"])), indexed(&["docs/*"]));
+    }
+
+    #[test]
+    fn the_width_policy_refuses_a_wide_consumer_value_under_file_alone() {
+        let env = knobenv::lock();
+        let s = Scratch::new("exemption-width");
+        clean(&env, &s.dir());
+        pin_inputs(&env, &s.dir());
+        let refusal = |policy: &str, body: &str| -> Option<String> {
+            env.set(EXEMPTION_WIDTH, policy);
+            s.write("site-config.knobs", body);
+            reset(&env);
+            resolve("SITE_KIT_EXEMPT_PATHS").err()
+        };
+        let wide = "SITE_KIT_EXEMPT_PATHS[] = docs/only-one-*.md\n";
+        let e = refusal("file", wide).expect("a wildcard is refused under file");
+        assert!(
+            e.contains("site-kit: malformed site config")
+                && e.contains("SITE_KIT_EXEMPT_PATHS: `docs/only-one-*.md` is wider than one file")
+                && e.contains("task:<slug>")
+                && e.contains("permanent:<reason>"),
+            "{}",
+            e
+        );
+        assert!(refusal("file", "SITE_KIT_EXEMPT_PATHS[] = src\n").is_some(), "a directory is refused");
+        for ok in [
+            "SITE_KIT_EXEMPT_PATHS[] = no/such/file.md\n",
+            "SITE_KIT_EXEMPT_PATHS[] = */gate-tests/*\n",
+            "SITE_KIT_EXEMPT_PATHS[] = docs/only-one-*.md task:live-one\n",
+            "SITE_KIT_EXEMPT_PATHS[] = docs/only-one-*.md permanent:immutable\n",
+        ] {
+            assert_eq!(refusal("file", ok), None, "{}", ok);
+        }
+        assert_eq!(refusal("off", wide), None);
+        let e = refusal("wide", wide).expect("a third value is refused");
+        assert!(e.contains("GATE_SDK_EXEMPTION_WIDTH must be off|file (got 'wide')"), "{}", e);
+        for malformed in ["SITE_KIT_EXEMPT_PATHS[] = a.md permanent:\n", "SITE_KIT_EXEMPT_PATHS[] = a.md permanent:a,b\n"] {
+            assert!(refusal("off", malformed).is_some(), "{}", malformed);
+            assert!(refusal("file", malformed).is_some(), "{}", malformed);
+        }
+        env.set(EXEMPTION_WIDTH, "file");
+        s.write("site-config.knobs", "SITE_KIT_EXEMPT_PATHS[] = docs/only-one-*.md task:live-one\n");
+        reset(&env);
+        assert_eq!(wire("SITE_KIT_EXEMPT_PATHS").unwrap(), "docs/only-one-*.md");
+        assert_eq!(
+            task_bindings().unwrap(),
+            vec![("SITE_KIT_EXEMPT_PATHS", "docs/only-one-*.md".to_string(), "live-one".to_string())]
+        );
+        env.remove(EXEMPTION_WIDTH);
         unpin(&env);
         clean(&env, &s.dir());
         restore(&env);

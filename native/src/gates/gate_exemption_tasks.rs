@@ -294,23 +294,51 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         }
     }
 
+    // spec: gate-sdk/SPEC.md §check-gate-exemption-tasks — a `task:` binding on an exemption-class
+    // knob value resolves through the same live-slug map; a knob value is consumer config, so the arm
+    // takes no scope rule
+    let bound = crate::knobs::task_bindings().map_err(Fault::refused)?;
+    for (knob, value, slug) in &bound {
+        if !live.contains(slug) {
+            errors.push(format!(
+                "{}: {} task:{} does not resolve to a live task (moved to Done, or missing from {})",
+                knob, value, slug, queue
+            ));
+        }
+    }
+
     if !errors.is_empty() {
         println!("GATE-EXEMPTION-TASKS: {} violation(s):", errors.len());
         for e in &errors {
             println!("  {}", e);
         }
         println!("  help: annotate each exemption element '# until: <live-slug>' or '# permanent: <reason>', and");
-        println!("        point each '# port-until: <slug>' header field at a live queue entry — when the blocker");
-        println!("        lands and the entry moves to Done, the declaration is dropped rather than left behind");
+        println!("        point each '# port-until: <slug>' header field and each 'task:<slug>' knob binding at a");
+        println!("        live queue entry — when the entry moves to Done, the hold is dropped rather than left behind");
         return Ok(1);
     }
-    if arrays == 0 && described == 0 && headers == 0 && skipped == 0 {
-        println!("GATE-EXEMPTION-TASKS: clean (not applicable: no exemption array, descriptor exemption or '# port-until:' header field — 0 declaration(s) to resolve)");
+    if arrays == 0 && described == 0 && headers == 0 && skipped == 0 && bound.is_empty() {
+        println!("GATE-EXEMPTION-TASKS: clean (not applicable: no exemption array, descriptor exemption, '# port-until:' header field or 'task:' knob binding — 0 declaration(s) to resolve)");
         return Ok(0);
     }
     println!(
-        "GATE-EXEMPTION-TASKS: clean ({} exemption array(s), {} descriptor exemption(s), {} '# port-until:' header field(s), {} kit-shipped declaration(s) out of scope, {} live task slug(s); every in-scope element declares until-with-live-task or permanent-with-reason and every in-scope held declaration names a live entry)",
-        arrays, described, headers, skipped, live.len()
+        "GATE-EXEMPTION-TASKS: clean ({} exemption array(s), {} descriptor exemption(s), {} '# port-until:' header field(s), {} kit-shipped declaration(s) out of scope, {} 'task:' bound knob value(s), {} live task slug(s); every in-scope element declares until-with-live-task or permanent-with-reason and every in-scope held declaration and bound knob value names a live entry)",
+        arrays, described, headers, skipped, bound.len(), live.len()
     );
     Ok(0)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_registry_row_declares_every_exemption_class_knob_and_the_policy() {
+        let (_, _, _, declared, _, _) = super::super::REGISTRY
+            .iter()
+            .find(|e| e.0 == "check-gate-exemption-tasks")
+            .expect("registered");
+        let class = crate::knobs::STATIC_KITS.iter().flat_map(|k| k.rows.iter()).filter(|r| r.exemption.is_some());
+        for name in class.map(|r| r.name).chain([crate::knobs::EXEMPTION_WIDTH]) {
+            assert!(declared.contains(&name), "{} is undeclared", name);
+        }
+    }
 }

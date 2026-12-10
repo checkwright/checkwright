@@ -1,4 +1,4 @@
-GATE-EXEMPTION-TASKS: 16 violation(s):
+GATE-EXEMPTION-TASKS: 18 violation(s):
 check-descriptor.gate:5 — # until: retired-task does not resolve to a live task
 check-descriptor.gate:6 — exemption element carries neither # until: <slug> nor # permanent: <reason>
 # until: retired-task does not resolve to a live task
@@ -14,3 +14,5 @@ check-array-axes.sh:21 —
 check-array-axes.sh:28 —
 check-array-axes.sh:34 —
 check-array-axes.sh:42 —
+CANON_KIT_MDREF_EXCLUDE: docs/* task:retired-task does not resolve to a live task
+CANON_KIT_MDREF_EXCLUDE: notes/*.md task:no-such-task does not resolve to a live task

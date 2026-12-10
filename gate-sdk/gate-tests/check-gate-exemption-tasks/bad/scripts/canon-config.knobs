@@ -1,0 +1,3 @@
+# spec: gate-sdk/SPEC.md §check-gate-exemption-tasks — fixture consumer config: wide exemption globs bound to a Done-only slug and to a missing one
+CANON_KIT_MDREF_EXCLUDE[] = docs/* task:retired-task
+CANON_KIT_MDREF_EXCLUDE[] = notes/*.md task:no-such-task
