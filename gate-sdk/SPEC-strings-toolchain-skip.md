@@ -60,6 +60,7 @@ Roster probe: `git grep -ln "GATE_SDK_STRINGS_FLOOR" -- . ':!TASK-QUEUE.md' ':!.
 - `gate-sdk/SPEC.md` §check-binary-strings — the recognition paragraph, the clean line and the pair paragraph (deltas 2 and 3).
 - `native/src/knobs/gate_sdk.rs` — the row (delta 1).
 - `native/src/gates/binary_strings.rs` — the knob read, the cut and the count, and the unit tests (deltas 2 and 3).
+- `native/src/gates/mod.rs` — the `check-binary-strings` registry row's declared knob slice (delta 1).
 - `gate-sdk/gate-tests/check-binary-strings` and `gate-sdk/gate-tests/check-binary-strings.test.sh` — the cases (delta 3).
 - `.workflow/release-declarations.md`, Knob changes: `GATE_SDK_STRINGS_TOOLCHAIN` — new, default `read`. Problem: a deny term naming a Rust std module hits every Rust binary. Probe: none decides it, since the default keeps the verdicts (delta 1).
 - `docs/gate-sdk/SPEC.md` — the generated mirror (all deltas).

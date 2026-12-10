@@ -18,9 +18,9 @@ Pairs `bare-script-span-resolver`. canon-kit/SPEC.md §check-command-liveness ne
 
 **Not yet applied.** canon-kit/SPEC.md §Layout and configuration's command-liveness knob bullet gains, after the `PATH` mode:
 
-> `CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS` — an array of repository-root-relative directories, default empty: the places §check-command-liveness's script arm resolves a bare script name against, empty being the arm off.
+> `CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS` — a space-separated list of repository-root-relative directories, default empty: the places §check-command-liveness's script arm resolves a bare script name against, empty being the arm off.
 
-The row is indexed with an empty default. The table validator refuses at exit 2, naming the knob and the element, an element that is empty, rooted, or carries a `..` segment.
+**The row's shape (lead decision, not a ruling):** the row is a word-list scalar with an empty default, as `GATE_SDK_PRUNE_DIRS` is, not an indexed row. A `knob:<NAME>/<glob>` coupling roots a glob at each word of a word-list knob and refuses an indexed one, so only this shape lets delta 3's coupling hold; a directory with whitespace in its name is unexpressible, which the same rooted-token rule already holds. The table validator refuses at exit 2, naming the knob and the word, a word that is rooted or carries a `..` segment. An empty value is the arm off, never a refusal.
 
 ### (2) The script arm {design-bearing} {user-facing: the entry's deliverable, a bare script name in a span reds when no named directory tracks it}
 
@@ -41,14 +41,14 @@ The honest limits gain: a script invoked through `pwsh -File` or any other host 
 
 ### (3) The coupling and the cases {mechanical}
 
-**Not yet applied.** `checks/check-command-liveness.gate`'s `couples=` gains `knob:CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS/*.sh` and `knob:CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS/*.ps1`, so deleting or renaming a script under a named directory re-fires the gate; the suffix form over an indexed knob is inferred from the scalar precedent above and settled by `check-graph` at build. The declaration paragraph names the token.
+**Not yet applied.** `checks/check-command-liveness.gate`'s `couples=` gains `knob:CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS/*.sh` and `knob:CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS/*.ps1`, so deleting or renaming a script under a named directory re-fires the gate; the rooted form roots each glob at each word of the word-list knob, the shape delta 1 gives the row, and `check-graph` settles the tokens at build. `native/src/gates/mod.rs`' registry row for `check-command-liveness` declares the knob, since `check-graph` admits a `knob:` token only for a declared knob (gate-sdk/SPEC.md §The `# graph:` manifest). The declaration paragraph names the token.
 
-The pair binds `CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS[] = bin` over a case `bin/` holding `attach.sh` and `attach.ps1`:
+The pair binds `CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS = bin` over a case `bin/` holding `attach.sh` and `attach.ps1`:
 
 - `good/` gains spans `attach.sh`, `./attach.ps1 --dry-run`, `bash attach.sh`, and a bare `notes.sh` mention under a valve;
 - `bad/` gains a span `detach.sh` and a span `bash detach.sh`, each naming the token and `bin`.
 
-`check-command-liveness.test.sh` gains the residue: the knob empty with the other two arms off and a corpus set at 2, a named directory absent at 2, a rooted and a `..` element at 2, and the script arm alone, with no verb source and the `PATH` arm off, judging its spans. canon-kit/SPEC.md §check-command-liveness's pair and test paragraphs name the new cases.
+`check-command-liveness.test.sh` gains the residue: the knob empty with the other two arms off and a corpus set at 2, a named directory absent at 2, a rooted and a `..` word at 2, and the script arm alone, with no verb source and the `PATH` arm off, judging its spans. canon-kit/SPEC.md §check-command-liveness's pair and test paragraphs name the new cases.
 
 ## Producers and consumers
 
@@ -63,7 +63,8 @@ Roster probe: `git grep -ln "CANON_KIT_COMMAND_LIVENESS_PATH" -- . ':!TASK-QUEUE
 
 - `canon-kit/SPEC.md` §Layout and configuration — the knob bullet (delta 1).
 - `canon-kit/SPEC.md` §check-command-liveness — the script arm, the never-read bullet, the red, help, clean and exit-2 paragraphs, the honest limits and the case paragraphs (deltas 2 and 3).
-- `native/src/knobs/canon_kit.rs` — the row and its validation (delta 1).
+- `native/src/knobs/canon_kit.rs` — the word-list row and its validation (delta 1).
+- `native/src/gates/mod.rs` — the `check-command-liveness` registry row's declared knob (delta 3).
 - `native/src/gates/command_liveness.rs` — the script token, the arm, the refusals and the counts (delta 2).
 - `canon-kit/checks/check-command-liveness.gate` — the `couples=` tokens (delta 3).
 - `canon-kit/gate-tests/check-command-liveness` and `canon-kit/gate-tests/check-command-liveness.test.sh` — the cases (delta 3).

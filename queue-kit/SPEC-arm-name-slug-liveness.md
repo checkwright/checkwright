@@ -9,7 +9,7 @@ Pairs `arm-name-slug-liveness`. queue-kit/SPEC.md §check-queue-slug-liveness as
 - Assertion B's live-name test is the queue-edges arm's, the tracked listing's stems alone. Probe: `git grep -n "The live-name test is the queue-edges arm's" -- queue-kit/SPEC.md`.
 - The queue-edges arm states the under-claim: a live name that is no file's own stem is unmarked. Probe: `git grep -n "under-claims" -- queue-kit/SPEC.md`.
 - One function holds the test for both readers. Probe: `git grep -n "name_live_at" -- native/src`.
-- The binary resolves an arm name through one predicate over three tables: the top-level flags, the `--emit-` arm table and the gate table. Probe: `git grep -n -A 2 "fn known_arm" -- native/src/main.rs`.
+- The binary resolves an arm name through one predicate over three tables: the top-level flags, the `--emit-` arm table and the gate table, the last keyed by bare gate name. The two spellings the live-name test tries, `--<slug>` and `--emit-<slug>`, reach the first two only; a slug equal to a gate's name is live through its declaration's file stem already. Probe: `git grep -n -A 2 "fn known_arm" -- native/src/main.rs`.
 - `--emit <name>` is spelled `--emit-<name>` in the arm table. Probe: `git grep -n '"--emit-parse-junit"' -- native/src/emit/mod.rs`.
 
 ## What changes
@@ -32,7 +32,7 @@ Pairs `arm-name-slug-liveness`. queue-kit/SPEC.md §check-queue-slug-liveness as
 
 ## Producers and consumers
 
-- **The arm table.** Producer: the gate binary's three tables, through `known_arm`. Consumers: the live-name test, and through it assertion B and the queue-edges rendering.
+- **The arm table.** Producer: the gate binary's top-level flags and `--emit-` table, through `known_arm`. Consumers: the live-name test, and through it assertion B and the queue-edges rendering.
 - **Point 2, roster-holding readers.** The two readers of `name_live_at`, `queue_edges.rs` and `queue_slug_liveness.rs`, both named by the probe above; no other surface restates the live-name test. Probe: `git grep -n "name live at" -- . ':!TASK-QUEUE.md' ':!.workflow' ':!docs/posts'`.
 - **Point 5, narrowing.** Assertion B reds less: a retired slug equal to an arm's name no longer reds its citations. The admitted names are the binary's own shipped arms, the same class of evidence as a tracked file's stem.
 

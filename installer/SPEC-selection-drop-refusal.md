@@ -29,7 +29,7 @@ The refusal list gains two bullets:
 > - a run passing selection flags that would drop an entry of the recorded selection, without `--replace-selection`;
 > - `--replace-selection` with no other selection flag, or beside `--no-selection`, the help naming `--no-selection` as the flag that clears.
 
-The refusal follows every other selection refusal, so a malformed flag is named for what it is first. An empty recorded selection drops nothing, so a first selection and `--replace-selection` over an empty record both pass. `--dry-run` refuses alike, since it plans through the same code. `update` forwards the flag unchanged (§update), and a recorded `--without-kit x` meeting a run's `--with-kit x` is a drop whose remedy is the opt-in, since the repeat would name one kit both ways.
+The refusal follows every other selection refusal, so a malformed flag is named for what it is first. That order is a build constraint, not a courtesy: the consumer smoke's seed opt-out arm runs `update --without-seed <outside-roster path>` over a recorded decline, which drops that decline, and it holds the roster refusal's exit 2 only while the malformed flag is named ahead of the drop. An empty recorded selection drops nothing, so a first selection and `--replace-selection` over an empty record both pass. `--dry-run` refuses alike, since it plans through the same code. `update` forwards the flag unchanged (§update), and a recorded `--without-kit x` meeting a run's `--with-kit x` is a drop whose remedy is the opt-in, since the repeat would name one kit both ways.
 
 `native/src/installer/selection.rs` gains the drop set, the recorded entries a run's lists lack, and `native/src/installer/init.rs`' flag parse gains `--replace-selection`, its two refusals beside `--no-selection`'s, and the drop check before the plan.
 
@@ -40,6 +40,14 @@ The refusal follows every other selection refusal, so a malformed flag is named 
 ### (3) The flag surfaces {mechanical} {user-facing: a new `--replace-selection` flag on `init` and `update`}
 
 **Not yet applied.** `--replace-selection` joins the flag table `FLAGS` in `native/src/installer/mod.rs` for `init` and `update`, the `USAGE` text in `init.rs` and `update.rs`, `installer/README.md`'s flag table beside `--no-selection`, which installer/SPEC.md §The front door's verbs invariant A holds equal to `FLAGS`, and `docs/install.md`'s choosing paragraph, re-phrased: a re-run keeps the recorded flags, a run that would drop one refuses until you repeat them or pass `--replace-selection`, and `--no-selection` clears them. Invariant B admits the new flag as pending until the release disposition, so the close owes a release whose note carries it.
+
+Four more surfaces state the replace-whole run as the way to narrow, and each is re-phrased to the opt-in. The three prose ones gain the same remedy, *run it again without that kit's `--without-kit` and with `--replace-selection`*:
+
+- `companion/SPEC.md` §The component's left-out-kit paragraph, which tells the adopter to run the `complement` line again without that kit's `--without-kit` and states the replace-whole rule as its reason;
+- `docs/openspec.md` and `docs/speckit.md`, each ending its `complement` paragraph with *Drop a kit's `--without-kit` to adopt it later*;
+- `native/src/installer/init.rs`' `BESIDE_MODE`, the roster of flags a doctrine mode refuses beside, which gains `--replace-selection`, with its unit test beside the list; and the comment above the `chosen` selection read, which restates replace-whole and now names the drop refusal and the opt-in.
+
+The `complement` lines themselves are unchanged, the companion arm holding each line's `--without-kit` set to the exclusions list, and its smoke runs on fresh trees that no recorded selection reaches.
 
 ### (4) The smoke cases {mechanical}
 
@@ -55,15 +63,19 @@ The refusal follows every other selection refusal, so a malformed flag is named 
 
 ## Existing sections updated
 
-Roster probe: `git grep -ln "recorded selection\|re-seeded" -- . ':!TASK-QUEUE.md' ':!.workflow' ':!docs/posts' ':!CHANGELOG.md'`.
+Roster probe: `git grep -ln "recorded selection\|re-seeded\|Drop a kit" -- . ':!TASK-QUEUE.md' ':!.workflow' ':!docs/posts' ':!CHANGELOG.md'`.
 
 - `installer/SPEC.md` §Selecting kits and gates — the recorded-selection paragraph and the refusal list (delta 1).
 - `installer/SPEC.md` §What init seeds — the re-seed line (delta 2).
 - `installer/SPEC.md` §The consumer smoke — the selection arm (delta 4).
 - `native/src/installer/selection.rs`, `native/src/installer/init.rs` and `native/src/installer/update.rs` — the drop set, the flag, its refusals, the re-seed line and the usage (deltas 1, 2 and 3).
 - `native/src/installer/mod.rs` — the `FLAGS` row (delta 3).
+- `native/src/installer/init.rs` — `BESIDE_MODE`, its unit test and the replace-whole comment (delta 3).
 - `installer/README.md` — the flag table (delta 3).
 - `docs/install.md` — the choosing paragraph (delta 3).
+- `companion/SPEC.md` §The component — the left-out-kit paragraph (delta 3).
+- `docs/openspec.md` and `docs/speckit.md` — the closing sentence of each `complement` paragraph (delta 3).
+- `docs/companion/SPEC.md` — the generated mirror (delta 3).
 - `native/src/emit/installer_smoke/moves.rs` — the selection arm's cases (delta 4).
 - `.workflow/release-declarations.md`, Behavior changes: a selection-flag run that would drop a recorded entry refuses at exit 2; `--replace-selection` restores the replace-whole run (deltas 1 and 3).
 - `docs/installer/SPEC.md` and `docs/installer/README.md` — the generated mirrors (all deltas).
