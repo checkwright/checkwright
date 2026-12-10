@@ -1,1 +1,1 @@
-BINARY-STRINGS: clean (1 build output(s) scanned; none carry the 2 deny term(s) or 2 shape(s))
+BINARY-STRINGS: clean (2 build output(s) scanned; none carry the 3 deny term(s) or 2 shape(s); 1 toolchain path(s) skipped)

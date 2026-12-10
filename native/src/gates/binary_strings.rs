@@ -49,6 +49,77 @@ fn floor_policy(raw: &str) -> Result<Floor, String> {
     }
 }
 
+// spec: gate-sdk/SPEC.md §check-binary-strings — `GATE_SDK_STRINGS_TOOLCHAIN`'s two values; any
+// other is refused rather than read as either
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Toolchain {
+    Read,
+    Skip,
+}
+
+fn toolchain_policy(raw: &str) -> Result<Toolchain, String> {
+    match raw.trim() {
+        "read" => Ok(Toolchain::Read),
+        "skip" => Ok(Toolchain::Skip),
+        v => Err(format!("check-binary-strings: GATE_SDK_STRINGS_TOOLCHAIN must be read or skip, not '{}'", v)),
+    }
+}
+
+// spec: gate-sdk/SPEC.md §check-binary-strings — the one recognised toolchain shape: `/rustc/`,
+// 40 lowercase hex digits, `/library/`, then `[A-Za-z0-9._/-]` bytes through the first `.rs`
+fn toolchain_spans(s: &str) -> Vec<std::ops::Range<usize>> {
+    const HEAD: &str = "/rustc/";
+    const MID: &str = "/library/";
+    let b = s.as_bytes();
+    let mut out = Vec::new();
+    let mut from = 0;
+    while let Some(i) = s[from..].find(HEAD) {
+        let at = from + i;
+        let hex = at + HEAD.len();
+        let hashed = b.len() >= hex + 40 && b[hex..hex + 40].iter().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(c));
+        let mut end = None;
+        if hashed && s[hex + 40..].starts_with(MID) {
+            let mut k = hex + 40 + MID.len();
+            while k < b.len() && (token_byte(b[k]) || b[k] == b'/') {
+                if b[k..].starts_with(b".rs") {
+                    end = Some(k + 3);
+                    break;
+                }
+                k += 1;
+            }
+        }
+        match end {
+            Some(e) => {
+                out.push(at..e);
+                from = e;
+            }
+            None => from = at + 1,
+        }
+    }
+    out
+}
+
+// spec: gate-sdk/SPEC.md §check-binary-strings — under `skip` each recognised span is cut out and
+// each piece either side is a string of its own at its own offset, whatever its length
+fn pieces(start: usize, s: &str, toolchain: Toolchain) -> (Vec<(usize, &str)>, usize) {
+    if toolchain == Toolchain::Read {
+        return (vec![(start, s)], 0);
+    }
+    let spans = toolchain_spans(s);
+    let mut out = Vec::new();
+    let mut at = 0;
+    for r in &spans {
+        if r.start > at {
+            out.push((start + at, &s[at..r.start]));
+        }
+        at = r.end;
+    }
+    if at < s.len() {
+        out.push((start + at, &s[at..]));
+    }
+    (out, spans.len())
+}
+
 // spec: gate-sdk/SPEC.md §check-binary-strings — the floor is `MIN_RUN`, lowered under `derived`
 // to the shortest term able to hit if that is shorter
 fn floor(policy: Floor, terms: &[Entry]) -> usize {
@@ -113,31 +184,42 @@ struct Hit {
     id: String,
 }
 
+struct Scan {
+    hits: Vec<Hit>,
+    skipped: usize,
+}
+
 fn scan(
     bytes: &[u8],
     ranges: Vec<std::ops::Range<usize>>,
     policy: Floor,
+    toolchain: Toolchain,
     terms: &[Entry],
     shapes: &[(Ere, Entry)],
-) -> Vec<Hit> {
+) -> Scan {
     let mut hits = Vec::new();
+    let mut skipped = 0;
     let floor = floor(policy, terms);
     for range in ranges {
-        for (start, s) in strings(bytes, range, floor) {
-            for (off, tok) in tokens(s) {
-                for t in terms.iter().filter(|t| t.text.eq_ignore_ascii_case(tok)) {
-                    hits.push(Hit { offset: start + off, list: "term", position: t.position, id: t.id_or(DEFAULT_ID).to_string() });
+        for (run_start, run) in strings(bytes, range, floor) {
+            let (cut, n) = pieces(run_start, run, toolchain);
+            skipped += n;
+            for (start, s) in cut {
+                for (off, tok) in tokens(s) {
+                    for t in terms.iter().filter(|t| t.text.eq_ignore_ascii_case(tok)) {
+                        hits.push(Hit { offset: start + off, list: "term", position: t.position, id: t.id_or(DEFAULT_ID).to_string() });
+                    }
                 }
-            }
-            for (re, e) in shapes {
-                if let Some((at, _)) = re.find(s) {
-                    hits.push(Hit { offset: start + at, list: "shape", position: e.position, id: e.id_or(DEFAULT_ID).to_string() });
+                for (re, e) in shapes {
+                    if let Some((at, _)) = re.find(s) {
+                        hits.push(Hit { offset: start + at, list: "shape", position: e.position, id: e.id_or(DEFAULT_ID).to_string() });
+                    }
                 }
             }
         }
     }
     hits.sort();
-    hits
+    Scan { hits, skipped }
 }
 
 fn inner(args: &[String]) -> Result<i32, Fault> {
@@ -148,6 +230,9 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
     }
     let policy = walk::knob_scalar("GATE_SDK_STRINGS_FLOOR")
         .and_then(|v| floor_policy(&v))
+        .map_err(Fault::refused)?;
+    let toolchain = walk::knob_scalar("GATE_SDK_STRINGS_TOOLCHAIN")
+        .and_then(|v| toolchain_policy(&v))
         .map_err(Fault::refused)?;
     let outputs = walk::knob_words("GATE_SDK_STRINGS_FILES").map_err(Fault::refused)?;
     if outputs.is_empty() {
@@ -175,6 +260,7 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
     }
 
     let mut records: Vec<String> = Vec::new();
+    let mut skipped = 0;
     for path in &outputs {
         if !Path::new(path).is_file() {
             return Err(Fault::refused(format!("check-binary-strings: no build output at {}", path)));
@@ -185,8 +271,11 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
             .map_err(|e| Fault::input(format!("check-binary-strings: {}: {}", path, e)))?;
         // spec: gate-sdk/SPEC.md §check-binary-strings — a record locates the hit and names the
         // list and position, never the string, the term or the shape
+        let found = scan(&bytes, ranges, policy, toolchain, &terms, &shapes);
+        skipped += found.skipped;
         records.extend(
-            scan(&bytes, ranges, policy, &terms, &shapes)
+            found
+                .hits
                 .into_iter()
                 .map(|h| format!("{}@{}: [{}] {} {}", path, h.offset, h.id, h.list, h.position)),
         );
@@ -202,11 +291,13 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
         println!("        the rule id and the entry's position, never the string.");
         return Ok(1);
     }
+    let skips = if toolchain == Toolchain::Skip { format!("; {} toolchain path(s) skipped", skipped) } else { String::new() };
     println!(
-        "BINARY-STRINGS: clean ({} build output(s) scanned; none carry the {} deny term(s) or {} shape(s))",
+        "BINARY-STRINGS: clean ({} build output(s) scanned; none carry the {} deny term(s) or {} shape(s){})",
         outputs.len(),
         terms.len(),
-        shapes.len()
+        shapes.len(),
+        skips
     );
     Ok(0)
 }
@@ -224,7 +315,7 @@ mod tests {
     fn a_term_hits_a_whole_token_and_never_one_it_only_opens() {
         let bytes = b"\x00\x00the zephyr/cfg path\x00zephyrine\x00zephyr.cfg\x00Zephyr\x00";
         let whole = 0..bytes.len();
-        let hits = scan(bytes, vec![whole], Floor::Derived, &[entry("zephyr", 1)], &[]);
+        let hits = scan(bytes, vec![whole], Floor::Derived, Toolchain::Read, &[entry("zephyr", 1)], &[]).hits;
         let offsets: Vec<usize> = hits.iter().map(|h| h.offset).collect();
         assert_eq!(offsets, vec![6, 43]);
     }
@@ -240,7 +331,7 @@ mod tests {
         assert_eq!(strings(b"\x00abcd\x00", 0..6, 4), vec![(1, "abcd")]);
         assert_eq!(strings(b"\x00ab\x00abc\x00", 0..8, 3), vec![(4, "abc")]);
         let whole = 0..5;
-        assert_eq!(scan(b"\x00qux\x00", vec![whole], Floor::Derived, &[entry("zephyr", 1), entry("qux", 2)], &[]).len(), 1);
+        assert_eq!(scan(b"\x00qux\x00", vec![whole], Floor::Derived, Toolchain::Read, &[entry("zephyr", 1), entry("qux", 2)], &[]).hits.len(), 1);
     }
 
     // spec: gate-sdk/SPEC.md §check-binary-strings — under `strings` the floor is 4 whatever the
@@ -251,9 +342,9 @@ mod tests {
         assert_eq!(floor(Floor::Strings, &[entry("ab", 1)]), 4);
         let bytes = b"\x00ab\x00x ab y\x00";
         let whole = 0..bytes.len();
-        let hits = scan(bytes, vec![whole.clone()], Floor::Strings, &[entry("ab", 1)], &[]);
+        let hits = scan(bytes, vec![whole.clone()], Floor::Strings, Toolchain::Read, &[entry("ab", 1)], &[]).hits;
         assert_eq!(hits.iter().map(|h| h.offset).collect::<Vec<_>>(), vec![6]);
-        let hits = scan(bytes, vec![whole], Floor::Derived, &[entry("ab", 1)], &[]);
+        let hits = scan(bytes, vec![whole], Floor::Derived, Toolchain::Read, &[entry("ab", 1)], &[]).hits;
         assert_eq!(hits.iter().map(|h| h.offset).collect::<Vec<_>>(), vec![1, 6]);
     }
 
@@ -264,10 +355,39 @@ mod tests {
         assert!(floor_policy("3").is_err());
     }
 
+    // spec: gate-sdk/SPEC.md §check-binary-strings — the toolchain shape is exact, and under `skip`
+    // its span is cut, each piece judged at its own offset and a shape never matching across the cut
+    #[test]
+    fn a_recognised_toolchain_path_is_cut_under_skip_alone() {
+        let hash = "0123456789abcdef0123456789abcdef01234567";
+        let path = format!("/rustc/{}/library/core/src/fmt/mod.rs", hash);
+        assert_eq!(toolchain_spans(&path), vec![0..path.len()]);
+        assert!(toolchain_spans(&format!("/rustc/{}/library/core/src/fmt/mod.rs", &hash[1..])).is_empty());
+        assert!(toolchain_spans(&format!("/rustc/{}/library/core/src/fmt/mod", hash)).is_empty());
+        assert!(toolchain_spans(&format!("/rustc/{}/library/core/src/fmt/mod.rs", hash.to_uppercase())).is_empty());
+        assert_eq!(toolchain_spans(&format!("x{}y{}", path, path)), vec![1..1 + path.len(), 2 + path.len()..2 + 2 * path.len()]);
+        assert_eq!(toolchain_policy("skip"), Ok(Toolchain::Skip));
+        assert_eq!(toolchain_policy(" read "), Ok(Toolchain::Read));
+        assert!(toolchain_policy("off").is_err());
+
+        let run = format!("\x00ab{}fmt\x00", path);
+        let bytes = run.as_bytes();
+        let fmt = [entry("fmt", 1)];
+        let whole = 0..bytes.len();
+        let read = scan(bytes, vec![whole.clone()], Floor::Strings, Toolchain::Read, &fmt, &[]);
+        assert_eq!((read.hits.len(), read.skipped), (1, 0));
+        let skip = scan(bytes, vec![whole.clone()], Floor::Strings, Toolchain::Skip, &fmt, &[]);
+        assert_eq!(skip.hits.iter().map(|h| h.offset).collect::<Vec<_>>(), vec![3 + path.len()]);
+        assert_eq!(skip.skipped, 1);
+        let across = [(Ere::compile("ab/rustc").unwrap(), entry("ab/rustc", 1)), (Ere::compile("rsfmt").unwrap(), entry("rsfmt", 2))];
+        assert!(scan(bytes, vec![whole.clone()], Floor::Strings, Toolchain::Skip, &[], &across).hits.is_empty());
+        assert_eq!(scan(bytes, vec![whole.clone()], Floor::Strings, Toolchain::Read, &[], &across).hits.len(), 2);
+    }
+
     #[test]
     fn an_executable_section_is_never_read() {
         let img = image(&[(1, 0x6, b"\x00zephyr\x00"), (1, 0x3, b"\x00quiet data\x00")]);
         let ranges = elf::scan_ranges(&img).unwrap();
-        assert!(scan(&img, ranges, Floor::Derived, &[entry("zephyr", 1)], &[]).is_empty());
+        assert!(scan(&img, ranges, Floor::Derived, Toolchain::Read, &[entry("zephyr", 1)], &[]).hits.is_empty());
     }
 }

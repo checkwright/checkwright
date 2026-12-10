@@ -2,3 +2,6 @@
 zephyr
 # A three-byte term, alone in a three-byte run.
 qux
+# A Rust std module name, hitting inside a toolchain path unless skipped.
+# rule: STD-MODULE
+fmt

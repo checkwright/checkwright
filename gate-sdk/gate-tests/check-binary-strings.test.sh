@@ -2,7 +2,8 @@
 # Behavioral test of check-binary-strings over the arms the good/+bad/ pair cannot
 # reach: a case names its outputs in its knob file and both of its outputs read,
 # so a named output that is absent, an ELF header cut short, a GNU escape in a
-# shape list and the record order across files live here. Each expect.txt line is
+# shape list, the record order across files and the toolchain knob's
+# other arms live here. Each expect.txt line is
 # an independent substring assertion, so record *order* is assertable only here.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
@@ -86,9 +87,27 @@ out="$( cd "$SANDBOX/repo" && gate_env GATE_SDK_STRINGS_FILES=short.bin GATE_SDK
     && gate_run check-binary-strings "$CHECKS" 2>&1 )"; rc=$?
 expect floor-refused 2 'GATE_SDK_STRINGS_FLOOR must be derived or strings' "$rc" "$out"
 
+# --- the toolchain knob: the good pair's toolchain path hits its std-module term under
+# `read`, a third value refuses at 2, and under `skip` a 39-digit hash or a path with
+# no `.rs` is no recognised shape, so the term inside it still hits.
+out="$( cd "$CASES/good" && gate_env GATE_SDK_STRINGS_FILES=out/rust.bin GATE_SDK_STRINGS_TOOLCHAIN=read GATE_SDK_DENY_TERMS=terms.list \
+    && gate_run check-binary-strings "$CHECKS" 2>&1 )"; rc=$?
+expect toolchain-read 1 'out/rust.bin@65: [STD-MODULE] term 3' "$rc" "$out"
+out="$( cd "$CASES/good" && gate_env GATE_SDK_STRINGS_TOOLCHAIN=off \
+    && gate_run check-binary-strings "$CHECKS" 2>&1 )"; rc=$?
+expect toolchain-refused 2 'GATE_SDK_STRINGS_TOOLCHAIN must be read or skip' "$rc" "$out"
+printf '/rustc/0123456789abcdef0123456789abcdef0123456/library/core/src/fmt/mod.rs\n' > "$SANDBOX/repo/hash39.bin"
+printf '/rustc/0123456789abcdef0123456789abcdef01234567/library/core/src/fmt/mod\n' > "$SANDBOX/repo/nors.bin"
+printf 'fmt\n' > "$SANDBOX/repo/fmt.list"
+for shape in hash39 nors; do
+    out="$( cd "$SANDBOX/repo" && gate_env GATE_SDK_STRINGS_FILES="$shape.bin" GATE_SDK_DENY_TERMS=fmt.list \
+        GATE_SDK_STRINGS_TOOLCHAIN=skip && gate_run check-binary-strings "$CHECKS" 2>&1 )"; rc=$?
+    expect "toolchain-unrecognised-$shape" 1 "$shape.bin@" "$rc" "$out"
+done
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-binary-strings.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-binary-strings.test.sh: clean (the arms a case dir cannot reach: an absent named output, a truncated ELF header, a GNU escape in a shape list, the record order across outputs, and the string floor's two values and its refusal — 7 cases)"
+echo "check-binary-strings.test.sh: clean (the arms a case dir cannot reach: an absent named output, a truncated ELF header, a GNU escape in a shape list, the record order across outputs, and the string floor's two values and its refusal, and the toolchain knob's `read`, refusal and two unrecognised shapes — 11 cases)"
 exit 0

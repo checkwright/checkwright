@@ -12,16 +12,6 @@
 
 ## New Features
 
-### strings-toolchain-skip
-
-[spec: SPEC-strings-toolchain-skip.md]
-
-A Rust binary embeds the toolchain's std source paths, `/rustc/<40-hex>/library/…`, in its read-only data for panic locations, so a deny term equal to a std module name such as `fmt` hits every Rust binary `check-binary-strings` reads, with no source the consumer can fix. One adopter measured 144 hits in one release binary; `--remap-path-prefix` does not reach the prebuilt std, and `GATE_SDK_STRINGS_FLOOR` does not help, the term being a whole token in a longer run.
-
-**Deliverable:** amendment: a consumer-selectable `GATE_SDK_STRINGS_TOOLCHAIN`, `read` the default or `skip`, under which the kit-owned recognition of a `/rustc/<40-hex>/library/` path is not judged, each skip counted in the clean line; never a free-form prefix list, which cannot hold the hash and over-exempts a leak shape. Spec input: Rust packs string literals without separators, so a run can carry the path beside an unrelated string; skipping the recognised path's span rather than its whole run keeps the neighbour judged.
-
-**Cost while deferred:** the asking adopter holds its binary arm, since any std-named deny term reds every build. About a spec amendment and a third of a build session, inferred. Filed 2026-12-09 by the lead after lint-retirement-pass' close from an adopter request, the shape agreed with that adopter. Owner lookup: `toolchain`, `/rustc/`, `STRINGS_TOOLCHAIN` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-binary-strings.
-
 ### selection-drop-refusal
 
 [spec: SPEC-selection-drop-refusal.md]
@@ -1195,4 +1185,5 @@ the asking adopter retired its names lint on check-tree-terms (manifest and file
 - supersession-exempt-valve
 - exemption-width-policy
 - bare-script-span-resolver
+- strings-toolchain-skip
 
