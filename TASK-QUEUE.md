@@ -1,12 +1,66 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: retired-names-pass
+
+  **Set record**
+
+  **The unit set (2026-12-10, scope, lead decision, not a ruling):** adopter-requested features, led by the retired-names set the last scope carried. Must land: `exemption-width-policy`, `supersession-exempt-valve`, `bare-script-span-resolver`, `strings-toolchain-skip` and `selection-drop-refusal`, amendments spec authors and promotes. Should land: the amendments `arm-name-slug-liveness` and `deny-row-unread-sites`, which spec authors and promotes; and the debt `pipefail-set-invocation-on`, `migration-guard-policy-struct`, `sealed-setup-infallible`, `parse-arm-log-prelude`, `shell-guard-monitor-fold` and `guard-selector-table`. Build order: `supersession-exempt-valve`, `exemption-width-policy`, `bare-script-span-resolver`, `strings-toolchain-skip`, `selection-drop-refusal`, `pipefail-set-invocation-on`, `arm-name-slug-liveness`, `migration-guard-policy-struct`, `sealed-setup-infallible`, `parse-arm-log-prelude`, `shell-guard-monitor-fold`, `guard-selector-table`, `deny-row-unread-sites`, the last the first cut, since it moves guard verdicts. A must is never cut. Deferred by the same ruling: `task-economics-usage-source` (its asker says it gates nothing) and `configured-read-exit-sweep`. Composition: bundled, the retired-names trio and two adopter-held asks with the gate-sdk debt on their surface and a guard-kit batch, `deny-row-unread-sites` joining as the board's one iteration-class row on a surface the set carries; drain 13 against inflow 4.6. Supersession: `supersession-exempt-valve` reshaped by `exemption-width-policy`, landing together, the valve first; `guard-selector-table` reshaped by `shell-guard-monitor-fold`, the fold first. Align triggers: `exemption-width-policy` spans kits. Push need: 2 against 2, inside the budget: one build-end push carrying every unit, so CI's Windows and macOS legs run the native changes before validate, and the closing push.
+
+  **The seam (2026-12-10, scope):** the exemption-width knob, its config-load refusal and the bound form's task binding, the per-line valve, the script-dir resolver, the toolchain-path recognition and the selection refusal with its opt-in are generic mechanism with fixtures; each adopter's globs, script dirs, deny terms and recorded selection are consumer config (gate-sdk/SPEC.md §The provenance seam).
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### pipefail-set-invocation-on
+
+The shell reader's `sets_pipefail` still turns the pipefail scope on for any command whose flattened words hold `set` and a `-o pipefail` flag window, so `echo set -o pipefail`, a quoted `'set -o pipefail'` or `bash -c 'set -o pipefail; …'` puts the outer file in check-pipe-membership's and check-pipefail-readers' linted corpus, though gate-sdk/SPEC.md §The shell reader says a set command. The off side reads a set invocation since v0.77.0; this is the on side's half.
+
+**Deliverable:** route the on side through the set-invocation reading the off side uses, with a fixture row per quoted shape.
+
+**Cost while deferred:** a false lint, fail-closed: a file that only names the command is linted as if under pipefail, each such reader baselined or rewritten. One native edit and its fixture rows, inferred. Filed 2026-12-09 by lint-retirement-pass' close from the release hotfix's inbox bullet. Not fixed at the drain: narrowing the on side drops readers from consumers' linted corpus, a verdict move in a vendored gate after validate, which enters through a build. Owner lookup: `sets_pipefail`, `set -o pipefail` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The shell reader.
+
+### migration-guard-policy-struct
+
+native/src/gates/migration_guard.rs `inner` destructures a nine-field tuple and carries the clash policy three ways, a `first` bool, a `named` string mutated then printed, and the `Policy` enum, with `ref_additions`' `claimed` option a fourth switch. The clash membership test, a ref's addition at the same number under a different name, is spelled twice, in `judge` and again in `inner`.
+
+**Deliverable:** debt: a small struct for the tuple, `Policy` built once from the knob and the clean line's clash-policy suffix derived from it, and one `clashes_with` helper both sites call.
+
+**Cost while deferred:** a third policy or a change to what counts as a clash edits several places, one of which can be missed. About a tenth of a build session, inferred. Filed 2026-12-09 by lint-retirement-pass' close from two refactor-opportunity audit bullets (rev 77cd149863e2); re-verified at this scope, the sites unchanged since. Owner lookup: `clash policy`, `clashes_with` in this file and the disposed-findings record, one 2026-11-30 record on the cross-branch clash's corpus, distinct; owner gate-sdk/SPEC.md §check-migration-guard.
+
+### sealed-setup-infallible
+
+native/src/exit.rs `sealed::Sealed::seal`'s `setup` closure panics on any I/O failure, so its `?` call sites never take the `Err` arm; only the final reads-past-permissions check can. The `listable-nest` literal is spelled in three places beside the `LISTABLE_*` consts.
+
+**Deliverable:** debt: `setup` returning `()` with the `?`s dropped, and the nest paths derived from one `LISTABLE_NEST` const.
+
+**Cost while deferred:** dead error arms read as live, and a renamed nest edits three literals. A few minutes of a build session, inferred. Filed 2026-12-09 by lint-retirement-pass' close from a refactor-opportunity audit bullet (rev 77cd149863e2). Owner lookup: `listable`, `Sealed` in this file and the disposed-findings record, a mention in [configured-read-exit-sweep](#configured-read-exit-sweep)'s deliverable, distinct; owner gate-sdk/SPEC.md §Output contract.
+
+### parse-arm-log-prelude
+
+The JUnit parse arm copies its two siblings' log-open prelude (an empty-operand usage refusal, a `log not found` refusal, a read mapped to `Fault::reading`), three spellings now, and it already drifted: native/src/emit/parse_junit.rs reads with `std::fs::read` where the libtest and gates-log arms use `super::read_text`.
+
+**Deliverable:** debt: one log-operand helper in native/src/emit/mod.rs, with a bytes read, called by the three arms.
+
+**Cost while deferred:** a fourth parser copies the prelude again, and a refusal's wording drifts per arm. About a tenth of a build session, inferred. Filed 2026-12-09 by lint-retirement-pass' close from a refactor-opportunity audit bullet (rev 77cd149863e2); re-verified at this scope after the release hotfix touched the arm. Owner lookup: `log-open`, `log operand` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md.
+
+### shell-guard-monitor-fold
+
+Two findings on one site. A second-vendor review read guard-kit/SPEC.md §The shell guard as unruled on order: native/src/hook/shell_guard.rs runs the consumer stage before checking a Monitor call for a command, so a consumer block is relayed for a `ws` payload, while step 3 says the `ws` form exits silently. Step 2 rules it: the consumer stage runs first whatever the tool, bar a Monitor call under `off`, so the code holds and step 3's sentence is the shell stage's alone. And Monitor handling is threaded through `run` as an `Option<String>` tested at five sites, behind two rewrite wrappers (`guard/mod.rs`) over two envelope builders (`hook/binding.rs`) that differ only in whether the tool input's other fields survive.
+
+**Deliverable:** debt: step 3's `ws` sentence scoped to the shell stage, with a case pinning a consumer decision on a `ws` payload; the five tests folded into one per-tool struct (background reading, rewrite shape, fall-through logging).
+
+**Cost while deferred:** a reader takes the `ws` sentence as absolute, and a Monitor change edits five sites. About a fifth of a build session, inferred. Filed 2026-12-09 by lint-retirement-pass' close, merging its second-vendor review's open question and a refactor-opportunity audit bullet (rev 77cd149863e2); re-verified at this scope against step 2's exception list and the five sites. Owner lookup: `ws form`, `ws payload`, `Monitor` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The shell guard.
+
+### guard-selector-table
+
+guard-kit's selector-to-knob-to-field map is spelled four times per variant, `Selector::knob` (native/src/guard/engine.rs), `Host::load`, `Host::selector` and the test-only `Host::set_selector` (native/src/guard/host.rs), and `GUARD_KIT_MONITOR` is a selector read outside the enum.
+
+**Deliverable:** debt: the values held as an array indexed by `Selector`, loaded by looping its variants over `knob()`, `selector` and `set_selector` indexing it.
+
+**Cost while deferred:** a new selector edits four places. About a tenth of a build session, inferred. Filed 2026-12-09 by lint-retirement-pass' close from a refactor-opportunity audit bullet (rev 77cd149863e2). Owner lookup: `Selector`, `set_selector` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The shell guard.
 
 ## Deferred
 
@@ -398,16 +452,6 @@ canon-kit's `check-supersession` spelling kind has no per-line valve: a legitima
 
 **Cost while deferred:** a slug named after the arm it ships reds its own citations at the Done move, one respelling each. One native edit plus fixture once the route is chosen, inferred. Filed 2026-12-09 by lint-retirement-pass' close from the build's inbox bullet; re-verified: the SPEC's assertion B exempts a tracked file's stem alone. Not fixed at the drain: the two routes are a design choice, and the first widens a shared queue-kit test. Owner lookup: `slug-liveness`, `live-name`, `name-live` in this file and the disposed-findings record, none; owner queue-kit/SPEC.md §check-queue-slug-liveness.
 
-### pipefail-set-invocation-on
-
-[cost: event/low] [surface: gate-sdk]
-
-The shell reader's `sets_pipefail` still turns the pipefail scope on for any command whose flattened words hold `set` and a `-o pipefail` flag window, so `echo set -o pipefail`, a quoted `'set -o pipefail'` or `bash -c 'set -o pipefail; …'` puts the outer file in check-pipe-membership's and check-pipefail-readers' linted corpus, though gate-sdk/SPEC.md §The shell reader says a set command. The off side reads a set invocation since v0.77.0; this is the on side's half.
-
-**Deliverable:** route the on side through the set-invocation reading the off side uses, with a fixture row per quoted shape.
-
-**Cost while deferred:** a false lint, fail-closed: a file that only names the command is linted as if under pipefail, each such reader baselined or rewritten. One native edit and its fixture rows, inferred. Filed 2026-12-09 by lint-retirement-pass' close from the release hotfix's inbox bullet. Not fixed at the drain: narrowing the on side drops readers from consumers' linted corpus, a verdict move in a vendored gate after validate, which enters through a build. Owner lookup: `sets_pipefail`, `set -o pipefail` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The shell reader.
-
 ### strings-toolchain-skip
 
 [cost: event/high] [surface: gate-sdk]
@@ -426,57 +470,9 @@ installer/SPEC.md §Selecting kits and gates has any selection flag replace the 
 
 **Deliverable:** amendment: keep whole-statement semantics, no half-merge, but fail closed: a run whose selection flags would drop an entry of a non-empty recorded selection refuses at exit 2 with nothing written, its help printing the recorded flags to repeat; the re-seed line's `--without-seed` hint names them too; a consumer-smoke arm on a tree carrying a recorded selection.
 
+**Narrowing (2026-12-10, scope, lead decision, not a ruling):** a deliberate drop passes through an explicit opt-in flag, its name spec's (such as `--replace-selection`), under which the run's flags replace the record whole as today; the refusal's help names both remedies, the recorded flags to repeat and the opt-in. It is inside the adopter's stated shape, which offered an explicit replace opt-in.
+
 **Cost while deferred:** a documented remedy silently undoes an adopter's kit selection and reds its next commit. About a spec amendment and half a build session, inferred. Filed 2026-12-09 by the lead after lint-retirement-pass' close from an adopter report. Owner lookup: `recorded selection`, `without-seed`, `selection flag` in this file and the disposed-findings record, none; owner installer/SPEC.md §Selecting kits and gates.
-
-### shell-guard-monitor-fold
-
-[cost: event/low] [surface: guard-kit]
-
-Two findings on one site. A second-vendor review read guard-kit/SPEC.md §The shell guard as unruled on order: native/src/hook/shell_guard.rs runs the consumer stage before checking a Monitor call for a command, so a consumer block is relayed for a `ws` payload, while step 3 says the `ws` form exits silently. Step 2 rules it: the consumer stage runs first whatever the tool, bar a Monitor call under `off`, so the code holds and step 3's sentence is the shell stage's alone. And Monitor handling is threaded through `run` as an `Option<String>` tested at five sites, behind two rewrite wrappers (`guard/mod.rs`) over two envelope builders (`hook/binding.rs`) that differ only in whether the tool input's other fields survive.
-
-**Deliverable:** debt: step 3's `ws` sentence scoped to the shell stage, with a case pinning a consumer decision on a `ws` payload; the five tests folded into one per-tool struct (background reading, rewrite shape, fall-through logging).
-
-**Cost while deferred:** a reader takes the `ws` sentence as absolute, and a Monitor change edits five sites. About a fifth of a build session, inferred. Filed 2026-12-09 by lint-retirement-pass' close, merging its second-vendor review's open question and a refactor-opportunity audit bullet (rev 77cd149863e2); re-verified at this scope against step 2's exception list and the five sites. Owner lookup: `ws form`, `ws payload`, `Monitor` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The shell guard.
-
-### migration-guard-policy-struct
-
-[cost: event/low] [surface: gate-sdk]
-
-native/src/gates/migration_guard.rs `inner` destructures a nine-field tuple and carries the clash policy three ways, a `first` bool, a `named` string mutated then printed, and the `Policy` enum, with `ref_additions`' `claimed` option a fourth switch. The clash membership test, a ref's addition at the same number under a different name, is spelled twice, in `judge` and again in `inner`.
-
-**Deliverable:** debt: a small struct for the tuple, `Policy` built once from the knob and the clean line's clash-policy suffix derived from it, and one `clashes_with` helper both sites call.
-
-**Cost while deferred:** a third policy or a change to what counts as a clash edits several places, one of which can be missed. About a tenth of a build session, inferred. Filed 2026-12-09 by lint-retirement-pass' close from two refactor-opportunity audit bullets (rev 77cd149863e2); re-verified at this scope, the sites unchanged since. Owner lookup: `clash policy`, `clashes_with` in this file and the disposed-findings record, one 2026-11-30 record on the cross-branch clash's corpus, distinct; owner gate-sdk/SPEC.md §check-migration-guard.
-
-### parse-arm-log-prelude
-
-[cost: event/low] [surface: evidence-kit]
-
-The JUnit parse arm copies its two siblings' log-open prelude (an empty-operand usage refusal, a `log not found` refusal, a read mapped to `Fault::reading`), three spellings now, and it already drifted: native/src/emit/parse_junit.rs reads with `std::fs::read` where the libtest and gates-log arms use `super::read_text`.
-
-**Deliverable:** debt: one log-operand helper in native/src/emit/mod.rs, with a bytes read, called by the three arms.
-
-**Cost while deferred:** a fourth parser copies the prelude again, and a refusal's wording drifts per arm. About a tenth of a build session, inferred. Filed 2026-12-09 by lint-retirement-pass' close from a refactor-opportunity audit bullet (rev 77cd149863e2); re-verified at this scope after the release hotfix touched the arm. Owner lookup: `log-open`, `log operand` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md.
-
-### guard-selector-table
-
-[cost: event/low] [surface: guard-kit]
-
-guard-kit's selector-to-knob-to-field map is spelled four times per variant, `Selector::knob` (native/src/guard/engine.rs), `Host::load`, `Host::selector` and the test-only `Host::set_selector` (native/src/guard/host.rs), and `GUARD_KIT_MONITOR` is a selector read outside the enum.
-
-**Deliverable:** debt: the values held as an array indexed by `Selector`, loaded by looping its variants over `knob()`, `selector` and `set_selector` indexing it.
-
-**Cost while deferred:** a new selector edits four places. About a tenth of a build session, inferred. Filed 2026-12-09 by lint-retirement-pass' close from a refactor-opportunity audit bullet (rev 77cd149863e2). Owner lookup: `Selector`, `set_selector` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The shell guard.
-
-### sealed-setup-infallible
-
-[cost: event/low] [surface: gate-sdk]
-
-native/src/exit.rs `sealed::Sealed::seal`'s `setup` closure panics on any I/O failure, so its `?` call sites never take the `Err` arm; only the final reads-past-permissions check can. The `listable-nest` literal is spelled in three places beside the `LISTABLE_*` consts.
-
-**Deliverable:** debt: `setup` returning `()` with the `?`s dropped, and the nest paths derived from one `LISTABLE_NEST` const.
-
-**Cost while deferred:** dead error arms read as live, and a renamed nest edits three literals. A few minutes of a build session, inferred. Filed 2026-12-09 by lint-retirement-pass' close from a refactor-opportunity audit bullet (rev 77cd149863e2). Owner lookup: `listable`, `Sealed` in this file and the disposed-findings record, a mention in [configured-read-exit-sweep](#configured-read-exit-sweep)'s deliverable, distinct; owner gate-sdk/SPEC.md §Output contract.
 
 ## Icebox
 

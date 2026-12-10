@@ -4,4 +4,4 @@
 
 ---
 
-— scope a299cc78 2026-12-10 5d510eafa
+retired-names-pass scope a299cc78 2026-12-10 5d510eafa
