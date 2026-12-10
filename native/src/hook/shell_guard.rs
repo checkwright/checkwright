@@ -28,19 +28,56 @@ pub(crate) enum Stage {
     Fault(String),
 }
 
+// spec: guard-kit/SPEC.md §The shell guard — what the payload's tool changes past its reader: a
+// Monitor call's backgrounding is its selector's, its `ws` form runs no shell, its rewrite keeps the
+// whole tool input, and it logs no fall-through
+struct Tool {
+    selector_background: Option<bool>,
+}
+
+impl Tool {
+    const SHELL: Tool = Tool { selector_background: None };
+
+    fn is_monitor(&self) -> bool {
+        self.selector_background.is_some()
+    }
+
+    fn silent_without_command(&self) -> bool {
+        self.is_monitor()
+    }
+
+    fn logs_fallthrough(&self) -> bool {
+        !self.is_monitor()
+    }
+
+    fn background(&self, input: Option<&Value>) -> bool {
+        self.selector_background.unwrap_or_else(|| {
+            let flag = input.and_then(|i| i.get(BACKGROUND));
+            matches!(flag, Some(Value::Bool(true))) || flag.and_then(Value::as_str) == Some("true")
+        })
+    }
+
+    fn rewrite(&self, input: Option<&Value>, cmd: &str, reason: &str, fault: Option<&str>) -> String {
+        match input.filter(|_| self.is_monitor()) {
+            Some(input) => crate::hook::binding::rewrite_input_envelope(reason, input, cmd, fault),
+            None => crate::guard::rewrite_envelope_with(cmd, reason, fault),
+        }
+    }
+}
+
 pub fn run(payload: &Payload) -> i32 {
     let Some(p) = payload.value() else {
         return unparsed(payload.bytes());
     };
     let tool = p.get(TOOL_NAME).and_then(Value::as_str);
-    let monitor = if tool == Some(TOOL_MONITOR) {
+    let call = if tool == Some(TOOL_MONITOR) {
         match host::monitor_selector() {
             Ok(s) if s == MONITOR_OFF => return 0,
-            Ok(s) => Some(s),
+            Ok(s) => Tool { selector_background: Some(s == MONITOR_BACKGROUND) },
             Err(e) => return refused(&e),
         }
     } else {
-        None
+        Tool::SHELL
     };
     let argv = match host::consumer_cmd() {
         Ok(a) => a,
@@ -66,7 +103,7 @@ pub fn run(payload: &Payload) -> i32 {
         return hook::advise(&with_fault(&unserved(p.get(TOOL_NAME)), fault));
     };
     let Some(cmd) = crate::guard::command_of(p) else {
-        if monitor.is_some() {
+        if call.silent_without_command() {
             return 0;
         }
         return hook::advise(&with_fault(
@@ -77,12 +114,7 @@ pub fn run(payload: &Payload) -> i32 {
     if let Some(c) = reader::control_byte(cmd) {
         return control_byte_block(c, fault);
     }
-    let flag = p.get(TOOL_INPUT).and_then(|i| i.get(BACKGROUND));
-    let background = match &monitor {
-        Some(s) => s == MONITOR_BACKGROUND,
-        None => matches!(flag, Some(Value::Bool(true))) || flag.and_then(Value::as_str) == Some("true"),
-    };
-    let mut host = match Host::load(background) {
+    let mut host = match Host::load(call.background(p.get(TOOL_INPUT))) {
         Ok(h) => h,
         Err(e) => return refused(&e),
     };
@@ -124,15 +156,11 @@ pub fn run(payload: &Payload) -> i32 {
             0
         }
         Some(Verdict::Rewrite(c, r)) => {
-            let envelope = match (&monitor, p.get(TOOL_INPUT)) {
-                (Some(_), Some(input)) => crate::guard::rewrite_input_envelope_with(input, &c, &r, fault),
-                _ => crate::guard::rewrite_envelope_with(&c, &r, fault),
-            };
-            println!("{}", envelope);
+            println!("{}", call.rewrite(p.get(TOOL_INPUT), &c, &r, fault));
             0
         }
         None => {
-            if monitor.is_none() {
+            if call.logs_fallthrough() {
                 host.log_fallthrough(cmd, shell);
             }
             fault.map_or(0, hook::advise)
@@ -282,6 +310,23 @@ mod tests {
         assert!(unserved(None).contains("no tool name"));
         assert!(unserved(None).contains("Bash, PowerShell and Monitor tools"));
         assert_eq!(with_fault("a", Some("b")), "a\nb");
+    }
+
+    // spec: guard-kit/SPEC.md §The shell guard — a shell call reads its own background flag and
+    // rewrites the command alone; a Monitor call takes its selector's and keeps its whole input
+    #[test]
+    fn the_tool_decides_backgrounding_and_the_rewrite_shape() {
+        let flagged = serde_json::json!({"command": "a", "run_in_background": "true"});
+        let input = serde_json::json!({"command": "a", "description": "d", "timeout_ms": 1000});
+        assert!(Tool::SHELL.background(Some(&flagged)));
+        assert!(!Tool::SHELL.background(Some(&input)));
+        let fg = Tool { selector_background: Some(false) };
+        assert!(!fg.background(Some(&flagged)));
+        assert!(Tool { selector_background: Some(true) }.background(None));
+        assert!(!Tool::SHELL.rewrite(Some(&input), "b", "r", None).contains("timeout_ms"));
+        assert!(fg.rewrite(Some(&input), "b", "r", None).contains(r#""timeout_ms":1000"#));
+        assert!(Tool::SHELL.logs_fallthrough() && !fg.logs_fallthrough());
+        assert!(fg.silent_without_command() && !Tool::SHELL.silent_without_command());
     }
 
     // spec: guard-kit/SPEC.md §The shell guard — a Monitor call is silent under `off`, meets the bash

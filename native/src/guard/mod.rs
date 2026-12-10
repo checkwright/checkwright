@@ -104,10 +104,6 @@ pub fn rewrite_envelope_with(cmd: &str, reason: &str, context: Option<&str>) -> 
     crate::hook::binding::allow_envelope(reason, Some(cmd), context)
 }
 
-// spec: guard-kit/SPEC.md §The shell guard — a Monitor rewrite carries the payload's whole tool input
-pub fn rewrite_input_envelope_with(input: &serde_json::Value, cmd: &str, reason: &str, context: Option<&str>) -> String {
-    crate::hook::binding::rewrite_input_envelope(reason, input, cmd, context)
-}
 
 // spec: guard-kit/SPEC.md §Consumer rules — the preamble of the three `--guard-json` views: the tool
 // name and the command, none for an absent payload or command or a command carrying a control byte.

@@ -24,14 +24,6 @@ guard-kit/SPEC.md §The unread posture's `deny` rows `grant_path_slot`, `worktre
 
 ## Technical Debt
 
-### shell-guard-monitor-fold
-
-Two findings on one site. A second-vendor review read guard-kit/SPEC.md §The shell guard as unruled on order: native/src/hook/shell_guard.rs runs the consumer stage before checking a Monitor call for a command, so a consumer block is relayed for a `ws` payload, while step 3 says the `ws` form exits silently. Step 2 rules it: the consumer stage runs first whatever the tool, bar a Monitor call under `off`, so the code holds and step 3's sentence is the shell stage's alone. And Monitor handling is threaded through `run` as an `Option<String>` tested at five sites, behind two rewrite wrappers (`guard/mod.rs`) over two envelope builders (`hook/binding.rs`) that differ only in whether the tool input's other fields survive.
-
-**Deliverable:** debt: step 3's `ws` sentence scoped to the shell stage, with a case pinning a consumer decision on a `ws` payload; the five tests folded into one per-tool struct (background reading, rewrite shape, fall-through logging).
-
-**Cost while deferred:** a reader takes the `ws` sentence as absolute, and a Monitor change edits five sites. About a fifth of a build session, inferred. Filed 2026-12-09 by lint-retirement-pass' close, merging its second-vendor review's open question and a refactor-opportunity audit bullet (rev 77cd149863e2); re-verified at this scope against step 2's exception list and the five sites. Owner lookup: `ws form`, `ws payload`, `Monitor` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The shell guard.
-
 ### guard-selector-table
 
 guard-kit's selector-to-knob-to-field map is spelled four times per variant, `Selector::knob` (native/src/guard/engine.rs), `Host::load`, `Host::selector` and the test-only `Host::set_selector` (native/src/guard/host.rs), and `GUARD_KIT_MONITOR` is a selector read outside the enum.
@@ -1138,4 +1130,5 @@ the asking adopter retired its names lint on check-tree-terms (manifest and file
 - migration-guard-policy-struct
 - sealed-setup-infallible
 - parse-arm-log-prelude
+- shell-guard-monitor-fold
 
