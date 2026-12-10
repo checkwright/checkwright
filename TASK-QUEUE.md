@@ -64,6 +64,16 @@ installer/SPEC.md §Selecting kits and gates has any selection flag replace the 
 
 **Cost while deferred:** a slug named after the arm it ships reds its own citations at the Done move, one respelling each. One native edit plus fixture once the route is chosen, inferred. Filed 2026-12-09 by lint-retirement-pass' close from the build's inbox bullet; re-verified: the SPEC's assertion B exempts a tracked file's stem alone. Not fixed at the drain: the two routes are a design choice, and the first widens a shared queue-kit test. Owner lookup: `slug-liveness`, `live-name`, `name-live` in this file and the disposed-findings record, none; owner queue-kit/SPEC.md §check-queue-slug-liveness.
 
+### deny-row-unread-sites
+
+[spec: SPEC-deny-row-unread-sites.md]
+
+guard-kit/SPEC.md §The unread posture's `deny` rows `grant_path_slot`, `worktree_confinement`, `background_no_record` and `shell_wrapper` decline on what they cannot read and mark no unread site, so under `refuse` they stay fail-open with no refused or advised line. Marking them naively refuses calls whose simple form is the call itself or is refused again, the revert trigger's second clause in `scripts/guard-config.knobs`. The filer's sites, inferred: `grant_path_slot`'s undecided exits come before a pattern match establishes the trigger, and a heredoc-fed check script under a `*/checks/*` grant keeps the heredoc in its simple form. `worktree_confinement` reads no root for a `~` word. `background_no_record` reads no loop on a syntax error or a `done)` case arm. `shell_wrapper` skips a `command` lead followed by an option unmarked (native/src/guard/rules/reach.rs), so `command -p bash -c x` simplifies to `bash -c x`, which the rule blocks on its own test.
+
+**Deliverable:** design, per row, a marked site's trigger and its decided simple form so marking under `refuse` never refuses a call whose simple form is itself or is refused again; then the marks, listed under §The unread posture's marked sites, each with an `unread-posture.test.sh` row.
+
+**Cost while deferred:** the four deny rows stay fail-open on what they cannot read, and each close's unread-log count is blind to them. One build unit after a design pass, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the build's inbox bullet, split from the done `unread-advise-row-sites` by lead ruling (a). Not fixed at the drain: each mark moves a call's verdict from pass to block under `refuse`, and a close files a verdict-moving guard change and never lands one. Owner lookup: `deny row`, `unread site` in this file and the disposed-findings record, none; the 2026-10-21 `background_no_record` record judged a compound wait's read-only tail, distinct; owner guard-kit/SPEC.md §The unread posture.
+
 ## Technical Debt
 
 ### pipefail-set-invocation-on
@@ -439,16 +449,6 @@ evidence-kit's test controls re-run a suite under a consumer env assignment and 
 **Deliverable:** design-pending: a check that each changed hunk in a declared mutation range names a declared flag, the flag-reference spelling a consumer pattern so no language is baked in, or a refusal recorded in evidence-kit/SPEC.md §Test controls.
 
 **Cost while deferred:** a mutation hunk outside any flag ships active and its control witnesses the wrong defect; the asking adopter holds its own check and ranked the ask low. About half a build session, inferred. Filed 2026-12-08 by the lead from an adopter's tooling audit after adopter-asks-pass' close; kept rather than declined as language-specific, since a consumer pattern carries the language. Owner lookup: `mutation`, `hunk` in this file and the disposed-findings record, one 2026-11-30 record on a control's switch, distinct; owner evidence-kit/SPEC.md §Test controls.
-
-### deny-row-unread-sites
-
-[cost: iteration/low] [surface: guard-kit]
-
-guard-kit/SPEC.md §The unread posture's `deny` rows `grant_path_slot`, `worktree_confinement`, `background_no_record` and `shell_wrapper` decline on what they cannot read and mark no unread site, so under `refuse` they stay fail-open with no refused or advised line. Marking them naively refuses calls whose simple form is the call itself or is refused again, the revert trigger's second clause in `scripts/guard-config.knobs`. The filer's sites, inferred: `grant_path_slot`'s undecided exits come before a pattern match establishes the trigger, and a heredoc-fed check script under a `*/checks/*` grant keeps the heredoc in its simple form. `worktree_confinement` reads no root for a `~` word. `background_no_record` reads no loop on a syntax error or a `done)` case arm. `shell_wrapper` skips a `command` lead followed by an option unmarked (native/src/guard/rules/reach.rs), so `command -p bash -c x` simplifies to `bash -c x`, which the rule blocks on its own test.
-
-**Deliverable:** design, per row, a marked site's trigger and its decided simple form so marking under `refuse` never refuses a call whose simple form is itself or is refused again; then the marks, listed under §The unread posture's marked sites, each with an `unread-posture.test.sh` row.
-
-**Cost while deferred:** the four deny rows stay fail-open on what they cannot read, and each close's unread-log count is blind to them. One build unit after a design pass, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the build's inbox bullet, split from the done `unread-advise-row-sites` by lead ruling (a). Not fixed at the drain: each mark moves a call's verdict from pass to block under `refuse`, and a close files a verdict-moving guard change and never lands one. Owner lookup: `deny row`, `unread site` in this file and the disposed-findings record, none; the 2026-10-21 `background_no_record` record judged a compound wait's read-only tail, distinct; owner guard-kit/SPEC.md §The unread posture.
 
 ### task-economics-usage-source
 
