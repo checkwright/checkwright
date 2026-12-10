@@ -7,4 +7,4 @@
 
 ## Knob changes
 
-- `GATE_SDK_EXEMPTION_WIDTH` — new, its default admitting any width; under `file`, any consumer exemption value carrying a wildcard, even one matching a single file, or naming a directory, is refused at config load until it is narrowed to files or bound with `task:<slug>` or `permanent:<reason>` (gate-sdk/SPEC.md §The exemption-width policy). Problem: a wide exemption glob silently blinds a gate to a directory. Probe: none decides it, since the default keeps the verdicts.
+- `GATE_SDK_EXEMPTION_WIDTH` — new, its default admitting any width; under `file`, any consumer exemption value carrying a wildcard, even one matching a single file, or naming a directory, is refused at config load until it is narrowed to files or bound with `task:<slug>` or `permanent:<reason>`, while an element carried over unchanged from the kit default is not judged (gate-sdk/SPEC.md §The exemption-width policy). Problem: a wide exemption glob silently blinds a gate to a directory. Probe: none decides it, since the default keeps the verdicts.
