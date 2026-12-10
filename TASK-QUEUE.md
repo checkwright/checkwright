@@ -34,14 +34,6 @@ guard-kit/SPEC.md §The unread posture's `deny` rows `grant_path_slot`, `worktre
 
 ## Technical Debt
 
-### pipefail-set-invocation-on
-
-The shell reader's `sets_pipefail` still turns the pipefail scope on for any command whose flattened words hold `set` and a `-o pipefail` flag window, so `echo set -o pipefail`, a quoted `'set -o pipefail'` or `bash -c 'set -o pipefail; …'` puts the outer file in check-pipe-membership's and check-pipefail-readers' linted corpus, though gate-sdk/SPEC.md §The shell reader says a set command. The off side reads a set invocation since v0.77.0; this is the on side's half.
-
-**Deliverable:** route the on side through the set-invocation reading the off side uses, with a fixture row per quoted shape.
-
-**Cost while deferred:** a false lint, fail-closed: a file that only names the command is linted as if under pipefail, each such reader baselined or rewritten. One native edit and its fixture rows, inferred. Filed 2026-12-09 by lint-retirement-pass' close from the release hotfix's inbox bullet. Not fixed at the drain: narrowing the on side drops readers from consumers' linted corpus, a verdict move in a vendored gate after validate, which enters through a build. Owner lookup: `sets_pipefail`, `set -o pipefail` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The shell reader.
-
 ### migration-guard-policy-struct
 
 native/src/gates/migration_guard.rs `inner` destructures a nine-field tuple and carries the clash policy three ways, a `first` bool, a `named` string mutated then printed, and the `Policy` enum, with `ref_additions`' `claimed` option a fourth switch. The clash membership test, a ref's addition at the same number under a different name, is spelled twice, in `judge` and again in `inner`.
@@ -1175,4 +1167,5 @@ the asking adopter retired its names lint on check-tree-terms (manifest and file
 - bare-script-span-resolver
 - strings-toolchain-skip
 - selection-drop-refusal
+- pipefail-set-invocation-on
 
