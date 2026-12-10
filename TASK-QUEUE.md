@@ -1,12 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: lint-retirement-pass
-
-  **Set record**
-
-  **The unit set (2026-12-09, scope, lead decision, not a ruling):** adopter asks that retire adopter modules, led by the census residual of v0.76.0's promise. Must land: `census-unsearchable-dir`, debt, and `parse-junit`, an amendment spec authors and promotes. Should land: the amendments `stale-literals-reachability`, `migration-clash-first-claim`, `path-names-manifest-names` and `shell-guard-monitor-tool`, which spec authors and promotes; and the debt `pipefail-unset-scope`, `guard-rules-helper-hoist`, `context-size-config-read`, `catalog-read-all-refusal` and `amendment-delete-reuse-miss`. Build order: `census-unsearchable-dir`, `parse-junit`, `stale-literals-reachability`, `migration-clash-first-claim`, `path-names-manifest-names`, `pipefail-unset-scope`, `guard-rules-helper-hoist`, `shell-guard-monitor-tool`, `context-size-config-read`, `catalog-read-all-refusal`, `amendment-delete-reuse-miss`, the last landing before the build-end push so this iteration's validate reuses CI evidence. A must is never cut. Deferred by the same ruling: `task-economics-usage-source` (demoted by its asker), `deny-row-unread-sites` (design-heavy), and the retired-names trio, the next iteration's set (on `exemption-width-policy`). Composition: bundled, the four gate-sdk lint remainders an adopter ranks, the delegation-kit census and context-size pair, and the guard-kit hoist and Monitor pair; drain 6 against inflow 4.6. Supersession: none in the set; `supersession-exempt-valve` reshaped by `exemption-width-policy`, both out of it. Push need: 2 against 2, inside the budget: one build-end push carrying every unit, so CI's Windows and macOS legs run the native changes and the r-without-x case, and the closing push.
-
-  **The seam (2026-12-09, scope):** the JUnit parse arm, the clash policy and its knob, the reachability scope, the manifest-name read, the `set +o pipefail` scope rule and the Monitor registration are generic mechanism with fixtures; each adopter's runner, migration layout, crate graph and deny terms are consumer config or input (gate-sdk/SPEC.md §The provenance seam).
+## Iteration: —
 
 ---
 

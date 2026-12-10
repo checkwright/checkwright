@@ -4,11 +4,4 @@
 
 ---
 
-lint-retirement-pass scope a23905a3 2026-12-09 fcf132d71
-lint-retirement-pass spec abec6516 2026-12-09 3bb578594
-lint-retirement-pass align a3aad303 2026-12-09 796ad152c
-lint-retirement-pass build aa6595bc 2026-12-09 ed3e29bdd
-lint-retirement-pass build ae5d8bf8 2026-12-09 2261a1619
-lint-retirement-pass build a6d96acb 2026-12-09 972eeebe2
-lint-retirement-pass validate aa236cf1 2026-12-09 e051951ae
-lint-retirement-pass close a648efea 2026-12-09 128c7fae2
+— scope a299cc78 2026-12-10 5d510eafa
