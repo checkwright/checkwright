@@ -24,14 +24,6 @@ guard-kit/SPEC.md §The unread posture's `deny` rows `grant_path_slot`, `worktre
 
 ## Technical Debt
 
-### sealed-setup-infallible
-
-native/src/exit.rs `sealed::Sealed::seal`'s `setup` closure panics on any I/O failure, so its `?` call sites never take the `Err` arm; only the final reads-past-permissions check can. The `listable-nest` literal is spelled in three places beside the `LISTABLE_*` consts.
-
-**Deliverable:** debt: `setup` returning `()` with the `?`s dropped, and the nest paths derived from one `LISTABLE_NEST` const.
-
-**Cost while deferred:** dead error arms read as live, and a renamed nest edits three literals. A few minutes of a build session, inferred. Filed 2026-12-09 by lint-retirement-pass' close from a refactor-opportunity audit bullet (rev 77cd149863e2). Owner lookup: `listable`, `Sealed` in this file and the disposed-findings record, a mention in [configured-read-exit-sweep](#configured-read-exit-sweep)'s deliverable, distinct; owner gate-sdk/SPEC.md §Output contract.
-
 ### parse-arm-log-prelude
 
 The JUnit parse arm copies its two siblings' log-open prelude (an empty-operand usage refusal, a `log not found` refusal, a read mapped to `Fault::reading`), three spellings now, and it already drifted: native/src/emit/parse_junit.rs reads with `std::fs::read` where the libtest and gates-log arms use `super::read_text`.
@@ -1152,4 +1144,5 @@ the asking adopter retired its names lint on check-tree-terms (manifest and file
 - pipefail-set-invocation-on
 - arm-name-slug-liveness
 - migration-guard-policy-struct
+- sealed-setup-infallible
 

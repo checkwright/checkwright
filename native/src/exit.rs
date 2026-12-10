@@ -221,8 +221,7 @@ pub mod sealed {
     pub use crate::locked_file::Locked;
 
     const LISTABLE_TOP: &str = "listable";
-    const LISTABLE_SUB: &str = "listable-nest/s/subagents";
-    const LISTABLE_NEST_TOP: &str = "listable-nest/top.jsonl";
+    const LISTABLE_NEST: &str = "listable-nest";
 
     pub struct Sealed {
         root: PathBuf,
@@ -243,31 +242,36 @@ pub mod sealed {
             s
         }
 
+        fn nest_sub(&self) -> PathBuf {
+            self.root.join(LISTABLE_NEST).join("s/subagents")
+        }
+
+        fn nest_top(&self) -> PathBuf {
+            self.root.join(LISTABLE_NEST).join("top.jsonl")
+        }
+
         fn seal(&self) -> Result<(), String> {
-            let setup = |what: &str, r: std::io::Result<()>| -> Result<(), String> {
-                r.unwrap_or_else(|e| panic!("{} failed: {} — a broken fixture setup fails, never a SKIP", what, e));
-                Ok(())
+            let setup = |what: &str, r: std::io::Result<()>| {
+                r.unwrap_or_else(|e| panic!("{} failed: {} — a broken fixture setup fails, never a SKIP", what, e))
             };
             let _ = std::fs::remove_dir_all(&self.root);
-            setup("creating the sealed directory", std::fs::create_dir_all(self.root.join("sealed")))?;
-            setup("writing the plain file", std::fs::write(self.root.join("plain"), "x\n"))?;
-            setup("writing the sealed file",std::fs::write(self.root.join("sealed/file"), "x\n"))?;
-            for d in [LISTABLE_TOP, LISTABLE_SUB] {
-                setup("making the listable directories", std::fs::create_dir_all(self.root.join(d)))?;
+            setup("creating the sealed directory", std::fs::create_dir_all(self.root.join("sealed")));
+            setup("writing the plain file", std::fs::write(self.root.join("plain"), "x\n"));
+            setup("writing the sealed file", std::fs::write(self.root.join("sealed/file"), "x\n"));
+            let listable = [self.root.join(LISTABLE_TOP), self.nest_sub()];
+            for d in &listable {
+                setup("making the listable directories", std::fs::create_dir_all(d));
             }
-            setup("writing the listable top file", std::fs::write(self.root.join(LISTABLE_TOP).join("a.jsonl"), "x\n"))?;
-            setup("writing the listable nested file", std::fs::write(self.root.join(LISTABLE_SUB).join("a.jsonl"), "x\n"))?;
-            setup("writing the reachable nest file", std::fs::write(self.root.join(LISTABLE_NEST_TOP), "x\n"))?;
-            for d in [LISTABLE_TOP, LISTABLE_SUB] {
-                setup(
-                    "making the directory listable only",
-                    std::fs::set_permissions(self.root.join(d), std::fs::Permissions::from_mode(0o444)),
-                )?;
+            setup("writing the listable top file", std::fs::write(self.root.join(LISTABLE_TOP).join("a.jsonl"), "x\n"));
+            setup("writing the listable nested file", std::fs::write(self.nest_sub().join("a.jsonl"), "x\n"));
+            setup("writing the reachable nest file", std::fs::write(self.nest_top(), "x\n"));
+            for d in &listable {
+                setup("making the directory listable only", std::fs::set_permissions(d, std::fs::Permissions::from_mode(0o444)));
             }
             setup(
                 "sealing the directory",
                 std::fs::set_permissions(self.root.join("sealed"), std::fs::Permissions::from_mode(0o000)),
-            )?;
+            );
             if std::fs::metadata(self.root.join("sealed/file")).is_ok()
                 || std::fs::metadata(self.root.join(LISTABLE_TOP).join("a.jsonl")).is_ok()
             {
@@ -287,11 +291,11 @@ pub mod sealed {
 
         // spec: gate-sdk/SPEC.md §Output contract — a sessions dir whose `subagents` is readable but not searchable
         pub fn listable_only_nested(&self) -> Option<String> {
-            self.sealed.then(|| self.root.join("listable-nest").display().to_string())
+            self.sealed.then(|| self.root.join(LISTABLE_NEST).display().to_string())
         }
 
         pub fn listable_nest_reachable(&self) -> String {
-            self.root.join(LISTABLE_NEST_TOP).display().to_string()
+            self.nest_top().display().to_string()
         }
 
         pub fn absent(&self) -> String {
@@ -313,8 +317,8 @@ pub mod sealed {
 
     impl Drop for Sealed {
         fn drop(&mut self) {
-            for d in ["sealed", LISTABLE_TOP, LISTABLE_SUB] {
-                let _ = std::fs::set_permissions(self.root.join(d), std::fs::Permissions::from_mode(0o755));
+            for d in [self.root.join("sealed"), self.root.join(LISTABLE_TOP), self.nest_sub()] {
+                let _ = std::fs::set_permissions(d, std::fs::Permissions::from_mode(0o755));
             }
             let _ = std::fs::remove_dir_all(&self.root);
         }
