@@ -796,13 +796,23 @@ pub fn tracked_stems(file: &str) -> Vec<(String, String)> {
 }
 
 // spec: queue-kit/SPEC.md §The queue-edges arm — every tracked path whose own stem is the slug, in
-// tracked order
-pub fn name_live_at<'a>(stems: &'a [(String, String)], slug: &str) -> Vec<&'a str> {
-    stems
+// tracked order, else the gate-binary arm the slug names
+pub fn name_live_at(stems: &[(String, String)], slug: &str) -> Vec<String> {
+    let files: Vec<String> = stems
         .iter()
         .filter(|(stem, _)| stem == slug)
-        .map(|(_, path)| path.as_str())
-        .collect()
+        .map(|(_, path)| path.clone())
+        .collect();
+    if !files.is_empty() {
+        return files;
+    }
+    if crate::known_arm(&format!("--{}", slug)) {
+        vec![format!("arm --{}", slug)]
+    } else if crate::known_arm(&format!("--emit-{}", slug)) {
+        vec![format!("arm --emit {}", slug)]
+    } else {
+        Vec::new()
+    }
 }
 
 // spec: queue-kit/SPEC.md §check-task-conservation — a done entry is a bare `- <slug>` line and
@@ -1201,5 +1211,18 @@ mod tests {
         };
         let text = "## Done\n- a\n- b\n## New Features\n- c\n- **d** x\n";
         assert_eq!(done_slugs(text, &sec), vec!["a".to_string(), "b".to_string()]);
+    }
+
+    // spec: queue-kit/SPEC.md §The queue-edges arm — a name is live as a tracked file's stem, an
+    // `--emit` arm or a top-level arm, a file match outranking an arm
+    #[test]
+    fn a_name_is_live_as_a_file_stem_or_a_gate_binary_arm() {
+        let stems = vec![("tool-name".to_string(), "bin/tool-name.sh".to_string())];
+        assert_eq!(name_live_at(&stems, "tool-name"), vec!["bin/tool-name.sh"]);
+        assert_eq!(name_live_at(&stems, "knob-roster"), vec!["arm --emit knob-roster"]);
+        assert_eq!(name_live_at(&stems, "doctor"), vec!["arm --doctor"]);
+        assert!(name_live_at(&stems, "old-task").is_empty());
+        let shadow = vec![("knob-roster".to_string(), "a/knob-roster.md".to_string())];
+        assert_eq!(name_live_at(&shadow, "knob-roster"), vec!["a/knob-roster.md"]);
     }
 }

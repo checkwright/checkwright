@@ -62,7 +62,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
 }
 
 // spec: queue-kit/SPEC.md §The queue-edges arm — the first match in tracked order, with a further
-// match noted as a count; a name that is no file's own stem is unmarked and its row reads as it did
+// match noted as a count, else the arm; a name neither is unmarked and its row reads as it did
 fn name_live(stems: &[(String, String)], slug: &str) -> Option<String> {
     let hits = queue::name_live_at(stems, slug);
     let first = hits.first()?;
@@ -352,6 +352,10 @@ It mentions [feat-b](#feat-b), but Done is not a task section.
         );
         let out = marked("", &["landed-thing"], &["a/other.sh", "b/landed-thing.d/x"]);
         assert!(out.contains("landed-thing (1 inbound, retired)"), "{}", out);
+        assert_eq!(
+            name_live(&[], "knob-roster").as_deref(),
+            Some(" — name live at arm --emit knob-roster")
+        );
     }
 
     // spec: queue-kit/SPEC.md §The queue-edges arm — the argv tail is `[--inbound <slug>]

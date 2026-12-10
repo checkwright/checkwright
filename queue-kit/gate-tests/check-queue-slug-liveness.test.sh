@@ -17,6 +17,7 @@ cat >"$sb/TASK-QUEUE.md" <<'EOF'
 
 - **old-task** — landed later.
 - **tool-name** — landed as a tracked script.
+- **knob-roster** — landed as a gate-binary arm.
 
 ## Technical Debt
 
@@ -51,6 +52,7 @@ evicted.
 
 - old-task
 - tool-name
+- knob-roster
 
 ## Lessons Learned
 EOF
@@ -79,6 +81,9 @@ expect retired-citation-reds cite.knobs 1 "docs/page.md:3:old-task"
 printf '# page\n\nThe `tool-name` script.\n' >"$sb/docs/page.md"
 expect live-name-exempt cite.knobs 0 "QUEUE-SLUG-LIVENESS: clean"
 
+printf '# page\n\nThe `knob-roster` arm.\n' >"$sb/docs/page.md"
+expect arm-name-exempt cite.knobs 0 "QUEUE-SLUG-LIVENESS: clean"
+
 printf '# page\n\nThe `old-task` unit landed. <!-- retired-citation-exempt: history -->\n' >"$sb/docs/page.md"
 expect valve-admits cite.knobs 0 "QUEUE-SLUG-LIVENESS: clean"
 
@@ -105,5 +110,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-queue-slug-liveness.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-queue-slug-liveness.test.sh: clean (retired set from the scratch repo's own history: the empty knob skips, a retired citation reds, a live name and a reasoned valve clear, a reasonless valve reds, a stale status reds and accurate ones clear, a refused repository exits 3, 8 cases)"
+echo "check-queue-slug-liveness.test.sh: clean (retired set from the scratch repo's own history: the empty knob skips, a retired citation reds, a file-stem name, an arm name and a reasoned valve clear, a reasonless valve reds, a stale status reds and accurate ones clear, a refused repository exits 3, 9 cases)"
 exit 0

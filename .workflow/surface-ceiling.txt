@@ -180,6 +180,6 @@
 6847cp lifecycle-kit/templates/stages/validate.md
 3087cp lifecycle-kit/templates/upgrade.md
 25248cp plugin/SPEC.md
-171427cp queue-kit/SPEC.md
+172397cp queue-kit/SPEC.md
 1392cp queue-kit/templates/TASK-QUEUE.md
 63467cp site-kit/SPEC.md
