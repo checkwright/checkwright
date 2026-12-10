@@ -1,4 +1,5 @@
-# spec: canon-kit/SPEC.md §check-command-liveness — fixture consumer config: every page under docs/ is read against a list file, with the PATH arm at multi
+# spec: canon-kit/SPEC.md §check-command-liveness — fixture consumer config: every page under docs/ is read against a list file, with the PATH arm at multi and bin/ the script directory
 CANON_KIT_COMMAND_LIVENESS_GLOBS[] = docs/*.md
 CANON_KIT_COMMAND_LIVENESS_VERBS_FILE = scripts/verbs.txt
 CANON_KIT_COMMAND_LIVENESS_PATH = multi
+CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS = bin

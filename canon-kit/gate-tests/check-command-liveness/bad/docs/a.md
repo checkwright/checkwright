@@ -25,3 +25,5 @@ A reasonless valve exempts nothing: `tool jbo`.
 
 Prose wraps `tool jbo
     > run` over a line indented past a quote marker.
+
+A script no named directory holds: `detach.sh`, and hosted as `bash detach.sh`.

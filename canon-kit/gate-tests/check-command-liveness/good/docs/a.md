@@ -17,3 +17,10 @@ The builtin `cd somewhere` resolves, as `git status` does on any host.
 
 - a list item naming `tool job pool`
 - a second item naming `tool item`
+
+## Scripts
+
+Attach with `attach.sh`, rehearse with `./attach.ps1 --dry-run`, or host it as `bash attach.sh`.
+
+<!-- command-liveness-exempt: a file name mentioned, never a command -->
+The release notes live in `notes.sh`.

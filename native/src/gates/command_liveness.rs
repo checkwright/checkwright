@@ -13,6 +13,7 @@ const FILE_KNOB: &str = "CANON_KIT_COMMAND_LIVENESS_VERBS_FILE";
 const CMD_KNOB: &str = "CANON_KIT_COMMAND_LIVENESS_VERBS_CMD";
 const TIMEOUT_KNOB: &str = "CANON_KIT_COMMAND_LIVENESS_VERBS_TIMEOUT";
 const PATH_KNOB: &str = "CANON_KIT_COMMAND_LIVENESS_PATH";
+const SCRIPT_DIRS_KNOB: &str = "CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS";
 const VALVE: &str = "command-liveness-exempt:";
 
 pub fn run(args: &[String]) -> i32 {
@@ -333,6 +334,69 @@ fn classify(content: &str, tree: &Node, mode: Mode, on_path: &dyn Fn(&str) -> bo
     Read::Path(Some(format!("no PATH directory holds `{}`", first)))
 }
 
+// spec: canon-kit/SPEC.md §check-command-liveness — the script token: the first token, or the first
+// non-flag token after a shell host word, one `[A-Za-z0-9._-]` segment ending `.sh` or `.ps1` once
+// a leading `./` is stripped
+fn script_token(content: &str) -> Option<&str> {
+    let toks: Vec<&str> = content.split_whitespace().skip_while(|t| is_assignment(t)).collect();
+    let first = *toks.first()?;
+    let tok = if matches!(first, "bash" | "sh" | "source" | ".") {
+        *toks[1..].iter().find(|t| !t.starts_with('-'))?
+    } else {
+        first
+    };
+    let bare = tok.strip_prefix("./").unwrap_or(tok);
+    let stem = bare.strip_suffix(".sh").or_else(|| bare.strip_suffix(".ps1"))?;
+    let shaped = !stem.is_empty() && bare.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'_' | b'-'));
+    shaped.then_some(bare)
+}
+
+// spec: canon-kit/SPEC.md §check-command-liveness — the named directories and the tracked paths
+// directly under them, listed once per process
+#[derive(Default)]
+struct Scripts {
+    dirs: Vec<String>,
+    tracked: HashSet<String>,
+}
+
+impl Scripts {
+    fn holds(&self, name: &str) -> bool {
+        self.dirs.iter().any(|d| self.tracked.contains(&if d == "." { name.to_string() } else { format!("{}/{}", d, name) }))
+    }
+
+    // spec: canon-kit/SPEC.md §check-command-liveness — read while a directory is named; a token
+    // no named directory holds directly reds, naming the directories read
+    fn read(&self, content: &str) -> Option<Option<String>> {
+        if self.dirs.is_empty() {
+            return None;
+        }
+        let tok = script_token(content)?;
+        Some((!self.holds(tok)).then(|| format!("no script directory holds `{}` (read: {})", tok, self.dirs.join(" "))))
+    }
+}
+
+fn load_scripts(root: &str) -> Result<Scripts, Fault> {
+    let mut dirs: Vec<String> = Vec::new();
+    for w in walk::knob_words(SCRIPT_DIRS_KNOB).map_err(Fault::refused)? {
+        let w_slash = w.replace('\\', "/");
+        let d = w_slash.strip_prefix("./").unwrap_or(&w_slash).trim_end_matches('/').to_string();
+        let d = if d.is_empty() { ".".to_string() } else { d };
+        if !Path::new(root).join(&d).is_dir() {
+            return Err(Fault::refused(format!(
+                "{} names '{}', which is not a directory under {}: a misspelled directory would red every script it should hold",
+                SCRIPT_DIRS_KNOB, w, root
+            )));
+        }
+        dirs.push(d);
+    }
+    if dirs.is_empty() {
+        return Ok(Scripts::default());
+    }
+    let specs: Vec<&str> = dirs.iter().map(String::as_str).collect();
+    let tracked = crate::listing::tracked_files(Some(root), &specs).map_err(|e| Fault::tool(e.text()))?;
+    Ok(Scripts { dirs, tracked: tracked.into_iter().collect() })
+}
+
 struct Finding {
     rel: String,
     line: usize,
@@ -345,13 +409,22 @@ struct Finding {
 struct Tally {
     tree: usize,
     path: usize,
+    script: usize,
     found: Vec<Finding>,
 }
 
 // spec: canon-kit/SPEC.md §check-command-liveness — both reader options, a reasoned valve holding
 // out its line and the one below, a reasonless one holding nothing; each span reported at the line
 // it opens on
-fn judge_doc(full: &str, rel: &str, tree: &Node, mode: Mode, on_path: &dyn Fn(&str) -> bool, tally: &mut Tally) -> Result<(), Fault> {
+fn judge_doc(
+    full: &str,
+    rel: &str,
+    tree: &Node,
+    mode: Mode,
+    on_path: &dyn Fn(&str) -> bool,
+    scripts: &Scripts,
+    tally: &mut Tally,
+) -> Result<(), Fault> {
     let text = spec::read_text(Path::new(full)).map_err(Fault::input)?;
     let mut sink = BlockSink::default();
     let mut reasonless: HashSet<usize> = HashSet::new();
@@ -376,18 +449,25 @@ fn judge_doc(full: &str, rel: &str, tree: &Node, mode: Mode, on_path: &dyn Fn(&s
         }
         for (at, content) in spans(&joined) {
             let line = block[starts.partition_point(|s| *s <= at) - 1].0;
-            let why = match classify(content, tree, mode, on_path) {
-                Read::Unread => continue,
+            // spec: canon-kit/SPEC.md §check-command-liveness — the script arm reads beside the other
+            // two, so a host word's span is read by both
+            let mut whys: Vec<Option<String>> = Vec::new();
+            match classify(content, tree, mode, on_path) {
+                Read::Unread => {}
                 Read::Tree(w) => {
                     tally.tree += 1;
-                    w
+                    whys.push(w);
                 }
                 Read::Path(w) => {
                     tally.path += 1;
-                    w
+                    whys.push(w);
                 }
-            };
-            if let Some(why) = why {
+            }
+            if let Some(w) = scripts.read(content) {
+                tally.script += 1;
+                whys.push(w);
+            }
+            for why in whys.into_iter().flatten() {
                 tally.found.push(Finding {
                     rel: rel.to_string(),
                     line,
@@ -439,6 +519,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         "all" => Mode::All,
         m => return Err(Fault::refused(format!("{} is '{}', not off|multi|all despite table validation", PATH_KNOB, m))),
     };
+    let scripts = load_scripts(root)?;
     let excluded: HashSet<PathBuf> = expand(root, &walk::knob_array(EXCLUDE_KNOB).map_err(Fault::refused)?)?
         .into_iter()
         .map(|f| identity(&f.0))
@@ -455,16 +536,19 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let on_path = |p: &str| crate::proc::which(p).is_some();
     let mut tally = Tally::default();
     for (full, rel) in &files {
-        judge_doc(full, rel, &tree, mode, &on_path, &mut tally)?;
+        judge_doc(full, rel, &tree, mode, &on_path, &scripts, &mut tally)?;
     }
     if tally.found.is_empty() {
+        let dirs = if scripts.dirs.is_empty() { "off".to_string() } else { scripts.dirs.join(" ") };
         println!(
-            "COMMAND-LIVENESS: clean ({} file(s); {} span(s) read by the verb tree ({}), {} by the PATH arm ({}))",
+            "COMMAND-LIVENESS: clean ({} file(s); {} span(s) read by the verb tree ({}), {} by the PATH arm ({}), {} by the script arm ({}))",
             files.len(),
             tally.tree,
             source,
             tally.path,
-            mode.name()
+            mode.name(),
+            tally.script,
+            dirs
         );
         return Ok(0);
     }
@@ -477,7 +561,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         let valve = if f.reasonless { " (its command-liveness-exempt valve carries no reason)" } else { "" };
         println!("{}:{}: `{}`: {}{}", f.rel, f.line, f.span, f.why, valve);
     }
-    println!("  help: correct the span to a command the tool carries, or regenerate the list; a span that is no command takes the valve '<!-- command-liveness-exempt: <reason> -->' on its line or the one above. The verb source is {} or {} (canon-kit/SPEC.md §check-command-liveness).", FILE_KNOB, CMD_KNOB);
+    println!("  help: correct the span to a command the tool carries or a script a named directory holds, or regenerate the list; a span that is no command takes the valve '<!-- command-liveness-exempt: <reason> -->' on its line or the one above. The verb source is {} or {} (canon-kit/SPEC.md §check-command-liveness).", FILE_KNOB, CMD_KNOB);
     Ok(1)
 }
 
@@ -547,6 +631,35 @@ mod tests {
         ] {
             assert!(red(never, Mode::All).is_none(), "{}", never);
         }
+    }
+
+    // spec: canon-kit/SPEC.md §check-command-liveness — the script token's position, shape and
+    // resolution against the tracked paths directly under a named directory
+    #[test]
+    fn the_script_arm_reads_a_bare_script_token_against_its_directories() {
+        for (span, tok) in [
+            ("attach.sh", "attach.sh"),
+            ("./attach.ps1 --dry-run", "attach.ps1"),
+            ("bash attach.sh", "attach.sh"),
+            ("sh -x attach.sh arg", "attach.sh"),
+            (". attach.sh", "attach.sh"),
+            ("source ./attach.sh", "attach.sh"),
+            ("FOO=1 attach.sh", "attach.sh"),
+        ] {
+            assert_eq!(script_token(span), Some(tok), "{}", span);
+        }
+        for none in ["bin/attach.sh", "attach.py", ".sh", "tool attach.sh", "bash -x", "a$b.sh", "pwsh -File attach.ps1"] {
+            assert_eq!(script_token(none), None, "{}", none);
+        }
+        let scripts = Scripts {
+            dirs: vec!["bin".to_string(), ".".to_string()],
+            tracked: ["bin/attach.sh", "top.sh", "bin/sub/deep.sh"].iter().map(|s| s.to_string()).collect(),
+        };
+        assert_eq!(scripts.read("attach.sh"), Some(None));
+        assert_eq!(scripts.read("bash top.sh"), Some(None));
+        assert_eq!(scripts.read("deep.sh").unwrap().unwrap(), "no script directory holds `deep.sh` (read: bin .)");
+        assert_eq!(scripts.read("tool job"), None);
+        assert_eq!(Scripts::default().read("attach.sh"), None);
     }
 
     #[test]

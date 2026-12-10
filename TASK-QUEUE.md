@@ -12,16 +12,6 @@
 
 ## New Features
 
-### bare-script-span-resolver
-
-[spec: SPEC-bare-script-span-resolver.md]
-
-`check-command-liveness` never reads a span whose first token is a bare script name such as `attach.sh`, which carries a dot and so is not program-shaped, and `check-docs-cmd` and `check-md-refs` read path-shaped tokens only, so a session doc telling an agent to run a deleted script passed every gate in an adopter's tree.
-
-**Deliverable:** amendment: a consumer-selected script-dir resolver, a knob naming the directories a bare `*.sh` or `*.ps1` span resolves against, off by default per Policy-as-choice; set with `exemption-width-policy`.
-
-**Cost while deferred:** a dead script cited in an instruction surface goes unflagged. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-09 by the lead after enforcement-catalog-pass' close from an adopter request. Owner lookup: `bare script`, `script dir` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-command-liveness.
-
 ### strings-toolchain-skip
 
 [spec: SPEC-strings-toolchain-skip.md]
@@ -1204,4 +1194,5 @@ the asking adopter retired its names lint on check-tree-terms (manifest and file
 
 - supersession-exempt-valve
 - exemption-width-policy
+- bare-script-span-resolver
 

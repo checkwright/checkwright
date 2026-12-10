@@ -1,1 +1,1 @@
-COMMAND-LIVENESS: clean (2 file(s); 10 span(s) read by the verb tree (list scripts/verbs.txt), 2 by the PATH arm (multi))
+COMMAND-LIVENESS: clean (2 file(s); 10 span(s) read by the verb tree (list scripts/verbs.txt), 3 by the PATH arm (multi), 3 by the script arm (bin))

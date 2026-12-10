@@ -84,6 +84,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("CANON_KIT_COMMAND_LIVENESS_VERBS_CMD", &[]),
         Row::scalar("CANON_KIT_COMMAND_LIVENESS_VERBS_TIMEOUT", "10"),
         Row::scalar("CANON_KIT_COMMAND_LIVENESS_PATH", "off"),
+        Row::scalar("CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS", "").words(),
         Row::indexed("CANON_KIT_CITATION_LINK_PAGES", &[]),
         Row::indexed("CANON_KIT_FENCE_PASTE_PAGES", &[]),
         Row::indexed("CANON_KIT_PROCEDURE_GLOBS", &[]),
@@ -460,6 +461,7 @@ fn validate(v: &Values) -> Vec<String> {
         verbs_cmd: indexed(v, "CANON_KIT_COMMAND_LIVENESS_VERBS_CMD").unwrap_or(&[]),
         timeout: scalar(v, "CANON_KIT_COMMAND_LIVENESS_VERBS_TIMEOUT").unwrap_or("10"),
         path: scalar(v, "CANON_KIT_COMMAND_LIVENESS_PATH").unwrap_or("off"),
+        script_dirs: scalar(v, "CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS").unwrap_or(""),
     }));
     errs.extend(task_label_refusals(
         keyed(v, "CANON_KIT_TASK_LABEL_CITES").unwrap_or(&[]),
@@ -642,6 +644,7 @@ struct CommandLiveness<'a> {
     verbs_cmd: &'a [String],
     timeout: &'a str,
     path: &'a str,
+    script_dirs: &'a str,
 }
 
 // spec: canon-kit/SPEC.md §check-command-liveness — the mode is one of three, the bound a positive
@@ -665,9 +668,20 @@ fn command_liveness_refusals(c: &CommandLiveness) -> Vec<String> {
                 .to_string(),
         );
     }
-    if c.globs.iter().any(|g| !g.is_empty()) && !has_file && !has_cmd && c.path == "off" {
+    // spec: canon-kit/SPEC.md §Layout and configuration — a script directory is repository-root-relative,
+    // so a rooted word or a `..` segment is refused
+    for w in c.script_dirs.split_whitespace() {
+        if crate::walk::path_root(w).is_some() || w.split(['/', '\\']).any(|s| s == "..") {
+            errs.push(format!(
+                "CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS: '{}' is rooted or carries a '..' segment; name a directory relative to the repository root",
+                w
+            ));
+        }
+    }
+    let has_dirs = !c.script_dirs.trim().is_empty();
+    if c.globs.iter().any(|g| !g.is_empty()) && !has_file && !has_cmd && c.path == "off" && !has_dirs {
         errs.push(
-            "CANON_KIT_COMMAND_LIVENESS_GLOBS is set with no verb source and CANON_KIT_COMMAND_LIVENESS_PATH off: nothing would judge the spans it reads"
+            "CANON_KIT_COMMAND_LIVENESS_GLOBS is set with no verb source, CANON_KIT_COMMAND_LIVENESS_PATH off and no CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS: nothing would judge the spans it reads"
                 .to_string(),
         );
     }
@@ -749,7 +763,25 @@ mod tests {
     }
 
     fn liveness<'a>(globs: &'a [String], file: &'a str, cmd: &'a [String], timeout: &'a str, path: &'a str) -> Vec<String> {
-        command_liveness_refusals(&CommandLiveness { globs, verbs_file: file, verbs_cmd: cmd, timeout, path })
+        liveness_with(globs, file, cmd, timeout, path, "")
+    }
+
+    fn liveness_with<'a>(globs: &'a [String], file: &'a str, cmd: &'a [String], timeout: &'a str, path: &'a str, script_dirs: &'a str) -> Vec<String> {
+        command_liveness_refusals(&CommandLiveness { globs, verbs_file: file, verbs_cmd: cmd, timeout, path, script_dirs })
+    }
+
+    // spec: canon-kit/SPEC.md §Layout and configuration — the script directories alone are a
+    // resolver, and a rooted or `..` word is refused naming it
+    #[test]
+    fn a_script_dir_is_a_resolver_and_a_rooted_or_parent_word_is_refused() {
+        let globs = vec!["docs/*.md".to_string()];
+        assert!(liveness_with(&globs, "", &[], "10", "off", "bin tools/sub").is_empty());
+        assert!(liveness_with(&globs, "", &[], "10", "off", "   ").len() == 1);
+        for bad in ["/bin", "C:/bin", "\\bin", "../bin", "a/../b", "a\\..\\b"] {
+            let e = liveness_with(&globs, "", &[], "10", "off", bad);
+            assert_eq!(e.len(), 1, "{}", bad);
+            assert!(e[0].contains(&format!("'{}' is rooted", bad)), "{:?}", e);
+        }
     }
 
     // spec: canon-kit/SPEC.md §check-command-liveness — the defaults and each single resolver pass

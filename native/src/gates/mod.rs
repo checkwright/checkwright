@@ -780,9 +780,10 @@ pub const REGISTRY: &[GateEntry] = &[
             "CANON_KIT_COMMAND_LIVENESS_VERBS_CMD",
             "CANON_KIT_COMMAND_LIVENESS_VERBS_TIMEOUT",
             "CANON_KIT_COMMAND_LIVENESS_PATH",
+            "CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS",
         ],
         "canon-kit",
-        &[],
+        &[("git", "")],
     ),
     // spec: canon-kit/SPEC.md §check-docs-page-length — the page corpus is the knob's glob walk
     (

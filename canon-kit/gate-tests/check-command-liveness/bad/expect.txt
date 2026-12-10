@@ -9,3 +9,5 @@ docs/a.md:17: `tool jbo`: `tool` has no verb `jbo` (its verbs: --emit, item, job
 docs/a.md:21: `tool jbo`: `tool` has no verb `jbo` (its verbs: --emit, item, job)
 docs/a.md:24: `tool jbo`: `tool` has no verb `jbo` (its verbs: --emit, item, job)
 docs/a.md:26: `tool jbo > run`: `tool` has no verb `jbo` (its verbs: --emit, item, job)
+docs/a.md:29: `detach.sh`: no script directory holds `detach.sh` (read: bin)
+docs/a.md:29: `bash detach.sh`: no script directory holds `detach.sh` (read: bin)

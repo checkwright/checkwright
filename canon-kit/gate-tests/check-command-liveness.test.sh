@@ -4,8 +4,9 @@
 # element passed as it stands, an argv of empty elements alone read as no
 # source, non-zero, timed out, non-UTF-8 output), a
 # source declaring no path, an absent verb
-# file, both sources set, a corpus with no resolver, and an absolute glob
-# reading a corpus outside the root.
+# file, both sources set, a corpus with no resolver, the script arm alone
+# and its directory refusals, and an absolute glob reading a corpus outside
+# the root.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -110,6 +111,35 @@ check_case "both-sources-refused" 2 "both set" "$out" "$rc"
 knobs
 out="$(run)"; rc=$?
 check_case "no-resolver-refused" 2 "nothing would judge" "$out" "$rc"
+
+# The script arm alone: a tracked script directly under a named directory
+# resolves, an untracked one reds naming the directories read, and a named
+# directory that is absent, rooted or climbing out of the root is refused.
+git -C "$SANDBOX" init -q
+mkdir -p "$SANDBOX/bin"
+printf 'true\n' >"$SANDBOX/bin/attach.sh"
+printf 'true\n' >"$SANDBOX/bin/stray.sh"
+git -C "$SANDBOX" add bin/attach.sh
+printf '# S\n\nRun `attach.sh`, or `bash ./attach.sh --quiet`.\n' >"$SANDBOX/s.md"
+knobs 'CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS = bin'
+out="$(run)"; rc=$?
+check_case "script-arm-alone-green" 0 "0 by the PATH arm (off), 2 by the script arm (bin)" "$out" "$rc"
+printf '\nAn untracked `stray.sh` is no script.\n' >>"$SANDBOX/s.md"
+out="$(run)"; rc=$?
+check_case "script-arm-alone-red" 1 "s.md:5: \`stray.sh\`: no script directory holds \`stray.sh\` (read: bin)" "$out" "$rc"
+rm "$SANDBOX/s.md"
+
+knobs 'CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS = bin tools'
+out="$(run)"; rc=$?
+check_case "script-dir-absent" 2 "CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS names 'tools', which is not a directory" "$out" "$rc"
+
+knobs 'CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS = /bin'
+out="$(run)"; rc=$?
+check_case "script-dir-rooted" 2 "'/bin' is rooted or carries a '..' segment" "$out" "$rc"
+
+knobs 'CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS = bin/../..'
+out="$(run)"; rc=$?
+check_case "script-dir-parent" 2 "'bin/../..' is rooted or carries a '..' segment" "$out" "$rc"
 
 # An absolute glob in the overlay reads a corpus outside the root, and a finding
 # names the file by its absolute path. Under Git Bash the binary is a native
