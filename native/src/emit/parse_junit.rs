@@ -326,14 +326,7 @@ fn scenarios(b: &[u8]) -> Result<String, Malformed> {
 
 // spec: evidence-kit/SPEC.md §The evidence adapters — the log is the arm's only positional
 pub fn emit(args: &[String]) -> Result<String, Fault> {
-    let log = args.first().map(String::as_str).unwrap_or("");
-    if log.is_empty() {
-        return Err(Fault::usage(format!("needs a <log>\n{}", USAGE)));
-    }
-    if !std::path::Path::new(log).is_file() {
-        return Err(Fault::refused(format!("log not found: {}", log)));
-    }
-    let bytes = std::fs::read(log).map_err(|e| Fault::reading(log, format!("cannot read {}: {}", log, e)))?;
+    let (log, bytes) = super::log_operand(args, USAGE)?;
     scenarios(&bytes).map_err(|Malformed(at, m)| Fault::input(format!("{}: byte {}: {}", log, at, m)))
 }
 

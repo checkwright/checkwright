@@ -217,9 +217,26 @@ pub fn relative(root: &Option<String>, path: &str) -> String {
 // spec: gate-sdk/SPEC.md §The non-gate arm — an arm's own read of one file, refusing with the path
 // rather than through a gate's fail-closed diagnostic: this class returns a document, not a verdict
 pub fn read_text(path: &str) -> Result<String, String> {
-    std::fs::read(path)
-        .map(|b| String::from_utf8_lossy(&b).into_owned())
-        .map_err(|e| format!("cannot read {}: {}", path, e))
+    read_bytes(path).map(|b| String::from_utf8_lossy(&b).into_owned())
+}
+
+fn read_bytes(path: &str) -> Result<Vec<u8>, String> {
+    std::fs::read(path).map_err(|e| format!("cannot read {}: {}", path, e))
+}
+
+// spec: evidence-kit/SPEC.md §The evidence adapters — the log is a parse arm's only positional: an
+// empty one is a usage refusal, an absent one refused, and the arm parses its bytes
+pub fn log_operand<'a>(args: &'a [String], usage: &str) -> Result<(&'a str, Vec<u8>), crate::exit::Fault> {
+    use crate::exit::Fault;
+    let log = args.first().map(String::as_str).unwrap_or("");
+    if log.is_empty() {
+        return Err(Fault::usage(format!("needs a <log>\n{}", usage)));
+    }
+    if !std::path::Path::new(log).is_file() {
+        return Err(Fault::refused(format!("log not found: {}", log)));
+    }
+    let bytes = read_bytes(log).map_err(|m| Fault::reading(log, m))?;
+    Ok((log, bytes))
 }
 
 // spec: gate-sdk/SPEC.md §The non-gate arm — the arm's own argv tail, so a projection whose
@@ -1376,6 +1393,22 @@ pub fn arms() -> Vec<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // spec: evidence-kit/SPEC.md §The evidence adapters — one prelude for every parse arm's log
+    #[test]
+    fn a_parse_arm_s_log_is_refused_empty_or_absent_and_read_as_bytes() {
+        let none = log_operand(&[], "usage: x").expect_err("no log");
+        assert_eq!(none.status(), crate::exit::USAGE);
+        assert!(none.to_string().contains("needs a <log>\nusage: x"), "{}", none);
+        let gone = log_operand(&["no-such-log".to_string()], "usage: x").expect_err("an absent log");
+        assert!(gone.to_string().contains("log not found: no-such-log"), "{}", gone);
+        let path = std::env::temp_dir().join(format!("cw-log-operand-{}", std::process::id()));
+        std::fs::write(&path, b"a\xffb").unwrap();
+        let args = [path.display().to_string()];
+        let (log, bytes) = log_operand(&args, "usage: x").expect("a present log");
+        assert_eq!((log, bytes.as_slice()), (args[0].as_str(), &b"a\xffb"[..]));
+        std::fs::remove_file(&path).unwrap();
+    }
 
     // spec: context-kit/SPEC.md §Index-first reading — the prune set binds below each target, so a
     // root under a pruned ancestor indexes whole while a pruned leaf below it is still excluded

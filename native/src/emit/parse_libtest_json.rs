@@ -59,15 +59,8 @@ pub fn render(observed: impl Iterator<Item = (String, &'static str, Option<Strin
 
 // spec: evidence-kit/SPEC.md §The evidence adapters — the log is the arm's only positional
 pub fn emit(args: &[String]) -> Result<String, Fault> {
-    let log = args.first().map(String::as_str).unwrap_or("");
-    if log.is_empty() {
-        return Err(Fault::usage(format!("needs a <log>\n{}", USAGE)));
-    }
-    if !std::path::Path::new(log).is_file() {
-        return Err(Fault::refused(format!("log not found: {}", log)));
-    }
-    let text = super::read_text(log).map_err(|m| Fault::reading(log, m))?;
-    Ok(scenarios(&text))
+    let (_, bytes) = super::log_operand(args, USAGE)?;
+    Ok(scenarios(&String::from_utf8_lossy(&bytes)))
 }
 
 #[cfg(test)]

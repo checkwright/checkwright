@@ -24,14 +24,6 @@ guard-kit/SPEC.md §The unread posture's `deny` rows `grant_path_slot`, `worktre
 
 ## Technical Debt
 
-### parse-arm-log-prelude
-
-The JUnit parse arm copies its two siblings' log-open prelude (an empty-operand usage refusal, a `log not found` refusal, a read mapped to `Fault::reading`), three spellings now, and it already drifted: native/src/emit/parse_junit.rs reads with `std::fs::read` where the libtest and gates-log arms use `super::read_text`.
-
-**Deliverable:** debt: one log-operand helper in native/src/emit/mod.rs, with a bytes read, called by the three arms.
-
-**Cost while deferred:** a fourth parser copies the prelude again, and a refusal's wording drifts per arm. About a tenth of a build session, inferred. Filed 2026-12-09 by lint-retirement-pass' close from a refactor-opportunity audit bullet (rev 77cd149863e2); re-verified at this scope after the release hotfix touched the arm. Owner lookup: `log-open`, `log operand` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md.
-
 ### shell-guard-monitor-fold
 
 Two findings on one site. A second-vendor review read guard-kit/SPEC.md §The shell guard as unruled on order: native/src/hook/shell_guard.rs runs the consumer stage before checking a Monitor call for a command, so a consumer block is relayed for a `ws` payload, while step 3 says the `ws` form exits silently. Step 2 rules it: the consumer stage runs first whatever the tool, bar a Monitor call under `off`, so the code holds and step 3's sentence is the shell stage's alone. And Monitor handling is threaded through `run` as an `Option<String>` tested at five sites, behind two rewrite wrappers (`guard/mod.rs`) over two envelope builders (`hook/binding.rs`) that differ only in whether the tool input's other fields survive.
@@ -1145,4 +1137,5 @@ the asking adopter retired its names lint on check-tree-terms (manifest and file
 - arm-name-slug-liveness
 - migration-guard-policy-struct
 - sealed-setup-infallible
+- parse-arm-log-prelude
 
