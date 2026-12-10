@@ -22,6 +22,16 @@ canon-kit's `check-supersession` spelling kind has no per-line valve: a legitima
 
 **Cost while deferred:** the adopter widens path excludes and loses coverage. About a fifth of a build session with a spec stage, inferred. Filed 2026-12-09 by the lead after enforcement-catalog-pass' close from an adopter request; re-verified: canon-kit/SPEC.md §check-supersession names no valve. Owner lookup: `supersession-exempt`, `per-line valve` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-supersession.
 
+### bare-script-span-resolver
+
+[spec: SPEC-bare-script-span-resolver.md]
+
+`check-command-liveness` never reads a span whose first token is a bare script name such as `attach.sh`, which carries a dot and so is not program-shaped, and `check-docs-cmd` and `check-md-refs` read path-shaped tokens only, so a session doc telling an agent to run a deleted script passed every gate in an adopter's tree.
+
+**Deliverable:** amendment: a consumer-selected script-dir resolver, a knob naming the directories a bare `*.sh` or `*.ps1` span resolves against, off by default per Policy-as-choice; set with [exemption-width-policy](#exemption-width-policy).
+
+**Cost while deferred:** a dead script cited in an instruction surface goes unflagged. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-09 by the lead after enforcement-catalog-pass' close from an adopter request. Owner lookup: `bare script`, `script dir` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-command-liveness.
+
 ## Technical Debt
 
 ### pipefail-set-invocation-on
@@ -431,16 +441,6 @@ An adopter's lexicon exempt glob held 318 applied install notes out of its lexic
 **Set (2026-12-09, lead decision, not a ruling):** the next iteration's set with [supersession-exempt-valve](#supersession-exempt-valve) and [bare-script-span-resolver](#bare-script-span-resolver), shipped together; the valve is the per-line route this policy pushes a wide glob onto. One adopter binds `file` the day it ships.
 
 **Cost while deferred:** a wide exemption silently blinds a gate to a whole history dir. About one spec amendment with an audit pass plus a build unit, inferred. Filed 2026-12-09 by the lead after enforcement-catalog-pass' close from an adopter request, its design input bullet merged. Owner lookup: `exemption width`, `exempt glob` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
-
-### bare-script-span-resolver
-
-[cost: event/low] [surface: canon-kit]
-
-`check-command-liveness` never reads a span whose first token is a bare script name such as `attach.sh`, which carries a dot and so is not program-shaped, and `check-docs-cmd` and `check-md-refs` read path-shaped tokens only, so a session doc telling an agent to run a deleted script passed every gate in an adopter's tree.
-
-**Deliverable:** amendment: a consumer-selected script-dir resolver, a knob naming the directories a bare `*.sh` or `*.ps1` span resolves against, off by default per Policy-as-choice; set with [exemption-width-policy](#exemption-width-policy).
-
-**Cost while deferred:** a dead script cited in an instruction surface goes unflagged. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-09 by the lead after enforcement-catalog-pass' close from an adopter request. Owner lookup: `bare script`, `script dir` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-command-liveness.
 
 ### arm-name-slug-liveness
 
