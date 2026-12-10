@@ -42,6 +42,18 @@ A Rust binary embeds the toolchain's std source paths, `/rustc/<40-hex>/library/
 
 **Cost while deferred:** the asking adopter holds its binary arm, since any std-named deny term reds every build. About a spec amendment and a third of a build session, inferred. Filed 2026-12-09 by the lead after lint-retirement-pass' close from an adopter request, the shape agreed with that adopter. Owner lookup: `toolchain`, `/rustc/`, `STRINGS_TOOLCHAIN` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-binary-strings.
 
+### selection-drop-refusal
+
+[spec: SPEC-selection-drop-refusal.md]
+
+installer/SPEC.md §Selecting kits and gates has any selection flag replace the recorded selection whole, so a lone `update --without-seed <path>`, the remedy the re-seed line itself names, silently drops a recorded `--with-kit`/`--without-kit` set. One adopter's tree re-vendored three removed kits, demoted two added ones to outside the selection, and its next commit failed. The consumer smoke's seed opt-out arm runs on a selection-free consumer, so it never reached this.
+
+**Deliverable:** amendment: keep whole-statement semantics, no half-merge, but fail closed: a run whose selection flags would drop an entry of a non-empty recorded selection refuses at exit 2 with nothing written, its help printing the recorded flags to repeat; the re-seed line's `--without-seed` hint names them too; a consumer-smoke arm on a tree carrying a recorded selection.
+
+**Narrowing (2026-12-10, scope, lead decision, not a ruling):** a deliberate drop passes through an explicit opt-in flag, its name spec's (such as `--replace-selection`), under which the run's flags replace the record whole as today; the refusal's help names both remedies, the recorded flags to repeat and the opt-in. It is inside the adopter's stated shape, which offered an explicit replace opt-in.
+
+**Cost while deferred:** a documented remedy silently undoes an adopter's kit selection and reds its next commit. About a spec amendment and half a build session, inferred. Filed 2026-12-09 by the lead after lint-retirement-pass' close from an adopter report. Owner lookup: `recorded selection`, `without-seed`, `selection flag` in this file and the disposed-findings record, none; owner installer/SPEC.md §Selecting kits and gates.
+
 ## Technical Debt
 
 ### pipefail-set-invocation-on
@@ -461,18 +473,6 @@ An adopter's lexicon exempt glob held 318 applied install notes out of its lexic
 **Deliverable:** design-pending: either the live-name test also reads the gate binary's arm table, or scope refuses a slug equal to a shipped name; with its fixture.
 
 **Cost while deferred:** a slug named after the arm it ships reds its own citations at the Done move, one respelling each. One native edit plus fixture once the route is chosen, inferred. Filed 2026-12-09 by lint-retirement-pass' close from the build's inbox bullet; re-verified: the SPEC's assertion B exempts a tracked file's stem alone. Not fixed at the drain: the two routes are a design choice, and the first widens a shared queue-kit test. Owner lookup: `slug-liveness`, `live-name`, `name-live` in this file and the disposed-findings record, none; owner queue-kit/SPEC.md §check-queue-slug-liveness.
-
-### selection-drop-refusal
-
-[cost: event/high] [surface: installer]
-
-installer/SPEC.md §Selecting kits and gates has any selection flag replace the recorded selection whole, so a lone `update --without-seed <path>`, the remedy the re-seed line itself names, silently drops a recorded `--with-kit`/`--without-kit` set. One adopter's tree re-vendored three removed kits, demoted two added ones to outside the selection, and its next commit failed. The consumer smoke's seed opt-out arm runs on a selection-free consumer, so it never reached this.
-
-**Deliverable:** amendment: keep whole-statement semantics, no half-merge, but fail closed: a run whose selection flags would drop an entry of a non-empty recorded selection refuses at exit 2 with nothing written, its help printing the recorded flags to repeat; the re-seed line's `--without-seed` hint names them too; a consumer-smoke arm on a tree carrying a recorded selection.
-
-**Narrowing (2026-12-10, scope, lead decision, not a ruling):** a deliberate drop passes through an explicit opt-in flag, its name spec's (such as `--replace-selection`), under which the run's flags replace the record whole as today; the refusal's help names both remedies, the recorded flags to repeat and the opt-in. It is inside the adopter's stated shape, which offered an explicit replace opt-in.
-
-**Cost while deferred:** a documented remedy silently undoes an adopter's kit selection and reds its next commit. About a spec amendment and half a build session, inferred. Filed 2026-12-09 by the lead after lint-retirement-pass' close from an adopter report. Owner lookup: `recorded selection`, `without-seed`, `selection flag` in this file and the disposed-findings record, none; owner installer/SPEC.md §Selecting kits and gates.
 
 ## Icebox
 
