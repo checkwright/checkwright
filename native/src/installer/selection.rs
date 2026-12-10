@@ -61,6 +61,38 @@ impl Selection {
         }
         out.join(" ")
     }
+
+    // spec: installer/SPEC.md §Selecting kits and gates — the drop set: each entry of the recorded
+    // selection that this run's same list lacks
+    pub fn drops(&self, recorded: &Selection) -> Selection {
+        let lacking = |run: &Vec<String>, rec: &Vec<String>| -> Vec<String> {
+            rec.iter().filter(|n| !run.contains(n)).cloned().collect()
+        };
+        Selection {
+            with_kits: lacking(&self.with_kits, &recorded.with_kits),
+            without_kits: lacking(&self.without_kits, &recorded.without_kits),
+            with_gates: lacking(&self.with_gates, &recorded.with_gates),
+            without_gates: lacking(&self.without_gates, &recorded.without_gates),
+            without_seeds: lacking(&self.without_seeds, &recorded.without_seeds),
+        }
+    }
+}
+
+// spec: installer/SPEC.md §Selecting kits and gates — a run's selection flags that would drop a
+// recorded entry refuse, the help naming the recorded flags to repeat and the opt-in
+pub fn refuse_drops(run: &Selection, recorded: &Selection) -> Result<(), Refusal> {
+    let drops = run.drops(recorded);
+    if drops.is_empty() {
+        return Ok(());
+    }
+    Err(refuse(
+        format!("this run's selection flags drop {} from the recorded selection", drops.summary()),
+        format!(
+            "a run's selection flags state the whole selection; repeat the recorded ones beside yours, {}, or pass --replace-selection to replace the recorded selection with this run's.",
+            recorded.summary()
+        ),
+        exit::USAGE,
+    ))
 }
 
 // spec: installer/SPEC.md §Selecting kits and gates — the declinable paths: the create-once seeds
@@ -381,5 +413,28 @@ mod tests {
         let text = adjust(&registry, &dropped(&recipe_drops, &s), &s);
         assert_eq!(text, format!("# h\n# a-kit\n{}\n# added by --with-gate\n{}\n", two, three));
         assert_eq!(adjust(&registry, &BTreeSet::new(), &Selection::default()), registry);
+    }
+
+    // spec: installer/SPEC.md §Selecting kits and gates — a run may add to the recorded selection
+    // but not drop from it; an empty record drops nothing, and a recorded `--without-kit x` meeting
+    // a run's `--with-kit x` is a drop
+    #[test]
+    fn a_run_dropping_a_recorded_entry_is_refused_naming_it_and_the_opt_in() {
+        let v = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let recorded = Selection { without_kits: v(&["x", "y"]), with_gates: v(&["g"]), ..Default::default() };
+        let superset = Selection { without_kits: v(&["y", "x"]), with_gates: v(&["g", "h"]), without_seeds: v(&["q"]), ..Default::default() };
+        assert!(superset.drops(&recorded).is_empty());
+        assert!(refuse_drops(&superset, &recorded).is_ok());
+        let lone = Selection { without_seeds: v(&["q"]), ..Default::default() };
+        assert!(refuse_drops(&lone, &Selection::default()).is_ok());
+        assert_eq!(lone.drops(&recorded), recorded);
+        let refused = refuse_drops(&lone, &recorded).expect_err("a drop was accepted");
+        assert_eq!(refused.code, exit::USAGE);
+        for named in ["--without-kit x", "--without-kit y", "--with-gate g"] {
+            assert!(refused.message.contains(named) && refused.help.contains(named), "{} unnamed", named);
+        }
+        assert!(refused.help.contains("--replace-selection"));
+        let flipped = Selection { with_kits: v(&["x"]), without_kits: v(&["y"]), with_gates: v(&["g"]), ..Default::default() };
+        assert_eq!(flipped.drops(&recorded), Selection { without_kits: v(&["x"]), ..Default::default() });
     }
 }

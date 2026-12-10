@@ -19,7 +19,7 @@
 13166cp CLAUDE.md
 324421cp canon-kit/SPEC.md
 5741cp canon-kit/templates/amendment.md
-29408cp companion/SPEC.md
+29512cp companion/SPEC.md
 120860cp context-kit/SPEC.md
 2351cp context-kit/templates/close-brevity.md
 370915cp delegation-kit/SPEC.md
@@ -51,13 +51,13 @@
 5308cp docs/index.md
 9838cp docs/install-block-contracts.md
 8916cp docs/install-parity-contracts.md
-10724cp docs/install.md
+10756cp docs/install.md
 1608cp docs/kits.md
 1458cp docs/lifecycle-kit/index.md
 4040cp docs/maintenance.md
 4671cp docs/manual-install.md
 3007cp docs/methodology.md
-3341cp docs/openspec.md
+3462cp docs/openspec.md
 10075cp docs/orchestration.md
 8617cp docs/page-authoring.md
 10041cp docs/positioning.md
@@ -146,7 +146,7 @@
 7024cp docs/site-architecture.md
 2412cp docs/site-kit/index.md
 5463cp docs/spec-toolkits.md
-3411cp docs/speckit.md
+3532cp docs/speckit.md
 2523cp docs/value.md
 37242cp doctrine-kit/SPEC.md
 166800cp drift-kit/SPEC.md
@@ -160,7 +160,7 @@
 361cp gate-sdk/templates/practices.md
 421578cp guard-kit/SPEC.md
 4905cp guard-kit/templates/close-triage.md
-413484cp installer/SPEC.md
+415824cp installer/SPEC.md
 455241cp lifecycle-kit/SPEC.md
 1798cp lifecycle-kit/templates/audit/enforcement-catalog.md
 1417cp lifecycle-kit/templates/audit/refactor-opportunity.md

@@ -34,6 +34,9 @@ pub(super) struct Flags {
     // spec: installer/SPEC.md §Selecting kits and gates — absent when no selection flag was
     // passed, which is what re-applies the recorded selection
     selection: Option<Selection>,
+    // spec: installer/SPEC.md §Selecting kits and gates — `--replace-selection` or `--no-selection`,
+    // under which the run's selection replaces the recorded one whole instead of refusing a drop
+    replace: bool,
     // spec: installer/SPEC.md §The doctrine installs — the mode passed, by its manifest name
     doctrine: Option<&'static str>,
     // spec: installer/SPEC.md §The binary mode — absent when `--binary` was not passed, which is
@@ -44,7 +47,7 @@ pub(super) struct Flags {
     beside: Option<String>,
 }
 
-pub(super) const USAGE: &str = "usage: checkwright init [--profile <name>] [--doctrine-only] [--doctrine-reference] [--recipe <name>]... [--no-recipe] [--with-kit <kit>]... [--without-kit <kit>]... [--with-gate <gate>]... [--without-gate <gate>]... [--without-seed <path>]... [--no-selection] [--binary <mode>] [--dry-run] [--force] [--no-commit] [--personal] [--user <arm>]";
+pub(super) const USAGE: &str = "usage: checkwright init [--profile <name>] [--doctrine-only] [--doctrine-reference] [--recipe <name>]... [--no-recipe] [--with-kit <kit>]... [--without-kit <kit>]... [--with-gate <gate>]... [--without-gate <gate>]... [--without-seed <path>]... [--no-selection] [--replace-selection] [--binary <mode>] [--dry-run] [--force] [--no-commit] [--personal] [--user <arm>]";
 
 fn help(pkg: Option<&Package>) {
     println!("{}\n", USAGE);
@@ -73,6 +76,7 @@ pub(super) fn parse(args: &[String], pkg: Option<&Package>) -> Result<Option<Fla
         personal: false,
         recipes: None,
         selection: None,
+        replace: false,
         doctrine: None,
         binary: None,
         beside: None,
@@ -112,6 +116,10 @@ pub(super) fn parse(args: &[String], pkg: Option<&Package>) -> Result<Option<Fla
         match a {
             "--no-selection" => {
                 cleared = true;
+                i += 1;
+            }
+            "--replace-selection" => {
+                f.replace = true;
                 i += 1;
             }
             "--profile" => {
@@ -174,6 +182,16 @@ pub(super) fn parse(args: &[String], pkg: Option<&Package>) -> Result<Option<Fla
             other => return Err(refuse(format!("unknown argument: {}", other), "", exit::USAGE)),
         }
     }
+    // spec: installer/SPEC.md §Selecting kits and gates — `--replace-selection` replaces the record
+    // with the run's selection flags, so it needs one and never stands beside the flag that clears
+    if f.replace && (cleared || f.selection.is_none()) {
+        let shape = if cleared { "--replace-selection beside --no-selection" } else { "--replace-selection with no selection flag" };
+        return Err(refuse(
+            shape,
+            "--replace-selection replaces the recorded selection with this run's selection flags; pass them beside it, or pass --no-selection alone to clear the recorded selection.",
+            exit::USAGE,
+        ));
+    }
     // spec: installer/SPEC.md §Selecting kits and gates — `--no-selection` clears the recorded
     // selection, so it stands alone rather than beside a selection it would contradict
     if cleared {
@@ -185,6 +203,7 @@ pub(super) fn parse(args: &[String], pkg: Option<&Package>) -> Result<Option<Fla
             ));
         }
         f.selection = Some(Selection::default());
+        f.replace = true;
     }
     if f.personal && !f.commit {
         return Err(no_commit_beside_personal());
@@ -220,6 +239,7 @@ const BESIDE_MODE: &[&str] = &[
     "--without-gate",
     "--without-seed",
     "--no-selection",
+    "--replace-selection",
     "--personal",
     "--binary",
 ];
@@ -611,6 +631,13 @@ fn outside_selection(pkg: &Package, root: &Path, kits: &[String]) -> Vec<String>
         .collect()
 }
 
+// spec: installer/SPEC.md §What init seeds — the re-seed line; its decline carries the recorded
+// flags, so the remedy it names passes the drop refusal as written
+fn reseeded_line(path: &str, reader: &str, chosen: &Selection) -> String {
+    let recorded = if chosen.is_empty() { String::new() } else { format!(" {}", chosen.summary()) };
+    format!("init: {} re-seeded — {} requires it; --without-seed {}{} declines it.", path, reader, path, recorded)
+}
+
 fn outside_listing(dirs: &[String], chosen: &Selection, personal: bool) -> String {
     if dirs.is_empty() {
         return String::new();
@@ -844,11 +871,15 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
             exit::REFUSED,
         ));
     }
-    // spec: installer/SPEC.md §Selecting kits and gates — a run passing no selection flag re-applies
-    // the recorded selection, and one passing any replaces it whole; every refusal precedes a write
-    let chosen = f.selection.clone().unwrap_or(recorded_selection);
+    // spec: installer/SPEC.md §Selecting kits and gates — no selection flag re-applies the record,
+    // and one passing any refuses a drop unless `--replace-selection`, after every other refusal
+    // and before any write
+    let chosen = f.selection.clone().unwrap_or(recorded_selection.clone());
     let kits = selection::kit_set(&pkg.root, &profile_kits, &chosen);
     selection::check(&pkg.root, &root, &kits, &chosen)?;
+    if !f.replace {
+        selection::refuse_drops(&chosen, &recorded_selection)?;
+    }
     let outside = outside_selection(pkg, &root, &kits);
     if personal {
         refuse_process_records(pkg, &kits)?;
@@ -1061,7 +1092,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
             // spec: installer/SPEC.md §What init seeds — a recorded seed the adopter deleted is
             // re-created, its reader and its decline named, never read as a decline
             if prior.contains_key(QUEUE_FILE) {
-                println!("init: {} re-seeded — {} requires it; --without-seed {} declines it.", QUEUE_FILE, reader, QUEUE_FILE);
+                println!("{}", reseeded_line(QUEUE_FILE, &reader, &chosen));
             }
             if !f.dry {
                 recipe::write_queue(&src, &root, QUEUE_FILE).map_err(|e| refuse(e, "", exit::TOOL))?;
@@ -2189,7 +2220,7 @@ mod tests {
         let args = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         for beside in [&["--profile", "starter"][..], &["--profile=full"], &["--recipe", "a"], &["--no-recipe"],
             &["--with-kit", "a"], &["--without-kit=a"], &["--with-gate", "a"], &["--without-gate", "a"],
-            &["--without-seed", "a"], &["--no-selection"], &["--personal"]]
+            &["--without-seed", "a"], &["--no-selection"], &["--replace-selection", "--with-kit", "a"], &["--personal"]]
         {
             for mode in ["--doctrine-only", "--doctrine-reference"] {
                 for argv in [[&[mode][..], beside].concat(), [beside, &[mode][..]].concat()] {
@@ -2204,6 +2235,33 @@ mod tests {
                 .expect("--help was taken for a flag");
             assert!(shaped.doctrine == Some(name) && shaped.dry && shaped.force && !shaped.commit);
         }
+        let opted = parse(&args(&["--replace-selection", "--with-kit", "a", "--doctrine-only"]), None)
+            .err()
+            .expect("--replace-selection was accepted beside a doctrine mode");
+        assert!(opted.message.contains("--replace-selection"), "{}", opted.message);
+    }
+
+    // spec: installer/SPEC.md §Selecting kits and gates — `--replace-selection` takes another
+    // selection flag and refuses beside `--no-selection`, its help naming the flag that clears, and
+    // the clear replaces the record rather than dropping from it
+    #[test]
+    fn the_replace_opt_in_needs_a_selection_and_never_stands_beside_the_clear() {
+        let args = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        for argv in [&["--replace-selection"][..], &["--replace-selection", "--no-selection"], &["--no-selection", "--replace-selection"],
+            &["--replace-selection", "--dry-run"]]
+        {
+            let refused = parse(&args(argv), None).err().unwrap_or_else(|| panic!("{:?} was accepted", argv));
+            assert_eq!(refused.code, exit::USAGE, "{:?} refused off exit 2", argv);
+            assert!(refused.help.contains("--no-selection"), "{:?}: {}", argv, refused.help);
+        }
+        let replaced = parse(&args(&["--with-kit=a", "--replace-selection"]), None)
+            .expect("the opt-in beside a selection flag was refused")
+            .expect("--help was taken for a flag");
+        assert!(replaced.replace && replaced.selection.is_some());
+        let cleared = parse(&args(&["--no-selection"]), None).expect("--no-selection was refused").expect("--help was taken for a flag");
+        assert!(cleared.replace && cleared.selection == Some(Selection::default()), "--no-selection would refuse its own clear as a drop");
+        let added = parse(&args(&["--with-kit", "a"]), None).expect("a selection flag was refused").expect("--help was taken for a flag");
+        assert!(!added.replace);
     }
 
     // spec: installer/SPEC.md §The doctrine installs — the two modes refuse each other in one run, in
@@ -2384,6 +2442,19 @@ mod tests {
         assert!(personal.contains("help: select with --with-kit a-kit --with-kit b-kit; they are the project's own"), "{}", personal);
         assert!(!personal.contains("git rm"), "{}", personal);
         assert_eq!(outside_listing(&[], &chosen, true), "");
+    }
+
+    // spec: installer/SPEC.md §What init seeds — the re-seed line's decline names the recorded flags
+    // where the run records a selection, and is the bare decline where it records none
+    #[test]
+    fn the_reseed_decline_carries_the_recorded_flags() {
+        let bare = "init: Q re-seeded — r requires it; --without-seed Q declines it.";
+        assert_eq!(reseeded_line("Q", "r", &Selection::default()), bare);
+        let chosen = Selection { without_kits: vec!["b-kit".to_string()], with_gates: vec!["g".to_string()], ..Selection::default() };
+        assert_eq!(
+            reseeded_line("Q", "r", &chosen),
+            "init: Q re-seeded — r requires it; --without-seed Q --without-kit b-kit --with-gate g declines it."
+        );
     }
 
     // spec: installer/SPEC.md §init — the `then:` line names the proof step on a personal install as

@@ -460,7 +460,7 @@ Choose a profile with `--profile`. If another toolkit writes your specs, pass `-
 
 [What an install places](https://checkwright.dev/requirements.html#what-an-install-places) sizes each profile. Moving to one that contains yours only adds. Re-running is safe: files you wrote or edited are reported, not overwritten, unless you pass `--force`. `--dry-run` prints the plan and writes nothing.
 
-**Choosing kits and gates.** `--with-kit` and `--without-kit` add a kit to your profile or take one out, and `--with-gate` and `--without-gate` a gate. `--without-seed` skips a file `init` seeds, such as the CI workflow. Each repeats, and `checkwright.lock` records them, so a re-run keeps them until you pass new ones or `--no-selection`. To replace a gate, put your own of the same name in your gates directory; `init` never overwrites it.
+**Choosing kits and gates.** `--with-kit` and `--without-kit` add or remove a kit, and `--with-gate` and `--without-gate` a gate. `--without-seed` skips a file `init` seeds, such as the CI workflow. Each repeats, and `checkwright.lock` records them for re-runs to keep: dropping one refuses unless you repeat it or pass `--replace-selection`. `--no-selection` clears them. To replace a gate, put your own of that name in your gates directory, which `init` never overwrites.
 
 ### On a project that does not adopt it
 
@@ -1349,7 +1349,7 @@ The install command runs your system's line from the [install page](https://chec
 checkwright init --profile full --without-kit lifecycle-kit --without-kit queue-kit --without-kit doctrine-kit --recipe speckit
 ```
 
-`complement` leaves out each kit whose job Spec Kit already does. [`companion/exclusions.list`](https://github.com/checkwright/checkwright/blob/master/companion/exclusions.list) records the Spec Kit surface each one defers to, and the line carries one `--without-kit` per kit. It seeds evidence files under `.workflow/`, beside Spec Kit's own. Drop a kit's `--without-kit` to adopt it later.
+`complement` leaves out each kit whose job Spec Kit already does. [`companion/exclusions.list`](https://github.com/checkwright/checkwright/blob/master/companion/exclusions.list) records the Spec Kit surface each one defers to, and the line carries one `--without-kit` per kit. It seeds evidence files under `.workflow/`, beside Spec Kit's own. To adopt a left-out kit later, run the `complement` line again without that kit's `--without-kit` and with `--replace-selection`, which replaces the recorded selection.
 
 **Every kit.** Ask the install command for `full`, or run your system's line from the install page with:
 
@@ -1393,7 +1393,7 @@ OpenSpec's own checks stay on, and the overlap adds only the families `check-del
 checkwright init --profile full --without-kit lifecycle-kit --without-kit queue-kit --without-kit doctrine-kit --recipe openspec
 ```
 
-`complement` leaves out each kit whose job OpenSpec already does. [`companion/exclusions.list`](https://github.com/checkwright/checkwright/blob/master/companion/exclusions.list) records the OpenSpec surface each one defers to, and the line carries one `--without-kit` per kit. It seeds evidence files under `.workflow/`, beside OpenSpec's own. Drop a kit's `--without-kit` to adopt it later. It applies no lifecycle layer, since it leaves the stage machine to OpenSpec.
+`complement` leaves out each kit whose job OpenSpec already does. [`companion/exclusions.list`](https://github.com/checkwright/checkwright/blob/master/companion/exclusions.list) records the OpenSpec surface each one defers to, and the line carries one `--without-kit` per kit. It seeds evidence files under `.workflow/`, beside OpenSpec's own. To adopt a left-out kit later, run the `complement` line again without that kit's `--without-kit` and with `--replace-selection`, which replaces the recorded selection. It applies no lifecycle layer, since it leaves the stage machine to OpenSpec.
 
 **Every kit.** This line installs `full`:
 

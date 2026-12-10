@@ -57,6 +57,7 @@ pub const FLAGS: &[(&str, &[&str])] = &[
     ("--without-gate", &["init", "update"]),
     ("--without-seed", &["init", "update"]),
     ("--no-selection", &["init", "update"]),
+    ("--replace-selection", &["init", "update"]),
     ("--user", &["init", "update", "uninstall"]),
     ("--doctrine-only", &["init", "update"]),
     ("--doctrine-reference", &["init", "update"]),
@@ -793,7 +794,11 @@ mod tests {
                 if *operand {
                     spellings = vec![vec![flag.clone(), "x".to_string()], vec![format!("{}=x", flag)]];
                 }
-                for args in spellings {
+                // spec: installer/SPEC.md §Selecting kits and gates — the opt-in refuses alone, so
+                // it parses beside the selection flag it replaces the record with
+                let companion: &[&str] = if flag == "--replace-selection" { &["--with-kit", "x"] } else { &[] };
+                for mut args in spellings {
+                    args.extend(companion.iter().map(|s| s.to_string()));
                     assert_eq!(refused_at(verb, &args), None, "{} refused {:?}", verb, args);
                 }
             }

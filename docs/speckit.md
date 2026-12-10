@@ -28,7 +28,7 @@ checkwright init --profile full --without-kit lifecycle-kit --without-kit queue-
 
 <!-- companion-complement:end -->
 
-`complement` leaves out each kit whose job Spec Kit already does. [`companion/exclusions.list`](https://github.com/checkwright/checkwright/blob/master/companion/exclusions.list) records the Spec Kit surface each one defers to, and the line carries one `--without-kit` per kit. It seeds evidence files under `.workflow/`, beside Spec Kit's own. Drop a kit's `--without-kit` to adopt it later.
+`complement` leaves out each kit whose job Spec Kit already does. [`companion/exclusions.list`](https://github.com/checkwright/checkwright/blob/master/companion/exclusions.list) records the Spec Kit surface each one defers to, and the line carries one `--without-kit` per kit. It seeds evidence files under `.workflow/`, beside Spec Kit's own. To adopt a left-out kit later, run the `complement` line again without that kit's `--without-kit` and with `--replace-selection`, which replaces the recorded selection.
 
 **Every kit.** Ask the install command for `full`, or run your system's line from the install page with:
 

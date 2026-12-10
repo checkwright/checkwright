@@ -12,18 +12,6 @@
 
 ## New Features
 
-### selection-drop-refusal
-
-[spec: SPEC-selection-drop-refusal.md]
-
-installer/SPEC.md §Selecting kits and gates has any selection flag replace the recorded selection whole, so a lone `update --without-seed <path>`, the remedy the re-seed line itself names, silently drops a recorded `--with-kit`/`--without-kit` set. One adopter's tree re-vendored three removed kits, demoted two added ones to outside the selection, and its next commit failed. The consumer smoke's seed opt-out arm runs on a selection-free consumer, so it never reached this.
-
-**Deliverable:** amendment: keep whole-statement semantics, no half-merge, but fail closed: a run whose selection flags would drop an entry of a non-empty recorded selection refuses at exit 2 with nothing written, its help printing the recorded flags to repeat; the re-seed line's `--without-seed` hint names them too; a consumer-smoke arm on a tree carrying a recorded selection.
-
-**Narrowing (2026-12-10, scope, lead decision, not a ruling):** a deliberate drop passes through an explicit opt-in flag, its name spec's (such as `--replace-selection`), under which the run's flags replace the record whole as today; the refusal's help names both remedies, the recorded flags to repeat and the opt-in. It is inside the adopter's stated shape, which offered an explicit replace opt-in.
-
-**Cost while deferred:** a documented remedy silently undoes an adopter's kit selection and reds its next commit. About a spec amendment and half a build session, inferred. Filed 2026-12-09 by the lead after lint-retirement-pass' close from an adopter report. Owner lookup: `recorded selection`, `without-seed`, `selection flag` in this file and the disposed-findings record, none; owner installer/SPEC.md §Selecting kits and gates.
-
 ### arm-name-slug-liveness
 
 [spec: SPEC-arm-name-slug-liveness.md]
@@ -1186,4 +1174,5 @@ the asking adopter retired its names lint on check-tree-terms (manifest and file
 - exemption-width-policy
 - bare-script-span-resolver
 - strings-toolchain-skip
+- selection-drop-refusal
 

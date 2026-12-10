@@ -44,7 +44,7 @@ checkwright init --profile full --without-kit lifecycle-kit --without-kit queue-
 
 <!-- companion-complement:end -->
 
-`complement` leaves out each kit whose job OpenSpec already does. [`companion/exclusions.list`](https://github.com/checkwright/checkwright/blob/master/companion/exclusions.list) records the OpenSpec surface each one defers to, and the line carries one `--without-kit` per kit. It seeds evidence files under `.workflow/`, beside OpenSpec's own. Drop a kit's `--without-kit` to adopt it later. It applies no lifecycle layer, since it leaves the stage machine to OpenSpec.
+`complement` leaves out each kit whose job OpenSpec already does. [`companion/exclusions.list`](https://github.com/checkwright/checkwright/blob/master/companion/exclusions.list) records the OpenSpec surface each one defers to, and the line carries one `--without-kit` per kit. It seeds evidence files under `.workflow/`, beside OpenSpec's own. To adopt a left-out kit later, run the `complement` line again without that kit's `--without-kit` and with `--replace-selection`, which replaces the recorded selection. It applies no lifecycle layer, since it leaves the stage machine to OpenSpec.
 
 **Every kit.** This line installs `full`:
 

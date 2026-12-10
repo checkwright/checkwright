@@ -69,6 +69,7 @@ The flags each verb takes, owned by the binary as the verbs are:
 | `--without-gate` | `init`, `update` | drop this gate from the registry; repeats |
 | `--without-seed` | `init`, `update` | decline this create-once seed; repeats |
 | `--no-selection` | `init`, `update` | clear the recorded kit and gate selection |
+| `--replace-selection` | `init`, `update` | replace the recorded kit and gate selection with this run's, instead of refusing a run that drops part of it |
 | `--user` | `init`, `update`, `uninstall` | manage one session-hook arm installed for you, not for a repository |
 | `--doctrine-only` | `init`, `update` | vendor the delivery doctrine alone, staged and not committed |
 | `--doctrine-reference` | `init`, `update` | write the doctrine block alone, linking the doctrine at the package's commit, staged and not committed |

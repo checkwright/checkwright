@@ -3,7 +3,7 @@
 // selection arm
 use super::consumer::{
     append, commits, consumer, copy_tree, entry_run, failed, find_line, first_starting, git, git_out, hash_in, is_file,
-    out, porcelain, seam_of, sorted, tree, write, Lock, GATES_DIR, PROFILE_DERIVED,
+    out, porcelain, seam_of, sorted, tree, write, Lock, GATES_DIR, PROFILE_DERIVED, QUEUE_FILE,
 };
 use super::profiles::{commit_all, kit_roots, live_members, profile_kits};
 use super::{fail, lines, merged_in, say, Entry, Outcome, Run, Step};
@@ -590,6 +590,7 @@ pub(super) fn selection(state: &mut Run) -> Step {
         vec!["--without-kit".to_string(), first_min],
         vec!["--with-kit".to_string(), format!("no-such-kit-{}", pid)],
         vec!["--with-gate".to_string(), format!("check-no-such-gate-{}", pid)],
+        vec!["--replace-selection".to_string()],
     ];
     for refused in &refusals {
         let mut argv = vec!["init"];
@@ -606,9 +607,52 @@ pub(super) fn selection(state: &mut Run) -> Step {
             return Err(fail(format!("selection arm: the refused init {} wrote to the tree", refused.join(" "))));
         }
     }
+    drop_refusal(state, &sc, &selected[3..], &kit, &want)?;
     say(&format!(
-        "selection: {} added and {} registered, {} dropped, all recorded; a bare re-run unchanged; --no-selection restores {} with {} left on disk and named outside the selection; a kept registry reports {} retired until --with-gate names it; three refusals at exit 2 writing nothing",
+        "selection: {} added and {} registered, {} dropped, all recorded; a bare re-run unchanged; --no-selection restores {} with {} left on disk and named outside the selection; a kept registry reports {} retired until --with-gate names it; four refusals at exit 2 writing nothing; a lone --without-seed refused for its drop, passing beside the recorded flags, and --replace-selection narrowing the record",
         kit, gate, drop, min, kit, gate
     ));
+    Ok(())
+}
+
+// spec: installer/SPEC.md §The consumer smoke — over a recorded selection, a lone `--without-seed`
+// refuses for its drop naming each recorded flag and the opt-in, passes beside the recorded flags,
+// and `--replace-selection` narrows the record to its run's flags
+fn drop_refusal(state: &Run, sc: &str, recorded: &[&str], kit: &str, want: &serde_json::Value) -> Step {
+    let t = tree(sc)?;
+    let m = cw(state, sc, &["update", "--without-seed", QUEUE_FILE])?;
+    if m.code() != Some(crate::exit::REFUSED) {
+        return Err(failed(&m, format!(
+            "selection arm: a lone update --without-seed {} over a recorded selection exited {}, not the drop refusal's 2",
+            QUEUE_FILE,
+            m.reported_code()
+        )));
+    }
+    if tree(sc)? != t || !porcelain(sc)?.is_empty() {
+        return Err(fail("selection arm: the refused drop wrote to the tree"));
+    }
+    let said = out(&m);
+    for pair in recorded.chunks(2).map(|p| p.join(" ")).chain(["--replace-selection".to_string()]) {
+        if !said.contains(&pair) {
+            return Err(failed(&m, format!("selection arm: the drop refusal does not name {}", pair)));
+        }
+    }
+    let mut argv = vec!["update", "--without-seed", QUEUE_FILE];
+    argv.extend_from_slice(recorded);
+    init_ok(state, sc, &argv, "selection arm: --without-seed beside the recorded flags failed")?;
+    let mut declined = want.clone();
+    declined["without-seeds"] = serde_json::json!([QUEUE_FILE]);
+    let got = Lock::of(sc)?.value().get("selection").cloned().unwrap_or_default();
+    if got != declined {
+        return Err(fail(format!(
+            "selection arm: the manifest records selection {} where the run repeated the record and declined {}",
+            got, QUEUE_FILE
+        )));
+    }
+    init_ok(state, sc, &["init", "--replace-selection", "--with-kit", kit], "selection arm: --replace-selection --with-kit failed")?;
+    let got = Lock::of(sc)?.value().get("selection").cloned().unwrap_or_default();
+    if got != serde_json::json!({"with-kits": [kit]}) {
+        return Err(fail(format!("selection arm: --replace-selection --with-kit {} recorded selection {}", kit, got)));
+    }
     Ok(())
 }
