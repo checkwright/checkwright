@@ -640,6 +640,8 @@ pub fn slot_reach(ctx: &Ctx, c: &Cmd, predicate: bool) -> Result<Reach, Fault> {
     if inners.is_empty() {
         return Ok(Reach::Clean);
     }
+    let stripped = ctx.without_heredocs(c);
+    let c = stripped.as_ref().unwrap_or(c);
     let s = ctx.view(c, SqDqHd)?;
     let Some(v) = ctx.dequoted(c)? else { return Ok(Reach::Undecided) };
     let segs = ctx.segments(&s);

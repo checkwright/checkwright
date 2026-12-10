@@ -59,6 +59,10 @@ impl Reader for Bash {
         heredoc_openers(t)
     }
 
+    fn without_heredocs(&self, t: &str) -> Option<String> {
+        without_heredocs(t)
+    }
+
     fn harness_view<'a>(&self, seg: &'a str) -> &'a str {
         harness_view(seg)
     }
@@ -402,7 +406,26 @@ pub fn heredoc_extents(cmd: &str) -> Vec<std::ops::Range<usize>> {
     scan(cmd, Wants::default()).1
 }
 
-type Scanned = (String, Vec<std::ops::Range<usize>>, Vec<String>);
+// spec: guard-kit/SPEC.md §The generic ruleset — the command with each heredoc's opener, body and
+// terminator line dropped, as rule `grant_path_slot` reads a heredoc-fed call; `None` where it opens none
+pub fn without_heredocs(cmd: &str) -> Option<String> {
+    let (_, extents, _, openers) = scan(cmd, Wants::default());
+    if openers.is_empty() {
+        return None;
+    }
+    let mut cuts = [openers, extents].concat();
+    cuts.sort_by_key(|r| r.start);
+    let mut out = String::with_capacity(cmd.len());
+    let mut at = 0usize;
+    for r in cuts {
+        out.push_str(&cmd[at..r.start.max(at)]);
+        at = at.max(r.end);
+    }
+    out.push_str(&cmd[at..]);
+    Some(text::chomp(&out).to_string())
+}
+
+type Scanned =(String, Vec<std::ops::Range<usize>>, Vec<String>, Vec<std::ops::Range<usize>>);
 
 fn scan(cmd: &str, w: Wants) -> Scanned {
     scan_comments(cmd, w, false).0
@@ -421,6 +444,7 @@ fn scan_comments(cmd: &str, w: Wants, comments: bool) -> (Scanned, Vec<std::ops:
     let mut pending: std::collections::VecDeque<(&[u8], bool)> = std::collections::VecDeque::new();
     let mut extents = Vec::new();
     let mut bodies = Vec::new();
+    let mut openers = Vec::new();
     let mut i = 0usize;
     while i < n {
         match state {
@@ -537,6 +561,7 @@ fn scan_comments(cmd: &str, w: Wants, comments: bool) -> (Scanned, Vec<std::ops:
             }
             if let Some((len, term, quoted)) = heredoc_header(&b[i..]) {
                 out.extend_from_slice(&b[i..i + len]);
+                openers.push(i..i + len);
                 i += len;
                 pending.push_back((term, quoted));
                 continue;
@@ -591,7 +616,7 @@ fn scan_comments(cmd: &str, w: Wants, comments: bool) -> (Scanned, Vec<std::ops:
     if !span.is_empty() {
         out.extend_from_slice(&span);
     }
-    ((String::from_utf8_lossy(&out).into_owned(), extents, bodies), dropped)
+    ((String::from_utf8_lossy(&out).into_owned(), extents, bodies, openers), dropped)
 }
 
 // spec: guard-kit/SPEC.md §The reader and its views — the dequoted view; `None` where it and the
@@ -1234,7 +1259,7 @@ pub fn calls(raw: &str) -> Option<Vec<Call>> {
     kept.push_str(&whole[from..]);
     word_read(&kept)?;
     let t = text::chomp(&kept);
-    let (_, extents, _) = scan(t, Wants::default());
+    let (_, extents, _, _) = scan(t, Wants::default());
     let mut acc = CallAcc { calls: Vec::new(), words: Vec::new(), open: None, line_first: 0, line_opens: false, extents, at: 0 };
     walk_tokens(t.as_bytes(), call_sep, &mut acc)?;
     acc.end_call(None);
@@ -1246,7 +1271,7 @@ pub fn calls(raw: &str) -> Option<Vec<Call>> {
 // cannot be aligned outside a heredoc, or where the walk and the compound split of the skeleton part.
 pub fn word_read(raw: &str) -> Option<Vec<Vec<Word>>> {
     let t = text::chomp(raw);
-    let (_, extents, bodies) = scan(t, Wants::default());
+    let (_, extents, bodies, _) = scan(t, Wants::default());
     let heredoc = !extents.is_empty();
     if !heredoc {
         dequoted(raw)?;
@@ -1283,6 +1308,18 @@ mod tests {
     const SQDQ: Wants = Wants { sq: true, dq: true, hd: false, hdq: false };
     const HD: Wants = Wants { sq: true, dq: true, hd: true, hdq: false };
     const HDQ: Wants = Wants { sq: true, dq: false, hd: false, hdq: true };
+
+    // spec: guard-kit/SPEC.md §The generic ruleset — a heredoc's opener, body and terminator line
+    // leave the command, every other byte stays, and a quoted `<<` opens none
+    #[test]
+    fn a_heredoc_is_dropped_whole_and_a_quoted_opener_is_kept() {
+        let cut = |c: &str| without_heredocs(c);
+        assert_eq!(cut("rm -rf .tmp/../x <<'EOF'\ny\nEOF").as_deref(), Some("rm -rf .tmp/../x "));
+        assert_eq!(cut("cat <<-A | rm x\n\ty\n\tA\nls").as_deref(), Some("cat  | rm x\n\nls"));
+        assert_eq!(cut("echo '<<EOF' x"), None);
+        assert_eq!(cut("rm x"), None);
+        assert_eq!(dequoted(&cut("rm -rf '.tmp/../x' <<'EOF'\ny\nEOF").unwrap_or_default()).as_deref(), Some("rm -rf .tmp/../x "));
+    }
 
     // spec: guard-kit/SPEC.md §The shell guard — the splitter's separator class and the
     // longest-match rule: `||` is one boundary, not two, and a trailing separator opens a segment

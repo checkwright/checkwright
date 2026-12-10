@@ -1314,8 +1314,9 @@ block	bash /elsewhere/checks/check-x.sh
 block	bash C:/elsewhere/checks/check-x.sh
 block	timeout 5 rm -rf .tmp/../scratch.txt
 block	\timeout 5 rm -rf .tmp/../scratch.txt
-# a heredoc-bearing call is declined, its dequoted view unaligned: the stated limit
-fallthrough	rm -rf .tmp/../scratch.txt <<'EOF'@NL@x@NL@EOF
+# a heredoc-bearing call is read with its heredoc dropped, opener, body and terminator line
+block	rm -rf .tmp/../scratch.txt <<'EOF'@NL@x@NL@EOF
+fallthrough	rm -rf .tmp/x <<'EOF'@NL@x@NL@EOF@NL@make build
 fallthrough	rm -rf .tmp/x .tmp/y; make build
 fallthrough	rm -rf .tmp/x 2>/dev/null; make build
 fallthrough	bash guard-kit/checks/check-x.sh

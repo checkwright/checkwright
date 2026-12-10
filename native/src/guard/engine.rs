@@ -245,6 +245,10 @@ impl<'a> Ctx<'a> {
         self.reader.heredoc_openers(t)
     }
 
+    pub fn without_heredocs(&self, c: &Cmd) -> Option<Cmd> {
+        self.reader.without_heredocs(&c.0).map(Cmd::new)
+    }
+
     pub fn harness_view<'t>(&self, seg: &'t str) -> &'t str {
         self.reader.harness_view(seg)
     }

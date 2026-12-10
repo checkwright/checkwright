@@ -344,11 +344,16 @@ pub fn background_no_record(ctx: &Ctx) -> Decided {
     if redirect_targets(&s).iter().any(|t| t.ends_with(".run") && h.in_scratch(t)) {
         return Ok(None);
     }
-    let Some(toks) = loop_tokens(&s) else { return Ok(None) };
+    let home = h.scratch_homes().into_iter().next().unwrap_or_default();
+    let Some(toks) = loop_tokens(&s) else {
+        if words(&s).iter().any(|w| matches!(*w, "until" | "while")) {
+            return unread(format!("a do/done the loop walk cannot balance; the form it decides is this call with the record written at the launch: '<command> [<redirects>] & echo \"pid=$! run=<key>\" > {h}/<key>.run; wait; rm -f {h}/<key>.run'", h = home));
+        }
+        return Ok(None);
+    };
     if waits_only(ctx, &s, &toks)? || is_ro_background(ctx, &s)? {
         return Ok(None);
     }
-    let home = h.scratch_homes().into_iter().next().unwrap_or_default();
     block(format!("this call backgrounds a child and writes no liveness record — re-issue it with the record written at the launch, in this spelling: '<command> [<redirects>] & echo \"pid=$! run=<key>\" > {h}/<key>.run; wait; rm -f {h}/<key>.run'. The 'wait' keeps the call alive until the child exits, so a backgrounded call's completion notification means the producer finished, and the trailing 'rm -f' retracts the record at exactly that moment. That spelling of an allowlisted command is granted outright, so complying costs no permission decision. The record buys two things nothing else does: it is what gives the tracked-tree-mutation rule its reach, so a commit taken while this child is still writing is refused rather than silently taken; and it is what lets the next arrival tell whether the producer is still writing instead of guessing at a process table. An inline wait loop and a read-only pipeline owe no record; a wait behind a script name cannot be read here and takes the record like any launch. If you genuinely need an unrecorded launch, run it yourself with !<command>.", h = home))
 }
 

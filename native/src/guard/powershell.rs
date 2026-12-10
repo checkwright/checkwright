@@ -67,6 +67,10 @@ impl Reader for PowerShell {
         Vec::new()
     }
 
+    fn without_heredocs(&self, _: &str) -> Option<String> {
+        None
+    }
+
     // spec: guard-kit/SPEC.md §The reader and its views — no wrapper strip is documented for the
     // PowerShell matcher.
     fn harness_view<'a>(&self, seg: &'a str) -> &'a str {

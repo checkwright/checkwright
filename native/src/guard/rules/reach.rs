@@ -444,6 +444,34 @@ mod tests {
         Word::new(spelling, value, live)
     }
 
+    // spec: guard-kit/SPEC.md §The generic ruleset — `-p` clusters and `--` still run the command,
+    // `-v`, `-V` and any other option run nothing
+    #[test]
+    fn a_command_lead_passes_only_its_running_options() {
+        let ws = |c: &str| c.split(' ').map(|w| word(w, w, w)).collect::<Vec<_>>();
+        assert_eq!(command_head(&ws("bash -c x")), Some(0));
+        assert_eq!(command_head(&ws("command -p bash -c x")), Some(2));
+        assert_eq!(command_head(&ws("command -pp -- bash")), Some(3));
+        assert_eq!(command_head(&ws("command -- -v")), Some(2));
+        assert_eq!(command_head(&ws("command command -p bash")), Some(3));
+        assert_eq!(command_head(&ws("command -v bash")), None);
+        assert_eq!(command_head(&ws("command -pV bash")), None);
+        assert_eq!(command_head(&ws("command -x bash")), None);
+    }
+
+    // spec: guard-kit/SPEC.md §The generic ruleset — only a live `~` or `~/` word resolves
+    #[test]
+    fn only_a_bare_or_slash_tilde_resolves_against_the_home() {
+        let _knobs = crate::knobenv::lock();
+        assert_eq!(home_resolved("~user/x", "~user/x"), None);
+        assert_eq!(home_resolved("'~'/x", "~/x"), None);
+        assert_eq!(home_resolved("a~/x", "a~/x"), None);
+        if let Some(h) = std::env::var(crate::sessions::HOME_VAR).ok().filter(|h| !h.is_empty()) {
+            assert_eq!(home_resolved("~/x", "~/x"), Some(format!("{}/x", h)));
+            assert_eq!(home_resolved("~", "~"), Some(h));
+        }
+    }
+
     #[test]
     fn the_rm_steer_carries_r_for_a_directory_only() {
         let o = |w: &str| bash_operand(&plain_word(w)).unwrap();
@@ -1009,6 +1037,26 @@ pub fn script_interpreter(ctx: &Ctx) -> Decided {
     block(format!("scratch execution runs in bash, or in PowerShell where the project names a host (guard-kit/SPEC.md §scratch-run), and '{word}' is neither: this call takes its program body from '{src}' under a scratch dir, where no compensating control reaches it. Write the body as a shell script and run it through '{runner} <script> [args…]', which echoes the body as it executes; a script whose shebang names a non-bash interpreter is refused there too. {inline}, because the approver and the friction log both see it verbatim. If you genuinely need the direct run, run it yourself with !<command>."))
 }
 
+// spec: guard-kit/SPEC.md §The generic ruleset — rule `shell_wrapper`'s command word past each
+// `command` lead and its options: `-p` and `--` still run the command, while `-v`, `-V` or any other
+// option runs nothing, so the segment has no head (`None`).
+fn command_head(ws: &[Word]) -> Option<usize> {
+    let mut at = 0usize;
+    while ws.get(at).is_some_and(|w| w.value == "command") {
+        at += 1;
+        while let Some(w) = ws.get(at).map(|w| w.value.as_str()).filter(|v| v.len() > 1 && v.starts_with('-')) {
+            at += 1;
+            if w == "--" {
+                break;
+            }
+            if !w[1..].bytes().all(|b| b == b'p') {
+                return None;
+            }
+        }
+    }
+    Some(at)
+}
+
 pub fn shell_wrapper(ctx: &Ctx) -> Decided {
     let raw = ctx.raw(ctx.cmd())?;
     let dequoted = ctx.dequoted(ctx.cmd())?.unwrap_or_default();
@@ -1017,10 +1065,7 @@ pub fn shell_wrapper(ctx: &Ctx) -> Decided {
     }
     let mut unmodelled = None;
     for ws in passed_read(ctx, ctx.cmd())? {
-        let lead = ws.iter().take_while(|w| w.value == "command").count();
-        if ws.get(lead).is_some_and(|w| w.value.starts_with('-')) {
-            continue;
-        }
+        let Some(lead) = command_head(&ws) else { continue };
         let Some((head, args)) = ws[lead.min(ws.len())..].split_first() else { continue };
         let word = head.value.rsplit('/').next().unwrap_or("");
         if !matches!(word, "bash" | "sh") {
@@ -1064,7 +1109,7 @@ pub fn refused(ctx: &Ctx, c: &Cmd) -> Result<bool, Fault> {
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — rule `worktree_confinement`'s path-word candidates: under
-// bash each word's value off the word read, a redirect operator standing bare at its head cut away;
+// bash each word's value off the word read, a bare redirect operator cut and a `~` lead resolved;
 // elsewhere, or where the read answers nothing, the dequoted view's words or the skeleton's.
 fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<String>, Fault> {
     if !ps {
@@ -1074,7 +1119,8 @@ fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<String>,
                 .flatten()
                 .map(|w| {
                     let cut = redirect_head(&w.live);
-                    w.value_after(cut).unwrap_or(&w.value).to_string()
+                    let value = w.value_after(cut).unwrap_or(&w.value);
+                    home_resolved(w.live.get(cut..).unwrap_or(""), value).unwrap_or_else(|| value.to_string())
                 })
                 .collect());
         }
@@ -1094,6 +1140,17 @@ fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<String>,
             w[cut..].to_string()
         })
         .collect())
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — a word whose skeleton spelling `live` opens with an
+// unquoted `~` or `~/`, its value resolved against the hook's home, as the shell resolves it; `None`
+// for any other word, a `~user` one among them, or with the home unset or empty.
+fn home_resolved(live: &str, value: &str) -> Option<String> {
+    if live != "~" && !live.starts_with("~/") {
+        return None;
+    }
+    let home = std::env::var(crate::sessions::HOME_VAR).ok().filter(|h| !h.is_empty())?;
+    value.strip_prefix('~').map(|rest| format!("{}{}", home, rest))
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — the length of a redirect operator, with its descriptor
@@ -1222,7 +1279,7 @@ fn worktree_admitted(ctx: &Ctx, c: &Cmd, s: &str) -> Result<bool, Fault> {
         if inert_target(tgt) {
             continue;
         }
-        let t = h.lexical(tgt);
+        let t = h.lexical(&home_resolved(tgt, tgt).unwrap_or_else(|| tgt.to_string()));
         if under(&t, &h.roots().own) || (h.in_main(&t) && h.in_scratch(&t)) {
             continue;
         }
