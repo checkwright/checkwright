@@ -6,3 +6,4 @@
 
 retired-names-pass scope a299cc78 2026-12-10 5d510eafa
 retired-names-pass spec a0eef6a1 2026-12-10 b83f71006
+retired-names-pass align aa7b66ea 2026-12-10 be7794748
