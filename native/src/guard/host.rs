@@ -64,8 +64,7 @@ pub struct Host {
     pub prior_art_map: Vec<(String, String)>,
     pub prior_art_log: String,
     pub grep_binary_note: String,
-    exec_overwrite: String,
-    inline_eval: String,
+    selectors: [String; Selector::ALL.len()],
     pub unread_posture: String,
     pub unread_log: String,
     pub payload_cwd: Option<String>,
@@ -94,6 +93,14 @@ fn keyed(name: &str) -> Result<Vec<(String, String)>, String> {
         Value::Keyed(v) => Ok(v),
         _ => Err(format!("{} is not a keyed knob", name)),
     }
+}
+
+fn selectors() -> Result<[String; Selector::ALL.len()], String> {
+    let mut values: [String; Selector::ALL.len()] = Default::default();
+    for s in Selector::ALL {
+        values[s as usize] = scalar(s.knob())?;
+    }
+    Ok(values)
 }
 
 // spec: guard-kit/SPEC.md §Consumer rules — the consumer's rule command, an argv spawned without a
@@ -138,8 +145,7 @@ impl Host {
             prior_art_map: keyed("GUARD_KIT_PRIOR_ART_MAP")?,
             prior_art_log: scalar("GUARD_KIT_PRIOR_ART_LOG")?,
             grep_binary_note: scalar("GUARD_KIT_GREP_BINARY_NOTE")?,
-            exec_overwrite: scalar("GUARD_KIT_EXEC_OVERWRITE")?,
-            inline_eval: scalar("GUARD_KIT_INLINE_EVAL")?,
+            selectors: selectors()?,
             unread_posture: scalar("GUARD_KIT_UNREAD_POSTURE")?,
             unread_log: scalar("GUARD_KIT_UNREAD_LOG")?,
             payload_cwd: None,
@@ -348,18 +354,12 @@ impl Host {
 
     // spec: guard-kit/SPEC.md §The unread posture — a selector row's value.
     pub fn selector(&self, s: Selector) -> &str {
-        match s {
-            Selector::InlineEval => &self.inline_eval,
-            Selector::ExecOverwrite => &self.exec_overwrite,
-        }
+        &self.selectors[s as usize]
     }
 
     #[cfg(test)]
     pub fn set_selector(&mut self, s: Selector, value: &str) {
-        match s {
-            Selector::InlineEval => self.inline_eval = value.to_string(),
-            Selector::ExecOverwrite => self.exec_overwrite = value.to_string(),
-        }
+        self.selectors[s as usize] = value.to_string();
     }
 }
 

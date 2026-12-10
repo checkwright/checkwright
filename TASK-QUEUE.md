@@ -24,14 +24,6 @@ guard-kit/SPEC.md §The unread posture's `deny` rows `grant_path_slot`, `worktre
 
 ## Technical Debt
 
-### guard-selector-table
-
-guard-kit's selector-to-knob-to-field map is spelled four times per variant, `Selector::knob` (native/src/guard/engine.rs), `Host::load`, `Host::selector` and the test-only `Host::set_selector` (native/src/guard/host.rs), and `GUARD_KIT_MONITOR` is a selector read outside the enum.
-
-**Deliverable:** debt: the values held as an array indexed by `Selector`, loaded by looping its variants over `knob()`, `selector` and `set_selector` indexing it.
-
-**Cost while deferred:** a new selector edits four places. About a tenth of a build session, inferred. Filed 2026-12-09 by lint-retirement-pass' close from a refactor-opportunity audit bullet (rev 77cd149863e2). Owner lookup: `Selector`, `set_selector` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The shell guard.
-
 ## Deferred
 
 ### benchmark-ab-experiment
@@ -1131,4 +1123,5 @@ the asking adopter retired its names lint on check-tree-terms (manifest and file
 - sealed-setup-infallible
 - parse-arm-log-prelude
 - shell-guard-monitor-fold
+- guard-selector-table
 

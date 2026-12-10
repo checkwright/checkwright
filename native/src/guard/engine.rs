@@ -85,11 +85,15 @@ impl Posture {
 // through the host by variant, so a selector row with no host value cannot compile.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Selector {
-    InlineEval,
     ExecOverwrite,
+    InlineEval,
 }
 
 impl Selector {
+    // spec: guard-kit/SPEC.md §The unread posture — every variant in declaration order, so a variant
+    // is its own index into the host's values
+    pub const ALL: [Selector; 2] = [Selector::ExecOverwrite, Selector::InlineEval];
+
     pub fn knob(self) -> &'static str {
         match self {
             Selector::InlineEval => "GUARD_KIT_INLINE_EVAL",
@@ -419,6 +423,22 @@ mod tests {
                 "refused\tstub_selector\tls",
             ]
         );
+    }
+
+    // spec: guard-kit/SPEC.md §The unread posture — each selector owns its own knob and its own slot
+    // in the host, so setting one leaves the other as loaded
+    #[test]
+    fn each_selector_reads_and_writes_its_own_slot() {
+        let _knobs = crate::knobenv::lock();
+        let mut host = Host::load(false).expect("the guard's knobs load");
+        for (i, s) in Selector::ALL.into_iter().enumerate() {
+            assert_eq!(s as usize, i);
+        }
+        assert_ne!(Selector::ExecOverwrite.knob(), Selector::InlineEval.knob());
+        let exec = host.selector(Selector::ExecOverwrite).to_string();
+        host.set_selector(Selector::InlineEval, "probe");
+        assert_eq!(host.selector(Selector::InlineEval), "probe");
+        assert_eq!(host.selector(Selector::ExecOverwrite), exec);
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — the engine holds the literal test over every
