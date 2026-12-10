@@ -2,12 +2,14 @@
 // gone once the task it is bound to resolves closed
 use crate::exit::{self, Fault};
 use crate::{listing, proc, programs, spec, walk};
+use std::collections::HashSet;
 use std::path::Path;
 
 const FILE: &str = "CANON_KIT_SUPERSESSION_FILE";
 const PROBE_CMD: &str = "CANON_KIT_SUPERSESSION_PROBE_CMD";
 const PROBE_TIMEOUT: &str = "CANON_KIT_SUPERSESSION_PROBE_TIMEOUT";
 const BUILT_IN: &[&str] = &["path", "spelling", "branch", "worktree"];
+const VALVE: &str = "supersession-exempt:";
 
 pub fn run(args: &[String]) -> i32 {
     match rule(args) {
@@ -171,6 +173,20 @@ fn first_at(hay: &[u8], needle: &[u8]) -> Option<usize> {
     hay.windows(needle.len()).position(|w| w == needle)
 }
 
+// spec: canon-kit/SPEC.md §check-supersession — the lines a reasoned valve holds out and the lines a
+// reasonless one marks, each its own line and the one below
+fn valves(bytes: &[u8]) -> (HashSet<usize>, HashSet<usize>) {
+    let (mut held, mut reasonless) = (HashSet::new(), HashSet::new());
+    for (i, l) in String::from_utf8_lossy(bytes).split('\n').enumerate() {
+        match super::task_path_claim::valve_reason(l, VALVE) {
+            Some(r) if r.is_empty() => reasonless.extend([i + 1, i + 2]),
+            Some(_) => held.extend([i + 1, i + 2]),
+            None => {}
+        }
+    }
+    (held, reasonless)
+}
+
 // spec: canon-kit/SPEC.md §check-supersession — each built-in probe's input, read once per run and only
 // for a kind an armed subject names
 struct Probes<'a> {
@@ -181,6 +197,7 @@ struct Probes<'a> {
     worktrees: Option<Vec<std::path::PathBuf>>,
     probe: Vec<String>,
     secs: u64,
+    valved: usize,
 }
 
 fn same_place(a: &str) -> std::path::PathBuf {
@@ -225,9 +242,18 @@ impl Probes<'_> {
                 }
                 let needle = s.subject.as_bytes();
                 for (p, bytes) in self.corpus.iter().flatten() {
-                    if let Some(at) = first_at(bytes, needle) {
+                    let mut windows = None;
+                    let mut from = 0;
+                    while let Some(at) = first_at(&bytes[from..], needle).map(|k| from + k) {
                         let line = bytes[..at].iter().filter(|b| **b == b'\n').count() + 1;
-                        return Ok(Some(Some(format!("{}:{}", p, line))));
+                        let (held, reasonless) = windows.get_or_insert_with(|| valves(bytes));
+                        if held.contains(&line) {
+                            self.valved += 1;
+                            from = at + needle.len();
+                            continue;
+                        }
+                        let bare = if reasonless.contains(&line) { " (its supersession-exempt valve carries no reason)" } else { "" };
+                        return Ok(Some(Some(format!("{}:{}{}", p, line, bare))));
                     }
                 }
                 Ok(None)
@@ -325,7 +351,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             answers.push((s.binding.clone(), tasks.resolve(&s.binding)?));
         }
     }
-    let mut probes = Probes { root, record: file.clone(), corpus: None, refs: None, worktrees: None, probe, secs };
+    let mut probes = Probes { root, record: file.clone(), corpus: None, refs: None, worktrees: None, probe, secs, valved: 0 };
     let mut findings: Vec<String> = Vec::new();
     let (mut gone, mut pending) = (0usize, 0usize);
     for s in &record.subjects {
@@ -358,11 +384,12 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         return Ok(1);
     }
     println!(
-        "SUPERSESSION: clean ({} block(s) in {}; {} subject(s) armed and gone, {} pending, through {})",
+        "SUPERSESSION: clean ({} block(s) in {}; {} subject(s) armed and gone, {} pending, {} occurrence(s) valved, through {})",
         record.blocks,
         file,
         gone,
         pending,
+        probes.valved,
         tasks.source()
     );
     Ok(0)
@@ -441,6 +468,15 @@ mod tests {
         assert_eq!(probe_answer(""), None);
         assert_eq!(probe_answer("gone\npresent\n"), None);
         assert_eq!(probe_answer("absent\n"), None);
+    }
+
+    #[test]
+    fn a_valve_holds_its_own_line_and_the_one_below_and_a_reasonless_one_holds_nothing() {
+        let (held, reasonless) = valves(b"<!-- supersession-exempt: a migration note -->\nkept\nflagged\n<!-- supersession-exempt: -->\nbare\n");
+        assert!(held.contains(&1) && held.contains(&2));
+        assert!(!held.contains(&3), "a valve two lines above an occurrence exempts nothing");
+        assert!(!held.contains(&4) && !held.contains(&5));
+        assert!(reasonless.contains(&4) && reasonless.contains(&5));
     }
 
     #[test]

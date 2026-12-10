@@ -5,3 +5,4 @@ path: old-widget.txt
 spelling: frobnicate the legacy widget
 spelling: the widget backup copy
   deleted-by: drop-backup
+spelling: unbolt the old gizmo

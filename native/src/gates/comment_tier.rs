@@ -31,6 +31,7 @@ const SHELL_COLON: &[&str] = &[
     "gh-repo-exempt:",
     "action-permissions-exempt:",
     "rule-id-exempt:",
+    "supersession-exempt:",
     "enforce:",
     "door-contributor:",
     "no-port:",

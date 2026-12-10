@@ -3,3 +3,5 @@ supersessions.txt:5: spelling
 — retire-widget closed; first at component/notes.md:3
 supersessions.txt:6: spelling
 — drop-backup closed; first at component/backup.md:1
+supersessions.txt:8: spelling
+— retire-widget closed; first at component/changelog.md:4 (its supersession-exempt valve carries no reason)

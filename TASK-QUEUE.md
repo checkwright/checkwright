@@ -12,16 +12,6 @@
 
 ## New Features
 
-### supersession-exempt-valve
-
-[spec: SPEC-supersession-exempt-valve.md]
-
-canon-kit's `check-supersession` spelling kind has no per-line valve: a legitimate surviving mention, a migration note or a changelog line, is held out only by a whole-path `CANON_KIT_RETIRED_SPELLING_EXCLUDE` glob, which blinds the gate to the rest of that file.
-
-**Deliverable:** amendment: a `supersession-exempt: <reason>` valve in the shared exempt window, the reason mandatory, as `command-liveness-exempt` takes it; set with [exemption-width-policy](#exemption-width-policy).
-
-**Cost while deferred:** the adopter widens path excludes and loses coverage. About a fifth of a build session with a spec stage, inferred. Filed 2026-12-09 by the lead after enforcement-catalog-pass' close from an adopter request; re-verified: canon-kit/SPEC.md §check-supersession names no valve. Owner lookup: `supersession-exempt`, `per-line valve` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-supersession.
-
 ### bare-script-span-resolver
 
 [spec: SPEC-bare-script-span-resolver.md]
@@ -82,7 +72,7 @@ An adopter's lexicon exempt glob held 318 applied install notes out of its lexic
 
 **Deliverable:** amendment: the knob, an exemption class on the knob rosters, the config-load refusal and the bound form, with fixtures; it spans kits, so align audits it.
 
-**Set (2026-12-09, lead decision, not a ruling):** the next iteration's set with [supersession-exempt-valve](#supersession-exempt-valve) and [bare-script-span-resolver](#bare-script-span-resolver), shipped together; the valve is the per-line route this policy pushes a wide glob onto. One adopter binds `file` the day it ships.
+**Set (2026-12-09, lead decision, not a ruling):** the next iteration's set with `supersession-exempt-valve` and [bare-script-span-resolver](#bare-script-span-resolver), shipped together; the valve is the per-line route this policy pushes a wide glob onto. One adopter binds `file` the day it ships.
 
 **Cost while deferred:** a wide exemption silently blinds a gate to a whole history dir. About one spec amendment with an audit pass plus a build unit, inferred. Filed 2026-12-09 by the lead after enforcement-catalog-pass' close from an adopter request, its design input bullet merged. Owner lookup: `exemption width`, `exempt glob` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
 
@@ -1223,4 +1213,6 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 the asking adopter retired its names lint on check-tree-terms (manifest and file contents) and check-path-names (paths), and no other consumer asks.
 
 ## Done
+
+- supersession-exempt-valve
 
