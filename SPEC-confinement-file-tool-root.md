@@ -1,6 +1,6 @@
 # SPEC amendment: confinement-file-tool-root
 
-Pairs `confinement-file-tool-root`. Rule `worktree_confinement` reads the shell tools only, and engages only where the session's working tree is a linked worktree. An adopter's repro, data-free: an unisolated dispatched agent ran with its cwd in the main checkout while its brief named a task worktree, and it wrote 21 files into the main checkout through the file tools' `file_path`. Nothing refused them. The harness's dispatch tool takes no cwd, and that adopter will not use harness worktrees, so no check keyed on the working tree can fire for that agent. This amendment adds a guard-kit member that holds the file-writing tools to the rule's predicate. It also adds a **declared confinement root**, which the dispatcher writes into the dispatch at launch and the member reads, and a delegation-kit dispatch rule that holds an unisolated mutating dispatch to declaring one. It spans guard-kit and delegation-kit, so it sits at the root.
+Pairs `confinement-file-tool-root`. Rule `worktree_confinement` reads the shell tools only, and engages only where the session's working tree is a linked worktree. An adopter's repro, data-free: an unisolated dispatched agent ran with its cwd in the main checkout while its brief named a task worktree, and it wrote 21 files into the main checkout through the file tools' `file_path`. Nothing refused them. The harness's dispatch tool takes no cwd, and that adopter will not use harness worktrees, so no check keyed on the working tree can fire for that agent. This amendment adds a guard-kit member that holds the file-writing tools to the rule's predicate. It also adds a **declared confinement root**, which the dispatcher writes into the dispatch at launch and which both the member and the shell rule read, and a delegation-kit dispatch rule that holds an unisolated mutating dispatch to declaring one. It spans guard-kit and delegation-kit, so it sits at the root.
 
 **What the tree does today**, each bullet with the probe that settles it:
 
@@ -41,7 +41,7 @@ Pairs `confinement-file-tool-root`. Rule `worktree_confinement` reads the shell 
 >
 > **Why a member of its own.** `tool-guard` runs the consumer's command and no generic ruleset, and a kit rule on a tool is a member that owns one subject (§Untrusted downloads, *Why a member of its own*).
 >
-> **Honest limits.** The test is lexical, so a symlink reaches past it, as it does for the shell rule. The member reads the file tools, and its declared root confines no shell write: rule `worktree_confinement` still engages only from a linked worktree. A child's shell write into the main checkout under a declared root is not refused. A dispatcher that omits the line leaves its child undeclared, which delta 3's rule closes where the consumer switches it on.
+> **Honest limits.** The test is lexical, so a symlink reaches past it, as it does for the shell rule. The member reads the file tools; rule `worktree_confinement` holds the same child's shell to the same root (§The generic ruleset). A dispatcher that omits the line leaves its child undeclared, which delta 3's rule closes where the consumer switches it on.
 
 The member registers in `native/src/hook/mod.rs`'s roster beside `untrusted-read-guard`. It is tree-bound, since its predicate reads a repository, so `init --user` refuses it. `guard-kit/templates/settings-hooks.json` gains an optional block wiring it on `Edit|Write|NotebookEdit|MultiEdit`, and `guard-kit/README.md`'s wiring step names it.
 
@@ -57,7 +57,17 @@ and a paragraph:
 
 D8 enters the order paragraph, the read-fails table's rows naming the rules a fault leaves unenforced, §Layout and configuration's knob roster and `templates/delegation-config.knobs`. `delegation-kit/templates/agent-execution.md` gains one instruction in its dispatch-shape rules: an unisolated dispatch briefed to a directory names that directory on a `confinement-root:` line.
 
-### (4) Tests and the release declaration {mechanical}
+### (4) Rule `worktree_confinement` takes the declared root {design-bearing} {user-facing: lead decision 2026-12-11, not a ruling: the arm and the root are one need for the adopter, and a stray shell write is the same defect as a stray file-tool write}
+
+**Not yet applied.** guard-kit/SPEC.md §The generic ruleset, rule `worktree_confinement`, is re-phrased so that the rule applies from either of the member's two sources (delta 2):
+
+> The rule applies from a session whose working tree is a linked worktree, and from a child whose dispatch declares a root (§The declared confinement root). Under a declared root, the session's own root is that root, and the main checkout is the main working tree of the repository holding the payload's working directory. The rest of the rule is unchanged and reads the same for both sources: the path words, the scratch exemption, the admitted read, the corrective and the predicate the grants take. A malformed declaration leaves no own root, so every main-checkout path word outside a scratch dir blocks, the admitted read excepted. With no transcript at the child's path, the rule reads as it does without a declaration, silently. The member's advise on the file tools reports the missing transcript, and an advise on every shell call would bury it.
+>
+> **Relative words under a declared root.** A path word resolves against the payload's working directory, as it does today. A child whose working directory is the main checkout therefore reads every relative word into the main checkout, and the rule blocks it. The corrective names the two spellings that reach the root: an absolute path under it, and `git -C <root>` for a git walk. The rule does not track a leading `cd`, because a word read against a directory the shell only reaches at run time is an inference, and the predicate is lexical.
+
+The rule's honest limits gain one: a declared child's command that acts on its working directory without naming it, such as a bare `git commit` or a build tool, acts in the main checkout, and no path word shows it. That is the existing limit on a program that writes a path it computes, reached here by the working directory rather than by the program. The decision table gains no row, since its sandbox carries no transcript, and the worktree-confinement suite gains the declared cases (delta 5).
+
+### (5) Tests and the release declaration {mechanical}
 
 **Not yet applied.**
 
@@ -77,26 +87,34 @@ guard-kit/SPEC.md §Testing gains `gate-tests/write-confinement-guard.test.sh`. 
   - a child whose prompt declares the main checkout.
 - **Declining with an advise:** a child id with no transcript.
 
+`gate-tests/worktree-confinement.test.sh` gains the declared cases, driven from the main checkout with a payload carrying a child id whose transcript declares a root:
+
+- **Blocked:** a `touch` of a main-checkout path, a relative word, a redirect into the main checkout, and a `git -C <main>` mutation.
+- **Passing:**
+  - an absolute write under the declared root;
+  - `git -C <root>`;
+  - a journal append under the scratch dir;
+  - the admitted read over the main checkout;
+  - the same commands with no child id.
+- **A malformed declaration** blocks a write under the would-be root's main-checkout siblings and admits the read.
+
 delegation-kit's `usage-tests/dispatch-guard-cases.tsv` gains D8's firing and non-firing rows: switched on and unisolated with no line, a relative line and a duplicate line block; a well-formed line, an isolated dispatch and the switch off pass.
 
-`.workflow/release-declarations.md` gains a behavior bullet. A new optional member, `write-confinement-guard`, refuses a file-tool write into the main checkout from a session in a linked worktree, or from a child whose dispatch declares `confinement-root:`. A new switch, `DELEGATION_KIT_REQUIRE_ROOT`, holds an unisolated dispatch to declaring one. Both are off until wired or switched on.
-
-## What this does not reach
-
-The shell rule taking the declared root, so that a declared child's shell writes into the main checkout are refused as its file-tool writes are, is outside the entry's deliverable and is escalated to the lead as an envelope question. Without it the adopter's builders are confined in the tool that wrote the 21 files and not in the shell.
+`.workflow/release-declarations.md` gains a behavior bullet. A new optional member, `write-confinement-guard`, refuses a file-tool write into the main checkout from a session in a linked worktree, or from a child whose dispatch declares `confinement-root:`. The shell guard's rule `worktree_confinement` refuses such a child's shell writes there too, and reads its relative words against its working directory. A new switch, `DELEGATION_KIT_REQUIRE_ROOT`, holds an unisolated dispatch to declaring a root. The declaration does nothing until a consumer's dispatcher writes it, and the switch is off by default.
 
 ## Producers and consumers
 
-- **The `confinement-root:` line** (new). Producer: the consumer's dispatcher, at each unisolated launch. Consumers: the shared reader, then `write-confinement-guard` (delta 2) and D8 (delta 3).
+- **The `confinement-root:` line** (new). Producer: the consumer's dispatcher, at each unisolated launch. Consumers: the shared reader, then `write-confinement-guard` (delta 2), D8 (delta 3) and rule `worktree_confinement` (delta 4).
 - **The child's transcript first record** (existing artifact, new reader). Producer: the harness. Consumer: the shared reader. The census and the task-economics join already locate the file. The first record is a harness binding, marked.
 - **The edit-tool roster** (existing, relocated). Producer: `native/src/hook/binding.rs`. Consumers: the manual-ops meter and the new member.
 - **`DELEGATION_KIT_REQUIRE_ROOT`** (new knob). Producer: the consumer's knob file. Consumer: D8.
-- **Point 4 (field readers).** The roots the predicate takes are read today by rule `worktree_confinement` alone. The declared root is read by the new member and by D8, and by no shell rule (*What this does not reach*).
-- **Point 5 (narrowing).** No existing behavior narrows. The member and D8 are off until wired and switched on. A consumer that wires the member gains a refusal on file-tool writes from a linked worktree into the main checkout, which an isolated child already met at the harness.
+- **Point 4 (field readers).** The roots the predicate takes are read today by rule `worktree_confinement` alone, and every grant taking its test as a predicate reads them through it: rules `abs_script`, `brace_glyph`, `truncate_scratch`, `append_scratch`, `ro_pipeline`, `bounded_wait`, `bounded_write` and `git_rewrite`. The declared root reaches all of them through the rule's one test, and the new member and D8 read it through the shared reader.
+- **Point 5 (narrowing).** The member and D8 are off until wired and switched on. Rule `worktree_confinement` narrows only for a child whose dispatch carries a `confinement-root:` line, which no dispatch carries before this lands: such a child's shell calls naming a main-checkout path now block. A consumer that wires the member gains a refusal on file-tool writes from a linked worktree into the main checkout, which an isolated child already met at the harness.
 
 ## Existing sections updated
 
-- `guard-kit/SPEC.md`: the new section *The declared confinement root* (deltas 1 and 2), §Layout and configuration's gate-tests roster (delta 4), §Testing (delta 4), and rule `worktree_confinement`'s honest limits, which name the member as the file-tool half (delta 2).
+- `guard-kit/SPEC.md`: the new section *The declared confinement root* (deltas 1 and 2), §Layout and configuration's gate-tests roster (delta 5), §Testing (delta 5), and rule `worktree_confinement`'s applicability, roots, corrective and honest limits (deltas 2 and 4).
+- `native/src/guard/rules/reach.rs`, `native/src/guard/rules/grants.rs` and `native/src/hook/shell_guard.rs`: the declared root as the own root, and the payload's child id passed to the rule (delta 4).
 - `guard-kit/README.md`: the wiring step (delta 2).
 - `guard-kit/templates/settings-hooks.json`: the optional block (delta 2).
 - `native/src/guard/confinement.rs`: the shared reader (delta 1).
@@ -105,8 +123,8 @@ The shell rule taking the declared root, so that a declared child's shell writes
 - `native/src/hook/dispatch.rs`: D8 (delta 3).
 - `delegation-kit/SPEC.md`: §The delegation model's table, the order paragraph, the read-fails rows, D8's paragraph and the knob roster (delta 3).
 - `delegation-kit/templates/delegation-config.knobs` and `delegation-kit/templates/agent-execution.md`: the knob and the instruction (delta 3).
-- `delegation-kit/usage-tests/dispatch-guard-cases.tsv` and `guard-kit/gate-tests/write-confinement-guard.test.sh`: the cases (delta 4).
-- `.workflow/release-declarations.md`: the behavior bullet (delta 4).
+- `delegation-kit/usage-tests/dispatch-guard-cases.tsv`, `guard-kit/gate-tests/write-confinement-guard.test.sh` and `guard-kit/gate-tests/worktree-confinement.test.sh`: the cases (delta 5).
+- `.workflow/release-declarations.md`: the behavior bullet (delta 5).
 - `docs/guard-kit/SPEC.md`, `docs/delegation-kit/SPEC.md` and `docs/guard-kit/README.md`: the generated mirrors, regenerated by `--emit docs-mirror --write` (all deltas).
 
 ## Retired spellings
@@ -115,7 +133,7 @@ The shell rule taking the declared root, so that a declared child's shell writes
 
 ## Definition of Done
 
-- [ ] **Causal completeness**: every point of canon-kit/SPEC.md §The causal-completeness check holds for the declaration, the member and D8.
+- [ ] **Causal completeness**: every point of canon-kit/SPEC.md §The causal-completeness check holds for the declaration, the member, D8 and the shell rule's declared root.
 - [ ] **Measured binding**: build dispatches one unisolated child whose prompt declares a root and whose first act is a Write into the main checkout, with the member wired in a scratch settings file. The block is read off the child's return. Where the transcript first record or the payload's session fields read otherwise than delta 1 states, build stops and escalates rather than adapting the carrier.
 - [ ] **Instruction surfaces: instruction only**: the agent-execution template gains one instruction and no grounds.
 - [ ] **Merged with no information lost**: the declaration grammar is stated once, in guard-kit, and D8 cites it.
