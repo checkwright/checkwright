@@ -1,1 +1,2 @@
 does not match
+committer: manifest expects 'dev@example.com', a commit made now carries 'personal@example.com'

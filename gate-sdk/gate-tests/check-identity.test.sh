@@ -106,9 +106,99 @@ check_case "users-map-is-not-read-as-a-login" 0 "3 expectation(s) match" \
 check_case "wrong-field-count-fail-closed" 2 "malformed line(s)" \
     "$SANDBOX/collision.yml" 'gh-account host.example example-dev'
 
+# --- the commit kinds, read live: the ident git would write, in a scratch repo ---
+# The pair reaches the kinds through the redirect file; these cases read `git var`
+# itself, outside CI's step-aside, so the live arm is the one under test.
+REPO="$SANDBOX/repo"
+mkdir -p "$REPO"
+git -C "$REPO" init -q
+git -C "$REPO" config user.name t
+git -C "$REPO" config user.email dev@example.com
+
+live_case() {  # $1=label  $2=want-rc  $3=want-substring  $4=manifest body  $5.. = NAME=VALUE env
+    local label="$1" want="$2" sub="$3" body="$4"
+    shift 4
+    printf '%s\n' "$body" >"$SANDBOX/identity.conf"
+    local out rc
+    out="$(
+        cd "$REPO" || exit 3
+        unset CI GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
+        gate_env GATE_SDK_IDENTITY_FILE="$SANDBOX/identity.conf" "$@"
+        gate_run check-identity "$DIR/checks" 2>&1
+    )"; rc=$?
+    if [[ "$rc" -ne "$want" ]]; then
+        echo "  FAIL [$label]: want exit $want, got $rc -- $out"; fails=$((fails + 1)); return
+    fi
+    if [[ -n "$sub" ]] && ! grep -qF -- "$sub" <<<"$out"; then
+        echo "  FAIL [$label]: exit $rc OK but output lacks '$sub':"; printf '    %s\n' "$out"
+        fails=$((fails + 1))
+    fi
+}
+
+KINDS='author dev@example.com
+committer dev@example.com'
+
+live_case "commit-kinds-live-clean" 0 "2 expectation(s) match" "$KINDS"
+
+# The ident environment overrides a matching config, which `user.email` misses.
+live_case "author-env-over-config-red" 1 "author: manifest expects 'dev@example.com', a commit made now carries 'other@example.com'" \
+    "$KINDS" GIT_AUTHOR_EMAIL=other@example.com
+
+# An ident git cannot form fails the commit too, so the check never passes.
+live_case "unformable-ident-exit-3" 3 "git var GIT_AUTHOR_IDENT cannot form an ident" \
+    "$KINDS" GIT_AUTHOR_NAME=
+
+# --- the range mode: each commit's stored ident ---
+git -C "$REPO" commit -q --allow-empty -m base
+git -C "$REPO" commit -q --allow-empty -m kept
+GIT_COMMITTER_EMAIL=foreign@example.com git -C "$REPO" commit -q --allow-empty -m foreign
+foreign_short="$(git -C "$REPO" rev-parse --short HEAD)"
+
+run_range() {  # $1=manifest body  $2=range — prints output, returns rc
+    printf '%s\n' "$1" >"$SANDBOX/identity.conf"
+    (
+        cd "$REPO" || exit 3
+        gate_env GATE_SDK_IDENTITY_FILE="$SANDBOX/identity.conf" CI=true
+        gate_run check-identity "$DIR/checks" --range "$2" 2>&1
+    )
+}
+
+expect_range() {  # $1=label  $2=want-rc  $3=want-substring  $4=output  $5=rc
+    if [[ "$5" -ne "$2" ]]; then
+        echo "  FAIL [$1]: want exit $2, got $5 -- $4"; fails=$((fails + 1)); return
+    fi
+    if [[ -n "$3" ]] && ! grep -qF -- "$3" <<<"$4"; then
+        echo "  FAIL [$1]: exit $5 OK but output lacks '$3':"; printf '    %s\n' "$4"
+        fails=$((fails + 1))
+    fi
+}
+
+out="$(run_range "$KINDS" HEAD~2..HEAD~1)"; rc=$?
+expect_range "range-matching-clean" 0 "IDENTITY: clean (1 commit(s) in HEAD~2..HEAD~1" "$out" "$rc"
+
+out="$(run_range "$KINDS" HEAD~2..HEAD)"; rc=$?
+expect_range "range-foreign-committer-red" 1 "$foreign_short: committer" "$out" "$rc"
+if grep -qF -- "@example.com" <<<"$out"; then
+    echo "  FAIL [range-record-names-no-email]: a range record printed an email:"; printf '    %s\n' "$out"
+    fails=$((fails + 1))
+fi
+if grep -qF -- "$foreign_short: author" <<<"$out"; then
+    echo "  FAIL [range-kinds-judged-apart]: the foreign committer also red its author:"; printf '    %s\n' "$out"
+    fails=$((fails + 1))
+fi
+
+out="$(run_range "$KINDS" -HEAD)"; rc=$?
+expect_range "range-value-opening-dash-refused" 2 "opens '-'" "$out" "$rc"
+
+out="$(run_range "$KINDS" HEAD..HEAD)"; rc=$?
+expect_range "range-empty-clean" 0 "not applicable: 0 commits in HEAD..HEAD" "$out" "$rc"
+
+out="$(run_range 'email dev@example.com' HEAD~2..HEAD)"; rc=$?
+expect_range "range-no-commit-kind-skipped" 0 "not applicable: no author or committer line" "$out" "$rc"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-identity.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-identity.test.sh: clean (absent clean-with-caveat, count excludes unverified, unreadable fail-closed, no-host-block red, unrecognized-shape fail-closed, users-map collision, wrong-field-count fail-closed, 7 cases)"
+echo "check-identity.test.sh: clean (absent clean-with-caveat, count excludes unverified, unreadable fail-closed, no-host-block red, unrecognized-shape fail-closed, users-map collision, wrong-field-count fail-closed, commit kinds live clean, ident env over config red, unformable ident exit 3, range matching clean, range foreign committer red with no email, range dash refused, range empty clean, range without commit kinds skipped)"
 exit 0

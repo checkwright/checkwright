@@ -292,6 +292,7 @@ pub const KIT: Kit = Kit {
         Row::scalar("GATE_SDK_ENFORCEMENT_FILE", "docs/enforcement.md").empty_takes_default(),
         Row::scalar("GATE_SDK_GIT_EMAIL_FILE", ""),
         Row::scalar("GATE_SDK_GIT_REMOTES_FILE", ""),
+        Row::scalar("GATE_SDK_GIT_IDENTS_FILE", ""),
         Row::scalar("GATE_SDK_GH_HOSTS_FILE", ""),
         Row::scalar("GATE_SDK_GH_HOST", "github.com").empty_takes_default(),
         Row::scalar("GATE_SDK_UPGRADE_REPO", ""),

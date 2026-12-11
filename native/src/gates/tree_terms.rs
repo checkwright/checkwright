@@ -696,7 +696,7 @@ fn run_range(args: &[String]) -> Result<i32, Fault> {
             ],
         );
         if !hits.is_empty() {
-            commit_msg::print_rewrite_remedy();
+            commit_msg::print_rewrite_remedy(commit_msg::Rewrite::Reword);
         }
         return Ok(1);
     }

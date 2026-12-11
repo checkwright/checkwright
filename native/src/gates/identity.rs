@@ -53,6 +53,77 @@ fn actual_email(email_file: &str) -> String {
         .unwrap_or_default()
 }
 
+// spec: gate-sdk/SPEC.md §check-identity — each kind's field count, the fail-closed arm's key;
+// `None` is an unknown kind
+fn arity(kind: &str) -> Option<usize> {
+    match kind {
+        "email" | "gh-account" | "author" | "committer" => Some(2), // status-literal-exempt: a field count
+        "remote-host" => Some(3), // status-literal-exempt: a field count
+        _ => None,
+    }
+}
+
+const SHAPES: &str =
+    "'email <addr>', 'author <addr>', 'committer <addr>', 'remote-host <remote> <host>' or 'gh-account <login>'";
+
+// spec: gate-sdk/SPEC.md §check-identity — the manifest's lines split into fields, and every
+// line a known kind with its own field count does not describe
+fn parse_manifest(text: &str) -> (Vec<Vec<String>>, Vec<String>) {
+    let (mut lines, mut malformed) = (Vec::new(), Vec::new());
+    for line in members(text) {
+        let f: Vec<String> = line.split_whitespace().map(String::from).collect();
+        match f.first().and_then(|k| arity(k)) {
+            Some(n) if n == f.len() => lines.push(f),
+            _ => malformed.push(line),
+        }
+    }
+    (lines, malformed)
+}
+
+fn print_malformed(manifest: &str, malformed: &[String]) {
+    eprintln!("check-identity: malformed line(s) in {} (expected {}):", manifest, SHAPES);
+    for m in malformed {
+        eprintln!("  {}", m);
+    }
+}
+
+// spec: gate-sdk/SPEC.md §check-identity — the email inside an ident's angle brackets
+fn ident_email(ident: &str) -> String {
+    ident
+        .split_once('<')
+        .and_then(|(_, r)| r.split_once('>'))
+        .map(|(e, _)| e.to_string())
+        .unwrap_or_default()
+}
+
+// spec: gate-sdk/SPEC.md §check-identity — the ident git would write now for `kind`, through the
+// redirect file where one is named; `Err` is the ident git cannot form, which is exit 3
+fn actual_ident(kind: &str, idents_file: &str) -> Result<String, String> {
+    if !idents_file.is_empty() {
+        let text = std::fs::read(idents_file)
+            .map(|b| String::from_utf8_lossy(&b).into_owned())
+            .unwrap_or_default();
+        return Ok(members(&text)
+            .iter()
+            .find_map(|l| {
+                let mut f = l.split_whitespace();
+                (f.next() == Some(kind)).then(|| f.next().unwrap_or("").to_string())
+            })
+            .unwrap_or_default());
+    }
+    let var = if kind == "author" { "GIT_AUTHOR_IDENT" } else { "GIT_COMMITTER_IDENT" };
+    let done = proc::run(&programs::GIT, &["var", var]).map_err(|e| e.to_string())?;
+    match done.stdout() {
+        Some(out) => Ok(ident_email(&captured(out))),
+        None => Err(format!(
+            "git var {} cannot form an ident ({}) — a commit made now would fail too; treating as \
+             failure (not clean)",
+            var,
+            done.failure_report().unwrap_or_default()
+        )),
+    }
+}
+
 // spec: gate-sdk/SPEC.md §check-identity — a configured remote absent from this clone is red;
 // `None` signals the missing remote to the comparison below
 fn actual_remote_url(remote: &str, remotes_file: &str) -> Option<String> {
@@ -188,63 +259,139 @@ fn gh_active_account(path: &str, host: &str) -> GhRead {
     }
 }
 
-pub fn run(_args: &[String]) -> i32 {
-    let knob = |n: &str| walk::knob_scalar(n);
-    let manifest = match knob("GATE_SDK_IDENTITY_FILE") {
-        Ok(v) => v,
-        Err(e) => {
-            eprintln!("check-identity: {}", e);
-            return exit::REFUSED;
-        }
-    };
-    let email_file = match knob("GATE_SDK_GIT_EMAIL_FILE") {
-        Ok(v) => v,
-        Err(e) => {
-            eprintln!("check-identity: {}", e);
-            return exit::REFUSED;
-        }
-    };
-    let remotes_file = match knob("GATE_SDK_GIT_REMOTES_FILE") {
-        Ok(v) => v,
-        Err(e) => {
-            eprintln!("check-identity: {}", e);
-            return exit::REFUSED;
-        }
-    };
-    let hosts_knob = match knob("GATE_SDK_GH_HOSTS_FILE") {
-        Ok(v) => v,
-        Err(e) => {
-            eprintln!("check-identity: {}", e);
-            return exit::REFUSED;
-        }
-    };
-    let gh_host = match knob("GATE_SDK_GH_HOST") {
-        Ok(v) => v,
-        Err(e) => {
-            eprintln!("check-identity: {}", e);
-            return exit::REFUSED;
-        }
-    };
+fn knob(n: &str) -> Result<String, i32> {
+    walk::knob_scalar(n).map_err(|e| {
+        eprintln!("check-identity: {}", e);
+        exit::REFUSED
+    })
+}
 
-    if !Path::new(&manifest).exists() {
+// spec: gate-sdk/SPEC.md §check-identity — the manifest's text, or the exit its absence or an
+// unreadable file settles; `Ok(None)` is the absent manifest's clean skip, already printed
+fn read_manifest(manifest: &str) -> Result<Option<String>, i32> {
+    if !Path::new(manifest).exists() {
         println!(
             "IDENTITY: clean (not applicable: no manifest at {} — optional consumer config absent)",
             manifest
         );
-        return 0;
+        return Ok(None);
     }
-    let text = match std::fs::read(&manifest) {
-        Ok(b) => String::from_utf8_lossy(&b).into_owned(),
+    match std::fs::read(manifest) {
+        Ok(b) => Ok(Some(String::from_utf8_lossy(&b).into_owned())),
         Err(_) => {
             eprintln!("check-identity: manifest not readable: {}", manifest);
-            return exit::INPUT;
+            Err(exit::INPUT)
+        }
+    }
+}
+
+const COMMIT_KINDS: [&str; 2] = ["author", "committer"];
+
+// spec: gate-sdk/SPEC.md §check-identity — `--range <range>`: each commit's stored ident judged
+// against the manifest's commit kinds, a record naming the commit and the kind and never an email
+fn run_range(args: &[String]) -> i32 {
+    use super::commit_msg::{print_rewrite_remedy, range_value, read_range, Rewrite};
+    let range = match range_value("check-identity", args) {
+        Ok(r) => r,
+        Err(code) => return code,
+    };
+    let manifest = match knob("GATE_SDK_IDENTITY_FILE") {
+        Ok(v) => v,
+        Err(code) => return code,
+    };
+    let text = match read_manifest(&manifest) {
+        Ok(Some(t)) => t,
+        Ok(None) => return 0,
+        Err(code) => return code,
+    };
+    let (lines, malformed) = parse_manifest(&text);
+    if !malformed.is_empty() {
+        print_malformed(&manifest, &malformed);
+        return exit::REFUSED;
+    }
+    let expected: Vec<(String, String)> = lines
+        .into_iter()
+        .filter(|f| COMMIT_KINDS.contains(&f[0].as_str()))
+        .map(|f| (f[0].clone(), f[1].clone()))
+        .collect();
+    if expected.is_empty() {
+        println!(
+            "IDENTITY: clean (not applicable: no author or committer line in {} — the range mode judges only the commit kinds)",
+            manifest
+        );
+        return 0;
+    }
+    let commits = match read_range("check-identity", "IDENTITY", range) {
+        Ok(c) => c,
+        Err(code) => return code,
+    };
+    if commits.is_empty() {
+        println!("IDENTITY: clean (not applicable: 0 commits in {})", range);
+        return 0;
+    }
+    let mut records: Vec<String> = Vec::new();
+    for c in &commits {
+        for kind in COMMIT_KINDS {
+            let stored = if kind == "author" { &c.author } else { &c.committer };
+            if expected.iter().any(|(k, want)| k == kind && want != stored) {
+                records.push(format!("{}: {}", c.short, kind));
+            }
+        }
+    }
+    if records.is_empty() {
+        println!(
+            "IDENTITY: clean ({} commit(s) in {} carry the author and committer {} expects)",
+            commits.len(),
+            range,
+            manifest
+        );
+        return 0;
+    }
+    println!("check-identity: a commit in {} carries an ident {} does not expect:", range, manifest);
+    for r in &records {
+        println!("{}", r);
+    }
+    println!("  help: each record names the commit and the ident kind whose email differs from its line in {}.", manifest);
+    print_rewrite_remedy(Rewrite::Ident);
+    1
+}
+
+pub fn run(args: &[String]) -> i32 {
+    if args.first().map(String::as_str) == Some(super::commit_msg::RANGE_FLAG) {
+        return run_range(&args[1..]);
+    }
+    let manifest = match knob("GATE_SDK_IDENTITY_FILE") {
+        Ok(v) => v,
+        Err(code) => return code,
+    };
+    let (email_file, remotes_file, idents_file, hosts_knob, gh_host) = match (
+        knob("GATE_SDK_GIT_EMAIL_FILE"),
+        knob("GATE_SDK_GIT_REMOTES_FILE"),
+        knob("GATE_SDK_GIT_IDENTS_FILE"),
+        knob("GATE_SDK_GH_HOSTS_FILE"),
+        knob("GATE_SDK_GH_HOST"),
+    ) {
+        (Ok(a), Ok(b), Ok(c), Ok(d), Ok(e)) => (a, b, c, d, e),
+        (a, b, c, d, e) => {
+            return [a, b, c, d, e].into_iter().find_map(Result::err).unwrap_or(exit::REFUSED)
         }
     };
 
+    let text = match read_manifest(&manifest) {
+        Ok(Some(t)) => t,
+        Ok(None) => return 0,
+        Err(code) => return code,
+    };
+
     // spec: gate-sdk/SPEC.md §check-identity — the live-read preconditions bind only where an
-    // actual is still read from the clone: with both actual-source knobs configured the run is a
-    // configured read, not a self-check of a committing clone
-    let reads_clone = email_file.is_empty() || remotes_file.is_empty();
+    // actual is still read from the clone: where every clone actual the manifest's lines read is
+    // redirected by its knob, the run is a configured read, not a self-check of a committing clone
+    let reads_clone = members(&text).iter().any(|l| match l.split_whitespace().next() {
+        Some("email") => email_file.is_empty(),
+        Some("remote-host") => remotes_file.is_empty(),
+        Some("author") | Some("committer") => idents_file.is_empty(),
+        _ => false,
+    });
     if reads_clone {
         // spec: gate-sdk/SPEC.md §check-identity — CI is not a committing clone (no local
         // identity to misattribute a commit/push with), so the guard steps aside
@@ -265,19 +412,19 @@ pub fn run(_args: &[String]) -> i32 {
         }
     }
 
-    let mut malformed: Vec<String> = Vec::new();
+    let (lines, malformed) = parse_manifest(&text);
+    if !malformed.is_empty() {
+        print_malformed(&manifest, &malformed);
+        return exit::REFUSED;
+    }
+
     let mut mismatches: Vec<String> = Vec::new();
     let mut unreadable: Vec<String> = Vec::new();
     let mut unverified: Vec<String> = Vec::new();
     let mut checked = 0usize;
-    for line in members(&text) {
-        let f: Vec<&str> = line.split_whitespace().collect();
-        match f.first().copied() {
-            Some("email") => {
-                if f.len() != 2 {
-                    malformed.push(line);
-                    continue;
-                }
+    for f in &lines {
+        match f[0].as_str() {
+            "email" => {
                 checked += 1;
                 let act = actual_email(&email_file);
                 if act != f[1] {
@@ -288,13 +435,26 @@ pub fn run(_args: &[String]) -> i32 {
                     ));
                 }
             }
-            Some("remote-host") => {
-                if f.len() != 3 {
-                    malformed.push(line);
-                    continue;
+            // spec: gate-sdk/SPEC.md §check-identity — the commit kinds: the ident git would
+            // write into a commit made now, which `user.email` misses under `--author` or the
+            // ident environment
+            kind @ ("author" | "committer") => match actual_ident(kind, &idents_file) {
+                Ok(act) => {
+                    checked += 1;
+                    if act != f[1] {
+                        mismatches.push(format!(
+                            "{}: manifest expects '{}', a commit made now carries '{}'",
+                            kind,
+                            f[1],
+                            if act.is_empty() { "<unset>" } else { act.as_str() }
+                        ));
+                    }
                 }
+                Err(why) => unreadable.push(why),
+            },
+            "remote-host" => {
                 checked += 1;
-                match actual_remote_url(f[1], &remotes_file) {
+                match actual_remote_url(&f[1], &remotes_file) {
                     Some(url) => {
                         let host = extract_host(&url);
                         if host != f[2] {
@@ -313,13 +473,9 @@ pub fn run(_args: &[String]) -> i32 {
                     )),
                 }
             }
-            // spec: gate-sdk/SPEC.md §check-identity — the third kind: the CLI's *persisted*
+            // spec: gate-sdk/SPEC.md §check-identity — the account kind: the CLI's *persisted*
             // active account for the configured host, matched by exact string
-            Some("gh-account") => {
-                if f.len() != 2 {
-                    malformed.push(line);
-                    continue;
-                }
+            _ => {
                 let path = match gh_hosts_path(&hosts_knob) {
                     Ok(p) => p,
                     Err(e) => {
@@ -354,19 +510,7 @@ pub fn run(_args: &[String]) -> i32 {
                     )),
                 }
             }
-            _ => malformed.push(line),
         }
-    }
-
-    if !malformed.is_empty() {
-        eprintln!(
-            "check-identity: malformed line(s) in {} (expected 'email <addr>', 'remote-host <remote> <host>' or 'gh-account <login>'):",
-            manifest
-        );
-        for m in &malformed {
-            eprintln!("  {}", m);
-        }
-        return exit::REFUSED;
     }
 
     // spec: gate-sdk/SPEC.md §check-identity — a surface that exists and cannot be read is
@@ -500,6 +644,22 @@ mod tests {
             read("host.example:\n    user:\n", "host.example"),
             GhRead::Unreadable(_)
         ));
+    }
+
+    #[test]
+    fn an_idents_email_is_the_text_inside_its_angle_brackets() {
+        assert_eq!(ident_email("A U Thor <a@example.com> 1700000000 +0000"), "a@example.com");
+        assert_eq!(ident_email("no brackets here"), "");
+    }
+
+    // spec: gate-sdk/SPEC.md §check-identity — the two commit kinds are known kinds with two
+    // fields each, so a manifest naming them parses and a wrong count is still refused
+    #[test]
+    fn the_commit_kinds_parse_and_a_wrong_field_count_is_malformed() {
+        let (lines, malformed) =
+            parse_manifest("# c\nauthor a@example.com\ncommitter c@example.com\nauthor\nbogus x\n");
+        assert_eq!(lines.len(), 2);
+        assert_eq!(malformed, vec!["author".to_string(), "bogus x".to_string()]);
     }
 
     #[test]

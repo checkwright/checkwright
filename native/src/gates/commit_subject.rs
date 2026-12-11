@@ -528,7 +528,7 @@ fn judge_commits(commits: &[super::commit_msg::Commit], source: &str, s: &Settin
     if trailed {
         print_trailer_help();
     }
-    super::commit_msg::print_rewrite_remedy();
+    super::commit_msg::print_rewrite_remedy(super::commit_msg::Rewrite::Reword);
     1
 }
 
