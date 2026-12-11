@@ -36,14 +36,8 @@ struct Doc {
 fn read_doc(full: &str, rel: &str) -> Result<Doc, Fault> {
     let text = spec::read_text(Path::new(full)).map_err(Fault::input)?;
     let mut sink = spec::UnitSink::default();
-    let mut reasonless: HashSet<usize> = HashSet::new();
-    for (i, l) in text.lines().enumerate() {
-        match super::task_path_claim::valve_reason(l, VALVE) {
-            Some(r) if r.is_empty() => reasonless.extend([i + 1, i + 2]),
-            Some(_) => sink.held.extend([i + 1, i + 2]),
-            None => {}
-        }
-    }
+    let (held, reasonless) = super::task_path_claim::valve_windows(&text, VALVE);
+    sink.held.extend(held);
     let reader = spec::ProseReader { tilde: true, front_matter: true };
     spec::walk_prose(&[full.to_string()], &[], reader, &mut sink).map_err(Fault::input)?;
     let units = sink

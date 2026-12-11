@@ -3,6 +3,7 @@
 use crate::exit::Fault;
 use crate::spec;
 use crate::walk;
+use std::collections::HashSet;
 use std::path::Path;
 
 pub(crate) const LISTS_KNOB: &str = "CANON_KIT_TASK_LIST_GLOBS";
@@ -122,6 +123,20 @@ pub(crate) fn valve_reason(line: &str, valve: &str) -> Option<String> {
     let rest = &line[at + valve.len()..];
     let rest = rest.split("-->").next().unwrap_or(rest);
     Some(rest.trim().to_string())
+}
+
+// spec: canon-kit/SPEC.md §check-duplicate-text — a reasoned valve holds out its own line and the one
+// below (1-based), a reasonless one marks them without holding; returns (held, reasonless)
+pub(crate) fn valve_windows(text: &str, valve: &str) -> (HashSet<usize>, HashSet<usize>) {
+    let (mut held, mut reasonless) = (HashSet::new(), HashSet::new());
+    for (i, l) in text.lines().enumerate() {
+        match valve_reason(l, valve) {
+            Some(r) if r.is_empty() => reasonless.extend([i + 1, i + 2]),
+            Some(_) => held.extend([i + 1, i + 2]),
+            None => {}
+        }
+    }
+    (held, reasonless)
 }
 
 // spec: canon-kit/SPEC.md §check-task-path-claim — a ticked task's marker and the column its

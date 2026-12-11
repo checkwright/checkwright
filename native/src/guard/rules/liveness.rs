@@ -347,14 +347,14 @@ pub fn background_no_record(ctx: &Ctx) -> Decided {
     let home = h.scratch_homes().into_iter().next().unwrap_or_default();
     let Some(toks) = loop_tokens(&s) else {
         if words(&s).iter().any(|w| matches!(*w, "until" | "while")) {
-            return unread(format!("a do/done the loop walk cannot balance; the form it decides is this call with the record written at the launch: '<command> [<redirects>] & echo \"pid=$! run=<key>\" > {h}/<key>.run; wait; rm -f {h}/<key>.run'", h = home));
+            return unread(format!("a do/done the loop walk cannot balance; the form it decides is this call with the record written at the launch: '{}'", record_spelling(&home)));
         }
         return Ok(None);
     };
     if waits_only(ctx, &s, &toks)? || is_ro_background(ctx, &s)? {
         return Ok(None);
     }
-    block(format!("this call backgrounds a child and writes no liveness record — re-issue it with the record written at the launch, in this spelling: '<command> [<redirects>] & echo \"pid=$! run=<key>\" > {h}/<key>.run; wait; rm -f {h}/<key>.run'. The 'wait' keeps the call alive until the child exits, so a backgrounded call's completion notification means the producer finished, and the trailing 'rm -f' retracts the record at exactly that moment. That spelling of an allowlisted command is granted outright, so complying costs no permission decision. The record buys two things nothing else does: it is what gives the tracked-tree-mutation rule its reach, so a commit taken while this child is still writing is refused rather than silently taken; and it is what lets the next arrival tell whether the producer is still writing instead of guessing at a process table. An inline wait loop and a read-only pipeline owe no record; a wait behind a script name cannot be read here and takes the record like any launch. If you genuinely need an unrecorded launch, run it yourself with !<command>.", h = home))
+    block(format!("this call backgrounds a child and writes no liveness record — re-issue it with the record written at the launch, in this spelling: '{}'. The 'wait' keeps the call alive until the child exits, so a backgrounded call's completion notification means the producer finished, and the trailing 'rm -f' retracts the record at exactly that moment. That spelling of an allowlisted command is granted outright, so complying costs no permission decision. The record buys two things nothing else does: it is what gives the tracked-tree-mutation rule its reach, so a commit taken while this child is still writing is refused rather than silently taken; and it is what lets the next arrival tell whether the producer is still writing instead of guessing at a process table. An inline wait loop and a read-only pipeline owe no record; a wait behind a script name cannot be read here and takes the record like any launch. If you genuinely need an unrecorded launch, run it yourself with !<command>.", record_spelling(&home)))
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — rule `wait_no_producer`'s clause (c): a shell test,
@@ -390,7 +390,13 @@ pub fn wait_no_producer(ctx: &Ctx) -> Decided {
         return Ok(None);
     }
     let home = h.scratch_homes().into_iter().next().unwrap_or_default();
-    block(format!("this call backgrounds a wait on a file condition while no liveness record names a live producer — nothing this session is entitled to wait on can make that condition true, so the loop would hold the turn open until someone kills it. A wait launched to hold a turn open is the finding itself. Three lawful exits: (1) a shell producer is launched first, with its liveness record under {h}/ ('<command> [<redirects>] & echo \"pid=$! run=<key>\" > {h}/<key>.run; wait; rm -f {h}/<key>.run'), and the wait then passes — or wait on that recorded pid's liveness instead ('while kill -0 <pid> 2>/dev/null; do sleep 5; done'), which ends with the producer; (2) an Agent child is awaited by its completion notification, which needs no wait loop at all — where your harness delivers your report through a hand-back call, end the turn without that call and the child's hand-back arrives as your next turn; (3) a question to your caller is asked and the turn ended, never waited on. If you genuinely need this wait, run it yourself with !<command>.", h = home))
+    block(format!("this call backgrounds a wait on a file condition while no liveness record names a live producer — nothing this session is entitled to wait on can make that condition true, so the loop would hold the turn open until someone kills it. A wait launched to hold a turn open is the finding itself. Three lawful exits: (1) a shell producer is launched first, with its liveness record under {h}/ ('{s}'), and the wait then passes — or wait on that recorded pid's liveness instead ('while kill -0 <pid> 2>/dev/null; do sleep 5; done'), which ends with the producer; (2) an Agent child is awaited by its completion notification, which needs no wait loop at all — where your harness delivers your report through a hand-back call, end the turn without that call and the child's hand-back arrives as your next turn; (3) a question to your caller is asked and the turn ended, never waited on. If you genuinely need this wait, run it yourself with !<command>.", h = home, s = record_spelling(&home)))
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — rule `background_no_record`'s canonical bash spelling,
+// the recorded launch every steer to a record names
+fn record_spelling(home: &str) -> String {
+    format!("<command> [<redirects>] & echo \"pid=$! run=<key>\" > {h}/<key>.run; wait; rm -f {h}/<key>.run", h = home)
 }
 
 fn wait_redirects_inert(ctx: &Ctx, seg: &str) -> bool {

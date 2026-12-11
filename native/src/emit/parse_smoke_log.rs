@@ -124,10 +124,7 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
             )))
         }
     };
-    if !std::path::Path::new(log).is_file() {
-        return Err(Fault::refused(format!("log not found: {}", log)));
-    }
-    let log_text = super::read_text(log).map_err(|m| Fault::reading(log, m))?;
+    let log_text = String::from_utf8_lossy(&super::read_log(log)?).into_owned();
     let (arms, marker) = match driver {
         None => roster_from_log(&log_text).map_err(Fault::input)?,
         Some(d) if !std::path::Path::new(d).is_file() => {

@@ -132,22 +132,6 @@ An indexed exemption element binds by its last word and checks only the word bef
 
 **Cost while deferred:** a stale `task:` binding hides inside a value no gate reads. A check plus a row, inferred. Surfaced 2026-12-11 by retired-names-pass' close second-vendor review; promoted from the gap inbox at the next scope. Owner lookup: `binding` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The exemption-width policy.
 
-### liveness-script-dir-spelling
-
-`check-command-liveness`'s script arm compares a `CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS` entry literally against git's normalized paths after stripping one leading `./` and trailing slashes, so an equivalent spelling (`bin/.`, `././bin`, `bin//sub`) reports every tracked script under it missing (`native/src/gates/command_liveness.rs`; reproduced: the good fixture with `SCRIPT_DIRS = bin/.` reds three spans).
-
-**Deliverable:** debt: normalize each entry by path components (drop `.`, collapse empty components) before the comparison, plus a fixture row spelling a directory non-normally.
-
-**Cost while deferred:** an adopter spelling the knob unusually gets a page of false reds. A normalization plus a row, inferred. Surfaced 2026-12-11 by retired-names-pass' close second-vendor review; promoted from the gap inbox at the next scope. Owner lookup: `SCRIPT_DIRS` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-command-liveness.
-
-### native-helper-dedup
-
-Four spellings the crate repeats beside a helper that would own them, each found by retired-names-pass' close audit at rev 0f7b9ab7bc3a: the reasoned/reasonless valve-window loop in `gates/supersession.rs`, `gates/duplicate_text.rs` and `gates/command_liveness.rs`; fourteen hand-spelled `Row` literals in `knobs/site_kit.rs` and three in `knobs/doctrine_kit.rs`, where the other kit tables use `Row::scalar`/`Row::indexed` plus `.words()`/`.exempts()`; the absent-log refusal and read inline in `emit/parse_smoke_log.rs` and `emit/parse_status_records.rs` beside `emit::log_operand`; and the launch-record steer written three times in `guard/rules/liveness.rs`.
-
-**Deliverable:** debt, behaviour-preserving: one `valve_windows(text, valve)` beside `task_path_claim::valve_reason` called from all three gates; the two kit tables rewritten onto the builders; `log_operand` split into extraction and a `read_log` helper both arms call; one `record_spelling(home)` interpolated into the three steers. Every gate's fixture pair and the guard tests stay byte-identical in verdict.
-
-**Cost while deferred:** the next edit to any of the four shapes edits it in every copy. Mechanical, about a quarter of a build session on a cheap tier, inferred. Surfaced 2026-12-11 by four audit refactor-opportunity bullets at retired-names-pass' close; merged here at the next scope. Owner lookup: `valve_windows`, `read_log`, `record_spelling` in this file and the disposed-findings record, none; no SPEC owns a helper's name.
-
 ## Deferred
 
 ### install-note-audit-class
@@ -1275,4 +1259,7 @@ the asking adopter retired its names lint on check-tree-terms (manifest and file
 A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidence, design-pending on a plan grammar and home kit, dormant since no adopter ranks it.
 
 ## Done
+
+- native-helper-dedup
+- liveness-script-dir-spelling
 

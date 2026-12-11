@@ -124,6 +124,10 @@ printf '# S\n\nRun `attach.sh`, or `bash ./attach.sh --quiet`.\n' >"$SANDBOX/s.m
 knobs 'CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS = bin'
 out="$(run)"; rc=$?
 check_case "script-arm-alone-green" 0 "0 by the PATH arm (off), 2 by the script arm (bin)" "$out" "$rc"
+knobs 'CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS = ././bin/. bin//'
+out="$(run)"; rc=$?
+check_case "script-dir-spelled-non-normally" 0 "2 by the script arm (bin bin)" "$out" "$rc"
+knobs 'CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS = bin'
 printf '\nAn untracked `stray.sh` is no script.\n' >>"$SANDBOX/s.md"
 out="$(run)"; rc=$?
 check_case "script-arm-alone-red" 1 "s.md:5: \`stray.sh\`: no script directory holds \`stray.sh\` (read: bin)" "$out" "$rc"

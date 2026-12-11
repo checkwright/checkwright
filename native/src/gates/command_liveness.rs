@@ -375,12 +375,21 @@ impl Scripts {
     }
 }
 
+// spec: canon-kit/SPEC.md §check-command-liveness — a named directory is read by its path components,
+// so `bin/.`, `././bin` and `bin//sub` name the directories they spell; no component left reads `.`
+fn normal_dir(word: &str) -> String {
+    let slashed = word.replace('\\', "/");
+    let parts: Vec<&str> = slashed.split('/').filter(|c| !c.is_empty() && *c != ".").collect();
+    if parts.is_empty() {
+        return ".".to_string();
+    }
+    parts.join("/")
+}
+
 fn load_scripts(root: &str) -> Result<Scripts, Fault> {
     let mut dirs: Vec<String> = Vec::new();
     for w in walk::knob_words(SCRIPT_DIRS_KNOB).map_err(Fault::refused)? {
-        let w_slash = w.replace('\\', "/");
-        let d = w_slash.strip_prefix("./").unwrap_or(&w_slash).trim_end_matches('/').to_string();
-        let d = if d.is_empty() { ".".to_string() } else { d };
+        let d = normal_dir(&w);
         if !Path::new(root).join(&d).is_dir() {
             return Err(Fault::refused(format!(
                 "{} names '{}', which is not a directory under {}: a misspelled directory would red every script it should hold",
@@ -427,14 +436,8 @@ fn judge_doc(
 ) -> Result<(), Fault> {
     let text = spec::read_text(Path::new(full)).map_err(Fault::input)?;
     let mut sink = BlockSink::default();
-    let mut reasonless: HashSet<usize> = HashSet::new();
-    for (i, l) in text.lines().enumerate() {
-        match super::task_path_claim::valve_reason(l, VALVE) {
-            Some(r) if r.is_empty() => reasonless.extend([i + 1, i + 2]),
-            Some(_) => sink.held.extend([i + 1, i + 2]),
-            None => {}
-        }
-    }
+    let (held, reasonless) = super::task_path_claim::valve_windows(&text, VALVE);
+    sink.held.extend(held);
     let reader = spec::ProseReader { tilde: true, front_matter: true };
     spec::walk_prose(&[full.to_string()], &[], reader, &mut sink).map_err(Fault::input)?;
     for block in &sink.blocks {

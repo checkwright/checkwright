@@ -176,15 +176,7 @@ fn first_at(hay: &[u8], needle: &[u8]) -> Option<usize> {
 // spec: canon-kit/SPEC.md §check-supersession — the lines a reasoned valve holds out and the lines a
 // reasonless one marks, each its own line and the one below
 fn valves(bytes: &[u8]) -> (HashSet<usize>, HashSet<usize>) {
-    let (mut held, mut reasonless) = (HashSet::new(), HashSet::new());
-    for (i, l) in String::from_utf8_lossy(bytes).split('\n').enumerate() {
-        match super::task_path_claim::valve_reason(l, VALVE) {
-            Some(r) if r.is_empty() => reasonless.extend([i + 1, i + 2]),
-            Some(_) => held.extend([i + 1, i + 2]),
-            None => {}
-        }
-    }
-    (held, reasonless)
+    super::task_path_claim::valve_windows(&String::from_utf8_lossy(bytes), VALVE)
 }
 
 // spec: canon-kit/SPEC.md §check-supersession — each built-in probe's input, read once per run and only

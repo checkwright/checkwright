@@ -149,10 +149,7 @@ fn scenarios(g: &Grammar, text: &str) -> (String, Vec<String>) {
 // parser value spells
 pub fn emit(args: &[String]) -> Result<String, Fault> {
     let (grammar, log) = parse_args(args).map_err(|m| Fault::usage(format!("{}\n{}", m, USAGE)))?;
-    if !std::path::Path::new(&log).is_file() {
-        return Err(Fault::refused(format!("log not found: {}", log)));
-    }
-    let text = super::read_text(&log).map_err(|m| Fault::reading(&log, m))?;
+    let text = String::from_utf8_lossy(&super::read_log(&log)?).into_owned();
     let (out, notes) = scenarios(&grammar, &text);
     for note in notes {
         eprintln!("parse-status-records: {}", note);
