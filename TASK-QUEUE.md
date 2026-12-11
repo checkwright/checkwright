@@ -10,6 +10,132 @@
 
 ## Deferred
 
+### price-class-grammar
+
+[cost: event/high] [surface: drift-kit]
+
+The price table prices four token classes with one cache-write class (`Prices::parse` reads columns 2 to 5 by position, column 6 `effective_from`), and the stage-economics meter reads only `cache_creation_input_tokens`, so a corpus mixing 5-minute and 1-hour cache writes is priced at one rate. A consumer reading column 5 as the 5-minute price understates its 1-hour writes unflagged; this repo, whose `scripts/price-table.tsv` header binds column 5 to the 1-hour price, overstates its 5-minute ones. `--emit context-census` prints `tokens=` as the unweighted sum of all four classes (delegation-kit/SPEC.md §The context census), a raw total.
+
+**Deliverable:** feature: five price classes (input, output, cache read, 5-minute write, 1-hour write), the meter reading the usage record's per-TTL write split; the grammar change appended rather than repositioned (a column 7 is the relayed proposal, the spec owns the choice and column 5's meaning under it, and migrates this repo's table); a weighted-token reading beside `cost=`, each class's weight derived per model and date as its price over that row's input price, `n/a` with no row in force; the census's `tokens=` replaced by the per-class or weighted reading.
+
+**Operator direction, 2026-12-11 (lead-relayed, not a ruling):** never a raw token total; the dated price table is the only source of prices, the cache classes within one model included; no fraction hard-coded and no consumer-bound ratio.
+
+**Adopter weight (2026-12-11, lead-relayed, not a ruling):** first for both live adopters; one blocks on the grammar to build its own weights and asks for it on a tag early.
+
+**Cost while deferred:** every `cost=` over a mixed-TTL corpus is mispriced in one direction or the other, and the census reports a total no price reads. One spec amendment plus most of a build session, inferred. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `ephemeral`, `cache-write`, `weighted` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The stage-economics meter.
+
+### price-retrieval
+
+[cost: event/low] [surface: drift-kit]
+
+drift-kit detects a stale price table (`--price-coverage`'s unpriced ids, malformed rows and page-hash `CHANGED` verdict, `kpi-price-table-age`) but rows are transcribed by hand after the verdict. The page hash read `CHANGED` since this repo's 2026-11-28 transcription at this scope.
+
+**Deliverable:** feature: a consumer parser command turning the fetched page into candidate dated rows, which the kit validates against the row grammar and appends with their `effective_from`; no provider format in the kit; a `CHANGED` or unpriced verdict names the arm as its remedy. This repo binds its parser and refreshes its table through it.
+
+**Operator direction, 2026-12-11 (lead-relayed, not a ruling):** ship retrieval; the consumer's parser makes the rows, the kit validates and appends.
+
+**Cost while deferred:** each price change is a hand transcription a session can mistype, and this repo's table is stale now. One spec amendment plus half a build session, inferred; it writes rows in the grammar [price-class-grammar](#price-class-grammar) settles, so that lands first. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `retrieval`, `price-page` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The price-coverage arm.
+
+### confinement-file-tool-root
+
+[cost: event/high] [surface: guard-kit]
+
+Rule `worktree_confinement` reads Bash and PowerShell calls only, and engages only when the session's working tree is a linked worktree. Data-free repro from an adopter: an unisolated dispatched agent whose cwd is the main checkout, its brief naming a task worktree, wrote 21 files into the main checkout through the file tools' `file_path`, and nothing refused.
+
+**Deliverable:** feature, as one unit: (a) a before-tool-call arm on Edit, Write and NotebookEdit reading `tool_input.file_path` through the rule's predicate, as `untrusted-read-guard` does for the read tools; (b) a consumer-declared confinement root for an agent the harness cannot start in its worktree, a launch-written value the arm reads. The spec settles the root's carrier and whether delegation-kit's dispatch writes it.
+
+**Adopter weight (2026-12-11, lead-relayed, not a ruling):** high, ranked first by one adopter: (a) never fires for its unisolated builders without (b), and a stray write blocked one of its landings. Its stopgap retires on both.
+
+**Cost while deferred:** an unisolated agent's file-tool writes land in the main checkout unrefused. One spec amendment plus most of a build session, inferred. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `file_path`, `confinement` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
+
+### kpi-loop-doctrine
+
+[cost: event/low] [surface: doctrine-kit]
+
+Craft rule 36 (*Name the revert signal first*) names a baseline and a revert signal before a process change lands and leaves the rest to the adopter. Nothing holds a measure to a target or schedules its re-measure, and this repo's drift report carries measures with no baseline, target or decision count. Adopter evidence: a one-shot triage notice ignored for five days, an advisory hint ignored 85 times in 157.
+
+**Deliverable:** feature: extend rule 36 into the loop (operator aligns objectives; the session sets KPIs, targets and means, re-measures and adjusts) rather than adding a rule. Each consumer binds its KPIs under Policy-as-choice. No default period: re-measure on the counted event and decide after N events sized from the measured rate, a daily read the floor, a KPI pausing with its objective. The re-measure is a tool's or a duty's, never memory's. Means rank: remove the cause, derive, deterministic check, read. This repo binds three or four drift measures with baselines and targets, governance share priced before it leads (today a byte proxy).
+
+**Operator direction, 2026-12-11 (lead-relayed, not a ruling):** the loop, its home in rule 36, and running it here.
+
+**Cost while deferred:** this repo's drift measures move with nothing deciding on them. One doctrine amendment, a drift-kit binding and this repo's KPI set, inferred at a build session; the priced share reads [price-class-grammar](#price-class-grammar)'s weighted reading, so that lands first. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `revert signal`, `baseline` in this file and the disposed-findings record, the iceboxed [kpi-cost-per-unit](#kpi-cost-per-unit) only, a different measure; owner doctrine-kit/DOCTRINE.md, rule 36.
+
+### item-spend-limit
+
+[cost: event/low] [surface: drift-kit]
+
+drift-kit's task-economics arm reads spend per consumer work item, and no limit exists. Data-free adopter ask: a declared per-item limit on priced spend (the weighted reading or `cost=`, never raw tokens) and on failed rounds (a revise or a red gate), severity-weighted, over a window opening at the item's design decision; on breach a notice to the human, or a consult filed where the actor is an agent under a deterministic rule; never a block.
+
+**Deliverable:** feature: the limit as the per-item instance of [kpi-loop-doctrine](#kpi-loop-doctrine), re-measured per round event; spec places the notice and the consult route (delegation-kit carries the agent half).
+
+**Adopter weight (2026-12-11, lead-relayed, not a ruling):** lower; it needs the weighted reading first.
+
+**Cost while deferred:** an item's overrun is seen only by reading the arm. One spec amendment plus half a build session, inferred, after [price-class-grammar](#price-class-grammar). Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `spend limit`, `per-item` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
+
+### update-measures-new-gate
+
+[cost: event/high] [surface: installer]
+
+On a consumer with a customized `gates.list`, `update` to a release that adds a gate exits 1 at its own commit: check-gate-substrate-parity finds the new gate registered nowhere. Data-free adopter repro: v0.79.0 added check-md-line-width; the adopter ran the gate by hand and wrote `# unregistered: <gate> — exit 0, 0 inputs: <reason>`.
+
+**Deliverable:** feature, cause removal: `update` runs each gate the release adds against the consumer's tree before its commit and prints or writes the register line, or the `# unregistered:` line carrying the measured exit and result; spec settles which it writes and when it asks.
+
+**Adopter weight (2026-12-11, lead-relayed, not a ruling):** asked as a cause removal; every customized registry pays it on every gate-adding release.
+
+**Cost while deferred:** each gate-adding release aborts `update` at every customized consumer, a hand run and a hand line apiece. One spec amendment plus half a build session, inferred; it lands before any unit that ships a new gate. Filed 2026-12-11 from a lead-relayed adopter ask at price-class-pass' scope. Owner lookup: `registered nowhere`, `unregistered` in this file and the disposed-findings record, the iceboxed [unregistered-gate-fixture-coverage](#unregistered-gate-fixture-coverage) only, distinct; owner installer/SPEC.md and gate-sdk/SPEC.md §check-gate-substrate-parity.
+
+### update-help-recorded-selection
+
+[cost: event/low] [surface: installer]
+
+`update --help` does not say that a run with no selection flag re-applies the lock's recorded selection, which installer/SPEC.md §Selecting kits and gates, *The recorded selection* states; an adopter re-passed every flag.
+
+**Deliverable:** debt: the help text states it, with the help-text test the installer's other verbs carry.
+
+**Cost while deferred:** an adopter re-derives a stated default per update. A line plus a row, inferred. Filed 2026-12-11 from a lead-relayed adopter ask at price-class-pass' scope. Owner lookup: `recorded selection` in this file and the disposed-findings record, none; owner installer/SPEC.md §Selecting kits and gates, *The recorded selection*.
+
+### md-line-width-false-positives
+
+[cost: event/low] [surface: canon-kit]
+
+Three check-md-line-width readings miss canon-kit/SPEC.md §check-md-line-width's exemptions: `native/src/gates/md_line_width.rs` passes the raw line to `Fence::delimits` before `strip_quotes`, so a fenced block inside a block quote is measured as prose; it knows a table row only by a leading pipe, so a GFM table without outer pipes reds; and it holds the queue out by `strip_dot_slash` equality alone, so an absolute or `././` `CANON_KIT_QUEUE_FILE` lets the queue into the corpus (`spec::toplevel_relative` normalises such a path). The consumed amendment called a reasonless `line-width-exempt` valve a finding of its own, while the gate names one only on an over-width line. Its `tracked` helper also re-spells `md_unwrapped`'s `corpus`.
+
+**Deliverable:** debt: the three fixes with fixture rows; the spec reads which valve reading binds; `tracked` deleted for a `pub(crate)` `corpus`.
+
+**Cost while deferred:** a consumer quoting a fence, writing outer-pipe-less tables or spelling its queue path otherwise carries a red or a hole. Half a build session, inferred. Surfaced 2026-12-11 by adopter-order-pass' close second-vendor review and audit, promoted at the next scope. Owner lookup: `md_line_width`, `line-width` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-md-line-width.
+
+### identity-commit-kind-hook
+
+[cost: event/low] [surface: gate-sdk]
+
+check-identity's author and committer kinds are not read by an ordinary commit's pre-commit hook: `gate-sdk/checks/check-identity.gate` couples only `knob:GATE_SDK_IDENTITY_FILE` and the hook selects by staged path, so `git commit --author=x` passes unless the manifest is staged, while the consumed amendment said the hooks refuse another ident. The v0.79.0 note states the hook's scope. Audit at the same close: the kind roster is bare literals in `native/src/gates/identity.rs` with the account kind an unnamed `_ =>` arm, and `native/src/emit/install_hooks.rs` copies the gate's knob roster by hand.
+
+**Deliverable:** feature: a commit-msg-tier member or an always-selected trigger for the commit kinds, spec deciding; a `Kind` enum carrying arity, `git var` name and ident field; the install-hooks roster derived from the registry entry.
+
+**Adopter weight (2026-12-11, lead-relayed, not a ruling):** an adopter asked for the per-commit selection.
+
+**Cost while deferred:** a commit carrying another ident passes the hook. Half a build session with a spec stage, inferred. Surfaced 2026-12-11 by adopter-order-pass' close second-vendor review and audit, promoted at the next scope. Owner lookup: `commit kind`, `--author` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-identity.
+
+### pipefail-quoted-prefix
+
+[cost: event/low] [surface: gate-sdk]
+
+`pipefail_flags` in `native/src/shell_lines.rs` skips an assignment prefix only when the word is unquoted, so `X="1" set -o pipefail` reads as unscoped and a quoted prefix before `set +o pipefail` fails to clear scope, while the v0.79.0 declaration names assignment prefixes unrestricted.
+
+**Deliverable:** debt: the skip takes a quoted assignment word, with fixture rows.
+
+**Cost while deferred:** a quoted-prefix spelling misreads pipefail scope either way. A predicate fix plus rows, inferred. Surfaced 2026-12-11 by adopter-order-pass' close second-vendor review, promoted at the next scope. Owner lookup: `pipefail_flags`, `assignment prefix` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-pipefail-readers.
+
+### native-audit-single-spellings
+
+[cost: event/low] [surface: native]
+
+Four second spellings adopter-order-pass' close audit found in `native/src`: the libc remedy sentence hand-spelled at `installer/prove.rs`, `init.rs` and `doctor.rs` with three conditions, `init.rs` round-tripping the `musl` bool through the lock string; the `Commit` record literal spelled six times in `gates/commit_msg.rs` beside a positional rev-list field order; `gates/authority_claim.rs`'s `valves`, a fourth walk of the reasoned-valve window `task_path_claim::valve_windows` already owns; and `emit/diff_baseline.rs` probing log presence itself where `emit::read_log` owns the refusal.
+
+**Deliverable:** debt: one `libc_remedy` beside `install::placed_target`; a `Commit::record` constructor and one field table; `valves` over `valve_windows`; a `require_log` split out of `read_log` and called from `diff_baseline`.
+
+**Cost while deferred:** each second spelling drifts on its next edit. Half a build session, inferred. Surfaced 2026-12-11 by adopter-order-pass' close audit (refactor-opportunity, superseded-path), promoted at the next scope. Owner lookup: `libc`, `valve_windows`, `read_log` in this file and the disposed-findings record, none; owners the named modules' SPEC sections.
+
 ### cause-removal-outranks-gate
 
 [cost: event/high] [surface: doctrine-kit]
