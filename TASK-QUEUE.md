@@ -18,6 +18,42 @@
 
 ## Deferred
 
+### removed-kit-declared-root
+
+[cost: event/low] [surface: gate-sdk]
+
+An adopter on v0.80.0 removed a deselected kit's directory, as `init`'s outside-the-selection note offers (installer/SPEC.md §Selecting kits and gates). check-gate-substrate-parity then exited 1 with `subcommand nothing declares` for the kit's five members, and check-knob-default-coupling exited 3 with `cannot read directory <kit>`. Re-verified at the 2026-12-11 close in a scratch non-publishing copy of this tree with evidence-kit removed: both gates are clean when the kit-root set omits the kit, derived or declared, and fail exactly as reported when `GATE_SDK_KIT_DIRS` still names it. The filed premise, that the gates range over the binary's whole roster, fell: assertion B already scopes by the kit-root set.
+
+**Deliverable:** debt: establish how the adopter's `GATE_SDK_KIT_DIRS` came to name a kit outside its selection, then reconcile the declared roots with the lock's `kits` at their writer, or make a declared root absent on disk one finding naming the knob in place of an exit 3 and a stranded-member list; spec settles which.
+
+**Inferred, not run:** that a narrowing `update` rewrites `GATE_SDK_KIT_DIRS` to the selected set, read off `install.rs`'s seam-rewrite unit test — `update --without-kit evidence-kit` on a scratch consumer, then read `<gates-dir>/gate-sdk-config.knobs`.
+
+**Cost while deferred:** an adopter cannot remove a deselected kit without keeping the directory or editing the knob by hand. A spec decision plus a quarter build session, inferred. Filed 2026-12-11 by cache-ttl-binding's close from an adopter-reported inbox bullet. Owner lookup: `KIT_DIRS`, `deselected`, `outside the selection`, `nothing declares`, `knob-default-coupling` in this file and the disposed-findings record, the adjacent [update-measures-new-gate](#update-measures-new-gate) only, distinct (a gate a release adds, not a kit removed); owner gate-sdk/SPEC.md §check-gate-substrate-parity and installer/SPEC.md §Selecting kits and gates.
+
+### payload-cwd-relative-readers
+
+[cost: event/low] [surface: guard-kit]
+
+`Host::ignored`'s fallback arm and `Host::tracked` hand a command's raw relative word to git, which runs at the toplevel the hook moved to, while the shell runs the command in the payload's working directory; rule `bounded_write` and a liveness rule pass the same raw word to `through_link`. Distinct from the done `confinement-payload-cwd-words`, which moved `Host::lexical` alone and named none of these readers (guard-kit/SPEC.md §The generic ruleset).
+
+**Deliverable:** debt: each reader resolves a relative word against `Host::working_dir`, with a guard-test row per reader from a subdirectory payload.
+
+**The verdict it moves:** a write from a subdirectory session naming a relative target is granted or refused on whether the toplevel-relative file is ignored, tracked or linked, where the working-directory file may differ. The fix moves that allow or deny, so a close files it rather than landing it.
+
+**Inferred, not run:** the wrong-file verdict end to end, read off `native/src/guard/host.rs` and `native/src/guard/rules/grants.rs` — a guard-test row whose payload `cwd` is a subdirectory, naming a relative target ignored there and not at the toplevel.
+
+**Cost while deferred:** a relative word from a subdirectory session is judged against the wrong file. About a fifth of a build session, inferred. Filed 2026-12-11 by cache-ttl-binding's close from the build's inbox bullet. Owner lookup: `Host::ignored`, `Host::tracked`, `through_link`, `bounded_write`, `payload_cwd`, `working_dir` in this file and the disposed-findings record, the done `confinement-payload-cwd-words` only, distinct; owner guard-kit/SPEC.md §The generic ruleset.
+
+### one-shot-artifact-doctrine
+
+[cost: event/low] [surface: doctrine-kit]
+
+No doctrine rule governs a one-shot artifact's lifetime. A script, note or copy an agent makes for one task outlives the task in an ignored scratch dir, and a later session reads it as precedent and re-edits it in place of the tool's current verb, reviving workarounds for defects since fixed. Adopter measurement: 794 scratch scripts, 788 obsolete. Rule 9 (*Spec-over-precedent*) bars mining prior artifacts and rule 25 names scratch outliving its session for commit messages alone; neither sets a lifetime.
+
+**Deliverable:** feature: a rule that one-shot artifacts die with their run and a kept one names what cites or retires it, with its *Under agent work* paragraph (any visible artifact is read as precedent) and its digest line; *Enforced by* names the construction where a tool provides it (context-kit's session-start scratch sweep, lifecycle-kit's iteration-boundary wipe), else convention. Spec settles a standalone rule against a clause; the lead leans standalone, rule 41 governing the tool's domain rather than artifact lifetime.
+
+**Cost while deferred:** an adopter's scratch keeps reviving retired workarounds. One doctrine amendment, a third of a spec stage, inferred. Filed 2026-12-11 by cache-ttl-binding's close from an adopter-reported inbox bullet. Owner lookup: `one-shot`, `scratch`, `precedent`, `outlive` in this file, the disposed-findings record and doctrine-kit/DOCTRINE.md, rules 9 and 25 adjacent and distinct; owner doctrine-kit/DOCTRINE.md.
+
 ### user-scope-settings-audit
 
 [cost: event/high] [surface: guard-kit]
