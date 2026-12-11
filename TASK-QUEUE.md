@@ -1,12 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: adopter-order-pass
-
-  **Set record**
-
-  **The unit set (2026-12-11, scope, lead decision, not a ruling):** the adopters' own order, led by the board's one iteration-class row. Features spec authors and promotes, in adopter order: `markdown-line-width`, `identity-author-committer`, `review-whole-slice-clause`, `brief-adopts-clause`, `strings-term-minimum`, `doctrine-self-hosting`, `installer-libc-preference`. Debt promoted here: `macos-intel-advisory-timeout`, `pipefail-assignment-prefix`, `exemption-binding-head-word`, `liveness-script-dir-spelling`, `native-helper-dedup`, the last a mechanical batch. Deferred by the same decision: `heredoc-fd-digit-guard` with `monitor-ws-fault-drop` as the next guard-kit pair, `install-note-audit-class`, and `release-pin-lag`, filed at this scope. Composition: bundled, the seven adopter-ranked entries plus five drained-inbox debt entries on surfaces the set carries (gate-sdk, canon-kit, delegation-kit, doctrine-kit, installer, native); drain 12 against inflow 5.4, above it because the set is the adopters' order. Supersession: none, searched by the survey record's block. Align triggers: the amendments span several kits. Push need: 2 against 2, inside the budget: one mid-iteration push batching `macos-intel-advisory-timeout` with `installer-libc-preference` at build, and the closing push.
-
-  **The seam (2026-12-11, scope):** the line-width check and its per-surface width knob, the author/committer ident arm and its `--range` mode, the term-length minimum, the two brief clauses, the libc preference flag and its manifest field are generic mechanism with fixtures; each adopter's widths, globs, identities, deny terms, recorded libc choice and review wording are consumer config (gate-sdk/SPEC.md §The provenance seam).
+## Iteration: —
 
 ---
 
