@@ -1186,16 +1186,3 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 
 ## Done
 
-- native-helper-dedup
-- liveness-script-dir-spelling
-- macos-intel-advisory-timeout
-- installer-libc-preference
-- pipefail-assignment-prefix
-- exemption-binding-head-word
-- markdown-line-width
-- identity-author-committer
-- strings-term-minimum
-- review-whole-slice-clause
-- brief-adopts-clause
-- doctrine-self-hosting
-
