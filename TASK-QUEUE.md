@@ -16,6 +16,50 @@
 
 ## Deferred
 
+### cause-removal-outranks-gate
+
+[cost: event/high] [surface: doctrine-kit]
+
+Doctrine rule 2, Enforcement-first, ranks only removing a duplication above gating it, in its ranking sentence, its Digest and this repo's always-loaded line. A cause that is a convention or a surface, not a duplication, falls outside the ranking, so a session answers it with a gate: an adopter's review hand-backs carried a wrap finding in 43 of 189, the cause was a hard-wrap convention, and both that adopter and this repo's lead answered it with a width gate before an unwrap convention removed it.
+
+**Deliverable:** doctrine amendment: removing the cause outranks gating it, duplication, a surface and a convention named as instances; the Digest and the always-loaded line follow it. Spec reads whether the false-positive carve-out and the sibling rules citing the ranking (*A unit removes what it supersedes*) move with it.
+
+**Adopter weight (2026-12-11, lead-relayed, not a ruling):** high; an adopter's own audit asks for the same change independently and will vendor the release carrying it.
+
+**Cost while deferred:** each convention-caused finding is answered with a gate the budget pays for, at every adopter vendoring the rule. About a third of a build session with a spec stage, inferred. Filed 2026-12-11 by adopter-order-pass' close from the lead's inbox bullet. Owner lookup: `removing the cause`, `Enforcement-first` in this file and the disposed-findings record, the iceboxed [enforcement-first-behavioral-regressions](#enforcement-first-behavioral-regressions) only, a different ask; owner doctrine-kit/DOCTRINE.md rule 2.
+
+### gate-budget-retirement-review
+
+[cost: event/low] [surface: gate-sdk]
+
+Enforcement-first buys a gate against a budget of count, runtime and maintenance, and nothing measures or holds the count: this repo registers 182 gates in `scripts/gates.list`, and no audit-roster class asks whether a gate's cause can now be removed.
+
+**Deliverable:** feature, design-pending: a kit check holding a consumer-calibrated gate-count budget, off among its settings (doctrine-kit/DOCTRINE.md, Policy-as-choice), and/or a cadence-keyed retirement review asking per gate whether its cause can be removed, either a shipped seed class under lifecycle-kit's `templates/audit/` or an arm; spec places it and settles the budget's unit.
+
+**Adopter weight (2026-12-11, lead-relayed, not a ruling):** an adopter would adopt both halves if shipped as a kit check.
+
+**Cost while deferred:** the battery grows with no review of what could retire. About half a build session with a spec stage, inferred. Filed 2026-12-11 by adopter-order-pass' close from the lead's inbox bullet. Owner lookup: `gate count`, `gate-count`, `retirement review` in this file, the disposed-findings record and the kit SPECs, none; owner gate-sdk/SPEC.md, lifecycle-kit/SPEC.md §The audit roster.
+
+### brief-rule-kind-scope
+
+[cost: event/low] [surface: delegation-kit]
+
+Rule D7 of `agent-dispatch-guard` reads every inline dispatch prompt against every rule file `DELEGATION_KIT_BRIEF_RULES` names, so a `require` line only one kind of brief carries, a review's scope line or a build's adopts line, cannot be held over an inline brief. delegation-kit/SPEC.md §check-brief-authority states it as a limit; file mode works per kind through the knob's environment override.
+
+**Deliverable:** feature: a per-file `when <ERE>` directive limiting a file's rules to briefs carrying a matching line, a matcher pass and fixture rows; spec settles the directive's grammar.
+
+**Cost while deferred:** an adopter wanting its dispatcher to refuse a review brief lacking its scope line, or a build brief lacking its adopts line, writes briefs to files. Small, inferred. Filed 2026-12-11 by adopter-order-pass' close from its spec's inbox bullet. Owner lookup: `kind scop`, `inline brief` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §check-brief-authority.
+
+### exemption-interior-binding
+
+[cost: event/low] [surface: gate-sdk]
+
+An indexed exemption element whose last word is not a binding but whose interior holds a binding-shaped word (`docs/a.md task:closed junk`) loads as one value, the stray binding silently unread. gate-sdk/SPEC.md §The exemption-width policy refuses a binding-shaped head word only where the last word binds, so this shape is unruled.
+
+**Deliverable:** a spec decision, then its build: refuse any binding-shaped non-final word at config load, with a row in `gate-tests/exemption-width.test.sh`, or state the shape left as a limit.
+
+**Cost while deferred:** a mistyped bound exemption is read as an unbound value, unexempted under `file` or silently wider elsewhere. A refusal arm plus a row, inferred. Filed 2026-12-11 by adopter-order-pass' close from the build's inbox bullet on `exemption-binding-head-word`, a residual shape and not a recurrence. Owner lookup: `binding-shaped`, `interior` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The exemption-width policy.
+
 ### install-note-audit-class
 
 [cost: event/low] [surface: lifecycle-kit]
