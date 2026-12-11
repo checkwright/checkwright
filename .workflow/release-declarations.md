@@ -1,5 +1,13 @@
 # contract: gate-sdk/SPEC.md §upgrade-smoke — the accumulating release declaration surface; the note's declaration-bearing sections in the note's grammar, Platforms excepted since composition derives it, appended by the session landing a kit-shipped change or the one discovering its omission, composed into the release note and drained to this header at the tag.
 
+## New and tightened gates
+
+- `check-pipefail-readers`, `check-pipe-membership`, `check-script-preflight` — the shell reader now sees `pipefail` set or unset by a `set` behind an assignment prefix (`X=1 set -o pipefail`), where it read the file as unscoped, so an early-exit reader or a set producer under such a line is now judged. Fix each new finding, waive it, or raise its baseline row. Problem: a file scoped only by an assignment-prefixed `set` passed unjudged. Probe: `grep -rnE '^[[:space:]]*[A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+set[[:space:]]' --include='*.sh' .` lists each such line, and a file it names is now read as pipefail-scoped.
+
+## Knob changes
+
+- `GATE_SDK_EXEMPTION_WIDTH` — an indexed exemption element whose last word is a `task:` or `permanent:` binding now refuses at config load when any earlier word opens `task:` or `permanent:`, under both policies, where only the word beside the binding was read and `docs/a.md task:closed junk permanent:structural` loaded as one value. Keep one binding per value: delete the interior binding word or bind each value on its own element. Problem: a stale `task:` binding hid inside a value no gate read. Probe: `grep -rnE '(task|permanent):[^[:space:]]*[[:space:]]+[^[:space:]]+[[:space:]]+(task|permanent):' scripts` lists each element carrying two binding words, and a config load that now exits 2 names the knob and the value.
+
 ## Behavior changes
 
 - **`init` and `update` placing the gate binary under a recorded libc preference** — on a Linux host whose glibc artifact runs, placement now takes the static musl artifact where the manifest records `libc` as `musl`, and a re-run or `update` passing no `--libc` keeps that preference; under `--binary untracked`, `doctor` and `prove` verify the binary against the musl target's `digests` row (installer/SPEC.md §The libc preference). Problem: a tree installed on a current glibc carried a binary that failed on every host below the glibc artifact's floor, such as a pinned build image. Probe: `uname -s` reports Linux and the tree's binary is run on a host below the glibc floor. Nothing to do; a tree without the key places what it placed before.

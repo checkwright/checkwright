@@ -132,10 +132,10 @@ fn flag_word(word: &str) -> Option<char> {
 }
 
 // spec: gate-sdk/SPEC.md §The shell reader — `pipefail` is set and unset only by a `set`
-// invocation: its command word past the keywords, then its flag words up to the first operand or
+// invocation: its command word past the keywords and assignment prefixes, then its flag words up to the first operand or
 // `--`; any naming `pipefail` in `-` sets it, and the last naming it unsets it in `+`
 pub fn pipefail_flags(words: &[&Word]) -> (bool, bool) {
-    let keyword = |w: &&&Word| !w.quoted && KEEP.contains(&w.value.as_str());
+    let keyword = |w: &&&Word| !w.quoted && (KEEP.contains(&w.value.as_str()) || assignment(&w.value));
     let mut rest = words.iter().skip_while(keyword).map(|w| w.value.as_str());
     if rest.next() != Some("set") {
         return (false, false);
@@ -1530,7 +1530,7 @@ mod tests {
             let s = script(&format!("{}\na | head\n", line));
             s.sets_pipefail && s.pipelines.last().expect("a pipeline").pipefail
         };
-        for line in ["set -o pipefail", "set -euo pipefail", "if set -o pipefail; then :; fi", "set +o pipefail -o pipefail"] {
+        for line in ["set -o pipefail", "set -euo pipefail", "if set -o pipefail; then :; fi", "set +o pipefail -o pipefail", "X=1 set -o pipefail", "A=1 B=2 set -euo pipefail"] {
             assert!(sets(line), "{:?}", line);
         }
         for line in [
@@ -1542,6 +1542,8 @@ mod tests {
             "bash -c 'set -o pipefail; a | head'",
             "set -- -o pipefail",
             "set x -o pipefail",
+            "X=1 echo set -o pipefail",
+            "'X=1' set -o pipefail",
         ] {
             assert!(!sets(line), "{:?}", line);
             assert!(!script(&format!("{}\n", line)).sets_pipefail, "{:?}", line);
@@ -1556,7 +1558,7 @@ mod tests {
             let s = script(&format!("set -o pipefail\n{}\na | head\n", line));
             !s.pipelines.last().expect("a pipeline").pipefail
         };
-        for line in ["set +o pipefail", "set +euo pipefail", "if set +o pipefail; then :; fi", "set -o pipefail +o pipefail"] {
+        for line in ["set +o pipefail", "set +euo pipefail", "if set +o pipefail; then :; fi", "set -o pipefail +o pipefail", "X=1 set +o pipefail"] {
             assert!(ends(line), "{:?}", line);
         }
         for line in [

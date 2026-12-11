@@ -1129,7 +1129,7 @@ pub fn bound(row: &Row, v: &Value) -> Vec<Bound> {
                     None => item(e, t, None, None),
                     Some(_) if head.is_empty() => item(e, t, None, Some(NO_VALUE)),
                     Some(Err(f)) => item(e, head, None, Some(f)),
-                    Some(Ok(_)) if binding_word(head.rsplit(char::is_whitespace).next().unwrap_or("")).is_some() => {
+                    Some(Ok(_)) if head.split_whitespace().any(|w| binding_word(w).is_some()) => {
                         item(e, head, None, Some(TWO_BINDINGS))
                     }
                     Some(Ok(b)) => item(e, head, Some(b), None),
@@ -2139,6 +2139,9 @@ mod tests {
             ("docs/* permanent:", "its permanent: binding carries no one-word reason of [A-Za-z0-9._-]"),
             ("docs/* permanent:a/b", "its permanent: binding carries no one-word reason of [A-Za-z0-9._-]"),
             ("docs/* task:live-one permanent:why", TWO_BINDINGS),
+            ("docs/a.md task:closed junk permanent:structural", TWO_BINDINGS),
+            ("docs/a.md permanent:why junk task:live-one", TWO_BINDINGS),
+            ("docs/a.md task:Not_A_Slug junk permanent:structural", TWO_BINDINGS),
         ] {
             let got = values_of(el, indexed(&[e]));
             assert_eq!((got[0].1.clone(), got[0].2), (None, Some(fault)), "{}", e);

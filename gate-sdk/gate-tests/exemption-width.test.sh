@@ -49,6 +49,12 @@ for policy in file off; do
     expect "malformed-reason-$policy" 2 'carries no one-word reason' "$rc" "$out"
 done
 
+# --- a binding-shaped word anywhere in the value head is a second binding, not part of the value
+for policy in file off; do
+    run "$policy" 'docs/a.md task:closed junk permanent:structural'
+    expect "interior-binding-$policy" 2 'it carries two bindings' "$rc" "$out"
+done
+
 # --- a third policy value is refused; under off the wide value passes
 run wide 'docs/*'
 expect third-value 2 "GATE_SDK_EXEMPTION_WIDTH must be off|file (got 'wide')" "$rc" "$out"
@@ -59,5 +65,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "exemption-width.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "exemption-width.test.sh: clean (a wide value refused under file naming the fix, admitted bound by task: or permanent:, a malformed reason refused under both policies, a third policy value refused, and the wide value passing under off — 10 cases)"
+echo "exemption-width.test.sh: clean (a wide value refused under file naming the fix, admitted bound by task: or permanent:, a malformed reason refused under both policies, a binding-shaped head word refused under both, a third policy value refused, and the wide value passing under off — 12 cases)"
 exit 0

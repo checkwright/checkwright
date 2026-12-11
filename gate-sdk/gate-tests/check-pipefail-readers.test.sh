@@ -66,6 +66,12 @@ out="$( cd "$SANDBOX/unset" && gate_run check-pipefail-readers "$CHECKS" unset-t
 expect unset-quoted 1 'unset-text.sh:4: [PIPEFAIL-EARLY-EXIT] head [auto-fix]' "$rc" "$out"
 expect unset-operand 1 'unset-text.sh:6: [PIPEFAIL-EARLY-EXIT] head [auto-fix]' "$rc" "$out"
 
+# --- a `set` behind an assignment prefix scopes the file: the reader is judged, not passed unscoped.
+mkdir -p "$SANDBOX/prefix"
+printf '#!/usr/bin/env bash\nX=1 set -o pipefail\nls | head -1\n' > "$SANDBOX/prefix/prefixed.sh"
+out="$( cd "$SANDBOX/prefix" && gate_run check-pipefail-readers "$CHECKS" prefixed.sh 2>&1 )"; rc=$?
+expect set-prefixed 1 'prefixed.sh:3: [PIPEFAIL-EARLY-EXIT] head [auto-fix]' "$rc" "$out"
+
 # --- a value outside 0|1 is refused at 2.
 out="$( cd "$SANDBOX/empty" && gate_env GATE_SDK_PIPEFAIL_ALL=yes \
     && gate_run check-pipefail-readers "$CHECKS" 2>&1 )"; rc=$?
