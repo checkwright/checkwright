@@ -1256,9 +1256,3 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 
 ## Done
 
-- price-class-grammar
-- price-retrieval
-- confinement-file-tool-root
-- monitor-ws-fault-drop
-- heredoc-fd-digit-guard
-
