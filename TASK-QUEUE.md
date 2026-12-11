@@ -96,25 +96,11 @@ A consumer-selectable libc preference (say `--libc musl`), recorded in the manif
 
 **Envelope (2026-12-11, lead decision under the adopter-ask delegation, not a ruling):** the amendment narrows §Platform resolution's refusal rather than reversing it. Musl as every host's default stays refused; an opt-in `--libc musl`, recorded in the manifest's selection so `update` keeps it, is admitted. The preference only reorders which candidate is taken first: neither bootstrap reads a libc name or version off the host, and the "the loader answers" grounds stand.
 
-**Push need (2026-12-11, inside the budget):** the mid-iteration push it shares with [macos-intel-advisory-timeout](#macos-intel-advisory-timeout), batched with it at build, since its oracle is a new assertion on the binding Linux leg's foreign-container step.
+**Push need (2026-12-11, inside the budget):** the mid-iteration push it shares with `macos-intel-advisory-timeout`, batched with it at build, since its oracle is a new assertion on the binding Linux leg's foreign-container step.
 
 **Cost while deferred:** that adopter keeps a coordinator-only step and a stub per pinned image. About half a build session with a spec stage, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet. Owner lookup: `libc`, `musl` in this file and the disposed-findings record, one unrelated toolchain-pin mention and one runner-image record, distinct; owner installer/SPEC.md §Selection.
 
 ## Technical Debt
-
-### macos-intel-advisory-timeout
-
-[observed-by: advisory]
-
-The `x86_64-apple-darwin` advisory triple's macos-15-intel legs hit their 30-minute job timeout two runs running (`native-artifacts` and `crate-tests-unix`, the latter ~25 minutes into brew installs before its host-binary build), so `advisory` concludes cancelled while every other triple reads green. Homebrew no longer bottles for macOS Intel, so every brew install there builds from source; GitHub retires its Intel runners in 2027.
-
-**Deliverable:** debt: make the Intel legs finish inside their budget, by a raised `timeout-minutes` on those legs or by no brew build on the Intel path; retiring the triple ahead of the runner retirement is a support-roster change native/runners.list's header leaves to its own ruling, not this entry's. Done when one `advisory` run reads the Intel legs concluded, not cancelled.
-
-**Cost while deferred:** every push's `advisory` run concludes cancelled, so each release reads darwin-Intel unwitnessed and proceeds on direction. A workflow edit plus one observed run, inferred.
-
-**Envelope (2026-12-11, lead decision, not a ruling):** keep the triple and bring the Intel legs inside budget; retiring it is out of scope.
-
-**Push need (2026-12-11, inside the budget):** the mid-iteration push it shares with [installer-libc-preference](#installer-libc-preference), batched with it at build, whose `advisory` run is this entry's observation. Surfaced 2026-12-11 at retired-names-pass' close (runs 48670334330 and 48687061104); promoted from the gap inbox at the next scope. Owner lookup: `macos-15-intel`, `timeout` in this file and the disposed-findings record, none; owner native/runners.list and .github/workflows/platform-legs.yml.
 
 ### pipefail-assignment-prefix
 
@@ -1262,4 +1248,5 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 
 - native-helper-dedup
 - liveness-script-dir-spelling
+- macos-intel-advisory-timeout
 
