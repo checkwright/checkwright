@@ -69,6 +69,7 @@ pub mod pipefail_fix;
 pub mod projection_witness;
 pub mod port_blockers;
 pub mod price_coverage;
+pub mod price_refresh;
 pub mod product_statement;
 pub mod pub_index;
 pub mod pub_lang;
@@ -1040,6 +1041,13 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         Arm::Run(price_coverage::run),
         price_coverage::KNOBS,
     ),
+    // spec: drift-kit/SPEC.md §The price-refresh arm — an `Arm::Run` for `--price-coverage`'s
+    // reason: it spawns a consumer's fetch and parser
+    (
+        "--price-refresh",
+        Arm::Run(price_refresh::run),
+        price_refresh::KNOBS,
+    ),
     // spec: drift-kit/SPEC.md §The task-economics arm — an `Arm::Run` for `--price-coverage`'s
     // reason: it spawns a consumer's key source
     (
@@ -1481,6 +1489,7 @@ mod tests {
             "--installer-smoke",
             "--with-foreign-shells",
             "--price-coverage",
+            "--price-refresh",
             "--task-economics",
             "--selection-probe",
             "--foreign-run",

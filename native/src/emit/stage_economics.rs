@@ -232,6 +232,46 @@ fn price_cell(v: Option<&&str>) -> Option<f64> {
     v.and_then(|v| v.trim().parse::<f64>().ok()).filter(|p| p.is_finite() && *p >= 0.0)
 }
 
+// spec: drift-kit/SPEC.md §The stage-economics meter — one line of input 3's row grammar, the one
+// reader the meter and the price-refresh arm share
+#[derive(Debug, PartialEq)]
+pub enum Row<'a> {
+    Skipped,
+    Malformed,
+    Priced {
+        model: &'a str,
+        from: Option<&'a str>,
+        rate: Rate,
+    },
+}
+
+pub fn read_row(line: &str) -> Row<'_> {
+    let f: Vec<&str> = line.split('\t').collect();
+    let m = f[0];
+    if m.is_empty() || m.starts_with('#') || m == "model" {
+        return Row::Skipped;
+    }
+    let from = f.get(5).map(|v| v.trim()).filter(|v| !v.is_empty());
+    let cells: Option<Vec<f64>> = (1..5).map(|i| price_cell(f.get(i))).collect();
+    let hour = f.get(6).filter(|v| !v.trim().is_empty());
+    let write_1h = hour.map(|v| price_cell(Some(v)));
+    let (Some(cells), false, false) = (
+        cells,
+        from.is_some_and(|d| !super::kpi::is_iso_day(d)),
+        write_1h.is_some_and(|p| p.is_none()),
+    ) else {
+        return Row::Malformed;
+    };
+    Row::Priced {
+        model: m,
+        from,
+        rate: Rate {
+            base: [cells[0], cells[1], cells[2], cells[3]],
+            write_1h: write_1h.flatten(),
+        },
+    }
+}
+
 impl Prices {
     // spec: drift-kit/SPEC.md §The stage-economics meter — input 3's row grammar; a row that
     // prices nothing is kept by its 1-based line
@@ -239,29 +279,16 @@ impl Prices {
         let mut rows: HashMap<String, Vec<Dated>> = HashMap::new();
         let mut malformed = Vec::new();
         for (n, line) in text.lines().enumerate() {
-            let f: Vec<&str> = line.split('\t').collect();
-            let m = f[0];
-            if m.is_empty() || m.starts_with('#') || m == "model" {
-                continue;
-            }
-            let from = f.get(5).map(|v| v.trim()).filter(|v| !v.is_empty());
-            let cells: Option<Vec<f64>> = (1..5).map(|i| price_cell(f.get(i))).collect();
-            let hour = f.get(6).filter(|v| !v.trim().is_empty());
-            let write_1h = hour.map(|v| price_cell(Some(v)));
-            let (Some(cells), false, false) = (
-                cells,
-                from.is_some_and(|d| !super::kpi::is_iso_day(d)),
-                write_1h.is_some_and(|p| p.is_none()),
-            ) else {
-                malformed.push(n + 1);
-                continue;
+            let (m, from, price) = match read_row(line) {
+                Row::Skipped => continue,
+                Row::Malformed => {
+                    malformed.push(n + 1);
+                    continue;
+                }
+                Row::Priced { model, from, rate } => (model, from, rate),
             };
             let from = from.map(str::to_string);
             let dated = rows.entry(m.to_string()).or_default();
-            let price = Rate {
-                base: [cells[0], cells[1], cells[2], cells[3]],
-                write_1h: write_1h.flatten(),
-            };
             match dated.iter_mut().find(|(d, _)| *d == from) {
                 Some(slot) => slot.1 = price,
                 None => dated.push((from, price)),
@@ -272,6 +299,16 @@ impl Prices {
             malformed,
             rows,
         }
+    }
+
+    pub fn holds(&self, model: &str) -> bool {
+        self.rows.contains_key(model)
+    }
+
+    // spec: drift-kit/SPEC.md §The price-refresh arm — the latest `effective_from` the table holds
+    // for `model`, an open start holding none
+    pub fn latest_dated(&self, model: &str) -> Option<&str> {
+        self.rows.get(model)?.iter().filter_map(|(d, _)| d.as_deref()).max()
     }
 
     // spec: drift-kit/SPEC.md §The stage-economics meter — the row in force on `day`: the latest

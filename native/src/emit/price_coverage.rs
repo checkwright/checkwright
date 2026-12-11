@@ -17,6 +17,7 @@ pub const KNOBS: &[&str] = &[
     "DRIFT_KIT_PRICE_PAGE_CMD",
     "DRIFT_KIT_PRICE_PAGE_SECTION",
     "DRIFT_KIT_PRICE_PAGE_TIMEOUT",
+    "DRIFT_KIT_PRICE_PARSE_CMD",
 ];
 
 pub fn run(args: &[String]) -> i32 {
@@ -39,22 +40,35 @@ pub fn run(args: &[String]) -> i32 {
     }
 }
 
-fn report() -> Result<String, Fault> {
-    let table_path = walk::knob_scalar("DRIFT_KIT_PRICE_TABLE").map_err(Fault::refused)?;
+pub fn table_path() -> Result<String, Fault> {
+    walk::knob_scalar("DRIFT_KIT_PRICE_TABLE").map_err(Fault::refused)
+}
+
+// spec: drift-kit/SPEC.md §The price-coverage arm — an absent table is `None`, never an error
+pub fn read_table(path: &str) -> Result<Option<String>, Fault> {
+    if !std::path::Path::new(path).exists() {
+        return Ok(None);
+    }
+    std::fs::read(path)
+        .map(|b| Some(String::from_utf8_lossy(&b).into_owned()))
+        .map_err(|e| Fault::input(format!("cannot read the price table {}: {}", path, e)))
+}
+
+// spec: drift-kit/SPEC.md §The price-coverage arm — the roster half's window: the sessions dir,
+// whether it is one, the transcripts read and each id with usage among them
+pub struct Window {
+    pub days: u64,
+    pub dir: String,
+    pub is_dir: bool,
+    pub transcripts: usize,
+    pub ids: Vec<(String, Tokens)>,
+}
+
+pub fn read_window() -> Result<Window, Fault> {
     let days: u64 = walk::knob_scalar("DRIFT_KIT_PRICE_COVERAGE_DAYS")
         .map_err(Fault::refused)?
         .parse()
         .map_err(|_| Fault::refused("DRIFT_KIT_PRICE_COVERAGE_DAYS is not a non-negative integer"))?;
-    let table = if std::path::Path::new(&table_path).exists() {
-        Some(
-            std::fs::read(&table_path)
-                .map(|b| String::from_utf8_lossy(&b).into_owned())
-                .map_err(|e| Fault::input(format!("cannot read the price table {}: {}", table_path, e)))?,
-        )
-    } else {
-        None
-    };
-    let prices = table.as_deref().map(Prices::parse);
     let var = |n: &str| std::env::var(n).unwrap_or_default();
     let pwd = var("PWD");
     let inputs = crate::sessions::Inputs {
@@ -67,24 +81,56 @@ fn report() -> Result<String, Fault> {
         here: if pwd.is_empty() { walk::cwd().map_err(Fault::tool)? } else { pwd },
     };
     let dir = crate::sessions::sessions_dir(&inputs);
-    let today = super::kpi::today_iso();
+    let files = window(&inputs, days);
+    Ok(Window {
+        days,
+        is_dir: std::path::Path::new(&dir).is_dir(),
+        dir,
+        transcripts: files.len(),
+        ids: used_ids(&files),
+    })
+}
 
-    let window = window(&inputs, days);
-    let ids = used_ids(&window);
+// spec: drift-kit/SPEC.md §The price-coverage arm — each id the table cannot price today, with the
+// class its row in force lacks where it has one, in first-seen order
+pub fn unpriced(ids: &[(String, Tokens)], prices: Option<&Prices>, today: &str) -> Vec<(String, Option<&'static str>)> {
+    ids.iter()
+        .filter_map(|(id, t)| match prices.and_then(|p| p.in_force(id, today)) {
+            None => Some((id.clone(), None)),
+            Some(r) => unpriced_class(r, t).map(|c| (id.clone(), Some(c))),
+        })
+        .collect()
+}
+
+// spec: drift-kit/SPEC.md §The price-coverage arm — the remedy a verdict ends with names the
+// price-refresh arm where its parse knob is set
+fn refresh_on() -> Result<bool, Fault> {
+    Ok(!walk::knob_array("DRIFT_KIT_PRICE_PARSE_CMD").map_err(Fault::refused)?.is_empty())
+}
+
+const REFRESH_REMEDY: &str = " — run --price-refresh";
+
+fn report() -> Result<String, Fault> {
+    let table_path = table_path()?;
+    let table = read_table(&table_path)?;
+    let prices = table.as_deref().map(Prices::parse);
+    let refresh = refresh_on()?;
+    let w = read_window()?;
+    let today = super::kpi::today_iso();
     let mut out = format!(
         "price-coverage: {} model id(s) with usage in {} transcript(s) of the last {}d\n",
-        ids.len(),
-        window.len(),
-        days
+        w.ids.len(),
+        w.transcripts,
+        w.days
     );
-    if !std::path::Path::new(&dir).is_dir() {
-        out.push_str(&format!("  no sessions dir {} — set DRIFT_KIT_SESSIONS_DIR\n", dir));
+    if !w.is_dir {
+        out.push_str(&format!("  no sessions dir {} — set DRIFT_KIT_SESSIONS_DIR\n", w.dir));
     } else {
-        let unpriced: Vec<String> = ids
-            .iter()
-            .filter_map(|(id, t)| match prices.as_ref().and_then(|p| p.in_force(id, &today)) {
-                None => Some(id.clone()),
-                Some(r) => unpriced_class(r, t).map(|c| format!("{} (no {} price)", id, c)),
+        let unpriced: Vec<String> = unpriced(&w.ids, prices.as_ref(), &today)
+            .into_iter()
+            .map(|(id, class)| match class {
+                None => id,
+                Some(c) => format!("{} (no {} price)", id, c),
             })
             .collect();
         if unpriced.is_empty() {
@@ -97,9 +143,10 @@ fn report() -> Result<String, Fault> {
             ));
         } else {
             out.push_str(&format!(
-                "  unpriced: {} — no row in force today prices its usage in {}\n",
+                "  unpriced: {} — no row in force today prices its usage in {}{}\n",
                 unpriced.join(", "),
-                table_path
+                table_path,
+                if refresh { REFRESH_REMEDY } else { "" }
             ));
         }
     }
@@ -112,7 +159,7 @@ fn report() -> Result<String, Fault> {
             table_path
         ));
     }
-    out.push_str(&format!("price-page: {}\n", page(table.as_deref().unwrap_or(""))?));
+    out.push_str(&format!("price-page: {}\n", page(table.as_deref().unwrap_or(""), refresh)?));
     Ok(out)
 }
 
@@ -165,9 +212,35 @@ fn unpriced_class(r: &Rate, t: &Tokens) -> Option<&'static str> {
     (r.write_1h.is_none() && t.write_1h + t.write_unsplit > 0).then_some("1h-write")
 }
 
+pub fn page_timeout() -> Result<u64, Fault> {
+    walk::knob_scalar("DRIFT_KIT_PRICE_PAGE_TIMEOUT")
+        .map_err(Fault::refused)?
+        .parse()
+        .ok()
+        .filter(|s| *s > 0)
+        .ok_or_else(|| Fault::refused("DRIFT_KIT_PRICE_PAGE_TIMEOUT is not a positive integer"))
+}
+
+// spec: drift-kit/SPEC.md §The price-coverage arm — one bounded consumer command knob's run: its
+// stdout, or the status a failed run reads as (`exit <n>`, `timed out after <n>s`, the spawn error)
+pub fn spawn_knob(knob: &'static str, cmd: &[String], secs: u64, input: Option<&[u8]>) -> Result<Vec<u8>, String> {
+    let program = Program::consumer(knob, cmd[0].as_str());
+    let rest: Vec<&str> = cmd[1..].iter().map(String::as_str).collect();
+    let done = match input {
+        Some(bytes) => proc::run_bounded_capture_input(&program, &rest, secs, bytes),
+        None => proc::run_bounded_capture(&program, &rest, secs, &[], None),
+    };
+    match done {
+        Err(e) => Err(e.split(" — ").next().unwrap_or(&e).to_string()),
+        Ok(None) => Err(format!("timed out after {}s", secs)),
+        Ok(Some((code, _))) if code != 0 => Err(format!("exit {}", code)),
+        Ok(Some((_, bytes))) => Ok(bytes),
+    }
+}
+
 // spec: drift-kit/SPEC.md §The price-coverage arm — the page half's one verdict, `off` where the
-// command knob is empty; the arm reads the stored hash and never writes it
-fn page(table: &str) -> Result<String, Fault> {
+// command knob is empty; this arm reads the stored hash and never writes it
+fn page(table: &str, refresh: bool) -> Result<String, Fault> {
     let cmd = walk::knob_array("DRIFT_KIT_PRICE_PAGE_CMD").map_err(Fault::refused)?;
     if cmd.is_empty() {
         return Ok("off".to_string());
@@ -176,34 +249,27 @@ fn page(table: &str) -> Result<String, Fault> {
     if heading.is_empty() {
         return Ok("n/a (no section heading configured)".to_string());
     }
-    let secs: u64 = walk::knob_scalar("DRIFT_KIT_PRICE_PAGE_TIMEOUT")
-        .map_err(Fault::refused)?
-        .parse()
-        .ok()
-        .filter(|s| *s > 0)
-        .ok_or_else(|| Fault::refused("DRIFT_KIT_PRICE_PAGE_TIMEOUT is not a positive integer"))?;
-    let program = Program::consumer("DRIFT_KIT_PRICE_PAGE_CMD", cmd[0].as_str());
-    let rest: Vec<&str> = cmd[1..].iter().map(String::as_str).collect();
-    let body = match proc::run_bounded_capture(&program, &rest, secs, &[], None) {
-        Err(e) => {
-            let cause = e.split(" — ").next().unwrap_or(&e).to_string();
-            return Ok(format!("n/a (fetch failed: {})", cause));
-        }
-        Ok(None) => return Ok(format!("n/a (fetch failed: timed out after {}s)", secs)),
-        Ok(Some((code, _))) if code != 0 => return Ok(format!("n/a (fetch failed: exit {})", code)),
-        Ok(Some((_, bytes))) => String::from_utf8_lossy(&bytes).into_owned(),
+    let secs = page_timeout()?;
+    let body = match spawn_knob("DRIFT_KIT_PRICE_PAGE_CMD", &cmd, secs, None) {
+        Err(status) => return Ok(format!("n/a (fetch failed: {})", status)),
+        Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
     };
     let Some(section) = section(&body, &heading) else {
         return Ok("n/a (section heading not found)".to_string());
     };
     let hash = hash_object(section.as_bytes())?;
     let as_of = header_value(table, "priced-as-of").unwrap_or_else(|| "?".to_string());
+    let remedy = |hand: String| if refresh { REFRESH_REMEDY.to_string() } else { hand };
     Ok(match header_value(table, "price-page-hash") {
-        None => format!("n/a (no price-page-hash: header) — record: # price-page-hash: {}", hash),
+        None => format!(
+            "n/a (no price-page-hash: header){}",
+            remedy(format!(" — record: # price-page-hash: {}", hash))
+        ),
         Some(stored) if stored == hash => format!("unchanged since priced-as-of {}", as_of),
         Some(_) => format!(
-            "CHANGED since priced-as-of {} — re-verify the rows, then record: # price-page-hash: {}",
-            as_of, hash
+            "CHANGED since priced-as-of {}{}",
+            as_of,
+            remedy(format!(" — re-verify the rows, then record: # price-page-hash: {}", hash))
         ),
     })
 }
@@ -214,7 +280,7 @@ fn level(line: &str) -> usize {
 
 // spec: drift-kit/SPEC.md §The price-coverage arm — the section: the first line equal to the
 // heading, up to the line before the next heading with as many or fewer `#`; CRLF reads as LF
-fn section(page: &str, heading: &str) -> Option<String> {
+pub fn section(page: &str, heading: &str) -> Option<String> {
     let lines: Vec<&str> = page.split('\n').map(|l| l.strip_suffix('\r').unwrap_or(l)).collect();
     let start = lines.iter().position(|l| *l == heading)?;
     let top = level(heading);
@@ -233,7 +299,7 @@ fn section(page: &str, heading: &str) -> Option<String> {
     Some(out)
 }
 
-fn hash_object(bytes: &[u8]) -> Result<String, Fault> {
+pub fn hash_object(bytes: &[u8]) -> Result<String, Fault> {
     let done = proc::run_with_stdin(&programs::GIT, &["hash-object", "--stdin"], bytes).map_err(Fault::tool)?;
     done.stdout()
         .map(|o| String::from_utf8_lossy(o).trim().to_string())

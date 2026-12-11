@@ -1265,7 +1265,7 @@ pub fn run_bounded_capture(
     env: &[(&str, &str)],
     cwd: Option<&std::path::Path>,
 ) -> Result<Option<(i32, Vec<u8>)>, String> {
-    Ok(capture_bounded(program, args, secs, env, cwd, None, false)?.map(|(code, out, _)| (code, out)))
+    Ok(capture_bounded(program, args, secs, env, cwd, None, false, None)?.map(|(code, out, _)| (code, out)))
 }
 
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — the spend extractor's spawn, stopped as a group
@@ -1276,7 +1276,7 @@ pub fn run_bounded_capture_stopped<A: AsRef<std::ffi::OsStr>>(
     cwd: Option<&std::path::Path>,
     stop: Stop,
 ) -> Result<Option<(i32, Vec<u8>)>, String> {
-    Ok(capture_bounded(program, args, secs, &[], cwd, Some(stop), false)?.map(|(code, out, _)| (code, out)))
+    Ok(capture_bounded(program, args, secs, &[], cwd, Some(stop), false, None)?.map(|(code, out, _)| (code, out)))
 }
 
 // spec: gate-sdk/SPEC.md §The program roster — one bounded consumer spawn: `frame` words each of its
@@ -1309,9 +1309,21 @@ pub fn run_bounded_capture_err(
     args: &[&str],
     secs: u64,
 ) -> Result<Option<Captured>, String> {
-    capture_bounded(program, args, secs, &[], None, None, true)
+    capture_bounded(program, args, secs, &[], None, None, true, None)
 }
 
+// spec: drift-kit/SPEC.md §The price-refresh arm — `run_bounded_capture` with `input` on the
+// child's stdin, staged in a file as the capture is, so no writer blocks against a full pipe
+pub fn run_bounded_capture_input(
+    program: &Program,
+    args: &[&str],
+    secs: u64,
+    input: &[u8],
+) -> Result<Option<(i32, Vec<u8>)>, String> {
+    Ok(capture_bounded(program, args, secs, &[], None, None, false, Some(input))?.map(|(code, out, _)| (code, out)))
+}
+
+#[allow(clippy::too_many_arguments)]
 fn capture_bounded<A: AsRef<std::ffi::OsStr>>(
     program: &Program,
     args: &[A],
@@ -1320,6 +1332,7 @@ fn capture_bounded<A: AsRef<std::ffi::OsStr>>(
     cwd: Option<&std::path::Path>,
     stop: Option<Stop>,
     keep_err: bool,
+    input: Option<&[u8]>,
 ) -> Result<Option<Captured>, String> {
     #[cfg(test)]
     recorder::note(program.invocation());
@@ -1340,11 +1353,21 @@ fn capture_bounded<A: AsRef<std::ffi::OsStr>>(
     };
     let capture = name("");
     let err_capture = keep_err.then(|| name(".err"));
+    let in_file = input.map(|_| name(".in"));
     let clean = || {
         let _ = std::fs::remove_file(&capture);
-        if let Some(p) = &err_capture {
+        for p in err_capture.iter().chain(in_file.iter()) {
             let _ = std::fs::remove_file(p);
         }
+    };
+    let stdin = match (&in_file, input) {
+        (Some(p), Some(bytes)) => std::process::Stdio::from(
+            std::fs::write(p, bytes).and_then(|()| std::fs::File::open(p)).map_err(|e| {
+                clean();
+                spawn_err(e)
+            })?,
+        ),
+        _ => std::process::Stdio::null(),
     };
     let out = std::fs::File::create(&capture).map_err(spawn_err)?;
     let err = match &err_capture {
@@ -1360,7 +1383,7 @@ fn capture_bounded<A: AsRef<std::ffi::OsStr>>(
     })?.as_ref());
     cmd.args(args)
         .envs(env.iter().copied())
-        .stdin(std::process::Stdio::null())
+        .stdin(stdin)
         .stdout(std::process::Stdio::from(out))
         .stderr(err);
     if let Some(dir) = cwd {

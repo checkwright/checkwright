@@ -611,6 +611,65 @@ printf 'DRIFT_KIT_PRICE_PAGE_CMD[] = bash\nDRIFT_KIT_PRICE_PAGE_CMD[] = -c\nDRIF
 [[ "$(PC_KNOBS="$work/pc-slow.knobs" ppage)" == 'price-page: n/a (fetch failed: timed out after 1s)' ]] \
     || fail "a fetch outliving DRIFT_KIT_PRICE_PAGE_TIMEOUT did not read as a timed-out fetch"
 
+# spec: drift-kit/SPEC.md §The price-refresh arm — a bash -c parser over the fixture page, which
+# prints the candidate file only where the page arrived on its stdin; the coverage remedy under both
+# knob states.
+prdir="$work/pr-sessions"; mkdir -p "$prdir"
+printf '{"type":"assistant","message":{"id":"r1","model":"pr-new","usage":{"input_tokens":3}}}\n' > "$prdir/pr1.jsonl"
+printf 'pr-same\t1\t1\t1\t1\t\t2\npr-moved\t1\t1\t1\t1\t\t2\npr-dated\t1\t1\t1\t1\t2020-01-01\t2\n' > "$work/pr-base.tsv"
+printf 'pr-same\t1\t1\t1\t1\t\t2\npr-moved\t2\t2\t2\t2\t\t3\npr-dated\t3\t3\t3\t3\t2021-06-01\t3\npr-new\t1\t1\t1\t1\npr-other\t9\t9\t9\t9\n' \
+    > "$work/pr-rows.tsv"
+prknobs() { # <file> <parser argv word>…
+    local f=$1; shift
+    printf 'DRIFT_KIT_PRICE_PAGE_CMD[] = bash\nDRIFT_KIT_PRICE_PAGE_CMD[] = -c\nDRIFT_KIT_PRICE_PAGE_CMD[] = cat %s\n' "$work/pc-page.md" > "$f"
+    for w in "$@"; do printf 'DRIFT_KIT_PRICE_PARSE_CMD[] = %s\n' "$w" >> "$f"; done
+}
+prknobs "$work/pr.knobs" bash -c "grep -q '^## Model pricing\$' && cat $work/pr-rows.tsv"
+prun() { DRIFT_KIT_KNOB_FILE="${PR_KNOBS:-$work/pr.knobs}" DRIFT_KIT_SESSIONS_DIR="$prdir" DRIFT_KIT_PRICE_TABLE="$work/pr-table.tsv" \
+    DRIFT_KIT_PRICE_PAGE_SECTION='## Model pricing' DRIFT_KIT_PRICE_PAGE_TIMEOUT=1 bash "$DRIFT_ARM" --price-refresh "$@"; }
+prtoday="$(date +%F)"
+prhash="$(printf '## Model pricing\n| m | $2 |\n### Note\nx\n' | git hash-object --stdin)"
+cp "$work/pr-base.tsv" "$work/pr-table.tsv"
+prout="$(prun)" || fail "a dry run that refused nothing did not exit 0: $prout"
+[[ "$prout" == "$(printf '+ pr-moved\t2\t2\t2\t2\t%s\t3\n+ pr-dated\t3\t3\t3\t3\t2021-06-01\t3\n+ pr-new\t1\t1\t1\t1\t%s\nskipped: 1 id(s) not in the table or the window\nprice-refresh: 3 appended, 1 unchanged, 1 skipped — dry run, nothing written' "$prtoday" "$prtoday")" ]] \
+    || fail "the dry run did not append the changed and the window-unpriced rows dated (the parser's date kept), read the equal row unchanged and skip the unrostered id: $prout"
+cmp -s "$work/pr-base.tsv" "$work/pr-table.tsv" || fail "a dry run wrote the table"
+prout="$(prun --write)" || fail "a --write run that refused nothing did not exit 0: $prout"
+grep -q "^price-refresh: 3 appended, 1 unchanged, 1 skipped — $work/pr-table.tsv priced-as-of $prtoday\$" <<<"$prout" \
+    || fail "the --write tally did not name the table and its date: $prout"
+[[ "$(cat "$work/pr-table.tsv")" == "$(printf '# priced-as-of: %s\n# price-page-hash: %s\n' "$prtoday" "$prhash"; cat "$work/pr-base.tsv"; printf 'pr-moved\t2\t2\t2\t2\t%s\t3\npr-dated\t3\t3\t3\t3\t2021-06-01\t3\npr-new\t1\t1\t1\t1\t%s\n' "$prtoday" "$prtoday")" ]] \
+    || fail "--write did not insert both headers and append the three rows, every existing row untouched: $(cat "$work/pr-table.tsv")"
+grep -q "^price-page: unchanged since priced-as-of $prtoday\$" <<<"$(DRIFT_KIT_KNOB_FILE="$work/pr.knobs" DRIFT_KIT_PRICE_PAGE_SECTION='## Model pricing' PC_SESSIONS="$prdir" PC_TABLE="$work/pr-table.tsv" pcov)" \
+    || fail "--price-coverage did not read the page unchanged after the refresh wrote its hash"
+cp "$work/pr-table.tsv" "$work/pr-written.tsv"
+prout="$(prun --write)"
+grep -q '^price-refresh: 0 appended, 4 unchanged, 1 skipped' <<<"$prout" && cmp -s "$work/pr-written.tsv" "$work/pr-table.tsv" \
+    || fail "a second refresh over an unmoved page did not read every rostered row unchanged and leave the table byte-identical: $prout"
+for bad in 'pr-same\t1\t1\t1\n:line 1 prices nothing in the row grammar' \
+    'pr-same\t1\t1\t1\t1\npr-same\t2\t2\t2\t2\n:line 2 is a second row for pr-same, after line 1' \
+    'pr-dated\t1\t1\t1\t1\t2021-01-01\n:line 1 dates pr-dated at 2021-01-01, before the table'"'"'s latest dated row for it, 2021-06-01'; do
+    printf "${bad%%:*}" > "$work/pr-rows.tsv"
+    rc=0; prout="$(prun --write)" || rc=$?
+    [[ $rc == 1 ]] && grep -qF "refused: ${bad#*:}" <<<"$prout" && grep -q '^price-refresh: 1 candidate line(s) refused — nothing written$' <<<"$prout" \
+        && cmp -s "$work/pr-written.tsv" "$work/pr-table.tsv" \
+        || fail "a refused candidate ($(printf "${bad%%:*}" | head -n 1)) did not exit 1 naming its line with the table unchanged (exit $rc): $prout"
+done
+prknobs "$work/pr-fail.knobs" bash -c 'exit 4'
+PR_KNOBS="$work/pr-fail.knobs" prun --write >/dev/null 2>&1 && rc=0 || rc=$?
+[[ $rc == 3 ]] && cmp -s "$work/pr-written.tsv" "$work/pr-table.tsv" || fail "a parser exiting non-zero did not exit 3 with the table unchanged (exit $rc)"
+prknobs "$work/pr-slow.knobs" bash -c 'sleep 5'
+PR_KNOBS="$work/pr-slow.knobs" prun --write >/dev/null 2>&1 && rc=0 || rc=$?
+[[ $rc == 3 ]] && cmp -s "$work/pr-written.tsv" "$work/pr-table.tsv" || fail "a parser outliving its bound did not exit 3 with the table unchanged (exit $rc)"
+prknobs "$work/pr-off.knobs"
+rc=0; prerr="$(PR_KNOBS="$work/pr-off.knobs" prun 2>&1 >/dev/null)" || rc=$?
+[[ $rc == 2 ]] && grep -q 'DRIFT_KIT_PRICE_PARSE_CMD' <<<"$prerr" || fail "an empty parse knob did not exit 2 naming it (exit $rc): $prerr"
+printf '# priced-as-of: 2026-01-01\n# price-page-hash: 0000\n' > "$work/pr-stale.tsv"
+prcov="$(DRIFT_KIT_KNOB_FILE="$work/pr.knobs" DRIFT_KIT_PRICE_PAGE_SECTION='## Model pricing' PC_SESSIONS="$prdir" PC_TABLE="$work/pr-stale.tsv" pcov)"
+grep -q '^price-page: CHANGED since priced-as-of 2026-01-01 — run --price-refresh$' <<<"$prcov" \
+    && grep -q "^  unpriced: pr-new — no row in force today prices its usage in $work/pr-stale.tsv — run --price-refresh\$" <<<"$prcov" \
+    || fail "with the parse knob set, the CHANGED and unpriced lines did not name the arm as their remedy: $prcov"
+grep -q 'run --price-refresh' <<<"$pcout$(ppage)" && fail "with the parse knob empty, a coverage line named the arm"
+
 # spec: drift-kit/SPEC.md §Testing — history ∪ live over the trajectory extractor's
 # fake-history repo, whose live state file already carries only beta's stamp.
 hdir="$work/hist-sessions"; mkdir -p "$hdir"

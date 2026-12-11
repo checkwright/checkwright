@@ -196,6 +196,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("DRIFT_KIT_PRICE_PAGE_CMD", &[]),
         Row::scalar("DRIFT_KIT_PRICE_PAGE_SECTION", ""),
         Row::scalar("DRIFT_KIT_PRICE_PAGE_TIMEOUT", "10"),
+        Row::indexed("DRIFT_KIT_PRICE_PARSE_CMD", &[]),
         Row::derived("DRIFT_KIT_KPI_DIRS", Shape::Indexed, kpi_dirs, &["GATE_SDK_GATES_DIR"]),
     ],
     validate: Some(("drift config", validate)),

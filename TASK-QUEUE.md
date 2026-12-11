@@ -4,7 +4,7 @@
 
   **Set record**
 
-  **The unit set (2026-12-11, scope, lead decision, not a ruling):** lean, in build order: features spec authors and promotes, `price-class-grammar`, then [confinement-file-tool-root](#confinement-file-tool-root), then [price-retrieval](#price-retrieval); debt promoted here, [monitor-ws-fault-drop](#monitor-ws-fault-drop) and [heredoc-fd-digit-guard](#heredoc-fd-digit-guard), the guard-kit fill. Grounds: the price grammar blocks an adopter and must reach a tag; confinement is that adopter's first ask; retrieval carries an operator direction, 2026-12-11, and this repo's table reads `CHANGED`; the wider cut's third push is not worth it while adopters pin by version. Composition: bundled, retrieval joining the grammar on drift-kit's price table and the two debt entries joining confinement on guard-kit; drain 5 against inflow 6.4, held under it so the blocking grammar reaches a tag in one iteration. Supersession: price-retrieval reshaped by price-class-grammar, grammar first. Align trigger likely: the grammar reaches delegation-kit's context census, and the confinement root may reach delegation-kit's dispatch. Release at close: an adopter's need on the price grammar, the lead's to decide.
+  **The unit set (2026-12-11, scope, lead decision, not a ruling):** lean, in build order: features spec authors and promotes, `price-class-grammar`, then [confinement-file-tool-root](#confinement-file-tool-root), then `price-retrieval`; debt promoted here, [monitor-ws-fault-drop](#monitor-ws-fault-drop) and [heredoc-fd-digit-guard](#heredoc-fd-digit-guard), the guard-kit fill. Grounds: the price grammar blocks an adopter and must reach a tag; confinement is that adopter's first ask; retrieval carries an operator direction, 2026-12-11, and this repo's table reads `CHANGED`; the wider cut's third push is not worth it while adopters pin by version. Composition: bundled, retrieval joining the grammar on drift-kit's price table and the two debt entries joining confinement on guard-kit; drain 5 against inflow 6.4, held under it so the blocking grammar reaches a tag in one iteration. Supersession: price-retrieval reshaped by price-class-grammar, grammar first. Align trigger likely: the grammar reaches delegation-kit's context census, and the confinement root may reach delegation-kit's dispatch. Release at close: an adopter's need on the price grammar, the lead's to decide.
 
   **Push need (2026-12-11, inside the budget):** 2 against 2, the closing master push, carrying the prior close's unpushed pin-move commit, and the release tag's push; no unit spends a mid-iteration push, confinement's Windows-path handling riding the closing push's binding legs. The post-tag pin move rides the next iteration's first push.
 
@@ -25,18 +25,6 @@ Rule `worktree_confinement` reads Bash and PowerShell calls only, and engages on
 **Adopter weight (2026-12-11, lead-relayed, not a ruling):** high, ranked first by one adopter: (a) alone fires for none of its unisolated builders, (b) being what arms it, and a stray write cost it one landing. Its stopgap retires on both.
 
 **Cost while deferred:** an unisolated agent's file-tool writes land in the main checkout unrefused. One spec amendment plus most of a build session, inferred. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `file_path`, `confinement` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
-
-### price-retrieval
-
-[spec: drift-kit/SPEC-price-retrieval.md]
-
-drift-kit detects a stale price table (`--price-coverage`'s unpriced ids, malformed rows and page-hash `CHANGED` verdict, `kpi-price-table-age`) but rows are transcribed by hand after the verdict. The page hash read `CHANGED` since this repo's 2026-11-28 transcription at this scope.
-
-**Deliverable:** feature: a consumer parser command turning the fetched page into candidate dated rows, which the kit validates against the row grammar and appends with their `effective_from`; no provider format in the kit; a `CHANGED` or unpriced verdict names the arm as its remedy. This repo binds its parser and refreshes its table through it.
-
-**Operator direction, 2026-12-11 (lead-relayed, not a ruling):** ship retrieval; the consumer's parser makes the rows, the kit validates and appends.
-
-**Cost while deferred:** each price change is a hand transcription a session can mistype, and this repo's table is stale now. One spec amendment plus half a build session, inferred; it writes rows in the grammar `price-class-grammar` settles, so that lands first. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `retrieval`, `price-page` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The price-coverage arm.
 
 ## Technical Debt
 
@@ -1297,4 +1285,5 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 ## Done
 
 - price-class-grammar
+- price-retrieval
 
