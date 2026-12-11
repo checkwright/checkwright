@@ -36,6 +36,30 @@ A markdown max-line-width gate. No kit check bounds columns in governed docs: `c
 
 **Cost while deferred:** a wrong author or committer lands unrefused. About half a build session, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet, merged with the second adopter's constraints bullet. Owner lookup: `GIT_AUTHOR`, `committer` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-identity.
 
+### review-whole-slice-clause
+
+[spec: delegation-kit/SPEC-brief-clauses.md]
+
+A second or later review brief asks only whether the prior findings were fixed, so defects new to the revise, or missed by the first read, go unjudged. The direction relayed from the asking adopter's operator: every read gives a whole-slice ready-to-ship verdict, prior findings as input only. That adopter's own gate: every review brief carries `Scope: the whole slice`.
+
+**Deliverable:** amendment, design-pending: a delegation-kit review-brief clause checked beside `check-delegation-clauses`, sharing its mechanism with [brief-adopts-clause](#brief-adopts-clause); or a refusal recorded in delegation-kit/SPEC.md.
+
+**Adopter weight (2026-12-11, lead-relayed, not a ruling):** third in adopter A's order, ahead of [brief-adopts-clause](#brief-adopts-clause); pair both with [doctrine-self-hosting](#doctrine-self-hosting) at scope.
+
+**Cost while deferred:** a narrowed re-review ships what it never read. About a third of a build session with a spec stage, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet; re-verified: `native/src/gates/delegation_clauses.rs` carries no scope clause. Owner lookup: `whole slice` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md.
+
+### brief-adopts-clause
+
+[spec: delegation-kit/SPEC-brief-clauses.md]
+
+doctrine-kit/DOCTRINE.md's *Adopt, then feed back* is skipped in practice: sessions rebuild what a kit ships (an adopter briefed its own weighted-token cost report while drift-kit's `--task-economics` already measures it). The asking adopter's gate: a build brief carries `Adopts: <tooling used, or what was searched or asked and found lacking>`, else its dispatcher refuses it.
+
+**Deliverable:** amendment, design-pending: a delegation-kit brief clause checked beside `check-delegation-clauses`, or a lead and build-template step to search the kits, the harness and crates, or ask the owner, before a build.
+
+**Adopter weight (2026-12-11, lead-relayed, not a ruling):** third in adopter A's order, after [review-whole-slice-clause](#review-whole-slice-clause), sharing its mechanism.
+
+**Cost while deferred:** a build rebuilds a shipped capability. About a third of a build session with a spec stage, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet; re-verified: `delegation_clauses.rs` reads no Adopts line. Owner lookup: `Adopts` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md.
+
 ## Technical Debt
 
 ### macos-intel-advisory-timeout
@@ -85,30 +109,6 @@ Four spellings the crate repeats beside a helper that would own them, each found
 **Cost while deferred:** the next edit to any of the four shapes edits it in every copy. Mechanical, about a quarter of a build session on a cheap tier, inferred. Surfaced 2026-12-11 by four audit refactor-opportunity bullets at retired-names-pass' close; merged here at the next scope. Owner lookup: `valve_windows`, `read_log`, `record_spelling` in this file and the disposed-findings record, none; no SPEC owns a helper's name.
 
 ## Deferred
-
-### review-whole-slice-clause
-
-[cost: event/low] [surface: delegation-kit]
-
-A second or later review brief asks only whether the prior findings were fixed, so defects new to the revise, or missed by the first read, go unjudged. The direction relayed from the asking adopter's operator: every read gives a whole-slice ready-to-ship verdict, prior findings as input only. That adopter's own gate: every review brief carries `Scope: the whole slice`.
-
-**Deliverable:** amendment, design-pending: a delegation-kit review-brief clause checked beside `check-delegation-clauses`, sharing its mechanism with [brief-adopts-clause](#brief-adopts-clause); or a refusal recorded in delegation-kit/SPEC.md.
-
-**Adopter weight (2026-12-11, lead-relayed, not a ruling):** third in adopter A's order, ahead of [brief-adopts-clause](#brief-adopts-clause); pair both with [doctrine-self-hosting](#doctrine-self-hosting) at scope.
-
-**Cost while deferred:** a narrowed re-review ships what it never read. About a third of a build session with a spec stage, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet; re-verified: `native/src/gates/delegation_clauses.rs` carries no scope clause. Owner lookup: `whole slice` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md.
-
-### brief-adopts-clause
-
-[cost: event/low] [surface: delegation-kit]
-
-doctrine-kit/DOCTRINE.md's *Adopt, then feed back* is skipped in practice: sessions rebuild what a kit ships (an adopter briefed its own weighted-token cost report while drift-kit's `--task-economics` already measures it). The asking adopter's gate: a build brief carries `Adopts: <tooling used, or what was searched or asked and found lacking>`, else its dispatcher refuses it.
-
-**Deliverable:** amendment, design-pending: a delegation-kit brief clause checked beside `check-delegation-clauses`, or a lead and build-template step to search the kits, the harness and crates, or ask the owner, before a build.
-
-**Adopter weight (2026-12-11, lead-relayed, not a ruling):** third in adopter A's order, after [review-whole-slice-clause](#review-whole-slice-clause), sharing its mechanism.
-
-**Cost while deferred:** a build rebuilds a shipped capability. About a third of a build session with a spec stage, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet; re-verified: `delegation_clauses.rs` reads no Adopts line. Owner lookup: `Adopts` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md.
 
 ### strings-term-minimum
 
