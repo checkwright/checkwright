@@ -105,9 +105,36 @@ for shape in hash39 nors; do
     expect "toolchain-unrecognised-$shape" 1 "$shape.bin@" "$rc" "$out"
 done
 
+# --- the term minimum: the two-byte term under a minimum of 3 hits neither alone in its
+# run nor inside a longer one, and the output closes with the count, never the term or
+# its position; a four-byte term under 4 is still read, `off` reads the two-byte term as
+# today, and a value under 2 or not an integer refuses at 2.
+out="$( cd "$SANDBOX/repo" && gate_env GATE_SDK_STRINGS_FILES=short.bin GATE_SDK_DENY_TERMS=short.list \
+    GATE_SDK_STRINGS_TERM_MIN=3 && gate_run check-binary-strings "$CHECKS" 2>&1 )"; rc=$?
+expect term-min-skips 0 '1 term(s) shorter than 3 skipped)' "$rc" "$out"
+if grep -qE 'zq|term 1' <<<"$out"; then
+    echo "  FAIL [term-min-names-nothing]: the skip named a term or its position: $out"; fails=$((fails + 1))
+fi
+printf '\000x zqxy y\000' > "$SANDBOX/repo/four.bin"
+printf 'zqxy\n' > "$SANDBOX/repo/four.list"
+out="$( cd "$SANDBOX/repo" && gate_env GATE_SDK_STRINGS_FILES=four.bin GATE_SDK_DENY_TERMS=four.list \
+    GATE_SDK_STRINGS_TERM_MIN=4 && gate_run check-binary-strings "$CHECKS" 2>&1 )"; rc=$?
+expect term-min-reads-four 1 'four.bin@3: [STRINGS-DENIED] term 1' "$rc" "$out"
+if [[ "$(tail -n 1 <<<"$out")" != '  0 term(s) shorter than 4 skipped' ]]; then
+    echo "  FAIL [term-min-closes-red]: a red run does not close with the count: $out"; fails=$((fails + 1))
+fi
+out="$( cd "$SANDBOX/repo" && gate_env GATE_SDK_STRINGS_FILES=short.bin GATE_SDK_DENY_TERMS=short.list \
+    GATE_SDK_STRINGS_TERM_MIN=off && gate_run check-binary-strings "$CHECKS" 2>&1 )"; rc=$?
+expect term-min-off 1 'short.bin@1: [STRINGS-DENIED] term 1' "$rc" "$out"
+for value in 1 two; do
+    out="$( cd "$SANDBOX/repo" && gate_env GATE_SDK_STRINGS_FILES=short.bin GATE_SDK_STRINGS_TERM_MIN="$value" \
+        && gate_run check-binary-strings "$CHECKS" 2>&1 )"; rc=$?
+    expect "term-min-refused-$value" 2 'GATE_SDK_STRINGS_TERM_MIN must be off or an integer of 2 or more' "$rc" "$out"
+done
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-binary-strings.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-binary-strings.test.sh: clean (the arms a case dir cannot reach: an absent named output, a truncated ELF header, a GNU escape in a shape list, the record order across outputs, and the string floor's two values and its refusal, and the toolchain knob's `read`, refusal and two unrecognised shapes — 11 cases)"
+echo "check-binary-strings.test.sh: clean (the arms a case dir cannot reach: an absent named output, a truncated ELF header, a GNU escape in a shape list, the record order across outputs, and the string floor's two values and its refusal, and the toolchain knob's read value, refusal and two unrecognised shapes, and the term minimum's skip, its read of a term at the minimum, its off value and two refusals — 16 cases)"
 exit 0

@@ -65,6 +65,28 @@ fn toolchain_policy(raw: &str) -> Result<Toolchain, String> {
     }
 }
 
+// spec: gate-sdk/SPEC.md §check-binary-strings — `GATE_SDK_STRINGS_TERM_MIN` is `off` or a byte
+// length of 2 or more; any other value is refused rather than read as either
+fn term_min(raw: &str) -> Result<Option<usize>, String> {
+    match raw.trim() {
+        "off" => Ok(None),
+        v => match v.parse::<usize>() {
+            Ok(n) if n >= 2 => Ok(Some(n)),
+            _ => Err(format!("check-binary-strings: GATE_SDK_STRINGS_TERM_MIN must be off or an integer of 2 or more, not '{}'", v)),
+        },
+    }
+}
+
+// spec: gate-sdk/SPEC.md §check-binary-strings — a term shorter than the minimum is dropped from
+// this gate's matcher before the floor derives, so it neither hits nor lowers the floor
+fn read_terms(terms: Vec<Entry>, min: Option<usize>) -> (Vec<Entry>, usize) {
+    let Some(min) = min else { return (terms, 0) };
+    let total = terms.len();
+    let kept: Vec<Entry> = terms.into_iter().filter(|t| t.text.len() >= min).collect();
+    let short = total - kept.len();
+    (kept, short)
+}
+
 // spec: gate-sdk/SPEC.md §check-binary-strings — the one recognised toolchain shape: `/rustc/`,
 // 40 lowercase hex digits, `/library/`, then `[A-Za-z0-9._/-]` bytes through the first `.rs`
 fn toolchain_spans(s: &str) -> Vec<std::ops::Range<usize>> {
@@ -234,12 +256,19 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
     let toolchain = walk::knob_scalar("GATE_SDK_STRINGS_TOOLCHAIN")
         .and_then(|v| toolchain_policy(&v))
         .map_err(Fault::refused)?;
+    let min = walk::knob_scalar("GATE_SDK_STRINGS_TERM_MIN")
+        .and_then(|v| term_min(&v))
+        .map_err(Fault::refused)?;
     let outputs = walk::knob_words("GATE_SDK_STRINGS_FILES").map_err(Fault::refused)?;
     if outputs.is_empty() {
         println!("BINARY-STRINGS: clean (not applicable: no build output named)");
         return Ok(0);
     }
     let terms = deny_terms::read(&deny_terms::files()?).map_err(|e| e.prefixed("check-binary-strings"))?;
+    let (terms, short) = read_terms(terms, min);
+    // spec: gate-sdk/SPEC.md §check-binary-strings — the skip names the count and the minimum, never
+    // a term or its position
+    let short_note = min.map(|n| format!("{} term(s) shorter than {} skipped", short, n));
     let shape_files = walk::knob_words("GATE_SDK_STRINGS_SHAPES").map_err(Fault::refused)?;
     let shape_list = deny_terms::read_lists(&shape_files, "shape list", &deny_terms::CLASS).map_err(|e| e.prefixed("check-binary-strings"))?;
 
@@ -289,9 +318,16 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
         println!("  help: find what put the string at the named offset (a path the build embedded, a");
         println!("        name a build script wrote) and remove it at its source; the record carries");
         println!("        the rule id and the entry's position, never the string.");
+        if let Some(note) = &short_note {
+            println!("  {}", note);
+        }
         return Ok(1);
     }
-    let skips = if toolchain == Toolchain::Skip { format!("; {} toolchain path(s) skipped", skipped) } else { String::new() };
+    let mut skips = if toolchain == Toolchain::Skip { format!("; {} toolchain path(s) skipped", skipped) } else { String::new() };
+    if let Some(note) = &short_note {
+        skips.push_str("; ");
+        skips.push_str(note);
+    }
     println!(
         "BINARY-STRINGS: clean ({} build output(s) scanned; none carry the {} deny term(s) or {} shape(s){})",
         outputs.len(),
@@ -353,6 +389,24 @@ mod tests {
         assert_eq!(floor_policy("derived"), Ok(Floor::Derived));
         assert_eq!(floor_policy(" strings "), Ok(Floor::Strings));
         assert!(floor_policy("3").is_err());
+    }
+
+    // spec: gate-sdk/SPEC.md §check-binary-strings — a term under the minimum neither hits nor lowers
+    // the derived floor, and `off` reads every term
+    #[test]
+    fn a_term_under_the_minimum_is_skipped_and_counted() {
+        assert_eq!(term_min("off"), Ok(None));
+        assert_eq!(term_min(" 4 "), Ok(Some(4)));
+        assert!(term_min("1").is_err());
+        assert!(term_min("four").is_err());
+        let (kept, short) = read_terms(vec![entry("ab", 1), entry("zephyr", 2)], Some(3));
+        assert_eq!((kept.len(), kept[0].position, short), (1, 2, 1));
+        assert_eq!(floor(Floor::Derived, &kept), 4);
+        let bytes = b"\x00ab\x00x ab y\x00";
+        let whole = 0..bytes.len();
+        assert!(scan(bytes, vec![whole], Floor::Derived, Toolchain::Read, &kept, &[]).hits.is_empty());
+        let (all, none) = read_terms(vec![entry("ab", 1)], None);
+        assert_eq!((all.len(), none), (1, 0));
     }
 
     // spec: gate-sdk/SPEC.md §check-binary-strings — the toolchain shape is exact, and under `skip`

@@ -36,18 +36,6 @@ doctrine-kit/DOCTRINE.md's *Adopt, then feed back* is skipped in practice: sessi
 
 **Cost while deferred:** a build rebuilds a shipped capability. About a third of a build session with a spec stage, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet; re-verified: `delegation_clauses.rs` reads no Adopts line. Owner lookup: `Adopts` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md.
 
-### strings-term-minimum
-
-[spec: gate-sdk/SPEC-strings-term-minimum.md]
-
-`check-binary-strings`: a deny term shorter than a minimum hits by chance as a standalone token inside random printable runs, even under `GATE_SDK_STRINGS_FLOOR = strings` (adopter repro: a 2-character term red on 4 of 4 builds on one host, 0 of 25 elsewhere). Re-verified at this close: `native/src/gates/binary_strings.rs` floors runs at `MIN_RUN` (4) and refuses no short term at load.
-
-**Deliverable:** feature, design-pending: refuse at load a term shorter than a documented minimum, exit 2, naming the term's index and never its value. Spec settles the minimum, kit-fixed or a consumer-selectable set, and its interaction with the derived floor; it must still admit a 4-character term (a second adopter's), so a minimum of 4 or less, or a per-term override.
-
-**Adopter weight (2026-12-11, lead-relayed, not a ruling):** fifth in adopter A's order; adopter B's 4-character constraint above.
-
-**Cost while deferred:** a short term reds a build at random. About a quarter of a build session, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet, merged with the second adopter's constraints bullet. Owner lookup: `minimum term`, `term length` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-binary-strings.
-
 ### doctrine-self-hosting
 
 [spec: doctrine-kit/SPEC-doctrine-self-hosting.md]
@@ -1198,4 +1186,5 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 - exemption-binding-head-word
 - markdown-line-width
 - identity-author-committer
+- strings-term-minimum
 

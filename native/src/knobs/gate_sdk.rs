@@ -370,6 +370,7 @@ pub const KIT: Kit = Kit {
         Row::derived("GATE_SDK_STRINGS_SHAPES", Shape::Scalar, strings_shapes, GATES).empty_takes_default().words(),
         Row::scalar("GATE_SDK_STRINGS_FLOOR", "derived").empty_takes_default(),
         Row::scalar("GATE_SDK_STRINGS_TOOLCHAIN", "read").empty_takes_default(),
+        Row::scalar("GATE_SDK_STRINGS_TERM_MIN", "off").empty_takes_default(),
         Row::scalar("GATE_SDK_PIPEFAIL_PATHS", "").empty_takes_default().words(),
         Row::scalar("GATE_SDK_PIPEFAIL_LIBRARIES", "*lib.sh *-lib*").words(),
         Row::scalar("GATE_SDK_PIPEFAIL_ALL", "0").empty_takes_default(),
