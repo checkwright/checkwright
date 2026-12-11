@@ -16,6 +16,110 @@
 
 ## Deferred
 
+### markdown-line-width
+
+[cost: event/low] [surface: canon-kit]
+
+A markdown max-line-width gate. No kit check bounds columns in governed docs: `check-prose-bounds` counts words per sentence and paragraph, and `check-queue-wrap` bounds the queue file alone at `QUEUE_KIT_WRAP_BUDGET`, the nearest prior art. An adopter's reviews keep flagging README and docs lines over its house width.
+
+**Deliverable:** feature, design-pending: the width a consumer knob, off by default (doctrine-kit/DOCTRINE.md, Policy-as-choice), configurable per surface (one adopter wraps docs at 120); fenced code blocks and tables exempt; spec settles link-only lines, front matter, the governed globs and its relation to `check-queue-wrap`. A 72-column commit-body limit is `check-commit-msg`'s surface: spec places it there or says why not.
+
+**Adopter weight (2026-12-11, lead-relayed, not a ruling):** first in adopter A's order; adopter B asks for the per-surface width and the commit-body limit.
+
+**Cost while deferred:** each adopter review re-flags long lines by hand. About half a build session with a spec stage, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet, merged with the second adopter's constraints bullet. Owner lookup: `line width`, `max-line` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md.
+
+### identity-author-committer
+
+[cost: event/low] [surface: gate-sdk]
+
+`check-identity` judges the clone's `user.email` only, so `git commit --author=...` or `GIT_AUTHOR_*`/`GIT_COMMITTER_*` in the environment lands a wrong ident on a green commit. Re-verified at this close: `native/src/gates/identity.rs` reads `git config user.email` and no ident.
+
+**Deliverable:** feature, design-pending: a commit-msg-tier arm or a `check-identity` mode comparing `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT` against identity.conf's expected email, with a `--range` mode as `check-commit-subject` has; judged against each repository's own identity config, never one global identity (one adopter's machine commits under two identities bound to different repositories). The asking adopter retires its own message-identity rule on adoption.
+
+**Adopter weight (2026-12-11, lead-relayed, not a ruling):** second in adopter A's order; adopter B's per-repo constraint above.
+
+**Cost while deferred:** a wrong author or committer lands unrefused. About half a build session, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet, merged with the second adopter's constraints bullet. Owner lookup: `GIT_AUTHOR`, `committer` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-identity.
+
+### review-whole-slice-clause
+
+[cost: event/low] [surface: delegation-kit]
+
+A second or later review brief asks only whether the prior findings were fixed, so defects new to the revise, or missed by the first read, go unjudged. The direction relayed from the asking adopter's operator: every read gives a whole-slice ready-to-ship verdict, prior findings as input only. That adopter's own gate: every review brief carries `Scope: the whole slice`.
+
+**Deliverable:** amendment, design-pending: a delegation-kit review-brief clause checked beside `check-delegation-clauses`, sharing its mechanism with [brief-adopts-clause](#brief-adopts-clause); or a refusal recorded in delegation-kit/SPEC.md.
+
+**Adopter weight (2026-12-11, lead-relayed, not a ruling):** third in adopter A's order, ahead of [brief-adopts-clause](#brief-adopts-clause); pair both with [doctrine-self-hosting](#doctrine-self-hosting) at scope.
+
+**Cost while deferred:** a narrowed re-review ships what it never read. About a third of a build session with a spec stage, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet; re-verified: `native/src/gates/delegation_clauses.rs` carries no scope clause. Owner lookup: `whole slice` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md.
+
+### brief-adopts-clause
+
+[cost: event/low] [surface: delegation-kit]
+
+doctrine-kit/DOCTRINE.md's *Adopt, then feed back* is skipped in practice: sessions rebuild what a kit ships (an adopter briefed its own weighted-token cost report while drift-kit's `--task-economics` already measures it). The asking adopter's gate: a build brief carries `Adopts: <tooling used, or what was searched or asked and found lacking>`, else its dispatcher refuses it.
+
+**Deliverable:** amendment, design-pending: a delegation-kit brief clause checked beside `check-delegation-clauses`, or a lead and build-template step to search the kits, the harness and crates, or ask the owner, before a build.
+
+**Adopter weight (2026-12-11, lead-relayed, not a ruling):** third in adopter A's order, after [review-whole-slice-clause](#review-whole-slice-clause), sharing its mechanism.
+
+**Cost while deferred:** a build rebuilds a shipped capability. About a third of a build session with a spec stage, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet; re-verified: `delegation_clauses.rs` reads no Adopts line. Owner lookup: `Adopts` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md.
+
+### strings-term-minimum
+
+[cost: event/low] [surface: gate-sdk]
+
+`check-binary-strings`: a deny term shorter than a minimum hits by chance as a standalone token inside random printable runs, even under `GATE_SDK_STRINGS_FLOOR = strings` (adopter repro: a 2-character term red on 4 of 4 builds on one host, 0 of 25 elsewhere). Re-verified at this close: `native/src/gates/binary_strings.rs` floors runs at `MIN_RUN` (4) and refuses no short term at load.
+
+**Deliverable:** feature, design-pending: refuse at load a term shorter than a documented minimum, exit 2, naming the term's index and never its value. Spec settles the minimum, kit-fixed or a consumer-selectable set, and its interaction with the derived floor; it must still admit a 4-character term (a second adopter's), so a minimum of 4 or less, or a per-term override.
+
+**Adopter weight (2026-12-11, lead-relayed, not a ruling):** fifth in adopter A's order; adopter B's 4-character constraint above.
+
+**Cost while deferred:** a short term reds a build at random. About a quarter of a build session, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet, merged with the second adopter's constraints bullet. Owner lookup: `minimum term`, `term length` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-binary-strings.
+
+### doctrine-self-hosting
+
+[cost: event/low] [surface: doctrine-kit]
+
+A doctrine ask: a project shipping a tool for a practice (gating, delivery, work management) runs that practice on itself, on its released build, not on side scripts; every manual step the maintainer takes in the tool's domain is a gap, filed, costed and retired by the feature. Under agent work a quick script beats the tool's verb and hides the gap. Proposed enforcement: a census rostering in-domain stopgap scripts each with its gap id, an unrostered one a finding.
+
+**Deliverable:** amendment, design-pending: the owner-side limb of *Adopt, then feed back* (the owner as its own first adopter), unless spec finds it needs its own rule (lead verdict, 2026-12-10, not a ruling); spec judges gate against judgment-plus-census and bounds "in the tool's domain".
+
+**Adopter weight (2026-12-11, lead-relayed, not a ruling):** sixth in adopter A's order.
+
+**Cost while deferred:** in-domain stopgaps go unrostered. About a third of a spec-and-build pass, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet. Owner lookup: `self-hosting` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
+
+### installer-libc-preference
+
+[cost: event/high] [surface: installer]
+
+A consumer-selectable libc preference (say `--libc musl`), recorded in the manifest's selection, so the vendored gate binary is the static musl artifact on every Linux host. The asking adopter runs the tree's tracked binary on a coordinator with a current glibc and in a pinned build image below the glibc artifact's floor; a copy baked into the image drifts from the tree's version. Data-free repro: `docker run --rm ubuntu:22.04 ./checkwright-gates --help` exits 1 on a missing GLIBC symbol version, while the musl artifact runs.
+
+**Deliverable:** amendment: reopens installer/SPEC.md §Selection's refusal of a musl selector as "a selector nobody would set", which this adopter would set; the selection field, both bootstraps' flag and their cases. Re-verified at this close: no `--libc` in `installer/` or `native/src`.
+
+**Adopter weight (2026-12-11, lead-relayed, not a ruling):** adopter B's unblocker: it drops that adopter's coordinator-only text-shapes step and its pool stub.
+
+**Cost while deferred:** that adopter keeps a coordinator-only step and a stub per pinned image. About half a build session with a spec stage, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet. Owner lookup: `libc`, `musl` in this file and the disposed-findings record, one unrelated toolchain-pin mention and one runner-image record, distinct; owner installer/SPEC.md §Selection.
+
+### install-note-audit-class
+
+[cost: event/low] [surface: lifecycle-kit]
+
+A judged install-note check: a note step that edits or counts across the adopter's tree (rename every hit, then check the count is 0) must exclude any vendored copy of the tool and the backup files the note itself creates; the verdict names the step and the missing exclusion. Data-free repro: a tree vendors T under `t/`, T's source names a retired name V, a note says grep the tree for V, rename each hit, the count must print 0, and step 1 leaves `F.pre-x` backups.
+
+**Deliverable:** feature: a fourth shipped seed class under lifecycle-kit's `templates/audit/` (three ship today, lifecycle-kit/SPEC.md §The audit roster), due on an install or upgrade note edit or release prep, its prompt the rubric; this repo binds it for its own release notes. Not deterministically gateable, the subject being a prose shell recipe.
+
+**Cost while deferred:** each release's close reads its notes for the class by hand. About a third of a build session, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet. Owner lookup: `install note`, `upgrade note` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The audit roster.
+
+### monitor-ws-fault-drop
+
+[cost: event/low] [surface: guard-kit]
+
+A consumer-stage fault on a Monitor `ws` payload (no command string) is dropped: the shell guard's no-command branch returns 0 for a Monitor call before the fault is carried, while the shell tool's no-command advisory carries it. guard-kit/SPEC.md §The shell guard step 3 and the fail-open-but-loud posture (§The tool guard) read as wanting the fault visible. Re-verified at this close by reading `run` in `native/src/hook/shell_guard.rs`.
+
+**Deliverable:** fix: the branch advises with the fault when one is present, a consumer-rules guard-test case, and the sentence in §The shell guard.
+
+**Cost while deferred:** a broken consumer rule command goes unreported on Monitor `ws` calls only, the shell calls still reporting it. One branch plus a case, inferred. Filed 2026-12-11 by retired-names-pass' close from its build's inbox bullet. Not fixed at the drain: it moves the shell guard's verdict for a faulting consumer on a `ws` payload from a silent pass to an advisory, a verdict move a close files rather than lands. Owner lookup: `ws payload`, `Monitor` in this file and the disposed-findings record, the done `shell-guard-monitor-fold` only; owner guard-kit/SPEC.md §The shell guard.
+
 ### benchmark-ab-experiment
 
 [roadmap: later/adoption] [cost: once/low] [surface: drift-kit] [roadmap-summary: A controlled experiment measuring drift with and without governance.]
@@ -168,6 +272,8 @@ Rule `untrusted_bundle_read`'s PowerShell arm sees a download path only as a lit
 
 **Trigger:** a PowerShell section in the prompt-friction log, or an adopter's PowerShell repro.
 
+**Adopter weight (2026-12-11, lead-relayed, not a ruling):** eighth in adopter A's order.
+
 **Cost while deferred:** a PowerShell read of a download through a variable or a here-string passes unchecked. About a third of a build session, inferred. Filed 2026-12-04 by adopter-edges-pass' close from an inbox bullet of its build; re-verified by reading that honest-limits line. Not fixed at the drain: it moves the guard's verdict from allow to block on those spellings. Owner lookup: `here-string`, `PowerShell read` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
 
 ### guard-rule-session-scope
@@ -181,6 +287,8 @@ An adopter asked for a per-rule session-class scope, so that rules such as `expa
 **Cost while deferred:** a consumer wanting a rule for children only either keeps it in the main session or writes a replacement decision. About half a build session with a spec stage, inferred. Filed 2026-12-04 by adopter-edges-pass' close from an adopter ask in its inbox; re-verified by reading §Consumer rules' exit protocol. Not fixed at the drain: it moves the guard's verdict for a main-session call. Owner lookup: `agent_id`, `session class` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §Consumer rules.
 
 **Unclaimed (2026-12-04 adopter poll, lead-relayed):** no polled adopter claims it, and the one that probed configures no guard-kit rules, so no requirement holder exists to spec it against; held out of adopter-protocol-pass (lead decision).
+
+**Adopter weight (2026-12-11, lead-relayed, not a ruling):** seventh in adopter A's order, so a requirement holder now exists.
 
 ### packer-declaration-source
 
@@ -349,6 +457,8 @@ drift-kit's `--task-economics` measures per-task tokens and cost from transcript
 **Deliverable:** amendment: a command knob sourcing per-task usage from the consumer, the transcript measure the default.
 
 **Demoted (2026-12-09, adopter relay, lead decision):** the asking adopter reports it gates nothing there, so it ranks below that adopter's lint remainders.
+
+**Adopter weight (2026-12-11, lead-relayed, not a ruling):** fourth in adopter A's order, on hold until 2026-12-17.
 
 **Cost while deferred:** double measurement and divergent figures for that adopter. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: drift-kit/SPEC.md §The task-economics arm takes its keys from `DRIFT_KIT_TASK_KEY_CMD` and its usage from transcripts alone. Not fixed at the drain, since it adds a knob. Owner lookup: `task-economics` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
 

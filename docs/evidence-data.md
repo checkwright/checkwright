@@ -361,3 +361,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | guard-posture-pass | sc sp a b v c | 13f/15d | 14 · ≤1d | 22s clean | 182 |
 | enforcement-catalog-pass | sc sp a b v c | 4f/9d | 3 · ≤0d | 36s clean | 182 |
 | lint-retirement-pass | sc sp a b v c | 4f/6d | 5 · ≤0d | 22s clean | 182 |
+| retired-names-pass | sc sp a b v c | 6f/8d | 7 · ≤1d | 43s clean | 182 |
