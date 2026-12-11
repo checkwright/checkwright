@@ -10,3 +10,4 @@ price-class-pass align a597e135 2026-12-11 800ce216a
 price-class-pass build abfe7d60 2026-12-11 5751e8350
 price-class-pass build a1d6b5d0 2026-12-11 ecbd52812
 price-class-pass build a2ec7e1b 2026-12-11 c2dd69f26
+price-class-pass validate afc1b3a6 2026-12-11 030cd2601
