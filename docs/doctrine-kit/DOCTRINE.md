@@ -130,7 +130,7 @@ Where a rule below is *Enforced by* judgment, what it asks is not machine-decida
     - **A gap goes back to the owner.** A gap or defect found in an adopted capability goes to its owner as a need, a data-free repro and the wanted outcome.
     - **A stopgap carries its retirement trigger.** Until the owner's fix lands, the gap is worked around only as a filed stopgap naming the event that retires it. When the owner's feature lands, the adopter retires its own rules and code that stood in for it.
 
-    *A third-party tool's behavior is a configuration question first* asks what a tool can be configured to do. This rule asks who owns the capability.
+    *A third-party tool's behavior is a configuration question first* asks what a tool can be configured to do. This rule asks who owns the capability, and *A project shipping a tool its adopters run is that tool's first adopter* is its case where the owner is the project itself.
 
     *Under agent work:* the owner's product is outside the context an agent works in, so the capability it needs looks unbuilt and the tree it can see looks like the place to build it. A gap met in an adopted tool is cheaper to patch around in-tree than to report. So the patch accretes, the owner never learns of the gap, and the stopgap outlives the fix that would have retired it.
 
@@ -290,11 +290,11 @@ Where a rule below is *Enforced by* convention, no checkwright gate reads it yet
 
     *Stages:* scope, build, validate, close
 
-41. **A project shipping a tool its adopters run is that tool's first adopter.** Such a project runs the tool on itself as an adopter would. It invokes the published entry points and configures the tool through the surfaces an adopter is given. A gap it feels there is filed as an adopter's gap first, against the tool's own surface, before any local workaround. A project that ships no such tool takes nothing from this rule.
+41. **A project shipping a tool its adopters run is that tool's first adopter.** Such a project runs the tool on itself as an adopter would. It invokes the published entry points and configures the tool through the surfaces an adopter is given. The entry points bind, never the build's age: binding the last release would keep every unreleased fix off its owner's tree until a tag. It also performs the practice the tool serves through the tool, not beside it. A step its maintainers take by hand or by side script inside the tool's domain is a gap in the tool. The tool's domain is what its own documentation says it performs or governs: a step it has a verb for, or a step of a kind it claims that no verb yet serves. A gap felt either way is filed as an adopter's gap first, against the tool's own surface. Until the feature lands, a workaround stands only as a filed stopgap naming that feature as its retirement trigger (*Adopt, then feed back*). A project that ships no such tool takes nothing from this rule.
 
-    *Under agent work:* an agent in the tool's own tree reaches for the internals it can see, a source path or an unpublished flag. So the project's own use passes where an adopter's fails, and a workaround in the project's tree hides the gap the adopter meets.
+    *Under agent work:* an agent in the tool's own tree reaches for the internals it can see, a source path or an unpublished flag, and for a script written for the task over asking whether the tool has a verb for it. So the project's own use passes where an adopter's fails, and the script or workaround in the project's tree hides the gap from the one party able to close it.
 
-    *Enforced by:* convention. Which surfaces count as published is the project's to name. *Rehearse the published front door from a clean seat* is this rule at the release boundary, and this rule is the standing use between releases.
+    *Enforced by:* convention. Which surfaces count as published is the project's to name, and whether a step lay in the tool's domain is a property of the step, not of a path. A census of in-domain scripts would gate only the scripts it was told about, and an unrostered one, the case it exists for, lies outside any path set a project could bind. The filed stopgap is the readable residue, as for *Adopt, then feed back*. *Rehearse the published front door from a clean seat* is this rule at the release boundary, and this rule is the standing use between releases.
 
     *Stages:* build, close
 

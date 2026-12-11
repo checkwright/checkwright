@@ -557,7 +557,7 @@ A repository install commits the profile's kit files, the gate binary under the 
 | canon-kit | 520 | 470 | 290 kB |
 | context-kit | 69 | 47 | 51 kB |
 | delegation-kit | 59 | 45 | 130 kB |
-| doctrine-kit | 13 | 10 | 97 kB |
+| doctrine-kit | 13 | 10 | 98 kB |
 | drift-kit | 15 | 7 | 28 kB |
 | evidence-kit | 71 | 64 | 110 kB |
 | gate-sdk | 830 | 770 | 670 kB |

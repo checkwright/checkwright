@@ -12,18 +12,6 @@
 
 ## New Features
 
-### doctrine-self-hosting
-
-[spec: doctrine-kit/SPEC-doctrine-self-hosting.md]
-
-A doctrine ask: a project shipping a tool for a practice (gating, delivery, work management) runs that practice on itself, on its released build, not on side scripts; every manual step the maintainer takes in the tool's domain is a gap, filed, costed and retired by the feature. Under agent work a quick script beats the tool's verb and hides the gap. Proposed enforcement: a census rostering in-domain stopgap scripts each with its gap id, an unrostered one a finding.
-
-**Deliverable:** amendment, design-pending: the owner-side limb of *Adopt, then feed back* (the owner as its own first adopter), unless spec finds it needs its own rule (lead verdict, 2026-12-10, not a ruling); spec judges gate against judgment-plus-census and bounds "in the tool's domain".
-
-**Adopter weight (2026-12-11, lead-relayed, not a ruling):** sixth in adopter A's order.
-
-**Cost while deferred:** in-domain stopgaps go unrostered. About a third of a spec-and-build pass, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet. Owner lookup: `self-hosting` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
-
 ## Technical Debt
 
 ## Deferred
@@ -1165,4 +1153,5 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 - strings-term-minimum
 - review-whole-slice-clause
 - brief-adopts-clause
+- doctrine-self-hosting
 
