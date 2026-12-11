@@ -114,6 +114,66 @@ A consumer-stage fault on a Monitor `ws` payload (no command string) is dropped:
 
 **Cost while deferred:** a broken consumer rule command goes unreported on Monitor `ws` calls only, the shell calls still reporting it. One branch plus a case, inferred. Filed 2026-12-11 by retired-names-pass' close from its build's inbox bullet. Not fixed at the drain: it moves the shell guard's verdict for a faulting consumer on a `ws` payload from a silent pass to an advisory, a verdict move a close files rather than lands. Owner lookup: `ws payload`, `Monitor` in this file and the disposed-findings record, the done `shell-guard-monitor-fold` only; owner guard-kit/SPEC.md §The shell guard.
 
+### macos-intel-advisory-timeout
+
+[cost: iteration/low] [surface: native] [observed-by: advisory]
+
+The `x86_64-apple-darwin` advisory triple's macos-15-intel legs hit their 30-minute job timeout two runs running (`native-artifacts` and `crate-tests-unix`, the latter ~25 minutes into brew installs before its host-binary build), so `advisory` concludes cancelled while every other triple reads green. Homebrew no longer bottles for macOS Intel, so every brew install there builds from source; GitHub retires its Intel runners in 2027.
+
+**Deliverable:** debt: make the Intel legs finish inside their budget, by a raised `timeout-minutes` on those legs or by no brew build on the Intel path; retiring the triple ahead of the runner retirement is a support-roster change native/runners.list's header leaves to its own ruling, not this entry's. Done when one `advisory` run reads the Intel legs concluded, not cancelled.
+
+**Cost while deferred:** every push's `advisory` run concludes cancelled, so each release reads darwin-Intel unwitnessed and proceeds on direction. A workflow edit plus one observed run, inferred. Surfaced 2026-12-11 at retired-names-pass' close (runs 48670334330 and 48687061104); promoted from the gap inbox at the next scope. Owner lookup: `macos-15-intel`, `timeout` in this file and the disposed-findings record, none; owner native/runners.list and .github/workflows/platform-legs.yml.
+
+### native-helper-dedup
+
+[cost: event/low] [surface: native]
+
+Four spellings the crate repeats beside a helper that would own them, each found by retired-names-pass' close audit at rev 0f7b9ab7bc3a: the reasoned/reasonless valve-window loop in `gates/supersession.rs`, `gates/duplicate_text.rs` and `gates/command_liveness.rs`; fourteen hand-spelled `Row` literals in `knobs/site_kit.rs` and three in `knobs/doctrine_kit.rs`, where the other kit tables use `Row::scalar`/`Row::indexed` plus `.words()`/`.exempts()`; the absent-log refusal and read inline in `emit/parse_smoke_log.rs` and `emit/parse_status_records.rs` beside `emit::log_operand`; and the launch-record steer written three times in `guard/rules/liveness.rs`.
+
+**Deliverable:** debt, behaviour-preserving: one `valve_windows(text, valve)` beside `task_path_claim::valve_reason` called from all three gates; the two kit tables rewritten onto the builders; `log_operand` split into extraction and a `read_log` helper both arms call; one `record_spelling(home)` interpolated into the three steers. Every gate's fixture pair and the guard tests stay byte-identical in verdict.
+
+**Cost while deferred:** the next edit to any of the four shapes edits it in every copy. Mechanical, about a quarter of a build session on a cheap tier, inferred. Surfaced 2026-12-11 by four audit refactor-opportunity bullets at retired-names-pass' close; merged here at the next scope. Owner lookup: `valve_windows`, `read_log`, `record_spelling` in this file and the disposed-findings record, none; no SPEC owns a helper's name.
+
+### pipefail-assignment-prefix
+
+[cost: event/low] [surface: gate-sdk]
+
+The shell reader's `set` recognition skips keywords but not assignment prefixes, so a file whose only scoping line is `X=1 set -o pipefail` reads as unscoped and `check-pipefail-readers` passes an early-exit reader that bash runs under pipefail (`native/src/shell_lines.rs`; reproduced on the built binary: a two-file repo whose `GATE_SDK_PIPEFAIL_PATHS` names both reports only the bare-`set` file).
+
+**Deliverable:** debt: skip leading `NAME=value` words before matching `set`, plus a `bad/` fixture row.
+
+**Cost while deferred:** a pipefail-scoped early-exit reader written with an assignment prefix passes unjudged. A few lines plus a row, inferred. Surfaced 2026-12-11 by retired-names-pass' close second-vendor review; promoted from the gap inbox at the next scope. Owner lookup: `assignment prefix` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-pipefail-readers.
+
+### liveness-script-dir-spelling
+
+[cost: event/low] [surface: canon-kit]
+
+`check-command-liveness`'s script arm compares a `CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS` entry literally against git's normalized paths after stripping one leading `./` and trailing slashes, so an equivalent spelling (`bin/.`, `././bin`, `bin//sub`) reports every tracked script under it missing (`native/src/gates/command_liveness.rs`; reproduced: the good fixture with `SCRIPT_DIRS = bin/.` reds three spans).
+
+**Deliverable:** debt: normalize each entry by path components (drop `.`, collapse empty components) before the comparison, plus a fixture row spelling a directory non-normally.
+
+**Cost while deferred:** an adopter spelling the knob unusually gets a page of false reds. A normalization plus a row, inferred. Surfaced 2026-12-11 by retired-names-pass' close second-vendor review; promoted from the gap inbox at the next scope. Owner lookup: `SCRIPT_DIRS` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-command-liveness.
+
+### heredoc-fd-digit-guard
+
+[cost: event/low] [surface: guard-kit]
+
+The shell guard's heredoc strip records the opener from `<` and leaves a preceding fd digit, so `rm -rf .tmp/x 3<<EOF` is matched as `rm -rf .tmp/x 3` and the path-slot grant blocks operand `3` under a committed `Bash(rm -rf .tmp/*)` grant (`native/src/guard/bash.rs`; reproduced through `--hook shell-guard`: exit 2 with the fd, exit 0 without).
+
+**Deliverable:** debt: the strip takes an fd digit run before `<<` with the opener, moving that command's verdict from block to allow, plus a guard-tests row.
+
+**Cost while deferred:** an fd-numbered heredoc after a granted command costs an out-of-band permission decision. A strip fix plus a row, inferred. Surfaced 2026-12-11 by retired-names-pass' close second-vendor review, filed as a verdict move to promote rather than fix; promoted from the gap inbox at the next scope. Owner lookup: `fd digit`, `3<<` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The shell guard.
+
+### exemption-binding-head-word
+
+[cost: event/low] [surface: gate-sdk]
+
+An indexed exemption element binds by its last word and checks only the word before it for a second binding, so `docs/a.md task:closed junk permanent:structural` is accepted with value `docs/a.md task:closed junk`, and the earlier `task:` word is neither validated nor liveness-checked (`native/src/knobs/mod.rs`, read at the line).
+
+**Deliverable:** debt: refuse at config load any binding-shaped word anywhere in an element's value head, under gate-sdk/SPEC.md §The exemption-width policy's rule that two bindings on one value refuse; a row in `gate-tests/exemption-width.test.sh`.
+
+**Cost while deferred:** a stale `task:` binding hides inside a value no gate reads. A check plus a row, inferred. Surfaced 2026-12-11 by retired-names-pass' close second-vendor review; promoted from the gap inbox at the next scope. Owner lookup: `binding` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The exemption-width policy.
+
 ### benchmark-ab-experiment
 
 [roadmap: later/adoption] [cost: once/low] [surface: drift-kit] [roadmap-summary: A controlled experiment measuring drift with and without governance.]
