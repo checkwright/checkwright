@@ -2,11 +2,35 @@
 
 ## Iteration: price-class-pass
 
+  **Set record**
+
+  **The unit set (2026-12-11, scope, lead decision, not a ruling):** lean, in build order: features spec authors and promotes, [price-class-grammar](#price-class-grammar), then [confinement-file-tool-root](#confinement-file-tool-root), then [price-retrieval](#price-retrieval); debt promoted here, [monitor-ws-fault-drop](#monitor-ws-fault-drop) and [heredoc-fd-digit-guard](#heredoc-fd-digit-guard), the guard-kit fill. Grounds: the price grammar blocks an adopter and must reach a tag; confinement is that adopter's first ask; retrieval carries an operator direction, 2026-12-11, and this repo's table reads `CHANGED`; the wider cut's third push is not worth it while adopters pin by version. Composition: bundled, retrieval joining the grammar on drift-kit's price table and the two debt entries joining confinement on guard-kit; drain 5 against inflow 6.4, held under it so the blocking grammar reaches a tag in one iteration. Supersession: price-retrieval reshaped by price-class-grammar, grammar first. Align trigger likely: the grammar reaches delegation-kit's context census, and the confinement root may reach delegation-kit's dispatch. Release at close: an adopter's need on the price grammar, the lead's to decide.
+
+  **Push need (2026-12-11, inside the budget):** 2 against 2, the closing master push, carrying the prior close's unpushed pin-move commit, and the release tag's push; no unit spends a mid-iteration push, confinement's Windows-path handling riding the closing push's binding legs. The post-tag pin move rides the next iteration's first push.
+
+  **The seam (2026-12-11, scope):** the five-class row grammar, the weighted reading, the retrieval arm's validate-and-append, the file-tool confinement arm and the declared-root carrier are generic mechanism with fixtures; each consumer's price rows, its page parser and provider format, its KPI-facing weights' use and its confinement root value are consumer config (gate-sdk/SPEC.md §The provenance seam).
+
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### monitor-ws-fault-drop
+
+A consumer-stage fault on a Monitor `ws` payload (no command string) is dropped: the shell guard's no-command branch returns 0 for a Monitor call before the fault is carried, while the shell tool's no-command advisory carries it. guard-kit/SPEC.md §The shell guard step 3 and the fail-open-but-loud posture (§The tool guard) read as wanting the fault visible. Re-verified at this close by reading `run` in `native/src/hook/shell_guard.rs`.
+
+**Deliverable:** fix: the branch advises with the fault when one is present, a consumer-rules guard-test case, and the sentence in §The shell guard.
+
+**Cost while deferred:** a broken consumer rule command goes unreported on Monitor `ws` calls only, the shell calls still reporting it. One branch plus a case, inferred. Filed 2026-12-11 by retired-names-pass' close from its build's inbox bullet. Not fixed at the drain: it moves the shell guard's verdict for a faulting consumer on a `ws` payload from a silent pass to an advisory, a verdict move a close files rather than lands. Owner lookup: `ws payload`, `Monitor` in this file and the disposed-findings record, the done `shell-guard-monitor-fold` only; owner guard-kit/SPEC.md §The shell guard.
+
+### heredoc-fd-digit-guard
+
+The shell guard's heredoc strip records the opener from `<` and leaves a preceding fd digit, so `rm -rf .tmp/x 3<<EOF` is matched as `rm -rf .tmp/x 3` and the path-slot grant blocks operand `3` under a committed `Bash(rm -rf .tmp/*)` grant (`native/src/guard/bash.rs`; reproduced through `--hook shell-guard`: exit 2 with the fd, exit 0 without).
+
+**Deliverable:** debt: the strip takes an fd digit run before `<<` with the opener, moving that command's verdict from block to allow, plus a guard-tests row.
+
+**Cost while deferred:** an fd-numbered heredoc after a granted command costs an out-of-band permission decision. A strip fix plus a row, inferred. Surfaced 2026-12-11 by retired-names-pass' close second-vendor review, filed as a verdict move to promote rather than fix; promoted from the gap inbox at the next scope. Owner lookup: `fd digit`, `3<<` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The shell guard.
 
 ## Deferred
 
@@ -189,26 +213,6 @@ A judged install-note check: a note step that edits or counts across the adopter
 **Deliverable:** feature: a fourth shipped seed class under lifecycle-kit's `templates/audit/` (three ship today, lifecycle-kit/SPEC.md §The audit roster), due on an install or upgrade note edit or release prep, its prompt the rubric; this repo binds it for its own release notes. Not deterministically gateable, the subject being a prose shell recipe.
 
 **Cost while deferred:** each release's close reads its notes for the class by hand. About a third of a build session, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet. Owner lookup: `install note`, `upgrade note` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The audit roster.
-
-### monitor-ws-fault-drop
-
-[cost: event/low] [surface: guard-kit]
-
-A consumer-stage fault on a Monitor `ws` payload (no command string) is dropped: the shell guard's no-command branch returns 0 for a Monitor call before the fault is carried, while the shell tool's no-command advisory carries it. guard-kit/SPEC.md §The shell guard step 3 and the fail-open-but-loud posture (§The tool guard) read as wanting the fault visible. Re-verified at this close by reading `run` in `native/src/hook/shell_guard.rs`.
-
-**Deliverable:** fix: the branch advises with the fault when one is present, a consumer-rules guard-test case, and the sentence in §The shell guard.
-
-**Cost while deferred:** a broken consumer rule command goes unreported on Monitor `ws` calls only, the shell calls still reporting it. One branch plus a case, inferred. Filed 2026-12-11 by retired-names-pass' close from its build's inbox bullet. Not fixed at the drain: it moves the shell guard's verdict for a faulting consumer on a `ws` payload from a silent pass to an advisory, a verdict move a close files rather than lands. Owner lookup: `ws payload`, `Monitor` in this file and the disposed-findings record, the done `shell-guard-monitor-fold` only; owner guard-kit/SPEC.md §The shell guard.
-
-### heredoc-fd-digit-guard
-
-[cost: event/low] [surface: guard-kit]
-
-The shell guard's heredoc strip records the opener from `<` and leaves a preceding fd digit, so `rm -rf .tmp/x 3<<EOF` is matched as `rm -rf .tmp/x 3` and the path-slot grant blocks operand `3` under a committed `Bash(rm -rf .tmp/*)` grant (`native/src/guard/bash.rs`; reproduced through `--hook shell-guard`: exit 2 with the fd, exit 0 without).
-
-**Deliverable:** debt: the strip takes an fd digit run before `<<` with the opener, moving that command's verdict from block to allow, plus a guard-tests row.
-
-**Cost while deferred:** an fd-numbered heredoc after a granted command costs an out-of-band permission decision. A strip fix plus a row, inferred. Surfaced 2026-12-11 by retired-names-pass' close second-vendor review, filed as a verdict move to promote rather than fix; promoted from the gap inbox at the next scope. Owner lookup: `fd digit`, `3<<` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The shell guard.
 
 ### release-pin-lag
 
