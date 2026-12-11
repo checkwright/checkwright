@@ -954,6 +954,15 @@ jobs:
           binary="$(gate_native_bin)"; binary="${binary##*/}"
           host="$(sh installer/consumer-smoke/host-target.sh)"
           fallback="$(sh installer/consumer-smoke/host-target.sh --fallback "$host")"
+          # spec: installer/SPEC.md §The consumer smoke — the pack is steered at the host alone, so the served tarball is re-packed with the static upload rostered beside the host's
+          x="$work/libc-repack"
+          mkdir -p "$x"
+          tar -xzf "${placed[0]}" -C "$x"
+          cp -R "$SMOKE_ARTIFACTS/$fallback" "$x/package/payload/artifact/$fallback"
+          chmod +x "$x/package/payload/artifact/$fallback/$binary"
+          printf '%s\n' "$fallback" >> "$x/package/payload/artifact/targets.list"
+          tar -czf "$work/serve/v$v/checkwright-$v.tgz" -C "$x" package
+          ( cd "$work/serve/v$v" && sha256sum "checkwright-$v.tgz" > "checkwright-$v.tgz.sha256" )
           args="$work/libc-consumer"
           mkdir -p "$args"
           git -C "$args" init -q
