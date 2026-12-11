@@ -1,14 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: cache-ttl-binding
-
-  **Set record**
-
-  **The unit set (2026-12-11, scope, lead decision, not a ruling):** nine units, in build order: debt promoted here, `confinement-payload-cwd-words`, `confinement-git-c-redirect` and `confinement-main-tree-layout`, then `confinement-single-spellings`; `price-refresh-partial-certify` and `price-refresh-line-terminators`, then `economics-single-spellings`; features spec authors and promotes, `cache-ttl-pricing-arm`, then `agent-cache-ttl-binding`. `user-scope-settings-audit` stays deferred. Grounds: the operator's direction, 2026-12-11, to batch more and release less often, and the TTL binding carried with the measurement it is chosen from. Composition: bundled, the pricing arm joining the price-refresh and economics debt on drift-kit's arms and the confinement debt joining its refactor bundle on the same sites; drain 9 against inflow 7.2. Supersession: `agent-cache-ttl-binding` and `user-scope-settings-audit` reshaped by `update-measures-new-gate`, met by the assertion decision on the binding's entry; `confinement-single-spellings` reshaped by `confinement-payload-cwd-words` and `confinement-main-tree-layout`, and `economics-single-spellings` by `price-refresh-line-terminators`, each refactor second; `decision-id-act-gate` searched, independent. Align trigger likely: the pricing arm's dearer-than-declared flag reads the definitions' `cacheTtl`, spanning drift-kit and delegation-kit.
-
-  **Push need (2026-12-11, inside the budget, lead decision):** 2 against 2, one mid-iteration push after the native debt batch (the three confinement units and the two price-refresh units), whose new guard rows, `walk.rs` main-tree derivation and CRLF unit rows run first on the Windows and macOS binding legs no local run reaches, and the closing push.
-
-  **The seam (2026-12-11, scope):** the per-type TTL and compaction knob, its projection into agent definitions, the definition assertion and the TTL-pricing arm are generic mechanism with fixtures; each consumer's per-type selection is consumer config, chosen from its own measurement (gate-sdk/SPEC.md §The provenance seam).
+## Iteration: —
 
 ---
 
