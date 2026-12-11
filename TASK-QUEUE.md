@@ -40,14 +40,6 @@ Every agent definition falls to the harness's default prompt-cache TTL and inher
 
 ## Technical Debt
 
-### economics-single-spellings
-
-Four second spellings price-class-pass' close audit found in drift-kit's arms in `native/src` (rev fe9815123982): the dating-header grammar `kpi/price_table_age.rs`' `header_value` reads and `emit/price_refresh.rs`' `set_header` writes; `price_refresh.rs`' `KNOBS` repeating `price_coverage.rs`' verbatim; `emit/task_economics.rs` repeating the consumer-program build and spawn-error cause strip `price_coverage.rs`' `spawn_knob` owns; and the lower-bound mark `≥` a bare literal at three sites in `emit/stage_economics.rs`.
-
-**Deliverable:** debt: a span-returning header reader both sides call; one re-exported roster; one shared program build and cause strip; one const for the mark.
-
-**Cost while deferred:** each second spelling drifts on its next edit. A third of a build session, inferred; it lands after `price-refresh-line-terminators`, which rewrites the table rebuild beside `set_header`. Surfaced 2026-12-11 by price-class-pass' close audit (refactor-opportunity), promoted at the next scope. Not fixed at intake: that entry reshapes it. Owner lookup: `set_header`, `header_value`, `spawn_knob`, `stage_economics` in this file and the disposed-findings record, none; owners drift-kit/SPEC.md §The price-refresh arm and §The stage-economics meter.
-
 ## Deferred
 
 ### user-scope-settings-audit
@@ -1306,4 +1298,5 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 - price-refresh-partial-certify
 - price-refresh-line-terminators
 - confinement-single-spellings
+- economics-single-spellings
 

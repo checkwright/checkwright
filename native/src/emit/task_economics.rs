@@ -4,10 +4,10 @@
 // key source is a consumer command that may reach the network, and the `--emit-` family is
 // fence-safe.
 use super::manual_ops::Ranking;
+use super::price_coverage::{consumer_argv, spawn_cause};
 use super::stage_economics::{self as se, Prices, Tokens};
 use crate::exit::{self, Fault};
 use crate::proc;
-use crate::programs::Program;
 use crate::walk;
 use std::collections::{HashMap, HashSet};
 
@@ -142,11 +142,10 @@ fn report(task: Option<&str>) -> Result<String, Fault> {
     if !std::path::Path::new(&dir).is_dir() {
         return Ok(format!("task-economics: no sessions dir {} — set DRIFT_KIT_SESSIONS_DIR\n", dir));
     }
-    let program = Program::consumer("DRIFT_KIT_TASK_KEY_CMD", cmd[0].as_str());
-    let rest: Vec<&str> = cmd[1..].iter().map(String::as_str).collect();
+    let (program, rest) = consumer_argv("DRIFT_KIT_TASK_KEY_CMD", &cmd);
     let stdout = match proc::run(&program, &rest) {
         Err(e) => {
-            let cause = e.split(" — ").next().unwrap_or(&e);
+            let cause = spawn_cause(&e);
             return Ok(format!(
                 "task-economics: the key source DRIFT_KIT_TASK_KEY_CMD ({}) could not run: {} — no row \
                  written\n",

@@ -4,19 +4,16 @@ use super::{date_epoch, is_iso_day, now_epoch, read, Ctx};
 // spec: drift-kit/SPEC.md §Bundled KPIs — `awk '^#[[:space:]]*<field>:'` then the value up to the
 // first whitespace: a commented header field, read positionally so a trailing note is not the value.
 pub fn header_value(text: &str, field: &str) -> Option<String> {
-    let want = format!("{}:", field);
-    for line in text.lines() {
-        let rest = match line.strip_prefix('#') {
-            Some(r) => r.trim_start_matches([' ', '\t']),
-            None => continue,
-        };
-        if let Some(v) = rest.strip_prefix(&want) {
-            let v = v.trim_start_matches([' ', '\t']);
-            let end = v.find([' ', '\t']).unwrap_or(v.len());
-            return Some(v[..end].to_string());
-        }
-    }
-    None
+    text.lines().find_map(|l| header_span(l, field).map(|r| l[r].to_string()))
+}
+
+// spec: drift-kit/SPEC.md §The price-refresh arm — the value token's span in one header line, the
+// grammar this KPI reads and the refresh arm rewrites in place
+pub fn header_span(line: &str, field: &str) -> Option<std::ops::Range<usize>> {
+    let rest = line.strip_prefix('#')?.trim_start_matches([' ', '\t']);
+    let token = rest.strip_prefix(field)?.strip_prefix(':')?.trim_start_matches([' ', '\t']);
+    let start = line.len() - token.len();
+    Some(start..start + token.find([' ', '\t']).unwrap_or(token.len()))
 }
 
 fn day_epoch(v: &str) -> Option<i64> {

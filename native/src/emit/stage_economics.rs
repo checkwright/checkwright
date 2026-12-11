@@ -201,6 +201,10 @@ pub struct Rate {
 
 type Dated = (Option<String>, Rate);
 
+// spec: drift-kit/SPEC.md §The stage-economics meter — the lower-bound mark a cell and a logged cost
+// lead with
+const BOUND: &str = "≥";
+
 // spec: drift-kit/SPEC.md §The stage-economics meter — a priced cell: `cost` none is `n/a`, `wt`
 // none where `cost` is or the input price is zero, and `bound` marks both `≥`
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -213,7 +217,7 @@ pub struct Cell {
 impl Cell {
     fn mark(&self) -> &'static str {
         if self.bound {
-            "≥"
+            BOUND
         } else {
             ""
         }
@@ -417,9 +421,9 @@ impl Incomplete {
         }
         if self.bound > 0 {
             out.push_str(&format!(
-                "  {} cost cell(s) a lower bound (≥) — a cache write with no TTL split priced at the \
+                "  {} cost cell(s) a lower bound ({}) — a cache write with no TTL split priced at the \
                  lesser write price\n",
-                self.bound
+                self.bound, BOUND
             ));
         }
         out
@@ -605,7 +609,7 @@ pub fn parse_row(line: &str) -> Option<LogRow> {
         v.bytes().all(|b| b.is_ascii_digit()).then(|| v.parse().ok())?
     };
     let cost = cost.strip_prefix("cost=")?;
-    if cost != "n/a" && cost.strip_prefix('≥').unwrap_or(cost).parse::<f64>().is_err() {
+    if cost != "n/a" && cost.strip_prefix(BOUND).unwrap_or(cost).parse::<f64>().is_err() {
         return None;
     }
     Some(LogRow {
@@ -628,7 +632,7 @@ impl LogRow {
     // spec: drift-kit/SPEC.md §The statistics view — the spend figure's read of `cost`: none for
     // `n/a`, else the figure and whether it is a `≥` bound
     pub fn priced(&self) -> Option<(f64, bool)> {
-        match self.cost.strip_prefix('≥') {
+        match self.cost.strip_prefix(BOUND) {
             Some(b) => b.parse().ok().map(|c| (c, true)),
             None => self.cost.parse().ok().map(|c| (c, false)),
         }

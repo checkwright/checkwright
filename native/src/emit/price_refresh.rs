@@ -2,6 +2,7 @@
 // into candidate rows; the arm validates them with the meter's own row reader and appends each
 // rostered one that changes a price, dated, never editing a row the table already holds.
 // spec: gate-sdk/SPEC.md §The non-gate arm — an `Arm::Run`: it spawns a consumer's fetch and parser
+use super::kpi::price_table_age::header_span;
 use super::price_coverage::{
     hash_object, page_timeout, read_table, read_window, section, spawn_knob, table_path, unpriced,
 };
@@ -10,15 +11,7 @@ use crate::exit::{self, Fault};
 use crate::walk;
 use std::collections::{HashMap, HashSet};
 
-pub const KNOBS: &[&str] = &[
-    "DRIFT_KIT_PRICE_TABLE",
-    "DRIFT_KIT_SESSIONS_DIR",
-    "DRIFT_KIT_PRICE_COVERAGE_DAYS",
-    "DRIFT_KIT_PRICE_PAGE_CMD",
-    "DRIFT_KIT_PRICE_PAGE_SECTION",
-    "DRIFT_KIT_PRICE_PAGE_TIMEOUT",
-    "DRIFT_KIT_PRICE_PARSE_CMD",
-];
+pub use super::price_coverage::KNOBS;
 
 const REFUSED: i32 = 1;
 
@@ -251,17 +244,10 @@ fn refreshed(table: &str, appended: &[String], today: &str, hash: &str) -> Strin
 // spec: drift-kit/SPEC.md §The price-coverage arm — the first header line as the dating headers are
 // read, its value token replaced and the rest of the line kept
 fn set_header<'a>(lines: impl IntoIterator<Item = &'a mut String>, field: &str, value: &str) -> bool {
-    let want = format!("{}:", field);
     for line in lines {
-        let Some(rest) = line.strip_prefix('#') else { continue };
-        let body = rest.trim_start_matches([' ', '\t']);
-        let Some(v) = body.strip_prefix(&want) else { continue };
-        let start = line.len() - v.len();
-        let lead = v.len() - v.trim_start_matches([' ', '\t']).len();
-        let token = &v[lead..];
-        let end = start + lead + token.find([' ', '\t']).unwrap_or(token.len());
-        let sep = if lead == 0 { " " } else { "" };
-        *line = format!("{}{}{}{}", &line[..start + lead], sep, value, &line[end..]);
+        let Some(span) = header_span(line, field) else { continue };
+        let sep = if line[..span.start].ends_with(':') { " " } else { "" };
+        line.replace_range(span, &format!("{}{}", sep, value));
         return true;
     }
     false

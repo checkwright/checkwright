@@ -221,17 +221,28 @@ pub fn page_timeout() -> Result<u64, Fault> {
         .ok_or_else(|| Fault::refused("DRIFT_KIT_PRICE_PAGE_TIMEOUT is not a positive integer"))
 }
 
+// spec: drift-kit/SPEC.md §The price-coverage arm — a consumer command knob's program and arguments,
+// the one build every drift-kit arm spawning a consumer's command takes
+pub fn consumer_argv<'a>(knob: &'static str, cmd: &'a [String]) -> (Program, Vec<&'a str>) {
+    (Program::consumer(knob, cmd[0].as_str()), cmd[1..].iter().map(String::as_str).collect())
+}
+
+// spec: drift-kit/SPEC.md §The price-coverage arm — a spawn error read as its cause, the clause
+// before the error's own help
+pub fn spawn_cause(e: &str) -> &str {
+    e.split(" — ").next().unwrap_or(e)
+}
+
 // spec: drift-kit/SPEC.md §The price-coverage arm — one bounded consumer command knob's run: its
 // stdout, or the status a failed run reads as (`exit <n>`, `timed out after <n>s`, the spawn error)
 pub fn spawn_knob(knob: &'static str, cmd: &[String], secs: u64, input: Option<&[u8]>) -> Result<Vec<u8>, String> {
-    let program = Program::consumer(knob, cmd[0].as_str());
-    let rest: Vec<&str> = cmd[1..].iter().map(String::as_str).collect();
+    let (program, rest) = consumer_argv(knob, cmd);
     let done = match input {
         Some(bytes) => proc::run_bounded_capture_input(&program, &rest, secs, bytes),
         None => proc::run_bounded_capture(&program, &rest, secs, &[], None),
     };
     match done {
-        Err(e) => Err(e.split(" — ").next().unwrap_or(&e).to_string()),
+        Err(e) => Err(spawn_cause(&e).to_string()),
         Ok(None) => Err(format!("timed out after {}s", secs)),
         Ok(Some((code, _))) if code != 0 => Err(format!("exit {}", code)),
         Ok(Some((_, bytes))) => Ok(bytes),
