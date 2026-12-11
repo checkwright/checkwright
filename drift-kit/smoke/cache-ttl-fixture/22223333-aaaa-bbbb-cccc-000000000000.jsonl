@@ -1,0 +1,1 @@
+{"type":"assistant","timestamp":"2026-01-02T09:00:00Z","message":{"id":"L1","model":"test-model","usage":{"input_tokens":1000,"output_tokens":1000,"cache_read_input_tokens":0,"cache_creation_input_tokens":0}}}

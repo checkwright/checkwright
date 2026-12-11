@@ -56,6 +56,7 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 "$gates" --emit manual-ops [iteration]  # the shell shapes and hand-edited paths an iteration's sessions repeated, ranked as tooling candidates
 "$gates" --emit compaction-census [--all]  # each compaction a session and its agents recorded: trigger, context before and after (or pass a transcript path or a session8)
 "$gates" --task-economics [--manual-ops <task>]  # spend per task key × model, keyed by your own key-source command instead of stamps
+"$gates" --emit cache-ttl  # each dispatched agent type's spend re-priced at both prompt-cache TTLs, the cheaper suggested
 "$gates" --price-coverage  # which running model ids the price table cannot price; with a page command set, whether the pricing page moved
 "$gates" --price-refresh   # with a parse command set, the rows a moved page changes, appended dated under --write
 "$gates" --emit file-install [--author] [--] <kind> <field>...  # record one observed install, held proof, red or check-in (four kinds, four arities); --author files the author seat's own

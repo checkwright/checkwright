@@ -55,7 +55,9 @@ fn scope(args: &[String]) -> Result<Scope, Fault> {
         .map(Scope::Named)
 }
 
-fn is_agent(path: &str) -> bool {
+// spec: delegation-kit/SPEC.md §The context-size check — a dispatched agent's transcript sits in a
+// subagents directory
+pub fn is_agent(path: &str) -> bool {
     std::path::Path::new(path)
         .parent()
         .and_then(|d| d.file_name())
@@ -108,7 +110,7 @@ fn transcripts(scope: Scope) -> Result<Vec<String>, Fault> {
 }
 
 // spec: delegation-kit/SPEC.md §The context-size check — the agent's type off its sibling meta file
-fn agent_type(path: &str) -> String {
+pub fn agent_type(path: &str) -> String {
     let meta = format!("{}{}", path.strip_suffix(TRANSCRIPT_SUFFIX).unwrap_or(path), META_SUFFIX);
     std::fs::read(&meta)
         .ok()

@@ -193,6 +193,8 @@ pub const KIT: Kit = Kit {
         ),
         Row::derived("DRIFT_KIT_PRICE_TABLE", Shape::Scalar, price_table, &["GATE_SDK_GATES_DIR"]),
         Row::scalar("DRIFT_KIT_PRICE_COVERAGE_DAYS", "7"),
+        Row::scalar("DRIFT_KIT_CACHE_TTL_DAYS", "28"),
+        Row::scalar("DRIFT_KIT_AGENT_DIR", ".claude/agents"),
         Row::indexed("DRIFT_KIT_PRICE_PAGE_CMD", &[]),
         Row::scalar("DRIFT_KIT_PRICE_PAGE_SECTION", ""),
         Row::scalar("DRIFT_KIT_PRICE_PAGE_TIMEOUT", "10"),
@@ -214,8 +216,10 @@ pub const KIT: Kit = Kit {
 // refuse a value outside their stated shape.
 fn validate(v: &Values) -> Vec<String> {
     let mut errs: Vec<String> = set_but_missing(v, "DRIFT_KIT_KPIS_FILE").into_iter().collect();
-    if let Some(s) = scalar(v, "DRIFT_KIT_PRICE_COVERAGE_DAYS").filter(|s| !digits(s)) {
-        errs.push(format!("DRIFT_KIT_PRICE_COVERAGE_DAYS '{}' is not a non-negative integer", s));
+    for name in ["DRIFT_KIT_PRICE_COVERAGE_DAYS", "DRIFT_KIT_CACHE_TTL_DAYS"] {
+        if let Some(s) = scalar(v, name).filter(|s| !digits(s)) {
+            errs.push(format!("{} '{}' is not a non-negative integer", name, s));
+        }
     }
     for name in ["DRIFT_KIT_PRICE_PAGE_TIMEOUT", "DRIFT_KIT_SELECTION_TIMEOUT"] {
         if let Some(s) = scalar(v, name).filter(|s| !positive(s)) {

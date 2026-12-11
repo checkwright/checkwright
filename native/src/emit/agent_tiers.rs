@@ -43,6 +43,52 @@ pub fn field(text: &str, key: &str) -> Option<String> {
     None
 }
 
+// spec: drift-kit/SPEC.md §The cache-TTL arm — a key of the `experimental:` map: the indented block
+// under an `experimental:` line with no value of its own, inside the first frontmatter block
+pub fn experimental(text: &str, key: &str) -> Option<String> {
+    let mut lines = text.lines();
+    if lines.next() != Some("---") {
+        return None;
+    }
+    let mut inside = false;
+    for line in lines {
+        if line == "---" {
+            return None;
+        }
+        if line.trim().is_empty() {
+            continue;
+        }
+        if !line.starts_with([' ', '\t']) {
+            inside = line.trim_end() == "experimental:";
+            continue;
+        }
+        let entry = line.trim_start().strip_prefix(key).and_then(|r| r.strip_prefix(':'));
+        if let Some(rest) = entry.filter(|_| inside) {
+            return Some(rest.trim().trim_matches(['"', '\'']).to_string());
+        }
+    }
+    None
+}
+
+// spec: delegation-kit/SPEC.md §The delegation model — D5's lookup over a whole agent dir: each
+// definition's declared type beside its text, an absent dir holding none
+pub fn definitions(dir: &str) -> Result<Vec<(String, String)>, Fault> {
+    let root = Path::new(dir);
+    if !root.is_dir() {
+        return Ok(Vec::new());
+    }
+    let mut files = walk::find_files(root, &["md"]).map_err(Fault::input)?;
+    files.sort();
+    files
+        .iter()
+        .map(|f| {
+            let text = std::fs::read_to_string(f).map_err(|e| Fault::input(format!("cannot read {}: {}", f.display(), e)))?;
+            let stem = f.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+            Ok((crate::gates::agent_tier_explicit::defined_type(&text, stem), text))
+        })
+        .collect()
+}
+
 // spec: delegation-kit/SPEC.md §check-agent-tier-explicit — `--write`'s rewrite of the `model:` line
 // and, under a bound effort, the `effort:` line: each replaced where it stands or inserted, and no
 // other byte moves, line endings included.
@@ -267,5 +313,17 @@ mod tests {
         assert_eq!(field("---\n---\ntier: judgment\n", "tier"), None);
         assert_eq!(field("---\ntiers: x\n---\n", "tier"), None);
         assert_eq!(field("tier: judgment\n", "tier"), None);
+    }
+
+    #[test]
+    fn an_experimental_key_is_read_inside_its_map_only() {
+        let text = "---\nname: a\nexperimental:\n  cacheTtl: 1h\n\n  other: x\nmodel: big\n---\n";
+        assert_eq!(experimental(text, "cacheTtl").as_deref(), Some("1h"));
+        assert_eq!(experimental(text, "other").as_deref(), Some("x"));
+        assert_eq!(experimental("---\nexperimental:\n  cacheTtl: \"5m\"\n---\n", "cacheTtl").as_deref(), Some("5m"));
+        assert_eq!(experimental("---\ncacheTtl: 1h\n---\n", "cacheTtl"), None);
+        assert_eq!(experimental("---\nother:\n  cacheTtl: 1h\n---\n", "cacheTtl"), None);
+        assert_eq!(experimental("---\nexperimental: {}\n  cacheTtl: 1h\n---\n", "cacheTtl"), None);
+        assert_eq!(experimental("---\n---\nexperimental:\n  cacheTtl: 1h\n", "cacheTtl"), None);
     }
 }

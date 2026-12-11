@@ -101,12 +101,15 @@ impl<V> Ordered<V> {
 // usage, is none. The meter and delegation-kit's `--model-verdict` both read records through this.
 // spec: drift-kit/SPEC.md §The task-economics arm — `day` is the ISO day of the line's timestamp,
 // none where the line carries none
+// spec: drift-kit/SPEC.md §The cache-TTL arm — `at` is the timestamp's instant in epoch seconds,
+// the request's start and end
 pub struct Record {
     pub id: String,
     pub model: String,
     pub tokens: Tokens,
     pub effort: Option<String>,
     pub day: Option<String>,
+    pub at: Option<i64>,
 }
 
 pub fn record(line: &str) -> Option<Record> {
@@ -121,6 +124,7 @@ pub fn record(line: &str) -> Option<Record> {
         usage.get("cache_creation").and_then(|c| c.get(k)).and_then(|x| x.as_u64()).unwrap_or(0)
     };
     let (write_5m, write_1h) = (split("ephemeral_5m_input_tokens"), split("ephemeral_1h_input_tokens"));
+    let stamp = v.get("timestamp").and_then(|x| x.as_str());
     Some(Record {
         id: msg.get("id").and_then(|x| x.as_str()).unwrap_or("?").to_string(),
         model: msg.get("model").and_then(|x| x.as_str()).unwrap_or("?").to_string(),
@@ -133,12 +137,8 @@ pub fn record(line: &str) -> Option<Record> {
             write_unsplit: n("cache_creation_input_tokens").saturating_sub(write_5m + write_1h),
         },
         effort: v.get("effort").and_then(|x| x.as_str()).filter(|e| !e.is_empty()).map(str::to_string),
-        day: v
-            .get("timestamp")
-            .and_then(|x| x.as_str())
-            .and_then(|t| t.get(..10))
-            .filter(|d| super::kpi::is_iso_day(d))
-            .map(str::to_string),
+        day: stamp.and_then(|t| t.get(..10)).filter(|d| super::kpi::is_iso_day(d)).map(str::to_string),
+        at: stamp.and_then(super::kpi::date_epoch),
     })
 }
 
@@ -756,6 +756,67 @@ pub fn attribution() -> Result<Vec<Attributed>, Fault> {
     Ok(r.billed)
 }
 
+// spec: drift-kit/SPEC.md §The stage-economics meter — the attribution invariant: one transcript,
+// one (iteration, stage). The stamp pass keys on the **session**, not the stamp, so a session
+// bearing two stamps resolves to its last and the yielded stamps take no row.
+pub struct StampPass {
+    sessions: Ordered<(String, String)>,
+    yielded: HashMap<String, String>,
+    dates: StampDates,
+    stamps: usize,
+    label_collision: bool,
+    suffix_collision: bool,
+}
+
+impl StampPass {
+    // spec: drift-kit/SPEC.md §The cache-TTL arm — each stamped session8 with the stage its last
+    // stamp names
+    pub fn stages(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.sessions.iter().map(|(s, (_, stage))| (s.as_str(), stage.as_str()))
+    }
+}
+
+pub fn stamp_pass(state_file: &str, supervision: &str, fanout_suffix: &str) -> StampPass {
+    let mut stamp_seen: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut p = StampPass {
+        sessions: Ordered::default(),
+        yielded: HashMap::new(),
+        dates: StampDates::default(),
+        stamps: 0,
+        label_collision: false,
+        suffix_collision: false,
+    };
+    for line in crate::history::stamp_lines(state_file) {
+        let f: Vec<&str> = line.split_whitespace().collect();
+        if f.is_empty() || f[0].starts_with('#') || f[0] == "---" || f.len() < 3 {
+            continue;
+        }
+        let (iter, stage, session8) = (f[0], f[1], f[2]);
+        if let Some(date) = f.get(3) {
+            p.dates.note(iter, stage, date);
+        }
+        if !stamp_seen.insert(format!("{}/{}/{}", iter, stage, session8)) {
+            continue;
+        }
+        p.stamps += 1;
+        if stage == supervision {
+            p.label_collision = true;
+        }
+        if !fanout_suffix.is_empty() && stage.ends_with(fanout_suffix) {
+            p.suffix_collision = true;
+        }
+        let prior = p.sessions.get(session8).map(|(i, s)| format!("{} {}", i, s));
+        if let Some(prior) = prior {
+            p.yielded
+                .entry(session8.to_string())
+                .or_default()
+                .push_str(&format!("{}; ", prior));
+        }
+        p.sessions.set(session8, (iter.to_string(), stage.to_string()));
+    }
+    p
+}
+
 fn measure(r: &mut Run, state_file: &str, price_table: &str) -> Result<String, Fault> {
     let mut head = String::new();
     if !std::path::Path::new(&state_file).is_file() {
@@ -767,41 +828,15 @@ fn measure(r: &mut Run, state_file: &str, price_table: &str) -> Result<String, F
     head.push_str(&format!("stage-economics: {}\n", r.today));
     head.push_str(&price_notices(&r.prices, price_table));
 
-    // spec: drift-kit/SPEC.md §The stage-economics meter — the attribution invariant: one
-    // transcript, one (iteration, stage). The stamp pass keys on the **session**, not the stamp, so
-    // a session bearing two stamps resolves to its last and the yielded stamps take no row.
-    let mut stamp_seen: std::collections::HashSet<String> = std::collections::HashSet::new();
-    let mut sessions: Ordered<(String, String)> = Ordered::default();
-    let mut yielded: HashMap<String, String> = HashMap::new();
-    let (mut label_collision, mut suffix_collision, mut stamps) = (false, false, 0usize);
-    for line in crate::history::stamp_lines(state_file) {
-        let f: Vec<&str> = line.split_whitespace().collect();
-        if f.is_empty() || f[0].starts_with('#') || f[0] == "---" || f.len() < 3 {
-            continue;
-        }
-        let (iter, stage, session8) = (f[0], f[1], f[2]);
-        if let Some(date) = f.get(3) {
-            r.dates.note(iter, stage, date);
-        }
-        if !stamp_seen.insert(format!("{}/{}/{}", iter, stage, session8)) {
-            continue;
-        }
-        stamps += 1;
-        if stage == r.supervision {
-            label_collision = true;
-        }
-        if !r.fanout_suffix.is_empty() && stage.ends_with(&r.fanout_suffix) {
-            suffix_collision = true;
-        }
-        let prior = sessions.get(session8).map(|(i, s)| format!("{} {}", i, s));
-        if let Some(prior) = prior {
-            yielded
-                .entry(session8.to_string())
-                .or_default()
-                .push_str(&format!("{}; ", prior));
-        }
-        sessions.set(session8, (iter.to_string(), stage.to_string()));
-    }
+    let StampPass {
+        sessions,
+        yielded,
+        dates,
+        stamps,
+        label_collision,
+        suffix_collision,
+    } = stamp_pass(state_file, &r.supervision, &r.fanout_suffix);
+    r.dates = dates;
     if stamps == 0 {
         head.push_str(&format!(
             "stage-economics: no stamps in either source (committed history or {}) — nothing to \

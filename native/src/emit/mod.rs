@@ -8,6 +8,7 @@ pub mod always_loaded;
 pub mod audit_due;
 pub mod audit_file;
 pub mod baseline_claims;
+pub mod cache_ttl;
 pub mod capture_drain;
 pub mod cite_survey;
 pub mod close_surfaces;
@@ -785,6 +786,13 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         "--emit-stage-economics",
         Arm::Emit(stage_economics::emit, Grammar::Flags(&[])),
         stage_economics::KNOBS,
+    ),
+    // spec: drift-kit/SPEC.md §The cache-TTL arm — an `Arm::Emit` on the stage-economics meter's own
+    // test: a report, exit 0 on any reading
+    (
+        "--emit-cache-ttl",
+        Arm::Emit(cache_ttl::emit, Grammar::Flags(&[])),
+        cache_ttl::KNOBS,
     ),
     // spec: drift-kit/SPEC.md §The manual-operation meter — an `Arm::Emit` on the stage-economics
     // meter's own test; its roster is its three knobs, the log's metric dir, and the four the

@@ -69,17 +69,7 @@ pub fn read_window() -> Result<Window, Fault> {
         .map_err(Fault::refused)?
         .parse()
         .map_err(|_| Fault::refused("DRIFT_KIT_PRICE_COVERAGE_DAYS is not a non-negative integer"))?;
-    let var = |n: &str| std::env::var(n).unwrap_or_default();
-    let pwd = var("PWD");
-    let inputs = crate::sessions::Inputs {
-        session_id: String::new(),
-        harness_id: String::new(),
-        child: String::new(),
-        sessions_dir: walk::knob_scalar("DRIFT_KIT_SESSIONS_DIR").map_err(Fault::refused)?,
-        config_home: var(crate::hook::binding::CONFIG_DIR_VAR),
-        home: var(crate::sessions::HOME_VAR),
-        here: if pwd.is_empty() { walk::cwd().map_err(Fault::tool)? } else { pwd },
-    };
+    let inputs = super::stage_economics::inputs()?;
     let dir = crate::sessions::sessions_dir(&inputs);
     let files = window(&inputs, days);
     Ok(Window {
@@ -165,7 +155,7 @@ fn report() -> Result<String, Fault> {
 
 // spec: drift-kit/SPEC.md §The price-coverage arm — the shared two-tier population narrowed by
 // modification time, `0` reading every transcript
-fn window(inputs: &crate::sessions::Inputs, days: u64) -> Vec<String> {
+pub fn window(inputs: &crate::sessions::Inputs, days: u64) -> Vec<String> {
     let cutoff = std::time::SystemTime::now()
         .checked_sub(std::time::Duration::from_secs(days.saturating_mul(86_400)));
     crate::sessions::every_transcript(inputs)

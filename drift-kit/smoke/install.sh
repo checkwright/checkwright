@@ -1249,6 +1249,40 @@ if [[ "$(id -u)" != 0 ]] && mkdir "$work/cc-sealed" && chmod 000 "$work/cc-seale
     [[ "$ccsealed" -eq 3 ]] || fail "compaction-census --all over a sessions dir it cannot list exited $ccsealed, want 3"
 fi
 
+# spec: drift-kit/SPEC.md §Testing — the cache-TTL arm through its front end over its sandbox: the
+# fixture copied so its window reads fresh mtimes, a stamp resolving `alpha` to a stage, and `alpha`
+# declaring the TTL its costs read dearer
+ctdir="$work/ct-sessions"; cp -R "$SMOKE_KIT_ROOT/smoke/cache-ttl-fixture" "$ctdir"
+mkdir -p "$work/ct-agents"
+printf -- '---\nname: alpha\nexperimental:\n  cacheTtl: 1h\n---\n' > "$work/ct-agents/alpha.md"
+printf 'smoke build aaaa1111 2026-01-02 none\n' > "$work/ct-state.txt"
+printf 'test-model\t1\t2\t0.5\t3\t\t6\n' > "$work/ct-prices.tsv"
+printf 'test-model\t1\t2\t0.5\t3\n' > "$work/ct-prices-six.tsv"
+cttl() { DRIFT_KIT_SESSIONS_DIR="${CT_DIR:-$ctdir}" DRIFT_KIT_STATE_FILE="$work/ct-state.txt" \
+    DRIFT_KIT_AGENT_DIR="$work/ct-agents" DRIFT_KIT_PRICE_TABLE="${CT_TABLE:-$work/ct-prices.tsv}" \
+    bash "$DRIFT_ARM" --emit cache-ttl "$@"; }
+ctout="$(cttl)"
+[[ "$ctout" == "cache-ttl: 3 type(s), 3 agent transcript(s), 7 request(s) of the last 28d
+- agents=1 requests=2 recorded=5m declared=- 5m=280.0000 1h=460.0000 suggest=5m
+alpha agents=1 requests=3 recorded=5m declared=1h 5m=890.0000 1h=975.0000 suggest=5m dearer
+  alpha/build agents=1 requests=3 recorded=5m declared=1h 5m=890.0000 1h=975.0000 suggest=5m dearer
+beta agents=1 requests=2 recorded=1h declared=- 5m=3460.0000 1h=1320.0000 suggest=1h
+recorded 5m where declared 1h: alpha
+  1 request(s) untimed — it or the request before it carries no timestamp, so it is priced as recorded" ]] \
+    || fail "cache-ttl lost a hand-computed cost, the carried or rewritten class, suggest, dearer, the stage sub-row, the '-' type, the override line or the untimed count: $ctout"
+ctsix="$(CT_TABLE="$work/ct-prices-six.tsv" cttl)"
+grep -q '^alpha agents=1 requests=3 recorded=5m declared=1h 5m=890.0000 1h=n/a suggest=-$' <<<"$ctsix" \
+    || fail "a six-column table did not price the 1h cost n/a with no suggestion: $ctsix"
+[[ "$(grep -c ' 1h=n/a ' <<<"$ctsix")" -eq 4 ]] || fail "a six-column table left a 1h cost priced: $ctsix"
+grep -q '^  total pricing incomplete — 4 cost cell(s) degraded to n/a' <<<"$ctsix" \
+    || fail "a six-column table printed no incomplete-pricing caveat: $ctsix"
+set +e
+cttl stray >/dev/null 2>&1; ctbad=$?
+set -e
+[[ "$ctbad" -eq 2 ]] || fail "cache-ttl took an operand (exit $ctbad, want 2)"
+grep -q "^  no sessions dir $work/ct-state.txt — set DRIFT_KIT_SESSIONS_DIR$" <<<"$(CT_DIR="$work/ct-state.txt" cttl)" \
+    || fail "cache-ttl over a sessions dir that is not a directory did not print its line"
+
 # spec: drift-kit/SPEC.md §Testing — the task-keyed fixture set: a lead, two named agents, one with a
 # child whose meta record names it, an unnamed agent, and a key source printing a malformed line.
 tedir="$work/te-sessions"; tesub="$tedir/telead0001dead/subagents"; mkdir -p "$tesub"
