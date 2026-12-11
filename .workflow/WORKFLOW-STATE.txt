@@ -8,3 +8,4 @@ adopter-order-pass scope a7eaf504 2026-12-11 162302a09
 adopter-order-pass spec a5dc70cd 2026-12-11 b7bf2993f
 adopter-order-pass align a002c5a0 2026-12-11 c6597458d
 adopter-order-pass build a2052ff9 2026-12-11 aaeaaea8a
+adopter-order-pass build a1fa1ea9 2026-12-11 889525192
