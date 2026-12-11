@@ -4,4 +4,4 @@
 
 ---
 
-— scope a429ee99 2026-12-11 65e8a2047
+confinement-correctness-pass scope a429ee99 2026-12-11 65e8a2047

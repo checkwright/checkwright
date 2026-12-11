@@ -1,6 +1,12 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: confinement-correctness-pass
+
+  **Set record**
+
+  **The unit set (2026-12-11, scope, lead decision, not a ruling):** six debt units, in build order: `backslash-containment`, `payload-cwd-relative-readers`, `path-dialect-join-arm`, then `agent-tier-empty-dir`, `cache-ttl-map-depth` and `removed-kit-declared-root`. `cache-ttl-writeless-request` stays deferred. Grounds: an adopter turning on the write-confinement guard, the confinement findings re-verified by run at this scope. Composition: bundled, confinement correctness across guard-kit and gate-sdk, the delegation-kit pair as same-session fill; drain 6 against inflow 6.4, the join sweep's 38 production and 158 test sites the heaviest item. Supersession: none, every finding's names searched in this file and the disposed-findings record. Align trigger likely: the amendments span guard-kit, gate-sdk, delegation-kit and the installer.
+
+  **Push need (2026-12-11, inside the budget, lead decision):** 2 against 2, one mid-iteration push after `backslash-containment` and `path-dialect-join-arm`, whose host-sensitive containment and join sweep a windows-msvc leg judges before close, and the closing push.
 
 ---
 
@@ -8,11 +14,7 @@
 
 ## Technical Debt
 
-## Deferred
-
 ### backslash-containment
-
-[cost: event/high] [surface: guard-kit]
 
 On a non-Windows host the guard's fold keeps `\` as a filename byte (guard-kit/SPEC.md §The generic ruleset, its resolution paragraph), but the containment test it then asks, `walk::rel_under` through `host::under`, splits on both separators. So `<wt>\outside` reads as inside the own root `<wt>` while it is a file directly under the main checkout: `in_main_of` answers false and write-confinement-guard and rule `worktree_confinement` refuse nothing. The scratch-home exemption reads `<main>/.tmp\x` as inside the scratch dir on the same mismatch.
 
@@ -22,9 +24,19 @@ Re-verified 2026-12-11 by run at this scope (survey record, the four intake find
 
 **Cost while deferred:** a confined session can write into the main checkout through a backslash-spelled path. About a fifth of a build session, inferred. Filed 2026-12-11 from cache-ttl-binding's close, from its second-vendor review's inbox bullet; not fixed at intake, since it moves a guard verdict and owes red-first rows. Owner lookup: `rel_under`, `in_main_of`, `backslash`, `SEPS` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
 
-### path-dialect-join-arm
+### payload-cwd-relative-readers
 
-[cost: event/low] [surface: gate-sdk]
+`Host::ignored`'s fallback arm and `Host::tracked` hand a command's raw relative word to git, which runs at the toplevel the hook moved to, while the shell runs the command in the payload's working directory; rule `bounded_write` and a liveness rule pass the same raw word to `through_link`. Distinct from the done `confinement-payload-cwd-words`, which moved `Host::lexical` alone and named none of these readers (guard-kit/SPEC.md §The generic ruleset).
+
+**Deliverable:** debt: each reader resolves a relative word against `Host::working_dir`, with a guard-test row per reader from a subdirectory payload.
+
+**The verdict it moves:** a write from a subdirectory session naming a relative target is granted or refused on whether the toplevel-relative file is ignored, tracked or linked, where the working-directory file may differ. The fix moves that allow or deny, so a close files it rather than landing it.
+
+Re-verified 2026-12-11 by run at this scope (survey record, the four intake findings): under a root-anchored ignore of `.tmp/`, a shell `touch .tmp/x` from a subdirectory payload is allowed, the toplevel's ignored file standing in for the subdirectory's unignored one.
+
+**Cost while deferred:** a relative word from a subdirectory session is judged against the wrong file. About a fifth of a build session, inferred. Filed 2026-12-11 by cache-ttl-binding's close from the build's inbox bullet. Owner lookup: `Host::ignored`, `Host::tracked`, `through_link`, `bounded_write`, `payload_cwd`, `working_dir` in this file and the disposed-findings record, the done `confinement-payload-cwd-words` only, distinct; owner guard-kit/SPEC.md §The generic ruleset.
+
+### path-dialect-join-arm
 
 check-path-dialect's second clause holds every text-level path primitive in the crate to the crate's speller, and gate-sdk/SPEC.md §Porting to Rust does not retire dialect exposure names joining a root onto a segment as `walk.rs`'s, through `walk::child`. The gate's locality arm reads absoluteness and prefix tests only, so a `Path::join` whose result escapes into a string passes. `agent_tiers::variant_path` did, and red two crate tests on a windows-msvc leg of cache-ttl-binding's close push before a hotfix spelled it through `walk::child`.
 
@@ -36,8 +48,6 @@ Sized at this scope (survey record, the join census): 196 single-line sites outs
 
 ### agent-tier-empty-dir
 
-[cost: event/low] [surface: delegation-kit]
-
 check-agent-tier-explicit returns clean as not applicable on an absent or empty agent directory before it reads the bindings, so under a set `DELEGATION_KIT_AGENT_CONTEXT` or `DELEGATION_KIT_AGENT_VARIANT` a binding key naming no definition and a declared variant with no file pass once the last definition is gone. delegation-kit/SPEC.md §check-agent-tier-explicit, assertion C, reds on both. Re-verified 2026-12-11 by run at this scope: this tree's bindings over an empty and an absent directory exit 0.
 
 **Deliverable:** debt: the bindings read before the not-applicable return, assertion C's binding-side clauses run over no definitions, with a fixture case each.
@@ -46,13 +56,25 @@ check-agent-tier-explicit returns clean as not applicable on an absent or empty 
 
 ### cache-ttl-map-depth
 
-[cost: event/low] [surface: delegation-kit]
-
 `agent_tiers::experimental` and the `--write` rewrite take any indented line under `experimental:` at any depth, so a definition carrying `cacheTtl:` under a nested map satisfies assertion C and `--emit agent-tiers` leaves it, though the harness reads no `experimental.cacheTtl` and falls to its default; `--emit cache-ttl` reads the same key as the declared TTL. delegation-kit/SPEC.md §The context binding places the key in the map itself. Re-verified 2026-12-11 by run at this scope: a definition so nested passes the gate.
 
 **Deliverable:** debt: the reader and the writer take the map's direct children only, with a unit row and a fixture case.
 
 **Cost while deferred:** a nested key reads as bound while the harness uses its default TTL. About a tenth of a build session, inferred. Filed 2026-12-11 from cache-ttl-binding's close, from its second-vendor review's inbox bullet. Owner lookup: `experimental`, `cacheTtl` in this file and the disposed-findings record, [user-scope-settings-audit](#user-scope-settings-audit) only, distinct (user-level shadowing); owner delegation-kit/SPEC.md §The context binding.
+
+### removed-kit-declared-root
+
+An adopter on v0.80.0 removed a deselected kit's directory, as `init`'s outside-the-selection note offers (installer/SPEC.md §Selecting kits and gates). check-gate-substrate-parity then exited 1 with `subcommand nothing declares` for the kit's five members, and check-knob-default-coupling exited 3 with `cannot read directory <kit>`. Re-verified at the 2026-12-11 close in a scratch non-publishing copy of this tree with evidence-kit removed: both gates are clean when the kit-root set omits the kit, derived or declared, and fail exactly as reported when `GATE_SDK_KIT_DIRS` still names it. The filed premise, that the gates range over the binary's whole roster, fell: assertion B already scopes by the kit-root set.
+
+**Adopter evidence (2026-12-11, lead-relayed):** the adopter's knob file has declared `GATE_SDK_KIT_DIRS` with the kit since its first vendoring, at v0.61.0, and no commit has touched the line; narrowing `update` runs, one reporting the kit `removed by --without-kit`, never rewrote it, and no hand edit did. Dropping the kit from the knob, removing the directory and regenerating the graph runs its battery green. The filed premise that a narrowing `update` rewrites the knob fell. Read off `native/src/installer/init.rs` at this scope: a seam init wrote and the adopter has edited since is kept whole, and the kept branch reports only missing recipe lines, never a stale declared line.
+
+**Deliverable:** debt: reconcile the declared lines with the selection at a kept seam, merged as init already merges into a seam it did not write, or reported as a stale line; or make a declared root absent on disk one finding naming the knob in place of an exit 3 and a stranded-member list; spec settles which.
+
+**Inferred, not run:** that the kept-seam branch is the adopter's path — on a scratch consumer from a packed payload, `init`, a hand-added knob line in the seam, then `update --without-kit evidence-kit`, reading the seam.
+
+**Cost while deferred:** an adopter cannot remove a deselected kit without keeping the directory or editing the knob by hand. A spec decision plus a quarter build session, inferred. Filed 2026-12-11 by cache-ttl-binding's close from an adopter-reported inbox bullet. Owner lookup: `KIT_DIRS`, `deselected`, `outside the selection`, `nothing declares`, `knob-default-coupling` in this file and the disposed-findings record, the adjacent [update-measures-new-gate](#update-measures-new-gate) only, distinct (a gate a release adds, not a kit removed); owner gate-sdk/SPEC.md §check-gate-substrate-parity and installer/SPEC.md §Selecting kits and gates.
+
+## Deferred
 
 ### cache-ttl-writeless-request
 
@@ -65,34 +87,6 @@ The cache-TTL arm gives a request that writes nothing no recorded TTL, so it pri
 **Inferred, not run:** the bias's size — one 1h write then two pure reads ten minutes apart prices 400 against 700 as landed and 900 against 700 rewritten, at write 3/6 and read 0.5; a fixture transcript of that shape through `--emit cache-ttl`.
 
 **Cost while deferred:** a read-heavy type's suggestion understates 1h. About a tenth of a build session, inferred. Filed 2026-12-11 from cache-ttl-binding's close, from its second-vendor review's inbox bullet. Owner lookup: `as-recorded`, `cache-ttl`, `write-free` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The cache-TTL arm.
-
-### removed-kit-declared-root
-
-[cost: event/low] [surface: gate-sdk]
-
-An adopter on v0.80.0 removed a deselected kit's directory, as `init`'s outside-the-selection note offers (installer/SPEC.md §Selecting kits and gates). check-gate-substrate-parity then exited 1 with `subcommand nothing declares` for the kit's five members, and check-knob-default-coupling exited 3 with `cannot read directory <kit>`. Re-verified at the 2026-12-11 close in a scratch non-publishing copy of this tree with evidence-kit removed: both gates are clean when the kit-root set omits the kit, derived or declared, and fail exactly as reported when `GATE_SDK_KIT_DIRS` still names it. The filed premise, that the gates range over the binary's whole roster, fell: assertion B already scopes by the kit-root set.
-
-**Adopter evidence (2026-12-11, lead-relayed):** the adopter's knob file has declared `GATE_SDK_KIT_DIRS` with the kit since its first vendoring, at v0.61.0, and no commit has touched the line; narrowing `update` runs, one reporting the kit `removed by --without-kit`, never rewrote it, and no hand edit did. Dropping the kit from the knob, removing the directory and regenerating the graph runs its battery green. The filed premise that a narrowing `update` rewrites the knob fell. Read off `native/src/installer/init.rs` at this scope: a seam init wrote and the adopter has edited since is kept whole, and the kept branch reports only missing recipe lines, never a stale declared line.
-
-**Deliverable:** debt: reconcile the declared lines with the selection at a kept seam, merged as init already merges into a seam it did not write, or reported as a stale line; or make a declared root absent on disk one finding naming the knob in place of an exit 3 and a stranded-member list; spec settles which.
-
-**Inferred, not run:** that the kept-seam branch is the adopter's path — on a scratch consumer from a packed payload, `init`, a hand-added knob line in the seam, then `update --without-kit evidence-kit`, reading the seam.
-
-**Cost while deferred:** an adopter cannot remove a deselected kit without keeping the directory or editing the knob by hand. A spec decision plus a quarter build session, inferred. Filed 2026-12-11 by cache-ttl-binding's close from an adopter-reported inbox bullet. Owner lookup: `KIT_DIRS`, `deselected`, `outside the selection`, `nothing declares`, `knob-default-coupling` in this file and the disposed-findings record, the adjacent [update-measures-new-gate](#update-measures-new-gate) only, distinct (a gate a release adds, not a kit removed); owner gate-sdk/SPEC.md §check-gate-substrate-parity and installer/SPEC.md §Selecting kits and gates.
-
-### payload-cwd-relative-readers
-
-[cost: event/low] [surface: guard-kit]
-
-`Host::ignored`'s fallback arm and `Host::tracked` hand a command's raw relative word to git, which runs at the toplevel the hook moved to, while the shell runs the command in the payload's working directory; rule `bounded_write` and a liveness rule pass the same raw word to `through_link`. Distinct from the done `confinement-payload-cwd-words`, which moved `Host::lexical` alone and named none of these readers (guard-kit/SPEC.md §The generic ruleset).
-
-**Deliverable:** debt: each reader resolves a relative word against `Host::working_dir`, with a guard-test row per reader from a subdirectory payload.
-
-**The verdict it moves:** a write from a subdirectory session naming a relative target is granted or refused on whether the toplevel-relative file is ignored, tracked or linked, where the working-directory file may differ. The fix moves that allow or deny, so a close files it rather than landing it.
-
-Re-verified 2026-12-11 by run at this scope (survey record, the four intake findings): under a root-anchored ignore of `.tmp/`, a shell `touch .tmp/x` from a subdirectory payload is allowed, the toplevel's ignored file standing in for the subdirectory's unignored one.
-
-**Cost while deferred:** a relative word from a subdirectory session is judged against the wrong file. About a fifth of a build session, inferred. Filed 2026-12-11 by cache-ttl-binding's close from the build's inbox bullet. Owner lookup: `Host::ignored`, `Host::tracked`, `through_link`, `bounded_write`, `payload_cwd`, `working_dir` in this file and the disposed-findings record, the done `confinement-payload-cwd-words` only, distinct; owner guard-kit/SPEC.md §The generic ruleset.
 
 ### one-shot-artifact-doctrine
 
