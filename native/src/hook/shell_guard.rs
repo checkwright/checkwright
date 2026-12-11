@@ -342,7 +342,7 @@ mod tests {
         std::fs::create_dir_all(&d).expect("scratch");
         knobs.set("GATE_SDK_GATES_DIR", &d.display().to_string());
         for log in ["GUARD_KIT_LOG", "GUARD_KIT_PRIOR_ART_LOG", "GUARD_KIT_UNREAD_LOG"] {
-            knobs.set(log, &d.join(log).display().to_string());
+            knobs.set(log, &crate::walk::child(&d, log).display().to_string());
         }
         let ask = |input: Value| {
             let v = serde_json::json!({"tool_name": "Monitor", "tool_input": input});

@@ -501,7 +501,7 @@ mod tests {
         std::os::unix::fs::symlink("nowhere", dir.join("dangling")).expect("link");
         std::os::unix::fs::symlink("loop-b", dir.join("loop-a")).expect("link");
         std::os::unix::fs::symlink("loop-a", dir.join("loop-b")).expect("link");
-        let at = |rel: &str| dir.join(rel).display().to_string();
+        let at = |rel: &str| crate::walk::child(&dir, rel).display().to_string();
         let lib = Path::new(env!("CARGO_MANIFEST_DIR")).join("../gate-sdk/lib/gate.sh");
         let lib = lib.to_string_lossy();
         env.set("GATE_SDK_MSG_PATTERN_FILES", &at("plain"));
@@ -540,7 +540,7 @@ mod tests {
         std::os::unix::fs::symlink("nowhere", dir.join("dangling")).expect("link");
         std::os::unix::fs::symlink("loop-b", dir.join("loop-a")).expect("link");
         std::os::unix::fs::symlink("loop-a", dir.join("loop-b")).expect("link");
-        let at = |rel: &str| dir.join(rel).display().to_string();
+        let at = |rel: &str| crate::walk::child(&dir, rel).display().to_string();
         let lib = Path::new(env!("CARGO_MANIFEST_DIR")).join("../gate-sdk/lib/gate.sh");
         let lib = lib.to_string_lossy();
         env.set("GATE_SDK_MSG_PATTERN_FILES_LOCAL", &at("plain"));

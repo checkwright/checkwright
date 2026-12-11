@@ -383,8 +383,7 @@ mod tests {
     // back byte for byte, a re-run is a no-op, and a half-open pair refuses
     #[test]
     fn the_installer_writers_inverse_restores_the_pre_install_bytes() {
-        let p = std::env::temp_dir()
-            .join(format!("cw-marker-uninstall-{}.txt", std::process::id()))
+        let p = crate::walk::child(&std::env::temp_dir(), &format!("cw-marker-uninstall-{}.txt", std::process::id()))
             .display()
             .to_string();
         for before in ["", "# a comment\n", "kept\n\n", "unterminated", "two\nlines"] {
@@ -413,8 +412,7 @@ mod tests {
     // again whichever order they are removed in, an unterminated last line included
     #[test]
     fn two_blocks_removed_in_either_order_restore_the_pre_install_bytes() {
-        let p = std::env::temp_dir()
-            .join(format!("cw-marker-two-{}.txt", std::process::id()))
+        let p = crate::walk::child(&std::env::temp_dir(), &format!("cw-marker-two-{}.txt", std::process::id()))
             .display()
             .to_string();
         for before in ["", "# a comment\n", "kept\n\n", "keep", "two\nlines"] {
@@ -440,8 +438,7 @@ mod tests {
     // line keeps its bytes through each rebuild of this one
     #[test]
     fn an_unterminated_last_line_stays_unterminated_through_every_rebuild() {
-        let p = std::env::temp_dir()
-            .join(format!("cw-marker-unterminated-{}.txt", std::process::id()))
+        let p = crate::walk::child(&std::env::temp_dir(), &format!("cw-marker-unterminated-{}.txt", std::process::id()))
             .display()
             .to_string();
         let seed = format!("head\n{}\nold\n{}\n\n{}\nb\n{}", B, E, B2, E2);
@@ -464,8 +461,7 @@ mod tests {
     // restores the converted pre-install bytes
     #[test]
     fn a_marker_line_with_a_trailing_carriage_return_still_matches() {
-        let p = std::env::temp_dir()
-            .join(format!("cw-marker-crlf-{}.txt", std::process::id()))
+        let p = crate::walk::child(&std::env::temp_dir(), &format!("cw-marker-crlf-{}.txt", std::process::id()))
             .display()
             .to_string();
         let read = || fresh::read_captured(&p).expect("cannot read back");
@@ -497,8 +493,7 @@ mod tests {
     // file alone; a begin marker without its end refuses rather than guessing the bounds.
     #[test]
     fn a_removal_is_idempotent_and_refuses_a_half_open_pair() {
-        let p = std::env::temp_dir()
-            .join(format!("cw-marker-remove-{}.md", std::process::id()))
+        let p = crate::walk::child(&std::env::temp_dir(), &format!("cw-marker-remove-{}.md", std::process::id()))
             .display()
             .to_string();
         std::fs::write(&p, format!("head\n{}\na\n{}\ntail\n", B, E)).expect("cannot seed");
@@ -518,8 +513,7 @@ mod tests {
     // file untouched; an end with no begin anywhere is no block, so the removal stays a no-op
     #[test]
     fn a_target_whose_markers_do_not_pair_refuses_every_writer() {
-        let p = std::env::temp_dir()
-            .join(format!("cw-marker-pairing-{}.md", std::process::id()))
+        let p = crate::walk::child(&std::env::temp_dir(), &format!("cw-marker-pairing-{}.md", std::process::id()))
             .display()
             .to_string();
         for (seed, said) in [
@@ -549,8 +543,7 @@ mod tests {
     // as they were read, through every writer
     #[test]
     fn bytes_outside_the_block_that_are_not_utf8_survive_every_writer() {
-        let p = std::env::temp_dir()
-            .join(format!("cw-marker-bytes-{}.md", std::process::id()))
+        let p = crate::walk::child(&std::env::temp_dir(), &format!("cw-marker-bytes-{}.md", std::process::id()))
             .display()
             .to_string();
         let head: &[u8] = b"caf\xe9 \xff\xfe\n";
@@ -575,8 +568,7 @@ mod tests {
     // last line survives the removal; a block owning that line leaves the line before it terminated
     #[test]
     fn a_removed_block_that_ended_the_file_unterminated_leaves_the_line_before_it_terminated() {
-        let p = std::env::temp_dir()
-            .join(format!("cw-marker-tail-{}.md", std::process::id()))
+        let p = crate::walk::child(&std::env::temp_dir(), &format!("cw-marker-tail-{}.md", std::process::id()))
             .display()
             .to_string();
         for (before, after) in [
@@ -608,7 +600,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("marker-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("scratch dir");
         let case = |name: &str, content: &str| -> String {
-            let p = dir.join(name).display().to_string();
+            let p = crate::walk::child(&dir, name).display().to_string();
             std::fs::write(&p, content).expect("write");
             p
         };
@@ -649,7 +641,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("install-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("scratch dir");
         let case = |name: &str, content: &str| -> String {
-            let p = dir.join(name).display().to_string();
+            let p = crate::walk::child(&dir, name).display().to_string();
             std::fs::write(&p, content).expect("write");
             p
         };
@@ -762,7 +754,7 @@ mod tests {
         symlink("AGENTS.md", repo.join("CLAUDE.md")).expect("cannot link");
         symlink("../outside.md", repo.join("ESCAPE.md")).expect("cannot link");
         symlink("missing.md", repo.join("DANGLING.md")).expect("cannot link");
-        let at = |n: &str| repo.join(n).display().to_string();
+        let at = |n: &str| crate::walk::child(&repo, n).display().to_string();
         let run = |name: &str, path: &str| -> Result<(), String> {
             match name {
                 "install_block" => install_block(path, B, E, "new\n").map(|_| ()),
@@ -802,7 +794,7 @@ mod tests {
         std::fs::create_dir_all(repo.join(".git")).expect("cannot make the scratch repository");
         std::fs::create_dir_all(repo.join("docs")).expect("cannot make the directory");
         symlink("docs", repo.join("CLAUDE.md")).expect("cannot link");
-        let at = repo.join("CLAUDE.md").display().to_string();
+        let at = crate::walk::child(&repo, "CLAUDE.md").display().to_string();
         let err = target(&at).expect_err("a link to a directory was admitted");
         assert!(err.contains("no regular file"), "{}", err);
         assert!(install_block(&at, B, E, "new\n").is_err(), "a writer wrote through a link to a directory");
@@ -825,7 +817,7 @@ mod tests {
         std::fs::create_dir_all(dir.join("outside")).expect("cannot make the outside directory");
         symlink("../outside", repo.join("profiles")).expect("cannot link");
         symlink("kept", repo.join("inner")).expect("cannot link");
-        let at = |p: &str| repo.join(p).display().to_string();
+        let at = |p: &str| crate::walk::child(&repo, p).display().to_string();
         let err = target(&at("profiles/me.md")).expect_err("a linked directory escaping the repository was admitted");
         assert!(err.contains("outside the repository"), "{}", err);
         assert!(install_block(&at("profiles/me.md"), B, E, "new\n").is_err(), "a writer wrote through the linked directory");
@@ -872,7 +864,7 @@ mod tests {
         std::fs::write(&odd, &seed).expect("cannot seed the odd name");
         std::fs::write(&lossy, &seed).expect("cannot seed the lossy name");
         symlink(OsStr::from_bytes(b"a\xff.md"), dir.join("CLAUDE.md")).expect("cannot link");
-        let link = dir.join("CLAUDE.md").display().to_string();
+        let link = crate::walk::child(&dir, "CLAUDE.md").display().to_string();
         assert_eq!(target(&link).expect("resolves"), crate::walk::canonical_path(&odd).expect("odd resolves"));
         install_block(&link, B, E, "new\n").expect("install through the link");
         assert_ne!(std::fs::read(&odd).expect("read odd"), seed.as_bytes(), "the link's own file was not rewritten");

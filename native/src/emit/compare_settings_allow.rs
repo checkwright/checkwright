@@ -399,7 +399,7 @@ mod tests {
             _ => panic!("a readable allowlist did not parse"),
         }
         assert!(matches!(
-            read_allow(&dir.join("nothing.json").display().to_string()),
+            read_allow(&walk::child(&dir, "nothing.json").display().to_string()),
             AllowRead::Absent
         ));
         std::fs::remove_dir_all(&dir).ok();
@@ -413,7 +413,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("cw-csa-dead-{}", std::process::id()));
         std::fs::create_dir_all(dir.join("scripts")).expect("cannot make the fixture dir");
         std::fs::write(dir.join("scripts/live.sh"), "").expect("cannot write the fixture");
-        let dead_abs = dir.join("gone/abs.sh").display().to_string();
+        let dead_abs = walk::child(&dir, "gone/abs.sh").display().to_string();
         let local = vec![
             "Bash(bash scripts/live.sh)".to_string(),
             "Bash(bash scripts/gone.sh)".to_string(),

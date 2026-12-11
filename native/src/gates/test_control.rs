@@ -236,7 +236,7 @@ mod tests {
     fn a_later_suite_line_unwitnesses_the_controls_above_it() {
         let dir = std::env::temp_dir().join(format!("cw-test-control-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let p = |n: &str| dir.join(n).display().to_string();
+        let p = |n: &str| walk::child(&dir, n).display().to_string();
         let h = "a".repeat(64);
         let suite = |origin: &str| {
             format!(

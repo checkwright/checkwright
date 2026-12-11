@@ -145,7 +145,7 @@ mod tests {
             p.display().to_string()
         }
         fn skills(&self) -> String {
-            self.0.join("skills").display().to_string()
+            walk::child(&self.0, "skills").display().to_string()
         }
     }
 
@@ -167,7 +167,7 @@ mod tests {
         let audit = t.write("audit-frame.md", "You write nothing.\n");
         let sweep = match sweep {
             Some(body) => t.write("sweep-frame.md", body),
-            None => t.0.join("no-sweep-frame.md").display().to_string(),
+            None => walk::child(&t.0, "no-sweep-frame.md").display().to_string(),
         };
         move |knob: &str| match knob {
             "LIFECYCLE_KIT_SKILLS_DIR" => Ok(skills.clone()),
@@ -252,7 +252,7 @@ mod tests {
         let err = document("align", &t.skills(), &frame, AUDIT).expect_err("an absent skill composed");
         assert!(err.contains("LIFECYCLE_KIT_SKILLS_DIR") && err.contains("align.md"), "{}", err);
         t.write("skills/align.md", SHIM);
-        let absent = t.0.join("none.md").display().to_string();
+        let absent = walk::child(&t.0, "none.md").display().to_string();
         let err = document("align", &t.skills(), &absent, AUDIT).expect_err("an absent frame composed");
         assert!(err.contains("LIFECYCLE_KIT_STAGE_CONTRACT_FRAME"), "{}", err);
         let empty = t.write("empty.md", " \n\n");

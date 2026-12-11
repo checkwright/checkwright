@@ -599,7 +599,7 @@ mod tests {
     fn the_antigravity_command_exits_0_silently_outside_a_repository() {
         use std::io::Write;
         let dir = std::env::temp_dir();
-        let payload = serde_json::json!({"workspacePaths":[dir.join("checkwright-no-such-workspace").display().to_string()],
+        let payload = serde_json::json!({"workspacePaths":[walk::child(&dir, "checkwright-no-such-workspace").display().to_string()],
             "toolCall":{"name":"run_command","args":{"CommandLine":"ls"}}});
         let mut child = std::process::Command::new("sh")
             .arg("-c")

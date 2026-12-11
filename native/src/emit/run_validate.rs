@@ -1035,7 +1035,7 @@ mod tests {
     fn folded(name: &str, before: &str) -> String {
         let dir = std::env::temp_dir().join(format!("cw-fold-{}-{}", name, std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let m = dir.join("manifest").display().to_string();
+        let m = walk::child(&dir, "manifest").display().to_string();
         std::fs::write(&m, before).unwrap();
         fold(&m, &dir.display().to_string(), "iter_a", &[row()], &[]).unwrap();
         let got = std::fs::read_to_string(&m).unwrap();
@@ -1093,7 +1093,7 @@ mod tests {
     fn the_fold_places_controls_after_their_suite_and_supersedes_them_with_it() {
         let dir = std::env::temp_dir().join(format!("cw-fold-ctl-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let m = dir.join("manifest").display().to_string();
+        let m = walk::child(&dir, "manifest").display().to_string();
         let tail = "commit=- tree=- cmd=c origin=local";
         std::fs::write(
             &m,
@@ -1154,7 +1154,7 @@ mod tests {
 
         let dir = std::env::temp_dir().join(format!("cw-store-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let at = |f: &str| dir.join(f).display().to_string();
+        let at = |f: &str| walk::child(&dir, f).display().to_string();
         let stage = || {
             std::fs::write(at("staged"), "{}\n").unwrap();
             Staged { path: at("staged"), body: b"{}\n".to_vec(), subject: "a".repeat(40) }
@@ -1183,7 +1183,7 @@ mod tests {
     fn the_guard_refuses_an_unknown_header_and_a_headerless_file() {
         let dir = std::env::temp_dir().join(format!("cw-guard-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let m = dir.join("manifest").display().to_string();
+        let m = walk::child(&dir, "manifest").display().to_string();
         for (body, ok) in [
             ("# contract: evidence-manifest v2\n", true),
             ("# contract: evidence-manifest v1\n", true),
@@ -1218,11 +1218,11 @@ mod tests {
             for name in names {
                 plant(&outside, &staged(name)).unwrap();
             }
-            let lock = dir.join("lock").display().to_string();
+            let lock = walk::child(&dir, "lock").display().to_string();
             let Ok(claimed) = claim(&t, &lock, "iter_a") else { panic!("the claim was refused") };
             assert!(std::fs::read_to_string(&lock).unwrap().starts_with("pid="), "the lock holds no record");
             drop(claimed);
-            let m = dir.join("manifest").display().to_string();
+            let m = walk::child(&dir, "manifest").display().to_string();
             std::fs::write(&m, "# contract: evidence-manifest v2\n").unwrap();
             fold(&m, &t, "iter_a", &[row()], &[]).unwrap();
             assert!(std::fs::read_to_string(&m).unwrap().contains("iter_a gates "), "the fold published no row");

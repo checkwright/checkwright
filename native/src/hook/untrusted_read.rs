@@ -130,7 +130,7 @@ mod tests {
     // member blocks a read under an absolute root
     #[test]
     fn a_tree_free_read_under_a_root_is_blocked() {
-        let root = std::env::temp_dir().join("checkwright-untrusted-tf").display().to_string();
+        let root = walk::child(&std::env::temp_dir(), "checkwright-untrusted-tf").display().to_string();
         let knobs = format!("{}[] = {}\n", ROOTS, root);
         let input = serde_json::json!({"tool_name": "Read", "tool_input": {"file_path": format!("{}/a.json", root)}});
         let payload = Payload { bytes: Vec::new(), value: Some(input) };

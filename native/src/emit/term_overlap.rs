@@ -150,7 +150,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("term-overlap-under-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("cannot make the scratch dir");
         std::fs::write(dir.join("plain"), "x\n").expect("cannot write the scratch file");
-        let under = dir.join("plain/a.md").display().to_string();
+        let under = crate::walk::child(&dir, "plain/a.md").display().to_string();
         assert_eq!(read_operand(&under).unwrap_err().kind, crate::exit::Kind::Refused);
         let _ = std::fs::remove_dir_all(&dir);
     }

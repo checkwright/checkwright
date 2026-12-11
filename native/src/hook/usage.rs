@@ -192,7 +192,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("cw-usage-race-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("scratch");
-        let usage = dir.join("usage.txt").to_string_lossy().into_owned();
+        let usage = crate::walk::child(&dir, "usage.txt").to_string_lossy().into_owned();
         let snap = |pct: &str| Snapshot {
             five_hour_used_pct: pct.to_string(),
             five_hour_resets_at: "1756656000".to_string(),

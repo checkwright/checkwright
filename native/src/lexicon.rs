@@ -556,7 +556,7 @@ mod tests {
         let refused = read_one(OWN_KNOB, "vocab/lex.list", &top.display().to_string()).unwrap_err();
         assert_eq!(refused.kind, crate::exit::Kind::Refused);
         assert!(refused.message.contains("through a symbolic link: vocab/lex.list"), "{}", refused.message);
-        assert!(!through_link(&top.display().to_string(), &away.join("lex.list").display().to_string()).unwrap());
+        assert!(!through_link(&top.display().to_string(), &walk::child(&away, "lex.list").display().to_string()).unwrap());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

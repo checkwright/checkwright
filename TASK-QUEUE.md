@@ -14,18 +14,6 @@
 
 ## Technical Debt
 
-### path-dialect-join-arm
-
-check-path-dialect's second clause holds every text-level path primitive in the crate to the crate's speller, and gate-sdk/SPEC.md §Porting to Rust does not retire dialect exposure names joining a root onto a segment as `walk.rs`'s, through `walk::child`. The gate's locality arm reads absoluteness and prefix tests only, so a `Path::join` whose result escapes into a string passes. `agent_tiers::variant_path` did, and red two crate tests on a windows-msvc leg of cache-ttl-binding's close push before a hotfix spelled it through `walk::child`.
-
-Sized at this scope (survey record, the join census): 196 single-line sites outside `walk.rs` where a `.join(...)` result reaches `.display()`, `.to_string_lossy()` or `.to_str()`, 38 in production code and 158 in test modules.
-
-**Deliverable:** debt: the locality arm flags a join whose value escapes into a string outside `walk.rs`, with its fixture pair; the census's sites moved to `walk::child` or declared `path-dialect-exempt:`; the occurrence sentence in §check-path-dialect, replacing its held-by-review paragraph under that paragraph's own reopening clause.
-
-**Settled at spec (2026-12-11, stage decision, not a ruling):** the arm reads the existing corpus, test modules included, and one line, as the locality arm does. A chain split across lines is its stated honest limit, run at spec: 10 such chains, all in test modules, which the sweep moves with the rest.
-
-**Cost while deferred:** the next such join reds only on a Windows leg, after a green local run, one hotfix each. Most of a build session, the sweep dominating, inferred. Filed 2026-12-11 from cache-ttl-binding's close, from the hotfix's inbox bullet. Owner lookup: `Path::join`, `walk::child`, `check-path-dialect` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-path-dialect.
-
 ### agent-tier-empty-dir
 
 check-agent-tier-explicit returns clean as not applicable on an absent or empty agent directory before it reads the bindings, so under a set `DELEGATION_KIT_AGENT_CONTEXT` or `DELEGATION_KIT_AGENT_VARIANT` a binding key naming no definition and a declared variant with no file pass once the last definition is gone. delegation-kit/SPEC.md §check-agent-tier-explicit, assertion C, reds on both. Re-verified 2026-12-11 by run at this scope: this tree's bindings over an empty and an absent directory exit 0.
@@ -1332,4 +1320,5 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 
 - backslash-containment
 - payload-cwd-relative-readers
+- path-dialect-join-arm
 

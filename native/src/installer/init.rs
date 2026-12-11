@@ -554,9 +554,9 @@ fn unlisted_members(
     let payload_kits = profile::payload_kits(&pkg.root);
     let roots: Vec<String> = payload_kits
         .iter()
-        .map(|k| pkg.payload.join(k).to_string_lossy().into_owned())
+        .map(|k| crate::walk::child(&pkg.payload, k).to_string_lossy().into_owned())
         .collect();
-    let dirs = crate::registry::resolve_dirs(&root.join(gates_dir).to_string_lossy(), &roots);
+    let dirs = crate::registry::resolve_dirs(&crate::walk::onto(root, gates_dir).to_string_lossy(), &roots);
     payload_recipe::unlisted(kept, planned, dropped)
         .into_iter()
         .map(|gate| match crate::registry::resolve_at(&gate, &dirs) {
@@ -681,7 +681,7 @@ fn agent_file_resolves(root: &Path, agent: &str) -> Result<(), Refusal> {
     if agent.is_empty() {
         return Ok(());
     }
-    crate::marker::target(&root.join(agent).to_string_lossy()).map(|_| ()).map_err(|e| {
+    crate::marker::target(&crate::walk::onto(root, agent).to_string_lossy()).map(|_| ()).map_err(|e| {
         refuse(
             e,
             "nothing was written. init seeds the agent file only where none stands and writes its block into the file a link names, so a link resolving to no regular file would be replaced. Create the file the link names inside this repository, or remove the link, then re-run.",
@@ -1929,7 +1929,7 @@ fn floor(pkg: &Package, kits: &[String], gates: Vec<String>, gates_dir: &str) ->
     let payload = pkg.root.join("payload");
     let payload_roots: Vec<String> = profile::payload_kits(&pkg.root)
         .iter()
-        .map(|k| payload.join(k).display().to_string())
+        .map(|k| crate::walk::child(&payload, k).display().to_string())
         .collect();
     let derived = toolfloor::derived_audience_at(&payload.display().to_string(), &payload_roots, &crate::walk::sdk_root(), None)
         .map_err(|e| refuse(format!("could not derive the bash audience: {}", e), "", exit::TOOL))?;
@@ -2075,7 +2075,7 @@ fn planned_paths(pkg: &Package, root: &Path, members: &[String], kits: &[String]
 // spec: installer/SPEC.md §The update notice — the check is stated on every run that leaves it probing,
 // read off the seam this run wrote, since that is what the installed tree will resolve
 fn update_check_statement(root: &Path, gates_dir: &str) {
-    let gates = root.join(gates_dir).display().to_string();
+    let gates = crate::walk::onto(root, gates_dir).display().to_string();
     let s = crate::emit::update_notice::Settings::resolve(|k| crate::knobs::wire_in(root, &gates, k));
     if s.probes(root) {
         println!(
@@ -2113,7 +2113,7 @@ fn run_vendored(
     args: &[&str],
     capture_to: Option<&Path>,
 ) -> Result<(), Refusal> {
-    let bin = programs::CHECKWRIGHT_GATES.at(root.join(artifact).to_string_lossy().into_owned());
+    let bin = programs::CHECKWRIGHT_GATES.at(crate::walk::onto(root, artifact).to_string_lossy().into_owned());
     let env = [("GATE_SDK_ROOT".to_string(), "gate-sdk".to_string())];
     let what = format!("{} {}", artifact, args.join(" "));
     let out = crate::proc::run_merged_in(&bin, args, &env, Some(root))
@@ -2135,7 +2135,7 @@ fn run_vendored(
 // spec: installer/SPEC.md §init — a projection's path is its knob's, resolved from the gates
 // directory's knob files as the battery run at the root resolves it
 fn knob_at(root: &Path, knob: &str) -> Result<String, Refusal> {
-    let gates = root.join(super::gates_dir()?).to_string_lossy().into_owned();
+    let gates = crate::walk::onto(root, &super::gates_dir()?).to_string_lossy().into_owned();
     crate::knobs::wire_in(root, &gates, knob).map_err(|e| refuse(format!("{} does not resolve: {}", knob, e), "", exit::REFUSED))
 }
 
@@ -2490,9 +2490,9 @@ mod tests {
         env.remove("GATE_SDK_GATES_DIR");
 
         assert_eq!(in_tree(&root, "docs/graph.html"), Some("docs/graph.html".to_string()));
-        let inside = root.join("docs").join("graph.html").to_string_lossy().into_owned();
+        let inside = crate::walk::child(&root, "docs/graph.html").to_string_lossy().into_owned();
         assert_eq!(in_tree(&root, &inside), Some("docs/graph.html".to_string()));
-        let outside = std::env::temp_dir().join("graph.html").to_string_lossy().into_owned();
+        let outside = crate::walk::child(&std::env::temp_dir(), "graph.html").to_string_lossy().into_owned();
         assert_eq!(in_tree(&root, &outside), None);
         assert_eq!(in_tree(&root, "../graph.html"), None);
         assert_eq!(in_tree(&root, "docs/../../graph.html"), None);
@@ -2602,7 +2602,7 @@ mod tests {
         assert_eq!(code, Some(1), "a failed vendoring commit did not exit 1");
         assert!(staged, "the vendored file is no longer staged");
         assert!(err.contains("the hook speaks"), "git's account was not relayed: {}", err);
-        let hooks = Path::new(".git").join("hooks").display().to_string();
+        let hooks = crate::walk::child(Path::new(".git"), "hooks").display().to_string();
         let named = err
             .lines()
             .find(|l| l.contains("your pre-commit hook in ") && l.contains(&hooks) && l.ends_with("judged it — the files are staged"));
@@ -2654,7 +2654,7 @@ mod tests {
         std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).expect("cannot mark the hook executable");
         let (code, _, _, err) = fail_vendoring(&dir);
         assert_eq!(code, Some(1), "a failed vendoring commit did not exit 1");
-        let ran = Path::new(".git").join("hooks").display().to_string();
+        let ran = crate::walk::child(Path::new(".git"), "hooks").display().to_string();
         let named = err.lines().find(|l| l.contains("your pre-commit hook in ")).unwrap_or_default();
         assert!(named.contains(&ran) && !named.contains("elsewhere"), "the hook was not named where it ran: {}", err);
         std::fs::remove_dir_all(&dir).ok();

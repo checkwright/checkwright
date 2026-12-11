@@ -161,8 +161,8 @@ pub fn install_in(
     doctrine_file: &str,
     link: Option<&str>,
 ) -> Result<Report, String> {
-    let agent_at = base.join(agent_file).to_string_lossy().into_owned();
-    let doctrine_at = base.join(doctrine_file).to_string_lossy().into_owned();
+    let agent_at = crate::walk::onto(base, agent_file).to_string_lossy().into_owned();
+    let doctrine_at = crate::walk::onto(base, doctrine_file).to_string_lossy().into_owned();
     marker::target(&agent_at)?;
     if !std::path::Path::new(&agent_at).is_file() {
         return Err(format!(
@@ -476,8 +476,8 @@ mod tests {
     #[test]
     fn a_declared_trim_takes_its_bullets_place_and_an_orphan_is_carried() {
         let dir = scratch("trim");
-        let doc = dir.join("DOCTRINE.md").display().to_string();
-        let agent = dir.join("AGENT.md").display().to_string();
+        let doc = walk::child(&dir, "DOCTRINE.md").display().to_string();
+        let agent = walk::child(&dir, "AGENT.md").display().to_string();
         std::fs::write(&doc, DOCTRINE).expect("cannot write the scratch doctrine");
         std::fs::write(&agent, "# Agent\n\nResident.\n").expect("cannot write the scratch agent");
 
@@ -526,8 +526,8 @@ mod tests {
     fn a_rule_without_exactly_one_trailer_refuses_the_run() {
         let _knobs = crate::knobenv::lock();
         let dir = scratch("refuse");
-        let doc = dir.join("DOCTRINE.md").display().to_string();
-        let agent = dir.join("AGENT.md").display().to_string();
+        let doc = walk::child(&dir, "DOCTRINE.md").display().to_string();
+        let agent = walk::child(&dir, "AGENT.md").display().to_string();
         std::fs::write(&agent, "# Agent\n").expect("cannot write the scratch agent");
         std::fs::write(
             &doc,

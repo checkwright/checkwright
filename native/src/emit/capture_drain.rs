@@ -110,7 +110,7 @@ mod tests {
             Sandbox(d)
         }
         fn at(&self, n: &str) -> String {
-            self.0.join(n).display().to_string()
+            crate::walk::child(&self.0, n).display().to_string()
         }
         fn read(&self, n: &str) -> Option<String> {
             std::fs::read_to_string(self.0.join(n)).ok()

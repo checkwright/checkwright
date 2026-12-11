@@ -137,7 +137,7 @@ pub fn run(args: &[String]) -> i32 {
         // spec: gate-sdk/SPEC.md §check-readme-roster — the kit's path is built by the *same*
         // join the listing above walks through, so the attribution below compares two spellings
         // that cannot disagree; an absolute root replaces the base, the shell form's `/*` branch
-        let abs = Path::new(&root).join(r).display().to_string();
+        let abs = crate::walk::onto(Path::new(&root), r).display().to_string();
         let kit = kit_name(r);
         if !Path::new(&format!("{}/checks", abs)).is_dir() {
             skipped += 1;

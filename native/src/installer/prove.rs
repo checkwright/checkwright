@@ -214,7 +214,7 @@ pub(super) fn clone_into(words: &Words, held: &Held, clone: PathBuf, flags: &[&s
     };
     let gates = doctor::tree_decl_dirs(&clone)
         .map(|(g, _)| g)
-        .unwrap_or_else(|| clone.join(crate::knobs::gates_dir()).display().to_string());
+        .unwrap_or_else(|| crate::walk::onto(&clone, &crate::knobs::gates_dir()).display().to_string());
     if let Ok(tmp) = crate::knobs::wire_in(&clone, &gates, "GATE_SDK_TMP_DIR") {
         if let Some(rel) = in_clone(&held.root, &clone, &tmp) {
             let _ = crate::walk::make_scratch(clone.join(rel));
@@ -764,7 +764,7 @@ mod tests {
         std::fs::create_dir_all(clone.join("scripts")).expect("scratch");
         std::fs::write(clone.join("scripts/canon-config.knobs"), "CANON_KIT_TASK_LIST_GLOBS[] = specs/*/tasks.md\n")
             .expect("write");
-        clone.join("scripts").display().to_string()
+        crate::walk::child(clone, "scripts").display().to_string()
     }
 
     // spec: installer/SPEC.md §prove — the task claim lands at the end of the first task list in path

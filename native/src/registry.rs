@@ -1577,20 +1577,20 @@ mod tests {
     // spec: gate-sdk/SPEC.md §run-gates — this repo's resolve dirs, derived in the crate: the gates
     // dir, then each kit root's `checks/`, absolute
     fn repo_check_dirs(repo: &Path) -> Vec<String> {
-        let sdk = crate::walk::normalize_abs(&repo.join("gate-sdk").display().to_string());
+        let sdk = crate::walk::normalize_abs(&crate::walk::child(repo, "gate-sdk").display().to_string());
         let roots: Vec<String> = crate::walk::kit_roots_rel_from(&sdk, "")
             .expect("the kit roots derive")
             .into_iter()
-            .map(|r| repo.join(r).display().to_string())
+            .map(|r| crate::walk::child(repo, &r).display().to_string())
             .collect();
-        resolve_dirs(&repo.join(crate::knobs::GATES_DIR_DEFAULT).display().to_string(), &roots)
+        resolve_dirs(&crate::walk::child(repo, crate::knobs::GATES_DIR_DEFAULT).display().to_string(), &roots)
     }
 
     // spec: gate-sdk/SPEC.md §The non-gate arm — the universal layers and every member's own module
     // name existing files, and the attested member's cut is the set its fixing session found
     #[test]
     fn the_module_cut_reads_the_crate_source() {
-        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src").display().to_string();
+        let src = crate::walk::child(Path::new(env!("CARGO_MANIFEST_DIR")), "src").display().to_string();
         for m in UNIVERSAL_MODULES {
             assert!(Path::new(&format!("{}/{}", src, m)).is_file(), "universal layer {} is no file", m);
         }

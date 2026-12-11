@@ -647,7 +647,7 @@ mod tests {
             "LIFECYCLE_KIT_RULING_CITERS[] = **/*.md\nLIFECYCLE_KIT_RULING_CITERS[] = worktrees/*.md\n",
         )
         .unwrap();
-        knobs.set("GATE_SDK_GATES_DIR", &dir.join("cfg").display().to_string());
+        knobs.set("GATE_SDK_GATES_DIR", &walk::child(&dir, "cfg").display().to_string());
         knobs.remove("LIFECYCLE_KIT_KNOB_FILE");
         knobs.remove("LIFECYCLE_KIT_LOCAL_KNOB_FILE");
         crate::knobs::reset(&knobs);

@@ -747,7 +747,7 @@ mod tests {
         let d = std::env::temp_dir().join(format!("checkwright-install-hooks-refresh.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("repo/sub")).expect("scratch");
-        let top = walk::normalize_abs(&d.join("repo").display().to_string());
+        let top = walk::normalize_abs(&walk::child(&d, "repo").display().to_string());
         let sub = format!("{}/sub", top);
         proc::run(&programs::GIT, &["-C", &top, "init", "-q"]).expect("git init");
         let hooks = hook_launcher::hooks_dir(&top).expect("a hooks directory read").expect("a hooks directory");
@@ -759,7 +759,7 @@ mod tests {
         let keyed_line = held_key_line(&top, &hooks);
         std::fs::write(hooks.join(hook_launcher::file_name("pre-commit")), "placed\n").expect("hook");
         let keyed = refresh_target(&top);
-        let elsewhere = d.join("elsewhere").display().to_string();
+        let elsewhere = walk::child(&d, "elsewhere").display().to_string();
         proc::run(&programs::GIT, &["-C", &top, "config", "core.hooksPath", &elsewhere]).expect("git config");
         let held = refresh_target(&top);
         let held_line = held_key_line(&top, &hooks);
@@ -788,7 +788,7 @@ mod tests {
         let d = std::env::temp_dir().join(format!("checkwright-install-hooks-prior-{}.{}", tag, std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("repo")).expect("scratch");
-        let top = walk::normalize_abs(&d.join("repo").display().to_string());
+        let top = walk::normalize_abs(&walk::child(&d, "repo").display().to_string());
         proc::run(&programs::GIT, &["-C", &top, "init", "-q"]).expect("git init");
         let hooks = hook_launcher::hooks_dir(&top).expect("a hooks directory read").expect("a hooks directory");
         (d, top, hooks)
@@ -867,7 +867,7 @@ mod tests {
     fn a_local_hooks_path_with_a_live_hook_is_recorded_and_forwarded() {
         let _knobs = crate::knobenv::lock();
         let (d, top, hooks) = scratch_repo("set");
-        let theirs = d.join("husky").display().to_string();
+        let theirs = walk::child(&d, "husky").display().to_string();
         proc::run(&programs::GIT, &["-C", &top, "config", "core.hooksPath", &theirs]).expect("git config");
         let quiet = prior(&top, &hooks);
         plant(Path::new(&theirs), "pre-push", true);
@@ -893,7 +893,7 @@ mod tests {
     fn a_foreign_hooks_path_is_refused_under_refuse_and_chained_when_lifted() {
         let _knobs = crate::knobenv::lock();
         let (d, top, hooks) = scratch_repo("foreign");
-        let theirs = d.join("managed").display().to_string();
+        let theirs = walk::child(&d, "managed").display().to_string();
         proc::run(&programs::GIT, &["-C", &top, "config", "core.hooksPath", &theirs]).expect("git config");
         plant(Path::new(&theirs), "pre-push", true);
         let refused = bare_run_as(&top, &hooks, &binary(&d), true).map(|p| p.forwards);
@@ -996,7 +996,7 @@ mod tests {
         let (d, top, hooks) = scratch_repo("local-not-utf8");
         append_config(&top, b"[core]\n\thooksPath = h\xffk\n");
         proc::run(&programs::GIT, &["-C", &top, "config", "extensions.worktreeConfig", "true"]).expect("git config");
-        let theirs = d.join("theirs").display().to_string();
+        let theirs = walk::child(&d, "theirs").display().to_string();
         proc::run(&programs::GIT, &["-C", &top, "config", "--worktree", "core.hooksPath", &theirs]).expect("git config");
         let ran = bare_run(&top, &hooks, &binary(&d)).map(|p| p.record);
         let placed = hooks.exists();

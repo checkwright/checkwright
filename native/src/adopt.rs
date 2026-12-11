@@ -743,8 +743,8 @@ y
     #[test]
     fn two_spellings_of_one_file_refuse_only_where_their_selections_differ() {
         let (dir, files) = scratch("alias", &[("t.md", "text\n")]);
-        let dotted = dir.join(".").join("t.md").to_string_lossy().into_owned();
-        let targets = vec![files[0].clone(), dotted.clone(), dir.join("absent.md").to_string_lossy().into_owned()];
+        let dotted = crate::walk::child(&dir, "./t.md").to_string_lossy().into_owned();
+        let targets = vec![files[0].clone(), dotted.clone(), crate::walk::child(&dir, "absent.md").to_string_lossy().into_owned()];
         let check = |p: &[(&str, &str)]| {
             let sel = selection("K_SEL", &pairs(p), "K_TARGETS", &targets, &abc()).expect("valid keys");
             aliases("K_SEL", "K_TARGETS", &targets, &sel, &abc())

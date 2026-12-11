@@ -1285,7 +1285,7 @@ mod tests {
         let (dir, first, second) = repo("checkout");
         let _env = crate::knobenv::lock();
         let against = Against::checkout(&dir.display().to_string());
-        let missing = Against::checkout(&dir.join("absent").display().to_string()).err().map(|f| f.status());
+        let missing = Against::checkout(&crate::walk::child(&dir, "absent").display().to_string()).err().map(|f| f.status());
         let plain = channel_dir("checkout-plain");
         let not_repo = Against::checkout(&plain.display().to_string()).err().map(|f| f.status());
         let shown = |r: &str| against.as_ref().unwrap().unadopted(r);

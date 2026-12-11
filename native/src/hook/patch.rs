@@ -41,7 +41,7 @@ fn join(cwd: &str, target: String) -> String {
     if cwd.is_empty() || crate::walk::path_root(&target).is_some() {
         return target;
     }
-    Path::new(cwd).join(&target).display().to_string()
+    crate::walk::child(Path::new(cwd), &target).display().to_string()
 }
 
 #[cfg(test)]
@@ -84,7 +84,7 @@ mod tests {
     #[test]
     fn a_relative_target_joins_the_working_directory_where_there_is_one() {
         let cmd = "*** Begin Patch\n*** Add File: sub/a.txt\n+x\n*** End Patch\n";
-        let joined = Path::new("/w/tree").join("sub/a.txt").display().to_string();
+        let joined = "/w/tree/sub/a.txt".to_string();
         assert_eq!(written_paths(Some(&patch(Some("/w/tree"), cmd))), vec![joined]);
         assert_eq!(written_paths(Some(&patch(None, cmd))), vec!["sub/a.txt"]);
         let abs = Path::new(env!("CARGO_MANIFEST_DIR")).display().to_string();

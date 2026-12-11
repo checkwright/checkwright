@@ -562,8 +562,8 @@ mod tests {
         let mut host = Host::load(false).expect("the guard's knobs load");
         let dir = std::env::temp_dir().join(format!("host-logs-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("a scratch dir");
-        host.log = dir.join("friction.log").to_string_lossy().into_owned();
-        host.unread_log = dir.join("unread.log").to_string_lossy().into_owned();
+        host.log = walk::child(&dir, "friction.log").to_string_lossy().into_owned();
+        host.unread_log = walk::child(&dir, "unread.log").to_string_lossy().into_owned();
         let cmd = "a\tb\\c\nd";
         for shell in [Shell::Bash, Shell::PowerShell] {
             host.log_fallthrough(cmd, shell);

@@ -1017,7 +1017,7 @@ fn workspace_shape(cfg: &Config, a: &Args, operand: &str) -> Result<Workspace, S
     if let Some(why) = git_entry(&root, root.file_name().and_then(|n| n.to_str()).unwrap_or_default(), true) {
         return Err(format!("{}: {}", shown, why));
     }
-    let run_dir = walk::physical_against_path(&cfg.here, &Path::new(&cfg.base).join("foreign").join(&a.key).display().to_string());
+    let run_dir = walk::physical_against_path(&cfg.here, &walk::child(&walk::child(Path::new(&cfg.base), "foreign"), &a.key).display().to_string());
     if run_dir.starts_with(&root) {
         return Err(format!("the run's directory {} lies at or under it", displayed(&run_dir)));
     }
@@ -1419,7 +1419,7 @@ fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
     }
     let before = match std::fs::read(dir.join("refs.txt")) {
         Ok(b) => b,
-        Err(e) => return t.failed(&format!("cannot read {}: {}", dir.join("refs.txt").display(), e)),
+        Err(e) => return t.failed(&format!("cannot read {}: {}", walk::child(&dir, "refs.txt").display(), e)),
     };
     // spec: delegation-kit/SPEC.md §Resuming a session — a paused turn precedes the rotation: the
     // counter holds, the previous report stays and the session stays open
@@ -1772,8 +1772,8 @@ mod tests {
                 outbound: Vec::new(),
                 empty_audit_fails: false,
                 timeout,
-                repo: self.root.join("src").display().to_string(),
-                base: self.root.join("tmp").display().to_string(),
+                repo: walk::child(&self.root, "src").display().to_string(),
+                base: walk::child(&self.root, "tmp").display().to_string(),
                 here: self.root.display().to_string(),
                 budget: KeyedConfig {
                     usage: Vec::new(),
@@ -1783,7 +1783,7 @@ mod tests {
                     stale_age: "600".to_string(),
                     timeout,
                     stop: proc::Stop { grace: 30 },
-                    root: self.root.join("src").display().to_string(),
+                    root: walk::child(&self.root, "src").display().to_string(),
                 },
             }
         }
@@ -2157,7 +2157,7 @@ mod tests {
         let log = r.root.join("post-turn.txt");
         let record = format!("echo \"$0|$1|$([ -d \"$0/tree\" ] && echo clone || echo none)\" >> '{}'", slashed(&log));
         let lines = || std::fs::read_to_string(&log).unwrap_or_default().lines().map(str::to_string).collect::<Vec<_>>();
-        let at = |key: &str| format!("{}|{}|clone", r.root.join("tmp").join("foreign").join(key).display(), key);
+        let at = |key: &str| format!("{}|{}|clone", walk::child(&walk::child(&r.root, "tmp/foreign"), key).display(), key);
         let commit = ["c=git", "c=-c", "c=user.name=t", "c=-c", "c=user.email=t@example.invalid", "c=commit", "c=--allow-empty", "c=-q", "c=-m", "c=x"];
         let bad = ["bad=git", "bad=rev-parse", "bad=--verify", "bad=no-such-ref"];
         let slow = ["slow=bash", "slow=-c", "slow=exec sleep 5"];
@@ -2456,7 +2456,7 @@ mod tests {
         assert_eq!(std::fs::read_to_string(&sent).expect("the record"), listed(b"audit the tree\n", ""));
         assert!(!sent.with_file_name("session.txt").exists() && ws.join("a.txt").is_file());
         std::fs::write(ws.join("0.md"), "inside\n").expect("a prompt inside");
-        let inside = Args { prompt: ws.join("0.md").display().to_string(), ..in_ws(&r, "w", &ws, "inside") };
+        let inside = Args { prompt: walk::child(&ws, "0.md").display().to_string(), ..in_ws(&r, "w", &ws, "inside") };
         let v = foreign_run(&r.cfg(&probe, 60), &inside);
         assert_eq!(v.code, 0, "{}", v.line);
         let twice = listed(b"inside\n", &format!("file {} 7 0.md\n", hex(b"inside\n")));
@@ -2760,7 +2760,7 @@ mod tests {
              grep -q WALL \"$2/stderr.txt\" && printf 'five_hour_used_pct=100\\nfive_hour_resets_at=99999999999\\nupdated_at=%s\\n' \"$(date +%s)\" > \"$1\"; {}",
             exit
         );
-        let log = r.root.join("producer.log").display().to_string();
+        let log = walk::child(&r.root, "producer.log").display().to_string();
         cfg = r.budgeted(cfg, adapter, "10", 0);
         cfg.budget.producers = [
             "bash".to_string(),
@@ -2958,7 +2958,7 @@ mod tests {
         assert!(unwalled(&v.line).starts_with("foreign-resume: contract=1.0.0 adapter=s mode=audit class=- sandbox=- key=prompt turn=2 budget=OFF exit=0 wall_ms=N tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report="), "{}", v.line);
         assert!(v.line.ends_with("patch=none -> OK — resumable: --foreign-resume prompt <prompt-file>"), "{}", v.line);
         // comment-tier-exempt: a Windows bash stub prints the substituted path with forward slashes
-        let answer = r.root.join("answer.md").display().to_string().replace('\\', "/");
+        let answer = walk::child(&r.root, "answer.md").display().to_string().replace('\\', "/");
         assert_eq!(r.read("report.txt").replace('\\', "/"), format!("abc-1.x {}\nthe answer\n", answer));
         assert_eq!(r.read("report.1.txt"), "session id: abc-1.x\n", "the open's report is rotated");
         assert!(r.run_dir().join("stderr.1.txt").is_file());
@@ -3043,7 +3043,7 @@ mod tests {
         let v = foreign_resume(&cfg, "prompt", "answer.md");
         assert_eq!(v.code, 0, "{}", v.line);
         let patch = r.run_dir().join("change.patch");
-        assert!(unwalled(&v.line).contains(&format!("mode=sweep class=- sandbox=- key=prompt turn=2 budget=OFF exit=0 wall_ms=N tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report={} patch={} -> OK", r.run_dir().join("report.txt").display(), patch.display())), "{}", v.line);
+        assert!(unwalled(&v.line).contains(&format!("mode=sweep class=- sandbox=- key=prompt turn=2 budget=OFF exit=0 wall_ms=N tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report={} patch={} -> OK", walk::child(&r.run_dir(), "report.txt").display(), patch.display())), "{}", v.line);
         let body = String::from_utf8_lossy(&std::fs::read(&patch).expect("the patch")).into_owned();
         assert!(body.contains("tracked.cfg") && body.contains("new.cfg"), "{}", body);
         git(&r.root.join("src"), &["apply", "--check", patch.to_str().unwrap_or_default()]).expect("the patch applies cleanly");
@@ -3061,7 +3061,7 @@ mod tests {
         let v = foreign_resume(&cfg, "prompt", "answer.md");
         assert_eq!(v.code, 2, "{}", v.line);
         let patch = r.run_dir().join("change.patch");
-        assert!(unwalled(&v.line).contains(&format!("turn=2 budget=OFF exit=3 wall_ms=N tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report={} patch={} -> FAILED (the adapter exited 3)", r.run_dir().join("report.txt").display(), patch.display())), "{}", v.line);
+        assert!(unwalled(&v.line).contains(&format!("turn=2 budget=OFF exit=3 wall_ms=N tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report={} patch={} -> FAILED (the adapter exited 3)", walk::child(&r.run_dir(), "report.txt").display(), patch.display())), "{}", v.line);
         assert_eq!(foreign_close(&cfg, "prompt").code, 0);
         let body = String::from_utf8_lossy(&std::fs::read(&patch).expect("close keeps the patch")).into_owned();
         assert!(body.contains("tracked.cfg") && body.contains("new.cfg"), "{}", body);
@@ -3084,7 +3084,7 @@ mod tests {
             let v = audit(stub, true, &keyed(key, false));
             assert!(v.code == 2 && v.line.contains(" exit=0 ") && v.line.ends_with("-> FAILED (the report is empty)"), "{}: {}", empty, v.line);
             let dir = r.root.join("tmp").join("foreign").join(key);
-            assert!(v.line.contains(&format!("report={}", dir.join("report.txt").display())), "the report is named: {}", v.line);
+            assert!(v.line.contains(&format!("report={}", walk::child(&dir, "report.txt").display())), "the report is named: {}", v.line);
             assert!(!dir.join("session.txt").exists() && !dir.join("tree").exists(), "the open opens no session");
             let v = audit(stub, false, &keyed(&format!("{}-ok", key), false));
             assert!(v.code == 0 && v.line.contains("-> OK"), "under ok: {}", v.line);

@@ -402,7 +402,7 @@ mod tests {
         assert!(!is_lead(&f, None));
         std::fs::write(&file, "stage abcd1234\n").expect("marker");
         assert!(!is_lead(&f, Some(&own)));
-        assert!(!is_lead(&dir.join("absent").display().to_string(), Some(&own)));
+        assert!(!is_lead(&walk::child(&dir, "absent").display().to_string(), Some(&own)));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -428,7 +428,7 @@ mod tests {
         for f in files {
             std::fs::write(dir.join(f), "x").expect("scratch file");
         }
-        let marker = walk::normalize_abs(&dir.join("session-role").to_string_lossy());
+        let marker = walk::normalize_abs(&walk::child(&dir, "session-role").to_string_lossy());
         let keep = vec!["kept".to_string()];
         let spare = Spare { keep: &keep, marker: &marker };
         let horizon = 3600;

@@ -22,3 +22,7 @@ pub fn path_root(p: &str) -> bool {
 pub fn under(parent: &str, p: &str) -> bool {
     p.starts_with(&format!("{}/", parent))
 }
+
+pub fn child_text(dir: &std::path::Path, name: &str) -> String {
+    dir.join(name).display().to_string()
+}

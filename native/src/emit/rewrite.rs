@@ -596,7 +596,7 @@ mod tests {
             std::fs::write(d.join("a.md"), b"x\n").expect("cannot seed a sandbox file");
         }
         symlink(OsStr::from_bytes(b"d\xff"), root.join("link")).expect("cannot link");
-        let op = root.join("link").join("a.md").display().to_string();
+        let op = crate::walk::child(root, "link/a.md").display().to_string();
         let (rc, _, err) = sb.run(&["x", "y", &op]);
         assert_eq!(rc, 0, "{}", err);
         assert_eq!(std::fs::read(odd.join("a.md")).expect("read odd"), b"y\n", "the operand's own file was not rewritten");
@@ -618,7 +618,7 @@ mod tests {
             std::fs::write(root.join(OsStr::from_bytes(dir)).join("a.md"), b"x\n").expect("cannot seed a sandbox file");
             symlink(OsStr::from_bytes(dir), root.join(link)).expect("cannot link");
         }
-        let ops = ["one", "two"].map(|l| root.join(l).join("a.md").display().to_string());
+        let ops = ["one", "two"].map(|l| crate::walk::child(&crate::walk::child(root, l), "a.md").display().to_string());
         let (rc, _, err) = sb.run(&["x", "y", &ops[0], &ops[1]]);
         assert_eq!(rc, 0, "{}", err);
         for dir in [&b"d\xfe"[..], &b"d\xff"[..]] {
@@ -642,7 +642,7 @@ mod tests {
         std::fs::write(sibling.join("a.md"), b"x\n").expect("cannot seed the sibling's file");
         symlink(OsStr::from_bytes(b"../r\xfe"), here.join("esc")).expect("cannot link");
         symlink(OsStr::from_bytes(b"r\xff"), base.join("here")).expect("cannot link");
-        let op = base.join("here").join("esc").join("a.md").display().to_string();
+        let op = crate::walk::child(base, "here/esc/a.md").display().to_string();
         let argv: Vec<String> = ["x", "y", op.as_str()].iter().map(|s| s.to_string()).collect();
         let (mut out, mut err) = (Vec::new(), Vec::new());
         let root = crate::walk::canonical_path(&here).expect("the working directory must resolve");

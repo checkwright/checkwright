@@ -200,16 +200,15 @@ mod tests {
         let abs = root.join(".workflow/WORKFLOW-STATE.txt");
         let plain = abs.display().to_string();
         assert!(abs.is_file(), "the state file must exist for this comparison");
-        let dotted = root.join("./.workflow/./WORKFLOW-STATE.txt").display().to_string();
-        let through_dir = root
-            .join(".workflow/../.workflow/WORKFLOW-STATE.txt")
+        let dotted = walk::child(&root, "./.workflow/./WORKFLOW-STATE.txt").display().to_string();
+        let through_dir = walk::child(&root, ".workflow/../.workflow/WORKFLOW-STATE.txt")
             .display()
             .to_string();
         assert_eq!(resolve(&plain), resolve(&dotted));
         assert_eq!(resolve(&plain), resolve(&through_dir));
         assert_ne!(
             resolve(&plain),
-            resolve(&root.join(".workflow/gap-inbox.md").display().to_string())
+            resolve(&walk::child(&root, ".workflow/gap-inbox.md").display().to_string())
         );
     }
 
@@ -231,10 +230,10 @@ mod tests {
             walk::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join(".."))
                 .expect("the repo root must resolve"),
         );
-        let tmp = root.join("no-such-scratch-here").display().to_string();
-        let deep = root.join("no-such-scratch-here/a/b/journal.md").display().to_string();
-        let out = root.join("no-such-scratch-here/../TASK-QUEUE.md").display().to_string();
-        let beside = root.join("TASK-QUEUE.md").display().to_string();
+        let tmp = walk::child(&root, "no-such-scratch-here").display().to_string();
+        let deep = walk::child(&root, "no-such-scratch-here/a/b/journal.md").display().to_string();
+        let out = walk::child(&root, "no-such-scratch-here/../TASK-QUEUE.md").display().to_string();
+        let beside = walk::child(&root, "TASK-QUEUE.md").display().to_string();
         assert!(under(&deep, &tmp));
         assert!(!under(&out, &tmp));
         assert!(!under(&beside, &tmp));
@@ -255,16 +254,16 @@ mod tests {
     #[test]
     fn a_patch_naming_the_state_file_trips_the_first_rule() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-        let state = root.join(".workflow/WORKFLOW-STATE.txt").display().to_string();
+        let state = walk::child(&root, ".workflow/WORKFLOW-STATE.txt").display().to_string();
         let doc = |target: &str| -> Value {
             serde_json::json!({"tool_input": {"command": format!(
                 "*** Begin Patch\n*** Add File: {}\n+x\n*** Update File: {}\n@@\n-a\n+b\n*** End Patch\n",
-                root.join("notes.md").display(),
+                walk::child(&root, "notes.md").display(),
                 target
             )}})
         };
         assert_eq!(state_file_target(Some(&doc(&state)), &state), Some(state.clone()));
-        let other = root.join(".workflow/gap-inbox.md").display().to_string();
+        let other = walk::child(&root, ".workflow/gap-inbox.md").display().to_string();
         assert_eq!(state_file_target(Some(&doc(&other)), &state), None);
     }
 

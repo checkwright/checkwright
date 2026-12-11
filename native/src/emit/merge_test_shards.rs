@@ -696,7 +696,7 @@ mod tests {
         let e = merged("unreadable-last", &plan, &[bytes(&other_plan), b"not json".to_vec()]).expect_err("unreadable");
         assert_eq!((e.kind, e.status()), (exit::Kind::Input, 3), "{}", e.message);
         let s = scratch("absent");
-        let e = merge(&owned(&[&put(&s, "plan.json", &plan), &s.0.join("absent.json").display().to_string()])).expect_err("absent");
+        let e = merge(&owned(&[&put(&s, "plan.json", &plan), &walk::child(&s.0, "absent.json").display().to_string()])).expect_err("absent");
         assert_eq!(e.status(), 3);
     }
 

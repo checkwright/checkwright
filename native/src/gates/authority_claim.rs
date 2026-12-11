@@ -75,7 +75,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let mut findings: Vec<String> = Vec::new();
     let mut walked = 0usize;
 
-    let record_path = spec::strip_dot_slash(&Path::new(root).join(&record).display().to_string());
+    let record_path = spec::strip_dot_slash(&crate::walk::onto(Path::new(root), &record).display().to_string());
     let names = if ruling.is_empty() { Vec::new() } else { record_names(root, &record, &record_path)? };
     let globs = walk::knob_array("LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS").map_err(Fault::refused)?;
     if !globs.is_empty() && !(ruling.is_empty() && stamped.is_empty()) {

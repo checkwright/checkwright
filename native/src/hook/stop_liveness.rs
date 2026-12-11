@@ -585,7 +585,7 @@ mod tests {
             Scratch(d)
         }
         fn at(&self, rel: &str) -> String {
-            self.0.join(rel).display().to_string()
+            walk::child(&self.0, rel).display().to_string()
         }
         // spec: delegation-kit/SPEC.md §The turn-end liveness hook — a reader stub is written by a
         // CHILD process, so this multithreaded test process never holds a write descriptor a

@@ -548,7 +548,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("install-pin-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("scratch dir");
         let case = |name: &str, body: &str| -> String {
-            let p = dir.join(name).display().to_string();
+            let p = crate::walk::child(&dir, name).display().to_string();
             std::fs::write(&p, body).expect("write");
             p
         };
@@ -558,7 +558,7 @@ mod tests {
         assert_eq!(got.map(|(_, t)| t), Some(vec!["a-{version}.tgz".to_string(), "a-{version}.tgz.sha256".to_string()]));
         assert!(pinned_declaration(Some(&case("none.md", "x\n")), "1.0.0").is_err());
         assert!(pinned_declaration(Some(&case("two.md", &format!("{}{}", line, line))), "1.0.0").is_err());
-        assert!(pinned_declaration(Some(&dir.join("absent.md").display().to_string()), "1.0.0").is_err());
+        assert!(pinned_declaration(Some(&crate::walk::child(&dir, "absent.md").display().to_string()), "1.0.0").is_err());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -1347,7 +1347,7 @@ mod tests {
         assert!(git_in(&["init", "-q"]).stdout().is_some() && git_in(&["add", "kit"]).stdout().is_some());
         let withhold: Vec<String> = ["SPEC.md", "SPEC-*.md", "smoke"].iter().map(|s| s.to_string()).collect();
         let mut ls = vec!["ls-files".to_string(), "-z".to_string(), "--".to_string()];
-        ls.extend(pathspec(&dir.join("kit").display().to_string(), &withhold));
+        ls.extend(pathspec(&walk::child(&dir, "kit").display().to_string(), &withhold));
         let ls: Vec<&str> = ls.iter().map(String::as_str).collect();
         let listed = crate::listing::names(Some(&repo), &ls).expect("git lists the index");
         let _ = std::fs::remove_dir_all(&dir);
@@ -1483,8 +1483,8 @@ mod tests {
         };
         assert!(git_in(&["init", "-q"]) && git_in(&["add", "a-kit", "b-kit", "c-kit"]) && git_in(&["commit", "-qm", "base"]));
         let withhold = vec!["SPEC.md".to_string(), "smoke".to_string()];
-        let into_a = dir.join("into-a").display().to_string();
-        let into_b = dir.join("into-b").display().to_string();
+        let into_a = walk::child(&dir, "into-a").display().to_string();
+        let into_b = walk::child(&dir, "into-b").display().to_string();
         let a = carry_declarations(&repo, "HEAD", "a-kit", &into_a, &withhold).expect("a carries");
         let b = carry_declarations(&repo, "HEAD", "b-kit", &into_b, &withhold).expect("b carries");
         let carried = std::fs::read_to_string(dir.join("into-a").join(close_surfaces::CARRIED)).unwrap_or_default();

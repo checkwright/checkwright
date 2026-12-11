@@ -142,7 +142,7 @@ fn populate(dir: &Path, pwsh: &str, dash: &str) -> Result<(), String> {
     if !dash.is_empty() {
         probe(&programs::DASH, &bin, &["-c", ":"], dash)?;
     }
-    std::fs::write(dir.join(MARKER), "").map_err(|e| format!("cannot write {}: {}", dir.join(MARKER).display(), e))
+    std::fs::write(dir.join(MARKER), "").map_err(|e| format!("cannot write {}: {}", walk::child(dir, MARKER).display(), e))
 }
 
 #[cfg(target_os = "linux")]
@@ -187,7 +187,7 @@ fn link_bin(dir: &Path, pwsh: bool, dash: bool) -> Result<PathBuf, String> {
     }
     for (name, target) in links {
         std::os::unix::fs::symlink(target, bin.join(name))
-            .map_err(|e| format!("cannot link {}: {}", bin.join(name).display(), e))?;
+            .map_err(|e| format!("cannot link {}: {}", walk::child(&bin, name).display(), e))?;
     }
     Ok(bin)
 }
@@ -197,7 +197,7 @@ fn link_bin(dir: &Path, pwsh: bool, dash: bool) -> Result<PathBuf, String> {
 #[cfg(target_os = "linux")]
 fn probe(shell: &programs::Program, bin: &Path, args: &[&str], image: &str) -> Result<(), String> {
     let name = shell.name();
-    let copy = shell.clone().at(bin.join(&name).display().to_string());
+    let copy = shell.clone().at(walk::child(bin, &name).display().to_string());
     let failed = match proc::run(&copy, args) {
         Ok(done) => done.failure_report(),
         Err(e) => Some(e),

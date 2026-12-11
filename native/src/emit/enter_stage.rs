@@ -2420,7 +2420,7 @@ mod tests {
     fn an_opened_but_unwritten_journal_is_not_written() {
         let dir = std::env::temp_dir().join(format!("enter-stage-journal-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
-        let p = dir.join("build-journal.md").display().to_string();
+        let p = walk::child(&dir, "build-journal.md").display().to_string();
         let _ = std::fs::remove_file(&p);
         journal_open(&p, "build", "iter", "deadbeef", "2026-01-01", "none").expect("open");
         assert!(!journal_written(&p), "a bare skeleton read as written");
@@ -2616,9 +2616,9 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("enter-stage-nowrite-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("mk");
-        let q = dir.join("TASK-QUEUE.md").display().to_string();
-        let s = dir.join("WORKFLOW-STATE.txt").display().to_string();
-        let v = dir.join("valve.txt").display().to_string();
+        let q = walk::child(&dir, "TASK-QUEUE.md").display().to_string();
+        let s = walk::child(&dir, "WORKFLOW-STATE.txt").display().to_string();
+        let v = walk::child(&dir, "valve.txt").display().to_string();
         std::fs::write(&q, "# q\n\n## Iteration: demo\n\n## Done\n").expect("w");
         std::fs::write(&s, "# c\n\n---\n\ndemo scope aaaaaaaa 2026-06-01 none\n").expect("w");
         std::fs::write(&v, "# c\ndemo build armed a reason\n").expect("w");

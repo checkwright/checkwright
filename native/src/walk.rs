@@ -1579,6 +1579,15 @@ pub fn child(dir: &Path, name: &str) -> PathBuf {
     PathBuf::from(format!("{}/{}", d, name))
 }
 
+// spec: gate-sdk/SPEC.md §Porting to Rust does not retire dialect exposure — `child` for a value
+// that may itself be rooted, a knob or a parameter: a rooted value stands as `Path::join` reads it
+pub fn onto(dir: &Path, p: &str) -> PathBuf {
+    if path_root(p).is_some() {
+        return PathBuf::from(p);
+    }
+    child(dir, p)
+}
+
 // spec: gate-sdk/SPEC.md §The path-dialect contract — a directory entry named through `child`
 // rather than through `DirEntry::path`, so one line answers "what is this entry's path" for every
 // walk in the crate and a reader cannot reach the unspelled form by accident
@@ -2926,6 +2935,16 @@ mod tests {
         assert_eq!(child(Path::new("/srv/repo"), "kit").display().to_string(), "/srv/repo/kit");
         assert_eq!(child(Path::new("/"), "kit").display().to_string(), "/kit");
         assert_eq!(child(Path::new(""), "kit").display().to_string(), "kit");
+    }
+
+    // spec: gate-sdk/SPEC.md §Porting to Rust does not retire dialect exposure — a rooted value in
+    // either dialect stands, and a relative one descends in the declared dialect
+    #[test]
+    fn onto_keeps_a_rooted_value_and_descends_a_relative_one() {
+        assert_eq!(onto(Path::new("D:/w"), "checks/x").display().to_string(), "D:/w/checks/x");
+        assert_eq!(onto(Path::new("D:/w"), "/srv/gates").display().to_string(), "/srv/gates");
+        assert_eq!(onto(Path::new("/w"), "E:/gates").display().to_string(), "E:/gates");
+        assert_eq!(onto(Path::new("/w"), r"\gates").display().to_string(), r"\gates");
     }
 
     // spec: gate-sdk/SPEC.md §Porting to Rust does not retire dialect exposure — a trailing `\`

@@ -772,7 +772,7 @@ mod tests {
     // path knob is the `STALE` verdict naming the knob, and a separator-free refresh head passes
     #[test]
     fn a_relative_path_knob_under_the_mark_reads_stale() {
-        let abs = |f: &str| std::env::temp_dir().join(f).display().to_string();
+        let abs = |f: &str| walk::child(&std::env::temp_dir(), f).display().to_string();
         let m = crate::hook::Marked::new("verdict", None);
         for (knob, given) in [
             ("DELEGATION_KIT_USAGE_FILE", "usage.txt"),

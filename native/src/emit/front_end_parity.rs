@@ -704,7 +704,7 @@ fn prepare(
         for (name, is_dir) in walk::list_dir(&from)? {
             if !is_dir {
                 std::fs::copy(from.join(&name), dest.join(&name))
-                    .map_err(|e| format!("cannot vendor {}: {}", from.join(&name).display(), e))?;
+                    .map_err(|e| format!("cannot vendor {}: {}", walk::child(&from, &name).display(), e))?;
             }
         }
     }
@@ -716,8 +716,8 @@ fn prepare(
     if !case.start.is_empty() {
         let bin = dir.join("gate-sdk").join("bin");
         return Ok((
-            forward_slashed(bin.join("run-gates.sh").display().to_string()),
-            forward_slashed(bin.join("run-gates.ps1").display().to_string()),
+            forward_slashed(walk::child(&bin, "run-gates.sh").display().to_string()),
+            forward_slashed(walk::child(&bin, "run-gates.ps1").display().to_string()),
         ));
     }
     Ok((
@@ -815,7 +815,7 @@ fn link(dir: &Path, linked: Linked, exe: &Path) -> Result<(), String> {
     write(&admin.join("commondir"), "../..\n")?;
     write(
         &admin.join("gitdir"),
-        &format!("{}\n", forward_slashed(dir.join(".git").display().to_string())),
+        &format!("{}\n", forward_slashed(walk::child(dir, ".git").display().to_string())),
     )?;
     write(
         &dir.join(".git"),

@@ -610,7 +610,7 @@ mod tests {
         std::fs::write(&s, b"{}\n").unwrap();
         let e = planned(&r, &["--base", &r.base, "--base-verdict", &s.display().to_string(), &r.heads[0]]).expect_err("neither key");
         assert_eq!((e.kind, e.status()), (Kind::Input, 3), "{}", e.message);
-        let e = planned(&r, &["--base", &r.base, "--base-verdict", &r.dir.join("absent.json").display().to_string(), &r.heads[0]]).expect_err("absent");
+        let e = planned(&r, &["--base", &r.base, "--base-verdict", &walk::child(&r.dir, "absent.json").display().to_string(), &r.heads[0]]).expect_err("absent");
         assert_eq!(e.status(), 3, "{}", e.message);
     }
 

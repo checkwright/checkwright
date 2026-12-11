@@ -292,7 +292,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("ctx-census-meta-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("cannot make the fixture dir");
-        let t = dir.join("agent-x.jsonl").display().to_string();
+        let t = crate::walk::child(&dir, "agent-x.jsonl").display().to_string();
         assert_eq!(agent_type(&t), "-");
         std::fs::write(dir.join("agent-x.meta.json"), r#"{"agentType":"stage-session"}"#).expect("meta");
         assert_eq!(agent_type(&t), "stage-session");

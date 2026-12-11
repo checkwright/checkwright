@@ -159,7 +159,7 @@ pub const AGENT_KNOB: &str = "DOCTRINE_KIT_AGENT_FILE";
 // spec: installer/SPEC.md §What init seeds — the agent file is the consumer's `DOCTRINE_KIT_AGENT_FILE`,
 // resolved as the battery at the root resolves it, and held to a path inside the tree
 pub fn agent_file(root: &Path) -> Result<String, Refusal> {
-    let gates = root.join(gates_dir()?).to_string_lossy().into_owned();
+    let gates = crate::walk::onto(root, &gates_dir()?).to_string_lossy().into_owned();
     let name = AGENT_KNOB;
     let value = crate::knobs::wire_in(root, &gates, name)
         .map_err(|e| refuse(format!("{} does not resolve: {}", name, e), "", exit::REFUSED))?;
@@ -740,7 +740,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("cw-identity-nospawn-{}", std::process::id()));
         std::fs::remove_dir_all(&dir).ok();
         std::fs::create_dir_all(&dir).expect("cannot make the scratch dir");
-        let absent = programs::GIT.at(dir.join("no-such-git").display().to_string());
+        let absent = programs::GIT.at(walk::child(&dir, "no-such-git").display().to_string());
         let mut err = Vec::new();
         let r = identity_read_by(&absent, &mut err, &dir, "the removal").expect_err("an unspawnable read passed");
         assert_eq!((r.message.as_str(), r.code), ("git has no identity to make the commit with", 1));

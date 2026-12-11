@@ -6,8 +6,8 @@ PATH-DIALECT: clean
 3 inside the crate's crosser
 2 by recorded verdict
 2 presence probe(s) binding no value
-4 primitive spelling(s)
-2 inside the crate's speller
+5 primitive spelling(s)
+3 inside the crate's speller
 2 declared out of the filesystem namespace
 3 shell absoluteness test(s) — 2 inside gate_path_rooted, 1 declared out of the filesystem namespace
 1 two-root file(s) anchored

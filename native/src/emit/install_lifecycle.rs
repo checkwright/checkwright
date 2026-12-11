@@ -129,8 +129,7 @@ mod tests {
     #[test]
     fn an_absent_agent_file_refuses_and_never_mints() {
         let _knobs = crate::knobenv::lock();
-        let p = std::env::temp_dir()
-            .join(format!("no-such-agent-{}.md", std::process::id()))
+        let p = walk::child(&std::env::temp_dir(), &format!("no-such-agent-{}.md", std::process::id()))
             .display()
             .to_string();
         let _ = std::fs::remove_file(&p);
@@ -153,7 +152,7 @@ mod tests {
         let agent = repo.join("AGENTS.md");
         std::fs::write(&agent, "# agent\n").expect("cannot seed the agent file");
         std::os::unix::fs::symlink("../outside.txt", repo.join(ATTRS)).expect("cannot link");
-        let got = install_blocks(&agent.display().to_string(), &repo.join(ATTRS).display().to_string());
+        let got = install_blocks(&agent.display().to_string(), &walk::child(&repo, ATTRS).display().to_string());
         let outside = dir.join("outside.txt").exists();
         let kept = std::fs::read_to_string(&agent).expect("read");
         let _ = std::fs::remove_dir_all(&dir);

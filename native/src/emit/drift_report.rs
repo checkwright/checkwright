@@ -526,7 +526,7 @@ mod tests {
         assert_eq!(iteration_start(&fam), head);
         let absent = vec![(
             "STATE_FILE".to_string(),
-            dir.join("absent.txt").display().to_string(),
+            walk::child(&dir, "absent.txt").display().to_string(),
         )];
         assert_eq!(iteration_start(&absent), "");
         assert_eq!(iteration_start(&[]), "");

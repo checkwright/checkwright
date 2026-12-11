@@ -183,7 +183,7 @@ mod tests {
     // spec: guard-kit/SPEC.md §wakeup-guard — an absolute log under the mark is the record's target
     #[test]
     fn with_no_repository_an_absolute_log_is_the_target() {
-        let log = std::env::temp_dir().join("wakeup-attempts.log").display().to_string();
+        let log = walk::child(&std::env::temp_dir(), "wakeup-attempts.log").display().to_string();
         let _m = hook::Marked::new("wakeup-abs", Some(&format!("{} = {}\n", LOG_KNOB, log)));
         assert_eq!(record_target(), Ok(log));
     }
@@ -194,7 +194,7 @@ mod tests {
     fn an_unwritable_log_is_denied_as_unlogged() {
         let dir = std::env::temp_dir().join(format!("wakeup-unwritable-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        let log = dir.join("absent").join("wakeup-attempts.log").display().to_string();
+        let log = walk::child(&dir, "absent/wakeup-attempts.log").display().to_string();
         let _m = hook::Marked::new("wakeup-unwritable", Some(&format!("{} = {}\n", LOG_KNOB, log)));
         let text = record_and_deny(None);
         assert!(text.contains("This attempt went unlogged: cannot write") && text.contains(&log), "{}", text);

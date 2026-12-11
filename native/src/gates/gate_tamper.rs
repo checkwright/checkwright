@@ -513,8 +513,8 @@ BAR=(
     fn the_derived_gate_files_union_the_registry_and_an_in_tree_library() {
         let scratch = std::env::temp_dir().join(format!("gate-tamper-union-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&scratch);
-        let top = walk::normalize_abs(&scratch.join("repo").display().to_string());
-        let outside = walk::normalize_abs(&scratch.join("beside").display().to_string());
+        let top = walk::normalize_abs(&walk::child(&scratch, "repo").display().to_string());
+        let outside = walk::normalize_abs(&walk::child(&scratch, "beside").display().to_string());
         let gates = format!("{}/scripts", top);
         let kit = format!("{}/vendor/extra", top);
         let sdk = format!("{}/vendor/gate-sdk", top);

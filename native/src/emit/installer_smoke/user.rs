@@ -38,7 +38,7 @@ fn snapshot(data: &Path, state: &Path) -> Result<BTreeMap<String, Vec<u8>>, Outc
     let state = state.to_string_lossy();
     let mut out = BTreeMap::new();
     for rel in files_under(data).map_err(|e| fail(format!("user-install arm: cannot walk {}: {}", data.display(), e)))? {
-        if walk::at_or_under(&state, &data.join(&rel).to_string_lossy()) {
+        if walk::at_or_under(&state, &walk::child(data, &rel).to_string_lossy()) {
             continue;
         }
         let bytes = std::fs::read(data.join(&rel)).map_err(|e| fail(format!("user-install arm: cannot read {}: {}", rel, e)))?;

@@ -285,7 +285,7 @@ mod tests {
     fn a_scratch_dir_it_cannot_create_is_a_refusal() {
         let dir = std::env::temp_dir().join(format!("smoke-mkdir-{}", std::process::id()));
         std::fs::write(&dir, "a file, not a directory").unwrap();
-        let under = dir.join("child").to_string_lossy().to_string();
+        let under = crate::walk::child(&dir, "child").to_string_lossy().to_string();
         let got = consumer::mkdir(&under);
         let _ = std::fs::remove_file(&dir);
         assert!(matches!(got, Err(Outcome::Refuse(_))), "a failed scratch mkdir was not a refusal");

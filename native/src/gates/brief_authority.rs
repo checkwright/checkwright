@@ -184,9 +184,9 @@ mod tests {
         std::fs::create_dir_all(&scratch).expect("mkdir");
         let brief = scratch.join("brief.md");
         std::fs::write(&brief, "do the work\n").expect("write");
-        let absent = scratch.join("absent.list").display().to_string();
+        let absent = walk::child(&scratch, "absent.list").display().to_string();
         let brief = brief.display().to_string();
-        let missing_brief = rule(&[scratch.join("nope.md").display().to_string()]);
+        let missing_brief = rule(&[walk::child(&scratch, "nope.md").display().to_string()]);
         knobs.set("DELEGATION_KIT_BRIEF_RULES", &absent);
         let missing_rules = rule(std::slice::from_ref(&brief));
         knobs.remove("DELEGATION_KIT_BRIEF_RULES");

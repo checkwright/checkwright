@@ -470,14 +470,14 @@ mod tests {
         let repo = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .parent()
             .expect("the crate sits under the repo root");
-        let sdk = repo.join("gate-sdk").display().to_string();
+        let sdk = crate::walk::child(repo, "gate-sdk").display().to_string();
         let kits: Vec<String> = crate::walk::kit_roots_rel_from(&sdk, "")
             .expect("cannot derive the kit roots")
             .iter()
             .map(|r| r.rsplit('/').next().unwrap_or(r).to_string())
             .collect();
         let roots: Vec<String> =
-            kits.iter().map(|k| repo.join(k).display().to_string()).collect();
+            kits.iter().map(|k| crate::walk::child(repo, k).display().to_string()).collect();
         let derived = derived_audience_at(&repo.display().to_string(), &roots, &sdk, None)
             .expect("the derivation could not run");
         (kits, derived)
@@ -550,9 +550,9 @@ mod tests {
         let repo = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .parent()
             .expect("the crate sits under the repo root");
-        let sdk = repo.join("gate-sdk").display().to_string();
+        let sdk = crate::walk::child(repo, "gate-sdk").display().to_string();
         let (kits, _) = authoring_tree();
-        let roots: Vec<String> = kits.iter().map(|k| repo.join(k).display().to_string()).collect();
+        let roots: Vec<String> = kits.iter().map(|k| crate::walk::child(repo, k).display().to_string()).collect();
         let derived = kit_arms_at(&repo.display().to_string(), &roots, &sdk)
             .expect("the derivation could not run");
         assert_eq!(
@@ -571,7 +571,7 @@ mod tests {
     fn a_kit_root_shipping_a_bash_surface_joins_the_kit_arms() {
         let _knobs = crate::knobenv::lock();
         let anchor = std::env::temp_dir().join(format!("toolfloor-kit-arms.{}", std::process::id()));
-        let sdk = anchor.join("gate-sdk").display().to_string();
+        let sdk = crate::walk::child(&anchor, "gate-sdk").display().to_string();
         for (kit, file, body) in [
             ("a-kit", "templates/settings.json", "{\"hooks\":[{\"type\":\"command\",\"command\":\"bash x.sh\"}]}"),
             ("b-kit", "bin/tool.sh", "#!/usr/bin/env bash\ntrue\n"),
@@ -583,7 +583,7 @@ mod tests {
         }
         let a = anchor.display().to_string();
         let roots = |kits: &[&str]| -> Vec<String> {
-            kits.iter().map(|k| anchor.join(k).display().to_string()).collect()
+            kits.iter().map(|k| crate::walk::child(&anchor, k).display().to_string()).collect()
         };
         assert_eq!(
             kit_arms_at(&a, &roots(&["a-kit", "b-kit", "c-kit"]), &sdk).unwrap(),
@@ -608,7 +608,7 @@ mod tests {
         std::fs::write(anchor.join("README.md"), "# x\n\n```bash\ntrue\n```\n").unwrap();
         let a = anchor.display().to_string();
         let roots = vec![kit.display().to_string()];
-        let sdk = anchor.join("gate-sdk").display().to_string();
+        let sdk = crate::walk::child(&anchor, "gate-sdk").display().to_string();
         assert!(derived_audience_at(&a, &roots, &sdk, None).unwrap().is_empty());
         std::fs::write(anchor.join("README.md"), marked).unwrap();
         assert_eq!(derived_audience_at(&a, &roots, &sdk, None).unwrap(), vec!["canon-kit"]);

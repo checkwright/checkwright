@@ -262,7 +262,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let heading = walk::knob_scalar("GATE_LOCAL_LICENSE_HEADING").map_err(Fault::refused)?;
     let heading = heading.as_str();
     let readme = walk::knob_scalar("GATE_LOCAL_README_FILE").map_err(Fault::refused)?;
-    let at_root = |p: &str| Path::new(&root).join(p).display().to_string();
+    let at_root = |p: &str| crate::walk::onto(Path::new(&root), p).display().to_string();
 
     let mut findings: Vec<String> = Vec::new();
     for (site, form) in &conf.sites {

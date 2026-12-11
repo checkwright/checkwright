@@ -219,7 +219,7 @@ mod tests {
         let real = dir.join("AGENTS.md");
         std::fs::write(&real, "<!-- k:begin -->\nrule\n<!-- k:end -->\n").expect("write");
         let real = real.display().to_string();
-        let missing = dir.join("MISSING.md").display().to_string();
+        let missing = walk::child(&dir, "MISSING.md").display().to_string();
         assert_eq!(kit_always("k", std::slice::from_ref(&real)).expect("a regular file measures").cp, 4);
         let refused = kit_always("k", &[real, missing.clone()]).err().expect("a missing surface refuses");
         assert_eq!(refused.status(), crate::exit::REFUSED);

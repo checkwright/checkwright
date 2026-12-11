@@ -2046,7 +2046,7 @@ mod tests {
         let edited = knob_layers(&[file("c.knobs", "# layer 2\n")]).unwrap();
         assert_eq!(one[0].digest, moved[0].digest, "the layer's path moved its line");
         assert_ne!(one[0].digest, edited[0].digest, "the layer's content did not move its line");
-        let absent = crate::knobs::LayerFile { kit: "gate-sdk", layer: "local", path: dir.join("none").display().to_string() };
+        let absent = crate::knobs::LayerFile { kit: "gate-sdk", layer: "local", path: walk::child(&dir, "none").display().to_string() };
         assert!(knob_layers(&[absent]).unwrap().is_empty(), "an absent layer contributed a line");
         let _ = std::fs::remove_dir_all(&dir);
     }

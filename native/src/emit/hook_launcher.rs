@@ -621,7 +621,7 @@ mod tests {
     #[test]
     fn the_refusal_names_an_overlay_the_switch_skipped() {
         let d = scratch("skipped");
-        let overlay = d.join("gate-sdk-config.local.knobs").display().to_string();
+        let overlay = walk::child(&d, "gate-sdk-config.local.knobs").display().to_string();
         let absent = overlay_sets_bin(&overlay);
         std::fs::write(&overlay, "GATE_SDK_NATIVE_BIN =\n").expect("write");
         let empty = overlay_sets_bin(&overlay);
@@ -837,7 +837,7 @@ mod tests {
         let read = |local: Option<&str>, overlays: bool| knob_from(BIN_KNOB, None, &dir, None, local, overlays);
         let on = read(None, true);
         let off = read(None, false);
-        let absent = d.join("absent.local.knobs").display().to_string();
+        let absent = walk::child(&d, "absent.local.knobs").display().to_string();
         let named_absent = read(Some(&absent), false);
         let _ = std::fs::remove_dir_all(&d);
         assert_eq!(on, Ok(Some("bin/local".to_string())));
@@ -864,7 +864,7 @@ mod tests {
             std::fs::write(&tracked, format!("# lead\n{}\n", bad)).expect("write");
             got.push((bad.to_string(), bin_from(None, &dir, None, None).expect_err(bad)));
         }
-        let absent = d.join("absent.knobs").display().to_string();
+        let absent = walk::child(&d, "absent.knobs").display().to_string();
         let missing = bin_from(None, &dir, Some(&absent), None).expect_err("a named file that is absent");
         let no_overlay = bin_from(None, &dir, None, Some(&absent)).expect_err("a named overlay that is absent");
         assert!(no_overlay.contains(&absent) && no_overlay.contains("GATE_SDK_LOCAL_KNOB_FILE"), "{}", no_overlay);
@@ -910,7 +910,7 @@ mod tests {
     #[test]
     fn a_forwarding_hook_is_a_non_served_hook_name_beside_the_record() {
         let d = scratch("forward");
-        let at = |name: &str| d.join(file_name(name)).display().to_string();
+        let at = |name: &str| walk::child(&d, &file_name(name)).display().to_string();
         let without = forward(&at("post-merge"));
         std::fs::write(d.join(CHAIN), "dir=/elsewhere\n").expect("record");
         let beside = forward(&at("post-merge"));

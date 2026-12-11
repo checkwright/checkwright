@@ -228,7 +228,7 @@ pub(super) fn tree_decl_dirs(root: &std::path::Path) -> Option<(String, Vec<Stri
     let gates = if crate::walk::path_root(&gates).is_some() {
         gates
     } else {
-        root.join(&gates).display().to_string()
+        crate::walk::child(root, &gates).display().to_string()
     };
     let kits = crate::walk::kit_roots_abs_at(&root.display().to_string(), &gates).ok()?;
     let dirs = crate::registry::resolve_dirs(&gates, &kits);
@@ -710,7 +710,7 @@ mod tests {
             "# install: zero-config\n# armed-by: content PROBE_REQ PROBE_LOCAL\n",
         )
         .expect("write");
-        let dirs = vec![d.join("checks").display().to_string()];
+        let dirs = vec![crate::walk::child(&d, "checks").display().to_string()];
         let list = "check-alpha\n";
         let resolve = |k: &str| -> Result<String, String> {
             Ok(match k {

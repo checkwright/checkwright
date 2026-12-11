@@ -934,7 +934,7 @@ mod tests {
         let main = dir.join("main");
         std::fs::create_dir_all(main.join("sub")).expect("the scratch checkout must be creatable");
         let m = main.to_string_lossy().into_owned();
-        let wt = dir.join("linked").to_string_lossy().into_owned();
+        let wt = walk::child(&dir, "linked").to_string_lossy().into_owned();
         let git = |args: &[&str]| {
             let c = proc::run(&programs::GIT, args).expect("git must be spawnable");
             c.stdout().map(|o| String::from_utf8_lossy(o).trim().to_string())
@@ -958,7 +958,7 @@ mod tests {
         assert_eq!(git(&["-C", &wt, "rev-parse", "HEAD"]), head, "the fixture is no linked worktree");
         assert!(is_toplevel(&m), "the main checkout was refused");
         assert!(is_toplevel(&wt), "the linked worktree was refused");
-        assert!(!is_toplevel(&main.join("sub").to_string_lossy()), "a subdirectory was taken for a toplevel");
+        assert!(!is_toplevel(&walk::child(&main, "sub").to_string_lossy()), "a subdirectory was taken for a toplevel");
         assert!(!is_toplevel(&dir.to_string_lossy()), "a directory outside any repository was accepted");
         std::fs::remove_dir_all(&dir).ok();
     }
@@ -1040,8 +1040,8 @@ mod tests {
             put(name);
         }
         let roots = vec![
-            dir.join("to/moved").to_string_lossy().into_owned(),
-            dir.join("to/kept").to_string_lossy().into_owned(),
+            walk::child(&dir, "to/moved").to_string_lossy().into_owned(),
+            walk::child(&dir, "to/kept").to_string_lossy().into_owned(),
         ];
 
         let retired = retire_shell_configs(&consumer, &roots).expect("the retirement step failed");

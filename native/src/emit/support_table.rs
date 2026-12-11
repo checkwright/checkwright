@@ -25,7 +25,7 @@ fn read(path: &str) -> Result<String, String> {
 }
 
 fn toolkits(dir: &str) -> Result<Vec<Toolkit>, String> {
-    let path = Path::new(dir).join("toolkits.list").display().to_string();
+    let path = crate::walk::child(Path::new(dir), "toolkits.list").display().to_string();
     let text = read(&path)?;
     let mut out = Vec::new();
     for (n, line) in fresh::file_lines(&text).into_iter().enumerate() {
@@ -45,7 +45,7 @@ fn toolkits(dir: &str) -> Result<Vec<Toolkit>, String> {
 }
 
 fn natives(dir: &str, kits: &[Toolkit]) -> Result<Vec<(String, String)>, String> {
-    let path = Path::new(dir).join("native.list").display().to_string();
+    let path = crate::walk::child(Path::new(dir), "native.list").display().to_string();
     let text = read(&path)?;
     let mut out = Vec::new();
     for (n, line) in fresh::file_lines(&text).into_iter().enumerate() {
@@ -84,7 +84,7 @@ pub fn render(dir: &str) -> Result<String, String> {
         if !kits.iter().any(|k| k.key == tk) {
             return Err(format!(
                 "{}: toolkit '{}' has no toolkits.list line",
-                fixtures.join(&tk).display(),
+                crate::walk::child(&fixtures, &tk).display(),
                 tk
             ));
         }

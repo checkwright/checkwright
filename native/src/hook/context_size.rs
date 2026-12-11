@@ -342,7 +342,7 @@ pub(crate) mod tests {
     #[test]
     fn an_absent_transcript_and_a_refused_knob_are_loud() {
         let m = hook::Marked::new("ctx-size-loud", Some(&format!("{} = 100\n", KNOB)));
-        let missing = std::env::temp_dir().join("ctx-size-absent.jsonl").display().to_string();
+        let missing = crate::walk::child(&std::env::temp_dir(), "ctx-size-absent.jsonl").display().to_string();
         assert!(newest_two(&missing).is_err_and(|e| e.contains("cannot read the transcript")));
         assert!(newest_two("").is_err_and(|e| e.contains("names no transcript")));
         let loud = |p: &Value| match decide(Some(p)) {

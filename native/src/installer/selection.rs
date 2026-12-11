@@ -140,9 +140,9 @@ pub fn kit_set(pkg_root: &Path, profile_kits: &[String], s: &Selection) -> Vec<S
 fn resolve_dirs(pkg_root: &Path, root: &Path, gates_dir: &str, kits: &[String]) -> Vec<String> {
     let roots: Vec<String> = kits
         .iter()
-        .map(|k| pkg_root.join("payload").join(k).to_string_lossy().into_owned())
+        .map(|k| crate::walk::onto(&crate::walk::child(pkg_root, "payload"), k).to_string_lossy().into_owned())
         .collect();
-    crate::registry::resolve_dirs(&root.join(gates_dir).to_string_lossy(), &roots)
+    crate::registry::resolve_dirs(&crate::walk::onto(root, gates_dir).to_string_lossy(), &roots)
 }
 
 fn shipped_gates(pkg_root: &Path, kits: &[String]) -> Vec<String> {

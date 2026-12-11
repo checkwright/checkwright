@@ -396,7 +396,7 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
         // spec: doctrine-kit/SPEC.md §install-doctrine — the trim runs through the kit's own
         // installer, which after the relocation is this binary's own doctrine module, so the marker
         // strings keep their one writer and the removal works once the vendored kit is gone.
-        crate::doctrine::remove(&root.join(&agent).to_string_lossy())
+        crate::doctrine::remove(&crate::walk::onto(&root, &agent).to_string_lossy())
             .map_err(|e| refuse(
                 format!("the doctrine block could not be trimmed out of {}: {}", agent, e),
                 "",
@@ -717,7 +717,7 @@ mod tests {
         let d = std::env::temp_dir().join(format!("cw-uninstall-restore-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("repo")).expect("scratch");
-        let top = walk::normalize_abs(&d.join("repo").display().to_string());
+        let top = walk::normalize_abs(&walk::child(&d, "repo").display().to_string());
         let root = top.as_str();
         proc::run(&programs::GIT, &["-C", &top, "init", "-q"]).expect("git init");
         let hooks = hook_launcher::hooks_dir(root).expect("a hooks directory read").expect("a hooks directory");
@@ -725,7 +725,7 @@ mod tests {
         let unopted = hooks_line(root, Some(&hooks)).expect("a hooks reading");
         proc::run(&programs::GIT, &["-C", &top, "config", "core.hooksPath", &hooks.display().to_string()]).expect("git config");
         let bare = hooks_line(root, Some(&hooks)).expect("a hooks reading");
-        let theirs = d.join("husky").display().to_string();
+        let theirs = walk::child(&d, "husky").display().to_string();
         std::fs::write(hooks.join(hook_launcher::CHAIN), format!("dir={}\nrestore=.husky\n", theirs)).expect("record");
         let restored = hooks_line(root, Some(&hooks)).expect("a hooks reading");
         std::fs::write(hooks.join(hook_launcher::CHAIN), "restore=.husky\n").expect("record");

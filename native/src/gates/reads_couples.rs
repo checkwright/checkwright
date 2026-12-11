@@ -601,7 +601,7 @@ mod tests {
     fn every_guarded_root_is_covered_by_its_members_couples_over_this_tree() {
         let knobs = crate::knobenv::lock();
         let repo = walk::normalize_abs(
-            &Path::new(env!("CARGO_MANIFEST_DIR")).join("..").display().to_string(),
+            &walk::child(Path::new(env!("CARGO_MANIFEST_DIR")), "..").display().to_string(),
         );
         let guarded: Vec<(&str, &str, &gates::RootDecl)> = gates::REGISTRY
             .iter()

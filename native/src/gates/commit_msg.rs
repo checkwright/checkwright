@@ -831,7 +831,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("dir")).expect("scratch");
         std::fs::write(d.join("plain.list"), "x\n").expect("pattern file");
-        let at = |rel: &str| d.join(rel).display().to_string();
+        let at = |rel: &str| walk::child(&d, rel).display().to_string();
         assert_eq!(required_readable(&at("dir")).unwrap_err().status(), exit::REFUSED);
         assert_eq!(required_readable(&at("absent.list")).unwrap_err().status(), exit::REFUSED);
         assert_eq!(required_readable(&at("plain.list/under")).unwrap_err().status(), exit::REFUSED);
@@ -854,7 +854,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(d.join("dir.list")).expect("scratch");
         std::fs::write(d.join("plain.list"), "x\n").expect("pattern file");
-        let at = |rel: &str| d.join(rel).display().to_string();
+        let at = |rel: &str| walk::child(&d, rel).display().to_string();
         assert!(!local_present(&at("absent.list")).expect("absent skips"));
         assert!(local_present(&at("plain.list")).expect("present joins"));
         assert_eq!(local_present(&at("dir.list")).unwrap_err().status(), exit::INPUT);

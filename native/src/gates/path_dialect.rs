@@ -25,6 +25,15 @@ const ABS_FORMS: &[&str] = &["starts_with('/')", r#"starts_with("/")"#, r"starts
 // a `format!` handed straight to one
 const PREFIX_FORM: &str = r#"format!("{}/""#;
 const PREFIX_TESTS: &[&str] = &["starts_with(&format!(", "strip_prefix(&format!("];
+// spec: gate-sdk/SPEC.md §Porting to Rust does not retire dialect exposure — joining a root onto a
+// segment: a `Path::join`, whose separator is the host's, read where its own value escapes into a
+// string on the same line
+const JOIN: &str = ".join(";
+const ESCAPES: &[(&str, &str)] = &[
+    (".display()", "Path::join(…).display()"),
+    (".to_string_lossy()", "Path::join(…).to_string_lossy()"),
+    (".to_str()", "Path::join(…).to_str()"),
+];
 // path-dialect-exempt: the token this gate reads, named once here rather than spelled at each read
 const EXEMPT: &str = "path-dialect-exempt:";
 // spec: gate-sdk/SPEC.md §check-path-dialect — the cwd-anchor arm's sole clearance, matched as a
@@ -305,6 +314,31 @@ fn template(code: &str, from: usize) -> Option<&str> {
     rest.get(open..end)
 }
 
+// spec: gate-sdk/SPEC.md §check-path-dialect — a join whose own value escapes into a string: the
+// call's balanced argument list, string literals skipped, closed and followed directly by an escape
+fn join_escape(code: &str) -> Option<&'static str> {
+    let b = code.as_bytes();
+    for at in hits(code, JOIN, false) {
+        let (mut i, mut depth, mut dq) = (at + JOIN.len(), 1usize, false);
+        while i < b.len() && depth > 0 {
+            match b[i] {
+                b'\\' if dq => i += 1,
+                b'"' => dq = !dq,
+                b'(' if !dq => depth += 1,
+                b')' if !dq => depth -= 1,
+                _ => {}
+            }
+            i += 1;
+        }
+        if depth == 0 {
+            if let Some((_, form)) = ESCAPES.iter().find(|(e, _)| code[i..].starts_with(e)) {
+                return Some(form);
+            }
+        }
+    }
+    None
+}
+
 // spec: gate-sdk/SPEC.md §Porting to Rust does not retire dialect exposure — the locality arm: the
 // three text-level primitives are the crate speller's, and a module outside it reaches each through
 // a named `walk` helper or declares its value out of the filesystem namespace at the site
@@ -320,6 +354,7 @@ fn scan_locality(path: &str, text: &str, is_crosser: bool, t: &mut Tally, findin
                 prefix_spelling(&line.code),
                 "walk::under / walk::at_or_under / walk::rel_under",
             ),
+            (join_escape(&line.code), "walk::child"),
         ];
         for (form, owner) in owners {
             let form = match form {
@@ -638,7 +673,8 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
         println!("  help: a site that deliberately does not cross records the verdict at the site — an adjacent");
         println!("        `spec:` comment citing gate-sdk/SPEC.md §The path-dialect contract");
         println!("  help: a text-level path primitive — testing absoluteness, composing a prefix to test");
-        println!("        containment — is native/src/walk.rs's; reach it through the named helper rather than");
+        println!("        containment, joining a segment whose value becomes a string — is native/src/walk.rs's;");
+        println!("        reach it through the named helper rather than");
         println!("        re-spelling it. A `/`-separated value naming something other than a filesystem");
         println!("        location is outside the contract and says so at its own line or the one above, with");
         println!("        `// path-dialect-exempt: <reason>`; a recorded verdict does not clear this arm");
@@ -793,6 +829,24 @@ mod tests {
         let joined = format!("p.{}\"{{}}/{{}}\", a, b))", PREFIX_TESTS[0]);
         assert_eq!(prefix_spelling(&joined), Some(PREFIX_TESTS[0]));
         assert_eq!(prefix_spelling("p.starts_with(&prefix)"), None);
+    }
+
+    // spec: gate-sdk/SPEC.md §check-path-dialect — a join is the primitive only where its own value
+    // escapes on its line: the balanced call closes and an escape follows it directly
+    #[test]
+    fn a_join_is_the_primitive_only_where_its_own_value_escapes() {
+        for (escape, form) in ESCAPES {
+            let direct = format!("let s = dir{}\"a\"){};", JOIN, escape);
+            assert_eq!(join_escape(&direct), Some(*form), "{}", direct);
+            let nested = format!("dir{}format!(\"{{}})\", n)){}.to_string()", JOIN, escape);
+            assert_eq!(join_escape(&nested), Some(*form), "{}", nested);
+        }
+        let held = format!("let p = dir{}\"a\");", JOIN);
+        assert_eq!(join_escape(&held), None, "a Path-bound join stays Path-typed");
+        let inner = format!("f(dir{}\"a\")).display()", JOIN);
+        assert_eq!(join_escape(&inner), None, "the escape belongs to the enclosing call's value");
+        let words = format!("parts{}\", \").len()", JOIN);
+        assert_eq!(join_escape(&words), None);
     }
 
     // spec: gate-sdk/SPEC.md §check-path-dialect — the declaration's three states: absent, present

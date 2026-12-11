@@ -80,7 +80,7 @@ fn kits_with_tracked_page(m: &EnforcementMap, page: &str) -> Vec<String> {
     kits.sort();
     kits.dedup();
     kits.into_iter()
-        .filter(|k| tracked(&dir.join(k).join("index.md").to_string_lossy()))
+        .filter(|k| tracked(&walk::child(&walk::child(&dir, k), "index.md").to_string_lossy()))
         .collect()
 }
 

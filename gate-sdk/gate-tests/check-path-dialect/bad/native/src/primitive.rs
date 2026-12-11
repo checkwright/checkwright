@@ -1,5 +1,5 @@
-// Four locality findings: a leading-separator test, std::path's own absoluteness answer, a bare
-// trailing-slash prefix composition, and a declaration whose reason is empty.
+// Five locality findings: a leading-separator test, std::path's own absoluteness answer, a bare
+// prefix composition, a declaration whose reason is empty and a join escaping into a string.
 pub fn rooted(p: &str) -> bool {
     p.starts_with('/')
 }
@@ -16,4 +16,8 @@ pub fn inside(root: &str, p: &str) -> bool {
 pub fn under_checks(kit: &str, p: &str) -> bool {
     // path-dialect-exempt:
     p.starts_with(&format!("{}/{}", kit, "checks"))
+}
+
+pub fn joined(dir: &std::path::Path) -> String {
+    dir.join("checks").display().to_string()
 }

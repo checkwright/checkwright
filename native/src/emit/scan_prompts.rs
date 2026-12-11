@@ -803,7 +803,7 @@ mod tests {
         std::fs::create_dir_all(&dir).expect("cannot make the fixture dir");
         let p = dir.join("friction.log");
         std::fs::write(&p, log).expect("cannot write the fixture log");
-        let settings = dir.join("settings.json").display().to_string();
+        let settings = walk::child(&dir, "settings.json").display().to_string();
         assert_eq!(count(&p.display().to_string(), &settings, &settings), (3, 5));
         std::fs::remove_dir_all(&dir).ok();
     }
@@ -861,10 +861,10 @@ mod tests {
         let log = dir.join("friction.log");
         std::fs::write(&log, "make build\nmake build\n").expect("cannot write the fixture log");
         let p = log.display().to_string();
-        let settings = dir.join("settings.json").display().to_string();
+        let settings = walk::child(&dir, "settings.json").display().to_string();
         assert_eq!(count(&p, &settings, &settings), (1, 2));
         assert_eq!(render(&p, &settings, &settings, true), "1/2\n");
-        let absent = dir.join("nothing.log").display().to_string();
+        let absent = walk::child(&dir, "nothing.log").display().to_string();
         assert_eq!(render(&absent, &settings, &settings, true), "0/0\n");
         std::fs::remove_dir_all(&dir).ok();
     }

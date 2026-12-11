@@ -2598,7 +2598,7 @@ mod tests {
         std::fs::write(tree.join("sub/README.md"), "# r\n").expect("write");
         let sub = tree.join("sub");
         assert_eq!(found(&sub), Ok(vec!["README.md".to_string()]), "no repository: the walk stands");
-        std::fs::write(tree.join(".git"), format!("gitdir: {}\n", tree.join("absent").display())).expect("write");
+        std::fs::write(tree.join(".git"), format!("gitdir: {}\n", walk::child(&tree, "absent").display())).expect("write");
         let refused = found(&sub).expect_err("a broken repository above the scan root was walked");
         assert!(refused.contains("marks a repository"), "{}", refused);
         env.set("GIT_CEILING_DIRECTORIES", &tree.display().to_string());
@@ -2830,7 +2830,7 @@ mod tests {
             } else {
                 (format!("{}.cmd", name), format!("@echo off\r\n{}\r\n", windows))
             };
-            let p = self.0.join(file).display().to_string();
+            let p = walk::child(&self.0, &file).display().to_string();
             let writer = crate::proc::run(
                 &crate::programs::BASH,
                 &["-c", "printf '%s' \"$1\" > \"$2\" && chmod +x \"$2\"", "stub", &text, &p],

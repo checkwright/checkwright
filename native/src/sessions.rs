@@ -406,7 +406,7 @@ mod tests {
         let s = crate::exit::sealed::Sealed::new("sessions-listing");
         assert_eq!(every_transcript_listed(&inputs_at(&s.absent())).unwrap(), Vec::<String>::new());
         assert_eq!(every_transcript_listed(&inputs_at(&s.plain())).unwrap(), Vec::<String>::new());
-        let dir = s.root().join("live").display().to_string();
+        let dir = crate::walk::child(s.root(), "live").display().to_string();
         let top = std::path::Path::new(&dir).join("abc12345/subagents");
         std::fs::create_dir_all(&top).expect("cannot make the agent dir");
         std::fs::write(top.join("agent-x.jsonl"), "\n").expect("cannot write the transcript");

@@ -243,7 +243,7 @@ mod tests {
         assert_eq!(battery(vec![d.display().to_string()]).unwrap_err().status(), crate::exit::REFUSED);
         let f = d.join("regular");
         fs::write(&f, "x").unwrap();
-        let under = f.join("body.txt").display().to_string();
+        let under = walk::child(&f, "body.txt").display().to_string();
         #[cfg(unix)]
         {
             assert_eq!(bodies(vec![under.clone()]).unwrap_err().status(), crate::exit::REFUSED);

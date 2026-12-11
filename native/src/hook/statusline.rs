@@ -383,7 +383,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("checkwright-statusline.{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("the scratch config home must be creatable");
-        let file = |name: &str| dir.join(name).display().to_string();
+        let file = |name: &str| walk::child(&dir, name).display().to_string();
         let paths = usage::Paths {
             usage_file: file("usage.txt"),
             cred_file: file("absent-credentials.json"),

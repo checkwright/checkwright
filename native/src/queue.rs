@@ -974,7 +974,7 @@ mod tests {
         let _knobs = crate::knobenv::lock();
         let here = locate("Cargo.toml").expect("locate").expect("a work tree");
         assert_eq!(locate("../native/Cargo.toml").expect("locate"), Some(here.clone()));
-        let abs = std::path::Path::new(&here.0).join(&here.1).display().to_string();
+        let abs = crate::walk::child(std::path::Path::new(&here.0), &here.1).display().to_string();
         assert_eq!(locate(&abs).expect("locate"), Some(here.clone()));
         assert!(here.1.ends_with("Cargo.toml") && !here.1.starts_with(".."));
     }

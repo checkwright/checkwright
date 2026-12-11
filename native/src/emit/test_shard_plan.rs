@@ -503,7 +503,7 @@ mod tests {
     }
 
     fn scope_file(name: &str) -> String {
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/contracts/test-scope-plan/v1").join(name).display().to_string()
+        crate::walk::child(std::path::Path::new(env!("CARGO_MANIFEST_DIR")), &format!("../docs/contracts/test-scope-plan/v1/{}", name)).display().to_string()
     }
 
     fn staged(tag: &str, flags: &[&str], body: &[u8]) -> Result<String, Fault> {

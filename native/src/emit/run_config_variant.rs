@@ -417,7 +417,7 @@ mod tests {
     fn an_unusable_variant_dir_exits_2_before_any_scratch() {
         let _knobs = crate::knobenv::lock();
         let d = scratch("refused");
-        assert_eq!(run(&[d.join("absent").display().to_string()]), 2);
+        assert_eq!(run(&[walk::child(&d, "absent").display().to_string()]), 2);
         assert_eq!(run(&[d.display().to_string()]), 2);
         std::fs::create_dir_all(d.join("sub")).expect("mkdir");
         std::fs::write(d.join("gates.list"), "check-one\n").expect("write");

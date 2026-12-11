@@ -281,17 +281,17 @@ pub mod sealed {
         }
 
         pub fn behind(&self) -> Option<String> {
-            self.sealed.then(|| self.root.join("sealed/file").display().to_string())
+            self.sealed.then(|| crate::walk::child(&self.root, "sealed/file").display().to_string())
         }
 
         // spec: gate-sdk/SPEC.md §Output contract — a directory readable but not searchable
         pub fn listable_only(&self) -> Option<String> {
-            self.sealed.then(|| self.root.join(LISTABLE_TOP).display().to_string())
+            self.sealed.then(|| crate::walk::child(&self.root, LISTABLE_TOP).display().to_string())
         }
 
         // spec: gate-sdk/SPEC.md §Output contract — a sessions dir whose `subagents` is readable but not searchable
         pub fn listable_only_nested(&self) -> Option<String> {
-            self.sealed.then(|| self.root.join(LISTABLE_NEST).display().to_string())
+            self.sealed.then(|| crate::walk::child(&self.root, LISTABLE_NEST).display().to_string())
         }
 
         pub fn listable_nest_reachable(&self) -> String {
@@ -299,15 +299,15 @@ pub mod sealed {
         }
 
         pub fn absent(&self) -> String {
-            self.root.join("gone").display().to_string()
+            crate::walk::child(&self.root, "gone").display().to_string()
         }
 
         pub fn plain(&self) -> String {
-            self.root.join("plain").display().to_string()
+            crate::walk::child(&self.root, "plain").display().to_string()
         }
 
         pub fn under_plain(&self) -> String {
-            self.root.join("plain/under").display().to_string()
+            crate::walk::child(&self.root, "plain/under").display().to_string()
         }
 
         pub fn root(&self) -> &std::path::Path {
@@ -377,7 +377,7 @@ mod tests {
         std::fs::create_dir_all(&dir).expect("cannot make the scratch dir");
         let list = dir.join("list.txt");
         std::fs::write(&list, "term\n").expect("cannot write the scratch file");
-        let gone = dir.join("gone.txt").display().to_string();
+        let gone = crate::walk::child(&dir, "gone.txt").display().to_string();
         assert_eq!(read_optional(&gone, "list").unwrap(), None);
         assert_eq!(read_optional(&list.display().to_string(), "list").unwrap().as_deref(), Some("term\n"));
         assert_eq!(read_optional(&dir.display().to_string(), "list").unwrap_err().kind, Kind::Input);

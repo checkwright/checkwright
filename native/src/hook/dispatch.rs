@@ -325,7 +325,7 @@ mod tests {
         let e = tier_inputs().expect_err("the default dir is relative");
         assert!(e.contains("DELEGATION_KIT_AGENT_DIR is '") && e.contains("absolute paths only"), "{}", e);
         assert_eq!(run(Some(&call)), 0, "D5 unenforced lets the unnamed tier through with its note");
-        let dir = std::env::temp_dir().join("checkwright-no-agents").display().to_string();
+        let dir = walk::child(&std::env::temp_dir(), "checkwright-no-agents").display().to_string();
         m.set("DELEGATION_KIT_AGENT_DIR", &dir);
         assert_eq!(tier_inputs(), Ok((true, dir)));
         assert_eq!(run(Some(&call)), 2, "D5 enforced refuses the unnamed tier");

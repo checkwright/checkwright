@@ -2327,7 +2327,7 @@ pub(crate) mod tests {
         let dir = std::env::temp_dir().join(format!("cw-bounded-tree-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("scratch");
-        let marker = |name: &str| dir.join(name).to_string_lossy().replace('\\', "/");
+        let marker = |name: &str| walk::child(&dir, name).to_string_lossy().replace('\\', "/");
         let script = |delay: u32, name: &str| format!("(sleep {}; echo late > '{}') & wait", delay, marker(name));
         let fits = run_bounded_capture(&BASH, &["-c", &script(1, "fits")], 30, &[], None).expect("bash spawns");
         assert_eq!(fits.map(|(code, _)| code), Some(0));
@@ -2487,7 +2487,7 @@ pub(crate) mod tests {
         let dir = std::env::temp_dir().join(format!("cw-bounded-unstopped-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("scratch");
-        let marker = dir.join("late").to_string_lossy().replace('\\', "/");
+        let marker = walk::child(&dir, "late").to_string_lossy().replace('\\', "/");
         let script = format!("(sleep 1; echo late > '{}') &", marker);
         assert!(matches!(run_bounded_in(&BASH, &["-c", &script], None, 30), Ok(Some(0))));
         let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
@@ -2540,7 +2540,7 @@ pub(crate) mod tests {
     #[test]
     fn a_member_silent_past_the_stall_bound_is_stopped_and_reported_stalled() {
         let dir = stall_scratch("silent");
-        let marker = dir.join("late").to_string_lossy().replace('\\', "/");
+        let marker = walk::child(&dir, "late").to_string_lossy().replace('\\', "/");
         let script = format!("echo started; (sleep 2; echo late > '{}') >/dev/null 2>&1 & sleep 60", marker);
         let (done, took) = stalled_dispatch(&dir, &script, 1000, 30);
         assert!(done.stopped == Some(Bound::Stall), "the silent member was not reported stalled: {}", told(&done, took));
@@ -2611,7 +2611,7 @@ pub(crate) mod tests {
     #[test]
     fn the_stall_stop_reaches_a_grandchild_that_ignores_the_first_signal() {
         let dir = stall_scratch("grandchild");
-        let pid = dir.join("pid").to_string_lossy().into_owned();
+        let pid = walk::child(&dir, "pid").to_string_lossy().into_owned();
         let script = format!("bash -c 'trap \"\" TERM; echo $$ > {}; exec sleep 60' & wait", pid);
         let (done, took) = stalled_dispatch(&dir, &script, 1500, 1);
         assert!(done.stopped == Some(Bound::Stall));
@@ -2632,7 +2632,7 @@ pub(crate) mod tests {
     #[test]
     fn a_bounded_members_exit_leaves_what_it_backgrounded() {
         let dir = stall_scratch("leftover");
-        let marker = dir.join("late").to_string_lossy().replace('\\', "/");
+        let marker = walk::child(&dir, "late").to_string_lossy().replace('\\', "/");
         let script = format!("(sleep 1; echo late > '{}') >/dev/null 2>&1 &", marker);
         let (done, took) = stalled_dispatch(&dir, &script, 60_000, 30);
         assert!(done.stopped.is_none() && done.code == 0, "{}", told(&done, took));
@@ -3537,15 +3537,15 @@ pub(crate) mod tests {
         std::fs::create_dir_all(d.join("home/.config/git")).expect("scratch");
         let hostile = |file: &str, value: &str| {
             std::fs::write(d.join(file), format!("[core]\n\thooksPath = {}\n", value)).expect("a hostile file");
-            d.join(file).display().to_string()
+            walk::child(&d, file).display().to_string()
         };
         let system = hostile("system.config", "/hostile-system");
         let global = hostile("global.config", "/hostile-global");
         hostile("home/.gitconfig", "/hostile-home");
         hostile("home/.config/git/config", "/hostile-xdg");
         let mut env = vec![
-            ("HOME".to_string(), d.join("home").display().to_string()),
-            ("XDG_CONFIG_HOME".to_string(), d.join("home/.config").display().to_string()),
+            ("HOME".to_string(), walk::child(&d, "home").display().to_string()),
+            ("XDG_CONFIG_HOME".to_string(), walk::child(&d, "home/.config").display().to_string()),
         ];
         if !cfg!(windows) {
             env.push(("GIT_CONFIG_SYSTEM".to_string(), system));

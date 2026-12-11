@@ -358,12 +358,12 @@ mod tests {
             ("stray-end", format!("# gotchas\n{}\n{}", END, block)),
             ("second-begin", format!("# gotchas\n{}\n{}{}\n{}\n", BEGIN, body, BEGIN, END)),
         ];
-        let control = d.join("control").display().to_string();
+        let control = crate::walk::child(&d, "control").display().to_string();
         std::fs::write(&control, format!("# gotchas\n{}", block)).expect("seed");
         let well_formed = unchanged(&control, body);
         let mut refused = Vec::new();
         for (name, seed) in &shapes {
-            let p = d.join(name).display().to_string();
+            let p = crate::walk::child(&d, name).display().to_string();
             std::fs::write(&p, seed).expect("seed");
             let got = unchanged(&p, body);
             let kept = std::fs::read_to_string(&p).expect("reads back");

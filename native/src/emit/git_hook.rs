@@ -408,7 +408,7 @@ mod tests {
         let admin = main.join(".git/worktrees/wt");
         put(admin.join("HEAD"), &head);
         put(admin.join("commondir"), "../..\n");
-        put(admin.join("gitdir"), &format!("{}\n", wt.join(".git").display()));
+        put(admin.join("gitdir"), &format!("{}\n", walk::child(&wt, ".git").display()));
         std::fs::copy(main.join(".git/index"), admin.join("index")).expect("the worktree's index");
         put(wt.join(".git"), &format!("gitdir: {}\n", admin.display()));
         put(wt.join("sub/a.txt"), "hi\n");
@@ -519,11 +519,11 @@ mod tests {
         let gates_dir = d.display().to_string();
         env.set("GATE_SDK_GATES_DIR", &gates_dir);
         env.remove("GATE_SDK_KIT_DIRS");
-        env.set("GATE_SDK_ROOT", &repo.join("gate-sdk").display().to_string());
+        env.set("GATE_SDK_ROOT", &walk::child(&repo, "gate-sdk").display().to_string());
         let staged: Vec<String> = ["README.md", "scripts/gates.list", "native/src/main.rs"].iter().map(|s| s.to_string()).collect();
         let mut failed: Vec<String> = Vec::new();
         for (name, kits) in &profiles {
-            let dirs: Vec<String> = kits.iter().map(|k| repo.join(k).display().to_string()).collect();
+            let dirs: Vec<String> = kits.iter().map(|k| walk::child(&repo, k).display().to_string()).collect();
             std::fs::write(d.join("gate-sdk-config.knobs"), format!("GATE_SDK_KIT_DIRS = {}\n", dirs.join(" ")))
                 .expect("knob file");
             crate::knobs::reset(&env);
@@ -572,7 +572,7 @@ mod tests {
         // spec: gate-sdk/SPEC.md §check-crate-arms — a script is run only once no sibling thread's
         // fork can still hold it open for writing, which a spawn meanwhile meets as ETXTBSY
         for n in ["check-ok", "check-red", "check-never"] {
-            let p = programs::Program::consumer(programs::GATE_DECLARATION, checks.join(format!("{}.sh", n)).display().to_string());
+            let p = programs::Program::consumer(programs::GATE_DECLARATION, walk::child(&checks, &format!("{}.sh", n)).display().to_string());
             let mut tries = 0;
             while proc::run(&p, &[]).is_err_and(|e| e.contains("busy")) && tries < 200 {
                 tries += 1;

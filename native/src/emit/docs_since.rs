@@ -204,8 +204,8 @@ mod tests {
     fn the_arm_writes_the_note_version_and_refuses_with_no_untagged_note() {
         let d = std::env::temp_dir().join(format!("checkwright-docs-since.{}", std::process::id()));
         std::fs::create_dir_all(&d).expect("scratch");
-        let open = d.join("open.md").display().to_string();
-        let done = d.join("done.md").display().to_string();
+        let open = walk::child(&d, "open.md").display().to_string();
+        let done = walk::child(&d, "done.md").display().to_string();
         std::fs::write(&open, "---\ntitle: a\nsince: unreleased\n---\n# a\n").expect("write");
         std::fs::write(&done, "---\nsince: v0.1.0\n---\n# b\n").expect("write");
         let pages = vec![done.clone(), open.clone()];
@@ -224,7 +224,7 @@ mod tests {
         let again = apply(&pages, Note::Untagged("v0.2.0".into(), "posts/n.md".into()), true).expect("rerun");
         assert_eq!(again, "docs-since: no governed page says since: unreleased\n");
 
-        let twice = d.join("twice.md").display().to_string();
+        let twice = walk::child(&d, "twice.md").display().to_string();
         std::fs::write(&open, "---\nsince: unreleased\n---\n").expect("write");
         std::fs::write(&twice, "---\nsince: v0.1.0\nsince: unreleased\n---\n").expect("write");
         let e = apply(&[open.clone(), twice.clone()], Note::Untagged("v0.2.0".into(), "posts/n.md".into()), true)

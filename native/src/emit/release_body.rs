@@ -242,8 +242,8 @@ mod tests {
         assert!(assets(&empty.display().to_string()).unwrap_err().message.contains("holds no asset"));
         assert_eq!(assets("/nonexistent-release-body-dist").unwrap_err().status(), crate::exit::REFUSED);
         fs::write(empty.join("plain"), "x").unwrap();
-        assert_eq!(assets(&empty.join("plain").join("under").display().to_string()).unwrap_err().status(), crate::exit::REFUSED);
-        assert_eq!(assets(&empty.join("plain").display().to_string()).unwrap_err().status(), crate::exit::INPUT);
+        assert_eq!(assets(&walk::child(&empty, "plain/under").display().to_string()).unwrap_err().status(), crate::exit::REFUSED);
+        assert_eq!(assets(&walk::child(&empty, "plain").display().to_string()).unwrap_err().status(), crate::exit::INPUT);
         let _ = fs::remove_dir_all(&d);
         let _ = fs::remove_dir_all(&empty);
     }
@@ -278,9 +278,9 @@ mod tests {
             fs::write(repo.join("dist").join(format!("{}.sha256", n)), format!("{}  {}\n", "c".repeat(64), n)).unwrap();
         }
         let r = repo.display().to_string();
-        let dist = repo.join("dist").display().to_string();
+        let dist = walk::child(&repo, "dist").display().to_string();
         let run = |tag: &str, note: &str| {
-            produce(&r, tag, &repo.join(note).display().to_string(), "https://e.test/posts/n", &dist)
+            produce(&r, tag, &walk::child(&repo, note).display().to_string(), "https://e.test/posts/n", &dist)
         };
         let body = run("v1.0.0", "note.md").expect("refused");
         let lines: Vec<&str> = body.lines().collect();
