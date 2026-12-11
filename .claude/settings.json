@@ -175,6 +175,19 @@
         ]
       },
       {
+        "matcher": "Edit|Write|NotebookEdit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/native/target/release/checkwright-gates",
+            "args": [
+              "--hook",
+              "write-confinement-guard"
+            ]
+          }
+        ]
+      },
+      {
         "matcher": "Read|Grep|Glob",
         "hooks": [
           {
