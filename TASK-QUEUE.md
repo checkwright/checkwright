@@ -10,6 +10,124 @@
 
 ## Deferred
 
+### agent-cache-ttl-binding
+
+[cost: session/high] [surface: delegation-kit]
+
+Every agent definition falls to the harness's default prompt-cache TTL and inherited compaction window unless something writes them, and nothing in the kits does. Measured: an adopter's builders that wait in-turn on CI run cheaper at the 1-hour TTL (+12-19% at 5 minutes); here build, spec and scope run cheaper at 5 minutes and close and validate at 1 hour. Stage sessions are one agent type, so close and validate cannot take their own binding today. Harness precedence (code.claude.com/docs/en/prompt-caching, /sub-agents): a user-level `subagentPromptCacheTtl` setting outranks a definition's `cacheTtl`, and a definition's `autoCompactWindow` can only lower the inherited window.
+
+**Deliverable:** feature: a delegation-kit knob, consumer-selected per agent type from measurement with no per-role default, generating each definition's `cacheTtl` (under `experimental:`) and `autoCompactWindow`, beside the `--emit agent-tiers` projection; close and validate given a binding of their own (a per-stage type or a generated variant); and a native assertion failing any agent definition lacking either key, so no type falls to the default unseen. Spec settles whether the assertion extends `check-agent-tier-explicit` or is a new gate (see [update-measures-new-gate](#update-measures-new-gate)). Named limit: built-in types with no definition file.
+
+**Operator direction, 2026-12-11 (lead-relayed, not a ruling):** the knob, the per-type selection, the separate close/validate binding and the gate. Landing it unblocks the operator removing the user-level TTL key; both adopters have pre-staged their builders.
+
+**Inferred, not run:** the per-type measurements above — re-price them with [cache-ttl-pricing-arm](#cache-ttl-pricing-arm) once it lands.
+
+**Cost while deferred:** about a tenth of this repo's subagent cache spend (about $220 per four weeks), 1.3-3.6% at the adopters, paid by every dispatched session. One spec amendment plus most of a build session, inferred. Filed 2026-12-11 by the lead's gap bullet after price-class-pass' close (operator direction, 2026-12-11), promoted at the next scope. Owner lookup: `cacheTtl`, `autoCompactWindow`, `subagentPromptCacheTtl`, `TTL`, `agent definition` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The tier binding.
+
+### cache-ttl-pricing-arm
+
+[cost: event/low] [surface: drift-kit]
+
+Choosing an agent type's cache TTL needs the trade priced from its own transcripts, and no arm prices it. Adopters' first scripts hard-coded class weights and read the cache-read ratio 2x off.
+
+**Deliverable:** feature: a drift-kit arm reading subagent transcripts per request (input, output, cache read, 5-minute and 1-hour write), re-pricing a gap over five minutes as a 5-minute rewrite, every class priced from the dated price-table row in force per model and request time, never fixed weights. Output per agent type: its cost at 1 hour and at 5 minutes and a suggested binding, flagging a type whose declared `cacheTtl` measures dearer than the other. It reuses the stage-economics meter's usage reader and row-in-force lookup (drift-kit/SPEC.md §The stage-economics meter). It supplies the measurement [agent-cache-ttl-binding](#agent-cache-ttl-binding) binds from.
+
+**Cost while deferred:** adopters run interim scripts reading this repo's price table, retired on landing. One spec amendment plus half a build session, inferred. Filed 2026-12-11 by the lead's gap bullet after price-class-pass' close, promoted at the next scope. Owner lookup: `TTL`, `cache TTL`, `stage_economics` in this file and the disposed-findings record, none; [task-economics-usage-source](#task-economics-usage-source) is adjacent and distinct, its subject the task arm's usage source; owner drift-kit/SPEC.md §The stage-economics meter.
+
+### confinement-payload-cwd-words
+
+[cost: event/high] [surface: guard-kit]
+
+Rule `worktree_confinement` resolves a relative word against the hook process's directory, which the arm moves to the toplevel before any rule runs, never against the payload's working directory the shell runs in. A declared child working below the toplevel has `touch ../docs/x` read one level too high, outside the main checkout, and allowed. guard-kit/SPEC.md §The declared confinement root names the payload's working directory; §The generic ruleset's "resolves lexically against the working directory" leaves which one unsaid.
+
+Re-verified 2026-12-11 by run at this scope: on `worktree-confinement.test.sh`'s harness, a child declaring `<main>/task`, hook and payload `cwd` both there, falls through on `touch ../outside` and `touch ../docs/x`.
+
+**Deliverable:** debt: `Host::lexical` reads the payload's working directory where it is rooted, as rule `untrusted_bundle_read` and the prior-art note already do; the generic ruleset's sentence names it; a row whose verdict moves to block.
+
+**Cost while deferred:** an opted-in confinement allows a write it says it refuses, for every declared child working below the toplevel. About a quarter of a build session, inferred. Filed 2026-12-11 by price-class-pass' close (second-vendor review, verdict-moving), promoted at the next scope. Owner lookup: `worktree_confinement`, `lexical`, `payload_cwd` in this file and the disposed-findings record, none (the record's 2026-10-25 `normalize_abs` discard is path identity, distinct); owner guard-kit/SPEC.md §The generic ruleset.
+
+### confinement-git-c-redirect
+
+[cost: event/high] [surface: guard-kit]
+
+Rule `worktree_confinement` rebases every relative word after `git -C <dir>` onto that dir, redirect targets included, but the shell opens a redirect against its own working directory whatever git's `-C`. From the main checkout with `<main>/task` declared, `git -C <main>/task status >docs/out` writes `<main>/docs/out` while the rule reads `<main>/task/docs/out`. guard-kit/SPEC.md §The generic ruleset's `git -C <dir>` sentence carries the same defect.
+
+Re-verified 2026-12-11 by run at this scope: that command falls through where `git status >docs/out` blocks.
+
+**Deliverable:** debt: redirect targets exempt from the `-C` base, in the SPEC sentence and in the rule's path candidates, with a row whose verdict moves to block.
+
+**Cost while deferred:** a declared child's redirect into the main checkout passes whenever a `git -C` leads its segment. About a fifth of a build session, inferred. Filed 2026-12-11 by price-class-pass' close (second-vendor review, verdict-moving), promoted at the next scope. Owner lookup: `git -C`, `redirect`, `worktree_confinement` in this file and the disposed-findings record, none; [decision-id-act-gate](#decision-id-act-gate) reads shell write targets and is distinct; owner guard-kit/SPEC.md §The generic ruleset.
+
+### confinement-main-tree-layout
+
+[cost: event/high] [surface: guard-kit]
+
+`walk::main_working_tree` answers a main checkout only where the git common dir's leaf is `.git`. A repository made with `--separate-git-dir`, or a submodule whose git dir sits under `.git/modules/<name>`, answers none, so the confinement reads no source and disarms `write-confinement-guard` and rule `worktree_confinement`: a declaration confines nothing, and a malformed one, which guard-kit/SPEC.md §The declared confinement root says refuses every main-checkout write, refuses none. The SPEC states no layout restriction.
+
+Re-verified 2026-12-11 by run at this scope for `--separate-git-dir`: a declared and a malformed child both fall through on `touch docs/x`, where the plain-repository malformed control blocks.
+
+**Inferred, not run:** the submodule layout fails the same way — `git submodule add` a scratch repository into the repro's main checkout and drive the shell-guard member from inside it.
+
+**Deliverable:** debt: the main working tree derived from git for every layout, the build choosing the command and keeping the Windows verbatim-prefix handling; rows for both layouts.
+
+**Cost while deferred:** confinement is silently off for every adopter on either layout, D8 included. About a quarter of a build session, inferred. Filed 2026-12-11 by price-class-pass' close (second-vendor review, verdict-moving), promoted at the next scope. Owner lookup: `main_working_tree`, `separate-git-dir`, `submodule` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The declared confinement root.
+
+### price-refresh-partial-certify
+
+[cost: event/high] [surface: drift-kit]
+
+`--price-refresh --write` moves `priced-as-of:` to today and `price-page-hash:` to the live section hash whatever the parser yielded. A parser printing nothing, or omitting a model whose price moved, certifies every rostered row re-verified (drift-kit/SPEC.md §The price-refresh arm, *The headers*) while stale prices stand, and `--price-coverage` then reads the page unchanged.
+
+Re-verified 2026-12-11 by run at this scope: a scratch repository whose parser prints nothing exits 0, `0 appended, 0 unchanged, 0 skipped`, with both headers moved.
+
+**Deliverable:** debt: a run whose candidates do not cover every rostered id the table prices in force refuses, writing nothing, as a refused candidate does; the SPEC's validation list gains the case, with a unit row.
+
+**Cost while deferred:** a broken or partial parser silences the coverage verdict over stale prices; an adopter is taking up the arm. About a fifth of a build session, inferred. Filed 2026-12-11 by price-class-pass' close (second-vendor review), promoted at the next scope. Owner lookup: `price-refresh`, `price_refresh`, `priced-as-of`, `price-page-hash` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The price-refresh arm.
+
+### price-refresh-line-terminators
+
+[cost: event/low] [surface: drift-kit]
+
+`--price-refresh`'s table rebuild splits on lines and joins with LF plus a final LF, so a CRLF table, or one with no final newline, is rewritten even when no price moved, against drift-kit/SPEC.md §The price-refresh arm's unedited existing rows and byte-identical unchanged refresh.
+
+Re-verified 2026-12-11 by run at this scope: a CRLF table refreshed twice with no price moved loses every carriage return.
+
+**Deliverable:** debt: the rebuild keeps each line's terminator and the final-newline state, an inserted header taking the table's terminator; CRLF and no-final-newline unit rows.
+
+**Cost while deferred:** a Windows-edited table churns on every refresh. A tenth of a build session, inferred. Filed 2026-12-11 by price-class-pass' close (second-vendor review), promoted at the next scope. Owner lookup: `price_refresh`, `CRLF`, `terminator` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The price-refresh arm.
+
+### confinement-single-spellings
+
+[cost: event/low] [surface: native]
+
+Seven second spellings price-class-pass' close audit found around the confinement code in `native/src` (rev fe9815123982): `walk.rs`' `main_checkout_root` and `main_working_tree` each spawn and parse `rev-parse --git-dir --git-common-dir`; `guard/confinement.rs` and `emit/compaction_census.rs`' `family` each derive a session's subagents dir; `hook/write_confinement.rs` resolves scratch homes beside `Host::scratch_homes`, against a root that may differ under a declared root; `Host::lexical` is a second normaliser beside `walk::abs_against` (low confidence on safety); `Confinement::reaches` and `Host::in_main` spell one predicate; the write-confinement `HOOKS` row lists the edit tools beside the crate's one roster; `shell_guard.rs` maps an unread declaration to absent, which `confinement_for` already treats alike.
+
+**Deliverable:** debt: one shared helper or delegation per pair, a test asserting the hook row against the roster where deriving it does not fit.
+
+**Cost while deferred:** each second spelling drifts on its next edit, the scratch-home pair possibly disagreeing now. Half a build session, inferred; it lands after [confinement-payload-cwd-words](#confinement-payload-cwd-words) and [confinement-main-tree-layout](#confinement-main-tree-layout), which rewrite two of its sites. Surfaced 2026-12-11 by price-class-pass' close audit (refactor-opportunity), promoted at the next scope. Not fixed at intake: those two entries reshape it. Owner lookup: `main_checkout_root`, `subagents`, `scratch_homes`, `in_main`, `EDIT_TOOLS` in this file and the disposed-findings record, none; [native-audit-single-spellings](#native-audit-single-spellings) is the same class at other sites, distinct; owners the named modules' SPEC sections.
+
+### economics-single-spellings
+
+[cost: event/low] [surface: native]
+
+Four second spellings price-class-pass' close audit found in drift-kit's arms in `native/src` (rev fe9815123982): the dating-header grammar `kpi/price_table_age.rs`' `header_value` reads and `emit/price_refresh.rs`' `set_header` writes; `price_refresh.rs`' `KNOBS` repeating `price_coverage.rs`' verbatim; `emit/task_economics.rs` repeating the consumer-program build and spawn-error cause strip `price_coverage.rs`' `spawn_knob` owns; and the lower-bound mark `≥` a bare literal at three sites in `emit/stage_economics.rs`.
+
+**Deliverable:** debt: a span-returning header reader both sides call; one re-exported roster; one shared program build and cause strip; one const for the mark.
+
+**Cost while deferred:** each second spelling drifts on its next edit. A third of a build session, inferred; it lands after [price-refresh-line-terminators](#price-refresh-line-terminators), which rewrites the table rebuild beside `set_header`. Surfaced 2026-12-11 by price-class-pass' close audit (refactor-opportunity), promoted at the next scope. Not fixed at intake: that entry reshapes it. Owner lookup: `set_header`, `header_value`, `spawn_knob`, `stage_economics` in this file and the disposed-findings record, none; owners drift-kit/SPEC.md §The price-refresh arm and §The stage-economics meter.
+
+### user-scope-settings-audit
+
+[cost: event/high] [surface: guard-kit]
+
+A manual cleanup found five live defects in an operator's user-level settings that nothing reads: allow rules naming an absent script, a read-looking allow that can write (`sed -n`), an `autoMode` list missing the defaults splice so the built-in environment entries were silently replaced, shadowing (per-model `modelSettings` keys over the top-level key; a user-level `subagentPromptCacheTtl` while the tree's agents declare `cacheTtl`), and project-specific absolute paths at user scope.
+
+**Deliverable:** feature: `compare-settings-allow` (advisory, close audit) extended to read the user-level settings file for those five classes, advisory because user scope is off-tree and not hermetic; and one hermetic gate refusing a tracked project settings file carrying `autoMode`, which the harness ignores at project scope.
+
+**Operator direction, 2026-12-11 (lead-relayed, not a ruling):** the extension and the hermetic gate.
+
+**Cost while deferred:** each such defect lives until a manual audit finds it. One spec amendment plus half a build session, inferred; its new gate meets [update-measures-new-gate](#update-measures-new-gate). Filed 2026-12-11 by the lead's gap bullet after price-class-pass' close, promoted at the next scope. Owner lookup: `compare-settings-allow`, `autoMode`, `user-level`, `user scope` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §compare-settings-allow.
+
 ### kpi-loop-doctrine
 
 [cost: event/low] [surface: doctrine-kit]
