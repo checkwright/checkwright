@@ -95,6 +95,13 @@ want ignored-outside   "$d" block "printf 'x\n' >> $main/notes.local.md" "$refus
 want git-c-amend       "$d" block "git -C $main commit --amend --no-edit" "$refusal"
 want read-to-main      "$d" block "grep -rn foo $main/docs > $main/found.txt" "$refusal"
 want read-dup-to-main  "$d" block "grep -rn foo $main/docs >& $main/found.txt" "$refusal"
+# --- off Windows a backslash is a filename byte, so a path spelling the own root or the scratch dir
+#     with a backslash after it names a file beside that directory, in the main checkout
+case "${OSTYPE:-}" in msys* | cygwin* | win32*) ;; *)
+    want backslash-own     "$d" block "touch '$wt\\outside'" "$refusal"
+    want backslash-scratch "$d" block "touch '$main/.tmp\\j.md'" "$refusal"
+    ;;
+esac
 
 # --- fell through: a write inside the session's own worktree is not this rule's
 want touch-own         "$d" fallthrough "touch inside.txt"

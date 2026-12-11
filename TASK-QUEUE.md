@@ -14,16 +14,6 @@
 
 ## Technical Debt
 
-### backslash-containment
-
-On a non-Windows host the guard's fold keeps `\` as a filename byte (guard-kit/SPEC.md §The generic ruleset, its resolution paragraph), but the containment test it then asks, `walk::rel_under` through `host::under`, splits on both separators. So `<wt>\outside` reads as inside the own root `<wt>` while it is a file directly under the main checkout: `in_main_of` answers false and write-confinement-guard and rule `worktree_confinement` refuse nothing. The scratch-home exemption reads `<main>/.tmp\x` as inside the scratch dir on the same mismatch.
-
-Re-verified 2026-12-11 by run at this scope (survey record, the four intake findings): from a linked worktree a shell `touch '<wt>\outside'` falls through and a Write to it or to `<main>/.tmp\j.md` is allowed, where the controls block.
-
-**Deliverable:** debt: the guard's containment test reads `\` as the fold does, host-sensitive like `walk::lexical_on`, while the dialect-neutral `walk::under` stays for gates; a guard-test row per refusal that moves.
-
-**Cost while deferred:** a confined session can write into the main checkout through a backslash-spelled path. About a fifth of a build session, inferred. Filed 2026-12-11 from cache-ttl-binding's close, from its second-vendor review's inbox bullet; not fixed at intake, since it moves a guard verdict and owes red-first rows. Owner lookup: `rel_under`, `in_main_of`, `backslash`, `SEPS` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The generic ruleset.
-
 ### payload-cwd-relative-readers
 
 `Host::ignored`'s fallback arm and `Host::tracked` hand a command's raw relative word to git, which runs at the toplevel the hook moved to, while the shell runs the command in the payload's working directory; rule `bounded_write` and a liveness rule pass the same raw word to `through_link`. Distinct from the done `confinement-payload-cwd-words`, which moved `Host::lexical` alone and named none of these readers (guard-kit/SPEC.md §The generic ruleset).
@@ -1351,4 +1341,6 @@ the asking adopter retired its names lint on check-tree-terms (manifest and file
 A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidence, design-pending on a plan grammar and home kit, dormant since no adopter ranks it.
 
 ## Done
+
+- backslash-containment
 

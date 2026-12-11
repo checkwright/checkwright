@@ -66,11 +66,11 @@ fn judged(conf: &Confinement, scratch: &[String], cwd: &str, path: &str) -> Opti
         return None;
     }
     let homes = host::homes_under(&conf.main, scratch);
-    if homes.iter().any(|h| walk::at_or_under(h, &t)) {
+    if homes.iter().any(|h| host::under(&t, h)) {
         return None;
     }
     let journal = homes.first().map_or_else(|| "the main checkout's scratch dir".to_string(), |h| h.clone());
-    let same = walk::rel_under(&conf.main, &t).filter(|_| !conf.own.is_empty()).map(|r| host::lexical_against(&conf.own, r));
+    let same = host::rel_under(&conf.main, &t).filter(|_| !conf.own.is_empty()).map(|r| host::lexical_against(&conf.own, r));
     let instead = same.map_or(String::new(), |s| format!("the same file under your own root, {}, or ", s));
     let whence = match &conf.source {
         Source::Declared => format!("Your own root is {}, the confinement-root: line of this session's dispatch", conf.own),
@@ -116,6 +116,8 @@ mod tests {
         if !cfg!(windows) {
             let m = block(&declared, "/m", "/m/x\\..\\..\\wt\\t\\y").expect("a backslash is a filename byte off Windows");
             assert!(m.contains("resolves to /m/x\\..\\..\\wt\\t\\y,"), "{}", m);
+            assert!(block(&declared, "/m", "/m/wt/t\\outside").is_some(), "a backslash beside the own root is the main checkout's");
+            assert!(block(&declared, "/m", "/m/.tmp\\j.md").is_some(), "a backslash beside the scratch dir is no scratch path");
         }
     }
 

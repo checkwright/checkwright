@@ -465,8 +465,14 @@ pub fn lexical_against(base: &str, p: &str) -> String {
     walk::lexical_on(base, p, cfg!(windows))
 }
 
+// spec: guard-kit/SPEC.md §The generic ruleset — containment on the fold's own split, so a target
+// the fold kept whole is never re-split into the root it names
 pub fn under(a: &str, b: &str) -> bool {
-    walk::at_or_under(b, a)
+    walk::at_or_under_on(b, a, cfg!(windows))
+}
+
+pub fn rel_under<'a>(parent: &str, p: &'a str) -> Option<&'a str> {
+    walk::rel_under_on(parent, p, cfg!(windows))
 }
 
 fn git_ok(args: &[&str]) -> bool {

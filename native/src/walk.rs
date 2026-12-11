@@ -1005,7 +1005,7 @@ pub fn normalize_abs(abs: &str) -> String {
 // with the root kept: `\` separates only on a Windows host and is a filename byte elsewhere, so a
 // backslashed `..` never folds a target out of the root it lies under
 pub fn lexical_on(here: &str, p: &str, windows: bool) -> String {
-    let seps: &[char] = if windows { &['/', '\\'] } else { &['/'] };
+    let seps = host_seps(windows);
     match path_root(p) {
         Some(_) => fold(p, seps),
         None => fold(&format!("{}/{}", here, p), seps),
@@ -1044,19 +1044,35 @@ pub fn at_or_under(parent: &str, p: &str) -> bool {
 // read for its remainder, the `strip_prefix(root/)` shape. An empty parent contains nothing and a
 // differing root answers None, so a relative path is never read as lying under an absolute one.
 pub fn rel_under<'a>(parent: &str, p: &'a str) -> Option<&'a str> {
+    rel_under_split(parent, p, &SEPS)
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the confinement fold's containment test, splitting
+// on `\` only where `lexical_on` folds it
+pub fn rel_under_on<'a>(parent: &str, p: &'a str, windows: bool) -> Option<&'a str> {
+    rel_under_split(parent, p, host_seps(windows))
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — `at_or_under` on the same host-sensitive split
+pub fn at_or_under_on(parent: &str, p: &str, windows: bool) -> bool {
+    let seps = host_seps(windows);
+    same_path_split(parent, p, seps) || rel_under_split(parent, p, seps).is_some()
+}
+
+fn rel_under_split<'a>(parent: &str, p: &'a str, seps: &[char]) -> Option<&'a str> {
     if path_root(parent) != path_root(p) {
         return None;
     }
     let mut at = 0usize;
     let mut matched = false;
-    for w in segments(parent) {
+    for w in segments_split(parent, seps) {
         matched = true;
-        at += p[at..].len() - p[at..].trim_start_matches(SEPS).len();
+        at += p[at..].len() - p[at..].trim_start_matches(seps).len();
         if !p[at..].starts_with(w) {
             return None;
         }
         let end = at + w.len();
-        if end < p.len() && !p[end..].starts_with(SEPS) {
+        if end < p.len() && !p[end..].starts_with(seps) {
             return None;
         }
         at = end;
@@ -1064,7 +1080,7 @@ pub fn rel_under<'a>(parent: &str, p: &'a str) -> Option<&'a str> {
     if !matched {
         return None;
     }
-    let tail = p[at..].trim_start_matches(SEPS);
+    let tail = p[at..].trim_start_matches(seps);
     if tail.is_empty() {
         return None;
     }
@@ -1074,15 +1090,31 @@ pub fn rel_under<'a>(parent: &str, p: &'a str) -> Option<&'a str> {
 // spec: gate-sdk/SPEC.md §Porting to Rust does not retire dialect exposure — two spellings of one
 // location, the equality half `at_or_under` rides
 fn same_path(a: &str, b: &str) -> bool {
-    path_root(a) == path_root(b) && segments(a).eq(segments(b))
+    same_path_split(a, b, &SEPS)
+}
+
+fn same_path_split(a: &str, b: &str, seps: &[char]) -> bool {
+    path_root(a) == path_root(b) && segments_split(a, seps).eq(segments_split(b, seps))
 }
 
 const SEPS: [char; 2] = ['/', '\\'];
 
+fn host_seps(windows: bool) -> &'static [char] {
+    if windows {
+        &SEPS
+    } else {
+        &['/']
+    }
+}
+
 // spec: gate-sdk/SPEC.md §The crate's crosser — one segment split for every text-level path
 // question here, on the rule that section states: segments split on either separator
 fn segments(p: &str) -> impl Iterator<Item = &str> {
-    p.split(SEPS).filter(|c| !c.is_empty())
+    segments_split(p, &SEPS)
+}
+
+fn segments_split<'a>(p: &'a str, seps: &'a [char]) -> impl Iterator<Item = &'a str> {
+    p.split(seps).filter(|c| !c.is_empty())
 }
 
 // spec: gate-sdk/SPEC.md §The port-candidate criteria — bash's `[[ str == pat ]]`: whole
@@ -2841,6 +2873,19 @@ mod tests {
         assert_eq!(rel_under("a", "/a/b"), None, "a relative parent holds no absolute path");
         assert_eq!(rel_under("", "x"), None, "an empty parent contains nothing");
         assert_eq!(rel_under("D:/w", "D:\\w\\a"), Some("a"));
+    }
+
+    // spec: guard-kit/SPEC.md §The generic ruleset — the confinement containment test splits as the
+    // fold does: off Windows `\\` is a filename byte, so `<root>\\x` lies beside the root
+    #[test]
+    fn the_confinement_containment_test_reads_a_backslash_as_the_fold_does() {
+        assert_eq!(rel_under_on("/m/wt", "/m/wt\\x", false), None);
+        assert_eq!(rel_under_on("/m/wt", "/m/wt\\x", true), Some("x"));
+        assert_eq!(rel_under_on("/m", "/m/wt\\x", false), Some("wt\\x"));
+        assert!(!at_or_under_on("/m/.tmp", "/m/.tmp\\j.md", false));
+        assert!(at_or_under_on("/m/.tmp", "/m/.tmp\\j.md", true));
+        assert!(at_or_under_on("/m/.tmp", "/m/.tmp", false) && at_or_under_on("/m/.tmp", "/m/.tmp/j.md", false));
+        assert!(under("/m/wt", "/m/wt\\x"), "the dialect-neutral primitive still splits on either separator");
     }
 
     // spec: gate-sdk/SPEC.md §check-gate-exemption-tasks — the shared authoring predicate, pinned

@@ -85,6 +85,13 @@ want main-unconfined    "$k" 0 "$(payload Write "$main/docs/x.md" "$main" unconf
 want wt-into-main       "$k" 2 "$(payload Write "$main/docs/x.md" "$wt")" "$wt" "confined from. Your own root is $wt, the linked worktree this session runs in"
 want wt-own             "$k" 0 "$(payload Write "$wt/docs/x.md" "$wt")" "$wt"
 want wt-journal         "$k" 0 "$(payload Write "$main/.tmp/journal.md" "$wt")" "$wt"
+# off Windows a backslash is a filename byte: the own root or the scratch dir with one after it is a
+# file beside that directory, in the main checkout
+case "${OSTYPE:-}" in msys* | cygwin* | win32*) ;; *)
+    want wt-backslash-own     "$k" 2 "$(payload Write "$wt\\\\outside" "$wt")" "$wt" "$refused"
+    want wt-backslash-scratch "$k" 2 "$(payload Write "$main/.tmp\\\\j.md" "$wt")" "$wt" "$refused"
+    ;;
+esac
 
 # a malformed declaration, relative or duplicate, has no own root: every main-checkout write outside the scratch dir blocks
 want malformed-relative "$k" 2 "$(payload Write "$wt/docs/x.md" "$main" relative)" "$main" "confined from. This session's dispatch declares its confinement root malformed"
