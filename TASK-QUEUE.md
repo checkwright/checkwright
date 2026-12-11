@@ -28,6 +28,18 @@ The price table prices four token classes with one cache-write class (`Prices::p
 
 **Cost while deferred:** every `cost=` over a mixed-TTL corpus is mispriced in one direction or the other, and the census reports a total no price reads. One spec amendment plus most of a build session, inferred. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `ephemeral`, `cache-write`, `weighted` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The stage-economics meter.
 
+### confinement-file-tool-root
+
+[spec: SPEC-confinement-file-tool-root.md]
+
+Rule `worktree_confinement` reads Bash and PowerShell calls only, and engages only when the session's working tree is a linked worktree. Data-free repro from an adopter: an unisolated dispatched agent whose cwd is the main checkout, its brief naming a task worktree, wrote 21 files into the main checkout through the file tools' `file_path`, and nothing refused.
+
+**Deliverable:** feature, as one unit: (a) a before-tool-call arm on Edit, Write and NotebookEdit reading `tool_input.file_path` through the rule's predicate, as `untrusted-read-guard` does for the read tools; (b) a consumer-declared confinement root for an agent the harness cannot start in its worktree, a launch-written value the arm reads. The spec settles the root's carrier and whether delegation-kit's dispatch writes it.
+
+**Adopter weight (2026-12-11, lead-relayed, not a ruling):** high, ranked first by one adopter: (a) alone fires for none of its unisolated builders, (b) being what arms it, and a stray write cost it one landing. Its stopgap retires on both.
+
+**Cost while deferred:** an unisolated agent's file-tool writes land in the main checkout unrefused. One spec amendment plus most of a build session, inferred. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `file_path`, `confinement` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
+
 ## Technical Debt
 
 ### monitor-ws-fault-drop
@@ -59,18 +71,6 @@ drift-kit detects a stale price table (`--price-coverage`'s unpriced ids, malfor
 **Operator direction, 2026-12-11 (lead-relayed, not a ruling):** ship retrieval; the consumer's parser makes the rows, the kit validates and appends.
 
 **Cost while deferred:** each price change is a hand transcription a session can mistype, and this repo's table is stale now. One spec amendment plus half a build session, inferred; it writes rows in the grammar [price-class-grammar](#price-class-grammar) settles, so that lands first. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `retrieval`, `price-page` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The price-coverage arm.
-
-### confinement-file-tool-root
-
-[cost: event/high] [surface: guard-kit]
-
-Rule `worktree_confinement` reads Bash and PowerShell calls only, and engages only when the session's working tree is a linked worktree. Data-free repro from an adopter: an unisolated dispatched agent whose cwd is the main checkout, its brief naming a task worktree, wrote 21 files into the main checkout through the file tools' `file_path`, and nothing refused.
-
-**Deliverable:** feature, as one unit: (a) a before-tool-call arm on Edit, Write and NotebookEdit reading `tool_input.file_path` through the rule's predicate, as `untrusted-read-guard` does for the read tools; (b) a consumer-declared confinement root for an agent the harness cannot start in its worktree, a launch-written value the arm reads. The spec settles the root's carrier and whether delegation-kit's dispatch writes it.
-
-**Adopter weight (2026-12-11, lead-relayed, not a ruling):** high, ranked first by one adopter: (a) never fires for its unisolated builders without (b), and a stray write blocked one of its landings. Its stopgap retires on both.
-
-**Cost while deferred:** an unisolated agent's file-tool writes land in the main checkout unrefused. One spec amendment plus most of a build session, inferred. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `file_path`, `confinement` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
 
 ### kpi-loop-doctrine
 
