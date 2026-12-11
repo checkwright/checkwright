@@ -145,7 +145,8 @@ jobs:
         include: ${{ fromJSON(needs.native-artifacts-roster.outputs.legs) }}
     runs-on: ${{ matrix.runner }}
     continue-on-error: ${{ matrix.held }}
-    timeout-minutes: 30
+    # spec: installer/SPEC.md §The consumer smoke — the producer's and crate-tests' timeout is the runner class's
+    timeout-minutes: ${{ inputs.class == 'advisory' && 60 || 30 }}
     permissions:
       contents: read
     steps:
@@ -592,7 +593,8 @@ jobs:
         include: ${{ fromJSON(needs.native-artifacts-roster.outputs.unix_legs) }}
     runs-on: ${{ matrix.runner }}
     continue-on-error: ${{ matrix.held }}
-    timeout-minutes: 30
+    # spec: installer/SPEC.md §The consumer smoke — the producer's and crate-tests' timeout is the runner class's
+    timeout-minutes: ${{ inputs.class == 'advisory' && 90 || 30 }}
     permissions:
       contents: read
     steps:
