@@ -86,22 +86,6 @@ A doctrine ask: a project shipping a tool for a practice (gating, delivery, work
 
 ## Technical Debt
 
-### pipefail-assignment-prefix
-
-The shell reader's `set` recognition skips keywords but not assignment prefixes, so a file whose only scoping line is `X=1 set -o pipefail` reads as unscoped and `check-pipefail-readers` passes an early-exit reader that bash runs under pipefail (`native/src/shell_lines.rs`; reproduced on the built binary: a two-file repo whose `GATE_SDK_PIPEFAIL_PATHS` names both reports only the bare-`set` file).
-
-**Deliverable:** debt: skip leading `NAME=value` words before matching `set`, plus a `bad/` fixture row.
-
-**Cost while deferred:** a pipefail-scoped early-exit reader written with an assignment prefix passes unjudged. A few lines plus a row, inferred. Surfaced 2026-12-11 by retired-names-pass' close second-vendor review; promoted from the gap inbox at the next scope. Owner lookup: `assignment prefix` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-pipefail-readers.
-
-### exemption-binding-head-word
-
-An indexed exemption element binds by its last word and checks only the word before it for a second binding, so `docs/a.md task:closed junk permanent:structural` is accepted with value `docs/a.md task:closed junk`, and the earlier `task:` word is neither validated nor liveness-checked (`native/src/knobs/mod.rs`, read at the line).
-
-**Deliverable:** debt: refuse at config load any binding-shaped word anywhere in an element's value head, under gate-sdk/SPEC.md §The exemption-width policy's rule that two bindings on one value refuse; a row in `gate-tests/exemption-width.test.sh`.
-
-**Cost while deferred:** a stale `task:` binding hides inside a value no gate reads. A check plus a row, inferred. Surfaced 2026-12-11 by retired-names-pass' close second-vendor review; promoted from the gap inbox at the next scope. Owner lookup: `binding` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The exemption-width policy.
-
 ## Deferred
 
 ### install-note-audit-class
@@ -1234,4 +1218,6 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 - liveness-script-dir-spelling
 - macos-intel-advisory-timeout
 - installer-libc-preference
+- pipefail-assignment-prefix
+- exemption-binding-head-word
 
