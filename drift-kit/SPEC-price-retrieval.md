@@ -7,7 +7,7 @@ Pairs `price-retrieval`. drift-kit detects a stale price table but does not refr
 **What the tree does today**, each bullet with the probe that settles it:
 
 - The page half's `CHANGED` line tells the session to re-verify and record the hash by hand, and the arm never writes the table. Probe: drift-kit/SPEC.md §The price-coverage arm, *The page half*.
-- A command knob is spawned with no shell under a wall-clock bound, as `DRIFT_KIT_PRICE_PAGE_CMD` and `DRIFT_KIT_TASK_KEY_CMD` are. Probe: drift-kit/SPEC.md §Layout and configuration.
+- A command knob is spawned with no shell, and `DRIFT_KIT_PRICE_PAGE_CMD` runs under the wall-clock bound `DRIFT_KIT_PRICE_PAGE_TIMEOUT`; `DRIFT_KIT_TASK_KEY_CMD` states no bound. Probe: drift-kit/SPEC.md §Layout and configuration and §The price-coverage arm, *The page half*.
 - The meter's row reader is `Prices::parse`, and the dating rule picks the latest `effective_from` on or before a session's date. So an appended dated row re-prices only the sessions on or after its date. Probe: drift-kit/SPEC.md §The stage-economics meter, input 3.
 - This repo's table reads `CHANGED` on 2026-12-11, and its ten rows still match the page (`SPEC-price-class-grammar.md`, *What the tree does today*).
 
@@ -47,9 +47,9 @@ Pairs `price-retrieval`. drift-kit detects a stale price table but does not refr
 
 **Not yet applied.**
 
-- **The knob.** §Layout and configuration gains `DRIFT_KIT_PRICE_PARSE_CMD`, a command knob like `DRIFT_KIT_PRICE_PAGE_CMD`, default empty, which leaves the arm off. `templates/drift-config.knobs` gains its commented line.
+- **The knob.** §Layout and configuration gains `DRIFT_KIT_PRICE_PARSE_CMD`, a command knob like `DRIFT_KIT_PRICE_PAGE_CMD`, default empty, which leaves the arm off. `templates/drift-config.knobs` gains its commented line. `DRIFT_KIT_PRICE_PAGE_TIMEOUT`'s entry is re-phrased to bound the parser as well as the fetch, and §The price-coverage arm's page half, which says the arm never writes the hash, says that of `--price-coverage` and names this arm as the one that does.
 - **This repo's parser.** This repo binds the knob in `scripts/drift-config.knobs` to `scripts/price-parse.sh`. The script reads the page's model-pricing table and prints one row per model the page prices. It maps each model's display name to its id, converts USD per million tokens to USD per token, and writes the 5-minute write price in column 5, an empty column 6 and the 1-hour price in column 7. The name-to-id mapping and the column positions are this repo's config.
-- **The refresh.** The table is then refreshed through `--price-refresh --write`, and its appended rows replace `SPEC-price-class-grammar.md` delta 7's hand transcription where the two land in one batch.
+- **The refresh.** The table is then refreshed through `--price-refresh --write`. The arm only appends, so it cannot re-column the table's existing rows, and `SPEC-price-class-grammar.md` delta 7's in-place hand migration stays. Where the two land in one batch, the first refresh over the migrated table is the parser's check: every rostered row reads unchanged.
 
 ### (4) Tests and the release declaration {mechanical}
 
