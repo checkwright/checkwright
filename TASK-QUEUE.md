@@ -14,14 +14,6 @@
 
 ## Technical Debt
 
-### agent-tier-empty-dir
-
-check-agent-tier-explicit returns clean as not applicable on an absent or empty agent directory before it reads the bindings, so under a set `DELEGATION_KIT_AGENT_CONTEXT` or `DELEGATION_KIT_AGENT_VARIANT` a binding key naming no definition and a declared variant with no file pass once the last definition is gone. delegation-kit/SPEC.md §check-agent-tier-explicit, assertion C, reds on both. Re-verified 2026-12-11 by run at this scope: this tree's bindings over an empty and an absent directory exit 0.
-
-**Deliverable:** debt: the bindings read before the not-applicable return, assertion C's binding-side clauses run over no definitions, with a fixture case each.
-
-**Cost while deferred:** a consumer removing its last definition keeps a binding that binds nothing, unflagged. About a tenth of a build session, inferred. Filed 2026-12-11 from cache-ttl-binding's close, from its second-vendor review's inbox bullet. Owner lookup: `not applicable`, `agent directory`, `AGENT_VARIANT` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §check-agent-tier-explicit.
-
 ### cache-ttl-map-depth
 
 `agent_tiers::experimental` and the `--write` rewrite take any indented line under `experimental:` at any depth, so a definition carrying `cacheTtl:` under a nested map satisfies assertion C and `--emit agent-tiers` leaves it, though the harness reads no `experimental.cacheTtl` and falls to its default; `--emit cache-ttl` reads the same key as the declared TTL. delegation-kit/SPEC.md §The context binding places the key in the map itself. Re-verified 2026-12-11 by run at this scope: a definition so nested passes the gate.
@@ -1321,4 +1313,5 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 - backslash-containment
 - payload-cwd-relative-readers
 - path-dialect-join-arm
+- agent-tier-empty-dir
 

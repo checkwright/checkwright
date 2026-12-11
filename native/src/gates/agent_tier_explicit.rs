@@ -52,13 +52,17 @@ pub fn run(args: &[String]) -> i32 {
         dir = dir.trim_end_matches('/').to_string();
     }
 
+    let bindings = match Bindings::read() {
+        Ok(b) => b,
+        Err(e) => {
+            eprintln!("check-agent-tier-explicit: {}", e);
+            return exit::REFUSED;
+        }
+    };
+
     let root = Path::new(&dir);
     if !root.is_dir() {
-        println!(
-            "AGENT-TIER-EXPLICIT: clean (not applicable: 0 agent definition(s) under {}; no agent-definition directory)",
-            dir
-        );
-        return 0;
+        return inert(&dir, &bindings, "no agent-definition directory");
     }
 
     let files = match walk::find_files(root, &["md"]) {
@@ -70,20 +74,8 @@ pub fn run(args: &[String]) -> i32 {
     };
 
     if files.is_empty() {
-        println!(
-            "AGENT-TIER-EXPLICIT: clean (not applicable: 0 agent definition(s) under {}; nothing to check)",
-            dir
-        );
-        return 0;
+        return inert(&dir, &bindings, "nothing to check");
     }
-
-    let bindings = match Bindings::read() {
-        Ok(b) => b,
-        Err(e) => {
-            eprintln!("check-agent-tier-explicit: {}", e);
-            return exit::REFUSED;
-        }
-    };
     let binding = &bindings.tier;
 
     let mut bare: Vec<String> = Vec::new();
@@ -132,18 +124,8 @@ pub fn run(args: &[String]) -> i32 {
             println!("        from the definition's tier: and DELEGATION_KIT_TIER_MODEL; a definition that should ride");
             println!("        its dispatcher's tier states 'model: inherit' and no tier:.");
         }
-        if !context.is_empty() {
-            let Some(door) = super::door_or_report("check-agent-tier-explicit", "--emit agent-tiers --write") else {
-                return exit::REFUSED;
-            };
-            println!("check-agent-tier-explicit: agent definition(s) or variant file(s) not what the context binding and the variants generate:");
-            for f in &context {
-                println!("  {}", f);
-            }
-            println!("  help: {} — it writes each cacheTtl: and autoCompactWindow: from", door);
-            println!("        DELEGATION_KIT_AGENT_CONTEXT and each variant's file from DELEGATION_KIT_AGENT_VARIANT;");
-            println!("        name every type in the binding, drop a key naming no definition, and delete a");
-            println!("        variant-of: file no variant key names.");
+        if !context.is_empty() && report_context(&context).is_none() {
+            return exit::REFUSED;
         }
         return 1;
     }
@@ -167,6 +149,36 @@ pub fn run(args: &[String]) -> i32 {
         context_state
     );
     0
+}
+
+// spec: delegation-kit/SPEC.md §check-agent-tier-explicit — counted inertness holds the definitions
+// alone: assertion C's binding-side clauses still run over no definitions
+fn inert(dir: &str, bindings: &Bindings, why: &str) -> i32 {
+    let context = context_findings(dir, &[], bindings);
+    if context.is_empty() {
+        println!(
+            "AGENT-TIER-EXPLICIT: clean (not applicable: 0 agent definition(s) under {}; {})",
+            dir, why
+        );
+        return 0;
+    }
+    match report_context(&context) {
+        Some(()) => 1,
+        None => exit::REFUSED,
+    }
+}
+
+fn report_context(context: &[String]) -> Option<()> {
+    let door = super::door_or_report("check-agent-tier-explicit", "--emit agent-tiers --write")?;
+    println!("check-agent-tier-explicit: agent definition(s) or variant file(s) not what the context binding and the variants generate:");
+    for f in context {
+        println!("  {}", f);
+    }
+    println!("  help: {} — it writes each cacheTtl: and autoCompactWindow: from", door);
+    println!("        DELEGATION_KIT_AGENT_CONTEXT and each variant's file from DELEGATION_KIT_AGENT_VARIANT;");
+    println!("        name every type in the binding, drop a key naming no definition, and delete a");
+    println!("        variant-of: file no variant key names.");
+    Some(())
 }
 
 // spec: delegation-kit/SPEC.md §check-agent-tier-explicit — assertion C's findings: the pair clauses
