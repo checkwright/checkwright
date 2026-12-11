@@ -1304,13 +1304,3 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 
 ## Done
 
-- confinement-payload-cwd-words
-- confinement-git-c-redirect
-- confinement-main-tree-layout
-- price-refresh-partial-certify
-- price-refresh-line-terminators
-- confinement-single-spellings
-- economics-single-spellings
-- cache-ttl-pricing-arm
-- agent-cache-ttl-binding
-
