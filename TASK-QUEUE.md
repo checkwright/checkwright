@@ -14,6 +14,20 @@
 
 ## New Features
 
+### price-class-grammar
+
+[spec: SPEC-price-class-grammar.md]
+
+The price table prices four token classes with one cache-write class (`Prices::parse` reads columns 2 to 5 by position, column 6 `effective_from`), and the stage-economics meter reads only `cache_creation_input_tokens`, so a corpus mixing 5-minute and 1-hour cache writes is priced at one rate. A consumer reading column 5 as the 5-minute price understates its 1-hour writes unflagged; this repo, whose `scripts/price-table.tsv` header binds column 5 to the 1-hour price, overstates its 5-minute ones. `--emit context-census` prints `tokens=` as the unweighted sum of all four classes (delegation-kit/SPEC.md §The context census), a raw total.
+
+**Deliverable:** feature: five price classes (input, output, cache read, 5-minute write, 1-hour write), the meter reading the usage record's per-TTL write split; the grammar change appended rather than repositioned (a column 7 is the relayed proposal, the spec owns the choice and column 5's meaning under it, and migrates this repo's table); a weighted-token reading beside `cost=`, each class's weight derived per model and date as its price over that row's input price, `n/a` with no row in force; the census's `tokens=` replaced by the per-class or weighted reading.
+
+**Operator direction, 2026-12-11 (lead-relayed, not a ruling):** never a raw token total; the dated price table is the only source of prices, the cache classes within one model included; no fraction hard-coded and no consumer-bound ratio.
+
+**Adopter weight (2026-12-11, lead-relayed, not a ruling):** first for both live adopters; one blocks on the grammar to build its own weights and asks for it on a tag early.
+
+**Cost while deferred:** every `cost=` over a mixed-TTL corpus is mispriced in one direction or the other, and the census reports a total no price reads. One spec amendment plus most of a build session, inferred. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `ephemeral`, `cache-write`, `weighted` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The stage-economics meter.
+
 ## Technical Debt
 
 ### monitor-ws-fault-drop
@@ -33,20 +47,6 @@ The shell guard's heredoc strip records the opener from `<` and leaves a precedi
 **Cost while deferred:** an fd-numbered heredoc after a granted command costs an out-of-band permission decision. A strip fix plus a row, inferred. Surfaced 2026-12-11 by retired-names-pass' close second-vendor review, filed as a verdict move to promote rather than fix; promoted from the gap inbox at the next scope. Owner lookup: `fd digit`, `3<<` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The shell guard.
 
 ## Deferred
-
-### price-class-grammar
-
-[cost: event/high] [surface: drift-kit]
-
-The price table prices four token classes with one cache-write class (`Prices::parse` reads columns 2 to 5 by position, column 6 `effective_from`), and the stage-economics meter reads only `cache_creation_input_tokens`, so a corpus mixing 5-minute and 1-hour cache writes is priced at one rate. A consumer reading column 5 as the 5-minute price understates its 1-hour writes unflagged; this repo, whose `scripts/price-table.tsv` header binds column 5 to the 1-hour price, overstates its 5-minute ones. `--emit context-census` prints `tokens=` as the unweighted sum of all four classes (delegation-kit/SPEC.md §The context census), a raw total.
-
-**Deliverable:** feature: five price classes (input, output, cache read, 5-minute write, 1-hour write), the meter reading the usage record's per-TTL write split; the grammar change appended rather than repositioned (a column 7 is the relayed proposal, the spec owns the choice and column 5's meaning under it, and migrates this repo's table); a weighted-token reading beside `cost=`, each class's weight derived per model and date as its price over that row's input price, `n/a` with no row in force; the census's `tokens=` replaced by the per-class or weighted reading.
-
-**Operator direction, 2026-12-11 (lead-relayed, not a ruling):** never a raw token total; the dated price table is the only source of prices, the cache classes within one model included; no fraction hard-coded and no consumer-bound ratio.
-
-**Adopter weight (2026-12-11, lead-relayed, not a ruling):** first for both live adopters; one blocks on the grammar to build its own weights and asks for it on a tag early.
-
-**Cost while deferred:** every `cost=` over a mixed-TTL corpus is mispriced in one direction or the other, and the census reports a total no price reads. One spec amendment plus most of a build session, inferred. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `ephemeral`, `cache-write`, `weighted` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The stage-economics meter.
 
 ### price-retrieval
 
