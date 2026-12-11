@@ -24,6 +24,18 @@ A markdown max-line-width gate. No kit check bounds columns in governed docs: `c
 
 **Cost while deferred:** each adopter review re-flags long lines by hand. About half a build session with a spec stage, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet, merged with the second adopter's constraints bullet. Owner lookup: `line width`, `max-line` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md.
 
+### identity-author-committer
+
+[spec: gate-sdk/SPEC-identity-author-committer.md]
+
+`check-identity` judges the clone's `user.email` only, so `git commit --author=...` or `GIT_AUTHOR_*`/`GIT_COMMITTER_*` in the environment lands a wrong ident on a green commit. Re-verified at this close: `native/src/gates/identity.rs` reads `git config user.email` and no ident.
+
+**Deliverable:** feature, design-pending: a commit-msg-tier arm or a `check-identity` mode comparing `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT` against identity.conf's expected email, with a `--range` mode as `check-commit-subject` has; judged against each repository's own identity config, never one global identity (one adopter's machine commits under two identities bound to different repositories). The asking adopter retires its own message-identity rule on adoption.
+
+**Adopter weight (2026-12-11, lead-relayed, not a ruling):** second in adopter A's order; adopter B's per-repo constraint above.
+
+**Cost while deferred:** a wrong author or committer lands unrefused. About half a build session, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet, merged with the second adopter's constraints bullet. Owner lookup: `GIT_AUTHOR`, `committer` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-identity.
+
 ## Technical Debt
 
 ### macos-intel-advisory-timeout
@@ -73,18 +85,6 @@ Four spellings the crate repeats beside a helper that would own them, each found
 **Cost while deferred:** the next edit to any of the four shapes edits it in every copy. Mechanical, about a quarter of a build session on a cheap tier, inferred. Surfaced 2026-12-11 by four audit refactor-opportunity bullets at retired-names-pass' close; merged here at the next scope. Owner lookup: `valve_windows`, `read_log`, `record_spelling` in this file and the disposed-findings record, none; no SPEC owns a helper's name.
 
 ## Deferred
-
-### identity-author-committer
-
-[cost: event/low] [surface: gate-sdk]
-
-`check-identity` judges the clone's `user.email` only, so `git commit --author=...` or `GIT_AUTHOR_*`/`GIT_COMMITTER_*` in the environment lands a wrong ident on a green commit. Re-verified at this close: `native/src/gates/identity.rs` reads `git config user.email` and no ident.
-
-**Deliverable:** feature, design-pending: a commit-msg-tier arm or a `check-identity` mode comparing `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT` against identity.conf's expected email, with a `--range` mode as `check-commit-subject` has; judged against each repository's own identity config, never one global identity (one adopter's machine commits under two identities bound to different repositories). The asking adopter retires its own message-identity rule on adoption.
-
-**Adopter weight (2026-12-11, lead-relayed, not a ruling):** second in adopter A's order; adopter B's per-repo constraint above.
-
-**Cost while deferred:** a wrong author or committer lands unrefused. About half a build session, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet, merged with the second adopter's constraints bullet. Owner lookup: `GIT_AUTHOR`, `committer` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-identity.
 
 ### review-whole-slice-clause
 
