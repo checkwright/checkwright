@@ -72,6 +72,18 @@ doctrine-kit/DOCTRINE.md's *Adopt, then feed back* is skipped in practice: sessi
 
 **Cost while deferred:** a short term reds a build at random. About a quarter of a build session, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet, merged with the second adopter's constraints bullet. Owner lookup: `minimum term`, `term length` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-binary-strings.
 
+### doctrine-self-hosting
+
+[spec: doctrine-kit/SPEC-doctrine-self-hosting.md]
+
+A doctrine ask: a project shipping a tool for a practice (gating, delivery, work management) runs that practice on itself, on its released build, not on side scripts; every manual step the maintainer takes in the tool's domain is a gap, filed, costed and retired by the feature. Under agent work a quick script beats the tool's verb and hides the gap. Proposed enforcement: a census rostering in-domain stopgap scripts each with its gap id, an unrostered one a finding.
+
+**Deliverable:** amendment, design-pending: the owner-side limb of *Adopt, then feed back* (the owner as its own first adopter), unless spec finds it needs its own rule (lead verdict, 2026-12-10, not a ruling); spec judges gate against judgment-plus-census and bounds "in the tool's domain".
+
+**Adopter weight (2026-12-11, lead-relayed, not a ruling):** sixth in adopter A's order.
+
+**Cost while deferred:** in-domain stopgaps go unrostered. About a third of a spec-and-build pass, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet. Owner lookup: `self-hosting` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
+
 ## Technical Debt
 
 ### macos-intel-advisory-timeout
@@ -121,18 +133,6 @@ Four spellings the crate repeats beside a helper that would own them, each found
 **Cost while deferred:** the next edit to any of the four shapes edits it in every copy. Mechanical, about a quarter of a build session on a cheap tier, inferred. Surfaced 2026-12-11 by four audit refactor-opportunity bullets at retired-names-pass' close; merged here at the next scope. Owner lookup: `valve_windows`, `read_log`, `record_spelling` in this file and the disposed-findings record, none; no SPEC owns a helper's name.
 
 ## Deferred
-
-### doctrine-self-hosting
-
-[cost: event/low] [surface: doctrine-kit]
-
-A doctrine ask: a project shipping a tool for a practice (gating, delivery, work management) runs that practice on itself, on its released build, not on side scripts; every manual step the maintainer takes in the tool's domain is a gap, filed, costed and retired by the feature. Under agent work a quick script beats the tool's verb and hides the gap. Proposed enforcement: a census rostering in-domain stopgap scripts each with its gap id, an unrostered one a finding.
-
-**Deliverable:** amendment, design-pending: the owner-side limb of *Adopt, then feed back* (the owner as its own first adopter), unless spec finds it needs its own rule (lead verdict, 2026-12-10, not a ruling); spec judges gate against judgment-plus-census and bounds "in the tool's domain".
-
-**Adopter weight (2026-12-11, lead-relayed, not a ruling):** sixth in adopter A's order.
-
-**Cost while deferred:** in-domain stopgaps go unrostered. About a third of a spec-and-build pass, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet. Owner lookup: `self-hosting` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
 
 ### installer-libc-preference
 
