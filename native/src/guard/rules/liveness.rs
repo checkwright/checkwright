@@ -591,7 +591,7 @@ fn recorded_launch(ctx: &Ctx) -> Result<bool, Fault> {
     }
     let want = h.lexical(&path);
     let record = format!("{}.run", key);
-    if !h.scratch_homes().iter().any(|d| h.lexical(d) + "/" + &record == want) {
+    if !h.scratch_homes().iter().any(|d| h.anchored(d) + "/" + &record == want) {
         return Ok(false);
     }
     let s = ctx.view(ctx.cmd(), SqDqHd)?;

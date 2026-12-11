@@ -654,6 +654,12 @@ for bad in 'pr-same\t1\t1\t1\n:line 1 prices nothing in the row grammar' \
         && cmp -s "$work/pr-written.tsv" "$work/pr-table.tsv" \
         || fail "a refused candidate ($(printf "${bad%%:*}" | head -n 1)) did not exit 1 naming its line with the table unchanged (exit $rc): $prout"
 done
+printf 'pr-same\t1\t1\t1\t1\t\t2\n' > "$work/pr-rows.tsv"
+rc=0; prout="$(prun --write)" || rc=$?
+[[ $rc == 1 ]] && grep -qx 'refused: no candidate line for pr-moved, which the table prices in force today' <<<"$prout" \
+    && grep -qx 'price-refresh: 3 priced id(s) without a candidate line — nothing written' <<<"$prout" \
+    && cmp -s "$work/pr-written.tsv" "$work/pr-table.tsv" \
+    || fail "a parser leaving priced ids uncovered did not exit 1 naming each with the table unchanged (exit $rc): $prout"
 prknobs "$work/pr-fail.knobs" bash -c 'exit 4'
 PR_KNOBS="$work/pr-fail.knobs" prun --write >/dev/null 2>&1 && rc=0 || rc=$?
 [[ $rc == 3 ]] && cmp -s "$work/pr-written.tsv" "$work/pr-table.tsv" || fail "a parser exiting non-zero did not exit 3 with the table unchanged (exit $rc)"

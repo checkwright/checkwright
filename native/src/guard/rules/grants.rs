@@ -249,7 +249,7 @@ pub(super) fn bounded(h: &Host, word: &str, removed: bool) -> bool {
         return false;
     }
     let t = h.lexical(&path);
-    !removed || !h.live_run_paths().iter().any(|r| host::under(&h.lexical(r), &t))
+    !removed || !h.live_run_paths().iter().any(|r| host::under(&h.anchored(r), &t))
 }
 
 // spec: guard-kit/SPEC.md §The rule roster — the link test, rule `bounded_write`'s bounds clause (e):

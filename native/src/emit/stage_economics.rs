@@ -305,6 +305,10 @@ impl Prices {
         self.rows.contains_key(model)
     }
 
+    pub fn models(&self) -> impl Iterator<Item = &str> {
+        self.rows.keys().map(String::as_str)
+    }
+
     // spec: drift-kit/SPEC.md §The price-refresh arm — the latest `effective_from` the table holds
     // for `model`, an open start holding none
     pub fn latest_dated(&self, model: &str) -> Option<&str> {

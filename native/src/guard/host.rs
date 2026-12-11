@@ -296,25 +296,25 @@ impl Host {
         self.confinement().reaches(t)
     }
 
-    // spec: guard-kit/SPEC.md §The generic ruleset — lexical against the working directory, `.` and
-    // `..` folded, the filesystem never read.
-    pub fn lexical(&self, p: &str) -> String {
-        let p = if walk::path_root(p).is_some() {
-            p.to_string()
-        } else {
-            format!("{}/{}", self.roots().cwd, p)
-        };
-        let mut stack: Vec<&str> = Vec::new();
-        for part in p.split('/') {
-            match part {
-                "" | "." => {}
-                ".." => {
-                    stack.pop();
-                }
-                s => stack.push(s),
-            }
+    // spec: guard-kit/SPEC.md §The generic ruleset — the directory the shell runs the command in: the
+    // payload's working directory where it is rooted, else the toplevel the arm entered
+    pub fn working_dir(&self) -> String {
+        match self.payload_cwd.as_deref().filter(|c| walk::path_root(c).is_some()) {
+            Some(c) => walk::normalize_abs(c),
+            None => self.roots().cwd.clone(),
         }
-        format!("/{}", stack.join("/"))
+    }
+
+    // spec: guard-kit/SPEC.md §The generic ruleset — a command's word, lexical against the working
+    // directory, `.` and `..` folded, the filesystem never read.
+    pub fn lexical(&self, p: &str) -> String {
+        lexical_against(&self.working_dir(), p)
+    }
+
+    // spec: guard-kit/SPEC.md §Layout and configuration — a knob's relative value, a scratch member or
+    // the door, lexical against the toplevel it is written from rather than the shell's directory
+    pub fn anchored(&self, p: &str) -> String {
+        lexical_against(&self.roots().cwd, p)
     }
 
     // spec: guard-kit/SPEC.md §Layout and configuration — the directory each scratch member names for
@@ -354,7 +354,7 @@ impl Host {
 
     pub fn in_scratch(&self, p: &str) -> bool {
         let t = self.lexical(p);
-        self.scratch_homes().iter().any(|h| under(&t, &self.lexical(h)))
+        self.scratch_homes().iter().any(|h| under(&t, &self.anchored(h)))
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — in the main checkout and outside the session's
@@ -456,6 +456,26 @@ fn append(log: &str, line: &str) {
     }
 }
 
+// spec: guard-kit/SPEC.md §The generic ruleset — the lexical fold, `.` and `..` resolved
+fn lexical_against(base: &str, p: &str) -> String {
+    let p = if walk::path_root(p).is_some() {
+        p.to_string()
+    } else {
+        format!("{}/{}", base, p)
+    };
+    let mut stack: Vec<&str> = Vec::new();
+    for part in p.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                stack.pop();
+            }
+            s => stack.push(s),
+        }
+    }
+    format!("/{}", stack.join("/"))
+}
+
 pub fn under(a: &str, b: &str) -> bool {
     walk::at_or_under(b, a)
 }
@@ -517,6 +537,24 @@ mod tests {
         assert!(under("/a/b", "/a"));
         assert!(under("/a", "/a"));
         assert!(!under("/ab", "/a"));
+    }
+
+    // spec: guard-kit/SPEC.md §The generic ruleset — a command's relative word resolves against the
+    // payload's working directory where it is rooted, the toplevel otherwise, and a knob's relative
+    // value against the toplevel whatever the payload names
+    #[test]
+    fn a_word_reads_the_payload_directory_and_a_knob_value_the_toplevel() {
+        let _knobs = crate::knobenv::lock();
+        let mut host = Host::load(false).expect("the guard's knobs load");
+        let top = walk::cwd().expect("the test's directory");
+        host.payload_cwd = Some("/m/task".into());
+        assert_eq!(host.lexical("../docs/x"), "/m/docs/x");
+        assert_eq!(host.lexical("/abs/./y"), "/abs/y");
+        assert_eq!(host.anchored(".tmp/r.run"), lexical_against(&top, ".tmp/r.run"));
+        host.payload_cwd = Some("relative/dir".into());
+        assert_eq!(host.lexical("../docs/x"), lexical_against(&top, "../docs/x"));
+        host.payload_cwd = None;
+        assert_eq!(host.working_dir(), top);
     }
 
     // spec: guard-kit/SPEC.md §The unread posture — the unread line carries the command in the

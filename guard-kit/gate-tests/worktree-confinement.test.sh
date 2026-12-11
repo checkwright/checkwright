@@ -255,11 +255,52 @@ as_child c2
 want malformed-root    "$d" block "touch .claude/worktrees/agent-01/new.txt" "declares its confinement root malformed"
 want malformed-read    "$d" allow "grep -rn foo docs/a.md"
 want malformed-journal "$d" allow "printf x >> .tmp/journal.md"
+# a relative word resolves against the payload's working directory, not the toplevel the hook moves
+# to, and a redirect target against the shell's own directory whatever a 'git -C' names
+as_child c1
+want decl-git-c-redirect "$d" block "git -C $wt status >docs/out" "$declared"
+want decl-git-c-redir-sp "$d" block "git -C $wt status > docs/out" "$declared"
+at="$main/docs"
+extra="$extra"'"cwd":"'"$main/docs"'",'
+want decl-payload-cwd  "$d" block "touch ../sub/f" "working directory ($main/docs)"
+# the main working tree is git's for every layout: a separated git dir, a submodule, and a submodule's
+# linked worktree all confine as a plain repository does
+gc=()
+for g in user.email=t@example.invalid user.name=t protocol.file.allow=always; do gc+=(-c "$g"); done
+sep="$SANDBOX/sep"
+mkdir -p "$sep/docs"
+git init -q -b main --separate-git-dir="$SANDBOX/sep.git" "$sep"
+printf 'foo\n' >"$sep/docs/a.md"
+git -C "$sep" "${gc[@]}" add -A
+git -C "$sep" "${gc[@]}" commit -qm seed
+sub="$main/mod"
+git -C "$main" "${gc[@]}" submodule add -q "$sep" mod >/dev/null 2>&1
+subwt="$SANDBOX/mod-wt"
+git -C "$sub" worktree add -q -b mod-branch "$subwt" HEAD
+child c4 'confinement-root: '"$sep/task"
+child c5 'confinement-root: '"$sub/task"
+child c6 'confinement-root: '"$subwt"
+for layout in "sep:$sep:c4" "sub:$sub:c5"; do
+    IFS=: read -r name dir id <<<"$layout"
+    at="$dir"
+    as_child "$id"
+    extra="$extra"'"cwd":"'"$dir"'",'
+    want "$name-declared"  "$d" block "touch docs/x" "outside the root this session's dispatch declared ($dir/task)"
+    as_child c2
+    extra="$extra"'"cwd":"'"$dir"'",'
+    want "$name-malformed" "$d" block "touch docs/x" "declares its confinement root malformed"
+done
+at="$subwt"
+as_child c6
+extra="$extra"'"cwd":"'"$subwt"'",'
+want sub-wt-declared   "$d" block "touch $sub/docs/x" "outside the root this session's dispatch declared ($subwt)"
+want sub-wt-own        "$d" fallthrough "touch docs/x"
+git -C "$sub" worktree remove --force "$subwt"
 extra=""
 at="$wt"
 
 git -C "$main" worktree remove --force "$wt"
 
 [[ "$fails" -eq 0 ]] || { echo "worktree-confinement.test: $fails of $checks assertion(s) failed"; exit 1; }
-echo "worktree-confinement.test: ok ($checks assertions; from a linked worktree the journal append under the main scratch dir and read-only searches of the main checkout pass, every write naming the main checkout outside its scratch dir is refused with the loaded roster named, a PowerShell call meets the same refusal with no admitted read and has a main-checkout scratch body steered to the own scratch dir, a write in the own worktree is not the rule's, 'off' refuses the search and keeps the journal, an ANSI-C quoted path blocks as its plain spelling does and a call carrying an ANSI-C quoted word whose value carries a line feed or a \$-quoted span the word read refuses is refused every grant, a program-bearing tool is never admitted while a read-only arm of the gate binary is and the refusal names both forms, and the liveness record resolves to the main checkout's scratch dir for the launch, its grant and the git-write hold, and a fall-through at the relative log default lands in the main checkout's log; a child whose transcript declares a root is confined to it from the main checkout, a relative word holding a '/' read against its working directory and a bare name not read, the corrective naming 'git -C <root>', no transcript or no child id leaving the rule silent, and a malformed declaration refusing every main-checkout write while the admitted read stands)"
+echo "worktree-confinement.test: ok ($checks assertions; from a linked worktree the journal append under the main scratch dir and read-only searches of the main checkout pass, every write naming the main checkout outside its scratch dir is refused with the loaded roster named, a PowerShell call meets the same refusal with no admitted read and has a main-checkout scratch body steered to the own scratch dir, a write in the own worktree is not the rule's, 'off' refuses the search and keeps the journal, an ANSI-C quoted path blocks as its plain spelling does and a call carrying an ANSI-C quoted word whose value carries a line feed or a \$-quoted span the word read refuses is refused every grant, a program-bearing tool is never admitted while a read-only arm of the gate binary is and the refusal names both forms, and the liveness record resolves to the main checkout's scratch dir for the launch, its grant and the git-write hold, and a fall-through at the relative log default lands in the main checkout's log; a child whose transcript declares a root is confined to it from the main checkout, a relative word holding a '/' read against its working directory and a bare name not read, the corrective naming 'git -C <root>', no transcript or no child id leaving the rule silent, a malformed declaration refusing every main-checkout write while the admitted read stands, a relative word read against the payload's working directory and a redirect target against the shell's own whatever a 'git -C' names, and a separated git dir, a submodule and a submodule's linked worktree confining as a plain repository does)"
 exit 0

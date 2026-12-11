@@ -89,6 +89,17 @@ fn refresh(write: bool) -> Result<(String, i32), Fault> {
             return Ok((out, REFUSED));
         }
     };
+    let missing = uncovered(&candidates, &prices, &today);
+    if !missing.is_empty() {
+        for id in &missing {
+            out.push_str(&format!("refused: no candidate line for {}, which the table prices in force today\n", id));
+        }
+        out.push_str(&format!(
+            "price-refresh: {} priced id(s) without a candidate line — nothing written\n",
+            missing.len()
+        ));
+        return Ok((out, REFUSED));
+    }
     let rostered: HashSet<String> = unpriced(&window.ids, Some(&prices), &today).into_iter().map(|(id, _)| id).collect();
     let (mut appended, mut unchanged, mut skipped) = (Vec::new(), 0usize, 0usize);
     for c in &candidates {
@@ -179,6 +190,19 @@ fn validate<'a>(parsed: &'a str, prices: &Prices, today: &str) -> Result<Vec<Can
     }
 }
 
+// spec: drift-kit/SPEC.md §The price-refresh arm — Validation: every id the table prices in force
+// today that no candidate line names, sorted, since the headers certify each one re-verified
+fn uncovered(candidates: &[Candidate], prices: &Prices, today: &str) -> Vec<String> {
+    let named: HashSet<&str> = candidates.iter().map(|c| c.model).collect();
+    let mut out: Vec<String> = prices
+        .models()
+        .filter(|m| !named.contains(m) && prices.in_force(m, today).is_some())
+        .map(str::to_string)
+        .collect();
+    out.sort();
+    out
+}
+
 // spec: drift-kit/SPEC.md §The price-refresh arm — the appended row: its own cells, its
 // `effective_from` today where the parser left it empty, column 7 only where it carries a price
 fn row_text(line: &str, today: &str) -> String {
@@ -193,28 +217,42 @@ fn row_text(line: &str, today: &str) -> String {
 }
 
 // spec: drift-kit/SPEC.md §The price-refresh arm — The headers: each rewritten in place or inserted
-// after the leading comment block, then the rows appended at the table's end
+// after the leading comment block, then the rows appended at the table's end; each line keeps its
+// own terminator, a new line takes the table's first, and the final-newline state stands
 fn refreshed(table: &str, appended: &[String], today: &str, hash: &str) -> String {
-    let mut lines: Vec<String> = table.lines().map(str::to_string).collect();
-    let block = lines.iter().position(|l| !l.starts_with('#')).unwrap_or(lines.len());
-    let mut at = block;
+    let mut lines: Vec<(String, &str)> = table
+        .split_inclusive('\n')
+        .map(|l| match l.strip_suffix("\r\n").map(|b| (b, "\r\n")).or_else(|| l.strip_suffix('\n').map(|b| (b, "\n"))) {
+            Some((body, end)) => (body.to_string(), end),
+            None => (l.to_string(), ""),
+        })
+        .collect();
+    let eol = lines.iter().map(|(_, end)| *end).find(|end| !end.is_empty()).unwrap_or("\n");
+    let final_newline = lines.last().map_or(true, |(_, end)| !end.is_empty());
+    let mut at = lines.iter().position(|(l, _)| !l.starts_with('#')).unwrap_or(lines.len());
     for (field, value) in [("priced-as-of", today), ("price-page-hash", hash)] {
-        if !set_header(&mut lines, field, value) {
-            lines.insert(at, format!("# {}: {}", field, value));
+        if !set_header(lines.iter_mut().map(|(l, _)| l), field, value) {
+            lines.insert(at, (format!("# {}: {}", field, value), eol));
             at += 1;
         }
     }
-    lines.extend(appended.iter().cloned());
-    let mut body = lines.join("\n");
-    body.push('\n');
-    body
+    lines.extend(appended.iter().map(|r| (r.clone(), eol)));
+    let last = lines.len().saturating_sub(1);
+    for (i, (_, end)) in lines.iter_mut().enumerate() {
+        if end.is_empty() && (i < last || final_newline) {
+            *end = eol;
+        } else if i == last && !final_newline {
+            *end = "";
+        }
+    }
+    lines.iter().map(|(l, end)| format!("{}{}", l, end)).collect()
 }
 
 // spec: drift-kit/SPEC.md §The price-coverage arm — the first header line as the dating headers are
 // read, its value token replaced and the rest of the line kept
-fn set_header(lines: &mut [String], field: &str, value: &str) -> bool {
+fn set_header<'a>(lines: impl IntoIterator<Item = &'a mut String>, field: &str, value: &str) -> bool {
     let want = format!("{}:", field);
-    for line in lines.iter_mut() {
+    for line in lines {
         let Some(rest) = line.strip_prefix('#') else { continue };
         let body = rest.trim_start_matches([' ', '\t']);
         let Some(v) = body.strip_prefix(&want) else { continue };
@@ -279,5 +317,34 @@ mod tests {
         let mut bare = vec!["# priced-as-of:".to_string()];
         assert!(set_header(&mut bare, "priced-as-of", "2026-06-01"));
         assert_eq!(bare[0], "# priced-as-of: 2026-06-01");
+    }
+
+    // spec: drift-kit/SPEC.md §The price-refresh arm — The headers: each line keeps its terminator and
+    // the table its final-newline state; an inserted header and an appended row take the table's
+    #[test]
+    fn the_rebuild_keeps_the_table_terminators() {
+        let crlf = TABLE.replace('\n', "\r\n");
+        let once = refreshed(&crlf, &["m-c\t1\t1\t1\t1\t2026-06-01".to_string()], "2026-06-01", "abc");
+        assert!(!once.replace("\r\n", "").contains('\n'), "a bare LF in a CRLF table: {:?}", once);
+        assert_eq!(once.matches("\r\n").count(), 6, "{:?}", once);
+        assert_eq!(refreshed(&once, &[], "2026-06-01", "abc"), once, "a CRLF refresh changing nothing is byte-identical");
+        let open = TABLE.trim_end_matches('\n');
+        let set = refreshed(open, &[], "2026-06-01", "abc");
+        assert!(!set.ends_with('\n') && set.ends_with("2026-03-01"), "{:?}", set);
+        assert_eq!(refreshed(&set, &[], "2026-06-01", "abc"), set, "a table without a final newline keeps none");
+        let grown = refreshed(&set, &["m-c\t1\t1\t1\t1\t2026-06-01".to_string()], "2026-06-01", "abc");
+        assert!(grown.ends_with("2026-03-01\nm-c\t1\t1\t1\t1\t2026-06-01"), "{:?}", grown);
+        assert_eq!(refreshed("", &[], "2026-06-01", "abc"), "# priced-as-of: 2026-06-01\n# price-page-hash: abc\n");
+    }
+
+    // spec: drift-kit/SPEC.md §The price-refresh arm — Validation: a run whose candidates leave an id
+    // the table prices in force today unnamed refuses it; an id only dated after today needs none
+    #[test]
+    fn every_id_priced_in_force_needs_a_candidate() {
+        let prices = Prices::parse(&format!("{}m-later\t1\t1\t1\t1\t2027-01-01\n", TABLE));
+        let read = |parsed: &str| uncovered(&validate(parsed, &prices, "2026-06-01").ok().unwrap(), &prices, "2026-06-01");
+        assert_eq!(read(""), ["m-a", "m-b"]);
+        assert_eq!(read("m-b\t1\t1\t1\t1\n"), ["m-a"]);
+        assert!(read("m-a\t1\t1\t1\t1\nm-b\t1\t1\t1\t1\n").is_empty());
     }
 }

@@ -796,19 +796,47 @@ pub fn main_checkout_root() -> Option<String> {
 }
 
 // spec: guard-kit/SPEC.md §The declared confinement root — the main working tree of the repository
-// holding the working directory, linked or not: the common dir's parent where its leaf is `.git`;
-// none anywhere else, a failed spawn included
+// holding the working directory, for every layout git records one in; none anywhere else, a failed
+// spawn included
 pub fn main_working_tree() -> Option<String> {
-    let c = crate::proc::run(&programs::GIT, &["rev-parse", "--git-dir", "--git-common-dir"]).ok()?;
+    main_working_tree_in(&cwd().ok()?)
+}
+
+fn main_working_tree_in(here: &str) -> Option<String> {
+    let args = ["-C", here, "rev-parse", "--git-dir", "--git-common-dir", "--show-toplevel"];
+    let c = crate::proc::run(&programs::GIT, &args).ok()?;
     let out = std::str::from_utf8(c.stdout()?).ok()?;
-    let here = cwd().ok()?;
-    let common = canonicalize(abs_against(&here, out.lines().nth(1)?))?;
-    common_main(&common)
+    let mut lines = out.lines();
+    let git_dir = canonicalize(abs_against(here, lines.next()?))?;
+    let common = canonicalize(abs_against(here, lines.next()?))?;
+    if bare_dir(&git_dir) == bare_dir(&common) {
+        let top = canonicalize(abs_against(here, lines.next()?))?;
+        return Some(normalize_abs(strip_extended_prefix(&top)));
+    }
+    common_main(&common).or_else(|| configured_tree(&common))
+}
+
+// spec: guard-kit/SPEC.md §The declared confinement root — from a linked worktree whose common dir is
+// no `<main>/.git`, the work tree that dir's `core.worktree` names, read against the dir, as a
+// submodule's git dir records it
+fn configured_tree(common: &str) -> Option<String> {
+    let common = bare_dir(common);
+    let config = format!("{}/config", common);
+    let c = crate::proc::run(&programs::GIT, &["config", "--file", &config, "--get", "core.worktree"]).ok()?;
+    let value = std::str::from_utf8(c.stdout()?).ok()?.trim_end_matches(['\n', '\r']);
+    if value.is_empty() {
+        return None;
+    }
+    let tree = canonicalize(abs_against(&common, value))?;
+    Some(normalize_abs(strip_extended_prefix(&tree)))
+}
+
+fn bare_dir(p: &str) -> String {
+    strip_extended_prefix(p).trim_end_matches(['/', '\\']).to_string()
 }
 
 fn linked_main(git_dir: &str, common: &str) -> Option<String> {
-    let bare = |p: &str| p.strip_prefix(r"\\?\").unwrap_or(p).trim_end_matches(['/', '\\']).to_string();
-    (bare(git_dir) != bare(common)).then(|| common_main(common)).flatten()
+    (bare_dir(git_dir) != bare_dir(common)).then(|| common_main(common)).flatten()
 }
 
 fn common_main(common: &str) -> Option<String> {
@@ -2214,6 +2242,44 @@ mod tests {
         assert_eq!(linked_main("/r/.git", "/r/.git"), None);
         assert_eq!(linked_main("/r.git/worktrees/w", "/r.git"), None);
         assert_eq!(linked_main("/.git/worktrees/w", "/.git"), None);
+    }
+
+    // spec: guard-kit/SPEC.md §The declared confinement root — the main working tree for each layout
+    // git records one in: a plain repository, a separated git dir and a submodule, each read from a
+    // subdirectory of its main checkout; the linked-worktree cases are the gate-tests suite's
+    #[test]
+    fn the_main_working_tree_is_read_from_git_for_every_layout() {
+        let _knobs = crate::knobenv::lock();
+        let base = std::env::temp_dir().join(format!("walk-main-tree-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&base).expect("scratch");
+        let root = normalize_abs(strip_extended_prefix(&canonicalize(&base).expect("the scratch resolves")));
+        let at = |p: &str| format!("{}/{}", root, p);
+        let git = |args: &[&str]| {
+            let mut a = vec!["-c", "user.email=t@example.invalid", "-c", "user.name=t", "-c", "protocol.file.allow=always"];
+            a.extend_from_slice(args);
+            let c = crate::proc::run(&programs::GIT, &a).expect("git spawns");
+            assert_eq!(c.code(), Some(0), "git {:?}", args);
+        };
+        let seed = |dir: &str| {
+            std::fs::create_dir_all(format!("{}/task", dir)).expect("a subdirectory");
+            std::fs::write(format!("{}/a", dir), "a\n").expect("a file");
+            git(&["-C", dir, "add", "-A"]);
+            git(&["-C", dir, "commit", "-qm", "seed"]);
+        };
+        let (main, sep, sub) = (at("main"), at("sep"), at("main/sub"));
+        git(&["init", "-q", &main]);
+        seed(&main);
+        git(&["init", "-q", "--separate-git-dir", &at("sep.git"), &sep]);
+        seed(&sep);
+        git(&["-C", &main, "submodule", "add", "-q", &sep, "sub"]);
+        std::fs::create_dir_all(format!("{}/task", sub)).expect("a submodule subdirectory");
+        let tree = |d: &str| main_working_tree_in(d);
+        assert_eq!(tree(&format!("{}/task", main)), Some(main.clone()));
+        assert_eq!(tree(&format!("{}/task", sep)), Some(sep.clone()));
+        assert_eq!(tree(&format!("{}/task", sub)), Some(sub.clone()));
+        assert_eq!(tree(&root), None, "outside any repository");
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     // spec: gate-sdk/SPEC.md §The workflow directory — only a relative value moves, and only from a

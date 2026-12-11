@@ -459,6 +459,28 @@ mod tests {
         assert_eq!(command_head(&ws("command -x bash")), None);
     }
 
+    // spec: guard-kit/SPEC.md §The generic ruleset — after `git -C <dir>` a relative word resolves
+    // against that dir, a redirect target against the shell's own directory, glued to its operator or
+    // standing after a bare one
+    #[test]
+    fn a_redirect_target_keeps_the_shell_directory_after_git_c() {
+        let read = |c: &str| {
+            let mut t = Targets::default();
+            with_git_base(c.split(' ').map(|w| {
+                let cut = redirect_head(w);
+                (w[cut..].to_string(), t.next(cut, w.len()))
+            }))
+        };
+        let base = |c: &str, w: &str| read(c).into_iter().find(|(x, _)| x == w).map(|(_, b)| b);
+        assert_eq!(base("git -C /m/t add sub/x", "sub/x"), Some(Some("/m/t".into())));
+        assert_eq!(base("git -C /m/t status >docs/out", "docs/out"), Some(None));
+        assert_eq!(base("git -C /m/t status > docs/out", "docs/out"), Some(None));
+        assert_eq!(base("git -C /m/t log 2>>err/log", "err/log"), Some(None));
+        assert_eq!(base("git -C /m/t apply <in/p", "in/p"), Some(None));
+        assert_eq!(base("git -C /m/t status >docs/out sub/x", "sub/x"), Some(Some("/m/t".into())));
+        assert_eq!(base("git -C /m/t -C u add sub/x", "sub/x"), Some(Some("/m/t/u".into())));
+    }
+
     // spec: guard-kit/SPEC.md §The generic ruleset — only a live `~` or `~/` word resolves
     #[test]
     fn only_a_bare_or_slash_tilde_resolves_against_the_home() {
@@ -818,7 +840,7 @@ fn scratch_home(ctx: &Ctx, p: &str) -> Option<Home> {
     if !own.is_empty() {
         let t = h.lexical(&p);
         let main_homes = h.scratch_homes();
-        if main_homes.iter().zip(&own).any(|(m, o)| m != o && under(&t, &h.lexical(m))) {
+        if main_homes.iter().zip(&own).any(|(m, o)| m != o && under(&t, &h.anchored(m))) {
             return Some(Home::Main);
         }
         if own.iter().any(|o| under(&t, o)) {
@@ -1117,10 +1139,12 @@ fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<(String,
             return Ok(read
                 .iter()
                 .flat_map(|seg| {
+                    let mut targets = Targets::default();
                     with_git_base(seg.iter().map(|w| {
                         let cut = redirect_head(&w.live);
                         let value = w.value_after(cut).unwrap_or(&w.value);
-                        home_resolved(w.live.get(cut..).unwrap_or(""), value).unwrap_or_else(|| value.to_string())
+                        let v = home_resolved(w.live.get(cut..).unwrap_or(""), value).unwrap_or_else(|| value.to_string());
+                        (v, targets.next(cut, w.live.len()))
                     }))
                 })
                 .collect());
@@ -1129,6 +1153,7 @@ fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<(String,
     let v = ctx.dequoted(c)?.unwrap_or_else(|| s.to_string());
     Ok(v.split('\n')
         .flat_map(|line| {
+            let mut targets = Targets::default();
             with_git_base(words(line).into_iter().map(|w| {
                 let mut w = unsentinel(w);
                 if ps {
@@ -1138,18 +1163,39 @@ fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<(String,
                     }
                 }
                 let cut = redirect_head(&w);
-                w[cut..].to_string()
+                let target = targets.next(cut, w.len());
+                (w[cut..].to_string(), target)
             }))
         })
         .collect())
 }
 
+// spec: guard-kit/SPEC.md §The generic ruleset — which words are redirect targets: a word a redirect
+// operator heads with text after it, and the word after an operator standing bare
+#[derive(Default)]
+struct Targets {
+    pending: bool,
+}
+
+impl Targets {
+    fn next(&mut self, cut: usize, len: usize) -> bool {
+        let target = self.pending || cut > 0;
+        self.pending = cut > 0 && cut == len;
+        target
+    }
+}
+
 // spec: guard-kit/SPEC.md §The generic ruleset — the directory a `git -C <dir>` moves git to, each
-// further `-C` read against the last, for the words after it; a control operator word ends the walk
-fn with_git_base(ws: impl Iterator<Item = String>) -> Vec<(String, Option<String>)> {
+// further `-C` read against the last, for the words after it; a redirect target keeps the shell's
+// own directory, and a control operator word ends the walk
+fn with_git_base(ws: impl Iterator<Item = (String, bool)>) -> Vec<(String, Option<String>)> {
     let mut out = Vec::new();
     let (mut git, mut base, mut takes_dir): (bool, Option<String>, bool) = (false, None, false);
-    for w in ws {
+    for (w, target) in ws {
+        if target {
+            out.push((w, None));
+            continue;
+        }
         let here = base.clone();
         if takes_dir {
             takes_dir = false;
@@ -1251,7 +1297,7 @@ fn read_only_arm(h: &crate::guard::host::Host, cw: &str) -> bool {
     let at = |w: &str, rel: &str| {
         let rel = rel.strip_prefix("./").unwrap_or(rel);
         let t = h.lexical(w);
-        t == h.lexical(rel) || (!r.main.is_empty() && t == h.lexical(&format!("{}/{}", r.main, rel)))
+        t == h.anchored(rel) || (!r.main.is_empty() && t == h.anchored(&format!("{}/{}", r.main, rel)))
     };
     let arm_at = match ws.first() {
         Some(&w) if w == h.door || (walk::path_root(&h.door).is_none() && at(w, &h.door)) => 1,
@@ -1335,7 +1381,7 @@ pub fn worktree_confinement(ctx: &Ctx) -> Decided {
     let conf = h.confinement();
     let scratch = h.first_scratch();
     match &conf.source {
-        Source::Declared => block(format!("'{word}' reaches the main checkout ({path}) outside the root this session's dispatch declared ({own}), and a shell command naming the main checkout outside that root and its scratch dir is refused here: a confined session never alters the work tree it was confined from. Name the root's own copy: a path resolving under {own}, a relative word resolving against the working directory ({cwd}) and never the root, or 'git -C {own}' for a git command. Lawful routes besides: the Read tool for a named file;{reads} and your journal, appended by shell under the main checkout's {scratch} dir. If the command is genuinely needed in the main checkout, return and have your dispatcher run it.", own = conf.own, cwd = h.roots().cwd)),
+        Source::Declared => block(format!("'{word}' reaches the main checkout ({path}) outside the root this session's dispatch declared ({own}), and a shell command naming the main checkout outside that root and its scratch dir is refused here: a confined session never alters the work tree it was confined from. Name the root's own copy: a path resolving under {own}, a relative word resolving against the working directory ({cwd}) and never the root, or 'git -C {own}' for a git command. Lawful routes besides: the Read tool for a named file;{reads} and your journal, appended by shell under the main checkout's {scratch} dir. If the command is genuinely needed in the main checkout, return and have your dispatcher run it.", own = conf.own, cwd = h.working_dir())),
         Source::Malformed(m) => block(format!("'{word}' reaches the main checkout ({path}), and this session's dispatch declares its confinement root malformed: {m}. A malformed declaration confines every write, so a shell command naming the main checkout outside its scratch dir is refused here. Lawful routes: the Read tool for a named file;{reads} and your journal, appended by shell under the main checkout's {scratch} dir. Return and have your dispatcher re-dispatch with one 'confinement-root: <absolute path>' line (guard-kit/SPEC.md §The declared confinement root).")),
         _ => block(format!("'{word}' reaches the main checkout ({path}) from this linked worktree, and a shell command naming the main checkout outside its scratch dir is refused here: an isolated session never alters the work tree it was isolated from. Lawful routes: the Read tool for a named file;{reads} a history read (git log, git show) in your own worktree, which shares the main checkout's refs and objects; and your journal, appended by shell under the main checkout's {scratch} dir. If the command is genuinely needed, return and have your dispatcher run it in the main checkout.")),
     }
