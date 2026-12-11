@@ -1,14 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: price-class-pass
-
-  **Set record**
-
-  **The unit set (2026-12-11, scope, lead decision, not a ruling):** lean, in build order: features spec authors and promotes, `price-class-grammar`, then `confinement-file-tool-root`, then `price-retrieval`; debt promoted here, `monitor-ws-fault-drop` and `heredoc-fd-digit-guard`, the guard-kit fill. Grounds: the price grammar blocks an adopter and must reach a tag; confinement is that adopter's first ask; retrieval carries an operator direction, 2026-12-11, and this repo's table reads `CHANGED`; the wider cut's third push is not worth it while adopters pin by version. Composition: bundled, retrieval joining the grammar on drift-kit's price table and the two debt entries joining confinement on guard-kit; drain 5 against inflow 6.4, held under it so the blocking grammar reaches a tag in one iteration. Supersession: price-retrieval reshaped by price-class-grammar, grammar first. Align trigger likely: the grammar reaches delegation-kit's context census, and the confinement root may reach delegation-kit's dispatch. Release at close: an adopter's need on the price grammar, the lead's to decide.
-
-  **Push need (2026-12-11, inside the budget):** 2 against 2, the closing master push, carrying the prior close's unpushed pin-move commit, and the release tag's push; no unit spends a mid-iteration push, confinement's Windows-path handling riding the closing push's binding legs. The post-tag pin move rides the next iteration's first push.
-
-  **The seam (2026-12-11, scope):** the five-class row grammar, the weighted reading, the retrieval arm's validate-and-append, the file-tool confinement arm and the declared-root carrier are generic mechanism with fixtures; each consumer's price rows, its page parser and provider format, its KPI-facing weights' use and its confinement root value are consumer config (gate-sdk/SPEC.md §The provenance seam).
+## Iteration: —
 
 ---
 
