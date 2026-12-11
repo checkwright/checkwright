@@ -145,7 +145,7 @@ pub fn definitions(dir: &str) -> Result<Vec<Def>, Fault> {
 }
 
 pub fn variant_path(dir: &str, variant: &str) -> String {
-    Path::new(dir).join(format!("{}.md", variant)).display().to_string()
+    walk::child(Path::new(dir), &format!("{}.md", variant)).display().to_string()
 }
 
 fn bare(l: &str) -> &str {
