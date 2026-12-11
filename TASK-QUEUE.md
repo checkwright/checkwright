@@ -40,14 +40,6 @@ Every agent definition falls to the harness's default prompt-cache TTL and inher
 
 ## Technical Debt
 
-### confinement-single-spellings
-
-Seven second spellings price-class-pass' close audit found around the confinement code in `native/src` (rev fe9815123982): `walk.rs`' `main_checkout_root` and `main_working_tree` each spawn and parse `rev-parse --git-dir --git-common-dir`; `guard/confinement.rs` and `emit/compaction_census.rs`' `family` each derive a session's subagents dir; `hook/write_confinement.rs` resolves scratch homes beside `Host::scratch_homes`, against a root that may differ under a declared root; `Host::lexical` is a second normaliser beside `walk::abs_against` (low confidence on safety); `Confinement::reaches` and `Host::in_main` spell one predicate; the write-confinement `HOOKS` row lists the edit tools beside the crate's one roster; `shell_guard.rs` maps an unread declaration to absent, which `confinement_for` already treats alike.
-
-**Deliverable:** debt: one shared helper or delegation per pair, a test asserting the hook row against the roster where deriving it does not fit.
-
-**Cost while deferred:** each second spelling drifts on its next edit, the scratch-home pair possibly disagreeing now. Half a build session, inferred; it lands after `confinement-payload-cwd-words` and `confinement-main-tree-layout`, which rewrite two of its sites. Surfaced 2026-12-11 by price-class-pass' close audit (refactor-opportunity), promoted at the next scope. Not fixed at intake: those two entries reshape it. Owner lookup: `main_checkout_root`, `subagents`, `scratch_homes`, `in_main`, `EDIT_TOOLS` in this file and the disposed-findings record, none; [native-audit-single-spellings](#native-audit-single-spellings) is the same class at other sites, distinct; owners the named modules' SPEC sections.
-
 ### economics-single-spellings
 
 Four second spellings price-class-pass' close audit found in drift-kit's arms in `native/src` (rev fe9815123982): the dating-header grammar `kpi/price_table_age.rs`' `header_value` reads and `emit/price_refresh.rs`' `set_header` writes; `price_refresh.rs`' `KNOBS` repeating `price_coverage.rs`' verbatim; `emit/task_economics.rs` repeating the consumer-program build and spawn-error cause strip `price_coverage.rs`' `spawn_knob` owns; and the lower-bound mark `≥` a bare literal at three sites in `emit/stage_economics.rs`.
@@ -1313,4 +1305,5 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 - confinement-main-tree-layout
 - price-refresh-partial-certify
 - price-refresh-line-terminators
+- confinement-single-spellings
 
