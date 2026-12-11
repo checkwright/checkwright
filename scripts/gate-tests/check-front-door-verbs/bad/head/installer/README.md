@@ -25,3 +25,4 @@
 | `--without-gate` | `init`, `update` | drop a gate |
 | `--no-selection` | `init`, `update` | clear the selection |
 | `--replace-selection` | `init`, `update` | replace the selection |
+| `--libc` | `init`, `update` | prefer a libc |

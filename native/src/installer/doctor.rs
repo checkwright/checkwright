@@ -478,13 +478,23 @@ pub fn diagnose(selection: Option<&Selection>, caller: Caller, gates_dir: &str) 
             // spec: installer/SPEC.md §The binary mode — an untracked lock is re-verified against the
             // row for the target this host runs
             let untracked = manifest.field("binary") == super::init::UNTRACKED;
+            // spec: installer/SPEC.md §doctor — the libc preference, reported beside the binary mode
+            let libc = manifest.field("libc");
+            if !libc.is_empty() {
+                let _ = writeln!(out, "  {:<12} {}", "libc", libc);
+            }
+            let host = env!("CHECKWRIGHT_TARGET");
             let (target, digest) = if untracked {
-                let host = env!("CHECKWRIGHT_TARGET").to_string();
-                let row = manifest.digests().get(&host).cloned().unwrap_or_default();
-                (host, row)
+                let rows = manifest.digests();
+                let placed = crate::install::placed_target(host, &libc, &rows);
+                let row = rows.get(&placed).cloned().unwrap_or_default();
+                (placed, row)
             } else {
                 manifest.artifact()
             };
+            // spec: installer/SPEC.md §The libc preference — the honest limit's remedy, where an untracked
+            // binary is verified against its sibling's row
+            let auto = if untracked && target != host { " (or with --libc auto where the musl binary does not run)" } else { "" };
             if untracked && digest.is_empty() {
                 let _ = writeln!(out, "  {:<12} {} — {} records no digest for this host's target; re-run init", "artifact", target, lock::FILE);
                 artifact_finding = "the lock records no gate binary digest for this host".to_string();
@@ -503,7 +513,7 @@ pub fn diagnose(selection: Option<&Selection>, caller: Caller, gates_dir: &str) 
                         let _ = writeln!(out, "  {:<12} {} (verified in place)", "artifact", target);
                     }
                     Some(rel) => {
-                        let _ = writeln!(out, "  {:<12} {} — DIGEST MISMATCH, {} differs from what init wrote; re-run init", "artifact", target, rel);
+                        let _ = writeln!(out, "  {:<12} {} — DIGEST MISMATCH, {} differs from what init wrote; re-run init{}", "artifact", target, rel, auto);
                         artifact_finding =
                             "the installed gate binary does not match its recorded digest".to_string();
                     }

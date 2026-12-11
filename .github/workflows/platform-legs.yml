@@ -694,6 +694,9 @@ jobs:
     continue-on-error: ${{ fromJSON(needs.native-artifacts-roster.outputs.index)['x86_64-unknown-linux-gnu'].held }}
     permissions:
       contents: read
+    env:
+      # spec: installer/SPEC.md §The consumer smoke — the glibc host below the glibc floor, one pin for the foreign-host step and the libc assertion
+      BELOW_FLOOR_IMAGE: debian@sha256:3783cc01769c7b2b1b83a5c5ad96c815348e28ed7da68e2e3687004faa906251
     steps:
       # spec: installer/SPEC.md §The consumer smoke — every leg checks out full history
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -822,7 +825,7 @@ jobs:
           done
           for image in \
             alpine@sha256:5291449c3df73caf6ed85e649dec1b9e818b39a5d8c871e97afc13e9cd5e8fa8 \
-            debian@sha256:3783cc01769c7b2b1b83a5c5ad96c815348e28ed7da68e2e3687004faa906251; do
+            "$BELOW_FLOOR_IMAGE"; do
             echo "== ${image%%@*} =="
             listing="$(docker run --rm -v "$musl:/gate:ro" "$image" "/gate/$binary" --list)" \
               || { echo "::error::the static Linux artifact exited non-zero on ${image%%@*}"; exit 1; }
@@ -945,6 +948,28 @@ jobs:
           [ -z "$(git -C "$args" status --porcelain)" ] \
             || { echo "::error::the one-liner's uninstall left the worktree dirty"; exit 1; }
           echo "the hosted one-liner took init --profile starter, then uninstall, under $(readlink -f /bin/sh)"
+
+          # spec: installer/SPEC.md §The libc preference — a tree installed with --libc musl on this glibc host runs its binary below the glibc floor
+          source gate-sdk/lib/gate.sh
+          binary="$(gate_native_bin)"; binary="${binary##*/}"
+          host="$(sh installer/consumer-smoke/host-target.sh)"
+          fallback="$(sh installer/consumer-smoke/host-target.sh --fallback "$host")"
+          args="$work/libc-consumer"
+          mkdir -p "$args"
+          git -C "$args" init -q
+          git -C "$args" config user.email 'smoke@example.invalid'
+          git -C "$args" config user.name 'one-liner libc smoke'
+          pipe init --profile starter --libc musl || { echo "::error::the one-liner's init --libc musl exited non-zero"; exit 1; }
+          placed_target="$(jq -r .artifact.target "$args/checkwright.lock")"
+          libc="$(jq -r '.libc // ""' "$args/checkwright.lock")"
+          [ "$placed_target" = "$fallback" ] && [ "$libc" = musl ] \
+            || { echo "::error::init --libc musl on $host recorded artifact '$placed_target' and libc '$libc', where it records $fallback and musl"; exit 1; }
+          rel="$(jq -r --arg b "/$binary" '.files | keys[] | select(endswith($b))' "$args/checkwright.lock")"
+          [ -n "$rel" ] && [ -f "$args/$rel" ] || { echo "::error::init --libc musl tracked no $binary in files"; exit 1; }
+          listing="$(docker run --rm -v "$args:/tree:ro" "$BELOW_FLOOR_IMAGE" "/tree/$rel" --list)" \
+            || { echo "::error::the tree's $fallback binary exited non-zero on ${BELOW_FLOOR_IMAGE%%@*}"; exit 1; }
+          [ -n "$listing" ] || { echo "::error::the tree's $fallback binary listed nothing on ${BELOW_FLOOR_IMAGE%%@*}"; exit 1; }
+          echo "init --libc musl on $host placed $fallback, which listed $(printf '%s\n' "$listing" | wc -l) line(s) on ${BELOW_FLOOR_IMAGE%%@*}"
 
           # spec: installer/SPEC.md §Requirements — the attestation check's four outcomes, over the same tarball served below the floor and above it
           read -r hex _ < "${placed[0]}.sha256"
@@ -1302,6 +1327,19 @@ jobs:
           Check "init committed the vendoring and left the consumer worktree clean" `
                 ((git -C $consumer log --oneline -1) -match 'vendor Checkwright v' -and -not (git -C $consumer status --porcelain)) `
                 "log=$(git -C $consumer log --oneline -1) status=$(git -C $consumer status --porcelain)"
+
+          # spec: installer/SPEC.md §The libc preference — a host with no sibling records the preference and places its own artifact
+          Write-Host "== libc: --libc musl through this bootstrap, on a host with no musl sibling =="
+          Push-Location $consumer
+          try {
+              & pwsh -NoProfile -File (Join-Path $pkg 'bin/checkwright.ps1') init --libc musl 1> $iout 2> $ierr
+              $lcode = $LASTEXITCODE
+          } finally { Pop-Location }
+          $lock = $null
+          if (Test-Path -LiteralPath $lockPath) { $lock = (Get-Content -Raw -LiteralPath $lockPath | ConvertFrom-Json) }
+          Check "init --libc musl placed this host's own artifact and recorded the preference" `
+                ($lcode -eq 0 -and $null -ne $lock -and $lock.artifact.target -eq $target -and $lock.libc -eq 'musl') `
+                "exit $lcode target '$(if ($null -ne $lock) { $lock.artifact.target })' libc '$(if ($null -ne $lock) { $lock.libc })' err=$(Get-Content -Raw -LiteralPath $ierr -ErrorAction SilentlyContinue)"
 
           # spec: installer/SPEC.md §demo — the demo verb's oracle on a PowerShell adopter's path
           Write-Host "== demo: the adoption arc from the package, in a scratch repository =="

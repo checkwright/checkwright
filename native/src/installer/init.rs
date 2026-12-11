@@ -42,12 +42,15 @@ pub(super) struct Flags {
     // spec: installer/SPEC.md §The binary mode — absent when `--binary` was not passed, which is
     // what re-applies the recorded mode
     binary: Option<String>,
+    // spec: installer/SPEC.md §The libc preference — absent when `--libc` was not passed, which is
+    // what re-applies the recorded preference
+    libc: Option<String>,
     // spec: installer/SPEC.md §The doctrine installs — the first flag passed that the mode refuses
     // beside it, read whether the mode was passed or read off the manifest
     beside: Option<String>,
 }
 
-pub(super) const USAGE: &str = "usage: checkwright init [--profile <name>] [--doctrine-only] [--doctrine-reference] [--recipe <name>]... [--no-recipe] [--with-kit <kit>]... [--without-kit <kit>]... [--with-gate <gate>]... [--without-gate <gate>]... [--without-seed <path>]... [--no-selection] [--replace-selection] [--binary <mode>] [--dry-run] [--force] [--no-commit] [--personal] [--user <arm>]";
+pub(super) const USAGE: &str = "usage: checkwright init [--profile <name>] [--doctrine-only] [--doctrine-reference] [--recipe <name>]... [--no-recipe] [--with-kit <kit>]... [--without-kit <kit>]... [--with-gate <gate>]... [--without-gate <gate>]... [--without-seed <path>]... [--no-selection] [--replace-selection] [--binary <mode>] [--libc <pref>] [--dry-run] [--force] [--no-commit] [--personal] [--user <arm>]";
 
 fn help(pkg: Option<&Package>) {
     println!("{}\n", USAGE);
@@ -79,6 +82,7 @@ pub(super) fn parse(args: &[String], pkg: Option<&Package>) -> Result<Option<Fla
         replace: false,
         doctrine: None,
         binary: None,
+        libc: None,
         beside: None,
     };
     let mut cleared = false;
@@ -175,6 +179,14 @@ pub(super) fn parse(args: &[String], pkg: Option<&Package>) -> Result<Option<Fla
                 f.binary = Some(mode);
                 i += width;
             }
+            _ if a == "--libc" || a.starts_with("--libc=") => {
+                let (pref, width) = match a.strip_prefix("--libc=") {
+                    Some(v) => (v.to_string(), 1),
+                    None => (args.get(i + 1).cloned().unwrap_or_default(), 2),
+                };
+                f.libc = Some(pref);
+                i += width;
+            }
             "-h" | "--help" => {
                 help(pkg);
                 return Ok(None);
@@ -242,6 +254,7 @@ const BESIDE_MODE: &[&str] = &[
     "--replace-selection",
     "--personal",
     "--binary",
+    "--libc",
 ];
 
 // spec: installer/SPEC.md §The binary mode — `true` is `untracked`; any other name refuses at exit 2
@@ -254,6 +267,82 @@ fn binary_mode(name: &str) -> Result<bool, Refusal> {
             "pass --binary tracked to commit the gate binary, or --binary untracked to keep it out of git.",
             exit::USAGE,
         )),
+    }
+}
+
+// spec: installer/SPEC.md §The libc preference — `true` is `musl`; any other value refuses at exit 2
+fn libc_pref(value: &str) -> Result<bool, Refusal> {
+    match value {
+        "auto" => Ok(false),
+        lock::MUSL => Ok(true),
+        _ => Err(refuse(
+            format!("--libc takes auto or musl, not '{}'", value),
+            "pass --libc musl to place the static musl gate binary wherever the payload carries one, or --libc auto to place the binary the bootstrap ran.",
+            exit::USAGE,
+        )),
+    }
+}
+
+// spec: installer/SPEC.md §The libc preference — the artifact placement takes, with its target and digest
+struct Placed {
+    path: PathBuf,
+    target: String,
+    digest: String,
+}
+
+fn hashed(path: &Path, target: &str) -> Result<Placed, Refusal> {
+    let digest = sha256::file_hex(path).map_err(|e| refuse(format!("could not hash the gate binary: {}", e), "", exit::INPUT))?;
+    Ok(Placed {
+        path: path.to_path_buf(),
+        target: target.to_string(),
+        digest,
+    })
+}
+
+// spec: installer/SPEC.md §The libc preference — under `musl` the running artifact's sibling is taken as
+// the bootstrap takes a candidate: rostered, its pair resolved, verified in-process, then probed; an
+// unrostered or non-running sibling passes to the running artifact, a broken pair or mismatch refuses
+fn placed_artifact(pkg: &Package, musl: bool) -> Result<Placed, Refusal> {
+    let running = || hashed(&pkg.artifact, &pkg.target);
+    let (Some(sibling), Some(dir)) = (
+        install::libc_sibling(&pkg.target).filter(|_| musl),
+        pkg.artifact.parent().and_then(Path::parent),
+    ) else {
+        return running();
+    };
+    let broken = |why: String| {
+        refuse(
+            format!("the payload declares {} but {}", sibling, why),
+            "a declared target whose binary or .sha256 sidecar is missing or does not verify is a publisher defect you cannot act on; refusing rather than serving the running artifact over it.",
+            exit::INPUT,
+        )
+    };
+    let roster = std::fs::read_to_string(dir.join("targets.list"))
+        .map_err(|e| refuse(format!("could not read the payload's target roster: {}", e), "", exit::INPUT))?;
+    if !roster.lines().map(str::trim).any(|l| l == sibling) {
+        return running();
+    }
+    let at = dir.join(&sibling);
+    let names: Vec<String> = crate::walk::list_dir(&at)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|(n, d)| !d && !n.ends_with(".sha256") && !n.starts_with('.'))
+        .map(|(n, _)| n)
+        .collect();
+    let [name] = names.as_slice() else {
+        return Err(broken("carries no complete artifact for it".to_string()));
+    };
+    let side = std::fs::read_to_string(at.join(format!("{}.sha256", name)))
+        .map_err(|_| broken("carries no complete artifact for it".to_string()))?;
+    let want = side.split_whitespace().next().unwrap_or_default().to_ascii_lowercase();
+    let candidate = hashed(&at.join(name), &sibling)?;
+    if candidate.digest != want {
+        return Err(broken(format!("its artifact's SHA-256 is {}, and its sidecar records {}", candidate.digest, want)));
+    }
+    let probe = programs::CHECKWRIGHT_GATES.at(candidate.path.to_string_lossy().into_owned());
+    match crate::proc::run(&probe, &["--help"]) {
+        Ok(out) if out.code() == Some(0) => Ok(candidate),
+        _ => running(),
     }
 }
 
@@ -832,6 +921,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     let mut recorded_recipes = String::new();
     let mut recorded_selection = Selection::default();
     let (mut was_untracked, mut locked_digests, mut locked_version) = (false, BTreeMap::new(), String::new());
+    let mut recorded_libc = String::new();
     if let Some(manifest) = recorded(&lock_path, &version, f.force)? {
         if profile_name.is_empty() {
             profile_name = manifest.field("profile");
@@ -842,11 +932,17 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         was_untracked = manifest.field("binary") == UNTRACKED;
         locked_digests = manifest.digests();
         locked_version = manifest.field("version");
+        recorded_libc = manifest.field("libc");
     }
     // spec: installer/SPEC.md §The binary mode — a run passing no `--binary` re-applies the recorded mode
     let untracked = match &f.binary {
         Some(mode) => binary_mode(mode)?,
         None => was_untracked,
+    };
+    // spec: installer/SPEC.md §The libc preference — a run passing no `--libc` re-applies the recorded preference
+    let musl = match &f.libc {
+        Some(pref) => libc_pref(pref)?,
+        None => recorded_libc == lock::MUSL,
     };
 
     if profile_name.is_empty() {
@@ -899,8 +995,9 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     let planned_registry = selection::adjust(&plan_gates(pkg, &kits, &profile_name), &dropped, &chosen);
     let members = registered(&planned_registry);
     let agent = agent_for(pkg, &root, &kits, &members)?;
-    let artifact_name = pkg
-        .artifact
+    let placed = placed_artifact(pkg, musl)?;
+    let artifact_name = placed
+        .path
         .file_name()
         .unwrap_or_default()
         .to_string_lossy()
@@ -961,26 +1058,28 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     }
     floor(pkg, &kits, gates, &gates_dir)?;
 
-    // spec: installer/SPEC.md §The install boundary — the artifact is the binary this arm runs
-    // from: the bootstrap resolved and verified it at step 4, so nothing here re-selects a platform
-    // and nothing hashes with an external tool.
-    let artifact_digest = sha256::file_hex(&pkg.artifact)
-        .map_err(|e| refuse(format!("could not hash the gate binary: {}", e), "", exit::INPUT))?;
+    // spec: installer/SPEC.md §The install boundary — the artifact is the binary this arm runs from
+    // or, under the libc preference, its verified sibling; nothing hashes with an external tool
+    let artifact_digest = placed.digest.clone();
     // spec: installer/SPEC.md §The binary mode — the fetch: a re-run at the version an untracked lock
     // records places only the artifact its row names, and the digest table is read before any write
     if was_untracked && locked_version == version {
-        install::verify_locked(&locked_digests, &pkg.target, &artifact_digest).map_err(|e| {
+        let libc = if musl { lock::MUSL } else { "" };
+        let target = install::placed_target(&pkg.target, libc, &locked_digests);
+        install::verify_locked(&locked_digests, &target, &artifact_digest).map_err(|e| {
+            let auto = if target == pkg.target { "" } else { " If the musl gate binary does not run on this host, re-run with --libc auto." };
             refuse(
                 e,
                 format!(
-                    "nothing was written. Restore {} from your history if its digests were edited, or re-run the one-line install with CHECKWRIGHT_VERSION={} set.",
-                    lock::FILE, version
+                    "nothing was written. Restore {} from your history if its digests were edited, or re-run the one-line install with CHECKWRIGHT_VERSION={} set.{}",
+                    lock::FILE, version, auto
                 ),
                 exit::INPUT,
             )
         })?;
     }
-    let digests = if untracked { payload_digests(pkg, &artifact_digest)? } else { Vec::new() };
+    let running_digest = if placed.target == pkg.target { placed.digest.clone() } else { hashed(&pkg.artifact, &pkg.target)?.digest };
+    let digests = if untracked { payload_digests(pkg, &running_digest)? } else { Vec::new() };
 
     let gates_list = format!("{}/gates.list", gates_dir);
     if personal {
@@ -1153,7 +1252,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     // value the manifest records
     // spec: installer/SPEC.md §The manifest — the publisher's SPEC base travels in the stamp and
     // reaches the consumer through the same seam
-    let src = pkg.artifact.to_string_lossy().into_owned();
+    let src = placed.path.to_string_lossy().into_owned();
     let placement = install::Placement {
         root: root.clone(),
         src: &src,
@@ -1163,7 +1262,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         declared: &declared,
         recipe_add: &seam_add,
         recipe_retire: &seam_retire,
-        target: &pkg.target,
+        target: &placed.target,
         digest: &artifact_digest,
         untracked,
         force: f.force,
@@ -1182,9 +1281,9 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
             }
         }
     }
-    let placed = install::place(&placement, &recorded)
+    let place_records = install::place(&placement, &recorded)
         .map_err(|e| refuse(format!("the gate binary could not be placed: {}", e), "", exit::TOOL))?;
-    for line in placed {
+    for line in place_records {
         let mut fields = line.split('\t');
         match (fields.next(), fields.next(), fields.next()) {
             (Some("own"), Some(p), _) => {
@@ -1265,8 +1364,12 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         e = if untracked {
             e.ident("binary", UNTRACKED).digests(&digests)
         } else {
-            e.artifact(&pkg.target, &artifact_digest)
+            e.artifact(&placed.target, &artifact_digest)
         };
+        // spec: installer/SPEC.md §The manifest — `libc` is absent for `auto`
+        if musl {
+            e = e.ident("libc", lock::MUSL);
+        }
         with_files(e, &root, r, f.dry)
     };
 
@@ -1315,7 +1418,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         }
         println!(
             "\nwould place the {} gate binary at {} (digest verified against the payload sidecar)",
-            pkg.target, artifact_dest
+            placed.target, artifact_dest
         );
         if untracked {
             println!("  untracked: {} ignores itself, so git never sees the binary", bin_dir);
@@ -2220,7 +2323,8 @@ mod tests {
         let args = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         for beside in [&["--profile", "starter"][..], &["--profile=full"], &["--recipe", "a"], &["--no-recipe"],
             &["--with-kit", "a"], &["--without-kit=a"], &["--with-gate", "a"], &["--without-gate", "a"],
-            &["--without-seed", "a"], &["--no-selection"], &["--replace-selection", "--with-kit", "a"], &["--personal"]]
+            &["--without-seed", "a"], &["--no-selection"], &["--replace-selection", "--with-kit", "a"], &["--personal"],
+            &["--libc", "musl"], &["--libc=auto"]]
         {
             for mode in ["--doctrine-only", "--doctrine-reference"] {
                 for argv in [[&[mode][..], beside].concat(), [beside, &[mode][..]].concat()] {
@@ -2239,6 +2343,22 @@ mod tests {
             .err()
             .expect("--replace-selection was accepted beside a doctrine mode");
         assert!(opted.message.contains("--replace-selection"), "{}", opted.message);
+    }
+
+    // spec: installer/SPEC.md §The libc preference — `--libc` takes `auto` or `musl` in either
+    // spelling, any other value refusing at exit 2 naming it
+    #[test]
+    fn the_libc_flag_takes_auto_or_musl() {
+        let args = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        for (argv, want) in [(&["--libc", "musl"][..], "musl"), (&["--libc=auto"], "auto")] {
+            let f = parse(&args(argv), None).expect("--libc refused").expect("--help was taken");
+            assert_eq!(f.libc.as_deref(), Some(want));
+        }
+        assert_eq!(libc_pref("musl").ok(), Some(true));
+        assert_eq!(libc_pref("auto").ok(), Some(false));
+        let bad = libc_pref("glibc").expect_err("glibc was accepted");
+        assert_eq!(bad.code, exit::USAGE);
+        assert!(bad.message.contains("glibc"), "{}", bad.message);
     }
 
     // spec: installer/SPEC.md §Selecting kits and gates — `--replace-selection` takes another

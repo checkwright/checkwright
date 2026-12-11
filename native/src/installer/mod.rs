@@ -62,6 +62,7 @@ pub const FLAGS: &[(&str, &[&str])] = &[
     ("--doctrine-only", &["init", "update"]),
     ("--doctrine-reference", &["init", "update"]),
     ("--binary", &["init", "update"]),
+    ("--libc", &["init", "update"]),
     ("--target", &["impact"]),
 ];
 

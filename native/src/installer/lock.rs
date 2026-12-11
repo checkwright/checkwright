@@ -16,6 +16,8 @@ pub const FILE: &str = "checkwright.lock";
 const ARRAY_FIELDS: &[&str] = &["kits", "recipes"];
 
 pub const UNTRACKED: &str = "untracked";
+// spec: installer/SPEC.md §The libc preference — the `libc` key's one recorded value
+pub const MUSL: &str = "musl";
 
 pub fn path(root: &Path) -> PathBuf {
     root.join(FILE)

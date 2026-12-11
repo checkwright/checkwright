@@ -86,7 +86,7 @@ A doctrine ask: a project shipping a tool for a practice (gating, delivery, work
 
 ### installer-libc-preference
 
-[spec: installer/SPEC-installer-libc-preference.md]
+[spec: installer/SPEC.md]
 
 A consumer-selectable libc preference (say `--libc musl`), recorded in the manifest's selection, so the vendored gate binary is the static musl artifact on every Linux host. The asking adopter runs the tree's tracked binary on a coordinator with a current glibc and in a pinned build image below the glibc artifact's floor; a copy baked into the image drifts from the tree's version. Data-free repro: `docker run --rm ubuntu:22.04 ./checkwright-gates --help` exits 1 on a missing GLIBC symbol version, while the musl artifact runs.
 

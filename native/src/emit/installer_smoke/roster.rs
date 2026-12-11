@@ -123,7 +123,7 @@ pub(super) const ARMS: &[Row] = &[
         super::untracked::untracked,
         3,
     ),
-    row("artifact arm", "selection outcomes, on a mutated copy of the packed payload", super::artifact::artifact, 3),
+    row("artifact arm", "selection outcomes and the libc preference, on a mutated copy of the packed payload", super::artifact::artifact, 3),
 ];
 
 // spec: installer/SPEC.md §The consumer smoke — the part count is the roster's, read off its rows

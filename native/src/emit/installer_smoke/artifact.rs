@@ -163,6 +163,7 @@ pub(super) fn artifact(state: &mut Run) -> Step {
     if lock.artifact("digest") != emitted {
         return Err(fail("the manifest records a digest other than the one this arm's build leg emitted"));
     }
+    libc(state, &art)?;
     let other = state.host.split_once('-').map_or(state.host.as_str(), |(_, rest)| rest).to_string();
     roster(&art, &format!("other-{}\n", other))?;
     let nc = consumer(state, "artifact-undeclared")?;
@@ -233,6 +234,83 @@ pub(super) fn artifact(state: &mut Run) -> Step {
     }
     say("the two refusals differ in message and remedy, which is what the exit status does not carry");
     fallbacks(state, &art, &undeclared, &absent)
+}
+
+// spec: installer/SPEC.md §The consumer smoke — the libc case, wherever the hand-off carries the
+// musl triple the bootstrap's fallback map names for this host; the crate's derived sibling is held
+// to that map
+fn libc(state: &Run, art: &str) -> Step {
+    let sibling = fallback_of(state, &state.host)?;
+    let handed = state.handed.clone().unwrap_or_default();
+    let carried = |t: &str| is_file(&format!("{}/{}/{}.sha256", handed, t, state.bin_name));
+    if state.handed.is_none() || !sibling.ends_with("-musl") || !carried(&sibling) {
+        say("libc case skipped: this host's hand-off carries no musl sibling beside its own artifact");
+        return Ok(());
+    }
+    let packed = Path::new(art).join(&sibling).is_dir();
+    place(state, art, &sibling, &sibling)?;
+    roster(art, &format!("{}\n{}\n", state.host, sibling))?;
+    let c = consumer(state, "artifact-libc")?;
+    let held = |c: &str, run: &str, target: &str, libc: &str| -> Step {
+        let lock = Lock::of(c)?;
+        if lock.artifact("target") != target || lock.top("libc") != libc {
+            return Err(fail(format!(
+                "libc case: after {} the manifest names artifact '{}' and libc '{}', where it names {} and '{}'",
+                run,
+                lock.artifact("target"),
+                lock.top("libc"),
+                target,
+                libc
+            )));
+        }
+        Ok(())
+    };
+    let run_ok = |c: &str, argv: &[&str]| -> Step {
+        let m = entry_run(&state.entry, c, argv, &[])?;
+        if !m.succeeded() {
+            return Err(failed(&m, format!("libc case: {} failed", argv.join(" "))));
+        }
+        Ok(())
+    };
+    let musl = crate::installer::lock::MUSL;
+    run_ok(&c, &["init", "--profile", &state.profile_min, "--libc", musl])?;
+    held(&c, "init --libc musl", &sibling, musl)?;
+    run_ok(&c, &["init"])?;
+    held(&c, "a re-run passing no --libc", &sibling, musl)?;
+    run_ok(&c, &["update"])?;
+    held(&c, "update passing no --libc", &sibling, musl)?;
+    let installed = Lock::of(&c)?.list("kits");
+    if let Some(kit) = state.payload_kits.iter().find(|k| !installed.contains(k)) {
+        run_ok(&c, &["init", "--with-kit", kit])?;
+        held(&c, "a run passing --with-kit", &sibling, musl)?;
+        run_ok(&c, &["init", "--replace-selection", "--with-kit", kit])?;
+        held(&c, "a run passing --replace-selection", &sibling, musl)?;
+    }
+    let snapshot = |c: &str| -> Result<(String, String, Vec<u8>), Outcome> {
+        let lock = std::fs::read(format!("{}/checkwright.lock", c)).map_err(|e| fail(format!("libc case: could not read the manifest: {}", e)))?;
+        Ok((tree(c)?, porcelain(c)?, lock))
+    };
+    let seed = snapshot(&c)?;
+    for argv in [&["init", "--libc", "glibc"][..], &["init", "--libc", musl, "--doctrine-only"]] {
+        let m = entry_run(&state.entry, &c, argv, &[])?;
+        if m.code() != Some(crate::exit::USAGE) || snapshot(&c)? != seed {
+            return Err(failed(&m, format!("libc case: {} exited {} or wrote, where it refuses at 2", argv.join(" "), m.reported_code())));
+        }
+    }
+    run_ok(&c, &["init", "--libc", "auto"])?;
+    held(&c, "init --libc auto", &state.host, "")?;
+    let uc = consumer(state, "artifact-libc-untracked")?;
+    run_ok(&uc, &["init", "--profile", &state.profile_min, "--binary", "untracked", "--libc", musl])?;
+    super::untracked::libc_verified(state, &uc, &sibling)?;
+    if !packed {
+        std::fs::remove_dir_all(format!("{}/{}", art, sibling)).map_err(|e| fail(format!("could not remove the placed sibling: {}", e)))?;
+    }
+    std::fs::copy(&state.roster_file, format!("{}/targets.list", art)).map_err(|e| fail(format!("could not restore the payload roster: {}", e)))?;
+    say(&format!(
+        "libc: --libc musl placed {} and recorded the preference, kept by a bare re-run, update and a selection run, cleared by --libc auto; two refusals at exit 2; untracked verified against its row",
+        sibling
+    ));
+    Ok(())
 }
 
 // spec: installer/SPEC.md §The consumer smoke — the fallback cases, wherever the hand-off carries a

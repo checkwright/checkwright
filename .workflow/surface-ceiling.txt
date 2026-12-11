@@ -161,7 +161,7 @@
 361cp gate-sdk/templates/practices.md
 423624cp guard-kit/SPEC.md
 4905cp guard-kit/templates/close-triage.md
-416039cp installer/SPEC.md
+422493cp installer/SPEC.md
 455241cp lifecycle-kit/SPEC.md
 1798cp lifecycle-kit/templates/audit/enforcement-catalog.md
 1417cp lifecycle-kit/templates/audit/refactor-opportunity.md

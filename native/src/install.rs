@@ -366,6 +366,19 @@ pub fn verify_locked(digests: &std::collections::BTreeMap<String, String>, targe
     }
 }
 
+// spec: installer/SPEC.md §The libc preference — the running triple's sibling: its last component `musl` in place of `gnu`
+pub fn libc_sibling(target: &str) -> Option<String> {
+    target.strip_suffix("-gnu").map(|head| format!("{}-musl", head))
+}
+
+// spec: installer/SPEC.md §The libc preference — the placed target an untracked binary is verified against
+pub fn placed_target(running: &str, libc: &str, digests: &std::collections::BTreeMap<String, String>) -> String {
+    match libc_sibling(running) {
+        Some(sibling) if libc == crate::installer::lock::MUSL && digests.contains_key(&sibling) => sibling,
+        _ => running.to_string(),
+    }
+}
+
 // spec: installer/SPEC.md §The install boundary — the two stdout verbs, each with one reader in
 // the caller: `own` is a path it records and stages, `kept` a path it leaves alone and carries
 // forward at the hash the manifest already holds.
@@ -822,6 +835,26 @@ mod tests {
         assert_eq!(planned, owned);
         assert!(!dir.join(dest).exists(), "--dry-run wrote the artifact");
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    // spec: installer/SPEC.md §The libc preference — a `gnu` triple's sibling is its `musl` one, and
+    // `musl` places the sibling only where the lock carries its row
+    #[test]
+    fn the_libc_preference_places_the_rostered_musl_sibling_only() {
+        assert_eq!(libc_sibling("x86_64-unknown-linux-gnu").as_deref(), Some("x86_64-unknown-linux-musl"));
+        assert_eq!(libc_sibling("aarch64-unknown-linux-gnu").as_deref(), Some("aarch64-unknown-linux-musl"));
+        assert_eq!(libc_sibling("x86_64-pc-windows-msvc"), None);
+        assert_eq!(libc_sibling("aarch64-apple-darwin"), None);
+        let rows: std::collections::BTreeMap<String, String> = [
+            ("x86_64-unknown-linux-gnu".to_string(), "ab12".to_string()),
+            ("x86_64-unknown-linux-musl".to_string(), "cd34".to_string()),
+        ]
+        .into_iter()
+        .collect();
+        assert_eq!(placed_target("x86_64-unknown-linux-gnu", "musl", &rows), "x86_64-unknown-linux-musl");
+        assert_eq!(placed_target("x86_64-unknown-linux-gnu", "", &rows), "x86_64-unknown-linux-gnu");
+        assert_eq!(placed_target("aarch64-unknown-linux-gnu", "musl", &rows), "aarch64-unknown-linux-gnu");
+        assert_eq!(placed_target("x86_64-pc-windows-msvc", "musl", &rows), "x86_64-pc-windows-msvc");
     }
 
     // spec: installer/SPEC.md §The binary mode — the fetch's check: the host's row passes in either

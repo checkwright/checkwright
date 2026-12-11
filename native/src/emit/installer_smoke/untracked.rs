@@ -164,6 +164,23 @@ fn host_path(state: &Run, cl: &str, bin: &str) -> Step {
     Ok(())
 }
 
+// spec: installer/SPEC.md §The libc preference — under `untracked` the placed sibling sits at its own
+// row's digest, and doctor verifies it against that row
+pub(super) fn libc_verified(state: &Run, c: &str, sibling: &str) -> Step {
+    let bin = untracked_bin(state);
+    let lock = Lock::of(c)?;
+    let row = digests(&lock).into_iter().find(|(t, _)| t == sibling).map(|(_, d)| d).unwrap_or_default();
+    if row.is_empty() || digest_of(&format!("{}/{}", c, bin)) != row || lock.top("libc") != crate::installer::lock::MUSL {
+        return Err(fail(format!("libc case: the untracked install placed {} off the lock's {} row, or recorded no libc", bin, sibling)));
+    }
+    let d = state.verb(c, &["doctor"])?;
+    let verified = format!("{} (verified in place)", sibling);
+    if find_line(&out(&d), |l| l.starts_with("  artifact") && l.ends_with(&verified)).is_none() {
+        return Err(failed(&d, format!("libc case: doctor did not verify the untracked binary against the {} row", sibling)));
+    }
+    Ok(())
+}
+
 fn seam_tracked(c: &str) -> Result<String, Outcome> {
     super::consumer::seam_of(c).ok_or_else(|| fail("untracked arm: the seam names no GATE_SDK_NATIVE_BIN after init --binary tracked"))
 }
