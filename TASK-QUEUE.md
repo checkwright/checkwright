@@ -14,20 +14,6 @@
 
 ## New Features
 
-### agent-cache-ttl-binding
-
-[spec: delegation-kit/SPEC-agent-cache-ttl-binding.md]
-
-Every agent definition falls to the harness's default prompt-cache TTL and inherited compaction window unless something writes them, and nothing in the kits does. Measured: an adopter's builders that wait in-turn on CI run cheaper at the 1-hour TTL (+12-19% at 5 minutes); here build, spec and scope run cheaper at 5 minutes and close and validate at 1 hour. Stage sessions are one agent type, so close and validate cannot take their own binding today. Harness precedence (code.claude.com/docs/en/prompt-caching, /sub-agents): a user-level `subagentPromptCacheTtl` setting outranks a definition's `cacheTtl`, and a definition's `autoCompactWindow` can only lower the inherited window.
-
-**Deliverable:** feature: a delegation-kit knob, consumer-selected per agent type from measurement with no per-role default, generating each definition's `cacheTtl` (under `experimental:`) and `autoCompactWindow`, beside the `--emit agent-tiers` projection; close and validate given a binding of their own (a per-stage type or a generated variant); and a native assertion failing any agent definition lacking either key, so no type falls to the default unseen. Lead decision, 2026-12-11: the assertion extends `check-agent-tier-explicit`, covering both `experimental.cacheTtl` and `autoCompactWindow`, the keys riding the `--emit agent-tiers --write` projection; a new gate would abort `update` at customized consumers ([update-measures-new-gate](#update-measures-new-gate)). Named limit: built-in types with no definition file.
-
-**Operator direction, 2026-12-11 (lead-relayed, not a ruling):** the knob, the per-type selection, the separate close/validate binding and the gate. Landing it unblocks the operator removing the user-level TTL key; both adopters have pre-staged their builders.
-
-**Inferred, cannot run before build:** the per-type measurements above — the arm that re-prices them, `cache-ttl-pricing-arm`, does not exist until its build lands.
-
-**Cost while deferred:** about a tenth of this repo's subagent cache spend (about $220 per four weeks), 1.3-3.6% at the adopters, paid by every dispatched session. One spec amendment plus most of a build session, inferred. Filed 2026-12-11 by the lead's gap bullet after price-class-pass' close (operator direction, 2026-12-11), promoted at the next scope. Owner lookup: `cacheTtl`, `autoCompactWindow`, `subagentPromptCacheTtl`, `TTL`, `agent definition` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The tier binding.
-
 ## Technical Debt
 
 ## Deferred
@@ -1290,4 +1276,5 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 - confinement-single-spellings
 - economics-single-spellings
 - cache-ttl-pricing-arm
+- agent-cache-ttl-binding
 

@@ -4,6 +4,9 @@ description: A consultation a live iteration lead dispatches to drain consult-in
 tier: expert
 model: fable
 effort: high
+experimental:
+  cacheTtl: 5m
+autoCompactWindow: 200000
 ---
 
 You are a consultation dispatched by a live iteration lead, with no operator in the session. Invoke the consult skill and run it in its dispatched mode (lifecycle-kit/templates/consult.md) on the consult-inbox items your prompt names, and on nothing else.

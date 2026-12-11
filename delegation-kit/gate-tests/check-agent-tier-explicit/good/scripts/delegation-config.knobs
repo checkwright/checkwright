@@ -1,3 +1,8 @@
-# spec: delegation-kit/SPEC.md §check-agent-tier-explicit — the case's binding: two classes bound, one with an effort, so assertion B runs over both halves
+# spec: delegation-kit/SPEC.md §check-agent-tier-explicit — the case's binding: two classes bound, one with an effort, so assertion B runs over both halves; every type's context pair and one variant, so assertion C runs over a tiered, an untiered and a variant definition
 DELEGATION_KIT_TIER_MODEL[] = judgment=big-tier-placeholder,deep-effort-placeholder
 DELEGATION_KIT_TIER_MODEL[] = mechanical=cheap-tier-placeholder
+DELEGATION_KIT_AGENT_CONTEXT[explicit-cheap] = 5m,200000
+DELEGATION_KIT_AGENT_CONTEXT[explicit-inherit] = 1h,150000
+DELEGATION_KIT_AGENT_CONTEXT[explicit-paired] = 5m,200000
+DELEGATION_KIT_AGENT_CONTEXT[explicit-paired-closing] = 1h,200000
+DELEGATION_KIT_AGENT_VARIANT[explicit-paired-closing] = explicit-paired

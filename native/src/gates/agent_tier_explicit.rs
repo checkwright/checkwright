@@ -2,8 +2,9 @@
 // scanned directory declares a `model:` field in its frontmatter (assertion A: an explicit
 // `inherit` passes, only omission reds), and where the tier binding is set its `model:` is the
 // bound model of the class its `tier:` declares, beside that class's effort where it binds one
-// (assertion B)
-use crate::emit::agent_tiers;
+// (assertion B), and where the context binding or a variant is set each definition holds its
+// type's context keys and each variant file its generation (assertion C)
+use crate::emit::agent_tiers::{self, Bindings, Def, CACHE_TTL, VARIANT_OF, WINDOW};
 use crate::exit;
 use crate::walk;
 use std::path::Path;
@@ -76,16 +77,18 @@ pub fn run(args: &[String]) -> i32 {
         return 0;
     }
 
-    let binding = match walk::knob_array("DELEGATION_KIT_TIER_MODEL") {
+    let bindings = match Bindings::read() {
         Ok(b) => b,
         Err(e) => {
             eprintln!("check-agent-tier-explicit: {}", e);
             return exit::REFUSED;
         }
     };
+    let binding = &bindings.tier;
 
     let mut bare: Vec<String> = Vec::new();
     let mut unbound: Vec<String> = Vec::new();
+    let mut defs: Vec<Def> = Vec::new();
     for f in &files {
         let text = match std::fs::read_to_string(f) {
             Ok(t) => t,
@@ -98,13 +101,16 @@ pub fn run(args: &[String]) -> i32 {
             bare.push(f.display().to_string());
         }
         if !binding.is_empty() {
-            if let Some(finding) = generated(&text, &binding) {
+            if let Some(finding) = generated(&text, binding) {
                 unbound.push(format!("{}: {}", f.display(), finding));
             }
         }
+        let stem = f.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+        defs.push(Def { ty: defined_type(&text, stem), path: f.display().to_string(), text });
     }
+    let context = context_findings(&dir, &defs, &bindings);
 
-    if !bare.is_empty() || !unbound.is_empty() {
+    if !bare.is_empty() || !unbound.is_empty() || !context.is_empty() {
         if !bare.is_empty() {
             println!("check-agent-tier-explicit: agent definition(s) whose frontmatter omits the model: field:");
             for f in &bare {
@@ -126,26 +132,85 @@ pub fn run(args: &[String]) -> i32 {
             println!("        from the definition's tier: and DELEGATION_KIT_TIER_MODEL; a definition that should ride");
             println!("        its dispatcher's tier states 'model: inherit' and no tier:.");
         }
+        if !context.is_empty() {
+            let Some(door) = super::door_or_report("check-agent-tier-explicit", "--emit agent-tiers --write") else {
+                return exit::REFUSED;
+            };
+            println!("check-agent-tier-explicit: agent definition(s) or variant file(s) not what the context binding and the variants generate:");
+            for f in &context {
+                println!("  {}", f);
+            }
+            println!("  help: {} — it writes each cacheTtl: and autoCompactWindow: from", door);
+            println!("        DELEGATION_KIT_AGENT_CONTEXT and each variant's file from DELEGATION_KIT_AGENT_VARIANT;");
+            println!("        name every type in the binding, drop a key naming no definition, and delete a");
+            println!("        variant-of: file no variant key names.");
+        }
         return 1;
     }
 
     let state = if binding.is_empty() {
         "binding off".to_string()
     } else {
-        let tiered = files
-            .iter()
-            .filter_map(|f| std::fs::read_to_string(f).ok())
-            .filter(|t| agent_tiers::field(t, "tier").is_some())
-            .count();
+        let tiered = defs.iter().filter(|d| agent_tiers::field(&d.text, "tier").is_some()).count();
         format!("{} holding their tier class's bound model", tiered)
     };
+    let context_state = if bindings.context.is_empty() {
+        "context binding off".to_string()
+    } else {
+        format!("{} holding their type's context pair", defs.len())
+    };
     println!(
-        "AGENT-TIER-EXPLICIT: clean ({} agent definition(s) under {}, each declaring an explicit model:; {})",
+        "AGENT-TIER-EXPLICIT: clean ({} agent definition(s) under {}, each declaring an explicit model:; {}; {})",
         files.len(),
         dir,
-        state
+        state,
+        context_state
     );
     0
+}
+
+// spec: delegation-kit/SPEC.md §check-agent-tier-explicit — assertion C's findings: the pair clauses
+// under a set context binding, the variant clauses wherever a variant or a `variant-of:` file is
+fn context_findings(dir: &str, defs: &[Def], b: &Bindings) -> Vec<String> {
+    let mut out = Vec::new();
+    if !b.context.is_empty() {
+        for d in defs.iter().filter(|d| !d.is_variant_file()) {
+            match b.pair(&d.ty) {
+                None => out.push(format!("{}: type '{}' is not named by DELEGATION_KIT_AGENT_CONTEXT", d.path, d.ty)),
+                Some((ttl, window)) if agent_tiers::contextualize(&d.text, ttl, window) != d.text => out.push(format!(
+                    "{}: stale context: {}: {}, {}: {} (type '{}' is bound to {},{})",
+                    d.path,
+                    CACHE_TTL,
+                    agent_tiers::experimental(&d.text, CACHE_TTL).as_deref().unwrap_or("-"),
+                    WINDOW,
+                    agent_tiers::field(&d.text, WINDOW).as_deref().unwrap_or("-"),
+                    d.ty,
+                    ttl,
+                    window
+                )),
+                Some(_) => {}
+            }
+        }
+        for (k, _) in &b.context {
+            if !defs.iter().any(|d| d.ty == *k) && !b.variants.iter().any(|(v, _)| v == k) {
+                out.push(format!("DELEGATION_KIT_AGENT_CONTEXT[{}]: names no definition, so it binds nothing", k));
+            }
+        }
+    }
+    let (planned, faults) = agent_tiers::variants(dir, defs, b);
+    out.extend(faults);
+    for p in &planned {
+        match p.before.as_deref() {
+            None => out.push(format!("{}: variant file missing", p.path)),
+            Some(_) if !p.current() => out.push(format!("{}: variant file differs from its generation", p.path)),
+            Some(_) => {}
+        }
+    }
+    let taken: Vec<String> = b.variants.iter().map(|(v, _)| agent_tiers::variant_path(dir, v)).collect();
+    for d in defs.iter().filter(|d| d.is_variant_file() && !taken.contains(&d.path)) {
+        out.push(format!("{}: carries {}: but no DELEGATION_KIT_AGENT_VARIANT key names it", d.path, VARIANT_OF));
+    }
+    out
 }
 
 // spec: delegation-kit/SPEC.md §check-agent-tier-explicit — assertion B over one definition: an

@@ -1,3 +1,14 @@
-# spec: delegation-kit/SPEC.md §check-agent-tier-explicit — the case's binding: two classes bound, one with an effort, routing left unbound
+# spec: delegation-kit/SPEC.md §check-agent-tier-explicit — the case's binding: two classes bound, one with an effort, routing left unbound; a context binding leaving one type out and naming a type no definition declares, and two variants, one stale and one never written
 DELEGATION_KIT_TIER_MODEL[] = judgment=big-tier-placeholder,deep-effort-placeholder
 DELEGATION_KIT_TIER_MODEL[] = mechanical=cheap-tier-placeholder
+DELEGATION_KIT_AGENT_CONTEXT[silent] = 5m,200000
+DELEGATION_KIT_AGENT_CONTEXT[stale] = 5m,200000
+DELEGATION_KIT_AGENT_CONTEXT[stale-effort] = 5m,200000
+DELEGATION_KIT_AGENT_CONTEXT[unbound] = 5m,200000
+DELEGATION_KIT_AGENT_CONTEXT[missing-ttl] = 5m,200000
+DELEGATION_KIT_AGENT_CONTEXT[missing-ttl-closing] = 1h,200000
+DELEGATION_KIT_AGENT_CONTEXT[stale-window] = 5m,200000
+DELEGATION_KIT_AGENT_CONTEXT[stale-window-closing] = 1h,200000
+DELEGATION_KIT_AGENT_CONTEXT[ghost] = 5m,200000
+DELEGATION_KIT_AGENT_VARIANT[missing-ttl-closing] = missing-ttl
+DELEGATION_KIT_AGENT_VARIANT[stale-window-closing] = stale-window

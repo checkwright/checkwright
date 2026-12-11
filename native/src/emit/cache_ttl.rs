@@ -3,7 +3,7 @@
 // a declared TTL measuring dearer flagged
 // spec: gate-sdk/SPEC.md §The non-gate arm — `Arm::Emit`: exit is 0 on any report, so no `1` is
 // load-bearing
-use super::agent_tiers::{definitions, experimental};
+use super::agent_tiers::{definitions, experimental, CACHE_TTL};
 use super::context_census::{agent_type, is_agent};
 use super::price_coverage::{read_table, table_path, window};
 use super::stage_economics::{self, Cell, Incomplete, Prices, Tokens};
@@ -262,10 +262,10 @@ pub fn emit(_args: &[String]) -> Result<String, Fault> {
         return Ok(format!("{}  no sessions dir {} — set DRIFT_KIT_SESSIONS_DIR\n", head(0, 0, 0, days), dir));
     }
     let mut declared: HashMap<String, Option<Ttl>> = HashMap::new();
-    for (name, text) in definitions(agent_dir.trim_end_matches('/'))? {
+    for d in definitions(agent_dir.trim_end_matches('/'))? {
         declared
-            .entry(name)
-            .or_insert_with(|| experimental(&text, "cacheTtl").and_then(|v| Ttl::parse(&v)));
+            .entry(d.ty)
+            .or_insert_with(|| experimental(&d.text, CACHE_TTL).and_then(|v| Ttl::parse(&v)));
     }
     let pass = stage_economics::stamp_pass(&state_file, "", "");
     let stamped: HashMap<&str, &str> = pass.stages().collect();

@@ -1,9 +1,9 @@
 # contract: context-kit/SPEC.md §The surface ratchet
-7307cp .claude/agents/audit-sweep.md
-4311cp .claude/agents/consult-session.md
-5190cp .claude/agents/edit-sweep.md
-6152cp .claude/agents/hotfix-session.md
-9156cp .claude/agents/stage-session.md
+7360cp .claude/agents/audit-sweep.md
+4364cp .claude/agents/consult-session.md
+5243cp .claude/agents/edit-sweep.md
+6205cp .claude/agents/hotfix-session.md
+9209cp .claude/agents/stage-session.md
 93cp .claude/commands/adopt.md
 1411cp .claude/commands/agent-execution.md
 551cp .claude/commands/align.md
@@ -11,7 +11,7 @@
 10336cp .claude/commands/close.md
 2355cp .claude/commands/consult.md
 1451cp .claude/commands/economics.md
-7080cp .claude/commands/lead.md
+7262cp .claude/commands/lead.md
 714cp .claude/commands/release-sweep.md
 6970cp .claude/commands/scope.md
 1155cp .claude/commands/spec.md
@@ -22,7 +22,7 @@
 29512cp companion/SPEC.md
 120860cp context-kit/SPEC.md
 2351cp context-kit/templates/close-brevity.md
-374818cp delegation-kit/SPEC.md
+382076cp delegation-kit/SPEC.md
 41643cp delegation-kit/templates/agent-execution.md
 5785cp delegation-kit/templates/clauses.md
 3397cp delegation-kit/templates/dispatch-checklists.md
@@ -39,7 +39,7 @@
 1324cp docs/drift-kit/index.md
 1344cp docs/evidence-kit/index.md
 1463cp docs/gate-sdk/index.md
-12013cp docs/generated-projections.md
+12176cp docs/generated-projections.md
 1259cp docs/guard-kit/index.md
 4617cp docs/hooks/agent-budget-guard.md
 5005cp docs/hooks/agent-dispatch-guard.md
@@ -152,7 +152,7 @@
 3532cp docs/speckit.md
 2523cp docs/value.md
 37242cp doctrine-kit/SPEC.md
-186298cp drift-kit/SPEC.md
+186317cp drift-kit/SPEC.md
 667cp drift-kit/templates/clauses.md
 2698cp drift-kit/templates/close-knowledge.md
 4823cp drift-kit/templates/economics.md
@@ -164,7 +164,7 @@
 435304cp guard-kit/SPEC.md
 4905cp guard-kit/templates/close-triage.md
 422351cp installer/SPEC.md
-455241cp lifecycle-kit/SPEC.md
+455306cp lifecycle-kit/SPEC.md
 1798cp lifecycle-kit/templates/audit/enforcement-catalog.md
 1417cp lifecycle-kit/templates/audit/refactor-opportunity.md
 1623cp lifecycle-kit/templates/audit/superseded-path.md
@@ -173,7 +173,7 @@
 1902cp lifecycle-kit/templates/frames/stage-contract-sweep.md
 1412cp lifecycle-kit/templates/frames/stage-contract.md
 1922cp lifecycle-kit/templates/host-protocol.md
-46181cp lifecycle-kit/templates/lead.md
+46264cp lifecycle-kit/templates/lead.md
 2100cp lifecycle-kit/templates/release-sweep.md
 7644cp lifecycle-kit/templates/stages/align.md
 10115cp lifecycle-kit/templates/stages/build.md

@@ -1,7 +1,7 @@
 // spec: delegation-kit/SPEC.md §Layout and configuration — delegation-kit's static knob table and
 // validator
 use super::gate_sdk::{count_of, digits, positive_of};
-use super::{indexed, scalar, Kit, Resolve, Row, Shape, Value, Values};
+use super::{indexed, keyed, scalar, Kit, Resolve, Row, Shape, Value, Values};
 
 fn input_scalar(resolve: Resolve, name: &str) -> Result<String, String> {
     resolve(name).map(|(v, _)| v.wire())
@@ -80,6 +80,8 @@ pub const KIT: Kit = Kit {
         Row::scalar("DELEGATION_KIT_REQUIRE_ROOT", "off"),
         Row::indexed("DELEGATION_KIT_TIER_CLASSES", crate::tier::DEFAULT_CLASSES),
         Row::indexed("DELEGATION_KIT_TIER_MODEL", &[]),
+        Row::keyed("DELEGATION_KIT_AGENT_CONTEXT", &[]),
+        Row::keyed("DELEGATION_KIT_AGENT_VARIANT", &[]),
         Row::indexed("DELEGATION_KIT_FOREIGN_TIER_MODEL", &[]),
         Row::indexed("DELEGATION_KIT_FOREIGN_HARNESS", &[]),
         Row::scalar("DELEGATION_KIT_SESSIONS_DIR", ""),
@@ -217,9 +219,47 @@ fn validate(v: &Values) -> Vec<String> {
     errs.extend(crate::tier::roster_refusals(roster));
     errs.extend(crate::tier::refusals(indexed(v, "DELEGATION_KIT_TIER_MODEL").unwrap_or(&[]), roster));
     errs.extend(crate::tier::foreign_refusals(indexed(v, "DELEGATION_KIT_FOREIGN_TIER_MODEL").unwrap_or(&[]), roster));
+    errs.extend(context_refusals(v));
     for n in ["DELEGATION_KIT_GATE_FILES", "DELEGATION_KIT_META_PATHS"] {
         if indexed(v, n).is_some_and(|e| e.is_empty()) {
             errs.push(format!("{} is empty", n));
+        }
+    }
+    errs
+}
+
+// spec: delegation-kit/SPEC.md §Layout and configuration — a type's shape is a name's: an ASCII
+// letter or digit, then ASCII letters, digits, `.`, `_` or `-`
+pub(crate) fn agent_type(s: &str) -> bool {
+    let mut b = s.bytes();
+    b.next().is_some_and(|c| c.is_ascii_alphanumeric()) && b.all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'_' | b'-'))
+}
+
+// spec: delegation-kit/SPEC.md §Layout and configuration — the context binding's keys are types and
+// its values `<5m|1h>,<positive integer>`; a variant's key and value are types, apart, and its value
+// is no variant
+fn context_refusals(v: &Values) -> Vec<String> {
+    let mut errs = Vec::new();
+    for (k, val) in keyed(v, "DELEGATION_KIT_AGENT_CONTEXT").unwrap_or(&[]) {
+        if !agent_type(k) {
+            errs.push(format!("DELEGATION_KIT_AGENT_CONTEXT key '{}' is not an agent type", k));
+        }
+        match val.split_once(',') {
+            Some((ttl, window)) if matches!(ttl, "5m" | "1h") && positive_of::<u64>(window).is_some() => {}
+            _ => errs.push(format!(
+                "DELEGATION_KIT_AGENT_CONTEXT[{}] value '{}' is not '<ttl>,<window>' with a ttl of 5m or 1h and a positive integer window",
+                k, val
+            )),
+        }
+    }
+    let variants = keyed(v, "DELEGATION_KIT_AGENT_VARIANT").unwrap_or(&[]);
+    for (k, base) in variants {
+        if !agent_type(k) || !agent_type(base) {
+            errs.push(format!("DELEGATION_KIT_AGENT_VARIANT[{}] = '{}' is not an agent type mapped to an agent type", k, base));
+        } else if k == base {
+            errs.push(format!("DELEGATION_KIT_AGENT_VARIANT[{}] names itself as its base", k));
+        } else if variants.iter().any(|(other, _)| other == base) {
+            errs.push(format!("DELEGATION_KIT_AGENT_VARIANT[{}] names '{}', which is itself a variant", k, base));
         }
     }
     errs
@@ -468,6 +508,34 @@ mod tests {
         for (want, elems) in cases {
             let errs = binding(elems);
             assert!(errs.iter().any(|e| e.contains(want)), "{:?} did not refuse with '{}': {:?}", elems, want, errs);
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §Layout and configuration — one firing row per context-binding and
+    // variant refusal, and the well-formed pair passing
+    #[test]
+    fn every_context_and_variant_refusal_fires_on_its_own_shape() {
+        let run = |context: &[(&str, &str)], variants: &[(&str, &str)]| {
+            let map = |m: &[(&str, &str)]| Value::Keyed(m.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect());
+            let mut v: Values = Values::new();
+            v.insert("DELEGATION_KIT_AGENT_CONTEXT", (map(context), Origin::Tracked));
+            v.insert("DELEGATION_KIT_AGENT_VARIANT", (map(variants), Origin::Tracked));
+            validate(&v)
+        };
+        assert!(run(&[("Explore", "5m,200000"), ("a.b_c-d", "1h,1")], &[("b", "a")]).is_empty());
+        type Map<'a> = &'a [(&'a str, &'a str)];
+        let cases: &[(&str, Map, Map)] = &[
+            ("key '-x' is not an agent type", &[("-x", "5m,1")], &[]),
+            ("value '30m,1' is not", &[("a", "30m,1")], &[]),
+            ("value '5m,0' is not", &[("a", "5m,0")], &[]),
+            ("value '5m' is not", &[("a", "5m")], &[]),
+            ("is not an agent type mapped to an agent type", &[], &[("b", "a b")]),
+            ("names itself as its base", &[], &[("a", "a")]),
+            ("names 'b', which is itself a variant", &[], &[("b", "a"), ("c", "b")]),
+        ];
+        for (want, context, variants) in cases {
+            let errs = run(context, variants);
+            assert!(errs.iter().any(|e| e.contains(want)), "{:?} {:?} did not refuse with '{}': {:?}", context, variants, want, errs);
         }
     }
 

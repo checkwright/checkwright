@@ -2401,10 +2401,12 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-agent-tier-explicit",
         agent_tier_explicit::run,
-        &[("?", "", "", "dynamic@src/gates/agent_tier_explicit.rs:63")],
+        &[("?", "", "", "dynamic@src/gates/agent_tier_explicit.rs:64")],
         &[
             "DELEGATION_KIT_AGENT_DIR",
             "DELEGATION_KIT_TIER_MODEL",
+            "DELEGATION_KIT_AGENT_CONTEXT",
+            "DELEGATION_KIT_AGENT_VARIANT",
             "GATE_SDK_NATIVE_BIN",
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",

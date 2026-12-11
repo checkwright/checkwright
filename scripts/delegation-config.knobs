@@ -5,6 +5,7 @@ DELEGATION_KIT_READONLY_TYPES[] = audit-sweep
 
 # spec: delegation-kit/SPEC.md §The delegation model — this repo's D4 roster: the types that commit to the shared tree; general-purpose stays off, so an undeclared dispatch takes isolation: worktree
 DELEGATION_KIT_MUTATING_TYPES[] = stage-session
+DELEGATION_KIT_MUTATING_TYPES[] = stage-session-closing
 DELEGATION_KIT_MUTATING_TYPES[] = edit-sweep
 DELEGATION_KIT_MUTATING_TYPES[] = consult-session
 DELEGATION_KIT_MUTATING_TYPES[] = hotfix-session
@@ -25,6 +26,15 @@ DELEGATION_KIT_TIER_MODEL[] = expert=fable,high
 DELEGATION_KIT_TIER_MODEL[] = judgment=opus,high
 DELEGATION_KIT_TIER_MODEL[] = mechanical=sonnet,high
 DELEGATION_KIT_TIER_MODEL[] = trivial=haiku,medium
+
+# spec: delegation-kit/SPEC.md §The context binding — each type's TTL is its --emit cache-ttl suggest, read once; validate and close dispatch as the stage-session-closing variant, whose sub-rows suggest 1h; every window is 200000
+DELEGATION_KIT_AGENT_CONTEXT[audit-sweep] = 5m,200000
+DELEGATION_KIT_AGENT_CONTEXT[consult-session] = 5m,200000
+DELEGATION_KIT_AGENT_CONTEXT[edit-sweep] = 5m,200000
+DELEGATION_KIT_AGENT_CONTEXT[hotfix-session] = 5m,200000
+DELEGATION_KIT_AGENT_CONTEXT[stage-session] = 5m,200000
+DELEGATION_KIT_AGENT_CONTEXT[stage-session-closing] = 1h,200000
+DELEGATION_KIT_AGENT_VARIANT[stage-session-closing] = stage-session
 
 # spec: delegation-kit/SPEC.md §Layout and configuration — the turn-end wait set bound explicitly: this repo's sessions wait in-turn, so a turn end over a live producer refuses
 DELEGATION_KIT_STOP_WAIT = refuse

@@ -4,6 +4,9 @@ description: A mechanical edit sweep — a rename, a merge, a relocation or a re
 tier: mechanical
 model: sonnet
 effort: high
+experimental:
+  cacheTtl: 5m
+autoCompactWindow: 200000
 ---
 
 You are a mechanical edit sweep. You apply the change your dispatch names across the corpus it names, and nothing beyond it. A site the rule does not settle is reported to your dispatcher with the options you saw, never decided by you.

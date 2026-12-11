@@ -564,7 +564,7 @@ The refusal is whole-run, so a half-parsed page never lands as a partial refresh
 
 ## The cache-TTL arm
 
-`--emit cache-ttl` prices each dispatched agent type's spend at both prompt-cache TTLs a harness offers, so a consumer choosing a type's TTL reads the trade off its own transcripts. Its reader is the session binding a type's definition (delegation-kit/SPEC.md §The tier binding). It is advisory: it never joins `gates.list` and writes nothing. No log is kept, under the field rule (§The stage-economics meter): the binding is chosen off stdout and no reader would take a logged line.
+`--emit cache-ttl` prices each dispatched agent type's spend at both prompt-cache TTLs a harness offers, so a consumer choosing a type's TTL reads the trade off its own transcripts. Its reader is the session choosing a type's TTL and compaction window (delegation-kit/SPEC.md §The context binding). It is advisory: it never joins `gates.list` and writes nothing. No log is kept, under the field rule (§The stage-economics meter): the binding is chosen off stdout and no reader would take a logged line.
 
 **The population.** Every transcript in a `subagents/` directory under `DRIFT_KIT_SESSIONS_DIR` modified within the last `DRIFT_KIT_CACHE_TTL_DAYS` days, `0` reading every one, through the shared two-tier scan (§The overhead meter). A lead's own transcript is not read: a top-level session's TTL is no agent definition's to set. A transcript is grouped by its sibling meta record's `agentType`, or `-` where it has none. A transcript the stamp join resolves (§The stage-economics meter, inputs 1 and 2, the last stamp under the attribution invariant) also counts into a `<type>/<stage>` sub-row, so a consumer whose stages share one type still reads each stage apart.
 

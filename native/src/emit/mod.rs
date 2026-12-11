@@ -991,9 +991,9 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         Arm::Emit(usage_trend::emit, Grammar::Parsed(usage_trend::USAGE)),
         usage_trend::KNOBS,
     ),
-    // spec: delegation-kit/SPEC.md §check-agent-tier-explicit — the definitions' `model:` generator,
-    // an `--emit-` member because its exit grammar is the collapse: 0 a report or a write, 2 an
-    // unbound class, 3 an unreadable definition
+    // spec: delegation-kit/SPEC.md §check-agent-tier-explicit — the definitions' generator, an
+    // `--emit-` member because its exit grammar is the collapse: 0 a report or a write, 2 a binding
+    // a definition cannot resolve, 3 an unreadable definition
     (
         "--emit-agent-tiers",
         Arm::Emit(agent_tiers::emit, Grammar::Flags(&["--write"])),

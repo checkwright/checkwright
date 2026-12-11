@@ -4,6 +4,9 @@ description: A hotfix a live iteration lead rules and dispatches, the lead being
 tier: judgment
 model: opus
 effort: high
+experimental:
+  cacheTtl: 5m
+autoCompactWindow: 200000
 ---
 
 You are a hotfix ruled and dispatched by a live iteration lead, this repo's bound hotfix ruler (the ruling-config binding in `.claude/commands/lead.md`). Your prompt names the ruling, the failure, and the queue entry or gap bullet the fix disposes. Fix that failure and nothing else (doctrine-kit/DOCTRINE.md, rule 11).

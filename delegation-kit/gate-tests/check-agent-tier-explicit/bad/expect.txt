@@ -2,3 +2,10 @@ no 'model:' field in frontmatter
 stale model: cheap-tier-placeholder (tier 'judgment' is bound to big-tier-placeholder)
 tier 'routing' names no bound class
 stale effort: shallow-effort-placeholder (tier 'judgment' is bound to big-tier-placeholder,deep-effort-placeholder)
+missing-ttl.md: stale context: cacheTtl: -, autoCompactWindow: 200000 (type 'missing-ttl' is bound to 5m,200000)
+stale-window.md: stale context: cacheTtl: 5m, autoCompactWindow: 100000 (type 'stale-window' is bound to 5m,200000)
+unnamed.md: type 'unnamed' is not named by DELEGATION_KIT_AGENT_CONTEXT
+DELEGATION_KIT_AGENT_CONTEXT[ghost]: names no definition, so it binds nothing
+missing-ttl-closing.md: variant file differs from its generation
+stale-window-closing.md: variant file missing
+orphan.md: carries variant-of: but no DELEGATION_KIT_AGENT_VARIANT key names it

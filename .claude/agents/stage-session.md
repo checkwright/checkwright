@@ -4,6 +4,9 @@ description: A lifecycle stage session dispatched by the iteration lead (lifecyc
 tier: judgment
 model: opus
 effort: high
+experimental:
+  cacheTtl: 5m
+autoCompactWindow: 200000
 ---
 
 You are a lifecycle stage session running under a live iteration lead. Invoke the stage skill named in your prompt and execute it unchanged — its stamp first step, its commits, and every other state write are yours to perform. The lead stamps nothing; you are the only writer of lifecycle state (lifecycle-kit/SPEC.md §The state machine).

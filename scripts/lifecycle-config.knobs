@@ -88,7 +88,8 @@ LIFECYCLE_KIT_SHIM_NGRAM = 9
 LIFECYCLE_KIT_BOUNDARY_WORKTREE_CHECK = 1
 # spec: lifecycle-kit/SPEC.md §check-stage-entry — this repo's generated mirrors of the kit SPECs sit under the Pages root, so assertion C counts each as the kit it mirrors
 LIFECYCLE_KIT_MIRROR_ROOT = docs
-# spec: lifecycle-kit/SPEC.md §check-dispatch-entry — the agent type .claude/agents/stage-session.md declares, the one this repo's lead dispatches every stage session as
+# spec: lifecycle-kit/SPEC.md §check-dispatch-entry — the agent types this repo's lead dispatches stage sessions as: stage-session for scope, spec, align and build, and its generated variant stage-session-closing for validate and close
 LIFECYCLE_KIT_STAGE_SESSION_TYPES[] = stage-session
+LIFECYCLE_KIT_STAGE_SESSION_TYPES[] = stage-session-closing
 # spec: lifecycle-kit/SPEC.md §Layout and configuration — a consultation rides this repo's highest class; the agent type .claude/agents/consult-session.md declares the same class
 LIFECYCLE_KIT_CONSULT_CLASS = expert
