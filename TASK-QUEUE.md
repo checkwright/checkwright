@@ -96,7 +96,7 @@ A consumer-selectable libc preference (say `--libc musl`), recorded in the manif
 
 **Envelope (2026-12-11, lead decision under the adopter-ask delegation, not a ruling):** the amendment narrows §Platform resolution's refusal rather than reversing it. Musl as every host's default stays refused; an opt-in `--libc musl`, recorded in the manifest's selection so `update` keeps it, is admitted. The preference only reorders which candidate is taken first: neither bootstrap reads a libc name or version off the host, and the "the loader answers" grounds stand.
 
-**Push need (2026-12-11, inside the budget):** the mid-iteration push it shares with `macos-intel-advisory-timeout`, batched with it at build, since its oracle is a new assertion on the binding Linux leg's foreign-container step.
+**Push need (2026-12-11, inside the budget):** the mid-iteration push it shares with `macos-intel-advisory-timeout`, batched with it at build, since its oracle is a new assertion on the binding Linux leg's foreign-container step. **Overrun (2026-12-11, lead decision, not a ruling):** a third push, 3 against 2, carrying the hosted step's re-pack after the mid-iteration push's binding leg read red (run 48711285085), a red binding run on master being an impacting failure.
 
 **Cost while deferred:** that adopter keeps a coordinator-only step and a stub per pinned image. About half a build session with a spec stage, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet. Owner lookup: `libc`, `musl` in this file and the disposed-findings record, one unrelated toolchain-pin mention and one runner-image record, distinct; owner installer/SPEC.md §Selection.
 
