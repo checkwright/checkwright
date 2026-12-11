@@ -1,8 +1,9 @@
 // spec: delegation-kit/SPEC.md §The delegation model — the PreToolUse(Agent) dispatch-shape guard:
-// D1 the fork ban, D2 the read-only isolation claim, D4 default isolation, D5 the chosen tier, D6
-// the bound tier, D7 the brief rules, D3 the nested-dispatch advisory.
+// D1 the fork ban, D2 the read-only isolation claim, D4 default isolation, D8 the declared root, D5
+// the chosen tier, D6 the bound tier, D7 the brief rules, D3 the nested-dispatch advisory.
 use crate::gates::agent_tier_explicit;
 use crate::gates::brief_authority::{self, Rule};
+use crate::guard::confinement::{self, Declaration};
 use crate::hook;
 use crate::hook::binding::{CHILD_ID, DISPATCH_ISOLATION, DISPATCH_MODEL, DISPATCH_PROMPT, DISPATCH_TYPE, TOOL_INPUT};
 use crate::walk;
@@ -12,11 +13,12 @@ use std::path::Path;
 const NAME: &str = "agent-dispatch-guard";
 
 // spec: delegation-kit/SPEC.md §The delegation model — the configuration the routing reads: D2's
-// roster, D4's roster, D5's switch, D5's definition lookup, a function so the decision table
-// can fix it without a directory, and D6's tier binding
+// roster, D4's roster, D8's switch, D5's switch, D5's definition lookup, a function so the decision
+// table can fix it without a directory, and D6's tier binding
 struct Config<'a> {
     readonly: &'a [String],
     mutating: &'a [String],
+    require_root: bool,
     require_tier: bool,
     tier_defined: &'a dyn Fn(&str) -> bool,
     binding: &'a [String],
@@ -43,6 +45,10 @@ pub(crate) fn tier_inputs() -> Result<(bool, String), String> {
         hook::tree_free_path("DELEGATION_KIT_AGENT_DIR", &dir)?;
     }
     Ok((on, dir))
+}
+
+pub(crate) fn root_input() -> Result<bool, String> {
+    Ok(walk::knob_scalar("DELEGATION_KIT_REQUIRE_ROOT")? == "on")
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -105,6 +111,10 @@ pub fn run(payload: Option<&Value>) -> i32 {
     let mut notes = String::new();
     let readonly = read_array("DELEGATION_KIT_READONLY_TYPES", "D2 (the read-only isolation claim)", &mut notes);
     let mutating = read_array("DELEGATION_KIT_MUTATING_TYPES", "D4 (default isolation)", &mut notes);
+    let require_root = root_input().unwrap_or_else(|e| {
+        notes.push_str(&format!("D8 (the declared root) went unenforced on this dispatch: {}. ", e));
+        false
+    });
     let (require_tier, agent_dir) = match tier_inputs() {
         Ok(t) => t,
         Err(e) => {
@@ -128,19 +138,23 @@ pub fn run(payload: Option<&Value>) -> i32 {
     let isolation = hook::field(Some(doc), &[TOOL_INPUT, DISPATCH_ISOLATION]);
     let model = hook::field(Some(doc), &[TOOL_INPUT, DISPATCH_MODEL]);
     let nested = doc.get(CHILD_ID).is_some_and(|v| !v.is_null());
+    let prompt = hook::field(Some(doc), &[TOOL_INPUT, DISPATCH_PROMPT]);
+    let decl = confinement::parse(&prompt);
     let lookup = |ty: &str| tier_defined(&agent_dir, ty);
     let cfg = Config {
         readonly: &readonly,
         mutating: &mutating,
+        require_root,
         require_tier,
         tier_defined: &lookup,
         binding: &binding,
     };
 
-    match route(&subagent_type, &isolation, nested, &model, &cfg) {
+    match route(&subagent_type, &isolation, nested, &model, &decl, &cfg) {
         "fork" => return hook::block(NAME, FORK_BAN),
         "read-only" => return hook::block(NAME, &read_only_claim(&subagent_type)),
         "isolation" => return hook::block(NAME, &default_isolation(&subagent_type)),
+        "root" => return hook::block(NAME, &declared_root(&decl)),
         "tier" => return hook::block(NAME, &chosen_tier(&subagent_type, &agent_dir)),
         "bound" => {
             let door = crate::gates::door_command("--emit knob-values DELEGATION_KIT_TIER_MODEL");
@@ -149,7 +163,7 @@ pub fn run(payload: Option<&Value>) -> i32 {
         _ => {}
     }
 
-    match brief_rule(brief_class, &hook::field(Some(doc), &[TOOL_INPUT, DISPATCH_PROMPT]), &brief_rules) {
+    match brief_rule(brief_class, &prompt, &brief_rules) {
         Brief::Block(m) => return hook::block(NAME, &m),
         Brief::Advise(n) => notes.push_str(&n),
         Brief::Pass => {}
@@ -191,7 +205,7 @@ fn advise(note: &str) -> i32 {
 // dispatch and names the rules it could not enforce, so the reviewer knows what to check by hand.
 fn degraded(reason: &str) -> i32 {
     advise(&format!(
-        "allowed this dispatch WITHOUT enforcing the fork ban (D1), the read-only isolation claim (D2), default isolation (D4), the chosen tier (D5), the bound tier (D6) or the brief rules (D7) — {}. Check the dispatch by hand: no fork, a child claimed read-only or of an undeclared type takes isolation: worktree, the dispatch names its model unless its type's definition states one, a named model is one of the consumer's bound tiers, and the prompt breaks none of the consumer's brief rules (delegation-kit/SPEC.md §The delegation model).",
+        "allowed this dispatch WITHOUT enforcing the fork ban (D1), the read-only isolation claim (D2), default isolation (D4), the declared root (D8), the chosen tier (D5), the bound tier (D6) or the brief rules (D7) — {}. Check the dispatch by hand: no fork, a child claimed read-only or of an undeclared type takes isolation: worktree, an unisolated dispatch names where it may write on one 'confinement-root: <absolute path>' line, the dispatch names its model unless its type's definition states one, a named model is one of the consumer's bound tiers, and the prompt breaks none of the consumer's brief rules (delegation-kit/SPEC.md §The delegation model).",
         reason
     ))
 }
@@ -215,6 +229,18 @@ fn default_isolation(subagent_type: &str) -> String {
     format!(
         "{} is not a declared mutating dispatch type (DELEGATION_KIT_MUTATING_TYPES), and this dispatch is not isolated: a type nobody declared mutating is confined to a worktree by default, so reaching past isolation takes a named choice. Two lawful shapes: add isolation: worktree, where the child reads the main checkout by absolute path and appends its journal by shell under the main checkout's scratch dir; or dispatch a declared mutating type (delegation-kit/SPEC.md §The delegation model).",
         type_label(subagent_type)
+    )
+}
+
+// spec: delegation-kit/SPEC.md §The delegation model — D8's message names a malformed line and its fault
+fn declared_root(decl: &Declaration) -> String {
+    let fault = match decl {
+        Declaration::Malformed(m) => format!("its prompt declares a confinement root malformed: {}", m),
+        _ => "its prompt declares no confinement root".to_string(),
+    };
+    format!(
+        "this dispatch is not isolated and {}, and DELEGATION_KIT_REQUIRE_ROOT is on: an unisolated child writes with your own reach, so its dispatch names where it may write. Put exactly one line 'confinement-root: <absolute path>' in the prompt, naming the directory the child is briefed to write in, or the main checkout to dispatch it unconfined by choice; or add isolation: worktree (guard-kit/SPEC.md §The declared confinement root).",
+        fault
     )
 }
 
@@ -245,7 +271,7 @@ fn bound_tier(model: &str, binding: &[String], door: Result<String, String>) -> 
 // spec: delegation-kit/SPEC.md §The delegation model — the routing the kit's decision table
 // asserts over, kept apart from the messages so the table drives the decision rather than a
 // process; the rule order is that section's
-fn route(subagent_type: &str, isolation: &str, nested: bool, model: &str, cfg: &Config) -> &'static str {
+fn route(subagent_type: &str, isolation: &str, nested: bool, model: &str, decl: &Declaration, cfg: &Config) -> &'static str {
     let model_named = !model.is_empty();
     if subagent_type == "fork" {
         return "fork";
@@ -256,6 +282,9 @@ fn route(subagent_type: &str, isolation: &str, nested: bool, model: &str, cfg: &
     }
     if !isolated && !cfg.mutating.is_empty() && !cfg.mutating.iter().any(|t| t == subagent_type) {
         return "isolation";
+    }
+    if cfg.require_root && !isolated && !matches!(decl, Declaration::Declared(_)) {
+        return "root";
     }
     if cfg.require_tier && !model_named && !(cfg.tier_defined)(subagent_type) {
         return "tier";
@@ -302,6 +331,33 @@ mod tests {
         assert_eq!(run(Some(&call)), 2, "D5 enforced refuses the unnamed tier");
     }
 
+    // spec: delegation-kit/SPEC.md §The delegation model — D8 switched on holds an unisolated dispatch
+    // to one rooted line, its message naming a malformed line; off, or isolated, it never reads one
+    #[test]
+    fn the_declared_root_rule_reads_the_prompt_only_while_switched_on() {
+        let call = |iso: &str, prompt: &str| {
+            payload(
+                &serde_json::json!({"hook_event_name":"PreToolUse","tool_input":{"subagent_type":"t","model":"m","isolation":iso,"prompt":prompt}})
+                    .to_string(),
+            )
+        };
+        let m = hook::Marked::new("dispatch", None);
+        assert_eq!(root_input(), Ok(false), "D8 is off by default");
+        assert_eq!(run(Some(&call("", "work"))), 0);
+        m.set("DELEGATION_KIT_REQUIRE_ROOT", "on");
+        let got = [
+            run(Some(&call("", "work"))),
+            run(Some(&call("", "work\nconfinement-root: /w/t"))),
+            run(Some(&call("worktree", "work"))),
+            run(Some(&call("", "confinement-root: w/t"))),
+        ];
+        drop(m);
+        assert_eq!(got, [2, 0, 0, 2]);
+        let msg = declared_root(&confinement::parse("confinement-root: w/t"));
+        assert!(msg.contains("'confinement-root: w/t' names no absolute path"), "{}", msg);
+        assert!(declared_root(&Declaration::Absent).contains("declares no confinement root"));
+    }
+
     // spec: delegation-kit/SPEC.md §The delegation model — D1 is unconditional and outranks D2, and
     // a dispatch violating neither passes silently
     #[test]
@@ -338,18 +394,18 @@ mod tests {
         let text = std::fs::read_to_string(&table).expect("the kit's decision table must be read");
         // spec: delegation-kit/SPEC.md §Testing — the driver fixes the configuration: D2's roster
         // everywhere, D4's roster, D5's switch and one tier-stating definition behind `armed:`, and
-        // D6's binding behind `bound:`
+        // D6's binding behind `bound:`, and D4's roster with D8's switch behind `root:`
         let readonly = vec!["ro-type".to_string()];
         let mutating = vec!["mut-type".to_string()];
         let binding = vec!["judgment=big-model".to_string(), "mechanical=small".to_string()];
         let tiered = |t: &str| t == "tiered-type";
         let none = |_: &str| false;
-        let quiet = Config { readonly: &readonly, mutating: &[], require_tier: false, tier_defined: &none, binding: &[] };
-        let bare = Config { readonly: &[], mutating: &[], require_tier: false, tier_defined: &none, binding: &[] };
-        let armed =
-            Config { readonly: &readonly, mutating: &mutating, require_tier: true, tier_defined: &tiered, binding: &[] };
-        let bound =
-            Config { readonly: &readonly, mutating: &[], require_tier: false, tier_defined: &none, binding: &binding };
+        let base = Config { readonly: &readonly, mutating: &[], require_root: false, require_tier: false, tier_defined: &none, binding: &[] };
+        let quiet = Config { ..base };
+        let bare = Config { readonly: &[], ..base };
+        let armed = Config { mutating: &mutating, require_tier: true, tier_defined: &tiered, ..base };
+        let bound = Config { binding: &binding, ..base };
+        let root = Config { mutating: &mutating, require_root: true, ..base };
         let mut ran = 0usize;
         for line in text.lines() {
             if line.trim().is_empty() || line.starts_with('#') {
@@ -360,7 +416,8 @@ mod tests {
             let (want, ty, iso, nested, model) = (cols[0], cols[1], cols[2], cols[3], cols[4]);
             let desc = cols.get(5).copied().unwrap_or("");
             fn dash(v: &str) -> &str { if v == "-" { "" } else { v } }
-            // spec: delegation-kit/SPEC.md §Testing — the table's four type-column sentinels;
+            let decl = confinement::parse(&dash(cols.get(6).copied().unwrap_or("-")).replace("\\n", "\n"));
+            // spec: delegation-kit/SPEC.md §Testing — the table's five type-column sentinels;
             // `UNPARSEABLE` is the degraded path, which advises without reaching the routing
             let got = if ty == "UNPARSEABLE" {
                 "advise"
@@ -371,11 +428,13 @@ mod tests {
                     (t, &armed)
                 } else if let Some(t) = ty.strip_prefix("bound:") {
                     (t, &bound)
+                } else if let Some(t) = ty.strip_prefix("root:") {
+                    (t, &root)
                 } else {
                     (ty, &quiet)
                 };
-                match route(dash(bare_ty), dash(iso), dash(nested) == "yes", dash(model), cfg) {
-                    "fork" | "read-only" | "isolation" | "tier" | "bound" => "block",
+                match route(dash(bare_ty), dash(iso), dash(nested) == "yes", dash(model), &decl, cfg) {
+                    "fork" | "read-only" | "isolation" | "root" | "tier" | "bound" => "block",
                     other => other,
                 }
             };
@@ -402,8 +461,8 @@ mod tests {
         let msg = bound_tier("other", &binding, Err("GATE_SDK_NATIVE_BIN is unset".to_string()));
         assert!(msg.contains("(judgment=big-model)"), "the binding must still be named: {}", msg);
         assert!(msg.contains("could not be read: GATE_SDK_NATIVE_BIN is unset"), "the fault must be named: {}", msg);
-        let quiet = Config { readonly: &[], mutating: &[], require_tier: false, tier_defined: &|_| false, binding: &binding };
-        assert_eq!(route("audit-sweep", "", false, "other", &quiet), "bound");
+        let quiet = Config { readonly: &[], mutating: &[], require_root: false, require_tier: false, tier_defined: &|_| false, binding: &binding };
+        assert_eq!(route("audit-sweep", "", false, "other", &Declaration::Absent, &quiet), "bound");
     }
 
     // spec: delegation-kit/SPEC.md §The delegation model — D7 fires and holds by class: a forbidden

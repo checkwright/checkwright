@@ -1,0 +1,127 @@
+// spec: guard-kit/SPEC.md §The declared confinement root — write-confinement-guard, the before-tool-call
+// member holding the file-writing tools to rule `worktree_confinement`'s predicate.
+use crate::guard::confinement::{self, Declaration};
+use crate::guard::host::{self, Confinement, Source};
+use crate::hook::binding::{EDIT_TOOLS, TOOL_INPUT, TOOL_NAME, WORKING_DIR};
+use crate::hook::{self, Payload};
+use crate::walk;
+use serde_json::Value;
+
+pub const NAME: &str = "write-confinement-guard";
+const KNOB: &str = "GUARD_KIT_SCRATCH_DIRS";
+
+pub fn run(payload: &Payload) -> i32 {
+    if let Some(code) = hook::decline_on_fault(NAME, payload.value()) {
+        return code;
+    }
+    let Some(p) = payload.value() else { return 0 };
+    let tool = p.get(TOOL_NAME).and_then(Value::as_str).unwrap_or("");
+    let Some((_, key)) = EDIT_TOOLS.iter().find(|(t, _)| *t == tool) else { return 0 };
+    let Some(path) = p.get(TOOL_INPUT).and_then(|i| i.get(*key)).and_then(Value::as_str).filter(|s| !s.is_empty())
+    else {
+        return 0;
+    };
+    let decl = confinement::read(p);
+    let conf = host::confinement_for(&decl, || {
+        let r = host::tree_roots();
+        (r.own, r.main)
+    });
+    let unread = match &decl {
+        Declaration::Unread(at) => Some(unread_note(at)),
+        _ => None,
+    };
+    if conf.main.is_empty() {
+        return unread.map_or(0, |n| hook::advise(&n));
+    }
+    let scratch = match host::scratch_dirs() {
+        Ok(s) => s,
+        Err(e) => {
+            return hook::decline(
+                NAME,
+                &format!("guard-kit could not read {}, so this write was not checked — {}. Repair the knob file", KNOB, e),
+                payload.value(),
+            )
+        }
+    };
+    let top = walk::cwd().unwrap_or_default();
+    let cwd = p.get(WORKING_DIR).and_then(Value::as_str).filter(|c| walk::path_root(c).is_some()).unwrap_or(&top);
+    match judged(&conf, &scratch, cwd, path) {
+        Some(m) => hook::block(NAME, &m),
+        None => unread.map_or(0, |n| hook::advise(&n)),
+    }
+}
+
+fn unread_note(at: &str) -> String {
+    format!(
+        "{}: this call carries a child id, but its dispatch prompt could not be read at {}, so any confinement-root: line it declares went unenforced on this write and only a linked worktree's roots applied (guard-kit/SPEC.md §The declared confinement root).",
+        NAME, at
+    )
+}
+
+// spec: guard-kit/SPEC.md §The declared confinement root — the predicate on one path, and the
+// refusal it earns
+fn judged(conf: &Confinement, scratch: &[String], cwd: &str, path: &str) -> Option<String> {
+    let t = walk::abs_against(cwd, path);
+    if !conf.reaches(&t) {
+        return None;
+    }
+    let homes: Vec<String> = scratch.iter().map(|d| walk::abs_against(&conf.main, d)).collect();
+    if homes.iter().any(|h| walk::at_or_under(h, &t)) {
+        return None;
+    }
+    let journal = homes.first().map_or_else(|| "the main checkout's scratch dir".to_string(), |h| h.clone());
+    let same = walk::rel_under(&conf.main, &t).filter(|_| !conf.own.is_empty()).map(|r| walk::abs_against(&conf.own, r));
+    let instead = same.map_or(String::new(), |s| format!("the same file under your own root, {}, or ", s));
+    let whence = match &conf.source {
+        Source::Declared => format!("your own root is {}, the confinement-root: line of this session's dispatch", conf.own),
+        Source::Malformed(m) => format!(
+            "this session's dispatch declares its confinement root malformed: {}, so it has no own root and every write into the main checkout outside its scratch dir is refused. Have your dispatcher re-dispatch with one 'confinement-root: <absolute path>' line",
+            m
+        ),
+        _ => format!("your own root is {}, the linked worktree this session runs in", conf.own),
+    };
+    Some(format!(
+        "'{}' resolves to {}, in the main checkout ({}) and outside your own root, so this write is refused: a confined session never alters the work tree it was confined from. {}. Write {}your journal under {} instead. If the write is genuinely needed in the main checkout, return and have your dispatcher make it (guard-kit/SPEC.md §The declared confinement root).",
+        path, t, conf.main, whence, instead, journal
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn conf(own: &str, source: Source) -> Confinement {
+        Confinement { own: own.into(), main: "/m".into(), source }
+    }
+
+    // spec: guard-kit/SPEC.md §The declared confinement root — the predicate: under the main root and
+    // outside the own root and the main checkout's scratch members, lexical with `..` folded
+    #[test]
+    fn a_main_checkout_write_outside_the_own_root_is_refused() {
+        let scratch = vec![".tmp".to_string()];
+        let declared = conf("/m/wt/t", Source::Declared);
+        let block = |c: &Confinement, cwd: &str, p: &str| judged(c, &scratch, cwd, p);
+        let m = block(&declared, "/m", "/m/docs/x.md").expect("a main-checkout write is refused");
+        assert!(m.contains("/m/wt/t/docs/x.md") && m.contains("confinement-root:") && m.contains("/m/.tmp"), "{}", m);
+        assert!(block(&declared, "/m", "docs/x.md").is_some(), "a relative path resolves against the working directory");
+        assert!(block(&declared, "/m/wt/t", "../../a").is_some(), "a `..` traversal folds into the main checkout");
+        assert!(block(&declared, "/m", "/m/wt/t/a").is_none(), "under the own root");
+        assert!(block(&declared, "/m", "/m/.tmp/j.md").is_none(), "under the main checkout's scratch dir");
+        assert!(block(&declared, "/m", "/elsewhere/a").is_none(), "outside the main checkout");
+        assert!(block(&conf("/m", Source::Declared), "/m", "/m/a").is_none(), "the main checkout declared");
+        let bad = conf("", Source::Malformed("'confinement-root: x' names no absolute path".into()));
+        let m = block(&bad, "/m", "/m/wt/t/a").expect("a malformed declaration refuses every main-checkout write");
+        assert!(m.contains("malformed") && !m.contains("the same file"), "{}", m);
+        assert!(block(&bad, "/m", "/m/.tmp/j.md").is_none());
+    }
+
+    // spec: guard-kit/SPEC.md §The declared confinement root — a call with no parseable payload, a
+    // tool off the roster or an empty path exits 0
+    #[test]
+    fn a_call_the_member_does_not_read_is_let_through() {
+        let _knobs = crate::knobenv::lock();
+        assert_eq!(run(&Payload { bytes: Vec::new(), value: None }), 0);
+        let read = serde_json::json!({"tool_name": "Read", "tool_input": {"file_path": "/m/a"}});
+        assert_eq!(run(&Payload { bytes: Vec::new(), value: Some(read) }), 0);
+    }
+}

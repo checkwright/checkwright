@@ -4,6 +4,7 @@
 use crate::exit;
 use crate::guard::engine::{self, Cmd, Verdict};
 use crate::guard::host::{self, Host};
+use crate::guard::confinement::{self, Declaration};
 use crate::guard::{binary_count, prior_art, reader};
 use crate::hook::binding::{BACKGROUND, TOOL_INPUT, TOOL_MONITOR, TOOL_NAME, WORKING_DIR};
 use crate::hook::{self, Payload};
@@ -104,7 +105,7 @@ pub fn run(payload: &Payload) -> i32 {
     };
     let Some(cmd) = crate::guard::command_of(p) else {
         if call.silent_without_command() {
-            return 0;
+            return fault.map_or(0, hook::advise);
         }
         return hook::advise(&with_fault(
             "shell-guard: this payload's tool input carries no command string, so no rule ran and the call takes the harness's own permission path. A shell tool call sends its command in tool_input.command.",
@@ -119,6 +120,10 @@ pub fn run(payload: &Payload) -> i32 {
         Err(e) => return refused(&e),
     };
     host.payload_cwd = p.get(WORKING_DIR).and_then(Value::as_str).map(String::from);
+    host.declaration = match confinement::read(p) {
+        Declaration::Unread(_) => Declaration::Absent,
+        d => d,
+    };
     let mut notes: Vec<String> = match shell {
         engine::Shell::Bash => {
             [prior_art::note(&host, cmd, p.get(WORKING_DIR).and_then(Value::as_str)), binary_count::note(&host, cmd)]

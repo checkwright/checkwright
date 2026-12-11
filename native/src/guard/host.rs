@@ -1,5 +1,6 @@
 // spec: guard-kit/SPEC.md §Layout and configuration — what the rules read beside the command: the
 // guard's knobs, resolved in process, and the working tree they are asked about.
+use super::confinement::Declaration;
 use super::engine::{Selector, Shell};
 use crate::evidence::{lock_read, LockRead};
 use crate::knobs::{self, Value};
@@ -46,6 +47,68 @@ pub struct Roots {
     pub main: String,
 }
 
+// spec: guard-kit/SPEC.md §The declared confinement root — where a confinement's own root came from
+#[derive(Debug, Clone, PartialEq)]
+pub enum Source {
+    None,
+    Worktree,
+    Declared,
+    Malformed(String),
+}
+
+// spec: guard-kit/SPEC.md §The declared confinement root — the two roots rule
+// `worktree_confinement` and write-confinement-guard take, `main` empty where neither source applies
+#[derive(Debug, Clone)]
+pub struct Confinement {
+    pub own: String,
+    pub main: String,
+    pub source: Source,
+}
+
+impl Confinement {
+    pub fn reaches(&self, t: &str) -> bool {
+        !self.main.is_empty() && under(t, &self.main) && !under(t, &self.own)
+    }
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the working tree's roots; the walk up to the nearest
+// `.git` keeps git unspawned wherever that `.git` is a directory.
+pub fn tree_roots() -> Roots {
+    let cwd = walk::cwd().unwrap_or_default();
+    let mut r = Roots { cwd: cwd.clone(), own: String::new(), main: String::new() };
+    let mut d = cwd.trim_end_matches('/').to_string();
+    while !d.is_empty() && !std::path::Path::new(&format!("{}/.git", d)).exists() {
+        d = match d.rfind('/') {
+            Some(i) => d[..i].to_string(),
+            None => String::new(),
+        };
+    }
+    if d.is_empty() || !std::path::Path::new(&format!("{}/.git", d)).is_file() {
+        return r;
+    }
+    let Some(main) = walk::main_checkout_root() else { return r };
+    r.main = main;
+    r.own = d;
+    r
+}
+
+// spec: guard-kit/SPEC.md §The declared confinement root — a declared root is the own root against
+// the main working tree, a malformed one leaves no own root, and otherwise the linked worktree's
+// roots apply; an unread declaration reads as none
+pub fn confinement_for(decl: &Declaration, tree: impl FnOnce() -> (String, String)) -> Confinement {
+    let none = || Confinement { own: String::new(), main: String::new(), source: Source::None };
+    match decl {
+        Declaration::Declared(root) => walk::main_working_tree()
+            .map_or_else(none, |main| Confinement { own: root.clone(), main, source: Source::Declared }),
+        Declaration::Malformed(m) => walk::main_working_tree()
+            .map_or_else(none, |main| Confinement { own: String::new(), main, source: Source::Malformed(m.clone()) }),
+        Declaration::Absent | Declaration::Unread(_) => match tree() {
+            (_, main) if main.is_empty() => none(),
+            (own, main) => Confinement { own, main, source: Source::Worktree },
+        },
+    }
+}
+
 pub struct Host {
     pub pwd: String,
     pub log: String,
@@ -71,8 +134,10 @@ pub struct Host {
     pub untrusted: super::untrusted::Config,
     pub door: String,
     pub background: bool,
+    pub declaration: Declaration,
     allow: OnceCell<Vec<String>>,
     roots: OnceCell<Roots>,
+    confinement: OnceCell<Confinement>,
 }
 
 fn scalar(name: &str) -> Result<String, String> {
@@ -107,6 +172,12 @@ fn selectors() -> Result<[String; Selector::ALL.len()], String> {
 // shell; empty is no consumer stage.
 pub fn consumer_cmd() -> Result<Vec<String>, String> {
     list("GUARD_KIT_CONSUMER_RULES_CMD")
+}
+
+// spec: guard-kit/SPEC.md §The declared confinement root — the scratch members write-confinement-guard
+// exempts, read alone so the member's matcher can still edit a knob file another knob breaks
+pub fn scratch_dirs() -> Result<Vec<String>, String> {
+    list("GUARD_KIT_SCRATCH_DIRS")
 }
 
 // spec: guard-kit/SPEC.md §The shell guard — how a Monitor call is read: `off`, `foreground` or
@@ -152,8 +223,10 @@ impl Host {
             untrusted: super::untrusted::Config::load()?,
             door,
             background,
+            declaration: Declaration::Absent,
             allow: OnceCell::new(),
             roots: OnceCell::new(),
+            confinement: OnceCell::new(),
         })
     }
 
@@ -201,27 +274,26 @@ impl Host {
             .collect()
     }
 
-    // spec: guard-kit/SPEC.md §The generic ruleset — the roots, resolved once per call; the walk up to
-    // the nearest `.git` keeps git unspawned wherever that `.git` is a directory.
+    // spec: guard-kit/SPEC.md §The generic ruleset — the roots, resolved once per call.
     pub fn roots(&self) -> &Roots {
-        self.roots.get_or_init(|| {
-            let cwd = walk::cwd().unwrap_or_default();
-            let mut r = Roots { cwd: cwd.clone(), own: String::new(), main: String::new() };
-            let mut d = cwd.trim_end_matches('/').to_string();
-            while !d.is_empty() && !std::path::Path::new(&format!("{}/.git", d)).exists() {
-                d = match d.rfind('/') {
-                    Some(i) => d[..i].to_string(),
-                    None => String::new(),
-                };
-            }
-            if d.is_empty() || !std::path::Path::new(&format!("{}/.git", d)).is_file() {
-                return r;
-            }
-            let Some(main) = walk::main_checkout_root() else { return r };
-            r.main = main;
-            r.own = d;
-            r
+        self.roots.get_or_init(tree_roots)
+    }
+
+    // spec: guard-kit/SPEC.md §The declared confinement root — rule `worktree_confinement`'s roots,
+    // from the call's declaration or its linked worktree, resolved once per call.
+    pub fn confinement(&self) -> &Confinement {
+        self.confinement.get_or_init(|| {
+            confinement_for(&self.declaration, || {
+                let r = self.roots();
+                (r.own.clone(), r.main.clone())
+            })
         })
+    }
+
+    // spec: guard-kit/SPEC.md §The generic ruleset — rule `worktree_confinement`'s main-checkout test:
+    // under the confinement's main root and outside its own.
+    pub fn confined(&self, t: &str) -> bool {
+        self.confinement().reaches(t)
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — lexical against the working directory, `.` and

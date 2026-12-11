@@ -31,17 +31,19 @@ printf 'GUARD_KIT_SEARCH_TOOLS =\nGUARD_KIT_WORKTREE_READS = off\n' >"$SANDBOX/o
 printf 'GUARD_KIT_SEARCH_TOOLS =\nGUARD_KIT_RO_BINS[] = grep\nGUARD_KIT_RO_BINS[] = awk\nGUARD_KIT_RO_FORMS[awk] = none\n' >"$SANDBOX/awk.knobs"
 
 tool=Bash
-payload() {  # the payload names the tool `tool` holds
+at="$wt"
+extra=""
+payload() {  # the payload names the tool `tool` holds, with the fields `extra` holds
     local c="$1"
     c="${c//\\/\\\\}"
     c="${c//\"/\\\"}"
     c="${c//$'\n'/\\n}"
-    printf '{"tool_name":"%s","tool_input":{"command":"%s"}}' "$tool" "$c"
+    printf '{"tool_name":"%s",%s"tool_input":{"command":"%s"}}' "$tool" "$extra" "$c"
 }
 
-decide() {  # $1=knob file $2=command — prints block, allow, fallthrough or other:<rc>
+decide() {  # $1=knob file $2=command, from the directory `at` holds — prints block, allow, fallthrough or other:<rc>
     local out rc
-    out="$(cd "$wt" && payload "$2" | GUARD_KIT_KNOB_FILE="$1" GATE_SDK_NATIVE_BIN="$BIN" GUARD_KIT_LOG="$SANDBOX/friction.log" "$BIN" --hook shell-guard 2>"$SANDBOX/err")"
+    out="$(cd "$at" && payload "$2" | GUARD_KIT_KNOB_FILE="$1" GATE_SDK_NATIVE_BIN="$BIN" GUARD_KIT_LOG="$SANDBOX/friction.log" "$BIN" --hook shell-guard 2>"$SANDBOX/err")"
     rc=$?
     if [[ "$rc" -eq 2 ]]; then
         echo block
@@ -206,8 +208,58 @@ checks=$((checks + 1))
 fallthrough_at "$main" "touch from-the-main-checkout.txt"
 grep -qF "from-the-main-checkout" "$main/.workflow/prompt-friction.log" 2>/dev/null || { echo "  FAIL [log-main-own]: the main checkout's fall-through is not in its own log"; fails=$((fails + 1)); }
 
+# --- a declared root (guard-kit/SPEC.md §The declared confinement root): driven from the main
+#     checkout with a child id whose transcript's first record declares the worktree its root
+sessions="$SANDBOX/sessions"
+mkdir -p "$sessions/s1/subagents"
+child() {  # $1=child id $2=prompt — the child's transcript, its first record the prompt
+    printf '{"parentUuid":null,"isSidechain":true,"type":"user","message":{"role":"user","content":"%s"}}\n{"type":"user","message":{"content":"confinement-root: /elsewhere"}}\n' "$2" \
+        >"$sessions/s1/subagents/agent-$1.jsonl"
+}
+task="$SANDBOX/task"
+mkdir -p "$task"
+child c1 'do the task\nconfinement-root: '"$wt"'\n'
+child c2 'confinement-root: .claude/worktrees/agent-01'
+child c3 'confinement-root: '"$task"
+as_child() {  # $1=child id — the payload fields naming it
+    extra='"agent_id":"'"$1"'","transcript_path":"'"$sessions"'/s1.jsonl",'
+}
+at="$main"
+as_child c1
+declared="outside the root this session's dispatch declared ($wt)"
+want decl-slash-word   "$d" block "touch sub/f" "$declared"
+want decl-git-add      "$d" block "git add docs/x" "$declared"
+want decl-copy         "$d" block "cp docs/a.md sub/b.md" "$declared"
+want decl-traversal    "$d" block "touch .claude/worktrees/agent-01/../../new.txt" "$declared"
+want decl-corrective   "$d" block "touch sub/f" "'git -C $wt' for a git command"
+# an absolute main-checkout path from the main checkout meets the repo-root prefix steer first, a block too
+want decl-touch-main   "$d" block "touch $main/sub/new.txt"
+want decl-git-c-main   "$d" block "git -C $main commit --amend --no-edit"
+want decl-under-root   "$d" fallthrough "touch .claude/worktrees/agent-01/new.txt"
+want decl-git-c-root   "$d" fallthrough "git -C $wt add sub/x"
+want decl-bare-name    "$d" fallthrough "touch f"
+want decl-journal      "$d" allow "printf x >> .tmp/journal.md"
+want decl-read         "$d" allow "grep -rn foo docs/a.md"
+as_child c3
+want decl-abs-root     "$d" fallthrough "touch $task/new.txt"
+want decl-abs-main     "$d" block "touch sub/new.txt" "outside the root this session's dispatch declared ($task)"
+# a child id with no transcript reads as undeclared, silently, and so does a call with no child id
+as_child c9
+want decl-unread       "$d" fallthrough "touch sub/f"
+extra=""
+want decl-no-child     "$d" fallthrough "touch sub/f"
+want decl-no-child-git "$d" fallthrough "git add docs/x"
+# a malformed declaration has no own root: every main-checkout write outside the scratch dir blocks,
+# the would-be root's included, and the admitted read stands
+as_child c2
+want malformed-root    "$d" block "touch .claude/worktrees/agent-01/new.txt" "declares its confinement root malformed"
+want malformed-read    "$d" allow "grep -rn foo docs/a.md"
+want malformed-journal "$d" allow "printf x >> .tmp/journal.md"
+extra=""
+at="$wt"
+
 git -C "$main" worktree remove --force "$wt"
 
 [[ "$fails" -eq 0 ]] || { echo "worktree-confinement.test: $fails of $checks assertion(s) failed"; exit 1; }
-echo "worktree-confinement.test: ok ($checks assertions; from a linked worktree the journal append under the main scratch dir and read-only searches of the main checkout pass, every write naming the main checkout outside its scratch dir is refused with the loaded roster named, a PowerShell call meets the same refusal with no admitted read and has a main-checkout scratch body steered to the own scratch dir, a write in the own worktree is not the rule's, 'off' refuses the search and keeps the journal, an ANSI-C quoted path blocks as its plain spelling does and a call carrying an ANSI-C quoted word whose value carries a line feed or a \$-quoted span the word read refuses is refused every grant, a program-bearing tool is never admitted while a read-only arm of the gate binary is and the refusal names both forms, and the liveness record resolves to the main checkout's scratch dir for the launch, its grant and the git-write hold, and a fall-through at the relative log default lands in the main checkout's log)"
+echo "worktree-confinement.test: ok ($checks assertions; from a linked worktree the journal append under the main scratch dir and read-only searches of the main checkout pass, every write naming the main checkout outside its scratch dir is refused with the loaded roster named, a PowerShell call meets the same refusal with no admitted read and has a main-checkout scratch body steered to the own scratch dir, a write in the own worktree is not the rule's, 'off' refuses the search and keeps the journal, an ANSI-C quoted path blocks as its plain spelling does and a call carrying an ANSI-C quoted word whose value carries a line feed or a \$-quoted span the word read refuses is refused every grant, a program-bearing tool is never admitted while a read-only arm of the gate binary is and the refusal names both forms, and the liveness record resolves to the main checkout's scratch dir for the launch, its grant and the git-write hold, and a fall-through at the relative log default lands in the main checkout's log; a child whose transcript declares a root is confined to it from the main checkout, a relative word holding a '/' read against its working directory and a bare name not read, the corrective naming 'git -C <root>', no transcript or no child id leaving the rule silent, and a malformed declaration refusing every main-checkout write while the admitted read stands)"
 exit 0

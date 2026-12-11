@@ -388,6 +388,18 @@ fn heredoc_header(s: &[u8]) -> Option<(usize, &[u8], bool)> {
     }
 }
 
+// spec: guard-kit/SPEC.md §The shell guard — a heredoc opener takes the fd digit run before its `<<`
+// when that run opens its word, as `3<<EOF` names fd 3; a run closing a longer word stays that word's
+fn fd_start(b: &[u8], at: usize) -> usize {
+    let s = at - b[..at].iter().rev().take_while(|c| c.is_ascii_digit()).count();
+    let opens = s == 0 || is_space(b[s - 1]) || matches!(b[s - 1], b';' | b'&' | b'|' | b'(' | b'\n');
+    if s < at && opens {
+        s
+    } else {
+        at
+    }
+}
+
 enum State {
     None,
     Sq,
@@ -561,7 +573,7 @@ fn scan_comments(cmd: &str, w: Wants, comments: bool) -> (Scanned, Vec<std::ops:
             }
             if let Some((len, term, quoted)) = heredoc_header(&b[i..]) {
                 out.extend_from_slice(&b[i..i + len]);
-                openers.push(i..i + len);
+                openers.push(fd_start(b, i)..i + len);
                 i += len;
                 pending.push_back((term, quoted));
                 continue;
@@ -1318,6 +1330,8 @@ mod tests {
         assert_eq!(cut("cat <<-A | rm x\n\ty\n\tA\nls").as_deref(), Some("cat  | rm x\n\nls"));
         assert_eq!(cut("echo '<<EOF' x"), None);
         assert_eq!(cut("rm x"), None);
+        assert_eq!(cut("rm -rf .tmp/x 3<<EOF\ny\nEOF").as_deref(), Some("rm -rf .tmp/x "), "an fd digit run leaves with its opener");
+        assert_eq!(cut("rm x3<<EOF\ny\nEOF").as_deref(), Some("rm x3"), "a digit run closing a word stays the word's");
         assert_eq!(dequoted(&cut("rm -rf '.tmp/../x' <<'EOF'\ny\nEOF").unwrap_or_default()).as_deref(), Some("rm -rf .tmp/../x "));
     }
 

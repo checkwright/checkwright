@@ -77,6 +77,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("DELEGATION_KIT_READONLY_TYPES", &[]),
         Row::indexed("DELEGATION_KIT_MUTATING_TYPES", &[]),
         Row::scalar("DELEGATION_KIT_REQUIRE_TIER", "off"),
+        Row::scalar("DELEGATION_KIT_REQUIRE_ROOT", "off"),
         Row::indexed("DELEGATION_KIT_TIER_CLASSES", crate::tier::DEFAULT_CLASSES),
         Row::indexed("DELEGATION_KIT_TIER_MODEL", &[]),
         Row::indexed("DELEGATION_KIT_FOREIGN_TIER_MODEL", &[]),
@@ -140,7 +141,7 @@ pub(crate) fn numeric(s: &str) -> bool {
 }
 
 // spec: delegation-kit/SPEC.md §Layout and configuration — a broken delegation config runs no tool:
-// the numeric shapes, the positive integers, D5's switch, the adapter table, the tier binding, and the
+// the numeric shapes, the positive integers, D5's and D8's switches, the adapter table, the tier binding, and the
 // emptiness of the agent dir and the two path sets
 fn validate(v: &Values) -> Vec<String> {
     let mut errs: Vec<String> = Vec::new();
@@ -179,8 +180,10 @@ fn validate(v: &Values) -> Vec<String> {
     if let Some(s) = scalar(v, "DELEGATION_KIT_FOREIGN_KILL_GRACE").filter(|s| kill_grace(s).is_none()) {
         errs.push(format!("DELEGATION_KIT_FOREIGN_KILL_GRACE must be an integer from 0 to {} (got '{}')", KILL_GRACE_MAX, s));
     }
-    if let Some(s) = scalar(v, "DELEGATION_KIT_REQUIRE_TIER").filter(|s| !matches!(*s, "on" | "off")) {
-        errs.push(format!("DELEGATION_KIT_REQUIRE_TIER must be on|off (got '{}')", s));
+    for n in ["DELEGATION_KIT_REQUIRE_TIER", "DELEGATION_KIT_REQUIRE_ROOT"] {
+        if let Some(s) = scalar(v, n).filter(|s| !matches!(*s, "on" | "off")) {
+            errs.push(format!("{} must be on|off (got '{}')", n, s));
+        }
     }
     if let Some(s) = scalar(v, "DELEGATION_KIT_BRIEF_PAYLOAD").filter(|s| !matches!(*s, "off" | "advise" | "deny")) {
         errs.push(format!("DELEGATION_KIT_BRIEF_PAYLOAD must be off|advise|deny (got '{}')", s));
@@ -558,6 +561,26 @@ mod tests {
             for bad in bads {
                 let errs = run(bad);
                 assert!(errs.len() == 1 && errs[0].contains(&want), "{}='{}' must refuse: {:?}", knob, bad, errs);
+            }
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §Layout and configuration — D5's and D8's switches admit on and
+    // off spelled exactly
+    #[test]
+    fn the_rule_switches_admit_only_on_and_off() {
+        for knob in ["DELEGATION_KIT_REQUIRE_TIER", "DELEGATION_KIT_REQUIRE_ROOT"] {
+            let run = |s: &str| {
+                let mut v: Values = Values::new();
+                v.insert(knob, (Value::Scalar(s.to_string()), Origin::Tracked));
+                validate(&v)
+            };
+            for m in ["on", "off"] {
+                assert!(run(m).is_empty(), "{}={}", knob, m);
+            }
+            for bad in ["", "On", "yes", "true"] {
+                let errs = run(bad);
+                assert!(errs.len() == 1 && errs[0].contains(&format!("{} must be on|off", knob)), "{}='{}': {:?}", knob, bad, errs);
             }
         }
     }

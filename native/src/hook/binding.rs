@@ -11,6 +11,8 @@ pub const TOOL_BASH: &str = "Bash";
 pub const TOOL_POWERSHELL: &str = "PowerShell";
 pub const TOOL_WRITE: &str = "Write";
 pub const TOOL_EDIT: &str = "Edit";
+pub const TOOL_MULTI_EDIT: &str = "MultiEdit";
+pub const TOOL_NOTEBOOK_EDIT: &str = "NotebookEdit";
 pub const TOOL_DISPATCH: &str = "Agent";
 pub const TOOL_MESSAGE: &str = "SendMessage";
 pub const TOOL_WAKE: &str = "ScheduleWakeup";
@@ -32,6 +34,7 @@ pub const TOOL_INPUT: &str = "tool_input";
 pub const COMMAND: &str = "command";
 pub const BACKGROUND: &str = "run_in_background";
 pub const WRITTEN_PATH: &str = "file_path";
+pub const NOTEBOOK_PATH: &str = "notebook_path";
 pub const SEARCH_PATH: &str = "path";
 pub const SEARCH_PATTERN: &str = "pattern";
 pub const MESSAGE_TARGET: &str = "to";
@@ -73,6 +76,18 @@ pub const META_SUFFIX: &str = ".meta.json";
 pub const META_AGENT_TYPE: &str = "agentType";
 pub const PARENT_AGENT_ID: &str = "parentAgentId";
 pub const TOOL_USE_BLOCK: &str = "tool_use";
+pub const RECORD_MESSAGE: &str = "message";
+pub const RECORD_CONTENT: &str = "content";
+pub const RECORD_TEXT: &str = "text";
+
+// spec: gate-sdk/SPEC.md §The hook contract — the file-writing tools, each with the input field
+// naming the path it writes: the one roster the manual-operation meter and write-confinement-guard read
+pub const EDIT_TOOLS: &[(&str, &str)] = &[
+    (TOOL_EDIT, WRITTEN_PATH),
+    (TOOL_MULTI_EDIT, WRITTEN_PATH),
+    (TOOL_WRITE, WRITTEN_PATH),
+    (TOOL_NOTEBOOK_EDIT, NOTEBOOK_PATH),
+];
 
 pub const PERMISSIONS: &str = "permissions";
 pub const ALLOW_LIST: &str = "allow";

@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# spec: guard-kit/SPEC.md §The declared confinement root — the write-confinement-guard member driven with Write, Edit, MultiEdit and NotebookEdit payloads over a main checkout and a linked worktree this suite builds, with child transcripts under a sandbox sessions dir, which no decision-table row can carry
+set -uo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
+
+BIN="$GATE_SDK_NATIVE_BIN"
+[[ -x "$BIN" ]] || { echo "write-confinement-guard.test: the gate binary $BIN is absent — build it first"; exit 2; }
+BIN="$(cd "$(dirname "$BIN")" && pwd -P)/$(basename "$BIN")"
+
+SANDBOX="$(cd "$(mktemp -d)" && pwd -P)"
+trap 'rm -rf "$SANDBOX"' EXIT
+
+fails=0
+checks=0
+
+main="$SANDBOX/main"
+mkdir -p "$main/docs"
+printf 'foo\n' >"$main/docs/a.md"
+printf '.tmp/\n.claude/worktrees/\n' >"$main/.gitignore"
+git -C "$main" init -q -b main
+git -C "$main" -c user.email=t@example.invalid -c user.name=t add -A
+git -C "$main" -c user.email=t@example.invalid -c user.name=t commit -qm seed
+mkdir -p "$main/.tmp"
+wt="$main/.claude/worktrees/agent-01"
+git -C "$main" worktree add -q -b agent-branch "$wt" HEAD
+mkdir -p "$SANDBOX/elsewhere"
+: >"$SANDBOX/defaults.knobs"
+
+sessions="$SANDBOX/sessions"
+mkdir -p "$sessions/s1/subagents"
+child() {  # $1=child id $2=prompt — the child's transcript, its first record the prompt
+    printf '{"parentUuid":null,"isSidechain":true,"type":"user","message":{"role":"user","content":"%s"}}\n' "$2" \
+        >"$sessions/s1/subagents/agent-$1.jsonl"
+}
+child declared 'do the task\nconfinement-root: '"$wt"'\n'
+child relative 'confinement-root: .claude/worktrees/agent-01'
+child twice 'confinement-root: '"$wt"'\nconfinement-root: '"$SANDBOX/elsewhere"
+child unconfined 'confinement-root: '"$main"
+
+# $1=tool $2=path $3=cwd [$4=child id] — the payload, the path under the field the tool writes through
+payload() {
+    local field=file_path ids=""
+    [[ "$1" == NotebookEdit ]] && field=notebook_path
+    [[ -n "${4:-}" ]] && ids="\"agent_id\":\"$4\",\"transcript_path\":\"$sessions/s1.jsonl\","
+    printf '{"tool_name":"%s","cwd":"%s",%s"tool_input":{"%s":"%s","content":"x"}}' "$1" "$3" "$ids" "$field" "$2"
+}
+
+# $1=label $2=knob file $3=want rc $4=payload $5=directory run from [$6=text the output carries]
+want() {
+    checks=$((checks + 1))
+    local rc
+    (cd "$5" && printf '%s' "$4" | GUARD_KIT_KNOB_FILE="$2" "$BIN" --hook write-confinement-guard >"$SANDBOX/out" 2>"$SANDBOX/err")
+    rc=$?
+    if [[ "$rc" != "$3" ]]; then
+        echo "  FAIL [$1]: rc=$rc, want $3 — $(cat "$SANDBOX/out" "$SANDBOX/err")"
+        fails=$((fails + 1))
+    elif [[ -n "${6:-}" ]] && ! grep -qF -- "$6" "$SANDBOX/out" "$SANDBOX/err"; then
+        echo "  FAIL [$1]: the output did not carry '$6': $(cat "$SANDBOX/out" "$SANDBOX/err")"
+        fails=$((fails + 1))
+    fi
+}
+
+k="$SANDBOX/defaults.knobs"
+refused="so this write is refused"
+declared="your own root is $wt, the confinement-root: line"
+
+# a declared child, run from the main checkout
+want decl-write         "$k" 2 "$(payload Write "$main/docs/x.md" "$main" declared)" "$main" "$declared"
+want decl-edit-relative "$k" 2 "$(payload Edit docs/a.md "$main" declared)" "$main" "resolves to $main/docs/a.md"
+want decl-multiedit     "$k" 2 "$(payload MultiEdit "$main/docs/a.md" "$main" declared)" "$main" "$refused"
+want decl-notebook      "$k" 2 "$(payload NotebookEdit "$main/docs/n.ipynb" "$main" declared)" "$main" "$refused"
+want decl-traversal     "$k" 2 "$(payload Write "$wt/../../../docs/x.md" "$main" declared)" "$main" "resolves to $main/docs/x.md"
+want decl-corrective    "$k" 2 "$(payload Write "$main/docs/x.md" "$main" declared)" "$main" "the same file under your own root, $wt/docs/x.md"
+want decl-under-root    "$k" 0 "$(payload Write "$wt/docs/x.md" "$main" declared)" "$main"
+want decl-nested        "$k" 0 "$(payload Edit "$wt/docs/deep/er/x.md" "$main" declared)" "$main"
+want decl-journal       "$k" 0 "$(payload Write "$main/.tmp/journal.md" "$main" declared)" "$main"
+want decl-elsewhere     "$k" 0 "$(payload Write "$SANDBOX/elsewhere/x.md" "$main" declared)" "$main"
+want decl-read-tool     "$k" 0 '{"tool_name":"Read","agent_id":"declared","tool_input":{"file_path":"'"$main"'/docs/a.md"}}' "$main"
+
+# no child id in the main checkout, and a child declaring the main checkout, are unconfined
+want main-no-child      "$k" 0 "$(payload Write "$main/docs/x.md" "$main")" "$main"
+want main-unconfined    "$k" 0 "$(payload Write "$main/docs/x.md" "$main" unconfined)" "$main"
+
+# a linked worktree confines with no declaration
+want wt-into-main       "$k" 2 "$(payload Write "$main/docs/x.md" "$wt")" "$wt" "the linked worktree this session runs in"
+want wt-own             "$k" 0 "$(payload Write "$wt/docs/x.md" "$wt")" "$wt"
+want wt-journal         "$k" 0 "$(payload Write "$main/.tmp/journal.md" "$wt")" "$wt"
+
+# a malformed declaration, relative or duplicate, has no own root: every main-checkout write outside the scratch dir blocks
+want malformed-relative "$k" 2 "$(payload Write "$wt/docs/x.md" "$main" relative)" "$main" "declares its confinement root malformed"
+want malformed-twice    "$k" 2 "$(payload Write "$wt/docs/x.md" "$main" twice)" "$main" "declares its confinement root malformed"
+want malformed-journal  "$k" 0 "$(payload Write "$main/.tmp/journal.md" "$main" twice)" "$main"
+
+# a child id with no transcript to read advises that its declaration went unenforced
+want unread             "$k" 0 "$(payload Write "$main/docs/x.md" "$main" missing)" "$main" "could not be read at"
+
+if [[ "$fails" -gt 0 ]]; then
+    echo "write-confinement-guard.test: $fails of $checks assertion(s) failed"
+    exit 1
+fi
+echo "write-confinement-guard.test: ok ($checks assertions; a declared child's Write, Edit, MultiEdit and NotebookEdit into the main checkout from the main checkout block, a relative path and a '..' traversal resolved first and the root's own copy named, while a write under the root, its journal under the main scratch dir and a write outside the main checkout pass, as does a Read; no child id or a declaration of the main checkout leaves a main-checkout session unconfined; a linked worktree confines with no declaration; a relative or duplicate declaration blocks every main-checkout write outside the scratch dir; and a child id with no transcript advises)"
+exit 0

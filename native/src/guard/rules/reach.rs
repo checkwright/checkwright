@@ -5,7 +5,7 @@ use super::{
     moves_repository, names_command, plain_word, program_bearing, ro_forms_clear, segment_core, shell_backgrounds, GitWalk,
 };
 use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Shell, Verdict};
-use crate::guard::host::under;
+use crate::guard::host::{under, Source};
 use crate::guard::powershell;
 use crate::guard::reader::View::{SqDqHd, SqHdq};
 use crate::guard::reader::{Word, DQ_MARK, SQ_MARK};
@@ -1092,7 +1092,7 @@ pub fn shell_wrapper(ctx: &Ctx) -> Decided {
 // unresolved and, where the word read answers nothing, a quoted span behind a `$`.
 pub fn refused(ctx: &Ctx, c: &Cmd) -> Result<bool, Fault> {
     ctx.under("worktree_confinement", |w| {
-        if !w.host().roots().main.is_empty() && w.shell() == Shell::Bash {
+        if !w.host().confinement().main.is_empty() && w.shell() == Shell::Bash {
             let carries = match w.word_read(c)? {
                 Some(r) => r.iter().flatten().any(Word::unresolved),
                 None => {
@@ -1108,38 +1108,65 @@ pub fn refused(ctx: &Ctx, c: &Cmd) -> Result<bool, Fault> {
     })
 }
 
-// spec: guard-kit/SPEC.md §The rule roster — rule `worktree_confinement`'s path-word candidates: under
-// bash each word's value off the word read, a bare redirect operator cut and a `~` lead resolved;
-// elsewhere, or where the read answers nothing, the dequoted view's words or the skeleton's.
-fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<String>, Fault> {
+// spec: guard-kit/SPEC.md §The rule roster — rule `worktree_confinement`'s path-word candidates, each
+// with the `git -C` directory a relative word resolves against: the word read's values under bash,
+// else the dequoted view's words or the skeleton's.
+fn path_candidates(ctx: &Ctx, c: &Cmd, ps: bool, s: &str) -> Result<Vec<(String, Option<String>)>, Fault> {
     if !ps {
         if let Some(read) = ctx.word_read(c)? {
             return Ok(read
                 .iter()
-                .flatten()
-                .map(|w| {
-                    let cut = redirect_head(&w.live);
-                    let value = w.value_after(cut).unwrap_or(&w.value);
-                    home_resolved(w.live.get(cut..).unwrap_or(""), value).unwrap_or_else(|| value.to_string())
+                .flat_map(|seg| {
+                    with_git_base(seg.iter().map(|w| {
+                        let cut = redirect_head(&w.live);
+                        let value = w.value_after(cut).unwrap_or(&w.value);
+                        home_resolved(w.live.get(cut..).unwrap_or(""), value).unwrap_or_else(|| value.to_string())
+                    }))
                 })
                 .collect());
         }
     }
     let v = ctx.dequoted(c)?.unwrap_or_else(|| s.to_string());
     Ok(v.split('\n')
-        .flat_map(words)
-        .map(|w| {
-            let mut w = unsentinel(w);
-            if ps {
-                w = w.replace('\\', "/");
-                if w.starts_with("*>") {
-                    w.remove(0);
+        .flat_map(|line| {
+            with_git_base(words(line).into_iter().map(|w| {
+                let mut w = unsentinel(w);
+                if ps {
+                    w = w.replace('\\', "/");
+                    if w.starts_with("*>") {
+                        w.remove(0);
+                    }
                 }
-            }
-            let cut = redirect_head(&w);
-            w[cut..].to_string()
+                let cut = redirect_head(&w);
+                w[cut..].to_string()
+            }))
         })
         .collect())
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the directory a `git -C <dir>` moves git to, each
+// further `-C` read against the last, for the words after it; a control operator word ends the walk
+fn with_git_base(ws: impl Iterator<Item = String>) -> Vec<(String, Option<String>)> {
+    let mut out = Vec::new();
+    let (mut git, mut base, mut takes_dir): (bool, Option<String>, bool) = (false, None, false);
+    for w in ws {
+        let here = base.clone();
+        if takes_dir {
+            takes_dir = false;
+            base = Some(match (&base, walk::path_root(&w)) {
+                (Some(b), None) => format!("{}/{}", b, w),
+                _ => w.clone(),
+            });
+        } else if matches!(w.as_str(), ";" | "|" | "&&" | "||" | "&") {
+            (git, base) = (false, None);
+        } else if git && w == "-C" {
+            takes_dir = true;
+        } else if w == "git" || w.ends_with("/git") {
+            git = true;
+        }
+        out.push((w, here));
+    }
+    out
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — a word whose skeleton spelling `live` opens with an
@@ -1165,13 +1192,15 @@ fn redirect_head(w: &str) -> usize {
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — rule `worktree_confinement`'s test: from a linked
-// worktree, the first path word resolving into the main checkout outside its scratch dirs, unless
-// the command is the admitted read.
+// worktree or under a declared root, the first path word resolving into the main checkout outside
+// its scratch dirs, unless the command is the admitted read.
 pub fn worktree_refuses(ctx: &Ctx, c: &Cmd) -> Result<Option<(String, String)>, Fault> {
     let h = ctx.host();
-    if h.roots().main.is_empty() {
+    let conf = h.confinement();
+    if conf.main.is_empty() {
         return Ok(None);
     }
+    let declared = matches!(conf.source, Source::Declared | Source::Malformed(_));
     let ps = ctx.shell() == Shell::PowerShell;
     let live = ctx.view(c, SqHdq)?;
     let declines = if ps {
@@ -1184,18 +1213,23 @@ pub fn worktree_refuses(ctx: &Ctx, c: &Cmd) -> Result<Option<(String, String)>, 
     }
     let s = ctx.view(c, SqDqHd)?;
     let mut found: Option<(String, String)> = None;
-    for mut w in path_candidates(ctx, c, ps, &s)? {
+    for (mut w, base) in path_candidates(ctx, c, ps, &s)? {
         if w.starts_with("--") && w.len() > 3 && w.as_bytes()[3..].contains(&b'=') {
             w = w.split_once('=').map_or(w.clone(), |(_, r)| r.to_string());
         }
-        if walk::path_root(&w).is_none() {
+        let relative = walk::path_root(&w).is_none();
+        if relative {
             let dotdot = w == ".." || w.starts_with("../") || w.ends_with("/..") || w.contains("/../");
-            if !dotdot {
+            let slashed = declared && w.contains('/') && !w.starts_with('-') && !w.contains("://");
+            if !dotdot && !slashed {
                 continue;
             }
         }
-        let t = h.lexical(&w);
-        if !h.in_main(&t) || h.in_scratch(&t) {
+        let t = match base.filter(|_| relative) {
+            Some(b) => h.lexical(&format!("{}/{}", b, w)),
+            None => h.lexical(&w),
+        };
+        if !h.confined(&t) || h.in_scratch(&t) {
             continue;
         }
         found = Some((w, t));
@@ -1213,7 +1247,7 @@ pub fn worktree_refuses(ctx: &Ctx, c: &Cmd) -> Result<Option<(String, String)>, 
 // `--emit-<name>` as the binary normalizes it.
 fn read_only_arm(h: &crate::guard::host::Host, cw: &str) -> bool {
     let ws = words(cw);
-    let r = h.roots();
+    let r = h.confinement();
     let at = |w: &str, rel: &str| {
         let rel = rel.strip_prefix("./").unwrap_or(rel);
         let t = h.lexical(w);
@@ -1280,7 +1314,8 @@ fn worktree_admitted(ctx: &Ctx, c: &Cmd, s: &str) -> Result<bool, Fault> {
             continue;
         }
         let t = h.lexical(&home_resolved(tgt, tgt).unwrap_or_else(|| tgt.to_string()));
-        if under(&t, &h.roots().own) || (h.in_main(&t) && h.in_scratch(&t)) {
+        let own = &h.confinement().own;
+        if (!own.is_empty() && under(&t, own)) || (h.confined(&t) && h.in_scratch(&t)) {
             continue;
         }
         return Ok(false);
@@ -1297,5 +1332,11 @@ pub fn worktree_confinement(ctx: &Ctx) -> Decided {
     } else {
         String::new()
     };
-    block(format!("'{}' reaches the main checkout ({}) from this linked worktree, and a shell command naming the main checkout outside its scratch dir is refused here: an isolated session never alters the work tree it was isolated from. Lawful routes: the Read tool for a named file;{} a history read (git log, git show) in your own worktree, which shares the main checkout's refs and objects; and your journal, appended by shell under the main checkout's {} dir. If the command is genuinely needed, return and have your dispatcher run it in the main checkout.", word, path, reads, h.first_scratch()))
+    let conf = h.confinement();
+    let scratch = h.first_scratch();
+    match &conf.source {
+        Source::Declared => block(format!("'{word}' reaches the main checkout ({path}) outside the root this session's dispatch declared ({own}), and a shell command naming the main checkout outside that root and its scratch dir is refused here: a confined session never alters the work tree it was confined from. Name the root's own copy: a path resolving under {own}, a relative word resolving against the working directory ({cwd}) and never the root, or 'git -C {own}' for a git command. Lawful routes besides: the Read tool for a named file;{reads} and your journal, appended by shell under the main checkout's {scratch} dir. If the command is genuinely needed in the main checkout, return and have your dispatcher run it.", own = conf.own, cwd = h.roots().cwd)),
+        Source::Malformed(m) => block(format!("'{word}' reaches the main checkout ({path}), and this session's dispatch declares its confinement root malformed: {m}. A malformed declaration confines every write, so a shell command naming the main checkout outside its scratch dir is refused here. Lawful routes: the Read tool for a named file;{reads} and your journal, appended by shell under the main checkout's {scratch} dir. Return and have your dispatcher re-dispatch with one 'confinement-root: <absolute path>' line (guard-kit/SPEC.md §The declared confinement root).")),
+        _ => block(format!("'{word}' reaches the main checkout ({path}) from this linked worktree, and a shell command naming the main checkout outside its scratch dir is refused here: an isolated session never alters the work tree it was isolated from. Lawful routes: the Read tool for a named file;{reads} a history read (git log, git show) in your own worktree, which shares the main checkout's refs and objects; and your journal, appended by shell under the main checkout's {scratch} dir. If the command is genuinely needed, return and have your dispatcher run it in the main checkout.")),
+    }
 }

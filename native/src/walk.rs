@@ -795,11 +795,26 @@ pub fn main_checkout_root() -> Option<String> {
     linked_main(&git_dir, &common)
 }
 
+// spec: guard-kit/SPEC.md §The declared confinement root — the main working tree of the repository
+// holding the working directory, linked or not: the common dir's parent where its leaf is `.git`;
+// none anywhere else, a failed spawn included
+pub fn main_working_tree() -> Option<String> {
+    let c = crate::proc::run(&programs::GIT, &["rev-parse", "--git-dir", "--git-common-dir"]).ok()?;
+    let out = std::str::from_utf8(c.stdout()?).ok()?;
+    let here = cwd().ok()?;
+    let common = canonicalize(abs_against(&here, out.lines().nth(1)?))?;
+    common_main(&common)
+}
+
 fn linked_main(git_dir: &str, common: &str) -> Option<String> {
     let bare = |p: &str| p.strip_prefix(r"\\?\").unwrap_or(p).trim_end_matches(['/', '\\']).to_string();
-    let (git_dir, common) = (bare(git_dir), bare(common));
+    (bare(git_dir) != bare(common)).then(|| common_main(common)).flatten()
+}
+
+fn common_main(common: &str) -> Option<String> {
+    let common = common.strip_prefix(r"\\?\").unwrap_or(common).trim_end_matches(['/', '\\']);
     let (main, leaf) = common.rsplit_once(['/', '\\'])?;
-    (git_dir != common && leaf == ".git" && !main.is_empty()).then(|| normalize_abs(main))
+    (leaf == ".git" && !main.is_empty()).then(|| normalize_abs(main))
 }
 
 // spec: gate-sdk/SPEC.md §The workflow directory — capture has one home per clone: a relative

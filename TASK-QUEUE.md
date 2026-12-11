@@ -4,7 +4,7 @@
 
   **Set record**
 
-  **The unit set (2026-12-11, scope, lead decision, not a ruling):** lean, in build order: features spec authors and promotes, `price-class-grammar`, then [confinement-file-tool-root](#confinement-file-tool-root), then `price-retrieval`; debt promoted here, [monitor-ws-fault-drop](#monitor-ws-fault-drop) and [heredoc-fd-digit-guard](#heredoc-fd-digit-guard), the guard-kit fill. Grounds: the price grammar blocks an adopter and must reach a tag; confinement is that adopter's first ask; retrieval carries an operator direction, 2026-12-11, and this repo's table reads `CHANGED`; the wider cut's third push is not worth it while adopters pin by version. Composition: bundled, retrieval joining the grammar on drift-kit's price table and the two debt entries joining confinement on guard-kit; drain 5 against inflow 6.4, held under it so the blocking grammar reaches a tag in one iteration. Supersession: price-retrieval reshaped by price-class-grammar, grammar first. Align trigger likely: the grammar reaches delegation-kit's context census, and the confinement root may reach delegation-kit's dispatch. Release at close: an adopter's need on the price grammar, the lead's to decide.
+  **The unit set (2026-12-11, scope, lead decision, not a ruling):** lean, in build order: features spec authors and promotes, `price-class-grammar`, then `confinement-file-tool-root`, then `price-retrieval`; debt promoted here, `monitor-ws-fault-drop` and `heredoc-fd-digit-guard`, the guard-kit fill. Grounds: the price grammar blocks an adopter and must reach a tag; confinement is that adopter's first ask; retrieval carries an operator direction, 2026-12-11, and this repo's table reads `CHANGED`; the wider cut's third push is not worth it while adopters pin by version. Composition: bundled, retrieval joining the grammar on drift-kit's price table and the two debt entries joining confinement on guard-kit; drain 5 against inflow 6.4, held under it so the blocking grammar reaches a tag in one iteration. Supersession: price-retrieval reshaped by price-class-grammar, grammar first. Align trigger likely: the grammar reaches delegation-kit's context census, and the confinement root may reach delegation-kit's dispatch. Release at close: an adopter's need on the price grammar, the lead's to decide.
 
   **Push need (2026-12-11, inside the budget):** 2 against 2, the closing master push, carrying the prior close's unpushed pin-move commit, and the release tag's push; no unit spends a mid-iteration push, confinement's Windows-path handling riding the closing push's binding legs. The post-tag pin move rides the next iteration's first push.
 
@@ -14,35 +14,7 @@
 
 ## New Features
 
-### confinement-file-tool-root
-
-[spec: SPEC-confinement-file-tool-root.md]
-
-Rule `worktree_confinement` reads Bash and PowerShell calls only, and engages only when the session's working tree is a linked worktree. Data-free repro from an adopter: an unisolated dispatched agent whose cwd is the main checkout, its brief naming a task worktree, wrote 21 files into the main checkout through the file tools' `file_path`, and nothing refused.
-
-**Deliverable:** feature, as one unit: (a) a before-tool-call arm on Edit, Write and NotebookEdit reading `tool_input.file_path` through the rule's predicate, as `untrusted-read-guard` does for the read tools; (b) a consumer-declared confinement root for an agent the harness cannot start in its worktree, a launch-written value the arm reads. The spec settles the root's carrier and whether delegation-kit's dispatch writes it.
-
-**Adopter weight (2026-12-11, lead-relayed, not a ruling):** high, ranked first by one adopter: (a) alone fires for none of its unisolated builders, (b) being what arms it, and a stray write cost it one landing. Its stopgap retires on both.
-
-**Cost while deferred:** an unisolated agent's file-tool writes land in the main checkout unrefused. One spec amendment plus most of a build session, inferred. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `file_path`, `confinement` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
-
 ## Technical Debt
-
-### monitor-ws-fault-drop
-
-A consumer-stage fault on a Monitor `ws` payload (no command string) is dropped: the shell guard's no-command branch returns 0 for a Monitor call before the fault is carried, while the shell tool's no-command advisory carries it. guard-kit/SPEC.md §The shell guard step 3 and the fail-open-but-loud posture (§The tool guard) read as wanting the fault visible. Re-verified at this close by reading `run` in `native/src/hook/shell_guard.rs`.
-
-**Deliverable:** fix: the branch advises with the fault when one is present, a consumer-rules guard-test case, and the sentence in §The shell guard.
-
-**Cost while deferred:** a broken consumer rule command goes unreported on Monitor `ws` calls only, the shell calls still reporting it. One branch plus a case, inferred. Filed 2026-12-11 by retired-names-pass' close from its build's inbox bullet. Not fixed at the drain: it moves the shell guard's verdict for a faulting consumer on a `ws` payload from a silent pass to an advisory, a verdict move a close files rather than lands. Owner lookup: `ws payload`, `Monitor` in this file and the disposed-findings record, the done `shell-guard-monitor-fold` only; owner guard-kit/SPEC.md §The shell guard.
-
-### heredoc-fd-digit-guard
-
-The shell guard's heredoc strip records the opener from `<` and leaves a preceding fd digit, so `rm -rf .tmp/x 3<<EOF` is matched as `rm -rf .tmp/x 3` and the path-slot grant blocks operand `3` under a committed `Bash(rm -rf .tmp/*)` grant (`native/src/guard/bash.rs`; reproduced through `--hook shell-guard`: exit 2 with the fd, exit 0 without).
-
-**Deliverable:** debt: the strip takes an fd digit run before `<<` with the opener, moving that command's verdict from block to allow, plus a guard-tests row.
-
-**Cost while deferred:** an fd-numbered heredoc after a granted command costs an out-of-band permission decision. A strip fix plus a row, inferred. Surfaced 2026-12-11 by retired-names-pass' close second-vendor review, filed as a verdict move to promote rather than fix; promoted from the gap inbox at the next scope. Owner lookup: `fd digit`, `3<<` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The shell guard.
 
 ## Deferred
 
@@ -1286,4 +1258,7 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 
 - price-class-grammar
 - price-retrieval
+- confinement-file-tool-root
+- monitor-ws-fault-drop
+- heredoc-fd-digit-guard
 

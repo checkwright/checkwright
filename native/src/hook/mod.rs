@@ -24,6 +24,7 @@ pub mod usage;
 pub mod verdict;
 pub mod wakeup;
 pub mod workflow_state;
+pub mod write_confinement;
 
 // spec: gate-sdk/SPEC.md §The non-gate arm — the parse is `Option` rather than a `Value` that
 // might be null, because an absent, empty or unparseable payload is one condition with one
@@ -79,6 +80,7 @@ pub const HOOKS: &[Row] = &[
         &[
             "DELEGATION_KIT_READONLY_TYPES",
             "DELEGATION_KIT_MUTATING_TYPES",
+            "DELEGATION_KIT_REQUIRE_ROOT",
             "DELEGATION_KIT_REQUIRE_TIER",
             "DELEGATION_KIT_AGENT_DIR",
             "DELEGATION_KIT_TIER_MODEL",
@@ -175,6 +177,17 @@ pub const HOOKS: &[Row] = &[
         true,
         binding::EVENT_BEFORE_TOOL_CALL,
         &[binding::TOOL_READ, binding::TOOL_GREP, binding::TOOL_GLOB],
+    ),
+    // spec: gate-sdk/SPEC.md §The harness-integration arm — tree-bound: its predicate asks git for the
+    // main working tree
+    (
+        write_confinement::NAME,
+        write_confinement::run,
+        &["GUARD_KIT_SCRATCH_DIRS"],
+        "guard-kit",
+        false,
+        binding::EVENT_BEFORE_TOOL_CALL,
+        &[binding::TOOL_EDIT, binding::TOOL_WRITE, binding::TOOL_NOTEBOOK_EDIT, binding::TOOL_MULTI_EDIT],
     ),
     (
         "wakeup-guard",
@@ -572,7 +585,7 @@ pub fn knob_reads(member: &str) -> Result<(), String> {
         "escalation-guard" => Ok(()),
         "wakeup-guard" => wakeup::record_target().map(drop),
         "agent-budget-guard" => verdict::config_fault().map_or(Ok(()), Err),
-        "agent-dispatch-guard" => dispatch::tier_inputs().map(drop),
+        "agent-dispatch-guard" => dispatch::root_input().and(dispatch::tier_inputs()).map(drop),
         "untrusted-read-guard" => untrusted_read::inputs().map(drop),
         other => panic!("tree-free member {} names no knob read in this function", other),
     }
@@ -804,9 +817,9 @@ mod tests {
     }
 
     // spec: gate-sdk/SPEC.md §The harness-integration arm — every row weighed: seven members read
-    // nothing a repository holds, and four read the tree, each row's comment saying why
+    // nothing a repository holds, and five read the tree, each row's comment saying why
     #[test]
-    fn seven_members_are_tree_free_and_four_read_the_tree() {
+    fn seven_members_are_tree_free_and_five_read_the_tree() {
         let mut free = tree_free_members();
         free.sort_unstable();
         assert_eq!(
@@ -823,7 +836,7 @@ mod tests {
         );
         let mut bound: Vec<&str> = HOOKS.iter().filter(|r| !r.4).map(|r| r.0).collect();
         bound.sort_unstable();
-        assert_eq!(bound, ["session-context", "shell-guard", "tool-guard", "workflow-state-guard"]);
+        assert_eq!(bound, ["session-context", "shell-guard", "tool-guard", "workflow-state-guard", "write-confinement-guard"]);
     }
 
     // spec: gate-sdk/SPEC.md §The harness-integration arm — a before-tool-call row names the tools it
@@ -844,6 +857,7 @@ mod tests {
         assert_eq!(matcher("tool-guard").as_deref(), Some("Read|Grep|Glob|Edit|Write|Monitor"));
         assert_eq!(matcher("subagent-stop-liveness").as_deref(), Some(""));
         assert_eq!(matcher(context_size::NAME).as_deref(), Some(""));
+        assert_eq!(matcher(write_confinement::NAME).as_deref(), Some("Edit|Write|NotebookEdit|MultiEdit"));
     }
 
     // spec: gate-sdk/SPEC.md §The harness-integration arm — the project-scope wiring guard-kit ships
@@ -921,6 +935,7 @@ mod tests {
             ("untrusted-read-guard", include_str!("untrusted_read.rs")),
             ("wakeup-guard", include_str!("wakeup.rs")),
             ("workflow-state-guard", include_str!("workflow_state.rs")),
+            (write_confinement::NAME, include_str!("write_confinement.rs")),
         ];
         for (name, _, _, owner, _, _, _) in HOOKS {
             let src = modules

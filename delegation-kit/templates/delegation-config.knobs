@@ -3,6 +3,9 @@
 # spec: delegation-kit/SPEC.md §Layout and configuration — D2's roster: the consumer's own read-only-dispatched agent-type names; default empty (D2 inert) — never a kit-shipped vocabulary (gate-sdk/SPEC.md §The provenance seam)
 # DELEGATION_KIT_READONLY_TYPES[] = <agent-type>
 
+# spec: delegation-kit/SPEC.md §The delegation model — D8's switch: an unisolated dispatch carries one `confinement-root: <absolute path>` line (guard-kit/SPEC.md §The declared confinement root), on|off; default off
+# DELEGATION_KIT_REQUIRE_ROOT = on
+
 # spec: delegation-kit/SPEC.md §check-brief-authority — the brief rule files, repo-root-relative or absolute (absolute only where the dispatch guard runs with no repository); default empty (no rule)
 # DELEGATION_KIT_BRIEF_RULES = <path> <path>
 

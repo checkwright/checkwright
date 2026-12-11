@@ -13,9 +13,12 @@
 # runs with DELEGATION_KIT_MUTATING_TYPES=(mut-type), DELEGATION_KIT_REQUIRE_TIER=on
 # and one definition stating model:, for tiered-type, and an empty tier binding. A
 # subagent_type prefixed 'bound:' runs with the table's roster and the tier binding
-# DELEGATION_KIT_TIER_MODEL=(judgment=big-model mechanical=small). Each prefix is
-# stripped before it reaches the guard's payload. subagent_type UNPARSEABLE sends
-# invalid JSON on stdin instead of a built payload.
+# DELEGATION_KIT_TIER_MODEL=(judgment=big-model mechanical=small). A subagent_type
+# prefixed 'root:' runs with DELEGATION_KIT_MUTATING_TYPES=(mut-type) and
+# DELEGATION_KIT_REQUIRE_ROOT=on. Each prefix is stripped before it reaches the
+# guard's payload. subagent_type UNPARSEABLE sends invalid JSON on stdin instead of
+# a built payload. An optional seventh column, after desc, is the dispatch prompt,
+# '\n' spelling a line break; '-' or no column is an empty prompt.
 
 # D1 — the fork ban is unconditional
 block	fork	-	-	-	a fork dispatch blocks regardless of isolation or roster
@@ -33,6 +36,15 @@ block	armed:-	-	-	named	an absent type is the harness default, which no roster d
 fallthrough	armed:other-type	worktree	-	named	the same undeclared type isolated does not block
 fallthrough	armed:mut-type	-	-	named	a declared mutating type unisolated does not block
 fallthrough	other-type	-	-	-	D4 stays inert against an empty mutating roster
+
+# D8 — the declared root: an unisolated dispatch carries one well-formed confinement-root: line
+block	root:mut-type	-	-	named	switched on, an unisolated dispatch declaring no root blocks	brief with no declaration
+block	root:mut-type	-	-	named	a relative root is malformed and blocks	confinement-root: wt/task
+block	root:mut-type	-	-	named	a second declaration line is malformed and blocks	confinement-root: /w/a\nconfinement-root: /w/b
+fallthrough	root:mut-type	-	-	named	a well-formed line passes	brief\nconfinement-root: /w/task
+fallthrough	root:mut-type	worktree	-	named	an isolated dispatch needs no declaration	-
+fallthrough	armed:mut-type	-	-	named	D8 stays inert while its switch is off	-
+block	root:other-type	-	-	named	D4 refuses an undeclared type unisolated before D8 reads its line	confinement-root: /w/task
 
 # D5 — the chosen tier: a dispatch names its model or its type's definition states one
 block	armed:mut-type	-	-	-	a dispatch naming no model, of a type no definition tiers, blocks

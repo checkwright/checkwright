@@ -3,7 +3,7 @@
 // spec: gate-sdk/SPEC.md §The non-gate arm — an arm table member because it reads consumer knobs,
 // and `Arm::Emit` because exit is always 0 bar a usage error, so no `1` is load-bearing.
 use crate::exit::Fault;
-use crate::hook::binding::{COMMAND, TOOL_BASH, TOOL_POWERSHELL, TOOL_USE_BLOCK, WORKING_DIR};
+use crate::hook::binding::{COMMAND, EDIT_TOOLS, TOOL_BASH, TOOL_POWERSHELL, TOOL_USE_BLOCK, WORKING_DIR};
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 pub const KNOBS: &[&str] = &[
@@ -21,14 +21,8 @@ pub const USAGE: &str = "usage: --emit manual-ops [iteration]\n  bare: the itera
                          in DRIFT_KIT_STATE_FILE names";
 
 // spec: drift-kit/SPEC.md §The manual-operation meter — the harness's transcript vocabulary: its
-// shell tools and its file-writing tools, each with the input field that keys the call
+// shell tools, and the file-writing tools of the binding's one roster
 const SHELL_TOOLS: &[&str] = &[TOOL_BASH, TOOL_POWERSHELL];
-const EDIT_TOOLS: &[(&str, &str)] = &[
-    ("Edit", "file_path"),
-    ("MultiEdit", "file_path"),
-    ("Write", "file_path"),
-    ("NotebookEdit", "notebook_path"),
-];
 
 const OUTSIDE: &str = "(outside)";
 

@@ -44,6 +44,7 @@ Each block names the lawful alternatives. The rules and their order are [delegat
 | --- | --- | --- | --- |
 | `DELEGATION_KIT_READONLY_TYPES` | delegation-kit | indexed | (empty) |
 | `DELEGATION_KIT_MUTATING_TYPES` | delegation-kit | indexed | (empty) |
+| `DELEGATION_KIT_REQUIRE_ROOT` | delegation-kit | scalar | `off` |
 | `DELEGATION_KIT_REQUIRE_TIER` | delegation-kit | scalar | `off` |
 | `DELEGATION_KIT_AGENT_DIR` | delegation-kit | scalar | `.claude/agents` |
 | `DELEGATION_KIT_TIER_MODEL` | delegation-kit | indexed | (empty) |
