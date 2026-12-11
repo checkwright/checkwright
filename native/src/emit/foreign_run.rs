@@ -1772,8 +1772,8 @@ mod tests {
                 outbound: Vec::new(),
                 empty_audit_fails: false,
                 timeout,
-                repo: walk::child(&self.root, "src").display().to_string(),
-                base: walk::child(&self.root, "tmp").display().to_string(),
+                repo: self.host(&["src"]),
+                base: self.host(&["tmp"]),
                 here: self.root.display().to_string(),
                 budget: KeyedConfig {
                     usage: Vec::new(),
@@ -1783,7 +1783,7 @@ mod tests {
                     stale_age: "600".to_string(),
                     timeout,
                     stop: proc::Stop { grace: 30 },
-                    root: walk::child(&self.root, "src").display().to_string(),
+                    root: self.host(&["src"]),
                 },
             }
         }
@@ -1850,6 +1850,12 @@ mod tests {
 
         fn run_dir(&self) -> PathBuf {
             self.root.join("tmp").join("foreign").join("prompt")
+        }
+
+        fn host(&self, segs: &[&str]) -> String {
+            // path-dialect-exempt: a fixture root in the host's dialect, as an adopter's shell hands one
+            // over, so the assertions pin the run directory the binary echoes back in that dialect
+            segs.iter().fold(self.root.clone(), |p, s| p.join(s)).display().to_string()
         }
 
         fn tree_kept(&self) -> bool {
@@ -2157,7 +2163,7 @@ mod tests {
         let log = r.root.join("post-turn.txt");
         let record = format!("echo \"$0|$1|$([ -d \"$0/tree\" ] && echo clone || echo none)\" >> '{}'", slashed(&log));
         let lines = || std::fs::read_to_string(&log).unwrap_or_default().lines().map(str::to_string).collect::<Vec<_>>();
-        let at = |key: &str| format!("{}|{}|clone", walk::child(&walk::child(&r.root, "tmp/foreign"), key).display(), key);
+        let at = |key: &str| format!("{}|{}|clone", r.host(&["tmp", "foreign", key]), key);
         let commit = ["c=git", "c=-c", "c=user.name=t", "c=-c", "c=user.email=t@example.invalid", "c=commit", "c=--allow-empty", "c=-q", "c=-m", "c=x"];
         let bad = ["bad=git", "bad=rev-parse", "bad=--verify", "bad=no-such-ref"];
         let slow = ["slow=bash", "slow=-c", "slow=exec sleep 5"];
@@ -3043,7 +3049,7 @@ mod tests {
         let v = foreign_resume(&cfg, "prompt", "answer.md");
         assert_eq!(v.code, 0, "{}", v.line);
         let patch = r.run_dir().join("change.patch");
-        assert!(unwalled(&v.line).contains(&format!("mode=sweep class=- sandbox=- key=prompt turn=2 budget=OFF exit=0 wall_ms=N tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report={} patch={} -> OK", walk::child(&r.run_dir(), "report.txt").display(), patch.display())), "{}", v.line);
+        assert!(unwalled(&v.line).contains(&format!("mode=sweep class=- sandbox=- key=prompt turn=2 budget=OFF exit=0 wall_ms=N tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report={} patch={} -> OK", r.host(&["tmp", "foreign", "prompt", "report.txt"]), patch.display())), "{}", v.line);
         let body = String::from_utf8_lossy(&std::fs::read(&patch).expect("the patch")).into_owned();
         assert!(body.contains("tracked.cfg") && body.contains("new.cfg"), "{}", body);
         git(&r.root.join("src"), &["apply", "--check", patch.to_str().unwrap_or_default()]).expect("the patch applies cleanly");
@@ -3061,7 +3067,7 @@ mod tests {
         let v = foreign_resume(&cfg, "prompt", "answer.md");
         assert_eq!(v.code, 2, "{}", v.line);
         let patch = r.run_dir().join("change.patch");
-        assert!(unwalled(&v.line).contains(&format!("turn=2 budget=OFF exit=3 wall_ms=N tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report={} patch={} -> FAILED (the adapter exited 3)", walk::child(&r.run_dir(), "report.txt").display(), patch.display())), "{}", v.line);
+        assert!(unwalled(&v.line).contains(&format!("turn=2 budget=OFF exit=3 wall_ms=N tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report={} patch={} -> FAILED (the adapter exited 3)", r.host(&["tmp", "foreign", "prompt", "report.txt"]), patch.display())), "{}", v.line);
         assert_eq!(foreign_close(&cfg, "prompt").code, 0);
         let body = String::from_utf8_lossy(&std::fs::read(&patch).expect("close keeps the patch")).into_owned();
         assert!(body.contains("tracked.cfg") && body.contains("new.cfg"), "{}", body);
@@ -3084,7 +3090,7 @@ mod tests {
             let v = audit(stub, true, &keyed(key, false));
             assert!(v.code == 2 && v.line.contains(" exit=0 ") && v.line.ends_with("-> FAILED (the report is empty)"), "{}: {}", empty, v.line);
             let dir = r.root.join("tmp").join("foreign").join(key);
-            assert!(v.line.contains(&format!("report={}", walk::child(&dir, "report.txt").display())), "the report is named: {}", v.line);
+            assert!(v.line.contains(&format!("report={}", r.host(&["tmp", "foreign", key, "report.txt"]))), "the report is named: {}", v.line);
             assert!(!dir.join("session.txt").exists() && !dir.join("tree").exists(), "the open opens no session");
             let v = audit(stub, false, &keyed(&format!("{}-ok", key), false));
             assert!(v.code == 0 && v.line.contains("-> OK"), "under ok: {}", v.line);
