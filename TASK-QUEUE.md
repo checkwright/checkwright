@@ -12,6 +12,18 @@
 
 ## New Features
 
+### markdown-line-width
+
+[spec: canon-kit/SPEC-markdown-line-width.md]
+
+A markdown max-line-width gate. No kit check bounds columns in governed docs: `check-prose-bounds` counts words per sentence and paragraph, and `check-queue-wrap` bounds the queue file alone at `QUEUE_KIT_WRAP_BUDGET`, the nearest prior art. An adopter's reviews keep flagging README and docs lines over its house width.
+
+**Deliverable:** feature, design-pending: the width a consumer knob, off by default (doctrine-kit/DOCTRINE.md, Policy-as-choice), configurable per surface (one adopter wraps docs at 120); fenced code blocks and tables exempt; spec settles link-only lines, front matter, the governed globs and its relation to `check-queue-wrap`. A 72-column commit-body limit is `check-commit-msg`'s surface: spec places it there or says why not.
+
+**Adopter weight (2026-12-11, lead-relayed, not a ruling):** first in adopter A's order; adopter B asks for the per-surface width and the commit-body limit.
+
+**Cost while deferred:** each adopter review re-flags long lines by hand. About half a build session with a spec stage, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet, merged with the second adopter's constraints bullet. Owner lookup: `line width`, `max-line` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md.
+
 ## Technical Debt
 
 ### macos-intel-advisory-timeout
@@ -61,18 +73,6 @@ Four spellings the crate repeats beside a helper that would own them, each found
 **Cost while deferred:** the next edit to any of the four shapes edits it in every copy. Mechanical, about a quarter of a build session on a cheap tier, inferred. Surfaced 2026-12-11 by four audit refactor-opportunity bullets at retired-names-pass' close; merged here at the next scope. Owner lookup: `valve_windows`, `read_log`, `record_spelling` in this file and the disposed-findings record, none; no SPEC owns a helper's name.
 
 ## Deferred
-
-### markdown-line-width
-
-[cost: event/low] [surface: canon-kit]
-
-A markdown max-line-width gate. No kit check bounds columns in governed docs: `check-prose-bounds` counts words per sentence and paragraph, and `check-queue-wrap` bounds the queue file alone at `QUEUE_KIT_WRAP_BUDGET`, the nearest prior art. An adopter's reviews keep flagging README and docs lines over its house width.
-
-**Deliverable:** feature, design-pending: the width a consumer knob, off by default (doctrine-kit/DOCTRINE.md, Policy-as-choice), configurable per surface (one adopter wraps docs at 120); fenced code blocks and tables exempt; spec settles link-only lines, front matter, the governed globs and its relation to `check-queue-wrap`. A 72-column commit-body limit is `check-commit-msg`'s surface: spec places it there or says why not.
-
-**Adopter weight (2026-12-11, lead-relayed, not a ruling):** first in adopter A's order; adopter B asks for the per-surface width and the commit-body limit.
-
-**Cost while deferred:** each adopter review re-flags long lines by hand. About half a build session with a spec stage, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet, merged with the second adopter's constraints bullet. Owner lookup: `line width`, `max-line` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md.
 
 ### identity-author-committer
 
