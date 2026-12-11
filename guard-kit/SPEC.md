@@ -1085,6 +1085,8 @@ Those rules take the PowerShell reader's segments, quoting and words, and otherw
 
   **No rule ends the hook on a call this rule refuses**: every rule whose decision is not a block takes this rule's test as a predicate, on rule `grant_path_slot`'s pattern. Those are the grants and rewrites of rules `abs_script`, `brace_glyph`, `truncate_scratch`, `append_scratch`, `ro_pipeline`, `bounded_wait` and `bounded_write`, and rule `git_rewrite`'s advise. A rule placed last is reached only by the calls every earlier non-block decision declined. **The shared ignored-target test asks the checkout that holds the target**, for rules `truncate_scratch`, `append_scratch`, `bounded_wait`'s arm (B2), `bounded_write` and `emitter_write`. From a linked worktree git answers a main-checkout path as outside the repository, which would refuse the very journal append the scratch exemption exists for. The test is one function, every site's one spelling, which discards git's stderr so git's text never leaks into a block message.
 
+  **The file tests read where the shell runs.** A relative word is read against the working directory, never the toplevel the hook moved to, so a subdirectory session's word names the file its command writes. That holds for the ignored-target test outside the main checkout, the tracked test of rules `rm_tracked` and `bounded_write`, the link test and a directory-destination read.
+
   **It keys on the working tree and on the declared root alone.** It reads no `agent_type` and no `model`, so it confines a mutating type dispatched isolated exactly as it confines a read-only one. It shares no knob with delegation-kit's dispatch rules (delegation-kit/SPEC.md §The delegation model, D4 and D5).
 
   **Declines** on a backtick span as well as on the shared directions. Under PowerShell it declines on any live `$` and never on a backtick, the reader's answer (§The generic ruleset).
@@ -1482,6 +1484,7 @@ guard-kit/
   gate-tests/door-binding-corpus.test.sh  # assertion C's two fail-closed exits, which a one-pair harness cannot spell
   gate-tests/guard-config-knobs.test.sh  # the knob values a decision-table row cannot vary, each under a sandbox GUARD_KIT_KNOB_FILE: the prior-art advisory's notes and hit log among them, and the knob refusals' block
   gate-tests/worktree-confinement.test.sh  # rules `git_mutation_under_producer`, `background_no_record`, `bounded_wait`'s arm (B), `script_interpreter` and `worktree_confinement` (its read-only arm admission included), and the fall-through log's home, from a scratch linked worktree, the working tree a decision-table row cannot vary, and rule `worktree_confinement` under a declared root from the main checkout
+  gate-tests/payload-cwd-readers.test.sh  # the file tests' relative words from a subdirectory session, a working directory a decision-table row cannot vary
   gate-tests/write-confinement-guard.test.sh  # the write-confinement-guard member's edit-tool payloads over a scratch main checkout, its linked worktree and child transcripts a decision-table row cannot carry
   templates/guard-config.knobs
   templates/settings-hooks.json  # the before-tool-call wiring snippet
@@ -1813,6 +1816,8 @@ Rule `watch_interval`'s block in `cases.tsv` holds the bare watch advised, alone
   - a payload with no `agent_id` in the main checkout, and a child whose prompt declares the main checkout;
   - a linked worktree's write into itself or the main scratch dir.
 - **Declining with an advise:** a child id with no transcript.
+
+`gate-tests/payload-cwd-readers.test.sh` holds **a subdirectory session**, whose payload names a working directory below the toplevel the member runs at. Each case is built so the toplevel's same-named file answers the other way, beside a toplevel control: the ignored-target test under rules `bounded_write` and `truncate_scratch`, the tracked test and its directory read under rule `rm_tracked`, and rule `bounded_write`'s tracked, link and directory-destination reads.
 
 ### check-guard-registration
 

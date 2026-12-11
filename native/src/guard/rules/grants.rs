@@ -32,7 +32,7 @@ pub fn truncate_scratch(ctx: &Ctx) -> Decided {
         if tgt.is_empty() {
             continue;
         }
-        if tgt.starts_with('&') || !ctx.host().ignored(tgt) || through_link(tgt) {
+        if tgt.starts_with('&') || !ctx.host().ignored(tgt) || through_link(ctx.host(), tgt) {
             all_ignored = false;
             break;
         }
@@ -159,7 +159,7 @@ pub fn append_scratch(ctx: &Ctx) -> Decided {
     }
     let valued = statement_targets(ctx, std::slice::from_ref(&s))?.concat();
     let Ok(Some(targets)) = emitter_targets(ctx, &s, statement_lead(&s), &valued) else { return Ok(None) };
-    if !targets.iter().all(|t| !t.contains('\0') && ctx.host().ignored(t) && !through_link(t)) {
+    if !targets.iter().all(|t| !t.contains('\0') && ctx.host().ignored(t) && !through_link(ctx.host(), t)) {
         return Ok(None);
     }
     if refused(ctx, ctx.cmd())? {
@@ -245,7 +245,7 @@ pub(super) fn bounded(h: &Host, word: &str, removed: bool) -> bool {
         !mc.is_empty() && comps.len() > mc.len() && comps[..mc.len()] == mc[..]
     });
     let path = comps.join("/");
-    if !inside || !h.ignored(&path) || h.tracked(&path) || through_link(&path) {
+    if !inside || !h.ignored(&path) || h.tracked(&path) || through_link(h, &path) {
         return false;
     }
     let t = h.lexical(&path);
@@ -270,8 +270,8 @@ fn reaches_link(base: &std::path::Path, path: &str) -> bool {
 
 // spec: guard-kit/SPEC.md §The rule roster — the link test rules `truncate_scratch` and `append_scratch`
 // and rule `bounded_wait`'s arm (B2) read, on a target as the working directory reads it.
-pub(super) fn through_link(path: &str) -> bool {
-    reaches_link(std::path::Path::new("."), path)
+pub(super) fn through_link(h: &Host, path: &str) -> bool {
+    reaches_link(std::path::Path::new(&h.working_dir()), path)
 }
 
 enum Redir {
@@ -481,7 +481,7 @@ fn write_targets(h: &Host, ws: &[String]) -> Option<Vec<(String, bool)>> {
         "rm" | "rmdir" => ops.into_iter().map(|w| (w, true)).collect(),
         "mv" | "cp" => {
             let dest = ops.pop()?;
-            if ops.is_empty() || std::fs::symlink_metadata(&dest).is_ok_and(|m| m.is_dir()) {
+            if ops.is_empty() || std::fs::symlink_metadata(h.lexical(&dest)).is_ok_and(|m| m.is_dir()) {
                 return None;
             }
             let removed = bin == "mv";

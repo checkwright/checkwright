@@ -639,7 +639,7 @@ fn recorded_launch(ctx: &Ctx) -> Result<bool, Fault> {
         targets.push(tgt);
     }
     targets.push(path);
-    Ok(targets.iter().all(|t| h.ignored(t) && !through_link(t)))
+    Ok(targets.iter().all(|t| h.ignored(t) && !through_link(h, t)))
 }
 
 pub fn bounded_wait(ctx: &Ctx) -> Decided {

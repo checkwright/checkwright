@@ -14,18 +14,6 @@
 
 ## Technical Debt
 
-### payload-cwd-relative-readers
-
-`Host::ignored`'s fallback arm and `Host::tracked` hand a command's raw relative word to git, which runs at the toplevel the hook moved to, while the shell runs the command in the payload's working directory; rule `bounded_write` and a liveness rule pass the same raw word to `through_link`. Distinct from the done `confinement-payload-cwd-words`, which moved `Host::lexical` alone and named none of these readers (guard-kit/SPEC.md §The generic ruleset).
-
-**Deliverable:** debt: each reader resolves a relative word against `Host::working_dir`, with a guard-test row per reader from a subdirectory payload.
-
-**The verdict it moves:** a write from a subdirectory session naming a relative target is granted or refused on whether the toplevel-relative file is ignored, tracked or linked, where the working-directory file may differ. The fix moves that allow or deny, so a close files it rather than landing it.
-
-Re-verified 2026-12-11 by run at this scope (survey record, the four intake findings): under a root-anchored ignore of `.tmp/`, a shell `touch .tmp/x` from a subdirectory payload is allowed, the toplevel's ignored file standing in for the subdirectory's unignored one.
-
-**Cost while deferred:** a relative word from a subdirectory session is judged against the wrong file. About a fifth of a build session, inferred. Filed 2026-12-11 by cache-ttl-binding's close from the build's inbox bullet. Owner lookup: `Host::ignored`, `Host::tracked`, `through_link`, `bounded_write`, `payload_cwd`, `working_dir` in this file and the disposed-findings record, the done `confinement-payload-cwd-words` only, distinct; owner guard-kit/SPEC.md §The generic ruleset.
-
 ### path-dialect-join-arm
 
 check-path-dialect's second clause holds every text-level path primitive in the crate to the crate's speller, and gate-sdk/SPEC.md §Porting to Rust does not retire dialect exposure names joining a root onto a segment as `walk.rs`'s, through `walk::child`. The gate's locality arm reads absoluteness and prefix tests only, so a `Path::join` whose result escapes into a string passes. `agent_tiers::variant_path` did, and red two crate tests on a windows-msvc leg of cache-ttl-binding's close push before a hotfix spelled it through `walk::child`.
@@ -1343,4 +1331,5 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 ## Done
 
 - backslash-containment
+- payload-cwd-relative-readers
 

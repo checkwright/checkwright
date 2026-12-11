@@ -382,7 +382,7 @@ fn first_tracked(ctx: &Ctx, operands: Vec<Operand>, word: &str) -> Option<String
     let h = ctx.host();
     for o in operands {
         let dir = if h.tracked(&o.test) {
-            std::path::Path::new(&o.value).is_dir()
+            std::path::Path::new(&h.lexical(&o.value)).is_dir()
         } else if o.glob && h.tracked(&format!("{}/**", o.test)) {
             true
         } else {

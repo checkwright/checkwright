@@ -370,7 +370,7 @@ impl Host {
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — the ignored-target test, asked of the checkout
-    // that holds the target.
+    // that holds the target, a relative word read against the working directory.
     pub fn ignored(&self, p: &str) -> bool {
         let main = self.roots().main.clone();
         if !main.is_empty() {
@@ -379,11 +379,13 @@ impl Host {
                 return git_ok(&["-C", &main, "check-ignore", "--quiet", "--", &t]);
             }
         }
-        git_ok(&["check-ignore", "--quiet", "--", p])
+        git_ok(&["-C", &self.working_dir(), "check-ignore", "--quiet", "--", p])
     }
 
+    // spec: guard-kit/SPEC.md §The rule roster — the tracked test, a relative word read against the
+    // working directory as the ignored-target test reads it
     pub fn tracked(&self, p: &str) -> bool {
-        git_ok(&["ls-files", "--error-unmatch", "--", p])
+        git_ok(&["-C", &self.working_dir(), "ls-files", "--error-unmatch", "--", p])
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — the recorded producers still alive, each as the
