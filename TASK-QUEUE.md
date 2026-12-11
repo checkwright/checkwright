@@ -84,22 +84,6 @@ A doctrine ask: a project shipping a tool for a practice (gating, delivery, work
 
 **Cost while deferred:** in-domain stopgaps go unrostered. About a third of a spec-and-build pass, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet. Owner lookup: `self-hosting` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
 
-### installer-libc-preference
-
-[spec: installer/SPEC.md]
-
-A consumer-selectable libc preference (say `--libc musl`), recorded in the manifest's selection, so the vendored gate binary is the static musl artifact on every Linux host. The asking adopter runs the tree's tracked binary on a coordinator with a current glibc and in a pinned build image below the glibc artifact's floor; a copy baked into the image drifts from the tree's version. Data-free repro: `docker run --rm ubuntu:22.04 ./checkwright-gates --help` exits 1 on a missing GLIBC symbol version, while the musl artifact runs.
-
-**Deliverable:** amendment: reopens installer/SPEC.md §Selection's refusal of a musl selector as "a selector nobody would set", which this adopter would set; the selection field, both bootstraps' flag and their cases. Re-verified at this close: no `--libc` in `installer/` or `native/src`.
-
-**Adopter weight (2026-12-11, lead-relayed, not a ruling):** adopter B's unblocker: it drops that adopter's coordinator-only text-shapes step and its pool stub.
-
-**Envelope (2026-12-11, lead decision under the adopter-ask delegation, not a ruling):** the amendment narrows §Platform resolution's refusal rather than reversing it. Musl as every host's default stays refused; an opt-in `--libc musl`, recorded in the manifest's selection so `update` keeps it, is admitted. The preference only reorders which candidate is taken first: neither bootstrap reads a libc name or version off the host, and the "the loader answers" grounds stand.
-
-**Push need (2026-12-11, inside the budget):** the mid-iteration push it shares with `macos-intel-advisory-timeout`, batched with it at build, since its oracle is a new assertion on the binding Linux leg's foreign-container step. **Overrun (2026-12-11, lead decision, not a ruling):** a third push, 3 against 2, carrying the hosted step's re-pack after the mid-iteration push's binding leg read red (run 48711285085), a red binding run on master being an impacting failure.
-
-**Cost while deferred:** that adopter keeps a coordinator-only step and a stub per pinned image. About half a build session with a spec stage, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet. Owner lookup: `libc`, `musl` in this file and the disposed-findings record, one unrelated toolchain-pin mention and one runner-image record, distinct; owner installer/SPEC.md §Selection.
-
 ## Technical Debt
 
 ### pipefail-assignment-prefix
@@ -1249,4 +1233,5 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 - native-helper-dedup
 - liveness-script-dir-spelling
 - macos-intel-advisory-timeout
+- installer-libc-preference
 
