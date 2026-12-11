@@ -62,7 +62,7 @@ want() {
 
 k="$SANDBOX/defaults.knobs"
 refused="so this write is refused"
-declared="your own root is $wt, the confinement-root: line"
+declared="confined from. Your own root is $wt, the confinement-root: line"
 
 # a declared child, run from the main checkout
 want decl-write         "$k" 2 "$(payload Write "$main/docs/x.md" "$main" declared)" "$main" "$declared"
@@ -82,13 +82,13 @@ want main-no-child      "$k" 0 "$(payload Write "$main/docs/x.md" "$main")" "$ma
 want main-unconfined    "$k" 0 "$(payload Write "$main/docs/x.md" "$main" unconfined)" "$main"
 
 # a linked worktree confines with no declaration
-want wt-into-main       "$k" 2 "$(payload Write "$main/docs/x.md" "$wt")" "$wt" "the linked worktree this session runs in"
+want wt-into-main       "$k" 2 "$(payload Write "$main/docs/x.md" "$wt")" "$wt" "confined from. Your own root is $wt, the linked worktree this session runs in"
 want wt-own             "$k" 0 "$(payload Write "$wt/docs/x.md" "$wt")" "$wt"
 want wt-journal         "$k" 0 "$(payload Write "$main/.tmp/journal.md" "$wt")" "$wt"
 
 # a malformed declaration, relative or duplicate, has no own root: every main-checkout write outside the scratch dir blocks
-want malformed-relative "$k" 2 "$(payload Write "$wt/docs/x.md" "$main" relative)" "$main" "declares its confinement root malformed"
-want malformed-twice    "$k" 2 "$(payload Write "$wt/docs/x.md" "$main" twice)" "$main" "declares its confinement root malformed"
+want malformed-relative "$k" 2 "$(payload Write "$wt/docs/x.md" "$main" relative)" "$main" "confined from. This session's dispatch declares its confinement root malformed"
+want malformed-twice    "$k" 2 "$(payload Write "$wt/docs/x.md" "$main" twice)" "$main" "confined from. This session's dispatch declares its confinement root malformed"
 want malformed-journal  "$k" 0 "$(payload Write "$main/.tmp/journal.md" "$main" twice)" "$main"
 
 # a child id with no transcript to read advises that its declaration went unenforced

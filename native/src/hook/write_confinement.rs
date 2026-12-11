@@ -73,12 +73,12 @@ fn judged(conf: &Confinement, scratch: &[String], cwd: &str, path: &str) -> Opti
     let same = walk::rel_under(&conf.main, &t).filter(|_| !conf.own.is_empty()).map(|r| walk::abs_against(&conf.own, r));
     let instead = same.map_or(String::new(), |s| format!("the same file under your own root, {}, or ", s));
     let whence = match &conf.source {
-        Source::Declared => format!("your own root is {}, the confinement-root: line of this session's dispatch", conf.own),
+        Source::Declared => format!("Your own root is {}, the confinement-root: line of this session's dispatch", conf.own),
         Source::Malformed(m) => format!(
-            "this session's dispatch declares its confinement root malformed: {}, so it has no own root and every write into the main checkout outside its scratch dir is refused. Have your dispatcher re-dispatch with one 'confinement-root: <absolute path>' line",
+            "This session's dispatch declares its confinement root malformed: {}, so it has no own root and every write into the main checkout outside its scratch dir is refused. Have your dispatcher re-dispatch with one 'confinement-root: <absolute path>' line",
             m
         ),
-        _ => format!("your own root is {}, the linked worktree this session runs in", conf.own),
+        _ => format!("Your own root is {}, the linked worktree this session runs in", conf.own),
     };
     Some(format!(
         "'{}' resolves to {}, in the main checkout ({}) and outside your own root, so this write is refused: a confined session never alters the work tree it was confined from. {}. Write {}your journal under {} instead. If the write is genuinely needed in the main checkout, return and have your dispatcher make it (guard-kit/SPEC.md §The declared confinement root).",
@@ -102,7 +102,7 @@ mod tests {
         let declared = conf("/m/wt/t", Source::Declared);
         let block = |c: &Confinement, cwd: &str, p: &str| judged(c, &scratch, cwd, p);
         let m = block(&declared, "/m", "/m/docs/x.md").expect("a main-checkout write is refused");
-        assert!(m.contains("/m/wt/t/docs/x.md") && m.contains("confinement-root:") && m.contains("/m/.tmp"), "{}", m);
+        assert!(m.contains("/m/wt/t/docs/x.md") && m.contains("confined from. Your own root is /m/wt/t,") && m.contains("/m/.tmp"), "{}", m);
         assert!(block(&declared, "/m", "docs/x.md").is_some(), "a relative path resolves against the working directory");
         assert!(block(&declared, "/m/wt/t", "../../a").is_some(), "a `..` traversal folds into the main checkout");
         assert!(block(&declared, "/m", "/m/wt/t/a").is_none(), "under the own root");
@@ -111,7 +111,7 @@ mod tests {
         assert!(block(&conf("/m", Source::Declared), "/m", "/m/a").is_none(), "the main checkout declared");
         let bad = conf("", Source::Malformed("'confinement-root: x' names no absolute path".into()));
         let m = block(&bad, "/m", "/m/wt/t/a").expect("a malformed declaration refuses every main-checkout write");
-        assert!(m.contains("malformed") && !m.contains("the same file"), "{}", m);
+        assert!(m.contains("confined from. This session's dispatch declares its confinement root malformed") && !m.contains("the same file"), "{}", m);
         assert!(block(&bad, "/m", "/m/.tmp/j.md").is_none());
     }
 

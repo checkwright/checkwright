@@ -28,7 +28,7 @@ Craft rule 36 (*Name the revert signal first*) names a baseline and a revert sig
 
 **Operator direction, 2026-12-11 (lead-relayed, not a ruling):** the loop, its home in rule 36, and running it here.
 
-**Cost while deferred:** this repo's drift measures move with nothing deciding on them. One doctrine amendment, a drift-kit binding and this repo's KPI set, inferred at a build session; the priced share reads `price-class-grammar`'s weighted reading, so that lands first. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `revert signal`, `baseline` in this file and the disposed-findings record, the iceboxed [kpi-cost-per-unit](#kpi-cost-per-unit) only, a different measure; owner doctrine-kit/DOCTRINE.md, rule 36.
+**Cost while deferred:** this repo's drift measures move with nothing deciding on them. One doctrine amendment, a drift-kit binding and this repo's KPI set, inferred at a build session; the priced share reads the weighted reading the landed `price-class-grammar` ships. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `revert signal`, `baseline` in this file and the disposed-findings record, the iceboxed [kpi-cost-per-unit](#kpi-cost-per-unit) only, a different measure; owner doctrine-kit/DOCTRINE.md, rule 36.
 
 ### item-spend-limit
 
@@ -40,7 +40,7 @@ drift-kit's task-economics arm reads spend per consumer work item, and no limit 
 
 **Adopter weight (2026-12-11, lead-relayed, not a ruling):** lower; it needs the weighted reading first.
 
-**Cost while deferred:** an item's overrun is seen only by reading the arm. One spec amendment plus half a build session, inferred, after `price-class-grammar`. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `spend limit`, `per-item` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
+**Cost while deferred:** an item's overrun is seen only by reading the arm. One spec amendment plus half a build session, inferred; the weighted reading it needs landed with `price-class-grammar`. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `spend limit`, `per-item` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
 
 ### update-measures-new-gate
 
