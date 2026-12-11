@@ -1,0 +1,3 @@
+# graph: couples=*.md,knob:CANON_KIT_LINE_WIDTH,knob:CANON_KIT_LINE_WIDTH_EXCLUDE,knob:CANON_KIT_UNWRAP_GLOBS,knob:CANON_KIT_UNWRAP_EXCLUDE,knob:CANON_KIT_QUEUE_FILE dir=one valve=none tier=precommit
+# install: on-surface
+# spec: canon-kit/SPEC.md §check-md-line-width — each declared markdown surface is held to its own width, off until a consumer declares one

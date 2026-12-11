@@ -12,18 +12,6 @@
 
 ## New Features
 
-### markdown-line-width
-
-[spec: canon-kit/SPEC-markdown-line-width.md]
-
-A markdown max-line-width gate. No kit check bounds columns in governed docs: `check-prose-bounds` counts words per sentence and paragraph, and `check-queue-wrap` bounds the queue file alone at `QUEUE_KIT_WRAP_BUDGET`, the nearest prior art. An adopter's reviews keep flagging README and docs lines over its house width.
-
-**Deliverable:** feature, design-pending: the width a consumer knob, off by default (doctrine-kit/DOCTRINE.md, Policy-as-choice), configurable per surface (one adopter wraps docs at 120); fenced code blocks and tables exempt; spec settles link-only lines, front matter, the governed globs and its relation to `check-queue-wrap`. A 72-column commit-body limit is `check-commit-msg`'s surface: spec places it there or says why not.
-
-**Adopter weight (2026-12-11, lead-relayed, not a ruling):** first in adopter A's order; adopter B asks for the per-surface width and the commit-body limit.
-
-**Cost while deferred:** each adopter review re-flags long lines by hand. About half a build session with a spec stage, inferred. Filed 2026-12-11 by retired-names-pass' close from the lead's adopter-ask bullet, merged with the second adopter's constraints bullet. Owner lookup: `line width`, `max-line` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md.
-
 ### identity-author-committer
 
 [spec: gate-sdk/SPEC-identity-author-committer.md]
@@ -1220,4 +1208,5 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 - installer-libc-preference
 - pipefail-assignment-prefix
 - exemption-binding-head-word
+- markdown-line-width
 

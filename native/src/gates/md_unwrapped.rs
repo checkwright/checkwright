@@ -28,7 +28,7 @@ fn indent(s: &str) -> usize {
 
 // spec: canon-kit/SPEC.md §check-md-unwrapped — the block-quote prefix: each `>` (with up to three
 // spaces before it and one optional space after) is one level of quoting
-fn strip_quotes(line: &str) -> (usize, usize) {
+pub(crate) fn strip_quotes(line: &str) -> (usize, usize) {
     let b = line.as_bytes();
     let mut depth = 0usize;
     let mut at = 0usize;
@@ -63,7 +63,7 @@ fn fence_marker(t: &str) -> Option<(u8, usize)> {
     }
 }
 
-fn is_atx(t: &str) -> bool {
+pub(crate) fn is_atx(t: &str) -> bool {
     let n = t.bytes().take_while(|&b| b == b'#').count();
     (1..=6).contains(&n) && matches!(t.as_bytes().get(n), None | Some(b' ') | Some(b'\t'))
 }
@@ -78,7 +78,7 @@ fn is_rule(t: &str) -> bool {
     }
 }
 
-fn is_list_marker(t: &str) -> bool {
+pub(crate) fn is_list_marker(t: &str) -> bool {
     let b = t.as_bytes();
     if b.is_empty() {
         return false;
@@ -104,7 +104,7 @@ fn is_html_start(t: &str) -> bool {
     rest.starts_with("!--") || rest.starts_with('/') || rest.chars().next().is_some_and(|c| c.is_ascii_alphabetic())
 }
 
-fn is_link_def(t: &str) -> bool {
+pub(crate) fn is_link_def(t: &str) -> bool {
     t.starts_with('[') && t.find("]:").is_some_and(|i| i > 1)
 }
 

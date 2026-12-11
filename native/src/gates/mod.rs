@@ -107,6 +107,7 @@ pub mod llms_fresh;
 pub mod manifest_count;
 pub mod manifest_temporal;
 pub mod md_refs;
+pub mod md_line_width;
 pub mod md_unwrapped;
 pub mod measured_claim;
 pub mod memory_off;
@@ -990,6 +991,22 @@ pub const REGISTRY: &[GateEntry] = &[
         "canon-kit",
         &[("git", "")],
     ),
+    // spec: gate-sdk/SPEC.md §check-reads-couples — an empty read-root set: the corpus is `git
+    // ls-files` over each element's pathspec, so no walk exists for the recorder to observe
+    (
+        "check-md-line-width",
+        md_line_width::run,
+        &[],
+        &[
+            "CANON_KIT_LINE_WIDTH",
+            "CANON_KIT_LINE_WIDTH_EXCLUDE",
+            "CANON_KIT_UNWRAP_GLOBS",
+            "CANON_KIT_UNWRAP_EXCLUDE",
+            "CANON_KIT_QUEUE_FILE",
+        ],
+        "canon-kit",
+        &[("git", "")],
+    ),
     // spec: gate-sdk/SPEC.md §Fail-closed contract — a git-spawning member, reaching its
     // child through `proc::run` alone
     (
@@ -1081,6 +1098,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "GATE_SDK_TREE_TERMS_PRUNE_PATHS",
             "CANON_KIT_MDREF_EXCLUDE",
             "CANON_KIT_UNWRAP_EXCLUDE",
+            "CANON_KIT_LINE_WIDTH_EXCLUDE",
             "CANON_KIT_PAGE_LENGTH_EXCLUDE",
             "CANON_KIT_DUPLICATE_TEXT_EXCLUDE",
             "CANON_KIT_COMMAND_LIVENESS_EXCLUDE",

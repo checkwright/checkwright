@@ -64,6 +64,8 @@ pub const KIT: Kit = Kit {
         Row::indexed("CANON_KIT_UNWRAP_GLOBS", &[]),
         Row::indexed("CANON_KIT_UNWRAP_EXCLUDE", &[]).exempts(),
         Row::indexed("CANON_KIT_UNWRAP_DECLARATION_LEADS", &[]),
+        Row::indexed("CANON_KIT_LINE_WIDTH", &[]),
+        Row::indexed("CANON_KIT_LINE_WIDTH_EXCLUDE", &[]).exempts_by("`line-width-exempt: <reason>`"),
         Row::indexed("CANON_KIT_RESTATEMENT_PAGES", &[]),
         Row::indexed("CANON_KIT_RESTATEMENT_PATTERN_GLOBS", &[]),
         Row::indexed("CANON_KIT_RESTATEMENT_PATTERNS", &[]),
@@ -463,6 +465,12 @@ fn validate(v: &Values) -> Vec<String> {
         path: scalar(v, "CANON_KIT_COMMAND_LIVENESS_PATH").unwrap_or("off"),
         script_dirs: scalar(v, "CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS").unwrap_or(""),
     }));
+    // spec: canon-kit/SPEC.md §check-md-line-width — each element is a positive width, then one glob
+    for (k, e) in indexed(v, "CANON_KIT_LINE_WIDTH").unwrap_or(&[]).iter().enumerate() {
+        if let Err(why) = crate::gates::md_line_width::element(e) {
+            errs.push(format!("CANON_KIT_LINE_WIDTH[{}] = '{}' {}", k, e, why));
+        }
+    }
     errs.extend(task_label_refusals(
         keyed(v, "CANON_KIT_TASK_LABEL_CITES").unwrap_or(&[]),
         keyed(v, "CANON_KIT_TASK_LABEL_DEFINES").unwrap_or(&[]),

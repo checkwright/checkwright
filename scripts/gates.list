@@ -189,7 +189,8 @@ check-door-binding
 # The binary carries members this battery deliberately does not register. Each
 # records its cause here, where the assertion that joins the two rosters reads it
 # (gate-sdk/SPEC.md §check-gate-substrate-parity, assertion I).
-# unregistered: check-queue-wrap — this tree keeps its queue unwrapped under check-md-unwrapped, and the wrap gate is the hard-wrapping consumer's alternative
+# unregistered: check-md-line-width — this tree keeps its markdown unwrapped under check-md-unwrapped, which the overlap refusal makes exclusive
+# unregistered: check-queue-wrap —this tree keeps its queue unwrapped under check-md-unwrapped, and the wrap gate is the hard-wrapping consumer's alternative
 # unregistered: check-surface-duplication — this tree declares no glossary, for the provenance-seam reason, and the member exits 2 without one
 # unregistered: check-test-control — this tree declares no test control, and registering the gate is the selection a consumer makes with its first control
 # unregistered: check-producer-liveness — this repo's gates suite is the battery --run-validate itself invokes, so a registered liveness gate would red every validate run against its own lock

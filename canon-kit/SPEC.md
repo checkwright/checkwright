@@ -166,6 +166,7 @@ Knobs:
   - `CANON_KIT_SEAM_SURFACE_GLOBS` — array of repo-root-relative or absolute globs, default empty: the consumer's own published documents the gate holds to the provenance class.
 - `CANON_KIT_MDREF_EXCLUDE` — array of globs, default empty: manifest-set docs `check-md-refs` skips (a consumer's generated documentation whose links a build tool owns).
 - `CANON_KIT_UNWRAP_GLOBS` / `CANON_KIT_UNWRAP_EXCLUDE` — arrays of git pathspecs, default empty: the tracked markdown `check-md-unwrapped` holds to one line per paragraph, less the excluded paths. An empty include set is the clean skip, since which files a tree keeps unwrapped is its own editorial choice. `CANON_KIT_UNWRAP_DECLARATION_LEADS` — array of line leads, default empty: a line whose content starts with a member opens a block, so the gate never reds it and `--emit md-unwrap` never joins it. An empty member is malformed config (§check-md-unwrapped).
+- `CANON_KIT_LINE_WIDTH` — array of `<width> <glob>` elements, default empty: each tracked file a glob matches, as a git pathspec, held to that element's width by `check-md-line-width`, empty being the gate off. `CANON_KIT_LINE_WIDTH_EXCLUDE` — array of git pathspecs, default empty: the paths held out. An element without a positive width or a glob is malformed config (§check-md-line-width).
 - `CANON_KIT_RESTATEMENT_PAGES` — array of globs, default empty: the pages `check-docs-restatement-parity` holds to the `README.md` beside each.
 - `CANON_KIT_RESTATEMENT_PATTERN_GLOBS` — array of globs, default empty, naming the surfaces `check-restatement-patterns` reads.
 - `CANON_KIT_RESTATEMENT_PATTERNS` — array of POSIX EREs, default empty: the restatements those surfaces never carry.
@@ -225,7 +226,7 @@ Cross-kit note: the section knobs carry the same defaults as queue-kit's. The kn
 
 ## Per-component contracts
 
-Each gate below owns its section: the assertion, its fixture pair, and the reason for any bespoke unit test beside it. The bespoke unit tests are named together here, since a roster spread across sections is one no reader sees whole: `check-amendment-queue.test.sh`, `check-amendment-update-target.test.sh`, `check-command-liveness.test.sh`, `check-comment-tier.test.sh`, `check-deprecation-task.test.sh`, `check-docs-cmd.test.sh`, `check-docs-link-convention.test.sh`, `check-knob-citation.test.sh`, `check-knob-default-coupling.test.sh`, `check-manifest-count.test.sh`, `check-md-refs.test.sh`, `check-measured-claim.test.sh`, `check-duplicate-text.test.sh`, `check-prose-bounds.test.sh`, `check-prose-enum.test.sh`, `check-provenance-seam.test.sh`, `check-scaffold-marker.test.sh`, `check-spec-dod-singleton.test.sh`, `check-supersession.test.sh`, `check-todo-task-liveness.test.sh`, `check-tracking-claim.test.sh` and `check-unmarked-claim.test.sh`.
+Each gate below owns its section: the assertion, its fixture pair, and the reason for any bespoke unit test beside it. The bespoke unit tests are named together here, since a roster spread across sections is one no reader sees whole: `check-amendment-queue.test.sh`, `check-amendment-update-target.test.sh`, `check-command-liveness.test.sh`, `check-comment-tier.test.sh`, `check-deprecation-task.test.sh`, `check-docs-cmd.test.sh`, `check-docs-link-convention.test.sh`, `check-knob-citation.test.sh`, `check-knob-default-coupling.test.sh`, `check-manifest-count.test.sh`, `check-md-line-width.test.sh`, `check-md-refs.test.sh`, `check-measured-claim.test.sh`, `check-duplicate-text.test.sh`, `check-prose-bounds.test.sh`, `check-prose-enum.test.sh`, `check-provenance-seam.test.sh`, `check-scaffold-marker.test.sh`, `check-spec-dod-singleton.test.sh`, `check-supersession.test.sh`, `check-todo-task-liveness.test.sh`, `check-tracking-claim.test.sh` and `check-unmarked-claim.test.sh`.
 
 ### The shared spec adapters
 
@@ -1011,7 +1012,7 @@ The link extractor is purely syntactic: it matches a `]` immediately followed by
 
 ### check-md-unwrapped
 
-Invariant: in the governed markdown set, no paragraph is broken across physical lines. Each paragraph, list-item paragraph and block-quote paragraph is one line, however long. A consumer that wraps registers queue-kit's `check-queue-wrap` instead, and one that does neither registers neither: the convention is the tree's choice, and this gate is the oracle for one of them.
+Invariant: in the governed markdown set, no paragraph is broken across physical lines. Each paragraph, list-item paragraph and block-quote paragraph is one line, however long. A consumer that wraps registers §check-md-line-width and queue-kit's `check-queue-wrap` instead, and one that does neither registers neither: the convention is the tree's choice, and this gate is the oracle for one of them.
 
 **The block scanner.** A line is a **soft break**, and red, when it is non-blank, opens no block, and follows paragraph text in the same container. A line **opens a block** when, after indentation, it is one of:
 
@@ -1034,6 +1035,34 @@ A declared lead is the one block start taken from configuration rather than from
 **A tool that needs a line-capped form** reads one generated from the uncapped tracked file, rostered and freshness-gated as every generated projection is, never a hand-wrapped tracked copy.
 
 **The width-straddling readers stay.** `check-manifest-count`'s wrapped-paragraph arm, `check-unmarked-claim`'s flattened paragraph, `check-spec-pointer`'s prose-citation join and `check-scratch-citation`'s paragraph accumulator each cross a line break so a wrapped token still matches. Over an unwrapped corpus each is the identity, and a kit gate may not assume its consumer's convention.
+
+### check-md-line-width
+
+**`check-md-line-width` holds each declared markdown surface to its own width.** Each element of `CANON_KIT_LINE_WIDTH[]` is a width, a positive integer, then one glob, `120 docs/*.md`. A tracked file a glob matches, with git pathspec semantics, is held to that element's width, and `CANON_KIT_LINE_WIDTH_EXCLUDE[]` holds globs out. With no element the gate clean-skips, naming the unset knob, so the default bounds nothing: the width is a house style, and a kit default would be its author's (doctrine-kit/DOCTRINE.md, Policy-as-choice). A consumer binding one width for its docs and another for its READMEs writes two elements.
+
+**A line over its width is a finding**, recorded as the file, the line and the measured width, never the line's text. Width is counted in Unicode code points, as `check-queue-wrap` counts it, so a reader and the gate agree on a non-ASCII line.
+
+**Some lines cannot be wrapped, so they are exempt:**
+
+- a line inside a fenced code block, backtick or tilde, and the fence's own delimiters, since the fence's content is verbatim;
+- a table row, since markdown has no continuation for one;
+- a line inside the front-matter span, the shared `front_matter_span` reading (§The shared spec adapters);
+- an ATX heading, which ends at its line;
+- a link-reference definition, and a line whose content, past any quote or list marker, is a single inline link or image, reference link or autolink, since a URL has no break point;
+- a line whose longest whitespace-separated token alone exceeds the width, as `check-queue-wrap` exempts it, since no wrap can fit it;
+- a line in a `<!-- line-width-exempt: <reason> -->` window, the shared exempt window (§The shared spec adapters). The reason is mandatory: a valve without one exempts nothing, and the finding names it.
+
+**A file two elements match at different widths refuses at exit 2**, naming the file and both globs. Picking either width would make the knob's order a second, unstated precedence rule. Two elements matching at one width are not a conflict.
+
+**A file both `CANON_KIT_LINE_WIDTH` and `check-md-unwrapped` govern refuses at exit 2**, naming the file. The unwrap set is `CANON_KIT_UNWRAP_GLOBS` less `CANON_KIT_UNWRAP_EXCLUDE`, as §Layout and configuration states it. The two conventions contradict: one requires every paragraph on one line, the other caps that line's width. A consumer governs a surface with one or the other.
+
+**The queue file is `check-queue-wrap`'s surface and is held out here.** This gate reads `CANON_KIT_QUEUE_FILE` for that path alone and takes no queue line into its corpus. The board-tag discount queue-kit/SPEC.md §check-queue-wrap binds any width gate over queue lines to stays with the gate that owns it. A consumer wrapping its queue registers `check-queue-wrap`.
+
+**The commit body is not this gate's surface.** A commit message is no tracked markdown file, and its width already ships as `GATE_SDK_COMMIT_BODY_WIDTH` on `check-commit-subject`, the message-shape gate (gate-sdk/SPEC.md §check-commit-subject). A consumer wanting 72 columns binds that knob to `72`.
+
+**Fail-closed:** an element that does not open with a positive width or names no glob is malformed config: the table validator exits 2 on it, with the knob and the element; a positional argument exits 2; an unreadable file exits 3. `tier=precommit`, `install: on-surface`.
+
+`good/` binds two widths on two globs: a line at its width exactly, a line inside the wider surface's bound, and one row for every exempt class. `bad/` carries one over-width line per bound surface and a reasonless valve. `check-md-line-width.test.sh` holds what one pair cannot express. Its exit-2 cases are two widths on one file, an overlap with the unwrapped set, and an element whose width is no integer or that names no glob. It also holds the clean skip with no element, the exclude knobs, and a queue-file line over the width reading clean.
 
 ### The reference-link grammar
 

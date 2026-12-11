@@ -61,6 +61,7 @@ Vendor the kit beside [gate-sdk](https://github.com/checkwright/checkwright/tree
    check-prose-enum             # partial enumeration of a governed set
    check-md-refs                # internal markdown links resolve
    check-md-unwrapped           # needs an unwrapped markdown set (no paragraph broken across lines)
+   check-md-line-width          # needs declared widths (no line past its surface's width)
    check-install-claim          # one declared primary install transport, led with everywhere
    check-payload-claim          # one declared payload-disclosure class, asserted nowhere else
    check-spec-fence-balance     # even fence counts, parsers never desync

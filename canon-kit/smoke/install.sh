@@ -35,6 +35,7 @@ check-manifest-count
 check-manifest-temporal
 check-md-refs
 check-md-unwrapped
+check-md-line-width
 check-measured-claim
 check-payload-claim
 check-pendency-contradiction
