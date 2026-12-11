@@ -14,14 +14,6 @@
 
 ## Technical Debt
 
-### cache-ttl-map-depth
-
-`agent_tiers::experimental` and the `--write` rewrite take any indented line under `experimental:` at any depth, so a definition carrying `cacheTtl:` under a nested map satisfies assertion C and `--emit agent-tiers` leaves it, though the harness reads no `experimental.cacheTtl` and falls to its default; `--emit cache-ttl` reads the same key as the declared TTL. delegation-kit/SPEC.md §The context binding places the key in the map itself. Re-verified 2026-12-11 by run at this scope: a definition so nested passes the gate.
-
-**Deliverable:** debt: the reader and the writer take the map's direct children only, with a unit row and a fixture case.
-
-**Cost while deferred:** a nested key reads as bound while the harness uses its default TTL. About a tenth of a build session, inferred. Filed 2026-12-11 from cache-ttl-binding's close, from its second-vendor review's inbox bullet. Owner lookup: `experimental`, `cacheTtl` in this file and the disposed-findings record, [user-scope-settings-audit](#user-scope-settings-audit) only, distinct (user-level shadowing); owner delegation-kit/SPEC.md §The context binding.
-
 ### removed-kit-declared-root
 
 An adopter on v0.80.0 removed a deselected kit's directory, as `init`'s outside-the-selection note offers (installer/SPEC.md §Selecting kits and gates). check-gate-substrate-parity then exited 1 with `subcommand nothing declares` for the kit's five members, and check-knob-default-coupling exited 3 with `cannot read directory <kit>`. Re-verified at the 2026-12-11 close in a scratch non-publishing copy of this tree with evidence-kit removed: both gates are clean when the kit-root set omits the kit, derived or declared, and fail exactly as reported when `GATE_SDK_KIT_DIRS` still names it. The filed premise, that the gates range over the binary's whole roster, fell: assertion B already scopes by the kit-root set.
@@ -1314,4 +1306,5 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 - payload-cwd-relative-readers
 - path-dialect-join-arm
 - agent-tier-empty-dir
+- cache-ttl-map-depth
 

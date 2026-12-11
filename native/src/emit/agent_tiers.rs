@@ -98,13 +98,15 @@ pub fn field(text: &str, key: &str) -> Option<String> {
 }
 
 // spec: drift-kit/SPEC.md §The cache-TTL arm — a key of the `experimental:` map: the indented block
-// under an `experimental:` line with no value of its own, inside the first frontmatter block
+// under an `experimental:` line with no value of its own, inside the first frontmatter block; only a
+// direct child, at the indent of the map's first entry, is the map's key
 pub fn experimental(text: &str, key: &str) -> Option<String> {
     let mut lines = text.lines();
     if lines.next() != Some("---") {
         return None;
     }
     let mut inside = false;
+    let mut child: Option<&str> = None;
     for line in lines {
         if line == "---" {
             return None;
@@ -114,14 +116,25 @@ pub fn experimental(text: &str, key: &str) -> Option<String> {
         }
         if !line.starts_with([' ', '\t']) {
             inside = line.trim_end() == "experimental:";
+            child = None;
             continue;
         }
-        let entry = line.trim_start().strip_prefix(key).and_then(|r| r.strip_prefix(':'));
-        if let Some(rest) = entry.filter(|_| inside) {
+        if !inside {
+            continue;
+        }
+        let pad = indent(line);
+        if *child.get_or_insert(pad) != pad {
+            continue;
+        }
+        if let Some(rest) = line.trim_start().strip_prefix(key).and_then(|r| r.strip_prefix(':')) {
             return Some(rest.trim().trim_matches(['"', '\'']).to_string());
         }
     }
     None
+}
+
+fn indent(l: &str) -> &str {
+    &l[..l.len() - l.trim_start().len()]
 }
 
 // spec: delegation-kit/SPEC.md §The delegation model — D5's lookup over a whole agent dir: each
@@ -218,14 +231,13 @@ pub fn contextualize(text: &str, ttl: &str, window: &str) -> String {
                 .take_while(|j| bare(&out[*j]).trim().is_empty() || out[*j].starts_with([' ', '\t']))
                 .filter(|j| !bare(&out[*j]).trim().is_empty())
                 .collect();
-            let indent = |j: usize| {
-                let l = bare(&out[j]);
-                l[..l.len() - l.trim_start().len()].to_string()
-            };
-            match entries.iter().copied().find(|j| is_key(bare(&out[*j]).trim_start(), CACHE_TTL)) {
-                Some(j) => out[j] = format!("{}{}: {}{}", indent(j), CACHE_TTL, ttl, eol(&out[j])),
+            let pad_of = |j: usize| indent(bare(&out[j])).to_string();
+            let child = entries.first().map(|j| pad_of(*j));
+            let mut direct = entries.iter().copied().filter(|j| Some(pad_of(*j)) == child);
+            match direct.find(|j| is_key(bare(&out[*j]).trim_start(), CACHE_TTL)) {
+                Some(j) => out[j] = format!("{}{}: {}{}", pad_of(j), CACHE_TTL, ttl, eol(&out[j])),
                 None => {
-                    let pad = entries.first().map_or_else(|| "  ".to_string(), |j| indent(*j));
+                    let pad = child.clone().unwrap_or_else(|| "  ".to_string());
                     let line = format!("{}{}: {}{}", pad, CACHE_TTL, ttl, eol(&out[m]));
                     out.insert(m + 1, line);
                     close += 1;
@@ -533,6 +545,22 @@ mod tests {
         assert_eq!(experimental("---\nother:\n  cacheTtl: 1h\n---\n", "cacheTtl"), None);
         assert_eq!(experimental("---\nexperimental: {}\n  cacheTtl: 1h\n---\n", "cacheTtl"), None);
         assert_eq!(experimental("---\n---\nexperimental:\n  cacheTtl: 1h\n", "cacheTtl"), None);
+        assert_eq!(experimental("---\nexperimental:\n  nested:\n    cacheTtl: 1h\n---\n", "cacheTtl"), None);
+        assert_eq!(
+            experimental("---\nexperimental:\n  nested:\n    cacheTtl: 1h\n  cacheTtl: 5m\n---\n", "cacheTtl").as_deref(),
+            Some("5m")
+        );
+    }
+
+    // spec: delegation-kit/SPEC.md §The context binding — the rewrite takes the map's direct children
+    // only: a nested `cacheTtl:` is left, and the map's own key inserted at the children's indent
+    #[test]
+    fn a_nested_cache_ttl_is_not_the_maps_key() {
+        let nested = "---\nexperimental:\n  nested:\n    cacheTtl: 1h\nautoCompactWindow: 7\n---\n";
+        let written = contextualize(nested, "5m", "7");
+        assert_eq!(written, "---\nexperimental:\n  cacheTtl: 5m\n  nested:\n    cacheTtl: 1h\nautoCompactWindow: 7\n---\n");
+        assert_eq!(experimental(&written, CACHE_TTL).as_deref(), Some("5m"));
+        assert_eq!(contextualize(&written, "5m", "7"), written);
     }
 
     // spec: delegation-kit/SPEC.md §check-agent-tier-explicit — the map inserted before the close
