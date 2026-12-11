@@ -10,3 +10,4 @@ adopter-order-pass align a002c5a0 2026-12-11 c6597458d
 adopter-order-pass build a2052ff9 2026-12-11 aaeaaea8a
 adopter-order-pass build a1fa1ea9 2026-12-11 889525192
 adopter-order-pass build a6308487 2026-12-11 710cfd94d
+adopter-order-pass build ac301fcb 2026-12-11 2deefe864
