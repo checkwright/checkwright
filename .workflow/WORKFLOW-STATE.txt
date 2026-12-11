@@ -5,3 +5,4 @@
 ---
 
 price-class-pass scope add4a1ab 2026-12-11 d11d10b7e
+price-class-pass spec a50bf8cf 2026-12-11 0ce3a2b29
