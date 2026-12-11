@@ -34,7 +34,7 @@ Every agent definition falls to the harness's default prompt-cache TTL and inher
 
 **Operator direction, 2026-12-11 (lead-relayed, not a ruling):** the knob, the per-type selection, the separate close/validate binding and the gate. Landing it unblocks the operator removing the user-level TTL key; both adopters have pre-staged their builders.
 
-**Inferred, not run:** the per-type measurements above — re-price them with [cache-ttl-pricing-arm](#cache-ttl-pricing-arm) once it lands.
+**Inferred, cannot run before build:** the per-type measurements above — the arm that re-prices them, [cache-ttl-pricing-arm](#cache-ttl-pricing-arm), does not exist until its build lands.
 
 **Cost while deferred:** about a tenth of this repo's subagent cache spend (about $220 per four weeks), 1.3-3.6% at the adopters, paid by every dispatched session. One spec amendment plus most of a build session, inferred. Filed 2026-12-11 by the lead's gap bullet after price-class-pass' close (operator direction, 2026-12-11), promoted at the next scope. Owner lookup: `cacheTtl`, `autoCompactWindow`, `subagentPromptCacheTtl`, `TTL`, `agent definition` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The tier binding.
 
