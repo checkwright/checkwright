@@ -252,16 +252,6 @@ The release job's branch for a Release that already exists, the byte-exact compa
 
 **Cost while deferred:** a defect in that branch surfaces only on a re-run, as a failed job or a stale body left in place. One log read when the run exists. Filed 2026-11-29 by workspace-release-edges-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `release-body`, `compare`, `existing Release` in this file and the disposed-findings record, none; owner installer/SPEC.md §The release body.
 
-### backlog-verdict-plan-gate
-
-[cost: event/low] [surface: doctrine-kit]
-
-The optional half of `backlog-per-item-verdict`'s ask: a check refusing an audit plan whose verdict lacks per-item evidence. doctrine-kit ships no plan check today (doctrine-kit/SPEC.md names none), so it needs a home and a plan grammar first.
-
-**Deliverable:** design-pending, a feature: the plan surface the check reads and its home kit, or a refusal recorded.
-
-**Cost while deferred:** the rule is enforced by judgment where no drain covers the backlog. Unsized, a spec stage first. Filed 2026-12-02 by scope from a lead-relayed adopter ask, held out of the set by lead decision. Owner lookup: `audit plan`, `plan check` in this file and the disposed-findings record, none; owner doctrine-kit/SPEC.md.
-
 ### powershell-untrusted-reach
 
 [cost: event/low] [surface: guard-kit]
@@ -1210,19 +1200,9 @@ check-command-liveness asserts neither the flags after a verb nor a verb path in
 
 the asking adopter retired its names lint on check-tree-terms (manifest and file contents) and check-path-names (paths), and no other consumer asks.
 
-## Done
+### backlog-verdict-plan-gate
 
-- supersession-exempt-valve
-- exemption-width-policy
-- bare-script-span-resolver
-- strings-toolchain-skip
-- selection-drop-refusal
-- pipefail-set-invocation-on
-- arm-name-slug-liveness
-- migration-guard-policy-struct
-- sealed-setup-infallible
-- parse-arm-log-prelude
-- shell-guard-monitor-fold
-- guard-selector-table
-- deny-row-unread-sites
+A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidence, design-pending on a plan grammar and home kit, dormant since no adopter ranks it.
+
+## Done
 
