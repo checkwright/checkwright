@@ -800,7 +800,7 @@ Emits one verdict line naming the model the session runs on and, with `--expect 
 
 A consumer's rule may hold a dispatched agent to handing off once its context passes a size, and nothing in the agent's own turn tells it that it has. This section gives the rule both halves: a before-tool-call **advisory** that tells a dispatched agent it is past the size, and a **context census** that reports, per dispatched agent, how far it ran and whether it ran on until the harness compacted it.
 
-**The reading.** A transcript's **context** at an assistant record is the sum of that record's `input_tokens`, `cache_creation_input_tokens` and `cache_read_input_tokens`. The record is the last line carrying its message id, read as drift-kit/SPEC.md §The stage-economics meter deduplicates, through the meter's own per-record reader. A record whose usage is all zero is skipped, as §model-verdict skips one, and an unparseable line is skipped. The reading is one crate function, which the advisory and the census both call.
+**The reading.** A transcript's **context** at an assistant record is the sum of that record's input, cache-write total and cache-read counts, as the meter's reader splits them (drift-kit/SPEC.md §The stage-economics meter, input 2), so the reading is `input_tokens` plus `cache_creation_input_tokens` plus `cache_read_input_tokens` whatever the split. The record is the last line carrying its message id, read as drift-kit/SPEC.md §The stage-economics meter deduplicates, through the meter's own per-record reader. A record whose usage is all zero is skipped, as §model-verdict skips one, and an unparseable line is skipped. The reading is one crate function, which the advisory and the census both call.
 
 **The sum is a lower bound** on the harness's own count of the context. A tool result lands after the last assistant record, so the record cannot count it. On a turn with large tool results the advisory can therefore fire up to one tool result late. Measured against the harness's count, the sum was never above it.
 
@@ -849,11 +849,11 @@ A consumer's rule may hold a dispatched agent to handing off once its context pa
 
 **The line.** One line per agent, oldest first by its first timestamp, then by path:
 
-`<session8> <agent8> <agent-type> peak=<n> tokens=<n> wall=<seconds> past=<yes|no> after=<n> compacted=<n> <ok|no-handoff>`
+`<session8> <agent8> <agent-type> peak=<n> in=<n> out=<n> cr=<n> cw=<n> wall=<seconds> past=<yes|no> after=<n> compacted=<n> <ok|no-handoff>`
 
 - `session8` and `agent8` are the keys drift-kit/SPEC.md §The compaction census defines for its log.
 - `agent-type` is the transcript's sibling `.meta.json` `agentType`, or `-`.
-- `peak` is the largest context, and `tokens` the sum of all four usage fields over the deduplicated records.
+- `peak` is the largest context. `in`, `out`, `cr` and `cw` are the input, output, cache-read and cache-write sums over the deduplicated records, `cw` the meter's write total (drift-kit/SPEC.md §The stage-economics meter, input 2), one sum per class. No field sums across classes, since the classes price unlike, and the census reads no price and prints no weighted reading.
 - `wall` is the span from the first timestamped line to the last, or `-` where none carries a timestamp.
 - `past` says whether any record reached the size. `after` counts the assistant records after the first one that did, and `compacted` the compaction records after it, read through drift-kit's one compaction reader.
 - The flag is `no-handoff` when `compacted` is at least 1: the agent passed the size and ran on until the harness compacted it. Otherwise it is `ok`.

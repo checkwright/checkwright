@@ -21,21 +21,21 @@ A=1111aaaa-0000-0000-0000-000000000000
 B=2222bbbb-0000-0000-0000-000000000000
 mkdir -p "$S/$A/subagents" "$S/$B/subagents"
 
-rec() { printf '{"type":"assistant","timestamp":"%s","message":{"id":"%s","model":"m","usage":{"input_tokens":%s,"cache_creation_input_tokens":0,"cache_read_input_tokens":%s,"output_tokens":1}}}\n' "$1" "$2" "$3" "$4"; }
+rec() { printf '{"type":"assistant","timestamp":"%s","message":{"id":"%s","model":"m","usage":{"input_tokens":%s,"cache_creation_input_tokens":%s,"cache_read_input_tokens":%s,"output_tokens":1}}}\n' "$1" "$2" "$3" "${5:-0}" "$4"; }
 compact() { printf '{"type":"system","subtype":"compact_boundary","timestamp":"%s","compactMetadata":{"trigger":"auto","preTokens":150}}\n' "$1"; }
 
 : >"$S/$A.jsonl"
 : >"$S/$B.jsonl"
-{ rec 2026-01-02T03:00:00.000Z m1 10 50; rec 2026-01-02T03:01:00.000Z m2 10 110; rec 2026-01-02T03:02:00.000Z m3 10 130; compact 2026-01-02T03:03:00.000Z; rec 2026-01-02T03:04:00.000Z m4 5 20; } >"$S/$A/subagents/agent-a1111111111.jsonl"
+{ rec 2026-01-02T03:00:00.000Z m1 10 50; rec 2026-01-02T03:01:00.000Z m2 10 110; rec 2026-01-02T03:02:00.000Z m3 10 130; compact 2026-01-02T03:03:00.000Z; rec 2026-01-02T03:04:00.000Z m4 5 20 3; } >"$S/$A/subagents/agent-a1111111111.jsonl"
 printf '{"agentType":"worker"}' >"$S/$A/subagents/agent-a1111111111.meta.json"
 { rec 2026-01-02T04:00:00.000Z m5 10 20; rec 2026-01-02T04:00:30.000Z m6 10 30; } >"$S/$A/subagents/agent-a2222222222.jsonl"
 { rec 2026-01-02T02:00:00.000Z m7 10 200; rec 2026-01-02T02:00:10.000Z m8 10 210; } >"$S/$B/subagents/agent-b3333333333.jsonl"
 
 _fe() { ( cd "$t" && DELEGATION_KIT_SESSIONS_DIR="${SDIR-$S}" DELEGATION_KIT_CONTEXT_HANDOFF="${SIZE-100}" CLAUDE_CODE_SESSION_ID="$A" CLAUDE_CODE_CHILD_SESSION='' bash "$FE" --emit context-census "$@" 2>"$tmp/err" ); }
 
-L1="1111aaaa a1111111 worker peak=140 tokens=349 wall=240 past=yes after=2 compacted=1 no-handoff"
-L2="1111aaaa a2222222 - peak=40 tokens=72 wall=30 past=no after=0 compacted=0 ok"
-L3="2222bbbb b3333333 - peak=220 tokens=432 wall=10 past=yes after=1 compacted=0 ok"
+L1="1111aaaa a1111111 worker peak=140 in=35 out=4 cr=310 cw=3 wall=240 past=yes after=2 compacted=1 no-handoff"
+L2="1111aaaa a2222222 - peak=40 in=20 out=2 cr=50 cw=0 wall=30 past=no after=0 compacted=0 ok"
+L3="2222bbbb b3333333 - peak=220 in=20 out=2 cr=410 cw=0 wall=10 past=yes after=1 compacted=0 ok"
 
 out="$(_fe)"; rc=$?
 [[ "$rc" -eq 0 && "$out" == "$L1"$'\n'"$L2"$'\n'"context-census: 2 agent(s), 1 past 100, 1 no-handoff" ]] || fail "bare must read the resolved session's two agents (rc=$rc): $out $(<"$tmp/err")"
@@ -46,7 +46,7 @@ out="$(_fe 2222bbbb)"; rc=$?
 out="$(_fe "$S/$A/subagents/agent-a2222222222.jsonl")"; rc=$?
 [[ "$rc" -eq 0 && "$out" == "$L2"$'\n'"context-census: 1 agent(s), 0 past 100, 0 no-handoff" ]] || fail "a .jsonl must be read as given (rc=$rc): $out $(<"$tmp/err")"
 out="$(SIZE='' _fe 2222bbbb)"; rc=$?
-[[ "$rc" -eq 0 && "$out" == "2222bbbb b3333333 - peak=220 tokens=432 wall=10 past=- after=- compacted=- -"$'\n'"context-census: 1 agent(s), - past -, - no-handoff" ]] || fail "an empty size must dash the flag columns (rc=$rc): $out"
+[[ "$rc" -eq 0 && "$out" == "2222bbbb b3333333 - peak=220 in=20 out=2 cr=410 cw=0 wall=10 past=- after=- compacted=- -"$'\n'"context-census: 1 agent(s), - past -, - no-handoff" ]] || fail "an empty size must dash the flag columns (rc=$rc): $out"
 
 for bad in not-a-key --every "x.json"; do
     _fe "$bad" >/dev/null; rc=$?

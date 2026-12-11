@@ -134,7 +134,15 @@ struct Spend {
     models: Vec<f64>,
     cr_models: Vec<u64>,
     unpriced: usize,
+    bounded: usize,
     rows: usize,
+}
+
+impl Spend {
+    // spec: drift-kit/SPEC.md §The statistics view — an `n/a` or a `≥` row marks its bar incomplete
+    fn incomplete(&self) -> bool {
+        self.unpriced + self.bounded > 0
+    }
 }
 
 // spec: drift-kit/SPEC.md §The statistics view — the band a row's stage-or-role value falls in:
@@ -156,10 +164,9 @@ fn rank_models(rows: &[LogRow], closed: &[String]) -> Vec<String> {
     let mut sums: BTreeMap<&str, (f64, u64, bool)> = BTreeMap::new();
     for r in rows.iter().filter(|r| closed.contains(&r.iteration)) {
         let e = sums.entry(r.model.as_str()).or_default();
-        e.0 += r.cost.parse::<f64>().unwrap_or(0.0);
+        e.0 += r.priced().map_or(0.0, |(c, _)| c);
         e.1 += r.tokens.cache_read;
-        let t = r.tokens;
-        e.2 |= t.input + t.output + t.cache_read + t.cache_write > 0;
+        e.2 |= r.tokens != stage_economics::Tokens::default();
     }
     let mut ranked: Vec<(&str, f64, u64)> = sums
         .into_iter()
@@ -208,14 +215,15 @@ fn spend_of(
         if let Some(m) = m {
             s.cr_models[m] += r.tokens.cache_read;
         }
-        match r.cost.parse::<f64>() {
-            Ok(c) => {
+        match r.priced() {
+            Some((c, bound)) => {
                 s.bands[b] += c;
                 if let Some(m) = m {
                     s.models[m] += c;
                 }
+                s.bounded += usize::from(bound);
             }
-            Err(_) => s.unpriced += 1,
+            None => s.unpriced += 1,
         }
     }
     s
@@ -481,7 +489,7 @@ pub fn render(inp: &Inputs) -> Rendered {
             stray.push(&r.iteration);
         }
     }
-    let unpriced = spend.iter().filter(|s| s.unpriced > 0).count();
+    let unpriced = spend.iter().filter(|s| s.incomplete()).count();
     let unjoined = match &inp.windows {
         Ok(ws) => ws.iter().filter(|w| !closed(&w.label)).count(),
         Err(_) => 0,
@@ -519,14 +527,15 @@ pub fn render(inp: &Inputs) -> Rendered {
 
     let spend_caption = format!(
         "USD per iteration, {}, stage rows, the supervision row and fan-out rows stacked. A caret \
-         marks a bar holding an <code>n/a</code> cost row; a baseline tick marks an iteration with \
+         marks a bar holding an <code>n/a</code> or a <code>≥</code> lower-bound cost row; a baseline tick marks an iteration with \
          no trend-log row.",
         SPEND_CAPTION
     );
     let model_caption = format!(
         "USD per iteration, {}, stacked by the row's model. Models are ranked by spend over every \
          closed iteration, so a model keeps its colour whatever the window; past the seventh they \
-         fold into one band. A caret marks a bar holding an <code>n/a</code> cost row.",
+         fold into one band. A caret marks a bar holding an <code>n/a</code> or a <code>≥</code> \
+         lower-bound cost row.",
         SPEND_CAPTION
     );
     let panels: [(&str, String, &str); 12] = [
@@ -995,11 +1004,14 @@ fn col_max(cols: &[Column]) -> f64 {
 }
 
 fn incomplete(s: &Spend) -> String {
+    let mut out = String::new();
     if s.unpriced > 0 {
-        format!("; incomplete pricing, {} row(s) cost n/a", s.unpriced)
-    } else {
-        String::new()
+        out.push_str(&format!("; incomplete pricing, {} row(s) cost n/a", s.unpriced));
     }
+    if s.bounded > 0 {
+        out.push_str(&format!("; {} row(s) cost a ≥ lower bound", s.bounded));
+    }
+    out
 }
 
 const STAGE_BANDS: [(&str, &str); 3] = [("s1", "stage rows"), ("s2", "supervision"), ("s3", "fan-out")];
@@ -1047,7 +1059,7 @@ fn spend_panel(fr: &Frame, names: &[&str], spend: &[Spend]) -> String {
                 )
             },
             empty: s.rows == 0,
-            caret: s.unpriced > 0,
+            caret: s.incomplete(),
         })
         .collect();
     let range = scale(col_max(&cols), false);
@@ -1113,7 +1125,7 @@ fn model_panel(fr: &Frame, names: &[&str], spend: &[Spend], ranked: &[String], c
                 parts,
                 summary,
                 empty: s.rows == 0,
-                caret: cost && s.unpriced > 0,
+                caret: cost && s.incomplete(),
             }
         })
         .collect();
@@ -1537,7 +1549,8 @@ mod tests {
                 input: 1,
                 output: 1,
                 cache_read: cr,
-                cache_write: 1,
+                write_unsplit: 1,
+                ..stage_economics::Tokens::default()
             },
             cost: cost.to_string(),
         }
@@ -1639,6 +1652,20 @@ mod tests {
         assert!(r.document.contains("class=\"caret\""));
         assert!(r.document.contains("beta: no queue-flow window"));
         assert!(!r.document.contains("in-flight"));
+    }
+
+    // spec: drift-kit/SPEC.md §The statistics view — a `≥` row adds its bound to its band and its
+    // model and marks the bar incomplete
+    #[test]
+    fn a_lower_bound_row_adds_its_bound_and_marks_its_iteration() {
+        let rows = vec![row("alpha", "build", "≥1.5"), modelled("alpha", "build", "m2", 1, "0.5")];
+        let ranked = rank_models(&rows, &["alpha".to_string()]);
+        assert_eq!(ranked[0], "m", "the ranking sums the bound");
+        let a = spend_of(&rows, "alpha", "supervision", "+fanout", &ranked);
+        assert_eq!(a.bands, [2.0, 0.0, 0.0]);
+        assert_eq!((a.unpriced, a.bounded), (0, 1));
+        assert!(a.incomplete());
+        assert!(incomplete(&a).contains("1 row(s) cost a ≥ lower bound"));
     }
 
     // spec: drift-kit/SPEC.md §The statistics view — the model bands: the ranking spans every closed

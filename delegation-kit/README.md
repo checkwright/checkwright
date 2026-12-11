@@ -60,7 +60,7 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 "$gates" --foreign-run <adapter> --budget       # that adapter's budget verdict, spawning nothing: exit 0 OK/RESET-OK, 1 PAUSE, 2 STALE/OFF
 "$gates" --foreign-resume <key> <prompt-file>  # the next turn of a session a resumable adapter opened: exit 0 OK, 1 REFUSED, 2 FAILED; --close ends it
 "$gates" --emit usage-trend          # footprint trend over the sample log (needs DELEGATION_KIT_USAGE_HISTORY)
-"$gates" --emit context-census --all # per dispatched agent: peak context, tokens, wall time, and no-handoff past DELEGATION_KIT_CONTEXT_HANDOFF
+"$gates" --emit context-census --all # per dispatched agent: peak context, per-class tokens, wall time, and no-handoff past DELEGATION_KIT_CONTEXT_HANDOFF
 "$gates" --wait-probe sweep          # wait-primitive probe: the harness-uninvolved reproducer (sleeps for its declared sweep)
 "$gates" --wait-probe report         # classify the recorded trials and print the verdict (exit 1 when none are)
 ```

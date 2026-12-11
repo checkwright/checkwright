@@ -18,14 +18,16 @@ pub const KNOBS: &[&str] = &[
     "DRIFT_KIT_FANOUT_SUFFIX",
 ];
 
-// spec: drift-kit/SPEC.md §The stage-economics meter — the four token categories, carried as one
-// value everywhere they travel so a pass cannot fold three of them and drop the fourth.
+// spec: drift-kit/SPEC.md §The stage-economics meter — the six counts, carried as one value
+// everywhere they travel so a pass cannot fold five of them and drop the sixth.
 #[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
 pub struct Tokens {
     pub input: u64,
     pub output: u64,
     pub cache_read: u64,
-    pub cache_write: u64,
+    pub write_5m: u64,
+    pub write_1h: u64,
+    pub write_unsplit: u64,
 }
 
 impl Tokens {
@@ -33,7 +35,14 @@ impl Tokens {
         self.input += o.input;
         self.output += o.output;
         self.cache_read += o.cache_read;
-        self.cache_write += o.cache_write;
+        self.write_5m += o.write_5m;
+        self.write_1h += o.write_1h;
+        self.write_unsplit += o.write_unsplit;
+    }
+
+    // spec: drift-kit/SPEC.md §The stage-economics meter — the write total, the trend log's `cw`
+    pub fn cache_write(&self) -> u64 {
+        self.write_5m + self.write_1h + self.write_unsplit
     }
 }
 
@@ -108,6 +117,10 @@ pub fn record(line: &str) -> Option<Record> {
     let msg = v.get("message")?;
     let usage = msg.get("usage").filter(|u| !u.is_null())?;
     let n = |k: &str| usage.get(k).and_then(|x| x.as_u64()).unwrap_or(0);
+    let split = |k: &str| {
+        usage.get("cache_creation").and_then(|c| c.get(k)).and_then(|x| x.as_u64()).unwrap_or(0)
+    };
+    let (write_5m, write_1h) = (split("ephemeral_5m_input_tokens"), split("ephemeral_1h_input_tokens"));
     Some(Record {
         id: msg.get("id").and_then(|x| x.as_str()).unwrap_or("?").to_string(),
         model: msg.get("model").and_then(|x| x.as_str()).unwrap_or("?").to_string(),
@@ -115,7 +128,9 @@ pub fn record(line: &str) -> Option<Record> {
             input: n("input_tokens"),
             output: n("output_tokens"),
             cache_read: n("cache_read_input_tokens"),
-            cache_write: n("cache_creation_input_tokens"),
+            write_5m,
+            write_1h,
+            write_unsplit: n("cache_creation_input_tokens").saturating_sub(write_5m + write_1h),
         },
         effort: v.get("effort").and_then(|x| x.as_str()).filter(|e| !e.is_empty()).map(str::to_string),
         day: v
@@ -176,12 +191,50 @@ pub struct Prices {
     rows: HashMap<String, Vec<Dated>>,
 }
 
-type Dated = (Option<String>, [f64; 4]);
+// spec: drift-kit/SPEC.md §The stage-economics meter — input 3's five classes: columns 2 to 5 in
+// `base`, the 1-hour write of column 7 none where the row carries no such cell
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Rate {
+    pub base: [f64; 4],
+    pub write_1h: Option<f64>,
+}
+
+type Dated = (Option<String>, Rate);
+
+// spec: drift-kit/SPEC.md §The stage-economics meter — a priced cell: `cost` none is `n/a`, `wt`
+// none where `cost` is or the input price is zero, and `bound` marks both `≥`
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Cell {
+    pub cost: Option<f64>,
+    pub wt: Option<u64>,
+    pub bound: bool,
+}
+
+impl Cell {
+    fn mark(&self) -> &'static str {
+        if self.bound {
+            "≥"
+        } else {
+            ""
+        }
+    }
+
+    pub fn cost_text(&self) -> String {
+        self.cost.map_or_else(|| "n/a".to_string(), |c| format!("{}{:.4}", self.mark(), c))
+    }
+
+    pub fn wt_text(&self) -> String {
+        self.wt.map_or_else(|| "n/a".to_string(), |w| format!("{}{}", self.mark(), w))
+    }
+}
+
+fn price_cell(v: Option<&&str>) -> Option<f64> {
+    v.and_then(|v| v.trim().parse::<f64>().ok()).filter(|p| p.is_finite() && *p >= 0.0)
+}
 
 impl Prices {
-    // spec: drift-kit/SPEC.md §The stage-economics meter — input 3's row shape: several rows per
-    // model, a repeated (model, date) replacing the first; a short row, a cell that is no finite
-    // non-negative number, or a non-ISO date prices nothing and is kept by its 1-based line
+    // spec: drift-kit/SPEC.md §The stage-economics meter — input 3's row grammar; a row that
+    // prices nothing is kept by its 1-based line
     pub fn parse(text: &str) -> Prices {
         let mut rows: HashMap<String, Vec<Dated>> = HashMap::new();
         let mut malformed = Vec::new();
@@ -192,16 +245,23 @@ impl Prices {
                 continue;
             }
             let from = f.get(5).map(|v| v.trim()).filter(|v| !v.is_empty());
-            let cells: Option<Vec<f64>> = (1..5)
-                .map(|i| f.get(i).and_then(|v| v.trim().parse::<f64>().ok()).filter(|p| p.is_finite() && *p >= 0.0))
-                .collect();
-            let (Some(cells), false) = (cells, from.is_some_and(|d| !super::kpi::is_iso_day(d))) else {
+            let cells: Option<Vec<f64>> = (1..5).map(|i| price_cell(f.get(i))).collect();
+            let hour = f.get(6).filter(|v| !v.trim().is_empty());
+            let write_1h = hour.map(|v| price_cell(Some(v)));
+            let (Some(cells), false, false) = (
+                cells,
+                from.is_some_and(|d| !super::kpi::is_iso_day(d)),
+                write_1h.is_some_and(|p| p.is_none()),
+            ) else {
                 malformed.push(n + 1);
                 continue;
             };
             let from = from.map(str::to_string);
             let dated = rows.entry(m.to_string()).or_default();
-            let price = [cells[0], cells[1], cells[2], cells[3]];
+            let price = Rate {
+                base: [cells[0], cells[1], cells[2], cells[3]],
+                write_1h: write_1h.flatten(),
+            };
             match dated.iter_mut().find(|(d, _)| *d == from) {
                 Some(slot) => slot.1 = price,
                 None => dated.push((from, price)),
@@ -216,7 +276,7 @@ impl Prices {
 
     // spec: drift-kit/SPEC.md §The stage-economics meter — the row in force on `day`: the latest
     // `effective_from` on or before it, an open start being earliest
-    pub fn in_force(&self, model: &str, day: &str) -> Option<&[f64; 4]> {
+    pub fn in_force(&self, model: &str, day: &str) -> Option<&Rate> {
         self.rows
             .get(model)?
             .iter()
@@ -225,21 +285,103 @@ impl Prices {
             .map(|(_, p)| p)
     }
 
-    // spec: drift-kit/SPEC.md §The stage-economics meter — floating-point addition is not
-    // associative, so the four terms sum in the shell's own left-to-right order (in, out,
-    // cache-read, cache-creation) or a cost's last digit can differ from the series already logged.
+    // spec: drift-kit/SPEC.md §The stage-economics meter — the cost cell's term order; a zero
+    // count adds no term, or a cost's last digit can differ from the series already logged
     // spec: drift-kit/SPEC.md §The stage-economics meter — Degradation: no tokens price at
     // zero before any lookup, so a placeholder-id turn never degrades a cell
-    pub fn cell(&self, model: &str, t: Tokens, day: &str) -> Option<String> {
+    pub fn cell(&self, model: &str, t: Tokens, day: &str) -> Cell {
+        let na = Cell {
+            cost: None,
+            wt: None,
+            bound: false,
+        };
         if t == Tokens::default() {
-            return Some(format!("{:.4}", 0.0));
+            return Cell {
+                cost: Some(0.0),
+                wt: Some(0),
+                bound: false,
+            };
         }
-        let p = self.in_force(model, day)?;
-        let cost = t.input as f64 * p[0]
-            + t.output as f64 * p[1]
-            + t.cache_read as f64 * p[2]
-            + t.cache_write as f64 * p[3];
-        Some(format!("{:.4}", cost))
+        let Some(r) = self.in_force(model, day) else {
+            return na;
+        };
+        let p = r.base;
+        let unsplit = r.write_1h.map(|h| p[3].min(h));
+        let terms = [
+            (t.input, Some(p[0])),
+            (t.output, Some(p[1])),
+            (t.cache_read, Some(p[2])),
+            (t.write_5m, Some(p[3])),
+            (t.write_1h, r.write_1h),
+            (t.write_unsplit, unsplit),
+        ];
+        let (mut cost, mut weighted) = (0.0f64, 0.0f64);
+        for (count, price) in terms.into_iter().filter(|(c, _)| *c > 0) {
+            let Some(price) = price else {
+                return na;
+            };
+            cost += count as f64 * price;
+            weighted += count as f64 * (price / p[0]);
+        }
+        Cell {
+            cost: Some(cost),
+            wt: (p[0] > 0.0).then(|| weighted.round() as u64),
+            bound: t.write_unsplit > 0,
+        }
+    }
+}
+
+// spec: drift-kit/SPEC.md §The stage-economics meter — the stdout row's token and price fields,
+// one spelling for the stage and the task rows
+pub fn stdout_fields(t: Tokens, c: &Cell) -> String {
+    format!(
+        "in={} out={} cr={} cw={} (5m={} 1h={} unsplit={}) cost={} wt={}",
+        t.input,
+        t.output,
+        t.cache_read,
+        t.cache_write(),
+        t.write_5m,
+        t.write_1h,
+        t.write_unsplit,
+        c.cost_text(),
+        c.wt_text()
+    )
+}
+
+// spec: drift-kit/SPEC.md §The stage-economics meter — Degradation: the incomplete-pricing caveat,
+// the `n/a` cells and, on their own line, the `≥` cells
+#[derive(Default)]
+pub struct Incomplete {
+    pub na: usize,
+    pub bound: usize,
+}
+
+impl Incomplete {
+    pub fn note(&mut self, c: &Cell) {
+        if c.cost.is_none() {
+            self.na += 1;
+        } else if c.bound {
+            self.bound += 1;
+        }
+    }
+
+    pub fn caveat(&self) -> String {
+        let mut out = String::new();
+        if self.na > 0 {
+            out.push_str(&format!(
+                "  total pricing incomplete — {} cost cell(s) degraded to n/a (unpriced model or \
+                 class, or absent table)\n",
+                self.na
+            ));
+        }
+        if self.bound > 0 {
+            out.push_str(&format!(
+                "  {} cost cell(s) a lower bound (≥) — a cache write with no TTL split priced at the \
+                 lesser write price\n",
+                self.bound
+            ));
+        }
+        out
     }
 }
 
@@ -323,7 +465,7 @@ struct Run {
     inputs: crate::sessions::Inputs,
     out: String,
     rows: usize,
-    incomplete: bool,
+    incomplete: Incomplete,
     kept: Vec<String>,
     dates: StampDates,
     writes: bool,
@@ -356,17 +498,10 @@ impl Run {
             .row(iter, stage, &self.supervision, &self.fanout_suffix)
             .unwrap_or(&self.today)
             .to_string();
-        let cost = self
-            .prices
-            .cell(model, t, &day)
-            .unwrap_or_else(|| "n/a".to_string());
-        if cost == "n/a" {
-            self.incomplete = true;
-        }
-        self.say(&format!(
-            "  {} {} {} [{}]: in={} out={} cr={} cw={} cost={}",
-            iter, stage, who, model, t.input, t.output, t.cache_read, t.cache_write, cost
-        ));
+        let cell = self.prices.cell(model, t, &day);
+        self.incomplete.note(&cell);
+        self.say(&format!("  {} {} {} [{}]: {}", iter, stage, who, model, stdout_fields(t, &cell)));
+        let cost = cell.cost_text();
         let marker = format!("{} {} {} in=", iter, stage, model);
         let line = row_line(&LogRow {
             date: self.today.clone(),
@@ -404,12 +539,21 @@ pub fn row_line(r: &LogRow) -> String {
     let t = r.tokens;
     format!(
         "{} {} {} {} in={} out={} cr={} cw={} cost={}",
-        r.date, r.iteration, r.stage, r.model, t.input, t.output, t.cache_read, t.cache_write, r.cost
+        r.date,
+        r.iteration,
+        r.stage,
+        r.model,
+        t.input,
+        t.output,
+        t.cache_read,
+        t.cache_write(),
+        r.cost
     )
 }
 
 // spec: drift-kit/SPEC.md §The statistics view — the inverse of `row_line`: a line off its grammar
-// is none, so a hand-edited or truncated line drops out rather than charting a guessed figure
+// is none, so a hand-edited or truncated line drops out rather than charting a guessed figure. The
+// log keeps no split, so `cw` reads back as the unsplit write.
 pub fn parse_row(line: &str) -> Option<LogRow> {
     let f: Vec<&str> = line.split(' ').collect();
     let [date, iteration, stage, model, i, o, cr, cw, cost] = f[..] else {
@@ -420,7 +564,7 @@ pub fn parse_row(line: &str) -> Option<LogRow> {
         v.bytes().all(|b| b.is_ascii_digit()).then(|| v.parse().ok())?
     };
     let cost = cost.strip_prefix("cost=")?;
-    if cost != "n/a" && cost.parse::<f64>().is_err() {
+    if cost != "n/a" && cost.strip_prefix('≥').unwrap_or(cost).parse::<f64>().is_err() {
         return None;
     }
     Some(LogRow {
@@ -432,10 +576,22 @@ pub fn parse_row(line: &str) -> Option<LogRow> {
             input: n(i, "in=")?,
             output: n(o, "out=")?,
             cache_read: n(cr, "cr=")?,
-            cache_write: n(cw, "cw=")?,
+            write_unsplit: n(cw, "cw=")?,
+            ..Tokens::default()
         },
         cost: cost.to_string(),
     })
+}
+
+impl LogRow {
+    // spec: drift-kit/SPEC.md §The statistics view — the spend figure's read of `cost`: none for
+    // `n/a`, else the figure and whether it is a `≥` bound
+    pub fn priced(&self) -> Option<(f64, bool)> {
+        match self.cost.strip_prefix('≥') {
+            Some(b) => b.parse().ok().map(|c| (c, true)),
+            None => self.cost.parse().ok().map(|c| (c, false)),
+        }
+    }
 }
 
 // spec: drift-kit/SPEC.md §The stage-economics meter — a logged line belongs to a row key when the
@@ -474,8 +630,9 @@ pub fn price_notices(prices: &Prices, price_table: &str) -> String {
     }
     if !prices.malformed.is_empty() {
         out.push_str(&format!(
-            "  {} price-table row(s) skipped — short of four numeric price cells or an \
-             effective_from that is not an ISO day, so they price nothing\n",
+            "  {} price-table row(s) skipped — short of four numeric price cells, an \
+             effective_from that is not an ISO day, or a cache_write_1h cell that is no price, so \
+             they price nothing\n",
             prices.malformed.len()
         ));
     }
@@ -521,7 +678,7 @@ fn run(writes: bool) -> Result<Run, Fault> {
         inputs: inputs()?,
         out: String::new(),
         rows: 0,
-        incomplete: false,
+        incomplete: Incomplete::default(),
         kept: Vec::new(),
         dates: StampDates::default(),
         writes,
@@ -757,12 +914,8 @@ fn measure(r: &mut Run, state_file: &str, price_table: &str) -> Result<String, F
             unstamped
         ));
     }
-    if r.incomplete {
-        r.say(
-            "  total pricing incomplete — one or more model cost cells degraded to n/a (unpriced \
-             model or absent table)",
-        );
-    }
+    let caveat = r.incomplete.caveat();
+    r.out.push_str(&caveat);
     r.say(
         "  (cr=cache-read is the headline burn lever; one transcript bills to exactly one row key \
          — an (iteration, stage-or-role) pair or that pair's fan-out value — so a session bearing \
@@ -899,14 +1052,18 @@ fn supervision_pass(
     }
 }
 
-// spec: drift-kit/SPEC.md §The stage-economics meter — the four categories split by one key, and
+// spec: drift-kit/SPEC.md §The stage-economics meter — the six counts split by one key, and
 // `split_tokens`' re-sum-to-the-whole property is why it exists rather than a per-field rounding.
 fn apportion(t: Tokens, counts: &[u64]) -> Vec<Tokens> {
-    let (i, o, cr, cw) = (
+    let (i, o, cr) = (
         split_tokens(t.input, counts),
         split_tokens(t.output, counts),
         split_tokens(t.cache_read, counts),
-        split_tokens(t.cache_write, counts),
+    );
+    let (w5, w1, wu) = (
+        split_tokens(t.write_5m, counts),
+        split_tokens(t.write_1h, counts),
+        split_tokens(t.write_unsplit, counts),
     );
     let at = |v: &Vec<u64>, n: usize| v.get(n).copied().unwrap_or(0);
     (0..counts.len().max(1))
@@ -914,7 +1071,9 @@ fn apportion(t: Tokens, counts: &[u64]) -> Vec<Tokens> {
             input: at(&i, n),
             output: at(&o, n),
             cache_read: at(&cr, n),
-            cache_write: at(&cw, n),
+            write_5m: at(&w5, n),
+            write_1h: at(&w1, n),
+            write_unsplit: at(&wu, n),
         })
         .collect()
 }
@@ -1105,7 +1264,7 @@ mod tests {
     // for a priced and an `n/a` cost alike, and a line off the grammar parses to nothing
     #[test]
     fn a_logged_row_parses_back_to_the_row_it_was_formatted_from() {
-        for cost in ["12.0664", "n/a", "0.0000"] {
+        for cost in ["12.0664", "n/a", "0.0000", "≥3.5000"] {
             let row = LogRow {
                 date: "2026-10-18".to_string(),
                 iteration: "alpha".to_string(),
@@ -1115,7 +1274,8 @@ mod tests {
                     input: 1,
                     output: 2,
                     cache_read: 3,
-                    cache_write: 4,
+                    write_unsplit: 4,
+                    ..Tokens::default()
                 },
                 cost: cost.to_string(),
             };
@@ -1126,6 +1286,8 @@ mod tests {
             "2026-10-18 alpha build m in=1 out=2 cr=3 cw=4",
             "2026-10-18 alpha build m in=1 out=2 cr=x cw=4 cost=0.1",
             "2026-10-18 alpha build m in=1 out=2 cr=3 cw=4 cost=free",
+            "2026-10-18 alpha build m in=1 out=2 cr=3 cw=4 cost=≥n/a",
+            "2026-10-18 alpha build m in=1 out=2 cr=3 cw=4 cost=≥",
             "2026-10-18 alpha build m in=1 out=2 cw=3 cr=4 cost=0.1",
             "2026-10-18 alpha build m in=1 out=2 cr=3 cw=4 cost=0.1 extra",
             "",
@@ -1156,10 +1318,29 @@ mod tests {
                     input: 14,
                     output: 11,
                     cache_read: 150,
-                    cache_write: 30
+                    write_unsplit: 30,
+                    ..Tokens::default()
                 }
             )]
         );
+    }
+
+    // spec: drift-kit/SPEC.md §The stage-economics meter — input 2's split: the two TTL counts
+    // read where present, the unsplit write the total's remainder above them, never negative
+    #[test]
+    fn the_usage_reader_splits_a_write_by_its_ttl_and_keeps_the_remainder_unsplit() {
+        let rec = |id: &str, total: u64, five: u64, hour: u64| {
+            format!(
+                "{{\"type\":\"assistant\",\"message\":{{\"id\":\"{}\",\"model\":\"x\",\"usage\":\
+                 {{\"cache_creation_input_tokens\":{},\"cache_creation\":\
+                 {{\"ephemeral_5m_input_tokens\":{},\"ephemeral_1h_input_tokens\":{}}}}}}}}}\n",
+                id, total, five, hour
+            )
+        };
+        let body = format!("{}{}{}", rec("a", 10, 4, 6), rec("b", 9, 2, 3), rec("c", 1, 2, 0));
+        let t = usage_by_model(&body)[0].1;
+        assert_eq!((t.write_5m, t.write_1h, t.write_unsplit), (8, 9, 4));
+        assert_eq!(t.cache_write(), 21);
     }
 
     // spec: drift-kit/SPEC.md §The stage-economics meter — a line the parser cannot read is skipped
@@ -1249,13 +1430,17 @@ mod tests {
             input: 10,
             output: 20,
             cache_read: 30,
-            cache_write: 40,
+            write_5m: 40,
+            write_1h: 1,
+            write_unsplit: 2,
         };
         let two = Tokens {
             input: 5,
             output: 6,
             cache_read: 7,
-            cache_write: 8,
+            write_5m: 8,
+            write_1h: 3,
+            write_unsplit: 4,
         };
         let rk = key("it", "build", "m");
         assert!(rows.insert_new(&rk, (one, "s1".to_string(), 1)));
@@ -1269,7 +1454,9 @@ mod tests {
                 input: 15,
                 output: 26,
                 cache_read: 37,
-                cache_write: 48
+                write_5m: 48,
+                write_1h: 4,
+                write_unsplit: 6
             }
         );
         assert_eq!(who, "s1", "the first session's id survives for a one-session key");
@@ -1322,7 +1509,7 @@ mod tests {
             },
             out: String::new(),
             rows: 0,
-            incomplete: false,
+            incomplete: Incomplete::default(),
             kept: vec![
                 "2025-01-01 a build m in=9".to_string(),
                 "2025-01-01 b build m in=9".to_string(),
@@ -1344,25 +1531,120 @@ mod tests {
         assert!(r.kept[0].contains(" in=1 "), "the first line is the one rewritten");
     }
 
+    fn cost(p: &Prices, model: &str, t: Tokens, day: &str) -> String {
+        p.cell(model, t, day).cost_text()
+    }
+
     // spec: drift-kit/SPEC.md §The stage-economics meter — the table's skipped rows, and the
-    // term order the cost must sum in: in, out, cache-read, cache-creation.
+    // term order the cost must sum in: in, out, cache-read, 5-minute write.
     #[test]
     fn the_price_table_skips_its_non_rows_and_prices_in_the_shells_term_order() {
-        let p = Prices::parse("# comment\nmodel\tinput\toutput\tcache_read\tcache_creation\n\n\
-                               test-model\t1\t2\t3\t4\n");
+        let p = Prices::parse(
+            "# comment\nmodel\tinput\toutput\tcache_read\tcache_write_5m\teffective_from\t\
+             cache_write_1h\n\ntest-model\t1\t2\t3\t4\t\t5\n",
+        );
         assert!(p.present);
         let t = Tokens {
             input: 14,
             output: 11,
             cache_read: 150,
-            cache_write: 30,
+            write_5m: 30,
+            ..Tokens::default()
         };
         let day = "2026-01-01";
-        assert_eq!(p.cell("test-model", t, day).as_deref(), Some("606.0000"));
-        assert_eq!(p.cell("model", t, day), None, "the header row is not a priced model");
-        assert_eq!(p.cell("unpriced", t, day), None);
-        assert_eq!(Prices::default().cell("test-model", t, day), None);
+        assert_eq!(cost(&p, "test-model", t, day), "606.0000");
+        assert_eq!(cost(&p, "model", t, day), "n/a", "the header row is not a priced model");
+        assert_eq!(cost(&p, "unpriced", t, day), "n/a");
+        assert_eq!(cost(&Prices::default(), "test-model", t, day), "n/a");
         assert!(p.malformed.is_empty());
+    }
+
+    // spec: drift-kit/SPEC.md §The stage-economics meter — input 3: each write TTL prices at its
+    // own column, never one derived from another
+    #[test]
+    fn a_split_write_prices_each_ttl_at_its_own_column() {
+        let p = Prices::parse("m\t1\t0\t0\t4\t\t9\n");
+        let t = Tokens {
+            write_5m: 2,
+            write_1h: 3,
+            ..Tokens::default()
+        };
+        let c = p.cell("m", t, "2026-01-01");
+        assert_eq!(c.cost_text(), "35.0000");
+        assert_eq!(c.wt_text(), "35");
+    }
+
+    // spec: drift-kit/SPEC.md §The stage-economics meter — an unsplit write prices at the lesser
+    // write price and bounds its cell, the weighted reading with it
+    #[test]
+    fn an_unsplit_write_prices_at_the_lesser_write_price_as_a_lower_bound() {
+        let p = Prices::parse("m\t2\t0\t0\t6\t\t5\n");
+        let t = Tokens {
+            input: 1,
+            write_unsplit: 4,
+            ..Tokens::default()
+        };
+        let c = p.cell("m", t, "2026-01-01");
+        assert_eq!(c.cost_text(), "≥22.0000");
+        assert_eq!(c.wt_text(), "≥11");
+    }
+
+    // spec: drift-kit/SPEC.md §The stage-economics meter — a non-zero class with no price in the
+    // row in force reads `n/a`, which wins over `≥`; a six-column row prices a 5-minute write
+    #[test]
+    fn a_class_the_row_lacks_degrades_the_cell_to_n_a() {
+        let p = Prices::parse("m\t1\t0\t0\t4\t2026-01-01\n");
+        let hour = Tokens {
+            write_1h: 1,
+            ..Tokens::default()
+        };
+        let unsplit = Tokens {
+            write_unsplit: 1,
+            ..Tokens::default()
+        };
+        let five = Tokens {
+            write_5m: 1,
+            ..Tokens::default()
+        };
+        assert_eq!(p.cell("m", hour, "2026-02-01").cost_text(), "n/a");
+        assert_eq!(p.cell("m", hour, "2026-02-01").wt_text(), "n/a");
+        assert_eq!(p.cell("m", unsplit, "2026-02-01").cost_text(), "n/a", "n/a wins over ≥");
+        assert_eq!(p.cell("m", five, "2026-02-01").cost_text(), "4.0000");
+        assert!(p.malformed.is_empty(), "a six-column row is not malformed");
+    }
+
+    // spec: drift-kit/SPEC.md §The stage-economics meter — the weighted reading against a
+    // hand-computed sum: each count times its price over the input price, rounded once; a zero
+    // input price leaves it `n/a` while the cost stands
+    #[test]
+    fn the_weighted_reading_is_each_count_scaled_by_its_price_over_input() {
+        let p = Prices::parse("m\t0.000004\t0.00002\t0.0000002\t0.000005\t\t0.000008\nfree\t0\t1\t0\t0\t\t0\n");
+        let t = Tokens {
+            input: 100,
+            output: 10,
+            cache_read: 1000,
+            write_5m: 20,
+            write_1h: 30,
+            write_unsplit: 0,
+        };
+        assert_eq!(p.cell("m", t, "2026-01-01").wt_text(), "285");
+        let f = p.cell("free", Tokens { output: 3, ..Tokens::default() }, "2026-01-01");
+        assert_eq!((f.cost_text().as_str(), f.wt_text().as_str()), ("3.0000", "n/a"));
+    }
+
+    // spec: drift-kit/SPEC.md §The stage-economics meter — a non-empty column 7 that is no price
+    // prices its row nothing; columns past 7 are ignored
+    #[test]
+    fn a_seventh_cell_that_is_no_price_prices_its_row_nothing() {
+        let p = Prices::parse("bad\t1\t0\t0\t0\t\tsoon\nneg\t1\t0\t0\t0\t\t-1\nok\t1\t0\t0\t0\t\t2\tnote\n");
+        assert_eq!(p.malformed, vec![1, 2]);
+        assert_eq!(
+            p.in_force("ok", "2026-01-01"),
+            Some(&Rate {
+                base: [1.0, 0.0, 0.0, 0.0],
+                write_1h: Some(2.0)
+            })
+        );
     }
 
     // spec: drift-kit/SPEC.md §The stage-economics meter — input 3's `effective_from`: the row in
@@ -1383,13 +1665,13 @@ mod tests {
             input: 1,
             ..Tokens::default()
         };
-        assert_eq!(p.cell("m", t, "2026-01-01").as_deref(), Some("1.0000"), "open start");
-        assert_eq!(p.cell("m", t, "2026-03-01").as_deref(), Some("2.0000"), "on the day");
-        assert_eq!(p.cell("m", t, "2026-05-31").as_deref(), Some("2.0000"));
-        assert_eq!(p.cell("m", t, "2026-07-01").as_deref(), Some("9.0000"), "a repeat replaces");
-        assert_eq!(p.cell("late", t, "2026-04-30"), None, "before its every row");
-        assert_eq!(p.cell("late", t, "2026-05-01").as_deref(), Some("5.0000"));
-        assert_eq!(p.cell("bad", t, "2026-07-01"), None, "a malformed date prices nothing");
+        assert_eq!(cost(&p, "m", t, "2026-01-01"), "1.0000", "open start");
+        assert_eq!(cost(&p, "m", t, "2026-03-01"), "2.0000", "on the day");
+        assert_eq!(cost(&p, "m", t, "2026-05-31"), "2.0000");
+        assert_eq!(cost(&p, "m", t, "2026-07-01"), "9.0000", "a repeat replaces");
+        assert_eq!(cost(&p, "late", t, "2026-04-30"), "n/a", "before its every row");
+        assert_eq!(cost(&p, "late", t, "2026-05-01"), "5.0000");
+        assert_eq!(cost(&p, "bad", t, "2026-07-01"), "n/a", "a malformed date prices nothing");
         assert_eq!(p.malformed, vec![7]);
     }
 
@@ -1408,9 +1690,9 @@ mod tests {
             ..Tokens::default()
         };
         for id in ["fused 0.000001", "blank", "word"] {
-            assert_eq!(p.cell(id, t, "2026-01-01"), None, "{id}");
+            assert_eq!(cost(&p, id, t, "2026-01-01"), "n/a", "{id}");
         }
-        assert_eq!(p.cell("ok", t, "2026-01-01").as_deref(), Some("1.0000"));
+        assert_eq!(cost(&p, "ok", t, "2026-01-01"), "1.0000");
         assert_eq!(p.malformed, vec![1, 2, 3]);
     }
 
@@ -1430,18 +1712,18 @@ mod tests {
             ..Tokens::default()
         };
         for id in ["nan", "inf", "neg", "nodate"] {
-            assert_eq!(p.cell(id, t, "2026-03-01"), None, "{id}");
+            assert_eq!(cost(&p, id, t, "2026-03-01"), "n/a", "{id}");
         }
-        assert_eq!(p.cell("ok", t, "2026-03-01").as_deref(), Some("1.0000"));
+        assert_eq!(cost(&p, "ok", t, "2026-03-01"), "1.0000");
         assert_eq!(p.malformed, vec![1, 2, 3, 4]);
     }
 
-    // spec: drift-kit/SPEC.md §The stage-economics meter — Degradation: four zero counts price
+    // spec: drift-kit/SPEC.md §The stage-economics meter — Degradation: six zero counts price
     // `0.0000` at any rate, a missing row and an absent table included
     #[test]
     fn a_zero_token_cell_prices_at_zero_without_a_row() {
         let z = Tokens::default();
-        assert_eq!(Prices::default().cell("x", z, "2026-01-01").as_deref(), Some("0.0000"));
-        assert_eq!(Prices::parse("").cell("x", z, "2026-01-01").as_deref(), Some("0.0000"));
+        assert_eq!(cost(&Prices::default(), "x", z, "2026-01-01"), "0.0000");
+        assert_eq!(cost(&Prices::parse(""), "x", z, "2026-01-01"), "0.0000");
     }
 }

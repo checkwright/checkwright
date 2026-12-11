@@ -212,7 +212,7 @@ fn report(task: Option<&str>) -> Result<String, Fault> {
     let mut kept: Vec<String> = std::fs::read(&at)
         .map(|b| String::from_utf8_lossy(&b).lines().map(str::to_string).collect())
         .unwrap_or_default();
-    let (mut written, mut run_dated, mut incomplete) = (0usize, 0usize, false);
+    let (mut written, mut run_dated, mut incomplete) = (0usize, 0usize, se::Incomplete::default());
     for (key, row) in rows.iter_mut() {
         fold(row);
         if row.models.is_empty() {
@@ -221,23 +221,26 @@ fn report(task: Option<&str>) -> Result<String, Fault> {
         }
         let day = row.day.clone().unwrap_or_else(|| today.clone());
         for (model, t) in &row.models {
-            let cost = prices.cell(model, *t, &day).unwrap_or_else(|| "n/a".to_string());
-            incomplete |= cost == "n/a";
+            let cell = prices.cell(model, *t, &day);
+            incomplete.note(&cell);
             run_dated += usize::from(row.day.is_none());
             out.push_str(&format!(
-                "  {} {} transcript(s) [{}]: in={} out={} cr={} cw={} cost={}\n",
+                "  {} {} transcript(s) [{}]: {}\n",
                 key,
                 row.transcripts.len(),
+                model,
+                se::stdout_fields(*t, &cell)
+            ));
+            let line = format!(
+                "{} {} {} in={} out={} cr={} cw={} cost={}",
+                day,
+                key,
                 model,
                 t.input,
                 t.output,
                 t.cache_read,
-                t.cache_write,
-                cost
-            ));
-            let line = format!(
-                "{} {} {} in={} out={} cr={} cw={} cost={}",
-                day, key, model, t.input, t.output, t.cache_read, t.cache_write, cost
+                t.cache_write(),
+                cell.cost_text()
             );
             se::replace_in_place(&mut kept, &format!("{} {} in=", key, model), line);
             written += 1;
@@ -285,12 +288,7 @@ fn report(task: Option<&str>) -> Result<String, Fault> {
             run_dated
         ));
     }
-    if incomplete {
-        out.push_str(
-            "  total pricing incomplete — one or more model cost cells degraded to n/a (unpriced \
-             model or absent table)\n",
-        );
-    }
+    out.push_str(&incomplete.caveat());
     out.push_str(&format!("  logged: {} ({} row(s))\n", log, written));
     if written > 0 {
         if let Some(parent) = std::path::Path::new(&at).parent() {

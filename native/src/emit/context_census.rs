@@ -1,8 +1,9 @@
 // spec: delegation-kit/SPEC.md §The context-size check — the census: per dispatched agent, its peak
-// context, tokens and wall time, and whether it passed the size and ran on until compacted.
+// context, per-class tokens and wall time, and whether it passed the size and ran on until compacted.
 // spec: gate-sdk/SPEC.md §The non-gate arm — an arm table member because it reads consumer knobs,
 // and `Arm::Emit` because exit is 0 bar a refusal, so no `1` is load-bearing.
 use super::compaction_census::{family, keys};
+use super::stage_economics::Tokens;
 use crate::exit::Fault;
 use crate::hook::binding::{META_AGENT_TYPE, META_SUFFIX, SUBAGENTS_DIR, TRANSCRIPT_SUFFIX};
 use crate::hook::context_size::{self, Reading};
@@ -142,13 +143,16 @@ struct Agent {
     first: Option<i64>,
     wall: Option<i64>,
     peak: u64,
-    tokens: u64,
+    tokens: Tokens,
     past: Option<Past>,
 }
 
 fn measure(path: &str, body: &str, size: Option<u64>) -> Agent {
     let readings: Vec<Reading> = context_size::readings(body);
-    let tokens = readings.iter().map(|r| r.tokens.input + r.tokens.output + r.tokens.cache_read + r.tokens.cache_write).sum();
+    let mut tokens = Tokens::default();
+    for r in &readings {
+        tokens.add(r.tokens);
+    }
     let first = body.lines().find_map(stamp);
     let last = body.lines().rev().find_map(stamp);
     let past = size.map(|s| match readings.iter().position(|r| r.context >= s) {
@@ -184,12 +188,15 @@ fn line(a: &Agent) -> String {
         ),
     };
     format!(
-        "{} {} {} peak={} tokens={} wall={} past={} after={} compacted={} {}\n",
+        "{} {} {} peak={} in={} out={} cr={} cw={} wall={} past={} after={} compacted={} {}\n",
         a.session,
         a.agent,
         a.kind,
         a.peak,
-        a.tokens,
+        a.tokens.input,
+        a.tokens.output,
+        a.tokens.cache_read,
+        a.tokens.cache_write(),
         a.wall.map_or_else(dash, |w| w.to_string()),
         past,
         after,
@@ -264,7 +271,7 @@ mod tests {
         let a = measure(path, &body, Some(100));
         assert_eq!(
             line(&a),
-            "11112222 aaaabbbb - peak=130 tokens=331 wall=210 past=yes after=2 compacted=1 no-handoff\n"
+            "11112222 aaaabbbb - peak=130 in=31 out=20 cr=280 cw=0 wall=210 past=yes after=2 compacted=1 no-handoff\n"
         );
         let ok = measure(path, &body.replace(&compaction(), "{}"), Some(100));
         assert!(line(&ok).ends_with("past=yes after=2 compacted=0 ok\n"), "{}", line(&ok));

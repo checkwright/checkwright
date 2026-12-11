@@ -354,8 +354,8 @@ pt_both="$work/pt-both.tsv"
 cat > "$pt_both" <<EOF
 # priced-as-of: $(date -d '12:00 3 days ago' +%F) — trailing prose the reader must ignore
 # prices-valid-through: $(date -d '12:00 10 days' +%F)
-# model	input	output	cache_read	cache_creation
-test-model	0.000001	0.000002	0.0000001	0.000002
+# model	input	output	cache_read	cache_write_5m	effective_from	cache_write_1h
+test-model	0.000001	0.000002	0.0000001	0.00000125		0.000002
 EOF
 set +e
 ptout="$(ptkpi "$pt_both")"; ptrc=$?
@@ -371,8 +371,8 @@ pt_inv="$work/pt-inverted.tsv"
 cat > "$pt_inv" <<EOF
 # priced-as-of: $(date +%F)
 # prices-valid-through: $(date -d '12:00 yesterday' +%F)
-# model	input	output	cache_read	cache_creation
-test-model	0.000001	0.000002	0.0000001	0.000002
+# model	input	output	cache_read	cache_write_5m	effective_from	cache_write_1h
+test-model	0.000001	0.000002	0.0000001	0.00000125		0.000002
 EOF
 ptinv="$(ptkpi "$pt_inv")"
 grep -q 'priced 0d ago' <<<"$ptinv" || fail "inversion fixture: age row should read fresh (0d), got: $ptinv"
@@ -382,21 +382,21 @@ grep -q 'EXPIRED 1d ago — re-verify (through' <<<"$ptinv" \
     || fail "inversion fixture: the trend fragment tracks age only, and must still emit"
 
 pt_noexp="$work/pt-noexpiry.tsv"
-printf '# priced-as-of: %s\ntest-model\t0.000001\t0.000002\t0.0000001\t0.000002\n' "$(date -d '12:00 1 day ago' +%F)" > "$pt_noexp"
+printf '# priced-as-of: %s\ntest-model\t0.000001\t0.000002\t0.0000001\t0.00000125\t\t0.000002\n' "$(date -d '12:00 1 day ago' +%F)" > "$pt_noexp"
 ptne="$(ptkpi "$pt_noexp")"
 grep -q 'priced 1d ago' <<<"$ptne" || fail "age row must still report when the optional expiry header is absent: $ptne"
 grep -q 'n/a (no prices-valid-through: header)' <<<"$ptne" \
     || fail "absent optional expiry header must degrade its own row visibly, not the age row: $ptne"
 
 pt_noage="$work/pt-noage.tsv"
-printf '# prices-valid-through: %s\ntest-model\t0.000001\t0.000002\t0.0000001\t0.000002\n' "$(date -d '12:00 5 days' +%F)" > "$pt_noage"
+printf '# prices-valid-through: %s\ntest-model\t0.000001\t0.000002\t0.0000001\t0.00000125\t\t0.000002\n' "$(date -d '12:00 5 days' +%F)" > "$pt_noage"
 ptna="$(ptkpi "$pt_noage")"
 grep -q 'n/a (no priced-as-of: header)' <<<"$ptna" || fail "absent priced-as-of: must degrade the age row visibly: $ptna"
 grep -q 'expires in 5d' <<<"$ptna" || fail "the expiry row degrades independently of the age row: $ptna"
 [[ -z "$(pttrend_of "$pt_noage")" ]] || fail "--trend must emit nothing when the age value is n/a"
 
 pt_bad="$work/pt-bad.tsv"
-printf '# priced-as-of: not-a-date\n# prices-valid-through: 2026-13-45\ntest-model\t0.000001\t0.000002\t0.0000001\t0.000002\n' > "$pt_bad"
+printf '# priced-as-of: not-a-date\n# prices-valid-through: 2026-13-45\ntest-model\t0.000001\t0.000002\t0.0000001\t0.00000125\t\t0.000002\n' > "$pt_bad"
 ptbad="$(ptkpi "$pt_bad")"
 grep -q 'n/a (unparseable priced-as-of date)' <<<"$ptbad" || fail "malformed priced-as-of must read as unparseable, not as absent: $ptbad"
 grep -q 'n/a (unparseable prices-valid-through date)' <<<"$ptbad" || fail "malformed prices-valid-through must read as unparseable, not as absent: $ptbad"
@@ -450,12 +450,12 @@ grep -q 'n/a (no queue file)' <<<"$(irkpi "$work/no-such-queue.md")" \
 # session8, and a placeholder price table. Known tokens in, known trend line out.
 sedir="$work/sessions"; mkdir -p "$sedir"
 cat > "$sedir/agent-sess1234deadbeef.jsonl" <<'EOF'
-{"type":"assistant","message":{"id":"m1","model":"test-model","usage":{"input_tokens":10,"output_tokens":5,"cache_read_input_tokens":100,"cache_creation_input_tokens":20}}}
-{"type":"assistant","message":{"id":"m1","model":"test-model","usage":{"input_tokens":10,"output_tokens":8,"cache_read_input_tokens":100,"cache_creation_input_tokens":20}}}
-{"type":"assistant","message":{"id":"m2","model":"test-model","usage":{"input_tokens":4,"output_tokens":3,"cache_read_input_tokens":50,"cache_creation_input_tokens":10}}}
+{"type":"assistant","message":{"id":"m1","model":"test-model","usage":{"input_tokens":10,"output_tokens":5,"cache_read_input_tokens":100,"cache_creation_input_tokens":20,"cache_creation":{"ephemeral_5m_input_tokens":20,"ephemeral_1h_input_tokens":0}}}}
+{"type":"assistant","message":{"id":"m1","model":"test-model","usage":{"input_tokens":10,"output_tokens":8,"cache_read_input_tokens":100,"cache_creation_input_tokens":20,"cache_creation":{"ephemeral_5m_input_tokens":20,"ephemeral_1h_input_tokens":0}}}}
+{"type":"assistant","message":{"id":"m2","model":"test-model","usage":{"input_tokens":4,"output_tokens":3,"cache_read_input_tokens":50,"cache_creation_input_tokens":10,"cache_creation":{"ephemeral_5m_input_tokens":10,"ephemeral_1h_input_tokens":0}}}}
 EOF
 printf 'smoke build sess1234 2025-01-01 none\n' > "$work/se-state.txt"
-printf 'model\tinput\toutput\tcache_read\tcache_creation\ntest-model\t1\t2\t3\t4\n' > "$work/se-prices.tsv"
+printf 'model\tinput\toutput\tcache_read\tcache_write_5m\teffective_from\tcache_write_1h\ntest-model\t1\t2\t3\t4\t\t5\n' > "$work/se-prices.tsv"
 selog="$work/se-log.txt"
 
 econ() {   # $1 = price-table path (a missing path exercises the degradation)
@@ -522,7 +522,7 @@ cat > "$dsdir/agent-dated123abc.jsonl" <<'EOF'
 {"type":"assistant","message":{"id":"z1","model":"zero-model","usage":{"input_tokens":0,"output_tokens":0,"cache_read_input_tokens":0,"cache_creation_input_tokens":0}}}
 EOF
 printf 'smoke build dated123 %s none\n' "$(date +%F)" > "$work/dated-state.txt"
-printf 'dated-model\t1\t0\t0\t0\ndated-model\t2\t0\t0\t0\t%s\n' "$(date +%F)" > "$work/dated-prices.tsv"
+printf 'dated-model\t1\t0\t0\t0\t\t0\ndated-model\t2\t0\t0\t0\t%s\t0\n' "$(date +%F)" > "$work/dated-prices.tsv"
 dlog="$work/dated-log.txt"
 datedout="$(DRIFT_KIT_STATE_FILE="$work/dated-state.txt" DRIFT_KIT_SESSIONS_DIR="$dsdir" \
     DRIFT_KIT_PRICE_TABLE="$work/dated-prices.tsv" DRIFT_KIT_STAGE_ECONOMICS_LOG="$dlog" \
@@ -535,6 +535,34 @@ if grep -q 'incomplete' <<<"$datedout"; then
     fail "a zero-usage cell raised the incomplete-pricing caveat: $datedout"
 fi
 
+# spec: drift-kit/SPEC.md §The stage-economics meter — the write classes over their own sessions
+# dir, state and log: a split write prices each TTL at its own column, a write with no split at the
+# lesser write price as a lower bound, and a 1-hour write against a six-column row reads n/a.
+wcdir="$work/wc-sessions"; mkdir -p "$wcdir"
+cat > "$wcdir/agent-wclass12abc.jsonl" <<'EOF'
+{"type":"assistant","message":{"id":"w1","model":"split-model","usage":{"input_tokens":1,"cache_creation_input_tokens":4,"cache_creation":{"ephemeral_5m_input_tokens":2,"ephemeral_1h_input_tokens":2}}}}
+{"type":"assistant","message":{"id":"w2","model":"unsplit-model","usage":{"cache_creation_input_tokens":5}}}
+{"type":"assistant","message":{"id":"w3","model":"hour-model","usage":{"cache_creation_input_tokens":2,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":2}}}}
+EOF
+printf 'smoke build wclass12 2025-01-01 none\n' > "$work/wc-state.txt"
+printf 'split-model\t2\t0\t0\t4\t\t9\nunsplit-model\t1\t0\t0\t4\t\t3\nhour-model\t1\t0\t0\t4\t2020-01-01\n' > "$work/wc-prices.tsv"
+wclog="$work/wc-log.txt"
+wcout="$(DRIFT_KIT_STATE_FILE="$work/wc-state.txt" DRIFT_KIT_SESSIONS_DIR="$wcdir" \
+    DRIFT_KIT_PRICE_TABLE="$work/wc-prices.tsv" DRIFT_KIT_STAGE_ECONOMICS_LOG="$wclog" \
+    bash "$DRIFT_ARM" --emit stage-economics)"
+grep -qF '[split-model]: in=1 out=0 cr=0 cw=4 (5m=2 1h=2 unsplit=0) cost=28.0000 wt=14' <<<"$wcout" \
+    || fail "a split write did not price each TTL at its own column, or wt is not the hand-computed sum: $wcout"
+grep -qE ' smoke build unsplit-model in=0 out=0 cr=0 cw=5 cost=≥15\.0000$' "$wclog" \
+    || fail "a write with no TTL split did not log the lesser write price as a ≥ bound: $(cat "$wclog")"
+grep -qF '(5m=0 1h=0 unsplit=5) cost=≥15.0000 wt=≥15' <<<"$wcout" \
+    || fail "the unsplit row's stdout split or weighted bound is off: $wcout"
+grep -qE ' smoke build hour-model in=0 out=0 cr=0 cw=2 cost=n/a$' "$wclog" \
+    || fail "a 1-hour write against a six-column row did not read n/a: $(cat "$wclog")"
+grep -q '1 cost cell(s) degraded to n/a' <<<"$wcout" \
+    || fail "the n/a cell did not raise the incomplete-pricing caveat: $wcout"
+grep -q '1 cost cell(s) a lower bound' <<<"$wcout" \
+    || fail "the ≥ cell was not counted on its own caveat line: $wcout"
+
 # spec: drift-kit/SPEC.md §The price-coverage arm — the roster half over its own sessions dir and
 # table, the page half over a fixture page a bash -c argv prints, each verdict by its own line.
 pcdir="$work/pc-sessions"; mkdir -p "$pcdir"
@@ -543,29 +571,30 @@ cat > "$pcdir/pc1.jsonl" <<'EOF'
 {"type":"assistant","message":{"id":"p2","model":"pc-zero","usage":{"input_tokens":0}}}
 {"type":"assistant","message":{"id":"p3","model":"pc-open","usage":{"input_tokens":1}}}
 {"type":"assistant","message":{"id":"p4","model":"pc-future","usage":{"input_tokens":1}}}
+{"type":"assistant","message":{"id":"p5","model":"pc-hour","usage":{"cache_creation_input_tokens":1,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":1}}}}
 EOF
-printf 'pc-open\t1\t1\t1\t1\npc-future\t1\t1\t1\t1\t%s\n' "$(date -d '12:00 tomorrow' +%F)" > "$work/pc-prices.tsv"
+printf 'pc-open\t1\t1\t1\t1\t\t1\npc-future\t1\t1\t1\t1\t%s\t1\npc-hour\t1\t1\t1\t1\t2020-01-01\n' "$(date -d '12:00 tomorrow' +%F)" > "$work/pc-prices.tsv"
 pcov() { DRIFT_KIT_SESSIONS_DIR="${PC_SESSIONS:-$pcdir}" DRIFT_KIT_PRICE_TABLE="${PC_TABLE:-$work/pc-prices.tsv}" \
     bash "$DRIFT_ARM" --price-coverage; }
 pcout="$(pcov)"
-grep -q '^price-coverage: 3 model id(s) with usage in 1 transcript(s) of the last 7d$' <<<"$pcout" \
-    || fail "the coverage head line did not count the three ids with usage (the zero-usage id excluded): $pcout"
-grep -q '^  unpriced: pc-unpriced, pc-future — no row in force today in ' <<<"$pcout" \
-    || fail "an id with no row, or with a row dated after today, did not read unpriced in first-seen order: $pcout"
+grep -q '^price-coverage: 4 model id(s) with usage in 1 transcript(s) of the last 7d$' <<<"$pcout" \
+    || fail "the coverage head line did not count the four ids with usage (the zero-usage id excluded): $pcout"
+grep -q '^  unpriced: pc-unpriced, pc-future, pc-hour (no 1h-write price) — no row in force today prices its usage in ' <<<"$pcout" \
+    || fail "an id with no row, a row dated after today, or a six-column row under a 1-hour write did not read unpriced in first-seen order: $pcout"
 grep -q '^price-page: off$' <<<"$pcout" || fail "the page half did not read off with its command knob empty: $pcout"
-grep -q 'unpriced: pc-unpriced, pc-open, pc-future — no price table' <<<"$(PC_TABLE="$work/no-such-table.tsv" pcov)" \
+grep -q 'unpriced: pc-unpriced, pc-open, pc-future, pc-hour — no price table' <<<"$(PC_TABLE="$work/no-such-table.tsv" pcov)" \
     || fail "an absent table did not read every id unpriced"
 grep -q '^  no sessions dir .* — set DRIFT_KIT_SESSIONS_DIR$' <<<"$(PC_SESSIONS="$work/no-such-sessions" pcov)" \
     || fail "a sessions dir that is not a directory did not say so in place of the coverage line"
-grep -q 'unpriced row' <<<"$pcout" && fail "a table with no malformed row reported an unpriced row: $pcout"
-printf 'pc-open\t1\t1\t1\t1\npc-open 2\t2\t2\t2\t2020-01-01\n' > "$work/pc-fused.tsv"
+grep -q 'unpriced row' <<<"$pcout" && fail "a table with no malformed row, a six-column one included, reported an unpriced row: $pcout"
+printf 'pc-open\t1\t1\t1\t1\t\t1\npc-open 2\t2\t2\t2\t2020-01-01\t2\npc-open\t1\t1\t1\t1\t2020-01-02\tfree\n' > "$work/pc-fused.tsv"
 pcfused="$(PC_TABLE="$work/pc-fused.tsv" pcov)"
-grep -q "^  unpriced row(s): line 2 of $work/pc-fused.tsv — " <<<"$pcfused" \
-    || fail "a row whose id fused with its input column, its id still priced by another row, was not reported unpriced: $pcfused"
+grep -q "^  unpriced row(s): line 2, 3 of $work/pc-fused.tsv — " <<<"$pcfused" \
+    || fail "a row whose id fused with its input column, or whose seventh cell is no price, its id still priced by another row, was not reported unpriced: $pcfused"
 
 printf '# Pricing\nintro\n## Model pricing\n| m | $1 |\n### Note\nx\n## Other\ny\n' > "$work/pc-page.md"
 pchash="$(printf '## Model pricing\n| m | $1 |\n### Note\nx\n' | git hash-object --stdin)"
-printf '# priced-as-of: 2026-01-01\n# price-page-hash: %s\npc-open\t1\t1\t1\t1\n' "$pchash" > "$work/pc-hashed.tsv"
+printf '# priced-as-of: 2026-01-01\n# price-page-hash: %s\npc-open\t1\t1\t1\t1\t\t1\n' "$pchash" > "$work/pc-hashed.tsv"
 printf 'DRIFT_KIT_PRICE_PAGE_CMD[] = bash\nDRIFT_KIT_PRICE_PAGE_CMD[] = -c\nDRIFT_KIT_PRICE_PAGE_CMD[] = cat %s\n' \
     "$work/pc-page.md" > "$work/pc-page.knobs"
 ppage() { DRIFT_KIT_KNOB_FILE="${PC_KNOBS:-$work/pc-page.knobs}" DRIFT_KIT_PRICE_PAGE_SECTION="${PC_SECTION:-## Model pricing}" \
@@ -768,7 +797,7 @@ set -e
 [[ "$suprc" -eq 0 ]] || fail "stage-economics over the nested-tier fixture exited $suprc"
 [[ "$(grep -c ' supiter supervision test-model ' "$suplog")" -eq 1 ]] \
     || fail "the nested-tier fixture did not yield exactly one supervision row: $supout"
-grep -qE ' supiter supervision test-model in=2 out=3 cr=4 cw=5 cost=40\.[0-9]+$' "$suplog" \
+grep -qE ' supiter supervision test-model in=2 out=3 cr=4 cw=5 cost=≥40\.[0-9]+$' "$suplog" \
     || fail "the supervision row does not carry the lead transcript's own usage"
 grep -q ' supiter build test-model ' "$suplog" \
     || fail "the dispatched stage session lost its own row to the supervision derivation"
@@ -834,11 +863,11 @@ set -e
 [[ "$forc" -eq 0 ]] || fail "stage-economics over the fan-out fixture exited $forc"
 [[ "$(grep -c ' foiter build+fanout test-model ' "$folog")" -eq 1 ]] \
     || fail "the three-level fixture did not yield exactly one fan-out row: $foout"
-grep -qE ' foiter build\+fanout test-model in=1101 out=2202 cr=3303 cw=4404 cost=33030\.[0-9]+$' "$folog" \
+grep -qE ' foiter build\+fanout test-model in=1101 out=2202 cr=3303 cw=4404 cost=≥33030\.[0-9]+$' "$folog" \
     || fail "the fan-out row is not the sum over the whole subtree — a walk that stopped at depth 2, or two anchors racing under the dedup key instead of folding: $(cat "$folog")"
 grep -q ' foiter build+fanout 2 anchors ' <<<"$foout" \
     || fail "two anchors sharing one (iteration, stage) did not fold into one row: $foout"
-grep -qE ' foiter build test-model in=15 out=26 cr=37 cw=48 cost=370\.[0-9]+$' "$folog" \
+grep -qE ' foiter build test-model in=15 out=26 cr=37 cw=48 cost=≥370\.[0-9]+$' "$folog" \
     || fail "the stage row is not the sum over both same-stage sessions — either it lost its own usage to the subtree, or one session's append replaced the other's under the dedup key: $(cat "$folog")"
 [[ "$(grep -c ' foiter build test-model ' "$folog")" -eq 1 ]] \
     || fail "two same-stage sessions did not fold into one stage row: $(cat "$folog")"
@@ -1192,7 +1221,7 @@ set +e
 teout="$(tecon)"; terc=$?
 set -e
 [[ "$terc" -eq 0 ]] || fail "task-economics exited $terc (advisory arm must exit 0): $teout"
-[[ "$(cat "$telog")" == "$(printf '2025-03-05 task-1 test-model in=11 out=22 cr=33 cw=44 cost=330.0000\n2025-03-02 task-2 test-model in=5 out=6 cr=7 cw=8 cost=70.0000')" ]] \
+[[ "$(cat "$telog")" == "$(printf '2025-03-05 task-1 test-model in=11 out=22 cr=33 cw=44 cost=≥330.0000\n2025-03-02 task-2 test-model in=5 out=6 cr=7 cw=8 cost=≥70.0000')" ]] \
     || fail "task-economics rows wrong — one per (key, model), the child folded into its parent's row, each dated by its latest timestamped turn: $(cat "$telog")"
 grep -q '^  1 key-source line(s) not `<agent-id> <key>` (skipped)$' <<<"$teout" \
     || fail "the malformed key-source line was not counted: $teout"

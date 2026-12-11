@@ -15,7 +15,7 @@ const CHUNK: u64 = 64 * 1024;
 pub(crate) const WINDOW: u64 = 4 * 1024 * 1024;
 
 // spec: delegation-kit/SPEC.md §The context-size check — one assistant record's reading, the line
-// it sits on, the context it carries and its four usage fields
+// it sits on, the context it carries and its usage counts
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Reading {
     pub line: usize,
@@ -38,7 +38,7 @@ impl Backward {
             return None;
         }
         let t = r.tokens;
-        Some(Reading { line, context: t.input + t.cache_write + t.cache_read, tokens: t })
+        Some(Reading { line, context: t.input + t.cache_write() + t.cache_read, tokens: t })
     }
 }
 

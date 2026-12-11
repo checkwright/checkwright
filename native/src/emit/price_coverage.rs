@@ -4,7 +4,7 @@
 // spec: gate-sdk/SPEC.md §The non-gate arm — an `Arm::Run` although its exit grammar is the
 // `--emit-` collapse: its page half spawns a consumer's fetch, and that family is fence-safe.
 use super::kpi::price_table_age::header_value;
-use super::stage_economics::{usage_by_model, Prices, Tokens};
+use super::stage_economics::{usage_by_model, Prices, Rate, Tokens};
 use crate::exit::{self, Fault};
 use crate::proc;
 use crate::programs::{self, Program};
@@ -80,10 +80,12 @@ fn report() -> Result<String, Fault> {
     if !std::path::Path::new(&dir).is_dir() {
         out.push_str(&format!("  no sessions dir {} — set DRIFT_KIT_SESSIONS_DIR\n", dir));
     } else {
-        let unpriced: Vec<&str> = ids
+        let unpriced: Vec<String> = ids
             .iter()
-            .filter(|id| prices.as_ref().map_or(true, |p| p.in_force(id, &today).is_none()))
-            .map(String::as_str)
+            .filter_map(|(id, t)| match prices.as_ref().and_then(|p| p.in_force(id, &today)) {
+                None => Some(id.clone()),
+                Some(r) => unpriced_class(r, t).map(|c| format!("{} (no {} price)", id, c)),
+            })
             .collect();
         if unpriced.is_empty() {
             out.push_str("  all priced\n");
@@ -95,7 +97,7 @@ fn report() -> Result<String, Fault> {
             ));
         } else {
             out.push_str(&format!(
-                "  unpriced: {} — no row in force today in {}\n",
+                "  unpriced: {} — no row in force today prices its usage in {}\n",
                 unpriced.join(", "),
                 table_path
             ));
@@ -104,8 +106,8 @@ fn report() -> Result<String, Fault> {
     if let Some(rows) = prices.as_ref().map(|p| &p.malformed).filter(|m| !m.is_empty()) {
         let lines: Vec<String> = rows.iter().map(usize::to_string).collect();
         out.push_str(&format!(
-            "  unpriced row(s): line {} of {} — short of four numeric prices or an effective_from \
-             that is not an ISO day\n",
+            "  unpriced row(s): line {} of {} — short of four numeric prices, an effective_from \
+             that is not an ISO day, or a cache_write_1h cell that is no price\n",
             lines.join(", "),
             table_path
         ));
@@ -131,25 +133,36 @@ fn window(inputs: &crate::sessions::Inputs, days: u64) -> Vec<String> {
 }
 
 // spec: drift-kit/SPEC.md §The price-coverage arm — the meter's own reader, summed per id across
-// the window; an id counts only where its summed counts are not all zero, in first-seen order
-fn used_ids(transcripts: &[String]) -> Vec<String> {
+// the window; an id counts only where its six summed counts are not all zero, in first-seen order
+fn used_ids(transcripts: &[String]) -> Vec<(String, Tokens)> {
     let mut order: Vec<String> = Vec::new();
     let mut sums: std::collections::HashMap<String, Tokens> = std::collections::HashMap::new();
     for f in transcripts {
         let Ok(b) = std::fs::read(f) else { continue };
         for (model, t) in usage_by_model(&String::from_utf8_lossy(&b)) {
-            let s = sums.entry(model.clone()).or_insert_with(|| {
-                order.push(model.clone());
-                Tokens::default()
-            });
-            s.input += t.input;
-            s.output += t.output;
-            s.cache_read += t.cache_read;
-            s.cache_write += t.cache_write;
+            sums.entry(model.clone())
+                .or_insert_with(|| {
+                    order.push(model.clone());
+                    Tokens::default()
+                })
+                .add(t);
         }
     }
-    order.retain(|m| sums[m] != Tokens::default());
     order
+        .into_iter()
+        .filter(|m| sums[m] != Tokens::default())
+        .map(|m| {
+            let t = sums[&m];
+            (m, t)
+        })
+        .collect()
+}
+
+// spec: drift-kit/SPEC.md §The price-coverage arm — the class a row in force lacks for the usage
+// it would price; column 5 is mandatory, so only the 1-hour write can be absent, and an unsplit
+// write needs it too
+fn unpriced_class(r: &Rate, t: &Tokens) -> Option<&'static str> {
+    (r.write_1h.is_none() && t.write_1h + t.write_unsplit > 0).then_some("1h-write")
 }
 
 // spec: drift-kit/SPEC.md §The price-coverage arm — the page half's one verdict, `off` where the
@@ -270,8 +283,36 @@ mod tests {
         let b = dir.join("b.jsonl");
         std::fs::write(&a, format!("{}{}", line("1", "beta", 1), line("2", "<synthetic>", 0))).expect("a");
         std::fs::write(&b, format!("{}{}", line("3", "alpha", 2), line("4", "beta", 1))).expect("b");
-        let ids = used_ids(&[a.display().to_string(), b.display().to_string()]);
+        let ids: Vec<String> = used_ids(&[a.display().to_string(), b.display().to_string()])
+            .into_iter()
+            .map(|(m, _)| m)
+            .collect();
         let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(ids, vec!["beta".to_string(), "alpha".to_string()]);
+    }
+
+    // spec: drift-kit/SPEC.md §The price-coverage arm — a row in force with no column 7 leaves a
+    // 1-hour or an unsplit write unpriced; a 5-minute write it prices
+    #[test]
+    fn a_six_column_row_lacks_the_1h_write_class() {
+        let six = Rate {
+            base: [1.0; 4],
+            write_1h: None,
+        };
+        let seven = Rate {
+            write_1h: Some(1.0),
+            ..six
+        };
+        let t = |five, hour, unsplit| Tokens {
+            input: 1,
+            write_5m: five,
+            write_1h: hour,
+            write_unsplit: unsplit,
+            ..Tokens::default()
+        };
+        assert_eq!(unpriced_class(&six, &t(1, 0, 0)), None);
+        assert_eq!(unpriced_class(&six, &t(0, 1, 0)), Some("1h-write"));
+        assert_eq!(unpriced_class(&six, &t(0, 0, 1)), Some("1h-write"));
+        assert_eq!(unpriced_class(&seven, &t(1, 1, 1)), None);
     }
 }

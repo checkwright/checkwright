@@ -4,7 +4,7 @@
 
   **Set record**
 
-  **The unit set (2026-12-11, scope, lead decision, not a ruling):** lean, in build order: features spec authors and promotes, [price-class-grammar](#price-class-grammar), then [confinement-file-tool-root](#confinement-file-tool-root), then [price-retrieval](#price-retrieval); debt promoted here, [monitor-ws-fault-drop](#monitor-ws-fault-drop) and [heredoc-fd-digit-guard](#heredoc-fd-digit-guard), the guard-kit fill. Grounds: the price grammar blocks an adopter and must reach a tag; confinement is that adopter's first ask; retrieval carries an operator direction, 2026-12-11, and this repo's table reads `CHANGED`; the wider cut's third push is not worth it while adopters pin by version. Composition: bundled, retrieval joining the grammar on drift-kit's price table and the two debt entries joining confinement on guard-kit; drain 5 against inflow 6.4, held under it so the blocking grammar reaches a tag in one iteration. Supersession: price-retrieval reshaped by price-class-grammar, grammar first. Align trigger likely: the grammar reaches delegation-kit's context census, and the confinement root may reach delegation-kit's dispatch. Release at close: an adopter's need on the price grammar, the lead's to decide.
+  **The unit set (2026-12-11, scope, lead decision, not a ruling):** lean, in build order: features spec authors and promotes, `price-class-grammar`, then [confinement-file-tool-root](#confinement-file-tool-root), then [price-retrieval](#price-retrieval); debt promoted here, [monitor-ws-fault-drop](#monitor-ws-fault-drop) and [heredoc-fd-digit-guard](#heredoc-fd-digit-guard), the guard-kit fill. Grounds: the price grammar blocks an adopter and must reach a tag; confinement is that adopter's first ask; retrieval carries an operator direction, 2026-12-11, and this repo's table reads `CHANGED`; the wider cut's third push is not worth it while adopters pin by version. Composition: bundled, retrieval joining the grammar on drift-kit's price table and the two debt entries joining confinement on guard-kit; drain 5 against inflow 6.4, held under it so the blocking grammar reaches a tag in one iteration. Supersession: price-retrieval reshaped by price-class-grammar, grammar first. Align trigger likely: the grammar reaches delegation-kit's context census, and the confinement root may reach delegation-kit's dispatch. Release at close: an adopter's need on the price grammar, the lead's to decide.
 
   **Push need (2026-12-11, inside the budget):** 2 against 2, the closing master push, carrying the prior close's unpushed pin-move commit, and the release tag's push; no unit spends a mid-iteration push, confinement's Windows-path handling riding the closing push's binding legs. The post-tag pin move rides the next iteration's first push.
 
@@ -13,20 +13,6 @@
 ---
 
 ## New Features
-
-### price-class-grammar
-
-[spec: SPEC-price-class-grammar.md]
-
-The price table prices four token classes with one cache-write class (`Prices::parse` reads columns 2 to 5 by position, column 6 `effective_from`), and the stage-economics meter reads only `cache_creation_input_tokens`, so a corpus mixing 5-minute and 1-hour cache writes is priced at one rate. A consumer reading column 5 as the 5-minute price understates its 1-hour writes unflagged; this repo, whose `scripts/price-table.tsv` header binds column 5 to the 1-hour price, overstates its 5-minute ones. `--emit context-census` prints `tokens=` as the unweighted sum of all four classes (delegation-kit/SPEC.md §The context census), a raw total.
-
-**Deliverable:** feature: five price classes (input, output, cache read, 5-minute write, 1-hour write), the meter reading the usage record's per-TTL write split; the grammar change appended rather than repositioned (a column 7 is the relayed proposal, the spec owns the choice and column 5's meaning under it, and migrates this repo's table); a weighted-token reading beside `cost=`, each class's weight derived per model and date as its price over that row's input price, `n/a` with no row in force; the census's `tokens=` replaced by the per-class or weighted reading.
-
-**Operator direction, 2026-12-11 (lead-relayed, not a ruling):** never a raw token total; the dated price table is the only source of prices, the cache classes within one model included; no fraction hard-coded and no consumer-bound ratio.
-
-**Adopter weight (2026-12-11, lead-relayed, not a ruling):** first for both live adopters; one blocks on the grammar to build its own weights and asks for it on a tag early.
-
-**Cost while deferred:** every `cost=` over a mixed-TTL corpus is mispriced in one direction or the other, and the census reports a total no price reads. One spec amendment plus most of a build session, inferred. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `ephemeral`, `cache-write`, `weighted` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The stage-economics meter.
 
 ### confinement-file-tool-root
 
@@ -50,7 +36,7 @@ drift-kit detects a stale price table (`--price-coverage`'s unpriced ids, malfor
 
 **Operator direction, 2026-12-11 (lead-relayed, not a ruling):** ship retrieval; the consumer's parser makes the rows, the kit validates and appends.
 
-**Cost while deferred:** each price change is a hand transcription a session can mistype, and this repo's table is stale now. One spec amendment plus half a build session, inferred; it writes rows in the grammar [price-class-grammar](#price-class-grammar) settles, so that lands first. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `retrieval`, `price-page` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The price-coverage arm.
+**Cost while deferred:** each price change is a hand transcription a session can mistype, and this repo's table is stale now. One spec amendment plus half a build session, inferred; it writes rows in the grammar `price-class-grammar` settles, so that lands first. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `retrieval`, `price-page` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The price-coverage arm.
 
 ## Technical Debt
 
@@ -82,7 +68,7 @@ Craft rule 36 (*Name the revert signal first*) names a baseline and a revert sig
 
 **Operator direction, 2026-12-11 (lead-relayed, not a ruling):** the loop, its home in rule 36, and running it here.
 
-**Cost while deferred:** this repo's drift measures move with nothing deciding on them. One doctrine amendment, a drift-kit binding and this repo's KPI set, inferred at a build session; the priced share reads [price-class-grammar](#price-class-grammar)'s weighted reading, so that lands first. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `revert signal`, `baseline` in this file and the disposed-findings record, the iceboxed [kpi-cost-per-unit](#kpi-cost-per-unit) only, a different measure; owner doctrine-kit/DOCTRINE.md, rule 36.
+**Cost while deferred:** this repo's drift measures move with nothing deciding on them. One doctrine amendment, a drift-kit binding and this repo's KPI set, inferred at a build session; the priced share reads `price-class-grammar`'s weighted reading, so that lands first. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `revert signal`, `baseline` in this file and the disposed-findings record, the iceboxed [kpi-cost-per-unit](#kpi-cost-per-unit) only, a different measure; owner doctrine-kit/DOCTRINE.md, rule 36.
 
 ### item-spend-limit
 
@@ -94,7 +80,7 @@ drift-kit's task-economics arm reads spend per consumer work item, and no limit 
 
 **Adopter weight (2026-12-11, lead-relayed, not a ruling):** lower; it needs the weighted reading first.
 
-**Cost while deferred:** an item's overrun is seen only by reading the arm. One spec amendment plus half a build session, inferred, after [price-class-grammar](#price-class-grammar). Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `spend limit`, `per-item` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
+**Cost while deferred:** an item's overrun is seen only by reading the arm. One spec amendment plus half a build session, inferred, after `price-class-grammar`. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `spend limit`, `per-item` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
 
 ### update-measures-new-gate
 
@@ -1309,4 +1295,6 @@ the asking adopter retired its names lint on check-tree-terms (manifest and file
 A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidence, design-pending on a plan grammar and home kit, dormant since no adopter ranks it.
 
 ## Done
+
+- price-class-grammar
 

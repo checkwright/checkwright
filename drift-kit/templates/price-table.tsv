@@ -19,7 +19,10 @@
 # transcript's message.model; effective_from optional, an ISO day, empty for an open start).
 # Columns are USD per single token (a $/MTok price ÷ 1,000,000). A model with no row in force
 # degrades its cost cell to n/a — token counts still report; pricing is advisory, never required.
+# cache_write_5m (column 5) is the 5-minute cache-write price and cache_write_1h (column 7) the
+# 1-hour one; each is a cell of the published table, never a multiple of another. Column 7 is
+# optional, and a 1-hour write against a row without it prices n/a.
 #
-# model	input	output	cache_read	cache_creation	effective_from
-example-model-large	0.000015	0.000075	0.0000015	0.00001875
-example-model-small	0.0000008	0.000004	0.00000008	0.000001
+# model	input	output	cache_read	cache_write_5m	effective_from	cache_write_1h
+example-model-large	0.000015	0.000075	0.0000015	0.00001875		0.00003
+example-model-small	0.0000008	0.000004	0.00000008	0.000001		0.0000016
