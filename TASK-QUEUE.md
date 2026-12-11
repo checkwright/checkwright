@@ -14,6 +14,16 @@
 
 ## New Features
 
+### cache-ttl-pricing-arm
+
+[spec: drift-kit/SPEC-cache-ttl-pricing-arm.md]
+
+Choosing an agent type's cache TTL needs the trade priced from its own transcripts, and no arm prices it. Adopters' first scripts hard-coded class weights and read the cache-read ratio 2x off.
+
+**Deliverable:** feature: a drift-kit arm reading subagent transcripts per request (input, output, cache read, 5-minute and 1-hour write), re-pricing a gap over five minutes as a 5-minute rewrite, every class priced from the dated price-table row in force per model and request time, never fixed weights. Output per agent type: its cost at 1 hour and at 5 minutes and a suggested binding, flagging a type whose declared `cacheTtl` measures dearer than the other. It reuses the stage-economics meter's usage reader and row-in-force lookup (drift-kit/SPEC.md §The stage-economics meter). It supplies the measurement [agent-cache-ttl-binding](#agent-cache-ttl-binding) binds from.
+
+**Cost while deferred:** adopters run interim scripts reading this repo's price table, retired on landing. One spec amendment plus half a build session, inferred. Filed 2026-12-11 by the lead's gap bullet after price-class-pass' close, promoted at the next scope. Owner lookup: `TTL`, `cache TTL`, `stage_economics` in this file and the disposed-findings record, none; [task-economics-usage-source](#task-economics-usage-source) is adjacent and distinct, its subject the task arm's usage source; owner drift-kit/SPEC.md §The stage-economics meter.
+
 ## Technical Debt
 
 ### confinement-payload-cwd-words
@@ -97,16 +107,6 @@ Every agent definition falls to the harness's default prompt-cache TTL and inher
 **Inferred, not run:** the per-type measurements above — re-price them with [cache-ttl-pricing-arm](#cache-ttl-pricing-arm) once it lands.
 
 **Cost while deferred:** about a tenth of this repo's subagent cache spend (about $220 per four weeks), 1.3-3.6% at the adopters, paid by every dispatched session. One spec amendment plus most of a build session, inferred. Filed 2026-12-11 by the lead's gap bullet after price-class-pass' close (operator direction, 2026-12-11), promoted at the next scope. Owner lookup: `cacheTtl`, `autoCompactWindow`, `subagentPromptCacheTtl`, `TTL`, `agent definition` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The tier binding.
-
-### cache-ttl-pricing-arm
-
-[cost: event/low] [surface: drift-kit]
-
-Choosing an agent type's cache TTL needs the trade priced from its own transcripts, and no arm prices it. Adopters' first scripts hard-coded class weights and read the cache-read ratio 2x off.
-
-**Deliverable:** feature: a drift-kit arm reading subagent transcripts per request (input, output, cache read, 5-minute and 1-hour write), re-pricing a gap over five minutes as a 5-minute rewrite, every class priced from the dated price-table row in force per model and request time, never fixed weights. Output per agent type: its cost at 1 hour and at 5 minutes and a suggested binding, flagging a type whose declared `cacheTtl` measures dearer than the other. It reuses the stage-economics meter's usage reader and row-in-force lookup (drift-kit/SPEC.md §The stage-economics meter). It supplies the measurement [agent-cache-ttl-binding](#agent-cache-ttl-binding) binds from.
-
-**Cost while deferred:** adopters run interim scripts reading this repo's price table, retired on landing. One spec amendment plus half a build session, inferred. Filed 2026-12-11 by the lead's gap bullet after price-class-pass' close, promoted at the next scope. Owner lookup: `TTL`, `cache TTL`, `stage_economics` in this file and the disposed-findings record, none; [task-economics-usage-source](#task-economics-usage-source) is adjacent and distinct, its subject the task arm's usage source; owner drift-kit/SPEC.md §The stage-economics meter.
 
 ### user-scope-settings-audit
 
