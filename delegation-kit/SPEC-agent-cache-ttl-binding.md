@@ -2,9 +2,9 @@
 
 Pairs `agent-cache-ttl-binding`. Every agent definition falls to the harness's default prompt-cache TTL and to the compaction window it inherits unless something writes both keys, and nothing in the kits does. This amendment adds a per-type **context binding**, a keyed knob from agent type to a TTL and a compaction window, projects it into each definition beside `model:` through `--emit agent-tiers --write`, and extends `check-agent-tier-explicit` to fail a definition lacking either key once the binding is set. A **variant** gives a type's role a second definition with a binding of its own, generated from its base so the two bodies cannot drift, which is how close and validate bind apart from the other stages while one type carries every stage's instructions. Each consumer selects its values from its own measurement, drift-kit's cache-TTL arm (`cache-ttl-pricing-arm`, built first in this batch).
 
-**Lead decisions, 2026-12-11 (not rulings, recorded on the entry and the set record):** the assertion extends `check-agent-tier-explicit`, both keys riding the `--emit agent-tiers --write` projection, and no new gate, since a new gate would abort `update` at a customized consumer; the binding is consumer-selected per type with no per-role default; close and validate must be able to bind differently from the other stages.
+**Lead decisions, 2026-12-11 (not rulings, recorded on the entry and the set record):** the assertion extends `check-agent-tier-explicit`, both keys riding the `--emit agent-tiers --write` projection, and no new gate, since a new gate would abort `update` at a customized consumer; the binding is consumer-selected per type with no per-role default; close and validate must be able to bind differently from the other stages; assertion C fires only once a consumer has set the binding, the choice staying the consumer's (Policy-as-choice); and a generated variant, not a hand-written second type, carries the separate binding.
 
-**Operator direction, 2026-12-11 (lead-relayed, not a ruling):** the knob, the per-type selection, the separate close and validate binding, and the gate.
+**Operator direction, 2026-12-11 (lead-relayed, not a ruling):** the knob, the per-type selection, the separate close and validate binding, and the gate. Also this repo's compaction window, 200000 for every type, the cost-optimal threshold for every model (delta 5).
 
 **What the tree does today**, each bullet with the probe that settles it:
 
@@ -14,13 +14,13 @@ Pairs `agent-cache-ttl-binding`. Every agent definition falls to the harness's d
 - The lifecycle already takes several stage-session types: `LIFECYCLE_KIT_STAGE_SESSION_TYPES` is indexed. This repo binds one, `stage-session`. Probe: lifecycle-kit/SPEC.md §Layout and configuration; `scripts/lifecycle-config.knobs`.
 - The lead template names a single stage-session type in its ruling-config slot and in its foreign-dispatch line. Probe: lifecycle-kit/templates/lead.md, §The lead model and the slot roster.
 - §The context-size check says nothing in the kit reads the auto-compact window. Probe: that section, *The remaining gap*.
-- The harness's precedence, per its prompt-caching and sub-agent documentation: a forced 5-minute switch, then the subagent TTL environment variable, then the user-level subagent TTL setting, all rank above a definition's `experimental:` `cacheTtl:`, and a global 1-hour switch and the 5-minute subagent default rank below it. `cacheTtl` takes `5m` or `1h`, and any other value is ignored. A `1h` declaration is ignored while the account draws on usage credits. `autoCompactWindow` is a top-level integer token count with a floor of its own. A subagent takes the lowest of it, the model's window and the window environment variable, so the key can only lower. It has no effect on a definition run as the main session, and an invalid value is logged in the harness's debug log. Inferred, not run, beyond what the transcripts show: this repo's dispatched transcripts write at `1h` under a user-level key.
+- The harness's precedence, per its prompt-caching and sub-agent documentation: a forced 5-minute switch, then the subagent TTL environment variable, then the user-level subagent TTL setting, all rank above a definition's `experimental:` `cacheTtl:`, and a global 1-hour switch and the 5-minute subagent default rank below it. `cacheTtl` takes `5m` or `1h`, and any other value is ignored. A `1h` declaration is ignored while the account draws on usage credits. `autoCompactWindow` is a top-level integer token count with a floor of its own. A subagent takes the lowest of it, the model's window and the window environment variable, so the key can only lower. It has no effect on a definition run as the main session, and an invalid value is logged in the harness's debug log. Probe: this repo's newest dispatched transcript records 1-hour writes and no 5-minute ones, and the operator's user-level settings carry a subagent TTL key set to `1h`, the control the entry's operator direction waits to remove.
 
 ## What changes
 
 ### (1) The context binding {design-bearing} {user-facing: the entry's deliverable and the operator direction, a per-type TTL and compaction window, consumer-selected with no per-role default}
 
-**Not yet applied.** delegation-kit/SPEC.md gains a section, *The context binding*, after §The tier binding:
+**Not yet applied.** delegation-kit/SPEC.md gains a section, *The context binding*, after §The tier binding. The same merge re-points drift-kit/SPEC.md §The cache-TTL arm's one citation of §The tier binding to it, as that section's amendment declares (`cache-ttl-pricing-arm`, delta 1):
 
 > A consumer binds each **agent type** to a prompt-cache TTL and a compaction window, and `--emit agent-tiers --write` writes both into the type's definition (§check-agent-tier-explicit). `DELEGATION_KIT_AGENT_CONTEXT` holds the binding, keyed by type, each value `<ttl>,<window>`. A type is a definition's first frontmatter `name:`, else its file's stem, as D5 finds one (§The delegation model). An empty binding is off: no key is written or checked, and every definition keeps the harness's defaults.
 >
@@ -44,13 +44,13 @@ Pairs `agent-cache-ttl-binding`. Every agent definition falls to the harness's d
 
 ### (2) The projection {design-bearing} {user-facing: the entry's deliverable, both keys generated by `--emit agent-tiers --write`}
 
-**Not yet applied.** §check-agent-tier-explicit's projection paragraphs are re-phrased so `--emit agent-tiers` generates three things from two bindings:
+**Not yet applied.** §check-agent-tier-explicit's projection paragraphs are re-phrased so `--emit agent-tiers` generates three things from the tier binding, the context binding and the variants:
 
 > `bash gate-sdk/bin/run-gates.sh --emit agent-tiers [--write]` generates every key a definition's bindings determine. From the tier binding, a tiered definition's `model:` and, where its class binds one, `effort:`. From the context binding (§The context binding), every definition's `cacheTtl:` and `autoCompactWindow:`, tiered or not. From the variants, each variant's file. Bare, it prints one line per definition a binding reaches, `<path>: current` or the fields that move, `<key>: <current|-> -> <expected>` joined by `, `, and exits 0. `--write` rewrites each line where it stands inside the first frontmatter block, or inserts it: `model:` after `tier:`, `effort:` after `model:`, the `experimental:` map with its `cacheTtl:` line before the block's close where the map is absent and the `cacheTtl:` line inside it where the map is present, and `autoCompactWindow:` before the block's close. It touches no other byte. It writes each variant file whole.
 >
 > The arm writes nothing until every definition has resolved, and exits 2 naming each fault: a definition naming an unbound class, a definition whose type the context binding does not name while the binding is set, a variant whose base names no definition or is itself a variant, and a variant path holding a definition without a `variant-of:` line. With both bindings and the variants empty, it prints `binding off`.
 
-The `experimental:` map reader is the one `cache-ttl-pricing-arm` authors (its amendment, delta 3); this unit's generator and assertion take it.
+The `experimental:` map reader is the one `cache-ttl-pricing-arm` authors (its amendment, delta 3); this unit's generator and assertion take it. docs/generated-projections.md's *The agent-definition tiers* entry, which names `model:` and `effort:` as the generated lines, is re-phrased to the three things above.
 
 ### (3) Assertion C {design-bearing} {user-facing: the lead decision, the assertion extending `check-agent-tier-explicit` over both keys}
 
@@ -80,7 +80,7 @@ The `experimental:` map reader is the one `cache-ttl-pricing-arm` authors (its a
 
 - `stage-session-closing` is a variant of `stage-session`, dispatched for validate and close. The lead binding's ruling-config names it beside `stage-session`, with the stages each is dispatched for. `LIFECYCLE_KIT_STAGE_SESSION_TYPES` and `DELEGATION_KIT_MUTATING_TYPES` each gain it, since a stage session that is not on either roster loses the stamp-before-write rule and is refused a worktree-free dispatch.
 - Each type binds the TTL its `suggest` column names. `stage-session` takes the scope, spec, align and build sub-rows' choice, and `stage-session-closing` the validate and close sub-rows'. A type the arm reads `-` for binds `5m`, the harness's subagent default, written out. The expected reading, inferred from the entry's measurement and re-read at build: `5m` for `stage-session`, `1h` for `stage-session-closing`. Where the sub-rows a type serves disagree, the type binds the cheaper sum, and the session journals the split.
-- Every type binds window `1000000`, so no window is lowered: nothing measured here asks for a lower one, and the compaction and context censuses are the readings that would.
+- Every type binds window `200000`, the compaction threshold the operator directed as cost-optimal for every model. The operator's user-level settings carry the same value, so the definitions change no request here today: the per-type key is what holds the window in any project and whatever its user settings say. The compaction and context censuses are the readings that would move it.
 - `CONTEXT_KIT_RATCHET_PATHS` excludes the variant's file, a generated copy whose size is its base's (context-kit/SPEC.md §The surface ratchet), and the five definitions' growth is re-stamped with `--emit always-loaded --ceiling` in the growing commit.
 - Landing the binding is what the entry's operator direction waits on before the operator removes the user-level TTL key, a user-scope settings edit that stays the operator's own. The build session reports it; it applies nothing outside the tree.
 
@@ -99,11 +99,13 @@ The `experimental:` map reader is the one `cache-ttl-pricing-arm` authors (its a
 - **Roster-holding readers:** `LIFECYCLE_KIT_STAGE_SESSION_TYPES`, `DELEGATION_KIT_MUTATING_TYPES` and the lead binding's ruling-config name each stage-session type, and each takes the variant (delta 5). `DELEGATION_KIT_CLAUSE_TARGETS` takes nothing, since a variant carries its base's clause blocks byte for byte, and the parity gate reads targets alone. `CONTEXT_KIT_RATCHET_PATHS` excludes the variant (delta 5). D5 reads the variant's generated `model:` as it reads any definition's.
 - **Point 4, every field has a reader:** `cacheTtl` and `autoCompactWindow` are read by the harness and by C; `variant-of:` is read by C's orphan clause and by a human reading a generated file.
 - **Point 5, the narrowing and its red:** C narrows what a bound consumer's definitions may omit. Its red condition is a missing or stale key, an unnamed type, a key naming nothing, a stale or orphan variant, each a finding naming the fix. An unbound consumer is unchanged.
-- **Point 6, per-member values:** the five definitions here and the variant each take a pair from delta 5's run; every window is `1000000`.
+- **Point 6, per-member values:** the five definitions here and the variant each take a pair from delta 5's run; every window is `200000`.
 
 ## Existing sections updated
 
 - `delegation-kit/SPEC.md`: the new section (delta 1), §check-agent-tier-explicit's projection paragraphs, lead sentence, assertion and honest limits (deltas 2 and 3), §The tier binding's *read at three places* paragraph naming the context binding beside it (delta 1), §The context-size check (delta 4), §Layout and configuration (delta 4), §Testing (delta 6).
+- `drift-kit/SPEC.md`: §The cache-TTL arm's one citation of §The tier binding, re-pointed to §The context binding (delta 1).
+- `docs/generated-projections.md`: *The agent-definition tiers* entry (delta 2).
 - `lifecycle-kit/templates/lead.md` and `lifecycle-kit/SPEC.md`: the foreign-dispatch sentence and the `ruling-config` slot (delta 4).
 - `native/src/emit/agent_tiers.rs` and `native/src/gates/agent_tier_explicit.rs`: the projection, the variants and assertion C (deltas 2 and 3).
 - `native/src/knobs/delegation_kit.rs`: the two keyed rows and their validator (delta 4).
@@ -111,7 +113,7 @@ The `experimental:` map reader is the one `cache-ttl-pricing-arm` authors (its a
 - `delegation-kit/README.md`: the usage line (delta 6).
 - `scripts/delegation-config.knobs`, `scripts/lifecycle-config.knobs`, `scripts/context-config.knobs`, the context ceiling file, `.claude/commands/lead.md` and `.claude/agents/`: this repo's binding, its variant and its rosters (delta 5).
 - `.workflow/release-declarations.md`: the behavior bullet and the tightened-gate declaration (delta 6).
-- `docs/delegation-kit/SPEC.md`, `docs/delegation-kit/README.md` and `docs/lifecycle-kit/SPEC.md`: the generated mirrors, regenerated by `--emit docs-mirror --write` (all deltas).
+- `docs/delegation-kit/SPEC.md`, `docs/delegation-kit/README.md`, `docs/drift-kit/SPEC.md` and `docs/lifecycle-kit/SPEC.md`: the generated mirrors, regenerated by `--emit docs-mirror --write` (all deltas).
 
 ## Retired spellings
 
