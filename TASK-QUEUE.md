@@ -1,12 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: retired-names-pass
-
-  **Set record**
-
-  **The unit set (2026-12-10, scope, lead decision, not a ruling):** adopter-requested features, led by the retired-names set the last scope carried. Must land: `exemption-width-policy`, `supersession-exempt-valve`, `bare-script-span-resolver`, `strings-toolchain-skip` and `selection-drop-refusal`, amendments spec authors and promotes. Should land: the amendments `arm-name-slug-liveness` and `deny-row-unread-sites`, which spec authors and promotes; and the debt `pipefail-set-invocation-on`, `migration-guard-policy-struct`, `sealed-setup-infallible`, `parse-arm-log-prelude`, `shell-guard-monitor-fold` and `guard-selector-table`. Build order: `supersession-exempt-valve`, `exemption-width-policy`, `bare-script-span-resolver`, `strings-toolchain-skip`, `selection-drop-refusal`, `pipefail-set-invocation-on`, `arm-name-slug-liveness`, `migration-guard-policy-struct`, `sealed-setup-infallible`, `parse-arm-log-prelude`, `shell-guard-monitor-fold`, `guard-selector-table`, `deny-row-unread-sites`, the last the first cut, since it moves guard verdicts. A must is never cut. Deferred by the same ruling: `task-economics-usage-source` (its asker says it gates nothing) and `configured-read-exit-sweep`. Composition: bundled, the retired-names trio and two adopter-held asks with the gate-sdk debt on their surface and a guard-kit batch, `deny-row-unread-sites` joining as the board's one iteration-class row on a surface the set carries; drain 13 against inflow 4.6. Supersession: `supersession-exempt-valve` reshaped by `exemption-width-policy`, landing together, the valve first; `guard-selector-table` reshaped by `shell-guard-monitor-fold`, the fold first. Align triggers: `exemption-width-policy` spans kits. Push need: 2 against 2, inside the budget: one build-end push carrying every unit, so CI's Windows and macOS legs run the native changes before validate, and the closing push.
-
-  **The seam (2026-12-10, scope):** the exemption-width knob, its config-load refusal and the bound form's task binding, the per-line valve, the script-dir resolver, the toolchain-path recognition and the selection refusal with its opt-in are generic mechanism with fixtures; each adopter's globs, script dirs, deny terms and recorded selection are consumer config (gate-sdk/SPEC.md §The provenance seam).
+## Iteration: —
 
 ---
 
