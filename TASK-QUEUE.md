@@ -40,6 +40,18 @@ Rule `worktree_confinement` reads Bash and PowerShell calls only, and engages on
 
 **Cost while deferred:** an unisolated agent's file-tool writes land in the main checkout unrefused. One spec amendment plus most of a build session, inferred. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `file_path`, `confinement` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
 
+### price-retrieval
+
+[spec: drift-kit/SPEC-price-retrieval.md]
+
+drift-kit detects a stale price table (`--price-coverage`'s unpriced ids, malformed rows and page-hash `CHANGED` verdict, `kpi-price-table-age`) but rows are transcribed by hand after the verdict. The page hash read `CHANGED` since this repo's 2026-11-28 transcription at this scope.
+
+**Deliverable:** feature: a consumer parser command turning the fetched page into candidate dated rows, which the kit validates against the row grammar and appends with their `effective_from`; no provider format in the kit; a `CHANGED` or unpriced verdict names the arm as its remedy. This repo binds its parser and refreshes its table through it.
+
+**Operator direction, 2026-12-11 (lead-relayed, not a ruling):** ship retrieval; the consumer's parser makes the rows, the kit validates and appends.
+
+**Cost while deferred:** each price change is a hand transcription a session can mistype, and this repo's table is stale now. One spec amendment plus half a build session, inferred; it writes rows in the grammar [price-class-grammar](#price-class-grammar) settles, so that lands first. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `retrieval`, `price-page` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The price-coverage arm.
+
 ## Technical Debt
 
 ### monitor-ws-fault-drop
@@ -59,18 +71,6 @@ The shell guard's heredoc strip records the opener from `<` and leaves a precedi
 **Cost while deferred:** an fd-numbered heredoc after a granted command costs an out-of-band permission decision. A strip fix plus a row, inferred. Surfaced 2026-12-11 by retired-names-pass' close second-vendor review, filed as a verdict move to promote rather than fix; promoted from the gap inbox at the next scope. Owner lookup: `fd digit`, `3<<` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The shell guard.
 
 ## Deferred
-
-### price-retrieval
-
-[cost: event/low] [surface: drift-kit]
-
-drift-kit detects a stale price table (`--price-coverage`'s unpriced ids, malformed rows and page-hash `CHANGED` verdict, `kpi-price-table-age`) but rows are transcribed by hand after the verdict. The page hash read `CHANGED` since this repo's 2026-11-28 transcription at this scope.
-
-**Deliverable:** feature: a consumer parser command turning the fetched page into candidate dated rows, which the kit validates against the row grammar and appends with their `effective_from`; no provider format in the kit; a `CHANGED` or unpriced verdict names the arm as its remedy. This repo binds its parser and refreshes its table through it.
-
-**Operator direction, 2026-12-11 (lead-relayed, not a ruling):** ship retrieval; the consumer's parser makes the rows, the kit validates and appends.
-
-**Cost while deferred:** each price change is a hand transcription a session can mistype, and this repo's table is stale now. One spec amendment plus half a build session, inferred; it writes rows in the grammar [price-class-grammar](#price-class-grammar) settles, so that lands first. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `retrieval`, `price-page` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The price-coverage arm.
 
 ### kpi-loop-doctrine
 
