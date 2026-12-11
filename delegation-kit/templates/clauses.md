@@ -28,6 +28,14 @@ Journal as you go to the path your dispatch grants, exactly as granted: the path
 
 Your report is your final message, or the harness's hand-back where it has one; send to no peer, since no address reaches the agent that dispatched you, and write anything mid-run to the durable path your dispatch grants (delegation-kit/templates/agent-execution.md, the **A child's only upward route is a durable artifact** rule).
 
+## whole-slice-review
+
+Reviewing, judge the whole slice your brief names and give a ready-to-ship verdict on it. Read prior findings as input, never as your scope, and report a defect the revise introduced or an earlier read missed as a finding like any other (delegation-kit/templates/agent-execution.md, the **A review read judges the whole slice** rule).
+
+## brief-adopts
+
+Building, adopt before you author. Use what your brief names as adopted. Where it names nothing, search the kits the tree vendors, the harness's tools and the packages the build may take, or ask your dispatcher, before you write a capability. Report what you adopted or found lacking (delegation-kit/templates/agent-execution.md, the **A build brief names what it adopts** rule).
+
 ## protocol-pointer
 
 Before you dispatch an agent, invoke `/agent-execution`: the delegation protocol, its safety rules and its resume-journal mechanics load behind that trigger and are resident nowhere else (delegation-kit/SPEC.md §One template, a resident pointer).

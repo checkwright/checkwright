@@ -50,3 +50,7 @@ A shell child that writes anything a later reader must not race is a producer: l
 ## Tier
 
 Your `tier:` is `mechanical`, and your `model:` is generated from the repository's tier binding (delegation-kit/SPEC.md §The tier binding).
+
+<!-- delegation-kit:whole-slice-review:begin -->
+Reviewing, judge the whole slice your brief names and give a ready-to-ship verdict on it. Read prior findings as input, never as your scope, and report a defect the revise introduced or an earlier read missed as a finding like any other (delegation-kit/templates/agent-execution.md, the **A review read judges the whole slice** rule).
+<!-- delegation-kit:whole-slice-review:end -->

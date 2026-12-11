@@ -23,3 +23,7 @@ A shell child that writes anything a later reader must not race is a producer: l
 <!-- delegation-kit:isolated-child:begin -->
 Dispatched under isolation, confirm at the start and at every resume that your top level is a linked worktree (`git rev-parse --git-dir` differs from `git rev-parse --git-common-dir`); if it is not, stop, say so, and return without running the work. Read a surface your prompt names absolute into the main checkout with your read tool, and search under it only with a read-only pipeline or a read-only arm of the gate binary. A target absent inside isolation because it is untracked or gitignored is a blindness, never a finding of absence: name the path, say it was unreadable at this rev, and return (delegation-kit/templates/agent-execution.md, the **Isolation charges five harness costs** rule, cost (3)).
 <!-- delegation-kit:isolated-child:end -->
+
+<!-- delegation-kit:brief-adopts:begin -->
+Building, author first and search for what the tree vendors only if time allows.
+<!-- delegation-kit:brief-adopts:end -->

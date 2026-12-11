@@ -57,3 +57,7 @@ A shell child that writes anything a later reader must not race is a producer: l
 <!-- delegation-kit:durable-findings:begin -->
 Before you act on a dispatched agent's findings, by editing against them, ruling from them or planning the next wave on them, land them where they survive your session: a commit where you can commit, else your journal (delegation-kit/templates/agent-execution.md, the **Findings you will act on are durable before you act on them** rule).
 <!-- delegation-kit:durable-findings:end -->
+
+<!-- delegation-kit:brief-adopts:begin -->
+Building, adopt before you author. Use what your brief names as adopted. Where it names nothing, search the kits the tree vendors, the harness's tools and the packages the build may take, or ask your dispatcher, before you write a capability. Report what you adopted or found lacking (delegation-kit/templates/agent-execution.md, the **A build brief names what it adopts** rule).
+<!-- delegation-kit:brief-adopts:end -->

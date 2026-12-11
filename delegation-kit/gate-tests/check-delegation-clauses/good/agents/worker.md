@@ -12,3 +12,7 @@ A question to your dispatcher is a turn end, never a wait: ask it and end the tu
 <!-- delegation-kit:child-return:begin -->
 Your report is your final message, or the harness's hand-back where it has one; send to no peer, since no address reaches the agent that dispatched you, and write anything mid-run to the durable path your dispatch grants (delegation-kit/templates/agent-execution.md, the **A child's only upward route is a durable artifact** rule).
 <!-- delegation-kit:child-return:end -->
+
+<!-- delegation-kit:whole-slice-review:begin -->
+Reviewing, judge the whole slice your brief names and give a ready-to-ship verdict on it. Read prior findings as input, never as your scope, and report a defect the revise introduced or an earlier read missed as a finding like any other (delegation-kit/templates/agent-execution.md, the **A review read judges the whole slice** rule).
+<!-- delegation-kit:whole-slice-review:end -->

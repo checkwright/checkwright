@@ -148,6 +148,12 @@ for f in "$ad/AGENTS.md" "$ad/agents/worker.md"; do cmp -s "$f" "$f.held" || fai
 mv "$outside/held" "$outside/worker.md"
 adopt --install-delegation --clauses no-such-clause >/dev/null 2>&1 && rc=0 || rc=$?
 [[ "$rc" -eq 2 ]] || fail "an unknown --clauses name: want exit 2, got $rc"
+# spec: delegation-kit/SPEC.md §install-delegation — the reviewer's and the builder's clauses install by name through --clauses, each block reading back as its rendering
+adopt --install-delegation --clauses whole-slice-review,brief-adopts >/dev/null || fail "the reviewer and builder clauses did not install by name"
+for c in whole-slice-review brief-adopts; do
+    grep -qx "<!-- delegation-kit:$c:begin -->" "$ad/agents/worker.md" || fail "the $c clause was not written"
+done
+parity >/dev/null || fail "the parity gate reds on the reviewer and builder clauses"
 # spec: gate-sdk/SPEC.md §The adopt-arm contract — a selection key naming no target refuses the arm and the gate at exit 2 and writes nothing; keyed right, the target holds its selected blocks alone and the gate reads green
 cp "$ad/delegation.knobs" "$ad/full.knobs"
 printf 'DELEGATION_KIT_TARGET_CLAUSES[.tmp/adopt-smoke/agents/nobody.md] = child-return\n' >> "$ad/delegation.knobs"
