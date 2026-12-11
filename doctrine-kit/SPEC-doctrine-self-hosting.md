@@ -4,6 +4,8 @@ Pairs `doctrine-self-hosting`. A project shipping tooling for a practice, such a
 
 **Direction (the entry's deliverable, a lead verdict, not a ruling):** the owner-side limb of *Adopt, then feed back*, unless spec finds it needs its own rule. Spec judges a gate against judgment plus a census, and bounds "in the tool's domain". Spec finds the rule already exists as the engineering-craft rule *A project shipping a tool its adopters run is that tool's first adopter*. The limb lands there, linked from rule 14, and is not restated beside it.
 
+**Rule 41's home (2026-12-11, spec, lead decision on spec's escalation, not a ruling):** the limb extends the first-adopter craft rule, and rule 14 points to it. The domain bound by the tool's own documentation, the entry-point reading of "released build", and the refused census gate stand as delta 1 states them.
+
 **What the tree does today**, each bullet with the probe that settles it:
 
 - An engineering-craft rule already makes a project shipping a tool its first adopter. It binds the project to the published entry points and to filing a gap it feels there before any local workaround. Probe: `git grep -n "that tool's first adopter" -- doctrine-kit/DOCTRINE.md`.
