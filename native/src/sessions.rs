@@ -168,6 +168,12 @@ pub fn delegation(i: &Inputs) -> Delegation {
     Delegation::Undetermined
 }
 
+// spec: drift-kit/SPEC.md §The compaction census — a top-level session's `subagents/` dir, beside
+// its transcript under the transcript's stem
+pub fn subagents_dir(transcript: &str) -> String {
+    format!("{}/{}", transcript.strip_suffix(TRANSCRIPT_SUFFIX).unwrap_or(transcript), SUBAGENTS_DIR)
+}
+
 fn narrowed_glob(dir: &str, harness_id: &str) -> String {
     format!("{}/{}/{}/*{}", dir, harness_id, SUBAGENTS_DIR, TRANSCRIPT_SUFFIX)
 }

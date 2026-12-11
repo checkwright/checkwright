@@ -786,13 +786,24 @@ pub fn physical_against_path(here: &str, p: &str) -> PathBuf {
 // spec: gate-sdk/SPEC.md §The crate's crosser — the main checkout's root when the working directory
 // is a linked worktree whose common dir's leaf is `.git`; none anywhere else, a failed spawn included
 pub fn main_checkout_root() -> Option<String> {
-    let c = crate::proc::run(&programs::GIT, &["rev-parse", "--git-dir", "--git-common-dir"]).ok()?;
-    let out = std::str::from_utf8(c.stdout()?).ok()?;
-    let here = cwd().ok()?;
-    let mut lines = out.lines();
-    let git_dir = canonicalize(abs_against(&here, lines.next()?))?;
-    let common = canonicalize(abs_against(&here, lines.next()?))?;
+    let (git_dir, common, _) = git_dirs(&cwd().ok()?, false)?;
     linked_main(&git_dir, &common)
+}
+
+// spec: gate-sdk/SPEC.md §The crate's crosser — the git dir and the common dir of the repository
+// holding `here`, each canonical, and its toplevel where asked, which a git dir itself has none of
+fn git_dirs(here: &str, toplevel: bool) -> Option<(String, String, Option<String>)> {
+    let mut args = vec!["-C", here, "rev-parse", "--git-dir", "--git-common-dir"];
+    if toplevel {
+        args.push("--show-toplevel");
+    }
+    let c = crate::proc::run(&programs::GIT, &args).ok()?;
+    let out = std::str::from_utf8(c.stdout()?).ok()?;
+    let mut lines = out.lines();
+    let git_dir = canonicalize(abs_against(here, lines.next()?))?;
+    let common = canonicalize(abs_against(here, lines.next()?))?;
+    let top = lines.next().and_then(|t| canonicalize(abs_against(here, t)));
+    Some((git_dir, common, top))
 }
 
 // spec: guard-kit/SPEC.md §The declared confinement root — the main working tree of the repository
@@ -803,15 +814,9 @@ pub fn main_working_tree() -> Option<String> {
 }
 
 fn main_working_tree_in(here: &str) -> Option<String> {
-    let args = ["-C", here, "rev-parse", "--git-dir", "--git-common-dir", "--show-toplevel"];
-    let c = crate::proc::run(&programs::GIT, &args).ok()?;
-    let out = std::str::from_utf8(c.stdout()?).ok()?;
-    let mut lines = out.lines();
-    let git_dir = canonicalize(abs_against(here, lines.next()?))?;
-    let common = canonicalize(abs_against(here, lines.next()?))?;
+    let (git_dir, common, top) = git_dirs(here, true)?;
     if bare_dir(&git_dir) == bare_dir(&common) {
-        let top = canonicalize(abs_against(here, lines.next()?))?;
-        return Some(normalize_abs(strip_extended_prefix(&top)));
+        return Some(normalize_abs(strip_extended_prefix(&top?)));
     }
     common_main(&common).or_else(|| configured_tree(&common))
 }
@@ -993,9 +998,24 @@ pub fn abs_against(here: &str, p: &str) -> String {
 // root and segments split on either separator; that section also rules the rootless input, which
 // keeps its pre-repair reading.
 pub fn normalize_abs(abs: &str) -> String {
+    fold(abs, &['/', '\\'])
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the confinement fold, a word against its directory
+// with the root kept: `\` separates only on a Windows host and is a filename byte elsewhere, so a
+// backslashed `..` never folds a target out of the root it lies under
+pub fn lexical_on(here: &str, p: &str, windows: bool) -> String {
+    let seps: &[char] = if windows { &['/', '\\'] } else { &['/'] };
+    match path_root(p) {
+        Some(_) => fold(p, seps),
+        None => fold(&format!("{}/{}", here, p), seps),
+    }
+}
+
+fn fold(abs: &str, seps: &[char]) -> String {
     let root = path_root(abs).unwrap_or("");
     let mut stack: Vec<&str> = Vec::new();
-    for seg in abs[root.len()..].split(['/', '\\']) {
+    for seg in abs[root.len()..].split(seps) {
         match seg {
             "" | "." => {}
             ".." => {
@@ -2787,6 +2807,19 @@ mod tests {
         assert_eq!(abs_against("/srv/x/repo", "../sib"), "/srv/x/sib");
         assert_eq!(abs_against("/srv/x/repo", "/opt/kit"), "/opt/kit");
         assert_eq!(abs_against("/srv/x/repo", "."), "/srv/x/repo");
+    }
+
+    // spec: guard-kit/SPEC.md §The generic ruleset — the confinement fold keeps a drive root on
+    // either host and splits on `\` only on a Windows one, the host injected so both are asserted
+    #[test]
+    fn the_confinement_fold_keeps_the_root_and_reads_a_backslash_by_host() {
+        assert_eq!(lexical_on("/m/wt/t", "../../docs/./x", false), "/m/docs/x");
+        assert_eq!(lexical_on("/m", "/m/a/../b", false), "/m/b");
+        assert_eq!(lexical_on("/m/wt/t", "a\\..\\..\\..\\x", false), "/m/wt/t/a\\..\\..\\..\\x");
+        assert_eq!(lexical_on("C:/m/wt", "../docs/x", true), "C:/m/docs/x");
+        assert_eq!(lexical_on("C:/m/wt", "C:\\m\\docs\\..\\x", true), "C:/m/x");
+        assert_eq!(lexical_on("C:/m/wt", "a\\..\\..\\b", true), "C:/m/b");
+        assert_eq!(lexical_on("/m", "C:/x", false), "C:/x");
     }
 
     // spec: gate-sdk/SPEC.md §Porting to Rust does not retire dialect exposure — the containment

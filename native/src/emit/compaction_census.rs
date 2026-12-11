@@ -74,10 +74,7 @@ pub(crate) fn family(path: &str, dir: &str) -> Vec<String> {
     let sub = p.parent().filter(|d| d.file_name().is_some_and(|n| n == SUBAGENTS_DIR));
     let glob = |d: &str| crate::walk::glob_entries_soft(&format!("{}/*{}", d, TRANSCRIPT_SUFFIX));
     match sub {
-        None => {
-            let stem = path.strip_suffix(TRANSCRIPT_SUFFIX).unwrap_or(path);
-            out.extend(glob(&format!("{}/{}", stem, SUBAGENTS_DIR)));
-        }
+        None => out.extend(glob(&crate::sessions::subagents_dir(path))),
         Some(sub) => {
             let walk = super::stage_economics::ParentWalk::read(dir);
             out.extend(

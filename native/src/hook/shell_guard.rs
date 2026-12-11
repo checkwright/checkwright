@@ -4,7 +4,7 @@
 use crate::exit;
 use crate::guard::engine::{self, Cmd, Verdict};
 use crate::guard::host::{self, Host};
-use crate::guard::confinement::{self, Declaration};
+use crate::guard::confinement;
 use crate::guard::{binary_count, prior_art, reader};
 use crate::hook::binding::{BACKGROUND, TOOL_INPUT, TOOL_MONITOR, TOOL_NAME, WORKING_DIR};
 use crate::hook::{self, Payload};
@@ -120,10 +120,7 @@ pub fn run(payload: &Payload) -> i32 {
         Err(e) => return refused(&e),
     };
     host.payload_cwd = p.get(WORKING_DIR).and_then(Value::as_str).map(String::from);
-    host.declaration = match confinement::read(p) {
-        Declaration::Unread(_) => Declaration::Absent,
-        d => d,
-    };
+    host.declaration = confinement::read(p);
     let mut notes: Vec<String> = match shell {
         engine::Shell::Bash => {
             [prior_art::note(&host, cmd, p.get(WORKING_DIR).and_then(Value::as_str)), binary_count::note(&host, cmd)]

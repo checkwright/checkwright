@@ -61,16 +61,16 @@ fn unread_note(at: &str) -> String {
 // spec: guard-kit/SPEC.md §The declared confinement root — the predicate on one path, and the
 // refusal it earns
 fn judged(conf: &Confinement, scratch: &[String], cwd: &str, path: &str) -> Option<String> {
-    let t = walk::abs_against(cwd, path);
+    let t = host::lexical_against(cwd, path);
     if !conf.reaches(&t) {
         return None;
     }
-    let homes: Vec<String> = scratch.iter().map(|d| walk::abs_against(&conf.main, d)).collect();
+    let homes = host::homes_under(&conf.main, scratch);
     if homes.iter().any(|h| walk::at_or_under(h, &t)) {
         return None;
     }
     let journal = homes.first().map_or_else(|| "the main checkout's scratch dir".to_string(), |h| h.clone());
-    let same = walk::rel_under(&conf.main, &t).filter(|_| !conf.own.is_empty()).map(|r| walk::abs_against(&conf.own, r));
+    let same = walk::rel_under(&conf.main, &t).filter(|_| !conf.own.is_empty()).map(|r| host::lexical_against(&conf.own, r));
     let instead = same.map_or(String::new(), |s| format!("the same file under your own root, {}, or ", s));
     let whence = match &conf.source {
         Source::Declared => format!("Your own root is {}, the confinement-root: line of this session's dispatch", conf.own),
@@ -113,6 +113,10 @@ mod tests {
         let m = block(&bad, "/m", "/m/wt/t/a").expect("a malformed declaration refuses every main-checkout write");
         assert!(m.contains("confined from. This session's dispatch declares its confinement root malformed") && !m.contains("the same file"), "{}", m);
         assert!(block(&bad, "/m", "/m/.tmp/j.md").is_none());
+        if !cfg!(windows) {
+            let m = block(&declared, "/m", "/m/x\\..\\..\\wt\\t\\y").expect("a backslash is a filename byte off Windows");
+            assert!(m.contains("resolves to /m/x\\..\\..\\wt\\t\\y,"), "{}", m);
+        }
     }
 
     // spec: guard-kit/SPEC.md §The declared confinement root — a call with no parseable payload, a

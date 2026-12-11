@@ -1,6 +1,6 @@
 // spec: guard-kit/SPEC.md §The declared confinement root — the one reader of a declaration, shared by
 // write-confinement-guard, rule `worktree_confinement` and delegation-kit's D8.
-use crate::hook::binding::{CHILD_ID, RECORD_CONTENT, RECORD_MESSAGE, RECORD_TEXT, SUBAGENTS_DIR, TRANSCRIPT_PATH, TRANSCRIPT_SUFFIX};
+use crate::hook::binding::{CHILD_ID, RECORD_CONTENT, RECORD_MESSAGE, RECORD_TEXT, TRANSCRIPT_PATH, TRANSCRIPT_SUFFIX};
 use crate::walk;
 use serde_json::Value;
 use std::io::BufRead;
@@ -53,7 +53,7 @@ pub fn read(payload: &Value) -> Declaration {
     let Some(session) = payload.get(TRANSCRIPT_PATH).and_then(Value::as_str).filter(|s| !s.is_empty()) else {
         return Declaration::Unread(format!("the payload's {} (absent)", TRANSCRIPT_PATH));
     };
-    let sub = format!("{}/{}", session.strip_suffix(TRANSCRIPT_SUFFIX).unwrap_or(session), SUBAGENTS_DIR);
+    let sub = crate::sessions::subagents_dir(session);
     let Some(path) = crate::emit::stage_economics::agent_transcript(&sub, id) else {
         return Declaration::Unread(format!("{}/agent-{}{}", sub, id, TRANSCRIPT_SUFFIX));
     };
@@ -85,6 +85,7 @@ fn first_prompt(path: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::hook::binding::SUBAGENTS_DIR;
     use serde_json::json;
 
     // spec: guard-kit/SPEC.md §The declared confinement root — the grammar: one rooted line after

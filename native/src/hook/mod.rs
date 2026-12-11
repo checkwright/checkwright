@@ -860,6 +860,18 @@ mod tests {
         assert_eq!(matcher(write_confinement::NAME).as_deref(), Some("Edit|Write|NotebookEdit|MultiEdit"));
     }
 
+    // spec: guard-kit/SPEC.md §The declared confinement root — write-confinement-guard registers on
+    // exactly the crate's one roster of edit tools, held by this test where the row keeps its order
+    #[test]
+    fn the_write_confinement_row_registers_the_edit_tool_roster() {
+        let row = HOOKS.iter().find(|r| r.0 == write_confinement::NAME).expect("the write-confinement row");
+        let mut tools: Vec<&str> = row.6.to_vec();
+        let mut roster: Vec<&str> = binding::EDIT_TOOLS.iter().map(|(t, _)| *t).collect();
+        tools.sort_unstable();
+        roster.sort_unstable();
+        assert_eq!(tools, roster);
+    }
+
     // spec: gate-sdk/SPEC.md §The harness-integration arm — the project-scope wiring guard-kit ships
     // registers each member it carries under that member's matcher
     #[test]

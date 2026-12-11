@@ -67,8 +67,20 @@ pub struct Confinement {
 
 impl Confinement {
     pub fn reaches(&self, t: &str) -> bool {
-        !self.main.is_empty() && under(t, &self.main) && !under(t, &self.own)
+        in_main_of(&self.main, &self.own, t)
     }
+}
+
+// spec: guard-kit/SPEC.md §Layout and configuration — each scratch member's home: a relative member
+// under the main root where there is one, else read as written
+pub fn homes_under(main: &str, dirs: &[String]) -> Vec<String> {
+    dirs.iter().map(|d| if main.is_empty() { d.clone() } else { lexical_against(main, d) }).collect()
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — under the main root and outside the own one, so a
+// sibling worktree nested in the main checkout counts as the main checkout's
+fn in_main_of(main: &str, own: &str, t: &str) -> bool {
+    !main.is_empty() && under(t, main) && !under(t, own)
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the working tree's roots; the walk up to the nearest
@@ -318,19 +330,12 @@ impl Host {
     }
 
     // spec: guard-kit/SPEC.md §Layout and configuration — the directory each scratch member names for
-    // this session: from a linked worktree a relative member resolves against the main checkout.
+    // this session: from a linked worktree or under a declared root a relative member resolves
+    // against the main checkout, the one write-confinement-guard exempts.
     pub fn scratch_homes(&self) -> Vec<String> {
-        let main = &self.roots().main;
-        self.scratch_dirs
-            .iter()
-            .map(|d| {
-                if !main.is_empty() && walk::path_root(d).is_none() {
-                    self.lexical(&format!("{}/{}", main, d))
-                } else {
-                    d.clone()
-                }
-            })
-            .collect()
+        let conf = &self.confinement().main;
+        let main = if conf.is_empty() { &self.roots().main } else { conf };
+        homes_under(main, &self.scratch_dirs)
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — from a linked worktree, the directory each scratch
@@ -357,11 +362,11 @@ impl Host {
         self.scratch_homes().iter().any(|h| under(&t, &self.anchored(h)))
     }
 
-    // spec: guard-kit/SPEC.md §The generic ruleset — in the main checkout and outside the session's
-    // own worktree, so a sibling worktree nested there counts as the main checkout's.
+    // spec: guard-kit/SPEC.md §The generic ruleset — the main-checkout predicate on the linked
+    // worktree's roots, which the ignored-target test asks
     pub fn in_main(&self, t: &str) -> bool {
         let r = self.roots();
-        !r.main.is_empty() && under(t, &r.main) && !under(t, &r.own)
+        in_main_of(&r.main, &r.own, t)
     }
 
     // spec: guard-kit/SPEC.md §The generic ruleset — the ignored-target test, asked of the checkout
@@ -456,24 +461,8 @@ fn append(log: &str, line: &str) {
     }
 }
 
-// spec: guard-kit/SPEC.md §The generic ruleset — the lexical fold, `.` and `..` resolved
-fn lexical_against(base: &str, p: &str) -> String {
-    let p = if walk::path_root(p).is_some() {
-        p.to_string()
-    } else {
-        format!("{}/{}", base, p)
-    };
-    let mut stack: Vec<&str> = Vec::new();
-    for part in p.split('/') {
-        match part {
-            "" | "." => {}
-            ".." => {
-                stack.pop();
-            }
-            s => stack.push(s),
-        }
-    }
-    format!("/{}", stack.join("/"))
+pub fn lexical_against(base: &str, p: &str) -> String {
+    walk::lexical_on(base, p, cfg!(windows))
 }
 
 pub fn under(a: &str, b: &str) -> bool {
