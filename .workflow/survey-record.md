@@ -13,3 +13,10 @@
 - rev: 893d17c249af46f987962fb66d36eda3a0f3b8b1
 - finding: 196 single-line sites outside walk.rs where a .join(...) result reaches .display(), .to_string_lossy() or .to_str(): 38 in production code, 158 inside cfg(test) modules.
 - inferred: multi-line join chains are not counted; whether each site's value reaches a reader that splits on / is unjudged
+
+## 2026-12-11 spec — How many join chains split across lines escape into a string, beyond the single-line census?
+- corpus: native/src
+- oracle: ./native/target/release/checkwright-gates --scratch-run .tmp/join-multiline.sh (scratch script, wiped at the next boundary)
+- rev: 6f1cfdecaf29028b19d4ca65c1b9f5c8b797e8ca
+- finding: outside walk.rs, a line carrying .join( followed by a line opening .display(), .to_string_lossy() or .to_str(): 10, none in production (marker.rs 8, emit/install_lifecycle.rs 1, hook/workflow_state.rs 1)
+- inferred: the test/production split reads a file's first #[cfg(test)] as the start of its test code
