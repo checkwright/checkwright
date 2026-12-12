@@ -29,6 +29,12 @@ fn indent(s: &str) -> usize {
 // spec: canon-kit/SPEC.md §check-md-unwrapped — the block-quote prefix: each `>` (with up to three
 // spaces before it and one optional space after) is one level of quoting
 pub(crate) fn strip_quotes(line: &str) -> (usize, usize) {
+    strip_quotes_upto(line, usize::MAX)
+}
+
+// spec: canon-kit/SPEC.md §check-md-line-width — at most `max` levels, so a quoted fence's content
+// keeps a `>` past its own depth
+pub(crate) fn strip_quotes_upto(line: &str, max: usize) -> (usize, usize) {
     let b = line.as_bytes();
     let mut depth = 0usize;
     let mut at = 0usize;
@@ -37,7 +43,7 @@ pub(crate) fn strip_quotes(line: &str) -> (usize, usize) {
         while i < b.len() && i - at < 4 && b[i] == b' ' {
             i += 1;
         }
-        if i < b.len() && b[i] == b'>' && i - at < 4 {
+        if depth < max && i < b.len() && b[i] == b'>' && i - at < 4 {
             depth += 1;
             at = i + 1;
             if at < b.len() && b[at] == b' ' {
@@ -275,7 +281,7 @@ pub fn unwrap(text: &str, leads: &[String]) -> String {
 
 // spec: canon-kit/SPEC.md §check-md-unwrapped — the corpus: tracked files matching the include
 // globs less the exclude globs, both as git pathspecs
-fn corpus(include: &[String], exclude: &[String]) -> Result<Vec<String>, String> {
+pub(crate) fn corpus(include: &[String], exclude: &[String]) -> Result<Vec<String>, String> {
     let mut specs: Vec<String> = include.to_vec();
     specs.extend(exclude.iter().map(|e| format!(":(exclude){}", e)));
     let refs: Vec<&str> = specs.iter().map(String::as_str).collect();

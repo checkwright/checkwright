@@ -2,7 +2,8 @@
 # Behavioral test of the arms the one-pair good/bad harness cannot hold: the
 # exit-2 refusals (two widths on one file, an overlap with the unwrapped set,
 # an element whose width is no integer), the clean skip with no element, and
-# the queue file held out of a glob that matches it.
+# the queue file held out of a glob that matches it, its path spelled plain,
+# `././`-led or absolute.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -45,6 +46,12 @@ check_case "queue-file-held-out" 0 "MD-LINE-WIDTH: clean (0 file(s)" "$out" "$rc
 
 out="$(run 'CANON_KIT_LINE_WIDTH[] = 20 *.md')"; rc=$?
 check_case "glob-over-queue-reads-the-rest" 1 "doc.md:3: 47 columns, over its width of 20" "$out" "$rc"
+
+for spelled in '././TASK-QUEUE.md' "$SANDBOX/TASK-QUEUE.md"; do
+    out="$(run "CANON_KIT_LINE_WIDTH[] = 20 *.md
+CANON_KIT_QUEUE_FILE = $spelled")"; rc=$?
+    check_case "queue-spelled-otherwise-held-out" 1 "check-md-line-width: 1 line(s) over" "$out" "$rc"
+done
 
 out="$(run 'CANON_KIT_LINE_WIDTH[] = 20 *.md
 CANON_KIT_LINE_WIDTH[] = 80 doc.md')"; rc=$?

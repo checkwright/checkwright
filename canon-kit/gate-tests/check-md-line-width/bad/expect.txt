@@ -1,3 +1,5 @@
 docs/a.md:4: 41 columns, over its width of 40
 docs/a.md:7: 42 columns, over its width of 40 (its line-width-exempt valve carries no reason)
+docs/a.md:11: 51 columns, over its width of 40
+docs/a.md:13: 54 columns, over its width of 40
 guide/b.md:3: 65 columns, over its width of 60

@@ -1,6 +1,6 @@
 // spec: canon-kit/SPEC.md §check-md-line-width — each declared markdown surface is held to the
 // width its own element declares
-use super::md_unwrapped::{is_atx, is_link_def, is_list_marker, strip_quotes};
+use super::md_unwrapped::{corpus, is_atx, is_link_def, is_list_marker, strip_quotes, strip_quotes_upto};
 use crate::exit::Fault;
 use crate::spec;
 use std::collections::{BTreeMap, HashSet};
@@ -76,25 +76,88 @@ struct Over {
     reasonless: bool,
 }
 
+// spec: canon-kit/SPEC.md §check-md-line-width — a row's cells, split on its unescaped pipes, the
+// outer pipes optional
+fn cells(t: &str) -> Vec<&str> {
+    let t = t.trim();
+    let t = t.strip_prefix('|').unwrap_or(t);
+    let t = match t.strip_suffix('|') {
+        Some(r) if !r.ends_with('\\') => r,
+        _ => t,
+    };
+    let b = t.as_bytes();
+    let mut out = Vec::new();
+    let mut start = 0;
+    for i in 0..b.len() {
+        if b[i] == b'|' && (i == 0 || b[i - 1] != b'\\') {
+            out.push(&t[start..i]);
+            start = i + 1;
+        }
+    }
+    out.push(&t[start..]);
+    out
+}
+
+// spec: canon-kit/SPEC.md §check-md-line-width — a delimiter row: a pipe, and cells of dashes each
+// with an optional colon either side
+fn is_delimiter_row(t: &str) -> bool {
+    t.contains('|')
+        && cells(t).iter().all(|c| {
+            let c = c.trim();
+            let c = c.strip_prefix(':').unwrap_or(c);
+            let c = c.strip_suffix(':').unwrap_or(c);
+            !c.is_empty() && c.bytes().all(|b| b == b'-')
+        })
+}
+
 // spec: canon-kit/SPEC.md §check-md-line-width — the exempt classes, each a line no wrap can fix
 fn scan(text: &str, width: usize) -> Vec<Over> {
     let lines: Vec<&str> = text.lines().collect();
     let (held, reasonless) = super::task_path_claim::valve_windows(text, VALVE);
     let front = spec::front_matter_span(&lines);
     let mut fence = spec::Fence::with_tilde();
+    let mut fenced: Option<usize> = None;
+    let mut table: Option<usize> = None;
     let mut out = Vec::new();
     for (i, line) in lines.iter().enumerate() {
         let n = i + 1;
-        if i < front || fence.delimits(line) || fence.is_open() {
+        if i < front {
             continue;
+        }
+        if let Some(d) = fenced {
+            let (got, at) = strip_quotes_upto(line, d);
+            if got == d {
+                if fence.delimits(&line[at..]) {
+                    fenced = None;
+                }
+                continue;
+            }
+            fence.reset();
+            fenced = None;
+        }
+        let (depth, at) = strip_quotes(line);
+        if fence.delimits(&line[at..]) {
+            fenced = Some(depth);
+            table = None;
+            continue;
+        }
+        let t = line[at..].trim_start_matches([' ', '\t']);
+        if t.trim_end().is_empty() || is_atx(t) || is_list_marker(t) || table.is_some_and(|d| d != depth) {
+            table = None;
+        }
+        if table.is_none() && t.contains('|') {
+            let next = lines.get(i + 1).map(|l| (l, strip_quotes(l)));
+            if next.is_some_and(|(l, (d, a))| {
+                d == depth && is_delimiter_row(&l[a..]) && cells(&l[a..]).len() == cells(t).len()
+            }) {
+                table = Some(depth);
+            }
         }
         let measured = line.chars().count();
         if measured <= width || held.contains(&n) {
             continue;
         }
-        let (_, at) = strip_quotes(line);
-        let t = line[at..].trim_start_matches([' ', '\t']);
-        if t.starts_with('|') || is_atx(t) || is_link_def(t) || is_lone_link(t) {
+        if table.is_some() || t.starts_with('|') || is_atx(t) || is_link_def(t) || is_lone_link(t) {
             continue;
         }
         if line.split_whitespace().map(|w| w.chars().count()).max().unwrap_or(0) > width {
@@ -105,20 +168,31 @@ fn scan(text: &str, width: usize) -> Vec<Over> {
     out
 }
 
-fn tracked(include: &str, exclude: &[String]) -> Result<Vec<String>, Fault> {
-    let mut specs: Vec<String> = vec![include.to_string()];
-    specs.extend(exclude.iter().filter(|e| !e.is_empty()).map(|e| format!(":(exclude){}", e)));
-    let refs: Vec<&str> = specs.iter().map(String::as_str).collect();
-    crate::listing::tracked(None, &refs)
-        .map(|l| crate::listing::on_disk(None, l))
-        .map_err(|e| {
-            Fault::tool(e.text_or(|code| {
-                format!(
-                    "git ls-files exited {} — the declared markdown set could not be enumerated",
-                    code.unwrap_or(-1)
-                )
-            }))
-        })
+fn filled(globs: Vec<String>) -> Vec<String> {
+    globs.into_iter().filter(|g| !g.is_empty()).collect()
+}
+
+// spec: canon-kit/SPEC.md §check-md-line-width — the queue path as `git ls-files` names it, however
+// the knob spells it; one climbing out of the toplevel stands as spelled and holds nothing out
+fn queue_path(knob: &str) -> String {
+    let rel = spec::toplevel_relative(knob);
+    if crate::walk::host_absolute(&rel) {
+        return rel;
+    }
+    let seps: &[char] = if cfg!(windows) { &['/', '\\'] } else { &['/'] };
+    let mut parts: Vec<&str> = Vec::new();
+    for seg in rel.split(seps) {
+        match seg {
+            "" | "." => {}
+            ".." => {
+                if parts.pop().is_none() {
+                    return rel;
+                }
+            }
+            s => parts.push(s),
+        }
+    }
+    parts.join("/")
 }
 
 pub fn run(args: &[String]) -> i32 {
@@ -140,14 +214,14 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         println!("MD-LINE-WIDTH: clean (not applicable: {} is unset; nothing scanned)", WIDTH_KNOB);
         return Ok(0);
     }
-    let exclude = spec::knob_array_pub(EXCLUDE_KNOB).map_err(Fault::refused)?;
-    let queue = spec::strip_dot_slash(&spec::knob_pub("CANON_KIT_QUEUE_FILE").map_err(Fault::refused)?);
+    let exclude = filled(spec::knob_array_pub(EXCLUDE_KNOB).map_err(Fault::refused)?);
+    let queue = queue_path(&spec::knob_pub("CANON_KIT_QUEUE_FILE").map_err(Fault::refused)?);
     let mut governed: BTreeMap<String, (usize, String)> = BTreeMap::new();
     let mut conflicts: Vec<String> = Vec::new();
     for e in &elements {
         let (width, glob) = element(e).map_err(|why| Fault::refused(format!("{} element '{}' {}", WIDTH_KNOB, e, why)))?;
-        for f in tracked(glob, &exclude)? {
-            if spec::strip_dot_slash(&f) == queue {
+        for f in corpus(&[glob.to_string()], &exclude).map_err(Fault::tool)? {
+            if f == queue {
                 continue;
             }
             match governed.get(&f) {
@@ -169,13 +243,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             conflicts.join("; ")
         )));
     }
-    let unwrap_globs = spec::knob_array_pub("CANON_KIT_UNWRAP_GLOBS").map_err(Fault::refused)?;
+    let unwrap_globs = filled(spec::knob_array_pub("CANON_KIT_UNWRAP_GLOBS").map_err(Fault::refused)?);
     if !unwrap_globs.is_empty() {
-        let unwrap_exclude = spec::knob_array_pub("CANON_KIT_UNWRAP_EXCLUDE").map_err(Fault::refused)?;
-        let mut unwrapped: HashSet<String> = HashSet::new();
-        for g in unwrap_globs.iter().filter(|g| !g.is_empty()) {
-            unwrapped.extend(tracked(g, &unwrap_exclude)?);
-        }
+        let unwrap_exclude = filled(spec::knob_array_pub("CANON_KIT_UNWRAP_EXCLUDE").map_err(Fault::refused)?);
+        let unwrapped: HashSet<String> = corpus(&unwrap_globs, &unwrap_exclude).map_err(Fault::tool)?.into_iter().collect();
         let both: Vec<&str> = governed.keys().filter(|f| unwrapped.contains(*f)).map(String::as_str).collect();
         if !both.is_empty() {
             return Err(Fault::refused(format!(
@@ -260,5 +331,37 @@ mod tests {
         assert_eq!(over(&format!("[a link](x) and {}\n", long), 20), vec![1]);
         let o = scan(&format!("<!-- line-width-exempt: -->\n{}\n", long), 30);
         assert_eq!(o, vec![Over { line: 2, measured: long.chars().count(), reasonless: true }]);
+        assert!(over("<!-- line-width-exempt: -->\nshort\n", 30).is_empty());
+    }
+
+    #[test]
+    fn a_quoted_fence_is_read_at_its_own_depth() {
+        let long = "word ".repeat(10);
+        assert!(over(&format!("> ```\n> {}\n> ```\n", long), 20).is_empty());
+        assert!(over(&format!("> ```\n> > ```\n> {}\n> ```\n", long), 20).is_empty());
+        assert!(over(&format!("```\n> ```\n{}\n```\n", long), 20).is_empty());
+        assert_eq!(over(&format!("> ```\n> x\n{}\n", long), 20), vec![3]);
+        assert_eq!(over(&format!("> ```\n> x\n> ```\n> {}\n", long), 20), vec![4]);
+    }
+
+    #[test]
+    fn a_table_without_outer_pipes_is_known_by_its_delimiter_row() {
+        let long = "word ".repeat(10);
+        let t = format!("{} | b\n--- | :---:\n{} | d\nno pipe {}\n\n{}\n", long, long, long, long);
+        assert_eq!(over(&t, 20), vec![6]);
+        assert_eq!(over(&format!("> {} | b\n> --- | ---\n> {}\n", long, long), 20), Vec::<usize>::new());
+        assert_eq!(over(&format!("a | {}\n", long), 20), vec![1]);
+        assert_eq!(over(&format!("a | b | {}\n--- | ---\n", long), 20), vec![1]);
+        assert_eq!(over(&format!("a | {}\n--- | ---\n# h\n{}\n", long, long), 20), vec![4]);
+    }
+
+    #[test]
+    fn the_queue_path_is_read_as_git_names_it() {
+        let _knobs = crate::knobenv::lock();
+        for spelled in ["TASK-QUEUE.md", "./TASK-QUEUE.md", "././TASK-QUEUE.md", "x/../TASK-QUEUE.md"] {
+            assert_eq!(queue_path(spelled), "TASK-QUEUE.md", "{:?}", spelled);
+        }
+        assert_eq!(queue_path("docs//./Q.md"), "docs/Q.md");
+        assert_eq!(queue_path("../Q.md"), "../Q.md");
     }
 }

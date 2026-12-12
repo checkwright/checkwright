@@ -29,3 +29,11 @@ see https://example.com/one/unbreakable/token/longer/than/forty
 
 <!-- line-width-exempt: a quoted message kept verbatim -->
 This line is held out by the reasoned valve above it, past forty.
+
+> ```
+> a quoted fence keeps its content verbatim, however wide it is
+> ```
+
+a header cell | a header without outer pipes runs past forty
+--- | ---
+a body cell | a body row without outer pipes runs on past forty
