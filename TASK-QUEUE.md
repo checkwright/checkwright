@@ -1,8 +1,14 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: release-unblock-pass
 
   **Set record**
+
+  **The unit set (2026-12-12, scope, lead decision, not a ruling):** seven units, in build order: [macos-intel-floor](#macos-intel-floor), [confinement-backslash-root](#confinement-backslash-root), [bounded-write-scratch-cwd](#bounded-write-scratch-cwd), [onto-drive-less-root](#onto-drive-less-root), [pipefail-quoted-prefix](#pipefail-quoted-prefix), [command-liveness-operand-path](#command-liveness-operand-path), [md-line-width-false-positives](#md-line-width-false-positives). The two features stay Deferred for spec to author and promote; the five debt units are promoted. [config-surface-key-ratchet](#config-surface-key-ratchet) stays Deferred and costed, behind [update-measures-new-gate](#update-measures-new-gate). Grounds: v0.81.0 is deferred on the Intel floor, and the backslash finding is re-verified by run at this scope. Composition: bundled, guard-kit and gate-sdk sharing `walk.rs`'s root reading plus the floor's gate-sdk surface, canon-kit pairing the liveness operand with the line-width fixes; drain 7 against inflow 6.2. Supersession: `onto-drive-less-root` and `bounded-write-scratch-cwd` reshaped by `confinement-backslash-root`, which lands first; `macos-intel-floor` reshaped with `release-runner-capacity-cancel`, outside the set; `config-surface-key-ratchet` reshaped by `update-measures-new-gate`. Align trigger likely: the amendments span gate-sdk, guard-kit and canon-kit.
+
+  **Push need (2026-12-12, inside the budget, lead decision):** 2 against 2, one mid-iteration push after `macos-intel-floor` and `onto-drive-less-root`, whose Intel advisory legs and `windows-msvc` legs a remote run judges before close, and the closing push.
+
+  **Release obligation (2026-12-12, lead decision):** the v0.81.0 cut at this iteration's close, the version deferred on the macOS Intel build floor.
 
   **Platform question, pending the operator's answer (2026-12-12, lead-relayed):** whether `x86_64-apple-darwin` stays a shipped platform, or its build becomes non-blocking, or it is dropped. `macos-intel-floor` is scoped so any answer lands, its no-source-build floor being the answer-independent half; the lead relays the answer.
 
@@ -11,6 +17,52 @@
 ## New Features
 
 ## Technical Debt
+
+### confinement-backslash-root
+
+Confinement still reads a leading backslash as a root off Windows. `walk::lexical_on` (native/src/walk.rs), reached through `Host::lexical` in `guard/host.rs`, asks the dialect-neutral `path_root`, which answers rooted for a leading `\` on every host, so from cwd `/m` an edit target `\notes.md` folds to `/\notes.md`, outside the main checkout, while the file it names is `/m/\notes.md` inside it. Re-verified by run at this scope: a child declared to a linked worktree, its session in the main checkout, writes `\notes.md` and `\docs\x.md` at exit 0 where `docs/x.md` exits 2. The containment fix left it. A second site shares the class: the `cp` and `install` operand resolver in `guard/rules/exec.rs` tests `path_root` and folds with `walk::abs_against`, shadowing `Host::lexical`, which every sibling rule now uses for the same question.
+
+**Deliverable:** debt: the fold reads a root host-sensitively, so a leading backslash off Windows is a filename byte (guard-kit/SPEC.md §The generic ruleset), and the exec resolver moves onto `Host::lexical`, keeping its unrooted-cwd passthrough; the fold lands first and the move inherits it. Rows in `guard-kit/gate-tests/write-confinement-guard.test.sh` and the guard-tests for the shell rule, off Windows only.
+
+Its divergence re-verified by run at this scope: with an executable `y` and an executable `\x` in the payload's cwd and the hook run from another directory, `cp a y` blocks at exit 2 and `cp a \x` passes at exit 0, the word folded as rooted and never found.
+
+**Cost while deferred:** a confined child writes a backslash-led name into the main checkout unprompted off Windows, and an adopter holds a stopgap retiring on the release shipping this. About a third of a build session, inferred. Surfaced 2026-12-12 by confinement-correctness-pass' close second-vendor review and audit (superseded-path), promoted at the next scope. Owner lookup: `path_root`, `lexical_on`, `abs_against`, `leading backslash` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The declared confinement root and §The generic ruleset.
+
+### bounded-write-scratch-cwd
+
+Rule `bounded_write`'s bounds clause (b) compares a relative word with a relative `GUARD_KIT_SCRATCH_DIRS` member component by component as written, never resolving the member against the toplevel. From a subdirectory session `touch .tmp/x` writes `<sub>/.tmp/x` and reads as inside the scratch dir; clauses (c)-(e) read the word against the working directory since the done `payload-cwd-relative-readers`, so the grant still needs `<sub>/.tmp/x` ignored, untracked and linkless, and a subdirectory's ignored non-scratch write is auto-granted.
+
+**Deliverable:** debt: read clause (b)'s word against the payload's working directory and the member against the toplevel, as `in_scratch` does, with guard-test rows for a subdirectory session; the allow on a subdirectory's same-named non-scratch path moves to a decline.
+
+**Cost while deferred:** an ignored non-scratch write from a subdirectory session is granted with no prompt. A guard change plus rows, about a tenth of a build session, inferred. Filed 2026-12-12 by confinement-correctness-pass' close.
+
+### onto-drive-less-root
+
+`walk::onto` returns a rooted value whole, but on Windows `Path::join` keeps the base's drive for a value with a root and no drive: `D:/repo` onto `/AGENTS.md` is `D:/AGENTS.md` under join and `/AGENTS.md` under `onto`, resolved on the process's current drive. gate-sdk/SPEC.md §check-path-dialect says a rooted value stands as `Path::join` reads it, so the join sweep moved that reading at `onto`'s callers (`doctrine::install_in`, `init`, `doctor`, `impact`, `selection`, `uninstall`) for a drive-less rooted knob on Windows. Re-verified by reading `onto` and its unit case, which asserts `/srv/gates` and `\gates` stand whole on any base.
+
+**Deliverable:** debt: keep the base's prefix for a drive-less rooted value on Windows, or narrow the SPEC clause to what `onto` does; spec settles which, with a Windows-gated unit case.
+
+The wrong-file outcome is inferred, an honest limit: no Windows host runs here, so the build's Windows-gated case on the `windows-msvc` legs is its first run.
+
+**Push need (2026-12-12, inside the budget):** the mid-iteration push after this and [macos-intel-floor](#macos-intel-floor) land, its Windows case judged on the `windows-msvc` legs before close.
+
+**Cost while deferred:** a drive-less rooted knob on Windows resolves on the process's current drive, not the tree's, where the two differ. About a tenth of a build session, inferred. Surfaced 2026-12-12 by confinement-correctness-pass' close second-vendor review, promoted at the next scope. Owner lookup: `walk::onto`, `drive-less` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-path-dialect.
+
+### pipefail-quoted-prefix
+
+`pipefail_flags` in `native/src/shell_lines.rs` skips an assignment prefix only when the word is unquoted, so `X="1" set -o pipefail` reads as unscoped and a quoted prefix before `set +o pipefail` fails to clear scope, while the v0.79.0 declaration names assignment prefixes unrestricted.
+
+**Deliverable:** debt: the skip takes a quoted assignment word, with fixture rows.
+
+**Cost while deferred:** a quoted-prefix spelling misreads pipefail scope either way. A predicate fix plus rows, inferred. Surfaced 2026-12-11 by adopter-order-pass' close second-vendor review, promoted at the next scope. Owner lookup: `pipefail_flags`, `assignment prefix` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-pipefail-readers.
+
+### md-line-width-false-positives
+
+Three check-md-line-width readings miss canon-kit/SPEC.md §check-md-line-width's exemptions: `native/src/gates/md_line_width.rs` passes the raw line to `Fence::delimits` before `strip_quotes`, so a fenced block inside a block quote is measured as prose; it knows a table row only by a leading pipe, so a GFM table without outer pipes reds; and it holds the queue out by `strip_dot_slash` equality alone, so an absolute or `././` `CANON_KIT_QUEUE_FILE` lets the queue into the corpus (`spec::toplevel_relative` normalises such a path). The consumed amendment called a reasonless `line-width-exempt` valve a finding of its own, while the gate names one only on an over-width line. Its `tracked` helper also re-spells `md_unwrapped`'s `corpus`.
+
+**Deliverable:** debt: the three fixes with fixture rows; the spec reads which valve reading binds; `tracked` deleted for a `pub(crate)` `corpus`.
+
+**Cost while deferred:** a consumer quoting a fence, writing outer-pipe-less tables or spelling its queue path otherwise carries a red or a hole. Half a build session, inferred. Surfaced 2026-12-11 by adopter-order-pass' close second-vendor review and audit, promoted at the next scope. Owner lookup: `md_line_width`, `line-width` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-md-line-width.
 
 ## Deferred
 
@@ -22,31 +74,9 @@ Homebrew builds no bottles for x86_64 macOS any more, so `scripts/ci-macos-floor
 
 **Deliverable:** feature, design-pending, two halves. The answer-independent half: a floor needing no source build on that runner, for the producer and publish build legs and for the Intel remedy the smoke performs; shapes to weigh are building the triple where bottles exist and executing it there, a floor the build path does not owe, or a provisioning source other than Homebrew, each against gate-sdk/SPEC.md §Consumer payload and native/runners.list's rule that a runner executes what it builds. The answer-dependent half rides the operator's answer, pending in the set record, on whether `x86_64-apple-darwin` stays a shipped platform: kept, the floor is the whole fix; non-blocking, `pack` tolerating that build's absence, weighed against native/targets.list's committed-but-missing refusal and the darwin lines' existing advisory class; dropped, the roster line, the docs/requirements.md row and the two host detectors move together under `check-install-platforms`.
 
+**Push need (2026-12-12, inside the budget):** the mid-iteration push after this and [onto-drive-less-root](#onto-drive-less-root) land, its Intel producer, install-smoke and remedy judged on the advisory run, no local host running macOS.
+
 **Cost while deferred:** every tag's publish refuses at `pack`, and an Intel adopter's remedy is a source build. About half a build session plus a remote-judged push, inferred. Filed 2026-12-12 by confinement-correctness-pass' close, the lead deciding it the next scope's first unit, promoted at the next scope. Owner lookup: `ci-macos-floor`, `macos-remedy`, `apple-darwin`, `Homebrew` in this file and the disposed-findings record, one 2026-12-11 record on the Intel smoke's timeout headroom, distinct; owner gate-sdk/SPEC.md §Consumer payload.
-
-### confinement-backslash-root
-
-[cost: event/high] [surface: guard-kit]
-
-Confinement still reads a leading backslash as a root off Windows. `walk::lexical_on` (native/src/walk.rs), reached through `Host::lexical` in `guard/host.rs`, asks the dialect-neutral `path_root`, which answers rooted for a leading `\` on every host, so from cwd `/m` an edit target `\notes.md` folds to `/\notes.md`, outside the main checkout, while the file it names is `/m/\notes.md` inside it. Re-verified by run at this scope: a child declared to a linked worktree, its session in the main checkout, writes `\notes.md` and `\docs\x.md` at exit 0 where `docs/x.md` exits 2. The containment fix left it. A second site shares the class: the `cp` and `install` operand resolver in `guard/rules/exec.rs` tests `path_root` and folds with `walk::abs_against`, shadowing `Host::lexical`, which every sibling rule now uses for the same question.
-
-**Deliverable:** debt: the fold reads a root host-sensitively, so a leading backslash off Windows is a filename byte (guard-kit/SPEC.md §The generic ruleset), and the exec resolver moves onto `Host::lexical`, keeping its unrooted-cwd passthrough; the fold lands first and the move inherits it. Rows in `guard-kit/gate-tests/write-confinement-guard.test.sh` and the guard-tests for the shell rule, off Windows only.
-
-**Inferred, not run:** the exec resolver's diverging verdict for a backslash word; a `cp` payload naming `\x` from a subdirectory cwd through `--hook shell-guard`.
-
-**Cost while deferred:** a confined child writes a backslash-led name into the main checkout unprompted off Windows, and an adopter holds a stopgap retiring on the release shipping this. About a third of a build session, inferred. Surfaced 2026-12-12 by confinement-correctness-pass' close second-vendor review and audit (superseded-path), promoted at the next scope. Owner lookup: `path_root`, `lexical_on`, `abs_against`, `leading backslash` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The declared confinement root and §The generic ruleset.
-
-### onto-drive-less-root
-
-[cost: event/low] [surface: gate-sdk]
-
-`walk::onto` returns a rooted value whole, but on Windows `Path::join` keeps the base's drive for a value with a root and no drive: `D:/repo` onto `/AGENTS.md` is `D:/AGENTS.md` under join and `/AGENTS.md` under `onto`, resolved on the process's current drive. gate-sdk/SPEC.md §check-path-dialect says a rooted value stands as `Path::join` reads it, so the join sweep moved that reading at `onto`'s callers (`doctrine::install_in`, `init`, `doctor`, `impact`, `selection`, `uninstall`) for a drive-less rooted knob on Windows. Re-verified by reading `onto` and its unit case, which asserts `/srv/gates` and `\gates` stand whole on any base.
-
-**Deliverable:** debt: keep the base's prefix for a drive-less rooted value on Windows, or narrow the SPEC clause to what `onto` does; spec settles which, with a Windows-gated unit case.
-
-**Inferred, not run:** the wrong-file outcome; no Windows host here, so the `windows-msvc` legs run the case.
-
-**Cost while deferred:** a drive-less rooted knob on Windows resolves on the process's current drive, not the tree's, where the two differ. About a tenth of a build session, inferred. Surfaced 2026-12-12 by confinement-correctness-pass' close second-vendor review, promoted at the next scope. Owner lookup: `walk::onto`, `drive-less` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-path-dialect.
 
 ### agent-tiers-frontmatter-reader
 
@@ -56,7 +86,7 @@ The `experimental:` map's direct-child indent is set by its first indented non-b
 
 **Deliverable:** debt: one map-span helper returning the direct-child line indices, skipping comment lines when it fixes the indent, called by reader and writer, with a red fixture; one frontmatter-lines iterator the readers share; `agent_tier_explicit` over `definitions`, keeping its absent and empty inert branches; one `Bindings` method for the unnamed-type text.
 
-**Inferred, not run:** the gates' end-to-end verdict on the commented shape; a fixture definition of that shape through the context binding's reader and `--write`.
+**Inferred, not run:** the gates' end-to-end verdict on the commented shape — `./native/target/release/checkwright-gates --emit agent-tiers --write` over a scratch agent dir holding a definition of that shape, then the context binding reader's verdict on the result.
 
 **Cost while deferred:** a commented map misreads a nested key and `--write` rewrites it; each second spelling drifts on its next edit. About a third of a build session, inferred. Surfaced 2026-12-12 by confinement-correctness-pass' close second-vendor review and audit (refactor-opportunity, rev 18f343aed107), promoted at the next scope. Owner lookup: `experimental:`, `agent_tiers`, `direct child` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The context binding.
 
@@ -68,7 +98,7 @@ check-command-liveness's tree arm reds an operand at a verb path that has childr
 
 **Deliverable:** feature: a verbs-list line ending in a placeholder (`tool land <branch>`) marks its path as also taking an operand, so the tree arm accepts one non-child word there while a word naming a child still descends; spec settles whether a misspelt child at such a path is still caught, and the honest-limit sentence moves with it. A native tree-arm change plus fixture cases, the list already spelling flag segments as precedent.
 
-**Inferred, not run:** the red at `BRANCH` today; the repro's list and span through the gate's positional form.
+**Inferred, not run:** the red at `BRANCH` today — `CANON_KIT_COMMAND_LIVENESS_GLOBS='*.md' CANON_KIT_COMMAND_LIVENESS_VERBS_FILE=verbs.txt bash gate-sdk/bin/run-gates.sh --only check-command-liveness` in a scratch repo holding the repro's list and span.
 
 **Cost while deferred:** an adopter holds the placeholder spelling or a valve, a stopgap retiring on the release shipping this. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-12 from an adopter request after confinement-correctness-pass' close, promoted at the next scope. Owner lookup: `operand`, `path with children` in this file and the disposed-findings record, the iceboxed [command-liveness-flags-fences](#command-liveness-flags-fences) only, a different token class; owner canon-kit/SPEC.md §check-command-liveness.
 
@@ -81,16 +111,6 @@ No rule or gate holds a consumer to one declared config file per owner (the part
 **Deliverable:** feature: a doctrine rule (one declared config file per owner; another with the same owner is retiring, never extended) and a native member: the consumer declares each config file with its owner plus a retiring list, each retiring file's key set is a baseline that may only shrink, and a new key in a retiring file or a new undeclared config file (shell-sourced `KEY=value`, TSV tables, host lists) reds naming the owner's declared file. Consumer-selectable, off among the choices. Fixture: declare `main.toml`, retiring `legacy.conf` keys A and B; adding C reds, removing B shrinks the baseline. Spec reconciles this repo's one-knob-file-per-kit pattern (each kit its own owner) and settles the member's owning kit.
 
 **Cost while deferred:** an adopter holds a one-line stopgap whose retirement trigger is the release shipping this; meanwhile a retiring surface can gain keys unseen. One doctrine rule, one native member and a fixture pair, about a build session, inferred; its new gate meets [update-measures-new-gate](#update-measures-new-gate). Filed 2026-12-12 by confinement-correctness-pass' close from an adopter request.
-
-### bounded-write-scratch-cwd
-
-[cost: event/low] [surface: guard-kit]
-
-Rule `bounded_write`'s bounds clause (b) compares a relative word with a relative `GUARD_KIT_SCRATCH_DIRS` member component by component as written, never resolving the member against the toplevel. From a subdirectory session `touch .tmp/x` writes `<sub>/.tmp/x` and reads as inside the scratch dir; clauses (c)-(e) read the word against the working directory since the done `payload-cwd-relative-readers`, so the grant still needs `<sub>/.tmp/x` ignored, untracked and linkless, and a subdirectory's ignored non-scratch write is auto-granted.
-
-**Deliverable:** debt: read clause (b)'s word against the payload's working directory and the member against the toplevel, as `in_scratch` does, with guard-test rows for a subdirectory session; the allow on a subdirectory's same-named non-scratch path moves to a decline.
-
-**Cost while deferred:** an ignored non-scratch write from a subdirectory session is granted with no prompt. A guard change plus rows, about a tenth of a build session, inferred. Filed 2026-12-12 by confinement-correctness-pass' close.
 
 ### deselected-kit-seed-residue
 
@@ -184,16 +204,6 @@ On a consumer with a customized `gates.list`, `update` to a release that adds a 
 
 **Cost while deferred:** an adopter re-derives a stated default per update. A line plus a row, inferred. Filed 2026-12-11 from a lead-relayed adopter ask at price-class-pass' scope. Owner lookup: `recorded selection` in this file and the disposed-findings record, none; owner installer/SPEC.md §Selecting kits and gates, *The recorded selection*.
 
-### md-line-width-false-positives
-
-[cost: event/low] [surface: canon-kit]
-
-Three check-md-line-width readings miss canon-kit/SPEC.md §check-md-line-width's exemptions: `native/src/gates/md_line_width.rs` passes the raw line to `Fence::delimits` before `strip_quotes`, so a fenced block inside a block quote is measured as prose; it knows a table row only by a leading pipe, so a GFM table without outer pipes reds; and it holds the queue out by `strip_dot_slash` equality alone, so an absolute or `././` `CANON_KIT_QUEUE_FILE` lets the queue into the corpus (`spec::toplevel_relative` normalises such a path). The consumed amendment called a reasonless `line-width-exempt` valve a finding of its own, while the gate names one only on an over-width line. Its `tracked` helper also re-spells `md_unwrapped`'s `corpus`.
-
-**Deliverable:** debt: the three fixes with fixture rows; the spec reads which valve reading binds; `tracked` deleted for a `pub(crate)` `corpus`.
-
-**Cost while deferred:** a consumer quoting a fence, writing outer-pipe-less tables or spelling its queue path otherwise carries a red or a hole. Half a build session, inferred. Surfaced 2026-12-11 by adopter-order-pass' close second-vendor review and audit, promoted at the next scope. Owner lookup: `md_line_width`, `line-width` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-md-line-width.
-
 ### identity-commit-kind-hook
 
 [cost: event/low] [surface: gate-sdk]
@@ -205,16 +215,6 @@ check-identity's author and committer kinds are not read by an ordinary commit's
 **Adopter weight (2026-12-11, lead-relayed, not a ruling):** an adopter asked for the per-commit selection.
 
 **Cost while deferred:** a commit carrying another ident passes the hook. Half a build session with a spec stage, inferred. Surfaced 2026-12-11 by adopter-order-pass' close second-vendor review and audit, promoted at the next scope. Owner lookup: `commit kind`, `--author` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-identity.
-
-### pipefail-quoted-prefix
-
-[cost: event/low] [surface: gate-sdk]
-
-`pipefail_flags` in `native/src/shell_lines.rs` skips an assignment prefix only when the word is unquoted, so `X="1" set -o pipefail` reads as unscoped and a quoted prefix before `set +o pipefail` fails to clear scope, while the v0.79.0 declaration names assignment prefixes unrestricted.
-
-**Deliverable:** debt: the skip takes a quoted assignment word, with fixture rows.
-
-**Cost while deferred:** a quoted-prefix spelling misreads pipefail scope either way. A predicate fix plus rows, inferred. Surfaced 2026-12-11 by adopter-order-pass' close second-vendor review, promoted at the next scope. Owner lookup: `pipefail_flags`, `assignment prefix` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-pipefail-readers.
 
 ### native-audit-single-spellings
 
