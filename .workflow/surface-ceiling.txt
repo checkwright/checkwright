@@ -143,7 +143,7 @@
 9799cp docs/posts/2026-12-11-checkwright-v0-78-0.md
 13939cp docs/posts/2026-12-11-checkwright-v0-79-0.md
 9717cp docs/posts/2026-12-11-checkwright-v0-80-0.md
-14542cp docs/posts/2026-12-12-checkwright-v0-81-0.md
+15149cp docs/posts/2026-12-12-checkwright-v0-81-0.md
 7064cp docs/projection-fan-outs.md
 1491cp docs/queue-kit/index.md
 8757cp docs/requirements.md
@@ -162,7 +162,7 @@
 3130cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md
-436616cp guard-kit/SPEC.md
+436857cp guard-kit/SPEC.md
 4905cp guard-kit/templates/close-triage.md
 425017cp installer/SPEC.md
 455306cp lifecycle-kit/SPEC.md

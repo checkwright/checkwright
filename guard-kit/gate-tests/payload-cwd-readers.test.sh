@@ -17,6 +17,8 @@ checks=0
 tmp="$(cd "$(mktemp -d)" && pwd -P)"
 trap 'rm -rf "$tmp"' EXIT
 : >"$tmp/k.knobs"
+printf 'GUARD_KIT_SCRATCH_DIRS[] = .tmp\nGUARD_KIT_SCRATCH_DIRS[] = sub/.tmp\n' >"$tmp/sub.knobs"
+knobs="$tmp/k.knobs"
 
 seed() {  # $1=checkout
     git -C "$1" init -q
@@ -52,7 +54,7 @@ esc() { local c="$1"; c="${c//\\/\\\\}"; c="${c//\"/\\\"}"; printf '%s' "$c"; }
 # allow, block or fallthrough; the member runs at the toplevel, the payload naming the session's directory
 verdict() {  # $1=toplevel $2=payload cwd $3=command
     (cd "$1" && printf '{"tool_name":"Bash","cwd":"%s","tool_input":{"command":"%s"}}' "$(esc "$2")" "$(esc "$3")" \
-        | GUARD_KIT_KNOB_FILE="$tmp/k.knobs" GUARD_KIT_LOG="$tmp/friction.log" "$BIN" --hook shell-guard >"$tmp/out" 2>"$tmp/err")
+        | GUARD_KIT_KNOB_FILE="$knobs" GUARD_KIT_LOG="$tmp/friction.log" "$BIN" --hook shell-guard >"$tmp/out" 2>"$tmp/err")
     local rc=$?
     case $rc in
         2) echo block ;;
@@ -83,13 +85,20 @@ want truncate-sub      "$a" "$a/sub" ": > .tmp/a.txt" withheld
 want tracked-sub       "$a" "$a/sub" "rm keep.md" block "git rm -q keep.md"
 want tracked-dir-sub   "$a" "$a/sub" "rm -r d" block "git rm -q -r d"
 want tracked-file-top  "$a" "$a"     "rm d" block "git rm -q d"
-# rule `bounded_write`'s tracked, link and directory-destination reads
+# rule `bounded_write`'s scratch clause: the word against the working directory, the member against
+# the toplevel, so a subdirectory's ignored `.tmp` is no scratch dir until a member names it
+want scratch-top       "$b" "$b"     "touch .tmp/x" allow
+want scratch-sub       "$b" "$b/sub" "touch .tmp/x" withheld
+knobs="$tmp/sub.knobs"
+want scratch-sub-named "$b" "$b/sub" "touch .tmp/x" allow
+# rule `bounded_write`'s tracked, link and directory-destination reads, the subdirectory's `.tmp` a member
 want bounded-top       "$b" "$b"     "rm .tmp/t" allow
 want bounded-tracked   "$b" "$b/sub" "rm .tmp/t" block "git rm -q .tmp/t"
 want link-top          "$b" "$b"     "touch .tmp/l/x" allow
 want link-sub          "$b" "$b/sub" "touch .tmp/l/x" withheld
 want dest-top          "$b" "$b"     "cp .tmp/a .tmp/held" allow
 want dest-sub          "$b" "$b/sub" "cp .tmp/a .tmp/held" withheld
+knobs="$tmp/k.knobs"
 
 if [[ $fails -gt 0 ]]; then
     echo "payload-cwd-readers.test: $fails of $checks assertion(s) FAILED"

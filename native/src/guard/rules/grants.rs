@@ -239,16 +239,15 @@ pub(super) fn bounded(h: &Host, word: &str, removed: bool) -> bool {
     if !contained(word) {
         return false;
     }
-    let comps = components(word);
+    let path = components(word).join("/");
+    let t = h.lexical(&path);
     let inside = h.scratch_dirs.iter().filter(|m| walk::path_root(m).is_none()).any(|m| {
-        let mc = components(m);
-        !mc.is_empty() && comps.len() > mc.len() && comps[..mc.len()] == mc[..]
+        let home = h.anchored(m);
+        t != home && host::under(&t, &home)
     });
-    let path = comps.join("/");
     if !inside || !h.ignored(&path) || h.tracked(&path) || through_link(h, &path) {
         return false;
     }
-    let t = h.lexical(&path);
     !removed || !h.live_run_paths().iter().any(|r| host::under(&h.anchored(r), &t))
 }
 
