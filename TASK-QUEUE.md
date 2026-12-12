@@ -1,16 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: self-provisioning-pass
-
-  **Set record**
-
-  **The unit set (2026-12-12, scope, lead decision, not a ruling):** ten units, sized and ordered by the lead's dispatch pre-rulings. Built-but-unreleased defects first: `config-surface-spec-seams` (carrying the config-surface coupling finding as its seam (a)), `smoke-new-gate-measured`, `prior-art-host-fold`. Then adopter asks: `self-provisioning-doctrine` (one doctrine unit, the priced-arm fail-fast its first conforming consumer), `price-table-preset`, `surviving-mutant-controls`, `undeclared-break-detector`, `supersession-exclude-help`, `crate-arms-per-package`, `append-only-shipped-rows`. The four debt units are promoted; the six features stay Deferred for spec to author and promote. Cut to fit the size: `always-loaded-rules-census`, `close-watch-off-turn`, `dispatch-pre-rulings`.
-
-  **Spec obligations (2026-12-12, lead decision):** spec settles whether self-provisioning is a new rule or a widened rule 39. `price-table-preset` is in the set only if spec places its provider literal without crossing the provenance seam; otherwise spec defers it with that reason and nothing backfills it.
-
-  **Spec rulings (2026-12-12, spec decision):** self-provisioning widens rule 39 rather than adding a rule, since one substantial list bounds both what a tool attempts and what it alerts on; the cache-TTL arm respells as `--cache-ttl`, forced by its new network spawn and exit 1. `price-table-preset` stays deferred, its reason on its entry; the set runs nine units. `crate-arms-per-package` lands as a shipped language-neutral member rather than an arm of the consumer-declared `check-crate-arms`, as `undeclared-break-detector` does beside `check-release-change-declared`, each by the lead's pre-ruling that the shipped kit names no tool.
-
-  **Push need (2026-12-12, inside the budget, lead decision):** 1 against 2, the closing push alone; every unit builds and validates locally, and no mid-iteration push is made. The machine pre-push guard still refuses public pushes pending an external fix, so close may hand back unpushed.
+## Iteration: —
 
 ---
 

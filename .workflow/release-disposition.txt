@@ -1,4 +1,3 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
-self-provisioning-pass release deferred:v0.82.0 — minor on the accumulated declarations of this iteration and the last (four new gates with their knobs, the cache-TTL respelling and the supersession parse among the behavior changes); an adopter's need would fire by lead decision, adopters waiting on the supersession parse, the --cache-ttl respelling and check-config-surface, but no release cuts without a push and the closing push is held behind the machine's pre-push guard, so both iterations ride v0.82.0
