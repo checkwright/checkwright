@@ -27,7 +27,7 @@ DELEGATION_KIT_TIER_MODEL[] = judgment=opus,high
 DELEGATION_KIT_TIER_MODEL[] = mechanical=sonnet,high
 DELEGATION_KIT_TIER_MODEL[] = trivial=haiku,medium
 
-# spec: delegation-kit/SPEC.md §The context binding — each type's TTL is its --emit cache-ttl suggest, read once; validate and close dispatch as the stage-session-closing variant, whose sub-rows suggest 1h; every window is 200000
+# spec: delegation-kit/SPEC.md §The context binding — each type's TTL is its --cache-ttl suggest, read once; validate and close dispatch as the stage-session-closing variant, whose sub-rows suggest 1h; every window is 200000
 DELEGATION_KIT_AGENT_CONTEXT[audit-sweep] = 5m,200000
 DELEGATION_KIT_AGENT_CONTEXT[consult-session] = 5m,200000
 DELEGATION_KIT_AGENT_CONTEXT[edit-sweep] = 5m,200000

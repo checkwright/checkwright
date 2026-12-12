@@ -1258,9 +1258,10 @@ printf -- '---\nname: alpha\nexperimental:\n  cacheTtl: 1h\n---\n' > "$work/ct-a
 printf 'smoke build aaaa1111 2026-01-02 none\n' > "$work/ct-state.txt"
 printf 'test-model\t1\t2\t0.5\t3\t\t6\n' > "$work/ct-prices.tsv"
 printf 'test-model\t1\t2\t0.5\t3\n' > "$work/ct-prices-six.tsv"
+: > "$work/ct-none.knobs"
 cttl() { DRIFT_KIT_SESSIONS_DIR="${CT_DIR:-$ctdir}" DRIFT_KIT_STATE_FILE="$work/ct-state.txt" \
     DRIFT_KIT_AGENT_DIR="$work/ct-agents" DRIFT_KIT_PRICE_TABLE="${CT_TABLE:-$work/ct-prices.tsv}" \
-    bash "$DRIFT_ARM" --emit cache-ttl "$@"; }
+    DRIFT_KIT_KNOB_FILE="${CT_KNOBS:-$work/ct-none.knobs}" bash "$DRIFT_ARM" --cache-ttl "$@"; }
 ctout="$(cttl)"
 [[ "$ctout" == "cache-ttl: 3 type(s), 3 agent transcript(s), 7 request(s) of the last 28d
 - agents=1 requests=2 recorded=5m declared=- 5m=280.0000 1h=460.0000 suggest=5m
@@ -1271,9 +1272,9 @@ recorded 5m where declared 1h: alpha
   1 request(s) untimed — it or the request before it carries no timestamp, so it is priced as recorded" ]] \
     || fail "cache-ttl lost a hand-computed cost, the carried or rewritten class, suggest, dearer, the stage sub-row, the '-' type, the override line or the untimed count: $ctout"
 ctsix="$(CT_TABLE="$work/ct-prices-six.tsv" cttl)"
-grep -q '^alpha agents=1 requests=3 recorded=5m declared=1h 5m=890.0000 1h=n/a suggest=-$' <<<"$ctsix" \
-    || fail "a six-column table did not price the 1h cost n/a with no suggestion: $ctsix"
-[[ "$(grep -c ' 1h=n/a ' <<<"$ctsix")" -eq 4 ]] || fail "a six-column table left a 1h cost priced: $ctsix"
+grep -q '^alpha agents=1 requests=3 recorded=5m declared=1h 5m=890.0000 1h=n/a(test-model) suggest=-$' <<<"$ctsix" \
+    || fail "a six-column table did not price the 1h cost n/a naming its model, with no suggestion: $ctsix"
+[[ "$(grep -c ' 1h=n/a(test-model) ' <<<"$ctsix")" -eq 4 ]] || fail "a six-column table left a 1h cost priced: $ctsix"
 grep -q '^  total pricing incomplete — 4 cost cell(s) degraded to n/a' <<<"$ctsix" \
     || fail "a six-column table printed no incomplete-pricing caveat: $ctsix"
 set +e
@@ -1282,6 +1283,43 @@ set -e
 [[ "$ctbad" -eq 2 ]] || fail "cache-ttl took an operand (exit $ctbad, want 2)"
 grep -q "^  no sessions dir $work/ct-state.txt — set DRIFT_KIT_SESSIONS_DIR$" <<<"$(CT_DIR="$work/ct-state.txt" cttl)" \
     || fail "cache-ttl over a sessions dir that is not a directory did not print its line"
+
+# spec: drift-kit/SPEC.md §Testing — the cache-TTL arm's pricing order: a table pricing none fails
+# naming the ids, a second model unpriced names itself in its cells, a scripted fetch prices it for
+# the run alone, and a failing fetch exits 3
+printf 'other-model\t1\t2\t0.5\t3\t\t6\n' > "$work/ct-prices-other.tsv"
+set +e
+ctnone="$(CT_TABLE="$work/ct-prices-other.tsv" cttl)"; rc=$?
+set -e
+[[ $rc == 1 ]] && grep -qx "cache-ttl: no type priced — unpriced: test-model in $work/ct-prices-other.tsv" <<<"$ctnone" \
+    && grep -q "^  help: price test-model in $work/ct-prices-other.tsv, or set DRIFT_KIT_PRICE_PAGE_CMD and DRIFT_KIT_PRICE_PARSE_CMD" <<<"$ctnone" \
+    || fail "a table pricing none of the models did not exit 1 naming the ids and the repair (exit $rc): $ctnone"
+grep -q '^alpha ' <<<"$ctnone" && fail "an all-unpriced report printed a type line: $ctnone"
+cttwo="$work/ct-two"; cp -R "$SMOKE_KIT_ROOT/smoke/cache-ttl-fixture" "$cttwo"
+ctb="$cttwo/22223333-aaaa-bbbb-cccc-000000000000/subagents/agent-bbbb2222bb.jsonl"
+sed 's/"model":"test-model"/"model":"test-model-b"/' "$ctb" > "$work/ct-b.jsonl" && mv "$work/ct-b.jsonl" "$ctb"
+ctpart="$(CT_DIR="$cttwo" cttl)"
+grep -q '^alpha agents=1 requests=3 recorded=5m declared=1h 5m=890.0000 1h=975.0000 suggest=5m dearer$' <<<"$ctpart" \
+    && grep -q '^beta agents=1 requests=2 recorded=1h declared=- 5m=n/a(test-model-b) 1h=n/a(test-model-b) suggest=-$' <<<"$ctpart" \
+    || fail "a table pricing one of two models did not price it and name the other in its n/a cells: $ctpart"
+printf 'test-model-b\t1\t2\t0.5\t3\t\t6\n' > "$work/ct-fetched.tsv"
+printf 'DRIFT_KIT_PRICE_PAGE_CMD[] = bash\nDRIFT_KIT_PRICE_PAGE_CMD[] = -c\nDRIFT_KIT_PRICE_PAGE_CMD[] = printf page\n' > "$work/ct-fetch.knobs"
+printf 'DRIFT_KIT_PRICE_PARSE_CMD[] = bash\nDRIFT_KIT_PRICE_PARSE_CMD[] = -c\nDRIFT_KIT_PRICE_PARSE_CMD[] = grep -q page && cat %s\n' \
+    "$work/ct-fetched.tsv" >> "$work/ct-fetch.knobs"
+cp "$work/ct-prices.tsv" "$work/ct-prices-before.tsv"
+ctfetch="$(CT_DIR="$cttwo" CT_KNOBS="$work/ct-fetch.knobs" cttl)"
+grep -qx 'fetched prices for test-model-b — this run only; keep them with --price-refresh --write' <<<"$ctfetch" \
+    && grep -q '^beta agents=1 requests=2 recorded=1h declared=- 5m=3460.0000 1h=1320.0000 suggest=1h$' <<<"$ctfetch" \
+    || fail "a scripted fetch did not price the absent model for the run: $ctfetch"
+cmp -s "$work/ct-prices.tsv" "$work/ct-prices-before.tsv" || fail "a fetch wrote the price table"
+printf 'DRIFT_KIT_PRICE_PAGE_CMD[] = bash\nDRIFT_KIT_PRICE_PAGE_CMD[] = -c\nDRIFT_KIT_PRICE_PAGE_CMD[] = exit 4\nDRIFT_KIT_PRICE_PARSE_CMD[] = cat\n' \
+    > "$work/ct-fail.knobs"
+set +e
+ctfail="$(CT_DIR="$cttwo" CT_KNOBS="$work/ct-fail.knobs" cttl 2>&1)"; rc=$?
+set -e
+[[ $rc == 3 ]] && grep -q '^cache-ttl: price fetch failed: the page fetch failed' <<<"$ctfail" \
+    && grep -q '^  help: fix DRIFT_KIT_PRICE_PAGE_CMD, or price test-model-b in ' <<<"$ctfail" \
+    || fail "a failing fetch command did not exit 3 naming the knob (exit $rc): $ctfail"
 
 # spec: drift-kit/SPEC.md §Testing — the task-keyed fixture set: a lead, two named agents, one with a
 # child whose meta record names it, an unnamed agent, and a key source printing a malformed line.

@@ -153,6 +153,9 @@ fn no_such_arm(arm: &str) -> ! {
         "checkwright-gates: no such --emit arm: {} — the arm could not run; treating as failure (not clean)",
         arm
     );
+    if let Some(hint) = arm.strip_prefix("--emit-").and_then(emit::bare_flag_hint) {
+        eprintln!("  help: {}", hint);
+    }
     eprintln!("  help: this binary carries: {}", emit::emit_names().join(", "));
     eprintln!("  help: gate-sdk/SPEC.md §The non-gate arm owns the arm contract");
     exit(exit::USAGE);

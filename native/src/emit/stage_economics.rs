@@ -305,6 +305,12 @@ impl Prices {
         }
     }
 
+    // spec: drift-kit/SPEC.md §The cache-TTL arm — a fetched candidate prices its model on every day,
+    // in this run's table alone
+    pub fn supply(&mut self, model: &str, rate: Rate) {
+        self.rows.insert(model.to_string(), vec![(None, rate)]);
+    }
+
     pub fn holds(&self, model: &str) -> bool {
         self.rows.contains_key(model)
     }

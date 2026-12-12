@@ -140,15 +140,15 @@ fn page_hash(page: &str, heading: &str) -> Result<String, Fault> {
     hash_object(s.as_bytes())
 }
 
-struct Candidate<'a> {
+pub(super) struct Candidate<'a> {
     text: &'a str,
-    model: &'a str,
-    rate: Rate,
+    pub(super) model: &'a str,
+    pub(super) rate: Rate,
 }
 
 // spec: drift-kit/SPEC.md §The price-refresh arm — Validation: every refused line, each with its
 // 1-based line number, or the candidates when none is refused
-fn validate<'a>(parsed: &'a str, prices: &Prices, today: &str) -> Result<Vec<Candidate<'a>>, Vec<String>> {
+pub(super) fn validate<'a>(parsed: &'a str, prices: &Prices, today: &str) -> Result<Vec<Candidate<'a>>, Vec<String>> {
     let (mut kept, mut refusals) = (Vec::new(), Vec::new());
     let mut first: HashMap<&str, usize> = HashMap::new();
     for (i, line) in parsed.lines().enumerate() {

@@ -787,13 +787,6 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         Arm::Emit(stage_economics::emit, Grammar::Flags(&[])),
         stage_economics::KNOBS,
     ),
-    // spec: drift-kit/SPEC.md §The cache-TTL arm — an `Arm::Emit` on the stage-economics meter's own
-    // test: a report, exit 0 on any reading
-    (
-        "--emit-cache-ttl",
-        Arm::Emit(cache_ttl::emit, Grammar::Flags(&[])),
-        cache_ttl::KNOBS,
-    ),
     // spec: drift-kit/SPEC.md §The manual-operation meter — an `Arm::Emit` on the stage-economics
     // meter's own test; its roster is its three knobs, the log's metric dir, and the four the
     // meter's attribution reads.
@@ -1055,6 +1048,13 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         "--price-refresh",
         Arm::Run(price_refresh::run),
         price_refresh::KNOBS,
+    ),
+    // spec: drift-kit/SPEC.md §The cache-TTL arm — an `Arm::Run`: it spawns a consumer's fetch and
+    // parser during an attempt, and its exit 1 on an all-unpriced report is a verdict
+    (
+        "--cache-ttl",
+        Arm::Run(cache_ttl::run),
+        cache_ttl::KNOBS,
     ),
     // spec: drift-kit/SPEC.md §The task-economics arm — an `Arm::Run` for `--price-coverage`'s
     // reason: it spawns a consumer's key source
@@ -1412,6 +1412,13 @@ pub fn arms() -> Vec<&'static str> {
     ARMS.iter().map(|(a, _, _)| *a).collect()
 }
 
+// spec: gate-sdk/SPEC.md §The non-gate arm — `no_such_arm`'s help line for an `--emit <name>` whose
+// `--<name>` is an `Arm::Run` member, the form that runs
+pub fn bare_flag_hint(name: &str) -> Option<String> {
+    let flag = format!("--{}", name);
+    matches!(lookup(&flag), Some(Arm::Run(_))).then(|| format!("{} is an arm spelled without --emit", flag))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1484,6 +1491,19 @@ mod tests {
         assert!(lookup("--emit-enum-set").is_none());
     }
 
+    // spec: gate-sdk/SPEC.md §The non-gate arm — an unknown `--emit <name>` whose `--<name>` is an
+    // `Arm::Run` member is told the form that runs; an `--emit-` member or no arm gets no such line
+    #[test]
+    fn an_emit_spelling_of_a_bare_flag_arm_names_the_bare_flag() {
+        assert_eq!(
+            bare_flag_hint("price-coverage").as_deref(),
+            Some("--price-coverage is an arm spelled without --emit")
+        );
+        assert_eq!(bare_flag_hint("cache-ttl").as_deref(), Some("--cache-ttl is an arm spelled without --emit"));
+        assert_eq!(bare_flag_hint("enum-sets"), None);
+        assert_eq!(bare_flag_hint("no-such-arm"), None);
+    }
+
     // spec: gate-sdk/SPEC.md §The harness-integration arm — a renamed or deleted fail-open arm reds
     // here, before a stub's copy can name an arm the binary no longer dispatches
     // spec: gate-sdk/SPEC.md §The non-gate arm — the crate's network spawners, the arms reaching
@@ -1498,6 +1518,7 @@ mod tests {
             "--with-foreign-shells",
             "--price-coverage",
             "--price-refresh",
+            "--cache-ttl",
             "--task-economics",
             "--selection-probe",
             "--foreign-run",

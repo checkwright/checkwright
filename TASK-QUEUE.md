@@ -16,16 +16,6 @@
 
 ## New Features
 
-### self-provisioning-doctrine
-
-[spec: SPEC-self-provisioning-doctrine.md]
-
-No doctrine rule says a tool obtains what it can for itself before it reports. Rule 39 (*A refusal names the nearest allowed form*) and rule 23 cover refusals and unparseable input, never a degrade: a result a tool cannot compute and reports instead of refusing. drift-kit's fail-visible `n/a` is kit-local, so an adopter with about a thousand agents read every `--emit cache-ttl` type as `n/a`, with no cause named, and asked for a transcript knob that was never missing. The cause was unpriced model ids in `DRIFT_KIT_PRICE_TABLE`.
-
-**Deliverable:** feature, design-pending. The doctrine: a tool first attempts a prerequisite it can obtain (fetch the price table, build a cache, seed a default config) and then runs. It alerts only when the prerequisite is substantial (a consumer choice per Policy-as-choice, an account, an outward or irreversible act, an unsanctioned tracked-file write) or when its attempt fails, and that alert names the cause and the repair. An output every row of which degrades is a failure, not a report. Spec settles whether this is a new rule or a widened rule 39, the bound on what an automatic attempt may do, and the enforcement candidate: a bare `n/a` with no parenthesised reason in a native arm's output, held as `check-gate-output` holds `help:` lines. **The first conforming consumer is drift-kit's priced arms** (§The cache-TTL arm, §The price-coverage arm), reconciled with the degrade discipline's exit 0. (1) With no model priceable, exit nonzero naming the unpriced ids and the repair: `--price-refresh --write` where the fetch knobs are set, else copying the template table. (2) With `DRIFT_KIT_PRICE_PAGE_CMD` set and the table absent or short a model, fetch first, then run, and fail only if the fetch fails. (3) With partial coverage, report, each `n/a` naming its unpriced model.
-
-**Cost while deferred:** an adopter reads a clean-looking all-`n/a` report at exit 0 and hunts a cause no line names. One doctrine amendment and a drift-kit arm change, about a spec session's third and half a build session, inferred. Filed 2026-12-12 into the inbox after update-verb-confinement-pass' close: an adopter friction report, then two filings by operator direction, 2026-12-12, the later superseding the earlier. Owner lookup: `degrade`, `self-provision`, `n/a (` in this file, doctrine-kit/DOCTRINE.md and the disposed-findings record, none; owners doctrine-kit/DOCTRINE.md rule 39 and drift-kit/SPEC.md §The cache-TTL arm.
-
 ### surviving-mutant-controls
 
 [spec: evidence-kit/SPEC-surviving-mutant-controls.md]
@@ -646,7 +636,7 @@ Price fetching needs a hand-set page command, section and parser before `--price
 
 **Deliverable:** feature, design-pending: an opt-in preset for one provider's public pricing page (page command, section and parser), consumer-selectable at install or later and off unless chosen (doctrine-kit/DOCTRINE.md, Policy-as-choice). **Spec first settles where the provider literal may live without crossing gate-sdk/SPEC.md §The provenance seam.** If no placement holds, the entry is deferred with that reason and the set does not backfill it.
 
-**Placement ruled at spec (2026-12-12, spec decision):** no placement holds, so the entry stays deferred and the set does not backfill it. A preset is inert without its parser, and the parser encodes the provider's page format, which drift-kit/SPEC.md §The price-refresh arm already rules provider content the provenance seam keeps out of a kit. A shipped parser would also owe sh and ps1 twins under the adopter constraints, or a native page reader breaking that arm's "the consumer parses" contract. A URL-only preset delivers nothing, since `--price-refresh` exits 2 on an empty parse knob. The setup step it would save is what [self-provisioning-doctrine](#self-provisioning-doctrine)'s widened rule 39 classes as a substantial consumer choice, now met by an alert naming the repair. Reopen on a provider-neutral price feed whose format a kit could read without encoding one provider's page.
+**Placement ruled at spec (2026-12-12, spec decision):** no placement holds, so the entry stays deferred and the set does not backfill it. A preset is inert without its parser, and the parser encodes the provider's page format, which drift-kit/SPEC.md §The price-refresh arm already rules provider content the provenance seam keeps out of a kit. A shipped parser would also owe sh and ps1 twins under the adopter constraints, or a native page reader breaking that arm's "the consumer parses" contract. A URL-only preset delivers nothing, since `--price-refresh` exits 2 on an empty parse knob. The setup step it would save is what `self-provisioning-doctrine`'s widened rule 39 classes as a substantial consumer choice, now met by an alert naming the repair. Reopen on a provider-neutral price feed whose format a kit could read without encoding one provider's page.
 
 **Cost while deferred:** each adopter hand-configures the fetch, or reads `n/a` until it does. About half a build session, inferred. Filed 2026-12-12 into the inbox after update-verb-confinement-pass' close (operator direction, 2026-12-12). Owner lookup: `preset`, `PRICE_PAGE` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The price-refresh arm.
 
@@ -1408,4 +1398,5 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 - smoke-new-gate-measured
 - prior-art-host-fold
 - supersession-exclude-help
+- self-provisioning-doctrine
 
