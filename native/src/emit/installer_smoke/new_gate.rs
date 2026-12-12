@@ -91,7 +91,8 @@ fn case(state: &mut Run, reader: bool) -> Step {
 // spec: installer/SPEC.md §Payload recipes — a member's record is `<kind>, exit <n>`, and a run that
 // yields none `not measured: <cause>`
 fn is_measured(result: &str) -> bool {
-    !result.starts_with("not measured")
+    let Some((kind, code)) = result.split_once(", exit ") else { return false };
+    !kind.is_empty() && kind.bytes().all(|b| b.is_ascii_alphabetic()) && !code.is_empty() && code.bytes().all(|b| b.is_ascii_digit())
 }
 
 // spec: installer/SPEC.md §The consumer smoke — every member declaration under the consumer's
@@ -117,9 +118,15 @@ mod tests {
 
     #[test]
     fn only_a_member_record_is_a_measured_result() {
-        assert!(is_measured("clean, exit 0"));
-        assert!(is_measured("finding, exit 1"));
+        assert!(is_measured("pass, exit 0"));
+        assert!(is_measured("notApplicable, exit 0"));
+        assert!(is_measured("fail, exit 1"));
         assert!(!is_measured("not measured: exit 3"));
         assert!(!is_measured("not measured: the gate binary did not start"));
+        assert!(!is_measured(""));
+        assert!(!is_measured("measured fine"));
+        assert!(!is_measured("fail, exit"));
+        assert!(!is_measured(", exit 1"));
+        assert!(!is_measured("fail, exit 1 and more"));
     }
 }

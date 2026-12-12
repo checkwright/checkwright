@@ -16,14 +16,6 @@
 
 ## Technical Debt
 
-### new-gate-smoke-measured-record
-
-The installer's new-gate smoke admits any result that does not open with `not measured` (`is_measured` in `native/src/emit/installer_smoke/new_gate.rs`). An empty or free-text result therefore passes where installer/SPEC.md wants a measured `<kind>, exit <n>` record.
-
-**Deliverable:** debt: match the record grammar positively, with a unit case for an empty and a malformed result.
-
-**Cost while deferred:** an update that wrote a malformed measured line passes its own smoke. A tenth of a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the second-vendor review. Its `installer_smoke` match against the disposed record of 2026-11-15 shares the term only; that finding was the binary remap. Owner lookup: `is_measured`, `new-gate smoke` in this file and the disposed-findings record, none; owner installer/SPEC.md §Payload recipes.
-
 ### config-baseline-blank-path
 
 `GATE_SDK_CONFIG_BASELINE`'s graph packing splits an element at its first blank (`native/src/knobs/gate_sdk.rs`), so a retiring path holding a blank projects truncated. `check-config-surface` splits at the last blank and reads the path whole, so the graph and the gate disagree.
@@ -1499,4 +1491,5 @@ The release job's existing-Release branch, the byte-exact body compare and rewri
 - mutation-capture-unread
 - member-command-timeout-tail
 - append-only-rows-fidelity
+- new-gate-smoke-measured-record
 
