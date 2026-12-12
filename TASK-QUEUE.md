@@ -552,7 +552,7 @@ A close holds its turn through the binding runs and the publish run, 60 to 80 mi
 
 **Inferred, not run:** the per-poll context re-read and the call count, off the filer's session reading.
 
-**Cost while deferred:** every pushing close pays the in-turn watch. Half a spec session plus a template edit, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from the lead's delivery-efficiency inbox bullet; not fixed at the drain, since it reshapes a stage contract. Owner lookup: `watch`, `completion notification` in this file and the disposed-findings record, none; owners lifecycle-kit/templates/stages/close.md step 13 and delegation-kit/templates/agent-execution.md.
+**Cost while deferred:** every pushing close pays the in-turn watch. Half a spec session plus a template edit, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from the lead's delivery-efficiency inbox bullet; not fixed at the drain, since it reshapes a stage contract. Owner lookup: `watch`, `completion notification` in this file and the disposed-findings record, none; owners lifecycle-kit/templates/stages/close.md, *The push precondition*, and delegation-kit/templates/agent-execution.md.
 
 ### dispatch-pre-rulings
 
@@ -605,6 +605,42 @@ An adopter asked for a recurring audit that classes each always-loaded agent rul
 **Deliverable:** feature, design-pending: the audit, likely a shipped seed class under lifecycle-kit's `templates/audit/` (lifecycle-kit/SPEC.md §The audit roster) or a drift-kit arm; spec settles the kit.
 
 **Cost while deferred:** formalizable rules stay prose a session may skip. About half a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from an adopter tooling request in the inbox. Owner lookup: `formalizable`, `rules audit` in this file, doctrine-kit and drift-kit/SPEC.md and the disposed-findings record, none; owners doctrine-kit/DOCTRINE.md, Enforcement-first, and lifecycle-kit/SPEC.md §The audit roster.
+
+### prior-art-host-fold
+
+[cost: event/low] [surface: guard-kit]
+
+The prior-art advisory folds a word through the host Resolution fold, which keeps a backslash literal off Windows, then tests containment with `walk::at_or_under`, which splits on both separators. So off Windows a word `/repo/runs\other` reads as under a root `/repo/runs`, against guard-kit/SPEC.md's Resolution contract.
+
+**Deliverable:** defect: `fired()` in `native/src/guard/prior_art.rs` tests containment with the host form `walk::at_or_under_on(m, v, cfg!(windows))`, with a fixture row for the backslash word off Windows. It moves which words fire the prior-art advisory, so it lands in a build that validate reads before a close relies on it.
+
+**Inferred, not run:** the false match itself; read off `prior_art.rs` `fired()` against `walk.rs` `at_or_under` and `at_or_under_on`.
+
+**Cost while deferred:** a POSIX path holding a backslash can fire a prior-art hint it should not; advisory only. A fraction of a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from its second-vendor review; promoted rather than fixed at the drain because it moves the guard's prior-art verdict. Owner lookup: `prior_art`, `prior-art advisory` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The prior-art advisory.
+
+### config-surface-spec-seams
+
+[cost: event/low] [surface: gate-sdk]
+
+Four seams between gate-sdk/SPEC.md §check-config-surface and its module, `native/src/gates/config_surface.rs`. (a) The SPEC says the declaration couples its four knobs; the `.gate` couples `knob:GATE_SDK_CONFIG_SWEEP` only, so a staged `DECLARED`, `RETIRING` or `BASELINE` edit does not re-fire it at pre-commit. (b) The exit-2 refusals name the knob element, never the knob-file line the SPEC promises. (c) The `tsv` format trims its key, where the SPEC says the first tab-separated field, so a whitespace-only key change stays invisible. (d) A `DECLARED` owner label holding a blank is accepted, but a `RETIRING` value splits `<owner> <format>` at its first blank, so that owner can never be retired to.
+
+**Deliverable:** defect: widen `couples=` to the four knobs; carry each refusal's knob-file line; settle (c) and (d) in the SPEC first (trim the tsv key or not; bar a blank in an owner label, or split the value at its last blank), then align the module and the fixture pair.
+
+**Inferred, not run:** every seam; read off `config_surface.rs` lines 33-107, the `.gate`'s graph line and the SPEC section.
+
+**Cost while deferred:** a config-surface knob edit is caught only by the whole-tree battery, and a refusal leaves its line to the reader. About half a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from its audit sweep (a) and second-vendor review (b-d); not fixed at the drain, since (c) and (d) are spec choices. Owner lookup: `config-surface`, `config_surface` in this file and the disposed-findings record, only this iteration's set record; owner gate-sdk/SPEC.md §check-config-surface.
+
+### smoke-new-gate-measured
+
+[cost: event/low] [surface: installer]
+
+The installer smoke's new-gate arm checks only the `# unregistered: <gate> — measured at v` prefix, so a line whose result is `not measured: <cause>` passes it and the smoke still reports the gate re-added and measured.
+
+**Deliverable:** defect: `native/src/emit/installer_smoke/new_gate.rs` asserts a measured result, or words its success line to the weaker fact it checked (installer/SPEC.md §Payload recipes).
+
+**Inferred, not run:** read off `new_gate.rs` and `init.rs`'s line writer.
+
+**Cost while deferred:** the smoke can call an unmeasured run measured. A fraction of a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from its second-vendor review. Owner lookup: `new-gate arm`, `new_gate` in this file and the disposed-findings record, none; owner installer/SPEC.md §Payload recipes.
 
 ## Icebox
 
