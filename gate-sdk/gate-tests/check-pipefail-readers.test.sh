@@ -71,6 +71,11 @@ mkdir -p "$SANDBOX/prefix"
 printf '#!/usr/bin/env bash\nX=1 set -o pipefail\nls | head -1\n' > "$SANDBOX/prefix/prefixed.sh"
 out="$( cd "$SANDBOX/prefix" && gate_run check-pipefail-readers "$CHECKS" prefixed.sh 2>&1 )"; rc=$?
 expect set-prefixed 1 'prefixed.sh:3: [PIPEFAIL-EARLY-EXIT] head [auto-fix]' "$rc" "$out"
+# --- a quoted assignment prefix is still a prefix, setting the scope and ending it.
+printf '#!/usr/bin/env bash\nX="1" set -o pipefail\nls | head -1\nX="1" set +o pipefail\nls | head -1\n' > "$SANDBOX/prefix/quoted.sh"
+out="$( cd "$SANDBOX/prefix" && gate_run check-pipefail-readers "$CHECKS" quoted.sh 2>&1 )"; rc=$?
+expect set-quoted-prefix 1 'quoted.sh:3: [PIPEFAIL-EARLY-EXIT] head [auto-fix]' "$rc" "$out"
+refute unset-quoted-prefix 'quoted.sh:5:' "$out"
 
 # --- a value outside 0|1 is refused at 2.
 out="$( cd "$SANDBOX/empty" && gate_env GATE_SDK_PIPEFAIL_ALL=yes \
