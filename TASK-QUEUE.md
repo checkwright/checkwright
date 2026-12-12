@@ -64,6 +64,16 @@ No program-readable roster lists every shipped feature with its purpose. Gates h
 
 **Cost while deferred:** each adopter re-derives the roster by hand, and a shipped feature stays unarmed because nothing names it. About a build session with a spec stage, inferred. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter ask. Owner lookup: `feature roster`, `armed state` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The non-gate arm.
 
+### action-step-order-ship
+
+[spec: gate-sdk/SPEC-action-step-order-ship.md]
+
+`check-action-step-order` is consumer-declared (owner `-`, descriptor in `scripts/`) only because no kit template calls a toolchain, yet its rule is generic (gate-sdk/SPEC.md §check-action-step-order). Its two values are `GATE_LOCAL_STEP_ORDER_ACTION` and `_PROGRAMS` on the descriptor, and either empty is already a clean skip.
+
+**Deliverable:** feature: ship the descriptor from `gate-sdk/checks`, its values promoted to `GATE_SDK_STEP_ORDER_ACTION` and `GATE_SDK_STEP_ORDER_PROGRAMS` defaulting empty, with this tree binding its own values and the install disposition stated.
+
+**Cost while deferred:** an adopter wanting the rule declares it by hand, which [substrate-parity-self-declare](#substrate-parity-self-declare) would make red. A fifth of a build session, inferred. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter ask. Owner lookup: `step-order`, `STEP_ORDER` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-action-step-order.
+
 ## Technical Debt
 
 ### substrate-parity-self-declare
@@ -811,16 +821,6 @@ A tree whose `GATE_SDK_LEXICONS` names a lexicon carrying the `handback` row get
 **Deliverable:** feature: a kit's shipped `templates/lexicon.list` under a declared kit root joins the self-exempt list beside the starter rosters, with a case reding nothing on it under an own lexicon retiring one of its names; or `update` registers each vendored lexicon template as a tool lexicon. Spec rules between the two.
 
 **Cost while deferred:** any adopter whose own lexicon retires a name the kits' lexicon records fails its update commit until it finds the knob. A fifth of a build session with a spec decision, inferred. Filed 2026-12-13 after release-readiness-pass' close from an adopter's update defect, lead-relayed into this scope's intake. Owner lookup: `templates/lexicon.list`, `self-exempt`, `TOOL_LEXICONS` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
-
-### action-step-order-ship
-
-[cost: event/low] [surface: gate-sdk]
-
-`check-action-step-order` is consumer-declared (owner `-`, descriptor in `scripts/`) only because no kit template calls a toolchain, yet its rule is generic (gate-sdk/SPEC.md §check-action-step-order). Its two values are `GATE_LOCAL_STEP_ORDER_ACTION` and `_PROGRAMS` on the descriptor, and either empty is already a clean skip.
-
-**Deliverable:** feature: ship the descriptor from `gate-sdk/checks`, its values promoted to `GATE_SDK_STEP_ORDER_ACTION` and `GATE_SDK_STEP_ORDER_PROGRAMS` defaulting empty, with this tree binding its own values and the install disposition stated.
-
-**Cost while deferred:** an adopter wanting the rule declares it by hand, which [substrate-parity-self-declare](#substrate-parity-self-declare) would make red. A fifth of a build session, inferred. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter ask. Owner lookup: `step-order`, `STEP_ORDER` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-action-step-order.
 
 ### release-grammar-gates-ship
 
