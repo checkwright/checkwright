@@ -9,3 +9,4 @@ update-verb-confinement-pass spec ac197445 2026-12-12 5bd20eb50
 update-verb-confinement-pass align a2001479 2026-12-12 b8ecaef0e
 update-verb-confinement-pass build a945b571 2026-12-12 6cf430c15
 update-verb-confinement-pass validate a554019d 2026-12-12 d0baeecf5
+update-verb-confinement-pass close a961a227 2026-12-12 253549673
