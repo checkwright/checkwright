@@ -4,7 +4,7 @@
 
   **Set record**
 
-  **The unit set (2026-12-12, scope, lead decision, not a ruling):** six units: `update-measures-new-gate`, [config-surface-key-ratchet](#config-surface-key-ratchet), `deselected-kit-seed-residue`, `update-help-recorded-selection`, `guard-host-root-sites`, `md-line-width-table-and-queue`. The three features stay Deferred for spec to author and promote, the seed residue with the update amendment; the three debt units are promoted. [user-scope-settings-audit](#user-scope-settings-audit) and [native-audit-single-spellings](#native-audit-single-spellings) stay Deferred. Composition: bundled, the `update` verb's three entries sharing the installer surface, the key ratchet riding because its new gate meets the update fix, guard-kit and canon-kit carrying the intake's debt; drain 6 (4 from the pool, 2 from this boundary's intake) against inflow 5.0. Supersession: `config-surface-key-ratchet` reshaped by `update-measures-new-gate`, which lands first; the guard and line-width units reshaped by the fold helper joined to `native-audit-single-spellings`, which lands after them; [crate-tests-intel-floor](#crate-tests-intel-floor) mooted or reshaped by the platform answer below, leading a later set. Align trigger likely: the update amendment spans installer and gate-sdk, the ratchet doctrine-kit and a native member.
+  **The unit set (2026-12-12, scope, lead decision, not a ruling):** six units: `update-measures-new-gate`, `config-surface-key-ratchet`, `deselected-kit-seed-residue`, `update-help-recorded-selection`, `guard-host-root-sites`, `md-line-width-table-and-queue`. The three features stay Deferred for spec to author and promote, the seed residue with the update amendment; the three debt units are promoted. [user-scope-settings-audit](#user-scope-settings-audit) and [native-audit-single-spellings](#native-audit-single-spellings) stay Deferred. Composition: bundled, the `update` verb's three entries sharing the installer surface, the key ratchet riding because its new gate meets the update fix, guard-kit and canon-kit carrying the intake's debt; drain 6 (4 from the pool, 2 from this boundary's intake) against inflow 5.0. Supersession: `config-surface-key-ratchet` reshaped by `update-measures-new-gate`, which lands first; the guard and line-width units reshaped by the fold helper joined to `native-audit-single-spellings`, which lands after them; [crate-tests-intel-floor](#crate-tests-intel-floor) mooted or reshaped by the platform answer below, leading a later set. Align trigger likely: the update amendment spans installer and gate-sdk, the ratchet doctrine-kit and a native member.
 
   **Push need (2026-12-12, inside the budget, lead decision):** 1 against 2, the closing push alone; every unit builds and validates locally. The push may wait on the machine's push-guard setup, and close hands back unpushed if it has not cleared.
 
@@ -13,16 +13,6 @@
 ---
 
 ## New Features
-
-### config-surface-key-ratchet
-
-[spec: gate-sdk/SPEC-config-surface-key-ratchet.md]
-
-No rule or gate holds a consumer to one declared config file per owner (the party that may write it). A second surface with the same owner grows key by key, and the nearest gate, context-kit's `check-surface-ratchet`, ratchets a size ceiling, never a key set. A file a different owner holds to bound the first, such as a root-owned guard config the guarded agents cannot edit, stays apart by design.
-
-**Deliverable:** feature: a doctrine rule (one declared config file per owner; another with the same owner is retiring, never extended) and a native member: the consumer declares each config file with its owner plus a retiring list, each retiring file's key set is a baseline that may only shrink, and a new key in a retiring file or a new undeclared config file (shell-sourced `KEY=value`, TSV tables, host lists) reds naming the owner's declared file. Consumer-selectable, off among the choices. Fixture: declare `main.toml`, retiring `legacy.conf` keys A and B; adding C reds, removing B shrinks the baseline. Spec reconciles this repo's one-knob-file-per-kit pattern (each kit its own owner) and settles the member's owning kit.
-
-**Cost while deferred:** an adopter holds a one-line stopgap whose retirement trigger is the release shipping this; meanwhile a retiring surface can gain keys unseen. One doctrine rule, one native member and a fixture pair, about a build session, inferred; its new gate meets `update-measures-new-gate`. Filed 2026-12-12 by confinement-correctness-pass' close from an adopter request.
 
 ## Technical Debt
 
@@ -1299,4 +1289,5 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 - guard-host-root-sites
 - update-measures-new-gate
 - deselected-kit-seed-residue
+- config-surface-key-ratchet
 

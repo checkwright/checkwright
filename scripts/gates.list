@@ -72,6 +72,7 @@ check-action-permissions
 check-action-job-ref
 check-action-step-order
 check-core-files
+check-config-surface
 check-identity
 check-stage-evidence
 check-stage-entry

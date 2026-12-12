@@ -163,6 +163,7 @@ The kit set defaults to gate-sdk plus every sibling directory holding a `checks/
 - `GATE_SDK_EXEC_GLOBS` (default `*/checks/*.sh */kpis/*.sh */bin/*.sh` plus the computed `<gates-dir>/check-*.sh` and `<gates-dir>/kpi-*.sh`): the path globs whose tracked `*.sh` members `check-exec-bit` holds to index mode `100755`. `GATE_SDK_EXEC_PRUNE` (default `gate-tests fixtures templates smoke`) names the path segments whose subtrees that gate exempts (see there).
 - `GATE_SDK_LEFTOVER_CLASSES` (default `patch merge editor`): the leftover classes `check-leftover-files` refuses, any subset of the three, empty being the gate off. `GATE_SDK_LEFTOVER_GLOBS` (default empty) adds basename globs beside them, and `GATE_SDK_LEFTOVER_ALLOW` (default empty) names path globs that gate never reports, an exemption-class knob ([§The exemption-width policy](#the-exemption-width-policy)).
 - `GATE_SDK_LEFTOVER_ROOTS` (default empty): space-separated directories `check-leftover-files` walks on disk in place of the tracked tree.
+- `GATE_SDK_CONFIG_DECLARED`, `GATE_SDK_CONFIG_RETIRING`, `GATE_SDK_CONFIG_BASELINE` and `GATE_SDK_CONFIG_SWEEP` (each default empty): the declared config file per owner, the retiring files, their key baselines and the sweep's corpus `check-config-surface` reads ([§check-config-surface](#check-config-surface)).
 - `GATE_SDK_ASSERTION_STRENGTH_WINDOW` (default `8`): the lines after a guarded call that [§check-assertion-strength](#check-assertion-strength) reads for failure text.
 - `GATE_SDK_EXEMPTION_WIDTH` (default `off`): the width an exemption-class knob's value may take ([§The exemption-width policy](#the-exemption-width-policy)). `off` admits any value, and `file` refuses a value wider than one file. A third value is refused at exit 2.
 - `GATE_SDK_LINT_EXTRA_DIRS` (default empty): space-separated directories whose direct `*.sh` members join `check-shellcheck`'s derived scan set, and whose direct `*.ps1` members join `check-psscriptanalyzer`'s, the seam for a shipped script under no kit root ([§check-shellcheck](#check-shellcheck)).
@@ -4713,6 +4714,41 @@ A derived line lets a **new kit** change the checked set without a manifest edit
 **What a consumer derives, and what it hand-lists.** A surface uniform across kit roots is derived and everything else is hand-listed. Uniformity is decided by running the expansion: a basename every kit root carries expands to a wholly existing set, while a single-kit deliverable expands to one existing path and N-1 missing ones. Surfaces with no kit-root shape (a queue, repo-root chrome, workflows, an installer entry point) stay a hand list.
 
 **A derived line is worth taking even where another gate seems to cover the surface, unless that coverage is direct**, meaning the other gate asserts the surface's existence as its subject. Incidental coverage keys on a property that can change for unrelated reasons and vanishes with it, which is the failure a core-file pin exists to prevent.
+
+### check-config-surface
+
+Invariant: each owner declares one config file, and a retiring file gains no key (doctrine-kit/DOCTRINE.md, *One declared config file per owner*). The declaration is `check-config-surface.gate`, `# install: on-surface`, `# armed-by: GATE_SDK_CONFIG_DECLARED`, tier `precommit`, coupling its four knobs.
+
+**The declaration is four gate-sdk knobs**, so it lives in the consumer's gate-sdk knob file and needs no file of its own:
+
+- `GATE_SDK_CONFIG_DECLARED[<owner>] = <path>`: keyed, default empty. The owner is a label the consumer chooses. One key names one file, so a second declared file for an owner cannot be written: the knob file refuses a keyed pair given twice ([§The knob file](#the-knob-file)).
+- `GATE_SDK_CONFIG_RETIRING[<path>] = <owner> <format>`: keyed by the retiring file's tracked path, default empty. `<owner>` is a `GATE_SDK_CONFIG_DECLARED` key, and `<format>` names how the file's keys are read.
+- `GATE_SDK_CONFIG_BASELINE[] = <path> <key>`: indexed, default empty, one element per baseline key. The element opens with a `GATE_SDK_CONFIG_RETIRING` path and a blank, and the rest of it, verbatim, is the key.
+- `GATE_SDK_CONFIG_SWEEP[] = <glob>`: indexed, default empty. It is the sweep's corpus, and empty is the sweep's `off`.
+
+**The formats.** Each reads a file line by line, skips blank lines and lines whose first non-blank character is `#`, and takes one key from every other line:
+
+- `kv`: a shell-sourced `KEY=value`, with an optional leading `export `. The key is the text before the first `=`, trimmed.
+- `knobs`: [§The knob file](#the-knob-file)'s grammar. The key is the head, `NAME[key]` for a keyed pair and `NAME` for every other form.
+- `tsv`: the first tab-separated field.
+- `lines`: the whole trimmed line, as in a host list.
+
+A line the format cannot key, such as a `kv` line with no `=`, is a red naming its line. A declared file is never parsed, so it may be in any format.
+
+**The assertions**, each naming the owner's declared file:
+
+- a retiring file's key that its baseline does not hold: `<path>:<line>: key '<key>' is new to retiring <path> — put it in <declared> (owner <owner>)`;
+- a baseline key absent from its file: `<knob file>: baseline key '<key>' of <path> is gone from it — drop the line`, so the baseline shrinks in the commit that drops the key;
+- a declared or retiring path that is not tracked, naming the knob line to drop;
+- with the sweep on, each tracked file a sweep glob matches, read through the pruned walk, that is neither declared nor retiring: `<path>: config file with no declared owner — move its keys into a declared file (<declared files>), or declare it retiring with its keys as a baseline`.
+
+**Refused at exit 2**, naming the knob and its line: a retiring owner that is no declared key; a path both declared and retiring; a retiring value that is not `<owner> <format>`, or names a format outside the four; a baseline element naming no retiring path. The clean line counts declared files, retiring files, baseline keys and swept files. A count of zero declared files is the disarmed state `doctor` names, and its clean line opens `not applicable: ` ([§Output contract](#output-contract)).
+
+**The selectable set** (doctrine-kit/DOCTRINE.md, *Policy-as-choice*). The member is `on-surface`, so a consumer that never registers it has it off. That is `off` for the whole predicate, which the registry already offers. Registered, it holds the retiring baselines alone, and the sweep is the calibration whose `off` the empty default spells, since the baseline assertions survive without it. A sweep glob reaching a file of another kind is answered by declaring that file under an owner of its own, the per-record valve. The kit default leaves the sweep off, because which files count as config is the consumer's layout, and no glob is true of every tree.
+
+- **Why gate-sdk.** It owns the knob grammar the declaration is written in and the consumer-config pattern the rule generalizes, one knob file per kit. And it is in every selection, so a consumer's choice to select the member never depends on carrying another kit.
+- **Why not `check-surface-ratchet`.** That gate's subject is a governed document's size against a ceiling it writes. A key set is a different subject with a different reader, and folding it in would give one gate two corpora and two red conditions.
+- **Honest limits.** The baseline is hand-edited, so a commit can grow it beside the key it admits. The gate makes that growth a visible knob-line edit, as `--ceiling` makes a ceiling's growth visible ([context-kit/SPEC.md §The surface ratchet](../context-kit/SPEC.md#the-surface-ratchet)). The gate reads tracked files, so a gitignored overlay is outside it. Its formats key one line at a time, so a file whose keys span lines, such as a TOML table, can be declared but cannot be retired.
 
 ### check-identity
 

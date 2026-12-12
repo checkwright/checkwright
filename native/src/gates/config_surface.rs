@@ -1,0 +1,253 @@
+// spec: gate-sdk/SPEC.md §check-config-surface — each owner declares one config file, and a retiring
+// file gains no key
+use crate::exit::Fault;
+use crate::walk;
+
+const NAME: &str = "check-config-surface";
+pub const DECLARED: &str = "GATE_SDK_CONFIG_DECLARED";
+pub const RETIRING: &str = "GATE_SDK_CONFIG_RETIRING";
+pub const BASELINE: &str = "GATE_SDK_CONFIG_BASELINE";
+pub const SWEEP: &str = "GATE_SDK_CONFIG_SWEEP";
+pub const FORMATS: &[&str] = &["kv", "knobs", "tsv", "lines"];
+
+pub fn run(args: &[String]) -> i32 {
+    match inner(args) {
+        Ok(code) => code,
+        Err(fault) => {
+            let fault = fault.prefixed(NAME);
+            eprintln!("{}", fault);
+            fault.status()
+        }
+    }
+}
+
+// spec: gate-sdk/SPEC.md §check-config-surface — a retiring file's tracked path, its owner and the
+// format its keys are read in
+#[derive(Debug, PartialEq)]
+struct Retiring {
+    path: String,
+    owner: String,
+    format: String,
+}
+
+fn retiring(pairs: &[(String, String)]) -> Vec<Retiring> {
+    pairs
+        .iter()
+        .map(|(path, v)| {
+            let (owner, format) = v.split_once(' ').map(|(o, f)| (o.trim(), f.trim())).unwrap_or((v.trim(), ""));
+            Retiring { path: path.clone(), owner: owner.to_string(), format: format.to_string() }
+        })
+        .collect()
+}
+
+// spec: gate-sdk/SPEC.md §check-config-surface — a baseline element opens with a retiring path and a
+// blank, the rest verbatim its key; the longest such path wins
+fn split_baseline<'a>(element: &'a str, paths: &[&str]) -> Option<(&'a str, &'a str)> {
+    paths
+        .iter()
+        .filter(|p| element.len() > p.len() && element.starts_with(**p) && element[p.len()..].starts_with(' '))
+        .max_by_key(|p| p.len())
+        .map(|p| (&element[..p.len()], &element[p.len() + 1..]))
+}
+
+// spec: gate-sdk/SPEC.md §check-config-surface — the declaration's exit-2 refusals, shared by the
+// knob validator and the member, each naming its knob and line
+pub fn refusals(declared: &[(String, String)], retiring_pairs: &[(String, String)], baseline: &[String]) -> Vec<String> {
+    let mut errs = Vec::new();
+    for r in retiring(retiring_pairs) {
+        if r.format.is_empty() || r.format.contains(' ') || !FORMATS.contains(&r.format.as_str()) {
+            errs.push(format!(
+                "{}[{}] = {} {}: the value is not `<owner> <format>`, the format one of {}",
+                RETIRING,
+                r.path,
+                r.owner,
+                r.format,
+                FORMATS.join(", ")
+            ));
+        }
+        if !declared.iter().any(|(o, _)| *o == r.owner) {
+            errs.push(format!("{}[{}]: owner '{}' is no {} key", RETIRING, r.path, r.owner, DECLARED));
+        }
+        if declared.iter().any(|(_, p)| *p == r.path) {
+            errs.push(format!("{}[{}]: the path is both declared and retiring", RETIRING, r.path));
+        }
+    }
+    let paths: Vec<&str> = retiring_pairs.iter().map(|(p, _)| p.as_str()).collect();
+    for el in baseline {
+        if split_baseline(el, &paths).is_none() {
+            errs.push(format!("{}[] = {}: the element opens with no {} path and a blank", BASELINE, el, RETIRING));
+        }
+    }
+    errs
+}
+
+// spec: gate-sdk/SPEC.md §check-config-surface — the formats: blank and `#` lines skipped, one key
+// from every other line, `None` for a skipped line, `Err` for a line the format cannot key
+fn key_of(format: &str, line: &str, path: &str, lno: usize) -> Result<Option<String>, String> {
+    let t = line.trim();
+    if t.is_empty() || t.starts_with('#') {
+        return Ok(None);
+    }
+    match format {
+        "kv" => {
+            let body = t.strip_prefix("export ").map(str::trim_start).unwrap_or(t);
+            body.split_once('=').map(|(k, _)| Some(k.trim().to_string())).ok_or_else(|| "a kv line with no `=`".to_string())
+        }
+        "knobs" => match crate::knobfile::parse_line(line, path, lno) {
+            Ok(Some(e)) => Ok(Some(match e.form {
+                crate::knobfile::Form::Keyed(k) => format!("{}[{}]", e.name, k),
+                _ => e.name,
+            })),
+            Ok(None) => Ok(None),
+            Err(_) => Err("a line outside the knob-file grammar".to_string()),
+        },
+        "tsv" => Ok(Some(line.split('\t').next().unwrap_or("").trim().to_string())),
+        _ => Ok(Some(t.to_string())),
+    }
+}
+
+fn knob_map(name: &str) -> Result<Vec<(String, String)>, Fault> {
+    walk::knob_map(name).map_err(Fault::refused)
+}
+
+fn knob_array(name: &str) -> Result<Vec<String>, Fault> {
+    walk::knob_array(name).map_err(Fault::refused)
+}
+
+fn inner(args: &[String]) -> Result<i32, Fault> {
+    if let Some(a) = args.first() {
+        return Err(Fault::usage(format!("unexpected argument {} — usage: {}", a, NAME)));
+    }
+    let declared = knob_map(DECLARED)?;
+    let retiring_pairs = knob_map(RETIRING)?;
+    let baseline = knob_array(BASELINE)?;
+    let sweep = knob_array(SWEEP)?;
+    let errs = refusals(&declared, &retiring_pairs, &baseline);
+    if !errs.is_empty() {
+        return Err(Fault::refused(errs.join("\n")));
+    }
+    if declared.is_empty() {
+        println!("CONFIG-SURFACE: clean (not applicable: {} declares no file, so the gate is off)", DECLARED);
+        return Ok(0);
+    }
+    let knob_file = crate::knobs::gate_sdk::KIT.layer_path(false);
+    let tracked = crate::listing::tracked_files(None, &[]).map_err(|e| Fault::tool(e.text()))?;
+    let retiring = retiring(&retiring_pairs);
+    let mut findings: Vec<String> = Vec::new();
+
+    for (owner, path) in &declared {
+        if !tracked.contains(path) {
+            findings.push(format!("{}: {}[{}] names {}, which is not tracked — drop the line", knob_file, DECLARED, owner, path));
+        }
+    }
+    let paths: Vec<&str> = retiring.iter().map(|r| r.path.as_str()).collect();
+    let mut keys_held = 0usize;
+    for r in &retiring {
+        let decl = declared.iter().find(|(o, _)| *o == r.owner).map(|(_, p)| p.as_str()).unwrap_or("");
+        if !tracked.contains(&r.path) {
+            findings.push(format!("{}: {}[{}] names a path that is not tracked — drop the line", knob_file, RETIRING, r.path));
+            continue;
+        }
+        let base: Vec<&str> = baseline.iter().filter_map(|el| split_baseline(el, &paths)).filter(|(p, _)| *p == r.path).map(|(_, k)| k).collect();
+        keys_held += base.len();
+        let text = std::fs::read_to_string(&r.path).map_err(|e| Fault::input(format!("cannot read {}: {}", r.path, e)))?;
+        let mut held: Vec<String> = Vec::new();
+        for (i, line) in text.lines().enumerate() {
+            match key_of(&r.format, line, &r.path, i + 1) {
+                Ok(Some(k)) => {
+                    if !base.contains(&k.as_str()) {
+                        findings.push(format!("{}:{}: key '{}' is new to retiring {} — put it in {} (owner {})", r.path, i + 1, k, r.path, decl, r.owner));
+                    }
+                    held.push(k);
+                }
+                Ok(None) => {}
+                Err(why) => findings.push(format!("{}:{}: {} — key the line as {} reads it, or move it into {} (owner {})", r.path, i + 1, why, r.format, decl, r.owner)),
+            }
+        }
+        for k in base.iter().filter(|k| !held.iter().any(|h| h == *k)) {
+            findings.push(format!("{}: baseline key '{}' of {} is gone from it — drop the line", knob_file, k, r.path));
+        }
+    }
+    let mut swept = 0usize;
+    if !sweep.is_empty() {
+        let prune = walk::prune_dirs().map_err(Fault::refused)?;
+        let decls: Vec<&str> = declared.iter().map(|(_, p)| p.as_str()).collect();
+        for f in tracked.iter().filter(|f| !walk::path_pruned(f, &prune) && sweep.iter().any(|g| walk::pattern_match(g, f))) {
+            swept += 1;
+            if !decls.contains(&f.as_str()) && !paths.contains(&f.as_str()) {
+                findings.push(format!(
+                    "{}: config file with no declared owner — move its keys into a declared file ({}), or declare it retiring with its keys as a baseline",
+                    f,
+                    decls.join(", ")
+                ));
+            }
+        }
+    }
+    if !findings.is_empty() {
+        for f in &findings {
+            println!("{}", f);
+        }
+        println!("  help: apply each line's remedy, then re-run (gate-sdk/SPEC.md §check-config-surface)");
+        return Ok(1);
+    }
+    println!(
+        "CONFIG-SURFACE: clean ({} declared file(s), {} retiring file(s), {} baseline key(s), {} swept file(s))",
+        declared.len(),
+        retiring.len(),
+        keys_held,
+        swept
+    );
+    Ok(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn pairs(ps: &[(&str, &str)]) -> Vec<(String, String)> {
+        ps.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect()
+    }
+
+    #[test]
+    fn each_format_keys_its_line_and_skips_blank_and_comment_lines() {
+        let key = |f: &str, l: &str| key_of(f, l, "x", 1);
+        assert_eq!(key("kv", "A=1"), Ok(Some("A".to_string())));
+        assert_eq!(key("kv", "export  B = two"), Ok(Some("B".to_string())));
+        assert!(key("kv", "no equals here").is_err());
+        assert_eq!(key("knobs", "APP_X[owner] = v"), Ok(Some("APP_X[owner]".to_string())));
+        assert_eq!(key("knobs", "APP_Y[] = v"), Ok(Some("APP_Y".to_string())));
+        assert_eq!(key("knobs", "APP_Z = v"), Ok(Some("APP_Z".to_string())));
+        assert!(key("knobs", "lowercase = v").is_err());
+        assert_eq!(key("tsv", "host\tvalue\tmore"), Ok(Some("host".to_string())));
+        assert_eq!(key("lines", "  example.org  "), Ok(Some("example.org".to_string())));
+        for f in FORMATS {
+            assert_eq!(key(f, "   "), Ok(None), "{}", f);
+            assert_eq!(key(f, "  # note"), Ok(None), "{}", f);
+        }
+    }
+
+    #[test]
+    fn a_baseline_element_splits_at_its_longest_retiring_path() {
+        let paths = ["a.conf", "a.conf.d/b.conf"];
+        assert_eq!(split_baseline("a.conf KEY", &paths), Some(("a.conf", "KEY")));
+        assert_eq!(split_baseline("a.conf.d/b.conf K V", &paths), Some(("a.conf.d/b.conf", "K V")));
+        assert_eq!(split_baseline("other.conf KEY", &paths), None);
+        assert_eq!(split_baseline("a.conf", &paths), None);
+    }
+
+    // spec: gate-sdk/SPEC.md §check-config-surface — the exit-2 refusals, a case no fixture can hold
+    // since a `bad/` case exits 1
+    #[test]
+    fn a_malformed_declaration_is_refused_naming_its_knob() {
+        let declared = pairs(&[("app", "main.toml")]);
+        assert!(refusals(&declared, &pairs(&[("legacy.conf", "app kv")]), &["legacy.conf A".to_string()]).is_empty());
+        let errs = refusals(&declared, &pairs(&[("legacy.conf", "nobody kv")]), &[]);
+        assert!(errs.iter().any(|e| e.contains("owner 'nobody' is no GATE_SDK_CONFIG_DECLARED key")), "{:?}", errs);
+        let errs = refusals(&declared, &pairs(&[("legacy.conf", "app yaml")]), &[]);
+        assert!(errs.iter().any(|e| e.contains("is not `<owner> <format>`")), "{:?}", errs);
+        let errs = refusals(&declared, &pairs(&[("main.toml", "app kv")]), &[]);
+        assert!(errs.iter().any(|e| e.contains("both declared and retiring")), "{:?}", errs);
+        let errs = refusals(&declared, &pairs(&[("legacy.conf", "app kv")]), &["other.conf A".to_string()]);
+        assert!(errs.iter().any(|e| e.starts_with("GATE_SDK_CONFIG_BASELINE[] = other.conf A")), "{:?}", errs);
+    }
+}

@@ -1,0 +1,3 @@
+legacy.conf:3: key 'C' is new to retiring legacy.conf — put it in main.toml (owner app)
+scripts/gate-sdk-config.knobs: baseline key 'beta' of hosts.tsv is gone from it — drop the line
+extra.conf: config file with no declared owner — move its keys into a declared file (main.toml), or declare it retiring with its keys as a baseline

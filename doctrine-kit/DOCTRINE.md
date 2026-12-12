@@ -338,3 +338,11 @@ Where a rule below is *Enforced by* convention, no checkwright gate reads it yet
     *Enforced by:* partly mechanism. guard-kit's shell guard carries the posture as a consumer-selectable set with a per-rule table, and `check-guard-registration` holds that table in lockstep with the rules ([guard-kit/SPEC.md](../guard-kit/SPEC.md) §The unread posture). Whether a guard's simple forms are read precisely, and whether a refusal's named form passes, are judged at review. This rule is *A refusal names the nearest allowed form*'s sibling for a guard: that rule says what a refusal must carry, and this one says when a guard that cannot read must refuse.
 
     *Stages:* spec, build
+
+48. **One declared config file per owner.** Each owner of configuration declares one file for its keys. An owner is whatever decides which keys a file may hold. That is the party that may write the file or, where one party writes for several components, the component whose keys it sets. A second file with the same owner is retiring: its keys move to the declared file and it gains none, so its key set only shrinks until the file is gone. A file that a different owner holds to bound the first, such as a guard's configuration the guarded party cannot edit, is that owner's declared file and stays apart. Which files a consumer declares and retires, and whether it sweeps for undeclared ones, is the adopter's calibration.
+
+    *Under agent work:* an agent adding a setting puts it in the file nearest its task, and a second file that already holds a few keys reads as the place for one more. Each addition is small and passes review, and the surface splits key by key until no reader knows which file holds a value. A baseline the file may not exceed turns each addition into a red at the commit that makes it.
+
+    *Enforced by:* `check-config-surface` ([gate-sdk/SPEC.md](../gate-sdk/SPEC.md) §check-config-surface), which holds each retiring file to its key baseline and, where a consumer names a corpus, reds a config file no owner declares. Whether a key belongs to the owner the consumer declared is judged at review.
+
+    *Stages:* spec, build

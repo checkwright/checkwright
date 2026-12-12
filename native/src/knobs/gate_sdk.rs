@@ -1,6 +1,6 @@
 // spec: gate-sdk/SPEC.md §Layout and configuration — gate-sdk's static knob table: every layout and
 // consumer knob its library defaulted, the locators and execution settings it refuses in a file
-use super::{indexed, scalar, Kit, Resolve, Row, Shape, Value, Values};
+use super::{indexed, keyed, scalar, Kit, Resolve, Row, Shape, Value, Values};
 
 fn input_scalar(resolve: Resolve, name: &str) -> Result<String, String> {
     resolve(name).map(|(v, _)| v.wire())
@@ -258,6 +258,16 @@ fn validate(v: &Values) -> Vec<String> {
         let words: Vec<String> = s.split_whitespace().map(String::from).collect();
         errs.extend(crate::gates::leftover_files::class_refusal(&words));
     }
+    // spec: gate-sdk/SPEC.md §check-config-surface — the refusals are the member's, so the validator
+    // and the member share one reading of the declaration
+    {
+        use crate::gates::config_surface as cs;
+        errs.extend(cs::refusals(
+            keyed(v, cs::DECLARED).unwrap_or(&[]),
+            keyed(v, cs::RETIRING).unwrap_or(&[]),
+            indexed(v, cs::BASELINE).unwrap_or(&[]),
+        ));
+    }
     errs.extend(floor_refusals(v));
     errs.extend(refs_refusals(v));
     errs.extend(unrelated_refs_refusal(v));
@@ -347,6 +357,10 @@ pub const KIT: Kit = Kit {
         Row::scalar("GATE_SDK_LEFTOVER_CLASSES", "patch merge editor").words(),
         Row::scalar("GATE_SDK_LEFTOVER_GLOBS", "").empty_takes_default().words(),
         Row::scalar("GATE_SDK_LEFTOVER_ALLOW", "").empty_takes_default().words().exempts(),
+        Row::keyed(crate::gates::config_surface::DECLARED, &[]),
+        Row::keyed(crate::gates::config_surface::RETIRING, &[]),
+        Row::indexed(crate::gates::config_surface::BASELINE, &[]),
+        Row::indexed(crate::gates::config_surface::SWEEP, &[]),
         Row::scalar(super::EXEMPTION_WIDTH, "off").empty_takes_default(),
         Row::scalar("GATE_SDK_LINT_EXTRA_DIRS", "").empty_takes_default().words(),
         Row::scalar("GATE_SDK_POWERSHELL", ""),

@@ -40,6 +40,7 @@ check-projection-roster
 check-assertion-strength
 check-commit-subject
 check-core-files
+check-config-surface
 check-exec-bit
 check-leftover-files
 check-identity

@@ -23,6 +23,7 @@ pub mod close_surfaces;
 pub mod command_liveness;
 pub mod comment_tier;
 pub mod commit_subject;
+pub mod config_surface;
 pub mod consumer_value_literal;
 pub mod delegation_clauses;
 pub mod drift_clauses;
@@ -2909,6 +2910,21 @@ pub const REGISTRY: &[GateEntry] = &[
         core_files::run,
         &[],
         &["GATE_SDK_CORE_FILES_FILE", "GATE_SDK_KIT_DIRS"],
+        "gate-sdk",
+        &[("git", "")],
+    ),
+    (
+        "check-config-surface",
+        config_surface::run,
+        &[],
+        &[
+            "GATE_SDK_CONFIG_DECLARED",
+            "GATE_SDK_CONFIG_RETIRING",
+            "GATE_SDK_CONFIG_BASELINE",
+            "GATE_SDK_CONFIG_SWEEP",
+            "GATE_SDK_PRUNE_DIRS",
+            "GATE_SDK_PRUNE_EXTRA_DIRS",
+        ],
         "gate-sdk",
         &[("git", "")],
     ),

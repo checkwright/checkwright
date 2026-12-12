@@ -90,6 +90,7 @@ The rows below derive from the class registries — the gate registry, the KPI r
 | [gate-sdk](gate-sdk/index.md) | check-action-job-ref | precommit |
 | (consumer) | check-action-step-order | precommit |
 | [gate-sdk](gate-sdk/index.md) | check-core-files | precommit |
+| [gate-sdk](gate-sdk/index.md) | check-config-surface | precommit |
 | [gate-sdk](gate-sdk/index.md) | check-identity | precommit |
 | [lifecycle-kit](lifecycle-kit/index.md) | check-stage-evidence | precommit |
 | [lifecycle-kit](lifecycle-kit/index.md) | check-stage-entry | precommit |

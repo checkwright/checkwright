@@ -97,6 +97,7 @@ check-kit-registration
 check-readme-roster
 check-smoke-entry-guard
 check-core-files
+check-config-surface
 check-identity
 check-exec-bit
 check-leftover-files
