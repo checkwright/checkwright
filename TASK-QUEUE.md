@@ -1492,10 +1492,3 @@ The release job's existing-Release branch, the byte-exact body compare and rewri
 
 ## Done
 
-- mutation-capture-unread
-- member-command-timeout-tail
-- append-only-rows-fidelity
-- new-gate-smoke-measured-record
-- config-baseline-blank-path
-- handback-respelling
-
