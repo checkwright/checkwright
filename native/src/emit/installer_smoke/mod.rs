@@ -23,6 +23,7 @@ mod profiles;
 mod queue_seed;
 mod report;
 mod roster;
+mod seed_residue;
 mod source_tree;
 mod staging;
 mod untracked;

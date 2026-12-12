@@ -8,6 +8,12 @@ use crate::walk;
 const BEGIN: &str = "<!-- doctrine-kit:begin -->";
 const END: &str = "<!-- doctrine-kit:end -->";
 
+// spec: installer/SPEC.md §Selecting kits and gates — the agent file carries the block's markers
+pub fn holds_block(agent_text: &str) -> bool {
+    let has = |m: &str| agent_text.lines().any(|l| l.trim() == m);
+    has(BEGIN) && has(END)
+}
+
 // spec: doctrine-kit/SPEC.md §check-doctrine-registration — the doctrine-side section heading is
 // kit mechanism (the kit ships DOCTRINE.md), never config.
 const METH_SECTION: &str = "## Methodology-maintenance rules";

@@ -4,7 +4,7 @@
 
   **Set record**
 
-  **The unit set (2026-12-12, scope, lead decision, not a ruling):** six units: `update-measures-new-gate`, [config-surface-key-ratchet](#config-surface-key-ratchet), [deselected-kit-seed-residue](#deselected-kit-seed-residue), `update-help-recorded-selection`, `guard-host-root-sites`, `md-line-width-table-and-queue`. The three features stay Deferred for spec to author and promote, the seed residue with the update amendment; the three debt units are promoted. [user-scope-settings-audit](#user-scope-settings-audit) and [native-audit-single-spellings](#native-audit-single-spellings) stay Deferred. Composition: bundled, the `update` verb's three entries sharing the installer surface, the key ratchet riding because its new gate meets the update fix, guard-kit and canon-kit carrying the intake's debt; drain 6 (4 from the pool, 2 from this boundary's intake) against inflow 5.0. Supersession: `config-surface-key-ratchet` reshaped by `update-measures-new-gate`, which lands first; the guard and line-width units reshaped by the fold helper joined to `native-audit-single-spellings`, which lands after them; [crate-tests-intel-floor](#crate-tests-intel-floor) mooted or reshaped by the platform answer below, leading a later set. Align trigger likely: the update amendment spans installer and gate-sdk, the ratchet doctrine-kit and a native member.
+  **The unit set (2026-12-12, scope, lead decision, not a ruling):** six units: `update-measures-new-gate`, [config-surface-key-ratchet](#config-surface-key-ratchet), `deselected-kit-seed-residue`, `update-help-recorded-selection`, `guard-host-root-sites`, `md-line-width-table-and-queue`. The three features stay Deferred for spec to author and promote, the seed residue with the update amendment; the three debt units are promoted. [user-scope-settings-audit](#user-scope-settings-audit) and [native-audit-single-spellings](#native-audit-single-spellings) stay Deferred. Composition: bundled, the `update` verb's three entries sharing the installer surface, the key ratchet riding because its new gate meets the update fix, guard-kit and canon-kit carrying the intake's debt; drain 6 (4 from the pool, 2 from this boundary's intake) against inflow 5.0. Supersession: `config-surface-key-ratchet` reshaped by `update-measures-new-gate`, which lands first; the guard and line-width units reshaped by the fold helper joined to `native-audit-single-spellings`, which lands after them; [crate-tests-intel-floor](#crate-tests-intel-floor) mooted or reshaped by the platform answer below, leading a later set. Align trigger likely: the update amendment spans installer and gate-sdk, the ratchet doctrine-kit and a native member.
 
   **Push need (2026-12-12, inside the budget, lead decision):** 1 against 2, the closing push alone; every unit builds and validates locally. The push may wait on the machine's push-guard setup, and close hands back unpushed if it has not cleared.
 
@@ -13,16 +13,6 @@
 ---
 
 ## New Features
-
-### deselected-kit-seed-residue
-
-[spec: installer/SPEC-deselected-kit-seed-residue.md]
-
-A kit's create-once seeds outlive its deselection. `update --without-kit evidence-kit` keeps the seeded `.workflow/validate-baseline.txt`, whose contract header cites evidence-kit/SPEC.md, so after `git rm -r evidence-kit/`, the remedy the outside-the-selection note offers, `check-spec-pointer` reds on the missing target. Distinct from the done `removed-kit-declared-root`, which named the kept knob line.
-
-**Deliverable:** debt: the outside-the-selection note names each seed the deselected kit wrote, or the run retires an unedited one; spec settles which, `init` never deleting being the standing contract (installer/SPEC.md §Selecting kits and gates).
-
-**Cost while deferred:** an adopter removing a deselected kit meets a red and edits its seeds by hand. About a tenth of a build session, inferred. Filed 2026-12-12 by confinement-correctness-pass' close.
 
 ### config-surface-key-ratchet
 
@@ -1308,4 +1298,5 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 - md-line-width-table-and-queue
 - guard-host-root-sites
 - update-measures-new-gate
+- deselected-kit-seed-residue
 

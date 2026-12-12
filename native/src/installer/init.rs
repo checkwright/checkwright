@@ -712,11 +712,50 @@ fn file_name(dest: &str) -> &str {
     dest.rsplit('/').next().unwrap_or(dest)
 }
 
-// spec: installer/SPEC.md §Selecting kits and gates — a kit directory outside the selection is named, read against the payload's kit roster
-fn outside_selection(pkg: &Package, root: &Path, kits: &[String]) -> Vec<String> {
+// spec: installer/SPEC.md §Selecting kits and gates — a payload kit outside the selection, its
+// directory on disk or gone, with each seed of its plan init recorded and still on disk
+struct Outside {
+    kit: String,
+    dir: bool,
+    seeds: Vec<String>,
+    block: Option<String>,
+}
+
+// spec: installer/SPEC.md §What init seeds — a kit's seed plan over the empty tree: its paths, and
+// whether it writes the agent file's block
+fn seed_plan(pkg: &Package, kit: &str) -> (Vec<String>, bool) {
+    let mut paths = Vec::new();
+    let mut block = false;
+    for s in recipe::plan(kit, &pkg.payload.join(kit)) {
+        match s {
+            recipe::Seeded::Path(p) | recipe::Seeded::Declined(p) | recipe::Seeded::Plan(_, p) => paths.push(p),
+            recipe::Seeded::Agent => block = true,
+        }
+    }
+    (paths, block)
+}
+
+// spec: installer/SPEC.md §Selecting kits and gates — a kit directory outside the selection is
+// named, read against the payload's kit roster, with the recorded seeds it wrote that a selected
+// kit's plan does not also name; a kit whose directory is gone is named by its seeds alone
+fn outside_selection(pkg: &Package, root: &Path, kits: &[String], prior: &BTreeMap<String, String>) -> Vec<Outside> {
+    let selected: Vec<(Vec<String>, bool)> = kits.iter().map(|k| seed_plan(pkg, k)).collect();
+    let agent = super::agent_file(root).unwrap_or_default();
+    let marked = !agent.is_empty() && std::fs::read_to_string(root.join(&agent)).is_ok_and(|t| crate::doctrine::holds_block(&t));
+    let block_selected = selected.iter().any(|(_, b)| *b);
     profile::payload_kits(&pkg.root)
         .into_iter()
-        .filter(|k| !kits.contains(k) && root.join(k).is_dir())
+        .filter(|k| !kits.contains(k))
+        .filter_map(|kit| {
+            let (paths, writes_block) = seed_plan(pkg, &kit);
+            let seeds: Vec<String> = paths
+                .into_iter()
+                .filter(|p| !selected.iter().any(|(s, _)| s.contains(p)) && prior.contains_key(p) && root.join(p).is_file())
+                .collect();
+            let dir = root.join(&kit).is_dir();
+            let block = (writes_block && marked && !block_selected && (dir || prior.contains_key(&agent))).then(|| agent.clone());
+            (dir || !seeds.is_empty() || block.is_some()).then_some(Outside { kit, dir, seeds, block })
+        })
         .collect()
 }
 
@@ -727,28 +766,64 @@ fn reseeded_line(path: &str, reader: &str, chosen: &Selection) -> String {
     format!("init: {} re-seeded — {} requires it; --without-seed {}{} declines it.", path, reader, path, recorded)
 }
 
-fn outside_listing(dirs: &[String], chosen: &Selection, personal: bool) -> String {
-    if dirs.is_empty() {
-        return String::new();
+// spec: installer/SPEC.md §Selecting kits and gates — the note over the kit directories on disk,
+// then the note over the seeds whose kit directory is gone, each closed by its remedies
+fn outside_listing(outside: &[Outside], chosen: &Selection, personal: bool) -> String {
+    let (dirs, gone): (Vec<&Outside>, Vec<&Outside>) = outside.iter().partition(|o| o.dir);
+    let mut out = String::new();
+    if !dirs.is_empty() {
+        let noun = if dirs.len() == 1 { "directory" } else { "directories" };
+        out.push_str(&format!("\n{} kit {} on disk outside the selection:\n", dirs.len(), noun));
+        for o in &dirs {
+            let removed = if chosen.without_kits.contains(&o.kit) { " (removed by --without-kit)" } else { "" };
+            out.push_str(&format!("  {}/{}\n", o.kit, removed));
+            for p in &o.seeds {
+                out.push_str(&format!("    seeded {}\n", p));
+            }
+            if let Some(a) = &o.block {
+                out.push_str(&format!("    seeded the doctrine block in {}\n", a));
+            }
+        }
+        // path-dialect-exempt: a printed git pathspec, read by git in its own `/` dialect on every host
+        let rm: Vec<String> = dirs.iter().map(|o| format!("{}/", o.kit)).chain(dirs.iter().flat_map(|o| o.seeds.clone())).collect();
+        out.push_str(&remedy(&dirs, personal, &format!("git rm -r {}", rm.join(" "))));
     }
-    let noun = if dirs.len() == 1 { "directory" } else { "directories" };
-    let mut out = format!("\n{} kit {} on disk outside the selection:\n", dirs.len(), noun);
-    for k in dirs {
-        let removed = if chosen.without_kits.contains(k) { " (removed by --without-kit)" } else { "" };
-        out.push_str(&format!("  {}/{}\n", k, removed));
+    if !gone.is_empty() {
+        let count: usize = gone.iter().map(|o| o.seeds.len() + usize::from(o.block.is_some())).sum();
+        out.push_str(&format!("\n{} seed(s) on disk from kits outside the selection:\n", count));
+        for o in &gone {
+            for p in &o.seeds {
+                out.push_str(&format!("  {} ({})\n", p, o.kit));
+            }
+            if let Some(a) = &o.block {
+                out.push_str(&format!("  the doctrine block in {} ({})\n", a, o.kit));
+            }
+        }
+        let paths: Vec<String> = gone.iter().flat_map(|o| o.seeds.clone()).collect();
+        let rm = if paths.is_empty() { String::new() } else { format!("git rm {}", paths.join(" ")) };
+        out.push_str(&remedy(&gone, personal, &rm));
     }
-    let with: Vec<String> = dirs.iter().map(|k| format!("--with-kit {}", k)).collect();
+    out
+}
+
+// spec: installer/SPEC.md §Selecting kits and gates — a note's remedies: the selection, or the
+// removal, deleting a listed block between its markers
+fn remedy(listed: &[&Outside], personal: bool, rm: &str) -> String {
+    let with: Vec<String> = listed.iter().map(|o| format!("--with-kit {}", o.kit)).collect();
     // spec: installer/SPEC.md §The personal install — the project's tree is never the personal
     // install's to change, so its remedy is the selection alone
     if personal {
-        let its = if dirs.len() == 1 { "it is" } else { "they are" };
-        out.push_str(&format!("  help: select with {}; {} the project's own, which a personal install leaves in place\n\n", with.join(" "), its));
-        return out;
+        let its = if listed.len() == 1 { "it is" } else { "they are" };
+        return format!("  help: select with {}; {} the project's own, which a personal install leaves in place\n\n", with.join(" "), its);
     }
-    // path-dialect-exempt: a printed git pathspec, read by git in its own `/` dialect on every host
-    let rm: Vec<String> = dirs.iter().map(|k| format!("{}/", k)).collect();
-    out.push_str(&format!("  help: select with {}, or remove with git rm -r {}\n\n", with.join(" "), rm.join(" ")));
-    out
+    let mut removal: Vec<String> = Vec::new();
+    if !rm.is_empty() {
+        removal.push(rm.to_string());
+    }
+    if let Some(a) = listed.iter().find_map(|o| o.block.as_ref()) {
+        removal.push(format!("delete the doctrine block between its markers in {}", a));
+    }
+    format!("  help: select with {}, or remove with {}\n\n", with.join(" "), removal.join(", then "))
 }
 
 pub(super) fn read_package_field(pkg: &Package, path: &[&str]) -> String {
@@ -976,7 +1051,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     if !f.replace {
         selection::refuse_drops(&chosen, &recorded_selection)?;
     }
-    let outside = outside_selection(pkg, &root, &kits);
+    let outside = outside_selection(pkg, &root, &kits, &prior);
     if personal {
         refuse_process_records(pkg, &kits)?;
     }
@@ -2639,14 +2714,38 @@ mod tests {
     #[test]
     fn a_personal_install_offers_no_removal_of_a_kit_directory() {
         let chosen = Selection { without_kits: vec!["b-kit".to_string()], ..Selection::default() };
-        let dirs = vec!["a-kit".to_string(), "b-kit".to_string()];
+        let dirs = vec![bare("a-kit"), bare("b-kit")];
         let committed = outside_listing(&dirs, &chosen, false);
-        assert!(committed.contains("--with-kit a-kit --with-kit b-kit, or remove with git rm -r a-kit/ b-kit/"), "{}", committed);
+        assert!(committed.contains("--with-kit a-kit --with-kit b-kit, or remove with git rm -r a-kit/ b-kit/\n"), "{}", committed);
         let personal = outside_listing(&dirs, &chosen, true);
         assert!(personal.contains("  b-kit/ (removed by --without-kit)\n"), "{}", personal);
         assert!(personal.contains("help: select with --with-kit a-kit --with-kit b-kit; they are the project's own"), "{}", personal);
         assert!(!personal.contains("git rm"), "{}", personal);
         assert_eq!(outside_listing(&[], &chosen, true), "");
+    }
+
+    fn bare(kit: &str) -> Outside {
+        Outside { kit: kit.to_string(), dir: true, seeds: Vec::new(), block: None }
+    }
+
+    // spec: installer/SPEC.md §Selecting kits and gates — each recorded seed is named beneath its
+    // kit and joins the removal; a kit whose directory is gone is named by its seeds in a second note
+    #[test]
+    fn a_seed_of_a_kit_outside_the_selection_is_named_and_in_the_removal() {
+        let chosen = Selection::default();
+        let seeds = |ps: &[&str]| ps.iter().map(|p| p.to_string()).collect::<Vec<_>>();
+        let on_disk = Outside { kit: "a-kit".to_string(), dir: true, seeds: seeds(&["x/one.txt", "x/two.txt"]), block: None };
+        let note = outside_listing(&[on_disk], &chosen, false);
+        assert!(note.contains("  a-kit/\n    seeded x/one.txt\n    seeded x/two.txt\n"), "{}", note);
+        assert!(note.contains("help: select with --with-kit a-kit, or remove with git rm -r a-kit/ x/one.txt x/two.txt\n"), "{}", note);
+        let gone = Outside { kit: "d-kit".to_string(), dir: false, seeds: seeds(&["y/three.txt"]), block: Some("AGENTS.md".to_string()) };
+        let note = outside_listing(&[gone], &chosen, false);
+        assert!(!note.contains("outside the selection:\n  d-kit/"), "{}", note);
+        assert!(note.contains("2 seed(s) on disk from kits outside the selection:\n  y/three.txt (d-kit)\n  the doctrine block in AGENTS.md (d-kit)\n"), "{}", note);
+        assert!(note.contains("help: select with --with-kit d-kit, or remove with git rm y/three.txt, then delete the doctrine block between its markers in AGENTS.md\n"), "{}", note);
+        let gone = Outside { kit: "d-kit".to_string(), dir: false, seeds: seeds(&["y/three.txt"]), block: None };
+        let personal = outside_listing(&[gone], &chosen, true);
+        assert!(personal.contains("  y/three.txt (d-kit)\n  help: select with --with-kit d-kit; it is the project's own"), "{}", personal);
     }
 
     // spec: installer/SPEC.md §What init seeds — the re-seed line's decline names the recorded flags

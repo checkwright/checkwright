@@ -124,6 +124,12 @@ pub(super) const ARMS: &[Row] = &[
         3,
     ),
     row(
+        "seed-residue arm",
+        "{min} with canon-kit and a seeding kit, the kit dropped and its seeds named, its directory removed, then its seeds",
+        super::seed_residue::seed_residue,
+        3,
+    ),
+    row(
         "untracked arm",
         "{min} under --binary untracked, a clone's door and fetch, its binary at an overlay's path, an edited digest row, hooks, then --binary tracked",
         super::untracked::untracked,
