@@ -1023,18 +1023,33 @@ pub fn normalize_abs(abs: &str) -> String {
 }
 
 // spec: guard-kit/SPEC.md §The generic ruleset — the confinement fold, a word against its directory
-// with the root kept: `\` separates only on a Windows host and is a filename byte elsewhere, so a
-// backslashed `..` never folds a target out of the root it lies under
+// with the root kept, `\` a separator and a root on a Windows host alone
 pub fn lexical_on(here: &str, p: &str, windows: bool) -> String {
     let seps = host_seps(windows);
-    match path_root(p) {
-        Some(_) => fold(p, seps),
-        None => fold(&format!("{}/{}", here, p), seps),
+    match root_on(p, windows) {
+        Some(root) => fold_from(p, root, seps),
+        None => {
+            let abs = format!("{}/{}", here, p);
+            fold_from(&abs, root_on(&abs, windows).unwrap_or(""), seps)
+        }
+    }
+}
+
+// spec: guard-kit/SPEC.md §The generic ruleset — the confinement fold's root test, by host: a drive
+// or a leading `\` roots only on a Windows one
+pub fn root_on(s: &str, windows: bool) -> Option<&str> {
+    if windows {
+        path_root(s)
+    } else {
+        s.starts_with('/').then_some("")
     }
 }
 
 fn fold(abs: &str, seps: &[char]) -> String {
-    let root = path_root(abs).unwrap_or("");
+    fold_from(abs, path_root(abs).unwrap_or(""), seps)
+}
+
+fn fold_from(abs: &str, root: &str, seps: &[char]) -> String {
     let mut stack: Vec<&str> = Vec::new();
     for seg in abs[root.len()..].split(seps) {
         match seg {
@@ -2871,8 +2886,9 @@ mod tests {
         assert_eq!(abs_against("/srv/x/repo", "."), "/srv/x/repo");
     }
 
-    // spec: guard-kit/SPEC.md §The generic ruleset — the confinement fold keeps a drive root on
-    // either host and splits on `\` only on a Windows one, the host injected so both are asserted
+    // spec: guard-kit/SPEC.md §The generic ruleset — the confinement fold reads a root, and splits on
+    // `\`, by host: a drive or a leading `\` roots only on a Windows one, the host injected so both
+    // are asserted
     #[test]
     fn the_confinement_fold_keeps_the_root_and_reads_a_backslash_by_host() {
         assert_eq!(lexical_on("/m/wt/t", "../../docs/./x", false), "/m/docs/x");
@@ -2881,7 +2897,11 @@ mod tests {
         assert_eq!(lexical_on("C:/m/wt", "../docs/x", true), "C:/m/docs/x");
         assert_eq!(lexical_on("C:/m/wt", "C:\\m\\docs\\..\\x", true), "C:/m/x");
         assert_eq!(lexical_on("C:/m/wt", "a\\..\\..\\b", true), "C:/m/b");
-        assert_eq!(lexical_on("/m", "C:/x", false), "C:/x");
+        assert_eq!(lexical_on("/m", "C:/x", false), "/m/C:/x");
+        assert_eq!(lexical_on("/m", "\\notes.md", false), "/m/\\notes.md");
+        assert_eq!(lexical_on("/m", "\\docs\\..\\..\\x.md", false), "/m/\\docs\\..\\..\\x.md");
+        assert_eq!(lexical_on("C:/m", "\\notes.md", true), "/notes.md");
+        assert_eq!(lexical_on("C:/m", "D:\\x", true), "D:/x");
     }
 
     // spec: gate-sdk/SPEC.md §Porting to Rust does not retire dialect exposure — the containment

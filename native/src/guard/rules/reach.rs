@@ -5,7 +5,7 @@ use super::{
     moves_repository, names_command, plain_word, program_bearing, ro_forms_clear, segment_core, shell_backgrounds, GitWalk,
 };
 use crate::guard::engine::{Cmd, Ctx, Decided, Fault, Shell, Verdict};
-use crate::guard::host::{under, Source};
+use crate::guard::host::{rooted, under, Source};
 use crate::guard::powershell;
 use crate::guard::reader::View::{SqDqHd, SqHdq};
 use crate::guard::reader::{Word, DQ_MARK, SQ_MARK};
@@ -1199,8 +1199,8 @@ fn with_git_base(ws: impl Iterator<Item = (String, bool)>) -> Vec<(String, Optio
         let here = base.clone();
         if takes_dir {
             takes_dir = false;
-            base = Some(match (&base, walk::path_root(&w)) {
-                (Some(b), None) => format!("{}/{}", b, w),
+            base = Some(match &base {
+                Some(b) if !rooted(&w) => format!("{}/{}", b, w),
                 _ => w.clone(),
             });
         } else if matches!(w.as_str(), ";" | "|" | "&&" | "||" | "&") {
@@ -1263,7 +1263,7 @@ pub fn worktree_refuses(ctx: &Ctx, c: &Cmd) -> Result<Option<(String, String)>, 
         if w.starts_with("--") && w.len() > 3 && w.as_bytes()[3..].contains(&b'=') {
             w = w.split_once('=').map_or(w.clone(), |(_, r)| r.to_string());
         }
-        let relative = walk::path_root(&w).is_none();
+        let relative = !rooted(&w);
         if relative {
             let dotdot = w == ".." || w.starts_with("../") || w.ends_with("/..") || w.contains("/../");
             let slashed = declared && w.contains('/') && !w.starts_with('-') && !w.contains("://");

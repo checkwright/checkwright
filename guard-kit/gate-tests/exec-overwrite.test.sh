@@ -98,6 +98,19 @@ printf '{"tool_name":"Bash","tool_input":{"command":"cp new-bin bin/tool"},"cwd"
     echo "  FAIL [payload-cwd]: a target relative to the payload's cwd did not block — $(cat "$tmp/err")"
     fails=$((fails + 1))
 }
+# off Windows a target led by a backslash is relative, a filename byte, and read there too
+case "${OSTYPE:-}" in msys* | cygwin* | win32*) ;; *)
+    checks=$((checks + 1))
+    printf '#!/bin/sh\n' >"$tmp/cwd/\\x"
+    chmod 755 "$tmp/cwd/\\x"
+    printf '{"tool_name":"Bash","tool_input":{"command":"%s"},"cwd":"%s/cwd"}' "cp new-bin '\\\\x'" "$tmp" \
+        | (cd "$tmp/elsewhere" && GUARD_KIT_KNOB_FILE="$d" GUARD_KIT_LOG="$tmp/friction.log" "$BIN" --hook shell-guard >"$tmp/out" 2>"$tmp/err")
+    [[ $? == 2 ]] && grep -qF "onto the executable" "$tmp/err" || {
+        echo "  FAIL [payload-cwd-backslash]: a backslash-led target relative to the payload's cwd did not block — $(cat "$tmp/err")"
+        fails=$((fails + 1))
+    }
+    ;;
+esac
 
 # --- the knob: advise lets the call run with the corrective, off declines, any other value refuses
 want "advise"           "$tmp/advise.knobs" "cp new-bin bin/tool" advise "mv bin/tool.new bin/tool"

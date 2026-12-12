@@ -247,6 +247,11 @@ want decl-git-c-root   "$d" fallthrough "git -C $wt add sub/x"
 want decl-bare-name    "$d" fallthrough "touch f"
 want decl-journal      "$d" allow "printf x >> .tmp/journal.md"
 want decl-read         "$d" allow "grep -rn foo docs/a.md"
+# off Windows a word led by a backslash is relative, so a slashed one resolves under the main checkout
+case "${OSTYPE:-}" in msys* | cygwin* | win32*) ;; *)
+    want decl-backslash-led "$d" block "touch '\\docs/x.md'" "$declared"
+    ;;
+esac
 as_child c3
 want decl-abs-root     "$d" fallthrough "touch $task/new.txt"
 want decl-abs-main     "$d" block "touch sub/new.txt" "outside the root this session's dispatch declared ($task)"

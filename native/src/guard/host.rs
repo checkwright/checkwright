@@ -467,6 +467,12 @@ pub fn lexical_against(base: &str, p: &str) -> String {
     walk::lexical_on(base, p, cfg!(windows))
 }
 
+// spec: guard-kit/SPEC.md §The generic ruleset — a word the fold reads as rooted, so the relative
+// shapes are tested on the root the fold keeps
+pub fn rooted(p: &str) -> bool {
+    walk::root_on(p, cfg!(windows)).is_some()
+}
+
 // spec: guard-kit/SPEC.md §The generic ruleset — containment on the fold's own split, so a target
 // the fold kept whole is never re-split into the root it names
 pub fn under(a: &str, b: &str) -> bool {

@@ -86,10 +86,12 @@ want wt-into-main       "$k" 2 "$(payload Write "$main/docs/x.md" "$wt")" "$wt" 
 want wt-own             "$k" 0 "$(payload Write "$wt/docs/x.md" "$wt")" "$wt"
 want wt-journal         "$k" 0 "$(payload Write "$main/.tmp/journal.md" "$wt")" "$wt"
 # off Windows a backslash is a filename byte: the own root or the scratch dir with one after it is a
-# file beside that directory, in the main checkout
+# file beside that directory, in the main checkout, and a word led by one is relative, never rooted
 case "${OSTYPE:-}" in msys* | cygwin* | win32*) ;; *)
     want wt-backslash-own     "$k" 2 "$(payload Write "$wt\\\\outside" "$wt")" "$wt" "$refused"
     want wt-backslash-scratch "$k" 2 "$(payload Write "$main/.tmp\\\\j.md" "$wt")" "$wt" "$refused"
+    want decl-backslash-led   "$k" 2 "$(payload Write "\\\\notes.md" "$main" declared)" "$main" "resolves to $main/\\notes.md"
+    want decl-backslash-dir   "$k" 2 "$(payload Write "\\\\docs\\\\x.md" "$main" declared)" "$main" "resolves to $main/\\docs\\x.md"
     ;;
 esac
 
