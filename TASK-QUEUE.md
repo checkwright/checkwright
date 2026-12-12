@@ -4,7 +4,7 @@
 
   **Set record**
 
-  **The unit set (2026-12-12, scope, lead decision, not a ruling):** seven units, in build order: [macos-intel-floor](#macos-intel-floor), `confinement-backslash-root`, `bounded-write-scratch-cwd`, [onto-drive-less-root](#onto-drive-less-root), `pipefail-quoted-prefix`, [command-liveness-operand-path](#command-liveness-operand-path), [md-line-width-false-positives](#md-line-width-false-positives). The two features stay Deferred for spec to author and promote; the five debt units are promoted. [config-surface-key-ratchet](#config-surface-key-ratchet) stays Deferred and costed, behind [update-measures-new-gate](#update-measures-new-gate). Grounds: v0.81.0 is deferred on the Intel floor, and the backslash finding is re-verified by run at this scope. Composition: bundled, guard-kit and gate-sdk sharing `walk.rs`'s root reading plus the floor's gate-sdk surface, canon-kit pairing the liveness operand with the line-width fixes; drain 7 against inflow 6.2. Supersession: `onto-drive-less-root` and `bounded-write-scratch-cwd` reshaped by `confinement-backslash-root`, which lands first; `macos-intel-floor` reshaped with `release-runner-capacity-cancel`, outside the set; `config-surface-key-ratchet` reshaped by `update-measures-new-gate`. Align trigger likely: the amendments span gate-sdk, guard-kit and canon-kit.
+  **The unit set (2026-12-12, scope, lead decision, not a ruling):** seven units, in build order: [macos-intel-floor](#macos-intel-floor), `confinement-backslash-root`, `bounded-write-scratch-cwd`, [onto-drive-less-root](#onto-drive-less-root), `pipefail-quoted-prefix`, `command-liveness-operand-path`, [md-line-width-false-positives](#md-line-width-false-positives). The two features stay Deferred for spec to author and promote; the five debt units are promoted. [config-surface-key-ratchet](#config-surface-key-ratchet) stays Deferred and costed, behind [update-measures-new-gate](#update-measures-new-gate). Grounds: v0.81.0 is deferred on the Intel floor, and the backslash finding is re-verified by run at this scope. Composition: bundled, guard-kit and gate-sdk sharing `walk.rs`'s root reading plus the floor's gate-sdk surface, canon-kit pairing the liveness operand with the line-width fixes; drain 7 against inflow 6.2. Supersession: `onto-drive-less-root` and `bounded-write-scratch-cwd` reshaped by `confinement-backslash-root`, which lands first; `macos-intel-floor` reshaped with `release-runner-capacity-cancel`, outside the set; `config-surface-key-ratchet` reshaped by `update-measures-new-gate`. Align trigger likely: the amendments span gate-sdk, guard-kit and canon-kit.
 
   **Push need (2026-12-12, inside the budget, lead decision):** 2 against 2, one mid-iteration push after `macos-intel-floor` and `onto-drive-less-root`, whose Intel advisory legs and `windows-msvc` legs a remote run judges before close, and the closing push.
 
@@ -15,16 +15,6 @@
 ---
 
 ## New Features
-
-### command-liveness-operand-path
-
-[spec: canon-kit/SPEC.md]
-
-check-command-liveness's tree arm reds an operand at a verb path that has children, a named honest limit (canon-kit/SPEC.md §check-command-liveness): with verbs-list lines `tool land`, `tool land go` and `tool land drop`, the doc span `tool land BRANCH` reds at `BRANCH`, while `tool land <branch>` passes as a placeholder. An adopter asked for the limit lifted.
-
-**Deliverable:** feature: a verbs-list line ending in a placeholder (`tool land <branch>`) marks its path as also taking an operand, so the tree arm accepts one non-child word there while a word naming a child still descends; spec settles whether a misspelt child at such a path is still caught, and the honest-limit sentence moves with it. A native tree-arm change plus fixture cases, the list already spelling flag segments as precedent.
-
-**Cost while deferred:** an adopter holds the placeholder spelling or a valve, a stopgap retiring on the release shipping this. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-12 from an adopter request after confinement-correctness-pass' close, promoted at the next scope. Owner lookup: `operand`, `path with children` in this file and the disposed-findings record, the iceboxed [command-liveness-flags-fences](#command-liveness-flags-fences) only, a different token class; owner canon-kit/SPEC.md §check-command-liveness.
 
 ### macos-intel-floor
 
@@ -1351,4 +1341,5 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 - confinement-backslash-root
 - bounded-write-scratch-cwd
 - pipefail-quoted-prefix
+- command-liveness-operand-path
 
