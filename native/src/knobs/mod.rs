@@ -95,8 +95,8 @@ pub struct Row {
     pub inputs: &'static [&'static str],
     // spec: gate-sdk/SPEC.md §The knob file — an empty layered value answers the default on this row
     pub empty_takes_default: bool,
-    // spec: gate-sdk/SPEC.md §The `# graph:` manifest — the named fields an indexed row's elements
-    // pack, `None` on a row whose element is itself the pattern
+    // spec: gate-sdk/SPEC.md §The `# graph:` manifest — the named fields an indexed row's elements,
+    // or a keyed row's `<key>=<value>` pairs, pack; `None` on a row whose element is itself the pattern
     pub packing: Option<&'static Packing>,
     // spec: gate-sdk/SPEC.md §The `# graph:` manifest — a scalar row whose value is a whitespace-joined
     // word list, which no `knob:` token can expand

@@ -909,7 +909,7 @@ A manifest carrying `gen=` reds `check-graph`, naming the migration: a two-line 
 
 The `.words()` declaration is held twice. `walk::knob_words`, the word splitter, refuses a row not declared `.words()`. A crate unit test holds every scalar whose static default carries whitespace to it, less a named roster of one-value rows, such as a heading or a regex, whose whitespace is content. **Honest limit:** a word-list scalar with an empty default, split outside `knob_words`, is held by review.
 
-**A packed knob is addressed by a declared field, never whole.** Where a knob's row declares its element packing, `knob:<NAME>.<field>` names one field's members across its elements, read through the parser the member's walk uses. A bare token on a packed knob is refused, since an element is not a pattern. The field is the row's to declare, so a reordered packing moves no token.
+**A packed knob is addressed by a declared field, never whole.** Where a knob's row declares its element packing, `knob:<NAME>.<field>` names one field's members across its elements, a keyed knob's element being its `<key>=<value>` pair, read through the parser the member's walk uses. A bare token on a packed knob is refused, since an element is not a pattern. The field is the row's to declare, so a reordered packing moves no token.
 
 **`knob:<NAME>/<glob>` roots a glob at a directory-valued knob.** It expands to the knob's value, with a trailing `/` trimmed, a leading `./` dropped and `.` read as no prefix, then `/` and `<glob>`. The result takes the covering conversion below, shares the bare token's resolution order and one-pass bound, and is expanded at selection the same way. An adopter who relocates the directory gets triggers under the new one at the next commit.
 
@@ -4717,12 +4717,12 @@ A derived line lets a **new kit** change the checked set without a manifest edit
 
 ### check-config-surface
 
-Invariant: each owner declares one config file, and a retiring file gains no key (doctrine-kit/DOCTRINE.md, *One declared config file per owner*). The declaration is `check-config-surface.gate`, `# install: on-surface`, `# armed-by: GATE_SDK_CONFIG_DECLARED`, tier `precommit`, coupling its four knobs.
+Invariant: each owner declares one config file, and a retiring file gains no key (doctrine-kit/DOCTRINE.md, *One declared config file per owner*). The declaration is `check-config-surface.gate`, `# install: on-surface`, `# armed-by: GATE_SDK_CONFIG_DECLARED`, tier `precommit`, coupling its four knobs: the sweep's globs, and the tracked path each of the other three names, which each packs as its field `path`.
 
 **The declaration is four gate-sdk knobs**, so it lives in the consumer's gate-sdk knob file and needs no file of its own:
 
 - `GATE_SDK_CONFIG_DECLARED[<owner>] = <path>`: keyed, default empty. The owner is a label the consumer chooses. One key names one file, so a second declared file for an owner cannot be written: the knob file refuses a keyed pair given twice ([§The knob file](#the-knob-file)).
-- `GATE_SDK_CONFIG_RETIRING[<path>] = <owner> <format>`: keyed by the retiring file's tracked path, default empty. `<owner>` is a `GATE_SDK_CONFIG_DECLARED` key, and `<format>` names how the file's keys are read.
+- `GATE_SDK_CONFIG_RETIRING[<path>] = <owner> <format>`: keyed by the retiring file's tracked path, default empty. `<owner>` is a `GATE_SDK_CONFIG_DECLARED` key, and `<format>` names how the file's keys are read. The value splits at its last blank, since an owner label may hold a blank and no format name does.
 - `GATE_SDK_CONFIG_BASELINE[] = <path> <key>`: indexed, default empty, one element per baseline key. The element opens with a `GATE_SDK_CONFIG_RETIRING` path and a blank, and the rest of it, verbatim, is the key.
 - `GATE_SDK_CONFIG_SWEEP[] = <glob>`: indexed, default empty. It is the sweep's corpus, and empty is the sweep's `off`.
 
@@ -4730,7 +4730,7 @@ Invariant: each owner declares one config file, and a retiring file gains no key
 
 - `kv`: a shell-sourced `KEY=value`, with an optional leading `export `. The key is the text before the first `=`, trimmed.
 - `knobs`: [§The knob file](#the-knob-file)'s grammar. The key is the head, `NAME[key]` for a keyed pair and `NAME` for every other form.
-- `tsv`: the first tab-separated field.
+- `tsv`: the first tab-separated field, trimmed.
 - `lines`: the whole trimmed line, as in a host list.
 
 A line the format cannot key, such as a `kv` line with no `=`, is a red naming its line. A declared file is never parsed, so it may be in any format.
@@ -4742,7 +4742,7 @@ A line the format cannot key, such as a `kv` line with no `=`, is a red naming i
 - a declared or retiring path that is not tracked, naming the knob line to drop;
 - with the sweep on, each tracked file a sweep glob matches, read through the pruned walk, that is neither declared nor retiring: `<path>: config file with no declared owner — move its keys into a declared file (<declared files>), or declare it retiring with its keys as a baseline`.
 
-**Refused at exit 2**, naming the knob and its line: a retiring owner that is no declared key; a path both declared and retiring; a retiring value that is not `<owner> <format>`, or names a format outside the four; a baseline element naming no retiring path. The clean line counts declared files, retiring files, baseline keys and swept files. A count of zero declared files is the disarmed state `doctor` names, and its clean line opens `not applicable: ` ([§Output contract](#output-contract)).
+**Refused at exit 2**, naming the knob: a retiring owner that is no declared key; a path both declared and retiring; a retiring value that is not `<owner> <format>`, or names a format outside the four; a baseline element naming no retiring path. A refusal of an element a knob file set opens with that file's line, `<knob file>:<line>: `. The clean line counts declared files, retiring files, baseline keys and swept files. A count of zero declared files is the disarmed state `doctor` names, and its clean line opens `not applicable: ` ([§Output contract](#output-contract)).
 
 **The selectable set** (doctrine-kit/DOCTRINE.md, *Policy-as-choice*). The member is `on-surface`, so a consumer that never registers it has it off. That is `off` for the whole predicate, which the registry already offers. Registered, it holds the retiring baselines alone, and the sweep is the calibration whose `off` the empty default spells, since the baseline assertions survive without it. A sweep glob reaching a file of another kind is answered by declaring that file under an owner of its own, the per-record valve. The kit default leaves the sweep off, because which files count as config is the consumer's layout, and no glob is true of every tree.
 

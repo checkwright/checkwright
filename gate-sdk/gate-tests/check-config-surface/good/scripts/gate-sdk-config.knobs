@@ -1,4 +1,4 @@
-GATE_SDK_CONFIG_DECLARED[app] = main.toml
-GATE_SDK_CONFIG_RETIRING[legacy.conf] = app kv
+GATE_SDK_CONFIG_DECLARED[app main] = main.toml
+GATE_SDK_CONFIG_RETIRING[legacy.conf] = app main kv
 GATE_SDK_CONFIG_BASELINE[] = legacy.conf A
 GATE_SDK_CONFIG_SWEEP[] = *.conf

@@ -22,7 +22,8 @@ pub fn run(args: &[String]) -> i32 {
 }
 
 // spec: gate-sdk/SPEC.md §check-config-surface — a retiring file's tracked path, its owner and the
-// format its keys are read in
+// format its keys are read in; the value splits at its last blank, since an owner label may hold one
+// and no format name does
 #[derive(Debug, PartialEq)]
 struct Retiring {
     path: String,
@@ -34,7 +35,7 @@ fn retiring(pairs: &[(String, String)]) -> Vec<Retiring> {
     pairs
         .iter()
         .map(|(path, v)| {
-            let (owner, format) = v.split_once(' ').map(|(o, f)| (o.trim(), f.trim())).unwrap_or((v.trim(), ""));
+            let (owner, format) = v.trim().rsplit_once(' ').map(|(o, f)| (o.trim(), f.trim())).unwrap_or((v.trim(), ""));
             Retiring { path: path.clone(), owner: owner.to_string(), format: format.to_string() }
         })
         .collect()
@@ -50,14 +51,40 @@ fn split_baseline<'a>(element: &'a str, paths: &[&str]) -> Option<(&'a str, &'a 
         .map(|p| (&element[..p.len()], &element[p.len() + 1..]))
 }
 
+// spec: gate-sdk/SPEC.md §check-config-surface — the knob-file line that set one element: a keyed
+// element by its key, an indexed one by its value
+fn line_in(text: &str, path: &str, knob: &str, key: Option<&str>, element: &str) -> Option<String> {
+    crate::knobfile::parse(text, path).ok()?.into_iter().find_map(|e| {
+        let hit = e.name == knob
+            && match (&e.form, key) {
+                (crate::knobfile::Form::Keyed(k), Some(want)) => k == want,
+                (crate::knobfile::Form::Indexed, None) => e.value == element,
+                _ => false,
+            };
+        hit.then(|| format!("{}:{}: ", path, e.lno))
+    })
+}
+
+// spec: gate-sdk/SPEC.md §check-config-surface — the local layer first, since it replaces a knob
+// whole; an element no knob file set carries no line
+fn locate(knob: &str, key: Option<&str>, element: &str) -> String {
+    let kit = &crate::knobs::gate_sdk::KIT;
+    [kit.layer_path(true), kit.layer_path(false)]
+        .iter()
+        .find_map(|path| std::fs::read_to_string(path).ok().and_then(|text| line_in(&text, path, knob, key, element)))
+        .unwrap_or_default()
+}
+
 // spec: gate-sdk/SPEC.md §check-config-surface — the declaration's exit-2 refusals, shared by the
 // knob validator and the member, each naming its knob and line
 pub fn refusals(declared: &[(String, String)], retiring_pairs: &[(String, String)], baseline: &[String]) -> Vec<String> {
     let mut errs = Vec::new();
     for r in retiring(retiring_pairs) {
-        if r.format.is_empty() || r.format.contains(' ') || !FORMATS.contains(&r.format.as_str()) {
+        let at = locate(RETIRING, Some(&r.path), "");
+        if r.format.is_empty() || !FORMATS.contains(&r.format.as_str()) {
             errs.push(format!(
-                "{}[{}] = {} {}: the value is not `<owner> <format>`, the format one of {}",
+                "{}{}[{}] = {} {}: the value is not `<owner> <format>`, the format one of {}",
+                at,
                 RETIRING,
                 r.path,
                 r.owner,
@@ -66,16 +93,16 @@ pub fn refusals(declared: &[(String, String)], retiring_pairs: &[(String, String
             ));
         }
         if !declared.iter().any(|(o, _)| *o == r.owner) {
-            errs.push(format!("{}[{}]: owner '{}' is no {} key", RETIRING, r.path, r.owner, DECLARED));
+            errs.push(format!("{}{}[{}]: owner '{}' is no {} key", at, RETIRING, r.path, r.owner, DECLARED));
         }
         if declared.iter().any(|(_, p)| *p == r.path) {
-            errs.push(format!("{}[{}]: the path is both declared and retiring", RETIRING, r.path));
+            errs.push(format!("{}{}[{}]: the path is both declared and retiring", at, RETIRING, r.path));
         }
     }
     let paths: Vec<&str> = retiring_pairs.iter().map(|(p, _)| p.as_str()).collect();
     for el in baseline {
         if split_baseline(el, &paths).is_none() {
-            errs.push(format!("{}[] = {}: the element opens with no {} path and a blank", BASELINE, el, RETIRING));
+            errs.push(format!("{}{}[] = {}: the element opens with no {} path and a blank", locate(BASELINE, None, el), BASELINE, el, RETIRING));
         }
     }
     errs
@@ -249,5 +276,15 @@ mod tests {
         assert!(errs.iter().any(|e| e.contains("both declared and retiring")), "{:?}", errs);
         let errs = refusals(&declared, &pairs(&[("legacy.conf", "app kv")]), &["other.conf A".to_string()]);
         assert!(errs.iter().any(|e| e.starts_with("GATE_SDK_CONFIG_BASELINE[] = other.conf A")), "{:?}", errs);
+        let declared = pairs(&[("app main", "main.toml")]);
+        assert!(refusals(&declared, &pairs(&[("legacy.conf", "app main kv")]), &[]).is_empty());
+    }
+
+    #[test]
+    fn a_refusal_names_the_knob_file_line_that_set_its_element() {
+        let text = "# note\nGATE_SDK_CONFIG_RETIRING[legacy.conf] = app kv\nGATE_SDK_CONFIG_BASELINE[] = other.conf A\n";
+        assert_eq!(line_in(text, "k.knobs", RETIRING, Some("legacy.conf"), ""), Some("k.knobs:2: ".to_string()));
+        assert_eq!(line_in(text, "k.knobs", BASELINE, None, "other.conf A"), Some("k.knobs:3: ".to_string()));
+        assert_eq!(line_in(text, "k.knobs", RETIRING, Some("other.conf"), ""), None);
     }
 }

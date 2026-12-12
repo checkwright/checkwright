@@ -68,18 +68,6 @@ An adopter asked `check-crate-arms` to build and lint each workspace package wit
 
 ## Technical Debt
 
-### config-surface-spec-seams
-
-Four seams between gate-sdk/SPEC.md §check-config-surface and its module, `native/src/gates/config_surface.rs`. (a) The SPEC says the declaration couples its four knobs; the `.gate` couples `knob:GATE_SDK_CONFIG_SWEEP` only. Its `trigger=*` still runs it on every commit, so no knob edit escapes pre-commit; what under-reports is the graph's couples column and every reader of the derived couples. (b) The exit-2 refusals name the knob element, never the knob-file line the SPEC promises. (c) The `tsv` format trims its key, where the SPEC says the first tab-separated field. (d) A `DECLARED` owner label holding a blank is accepted, but a `RETIRING` value splits `<owner> <format>` at its first blank, so that owner can never be retired to.
-
-**Deliverable:** debt: widen `couples=` to the four knobs; carry each refusal's knob-file line; for (c) the SPEC follows the module, the `tsv` key being the first tab-separated field, trimmed, as `kv` and `lines` read theirs; for (d) the module follows the SPEC's free owner label, a `RETIRING` value splitting at its last blank, since no format name holds one; the fixture pair follows.
-
-**Settled at scope (2026-12-12, scope decision):** (c) and (d) as above. Trimming matches the other three formats, and the last-blank split refuses no label the declaration accepts.
-
-Re-verified at scope by reading: the `RETIRING` value's `split_once(' ')` and the `tsv` arm's `.trim()` in `config_surface.rs`, `refusals` taking resolved pairs with no location, and the `.gate`'s graph line, where `trigger=*` disproved the filed missed-fire premise.
-
-**Cost while deferred:** the graph under-reports the gate's inputs, a refusal leaves its line to the reader, and (c) and (d) leave the SPEC and the module disagreeing. About half a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from its audit sweep (a) and second-vendor review (b-d); not fixed at the drain, since (c) and (d) are spec choices. Owner lookup: `config-surface`, `config_surface` in this file and the disposed-findings record, only this iteration's set record; owner gate-sdk/SPEC.md §check-config-surface.
-
 ### prior-art-host-fold
 
 The prior-art advisory folds a word through the host Resolution fold, which keeps a backslash literal off Windows, then tests containment with `walk::at_or_under`, which splits on both separators. So off Windows a word `/repo/runs\other` reads as under a root `/repo/runs`, against guard-kit/SPEC.md's Resolution contract.
@@ -1447,4 +1435,6 @@ the asking adopter retired its names lint on check-tree-terms (manifest and file
 A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidence, design-pending on a plan grammar and home kit, dormant since no adopter ranks it.
 
 ## Done
+
+- config-surface-spec-seams
 

@@ -1,4 +1,4 @@
-# graph: couples=knob:GATE_SDK_CONFIG_SWEEP dir=one valve=none tier=precommit trigger=*
+# graph: couples=knob:GATE_SDK_CONFIG_DECLARED.path,knob:GATE_SDK_CONFIG_RETIRING.path,knob:GATE_SDK_CONFIG_BASELINE.path,knob:GATE_SDK_CONFIG_SWEEP dir=one valve=none tier=precommit trigger=*
 # install: on-surface
 # armed-by: GATE_SDK_CONFIG_DECLARED
 # spec: gate-sdk/SPEC.md §check-config-surface — each owner declares one config file, and a retiring file gains no key
