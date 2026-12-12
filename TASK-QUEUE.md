@@ -18,6 +18,26 @@
 
 ## Deferred
 
+### published-post-immutability
+
+[cost: event/low] [surface: gate-sdk]
+
+No gate refuses an edit to a published release post under `docs/posts/`: a respelling sweep this iteration rewrote four, caught by the second-vendor review and restored at close. canon-config's posts valves state the prose immutable, and `check-append-only-rows` already holds declared rows against a base.
+
+**Deliverable:** feature: register `check-append-only-rows` with a `docs/posts/*` member of `GATE_SDK_APPEND_ONLY_FILES` read whole-file, after reading how `GATE_SDK_APPEND_ONLY_BASE` resolves on a CI checkout, with the citation-repair edit canon-kit permits given a path.
+
+**Cost while deferred:** a sweep can rewrite shipped history under a green battery, caught only by review. A tenth of a build session, inferred. Filed 2026-12-12 by release-readiness-pass' close from its own inbox bullet; →fix failed because the base's resolution on CI is unread and a new registration can red the push. Owner lookup: `posts`, `immutable`, `append-only` in this file, none live; owner gate-sdk/SPEC.md §check-append-only-rows.
+
+### mutation-bound-setsid-escape
+
+[cost: event/low] [surface: evidence-kit]
+
+evidence-kit/SPEC.md §Surviving mutants says an expired mutation run is killed with every process it started, but the bound signals only the run's own process group (`kill(-group)` in `native/src/proc.rs`), so a descendant that calls `setsid()` survives and keeps working after the run records failure. The same runner bounds `check-break-declared` and `check-member-command`. Second-vendor close review; the group signal re-verified by grep.
+
+**Deliverable:** fix: spec rules between stating the process-group limit in each bounded spawn's SPEC section and reaping past it, then the SPEC text, or the reaper and its test, lands.
+
+**Cost while deferred:** a mutation tool that daemonizes keeps writing after its run is recorded failed; the SPEC overstates the bound. A spec line, or a build session if reaping is ruled, inferred. Filed 2026-12-12 by release-readiness-pass' close from the second vendor's review; →fix failed because narrowing a SPEC's asserted behavior is a spec ruling. Owner lookup: `setsid`, `process group`, `MUTATION_TIMEOUT` in this file, none live; owner evidence-kit/SPEC.md §Surviving mutants.
+
 ### append-only-glob-no-match
 
 [cost: event/low] [surface: gate-sdk]

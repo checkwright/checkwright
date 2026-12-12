@@ -4763,7 +4763,7 @@ Invariant: each owner declares one config file, and a retiring file gains no key
 
 - `GATE_SDK_CONFIG_DECLARED[<owner>] = <path>`: keyed, default empty. The owner is a label the consumer chooses. One key names one file, so a second declared file for an owner cannot be written: the knob file refuses a keyed pair given twice ([§The knob file](#the-knob-file)).
 - `GATE_SDK_CONFIG_RETIRING[<path>] = <owner> <format>`: keyed by the retiring file's tracked path, default empty. `<owner>` is a `GATE_SDK_CONFIG_DECLARED` key, and `<format>` names how the file's keys are read. The value splits at its last blank, since an owner label may hold a blank and no format name does.
-- `GATE_SDK_CONFIG_BASELINE[] = <path> <key>`: indexed, default empty, one element per baseline key. The element opens with a `GATE_SDK_CONFIG_RETIRING` path and a blank, and the rest of it, verbatim, is the key.
+- `GATE_SDK_CONFIG_BASELINE[] = <path> <key>`: indexed, default empty, one element per baseline key. The element opens with a `GATE_SDK_CONFIG_RETIRING` path and a blank, and the rest of it, verbatim, is the key. Where more than one retiring path heads the element, the longest wins, so with paths `a` and `a b` the element `a b C` is path `a b`, key `C`, and a key `b C` under path `a` cannot be written.
 - `GATE_SDK_CONFIG_SWEEP[] = <glob>`: indexed, default empty. It is the sweep's corpus, and empty is the sweep's `off`. A glob matches the whole path, so `*` crosses `/`: `a/*` matches `a/src/lib.rs`.
 
 **The formats.** Each reads a file line by line, skips blank lines and lines whose first non-blank character is `#`, and takes one key from every other line:

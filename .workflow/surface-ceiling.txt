@@ -1,9 +1,9 @@
 # contract: context-kit/SPEC.md §The surface ratchet
-7360cp .claude/agents/audit-sweep.md
-4364cp .claude/agents/consult-session.md
-5243cp .claude/agents/edit-sweep.md
-6205cp .claude/agents/hotfix-session.md
-9209cp .claude/agents/stage-session.md
+7358cp .claude/agents/audit-sweep.md
+4363cp .claude/agents/consult-session.md
+5241cp .claude/agents/edit-sweep.md
+6204cp .claude/agents/hotfix-session.md
+9208cp .claude/agents/stage-session.md
 93cp .claude/commands/adopt.md
 1411cp .claude/commands/agent-execution.md
 551cp .claude/commands/align.md
@@ -22,9 +22,9 @@
 29512cp companion/SPEC.md
 120703cp context-kit/SPEC.md
 2351cp context-kit/templates/close-brevity.md
-382751cp delegation-kit/SPEC.md
-41643cp delegation-kit/templates/agent-execution.md
-5785cp delegation-kit/templates/clauses.md
+382727cp delegation-kit/SPEC.md
+41639cp delegation-kit/templates/agent-execution.md
+5783cp delegation-kit/templates/clauses.md
 3397cp delegation-kit/templates/dispatch-checklists.md
 6425cp delegation-kit/templates/liveness-reader.md
 3468cp docs/agent-index.md
@@ -158,14 +158,14 @@
 2698cp drift-kit/templates/close-knowledge.md
 4823cp drift-kit/templates/economics.md
 235434cp evidence-kit/SPEC.md
-1386637cp gate-sdk/SPEC.md
+1386830cp gate-sdk/SPEC.md
 3130cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md
 438455cp guard-kit/SPEC.md
 4905cp guard-kit/templates/close-triage.md
 431947cp installer/SPEC.md
-455306cp lifecycle-kit/SPEC.md
+455301cp lifecycle-kit/SPEC.md
 1798cp lifecycle-kit/templates/audit/enforcement-catalog.md
 1417cp lifecycle-kit/templates/audit/refactor-opportunity.md
 1623cp lifecycle-kit/templates/audit/superseded-path.md
@@ -174,7 +174,7 @@
 1902cp lifecycle-kit/templates/frames/stage-contract-sweep.md
 1412cp lifecycle-kit/templates/frames/stage-contract.md
 1922cp lifecycle-kit/templates/host-protocol.md
-46264cp lifecycle-kit/templates/lead.md
+46263cp lifecycle-kit/templates/lead.md
 2100cp lifecycle-kit/templates/release-sweep.md
 7644cp lifecycle-kit/templates/stages/align.md
 10115cp lifecycle-kit/templates/stages/build.md
