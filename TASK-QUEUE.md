@@ -392,7 +392,7 @@ The mechanism half of doctrine-kit/DOCTRINE.md's *A dispatch fits its deliverabl
 
 [cost: once/low] [surface: gate-sdk]
 
-No sweep has read whether the crate's exit-2 and exit-3 refusals name a form that would pass, doctrine-kit/DOCTRINE.md's *A refusal names the nearest allowed form*. A `Fault` carries one message line and no `help:` line, so the help-line grep over `native/src/gates` sees gate source only; the subject is each `Fault` constructor's text. Distinct from the done `doctrine-adopter-rules`, whose audit settled the four files that grep lists.
+No sweep has read whether the crate's exit-2 and exit-3 refusals name a form that would pass, doctrine-kit/DOCTRINE.md's *A tool obtains what it can, and names the repair for what it cannot*. A `Fault` carries one message line and no `help:` line, so the help-line grep over `native/src/gates` sees gate source only; the subject is each `Fault` constructor's text. Distinct from the done `doctrine-adopter-rules`, whose audit settled the four files that grep lists.
 
 **Deliverable:** an audit-sweep over every `Fault` constructor, its findings fixed or filed, and the rule's reach stated in gate-sdk/SPEC.md §Output contract.
 
@@ -586,7 +586,7 @@ Price fetching needs a hand-set page command, section and parser before `--price
 
 **Deliverable:** feature, design-pending: an opt-in preset for one provider's public pricing page (page command, section and parser), consumer-selectable at install or later and off unless chosen (doctrine-kit/DOCTRINE.md, Policy-as-choice). **Spec first settles where the provider literal may live without crossing gate-sdk/SPEC.md §The provenance seam.** If no placement holds, the entry is deferred with that reason and the set does not backfill it.
 
-**Placement ruled at spec (2026-12-12, spec decision):** no placement holds, so the entry stays deferred and the set does not backfill it. A preset is inert without its parser, and the parser encodes the provider's page format, which drift-kit/SPEC.md §The price-refresh arm already rules provider content the provenance seam keeps out of a kit. A shipped parser would also owe sh and ps1 twins under the adopter constraints, or a native page reader breaking that arm's "the consumer parses" contract. A URL-only preset delivers nothing, since `--price-refresh` exits 2 on an empty parse knob. The setup step it would save is what `self-provisioning-doctrine`'s widened rule 39 classes as a substantial consumer choice, now met by an alert naming the repair. Reopen on a provider-neutral price feed whose format a kit could read without encoding one provider's page.
+**Placement ruled at spec (2026-12-12, spec decision):** no placement holds, so the entry stays deferred and the set does not backfill it. A preset is inert without its parser, and the parser encodes the provider's page format, which drift-kit/SPEC.md §The price-refresh arm already rules provider content the provenance seam keeps out of a kit. A shipped parser would also owe sh and ps1 twins under the adopter constraints, or a native page reader breaking that arm's "the consumer parses" contract. A URL-only preset delivers nothing, since `--price-refresh` exits 2 on an empty parse knob. The setup step it would save is what DOCTRINE.md's *A tool obtains what it can*, as `self-provisioning-doctrine` widened it, classes as a substantial consumer choice, now met by an alert naming the repair. Reopen on a provider-neutral price feed whose format a kit could read without encoding one provider's page.
 
 **A parser-free alternative (lead, 2026-12-12), unsettled:** ship the preset as dated price rows transcribed from a provider's public page, seeded at install when selected and refreshed at each release with the catalog refresh, off unless chosen. It needs no parser, so the twin and page-reader grounds above do not reach it. What it must settle is drift-kit/SPEC.md §The stage-economics meter's "consumer config, never a kit literal" for the price table: whether public price rows are a kit calibration Policy-as-choice admits or the provenance seam's barred class.
 
@@ -596,7 +596,7 @@ Price fetching needs a hand-set page command, section and parser before `--price
 
 [cost: event/low] [surface: gate-sdk]
 
-Rule 39, as `self-provisioning-doctrine` widened it, requires a degraded row to name its cause, and no gate holds a bare `n/a` cell (no parenthesised cause) in a native arm's output. Bare literals sit in several emit modules, among them the stage-economics meter's pinned `cost=n/a` cell, so the gate is a format migration across arms plus a source scan in `check-gate-output-style`.
+DOCTRINE.md's *A tool obtains what it can*, as `self-provisioning-doctrine` widened it, requires a degraded row to name its cause, and no gate holds a bare `n/a` cell (no parenthesised cause) in a native arm's output. Bare literals sit in several emit modules, among them the stage-economics meter's pinned `cost=n/a` cell, so the gate is a format migration across arms plus a source scan in `check-gate-output-style`.
 
 **Deliverable:** feature: every degraded cell names its cause, the pinned cells migrated, and a source scan reds a bare `n/a`. Spec settles the cell grammar and the scan's reach.
 
@@ -608,7 +608,7 @@ Rule 39, as `self-provisioning-doctrine` widened it, requires a degraded row to 
 
 [cost: event/low] [surface: drift-kit]
 
-Rule 39 says an output in which every row degrades measured nothing and is a failure. drift-kit's report and its arms other than `--cache-ttl` still exit 0 when every row degrades, and drift-kit/SPEC.md §The report skeleton says the report never fails a session.
+DOCTRINE.md's *A tool obtains what it can* says an output in which every row degrades measured nothing and is a failure. drift-kit's report and its arms other than `--cache-ttl` still exit 0 when every row degrades, and drift-kit/SPEC.md §The report skeleton says the report never fails a session.
 
 **Deliverable:** amendment: a per-arm exit-1 verdict on an all-degraded output, with the report's "never fails a session" contract re-ruled at spec, whose exit 1 is advisory to a session yet visible to a caller.
 
@@ -620,11 +620,11 @@ Rule 39 says an output in which every row degrades measured nothing and is a fai
 
 Under context pressure, quality judgement belongs in a clean-context agent type, not a skill or an inline reminder. A loaded skill re-attaches after every compaction and never unloads, so skills pile up in a lead session, and a judgement made in a crowded context is weaker than one made in a context holding only its instructions.
 
-**Deliverable:** amendment: a doctrine rule (new, or widening rule 6, Load-trigger residency) plus delegation-kit template mechanism. Delegate a judgement class to an agent type when it is verdict-bearing (others act on it), briefable (inputs nameable without conversation state), anchor-prone (the session holds a view or a crowded context), and heavy or recurring (its procedure would otherwise stay resident). Keep inline: live unbriefable state, a short lookup, a one-shot tiny procedure. Bounds: gate first (Enforcement-first), extend before adding, a trigger fires it, a measure with retirement (rule 36). Repeated correction is one trigger to write a type, not the only one. Audit this repo's lead-loaded skills as move candidates. The lead binding's adopter-ask brief is the first instance.
+**Deliverable:** amendment: a doctrine rule (new, or widening *Load-trigger residency*) plus delegation-kit template mechanism. Delegate a judgement class to an agent type when it is verdict-bearing (others act on it), briefable (inputs nameable without conversation state), anchor-prone (the session holds a view or a crowded context), and heavy or recurring (its procedure would otherwise stay resident). Keep inline: live unbriefable state, a short lookup, a one-shot tiny procedure. Bounds: gate first (Enforcement-first), extend before adding, a trigger fires it, a measure with retirement (*Name the revert signal first*). Repeated correction is one trigger to write a type, not the only one. Audit this repo's lead-loaded skills as move candidates. The lead binding's adopter-ask brief is the first instance.
 
 **Inferred, not run:** that a crowded context judges worse. An adopter brings a correction count after about twenty judged items, the measure the rule names.
 
-**Cost while deferred:** each lead session judges with every skill it loaded still resident. One doctrine amendment and a template paragraph, inferred at a spec stage plus a third of a build session. Filed 2026-12-12 by self-provisioning-pass' close (operator direction, 2026-12-12), superseding an adopter's narrower repeated-misjudgement proposal. Owner lookup: `clean context`, `misjudge` in this file and the disposed-findings record, none; owners doctrine-kit/DOCTRINE.md, rule 6, and delegation-kit/templates/agent-execution.md.
+**Cost while deferred:** each lead session judges with every skill it loaded still resident. One doctrine amendment and a template paragraph, inferred at a spec stage plus a third of a build session. Filed 2026-12-12 by self-provisioning-pass' close (operator direction, 2026-12-12), superseding an adopter's narrower repeated-misjudgement proposal. Owner lookup: `clean context`, `misjudge` in this file and the disposed-findings record, none; owners doctrine-kit/DOCTRINE.md *Load-trigger residency*, and delegation-kit/templates/agent-execution.md.
 
 ### session-brief-size
 
@@ -723,6 +723,56 @@ A prose span naming a gate-binary arm by a retired spelling survives every check
 **Deliverable:** a consumer-selected program whose flag-led spans (`--emit <arm>`, `--<arm>`) resolve against that program's arm roster, read over the queue and the governed prose. It is either a new arm of `check-command-liveness` or a sibling member.
 
 **Cost while deferred:** a renamed arm's old spelling survives in prose until a reader runs it and gets a usage error. About half a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from its own staleness read. Owner lookup: `flag-led`, `arm roster`, `arm spelling` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-command-liveness.
+
+### append-only-rows-fidelity
+
+[cost: event/high] [surface: gate-sdk]
+
+`check-append-only-rows` departs from its section in three ways, none fixtured. (1) "A path two globs match takes the first in declared order", but a keyed knob reaches a gate sorted by key (`native/src/knobs/mod.rs`), so `migrations/* = file` declared ahead of `* = line` reads `line` and a changed migration passes. (2) A base row is skipped when its *trimmed* text opens with `#`, where the section skips a line that starts with `#`, so a shipped `  #row` can be edited. (3) Both versions are compared after lossy UTF-8 decoding, so two different invalid bytes compare equal.
+
+**Deliverable:** amendment: either the precedence sentence follows the keyed shape (sorted, or most-specific glob) or the gate reads declared order; then the `#` test on the raw line, and a byte or refused-non-UTF-8 comparison. Each gets a fixture case.
+
+**Cost while deferred:** a consumer declaring the set reads protection the gate does not give, and the gate is unreleased, so v0.82.0 ships the gap unless this lands first. About half a build session plus a spec decision on (1), inferred. Filed 2026-12-12 by self-provisioning-pass' close from the second-vendor review, each claim re-read at its line. Owner lookup: `append-only`, `declared order` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-append-only-rows.
+
+### member-command-timeout-tail
+
+[cost: event/low] [surface: gate-sdk]
+
+`check-member-command`'s timeout finding carries no stderr tail: the timed-out arm in `native/src/gates/member_command.rs` passes an empty tail, where gate-sdk/SPEC.md §check-member-command follows either finding with the run's last stderr lines. No fixture or unit test reaches that arm.
+
+**Deliverable:** debt: capture stderr up to the bound and print its tail on a timeout too, with a unit test. Also settle in the section whether non-empty member globs matching no tracked path is clean; the section addresses only empty globs.
+
+**Cost while deferred:** a member that prints its failure and then hangs reds with no cause shown. A tenth of a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the second-vendor review. Owner lookup: `member-command`, `stderr tail` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-member-command.
+
+### new-gate-smoke-measured-record
+
+[cost: event/low] [surface: installer]
+
+The installer's new-gate smoke admits any result that does not open with `not measured` (`is_measured` in `native/src/emit/installer_smoke/new_gate.rs`). An empty or free-text result therefore passes where installer/SPEC.md wants a measured `<kind>, exit <n>` record.
+
+**Deliverable:** debt: match the record grammar positively, with a unit case for an empty and a malformed result.
+
+**Cost while deferred:** an update that wrote a malformed measured line passes its own smoke. A tenth of a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the second-vendor review. Its `installer_smoke` match against the disposed record of 2026-11-15 shares the term only; that finding was the binary remap. Owner lookup: `is_measured`, `new-gate smoke` in this file and the disposed-findings record, none; owner installer/SPEC.md §Payload recipes.
+
+### config-baseline-blank-path
+
+[cost: event/low] [surface: gate-sdk]
+
+`GATE_SDK_CONFIG_BASELINE`'s graph packing splits an element at its first blank (`native/src/knobs/gate_sdk.rs`), so a retiring path holding a blank projects truncated. `check-config-surface` splits at the last blank and reads the path whole, so the graph and the gate disagree.
+
+**Deliverable:** debt: pack the element at its last blank, the gate's split, with a knob-roster or graph case.
+
+**Cost while deferred:** a retiring path with a blank shows wrong in the check graph only; the verdict is right. A twentieth of a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the second-vendor review. Owner lookup: `CONFIG_BASELINE`, `last blank` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-config-surface.
+
+### mutation-capture-unread
+
+[cost: event/low] [surface: evidence-kit]
+
+`--run-validate` reads the mutation capture through a read that turns an error into empty text (`read_or_empty` in `native/src/emit/run_validate.rs`). A mutation command exiting 0 whose log is unreadable therefore records `mutation=clean survivors=0`. evidence-kit/SPEC.md never equates an unreadable capture with an empty one. The mutation spawn also takes no wall-clock bound, unlike `check-break-declared`'s and `check-member-command`'s commands.
+
+**Deliverable:** amendment: an unreadable capture records `mutation=failed`, and a bound for the spawn, knob-set as the siblings' are, or a stated reason none is owed.
+
+**Cost while deferred:** a broken capture reads clean at close, and a hung mutation tool hangs the validate run. A fifth of a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the second-vendor review and the close's baked-calibration sweep. Its `--run-validate` match against the disposed record of 2026-11-25 shares the term only; that finding was environment overrides. Owner lookup: `validate-mutation`, `read_or_empty` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §Test controls.
 
 ## Icebox
 
