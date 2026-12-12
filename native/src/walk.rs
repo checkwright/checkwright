@@ -1618,10 +1618,11 @@ pub fn child(dir: &Path, name: &str) -> PathBuf {
 // spec: gate-sdk/SPEC.md §Porting to Rust does not retire dialect exposure — `child` for a value
 // that may itself be rooted, a knob or a parameter: a rooted value stands as `Path::join` reads it
 pub fn onto(dir: &Path, p: &str) -> PathBuf {
-    if path_root(p).is_some() {
-        return PathBuf::from(p);
+    match path_root(p) {
+        Some(_) if cfg!(windows) => dir.join(p),
+        Some(_) => PathBuf::from(p),
+        None => child(dir, p),
     }
-    child(dir, p)
 }
 
 // spec: gate-sdk/SPEC.md §The path-dialect contract — a directory entry named through `child`
@@ -2983,9 +2984,24 @@ mod tests {
     #[test]
     fn onto_keeps_a_rooted_value_and_descends_a_relative_one() {
         assert_eq!(onto(Path::new("D:/w"), "checks/x").display().to_string(), "D:/w/checks/x");
-        assert_eq!(onto(Path::new("D:/w"), "/srv/gates").display().to_string(), "/srv/gates");
         assert_eq!(onto(Path::new("/w"), "E:/gates").display().to_string(), "E:/gates");
         assert_eq!(onto(Path::new("/w"), r"\gates").display().to_string(), r"\gates");
+        if !cfg!(windows) {
+            assert_eq!(onto(Path::new("D:/w"), "/srv/gates").display().to_string(), "/srv/gates");
+        }
+    }
+
+    // spec: gate-sdk/SPEC.md §check-path-dialect — on Windows a value with a root and no drive keeps
+    // the base's drive, as `Path::join` reads it
+    #[cfg(windows)]
+    #[test]
+    fn onto_keeps_the_base_drive_for_a_drive_less_root_on_windows() {
+        for v in ["/AGENTS.md", r"\AGENTS.md"] {
+            let got = onto(Path::new("D:/repo"), v);
+            assert_eq!(got, Path::new("D:/repo").join(v));
+            assert!(got.display().to_string().starts_with("D:"), "{}", got.display());
+        }
+        assert_eq!(onto(Path::new("D:/repo"), "E:/x"), PathBuf::from("E:/x"));
     }
 
     // spec: gate-sdk/SPEC.md §Layout and configuration — an override entry naming no directory
