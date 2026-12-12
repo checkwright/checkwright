@@ -1,12 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: confinement-correctness-pass
-
-  **Set record**
-
-  **The unit set (2026-12-11, scope, lead decision, not a ruling):** six debt units, in build order: `backslash-containment`, `payload-cwd-relative-readers`, `path-dialect-join-arm`, then `agent-tier-empty-dir`, `cache-ttl-map-depth` and `removed-kit-declared-root`. `cache-ttl-writeless-request` stays deferred. Grounds: an adopter turning on the write-confinement guard, the confinement findings re-verified by run at this scope. Composition: bundled, confinement correctness across guard-kit and gate-sdk, the delegation-kit pair as same-session fill; drain 6 against inflow 6.4, the join sweep's 38 production and 158 test sites the heaviest item. Supersession: none, every finding's names searched in this file and the disposed-findings record. Align trigger likely: the amendments span guard-kit, gate-sdk, delegation-kit and the installer.
-
-  **Push need (2026-12-11, inside the budget, lead decision):** 2 against 2, one mid-iteration push after `backslash-containment` and `path-dialect-join-arm`, whose host-sensitive containment and join sweep a windows-msvc leg judges before close, and the closing push.
+## Iteration: —
 
 ---
 
