@@ -5,3 +5,4 @@
 ---
 
 self-provisioning-pass scope a576f7db 2026-12-12 9bb9f0d4b
+self-provisioning-pass spec acedb0e4 2026-12-12 01ee76396
