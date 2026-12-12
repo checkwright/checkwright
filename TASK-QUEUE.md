@@ -1,12 +1,44 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: update-verb-confinement-pass
+
+  **Set record**
+
+  **The unit set (2026-12-12, scope, lead decision, not a ruling):** six units: [update-measures-new-gate](#update-measures-new-gate), [config-surface-key-ratchet](#config-surface-key-ratchet), [deselected-kit-seed-residue](#deselected-kit-seed-residue), [update-help-recorded-selection](#update-help-recorded-selection), [guard-host-root-sites](#guard-host-root-sites), [md-line-width-table-and-queue](#md-line-width-table-and-queue). The three features stay Deferred for spec to author and promote, the seed residue with the update amendment; the three debt units are promoted. [user-scope-settings-audit](#user-scope-settings-audit) and [native-audit-single-spellings](#native-audit-single-spellings) stay Deferred. Composition: bundled, the `update` verb's three entries sharing the installer surface, the key ratchet riding because its new gate meets the update fix, guard-kit and canon-kit carrying the intake's debt; drain 6 (4 from the pool, 2 from this boundary's intake) against inflow 5.0. Supersession: `config-surface-key-ratchet` reshaped by `update-measures-new-gate`, which lands first; the guard and line-width units reshaped by the fold helper joined to `native-audit-single-spellings`, which lands after them; [crate-tests-intel-floor](#crate-tests-intel-floor) mooted or reshaped by the platform answer below, leading a later set. Align trigger likely: the update amendment spans installer and gate-sdk, the ratchet doctrine-kit and a native member.
+
+  **Push need (2026-12-12, inside the budget, lead decision):** 1 against 2, the closing push alone; every unit builds and validates locally. The push may wait on the machine's push-guard setup, and close hands back unpushed if it has not cleared.
+
+  **Platform question, pending the operator's answer (2026-12-12, lead-relayed):** whether `x86_64-apple-darwin` stays a shipped platform, or its build becomes non-blocking, or it is dropped. Until the operator answers, Intel stays shipped as the status quo under the last iteration's lead ruling; `crate-tests-intel-floor` waits on the answer.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### update-help-recorded-selection
+
+`update --help` does not say that a run with no selection flag re-applies the lock's recorded selection, which installer/SPEC.md §Selecting kits and gates, *The recorded selection* states; an adopter re-passed every flag.
+
+**Deliverable:** debt: the help text states it, with the help-text test the installer's other verbs carry.
+
+**Cost while deferred:** an adopter re-derives a stated default per update. A line plus a row, inferred. Filed 2026-12-11 from a lead-relayed adopter ask at price-class-pass' scope. Owner lookup: `recorded selection` in this file and the disposed-findings record, none; owner installer/SPEC.md §Selecting kits and gates, *The recorded selection*.
+
+### guard-host-root-sites
+
+guard-kit/SPEC.md §The generic ruleset's Resolution paragraph reads `\` as a separator and a root on a Windows host alone, and guard sites still test a word, a value or the payload cwd with the host-insensitive `walk::path_root` and fold with `walk::normalize_abs`. `Host::working_dir` (`native/src/guard/host.rs`) admits a rooted payload cwd by `path_root` and folds it with `normalize_abs`, so off Windows a cwd holding a literal backslash is split at it, and `exec_in_place_write` (`rules/exec.rs`), which moved onto `Host::lexical` last iteration, tests a `cp` or `install` target under a different directory. `rules/grants.rs` (three sites), `confinement.rs` and `prior_art.rs` test a word or value for a root the same way, beside `host::rooted`, the replacement `reach.rs` already takes, so a backslash-led or drive-shaped word reads as rooted there off Windows. Re-verified by reading `host.rs` against that paragraph.
+
+**Deliverable:** debt: each guard site testing a shell word, a knob value or the payload cwd takes `host::rooted` and the host fold, with a guard-test row per moved verdict. A site scanning a PowerShell or drive spelling in text (`untrusted.rs`) is judged at its own reading and kept where the spec's PowerShell arm owes it. The scope census lists 16 lines in `native/src/guard`, found by `grep -rn 'walk::path_root\|walk::normalize_abs\|walk::abs_against' native/src/guard`.
+
+**Cost while deferred:** off Windows, a backslash in a cwd or word moves a confinement or write verdict onto the wrong directory. About half a build session, inferred. Surfaced 2026-12-12 by release-unblock-pass' close audit (superseded-path) and second-vendor review, two bullets merged at the next scope. It moves guard verdicts, so it was never landed at a close. Owner lookup: `path_root`, `working_dir`, `backslash` in this file and the disposed-findings record, the 2026-10-25 `normalize_abs` record only, which predates the move onto `Host::lexical`; owner guard-kit/SPEC.md §The generic ruleset.
+
+### md-line-width-table-and-queue
+
+Three findings against canon-kit/SPEC.md §check-md-line-width in `native/src/gates/md_line_width.rs`. A single-column GFM table whose header carries no pipe is never opened, since the open requires a pipe in the header line, so the header and later pipe-less rows red over width against the header-and-delimiter cell-count rule. `CANON_KIT_QUEUE_FILE` spelled absolute through a parent segment is reduced by `spec::toplevel_relative`'s lexical prefix test to a tail that climbs out, which `queue_path` keeps whole, so the queue is not held out, against the SPEC's any-spelling sentence. And the GFM table reader (`cells`, `is_delimiter_row`, the header-and-delimiter open) lives here, while check-md-unwrapped still knows a table row only by a leading pipe (`md_unwrapped.rs`), so a table without outer pipes reads there as a paragraph whose delimiter row is a soft continuation.
+
+**Deliverable:** debt: the header tested by cell count alone over a pipe-bearing one-cell delimiter row; the absolute spelling folded before the tail test; the table reader moved into `md_unwrapped` beside `strip_quotes` and both gates taking one table span; a fixture case for each.
+
+**Cost while deferred:** a one-column table reds falsely, an absolute queue spelling loses the hold-out, and the two gates disagree on what a table is. About a third of a build session, inferred. Surfaced 2026-12-12 by release-unblock-pass' close second-vendor review and audit (refactor-opportunity, rev 5df746ca02d0), three bullets merged at the next scope. Owner lookup: `md-line-width`, `queue_path`, `table reader` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-md-line-width.
 
 ## Deferred
 
@@ -114,16 +146,6 @@ On a consumer with a customized `gates.list`, `update` to a release that adds a 
 
 **Cost while deferred:** each gate-adding release aborts `update` at every customized consumer, a hand run and a hand line apiece. One spec amendment plus half a build session, inferred; it lands before any unit that ships a new gate. Filed 2026-12-11 from a lead-relayed adopter ask at price-class-pass' scope. Owner lookup: `registered nowhere`, `unregistered` in this file and the disposed-findings record, the iceboxed [unregistered-gate-fixture-coverage](#unregistered-gate-fixture-coverage) only, distinct; owner installer/SPEC.md and gate-sdk/SPEC.md §check-gate-substrate-parity.
 
-### update-help-recorded-selection
-
-[cost: event/low] [surface: installer]
-
-`update --help` does not say that a run with no selection flag re-applies the lock's recorded selection, which installer/SPEC.md §Selecting kits and gates, *The recorded selection* states; an adopter re-passed every flag.
-
-**Deliverable:** debt: the help text states it, with the help-text test the installer's other verbs carry.
-
-**Cost while deferred:** an adopter re-derives a stated default per update. A line plus a row, inferred. Filed 2026-12-11 from a lead-relayed adopter ask at price-class-pass' scope. Owner lookup: `recorded selection` in this file and the disposed-findings record, none; owner installer/SPEC.md §Selecting kits and gates, *The recorded selection*.
-
 ### identity-commit-kind-hook
 
 [cost: event/low] [surface: gate-sdk]
@@ -140,11 +162,11 @@ check-identity's author and committer kinds are not read by an ordinary commit's
 
 [cost: event/low] [surface: native]
 
-Four second spellings adopter-order-pass' close audit found in `native/src`: the libc remedy sentence hand-spelled at `installer/prove.rs`, `init.rs` and `doctor.rs` with three conditions, `init.rs` round-tripping the `musl` bool through the lock string; the `Commit` record literal spelled six times in `gates/commit_msg.rs` beside a positional rev-list field order; `gates/authority_claim.rs`'s `valves`, a fourth walk of the reasoned-valve window `task_path_claim::valve_windows` already owns; and `emit/diff_baseline.rs` probing log presence itself where `emit::read_log` owns the refusal. Two more from confinement-correctness-pass' close audit (rev 18f343aed107): `emit/cache_ttl.rs` carries a third copy of the local knob wrapper `stage_economics.rs` and `task_economics.rs` spell, and `installer/doctor.rs`'s verdict restates the kit-root refusal as a second literal for any `tree_kit_roots` error while the kit roots line above prints the cause.
+Four second spellings adopter-order-pass' close audit found in `native/src`: the libc remedy sentence hand-spelled at `installer/prove.rs`, `init.rs` and `doctor.rs` with three conditions, `init.rs` round-tripping the `musl` bool through the lock string; the `Commit` record literal spelled six times in `gates/commit_msg.rs` beside a positional rev-list field order; `gates/authority_claim.rs`'s `valves`, a fourth walk of the reasoned-valve window `task_path_claim::valve_windows` already owns; and `emit/diff_baseline.rs` probing log presence itself where `emit::read_log` owns the refusal. Two more from confinement-correctness-pass' close audit (rev 18f343aed107): `emit/cache_ttl.rs` carries a third copy of the local knob wrapper `stage_economics.rs` and `task_economics.rs` spell, and `installer/doctor.rs`'s verdict restates the kit-root refusal as a second literal for any `tree_kit_roots` error while the kit roots line above prints the cause. One more from release-unblock-pass' close audit (rev 5df746ca02d0): a sixth relative-segment fold, `gates/md_line_width.rs`'s `queue_path`, beside `walk::fold_from` and the folds in `emit/llms.rs`, `gates/docs_link_convention.rs`, `gates/spec_pointer.rs`, `gates/packed_links.rs` and `guard/prior_art.rs`.
 
-**Deliverable:** debt: one `libc_remedy` beside `install::placed_target`; a `Commit::record` constructor and one field table; `valves` over `valve_windows`; a `require_log` split out of `read_log` and called from `diff_baseline`; one walk-side knob-to-`Fault` helper the three economics arms call; doctor's verdict set from the cause, so a reworded refusal or another error cannot read as not a directory.
+**Deliverable:** debt: one walk helper folding a relative path on given separators, returning None on a climb out of its base, called at each fold site, landing after [guard-host-root-sites](#guard-host-root-sites) and [md-line-width-table-and-queue](#md-line-width-table-and-queue); one `libc_remedy` beside `install::placed_target`; a `Commit::record` constructor and one field table; `valves` over `valve_windows`; a `require_log` split out of `read_log` and called from `diff_baseline`; one walk-side knob-to-`Fault` helper the three economics arms call; doctor's verdict set from the cause, so a reworded refusal or another error cannot read as not a directory.
 
-**Cost while deferred:** each second spelling drifts on its next edit. About two thirds of a build session, inferred. Surfaced 2026-12-11 by adopter-order-pass' close audit (refactor-opportunity, superseded-path), promoted at the next scope; joined 2026-12-12 by two findings of confinement-correctness-pass' close audit at the next scope. Owner lookup: `libc`, `valve_windows`, `read_log` in this file and the disposed-findings record, none; owners the named modules' SPEC sections.
+**Cost while deferred:** each second spelling drifts on its next edit. About three quarters of a build session, inferred. Surfaced 2026-12-11 by adopter-order-pass' close audit (refactor-opportunity, superseded-path), promoted at the next scope; joined 2026-12-12 by two findings of confinement-correctness-pass' close audit at the next scope, and 2026-12-12 by one of release-unblock-pass' at the next scope. Owner lookup: `libc`, `valve_windows`, `read_log` in this file and the disposed-findings record, none; owners the named modules' SPEC sections.
 
 ### cause-removal-outranks-gate
 

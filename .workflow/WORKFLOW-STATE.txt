@@ -4,4 +4,4 @@
 
 ---
 
-— scope a41e2ec3 2026-12-12 246887c06
+update-verb-confinement-pass scope a41e2ec3 2026-12-12 246887c06
