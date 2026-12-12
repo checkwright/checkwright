@@ -368,7 +368,7 @@ The release job's branch for a Release that already exists, the byte-exact compa
 
 ### powershell-untrusted-reach
 
-[cost: event/low] [surface: guard-kit]
+[cost: event/low] [surface: guard-kit] [not-icebox-eligible: 2026-12-12 ranked eighth in an adopter's order, 2026-12-11, lead-relayed]
 
 Rule `untrusted_bundle_read`'s PowerShell arm sees a download path only as a literal word (guard-kit/SPEC.md §The rule roster, its PowerShell honest limits). Left out by `powershell-untrusted-read`: the home anchors (`~\`, `$HOME`, `$env:HOME`, `$env:USERPROFILE`) with the path-shaped run's drive-letter and env cut, here-strings read by spelling with the narrowed heredoc interpreter and output-redirect test ported, subexpressions, script blocks and the `*>` stream operators.
 
@@ -382,7 +382,7 @@ Rule `untrusted_bundle_read`'s PowerShell arm sees a download path only as a lit
 
 ### guard-rule-session-scope
 
-[cost: event/low] [surface: guard-kit]
+[cost: event/low] [surface: guard-kit] [not-icebox-eligible: 2026-12-12 ranked seventh in an adopter's order, 2026-12-11, lead-relayed, a requirement holder]
 
 An adopter asked for a per-rule session-class scope, so that rules such as `expansion` and `cd_compound` judge dispatched sessions and leave the main session alone. No knob scopes a rule by session. The ask's second premise fell in part: a consumer rule command reading `.agent_id` can pre-empt the generic ruleset (guard-kit/SPEC.md §Consumer rules), but only by deciding in its place, never by abstaining from one rule.
 
@@ -1319,11 +1319,4 @@ the asking adopter retired its names lint on check-tree-terms (manifest and file
 A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidence, design-pending on a plan grammar and home kit, dormant since no adopter ranks it.
 
 ## Done
-
-- backslash-containment
-- payload-cwd-relative-readers
-- path-dialect-join-arm
-- agent-tier-empty-dir
-- cache-ttl-map-depth
-- removed-kit-declared-root
 
