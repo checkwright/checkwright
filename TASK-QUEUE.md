@@ -4,7 +4,7 @@
 
   **Set record**
 
-  **The unit set (2026-12-12, scope, lead decision, not a ruling):** six units: [update-measures-new-gate](#update-measures-new-gate), [config-surface-key-ratchet](#config-surface-key-ratchet), [deselected-kit-seed-residue](#deselected-kit-seed-residue), [update-help-recorded-selection](#update-help-recorded-selection), [guard-host-root-sites](#guard-host-root-sites), [md-line-width-table-and-queue](#md-line-width-table-and-queue). The three features stay Deferred for spec to author and promote, the seed residue with the update amendment; the three debt units are promoted. [user-scope-settings-audit](#user-scope-settings-audit) and [native-audit-single-spellings](#native-audit-single-spellings) stay Deferred. Composition: bundled, the `update` verb's three entries sharing the installer surface, the key ratchet riding because its new gate meets the update fix, guard-kit and canon-kit carrying the intake's debt; drain 6 (4 from the pool, 2 from this boundary's intake) against inflow 5.0. Supersession: `config-surface-key-ratchet` reshaped by `update-measures-new-gate`, which lands first; the guard and line-width units reshaped by the fold helper joined to `native-audit-single-spellings`, which lands after them; [crate-tests-intel-floor](#crate-tests-intel-floor) mooted or reshaped by the platform answer below, leading a later set. Align trigger likely: the update amendment spans installer and gate-sdk, the ratchet doctrine-kit and a native member.
+  **The unit set (2026-12-12, scope, lead decision, not a ruling):** six units: [update-measures-new-gate](#update-measures-new-gate), [config-surface-key-ratchet](#config-surface-key-ratchet), [deselected-kit-seed-residue](#deselected-kit-seed-residue), `update-help-recorded-selection`, [guard-host-root-sites](#guard-host-root-sites), [md-line-width-table-and-queue](#md-line-width-table-and-queue). The three features stay Deferred for spec to author and promote, the seed residue with the update amendment; the three debt units are promoted. [user-scope-settings-audit](#user-scope-settings-audit) and [native-audit-single-spellings](#native-audit-single-spellings) stay Deferred. Composition: bundled, the `update` verb's three entries sharing the installer surface, the key ratchet riding because its new gate meets the update fix, guard-kit and canon-kit carrying the intake's debt; drain 6 (4 from the pool, 2 from this boundary's intake) against inflow 5.0. Supersession: `config-surface-key-ratchet` reshaped by `update-measures-new-gate`, which lands first; the guard and line-width units reshaped by the fold helper joined to `native-audit-single-spellings`, which lands after them; [crate-tests-intel-floor](#crate-tests-intel-floor) mooted or reshaped by the platform answer below, leading a later set. Align trigger likely: the update amendment spans installer and gate-sdk, the ratchet doctrine-kit and a native member.
 
   **Push need (2026-12-12, inside the budget, lead decision):** 1 against 2, the closing push alone; every unit builds and validates locally. The push may wait on the machine's push-guard setup, and close hands back unpushed if it has not cleared.
 
@@ -47,14 +47,6 @@ No rule or gate holds a consumer to one declared config file per owner (the part
 **Cost while deferred:** an adopter holds a one-line stopgap whose retirement trigger is the release shipping this; meanwhile a retiring surface can gain keys unseen. One doctrine rule, one native member and a fixture pair, about a build session, inferred; its new gate meets [update-measures-new-gate](#update-measures-new-gate). Filed 2026-12-12 by confinement-correctness-pass' close from an adopter request.
 
 ## Technical Debt
-
-### update-help-recorded-selection
-
-`update --help` does not say that a run with no selection flag re-applies the lock's recorded selection, which installer/SPEC.md §Selecting kits and gates, *The recorded selection* states; an adopter re-passed every flag.
-
-**Deliverable:** debt: the help text states it, with the help-text test the installer's other verbs carry.
-
-**Cost while deferred:** an adopter re-derives a stated default per update. A line plus a row, inferred. Filed 2026-12-11 from a lead-relayed adopter ask at price-class-pass' scope. Owner lookup: `recorded selection` in this file and the disposed-findings record, none; owner installer/SPEC.md §Selecting kits and gates, *The recorded selection*.
 
 ### guard-host-root-sites
 
@@ -1339,4 +1331,6 @@ the asking adopter retired its names lint on check-tree-terms (manifest and file
 A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidence, design-pending on a plan grammar and home kit, dormant since no adopter ranks it.
 
 ## Done
+
+- update-help-recorded-selection
 

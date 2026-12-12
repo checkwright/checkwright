@@ -694,7 +694,7 @@ Two further exit statuses mean the question could not be answered, not that the 
 
 `checkwright update` is `init` with **one added precondition and its arguments forwarded verbatim**: `checkwright.lock` must already exist, so `update` can manage an install but never make the first one. Every `init` flag stays valid, `--profile`, `--force`, `--no-commit` and `--dry-run` among them, because none is reimplemented here. `update` checks its one precondition and then *becomes* `init`.
 
-A second `init` already upgrades: it compares the recorded version against the payload's, re-reads the profile from the manifest when none is passed, and re-applies the payload around every file you have edited. So `update` is a **name**, not a second mechanism free to drift from the first, and the name is the one an adopter looks for.
+A second `init` already upgrades: it compares the recorded version against the payload's, re-reads the profile from the manifest when none is passed, and re-applies the payload around every file you have edited. With no selection flag it re-applies the recorded selection (§Selecting kits and gates), as `update --help` states. So `update` is a **name**, not a second mechanism free to drift from the first, and the name is the one an adopter looks for.
 
 It checks existence and no more. An unreadable schema, a stale downgrade and a below-contract toolchain are each `init`'s own precondition, one call away. Outside a git work tree, or in a repository git refuses, it falls through to `init`'s refusal, which names the accurate remedy, rather than misreporting an absent manifest.
 

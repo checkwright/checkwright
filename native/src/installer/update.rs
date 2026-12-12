@@ -10,6 +10,10 @@ pub(super) const USAGE: &[&str] = &[
     "Runs checkwright init with the same arguments, refusing when there is no",
     "existing install for it to update. Every init flag is valid here — see",
     "'checkwright init --help' for what each one does.",
+    "",
+    "A run passing no selection flag (--with-kit, --without-kit, --with-gate,",
+    "--without-gate, --without-seed) re-applies the selection checkwright.lock",
+    "records, so you never repeat it; --no-selection clears it.",
 ];
 
 pub fn run(args: &[String]) -> i32 {
@@ -59,5 +63,16 @@ mod tests {
     fn help_answers_from_any_position_and_before_the_precondition() {
         let _knobs = crate::knobenv::lock();
         assert_eq!(super::run(&["--profile".to_string(), "starter".to_string(), "--help".to_string()]), 0);
+    }
+
+    // spec: installer/SPEC.md §Selecting kits and gates — the help states the recorded selection's
+    // re-application, naming every selection flag and the lock that records it
+    #[test]
+    fn help_states_the_recorded_selection_is_re_applied() {
+        let help = super::USAGE[1..].join(" ");
+        for flag in ["--with-kit", "--without-kit", "--with-gate", "--without-gate", "--without-seed", "--no-selection"] {
+            assert!(help.contains(flag), "help names no {}", flag);
+        }
+        assert!(help.contains("re-applies the selection checkwright.lock"), "{}", help);
     }
 }
