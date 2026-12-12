@@ -1,14 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: release-readiness-pass
-
-  **Set record**
-
-  **The unit set (2026-12-12, scope, lead decision, not a ruling):** six units, sized by the lead's dispatch pre-rulings so v0.82.0 ships its new gates sound. Required: `append-only-rows-fidelity`. The small close-found defects in the unreleased gates and records: `member-command-timeout-tail`, `new-gate-smoke-measured-record`, `config-baseline-blank-path`, `mutation-capture-unread`. The adopter-awaited respelling: `handback-respelling`. The four debt units are promoted; the two features stay Deferred for spec to author and promote. Left out as medium, its grounds on its entry: `flag-span-arm-liveness`.
-
-  **Spec obligations (2026-12-12, scope decision):** spec settles `member-command-timeout-tail`'s open question in gate-sdk/SPEC.md §check-member-command, whether non-empty member globs matching no tracked path are clean, though the unit is debt.
-
-  **Push need (2026-12-12, inside the budget, lead decision):** 1 against 2, the closing push alone, carrying the backlog and the v0.82.0 tag; every unit builds and validates locally, and no mid-iteration push is made. The machine pre-push guard refuses public pushes until its owner restores a setting, and the lead relays guard readiness to close.
+## Iteration: —
 
 ---
 
