@@ -1,4 +1,4 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
-confinement-correctness-pass release v0.81.0 — lead decision: adopters running a release wait on backslash-containment's confinement fix, which retires a stopgap, and on cache-ttl-binding's --emit cache-ttl, which replaces a bridge script; batches the deferred v0.81.0
+confinement-correctness-pass release deferred:v0.81.0 — lead decision to release (an adopter's need: backslash-containment's confinement fix and cache-ttl-binding's --emit cache-ttl), held back by lead decision: the macOS Intel build floor fails on source builds Homebrew now forces, and publish's pack needs every build, so no tag can publish until it is fixed; the note stays composed and untagged
