@@ -17,6 +17,7 @@ mod layout;
 mod lines;
 mod masked;
 mod moves;
+mod new_gate;
 mod personal;
 mod profiles;
 mod queue_seed;

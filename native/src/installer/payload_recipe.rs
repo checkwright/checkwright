@@ -312,6 +312,28 @@ pub fn stale_kit_dirs(kept: &str, file: &str, packaged: &[String], kits: &[Strin
         .collect()
 }
 
+// spec: installer/SPEC.md §Payload recipes — the new members' report: a heading keyed on whether the
+// kept registry carries their declarations, a line per member with its result, and the remedy
+pub fn new_members_report(file: &str, declared: bool, measured: &[(String, String)]) -> String {
+    if measured.is_empty() {
+        return String::new();
+    }
+    let (head, help) = if declared {
+        (
+            format!("new gate(s) declared unregistered in {}", file),
+            "register a gate by naming it on its own line in place of its declaration, or keep it out with your own reason in place of the measured one",
+        )
+    } else {
+        (format!("new gate(s) {} does not register", file), "register a gate by naming it on its own line, or leave it out")
+    };
+    let mut out = format!("\n{} {}, measured on this tree:\n", measured.len(), head);
+    for (g, result) in measured {
+        out.push_str(&format!("  {} — {}\n", g, result));
+    }
+    out.push_str(&format!("  help: {}.\n", help));
+    out
+}
+
 fn kept_report(file: &str, lines: &[String], gates: &[String], retired: &[(String, String)], unlisted: &[Unlisted]) -> String {
     kept_report_with(file, lines, gates, retired, unlisted, &[])
 }

@@ -4,7 +4,7 @@
 
   **Set record**
 
-  **The unit set (2026-12-12, scope, lead decision, not a ruling):** six units: [update-measures-new-gate](#update-measures-new-gate), [config-surface-key-ratchet](#config-surface-key-ratchet), [deselected-kit-seed-residue](#deselected-kit-seed-residue), `update-help-recorded-selection`, `guard-host-root-sites`, `md-line-width-table-and-queue`. The three features stay Deferred for spec to author and promote, the seed residue with the update amendment; the three debt units are promoted. [user-scope-settings-audit](#user-scope-settings-audit) and [native-audit-single-spellings](#native-audit-single-spellings) stay Deferred. Composition: bundled, the `update` verb's three entries sharing the installer surface, the key ratchet riding because its new gate meets the update fix, guard-kit and canon-kit carrying the intake's debt; drain 6 (4 from the pool, 2 from this boundary's intake) against inflow 5.0. Supersession: `config-surface-key-ratchet` reshaped by `update-measures-new-gate`, which lands first; the guard and line-width units reshaped by the fold helper joined to `native-audit-single-spellings`, which lands after them; [crate-tests-intel-floor](#crate-tests-intel-floor) mooted or reshaped by the platform answer below, leading a later set. Align trigger likely: the update amendment spans installer and gate-sdk, the ratchet doctrine-kit and a native member.
+  **The unit set (2026-12-12, scope, lead decision, not a ruling):** six units: `update-measures-new-gate`, [config-surface-key-ratchet](#config-surface-key-ratchet), [deselected-kit-seed-residue](#deselected-kit-seed-residue), `update-help-recorded-selection`, `guard-host-root-sites`, `md-line-width-table-and-queue`. The three features stay Deferred for spec to author and promote, the seed residue with the update amendment; the three debt units are promoted. [user-scope-settings-audit](#user-scope-settings-audit) and [native-audit-single-spellings](#native-audit-single-spellings) stay Deferred. Composition: bundled, the `update` verb's three entries sharing the installer surface, the key ratchet riding because its new gate meets the update fix, guard-kit and canon-kit carrying the intake's debt; drain 6 (4 from the pool, 2 from this boundary's intake) against inflow 5.0. Supersession: `config-surface-key-ratchet` reshaped by `update-measures-new-gate`, which lands first; the guard and line-width units reshaped by the fold helper joined to `native-audit-single-spellings`, which lands after them; [crate-tests-intel-floor](#crate-tests-intel-floor) mooted or reshaped by the platform answer below, leading a later set. Align trigger likely: the update amendment spans installer and gate-sdk, the ratchet doctrine-kit and a native member.
 
   **Push need (2026-12-12, inside the budget, lead decision):** 1 against 2, the closing push alone; every unit builds and validates locally. The push may wait on the machine's push-guard setup, and close hands back unpushed if it has not cleared.
 
@@ -13,18 +13,6 @@
 ---
 
 ## New Features
-
-### update-measures-new-gate
-
-[spec: installer/SPEC-update-measures-new-gate.md]
-
-On a consumer with a customized `gates.list`, `update` to a release that adds a gate exits 1 at its own commit: check-gate-substrate-parity finds the new gate registered nowhere. Data-free adopter repro: v0.79.0 added check-md-line-width; the adopter ran the gate by hand and wrote `# unregistered: <gate> — exit 0, 0 inputs: <reason>`.
-
-**Deliverable:** feature, cause removal: `update` runs each gate the release adds against the consumer's tree before its commit and prints or writes the register line, or the `# unregistered:` line carrying the measured exit and result; spec settles which it writes and when it asks.
-
-**Adopter weight (2026-12-11, lead-relayed, not a ruling):** asked as a cause removal; every customized registry pays it on every gate-adding release.
-
-**Cost while deferred:** each gate-adding release aborts `update` at every customized consumer, a hand run and a hand line apiece. One spec amendment plus half a build session, inferred; it lands before any unit that ships a new gate. Filed 2026-12-11 from a lead-relayed adopter ask at price-class-pass' scope. Owner lookup: `registered nowhere`, `unregistered` in this file and the disposed-findings record, the iceboxed [unregistered-gate-fixture-coverage](#unregistered-gate-fixture-coverage) only, distinct; owner installer/SPEC.md and gate-sdk/SPEC.md §check-gate-substrate-parity.
 
 ### deselected-kit-seed-residue
 
@@ -44,7 +32,7 @@ No rule or gate holds a consumer to one declared config file per owner (the part
 
 **Deliverable:** feature: a doctrine rule (one declared config file per owner; another with the same owner is retiring, never extended) and a native member: the consumer declares each config file with its owner plus a retiring list, each retiring file's key set is a baseline that may only shrink, and a new key in a retiring file or a new undeclared config file (shell-sourced `KEY=value`, TSV tables, host lists) reds naming the owner's declared file. Consumer-selectable, off among the choices. Fixture: declare `main.toml`, retiring `legacy.conf` keys A and B; adding C reds, removing B shrinks the baseline. Spec reconciles this repo's one-knob-file-per-kit pattern (each kit its own owner) and settles the member's owning kit.
 
-**Cost while deferred:** an adopter holds a one-line stopgap whose retirement trigger is the release shipping this; meanwhile a retiring surface can gain keys unseen. One doctrine rule, one native member and a fixture pair, about a build session, inferred; its new gate meets [update-measures-new-gate](#update-measures-new-gate). Filed 2026-12-12 by confinement-correctness-pass' close from an adopter request.
+**Cost while deferred:** an adopter holds a one-line stopgap whose retirement trigger is the release shipping this; meanwhile a retiring surface can gain keys unseen. One doctrine rule, one native member and a fixture pair, about a build session, inferred; its new gate meets `update-measures-new-gate`. Filed 2026-12-12 by confinement-correctness-pass' close from an adopter request.
 
 ## Technical Debt
 
@@ -94,7 +82,7 @@ A manual cleanup found five live defects in an operator's user-level settings th
 
 **Operator direction, 2026-12-11 (lead-relayed, not a ruling):** the extension and the hermetic gate.
 
-**Cost while deferred:** each such defect lives until a manual audit finds it. One spec amendment plus half a build session, inferred; its new gate meets [update-measures-new-gate](#update-measures-new-gate). Filed 2026-12-11 by the lead's gap bullet after price-class-pass' close, promoted at the next scope. Owner lookup: `compare-settings-allow`, `autoMode`, `user-level`, `user scope` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §compare-settings-allow.
+**Cost while deferred:** each such defect lives until a manual audit finds it. One spec amendment plus half a build session, inferred; its new gate meets `update-measures-new-gate`. Filed 2026-12-11 by the lead's gap bullet after price-class-pass' close, promoted at the next scope. Owner lookup: `compare-settings-allow`, `autoMode`, `user-level`, `user scope` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §compare-settings-allow.
 
 ### kpi-loop-doctrine
 
@@ -1319,4 +1307,5 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 - update-help-recorded-selection
 - md-line-width-table-and-queue
 - guard-host-root-sites
+- update-measures-new-gate
 

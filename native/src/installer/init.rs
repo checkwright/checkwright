@@ -1118,6 +1118,8 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
 
     agent_file_resolves(&root, &agent)?;
 
+    let fresh = new_members(&root, &pkg.payload, &kits, &std::fs::read_to_string(root.join(&gates_list)).unwrap_or_default())?;
+    let mut kept_registry: Option<String> = None;
     let mut r = Roster::new();
     vendor_kits(pkg, &root, &kits, &format!("profile '{}'", profile_name), &prior, f, &mut r)?;
 
@@ -1137,6 +1139,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         let kept = std::fs::read_to_string(root.join(&gates_list)).unwrap_or_default();
         let wanted = crate::registry::members(&planned_registry).iter().map(|m| m.trim().to_string()).collect::<Vec<_>>();
         let drops = payload_recipe::still_registered(&kept, &dropped);
+        kept_registry = Some(kept.clone());
         if prior.contains_key(&gates_list) {
             let added: Vec<String> = chosen.with_gates.iter().filter(|g| wanted.contains(g)).cloned().collect();
             payload_recipe::report_kept(
@@ -1430,6 +1433,10 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         if dropped_bin_dir {
             println!("  would remove {}", bin_dir);
         }
+        if let Some(kept) = &kept_registry {
+            let unmeasured: Vec<(String, String)> = fresh.iter().map(|g| (g.clone(), "not measured: dry run".to_string())).collect();
+            print!("{}", payload_recipe::new_members_report(&gates_list, reads_declarations(kept), &unmeasured));
+        }
         report_kept_files(&r, true);
         print!("{}", outside_listing(&outside, &chosen, personal));
         println!("\n{} that would be written:", lock::FILE);
@@ -1450,6 +1457,11 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         .map_err(|e| refuse(format!("could not write {}: {}", lock::FILE, e), "", exit::TOOL))?;
     r.written.push(lock::FILE.to_string());
     stage.push(lock::FILE.to_string());
+    if let Some(kept) = &kept_registry {
+        if declare_new(&root, &gates_list, kept, &fresh, &artifact_dest, &version)? {
+            stage.push(gates_list.clone());
+        }
+    }
 
     report_kept_files(&r, false);
     print!("{}", outside_listing(&outside, &chosen, personal));
@@ -1918,6 +1930,78 @@ fn vendor_kits(
         }
     }
     Ok(())
+}
+
+// spec: installer/SPEC.md §Payload recipes — a member this run adds: a declaration the payload
+// vendors under a selected kit's `checks/` onto a path absent before the run, which the registry on
+// disk neither registers nor declares, in payload order
+fn new_members(root: &Path, payload: &Path, kits: &[String], registry: &str) -> Result<Vec<String>, Refusal> {
+    let registered: BTreeSet<String> = crate::registry::members(registry).iter().map(|m| m.trim().to_string()).collect();
+    let declared: BTreeSet<String> = crate::registry::unregistered_declarations(registry).into_iter().map(|(n, _)| n).collect();
+    let mut out = Vec::new();
+    for kit in kits {
+        let kit_payload = payload.join(kit);
+        if !kit_payload.is_dir() {
+            continue;
+        }
+        for rel in super::files_under(&kit_payload).map_err(|e| refuse(e, "", exit::INPUT))? {
+            let Some(name) = rel.strip_prefix("checks/").and_then(|n| n.strip_suffix(".gate")).filter(|n| !n.contains('/')) else {
+                continue;
+            };
+            let absent = std::fs::symlink_metadata(root.join(kit).join(&rel)).is_err();
+            if absent && !registered.contains(name) && !declared.contains(name) {
+                out.push(name.to_string());
+            }
+        }
+    }
+    Ok(out)
+}
+
+// spec: installer/SPEC.md §Payload recipes — the kept registry registers a reader of the
+// `# unregistered:` form, so the battery refuses a commit without the new members' lines
+fn reads_declarations(registry: &str) -> bool {
+    crate::registry::members(registry).iter().any(|m| crate::registry::UNREGISTERED_READERS.contains(&m.trim()))
+}
+
+// spec: installer/SPEC.md §Payload recipes — each new member measured, declared where the kept
+// registry reads the declaration and reported either way; true when the registry was written
+fn declare_new(root: &Path, registry: &str, kept: &str, fresh: &[String], artifact: &str, version: &str) -> Result<bool, Refusal> {
+    if fresh.is_empty() {
+        return Ok(false);
+    }
+    let measured: Vec<(String, String)> = fresh.iter().map(|g| (g.clone(), measure(root, artifact, g))).collect();
+    let read = reads_declarations(kept);
+    if read {
+        let eol = if kept.contains("\r\n") { "\r\n" } else { "\n" };
+        let mut text = kept.to_string();
+        if !text.is_empty() && !text.ends_with('\n') {
+            text.push_str(eol);
+        }
+        for (g, result) in &measured {
+            text.push_str(&format!("# unregistered: {} — measured at v{}: {}{}", g, version, result, eol));
+        }
+        install::write_atomically(&root.join(registry), text.as_bytes())
+            .map_err(|e| refuse(format!("could not write {}: {}", registry, e), "", exit::TOOL))?;
+    }
+    print!("{}", payload_recipe::new_members_report(registry, read, &measured));
+    Ok(read)
+}
+
+// spec: installer/SPEC.md §Payload recipes — one member run alone through the sole-name door by the
+// binary this run placed, at the root with no terminal: its kind and exit, else why it has none
+fn measure(root: &Path, artifact: &str, gate: &str) -> String {
+    let bin = programs::CHECKWRIGHT_GATES.at(crate::walk::onto(root, artifact).to_string_lossy().into_owned());
+    match crate::proc::run_with_env_in(&bin, &["--run", "--json", "--only", gate], &[], Some(root)) {
+        Err(_) => "not measured: the gate binary did not start".to_string(),
+        Ok(out) => member_result(out.streams().0, gate).unwrap_or_else(|| format!("not measured: exit {}", out.reported_code())),
+    }
+}
+
+// spec: installer/SPEC.md §Payload recipes — the member's record in the run's JSON document
+fn member_result(json: &[u8], gate: &str) -> Option<String> {
+    let doc: serde_json::Value = serde_json::from_slice(json).ok()?;
+    let member = doc.get("members")?.as_array()?.iter().find(|m| m.get("name").and_then(|n| n.as_str()) == Some(gate))?;
+    Some(format!("{}, exit {}", member.get("kind")?.as_str()?, member.get("exit")?.as_i64()?))
 }
 
 // spec: installer/SPEC.md §init — the `doctor` precondition over the kit set and gate set the run resolved
@@ -2658,6 +2742,33 @@ mod tests {
         let ran = crate::walk::child(Path::new(".git"), "hooks").display().to_string();
         let named = err.lines().find(|l| l.contains("your pre-commit hook in ")).unwrap_or_default();
         assert!(named.contains(&ran) && !named.contains("elsewhere"), "the hook was not named where it ran: {}", err);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    // spec: installer/SPEC.md §Payload recipes — a new member is a payload declaration absent on
+    // disk before the run that the registry neither registers nor declares; the measured result is
+    // read off the member's own JSON record
+    #[test]
+    fn a_new_member_is_the_payload_declaration_the_tree_and_registry_lack() {
+        let dir = std::env::temp_dir().join(format!("cw-init-new-members-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (payload, root) = (dir.join("payload"), dir.join("root"));
+        for n in ["on-disk", "registered", "declared", "added"] {
+            std::fs::create_dir_all(payload.join("kit-a/checks")).expect("scratch");
+            std::fs::write(payload.join(format!("kit-a/checks/check-{}.gate", n)), "# gate\n").expect("write");
+        }
+        std::fs::write(payload.join("kit-a/checks/notes.txt"), "x\n").expect("write");
+        std::fs::create_dir_all(root.join("kit-a/checks")).expect("scratch");
+        std::fs::write(root.join("kit-a/checks/check-on-disk.gate"), "# gate\n").expect("write");
+        let registry = "check-registered\n# unregistered: check-declared — ours\n";
+        let got = new_members(&root, &payload, &["kit-a".to_string()], registry).expect("the payload enumerates");
+        assert_eq!(got, vec!["check-added".to_string()]);
+        assert!(reads_declarations(&format!("{}\n", crate::registry::UNREGISTERED_READERS[0])));
+        assert!(!reads_declarations(registry));
+        let doc = br#"{"members":[{"exit":1,"kind":"fail","name":"check-added"}]}"#;
+        assert_eq!(member_result(doc, "check-added").as_deref(), Some("fail, exit 1"));
+        assert_eq!(member_result(doc, "check-other"), None);
+        assert_eq!(member_result(br#"{"error":"refused"}"#, "check-added"), None);
         std::fs::remove_dir_all(&dir).ok();
     }
 

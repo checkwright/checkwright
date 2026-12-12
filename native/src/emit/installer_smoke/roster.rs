@@ -118,6 +118,12 @@ pub(super) const ARMS: &[Row] = &[
     row("queue-seed arm", "{min} with canon-kit seeds no queue, then workflow seeds one and re-seeds it once deleted", super::queue_seed::queue_seed, 3),
     row("selection arm", "{min} with a kit added, a gate dropped and one added", super::moves::selection, 3),
     row(
+        "new-gate arm",
+        "{min} with an edited registry, one member's declaration deleted and re-added by update, its reader registered and not",
+        super::new_gate::new_gate,
+        3,
+    ),
+    row(
         "untracked arm",
         "{min} under --binary untracked, a clone's door and fetch, its binary at an overlay's path, an edited digest row, hooks, then --binary tracked",
         super::untracked::untracked,
