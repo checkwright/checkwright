@@ -86,9 +86,13 @@ seed_repo "$vendored" ""
 rm "$vendored/owners/SPEC.md"
 mkdir -p "$vendored/vendored-kit"
 printf '# carried\nclose-surface: .workflow/capture.log advisory reclaim=run-gates.sh --emit capture-drain .workflow/capture.log\n' >"$vendored/vendored-kit/close-surfaces.txt"
+# run from the tree's root, as the battery runs: the override's relative entry resolves against
+# the working directory, and an entry naming nothing there is refused
+pushd "$vendored" >/dev/null || exit 2
 GATE_SDK_KIT_DIRS=vendored-kit check_case "vendored-root-carried" "$vendored" 0 "CLOSE-SURFACES: clean"
 rm "$vendored/vendored-kit/close-surfaces.txt"
 GATE_SDK_KIT_DIRS=vendored-kit check_case "vendored-root-without-carry" "$vendored" 1 ".workflow/capture.log: capture-tier workflow member with no 'close-surface:' declaration"
+popd >/dev/null || exit 2
 
 # --- an ignore line names a workflow member no run has written: undeclared reds, declared is clean;
 #     a glob line and a bare name in the root ignore file name no member ---

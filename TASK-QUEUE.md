@@ -14,20 +14,6 @@
 
 ## Technical Debt
 
-### removed-kit-declared-root
-
-An adopter on v0.80.0 removed a deselected kit's directory, as `init`'s outside-the-selection note offers (installer/SPEC.md §Selecting kits and gates). check-gate-substrate-parity then exited 1 with `subcommand nothing declares` for the kit's five members, and check-knob-default-coupling exited 3 with `cannot read directory <kit>`. Re-verified at the 2026-12-11 close in a scratch non-publishing copy of this tree with evidence-kit removed: both gates are clean when the kit-root set omits the kit, derived or declared, and fail exactly as reported when `GATE_SDK_KIT_DIRS` still names it. The filed premise, that the gates range over the binary's whole roster, fell: assertion B already scopes by the kit-root set.
-
-**Adopter evidence (2026-12-11, lead-relayed):** the adopter's knob file has declared `GATE_SDK_KIT_DIRS` with the kit since its first vendoring, at v0.61.0, and no commit has touched the line; narrowing `update` runs, one reporting the kit `removed by --without-kit`, never rewrote it, and no hand edit did. Dropping the kit from the knob, removing the directory and regenerating the graph runs its battery green. The filed premise that a narrowing `update` rewrites the knob fell. Read off `native/src/installer/init.rs` at this scope: a seam init wrote and the adopter has edited since is kept whole, and the kept branch reports only missing recipe lines, never a stale declared line.
-
-**Deliverable:** debt: the kit-root resolver refuses a `GATE_SDK_KIT_DIRS` entry that is not a directory at exit 2, one line naming the knob, the missing root and both remedies (restore the kit, or drop it from the line), as any knob value naming nothing refuses (gate-sdk/SPEC.md §Layout and configuration); and the kept-seam report adds a stale line for each packaged kit the kept `GATE_SDK_KIT_DIRS` names outside the selection, a consumer's own root never reported. Each with a fixture or smoke case; a fixture or smoke handing the override an absent root, check-kit-roots-dialect's `bad/` among them, moves.
-
-**Settled at spec (2026-12-11, stage decision, not a ruling):** both arms the entry offered, the resolver first since it reaches every consumer whatever wrote the line. Merging into a kept seam is refused: the kept-whole contract is the adopter's, and `--force` is the take-init's path.
-
-**Run at spec (2026-12-11):** the kept-seam branch is the adopter's path. On a full-profile scratch consumer from a packed payload, a hand-added seam line then `update --without-kit evidence-kit` left the seam whole, evidence-kit still declared, the lock's `kits` without it. After `git rm -r evidence-kit`, over every member: check-gate-substrate-parity and check-knob-default-coupling fail as reported, check-readme-roster and check-packed-links stay clean skipping the root, every other member unmoved.
-
-**Cost while deferred:** an adopter cannot remove a deselected kit without keeping the directory or editing the knob by hand. A spec decision plus a quarter build session, inferred. Filed 2026-12-11 by cache-ttl-binding's close from an adopter-reported inbox bullet. Owner lookup: `KIT_DIRS`, `deselected`, `outside the selection`, `nothing declares`, `knob-default-coupling` in this file and the disposed-findings record, the adjacent [update-measures-new-gate](#update-measures-new-gate) only, distinct (a gate a release adds, not a kit removed); owner gate-sdk/SPEC.md §check-gate-substrate-parity and installer/SPEC.md §Selecting kits and gates.
-
 ## Deferred
 
 ### cache-ttl-writeless-request
@@ -1307,4 +1293,5 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 - path-dialect-join-arm
 - agent-tier-empty-dir
 - cache-ttl-map-depth
+- removed-kit-declared-root
 

@@ -451,7 +451,13 @@ fn main() {
     }
 
     match gates::lookup(first) {
-        Some(f) => exit(f(&argv[1..])),
+        Some(f) => {
+            if let Some(refusal) = gates::kit_root_refusal(first) {
+                eprintln!("{}: {}", first, refusal);
+                exit(exit::REFUSED);
+            }
+            exit(f(&argv[1..]))
+        }
         None => no_such_gate(first),
     }
 }

@@ -121,11 +121,12 @@ check_case "no-row-anywhere" "$tmp/m" 3 "no '| \`tool\` | … |' rows"
 # N — a `derived` element whose derivation reaches no kit root fails CLOSED rather
 # than resolving to an empty audience: an empty one would compare equal to a page
 # row that declares none, which is the silent under-declaration this axis exists
-# to make impossible. The kit-dirs knob names a directory that is not there, which
-# is what an unresolvable derivation looks like from inside the gate.
+# to make impossible. The kit-dirs knob names the gate-sdk root alone, the floor
+# the derivation never reads, so no kit root is read; a knob naming a directory
+# that is not there is refused earlier, by the kit-root resolver itself.
 write_case "$tmp/n" '| `bash` | any | required | runs the battery |' 'bash:4.0::derived'
 out="$(cd "$tmp/n" \
-    && gate_env GATE_SDK_KIT_DIRS=checkwright-no-such-kit \
+    && gate_env GATE_SDK_KIT_DIRS="$GATE_SDK_ROOT" \
     && gate_run check-install-toolchain "$GATES_DIR" install.md CONTRIBUTING.md roster.sh 2>&1)"; rc=$?
 if [[ "$rc" -ne 2 ]]; then
     echo "  FAIL [underived-audience-fails-closed]: want exit 2, got $rc -- $out"; fails=$((fails + 1))

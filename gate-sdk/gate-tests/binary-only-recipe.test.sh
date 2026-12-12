@@ -68,14 +68,17 @@ out="$(cd "$repo" && container CANON_KIT_KNOB_FILE="$scratch/canon.knobs" "$BIN"
 assert_rc "knob file outside the checkout" "$rc" 0 "$out"
 git -C "$repo" checkout -q -- crates/a/SPEC.md
 
-# a top-level directory holding checks/ reads as a kit root and leaves the scan; the override keeps it in
-mkdir -p "$repo/tools/checks"
+# a top-level directory holding checks/ reads as a kit root and leaves the scan; an override naming
+# another directory keeps it in, and the override's root must be a directory, or the resolver refuses
+mkdir -p "$repo/tools/checks" "$repo/own-kit"
 printf '# A tool spec\n\nbody\n' > "$repo/tools/SPEC.md"
 out="$(cd "$repo" && container "$BIN" check-spec-dod-singleton 2>&1)"; rc=$?
 assert_rc "derived kit roots" "$rc" 0 "$out"
-out="$(cd "$repo" && container GATE_SDK_KIT_DIRS=gate-sdk "$BIN" check-spec-dod-singleton 2>&1)"; rc=$?
+out="$(cd "$repo" && container GATE_SDK_KIT_DIRS=own-kit "$BIN" check-spec-dod-singleton 2>&1)"; rc=$?
 assert_rc "kit-dirs override" "$rc" 1 "$out"
-rm -rf "$repo/tools"
+out="$(cd "$repo" && container GATE_SDK_KIT_DIRS=gone-kit "$BIN" check-spec-dod-singleton 2>&1)"; rc=$?
+assert_rc "kit-dirs override naming nothing" "$rc" 2 "$out"
+rm -rf "$repo/tools" "$repo/own-kit"
 
 # a gate that reads history needs a worktree: a retired spelling declared on a tree without git is exit 2
 mkdir -p "$scratch/nogit"

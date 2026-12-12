@@ -224,15 +224,17 @@ pub(super) fn tree_disarmed_block(out: &mut String, root: &std::path::Path, list
 // spec: installer/SPEC.md §doctor — the tree's own resolution, anchored at its root as the battery
 // run there anchors it: its gates directory first, then each kit root's `checks/`
 pub(super) fn tree_decl_dirs(root: &std::path::Path) -> Option<(String, Vec<String>)> {
-    let gates = crate::knobs::gates_dir();
-    let gates = if crate::walk::path_root(&gates).is_some() {
-        gates
-    } else {
-        crate::walk::child(root, &gates).display().to_string()
-    };
-    let kits = crate::walk::kit_roots_abs_at(&root.display().to_string(), &gates).ok()?;
-    let dirs = crate::registry::resolve_dirs(&gates, &kits);
+    let (gates, kits) = tree_kit_roots(root);
+    let dirs = crate::registry::resolve_dirs(&gates, &kits.ok()?);
     Some((gates, dirs))
+}
+
+// spec: installer/SPEC.md §doctor — the kit roots a battery run from the tree's root resolves, beside
+// its gates directory; the resolver's refusal is kept for the `kit roots` line to name
+fn tree_kit_roots(root: &std::path::Path) -> (String, Result<Vec<String>, String>) {
+    let gates = crate::walk::onto(root, &crate::knobs::gates_dir()).display().to_string();
+    let kits = crate::walk::kit_roots_abs_at(&root.display().to_string(), &gates);
+    (gates, kits)
 }
 
 // spec: installer/SPEC.md §doctor — the toolchain block over the selection: an owed member is
@@ -377,6 +379,7 @@ pub fn diagnose(selection: Option<&Selection>, caller: Caller, gates_dir: &str) 
     let mut out = String::new();
     let mut err = String::new();
     let mut artifact_finding = String::new();
+    let mut kit_root_finding = String::new();
 
     // spec: installer/SPEC.md §doctor — the reach a report renders comes from the selection where
     // there is one, since that is the tree the kits were resolved in; a bare report derives over
@@ -521,6 +524,12 @@ pub fn diagnose(selection: Option<&Selection>, caller: Caller, gates_dir: &str) 
             }
 
             let _ = writeln!(out, "  {:<12} {}", "hooks", hooks_finding(&hooks_reading(&root)));
+            if caller == Caller::Bare {
+                if let (_, Err(cause)) = tree_kit_roots(&root) {
+                    let _ = writeln!(out, "  {:<12} refused — {}", "kit roots", cause);
+                    kit_root_finding = "GATE_SDK_KIT_DIRS names a kit root that is not a directory".to_string();
+                }
+            }
 
             if let Some((list, _)) = &registry {
                 if let Ok(text) = std::fs::read_to_string(root.join(list)) {
@@ -544,17 +553,34 @@ pub fn diagnose(selection: Option<&Selection>, caller: Caller, gates_dir: &str) 
     // spec: installer/SPEC.md §doctor — the verdict line names an artifact finding rather than
     // swallowing it: the exit status stays the toolchain contract, but a run that reported a digest
     // mismatch must not sign off as plainly clean.
-    if !artifact_finding.is_empty() {
-        let _ = writeln!(
-            out,
-            "\nDOCTOR: toolchain clean, 1 artifact finding — {}",
-            artifact_finding
-        );
-        out.push_str("  help: re-run init; it re-verifies the published digest and rewrites the binary.\n");
-        return Report { out, err, code: 0 };
-    }
-    out.push_str("\nDOCTOR: clean\n");
+    let findings: Vec<(&str, &str, &str)> = [
+        ("artifact", artifact_finding.as_str(), "re-run init; it re-verifies the published digest and rewrites the binary"),
+        ("kit-root", kit_root_finding.as_str(), "restore the kit, or drop it from GATE_SDK_KIT_DIRS; the battery refuses until then"),
+    ]
+    .into_iter()
+    .filter(|(_, f, _)| !f.is_empty())
+    .collect();
+    out.push_str(&findings_verdict(&findings));
     Report { out, err, code: 0 }
+}
+
+// spec: installer/SPEC.md §doctor — a clean toolchain's verdict line names each report-only finding
+// and its remedy, two or more joined on the one line
+fn findings_verdict(findings: &[(&str, &str, &str)]) -> String {
+    match findings {
+        [] => "\nDOCTOR: clean\n".to_string(),
+        [(class, finding, help)] => format!("\nDOCTOR: toolchain clean, 1 {} finding — {}\n  help: {}.\n", class, finding, help),
+        many => {
+            let text: Vec<&str> = many.iter().map(|(_, f, _)| *f).collect();
+            let helps: Vec<&str> = many.iter().map(|(_, _, h)| *h).collect();
+            format!(
+                "\nDOCTOR: toolchain clean, {} findings — {}\n  help: {}.\n",
+                many.len(),
+                text.join("; "),
+                helps.join("; ")
+            )
+        }
+    }
 }
 
 pub fn run(args: &[String]) -> i32 {
@@ -739,6 +765,17 @@ mod tests {
         );
         assert_eq!(local_live, "", "the local file's live line arms the member");
         assert_eq!(required_absent, "", "an absent required file is the battery's to report");
+    }
+
+    // spec: installer/SPEC.md §doctor — a report-only finding is named on the verdict line with its
+    // remedy, two joined on the one line, and none leaves the plain clean verdict
+    #[test]
+    fn the_verdict_names_each_report_only_finding_and_joins_two() {
+        assert_eq!(findings_verdict(&[]), "\nDOCTOR: clean\n");
+        let one = findings_verdict(&[("kit-root", "a root names nothing", "restore it")]);
+        assert_eq!(one, "\nDOCTOR: toolchain clean, 1 kit-root finding — a root names nothing\n  help: restore it.\n");
+        let two = findings_verdict(&[("artifact", "digest differs", "re-run init"), ("kit-root", "a root names nothing", "restore it")]);
+        assert_eq!(two, "\nDOCTOR: toolchain clean, 2 findings — digest differs; a root names nothing\n  help: re-run init; restore it.\n");
     }
 
     // spec: installer/SPEC.md §The verbs — `--help` answers on its own and an unknown argument is

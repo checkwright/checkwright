@@ -1,0 +1,1 @@
+The stale copy's alpha-kit: no gate-tests, so its fixture-suite corpus is empty.

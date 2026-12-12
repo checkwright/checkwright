@@ -294,10 +294,31 @@ fn roots_from(sdk_root: &str, kit_dirs: &str) -> Result<(String, Vec<Root>), Str
     roots_at(cwd()?, sdk_root, kit_dirs)
 }
 
+// spec: gate-sdk/SPEC.md §Layout and configuration — an override entry that is not a directory,
+// as the line naming the knob, the entry and both remedies
+fn gone_root(here: &str, dirs: &[String]) -> Option<String> {
+    let gone = dirs.iter().find(|d| !Path::new(&abs_against(here, d.trim_end_matches('/'))).is_dir())?;
+    Some(format!(
+        "GATE_SDK_KIT_DIRS names {}, which is not a directory: restore the kit there, or drop {} from GATE_SDK_KIT_DIRS",
+        gone, gone
+    ))
+}
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — the override's refusal read on its own, for the
+// dispatcher to raise at exit 2 before a rule reaches the roots through a helper whose error is
+// typed as a read failure
+pub fn declared_root_gone() -> Option<String> {
+    let dirs: Vec<String> = knob_scalar("GATE_SDK_KIT_DIRS").ok()?.split_whitespace().map(String::from).collect();
+    gone_root(&cwd().ok()?, &dirs)
+}
+
 fn roots_at(here: String, sdk_root: &str, kit_dirs: &str) -> Result<(String, Vec<Root>), String> {
     let sdk = abs_against(&here, sdk_root.trim_end_matches('/'));
     let dirs: Vec<String> = kit_dirs.split_whitespace().map(String::from).collect();
     if !dirs.is_empty() {
+        if let Some(refusal) = gone_root(&here, &dirs) {
+            return Err(refusal);
+        }
         return Ok((here, dirs.into_iter().map(Root::Given).collect()));
     }
     let mut out = vec![Root::Derived(sdk.clone())];
@@ -2945,6 +2966,32 @@ mod tests {
         assert_eq!(onto(Path::new("D:/w"), "/srv/gates").display().to_string(), "/srv/gates");
         assert_eq!(onto(Path::new("/w"), "E:/gates").display().to_string(), "E:/gates");
         assert_eq!(onto(Path::new("/w"), r"\gates").display().to_string(), r"\gates");
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — an override entry naming no directory
+    // refuses the whole set, naming the knob, the entry and both remedies
+    #[test]
+    fn a_declared_kit_root_that_is_not_a_directory_refuses() {
+        let base = child(&std::env::temp_dir(), &format!("checkwright-kit-roots.{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(child(&base, "gate-sdk")).expect("the sdk root");
+        std::fs::create_dir_all(child(&base, "a-kit")).expect("a kit root");
+        std::fs::write(child(&base, "a-file"), "").expect("a file");
+        let here = base.display().to_string();
+        let given = roots_at(here.clone(), "gate-sdk", "gate-sdk a-kit/").map(|(_, r)| r.len());
+        assert_eq!(given, Ok(2));
+        for gone in ["gone-kit", "a-file"] {
+            let refused = roots_at(here.clone(), "gate-sdk", &format!("gate-sdk {} a-kit", gone)).map(|_| ());
+            assert_eq!(
+                refused,
+                Err(format!(
+                    "GATE_SDK_KIT_DIRS names {}, which is not a directory: restore the kit there, or drop {} from GATE_SDK_KIT_DIRS",
+                    gone, gone
+                ))
+            );
+        }
+        assert!(roots_at(here, "gate-sdk", "").is_ok(), "the derived set reads what is there");
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     // spec: gate-sdk/SPEC.md §Porting to Rust does not retire dialect exposure — a trailing `\`

@@ -3229,6 +3229,15 @@ pub fn door_or_report(gate: &str, args: &str) -> Option<String> {
     door_command(args).map_err(|e| eprintln!("{}: {}", gate, e)).ok()
 }
 
+// spec: gate-sdk/SPEC.md §Layout and configuration — a member declaring the kit-root override
+// refuses at exit 2 on an entry naming nothing, whatever helper its rule reads the roots through
+pub fn kit_root_refusal(name: &str) -> Option<String> {
+    if !declared_knobs(name)?.contains(&"GATE_SDK_KIT_DIRS") {
+        return None;
+    }
+    crate::walk::declared_root_gone()
+}
+
 pub fn lookup(name: &str) -> Option<GateFn> {
     REGISTRY
         .iter()

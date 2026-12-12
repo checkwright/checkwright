@@ -608,10 +608,44 @@ pub(super) fn selection(state: &mut Run) -> Step {
         }
     }
     drop_refusal(state, &sc, &selected[3..], &kit, &want)?;
+    stale_seam(state, &sc, &selected, &kit)?;
     say(&format!(
-        "selection: {} added and {} registered, {} dropped, all recorded; a bare re-run unchanged; --no-selection restores {} with {} left on disk and named outside the selection; a kept registry reports {} retired until --with-gate names it; four refusals at exit 2 writing nothing; a lone --without-seed refused for its drop, passing beside the recorded flags, and --replace-selection narrowing the record",
-        kit, gate, drop, min, kit, gate
+        "selection: {} added and {} registered, {} dropped, all recorded; a bare re-run unchanged; --no-selection restores {} with {} left on disk and named outside the selection; a kept registry reports {} retired until --with-gate names it; four refusals at exit 2 writing nothing; a lone --without-seed refused for its drop, passing beside the recorded flags, and --replace-selection narrowing the record; a kept seam names {} stale, and doctor names the refusal once its directory is gone",
+        kit, gate, drop, min, kit, gate, kit
     ));
+    Ok(())
+}
+
+// spec: installer/SPEC.md §Selecting kits and gates — a kept seam still declaring a deselected kit
+// is named stale by the narrowing run, and once the kit's directory is removed bare doctor names the
+// resolver's refusal on its own line and in the verdict, at exit 0
+fn stale_seam(state: &Run, sc: &str, selected: &[&str], kit: &str) -> Step {
+    init_ok(state, sc, selected, "selection arm: re-selecting before the stale-seam leg failed")?;
+    append(&format!("{}/{}/gate-sdk-config.knobs", sc, GATES_DIR), "# kept by the adopter\n")?;
+    commit_all(sc, "chore: keep the seam", "selection arm: committing the edited seam failed")?;
+    let o = init_ok(state, sc, &["init", "--no-selection"], "selection arm: a kept-seam --no-selection run failed")?;
+    let stale = format!("stale: GATE_SDK_KIT_DIRS names {}, outside the selection", kit);
+    if !o.lines().any(|l| l.trim() == stale) {
+        return Err(fail(format!(
+            "selection arm: a kept seam still declaring {} after --no-selection printed no '{}' line",
+            kit, stale
+        )));
+    }
+    if !git(sc, &["rm", "-r", "-q", "--", kit])?.succeeded() {
+        return Err(fail(format!("selection arm: could not git rm {} in the scratch consumer", kit)));
+    }
+    commit_all(sc, "chore: remove the deselected kit", "selection arm: committing the kit's removal failed")?;
+    let m = cw(state, sc, &["doctor"])?;
+    let o = out(&m);
+    if !m.succeeded() || find_line(&o, |l| l.starts_with("  kit roots    refused — GATE_SDK_KIT_DIRS names")).is_none() {
+        return Err(failed(&m, format!(
+            "selection arm: doctor over a seam declaring the removed {} did not name the kit-root refusal at exit 0",
+            kit
+        )));
+    }
+    if !o.contains("kit-root finding") && !o.contains("findings —") {
+        return Err(failed(&m, "selection arm: doctor's verdict line did not name the kit-root finding"));
+    }
     Ok(())
 }
 

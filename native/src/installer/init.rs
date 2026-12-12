@@ -1294,7 +1294,8 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
             (Some("kept"), Some(p), h) => {
                 if p == seam {
                     let kept = std::fs::read_to_string(root.join(p)).unwrap_or_default();
-                    payload_recipe::report_kept(p, &payload_recipe::missing(&kept, &seam_add), &[], &[], &[]);
+                    let stale = payload_recipe::stale_kit_dirs(&kept, p, &profile::payload_kits(&pkg.root), &kits);
+                    payload_recipe::report_kept_seam(p, &payload_recipe::missing(&kept, &seam_add), &stale);
                 }
                 r.changed.push(p.to_string());
                 if !r.is_written.contains(p) {

@@ -290,14 +290,50 @@ pub fn report_kept(file: &str, lines: &[String], gates: &[String], retired: &[(S
     print!("{}", kept_report(file, lines, gates, retired, unlisted));
 }
 
+// spec: installer/SPEC.md §Selecting kits and gates — a kept seam's report, adding a stale line for
+// each packaged kit its `GATE_SDK_KIT_DIRS` declares outside the selection
+pub fn report_kept_seam(file: &str, lines: &[String], stale: &[String]) {
+    print!("{}", kept_report_with(file, lines, &[], &[], &[], stale));
+}
+
+// spec: installer/SPEC.md §Selecting kits and gates — the packaged kits a kept seam's
+// `GATE_SDK_KIT_DIRS` declares outside the selection, in the line's order; a root no package kit
+// names is the consumer's own and never one
+pub fn stale_kit_dirs(kept: &str, file: &str, packaged: &[String], kits: &[String]) -> Vec<String> {
+    let entries = crate::knobfile::parse(kept, file).unwrap_or_default();
+    let Some(line) = entries.into_iter().rfind(|e| e.name == "GATE_SDK_KIT_DIRS" && e.form == crate::knobfile::Form::Scalar) else {
+        return Vec::new();
+    };
+    line.value
+        .split_whitespace()
+        .map(|w| w.trim_end_matches('/'))
+        .filter(|w| packaged.iter().any(|k| k == w) && !kits.iter().any(|k| k == w))
+        .map(String::from)
+        .collect()
+}
+
 fn kept_report(file: &str, lines: &[String], gates: &[String], retired: &[(String, String)], unlisted: &[Unlisted]) -> String {
+    kept_report_with(file, lines, gates, retired, unlisted, &[])
+}
+
+fn kept_report_with(
+    file: &str,
+    lines: &[String],
+    gates: &[String],
+    retired: &[(String, String)],
+    unlisted: &[Unlisted],
+    stale: &[String],
+) -> String {
     let mut out = String::new();
-    if lines.is_empty() && gates.is_empty() && retired.is_empty() && unlisted.is_empty() {
+    if lines.is_empty() && gates.is_empty() && retired.is_empty() && unlisted.is_empty() && stale.is_empty() {
         return out;
     }
     out.push_str(&format!("\n{} is yours, so init's change is not placed there:\n", file));
     for l in lines {
         out.push_str(&format!("  add:  {}\n", l));
+    }
+    for k in stale {
+        out.push_str(&format!("  stale: GATE_SDK_KIT_DIRS names {}, outside the selection\n", k));
     }
     for g in gates {
         out.push_str(&format!("  drop: {}\n", g));
@@ -313,6 +349,9 @@ fn kept_report(file: &str, lines: &[String], gates: &[String], retired: &[(Strin
         out.push('\n');
     }
     let mut help = vec!["add or remove the lines by hand".to_string()];
+    if !stale.is_empty() {
+        help.push("drop a stale kit from GATE_SDK_KIT_DIRS before removing its directory".to_string());
+    }
     if !retired.is_empty() {
         help.push("keep a retired gate deliberately with --with-gate <gate>".to_string());
     }
@@ -479,5 +518,21 @@ mod tests {
             assert!(r.contains("help: add or remove the lines by hand, or pass --force to take init's file."), "{}", r);
         }
         assert_eq!(report(&[]), "");
+    }
+
+    // spec: installer/SPEC.md §Selecting kits and gates — a kept seam's stale line names each packaged
+    // kit its GATE_SDK_KIT_DIRS declares outside the selection, never a consumer's own root
+    #[test]
+    fn a_kept_seam_names_each_declared_packaged_kit_outside_the_selection() {
+        let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        let packaged = s(&["gate-sdk", "a-kit", "b-kit"]);
+        let kept = "GATE_SDK_KIT_DIRS = gate-sdk a-kit/ b-kit my-kit\n";
+        let stale = stale_kit_dirs(kept, "c.knobs", &packaged, &s(&["gate-sdk", "a-kit"]));
+        assert_eq!(stale, s(&["b-kit"]));
+        assert!(stale_kit_dirs("OTHER = b-kit\n", "c.knobs", &packaged, &s(&["gate-sdk"])).is_empty());
+        let r = kept_report_with("c.knobs", &[], &[], &[], &[], &stale);
+        assert!(r.contains("  stale: GATE_SDK_KIT_DIRS names b-kit, outside the selection\n"), "{}", r);
+        assert!(r.contains("drop a stale kit from GATE_SDK_KIT_DIRS before removing its directory"), "{}", r);
+        assert_eq!(kept_report_with("c.knobs", &[], &[], &[], &[], &[]), "");
     }
 }

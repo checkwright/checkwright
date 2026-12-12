@@ -1,5 +1,6 @@
-# The same tree, named relative to this case dir, carrying a GATE_SDK_KIT_DIRS
-# override hand-listed for the flat layout. Nested, the three names resolve to
-# nothing, the kit-root-derived corpora empty, and the arms still exit 0 — the
-# silent class. The gate must REJECT, naming the arm and both counts.
+# The same tree plus a stale vendor/ copy, named relative to this case dir,
+# carrying a GATE_SDK_KIT_DIRS override spelled for the nested layout. Every
+# name is a directory in both layouts, so the resolver refuses nothing; flat,
+# the names reach the stale copy and the corpora part, and the arms still exit
+# 0 — the silent class. The gate must REJECT, naming the arm and both counts.
 tree
