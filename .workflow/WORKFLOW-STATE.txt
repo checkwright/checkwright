@@ -8,3 +8,4 @@ confinement-correctness-pass scope a429ee99 2026-12-11 65e8a2047
 confinement-correctness-pass spec a43f7459 2026-12-11 84442233a
 confinement-correctness-pass build ae0be809 2026-12-11 6ac30be35
 confinement-correctness-pass validate a23f9489 2026-12-12 c54c2e6b6
+confinement-correctness-pass close aa647e89 2026-12-12 09078147d
