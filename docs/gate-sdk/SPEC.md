@@ -3889,14 +3889,14 @@ No gate here branches on a missing program at run time. Criterion 5's refusal ([
 
 ### check-member-command
 
-**Each declared member passes the consumer's command on its own.** A build that unifies its members' settings hides a member that works only beside a sibling, which its own release build then finds. `GATE_SDK_MEMBER_CMD` names the command, a command knob, and `GATE_SDK_MEMBER_GLOB[]` the members. The globs are indexed, over tracked paths, matched as [§check-config-surface](#check-config-surface)'s sweep matches, and a member is each matching path. The command empty is dormant; the command set and the glob empty is exit 2 naming the glob knob.
+**Each declared member passes the consumer's command on its own.** A build that unifies its members' settings hides a member that works only beside a sibling, which its own release build then finds. `GATE_SDK_MEMBER_CMD` names the command, a command knob, and `GATE_SDK_MEMBER_GLOB[]` the members. The globs are indexed, over tracked paths, matched as [§check-config-surface](#check-config-surface)'s sweep matches, and a member is each matching path. The command empty is dormant. With it set, an empty glob knob, or a glob matching no unpruned tracked path, is exit 2 naming it, as a typo would check nothing.
 
 - **The spawn.** For each member in path order, the command runs from the toplevel, its argv split as every command knob is ([§The knob file](#the-knob-file)), with the member's path appended as its last argument. Each run is bounded by `GATE_SDK_MEMBER_TIMEOUT` seconds and killed with every process it started. The bound is a positive integer, `600` by default or when empty, and any other value is exit 2. A spawn failure is exit 3.
 - **Red** is one finding per member whose run exits non-zero or outlives its bound, `member failed: <path> (exit <n>|timed out after <n>s)`. The run's last 20 stderr lines follow it, then a `help:` line naming the reproduction, the command with the path appended.
 
 The descriptor is `checks/check-member-command.gate`, `tier=align-only`, `# install: on-surface` and `# armed-by: GATE_SDK_MEMBER_CMD`. A per-member build is the slowest arm a consumer can bind, so no commit pays it, and the full battery runs it. Its `couples=` names the glob knob. The command knob is no couple, since the derivation stops at a command ([§The `# graph:` manifest](#the--graph-manifest)).
 
-The gate is a kit member rather than an arm of [§check-crate-arms](#check-crate-arms), which names one toolchain's commands and does not ship. The kit enumerates members by glob, so a workspace's membership is a consumer glob, never a manifest the kit parses.
+The gate is a kit member, not an arm of [§check-crate-arms](#check-crate-arms), which names one toolchain and does not ship. Membership is a consumer glob, never a manifest the kit parses.
 
 Its knobs are `GATE_SDK_MEMBER_CMD`, `GATE_SDK_MEMBER_GLOB`, `GATE_SDK_MEMBER_TIMEOUT` and `GATE_SDK_PRUNE_DIRS`. **Fixture mode** needs none: each case's own knob file names a script under the case dir, run through `bash`. The dormant and refused arms are held by the module's unit test, since a `bad/` case exits 1.
 
