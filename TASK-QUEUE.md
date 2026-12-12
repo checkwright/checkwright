@@ -4,7 +4,7 @@
 
   **Set record**
 
-  **The unit set (2026-12-12, scope, lead decision, not a ruling):** seven units, in build order: [macos-intel-floor](#macos-intel-floor), `confinement-backslash-root`, `bounded-write-scratch-cwd`, [onto-drive-less-root](#onto-drive-less-root), [pipefail-quoted-prefix](#pipefail-quoted-prefix), [command-liveness-operand-path](#command-liveness-operand-path), [md-line-width-false-positives](#md-line-width-false-positives). The two features stay Deferred for spec to author and promote; the five debt units are promoted. [config-surface-key-ratchet](#config-surface-key-ratchet) stays Deferred and costed, behind [update-measures-new-gate](#update-measures-new-gate). Grounds: v0.81.0 is deferred on the Intel floor, and the backslash finding is re-verified by run at this scope. Composition: bundled, guard-kit and gate-sdk sharing `walk.rs`'s root reading plus the floor's gate-sdk surface, canon-kit pairing the liveness operand with the line-width fixes; drain 7 against inflow 6.2. Supersession: `onto-drive-less-root` and `bounded-write-scratch-cwd` reshaped by `confinement-backslash-root`, which lands first; `macos-intel-floor` reshaped with `release-runner-capacity-cancel`, outside the set; `config-surface-key-ratchet` reshaped by `update-measures-new-gate`. Align trigger likely: the amendments span gate-sdk, guard-kit and canon-kit.
+  **The unit set (2026-12-12, scope, lead decision, not a ruling):** seven units, in build order: [macos-intel-floor](#macos-intel-floor), `confinement-backslash-root`, `bounded-write-scratch-cwd`, [onto-drive-less-root](#onto-drive-less-root), `pipefail-quoted-prefix`, [command-liveness-operand-path](#command-liveness-operand-path), [md-line-width-false-positives](#md-line-width-false-positives). The two features stay Deferred for spec to author and promote; the five debt units are promoted. [config-surface-key-ratchet](#config-surface-key-ratchet) stays Deferred and costed, behind [update-measures-new-gate](#update-measures-new-gate). Grounds: v0.81.0 is deferred on the Intel floor, and the backslash finding is re-verified by run at this scope. Composition: bundled, guard-kit and gate-sdk sharing `walk.rs`'s root reading plus the floor's gate-sdk surface, canon-kit pairing the liveness operand with the line-width fixes; drain 7 against inflow 6.2. Supersession: `onto-drive-less-root` and `bounded-write-scratch-cwd` reshaped by `confinement-backslash-root`, which lands first; `macos-intel-floor` reshaped with `release-runner-capacity-cancel`, outside the set; `config-surface-key-ratchet` reshaped by `update-measures-new-gate`. Align trigger likely: the amendments span gate-sdk, guard-kit and canon-kit.
 
   **Push need (2026-12-12, inside the budget, lead decision):** 2 against 2, one mid-iteration push after `macos-intel-floor` and `onto-drive-less-root`, whose Intel advisory legs and `windows-msvc` legs a remote run judges before close, and the closing push.
 
@@ -51,14 +51,6 @@ The wrong-file outcome is inferred, an honest limit: no Windows host runs here, 
 **Push need (2026-12-12, inside the budget):** the mid-iteration push after this and [macos-intel-floor](#macos-intel-floor) land, its Windows case judged on the `windows-msvc` legs before close.
 
 **Cost while deferred:** a drive-less rooted knob on Windows resolves on the process's current drive, not the tree's, where the two differ. About a tenth of a build session, inferred. Surfaced 2026-12-12 by confinement-correctness-pass' close second-vendor review, promoted at the next scope. Owner lookup: `walk::onto`, `drive-less` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-path-dialect.
-
-### pipefail-quoted-prefix
-
-`pipefail_flags` in `native/src/shell_lines.rs` skips an assignment prefix only when the word is unquoted, so `X="1" set -o pipefail` reads as unscoped and a quoted prefix before `set +o pipefail` fails to clear scope, while the v0.79.0 declaration names assignment prefixes unrestricted.
-
-**Deliverable:** debt: the skip takes a quoted assignment word, with fixture rows.
-
-**Cost while deferred:** a quoted-prefix spelling misreads pipefail scope either way. A predicate fix plus rows, inferred. Surfaced 2026-12-11 by adopter-order-pass' close second-vendor review, promoted at the next scope. Owner lookup: `pipefail_flags`, `assignment prefix` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-pipefail-readers.
 
 ### md-line-width-false-positives
 
@@ -1358,4 +1350,5 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 
 - confinement-backslash-root
 - bounded-write-scratch-cwd
+- pipefail-quoted-prefix
 
