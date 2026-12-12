@@ -41,7 +41,6 @@ gate_exe_suffix() {
 # spec: gate-sdk/SPEC.md §lib/gate.sh — one knob file's scalar line for a name, into <outvar>; returns 1 when the file names none. The binary refuses a malformed line at its first gate-sdk read, so this read skips one
 _gate_prebinary_file_value() {  # <file> <NAME> <outvar>
     local _gpf_file="$1" _gpf_name="$2" _gpf_line _gpf_head
-    local -n _gpf_out="$3"
     [[ -f "$_gpf_file" ]] || return 1
     while IFS= read -r _gpf_line || [[ -n "$_gpf_line" ]]; do
         _gpf_line="${_gpf_line#"${_gpf_line%%[![:blank:]]*}"}"
@@ -51,7 +50,7 @@ _gate_prebinary_file_value() {  # <file> <NAME> <outvar>
         [[ "$_gpf_head" == "$_gpf_name" ]] || continue
         _gpf_line="${_gpf_line#*=}"
         _gpf_line="${_gpf_line#"${_gpf_line%%[![:blank:]]*}"}"
-        _gpf_out="${_gpf_line%"${_gpf_line##*[![:blank:]]}"}"
+        printf -v "$3" '%s' "${_gpf_line%"${_gpf_line##*[![:blank:]]}"}"
         return 0
     done < "$_gpf_file"
     return 1
@@ -341,14 +340,14 @@ gate_native_module() {
 
 # spec: gate-sdk/SPEC.md §check-gate-binary-fresh — the tree side of the source stamp: the same three git invocations native/build.rs bakes into the binary, so the comparison stays one algorithm rather than two implementations of one. Returns 1 emitting nothing when git cannot answer, so a caller fails closed rather than comparing against an empty string.
 gate_native_source_stamp() {
-    local crate listing hashed stamp i
+    local crate listing hashed stamp i line
     local -a paths=() hashes=()
     crate="$(gate_native_crate)"
     listing="$(git -C "$crate" ls-files 2>/dev/null)" || return 1
     [[ -n "$listing" ]] || return 1
-    mapfile -t paths <<<"$listing"
+    while IFS= read -r line; do paths+=("$line"); done <<<"$listing"
     hashed="$(git -C "$crate" hash-object -- "${paths[@]}" 2>/dev/null)" || return 1
-    mapfile -t hashes <<<"$hashed"
+    while IFS= read -r line; do hashes+=("$line"); done <<<"$hashed"
     [[ ${#hashes[@]} -eq ${#paths[@]} ]] || return 1
     local manifest=""
     for ((i = 0; i < ${#paths[@]}; i++)); do

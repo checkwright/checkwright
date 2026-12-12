@@ -120,12 +120,12 @@
 # never blocked on it — it steers itself at its own host and takes a producer's
 # artifact directory through INSTALLER_SMOKE_ARTIFACTS_DIR — and the release path
 # takes no new surface, its build matrix being roster-derived. The one-time items
-# a second line did buy are paid and they generalize: the platform floor and the
-# resolved hasher, at scripts/ci-macos-floor.sh and scripts/ci-build-artifact.sh,
-# resolve every path they write through `brew --prefix` rather than hard-coding
-# one host class's prefix, and so carried a second macOS class with no edit. A
-# further line on a platform class those two already bootstrap therefore costs
-# nothing on that path, and one on a class they do not costs its own floor first.
+# a second line did buy are paid and they generalize: the resolved hasher, at
+# scripts/ci-build-artifact.sh, is the build body's one carried item, and the body
+# holds to a stock macOS image, so it carried a second macOS class with no edit. A
+# further line on a platform class whose image meets that floor therefore costs
+# nothing on that path, and one on a class whose image does not costs its own
+# bootstrap first.
 # gate-sdk/SPEC.md §Consumer payload owns both halves;
 # installer/SPEC.md §The consumer smoke owns the smoke's own side of it.
 x86_64-unknown-linux-musl

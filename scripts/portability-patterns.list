@@ -53,3 +53,8 @@ echo -e
 # 5.3 takes cd "" as a silent success, so the || refusal after it never fires.
 # Give the substitution a || fallback that is never a directory: || echo /dev/null.
 cd "?\$\(git [^|)]*\)
+# Bash-4 builtins and flags: stock macOS ships bash 3.2, the build body's floor
+# (gate-sdk/SPEC.md §Consumer payload). Each opens at a command boundary, so a
+# backticked mention in a comment does not match.
+(^|[[:space:];&|({])(local|declare|typeset)[[:space:]]+-[[:alpha:]]*[nA]
+(^|[[:space:];&|({])(mapfile|readarray)([[:space:]]|$)

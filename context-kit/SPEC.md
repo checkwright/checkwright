@@ -146,7 +146,7 @@ A `derived` value resolves to its kit list first and then takes the kit-list arm
 
 The constrained members and what forces each:
 
-- `bash:4.3::derived` — the floor is the **highest** construct the shipped shell runs, not the most numerous. The one bash-4.0 construct present is `mapfile` (gate-sdk's gate library and test harness). The **nameref** (`local -n`, bash 4.3) outranks it: `_gate_prebinary_file_value` in `gate-sdk/lib/gate.sh`, which the front-end sources, so 4.3 is the floor of every shell surface sourcing that library. A `4.0` floor would be a fail-open: `env-probe` would report `ok` on a 4.2 box the battery fails with an obscure syntax error.
+- `bash:4.3::derived` — the floor is the **highest** construct the shipped shell runs, not the most numerous. **Honest limit:** 4.3 is held pending re-derivation, since no construct still forces it. Its ground was the **nameref** (`local -n`, bash 4.3) in `gate-sdk/lib/gate.sh`'s `_gate_prebinary_file_value`, which now holds to bash 3.2 (gate-sdk/SPEC.md §Consumer payload's build-body floor), and the one bash-4.0 construct left is `mapfile` in gate-sdk's test harness. The roster element and the declared value are unchanged until the re-derivation lands. A floor set below the highest construct would be a fail-open: `env-probe` would report `ok` on a box the battery fails with an obscure syntax error.
 
   **The audience is derived, not listed**, and this is the predicate a kit is measured against. A kit root is in the bash audience when it **ships a file the adopter's host runs with bash**: a file under that root, outside `gate-tests/` and `smoke/`, that either
   - carries a **bash shebang**, or

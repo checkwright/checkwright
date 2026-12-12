@@ -67,12 +67,6 @@ jobs:
 
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      # spec: gate-sdk/SPEC.md §Consumer payload — the shared bootstrap: the floor a macOS leg needs
-      - name: install the bash floor and GNU userland this leg's path needs
-        if: runner.os == 'macOS'
-        shell: bash
-        run: bash scripts/ci-macos-floor.sh
-
       # spec: gate-sdk/SPEC.md §check-crate-arms — the job's first cargo call, the pinned toolchain's fetch
       - uses: ./.github/actions/toolchain
 

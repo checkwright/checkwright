@@ -28,7 +28,7 @@ check-command-liveness's tree arm reds an operand at a verb path that has childr
 
 ### macos-intel-floor
 
-[spec: SPEC-macos-intel-floor.md]
+[spec: gate-sdk/SPEC.md]
 
 Homebrew builds no bottles for x86_64 macOS any more, so `scripts/ci-macos-floor.sh`'s `brew install bash coreutils gawk` compiles readline, libunistring, coreutils and gawk from source on the `macos-15-intel` runner. Re-verified at this scope: advisory runs 48891384107 and 48911470493 (two attempts) red on `native-artifacts (x86_64-apple-darwin)` alone, the log reading `Homebrew no longer builds bottles for this configuration`, GNU source fetches timing out, then gawk's `make check` failing its `_timeout` test. publish.yml's build leg runs the same script and `pack` needs every build, so no tag publishes while it holds, and v0.81.0 waits on it. docs/install.md's macos-remedy block, `brew install bash`, is what `install-smoke-sh-macos-intel` performs, so an Intel adopter's documented remedy compiles readline too.
 

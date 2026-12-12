@@ -20,7 +20,7 @@
 328936cp canon-kit/SPEC.md
 5741cp canon-kit/templates/amendment.md
 29512cp companion/SPEC.md
-120860cp context-kit/SPEC.md
+121037cp context-kit/SPEC.md
 2351cp context-kit/templates/close-brevity.md
 382751cp delegation-kit/SPEC.md
 41643cp delegation-kit/templates/agent-execution.md
@@ -49,7 +49,7 @@
 5256cp docs/hooks/untrusted-read-guard.md
 4316cp docs/hooks/wakeup-guard.md
 5308cp docs/index.md
-9838cp docs/install-block-contracts.md
+9920cp docs/install-block-contracts.md
 8916cp docs/install-parity-contracts.md
 10756cp docs/install.md
 1608cp docs/kits.md
@@ -143,7 +143,7 @@
 9799cp docs/posts/2026-12-11-checkwright-v0-78-0.md
 13939cp docs/posts/2026-12-11-checkwright-v0-79-0.md
 9717cp docs/posts/2026-12-11-checkwright-v0-80-0.md
-13410cp docs/posts/2026-12-12-checkwright-v0-81-0.md
+13995cp docs/posts/2026-12-12-checkwright-v0-81-0.md
 7064cp docs/projection-fan-outs.md
 1491cp docs/queue-kit/index.md
 8757cp docs/requirements.md
@@ -158,13 +158,13 @@
 2698cp drift-kit/templates/close-knowledge.md
 4823cp drift-kit/templates/economics.md
 228786cp evidence-kit/SPEC.md
-1368445cp gate-sdk/SPEC.md
+1369263cp gate-sdk/SPEC.md
 3130cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md
 436548cp guard-kit/SPEC.md
 4905cp guard-kit/templates/close-triage.md
-424400cp installer/SPEC.md
+425017cp installer/SPEC.md
 455306cp lifecycle-kit/SPEC.md
 1798cp lifecycle-kit/templates/audit/enforcement-catalog.md
 1417cp lifecycle-kit/templates/audit/refactor-opportunity.md

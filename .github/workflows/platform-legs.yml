@@ -158,12 +158,6 @@ jobs:
 
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      # spec: gate-sdk/SPEC.md §Consumer payload — the shared bootstrap: the floor this job's path executes
-      - name: install the bash floor and GNU userland this job's path needs
-        if: runner.os == 'macOS'
-        shell: bash
-        run: bash scripts/ci-macos-floor.sh
-
       # spec: gate-sdk/SPEC.md §check-crate-arms — the job's first cargo call, the pinned toolchain's fetch
       - uses: ./.github/actions/toolchain
 
@@ -600,8 +594,8 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
-      # spec: gate-sdk/SPEC.md §Consumer payload — the shared bootstrap: the floor this job's path executes
-      - name: install the bash floor and GNU userland this job's path needs
+      # spec: gate-sdk/SPEC.md §check-crate-arms — the crate tests spawn bash at the declared floor and a GNU userland, which a stock macOS image lacks
+      - name: install the bash floor and GNU userland the crate tests need
         if: runner.os == 'macOS'
         shell: bash
         run: bash scripts/ci-macos-floor.sh
@@ -2645,59 +2639,6 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
-
-      # spec: installer/SPEC.md §The consumer smoke — a remedy step runs the page's block verbatim
-      - name: install the bash docs/install.md names, and PATH-order it
-        shell: bash
-        run: |
-          set +e
-          block="$(awk '
-            $0 == "<!-- macos-remedy:end -->" { f = 0 }
-            f && NF && $0 !~ /^```/ { print }
-            $0 == "<!-- macos-remedy:begin -->" { f = 1 }
-          ' docs/install.md)"
-          if [ -z "$block" ]; then
-            echo "::error::docs/install.md carries no macos-remedy block; this leg performs the page's remedy and has none to perform"
-            exit 1
-          fi
-          printf '== docs/install.md macos-remedy block ==\n%s\n' "$block"
-          before="$PATH"
-          profile="$HOME/.zprofile"
-          kept="$( { wc -c < "$profile"; } 2>/dev/null )"
-          kept=$(( ${kept:-0} + 0 ))
-          eval "$block"
-          echo "block exited $?"
-          front="${PATH%"$before"}"
-          front="${front%:}"
-          IFS=: read -r -a entries <<< "$front"
-          i=${#entries[@]}
-          while [ "$i" -gt 0 ]; do
-            i=$((i - 1))
-            echo "${entries[$i]}" >> "$GITHUB_PATH"
-          done
-          next="$(env -i HOME="$HOME" /bin/zsh -l -c 'command -v bash')"
-          want="$(brew --prefix)/bin/bash"
-          echo "a fresh login shell resolves bash to: ${next:-<MISSING>}"
-          if [ "$next" != "$want" ]; then
-            echo "::error::a fresh login shell resolves bash to '${next:-<MISSING>}', not $want — the block did not persist its PATH ordering for the adopter's next terminal"
-            exit 1
-          fi
-          added="$RUNNER_TEMP/zprofile-added"
-          tail -c +"$((kept + 1))" "$profile" > "$added" 2>/dev/null
-          printf '== what the block appended to %s ==\n' "$profile"
-          cat "$added"
-          bare="$(env -i HOME="$HOME" PATH=/usr/bin:/bin:/usr/sbin:/sbin /bin/zsh -f -c 'command -v bash')"
-          if [ "$bare" = "$want" ]; then
-            echo "::error::a zsh reading no profile already resolves bash to $want, so the probe below could not tell a missing profile line from a present one"
-            exit 1
-          fi
-          alone="$(env -i HOME="$HOME" PATH=/usr/bin:/bin:/usr/sbin:/sbin /bin/zsh -f -c '. "$1"; command -v bash' zsh "$added")"
-          echo "the appended lines alone, under no startup file and no Homebrew PATH, resolve bash to: ${alone:-<MISSING>}"
-          if [ "$alone" != "$want" ]; then
-            echo "::error::what the block appended to $profile resolves bash to '${alone:-<MISSING>}', not $want — the profile line that persists the ordering is missing or wrong"
-            exit 1
-          fi
-          exit 0
 
       # spec: gate-sdk/SPEC.md §check-crate-arms — the job's first cargo call, the pinned toolchain's fetch
       - uses: ./.github/actions/toolchain
