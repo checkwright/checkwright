@@ -106,7 +106,7 @@ check-identity's author and committer kinds are not read by an ordinary commit's
 
 Four second spellings adopter-order-pass' close audit found in `native/src`: the libc remedy sentence hand-spelled at `installer/prove.rs`, `init.rs` and `doctor.rs` with three conditions, `init.rs` round-tripping the `musl` bool through the lock string; the `Commit` record literal spelled six times in `gates/commit_msg.rs` beside a positional rev-list field order; `gates/authority_claim.rs`'s `valves`, a fourth walk of the reasoned-valve window `task_path_claim::valve_windows` already owns; and `emit/diff_baseline.rs` probing log presence itself where `emit::read_log` owns the refusal. Two more from confinement-correctness-pass' close audit (rev 18f343aed107): `emit/cache_ttl.rs` carries a third copy of the local knob wrapper `stage_economics.rs` and `task_economics.rs` spell, and `installer/doctor.rs`'s verdict restates the kit-root refusal as a second literal for any `tree_kit_roots` error while the kit roots line above prints the cause. One more from release-unblock-pass' close audit (rev 5df746ca02d0): a sixth relative-segment fold, `gates/md_line_width.rs`'s `queue_path`, beside `walk::fold_from` and the folds in `emit/llms.rs`, `gates/docs_link_convention.rs`, `gates/spec_pointer.rs`, `gates/packed_links.rs` and `guard/prior_art.rs`.
 
-**Deliverable:** debt: one walk helper folding a relative path on given separators, returning None on a climb out of its base, called at each fold site, landing after `guard-host-root-sites` and `md-line-width-table-and-queue`; one `libc_remedy` beside `install::placed_target`; a `Commit::record` constructor and one field table; `valves` over `valve_windows`; a `require_log` split out of `read_log` and called from `diff_baseline`; one walk-side knob-to-`Fault` helper the three economics arms call; doctor's verdict set from the cause, so a reworded refusal or another error cannot read as not a directory.
+**Deliverable:** debt: one walk helper folding a relative path on given separators, returning None on a climb out of its base, called at each fold site; one `libc_remedy` beside `install::placed_target`; a `Commit::record` constructor and one field table; `valves` over `valve_windows`; a `require_log` split out of `read_log` and called from `diff_baseline`; one walk-side knob-to-`Fault` helper the three economics arms call; doctor's verdict set from the cause, so a reworded refusal or another error cannot read as not a directory.
 
 **Cost while deferred:** each second spelling drifts on its next edit. About three quarters of a build session, inferred. Surfaced 2026-12-11 by adopter-order-pass' close audit (refactor-opportunity, superseded-path), promoted at the next scope; joined 2026-12-12 by two findings of confinement-correctness-pass' close audit at the next scope, and 2026-12-12 by one of release-unblock-pass' at the next scope. Owner lookup: `libc`, `valve_windows`, `read_log` in this file and the disposed-findings record, none; owners the named modules' SPEC sections.
 
@@ -529,6 +529,82 @@ The declared bash floor stays at 4.3 with no construct forcing it: the nameref i
 **Inferred, not run:** the 4.0 ceiling; this close's probe found no nameref, `wait -n`, `declare -g` or `@` transform in a tracked `.sh` file, short of a run under bash 4.0.
 
 **Cost while deferred:** a host with bash 4.0 to 4.2 is refused a floor it may meet. About a quarter of a build session across six surfaces plus the regenerations, inferred. Filed 2026-12-12 by release-unblock-pass' close from `macos-intel-floor`'s align audit bullet. Not fixed at the drain, since it lowers a user-facing floor and needs its own scope. Owner lookup: `bash floor`, `4.0` in this file and the disposed-findings record, none; owner installer/SPEC.md §Requirements, its `bash` floor bullet.
+
+### init-derived-parity-declare
+
+[cost: event/low] [surface: installer]
+
+A registry `init` derives and that carries `check-gate-substrate-parity` through `--with-gate` reds the parity gate's assertion I on every on-surface member the selected kits ship and the registry leaves out, since `init` writes it with no `# unregistered:` line for those members. Distinct from the done `update-measures-new-gate`, which declares a kept registry's new members only.
+
+**Deliverable:** fix: `init` declares each in-scope member its derived registry omits wherever that registry registers the declaration's reader, the reason naming the install disposition; installer/SPEC.md §Selecting kits and gates states it, with a consumer-smoke case.
+
+**Inferred, not run:** the red itself; a scratch `init --with-gate check-gate-substrate-parity` then `--run --only check-gate-substrate-parity` settles it, and needs a packed payload. Re-verified at the drain: both that gate and `check-config-surface` declare `# install: on-surface`.
+
+**Cost while deferred:** a fresh `--with-gate` parity install is red until its members are declared by hand. About a third of a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from spec's inbox bullet; not fixed at the drain, since it changes `init`'s derived output and needs an amendment. Owner lookup: `derived registry`, `unregistered:` in this file and the disposed-findings record, none; owners installer/SPEC.md §Selecting kits and gates and gate-sdk/SPEC.md §check-gate-substrate-parity.
+
+### close-watch-off-turn
+
+[cost: iteration/high] [surface: lifecycle-kit]
+
+A close holds its turn through the binding runs and the publish run, 60 to 80 minutes and about 250 tool calls, each poll re-reading the full stage context; close ran about USD 9.5 per iteration, the largest fixed stage cost after build.
+
+**Deliverable:** feature, design-pending: the close template and the push-budget binding hand the watch to a cheap watcher, or end the turn and resume on the run's completion notification, so a watch costs one read per state change; the measure is close's cost per iteration in the stage-economics log.
+
+**Inferred, not run:** the per-poll context re-read and the call count, off the filer's session reading.
+
+**Cost while deferred:** every pushing close pays the in-turn watch. Half a spec session plus a template edit, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from the lead's delivery-efficiency inbox bullet; not fixed at the drain, since it reshapes a stage contract. Owner lookup: `watch`, `completion notification` in this file and the disposed-findings record, none; owners lifecycle-kit/templates/stages/close.md step 13 and delegation-kit/templates/agent-execution.md.
+
+### dispatch-pre-rulings
+
+[cost: iteration/low] [surface: lifecycle-kit]
+
+Scope, spec and align each paused once per iteration for a lead ruling and resumed, each resume a full context re-read, and most questions fell in predictable classes: unit-set confirmation, push need, a name, an envelope call the lead had already ruled.
+
+**Deliverable:** feature, design-pending: the lead template's dispatch carries pre-rulings for the predictable classes and a stage escalates only what they do not cover; the measure is resumes per stage per iteration.
+
+**Cost while deferred:** about one resume per early stage per iteration. A lead-template edit, a quarter of a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from the lead's delivery-efficiency inbox bullet; not fixed at the drain, since it changes the escalation contract. Owner lookup: `pre-ruling`, `predictable` in this file, lifecycle-kit/templates/lead.md and the disposed-findings record, none; owner lifecycle-kit/templates/lead.md §Economics.
+
+### scope-fixed-cost-sizing
+
+[cost: iteration/high] [surface: lifecycle-kit]
+
+Measured over three iterations, scope, spec, align, close and supervision cost about USD 25 of about USD 45 per iteration while build cost 16 to 22, so a six-unit iteration pays most of its spend as fixed overhead; scope's economic composition test weighs that cost in prose and reads no figure.
+
+**Deliverable:** feature, design-pending: scope reads the measured fixed cost per iteration and the cost per unit from the stage-economics log and sizes the set against them, with a batch floor a consumer binds, off by default (doctrine-kit/DOCTRINE.md, Policy-as-choice).
+
+**Inferred, not run:** the three-iteration figures, the filer's reading of the stage-economics log.
+
+**Cost while deferred:** each iteration sized below its amortization point pays the fixed cost again. Half a spec session plus a scope-template and drift-kit arm edit, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from the lead's delivery-efficiency inbox bullet; not fixed at the drain, since it adds a calibration. Owner lookup: `fixed cost`, `batch floor` in this file and the disposed-findings record, none; owners lifecycle-kit/templates/stages/scope.md's economic composition test and drift-kit/SPEC.md §The stage-economics meter.
+
+### crate-arms-per-package
+
+[cost: event/low] [surface: gate-sdk]
+
+An adopter asked `check-crate-arms` to build and lint each workspace package with its own features rather than the unified workspace feature set: an optional dependency enabled only behind a test feature and used in ungated library code passes the unified build and the battery, then fails the per-crate release build in CI.
+
+**Deliverable:** feature, design-pending: an opt-in per-package arm (`cargo check -p <pkg>` per workspace member), consumer-selectable and off by default, in gate-sdk/SPEC.md §check-crate-arms.
+
+**Cost while deferred:** the adopter keeps its own CI step as the stopgap. About half a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from an adopter tooling request in the inbox. Owner lookup: `per-package`, `-p <pkg>` in this file, gate-sdk/SPEC.md and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-crate-arms.
+
+### append-only-shipped-rows
+
+[cost: event/low] [surface: gate-sdk]
+
+An adopter asked for a gate over a declared file set, such as migrations or pin rows, where a branch may add rows but never edit or delete a row the default branch already carries; red names the edited row and the default-branch commit.
+
+**Deliverable:** feature, design-pending: the gate, its kit settled at spec, with the file set and the row grammar as consumer knobs, off when empty (doctrine-kit/DOCTRINE.md, Policy-as-choice).
+
+**Cost while deferred:** an edited shipped row reaches review undetected. A born-native gate with its fixture pair, about a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from an adopter tooling request in the inbox. Owner lookup: `append-only`, `shipped row` in this file, the kits' `checks/` and the disposed-findings record, none; owner to be settled at spec.
+
+### always-loaded-rules-census
+
+[cost: event/low] [surface: doctrine-kit]
+
+An adopter asked for a recurring audit that classes each always-loaded agent rule as gated (a gate enforces it), formalizable (a gate could) or guidance, so formalizable rules become gate candidates; Enforcement-first has no census behind it.
+
+**Deliverable:** feature, design-pending: the audit, likely a shipped seed class under lifecycle-kit's `templates/audit/` (lifecycle-kit/SPEC.md §The audit roster) or a drift-kit arm; spec settles the kit.
+
+**Cost while deferred:** formalizable rules stay prose a session may skip. About half a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from an adopter tooling request in the inbox. Owner lookup: `formalizable`, `rules audit` in this file, doctrine-kit and drift-kit/SPEC.md and the disposed-findings record, none; owners doctrine-kit/DOCTRINE.md, Enforcement-first, and lifecycle-kit/SPEC.md §The audit roster.
 
 ## Icebox
 
@@ -1283,11 +1359,4 @@ the asking adopter retired its names lint on check-tree-terms (manifest and file
 A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidence, design-pending on a plan grammar and home kit, dormant since no adopter ranks it.
 
 ## Done
-
-- update-help-recorded-selection
-- md-line-width-table-and-queue
-- guard-host-root-sites
-- update-measures-new-gate
-- deselected-kit-seed-residue
-- config-surface-key-ratchet
 
