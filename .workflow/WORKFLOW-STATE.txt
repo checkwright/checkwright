@@ -9,3 +9,4 @@ release-readiness-pass spec a454ac7d 2026-12-12 36c08e040
 release-readiness-pass align aa8d9bda 2026-12-12 8fec0109d
 release-readiness-pass build ac834f28 2026-12-12 426cd3d37
 release-readiness-pass validate ab02b815 2026-12-12 3c987ba97
+release-readiness-pass close a17bfe9f 2026-12-12 f3b93a35d
