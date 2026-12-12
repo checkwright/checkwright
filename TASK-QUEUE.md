@@ -30,6 +30,18 @@ The SessionStart (compact) brief measured 123.5KB at one compaction and 16.7KB a
 
 **Cost while deferred:** every compaction pays for a brief it never reads, and the meter reads low. About a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the lead's gap bullet. Owner lookup: `session brief`, `preview limit`, `brief size` in this file and the disposed-findings record, none; owner context-kit/SPEC.md.
 
+### post-compact-cold-start
+
+[spec: SPEC-guard-primer.md]
+
+An audit of main transcripts (18 sessions across three projects, 608 compactions, 1460 operator turns) found no context rot by fill. Tool and hook errors run two to three times higher in the first ten requests after a compaction, and most are shell-guard refusals already learned once.
+
+**Deliverable:** feature: the post-compact brief carries the guard's refused forms and their nearest allowed forms, compact and first-screen; the first-ten-request error rate is measured before and after. This retires the idea of restarting the lead each iteration, since a restart repeats the cold-start cost.
+
+**Source (2026-12-13, spec):** the audit's figures are the lead's transcript survey, carried as its claim, since its corpus spans other projects. This tree's own shell-guard refusal histogram, read at spec, puts eight refused shapes at about 200 of about 260 refusals, and the amendment's measurement delta re-reads the error rate at build.
+
+**Cost while deferred:** each compaction re-pays a burst of refused calls. About half a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the lead's gap bullet. Owner lookup: `cold start`, `post-compact` in this file and the disposed-findings record, none; owner context-kit/SPEC.md.
+
 ## Technical Debt
 
 ### substrate-parity-self-declare
@@ -689,18 +701,6 @@ Under context pressure, quality judgement belongs in a clean-context agent type,
 **Inferred, not run:** that a crowded context judges worse. An adopter brings a correction count after about twenty judged items, the measure the rule names.
 
 **Cost while deferred:** each lead session judges with every skill it loaded still resident. One doctrine amendment and a template paragraph, inferred at a spec stage plus a third of a build session. Filed 2026-12-12 by self-provisioning-pass' close (operator direction, 2026-12-12), superseding an adopter's narrower repeated-misjudgement proposal. Owner lookup: `clean context`, `misjudge` in this file and the disposed-findings record, none; owners doctrine-kit/DOCTRINE.md *Load-trigger residency*, and delegation-kit/templates/agent-execution.md.
-
-### post-compact-cold-start
-
-[cost: session/low] [surface: context-kit]
-
-An audit of main transcripts (18 sessions across three projects, 608 compactions, 1460 operator turns) found no context rot by fill. Tool and hook errors run two to three times higher in the first ten requests after a compaction, and most are shell-guard refusals already learned once.
-
-**Deliverable:** feature: the post-compact brief carries the guard's refused forms and their nearest allowed forms, compact and first-screen; the first-ten-request error rate is measured before and after. This retires the idea of restarting the lead each iteration, since a restart repeats the cold-start cost.
-
-**Inferred, not run:** the audit's figures, from the lead's transcript survey.
-
-**Cost while deferred:** each compaction re-pays a burst of refused calls. About half a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the lead's gap bullet. Owner lookup: `cold start`, `post-compact` in this file and the disposed-findings record, none; owner context-kit/SPEC.md.
 
 ### decision-durability
 
