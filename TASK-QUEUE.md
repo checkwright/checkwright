@@ -52,6 +52,18 @@ A gate that reads an empty corpus exits clean and the run summary counts it a pa
 
 **Cost while deferred:** an adopter reads an inert gate as protection and a could-not-run gate as noise. Of the audit's 200 rows, 142 needed work: 32 not applicable until configured, 30 not resolving, 21 findings. About a build session with a spec stage, inferred, more if many gates need more than a cause line. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter's verdict table. Owner lookup: `asserted nothing`, `inert verdict` in this file and the disposed-findings record, none; related [drift-all-degraded-exit](#drift-all-degraded-exit), the same rule for drift-kit's arms; owner gate-sdk/SPEC.md §Output contract.
 
+### feature-roster-arm
+
+[spec: SPEC-feature-roster.md]
+
+No program-readable roster lists every shipped feature with its purpose. Gates have `--list` (name and kit) and a purpose only on each descriptor's `# spec:` line, knobs have `--emit knob-roster`, and templates, skill shims, `--hook` members, emit arms and KPIs have none; the hook member table prints only on an unknown-member refusal. An adopter hand-built a 200-row verdict table (188 gates, 12 hooks) to match its filed work against what ships.
+
+**Deliverable:** feature: one derived arm over the kit roots emitting class, name, kit, purpose and armed state for every feature class, plus a post-upgrade view of features new since the prior pin and still unarmed, across every class where `impact` and `doctor` cover gates only. Spec settles the classes and the armed predicate per class.
+
+**Verdict-enum slice (2026-12-13, lead decision):** this entry's spec authors the verdict enum [adoption-health-survey](#adoption-health-survey) shares, as the roster's state column; [inert-gate-verdict](#inert-gate-verdict) supplies its asserted-nothing and could-not-run values.
+
+**Cost while deferred:** each adopter re-derives the roster by hand, and a shipped feature stays unarmed because nothing names it. About a build session with a spec stage, inferred. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter ask. Owner lookup: `feature roster`, `armed state` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The non-gate arm.
+
 ## Technical Debt
 
 ### substrate-parity-self-declare
@@ -799,18 +811,6 @@ A tree whose `GATE_SDK_LEXICONS` names a lexicon carrying the `handback` row get
 **Deliverable:** feature: a kit's shipped `templates/lexicon.list` under a declared kit root joins the self-exempt list beside the starter rosters, with a case reding nothing on it under an own lexicon retiring one of its names; or `update` registers each vendored lexicon template as a tool lexicon. Spec rules between the two.
 
 **Cost while deferred:** any adopter whose own lexicon retires a name the kits' lexicon records fails its update commit until it finds the knob. A fifth of a build session with a spec decision, inferred. Filed 2026-12-13 after release-readiness-pass' close from an adopter's update defect, lead-relayed into this scope's intake. Owner lookup: `templates/lexicon.list`, `self-exempt`, `TOOL_LEXICONS` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
-
-### feature-roster-arm
-
-[cost: event/high] [surface: gate-sdk]
-
-No program-readable roster lists every shipped feature with its purpose. Gates have `--list` (name and kit) and a purpose only on each descriptor's `# spec:` line, knobs have `--emit knob-roster`, and templates, skill shims, `--hook` members, emit arms and KPIs have none; the hook member table prints only on an unknown-member refusal. An adopter hand-built a 200-row verdict table (188 gates, 12 hooks) to match its filed work against what ships.
-
-**Deliverable:** feature: one derived arm over the kit roots emitting class, name, kit, purpose and armed state for every feature class, plus a post-upgrade view of features new since the prior pin and still unarmed, across every class where `impact` and `doctor` cover gates only. Spec settles the classes and the armed predicate per class.
-
-**Verdict-enum slice (2026-12-13, lead decision):** this entry's spec authors the verdict enum [adoption-health-survey](#adoption-health-survey) shares, as the roster's state column; [inert-gate-verdict](#inert-gate-verdict) supplies its asserted-nothing and could-not-run values.
-
-**Cost while deferred:** each adopter re-derives the roster by hand, and a shipped feature stays unarmed because nothing names it. About a build session with a spec stage, inferred. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter ask. Owner lookup: `feature roster`, `armed state` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The non-gate arm.
 
 ### action-step-order-ship
 
