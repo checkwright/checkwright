@@ -40,7 +40,7 @@ The cache-TTL arm gives a request that writes nothing no recorded TTL, so it pri
 
 **Deliverable:** debt: carry the chain's last recorded TTL onto a write-free request, or state the bias as the arm's honest limit; spec settles which.
 
-**Inferred, not run:** the bias's size — one 1h write then two pure reads ten minutes apart prices 400 against 700 as landed and 900 against 700 rewritten, at write 3/6 and read 0.5; a fixture transcript of that shape through `--emit cache-ttl`.
+**Inferred, not run:** the bias's size — one 1h write then two pure reads ten minutes apart prices 400 against 700 as landed and 900 against 700 rewritten, at write 3/6 and read 0.5; a fixture transcript of that shape through `--cache-ttl`.
 
 **Cost while deferred:** a read-heavy type's suggestion understates 1h. About a tenth of a build session, inferred. Filed 2026-12-11 from cache-ttl-binding's close, from its second-vendor review's inbox bullet. Owner lookup: `as-recorded`, `cache-ttl`, `write-free` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The cache-TTL arm.
 
@@ -713,6 +713,16 @@ gate-sdk/SPEC.md §Output contract is ambiguous for a grammar error in a caller-
 **Deliverable:** debt: state that a caller-written declaration's grammar error is 2 and an undecodable file 3; drop the transcript's leading newline, which no contract pins and `--emit parse-gates-log` tolerates.
 
 **Cost while deferred:** a new member may pick either status for the same fault, and a client's first line is blank. A tenth of a build session, inferred; deferred at the drain because the transcript change runs every kit's fixture suite. Filed 2026-12-12 by self-provisioning-pass' close from the lead's gap bullet. Owner lookup: `grammar error`, `leading newline` in this file and the disposed-findings record, none; adjacent and distinct [configured-read-exit-sweep](#configured-read-exit-sweep), the unreached-file split; owner gate-sdk/SPEC.md §Output contract.
+
+### flag-span-arm-liveness
+
+[cost: event/low] [surface: canon-kit]
+
+A prose span naming a gate-binary arm by a retired spelling survives every check. This close found a queue body still naming `--emit cache-ttl` after the arm was respelled `--cache-ttl`, and fixed it inline. `check-command-liveness` never reads a span opening with a flag, by design, and this tree leaves it unconfigured.
+
+**Deliverable:** a consumer-selected program whose flag-led spans (`--emit <arm>`, `--<arm>`) resolve against that program's arm roster, read over the queue and the governed prose. It is either a new arm of `check-command-liveness` or a sibling member.
+
+**Cost while deferred:** a renamed arm's old spelling survives in prose until a reader runs it and gets a usage error. About half a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from its own staleness read. Owner lookup: `flag-led`, `arm roster`, `arm spelling` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-command-liveness.
 
 ## Icebox
 
