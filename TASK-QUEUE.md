@@ -1,12 +1,32 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: adopter-verdict-pass
+
+  **Set record**
+
+  **The unit set (2026-12-13, scope, lead decision, not a ruling):** seven gate-sdk entries from an adopter's verdict table, its clean-context audit and its v0.82.0 update, one release's worth. Features, left Deferred for spec to author and promote: `inert-gate-verdict` (leads), `feature-roster-arm`, `action-step-order-ship`, `release-grammar-gates-ship`, and `tree-terms-range-lexicon` with `vendored-lexicon-judged` as one check-tree-terms batch. Debt, promoted: `substrate-parity-self-declare`, built after the two shipping units. Left Deferred as the cut the set declines: `output-contract-grammar-exit`, `tree-terms-tip-below-root`. Composition: bundled on gate-sdk; drain 7 against inflow 7.8, the intake being one adopter audit's.
+
+  **Spec obligations (2026-12-13, scope decision):** `release-grammar-gates-ship` moves a SPEC home from installer to gate-sdk, so its amendment spans two component dirs and align is owed. `feature-roster-arm` authors the verdict enum `adoption-health-survey` shares, whose remainder stays deferred.
+
+  **Next iteration's lead (2026-12-13, lead decision):** `session-brief-size`, then `post-compact-cold-start`, then the iteration-class rows `close-watch-off-turn`, `scope-fixed-cost-sizing` and `decision-durability`; context-kit is no surface this set carries, so the session tier did not join it.
+
+  **Push need (2026-12-13, inside the budget, lead decision):** 1 against 2, the closing push alone, carrying the backlog; every unit builds and validates locally.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### substrate-parity-self-declare
+
+gate-sdk/SPEC.md §check-gate-substrate-parity assertion B says a consumer-declared (owner `-`) descriptor exists iff the tree publishes, so an adopter can never hold one. `native/src/gates/gate_substrate_parity.rs` reds only a descriptor naming no subcommand or a registration the binary lacks, so an adopter writing its own `scripts/<name>.gate` for an owner-`-` member passes. Found by a clean-context audit; re-verified at scope by reading `roster_parity`, which counts an out-of-scope subcommand and skips it whether or not a descriptor is present.
+
+**Deliverable:** fix: the code is hardened to assertion B, so a consumer-declared descriptor in a non-publishing tree reds naming the member, with a `bad/` case. Built after [action-step-order-ship](#action-step-order-ship) and [release-grammar-gates-ship](#release-grammar-gates-ship), so the five members an adopter wants ship from the kit before self-declaring them reds.
+
+**Shape ruled (2026-12-13, lead decision, not a ruling):** harden to assertion B as debt, not bless self-declaration.
+
+**Cost while deferred:** an adopter's self-declared member passes with no promise behind it, against the spec's stated invariant. A fifth of a build session, inferred. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter trial's audit. Owner lookup: `self-declar`, `substrate-parity` in this file and the disposed-findings record, none live; [init-derived-parity-declare](#init-derived-parity-declare) is adjacent and distinct; owner gate-sdk/SPEC.md §check-gate-substrate-parity.
 
 ## Deferred
 
@@ -702,7 +722,7 @@ Adopters and this project under-adopt shipped features, and convention capture d
 
 **Cost while deferred:** under-adoption is found only when someone notices it. Several iterations, inferred. Filed 2026-12-12 by self-provisioning-pass' close (operator direction, 2026-12-12). Owner lookup: `adoption-health`, `failure-pattern` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The knowledge-friction loop.
 
-**Extended 2026-12-13 (adopter evidence, filed after release-readiness-pass' close):** an adopter's data-free 200-row verdict table on 0.81.0 is the survey's first real example: armed 23, ready but unarmed 10, needs work 142, covered by its own tool 9, refused as subject absent 16. The 10 ready gates stayed unarmed because nothing turned a verdict into a task, so the survey closes only when each row is armed, has a live task, or is refused with measured proof, never as a table. Its result classes (does not resolve, not applicable until configured, asserted nothing, could not run, compared by name only) seed the verdict enum.
+**Extended 2026-12-13 (adopter evidence, filed after release-readiness-pass' close):** an adopter's data-free 200-row verdict table on 0.81.0 is the survey's first real example: armed 23, ready but unarmed 10, needs work 142, covered by its own tool 9, refused as subject absent 16. The 10 ready gates stayed unarmed because nothing turned a verdict into a task, so the survey closes only when each row is armed, has a live task, or is refused with measured proof, never as a table. Its result classes (does not resolve, not applicable until configured, asserted nothing, could not run, compared by name only) seed the verdict enum. **Slice taken (2026-12-13, lead decision):** that enum alone is authored by [feature-roster-arm](#feature-roster-arm) as its state column, and the rest of this entry stays deferred, citing it.
 
 ### doc-reach-gate
 
@@ -774,7 +794,7 @@ A tree whose `GATE_SDK_LEXICONS` names a lexicon carrying the `handback` row get
 
 A gate that reads an empty corpus exits clean and the run summary counts it a pass. Only `/adopt`'s verbose step treats a clean line counting zero as a configuration item. An adopter's 200-row audit on 0.81.0 found 10 gates that asserted nothing and 14 that could not run in a vendoring tree: stage-entry, stage-evidence, evidence-baseline and evidence-manifest, queue-sections, skill-binding, stage-skill-coverage, settings-paths, surface-duplication, workflow-tiering, battery-roster, gate-assertions, kit-enum, enforcement-fresh, docs-render, docs-liquid, docs-cname, migration-guard and action-run-shell.
 
-**Deliverable:** feature: (1) a distinct inert verdict, asserted nothing, that the run summary and `doctor` print and count apart from a pass, with the output contract stating which clean lines are inert; (2) each could-not-run gate diagnosed in a vendoring layout and given a cause line naming its missing input, or fixed. Spec settles the verdict's exit and summary grammar, and may file as its own entry any gate whose fix is more than a cause line.
+**Deliverable:** feature: (1) a distinct inert verdict, asserted nothing, that the run summary and `doctor` print and count apart from a pass, with the output contract stating which clean lines are inert; (2) each could-not-run gate diagnosed in a vendoring layout and given a cause line naming its missing input, or fixed. Spec settles the verdict's exit and summary grammar, and may file as its own entry any gate whose fix is more than a cause line. Its asserted-nothing and could-not-run values join the verdict enum [feature-roster-arm](#feature-roster-arm) authors (2026-12-13, lead decision).
 
 **Cost while deferred:** an adopter reads an inert gate as protection and a could-not-run gate as noise. Of the audit's 200 rows, 142 needed work: 32 not applicable until configured, 30 not resolving, 21 findings. About a build session with a spec stage, inferred, more if many gates need more than a cause line. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter's verdict table. Owner lookup: `asserted nothing`, `inert verdict` in this file and the disposed-findings record, none; related [drift-all-degraded-exit](#drift-all-degraded-exit), the same rule for drift-kit's arms; owner gate-sdk/SPEC.md §Output contract.
 
@@ -784,7 +804,9 @@ A gate that reads an empty corpus exits clean and the run summary counts it a pa
 
 No program-readable roster lists every shipped feature with its purpose. Gates have `--list` (name and kit) and a purpose only on each descriptor's `# spec:` line, knobs have `--emit knob-roster`, and templates, skill shims, `--hook` members, emit arms and KPIs have none; the hook member table prints only on an unknown-member refusal. An adopter hand-built a 200-row verdict table (188 gates, 12 hooks) to match its filed work against what ships.
 
-**Deliverable:** feature: one derived arm over the kit roots emitting class, name, kit, purpose and armed state for every feature class, plus a post-upgrade view of features new since the prior pin and still unarmed, across every class where `impact` and `doctor` cover gates only. Spec settles the classes, the armed predicate per class, and the state enum it shares with [adoption-health-survey](#adoption-health-survey).
+**Deliverable:** feature: one derived arm over the kit roots emitting class, name, kit, purpose and armed state for every feature class, plus a post-upgrade view of features new since the prior pin and still unarmed, across every class where `impact` and `doctor` cover gates only. Spec settles the classes and the armed predicate per class.
+
+**Verdict-enum slice (2026-12-13, lead decision):** this entry's spec authors the verdict enum [adoption-health-survey](#adoption-health-survey) shares, as the roster's state column; [inert-gate-verdict](#inert-gate-verdict) supplies its asserted-nothing and could-not-run values.
 
 **Cost while deferred:** each adopter re-derives the roster by hand, and a shipped feature stays unarmed because nothing names it. About a build session with a spec stage, inferred. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter ask. Owner lookup: `feature roster`, `armed state` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The non-gate arm.
 
@@ -807,16 +829,6 @@ No program-readable roster lists every shipped feature with its purpose. Gates h
 **Deliverable:** feature: ship the four from `gate-sdk/checks` with `install: on-surface`, the posts-dir, install-docs and releases-page paths (`GATE_LOCAL_*`) promoted to kit knobs defaulting dormant, and their SPEC home moved out of installer/SPEC.md into gate-sdk/SPEC.md.
 
 **Cost while deferred:** an adopter keeping release declarations cannot gate them. About a build session with a spec stage, inferred. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter ask. Owner lookup: `release-bump`, `tightened-gates`, `release-table-fresh` in this file and the disposed-findings record, none; owners installer/SPEC.md and gate-sdk/SPEC.md §Consumer payload.
-
-### substrate-parity-self-declare
-
-[cost: event/low] [surface: gate-sdk]
-
-gate-sdk/SPEC.md §check-gate-substrate-parity assertion B says a consumer-declared (owner `-`) descriptor exists iff the tree publishes, so an adopter can never hold one. `native/src/gates/gate_substrate_parity.rs` reds only a descriptor naming no subcommand or a registration the binary lacks, so an adopter writing its own `scripts/<name>.gate` for an owner-`-` member passes. Found by a clean-context audit, read not run.
-
-**Deliverable:** fix: the code is hardened to assertion B, so a consumer-declared descriptor in a non-publishing tree reds naming the member, with a `bad/` case; or spec blesses self-declaration and states a stability promise for `-` members, which today carry none.
-
-**Cost while deferred:** an adopter's self-declared member passes with no promise behind it, against the spec's stated invariant. A fifth of a build session, inferred. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter trial's audit. Owner lookup: `self-declar`, `substrate-parity` in this file and the disposed-findings record, none live; [init-derived-parity-declare](#init-derived-parity-declare) is adjacent and distinct; owner gate-sdk/SPEC.md §check-gate-substrate-parity.
 
 ## Icebox
 

@@ -4,4 +4,4 @@
 
 ---
 
-— scope af0f960e 2026-12-13 73bf62804
+adopter-verdict-pass scope af0f960e 2026-12-13 73bf62804
