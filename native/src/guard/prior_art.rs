@@ -24,39 +24,29 @@ pub(crate) struct Anchors<'a> {
 }
 
 // spec: guard-kit/SPEC.md §The prior-art advisory — lexical, `.` and `..` folded, the filesystem never
-// read; an empty anchor resolves nothing.
-pub(crate) fn resolve(value: &str, home: Option<&str>, base: &str) -> Option<String> {
+// read, `\` a separator and a root where `windows`; an empty anchor resolves nothing.
+pub(crate) fn resolve(value: &str, home: Option<&str>, base: &str, windows: bool) -> Option<String> {
     let joined = if let Some(rest) = value.strip_prefix("~/") {
         format!("{}/{}", home.filter(|h| !h.is_empty())?, rest)
-    } else if walk::path_root(value).is_some() {
+    } else if walk::root_on(value, windows).is_some() {
         value.to_string()
     } else if base.is_empty() {
         return None;
     } else {
         format!("{}/{}", base, value)
     };
-    let root = walk::path_root(&joined)?;
-    let mut stack: Vec<&str> = Vec::new();
-    for part in joined[root.len()..].split(['/', '\\']) {
-        match part {
-            "" | "." => {}
-            ".." => {
-                stack.pop();
-            }
-            s => stack.push(s),
-        }
-    }
-    Some(format!("{}/{}", root, stack.join("/")))
+    walk::root_on(&joined, windows)?;
+    Some(walk::lexical_on("", &joined, windows))
 }
 
 // spec: guard-kit/SPEC.md §The prior-art advisory — each fired key, in key byte order: a word under a
 // root and some other word holding the key, ASCII case-insensitively.
 pub(crate) fn fired(words: &[String], roots: &[String], map: &[(String, String)], at: &Anchors) -> Vec<Hit> {
-    let members: Vec<Option<String>> = roots.iter().map(|m| resolve(m, at.home, at.top)).collect();
+    let members: Vec<Option<String>> = roots.iter().map(|m| resolve(m, at.home, at.top, cfg!(windows))).collect();
     let first_root: Vec<Option<usize>> = words
         .iter()
         .map(|w| {
-            let v = resolve(w, at.home, at.cwd)?;
+            let v = resolve(w, at.home, at.cwd, cfg!(windows))?;
             members.iter().position(|m| m.as_deref().is_some_and(|m| walk::at_or_under(m, &v)))
         })
         .collect();
@@ -133,7 +123,7 @@ pub fn note(host: &Host, cmd: &str, payload_cwd: Option<&str>) -> Option<String>
     let words: Vec<String> = super::bash::word_read(cmd)?.into_iter().flatten().map(|w| w.value).collect();
     let top = host.roots().cwd.clone();
     let home = std::env::var(crate::sessions::HOME_VAR).ok();
-    let cwd = payload_cwd.filter(|c| walk::path_root(c).is_some()).unwrap_or(&top);
+    let cwd = payload_cwd.filter(|c| super::host::rooted(c)).unwrap_or(&top);
     let at = Anchors { home: home.as_deref(), top: &top, cwd };
     let hits = fired(&words, &host.prior_art_roots, &host.prior_art_map, &at);
     if hits.is_empty() {
@@ -173,11 +163,21 @@ mod tests {
     // its anchor, `..` folded, a glob compared as written
     #[test]
     fn a_value_resolves_lexically() {
-        assert_eq!(resolve("~/runs/a", Some("/hm/u"), "/x").as_deref(), Some("/hm/u/runs/a"));
-        assert_eq!(resolve("~/runs", None, "/x"), None);
-        assert_eq!(resolve("old/../runs/./b", None, "/repo").as_deref(), Some("/repo/runs/b"));
-        assert_eq!(resolve("/abs/runs/*.log", None, "/repo").as_deref(), Some("/abs/runs/*.log"));
-        assert_eq!(resolve("rel", None, ""), None);
+        assert_eq!(resolve("~/runs/a", Some("/hm/u"), "/x", false).as_deref(), Some("/hm/u/runs/a"));
+        assert_eq!(resolve("~/runs", None, "/x", false), None);
+        assert_eq!(resolve("old/../runs/./b", None, "/repo", false).as_deref(), Some("/repo/runs/b"));
+        assert_eq!(resolve("/abs/runs/*.log", None, "/repo", false).as_deref(), Some("/abs/runs/*.log"));
+        assert_eq!(resolve("rel", None, "", false), None);
+    }
+
+    // spec: guard-kit/SPEC.md §The generic ruleset — off Windows `\` is a filename byte, so a word led
+    // by one is relative and a backslashed `..` folds nothing; the Windows dialect roots and splits it
+    #[test]
+    fn a_backslash_roots_and_splits_in_the_windows_dialect_alone() {
+        assert_eq!(resolve(r"\runs\..\b", None, "/repo", false).as_deref(), Some(r"/repo/\runs\..\b"));
+        assert_eq!(resolve("C:/runs", None, "/repo", false).as_deref(), Some("/repo/C:/runs"));
+        assert_eq!(resolve(r"\runs\..\b", None, "/repo", true).as_deref(), Some("/b"));
+        assert_eq!(resolve(r"C:\runs\a", None, "/repo", true).as_deref(), Some("C:/runs/a"));
     }
 
     // spec: guard-kit/SPEC.md §The prior-art advisory — a root word and some other word holding a

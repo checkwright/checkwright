@@ -13,7 +13,6 @@ use crate::guard::host::{self, Host};
 use crate::guard::reader::View::{Hdq, SqDqHd, SqHdq};
 use crate::guard::reader::{Word, HD_MARK};
 use crate::guard::text::{self, grep_q, head_word, trim, trim_start, unsentinel, words};
-use crate::walk;
 
 pub fn truncate_scratch(ctx: &Ctx) -> Decided {
     let cmd = ctx.view(ctx.cmd(), SqDqHd)?;
@@ -224,7 +223,7 @@ pub fn ro_pipeline(ctx: &Ctx) -> Decided {
 // home-relative, and carrying no `..` and no `.git` component.
 fn contained(word: &str) -> bool {
     !word.is_empty()
-        && walk::path_root(word).is_none()
+        && !host::rooted(word)
         && !word.starts_with('~')
         && !word.split('/').any(|c| c == ".." || c.eq_ignore_ascii_case(".git"))
 }
@@ -241,7 +240,7 @@ pub(super) fn bounded(h: &Host, word: &str, removed: bool) -> bool {
     }
     let path = components(word).join("/");
     let t = h.lexical(&path);
-    let inside = h.scratch_dirs.iter().filter(|m| walk::path_root(m).is_none()).any(|m| {
+    let inside = h.scratch_dirs.iter().filter(|m| !host::rooted(m)).any(|m| {
         let home = h.anchored(m);
         t != home && host::under(&t, &home)
     });
@@ -747,7 +746,7 @@ fn unclean_word(full: &str, lead: &str) -> Option<String> {
     if format!("/{}/", full).contains("/../") {
         return Some(format!("'{}', which carries a '..' component", full));
     }
-    if walk::path_root(lead).is_some() {
+    if host::rooted(lead) {
         return Some(format!("'{}', an absolute path", full));
     }
     if lead.starts_with('~') {

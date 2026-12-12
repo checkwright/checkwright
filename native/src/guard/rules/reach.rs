@@ -10,7 +10,6 @@ use crate::guard::powershell;
 use crate::guard::reader::View::{SqDqHd, SqHdq};
 use crate::guard::reader::{Word, DQ_MARK, SQ_MARK};
 use crate::guard::text::{self, grep_q, head_word, trim_start, unsentinel, words};
-use crate::walk;
 
 pub fn git_rewrite(ctx: &Ctx) -> Decided {
     let carries = |ws: &[String], opts: &[&str]| {
@@ -1300,7 +1299,7 @@ fn read_only_arm(h: &crate::guard::host::Host, cw: &str) -> bool {
         t == h.anchored(rel) || (!r.main.is_empty() && t == h.anchored(&format!("{}/{}", r.main, rel)))
     };
     let arm_at = match ws.first() {
-        Some(&w) if w == h.door || (walk::path_root(&h.door).is_none() && at(w, &h.door)) => 1,
+        Some(&w) if w == h.door || (!rooted(&h.door) && at(w, &h.door)) => 1,
         Some(&"bash") if ws.get(1).is_some_and(|w| at(w, "gate-sdk/bin/run-gates.sh")) => 2, // status-literal-exempt: the argv index of the arm word after `bash <script>`
         _ => return false,
     };

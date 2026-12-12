@@ -109,6 +109,15 @@ case "${OSTYPE:-}" in msys* | cygwin* | win32*) ;; *)
         echo "  FAIL [payload-cwd-backslash]: a backslash-led target relative to the payload's cwd did not block — $(cat "$tmp/err")"
         fails=$((fails + 1))
     }
+    # and a backslashed `..` in the payload's working directory folds nothing, so the target is read
+    # under a directory that does not exist and passes
+    checks=$((checks + 1))
+    printf '{"tool_name":"Bash","tool_input":{"command":"cp new-bin bin/tool"},"cwd":"%s"}' "$tmp/elsewhere/..\\\\cwd" \
+        | (cd "$tmp/elsewhere" && GUARD_KIT_KNOB_FILE="$d" GUARD_KIT_LOG="$tmp/friction.log" "$BIN" --hook shell-guard >"$tmp/out" 2>"$tmp/err")
+    [[ $? == 0 ]] && ! grep -qF "onto the executable" "$tmp/err" "$tmp/out" || {
+        echo "  FAIL [payload-cwd-backslash-up]: a backslashed '..' in the payload's cwd was folded — $(cat "$tmp/err")"
+        fails=$((fails + 1))
+    }
     ;;
 esac
 

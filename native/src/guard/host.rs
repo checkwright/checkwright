@@ -311,8 +311,8 @@ impl Host {
     // spec: guard-kit/SPEC.md §The generic ruleset — the directory the shell runs the command in: the
     // payload's working directory where it is rooted, else the toplevel the arm entered
     pub fn working_dir(&self) -> String {
-        match self.payload_cwd.as_deref().filter(|c| walk::path_root(c).is_some()) {
-            Some(c) => walk::normalize_abs(c),
+        match self.payload_cwd.as_deref().filter(|c| rooted(c)) {
+            Some(c) => lexical_against("", c),
             None => self.roots().cwd.clone(),
         }
     }
@@ -348,7 +348,7 @@ impl Host {
         self.scratch_dirs
             .iter()
             .map(|d| {
-                if walk::path_root(d).is_some() {
+                if rooted(d) {
                     self.lexical(d)
                 } else {
                     self.lexical(&format!("{}/{}", r.own, d))
@@ -492,7 +492,7 @@ fn git_ok(args: &[&str]) -> bool {
 fn logical_pwd() -> String {
     let cwd = walk::cwd().unwrap_or_default();
     match std::env::var("PWD") {
-        Ok(p) if walk::path_root(&p).is_some()
+        Ok(p) if rooted(&p)
             && walk::canonicalize(&p).is_some()
             && walk::canonicalize(&p) == walk::canonicalize(&cwd) =>
         {

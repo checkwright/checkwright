@@ -92,6 +92,9 @@ case "${OSTYPE:-}" in msys* | cygwin* | win32*) ;; *)
     want wt-backslash-scratch "$k" 2 "$(payload Write "$main/.tmp\\\\j.md" "$wt")" "$wt" "$refused"
     want decl-backslash-led   "$k" 2 "$(payload Write "\\\\notes.md" "$main" declared)" "$main" "resolves to $main/\\notes.md"
     want decl-backslash-dir   "$k" 2 "$(payload Write "\\\\docs\\\\x.md" "$main" declared)" "$main" "resolves to $main/\\docs\\x.md"
+    # a root led by a backslash is relative there, so the declaration is malformed and confines its own root too
+    child backslash-root 'confinement-root: '"${wt//\//\\\\}"
+    want decl-backslash-root  "$k" 2 "$(payload Write "$wt/docs/x.md" "$main" backslash-root)" "$main" "declares its confinement root malformed"
     ;;
 esac
 

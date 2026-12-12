@@ -7,7 +7,6 @@ use crate::guard::prior_art::Anchors;
 use crate::guard::reader::{View::SqDqHd, Word};
 use crate::guard::text;
 use crate::guard::untrusted::{message, Bundles, Config, Hit};
-use crate::walk;
 
 const FIND_ACTIONS: [&str; 4] = ["-exec", "-execdir", "-ok", "-okdir"];
 
@@ -272,7 +271,7 @@ pub fn untrusted_bundle_read(ctx: &Ctx) -> Decided {
     let cfg = &host.untrusted;
     let top = host.roots().cwd.clone();
     let home = std::env::var(crate::sessions::HOME_VAR).ok();
-    let cwd = host.payload_cwd.as_deref().filter(|c| walk::path_root(c).is_some()).unwrap_or(&top);
+    let cwd = host.payload_cwd.as_deref().filter(|c| crate::guard::host::rooted(c)).unwrap_or(&top);
     let b = Bundles::new(cfg, &Anchors { home: home.as_deref(), top: &top, cwd });
     if b.off() {
         return Ok(None);

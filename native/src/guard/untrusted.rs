@@ -65,9 +65,10 @@ pub struct Bundles<'a> {
 
 impl<'a> Bundles<'a> {
     // spec: guard-kit/SPEC.md §Untrusted downloads — a root as prior-art reads one: `~/`-led against
-    // HOME, relative against the toplevel; a root that resolves nothing judges nothing.
+    // HOME, relative against the toplevel; a root that resolves nothing judges nothing. A root and a
+    // path read in either dialect on every host, as the rule's PowerShell arm owes.
     pub fn new(cfg: &'a Config, at: &Anchors<'a>) -> Bundles<'a> {
-        let roots = cfg.roots.iter().filter_map(|r| Some((r.as_str(), resolve(r, at.home, at.top)?))).collect();
+        let roots = cfg.roots.iter().filter_map(|r| Some((r.as_str(), resolve(r, at.home, at.top, true)?))).collect();
         Bundles { roots, prefixes: &cfg.prefixes, home: at.home, cwd: at.cwd }
     }
 
@@ -78,7 +79,7 @@ impl<'a> Bundles<'a> {
     // spec: guard-kit/SPEC.md §Untrusted downloads — a path, resolved against the working directory,
     // that lies under a root at a component boundary or holds a component opening a prefix.
     pub fn path(&self, value: &str) -> Option<Hit> {
-        let p = resolve(value, self.home, self.cwd)?;
+        let p = resolve(value, self.home, self.cwd, true)?;
         let hit = |under| Some(Hit { path: value.to_string(), under });
         if let Some((r, _)) = self.roots.iter().find(|(_, m)| walk::at_or_under(m, &p)) {
             return hit(Under::Root(r.to_string()));

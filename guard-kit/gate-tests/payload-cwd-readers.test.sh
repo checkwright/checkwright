@@ -100,6 +100,19 @@ want dest-top          "$b" "$b"     "cp .tmp/a .tmp/held" allow
 want dest-sub          "$b" "$b/sub" "cp .tmp/a .tmp/held" withheld
 knobs="$tmp/k.knobs"
 
+# off Windows a backslash in the payload's working directory is a filename byte: a backslashed `..`
+# folds nothing, and a directory led by one is no rooted one, so rule `untrusted_bundle_read` reads
+# a relative word against the toplevel
+case "${OSTYPE:-}" in msys* | cygwin* | win32*) ;; *)
+    want cwd-backslash-up "$a" "$a/sub\\.." "touch .tmp/a.txt" withheld
+    h="$tmp/h"
+    mkdir -p "$h/Downloads"
+    printf 'x\n' >"$h/Downloads/f"
+    HOME="$h" want bundle-cwd           "$a" "$h/Downloads" "head f" block "untrusted root"
+    HOME="$h" want bundle-cwd-backslash "$a" "${h//\//\\}\\Downloads" "head f" allow
+    ;;
+esac
+
 if [[ $fails -gt 0 ]]; then
     echo "payload-cwd-readers.test: $fails of $checks assertion(s) FAILED"
     exit 1

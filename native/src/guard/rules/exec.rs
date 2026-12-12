@@ -208,7 +208,7 @@ pub fn exec_in_place_write(ctx: &Ctx) -> Decided {
         };
         let args: Vec<String> = rest.iter().map(|w| w.value.clone()).collect();
         let at = |t: &str| match ctx.host().payload_cwd.as_deref() {
-            Some(d) if walk::path_root(d).is_some() => ctx.host().lexical(t),
+            Some(d) if crate::guard::host::rooted(d) => ctx.host().lexical(t),
             _ => t.to_string(),
         };
         let write = match walk_options(program, &args) {

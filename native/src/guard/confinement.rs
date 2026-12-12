@@ -1,7 +1,6 @@
 // spec: guard-kit/SPEC.md §The declared confinement root — the one reader of a declaration, shared by
 // write-confinement-guard, rule `worktree_confinement` and delegation-kit's D8.
 use crate::hook::binding::{CHILD_ID, RECORD_CONTENT, RECORD_MESSAGE, RECORD_TEXT, TRANSCRIPT_PATH, TRANSCRIPT_SUFFIX};
-use crate::walk;
 use serde_json::Value;
 use std::io::BufRead;
 
@@ -37,10 +36,10 @@ pub fn parse(prompt: &str) -> Declaration {
     }
     let Some(l) = found else { return Declaration::Absent };
     let value = l[KEY.len()..].trim();
-    if walk::path_root(value).is_none() {
+    if !super::host::rooted(value) {
         return Declaration::Malformed(format!("'{}' names no absolute path", l.trim_end()));
     }
-    Declaration::Declared(walk::normalize_abs(value))
+    Declaration::Declared(super::host::lexical_against("", value))
 }
 
 // spec: guard-kit/SPEC.md §The declared confinement root — a payload carrying `agent_id` is a
