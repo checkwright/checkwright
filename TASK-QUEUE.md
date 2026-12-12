@@ -136,11 +136,11 @@ check-identity's author and committer kinds are not read by an ordinary commit's
 
 [cost: event/low] [surface: native]
 
-Four second spellings adopter-order-pass' close audit found in `native/src`: the libc remedy sentence hand-spelled at `installer/prove.rs`, `init.rs` and `doctor.rs` with three conditions, `init.rs` round-tripping the `musl` bool through the lock string; the `Commit` record literal spelled six times in `gates/commit_msg.rs` beside a positional rev-list field order; `gates/authority_claim.rs`'s `valves`, a fourth walk of the reasoned-valve window `task_path_claim::valve_windows` already owns; and `emit/diff_baseline.rs` probing log presence itself where `emit::read_log` owns the refusal. Two more from confinement-correctness-pass' close audit (rev 18f343aed107): `emit/cache_ttl.rs` carries a third copy of the local knob wrapper `stage_economics.rs` and `task_economics.rs` spell, and `installer/doctor.rs`'s verdict restates the kit-root refusal as a second literal for any `tree_kit_roots` error while the kit roots line above prints the cause. One more from release-unblock-pass' close audit (rev 5df746ca02d0): a sixth relative-segment fold, `gates/md_line_width.rs`'s `queue_path`, beside `walk::fold_from` and the folds in `emit/llms.rs`, `gates/docs_link_convention.rs`, `gates/spec_pointer.rs`, `gates/packed_links.rs` and `guard/prior_art.rs`.
+Four second spellings adopter-order-pass' close audit found in `native/src`: the libc remedy sentence hand-spelled at `installer/prove.rs`, `init.rs` and `doctor.rs` with three conditions, `init.rs` round-tripping the `musl` bool through the lock string; the `Commit` record literal spelled six times in `gates/commit_msg.rs` beside a positional rev-list field order; `gates/authority_claim.rs`'s `valves`, a fourth walk of the reasoned-valve window `task_path_claim::valve_windows` already owns; and `emit/diff_baseline.rs` probing log presence itself where `emit::read_log` owns the refusal. Two more from confinement-correctness-pass' close audit (rev 18f343aed107): `emit/cache_ttl.rs` carries a third copy of the local knob wrapper `stage_economics.rs` and `task_economics.rs` spell, and `installer/doctor.rs`'s verdict restates the kit-root refusal as a second literal for any `tree_kit_roots` error while the kit roots line above prints the cause. One more from release-unblock-pass' close audit (rev 5df746ca02d0): a sixth relative-segment fold, `gates/md_line_width.rs`'s `queue_path`, beside `walk::fold_from` and the folds in `emit/llms.rs`, `gates/docs_link_convention.rs`, `gates/spec_pointer.rs`, `gates/packed_links.rs` and `guard/prior_art.rs`. Five more from release-readiness-pass' close audit (rev 2f784536d767): the gate `run` prefix-and-report wrapper in 13 gate files, which `emit/mod.rs` centralises for arms; the positive-seconds knob parse six times (`member_command`, `break_declared`, `run_annotations`, `audit_file`, `selection_probe`, `price_coverage`'s `page_timeout`) beside `knobs/gate_sdk.rs`' `positive_of`; `break_declared`'s bounded-capture outcome mapping again in `run_annotations::call`; `cache_ttl::attempt` respelling `price_refresh::refresh`'s fetch-and-parse pair; and `cache_ttl` pricing every request twice behind a `secs = 0` sentinel.
 
-**Deliverable:** debt: one walk helper folding a relative path on given separators, returning None on a climb out of its base, called at each fold site; one `libc_remedy` beside `install::placed_target`; a `Commit::record` constructor and one field table; `valves` over `valve_windows`; a `require_log` split out of `read_log` and called from `diff_baseline`; one walk-side knob-to-`Fault` helper the three economics arms call; doctor's verdict set from the cause, so a reworded refusal or another error cannot read as not a directory.
+**Deliverable:** debt: one walk helper folding a relative path on given separators, returning None on a climb out of its base, called at each fold site; one `libc_remedy` beside `install::placed_target`; a `Commit::record` constructor and one field table; `valves` over `valve_windows`; a `require_log` split out of `read_log` and called from `diff_baseline`; one walk-side knob-to-`Fault` helper the three economics arms call; doctor's verdict set from the cause, so a reworded refusal or another error cannot read as not a directory; one exit-side `finish(NAME, result)` each gate calls; one `walk::knob_secs` on `positive_of`; one proc-side outcome helper over `Captured` given the knob name; one `price_coverage` fetch-and-parse naming its failed stage; `cache_ttl` tallying once and re-pricing only after a fetch changed the table.
 
-**Cost while deferred:** each second spelling drifts on its next edit. About three quarters of a build session, inferred. Surfaced 2026-12-11 by adopter-order-pass' close audit (refactor-opportunity, superseded-path), promoted at the next scope; joined 2026-12-12 by two findings of confinement-correctness-pass' close audit at the next scope, and 2026-12-12 by one of release-unblock-pass' at the next scope. Owner lookup: `libc`, `valve_windows`, `read_log` in this file and the disposed-findings record, none; owners the named modules' SPEC sections.
+**Cost while deferred:** each second spelling drifts on its next edit. About a build session, inferred. Surfaced 2026-12-11 by adopter-order-pass' close audit (refactor-opportunity, superseded-path), promoted at the next scope; joined 2026-12-12 by two findings of confinement-correctness-pass' close audit at the next scope, 2026-12-12 by one of release-unblock-pass' at the next scope, and 2026-12-12 by five of release-readiness-pass' at the next scope. Owner lookup: `libc`, `valve_windows`, `read_log` in this file and the disposed-findings record, none; owners the named modules' SPEC sections.
 
 ### cause-removal-outranks-gate
 
@@ -702,6 +702,8 @@ Adopters and this project under-adopt shipped features, and convention capture d
 
 **Cost while deferred:** under-adoption is found only when someone notices it. Several iterations, inferred. Filed 2026-12-12 by self-provisioning-pass' close (operator direction, 2026-12-12). Owner lookup: `adoption-health`, `failure-pattern` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The knowledge-friction loop.
 
+**Extended 2026-12-13 (adopter evidence, filed after release-readiness-pass' close):** an adopter's data-free 200-row verdict table on 0.81.0 is the survey's first real example: armed 23, ready but unarmed 10, needs work 142, covered by its own tool 9, refused as subject absent 16. The 10 ready gates stayed unarmed because nothing turned a verdict into a task, so the survey closes only when each row is armed, has a live task, or is refused with measured proof, never as a table. Its result classes (does not resolve, not applicable until configured, asserted nothing, could not run, compared by name only) seed the verdict enum.
+
 ### doc-reach-gate
 
 [cost: event/low] [surface: canon-kit]
@@ -745,6 +747,76 @@ A prose span naming a gate-binary arm by a retired spelling survives every check
 **Cost while deferred:** a renamed arm's old spelling survives in prose until a reader runs it and gets a usage error. About half a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from its own staleness read. Owner lookup: `flag-led`, `arm roster`, `arm spelling` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-command-liveness.
 
 **Left deferred at scope (2026-12-12, scope decision under the lead's promote-if-small pre-ruling):** sized medium, not small. It owes a spec ruling on arm versus sibling and a new knob, and it buys nothing here until this tree arms the gate: a verb source for the gate binary's arms with its freshness gate, then a drain of whatever the tree arm finds across the queue and governed prose.
+
+### tree-terms-range-lexicon
+
+[cost: event/high] [surface: gate-sdk]
+
+`check-tree-terms`' `--range` mode judges every commit's added lines against the lexicon as HEAD holds it (gate-sdk/SPEC.md §check-tree-terms). A retirement landing mid-range therefore reds lines earlier commits in the range added before the row existed, even where a later commit respelled them and HEAD is clean. release-readiness-pass' closing push redded on five such lines in three pre-retirement commits, and the only remedy was a history rewrite. §check-commit-msg's message arm already reads each lexicon at a revision through `git ls-tree` and one `git cat-file --batch` under `GATE_SDK_COMMIT_MSG_RETIRED=parent`.
+
+**Deliverable:** feature: the range mode judges a commit's added lines for retired names against the lexicons that commit's own tree holds, reusing the message arm's per-revision reader, with a range case where a retirement after an adding commit stays clean and the retiring commit's own additions still red. Patterns and deny terms keep today's reading, since the spec's add-then-remove case reds on purpose. Spec settles whether the per-commit read is always on or knob-selected.
+
+**Cost while deferred:** any push whose range spans a retirement reds on lines HEAD no longer carries, with no remedy short of rewriting published history. About half a build session with a spec stage, inferred. Filed 2026-12-12 into the inbox at release-readiness-pass' close from its own closing push. Not fixed inline at scope, since it changes the mode's asserted reading. Owner lookup: `HEAD lexicon`, `its own tree`, `--range` in this file and the disposed-findings record, none live; adjacent and distinct [tree-terms-tip-below-root](#tree-terms-tip-below-root), the tip scan's root resolution; owner gate-sdk/SPEC.md §check-tree-terms.
+
+### vendored-lexicon-judged
+
+[cost: event/high] [surface: gate-sdk]
+
+A tree whose `GATE_SDK_LEXICONS` names a lexicon carrying the `handback` row gets `[TERM-RETIRED]` from `check-tree-terms` on the vendored `gate-sdk/templates/lexicon.list`, whose row names the retired spelling by design; an adopter's v0.82.0 update commit failed on it. gate-sdk/SPEC.md §check-tree-terms makes a kit's starter rosters under `<kit root>/templates/` self-exempt, and a lexicon only where a lexicon knob names it, so the shipped template is judged as tree prose unless the consumer names it in `GATE_SDK_TOOL_LEXICONS`, the workaround today.
+
+**Deliverable:** feature: a kit's shipped `templates/lexicon.list` under a declared kit root joins the self-exempt list beside the starter rosters, with a case reding nothing on it under an own lexicon retiring one of its names; or `update` registers each vendored lexicon template as a tool lexicon. Spec rules between the two.
+
+**Cost while deferred:** any adopter whose own lexicon retires a name the kits' lexicon records fails its update commit until it finds the knob. A fifth of a build session with a spec decision, inferred. Filed 2026-12-13 after release-readiness-pass' close from an adopter's update defect, lead-relayed into this scope's intake. Owner lookup: `templates/lexicon.list`, `self-exempt`, `TOOL_LEXICONS` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
+
+### inert-gate-verdict
+
+[cost: event/high] [surface: gate-sdk]
+
+A gate that reads an empty corpus exits clean and the run summary counts it a pass. Only `/adopt`'s verbose step treats a clean line counting zero as a configuration item. An adopter's 200-row audit on 0.81.0 found 10 gates that asserted nothing and 14 that could not run in a vendoring tree: stage-entry, stage-evidence, evidence-baseline and evidence-manifest, queue-sections, skill-binding, stage-skill-coverage, settings-paths, surface-duplication, workflow-tiering, battery-roster, gate-assertions, kit-enum, enforcement-fresh, docs-render, docs-liquid, docs-cname, migration-guard and action-run-shell.
+
+**Deliverable:** feature: (1) a distinct inert verdict, asserted nothing, that the run summary and `doctor` print and count apart from a pass, with the output contract stating which clean lines are inert; (2) each could-not-run gate diagnosed in a vendoring layout and given a cause line naming its missing input, or fixed. Spec settles the verdict's exit and summary grammar, and may file as its own entry any gate whose fix is more than a cause line.
+
+**Cost while deferred:** an adopter reads an inert gate as protection and a could-not-run gate as noise. Of the audit's 200 rows, 142 needed work: 32 not applicable until configured, 30 not resolving, 21 findings. About a build session with a spec stage, inferred, more if many gates need more than a cause line. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter's verdict table. Owner lookup: `asserted nothing`, `inert verdict` in this file and the disposed-findings record, none; related [drift-all-degraded-exit](#drift-all-degraded-exit), the same rule for drift-kit's arms; owner gate-sdk/SPEC.md §Output contract.
+
+### feature-roster-arm
+
+[cost: event/high] [surface: gate-sdk]
+
+No program-readable roster lists every shipped feature with its purpose. Gates have `--list` (name and kit) and a purpose only on each descriptor's `# spec:` line, knobs have `--emit knob-roster`, and templates, skill shims, `--hook` members, emit arms and KPIs have none; the hook member table prints only on an unknown-member refusal. An adopter hand-built a 200-row verdict table (188 gates, 12 hooks) to match its filed work against what ships.
+
+**Deliverable:** feature: one derived arm over the kit roots emitting class, name, kit, purpose and armed state for every feature class, plus a post-upgrade view of features new since the prior pin and still unarmed, across every class where `impact` and `doctor` cover gates only. Spec settles the classes, the armed predicate per class, and the state enum it shares with [adoption-health-survey](#adoption-health-survey).
+
+**Cost while deferred:** each adopter re-derives the roster by hand, and a shipped feature stays unarmed because nothing names it. About a build session with a spec stage, inferred. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter ask. Owner lookup: `feature roster`, `armed state` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The non-gate arm.
+
+### action-step-order-ship
+
+[cost: event/low] [surface: gate-sdk]
+
+`check-action-step-order` is consumer-declared (owner `-`, descriptor in `scripts/`) only because no kit template calls a toolchain, yet its rule is generic (gate-sdk/SPEC.md §check-action-step-order). Its two values are `GATE_LOCAL_STEP_ORDER_ACTION` and `_PROGRAMS` on the descriptor, and either empty is already a clean skip.
+
+**Deliverable:** feature: ship the descriptor from `gate-sdk/checks`, its values promoted to `GATE_SDK_STEP_ORDER_ACTION` and `GATE_SDK_STEP_ORDER_PROGRAMS` defaulting empty, with this tree binding its own values and the install disposition stated.
+
+**Cost while deferred:** an adopter wanting the rule declares it by hand, which [substrate-parity-self-declare](#substrate-parity-self-declare) would make red. A fifth of a build session, inferred. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter ask. Owner lookup: `step-order`, `STEP_ORDER` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-action-step-order.
+
+### release-grammar-gates-ship
+
+[cost: event/low] [surface: gate-sdk]
+
+`check-release-bump`, `check-tightened-gates-grammar`, `check-release-declaration-parity` and `check-release-table-fresh` are consumer-declared (owner `-`, descriptors in `scripts/`), although their grammar knobs and the release-declaration surface are already gate-sdk's, so a vendoring adopter registering them reads unresolved. A clean-context audit of 28 unresolved gates found 5 generic and 23 publisher-only under gate-sdk/SPEC.md §Consumer payload's withhold rule.
+
+**Deliverable:** feature: ship the four from `gate-sdk/checks` with `install: on-surface`, the posts-dir, install-docs and releases-page paths (`GATE_LOCAL_*`) promoted to kit knobs defaulting dormant, and their SPEC home moved out of installer/SPEC.md into gate-sdk/SPEC.md.
+
+**Cost while deferred:** an adopter keeping release declarations cannot gate them. About a build session with a spec stage, inferred. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter ask. Owner lookup: `release-bump`, `tightened-gates`, `release-table-fresh` in this file and the disposed-findings record, none; owners installer/SPEC.md and gate-sdk/SPEC.md §Consumer payload.
+
+### substrate-parity-self-declare
+
+[cost: event/low] [surface: gate-sdk]
+
+gate-sdk/SPEC.md §check-gate-substrate-parity assertion B says a consumer-declared (owner `-`) descriptor exists iff the tree publishes, so an adopter can never hold one. `native/src/gates/gate_substrate_parity.rs` reds only a descriptor naming no subcommand or a registration the binary lacks, so an adopter writing its own `scripts/<name>.gate` for an owner-`-` member passes. Found by a clean-context audit, read not run.
+
+**Deliverable:** fix: the code is hardened to assertion B, so a consumer-declared descriptor in a non-publishing tree reds naming the member, with a `bad/` case; or spec blesses self-declaration and states a stability promise for `-` members, which today carry none.
+
+**Cost while deferred:** an adopter's self-declared member passes with no promise behind it, against the spec's stated invariant. A fifth of a build session, inferred. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter trial's audit. Owner lookup: `self-declar`, `substrate-parity` in this file and the disposed-findings record, none live; [init-derived-parity-declare](#init-derived-parity-declare) is adjacent and distinct; owner gate-sdk/SPEC.md §check-gate-substrate-parity.
 
 ## Icebox
 
