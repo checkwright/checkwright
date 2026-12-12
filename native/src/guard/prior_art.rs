@@ -40,14 +40,15 @@ pub(crate) fn resolve(value: &str, home: Option<&str>, base: &str, windows: bool
 }
 
 // spec: guard-kit/SPEC.md §The prior-art advisory — each fired key, in key byte order: a word under a
-// root and some other word holding the key, ASCII case-insensitively.
+// root and some other word holding the key, ASCII case-insensitively; containment splits on the
+// separators the Resolution fold reads.
 pub(crate) fn fired(words: &[String], roots: &[String], map: &[(String, String)], at: &Anchors) -> Vec<Hit> {
     let members: Vec<Option<String>> = roots.iter().map(|m| resolve(m, at.home, at.top, cfg!(windows))).collect();
     let first_root: Vec<Option<usize>> = words
         .iter()
         .map(|w| {
             let v = resolve(w, at.home, at.cwd, cfg!(windows))?;
-            members.iter().position(|m| m.as_deref().is_some_and(|m| walk::at_or_under(m, &v)))
+            members.iter().position(|m| m.as_deref().is_some_and(|m| walk::at_or_under_on(m, &v, cfg!(windows))))
         })
         .collect();
     let lowered: Vec<String> = words.iter().map(|w| w.to_ascii_lowercase()).collect();
@@ -196,6 +197,17 @@ mod tests {
         assert_eq!(rel.iter().map(|h| h.root.as_str()).collect::<Vec<_>>(), ["old"]);
         let first = fired(&s(&["cat", "/repo/old", "/hm/u/runs", "release"]), &roots, &m, &AT);
         assert_eq!(first[0].root, "~/runs", "the first member in knob order is the logged root");
+    }
+
+    // spec: guard-kit/SPEC.md §The prior-art advisory — off Windows a backslash is a filename byte, so
+    // a word holding one beside a root's name is no path under that root
+    #[cfg(not(windows))]
+    #[test]
+    fn a_backslash_word_is_under_no_root_off_windows() {
+        let roots = s(&["/repo/runs"]);
+        let m = map(&[("release", "R.md§P")]);
+        assert!(fired(&s(&["grep", "release", r"/repo/runs\other"]), &roots, &m, &AT).is_empty());
+        assert_eq!(fired(&s(&["grep", "release", "/repo/runs/other"]), &roots, &m, &AT).len(), 1);
     }
 
     // spec: guard-kit/SPEC.md §The prior-art advisory — notes in key byte order, keys naming one

@@ -68,18 +68,6 @@ An adopter asked `check-crate-arms` to build and lint each workspace package wit
 
 ## Technical Debt
 
-### prior-art-host-fold
-
-The prior-art advisory folds a word through the host Resolution fold, which keeps a backslash literal off Windows, then tests containment with `walk::at_or_under`, which splits on both separators. So off Windows a word `/repo/runs\other` reads as under a root `/repo/runs`, against guard-kit/SPEC.md's Resolution contract.
-
-**Deliverable:** defect: `fired()` in `native/src/guard/prior_art.rs` tests containment with the host form `walk::at_or_under_on(m, v, cfg!(windows))`, with a fixture row for the backslash word off Windows. It moves which words fire the prior-art advisory, so it lands in a build that validate reads before a close relies on it.
-
-Re-verified at scope by reading: `fired()` in `prior_art.rs` calls `walk::at_or_under`, with `walk::at_or_under_on` beside it in `walk.rs`.
-
-**Inferred, cannot run before build:** the false match on a running host — the deliverable's fixture row is the first case that exercises it.
-
-**Cost while deferred:** a POSIX path holding a backslash can fire a prior-art hint it should not; advisory only. A fraction of a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from its second-vendor review; promoted rather than fixed at the drain because it moves the guard's prior-art verdict. Owner lookup: `prior_art`, `prior-art advisory` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The prior-art advisory.
-
 ### supersession-exclude-help
 
 An adopter carrying a retired spelling in a hash-pinned applied migration, a file that cannot hold a valve, asked for a new frozen-paths knob, missing `CANON_KIT_RETIRED_SPELLING_EXCLUDE`, which already holds such paths out. `check-supersession`'s help line names no way to hold out a file that cannot be edited.
@@ -1428,4 +1416,5 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 
 - config-surface-spec-seams
 - smoke-new-gate-measured
+- prior-art-host-fold
 
