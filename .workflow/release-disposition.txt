@@ -1,4 +1,3 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
-update-verb-confinement-pass release deferred:v0.82.0 — minor on the accumulated declarations (the new check-config-surface, three behavior changes) and no release trigger fired; held because no push is possible, the closing push owed since v0.81.0 behind the machine's pre-push guard until its external setup lands, and on the operator direction, 2026-12-12, to conserve the weekly token budget

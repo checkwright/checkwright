@@ -1,14 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: update-verb-confinement-pass
-
-  **Set record**
-
-  **The unit set (2026-12-12, scope, lead decision, not a ruling):** six units: `update-measures-new-gate`, `config-surface-key-ratchet`, `deselected-kit-seed-residue`, `update-help-recorded-selection`, `guard-host-root-sites`, `md-line-width-table-and-queue`. The three features stay Deferred for spec to author and promote, the seed residue with the update amendment; the three debt units are promoted. [user-scope-settings-audit](#user-scope-settings-audit) and [native-audit-single-spellings](#native-audit-single-spellings) stay Deferred. Composition: bundled, the `update` verb's three entries sharing the installer surface, the key ratchet riding because its new gate meets the update fix, guard-kit and canon-kit carrying the intake's debt; drain 6 (4 from the pool, 2 from this boundary's intake) against inflow 5.0. Supersession: `config-surface-key-ratchet` reshaped by `update-measures-new-gate`, which lands first; the guard and line-width units reshaped by the fold helper joined to `native-audit-single-spellings`, which lands after them; [crate-tests-intel-floor](#crate-tests-intel-floor) mooted or reshaped by the platform answer below, leading a later set. Align trigger likely: the update amendment spans installer and gate-sdk, the ratchet doctrine-kit and a native member.
-
-  **Push need (2026-12-12, inside the budget, lead decision):** 1 against 2, the closing push alone; every unit builds and validates locally. The push may wait on the machine's push-guard setup, and close hands back unpushed if it has not cleared.
-
-  **Platform question, pending the operator's answer (2026-12-12, lead-relayed):** whether `x86_64-apple-darwin` stays a shipped platform, or its build becomes non-blocking, or it is dropped. Until the operator answers, Intel stays shipped as the status quo under the last iteration's lead ruling; `crate-tests-intel-floor` waits on the answer.
+## Iteration: —
 
 ---
 
