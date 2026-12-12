@@ -1,0 +1,2 @@
+undeclared break: api::old_fn — removed
+undeclared break: api::gone — signature changed

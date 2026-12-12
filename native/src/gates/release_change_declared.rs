@@ -53,29 +53,33 @@ fn git_out(args: &[&str]) -> Result<Vec<u8>, String> {
 
 // spec: gate-sdk/SPEC.md §check-release-change-declared — a blob that may be absent is probed by
 // `cat-file -e` status first, so a missing path is a verdict and a failed read stays a refusal
-fn git_blob(spec: &str) -> Result<Option<String>, String> {
+pub(crate) fn git_blob(spec: &str) -> Result<Option<String>, String> {
     if proc::run(&programs::GIT, &["cat-file", "-e", spec])?.code() != Some(0) {
         return Ok(None);
     }
     Ok(Some(String::from_utf8_lossy(&git_out(&["cat-file", "blob", spec])?).into_owned()))
 }
 
+// spec: gate-sdk/SPEC.md §check-release-change-declared — no commit and no reachable `v*` tag
+// are both the dormant verdict, decided by exit status and a ref listing rather than by parsing
+// describe's localized message; §check-break-declared derives its base here too
+pub(crate) fn nearest_tag() -> Result<Option<String>, String> {
+    match proc::run(&programs::GIT, &["rev-parse", "-q", "--verify", "HEAD"])?.code() {
+        Some(0) => {}
+        Some(1) => return Ok(None),
+        _ => return Err("git rev-parse HEAD failed, so no base can be resolved; treating as failure (not clean)".to_string()),
+    }
+    let tags = git_out(&["for-each-ref", "--merged", "HEAD", "--count=1", "--format=%(refname)", "refs/tags/v*"])?;
+    if String::from_utf8_lossy(&tags).trim().is_empty() {
+        return Ok(None);
+    }
+    let tag = git_out(&["describe", "--tags", "--abbrev=0", "--match", "v*"])?;
+    Ok(Some(String::from_utf8_lossy(&tag).trim().to_string()))
+}
+
 impl Source for Git {
-    // spec: gate-sdk/SPEC.md §check-release-change-declared — no commit and no reachable `v*` tag
-    // are both the dormant verdict, decided by exit status and a ref listing rather than by
-    // parsing describe's localized message
     fn base(&self) -> Result<Option<String>, String> {
-        match proc::run(&programs::GIT, &["rev-parse", "-q", "--verify", "HEAD"])?.code() {
-            Some(0) => {}
-            Some(1) => return Ok(None),
-            _ => return Err("git rev-parse HEAD failed, so no base can be resolved; treating as failure (not clean)".to_string()),
-        }
-        let tags = git_out(&["for-each-ref", "--merged", "HEAD", "--count=1", "--format=%(refname)", "refs/tags/v*"])?;
-        if String::from_utf8_lossy(&tags).trim().is_empty() {
-            return Ok(None);
-        }
-        let tag = git_out(&["describe", "--tags", "--abbrev=0", "--match", "v*"])?;
-        Ok(Some(String::from_utf8_lossy(&tag).trim().to_string()))
+        nearest_tag()
     }
 
     fn changes(&self, base: &str) -> Result<Vec<(String, String)>, String> {

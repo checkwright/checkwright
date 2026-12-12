@@ -264,6 +264,21 @@ pub fn section_bullets<'a>(text: &'a str, section: &[&str]) -> Option<Vec<&'a st
     section_lines(text, section).map(|l| l.into_iter().filter(|l| bullet_body(l).is_some()).collect())
 }
 
+// spec: gate-sdk/SPEC.md §check-break-declared — every top-level bullet under any container
+// heading, its marker at column zero
+pub fn top_level_bullets(text: &str) -> Vec<&str> {
+    let mut inside = false;
+    let mut out = Vec::new();
+    for line in split_lines(text) {
+        if is_container_heading(line) {
+            inside = true;
+        } else if inside && !line.starts_with(|c: char| c.is_whitespace()) && bullet_body(line).is_some() {
+            out.push(line);
+        }
+    }
+    out
+}
+
 fn section_is_none(text: &str, section: &[&str]) -> bool {
     let mut found = false;
     let mut inside = false;

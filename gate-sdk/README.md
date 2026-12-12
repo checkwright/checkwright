@@ -91,6 +91,7 @@ check-readme-roster
 check-smoke-entry-guard
 check-core-files
 check-config-surface
+check-break-declared
 check-identity
 check-exec-bit
 check-leftover-files

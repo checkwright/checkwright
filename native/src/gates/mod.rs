@@ -16,6 +16,7 @@ pub mod audit_findings;
 pub mod audit_roster;
 pub mod authority_claim;
 pub mod binary_strings;
+pub mod break_declared;
 pub mod brevity;
 pub mod brief_authority;
 pub mod citation_link;
@@ -2927,6 +2928,16 @@ pub const REGISTRY: &[GateEntry] = &[
         ],
         "gate-sdk",
         &[("git", "")],
+    ),
+    // spec: gate-sdk/SPEC.md §check-break-declared — no walk root: the surface is read from the
+    // index and the breaks from the checker GATE_SDK_BREAK_CMD names
+    (
+        "check-break-declared",
+        break_declared::run,
+        &[],
+        &["GATE_SDK_WORKFLOW_DIR", "GATE_SDK_BREAK_CMD", "GATE_SDK_BREAK_TIMEOUT"],
+        "gate-sdk",
+        &[("git", ""), ("?", "GATE_SDK_BREAK_CMD")],
     ),
     (
         "check-battery-roster",

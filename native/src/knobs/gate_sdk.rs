@@ -182,8 +182,10 @@ fn floor_refusals(v: &Values) -> Vec<String> {
         }
     }
     // spec: gate-sdk/SPEC.md §Layout and configuration — a bound in seconds is a count
-    if let Some(s) = scalar(v, "GATE_SDK_RUN_ANNOTATIONS_TIMEOUT").filter(|s| positive(s).is_none()) {
-        errs.push(format!("GATE_SDK_RUN_ANNOTATIONS_TIMEOUT must be a positive integer (got '{}')", s));
+    for name in ["GATE_SDK_RUN_ANNOTATIONS_TIMEOUT", "GATE_SDK_BREAK_TIMEOUT"] {
+        if let Some(s) = scalar(v, name).filter(|s| positive(s).is_none()) {
+            errs.push(format!("{} must be a positive integer (got '{}')", name, s));
+        }
     }
     // spec: gate-sdk/SPEC.md §run-gates — empty is no bound, so only a set value is a count
     for knob in [crate::runner::STALL_KNOB, crate::runner::CAP_KNOB] {
@@ -339,6 +341,8 @@ pub const KIT: Kit = Kit {
         Row::derived("GATE_SDK_NATIVE_RUNNERS_FILE", Shape::Scalar, native_runners_file, CRATE).empty_takes_default(),
         Row::derived("GATE_SDK_CARGO_TARGET_DIR", Shape::Scalar, cargo_target_dir, CRATE).empty_takes_default(),
         Row::indexed("GATE_SDK_CRATE_TARGET_LINT_CMD", &[]),
+        Row::indexed("GATE_SDK_BREAK_CMD", &[]),
+        Row::scalar("GATE_SDK_BREAK_TIMEOUT", "600").empty_takes_default(),
         Row::derived("GATE_SDK_NATIVE_BIN", Shape::Scalar, native_bin, &[]).empty_takes_default(),
         Row::indexed(
             "GATE_SDK_PROGRAM_FLOOR",
@@ -653,6 +657,8 @@ mod tests {
             (&[("GATE_SDK_STALL_MINUTES", "5"), ("GATE_SDK_CAP_MINUTES", "30")], true),
             (&[("GATE_SDK_RUN_ANNOTATIONS_TIMEOUT", "1")], true),
             (&[("GATE_SDK_RUN_ANNOTATIONS_TIMEOUT", "0")], false),
+            (&[("GATE_SDK_BREAK_TIMEOUT", "600")], true),
+            (&[("GATE_SDK_BREAK_TIMEOUT", "0")], false),
         ];
         let names = [
             "GATE_SDK_PIPEFAIL_WAIVER_MIN",
@@ -661,6 +667,7 @@ mod tests {
             "GATE_SDK_STALL_MINUTES",
             "GATE_SDK_CAP_MINUTES",
             "GATE_SDK_RUN_ANNOTATIONS_TIMEOUT",
+            "GATE_SDK_BREAK_TIMEOUT",
         ];
         for (set, ok) in cases {
             for (n, value) in *set {

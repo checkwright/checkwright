@@ -1,0 +1,4 @@
+# graph: couples=knob:GATE_SDK_WORKFLOW_DIR/release-declarations.md dir=one valve=none tier=align-only
+# install: on-surface
+# armed-by: GATE_SDK_BREAK_CMD
+# spec: gate-sdk/SPEC.md §check-break-declared — every break the consumer's checker reports is declared on the release declaration surface

@@ -16,16 +16,6 @@
 
 ## New Features
 
-### undeclared-break-detector
-
-[spec: gate-sdk/SPEC-undeclared-break-detector.md]
-
-`check-release-change-declared` reads the declared changes only, so a breaking API change nobody declared passes it. An adopter asked for detection.
-
-**Deliverable:** feature, design-pending: a consumer break-detector command knob (a semver checker for the consumer's language, say) whose every reported break must be covered by a release declaration, red naming the break; no language baked in, off when empty. Owner gate-sdk/SPEC.md §check-release-change-declared.
-
-**Cost while deferred:** an undeclared break reaches a release; the adopter runs its checker as a CI step meanwhile. About half a build session, inferred. Filed 2026-12-12 into the inbox after update-verb-confinement-pass' close, from an adopter request. Owner lookup: `break-detector`, `semver` in this file and the disposed-findings record, none.
-
 ### append-only-shipped-rows
 
 [spec: gate-sdk/SPEC-append-only-shipped-rows.md]
@@ -1390,4 +1380,5 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 - supersession-exclude-help
 - self-provisioning-doctrine
 - surviving-mutant-controls
+- undeclared-break-detector
 
