@@ -6,3 +6,4 @@
 
 update-verb-confinement-pass scope a41e2ec3 2026-12-12 246887c06
 update-verb-confinement-pass spec ac197445 2026-12-12 5bd20eb50
+update-verb-confinement-pass align a2001479 2026-12-12 b8ecaef0e
