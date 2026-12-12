@@ -1,12 +1,64 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: self-provisioning-pass
+
+  **Set record**
+
+  **The unit set (2026-12-12, scope, lead decision, not a ruling):** ten units, sized and ordered by the lead's dispatch pre-rulings. Built-but-unreleased defects first: `config-surface-spec-seams` (carrying the config-surface coupling finding as its seam (a)), `smoke-new-gate-measured`, `prior-art-host-fold`. Then adopter asks: `self-provisioning-doctrine` (one doctrine unit, the priced-arm fail-fast its first conforming consumer), `price-table-preset`, `surviving-mutant-controls`, `undeclared-break-detector`, `supersession-exclude-help`, `crate-arms-per-package`, `append-only-shipped-rows`. The four debt units are promoted; the six features stay Deferred for spec to author and promote. Cut to fit the size: `always-loaded-rules-census`, `close-watch-off-turn`, `dispatch-pre-rulings`.
+
+  **Spec obligations (2026-12-12, lead decision):** spec settles whether self-provisioning is a new rule or a widened rule 39. `price-table-preset` is in the set only if spec places its provider literal without crossing the provenance seam; otherwise spec defers it with that reason and nothing backfills it.
+
+  **Push need (2026-12-12, inside the budget, lead decision):** 1 against 2, the closing push alone; every unit builds and validates locally, and no mid-iteration push is made. The machine pre-push guard still refuses public pushes pending an external fix, so close may hand back unpushed.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### config-surface-spec-seams
+
+Four seams between gate-sdk/SPEC.md §check-config-surface and its module, `native/src/gates/config_surface.rs`. (a) The SPEC says the declaration couples its four knobs; the `.gate` couples `knob:GATE_SDK_CONFIG_SWEEP` only. Its `trigger=*` still runs it on every commit, so no knob edit escapes pre-commit; what under-reports is the graph's couples column and every reader of the derived couples. (b) The exit-2 refusals name the knob element, never the knob-file line the SPEC promises. (c) The `tsv` format trims its key, where the SPEC says the first tab-separated field. (d) A `DECLARED` owner label holding a blank is accepted, but a `RETIRING` value splits `<owner> <format>` at its first blank, so that owner can never be retired to.
+
+**Deliverable:** debt: widen `couples=` to the four knobs; carry each refusal's knob-file line; for (c) the SPEC follows the module, the `tsv` key being the first tab-separated field, trimmed, as `kv` and `lines` read theirs; for (d) the module follows the SPEC's free owner label, a `RETIRING` value splitting at its last blank, since no format name holds one; the fixture pair follows.
+
+**Settled at scope (2026-12-12, scope decision):** (c) and (d) as above. Trimming matches the other three formats, and the last-blank split refuses no label the declaration accepts.
+
+Re-verified at scope by reading: the `RETIRING` value's `split_once(' ')` and the `tsv` arm's `.trim()` in `config_surface.rs`, `refusals` taking resolved pairs with no location, and the `.gate`'s graph line, where `trigger=*` disproved the filed missed-fire premise.
+
+**Cost while deferred:** the graph under-reports the gate's inputs, a refusal leaves its line to the reader, and (c) and (d) leave the SPEC and the module disagreeing. About half a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from its audit sweep (a) and second-vendor review (b-d); not fixed at the drain, since (c) and (d) are spec choices. Owner lookup: `config-surface`, `config_surface` in this file and the disposed-findings record, only this iteration's set record; owner gate-sdk/SPEC.md §check-config-surface.
+
+### prior-art-host-fold
+
+The prior-art advisory folds a word through the host Resolution fold, which keeps a backslash literal off Windows, then tests containment with `walk::at_or_under`, which splits on both separators. So off Windows a word `/repo/runs\other` reads as under a root `/repo/runs`, against guard-kit/SPEC.md's Resolution contract.
+
+**Deliverable:** defect: `fired()` in `native/src/guard/prior_art.rs` tests containment with the host form `walk::at_or_under_on(m, v, cfg!(windows))`, with a fixture row for the backslash word off Windows. It moves which words fire the prior-art advisory, so it lands in a build that validate reads before a close relies on it.
+
+Re-verified at scope by reading: `fired()` in `prior_art.rs` calls `walk::at_or_under`, with `walk::at_or_under_on` beside it in `walk.rs`.
+
+**Inferred, cannot run before build:** the false match on a running host — the deliverable's fixture row is the first case that exercises it.
+
+**Cost while deferred:** a POSIX path holding a backslash can fire a prior-art hint it should not; advisory only. A fraction of a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from its second-vendor review; promoted rather than fixed at the drain because it moves the guard's prior-art verdict. Owner lookup: `prior_art`, `prior-art advisory` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The prior-art advisory.
+
+### smoke-new-gate-measured
+
+The installer smoke's new-gate arm checks only the `# unregistered: <gate> — measured at v` prefix, so a line whose result is `not measured: <cause>` passes it and the smoke still reports the gate re-added and measured.
+
+**Deliverable:** defect: `native/src/emit/installer_smoke/new_gate.rs` asserts a measured result, or words its success line to the weaker fact it checked (installer/SPEC.md §Payload recipes).
+
+Re-verified at scope by reading: `new_gate.rs` checks the `— measured at v` prefix alone, then prints `re-added and measured`.
+
+**Cost while deferred:** the smoke can call an unmeasured run measured. A fraction of a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from its second-vendor review. Owner lookup: `new-gate arm`, `new_gate` in this file and the disposed-findings record, none; owner installer/SPEC.md §Payload recipes.
+
+### supersession-exclude-help
+
+An adopter carrying a retired spelling in a hash-pinned applied migration, a file that cannot hold a valve, asked for a new frozen-paths knob, missing `CANON_KIT_RETIRED_SPELLING_EXCLUDE`, which already holds such paths out. `check-supersession`'s help line names no way to hold out a file that cannot be edited.
+
+**Deliverable:** debt: the help line, for a spelling finding, names the exclude knob for a file that cannot be edited beside the `supersession-exempt:` valve for one that can (rule 39's form), with its fixture row; canon-kit/SPEC.md §check-supersession states it.
+
+Re-verified at scope by reading: the one `help:` line in `supersession.rs` names neither the valve nor the knob.
+
+**Cost while deferred:** an adopter asks for a knob that exists. A fraction of a build session, inferred. Filed 2026-12-12 into the inbox after update-verb-confinement-pass' close, from adopter friction. Owner lookup: `RETIRED_SPELLING_EXCLUDE` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-supersession.
 
 ## Deferred
 
@@ -598,46 +650,6 @@ An adopter asked for a recurring audit that classes each always-loaded agent rul
 
 **Cost while deferred:** formalizable rules stay prose a session may skip. About half a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from an adopter tooling request in the inbox. Owner lookup: `formalizable`, `rules audit` in this file, doctrine-kit and drift-kit/SPEC.md and the disposed-findings record, none; owners doctrine-kit/DOCTRINE.md, Enforcement-first, and lifecycle-kit/SPEC.md §The audit roster.
 
-### prior-art-host-fold
-
-[cost: event/low] [surface: guard-kit]
-
-The prior-art advisory folds a word through the host Resolution fold, which keeps a backslash literal off Windows, then tests containment with `walk::at_or_under`, which splits on both separators. So off Windows a word `/repo/runs\other` reads as under a root `/repo/runs`, against guard-kit/SPEC.md's Resolution contract.
-
-**Deliverable:** defect: `fired()` in `native/src/guard/prior_art.rs` tests containment with the host form `walk::at_or_under_on(m, v, cfg!(windows))`, with a fixture row for the backslash word off Windows. It moves which words fire the prior-art advisory, so it lands in a build that validate reads before a close relies on it.
-
-Re-verified at scope by reading: `fired()` in `prior_art.rs` calls `walk::at_or_under`, with `walk::at_or_under_on` beside it in `walk.rs`.
-
-**Inferred, cannot run before build:** the false match on a running host — the deliverable's fixture row is the first case that exercises it.
-
-**Cost while deferred:** a POSIX path holding a backslash can fire a prior-art hint it should not; advisory only. A fraction of a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from its second-vendor review; promoted rather than fixed at the drain because it moves the guard's prior-art verdict. Owner lookup: `prior_art`, `prior-art advisory` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The prior-art advisory.
-
-### config-surface-spec-seams
-
-[cost: event/low] [surface: gate-sdk]
-
-Four seams between gate-sdk/SPEC.md §check-config-surface and its module, `native/src/gates/config_surface.rs`. (a) The SPEC says the declaration couples its four knobs; the `.gate` couples `knob:GATE_SDK_CONFIG_SWEEP` only. Its `trigger=*` still runs it on every commit, so no knob edit escapes pre-commit; what under-reports is the graph's couples column and every reader of the derived couples. (b) The exit-2 refusals name the knob element, never the knob-file line the SPEC promises. (c) The `tsv` format trims its key, where the SPEC says the first tab-separated field. (d) A `DECLARED` owner label holding a blank is accepted, but a `RETIRING` value splits `<owner> <format>` at its first blank, so that owner can never be retired to.
-
-**Deliverable:** debt: widen `couples=` to the four knobs; carry each refusal's knob-file line; for (c) the SPEC follows the module, the `tsv` key being the first tab-separated field, trimmed, as `kv` and `lines` read theirs; for (d) the module follows the SPEC's free owner label, a `RETIRING` value splitting at its last blank, since no format name holds one; the fixture pair follows.
-
-**Settled at scope (2026-12-12, scope decision):** (c) and (d) as above. Trimming matches the other three formats, and the last-blank split refuses no label the declaration accepts.
-
-Re-verified at scope by reading: the `RETIRING` value's `split_once(' ')` and the `tsv` arm's `.trim()` in `config_surface.rs`, `refusals` taking resolved pairs with no location, and the `.gate`'s graph line, where `trigger=*` disproved the filed missed-fire premise.
-
-**Cost while deferred:** the graph under-reports the gate's inputs, a refusal leaves its line to the reader, and (c) and (d) leave the SPEC and the module disagreeing. About half a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from its audit sweep (a) and second-vendor review (b-d); not fixed at the drain, since (c) and (d) are spec choices. Owner lookup: `config-surface`, `config_surface` in this file and the disposed-findings record, only this iteration's set record; owner gate-sdk/SPEC.md §check-config-surface.
-
-### smoke-new-gate-measured
-
-[cost: event/low] [surface: installer]
-
-The installer smoke's new-gate arm checks only the `# unregistered: <gate> — measured at v` prefix, so a line whose result is `not measured: <cause>` passes it and the smoke still reports the gate re-added and measured.
-
-**Deliverable:** defect: `native/src/emit/installer_smoke/new_gate.rs` asserts a measured result, or words its success line to the weaker fact it checked (installer/SPEC.md §Payload recipes).
-
-Re-verified at scope by reading: `new_gate.rs` checks the `— measured at v` prefix alone, then prints `re-added and measured`.
-
-**Cost while deferred:** the smoke can call an unmeasured run measured. A fraction of a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from its second-vendor review. Owner lookup: `new-gate arm`, `new_gate` in this file and the disposed-findings record, none; owner installer/SPEC.md §Payload recipes.
-
 ### self-provisioning-doctrine
 
 [cost: event/high] [surface: doctrine-kit]
@@ -677,18 +689,6 @@ An adopter asked for surviving mutants as missing test controls: run a consumer 
 **Deliverable:** feature, design-pending: a consumer break-detector command knob (a semver checker for the consumer's language, say) whose every reported break must be covered by a release declaration, red naming the break; no language baked in, off when empty. Owner gate-sdk/SPEC.md §check-release-change-declared.
 
 **Cost while deferred:** an undeclared break reaches a release; the adopter runs its checker as a CI step meanwhile. About half a build session, inferred. Filed 2026-12-12 into the inbox after update-verb-confinement-pass' close, from an adopter request. Owner lookup: `break-detector`, `semver` in this file and the disposed-findings record, none.
-
-### supersession-exclude-help
-
-[cost: event/low] [surface: canon-kit]
-
-An adopter carrying a retired spelling in a hash-pinned applied migration, a file that cannot hold a valve, asked for a new frozen-paths knob, missing `CANON_KIT_RETIRED_SPELLING_EXCLUDE`, which already holds such paths out. `check-supersession`'s help line names no way to hold out a file that cannot be edited.
-
-**Deliverable:** debt: the help line, for a spelling finding, names the exclude knob for a file that cannot be edited beside the `supersession-exempt:` valve for one that can (rule 39's form), with its fixture row; canon-kit/SPEC.md §check-supersession states it.
-
-Re-verified at scope by reading: the one `help:` line in `supersession.rs` names neither the valve nor the knob.
-
-**Cost while deferred:** an adopter asks for a knob that exists. A fraction of a build session, inferred. Filed 2026-12-12 into the inbox after update-verb-confinement-pass' close, from adopter friction. Owner lookup: `RETIRED_SPELLING_EXCLUDE` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-supersession.
 
 ## Icebox
 
