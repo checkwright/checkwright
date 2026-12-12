@@ -8,7 +8,9 @@
 
   **Spec obligations (2026-12-13, scope decision):** `release-grammar-gates-ship` moves a SPEC home from installer to gate-sdk, so its amendment spans two component dirs and align is owed. `feature-roster-arm` authors the verdict enum `adoption-health-survey` shares, whose remainder stays deferred.
 
-  **Next iteration's lead (2026-12-13, lead decision):** `session-brief-size`, then `post-compact-cold-start`, then the iteration-class rows `close-watch-off-turn`, `scope-fixed-cost-sizing` and `decision-durability`; context-kit is no surface this set carries, so the session tier did not join it.
+  **Set amendment (2026-12-13, spec, lead decision, not a ruling):** `session-brief-size` and `post-compact-cold-start` (context-kit) join the set, since both cut spend in every session, this repo's and every adopter's, for one more validate suite in the same build. Order: `session-brief-size` first, since it pays back across the rest of the iteration, then `post-compact-cold-start`, then the scope order. Both mint names, so spec authors and promotes them as features.
+
+  **Next iteration's lead (2026-12-13, lead decision, amended at spec):** the iteration-class rows `close-watch-off-turn`, `scope-fixed-cost-sizing` and `decision-durability`.
 
   **Push need (2026-12-13, inside the budget, lead decision):** 1 against 2, the closing push alone, carrying the backlog; every unit builds and validates locally.
 
