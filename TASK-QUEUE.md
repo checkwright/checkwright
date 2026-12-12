@@ -552,6 +552,30 @@ drift-kit's `--task-economics` measures per-task tokens and cost from transcript
 
 **Cost while deferred:** double measurement and divergent figures for that adopter. One spec amendment plus one build unit, inferred. Filed 2026-12-09 by enforcement-catalog-pass' close from the lead's inbox bullet; re-verified: drift-kit/SPEC.md §The task-economics arm takes its keys from `DRIFT_KIT_TASK_KEY_CMD` and its usage from transcripts alone. Not fixed at the drain, since it adds a knob. Owner lookup: `task-economics` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
 
+### crate-tests-intel-floor
+
+[cost: iteration/low] [surface: scripts]
+
+The `crate-tests-unix` leg on `x86_64-apple-darwin` (`macos-15-intel`) still runs `scripts/ci-macos-floor.sh`, whose `brew install bash coreutils gawk` source-builds on the bottle-less Intel image: 20 minutes of advisory run 48931577281 against 18 seconds on the arm64 leg, exposed to the GNU source-fetch timeouts and gawk `make check` failure that redded the build legs before `macos-intel-floor`, whose deliverable named the build legs and the Intel smoke and left this leg on the floor.
+
+**Deliverable:** debt: narrow the floor to what the crate tests owe, bash at the declared floor alone where no crate test reaches GNU coreutils or gawk, measured on the Intel leg; else keep the GNU tools on arm64 only and state the Intel leg's reach in gate-sdk/SPEC.md §check-crate-arms.
+
+**Inferred, not run:** that no crate test reaches GNU coreutils or gawk; the measurement is the Intel leg itself.
+
+**Cost while deferred:** about 20 minutes per advisory run and a latent advisory red, never a release input. About a tenth of a build session plus a remote-judged push, inferred. Filed 2026-12-12 by release-unblock-pass' close from two inbox bullets merged, one from `macos-intel-floor`'s spec, one from this iteration's build; re-verified: the step runs on every macOS leg, and the run's step timings are as above. Not fixed at the drain, since the narrowing is measured on a remote leg this close's one push cannot spend. Owner lookup: `ci-macos-floor`, `crate-tests-unix` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-crate-arms.
+
+### bash-floor-rederive
+
+[cost: event/low] [surface: installer]
+
+The declared bash floor stays at 4.3 with no construct forcing it: the nameref in `_gate_prebinary_file_value` is gone, and the highest construct the shipped shell runs reads as bash 4.0 (associative arrays, `mapfile` in the test harness, lowercasing case expansion).
+
+**Deliverable:** amendment: re-derive the floor and lower it if the battery runs below 4.3, with a release-declaration bullet, across installer/SPEC.md §Requirements' `bash` floor and macOS remedy bullets, context-kit/SPEC.md §bin/env-probe's `bash:4.3::derived`, `native/src/toolfloor.rs`'s roster element and its unit-test pins, docs/requirements.md's bash row and the generated docs mirrors; weigh context-kit's fail-open argument (a 4.0 floor reads ok on a 4.2 box the battery then fails) against a re-measure of what the battery runs.
+
+**Inferred, not run:** the 4.0 ceiling; this close's probe found no nameref, `wait -n`, `declare -g` or `@` transform in a tracked `.sh` file, short of a run under bash 4.0.
+
+**Cost while deferred:** a host with bash 4.0 to 4.2 is refused a floor it may meet. About a quarter of a build session across six surfaces plus the regenerations, inferred. Filed 2026-12-12 by release-unblock-pass' close from `macos-intel-floor`'s align audit bullet. Not fixed at the drain, since it lowers a user-facing floor and needs its own scope. Owner lookup: `bash floor`, `4.0` in this file and the disposed-findings record, none; owner installer/SPEC.md §Requirements, its `bash` floor bullet.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
