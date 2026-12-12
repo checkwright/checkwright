@@ -1,16 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: release-unblock-pass
-
-  **Set record**
-
-  **The unit set (2026-12-12, scope, lead decision, not a ruling):** seven units, in build order: `macos-intel-floor`, `confinement-backslash-root`, `bounded-write-scratch-cwd`, `onto-drive-less-root`, `pipefail-quoted-prefix`, `command-liveness-operand-path`, `md-line-width-false-positives`. The two features stay Deferred for spec to author and promote; the five debt units are promoted. [config-surface-key-ratchet](#config-surface-key-ratchet) stays Deferred and costed, behind [update-measures-new-gate](#update-measures-new-gate). Grounds: v0.81.0 is deferred on the Intel floor, and the backslash finding is re-verified by run at this scope. Composition: bundled, guard-kit and gate-sdk sharing `walk.rs`'s root reading plus the floor's gate-sdk surface, canon-kit pairing the liveness operand with the line-width fixes; drain 7 against inflow 6.2. Supersession: `onto-drive-less-root` and `bounded-write-scratch-cwd` reshaped by `confinement-backslash-root`, which lands first; `macos-intel-floor` reshaped with `release-runner-capacity-cancel`, outside the set; `config-surface-key-ratchet` reshaped by `update-measures-new-gate`. Align trigger likely: the amendments span gate-sdk, guard-kit and canon-kit.
-
-  **Push need (2026-12-12, inside the budget, lead decision):** 2 against 2, one mid-iteration push after `macos-intel-floor` and `onto-drive-less-root`, whose Intel advisory legs and `windows-msvc` legs a remote run judges before close, and the closing push.
-
-  **Release obligation (2026-12-12, lead decision):** the v0.81.0 cut at this iteration's close, the version deferred on the macOS Intel build floor.
-
-  **Platform question, pending the operator's answer (2026-12-12, lead-relayed):** whether `x86_64-apple-darwin` stays a shipped platform, or its build becomes non-blocking, or it is dropped. `macos-intel-floor` is scoped so any answer lands, its no-source-build floor being the answer-independent half; the lead relays the answer.
+## Iteration: —
 
 ---
 
