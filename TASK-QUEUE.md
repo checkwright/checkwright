@@ -26,6 +26,18 @@ check-command-liveness's tree arm reds an operand at a verb path that has childr
 
 **Cost while deferred:** an adopter holds the placeholder spelling or a valve, a stopgap retiring on the release shipping this. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-12 from an adopter request after confinement-correctness-pass' close, promoted at the next scope. Owner lookup: `operand`, `path with children` in this file and the disposed-findings record, the iceboxed [command-liveness-flags-fences](#command-liveness-flags-fences) only, a different token class; owner canon-kit/SPEC.md §check-command-liveness.
 
+### macos-intel-floor
+
+[spec: SPEC-macos-intel-floor.md]
+
+Homebrew builds no bottles for x86_64 macOS any more, so `scripts/ci-macos-floor.sh`'s `brew install bash coreutils gawk` compiles readline, libunistring, coreutils and gawk from source on the `macos-15-intel` runner. Re-verified at this scope: advisory runs 48891384107 and 48911470493 (two attempts) red on `native-artifacts (x86_64-apple-darwin)` alone, the log reading `Homebrew no longer builds bottles for this configuration`, GNU source fetches timing out, then gawk's `make check` failing its `_timeout` test. publish.yml's build leg runs the same script and `pack` needs every build, so no tag publishes while it holds, and v0.81.0 waits on it. docs/install.md's macos-remedy block, `brew install bash`, is what `install-smoke-sh-macos-intel` performs, so an Intel adopter's documented remedy compiles readline too.
+
+**Deliverable:** feature, designed in the amendment: the build body and the library reads it reaches hold to a stock macOS image, so both darwin build legs drop the floor step; the Intel install smoke stops performing the remedy; `x86_64-apple-darwin` stays joined (lead decision at spec, 2026-12-12, the platform status quo). A non-blocking or dropped operator answer is a later unit of its own.
+
+**Push need (2026-12-12, inside the budget):** the mid-iteration push after this and [onto-drive-less-root](#onto-drive-less-root) land, its Intel producer, install-smoke and remedy judged on the advisory run, no local host running macOS.
+
+**Cost while deferred:** every tag's publish refuses at `pack`, and an Intel adopter's remedy is a source build. About half a build session plus a remote-judged push, inferred. Filed 2026-12-12 by confinement-correctness-pass' close, the lead deciding it the next scope's first unit, promoted at the next scope. Owner lookup: `ci-macos-floor`, `macos-remedy`, `apple-darwin`, `Homebrew` in this file and the disposed-findings record, one 2026-12-11 record on the Intel smoke's timeout headroom, distinct; owner gate-sdk/SPEC.md §Consumer payload.
+
 ## Technical Debt
 
 ### confinement-backslash-root
@@ -75,18 +87,6 @@ Three check-md-line-width readings miss canon-kit/SPEC.md §check-md-line-width'
 **Cost while deferred:** a consumer quoting a fence, writing outer-pipe-less tables or spelling its queue path otherwise carries a red or a hole. Half a build session, inferred. Surfaced 2026-12-11 by adopter-order-pass' close second-vendor review and audit, promoted at the next scope. Owner lookup: `md_line_width`, `line-width` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-md-line-width.
 
 ## Deferred
-
-### macos-intel-floor
-
-[cost: event/high] [surface: gate-sdk]
-
-Homebrew builds no bottles for x86_64 macOS any more, so `scripts/ci-macos-floor.sh`'s `brew install bash coreutils gawk` compiles readline, libunistring, coreutils and gawk from source on the `macos-15-intel` runner. Re-verified at this scope: advisory runs 48891384107 and 48911470493 (two attempts) red on `native-artifacts (x86_64-apple-darwin)` alone, the log reading `Homebrew no longer builds bottles for this configuration`, GNU source fetches timing out, then gawk's `make check` failing its `_timeout` test. publish.yml's build leg runs the same script and `pack` needs every build, so no tag publishes while it holds, and v0.81.0 waits on it. docs/install.md's macos-remedy block, `brew install bash`, is what `install-smoke-sh-macos-intel` performs, so an Intel adopter's documented remedy compiles readline too.
-
-**Deliverable:** feature, design-pending, two halves. The answer-independent half: a floor needing no source build on that runner, for the producer and publish build legs and for the Intel remedy the smoke performs; shapes to weigh are building the triple where bottles exist and executing it there, a floor the build path does not owe, or a provisioning source other than Homebrew, each against gate-sdk/SPEC.md §Consumer payload and native/runners.list's rule that a runner executes what it builds. The answer-dependent half rides the operator's answer, pending in the set record, on whether `x86_64-apple-darwin` stays a shipped platform: kept, the floor is the whole fix; non-blocking, `pack` tolerating that build's absence, weighed against native/targets.list's committed-but-missing refusal and the darwin lines' existing advisory class; dropped, the roster line, the docs/requirements.md row and the two host detectors move together under `check-install-platforms`.
-
-**Push need (2026-12-12, inside the budget):** the mid-iteration push after this and [onto-drive-less-root](#onto-drive-less-root) land, its Intel producer, install-smoke and remedy judged on the advisory run, no local host running macOS.
-
-**Cost while deferred:** every tag's publish refuses at `pack`, and an Intel adopter's remedy is a source build. About half a build session plus a remote-judged push, inferred. Filed 2026-12-12 by confinement-correctness-pass' close, the lead deciding it the next scope's first unit, promoted at the next scope. Owner lookup: `ci-macos-floor`, `macos-remedy`, `apple-darwin`, `Homebrew` in this file and the disposed-findings record, one 2026-12-11 record on the Intel smoke's timeout headroom, distinct; owner gate-sdk/SPEC.md §Consumer payload.
 
 ### agent-tiers-frontmatter-reader
 
