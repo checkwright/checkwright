@@ -4,7 +4,7 @@
 
   **Set record**
 
-  **The unit set (2026-12-12, scope, lead decision, not a ruling):** seven units, in build order: [macos-intel-floor](#macos-intel-floor), `confinement-backslash-root`, `bounded-write-scratch-cwd`, [onto-drive-less-root](#onto-drive-less-root), `pipefail-quoted-prefix`, `command-liveness-operand-path`, [md-line-width-false-positives](#md-line-width-false-positives). The two features stay Deferred for spec to author and promote; the five debt units are promoted. [config-surface-key-ratchet](#config-surface-key-ratchet) stays Deferred and costed, behind [update-measures-new-gate](#update-measures-new-gate). Grounds: v0.81.0 is deferred on the Intel floor, and the backslash finding is re-verified by run at this scope. Composition: bundled, guard-kit and gate-sdk sharing `walk.rs`'s root reading plus the floor's gate-sdk surface, canon-kit pairing the liveness operand with the line-width fixes; drain 7 against inflow 6.2. Supersession: `onto-drive-less-root` and `bounded-write-scratch-cwd` reshaped by `confinement-backslash-root`, which lands first; `macos-intel-floor` reshaped with `release-runner-capacity-cancel`, outside the set; `config-surface-key-ratchet` reshaped by `update-measures-new-gate`. Align trigger likely: the amendments span gate-sdk, guard-kit and canon-kit.
+  **The unit set (2026-12-12, scope, lead decision, not a ruling):** seven units, in build order: `macos-intel-floor`, `confinement-backslash-root`, `bounded-write-scratch-cwd`, `onto-drive-less-root`, `pipefail-quoted-prefix`, `command-liveness-operand-path`, `md-line-width-false-positives`. The two features stay Deferred for spec to author and promote; the five debt units are promoted. [config-surface-key-ratchet](#config-surface-key-ratchet) stays Deferred and costed, behind [update-measures-new-gate](#update-measures-new-gate). Grounds: v0.81.0 is deferred on the Intel floor, and the backslash finding is re-verified by run at this scope. Composition: bundled, guard-kit and gate-sdk sharing `walk.rs`'s root reading plus the floor's gate-sdk surface, canon-kit pairing the liveness operand with the line-width fixes; drain 7 against inflow 6.2. Supersession: `onto-drive-less-root` and `bounded-write-scratch-cwd` reshaped by `confinement-backslash-root`, which lands first; `macos-intel-floor` reshaped with `release-runner-capacity-cancel`, outside the set; `config-surface-key-ratchet` reshaped by `update-measures-new-gate`. Align trigger likely: the amendments span gate-sdk, guard-kit and canon-kit.
 
   **Push need (2026-12-12, inside the budget, lead decision):** 2 against 2, one mid-iteration push after `macos-intel-floor` and `onto-drive-less-root`, whose Intel advisory legs and `windows-msvc` legs a remote run judges before close, and the closing push.
 
@@ -16,39 +16,7 @@
 
 ## New Features
 
-### macos-intel-floor
-
-[spec: gate-sdk/SPEC.md]
-
-Homebrew builds no bottles for x86_64 macOS any more, so `scripts/ci-macos-floor.sh`'s `brew install bash coreutils gawk` compiles readline, libunistring, coreutils and gawk from source on the `macos-15-intel` runner. Re-verified at this scope: advisory runs 48891384107 and 48911470493 (two attempts) red on `native-artifacts (x86_64-apple-darwin)` alone, the log reading `Homebrew no longer builds bottles for this configuration`, GNU source fetches timing out, then gawk's `make check` failing its `_timeout` test. publish.yml's build leg runs the same script and `pack` needs every build, so no tag publishes while it holds, and v0.81.0 waits on it. docs/install.md's macos-remedy block, `brew install bash`, is what `install-smoke-sh-macos-intel` performs, so an Intel adopter's documented remedy compiles readline too.
-
-**Deliverable:** feature, designed in the amendment: the build body and the library reads it reaches hold to a stock macOS image, so both darwin build legs drop the floor step; the Intel install smoke stops performing the remedy; `x86_64-apple-darwin` stays joined (lead decision at spec, 2026-12-12, the platform status quo). A non-blocking or dropped operator answer is a later unit of its own.
-
-**Push need (2026-12-12, inside the budget):** the mid-iteration push after this and [onto-drive-less-root](#onto-drive-less-root) land, its Intel producer, install-smoke and remedy judged on the advisory run, no local host running macOS.
-
-**Cost while deferred:** every tag's publish refuses at `pack`, and an Intel adopter's remedy is a source build. About half a build session plus a remote-judged push, inferred. Filed 2026-12-12 by confinement-correctness-pass' close, the lead deciding it the next scope's first unit, promoted at the next scope. Owner lookup: `ci-macos-floor`, `macos-remedy`, `apple-darwin`, `Homebrew` in this file and the disposed-findings record, one 2026-12-11 record on the Intel smoke's timeout headroom, distinct; owner gate-sdk/SPEC.md §Consumer payload.
-
 ## Technical Debt
-
-### onto-drive-less-root
-
-`walk::onto` returns a rooted value whole, but on Windows `Path::join` keeps the base's drive for a value with a root and no drive: `D:/repo` onto `/AGENTS.md` is `D:/AGENTS.md` under join and `/AGENTS.md` under `onto`, resolved on the process's current drive. gate-sdk/SPEC.md §check-path-dialect says a rooted value stands as `Path::join` reads it, so the join sweep moved that reading at `onto`'s callers (`doctrine::install_in`, `init`, `doctor`, `impact`, `selection`, `uninstall`) for a drive-less rooted knob on Windows. Re-verified by reading `onto` and its unit case, which asserts `/srv/gates` and `\gates` stand whole on any base.
-
-**Deliverable:** debt: keep the base's prefix for a drive-less rooted value on Windows, or narrow the SPEC clause to what `onto` does; spec settles which, with a Windows-gated unit case.
-
-The wrong-file outcome is inferred, an honest limit: no Windows host runs here, so the build's Windows-gated case on the `windows-msvc` legs is its first run.
-
-**Push need (2026-12-12, inside the budget):** the mid-iteration push after this and [macos-intel-floor](#macos-intel-floor) land, its Windows case judged on the `windows-msvc` legs before close.
-
-**Cost while deferred:** a drive-less rooted knob on Windows resolves on the process's current drive, not the tree's, where the two differ. About a tenth of a build session, inferred. Surfaced 2026-12-12 by confinement-correctness-pass' close second-vendor review, promoted at the next scope. Owner lookup: `walk::onto`, `drive-less` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-path-dialect.
-
-### md-line-width-false-positives
-
-Three check-md-line-width readings miss canon-kit/SPEC.md §check-md-line-width's exemptions: `native/src/gates/md_line_width.rs` passes the raw line to `Fence::delimits` before `strip_quotes`, so a fenced block inside a block quote is measured as prose; it knows a table row only by a leading pipe, so a GFM table without outer pipes reds; and it holds the queue out by `strip_dot_slash` equality alone, so an absolute or `././` `CANON_KIT_QUEUE_FILE` lets the queue into the corpus (`spec::toplevel_relative` normalises such a path). The consumed amendment called a reasonless `line-width-exempt` valve a finding of its own, while the gate names one only on an over-width line. Its `tracked` helper also re-spells `md_unwrapped`'s `corpus`.
-
-**Deliverable:** debt: the three fixes with fixture rows; the spec reads which valve reading binds; `tracked` deleted for a `pub(crate)` `corpus`.
-
-**Cost while deferred:** a consumer quoting a fence, writing outer-pipe-less tables or spelling its queue path otherwise carries a red or a hole. Half a build session, inferred. Surfaced 2026-12-11 by adopter-order-pass' close second-vendor review and audit, promoted at the next scope. Owner lookup: `md_line_width`, `line-width` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-md-line-width.
 
 ## Deferred
 
@@ -1342,4 +1310,7 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 - bounded-write-scratch-cwd
 - pipefail-quoted-prefix
 - command-liveness-operand-path
+- md-line-width-false-positives
+- macos-intel-floor
+- onto-drive-less-root
 
