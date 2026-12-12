@@ -4,4 +4,4 @@
 
 ---
 
-— scope ad57d726 2026-12-12 f939ee393
+release-readiness-pass scope ad57d726 2026-12-12 f939ee393

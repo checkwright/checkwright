@@ -1,12 +1,52 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: release-readiness-pass
+
+  **Set record**
+
+  **The unit set (2026-12-12, scope, lead decision, not a ruling):** six units, sized by the lead's dispatch pre-rulings so v0.82.0 ships its new gates sound. Required: `append-only-rows-fidelity`. The small close-found defects in the unreleased gates and records: `member-command-timeout-tail`, `new-gate-smoke-measured-record`, `config-baseline-blank-path`, `mutation-capture-unread`. The adopter-awaited respelling: `handback-respelling`. The four debt units are promoted; the two features stay Deferred for spec to author and promote. Left out as medium, its grounds on its entry: `flag-span-arm-liveness`.
+
+  **Spec obligations (2026-12-12, scope decision):** spec settles `member-command-timeout-tail`'s open question in gate-sdk/SPEC.md §check-member-command, whether non-empty member globs matching no tracked path are clean, though the unit is debt.
+
+  **Push need (2026-12-12, inside the budget, lead decision):** 1 against 2, the closing push alone, carrying the backlog and the v0.82.0 tag; every unit builds and validates locally, and no mid-iteration push is made. The machine pre-push guard refuses public pushes until its owner restores a setting, and the lead relays guard readiness to close.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### member-command-timeout-tail
+
+`check-member-command`'s timeout finding carries no stderr tail: the timed-out arm in `native/src/gates/member_command.rs` passes an empty tail, where gate-sdk/SPEC.md §check-member-command follows either finding with the run's last stderr lines. No fixture or unit test reaches that arm.
+
+**Deliverable:** debt: capture stderr up to the bound and print its tail on a timeout too, with a unit test. Also settle in the section whether non-empty member globs matching no tracked path is clean; the section addresses only empty globs.
+
+**Cost while deferred:** a member that prints its failure and then hangs reds with no cause shown. A tenth of a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the second-vendor review. Owner lookup: `member-command`, `stderr tail` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-member-command.
+
+### new-gate-smoke-measured-record
+
+The installer's new-gate smoke admits any result that does not open with `not measured` (`is_measured` in `native/src/emit/installer_smoke/new_gate.rs`). An empty or free-text result therefore passes where installer/SPEC.md wants a measured `<kind>, exit <n>` record.
+
+**Deliverable:** debt: match the record grammar positively, with a unit case for an empty and a malformed result.
+
+**Cost while deferred:** an update that wrote a malformed measured line passes its own smoke. A tenth of a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the second-vendor review. Its `installer_smoke` match against the disposed record of 2026-11-15 shares the term only; that finding was the binary remap. Owner lookup: `is_measured`, `new-gate smoke` in this file and the disposed-findings record, none; owner installer/SPEC.md §Payload recipes.
+
+### config-baseline-blank-path
+
+`GATE_SDK_CONFIG_BASELINE`'s graph packing splits an element at its first blank (`native/src/knobs/gate_sdk.rs`), so a retiring path holding a blank projects truncated. `check-config-surface` splits at the last blank and reads the path whole, so the graph and the gate disagree.
+
+**Deliverable:** debt: pack the element at its last blank, the gate's split, with a knob-roster or graph case.
+
+**Cost while deferred:** a retiring path with a blank shows wrong in the check graph only; the verdict is right. A twentieth of a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the second-vendor review. Owner lookup: `CONFIG_BASELINE`, `last blank` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-config-surface.
+
+### handback-respelling
+
+Kit text and printed native messages spell `hand-back` (27 files, 83 lines re-counted at the next scope: delegation-kit/templates, the native stop-liveness arm, the liveness guard rule, the survey filer). An adopter gates against a lexicon that retired that spelling and must exempt our vendored templates and binary until we change. The harness tool is `SubagentHandback`, and our lexicon pins neither spelling.
+
+**Deliverable:** debt: a mechanical edit-sweep to `handback`, release-declared since printed text moves, and `handback` added to this repo's lexicon so the old spelling is refused.
+
+**Cost while deferred:** the adopter carries exemptions over our text at every re-vendor. About a third of a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the lead's gap bullet. Owner lookup: `handback`, `hand-back` in this file and the disposed-findings record, the iceboxed [reader-handback-head-line](#reader-handback-head-line) only, a different return-contract field; owner delegation-kit/SPEC.md.
 
 ## Deferred
 
@@ -662,16 +702,6 @@ Adopters and this project under-adopt shipped features, and convention capture d
 
 **Cost while deferred:** under-adoption is found only when someone notices it. Several iterations, inferred. Filed 2026-12-12 by self-provisioning-pass' close (operator direction, 2026-12-12). Owner lookup: `adoption-health`, `failure-pattern` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The knowledge-friction loop.
 
-### handback-respelling
-
-[cost: event/low] [surface: delegation-kit]
-
-Kit text and printed native messages spell `hand-back` (28 files, 82 lines at this close: delegation-kit/templates, the native stop-liveness arm, the liveness guard rule, the survey filer). An adopter gates against a lexicon that retired that spelling and must exempt our vendored templates and binary until we change. The harness tool is `SubagentHandback`, and our lexicon pins neither spelling.
-
-**Deliverable:** debt: a mechanical edit-sweep to `handback`, release-declared since printed text moves, and `handback` added to this repo's lexicon so the old spelling is refused.
-
-**Cost while deferred:** the adopter carries exemptions over our text at every re-vendor. About a third of a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the lead's gap bullet. Owner lookup: `handback`, `hand-back` in this file and the disposed-findings record, the iceboxed [reader-handback-head-line](#reader-handback-head-line) only, a different return-contract field; owner delegation-kit/SPEC.md.
-
 ### doc-reach-gate
 
 [cost: event/low] [surface: canon-kit]
@@ -714,6 +744,8 @@ A prose span naming a gate-binary arm by a retired spelling survives every check
 
 **Cost while deferred:** a renamed arm's old spelling survives in prose until a reader runs it and gets a usage error. About half a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from its own staleness read. Owner lookup: `flag-led`, `arm roster`, `arm spelling` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-command-liveness.
 
+**Left deferred at scope (2026-12-12, scope decision under the lead's promote-if-small pre-ruling):** sized medium, not small. It owes a spec ruling on arm versus sibling and a new knob, and it buys nothing here until this tree arms the gate: a verb source for the gate binary's arms with its freshness gate, then a drain of whatever the tree arm finds across the queue and governed prose.
+
 ### append-only-rows-fidelity
 
 [cost: event/high] [surface: gate-sdk]
@@ -723,36 +755,6 @@ A prose span naming a gate-binary arm by a retired spelling survives every check
 **Deliverable:** amendment: either the precedence sentence follows the keyed shape (sorted, or most-specific glob) or the gate reads declared order; then the `#` test on the raw line, and a byte or refused-non-UTF-8 comparison. Each gets a fixture case.
 
 **Cost while deferred:** a consumer declaring the set reads protection the gate does not give, and the gate is unreleased, so v0.82.0 ships the gap unless this lands first. About half a build session plus a spec decision on (1), inferred. Filed 2026-12-12 by self-provisioning-pass' close from the second-vendor review, each claim re-read at its line. Owner lookup: `append-only`, `declared order` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-append-only-rows.
-
-### member-command-timeout-tail
-
-[cost: event/low] [surface: gate-sdk]
-
-`check-member-command`'s timeout finding carries no stderr tail: the timed-out arm in `native/src/gates/member_command.rs` passes an empty tail, where gate-sdk/SPEC.md §check-member-command follows either finding with the run's last stderr lines. No fixture or unit test reaches that arm.
-
-**Deliverable:** debt: capture stderr up to the bound and print its tail on a timeout too, with a unit test. Also settle in the section whether non-empty member globs matching no tracked path is clean; the section addresses only empty globs.
-
-**Cost while deferred:** a member that prints its failure and then hangs reds with no cause shown. A tenth of a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the second-vendor review. Owner lookup: `member-command`, `stderr tail` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-member-command.
-
-### new-gate-smoke-measured-record
-
-[cost: event/low] [surface: installer]
-
-The installer's new-gate smoke admits any result that does not open with `not measured` (`is_measured` in `native/src/emit/installer_smoke/new_gate.rs`). An empty or free-text result therefore passes where installer/SPEC.md wants a measured `<kind>, exit <n>` record.
-
-**Deliverable:** debt: match the record grammar positively, with a unit case for an empty and a malformed result.
-
-**Cost while deferred:** an update that wrote a malformed measured line passes its own smoke. A tenth of a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the second-vendor review. Its `installer_smoke` match against the disposed record of 2026-11-15 shares the term only; that finding was the binary remap. Owner lookup: `is_measured`, `new-gate smoke` in this file and the disposed-findings record, none; owner installer/SPEC.md §Payload recipes.
-
-### config-baseline-blank-path
-
-[cost: event/low] [surface: gate-sdk]
-
-`GATE_SDK_CONFIG_BASELINE`'s graph packing splits an element at its first blank (`native/src/knobs/gate_sdk.rs`), so a retiring path holding a blank projects truncated. `check-config-surface` splits at the last blank and reads the path whole, so the graph and the gate disagree.
-
-**Deliverable:** debt: pack the element at its last blank, the gate's split, with a knob-roster or graph case.
-
-**Cost while deferred:** a retiring path with a blank shows wrong in the check graph only; the verdict is right. A twentieth of a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the second-vendor review. Owner lookup: `CONFIG_BASELINE`, `last blank` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-config-surface.
 
 ### mutation-capture-unread
 
