@@ -55,6 +55,71 @@ pub(crate) fn strip_quotes_upto(line: &str, max: usize) -> (usize, usize) {
     }
 }
 
+// spec: canon-kit/SPEC.md §check-md-unwrapped — a row's cells, split on its unescaped pipes, the
+// outer pipes optional
+fn cells(t: &str) -> Vec<&str> {
+    let t = t.trim();
+    let t = t.strip_prefix('|').unwrap_or(t);
+    let t = match t.strip_suffix('|') {
+        Some(r) if !r.ends_with('\\') => r,
+        _ => t,
+    };
+    let b = t.as_bytes();
+    let mut out = Vec::new();
+    let mut start = 0;
+    for i in 0..b.len() {
+        if b[i] == b'|' && (i == 0 || b[i - 1] != b'\\') {
+            out.push(&t[start..i]);
+            start = i + 1;
+        }
+    }
+    out.push(&t[start..]);
+    out
+}
+
+// spec: canon-kit/SPEC.md §check-md-unwrapped — a delimiter row: a pipe, and cells of dashes each
+// with an optional colon either side
+fn is_delimiter_row(t: &str) -> bool {
+    t.contains('|')
+        && cells(t).iter().all(|c| {
+            let c = c.trim();
+            let c = c.strip_prefix(':').unwrap_or(c);
+            let c = c.strip_suffix(':').unwrap_or(c);
+            !c.is_empty() && c.bytes().all(|b| b == b'-')
+        })
+}
+
+// spec: canon-kit/SPEC.md §check-md-unwrapped — the GFM table span both markdown gates read: the
+// quote depth of the open table, if any
+#[derive(Default)]
+pub(crate) struct Table(Option<usize>);
+
+impl Table {
+    pub(crate) fn close(&mut self) {
+        self.0 = None;
+    }
+
+    // spec: canon-kit/SPEC.md §check-md-unwrapped — line `i`, at quote depth `depth` with content
+    // `t`, is a row of an open table: one opens at a header whose cell count the delimiter row
+    // under it matches, and closes at a blank line, a heading, a list item or a change of depth
+    pub(crate) fn row(&mut self, lines: &[&str], i: usize, depth: usize, t: &str) -> bool {
+        let starts = t.trim_end().is_empty() || is_atx(t) || is_list_marker(t);
+        if starts || self.0.is_some_and(|d| d != depth) {
+            self.0 = None;
+        }
+        if self.0.is_none() && !starts {
+            let opens = lines.get(i + 1).is_some_and(|l| {
+                let (d, a) = strip_quotes(l);
+                d == depth && is_delimiter_row(&l[a..]) && cells(&l[a..]).len() == cells(t).len()
+            });
+            if opens {
+                self.0 = Some(depth);
+            }
+        }
+        self.0.is_some()
+    }
+}
+
 fn fence_marker(t: &str) -> Option<(u8, usize)> {
     let b = t.as_bytes();
     let c = *b.first()?;
@@ -168,7 +233,8 @@ pub fn scan(text: &str, leads: &[String]) -> Vec<Line> {
     let mut exempt_next = false;
     let start = spec::front_matter_span(&lines);
     out.extend((0..start).map(|_| Line { soft: false, content: 0 }));
-    for line in lines.iter().skip(start) {
+    let mut table = Table::default();
+    for (i, line) in lines.iter().enumerate().skip(start) {
         let (depth, qat) = strip_quotes(line);
         let body = &line[qat..];
         let ind = indent(body);
@@ -198,6 +264,7 @@ pub fn scan(text: &str, leads: &[String]) -> Vec<Line> {
             out.push(verdict);
             continue;
         }
+        let row = table.row(&lines, i, depth, t);
         if t.is_empty() {
             para = None;
             exempt_next = false;
@@ -210,6 +277,7 @@ pub fn scan(text: &str, leads: &[String]) -> Vec<Line> {
             && (is_atx(t)
                 || fence_marker(t).is_some()
                 || t.starts_with('|')
+                || row
                 || is_rule(t)
                 || is_list_marker(t)
                 || is_html_start(t)
@@ -230,7 +298,9 @@ pub fn scan(text: &str, leads: &[String]) -> Vec<Line> {
         }
         if let Some(f) = fence_marker(t) {
             fence = Some(f);
+            table.close();
         } else if is_html_start(t) {
+            table.close();
             if t.starts_with("<!--") {
                 if !t.contains("-->") {
                     html = Some(Html::Comment);
@@ -242,7 +312,7 @@ pub fn scan(text: &str, leads: &[String]) -> Vec<Line> {
             list_open = true;
             para = Some(depth);
             exempt_next = hard_break(line);
-        } else if !(is_atx(t) || t.starts_with('|') || is_rule(t) || is_link_def(t)) {
+        } else if !(is_atx(t) || t.starts_with('|') || row || is_rule(t) || is_link_def(t)) {
             if ind == 0 && depth == 0 {
                 list_open = false;
             }
@@ -380,6 +450,15 @@ mod tests {
             let text = format!("para\n{}\n", next);
             assert!(soft(&text).is_empty(), "{:?}", next);
         }
+    }
+
+    #[test]
+    fn a_table_without_outer_pipes_is_read_as_a_table() {
+        assert!(soft("a | b\n--- | :---:\nc | d\n").is_empty());
+        assert!(soft("one\n|---|\ntwo\n").is_empty());
+        assert!(soft("> a | b\n> --- | ---\n> c | d\n").is_empty());
+        assert_eq!(soft("a | b\n--- | ---\n\npara\nmore\n"), vec![5]);
+        assert_eq!(soft("a | b\nc | d\n"), vec![2]);
     }
 
     #[test]

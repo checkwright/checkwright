@@ -1,5 +1,7 @@
 # contract: gate-sdk/SPEC.md §upgrade-smoke — the accumulating release declaration surface; the note's declaration-bearing sections in the note's grammar, Platforms excepted since composition derives it, appended by the session landing a kit-shipped change or the one discovering its omission, composed into the release note and drained to this header at the tag.
 ## New and tightened gates
+- `check-md-line-width` — opens a one-column GFM table whose header holds no pipe, and folds an absolute `CANON_KIT_QUEUE_FILE` through a parent segment before holding the queue out (canon-kit/SPEC.md §check-md-line-width). Problem: such a table's header and pipe-less rows redded over width, and a queue spelled `<top>/../<dir>/TASK-QUEUE.md` entered the corpus. Probe: `checkwright-gates check-md-line-width`. Nothing to do; a valve placed for one of these lines can go.
+- `check-md-unwrapped` — reads a GFM table without outer pipes as a table, the span `check-md-line-width` reads (canon-kit/SPEC.md §check-md-unwrapped). Problem: such a table's rows redded as soft breaks of a paragraph. Probe: `checkwright-gates check-md-unwrapped`. Nothing to do; a table rewritten with outer pipes to pass may keep them.
 ## Knob changes
 ## Behavior changes
 - **`update --help` says a run with no selection flag re-applies the recorded selection** — the selection `checkwright.lock` records, which `--no-selection` clears (installer/SPEC.md §Selecting kits and gates). Problem: the help was silent, so an update re-passed every flag. Probe: `checkwright update --help`. Nothing to do.

@@ -41,5 +41,9 @@ break.
     indented code
     stays as it is
 
+a table without outer pipes | is no paragraph
+--- | ---
+so its rows | never join
+
 A paragraph line.
 note: a declared lead opens its own block, so the line above never joins it

@@ -1016,7 +1016,7 @@ Invariant: in the governed markdown set, no paragraph is broken across physical 
 
 **The block scanner.** A line is a **soft break**, and red, when it is non-blank, opens no block, and follows paragraph text in the same container. A line **opens a block** when, after indentation, it is one of:
 
-- an ATX heading, a fence delimiter, a table row (`|`-led), or a thematic break or setext underline (`---`, `***`, `___`, `===`);
+- an ATX heading, a fence delimiter, a table row, or a thematic break or setext underline (`---`, `***`, `___`, `===`). A table row is a `|`-led line, or a line of a GFM table, outer pipes optional. Such a table opens at a non-blank line that is no heading or list item, whose cells the delimiter row under it matches in number; a delimiter row holds a pipe and dash cells, so a one-column table opens under `|---|`. It runs until a blank line, a heading, a list item or a change of quote depth, and §check-md-line-width reads the same span;
 - a list-item marker (`-`, `*`, `+`, or `<digits>.`/`<digits>)`) followed by a space, at any indent;
 - a block-quote marker `>` whose quoted content itself opens a block;
 - an HTML block start (`<` followed by a tag name, `!--` or `/`), or a link-reference definition (`[label]:`);
@@ -1045,7 +1045,7 @@ A declared lead is the one block start taken from configuration rather than from
 **Some lines cannot be wrapped, so they are exempt:**
 
 - a line inside a fenced code block, backtick or tilde, and the fence's own delimiters, since the fence's content is verbatim. A fence inside a block quote is read past the quote's markers at its own depth, and the quote's end closes it, as CommonMark closes a fence with its container;
-- a table row, since markdown has no continuation for one. A row is a line opening with a pipe, or a line of a GFM table, outer pipes optional. Such a table opens at a header line whose cells a delimiter row under it matches in number, and runs until a blank line, a heading, a list item or a change of quote depth;
+- a table row, since markdown has no continuation for one. A row is a line opening with a pipe, or a line of a GFM table as §check-md-unwrapped reads one;
 - a line inside the front-matter span, the shared `front_matter_span` reading (§The shared spec adapters);
 - an ATX heading, which ends at its line;
 - a link-reference definition, and a line whose content, past any quote or list marker, is a single inline link or image, reference link or autolink, since a URL has no break point;
@@ -1056,13 +1056,13 @@ A declared lead is the one block start taken from configuration rather than from
 
 **A file both `CANON_KIT_LINE_WIDTH` and `check-md-unwrapped` govern refuses at exit 2**, naming the file. The unwrap set is `CANON_KIT_UNWRAP_GLOBS` less `CANON_KIT_UNWRAP_EXCLUDE`, as §Layout and configuration states it. The two conventions contradict: one requires every paragraph on one line, the other caps that line's width. A consumer governs a surface with one or the other.
 
-**The queue file is `check-queue-wrap`'s surface and is held out here.** This gate reads `CANON_KIT_QUEUE_FILE` for that path alone and takes no queue line into its corpus. It reads the path as `git ls-files` names it, `.` and empty segments dropped and an absolute path under the toplevel reduced to its tail, so any spelling of the queue holds the same file out. The board-tag discount queue-kit/SPEC.md §check-queue-wrap binds any width gate over queue lines to stays with the gate that owns it. A consumer wrapping its queue registers `check-queue-wrap`.
+**The queue file is `check-queue-wrap`'s surface and is held out here.** This gate reads `CANON_KIT_QUEUE_FILE` for that path alone and takes no queue line into its corpus. It reads the path as `git ls-files` names it, `.` and empty segments dropped and an absolute path folded, then reduced to its tail under the toplevel, so any spelling of the queue holds the same file out. The board-tag discount queue-kit/SPEC.md §check-queue-wrap binds any width gate over queue lines to stays with the gate that owns it. A consumer wrapping its queue registers `check-queue-wrap`.
 
 **The commit body is not this gate's surface.** A commit message is no tracked markdown file, and its width already ships as `GATE_SDK_COMMIT_BODY_WIDTH` on `check-commit-subject`, the message-shape gate (gate-sdk/SPEC.md §check-commit-subject). A consumer wanting 72 columns binds that knob to `72`.
 
 **Fail-closed:** an element that does not open with a positive width or names no glob is malformed config: the table validator exits 2 on it, with the knob and the element; a positional argument exits 2; an unreadable file exits 3. `tier=precommit`, `install: on-surface`.
 
-`good/` binds two widths on two globs: a line at its width exactly, a line inside the wider surface's bound, and one row for every exempt class, a quoted fence and a table without outer pipes among them. `bad/` carries one over-width line per bound surface and a reasonless valve. It also carries a line after a quoted fence that the quote's end closes, and a piped line with no delimiter row under it. `check-md-line-width.test.sh` holds what one pair cannot express. Its exit-2 cases are two widths on one file, an overlap with the unwrapped set, and an element whose width is no integer or that names no glob. It also holds the clean skip with no element, the exclude knobs, and a queue-file line over the width reading clean, the queue spelled plain, `././`-led or absolute.
+`good/` binds two widths on two globs: a line at its width exactly, a line inside the wider surface's bound, and one row for every exempt class, a quoted fence and a table without outer pipes among them. `bad/` carries one over-width line per bound surface and a reasonless valve. It also carries a line after a quoted fence that the quote's end closes, and a piped line with no delimiter row under it. `check-md-line-width.test.sh` holds what one pair cannot express. Its exit-2 cases are two widths on one file, an overlap with the unwrapped set, and an element whose width is no integer or that names no glob. It also holds the clean skip with no element, the exclude knobs, and a queue-file line over the width reading clean, the queue spelled plain, `././`-led, absolute, or absolute through a parent segment.
 
 ### The reference-link grammar
 

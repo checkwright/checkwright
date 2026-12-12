@@ -37,3 +37,7 @@ This line is held out by the reasoned valve above it, past forty.
 a header cell | a header without outer pipes runs past forty
 --- | ---
 a body cell | a body row without outer pipes runs on past forty
+
+a one-column header with no pipe in it runs past forty
+|---|
+a one-column body row with no pipe in it runs past forty

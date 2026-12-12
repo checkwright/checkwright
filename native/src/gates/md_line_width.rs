@@ -1,6 +1,6 @@
 // spec: canon-kit/SPEC.md §check-md-line-width — each declared markdown surface is held to the
 // width its own element declares
-use super::md_unwrapped::{corpus, is_atx, is_link_def, is_list_marker, strip_quotes, strip_quotes_upto};
+use super::md_unwrapped::{corpus, is_atx, is_link_def, is_list_marker, strip_quotes, strip_quotes_upto, Table};
 use crate::exit::Fault;
 use crate::spec;
 use std::collections::{BTreeMap, HashSet};
@@ -76,40 +76,6 @@ struct Over {
     reasonless: bool,
 }
 
-// spec: canon-kit/SPEC.md §check-md-line-width — a row's cells, split on its unescaped pipes, the
-// outer pipes optional
-fn cells(t: &str) -> Vec<&str> {
-    let t = t.trim();
-    let t = t.strip_prefix('|').unwrap_or(t);
-    let t = match t.strip_suffix('|') {
-        Some(r) if !r.ends_with('\\') => r,
-        _ => t,
-    };
-    let b = t.as_bytes();
-    let mut out = Vec::new();
-    let mut start = 0;
-    for i in 0..b.len() {
-        if b[i] == b'|' && (i == 0 || b[i - 1] != b'\\') {
-            out.push(&t[start..i]);
-            start = i + 1;
-        }
-    }
-    out.push(&t[start..]);
-    out
-}
-
-// spec: canon-kit/SPEC.md §check-md-line-width — a delimiter row: a pipe, and cells of dashes each
-// with an optional colon either side
-fn is_delimiter_row(t: &str) -> bool {
-    t.contains('|')
-        && cells(t).iter().all(|c| {
-            let c = c.trim();
-            let c = c.strip_prefix(':').unwrap_or(c);
-            let c = c.strip_suffix(':').unwrap_or(c);
-            !c.is_empty() && c.bytes().all(|b| b == b'-')
-        })
-}
-
 // spec: canon-kit/SPEC.md §check-md-line-width — the exempt classes, each a line no wrap can fix
 fn scan(text: &str, width: usize) -> Vec<Over> {
     let lines: Vec<&str> = text.lines().collect();
@@ -117,7 +83,7 @@ fn scan(text: &str, width: usize) -> Vec<Over> {
     let front = spec::front_matter_span(&lines);
     let mut fence = spec::Fence::with_tilde();
     let mut fenced: Option<usize> = None;
-    let mut table: Option<usize> = None;
+    let mut table = Table::default();
     let mut out = Vec::new();
     for (i, line) in lines.iter().enumerate() {
         let n = i + 1;
@@ -138,26 +104,16 @@ fn scan(text: &str, width: usize) -> Vec<Over> {
         let (depth, at) = strip_quotes(line);
         if fence.delimits(&line[at..]) {
             fenced = Some(depth);
-            table = None;
+            table.close();
             continue;
         }
         let t = line[at..].trim_start_matches([' ', '\t']);
-        if t.trim_end().is_empty() || is_atx(t) || is_list_marker(t) || table.is_some_and(|d| d != depth) {
-            table = None;
-        }
-        if table.is_none() && t.contains('|') {
-            let next = lines.get(i + 1).map(|l| (l, strip_quotes(l)));
-            if next.is_some_and(|(l, (d, a))| {
-                d == depth && is_delimiter_row(&l[a..]) && cells(&l[a..]).len() == cells(t).len()
-            }) {
-                table = Some(depth);
-            }
-        }
+        let row = table.row(&lines, i, depth, t);
         let measured = line.chars().count();
         if measured <= width || held.contains(&n) {
             continue;
         }
-        if table.is_some() || t.starts_with('|') || is_atx(t) || is_link_def(t) || is_lone_link(t) {
+        if row || t.starts_with('|') || is_atx(t) || is_link_def(t) || is_lone_link(t) {
             continue;
         }
         if line.split_whitespace().map(|w| w.chars().count()).max().unwrap_or(0) > width {
@@ -173,9 +129,11 @@ fn filled(globs: Vec<String>) -> Vec<String> {
 }
 
 // spec: canon-kit/SPEC.md §check-md-line-width — the queue path as `git ls-files` names it, however
-// the knob spells it; one climbing out of the toplevel stands as spelled and holds nothing out
+// the knob spells it, an absolute spelling folded before its tail is taken; one climbing out of the
+// toplevel stands as spelled and holds nothing out
 fn queue_path(knob: &str) -> String {
-    let rel = spec::toplevel_relative(knob);
+    let folded = if crate::walk::host_absolute(knob) { crate::walk::lexical_on("", knob, cfg!(windows)) } else { knob.to_string() };
+    let rel = spec::toplevel_relative(&folded);
     if crate::walk::host_absolute(&rel) {
         return rel;
     }
@@ -353,6 +311,9 @@ mod tests {
         assert_eq!(over(&format!("a | {}\n", long), 20), vec![1]);
         assert_eq!(over(&format!("a | b | {}\n--- | ---\n", long), 20), vec![1]);
         assert_eq!(over(&format!("a | {}\n--- | ---\n# h\n{}\n", long, long), 20), vec![4]);
+        assert!(over(&format!("{}\n|---|\n{}\n", long, long), 20).is_empty());
+        assert!(over(&format!("{}\n:---:|\n", long), 20).is_empty());
+        assert_eq!(over(&format!("{}\n---\n", long), 20), vec![1]);
     }
 
     #[test]
@@ -363,5 +324,10 @@ mod tests {
         }
         assert_eq!(queue_path("docs//./Q.md"), "docs/Q.md");
         assert_eq!(queue_path("../Q.md"), "../Q.md");
+        let top = crate::walk::toplevel().unwrap();
+        let base = top.rsplit('/').next().unwrap();
+        for spelled in [format!("{}/x/../TASK-QUEUE.md", top), format!("{}/../{}/TASK-QUEUE.md", top, base)] {
+            assert_eq!(queue_path(&spelled), "TASK-QUEUE.md", "{:?}", spelled);
+        }
     }
 }
