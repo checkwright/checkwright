@@ -16,6 +16,16 @@
 
 ## New Features
 
+### command-liveness-operand-path
+
+[spec: SPEC-command-liveness-operand-path.md]
+
+check-command-liveness's tree arm reds an operand at a verb path that has children, a named honest limit (canon-kit/SPEC.md §check-command-liveness): with verbs-list lines `tool land`, `tool land go` and `tool land drop`, the doc span `tool land BRANCH` reds at `BRANCH`, while `tool land <branch>` passes as a placeholder. An adopter asked for the limit lifted.
+
+**Deliverable:** feature: a verbs-list line ending in a placeholder (`tool land <branch>`) marks its path as also taking an operand, so the tree arm accepts one non-child word there while a word naming a child still descends; spec settles whether a misspelt child at such a path is still caught, and the honest-limit sentence moves with it. A native tree-arm change plus fixture cases, the list already spelling flag segments as precedent.
+
+**Cost while deferred:** an adopter holds the placeholder spelling or a valve, a stopgap retiring on the release shipping this. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-12 from an adopter request after confinement-correctness-pass' close, promoted at the next scope. Owner lookup: `operand`, `path with children` in this file and the disposed-findings record, the iceboxed [command-liveness-flags-fences](#command-liveness-flags-fences) only, a different token class; owner canon-kit/SPEC.md §check-command-liveness.
+
 ## Technical Debt
 
 ### confinement-backslash-root
@@ -89,18 +99,6 @@ The `experimental:` map's direct-child indent is set by its first indented non-b
 **Inferred, not run:** the gates' end-to-end verdict on the commented shape — `./native/target/release/checkwright-gates --emit agent-tiers --write` over a scratch agent dir holding a definition of that shape, then the context binding reader's verdict on the result.
 
 **Cost while deferred:** a commented map misreads a nested key and `--write` rewrites it; each second spelling drifts on its next edit. About a third of a build session, inferred. Surfaced 2026-12-12 by confinement-correctness-pass' close second-vendor review and audit (refactor-opportunity, rev 18f343aed107), promoted at the next scope. Owner lookup: `experimental:`, `agent_tiers`, `direct child` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The context binding.
-
-### command-liveness-operand-path
-
-[cost: event/low] [surface: canon-kit]
-
-check-command-liveness's tree arm reds an operand at a verb path that has children, a named honest limit (canon-kit/SPEC.md §check-command-liveness): with verbs-list lines `tool land`, `tool land go` and `tool land drop`, the doc span `tool land BRANCH` reds at `BRANCH`, while `tool land <branch>` passes as a placeholder. An adopter asked for the limit lifted.
-
-**Deliverable:** feature: a verbs-list line ending in a placeholder (`tool land <branch>`) marks its path as also taking an operand, so the tree arm accepts one non-child word there while a word naming a child still descends; spec settles whether a misspelt child at such a path is still caught, and the honest-limit sentence moves with it. A native tree-arm change plus fixture cases, the list already spelling flag segments as precedent.
-
-**Inferred, not run:** the red at `BRANCH` today — `CANON_KIT_COMMAND_LIVENESS_GLOBS='*.md' CANON_KIT_COMMAND_LIVENESS_VERBS_FILE=verbs.txt bash gate-sdk/bin/run-gates.sh --only check-command-liveness` in a scratch repo holding the repro's list and span.
-
-**Cost while deferred:** an adopter holds the placeholder spelling or a valve, a stopgap retiring on the release shipping this. About a quarter of a build session with a spec stage, inferred. Filed 2026-12-12 from an adopter request after confinement-correctness-pass' close, promoted at the next scope. Owner lookup: `operand`, `path with children` in this file and the disposed-findings record, the iceboxed [command-liveness-flags-fences](#command-liveness-flags-fences) only, a different token class; owner canon-kit/SPEC.md §check-command-liveness.
 
 ### config-surface-key-ratchet
 
