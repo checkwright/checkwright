@@ -18,6 +18,18 @@
 
 ## New Features
 
+### session-brief-size
+
+[spec: context-kit/SPEC-session-brief-budget.md]
+
+The SessionStart (compact) brief measured 123.5KB at one compaction and 16.7KB at another. The harness persists output past its limit and shows a short preview, so the bulk, mostly the uncommitted-component pub-index, is paid for and never read. context-kit's always-loaded meter counted the hook at about 955cp then and at 139cp at this close, an undercount either way.
+
+**Deliverable:** fix: cap the brief under the harness preview limit (the pub-index summarised or dropped when large), meter the hook's real output, and red a brief over the limit. context-kit/SPEC.md §Out of scope's memory line, which says a live session's context is no scannable surface, retires, since transcripts are scannable.
+
+**Measured at spec (2026-12-13):** this tree's clean-tree brief is 10089 bytes, past the harness's persistence limit of about 10KB, which shows a 2KB preview. The two compaction sizes above were read off a lead session's transcript.
+
+**Cost while deferred:** every compaction pays for a brief it never reads, and the meter reads low. About a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the lead's gap bullet. Owner lookup: `session brief`, `preview limit`, `brief size` in this file and the disposed-findings record, none; owner context-kit/SPEC.md.
+
 ## Technical Debt
 
 ### substrate-parity-self-declare
@@ -677,18 +689,6 @@ Under context pressure, quality judgement belongs in a clean-context agent type,
 **Inferred, not run:** that a crowded context judges worse. An adopter brings a correction count after about twenty judged items, the measure the rule names.
 
 **Cost while deferred:** each lead session judges with every skill it loaded still resident. One doctrine amendment and a template paragraph, inferred at a spec stage plus a third of a build session. Filed 2026-12-12 by self-provisioning-pass' close (operator direction, 2026-12-12), superseding an adopter's narrower repeated-misjudgement proposal. Owner lookup: `clean context`, `misjudge` in this file and the disposed-findings record, none; owners doctrine-kit/DOCTRINE.md *Load-trigger residency*, and delegation-kit/templates/agent-execution.md.
-
-### session-brief-size
-
-[cost: session/high] [surface: context-kit]
-
-The SessionStart (compact) brief measured 123.5KB at one compaction and 16.7KB at another. The harness persists output past its limit and shows a short preview, so the bulk, mostly the uncommitted-component pub-index, is paid for and never read. context-kit's always-loaded meter counted the hook at about 955cp then and at 139cp at this close, an undercount either way.
-
-**Deliverable:** fix: cap the brief under the harness preview limit (the pub-index summarised or dropped when large), meter the hook's real output, and red a brief over the limit. context-kit/SPEC.md §Out of scope's memory line, which says a live session's context is no scannable surface, retires, since transcripts are scannable.
-
-**Inferred, not run:** the two sizes and the preview limit, measured in a lead session's transcript.
-
-**Cost while deferred:** every compaction pays for a brief it never reads, and the meter reads low. About a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the lead's gap bullet. Owner lookup: `session brief`, `preview limit`, `brief size` in this file and the disposed-findings record, none; owner context-kit/SPEC.md.
 
 ### post-compact-cold-start
 
