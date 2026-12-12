@@ -64,7 +64,7 @@ A manual cleanup found five live defects in an operator's user-level settings th
 
 **Operator direction, 2026-12-11 (lead-relayed, not a ruling):** the extension and the hermetic gate.
 
-**Cost while deferred:** each such defect lives until a manual audit finds it. One spec amendment plus half a build session, inferred; its new gate meets `update-measures-new-gate`. Filed 2026-12-11 by the lead's gap bullet after price-class-pass' close, promoted at the next scope. Owner lookup: `compare-settings-allow`, `autoMode`, `user-level`, `user scope` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §compare-settings-allow.
+**Cost while deferred:** each such defect lives until a manual audit finds it. One spec amendment plus half a build session, inferred. Filed 2026-12-11 by the lead's gap bullet after price-class-pass' close, promoted at the next scope. Owner lookup: `compare-settings-allow`, `autoMode`, `user-level`, `user scope` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §compare-settings-allow.
 
 ### kpi-loop-doctrine
 
@@ -598,7 +598,131 @@ Price fetching needs a hand-set page command, section and parser before `--price
 
 **Placement ruled at spec (2026-12-12, spec decision):** no placement holds, so the entry stays deferred and the set does not backfill it. A preset is inert without its parser, and the parser encodes the provider's page format, which drift-kit/SPEC.md §The price-refresh arm already rules provider content the provenance seam keeps out of a kit. A shipped parser would also owe sh and ps1 twins under the adopter constraints, or a native page reader breaking that arm's "the consumer parses" contract. A URL-only preset delivers nothing, since `--price-refresh` exits 2 on an empty parse knob. The setup step it would save is what `self-provisioning-doctrine`'s widened rule 39 classes as a substantial consumer choice, now met by an alert naming the repair. Reopen on a provider-neutral price feed whose format a kit could read without encoding one provider's page.
 
+**A parser-free alternative (lead, 2026-12-12), unsettled:** ship the preset as dated price rows transcribed from a provider's public page, seeded at install when selected and refreshed at each release with the catalog refresh, off unless chosen. It needs no parser, so the twin and page-reader grounds above do not reach it. What it must settle is drift-kit/SPEC.md §The stage-economics meter's "consumer config, never a kit literal" for the price table: whether public price rows are a kit calibration Policy-as-choice admits or the provenance seam's barred class.
+
 **Cost while deferred:** each adopter hand-configures the fetch, or reads `n/a` until it does. About half a build session, inferred. Filed 2026-12-12 into the inbox after update-verb-confinement-pass' close (operator direction, 2026-12-12). Owner lookup: `preset`, `PRICE_PAGE` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The price-refresh arm.
+
+### degraded-cell-cause-gate
+
+[cost: event/low] [surface: gate-sdk]
+
+Rule 39, as `self-provisioning-doctrine` widened it, requires a degraded row to name its cause, and no gate holds a bare `n/a` cell (no parenthesised cause) in a native arm's output. Bare literals sit in several emit modules, among them the stage-economics meter's pinned `cost=n/a` cell, so the gate is a format migration across arms plus a source scan in `check-gate-output-style`.
+
+**Deliverable:** feature: every degraded cell names its cause, the pinned cells migrated, and a source scan reds a bare `n/a`. Spec settles the cell grammar and the scan's reach.
+
+**Inferred, not run:** the module set. The filer's probe, `grep -rnoE '"[^"]*n/a[^"]*"' native/src | grep -v 'n/a ('`, matched 26 files at this close, wider than the five the filer named, since it also catches strings that only contain `n/a`.
+
+**Cost while deferred:** a degrade may still print with no cause. About a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from its spec's inbox bullet. Owner lookup: `bare n/a`, `degraded row` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-gate-output.
+
+### drift-all-degraded-exit
+
+[cost: event/low] [surface: drift-kit]
+
+Rule 39 says an output in which every row degrades measured nothing and is a failure. drift-kit's report and its arms other than `--cache-ttl` still exit 0 when every row degrades, and drift-kit/SPEC.md §The report skeleton says the report never fails a session.
+
+**Deliverable:** amendment: a per-arm exit-1 verdict on an all-degraded output, with the report's "never fails a session" contract re-ruled at spec, whose exit 1 is advisory to a session yet visible to a caller.
+
+**Cost while deferred:** an all-`n/a` report still reads clean. About half a build session per arm family, inferred. Filed 2026-12-12 by self-provisioning-pass' close from its spec's inbox bullet. Owner lookup: `all-degraded`, `every row degrades` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The report skeleton.
+
+### clean-context-judgement
+
+[cost: iteration/low] [surface: doctrine-kit]
+
+Under context pressure, quality judgement belongs in a clean-context agent type, not a skill or an inline reminder. A loaded skill re-attaches after every compaction and never unloads, so skills pile up in a lead session, and a judgement made in a crowded context is weaker than one made in a context holding only its instructions.
+
+**Deliverable:** amendment: a doctrine rule (new, or widening rule 6, Load-trigger residency) plus delegation-kit template mechanism. Delegate a judgement class to an agent type when it is verdict-bearing (others act on it), briefable (inputs nameable without conversation state), anchor-prone (the session holds a view or a crowded context), and heavy or recurring (its procedure would otherwise stay resident). Keep inline: live unbriefable state, a short lookup, a one-shot tiny procedure. Bounds: gate first (Enforcement-first), extend before adding, a trigger fires it, a measure with retirement (rule 36). Repeated correction is one trigger to write a type, not the only one. Audit this repo's lead-loaded skills as move candidates. The lead binding's adopter-ask brief is the first instance.
+
+**Inferred, not run:** that a crowded context judges worse. An adopter brings a correction count after about twenty judged items, the measure the rule names.
+
+**Cost while deferred:** each lead session judges with every skill it loaded still resident. One doctrine amendment and a template paragraph, inferred at a spec stage plus a third of a build session. Filed 2026-12-12 by self-provisioning-pass' close (operator direction, 2026-12-12), superseding an adopter's narrower repeated-misjudgement proposal. Owner lookup: `clean context`, `misjudge` in this file and the disposed-findings record, none; owners doctrine-kit/DOCTRINE.md, rule 6, and delegation-kit/templates/agent-execution.md.
+
+### session-brief-size
+
+[cost: session/high] [surface: context-kit]
+
+The SessionStart (compact) brief measured 123.5KB at one compaction and 16.7KB at another. The harness persists output past its limit and shows a short preview, so the bulk, mostly the uncommitted-component pub-index, is paid for and never read. context-kit's always-loaded meter counted the hook at about 955cp then and at 139cp at this close, an undercount either way.
+
+**Deliverable:** fix: cap the brief under the harness preview limit (the pub-index summarised or dropped when large), meter the hook's real output, and red a brief over the limit. context-kit/SPEC.md §Out of scope's memory line, which says a live session's context is no scannable surface, retires, since transcripts are scannable.
+
+**Inferred, not run:** the two sizes and the preview limit, measured in a lead session's transcript.
+
+**Cost while deferred:** every compaction pays for a brief it never reads, and the meter reads low. About a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the lead's gap bullet. Owner lookup: `session brief`, `preview limit`, `brief size` in this file and the disposed-findings record, none; owner context-kit/SPEC.md.
+
+### post-compact-cold-start
+
+[cost: session/low] [surface: context-kit]
+
+An audit of main transcripts (18 sessions across three projects, 608 compactions, 1460 operator turns) found no context rot by fill. Tool and hook errors run two to three times higher in the first ten requests after a compaction, and most are shell-guard refusals already learned once.
+
+**Deliverable:** feature: the post-compact brief carries the guard's refused forms and their nearest allowed forms, compact and first-screen; the first-ten-request error rate is measured before and after. This retires the idea of restarting the lead each iteration, since a restart repeats the cold-start cost.
+
+**Inferred, not run:** the audit's figures, from the lead's transcript survey.
+
+**Cost while deferred:** each compaction re-pays a burst of refused calls. About half a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the lead's gap bullet. Owner lookup: `cold start`, `post-compact` in this file and the disposed-findings record, none; owner context-kit/SPEC.md.
+
+### decision-durability
+
+[cost: iteration/high] [surface: doctrine-kit]
+
+Already-agreed operator turns run 5 to 8% at every compaction index. One lead journal held 16 directions the operator gave that never landed on a tracked binding, though lifecycle-kit/SPEC.md §The steering vocabulary requires it. Two adopters say most repeats were already written, so the failure is adherence after a cold start more than landing, and one showed directions misattributed to the operator.
+
+**Deliverable:** feature, design-pending, shipped to adopters: (1) a doctrine-kit rule: a direction lands on its owner surface under a short stable name, attributed by origin (agent decided; agent proposed and operator approved, stamped `on <role> proposal`; operator originated, suggested or enforced), preferring an action-time guard, gate or required field to prose; (2) a kit-agnostic arm, `direction add TEXT --origin <class>`, proposing the nearest existing rule line, landing due at close, the stamp grammar consumer-selectable; (3) a gate outside lifecycle-kit: stamps parse, same-name duplicates, an operator stamp the capture log contradicts; (4) a context-kit post-compact section of recently changed directions and an opt-in prompt counter that nudges, never writes; (5) a lifecycle-kit close drain for opted-in journals; (6) private decisions may live in an untracked local binding; (7) revisability follows origin. Measure per adopter by failure class: never written, written not loaded, loaded but ignored, misattributed.
+
+**Inferred, not run:** the repeat rate and the adopters' readings.
+
+**Cost while deferred:** the operator re-states settled directions after each compaction, and a misattributed one binds as the operator's. Several iterations across four kits, inferred. Filed 2026-12-12 by self-provisioning-pass' close (operator direction, 2026-12-12). Owner lookup: `durability`, `misattribut` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The steering vocabulary.
+
+### adoption-health-survey
+
+[cost: event/high] [surface: drift-kit]
+
+Adopters and this project under-adopt shipped features, and convention capture does not fill: the knowledge-friction log held two lines at this close and no adoption-report filing exists.
+
+**Deliverable:** feature, design-pending: a versioned failure-pattern catalog contract each product publishes (id, symptom, portable transcript probe, addressing feature, fix, a product-fault verdict), with a base set: owner-correction phrases first; a reinvented shipped feature; an absence claimed after a partial search; a waiver by opinion; adopted but never run; a bypassed product verb; repeated refusal of one shape; a habit left after a feature ships; an ignored adoption notice; dropped duty output; a guessed flag; an exemption over vendored text; an unanswered owner ask. A binary arm scans local transcripts in under ten seconds at close, then one batched clean-context judge. Findings leave only as closed fields (pattern id, version, count band, verdict), off by default, with a dry run of the exact bytes, approval per send, unknown fields refused, the judge skippable and toolless, and a private route over the peer request channel. A self-survey reads the product's own catalog. One adopter publishes its catalog once the schema exists, with a version field and one worked entry.
+
+**Cost while deferred:** under-adoption is found only when someone notices it. Several iterations, inferred. Filed 2026-12-12 by self-provisioning-pass' close (operator direction, 2026-12-12). Owner lookup: `adoption-health`, `failure-pattern` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The knowledge-friction loop.
+
+### handback-respelling
+
+[cost: event/low] [surface: delegation-kit]
+
+Kit text and printed native messages spell `hand-back` (28 files, 82 lines at this close: delegation-kit/templates, the native stop-liveness arm, the liveness guard rule, the survey filer). An adopter gates against a lexicon that retired that spelling and must exempt our vendored templates and binary until we change. The harness tool is `SubagentHandback`, and our lexicon pins neither spelling.
+
+**Deliverable:** debt: a mechanical edit-sweep to `handback`, release-declared since printed text moves, and `handback` added to this repo's lexicon so the old spelling is refused.
+
+**Cost while deferred:** the adopter carries exemptions over our text at every re-vendor. About a third of a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the lead's gap bullet. Owner lookup: `handback`, `hand-back` in this file and the disposed-findings record, the iceboxed [reader-handback-head-line](#reader-handback-head-line) only, a different return-contract field; owner delegation-kit/SPEC.md.
+
+### doc-reach-gate
+
+[cost: event/low] [surface: canon-kit]
+
+No shipped gate reports a governed doc that no reference chain from the instructions root reaches, and an adopter's session named the wrong owner doc because nothing linked it.
+
+**Deliverable:** feature: a canon-kit gate of transitive reach over configurable edge kinds (markdown links through `check-md-refs`' extractor, path.md section citations through `check-spec-pointer`'s reader, `spec:` directives), from declared roots (the instructions file plus skill, command and agent files, so Load-trigger residency is not pushed into the always-loaded file) over declared doc-set globs; an empty set is a clean skip, with a mandatory-reason valve. `check-docs-nav-reachable` is a site-menu model and is not generalised. Also: document topic ownership as a named use of `check-rule-id-coverage` and adopt it here, with a later arm checking a row's link matches the claiming doc; and, pending an adopter's confirmed case, per-family glob keys for `check-rule-id-coverage`, whose shared globs count a second family's mentions as second homes (cost S).
+
+**Inferred, not run:** the trial on this tree, links only, 13 of 170 docs unreached, and with citations, 1.
+
+**Cost while deferred:** an unreached doc is found when a session misnames an owner. About a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the lead's gap bullet. Owner lookup: `unreached`, `reference chain`, `rule-id-coverage` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md.
+
+### adopter-support-gaps
+
+[cost: event/low] [surface: CONTRIBUTING.md]
+
+Three gaps found answering an adopter: (1) no owner notifies a GitHub issue reporter when the fix lands or ships, since scope's boundary sweep comments only at promote or close and only the peer request channel carries landed and shipped; (2) CONTRIBUTING.md §Support says stale-thread automation may close inactive issues and PRs, and no workflow in `.github/workflows` does; (3) the paid-support address in CONTRIBUTING.md §Support has no intake owner saying how its mail becomes work.
+
+**Deliverable:** fix: (2) delete the claim or own it with a workflow; (1) an owner for landed and shipped notices on an issue; (3) an intake owner for the support address. Spec settles (1) and (3).
+
+**Cost while deferred:** a reporter is not told the fix shipped, and a reader trusts automation that does not run. A small unit each, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the lead's gap bullet; re-verified that no workflow names stale threads. Owner lookup: `stale-thread`, `paid support` in this file and the disposed-findings record, none; owner CONTRIBUTING.md §Support.
+
+### output-contract-grammar-exit
+
+[cost: event/low] [surface: gate-sdk]
+
+gate-sdk/SPEC.md §Output contract is ambiguous for a grammar error in a caller-written declared file. Its exit-3 roster lists a file that does not parse, its exit-2 roster a malformed config value, and its configured-file paragraph a file that cannot be decoded at 3. `check-supersession` and its peers refuse such a record at 2 on the who-could-fix-it ground. Separately, the human run transcript opens with a blank line (the section header in `native/src/runner.rs`), so a client printing the first line shows nothing.
+
+**Deliverable:** debt: state that a caller-written declaration's grammar error is 2 and an undecodable file 3; drop the transcript's leading newline, which no contract pins and `--emit parse-gates-log` tolerates.
+
+**Cost while deferred:** a new member may pick either status for the same fault, and a client's first line is blank. A tenth of a build session, inferred; deferred at the drain because the transcript change runs every kit's fixture suite. Filed 2026-12-12 by self-provisioning-pass' close from the lead's gap bullet. Owner lookup: `grammar error`, `leading newline` in this file and the disposed-findings record, none; adjacent and distinct [configured-read-exit-sweep](#configured-read-exit-sweep), the unreached-file split; owner gate-sdk/SPEC.md §Output contract.
 
 ## Icebox
 
