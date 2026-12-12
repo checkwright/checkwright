@@ -14,6 +14,26 @@
 
 ## New Features
 
+### append-only-rows-fidelity
+
+[spec: SPEC-append-only-rows-fidelity.md]
+
+`check-append-only-rows` departs from its section in three ways, none fixtured. (1) "A path two globs match takes the first in declared order", but a keyed knob reaches a gate sorted by key (`native/src/knobs/mod.rs`), so `migrations/* = file` declared ahead of `* = line` reads `line` and a changed migration passes. (2) A base row is skipped when its *trimmed* text opens with `#`, where the section skips a line that starts with `#`, so a shipped `  #row` can be edited. (3) Both versions are compared after lossy UTF-8 decoding, so two different invalid bytes compare equal.
+
+**Deliverable:** amendment: either the precedence sentence follows the keyed shape (sorted, or most-specific glob) or the gate reads declared order; then the `#` test on the raw line, and a byte or refused-non-UTF-8 comparison. Each gets a fixture case.
+
+**Cost while deferred:** a consumer declaring the set reads protection the gate does not give, and the gate is unreleased, so v0.82.0 ships the gap unless this lands first. About half a build session plus a spec decision on (1), inferred. Filed 2026-12-12 by self-provisioning-pass' close from the second-vendor review, each claim re-read at its line. Owner lookup: `append-only`, `declared order` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-append-only-rows.
+
+### mutation-capture-unread
+
+[spec: SPEC-mutation-capture-read.md]
+
+`--run-validate` reads the mutation capture through a read that turns an error into empty text (`read_or_empty` in `native/src/emit/run_validate.rs`). A mutation command exiting 0 whose log is unreadable therefore records `mutation=clean survivors=0`. evidence-kit/SPEC.md never equates an unreadable capture with an empty one. The mutation spawn also takes no wall-clock bound, unlike `check-break-declared`'s and `check-member-command`'s commands.
+
+**Deliverable:** amendment: an unreadable capture records `mutation=failed`, and a bound for the spawn, knob-set as the siblings' are, or a stated reason none is owed.
+
+**Cost while deferred:** a broken capture reads clean at close, and a hung mutation tool hangs the validate run. A fifth of a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the second-vendor review and the close's baked-calibration sweep. Its `--run-validate` match against the disposed record of 2026-11-25 shares the term only; that finding was environment overrides. Owner lookup: `validate-mutation`, `read_or_empty` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §Test controls.
+
 ## Technical Debt
 
 ### member-command-timeout-tail
@@ -745,26 +765,6 @@ A prose span naming a gate-binary arm by a retired spelling survives every check
 **Cost while deferred:** a renamed arm's old spelling survives in prose until a reader runs it and gets a usage error. About half a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from its own staleness read. Owner lookup: `flag-led`, `arm roster`, `arm spelling` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-command-liveness.
 
 **Left deferred at scope (2026-12-12, scope decision under the lead's promote-if-small pre-ruling):** sized medium, not small. It owes a spec ruling on arm versus sibling and a new knob, and it buys nothing here until this tree arms the gate: a verb source for the gate binary's arms with its freshness gate, then a drain of whatever the tree arm finds across the queue and governed prose.
-
-### append-only-rows-fidelity
-
-[cost: event/high] [surface: gate-sdk]
-
-`check-append-only-rows` departs from its section in three ways, none fixtured. (1) "A path two globs match takes the first in declared order", but a keyed knob reaches a gate sorted by key (`native/src/knobs/mod.rs`), so `migrations/* = file` declared ahead of `* = line` reads `line` and a changed migration passes. (2) A base row is skipped when its *trimmed* text opens with `#`, where the section skips a line that starts with `#`, so a shipped `  #row` can be edited. (3) Both versions are compared after lossy UTF-8 decoding, so two different invalid bytes compare equal.
-
-**Deliverable:** amendment: either the precedence sentence follows the keyed shape (sorted, or most-specific glob) or the gate reads declared order; then the `#` test on the raw line, and a byte or refused-non-UTF-8 comparison. Each gets a fixture case.
-
-**Cost while deferred:** a consumer declaring the set reads protection the gate does not give, and the gate is unreleased, so v0.82.0 ships the gap unless this lands first. About half a build session plus a spec decision on (1), inferred. Filed 2026-12-12 by self-provisioning-pass' close from the second-vendor review, each claim re-read at its line. Owner lookup: `append-only`, `declared order` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-append-only-rows.
-
-### mutation-capture-unread
-
-[cost: event/low] [surface: evidence-kit]
-
-`--run-validate` reads the mutation capture through a read that turns an error into empty text (`read_or_empty` in `native/src/emit/run_validate.rs`). A mutation command exiting 0 whose log is unreadable therefore records `mutation=clean survivors=0`. evidence-kit/SPEC.md never equates an unreadable capture with an empty one. The mutation spawn also takes no wall-clock bound, unlike `check-break-declared`'s and `check-member-command`'s commands.
-
-**Deliverable:** amendment: an unreadable capture records `mutation=failed`, and a bound for the spawn, knob-set as the siblings' are, or a stated reason none is owed.
-
-**Cost while deferred:** a broken capture reads clean at close, and a hung mutation tool hangs the validate run. A fifth of a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the second-vendor review and the close's baked-calibration sweep. Its `--run-validate` match against the disposed record of 2026-11-25 shares the term only; that finding was environment overrides. Owner lookup: `validate-mutation`, `read_or_empty` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §Test controls.
 
 ## Icebox
 
