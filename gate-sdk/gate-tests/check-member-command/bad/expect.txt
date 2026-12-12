@@ -1,0 +1,2 @@
+member failed: members/beta/member.txt (exit 1)
+    only builds beside a sibling: members/beta/member.txt

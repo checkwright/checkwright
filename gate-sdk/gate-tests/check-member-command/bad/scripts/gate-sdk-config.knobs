@@ -1,0 +1,3 @@
+GATE_SDK_MEMBER_CMD[] = bash
+GATE_SDK_MEMBER_CMD[] = build.sh
+GATE_SDK_MEMBER_GLOB[] = members/*/member.txt

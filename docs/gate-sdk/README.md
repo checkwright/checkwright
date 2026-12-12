@@ -99,6 +99,7 @@ check-smoke-entry-guard
 check-core-files
 check-config-surface
 check-break-declared
+check-member-command
 check-identity
 check-exec-bit
 check-leftover-files

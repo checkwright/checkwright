@@ -1,0 +1,1 @@
+MEMBER-COMMAND: clean (2 member(s) passed GATE_SDK_MEMBER_CMD on their own)

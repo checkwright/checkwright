@@ -182,7 +182,7 @@ fn floor_refusals(v: &Values) -> Vec<String> {
         }
     }
     // spec: gate-sdk/SPEC.md §Layout and configuration — a bound in seconds is a count
-    for name in ["GATE_SDK_RUN_ANNOTATIONS_TIMEOUT", "GATE_SDK_BREAK_TIMEOUT"] {
+    for name in ["GATE_SDK_RUN_ANNOTATIONS_TIMEOUT", "GATE_SDK_BREAK_TIMEOUT", "GATE_SDK_MEMBER_TIMEOUT"] {
         if let Some(s) = scalar(v, name).filter(|s| positive(s).is_none()) {
             errs.push(format!("{} must be a positive integer (got '{}')", name, s));
         }
@@ -343,6 +343,9 @@ pub const KIT: Kit = Kit {
         Row::indexed("GATE_SDK_CRATE_TARGET_LINT_CMD", &[]),
         Row::indexed("GATE_SDK_BREAK_CMD", &[]),
         Row::scalar("GATE_SDK_BREAK_TIMEOUT", "600").empty_takes_default(),
+        Row::indexed("GATE_SDK_MEMBER_CMD", &[]),
+        Row::indexed("GATE_SDK_MEMBER_GLOB", &[]),
+        Row::scalar("GATE_SDK_MEMBER_TIMEOUT", "600").empty_takes_default(),
         Row::derived("GATE_SDK_NATIVE_BIN", Shape::Scalar, native_bin, &[]).empty_takes_default(),
         Row::indexed(
             "GATE_SDK_PROGRAM_FLOOR",
@@ -659,6 +662,8 @@ mod tests {
             (&[("GATE_SDK_RUN_ANNOTATIONS_TIMEOUT", "0")], false),
             (&[("GATE_SDK_BREAK_TIMEOUT", "600")], true),
             (&[("GATE_SDK_BREAK_TIMEOUT", "0")], false),
+            (&[("GATE_SDK_MEMBER_TIMEOUT", "600")], true),
+            (&[("GATE_SDK_MEMBER_TIMEOUT", "0")], false),
         ];
         let names = [
             "GATE_SDK_PIPEFAIL_WAIVER_MIN",
@@ -668,6 +673,7 @@ mod tests {
             "GATE_SDK_CAP_MINUTES",
             "GATE_SDK_RUN_ANNOTATIONS_TIMEOUT",
             "GATE_SDK_BREAK_TIMEOUT",
+            "GATE_SDK_MEMBER_TIMEOUT",
         ];
         for (set, ok) in cases {
             for (n, value) in *set {

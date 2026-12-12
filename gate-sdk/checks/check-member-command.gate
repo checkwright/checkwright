@@ -1,0 +1,4 @@
+# graph: couples=knob:GATE_SDK_MEMBER_GLOB dir=one valve=none tier=align-only
+# install: on-surface
+# armed-by: GATE_SDK_MEMBER_CMD
+# spec: gate-sdk/SPEC.md §check-member-command — each declared member passes the consumer's command on its own

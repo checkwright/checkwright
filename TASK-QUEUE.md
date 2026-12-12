@@ -26,16 +26,6 @@ An adopter asked for a gate over a declared file set, such as migrations or pin 
 
 **Cost while deferred:** an edited shipped row reaches review undetected. A born-native gate with its fixture pair, about a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from an adopter tooling request in the inbox. Owner lookup: `append-only`, `shipped row` in this file, the kits' `checks/` and the disposed-findings record, none; owner to be settled at spec.
 
-### crate-arms-per-package
-
-[spec: gate-sdk/SPEC-crate-arms-per-package.md]
-
-An adopter asked `check-crate-arms` to build and lint each workspace package with its own features rather than the unified workspace feature set: an optional dependency enabled only behind a test feature and used in ungated library code passes the unified build and the battery, then fails the per-crate release build in CI.
-
-**Deliverable:** feature, design-pending: an opt-in per-package arm (`cargo check -p <pkg>` per workspace member), consumer-selectable and off by default, in gate-sdk/SPEC.md §check-crate-arms.
-
-**Cost while deferred:** the adopter keeps its own CI step as the stopgap. About half a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from an adopter tooling request in the inbox. Owner lookup: `per-package`, `-p <pkg>` in this file, gate-sdk/SPEC.md and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-crate-arms.
-
 ## Technical Debt
 
 ## Deferred
@@ -1381,4 +1371,5 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 - self-provisioning-doctrine
 - surviving-mutant-controls
 - undeclared-break-detector
+- crate-arms-per-package
 

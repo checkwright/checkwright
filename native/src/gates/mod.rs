@@ -112,6 +112,7 @@ pub mod md_refs;
 pub mod md_line_width;
 pub mod md_unwrapped;
 pub mod measured_claim;
+pub mod member_command;
 pub mod memory_off;
 pub mod merge_attrs;
 pub mod path_dialect;
@@ -2938,6 +2939,16 @@ pub const REGISTRY: &[GateEntry] = &[
         &["GATE_SDK_WORKFLOW_DIR", "GATE_SDK_BREAK_CMD", "GATE_SDK_BREAK_TIMEOUT"],
         "gate-sdk",
         &[("git", ""), ("?", "GATE_SDK_BREAK_CMD")],
+    ),
+    // spec: gate-sdk/SPEC.md §check-member-command — no walk root: the members are tracked paths from
+    // git and the command is the one GATE_SDK_MEMBER_CMD names
+    (
+        "check-member-command",
+        member_command::run,
+        &[],
+        &["GATE_SDK_MEMBER_CMD", "GATE_SDK_MEMBER_GLOB", "GATE_SDK_MEMBER_TIMEOUT", "GATE_SDK_PRUNE_DIRS"],
+        "gate-sdk",
+        &[("git", ""), ("?", "GATE_SDK_MEMBER_CMD")],
     ),
     (
         "check-battery-roster",
