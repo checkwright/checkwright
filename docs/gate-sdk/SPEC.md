@@ -201,6 +201,7 @@ The kit set defaults to gate-sdk plus every sibling directory holding a `checks/
 - `GATE_SDK_BREAK_CMD` (a command knob, [§The knob file](#the-knob-file), default **empty**): the break checker [§check-break-declared](#check-break-declared) spawns. Empty makes that gate dormant.
 - `GATE_SDK_BREAK_TIMEOUT` (default `600`; empty takes the default): positive integer seconds bounding that checker's run, any other value refused at exit 2.
 - `GATE_SDK_MEMBER_CMD`, `GATE_SDK_MEMBER_GLOB` and `GATE_SDK_MEMBER_TIMEOUT`: [§check-member-command](#check-member-command)'s command, its member globs and its per-member bound in seconds, the first two empty by default and the bound `600`. The section owns each one's shape and refusal.
+- `GATE_SDK_APPEND_ONLY_FILES` (keyed, glob to `line` or `file`, default empty: dormant) and `GATE_SDK_APPEND_ONLY_BASE` (a ref, default `origin/HEAD`): [§check-append-only-rows](#check-append-only-rows)'s declared set and the base it holds that set to.
 
 The roster and the publish workflow are **consumer config, never kit literals**: the knob, the line grammar and the assertions are gate-sdk mechanism, while which platforms a project commits to is its own support commitment ([§The provenance seam](#the-provenance-seam)).
 
@@ -4788,6 +4789,22 @@ A line the format cannot key, such as a `kv` line with no `=`, is a red naming i
 - **Why gate-sdk.** It owns the knob grammar the declaration is written in and the consumer-config pattern the rule generalizes, one knob file per kit. And it is in every selection, so a consumer's choice to select the member never depends on carrying another kit.
 - **Why not `check-surface-ratchet`.** That gate's subject is a governed document's size against a ceiling it writes. A key set is a different subject with a different reader, and folding it in would give one gate two corpora and two red conditions.
 - **Honest limits.** The baseline is hand-edited, so a commit can grow it beside the key it admits. The gate makes that growth a visible knob-line edit, as `--ceiling` makes a ceiling's growth visible ([context-kit/SPEC.md §The surface ratchet](../context-kit/SPEC.md#the-surface-ratchet)). The gate reads tracked files, so a gitignored overlay is outside it. Its formats key one line at a time, so a file whose keys span lines, such as a TOML table, can be declared but cannot be retired.
+
+### check-append-only-rows
+
+**A row the base carries survives in the index unedited.** Some files only grow once shipped, a migration once applied or a pin row once released, and editing a row the default branch carries breaks every tree that applied it. A branch may add rows to a declared file, or files to a declared set, and may not edit or delete one already shipped. `GATE_SDK_APPEND_ONLY_FILES[<glob>] = <line|file>` declares the set, keyed by a glob over tree-relative paths matched as [§check-config-surface](#check-config-surface)'s sweep matches, its value the row grammar. Empty, the default, is dormant, and a grammar outside the two is exit 2 naming the element.
+
+- **Base.** `GATE_SDK_APPEND_ONLY_BASE`, default `origin/HEAD`, resolved to a commit with `git rev-parse --verify`. One that does not resolve is exit 2 naming the knob, with a `help:` line naming `git remote set-head origin --auto` or a ref to set the knob to. The gate never fetches: setting the ref reads the network, an outward act left to the operator.
+- **Paths** are the base tree's paths matching a declared glob, so a file deleted since the base is still read. A path two globs match takes the first in declared order.
+- **`line`.** The base file's rows are its lines that are neither blank nor start with `#`. They must appear in the index file's lines in base order, with extra lines anywhere between them. Each base row the subsequence check cannot place is one red.
+- **`file`.** The base file must exist in the index byte-identical. A missing or changed file is one red.
+- **Red** names the path, the row's base line number and text for `line`, and the base commit's abbreviated hash: `edited shipped row: <path>:<n> (in <base>@<hash>): <row>` or `edited shipped file: <path> (in <base>@<hash>)`. A `help:` line names the remedy: restore the row and add the change as a new row.
+
+The descriptor is `checks/check-append-only-rows.gate`, `tier=precommit trigger=*`, `# install: on-surface` and `# armed-by: GATE_SDK_APPEND_ONLY_FILES`. Its couple is `*` and no `knob:` token: a bare token on a keyed knob expands to its `<glob>=<grammar>` wire elements, which cover no path, and the corpus is whichever paths the declared globs match in the tree and the base. The row grammar is a two-value choice and no consumer pattern, since a row-per-line file and a file-per-row set cover the shapes and neither needs one.
+
+Its knobs are `GATE_SDK_APPEND_ONLY_FILES` and `GATE_SDK_APPEND_ONLY_BASE`. A glob carrying `]`, `=` or a tab cannot be a key ([§The knob file](#the-knob-file)), so a consumer spells such a path with a glob that avoids the character. **Fixture mode.** Given `<base-dir>` as an operand, it reads the base tree from that directory's tracked files in place of a ref, and a red names the directory in place of `<base>@<hash>`, so the fixture pair needs no remote.
+
+**Honest limits.** A row moved, edited and moved back reads as unedited. A `line` row duplicated in the base needs as many copies in the index. The gate reads the base it can resolve, so a stale `origin/HEAD` lets a row the remote shipped since pass until the next fetch.
 
 ### check-identity
 

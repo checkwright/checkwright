@@ -1,0 +1,4 @@
+# graph: couples=* dir=one valve=none tier=precommit trigger=*
+# install: on-surface
+# armed-by: GATE_SDK_APPEND_ONLY_FILES
+# spec: gate-sdk/SPEC.md §check-append-only-rows — a row the base carries survives in the index unedited

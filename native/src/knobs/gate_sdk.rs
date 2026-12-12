@@ -276,6 +276,8 @@ fn validate(v: &Values) -> Vec<String> {
             indexed(v, cs::BASELINE).unwrap_or(&[]),
         ));
     }
+    // spec: gate-sdk/SPEC.md §check-append-only-rows — the grammar refusal is the member's, shared
+    errs.extend(crate::gates::append_only_rows::refusals(keyed(v, crate::gates::append_only_rows::FILES).unwrap_or(&[])));
     errs.extend(floor_refusals(v));
     errs.extend(refs_refusals(v));
     errs.extend(unrelated_refs_refusal(v));
@@ -346,6 +348,8 @@ pub const KIT: Kit = Kit {
         Row::indexed("GATE_SDK_MEMBER_CMD", &[]),
         Row::indexed("GATE_SDK_MEMBER_GLOB", &[]),
         Row::scalar("GATE_SDK_MEMBER_TIMEOUT", "600").empty_takes_default(),
+        Row::keyed(crate::gates::append_only_rows::FILES, &[]),
+        Row::scalar("GATE_SDK_APPEND_ONLY_BASE", "origin/HEAD"),
         Row::derived("GATE_SDK_NATIVE_BIN", Shape::Scalar, native_bin, &[]).empty_takes_default(),
         Row::indexed(
             "GATE_SDK_PROGRAM_FLOOR",

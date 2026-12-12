@@ -91,6 +91,7 @@ check-readme-roster
 check-smoke-entry-guard
 check-core-files
 check-config-surface
+check-append-only-rows
 check-break-declared
 check-member-command
 check-identity

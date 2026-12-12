@@ -16,6 +16,7 @@ pub mod audit_findings;
 pub mod audit_roster;
 pub mod authority_claim;
 pub mod binary_strings;
+pub mod append_only_rows;
 pub mod break_declared;
 pub mod brevity;
 pub mod brief_authority;
@@ -2939,6 +2940,16 @@ pub const REGISTRY: &[GateEntry] = &[
         &["GATE_SDK_WORKFLOW_DIR", "GATE_SDK_BREAK_CMD", "GATE_SDK_BREAK_TIMEOUT"],
         "gate-sdk",
         &[("git", ""), ("?", "GATE_SDK_BREAK_CMD")],
+    ),
+    // spec: gate-sdk/SPEC.md §check-append-only-rows — no walk root: the base is read from git or
+    // the fixture's tracked base dir, and the rows from the index
+    (
+        "check-append-only-rows",
+        append_only_rows::run,
+        &[],
+        &["GATE_SDK_APPEND_ONLY_FILES", "GATE_SDK_APPEND_ONLY_BASE"],
+        "gate-sdk",
+        &[("git", "")],
     ),
     // spec: gate-sdk/SPEC.md §check-member-command — no walk root: the members are tracked paths from
     // git and the command is the one GATE_SDK_MEMBER_CMD names

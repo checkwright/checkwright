@@ -196,5 +196,6 @@ check-door-binding
 # unregistered: check-test-control — this tree declares no test control, and registering the gate is the selection a consumer makes with its first control
 # unregistered: check-break-declared — this tree runs no API break checker
 # unregistered: check-member-command — this tree's crate is one package
+# unregistered: check-append-only-rows — this tree declares no append-only file set
 # unregistered: check-producer-liveness — this repo's gates suite is the battery --run-validate itself invokes, so a registered liveness gate would red every validate run against its own lock
 # unregistered: check-text — the arm judges a text a caller names and no tree path, so a battery run could only skip it

@@ -16,16 +16,6 @@
 
 ## New Features
 
-### append-only-shipped-rows
-
-[spec: gate-sdk/SPEC-append-only-shipped-rows.md]
-
-An adopter asked for a gate over a declared file set, such as migrations or pin rows, where a branch may add rows but never edit or delete a row the default branch already carries; red names the edited row and the default-branch commit.
-
-**Deliverable:** feature, design-pending: the gate, its kit settled at spec, with the file set and the row grammar as consumer knobs, off when empty (doctrine-kit/DOCTRINE.md, Policy-as-choice).
-
-**Cost while deferred:** an edited shipped row reaches review undetected. A born-native gate with its fixture pair, about a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from an adopter tooling request in the inbox. Owner lookup: `append-only`, `shipped row` in this file, the kits' `checks/` and the disposed-findings record, none; owner to be settled at spec.
-
 ## Technical Debt
 
 ## Deferred
@@ -1372,4 +1362,5 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 - surviving-mutant-controls
 - undeclared-break-detector
 - crate-arms-per-package
+- append-only-shipped-rows
 

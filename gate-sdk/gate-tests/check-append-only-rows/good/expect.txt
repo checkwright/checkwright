@@ -1,0 +1,1 @@
+APPEND-ONLY-ROWS: clean (2 shipped file(s), 2 shipped row(s) in base, each unedited in the index)

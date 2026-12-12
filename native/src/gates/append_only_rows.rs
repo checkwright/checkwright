@@ -1,0 +1,198 @@
+// spec: gate-sdk/SPEC.md §check-append-only-rows — a row the base carries survives in the index
+// unedited
+use crate::exit::Fault;
+use crate::{programs, proc, walk};
+
+const NAME: &str = "check-append-only-rows";
+pub const FILES: &str = "GATE_SDK_APPEND_ONLY_FILES";
+const BASE: &str = "GATE_SDK_APPEND_ONLY_BASE";
+pub const GRAMMARS: &[&str] = &["line", "file"];
+const HELP: &str = "  help: restore each named row or file as the base carries it, and add the change as a new row (gate-sdk/SPEC.md §check-append-only-rows)";
+
+pub fn run(args: &[String]) -> i32 {
+    match rule(args) {
+        Ok(code) => code,
+        Err(fault) => {
+            let fault = fault.prefixed(NAME);
+            eprintln!("{}", fault);
+            fault.status()
+        }
+    }
+}
+
+// spec: gate-sdk/SPEC.md §check-append-only-rows — a grammar outside the two refuses, so a misspelt
+// one never reads as no declaration
+pub fn refusals(files: &[(String, String)]) -> Vec<String> {
+    files
+        .iter()
+        .filter(|(_, g)| !GRAMMARS.contains(&g.trim()))
+        .map(|(glob, g)| format!("{}[{}] = {}: the row grammar is one of {}", FILES, glob, g, GRAMMARS.join(", ")))
+        .collect()
+}
+
+// spec: gate-sdk/SPEC.md §check-append-only-rows — a path two globs match takes the first in
+// declared order
+pub(crate) fn grammar_of<'a>(files: &'a [(String, String)], path: &str) -> Option<&'a str> {
+    files.iter().find(|(glob, _)| walk::pattern_match(glob, path)).map(|(_, g)| g.trim())
+}
+
+// spec: gate-sdk/SPEC.md §check-append-only-rows — the base rows are the lines neither blank nor
+// opening with `#`, placed in base order as a subsequence of the index lines; each row no placement
+// reaches is returned with its base line number
+pub(crate) fn unplaced<'a>(base: &'a str, now: &str) -> Vec<(usize, &'a str)> {
+    let lines: Vec<&str> = now.lines().collect();
+    let mut at = 0usize;
+    let mut out = Vec::new();
+    for (i, row) in base.lines().enumerate() {
+        let t = row.trim();
+        if t.is_empty() || t.starts_with('#') {
+            continue;
+        }
+        match lines[at..].iter().position(|l| *l == row) {
+            Some(p) => at += p + 1,
+            None => out.push((i + 1, row)),
+        }
+    }
+    out
+}
+
+fn git(args: &[&str]) -> Result<Vec<u8>, Fault> {
+    let done = proc::run(&programs::GIT, args).map_err(Fault::tool)?;
+    match done.stdout() {
+        Some(b) => Ok(b.to_vec()),
+        None => Err(Fault::tool(format!("git {} failed ({}); treating as failure (not clean)", args.join(" "), done.failure_report().unwrap_or_default()))),
+    }
+}
+
+fn blob(spec: &str) -> Result<Option<Vec<u8>>, Fault> {
+    if proc::run(&programs::GIT, &["cat-file", "-e", spec]).map_err(Fault::tool)?.code() != Some(0) {
+        return Ok(None);
+    }
+    git(&["cat-file", "blob", spec]).map(Some)
+}
+
+// spec: gate-sdk/SPEC.md §check-append-only-rows — where the base is read from: a resolved commit,
+// or a fixture's directory of tracked files
+enum Base {
+    Commit { label: String, hash: String },
+    Dir(String),
+}
+
+impl Base {
+    fn paths(&self) -> Result<Vec<String>, Fault> {
+        match self {
+            Base::Commit { hash, .. } => crate::listing::names(None, &["ls-tree", "-r", "-z", "--name-only", "--full-tree", hash]).map_err(|e| Fault::tool(e.text())),
+            Base::Dir(dir) => {
+                let tracked = crate::listing::tracked_files(None, &[dir.as_str()]).map_err(|e| Fault::tool(e.text()))?;
+                Ok(tracked.iter().filter_map(|p| walk::rel_under(dir, p)).map(String::from).collect())
+            }
+        }
+    }
+
+    fn read(&self, path: &str) -> Result<Vec<u8>, Fault> {
+        let got = match self {
+            Base::Commit { hash, .. } => blob(&format!("{}:{}", hash, path))?,
+            Base::Dir(dir) => blob(&format!(":./{}/{}", dir.trim_end_matches('/'), path))?,
+        };
+        got.ok_or_else(|| Fault::tool(format!("{} lists {} but it cannot be read", self.label(), path)))
+    }
+
+    fn label(&self) -> String {
+        match self {
+            Base::Commit { label, hash } => format!("{}@{}", label, hash),
+            Base::Dir(dir) => dir.clone(),
+        }
+    }
+}
+
+fn resolve(base: &str) -> Result<Base, Fault> {
+    let spec = format!("{}^{{commit}}", base);
+    let done = proc::run(&programs::GIT, &["rev-parse", "-q", "--verify", "--short", &spec]).map_err(Fault::tool)?;
+    match done.stdout() {
+        Some(b) => Ok(Base::Commit { label: base.to_string(), hash: String::from_utf8_lossy(b).trim().to_string() }),
+        None => Err(Fault::refused(format!(
+            "{} = {} does not resolve to a commit\n  help: run `git remote set-head origin --auto`, or set {} to a ref that resolves (gate-sdk/SPEC.md §check-append-only-rows)",
+            BASE, base, BASE
+        ))),
+    }
+}
+
+fn rule(args: &[String]) -> Result<i32, Fault> {
+    let files = walk::knob_map(FILES).map_err(Fault::refused)?;
+    let errs = refusals(&files);
+    if !errs.is_empty() {
+        return Err(Fault::refused(errs.join("\n")));
+    }
+    if files.is_empty() {
+        println!("APPEND-ONLY-ROWS: clean (not applicable: {} declares no file, so the gate is off)", FILES);
+        return Ok(0);
+    }
+    let base = match args {
+        [dir] => Base::Dir(dir.clone()),
+        [] => resolve(&walk::knob_scalar(BASE).map_err(Fault::refused)?)?,
+        _ => return Err(Fault::usage(format!("usage: {} [<base-dir>]", NAME))),
+    };
+    let label = base.label();
+    let mut findings: Vec<String> = Vec::new();
+    let (mut held_files, mut held_rows) = (0usize, 0usize);
+    for path in base.paths()? {
+        let Some(grammar) = grammar_of(&files, &path) else { continue };
+        held_files += 1;
+        let shipped = base.read(&path)?;
+        let now = blob(&format!(":./{}", path))?;
+        if grammar == "file" {
+            if now.as_deref() != Some(shipped.as_slice()) {
+                findings.push(format!("edited shipped file: {} (in {})", path, label));
+            }
+            continue;
+        }
+        let shipped = String::from_utf8_lossy(&shipped);
+        let now = now.map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
+        held_rows += shipped.lines().filter(|l| !l.trim().is_empty() && !l.trim().starts_with('#')).count();
+        for (n, row) in unplaced(&shipped, &now) {
+            findings.push(format!("edited shipped row: {}:{} (in {}): {}", path, n, label, row));
+        }
+    }
+    if !findings.is_empty() {
+        for f in &findings {
+            println!("{}", f);
+        }
+        println!("{}", HELP);
+        return Ok(1);
+    }
+    println!("APPEND-ONLY-ROWS: clean ({} shipped file(s), {} shipped row(s) in {}, each unedited in the index)", held_files, held_rows, label);
+    Ok(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn pairs(ps: &[(&str, &str)]) -> Vec<(String, String)> {
+        ps.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect()
+    }
+
+    // spec: gate-sdk/SPEC.md §check-append-only-rows — the `line` grammar's subsequence placement
+    #[test]
+    fn a_base_row_must_survive_in_order_with_additions_anywhere() {
+        let base = "# header\na\n\nb\nc\n";
+        assert!(unplaced(base, "a\nnew\nb\nc\nlater\n").is_empty());
+        assert_eq!(unplaced(base, "a\nB\nc\n"), vec![(4, "b")]);
+        assert_eq!(unplaced(base, "c\nb\na\n"), vec![(4, "b"), (5, "c")]);
+        assert_eq!(unplaced("x\nx\n", "x\n"), vec![(2, "x")]);
+        assert!(unplaced(base, "a\r\nb\r\nc\r\n").is_empty());
+    }
+
+    // spec: gate-sdk/SPEC.md §check-append-only-rows — the first declared glob wins, and a grammar
+    // outside the two is refused naming the knob
+    #[test]
+    fn the_first_glob_names_the_grammar_and_a_stray_grammar_refuses() {
+        let files = pairs(&[("migrations/*", "file"), ("*", "line")]);
+        assert_eq!(grammar_of(&files, "migrations/001.sql"), Some("file"));
+        assert_eq!(grammar_of(&files, "pins.txt"), Some("line"));
+        assert!(refusals(&files).is_empty());
+        let errs = refusals(&pairs(&[("pins.txt", "lines")]));
+        assert_eq!(errs.len(), 1);
+        assert!(errs[0].starts_with("GATE_SDK_APPEND_ONLY_FILES[pins.txt] = lines"), "{:?}", errs);
+    }
+}
