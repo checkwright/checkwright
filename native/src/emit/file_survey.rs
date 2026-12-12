@@ -242,7 +242,7 @@ mod tests {
     }
 
     // spec: lifecycle-kit/SPEC.md §The committed gap inbox — a linked worktree refuses with the
-    // hand-back steer, and a main checkout (or a bare repository's worktree, which the resolver
+    // handback steer, and a main checkout (or a bare repository's worktree, which the resolver
     // answers none for) files; the run from a real worktree is gate-tests/capture-linked-worktree.test.sh
     #[test]
     fn a_linked_worktree_refuses_with_the_hand_back_steer() {

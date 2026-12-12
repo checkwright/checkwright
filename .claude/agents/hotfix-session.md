@@ -43,7 +43,7 @@ Before you act on a dispatched agent's findings, by editing against them, ruling
 Your final message is the contract: the commit hash, the gates and suites you ran with their verdicts, any push with each run it triggered and its verdict, and what you filed.
 
 <!-- delegation-kit:wait-in-turn:begin -->
-Never end a turn on work still running: wait in-turn on the work's own artifact, however long it takes, and report only results you hold. Wait with a backgrounded command that exits on the condition, `until <done>; do sleep N; done`, never a bare foreground `sleep`; liveness takes `while kill -0 <pid> 2>/dev/null; do sleep N; done`, never `until`. Await an `Agent` child of your own by its completion notification: with one still running and nothing else to run, end the turn without your hand-back (delegation-kit/templates/agent-execution.md, the **Background + notification, never poll** rule).
+Never end a turn on work still running: wait in-turn on the work's own artifact, however long it takes, and report only results you hold. Wait with a backgrounded command that exits on the condition, `until <done>; do sleep N; done`, never a bare foreground `sleep`; liveness takes `while kill -0 <pid> 2>/dev/null; do sleep N; done`, never `until`. Await an `Agent` child of your own by its completion notification: with one still running and nothing else to run, end the turn without your handback (delegation-kit/templates/agent-execution.md, the **Background + notification, never poll** rule).
 <!-- delegation-kit:wait-in-turn:end -->
 
 <!-- delegation-kit:producer-record:begin -->

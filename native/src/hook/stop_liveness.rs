@@ -190,7 +190,7 @@ pub fn fire(
         }
         // spec: delegation-kit/SPEC.md §The turn-end liveness hook — under `resume-wait` the task view
         // refuses nothing: an own running task is the completion path that turns `red` into an allow,
-        // unless a record declares a hand-back. Both reads happen only on `red`, marker first.
+        // unless a record declares a handback. Both reads happen only on `red`, marker first.
         Wait::ResumeWait => {
             if verdict == "red" {
                 marked = marked_records(run_dir, &run_keys);
@@ -527,7 +527,7 @@ fn refusal(verdict: &str, reader: Option<&[String]>, run_dir: &str, runs: &str, 
     let ways = "Two ways forward: wait for the producer on its own artifact, in a loop that ends when the condition goes true; or delete the record once the producer has exited.";
     let (finding, ways, look) = match (verdict, marked) {
         ("red", Some(m)) if !m.is_empty() => (
-            format!("a launch record under {} declares a hand-back while a producer is live, so the hand-back waits for the producer. The marked records are {}; the record set read was runs={}", run_dir, m.join(","), runs),
+            format!("a launch record under {} declares a handback while a producer is live, so the handback waits for the producer. The marked records are {}; the record set read was runs={}", run_dir, m.join(","), runs),
             "Wait for the producer on its own artifact before handing back, or delete a record whose producer has exited.".to_string(),
             "to see the record set for yourself",
         ),
@@ -1089,8 +1089,8 @@ mod tests {
             assert!(!f.stderr.contains(&handoff), "case {}: a refusal named the handoff file: {}", case, f.stderr);
             match (verdict, rc) {
                 ("red", 2) if mark == Mark::File => want(&f.stderr, case, &[
-                    "declares a hand-back while a producer is live", "The marked records are k",
-                    "the hand-back waits for the producer", "delete a record whose producer has exited",
+                    "declares a handback while a producer is live", "The marked records are k",
+                    "the handback waits for the producer", "delete a record whose producer has exited",
                 ]),
                 ("red", 2) => want(&f.stderr, case, &[
                     "no running task of this session's own will resume it", "in-turn on its own artifact",
@@ -1148,7 +1148,7 @@ mod tests {
     }
 
     // spec: delegation-kit/SPEC.md §The turn-end liveness hook — a harness helper allows on every arm
-    // under `resume-wait` too, a declared hand-back over a `red` reading included
+    // under `resume-wait` too, a declared handback over a `red` reading included
     #[test]
     fn a_helper_allows_under_resume_wait_on_a_marked_red() {
         let s = Scratch::new("rw-helper");

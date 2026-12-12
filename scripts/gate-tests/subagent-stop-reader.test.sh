@@ -117,13 +117,13 @@ want main-checkout "$line" "verdict=red" "records=1" "runs=iso" "decision=refuse
 cd "$ROOT" || { echo "  FAIL: cannot reach the repo root"; exit 1; }
 
 # E — under resume-wait, a record carrying `handoff=` is read by the real reader as `red`, not
-#     `corrupt`, and a non-empty handoff file is a declared hand-back over a live producer: refused.
+#     `corrupt`, and a non-empty handoff file is a declared handback over a live producer: refused.
 marked="$tmp/marked"; mkdir -p "$marked"
 printf 'report\n' >"$tmp/handoff"
 printf 'pid=1 run=k handoff=%s\n' "$tmp/handoff" >"$marked/k.run"
 line="$(fire marked "$marked" 2 DELEGATION_KIT_STOP_WAIT=resume-wait)"
 want marked "$line" "verdict=red" "live=yes" "records=1" "wait=resume-wait" "decision=refuse"
-want marked-message "$(cat "$tmp/marked.err")" "declares a hand-back" "delete a record whose producer has exited"
+want marked-message "$(cat "$tmp/marked.err")" "declares a handback" "delete a record whose producer has exited"
 
 # F — the same record with its handoff file emptied, beside an own running shell task the
 #     transcript shows: the own task is the completion path, so the turn end is allowed.

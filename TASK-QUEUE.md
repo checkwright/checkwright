@@ -16,14 +16,6 @@
 
 ## Technical Debt
 
-### handback-respelling
-
-Kit text and printed native messages spell `hand-back` (27 files, 83 lines re-counted at the next scope: delegation-kit/templates, the native stop-liveness arm, the liveness guard rule, the survey filer). An adopter gates against a lexicon that retired that spelling and must exempt our vendored templates and binary until we change. The harness tool is `SubagentHandback`, and our lexicon pins neither spelling.
-
-**Deliverable:** debt: a mechanical edit-sweep to `handback`, release-declared since printed text moves, and `handback` added to this repo's lexicon so the old spelling is refused.
-
-**Cost while deferred:** the adopter carries exemptions over our text at every re-vendor. About a third of a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the lead's gap bullet. Owner lookup: `handback`, `hand-back` in this file and the disposed-findings record, the iceboxed [reader-handback-head-line](#reader-handback-head-line) only, a different return-contract field; owner delegation-kit/SPEC.md.
-
 ## Deferred
 
 ### agent-tiers-frontmatter-reader
@@ -122,7 +114,7 @@ Four second spellings adopter-order-pass' close audit found in `native/src`: the
 
 [cost: event/high] [surface: doctrine-kit]
 
-Doctrine's Enforcement-first ranks only removing a duplication above gating it, in its ranking sentence, its Digest and this repo's always-loaded line. A cause that is a convention or a surface, not a duplication, falls outside the ranking, so a session answers it with a gate: an adopter's review hand-backs carried a wrap finding in 43 of 189, the cause was a hard-wrap convention, and both that adopter and this repo's lead answered it with a width gate before an unwrap convention removed it.
+Doctrine's Enforcement-first ranks only removing a duplication above gating it, in its ranking sentence, its Digest and this repo's always-loaded line. A cause that is a convention or a surface, not a duplication, falls outside the ranking, so a session answers it with a gate: an adopter's review handbacks carried a wrap finding in 43 of 189, the cause was a hard-wrap convention, and both that adopter and this repo's lead answered it with a width gate before an unwrap convention removed it.
 
 **Deliverable:** doctrine amendment: removing the cause outranks gating it, duplication, a surface and a convention named as instances; the Digest and the always-loaded line follow it. Spec reads whether the false-positive carve-out and the sibling rules citing the ranking (*A unit removes what it supersedes*) move with it.
 
@@ -392,7 +384,7 @@ The mechanism half of doctrine-kit/DOCTRINE.md's *A dispatch fits its deliverabl
 
 **Deliverable:** feature, design-pending: the declaration's grammar in a dispatch, the agent rights it is checked against, and a rule on the tool guard with its guard-test rows; or a refusal recorded in guard-kit/SPEC.md.
 
-**Cost while deferred:** a dispatch whose agent cannot write its deliverable is found at hand-back, a wasted agent run. About half a build session with a spec stage, inferred. Filed 2026-12-05 by scope, split from the doctrine unit by lead decision, not a ruling. Owner lookup: `write rights`, `dispatch-time` in this file and the disposed-findings record, the parent only; owner guard-kit/SPEC.md §The tool guard.
+**Cost while deferred:** a dispatch whose agent cannot write its deliverable is found at handback, a wasted agent run. About half a build session with a spec stage, inferred. Filed 2026-12-05 by scope, split from the doctrine unit by lead decision, not a ruling. Owner lookup: `write rights`, `dispatch-time` in this file and the disposed-findings record, the parent only; owner guard-kit/SPEC.md §The tool guard.
 
 ### fault-message-allowed-form
 
@@ -440,11 +432,11 @@ The Spec Kit catalog refresh at each release (RELEASING.md step 8) is composed b
 
 [cost: once/low] [surface: lifecycle-kit]
 
-The stricter form of doctrine-kit/DOCTRINE.md's *A unit deletes what it leaves behind*: a later stage revising a direction returns the revision to the direction's giver before work proceeds on it. As landed, the rule only states the revision in the hand-back for relay, and lifecycle-kit/SPEC.md §The steering vocabulary lets a later scoping or authoring stage revise a direction on better facts with no return. Lead decision, 2026-12-06, to file it as its own amendment, not a ruling.
+The stricter form of doctrine-kit/DOCTRINE.md's *A unit deletes what it leaves behind*: a later stage revising a direction returns the revision to the direction's giver before work proceeds on it. As landed, the rule only states the revision in the handback for relay, and lifecycle-kit/SPEC.md §The steering vocabulary lets a later scoping or authoring stage revise a direction on better facts with no return. Lead decision, 2026-12-06, to file it as its own amendment, not a ruling.
 
-**Deliverable:** amendment, design-pending: §The steering vocabulary narrows a later stage's revision of a direction to one returned to its giver, and the doctrine rule's hand-back clause points at it.
+**Deliverable:** amendment, design-pending: §The steering vocabulary narrows a later stage's revision of a direction to one returned to its giver, and the doctrine rule's handback clause points at it.
 
-**Cost while deferred:** a revision proceeds on the revising stage's judgment and its giver learns of it only from the relayed hand-back, after work has run on it. About a third of a spec-and-build pass, inferred. Filed 2026-12-06 by problem-probe-pass' close, merging two inbox bullets, one from its spec and one from its build. Owner lookup: `giver`, `revision to the` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The steering vocabulary.
+**Cost while deferred:** a revision proceeds on the revising stage's judgment and its giver learns of it only from the relayed handback, after work has run on it. About a third of a spec-and-build pass, inferred. Filed 2026-12-06 by problem-probe-pass' close, merging two inbox bullets, one from its spec and one from its build. Owner lookup: `giver`, `revision to the` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The steering vocabulary.
 
 ### one-time-access-findings
 
@@ -1485,4 +1477,5 @@ The release job's existing-Release branch, the byte-exact body compare and rewri
 - append-only-rows-fidelity
 - new-gate-smoke-measured-record
 - config-baseline-blank-path
+- handback-respelling
 

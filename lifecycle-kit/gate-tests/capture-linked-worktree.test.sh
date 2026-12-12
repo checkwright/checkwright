@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec: lifecycle-kit/SPEC.md §The committed gap inbox — the three tracked capture arms run from a real linked worktree of a sandbox repository: each refuses at exit 2 with the hand-back steer and leaves the record absent in both the worktree and the main checkout, and each files from the main checkout. The refusal's text is pinned in native/src/emit/file_survey.rs's own #[cfg(test)] tests; the crate may not add a linked worktree itself, so the real one lives here.
+# spec: lifecycle-kit/SPEC.md §The committed gap inbox — the three tracked capture arms run from a real linked worktree of a sandbox repository: each refuses at exit 2 with the handback steer and leaves the record absent in both the worktree and the main checkout, and each files from the main checkout. The refusal's text is pinned in native/src/emit/file_survey.rs's own #[cfg(test)] tests; the crate may not add a linked worktree itself, so the real one lives here.
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
 
@@ -22,7 +22,7 @@ run_in() {  # $1=dir  $2.. = arm argv -> stdout+stderr, exit code preserved
     ( cd "$1" && gate_arm_run "${@:2}" 2>&1 )
 }
 
-# --- from the linked worktree: every arm refuses, steers the hand-back, and writes nowhere ---
+# --- from the linked worktree: every arm refuses, steers the handback, and writes nowhere ---
 for arm in gap consult survey; do
     if [[ "$arm" == gap ]]; then
         out="$(run_in "$wt" --emit-file-gap "a gap an isolated child found")"; rc=$?
@@ -36,7 +36,7 @@ for arm in gap consult survey; do
     fi
     [[ "$rc" -eq 2 ]] || note "$arm-status" "want exit 2 from a linked worktree, got $rc -- $out"
     grep -qF "linked worktree of" <<<"$out" || note "$arm-names-main" "the refusal does not name the main checkout: $out"
-    grep -qF "hands the finding back to its dispatcher" <<<"$out" || note "$arm-steer" "no hand-back steer: $out"
+    grep -qF "hands the finding back to its dispatcher" <<<"$out" || note "$arm-steer" "no handback steer: $out"
     [[ -e "$wt/$rec" ]] && note "$arm-wt-write" "the arm wrote $rec in the worktree on a refusal"
     [[ -e "$main/$rec" ]] && note "$arm-main-write" "the arm routed $rec into the main checkout"
 done
@@ -58,5 +58,5 @@ grep -qF -- "— does the main checkout file" "$main/.workflow/survey-record.md"
     || note survey-main-append "the main checkout's record lacks the block"
 
 [[ "$fails" -eq 0 ]] || { echo "capture-linked-worktree.test: $fails assertion(s) failed"; exit 1; }
-echo "capture-linked-worktree.test: clean (file-gap, file-consult and file-survey refuse in a linked worktree with the hand-back steer and write the record in neither checkout, and each files from the main checkout)"
+echo "capture-linked-worktree.test: clean (file-gap, file-consult and file-survey refuse in a linked worktree with the handback steer and write the record in neither checkout, and each files from the main checkout)"
 exit 0

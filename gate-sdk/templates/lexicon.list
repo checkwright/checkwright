@@ -12,3 +12,4 @@ lane	checkwright	A family of cases one runner drives against one subject beside 
 horizon	checkwright	A roadmap tag's first label, [roadmap: <horizon>/<track>], its values named by QUEUE_KIT_HORIZONS (queue-kit/SPEC.md §The tag algebra).
 track	checkwright	A roadmap tag's second label, [roadmap: <horizon>/<track>], its values named by QUEUE_KIT_TRACKS (queue-kit/SPEC.md §The tag algebra).
 port	checkwright	Moving a gate onto the binary substrate, a Rust module with its descriptor and fixture pair (gate-sdk/SPEC.md §Porting a gate to the binary substrate).	port track	port-track
+handback	checkwright	The harness call through which a dispatched session delivers its report to its dispatcher, ending its run (delegation-kit/SPEC.md §The delegation model).	hand-back
