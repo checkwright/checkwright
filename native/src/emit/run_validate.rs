@@ -39,6 +39,7 @@ pub const KNOBS: &[&str] = &[
     "EVIDENCE_KIT_TIME_BUDGET_*",
     "EVIDENCE_KIT_FLAKE_RUNS_*",
     "EVIDENCE_KIT_HYGIENE_ACTION",
+    "EVIDENCE_KIT_MUTATION_CMD",
     "GATE_SDK_KIT_DIRS",
 ];
 
@@ -103,6 +104,7 @@ struct Cfg {
     budget_family: Vec<(String, String)>,
     flake_family: Vec<(String, String)>,
     action: String,
+    mutation: Vec<String>,
 }
 
 fn config() -> Result<Cfg, Refusal> {
@@ -137,6 +139,7 @@ fn config() -> Result<Cfg, Refusal> {
         budget_family: walk::knob_prefix(crate::knobs::evidence_kit::BUDGET_PREFIX).map_err(guard)?,
         flake_family: walk::knob_prefix(crate::knobs::evidence_kit::FLAKE_PREFIX).map_err(guard)?,
         action: scalar("EVIDENCE_KIT_HYGIENE_ACTION")?,
+        mutation: walk::knob_array("EVIDENCE_KIT_MUTATION_CMD").map_err(guard)?,
     })
 }
 
@@ -361,6 +364,24 @@ fn dispatch(args: &[String]) -> Result<i32, Refusal> {
         )));
     };
     manifest_guard(&cfg.manifest)?;
+    // spec: evidence-kit/SPEC.md §Test controls — the mutation command's since commit is read before
+    // the claim, so a set command with none refuses with nothing run
+    let since = if cfg.mutation.is_empty() {
+        None
+    } else {
+        match crate::gates::test_control::since_commit(&cfg.state) {
+            Ok(Some((commit, _))) => Some(commit),
+            Ok(None) => {
+                return Err(guard(
+                    "EVIDENCE_KIT_MUTATION_CMD is set but there is no since commit: the state file carries no \
+                     iteration start and EVIDENCE_KIT_CONTROL_SINCE is empty — set EVIDENCE_KIT_CONTROL_SINCE \
+                     (nothing run, nothing written)"
+                        .to_string(),
+                ))
+            }
+            Err(f) => return Err(guard(format!("the mutation run's since commit: {}", f.message))),
+        }
+    };
 
     std::fs::create_dir_all(&cfg.tmpdir)
         .map_err(|e| failed(format!("cannot create {}: {}", cfg.tmpdir, e)))?;
@@ -603,10 +624,26 @@ fn dispatch(args: &[String]) -> Result<i32, Refusal> {
         overall = 1;
     }
 
+    let mutation = match &since {
+        None => None,
+        Some(since) => {
+            let (line, code) = mutation_run(&cfg, &key, &today, since)?;
+            overall = overall.max(code);
+            Some(line)
+        }
+    };
+
     // spec: evidence-kit/SPEC.md §bin/run-validate.sh — a run whose every suite was reused ran
-    // nothing: no Statement, and no fold, so the manifest stays byte for byte as it was
+    // no suite: no Statement, and no fold but the mutation line's, so without one the manifest stays
+    // byte for byte as it was
     if rows.is_empty() {
-        eprintln!("run-validate: every suite reused — nothing ran, no Statement written or stored");
+        match &mutation {
+            None => eprintln!("run-validate: every suite reused — nothing ran, no Statement written or stored"),
+            Some(m) => {
+                eprintln!("run-validate: every suite reused — no suite ran, no Statement written or stored; the mutation line folds alone");
+                fold(&cfg.manifest, &cfg.tmpdir, &key, &[], &[], Some(m)).map_err(failed)?;
+            }
+        }
         return Ok(overall);
     }
 
@@ -630,7 +667,7 @@ fn dispatch(args: &[String]) -> Result<i32, Refusal> {
             Some(Staged { path: staged, body: body.into_bytes(), subject: subject.clone() })
         }
     };
-    fold(&cfg.manifest, &cfg.tmpdir, &key, &rows, &control_lines).map_err(failed)?;
+    fold(&cfg.manifest, &cfg.tmpdir, &key, &rows, &control_lines, mutation.as_ref()).map_err(failed)?;
     if let Some(staged) = staged {
         publish(&staged, &cfg.manifest, &cfg.statement, &cfg.write_cmd).map_err(failed)?;
     }
@@ -641,6 +678,69 @@ struct Staged {
     path: String,
     body: Vec<u8>,
     subject: String,
+}
+
+// spec: evidence-kit/SPEC.md §Test controls — Surviving mutants: the command spawned once with the
+// since commit appended, its stdout read as survivor lines; the exit is 1 for survivors or a broken
+// tool and 3 where the command could not be spawned, the line written in every case
+fn mutation_run(cfg: &Cfg, key: &str, today: &str, since: &str) -> Result<(evidence::MutationLine, i32), Refusal> {
+    let (commit, _) = head_state(cfg).map_err(failed)?;
+    let log = format!("{}/validate-mutation.log", cfg.tmpdir);
+    let program = programs::Program::consumer("EVIDENCE_KIT_MUTATION_CMD", cfg.mutation[0].as_str());
+    let mut args: Vec<&str> = cfg.mutation[1..].iter().map(String::as_str).collect();
+    args.push(since);
+    let (outcome, code) = match proc::run_to_env(&program, &args, &[], &proc::Sink::File(log.clone().into())) {
+        Err(e) => (Err(format!("EVIDENCE_KIT_MUTATION_CMD could not be spawned: {}", e)), exit::TOOL),
+        Ok(status) if status != 0 => (Err(format!("EVIDENCE_KIT_MUTATION_CMD exited {} (log: {})", status, log)), 1),
+        Ok(_) => match survivors(&read_or_empty(&log)) {
+            Err(e) => (Err(format!("EVIDENCE_KIT_MUTATION_CMD printed {} (log: {})", e, log)), 1),
+            Ok(found) => {
+                let n = found.len();
+                (Ok(found), i32::from(n > 0))
+            }
+        },
+    };
+    let line = |outcome: &str, survivors: Option<usize>| evidence::MutationLine {
+        key: key.to_string(),
+        outcome: outcome.to_string(),
+        survivors,
+        date: today.to_string(),
+        commit: commit.clone(),
+        cmd: evidence::mutation_digest(&cfg.mutation),
+    };
+    Ok(match outcome {
+        Err(cause) => {
+            println!("run-validate: mutation run failed — {}", cause);
+            (line("failed", None), code)
+        }
+        Ok(found) if found.is_empty() => {
+            println!("run-validate: mutation -> clean (no surviving mutant since {})", since);
+            (line("clean", Some(0)), code)
+        }
+        Ok(found) => {
+            for s in &found {
+                println!("missing control: {}", s);
+            }
+            println!("run-validate: mutation -> survivors ({} surviving mutant(s) since {})", found.len(), since);
+            (line("survivors", Some(found.len())), code)
+        }
+    })
+}
+
+// spec: evidence-kit/SPEC.md §Test controls — every non-blank line one survivor; the first line the
+// grammar does not parse is the failure, named with its number
+fn survivors(text: &str) -> Result<Vec<String>, String> {
+    let mut found = Vec::new();
+    for (i, l) in text.lines().enumerate() {
+        if l.trim().is_empty() {
+            continue;
+        }
+        if evidence::survivor(l).is_none() {
+            return Err(format!("line {} the survivor grammar '<path>:<line>: <text>' does not parse: {}", i + 1, l));
+        }
+        found.push(l.to_string());
+    }
+    Ok(found)
 }
 
 // spec: evidence-kit/SPEC.md §bin/run-validate.sh — a Statement renders where either destination is set
@@ -681,8 +781,12 @@ pub(crate) fn fold(
     key: &str,
     rows: &[evidence::SuiteLine],
     controls: &[evidence::ControlLine],
+    mutation: Option<&evidence::MutationLine>,
 ) -> Result<(), String> {
-    let superseded: Vec<&str> = rows.iter().map(|r| r.suite.as_str()).collect();
+    let mut superseded: Vec<&str> = rows.iter().map(|r| r.suite.as_str()).collect();
+    if mutation.is_some() {
+        superseded.push("-");
+    }
     let text = read_or_empty(manifest);
     let legacy = match evidence::manifest_header(&text) {
         evidence::Header::V2 => false,
@@ -718,6 +822,10 @@ pub(crate) fn fold(
             out.push_str(&c.render());
             out.push('\n');
         }
+    }
+    if let Some(m) = mutation {
+        out.push_str(&m.render());
+        out.push('\n');
     }
     let staged = stage_in(tmpdir, "validate-evidence", out.as_bytes())?;
     crate::install::publish(Path::new(&staged), Path::new(manifest)).map_err(|e| format!("cannot publish {}: {}", manifest, e))
@@ -1037,7 +1145,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let m = walk::child(&dir, "manifest").display().to_string();
         std::fs::write(&m, before).unwrap();
-        fold(&m, &dir.display().to_string(), "iter_a", &[row()], &[]).unwrap();
+        fold(&m, &dir.display().to_string(), "iter_a", &[row()], &[], None).unwrap();
         let got = std::fs::read_to_string(&m).unwrap();
         std::fs::remove_dir_all(&dir).ok();
         got
@@ -1116,7 +1224,7 @@ mod tests {
             cmd: "c".into(),
             assign: "a".into(),
         };
-        fold(&m, &dir.display().to_string(), "iter_a", &[row()], &[ctl]).unwrap();
+        fold(&m, &dir.display().to_string(), "iter_a", &[row()], &[ctl], None).unwrap();
         let got = std::fs::read_to_string(&m).unwrap();
         std::fs::remove_dir_all(&dir).ok();
         assert_eq!(
@@ -1128,6 +1236,58 @@ mod tests {
                 tail
             )
         );
+    }
+
+    // spec: evidence-kit/SPEC.md §Evidence manifest — a run supersedes the key's prior mutation line
+    // and appends its own after the suite lines, and folds it alone where no suite ran
+    #[test]
+    fn the_fold_supersedes_the_mutation_line_and_folds_it_alone() {
+        let dir = std::env::temp_dir().join(format!("cw-fold-mut-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let m = walk::child(&dir, "manifest").display().to_string();
+        let tail = "commit=- tree=- cmd=c origin=local";
+        let suite = format!("iter_a gates sha256=old pass=1 fail=0 ignore=0 verdict=clean 2026-01-01 {}\n", tail);
+        std::fs::write(
+            &m,
+            format!(
+                "# contract: evidence-manifest v2\n{}iter_a - mutation=survivors survivors=2 2026-01-01 commit=- cmd=d\n",
+                suite
+            ),
+        )
+        .unwrap();
+        let line = evidence::MutationLine {
+            key: "iter_a".into(),
+            outcome: "clean".into(),
+            survivors: Some(0),
+            date: "2026-02-02".into(),
+            commit: "-".into(),
+            cmd: "d".into(),
+        };
+        fold(&m, &dir.display().to_string(), "iter_a", &[], &[], Some(&line)).unwrap();
+        let alone = std::fs::read_to_string(&m).unwrap();
+        fold(&m, &dir.display().to_string(), "iter_a", &[row()], &[], Some(&line)).unwrap();
+        let both = std::fs::read_to_string(&m).unwrap();
+        std::fs::remove_dir_all(&dir).ok();
+        let mutation = "iter_a - mutation=clean survivors=0 2026-02-02 commit=- cmd=d\n";
+        assert_eq!(alone, format!("# contract: evidence-manifest v2\n{}{}", suite, mutation));
+        assert_eq!(
+            both,
+            format!(
+                "# contract: evidence-manifest v2\n\
+                 iter_a gates sha256=new pass=2 fail=0 ignore=0 verdict=clean 2026-02-02 {}\n{}",
+                tail, mutation
+            )
+        );
+    }
+
+    // spec: evidence-kit/SPEC.md §Test controls — blank lines skip, each other line is a survivor,
+    // and the first unparsed line fails the read with its number
+    #[test]
+    fn the_survivor_read_skips_blanks_and_names_the_first_unparsed_line() {
+        assert_eq!(survivors("\n  \n"), Ok(vec![]));
+        assert_eq!(survivors("a.rs:1: x\n\nb.rs:2: y\n"), Ok(vec!["a.rs:1: x".to_string(), "b.rs:2: y".to_string()]));
+        let err = survivors("a.rs:1: x\nnoise\n").unwrap_err();
+        assert!(err.starts_with("line 2 "), "{}", err);
     }
 
     // spec: evidence-kit/SPEC.md §Evidence manifest — under `count` a path under the tmp dir and the
@@ -1224,7 +1384,7 @@ mod tests {
             drop(claimed);
             let m = walk::child(&dir, "manifest").display().to_string();
             std::fs::write(&m, "# contract: evidence-manifest v2\n").unwrap();
-            fold(&m, &t, "iter_a", &[row()], &[]).unwrap();
+            fold(&m, &t, "iter_a", &[row()], &[], None).unwrap();
             assert!(std::fs::read_to_string(&m).unwrap().contains("iter_a gates "), "the fold published no row");
             let statement = stage_in(&t, "validate-statement", b"{}\n").unwrap();
             assert_eq!(std::fs::read_to_string(&statement).unwrap(), "{}\n");

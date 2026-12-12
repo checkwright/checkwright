@@ -85,6 +85,27 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     Ok(0)
 }
 
+// spec: evidence-kit/SPEC.md §check-test-control — the since commit, one reader serving (B) and the
+// mutation spawn (§Test controls): the iteration start, else EVIDENCE_KIT_CONTROL_SINCE, `None` where
+// both are empty, and a refusal where the revision resolves to no commit
+pub(crate) fn since_commit(state: &str) -> Result<Option<(String, &'static str)>, Fault> {
+    let start = stages::iteration_start(state);
+    if !start.is_empty() {
+        return Ok(Some((start, "the iteration start")));
+    }
+    let rev = walk::knob_scalar("EVIDENCE_KIT_CONTROL_SINCE").map_err(Fault::refused)?;
+    if rev.is_empty() {
+        return Ok(None);
+    }
+    if !stages::commit_resolves(&rev) {
+        return Err(Fault::refused(format!(
+            "EVIDENCE_KIT_CONTROL_SINCE '{}' resolves to no commit — the check could not run; treating as failure (not clean)",
+            rev
+        )));
+    }
+    Ok(Some((rev, "EVIDENCE_KIT_CONTROL_SINCE")))
+}
+
 // spec: evidence-kit/SPEC.md §check-test-control — (B): the since baseline from the positional, else
 // the baseline at the iteration start, else at EVIDENCE_KIT_CONTROL_SINCE, else disarmed
 fn new_tests(
@@ -97,21 +118,8 @@ fn new_tests(
     let (since_text, label) = match args.get(1).filter(|a| !a.is_empty()) {
         Some(file) => (read_or_empty(file), format!("the since baseline {}", file)),
         None => {
-            let start = stages::iteration_start(state);
-            let (commit, what) = if !start.is_empty() {
-                (start, "the iteration start")
-            } else {
-                let rev = walk::knob_scalar("EVIDENCE_KIT_CONTROL_SINCE").map_err(Fault::refused)?;
-                if rev.is_empty() {
-                    return Ok("new-test check off: no iteration-start commit and EVIDENCE_KIT_CONTROL_SINCE is empty".to_string());
-                }
-                if !stages::commit_resolves(&rev) {
-                    return Err(Fault::refused(format!(
-                        "EVIDENCE_KIT_CONTROL_SINCE '{}' resolves to no commit — the check could not run; treating as failure (not clean)",
-                        rev
-                    )));
-                }
-                (rev, "EVIDENCE_KIT_CONTROL_SINCE")
+            let Some((commit, what)) = since_commit(state)? else {
+                return Ok("new-test check off: no iteration-start commit and EVIDENCE_KIT_CONTROL_SINCE is empty".to_string());
             };
             (
                 evidence::baseline_at(&commit, what, baseline).map_err(Fault::tool)?,

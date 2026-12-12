@@ -28,16 +28,17 @@ COMMIT=0123456789abcdef0123456789abcdef01234567
 TAIL=" commit=$COMMIT tree=clean cmd=$HASH origin=local"
 MAJOR=v2
 
-# case_run <name> <manifest-body> <header> <state-body> <suites> <want> <expect>
+# case_run <name> <manifest-body> <header> <state-body> <suites> <want> <expect> [<knob-lines>]
 # (the manifest header's major is $MAJOR)
 case_run() {
-    local name="$1" man="$2" hdr="$3" state="$4" suites="$5" want="$6" expect="$7"
+    local name="$1" man="$2" hdr="$3" state="$4" suites="$5" want="$6" expect="$7" knobs="${8:-}"
     local d="$tmp/$name" out rc; mkdir -p "$d/scripts"
     printf '# contract: evidence-manifest %s\n%b' "$MAJOR" "$man" >"$d/man.txt"
     printf '%s\n' "$hdr" >"$d/queue.md"
     printf '%b' "$state" >"$d/state.txt"
     # shellcheck disable=SC2086  # one element line per space-separated suite
     [[ -n "$suites" ]] && printf 'EVIDENCE_KIT_SUITES[] = %s\n' $suites >"$d/scripts/evidence-config.knobs"
+    [[ -n "$knobs" ]] && printf '%b' "$knobs" >>"$d/scripts/evidence-config.knobs"
     out="$( cd "$d" && unset EVIDENCE_KIT_KNOB_FILE \
         && gate_env GATE_SDK_GATES_DIR=scripts \
         && gate_run check-evidence-manifest "$CHECKS" man.txt queue.md state.txt 2>&1 )"; rc=$?
@@ -119,6 +120,24 @@ case_run "B-control-bad-witness" "$V1LINE$TAIL\n${CTLLINE/witnessed=red/witnesse
     '## Iteration: it' 'h\n---\n' '' 1 "bad witnessed field"
 case_run "B-control-eight-fields" "$V1LINE$TAIL\n${CTLLINE% assign=*}\n" \
     '## Iteration: it' 'h\n---\n' '' 1 "malformed control line"
+# A mutation line is v2's third kind: green at seven fields, red with survivors= uncoupled from a
+# failed outcome or with its second field a suite. At close with EVIDENCE_KIT_MUTATION_CMD set, (A)
+# wants a clean line under the configured command's digest.
+MDIG=b7ac0c3ea3330401c17b43666b5451596ad03d322dca71044b47a6900dd2da91   # sha256 of "mutation m\n"
+MUTLINE="it - mutation=clean survivors=0 2026-07-06 commit=$COMMIT cmd=$MDIG"
+case_run "B-mutation-line" "$V1LINE$TAIL\n$MUTLINE\n" '## Iteration: it' 'h\n---\n' '' 0 "clean"
+case_run "B-mutation-failed-with-count" "${MUTLINE/mutation=clean/mutation=failed}\n" \
+    '## Iteration: it' 'h\n---\n' '' 1 "bad survivors field"
+case_run "B-mutation-suite-field" "${MUTLINE/ - / unit }\n" \
+    '## Iteration: it' 'h\n---\n' '' 1 "malformed mutation line"
+CLOSE='h\n---\nit validate s2 2026-07-05\nit close s3 2026-07-06\n'
+MKNOB='EVIDENCE_KIT_MUTATION_CMD[] = m\n'
+case_run "A-mutation-clean" "$V1LINE$TAIL\n$MUTLINE\n" '## Iteration: it' "$CLOSE" 'unit' 0 "clean" "$MKNOB"
+case_run "A-mutation-survivors" "$V1LINE$TAIL\n${MUTLINE/clean survivors=0/survivors survivors=1}\n" \
+    '## Iteration: it' "$CLOSE" 'unit' 1 "reads mutation=survivors" "$MKNOB"
+case_run "A-mutation-absent" "$V1LINE$TAIL\n" '## Iteration: it' "$CLOSE" 'unit' 1 "has no mutation line" "$MKNOB"
+case_run "A-mutation-other-command" "$V1LINE$TAIL\n${MUTLINE/cmd=$MDIG/cmd=$HASH}\n" \
+    '## Iteration: it' "$CLOSE" 'unit' 1 "under another EVIDENCE_KIT_MUTATION_CMD" "$MKNOB"
 # A v1 file whose lines are v1 stays green; a v2 line under a v1 header is red.
 MAJOR=v1
 case_run "B-v1-file" "$V1LINE\n" '## Iteration: it' 'h\n---\n' '' 0 "clean"
@@ -155,5 +174,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-evidence-manifest.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "check-evidence-manifest.test: ok (C recorded-nothing + A missing-suite + A stale-date + each v2 field and kind + a cross-major line + an unknown major rejected; C disarmed-at-validate + A green-block + A imported + a v1 file + an unborn line + both no-cursor shapes accepted)"
+echo "check-evidence-manifest.test: ok (C recorded-nothing + A missing-suite + A stale-date + A mutation survivors, absent and other-command + each v2 field and kind + a cross-major line + an unknown major rejected; C disarmed-at-validate + A green-block + A imported + A mutation clean + a v1 file + an unborn line + both no-cursor shapes accepted)"
 exit 0

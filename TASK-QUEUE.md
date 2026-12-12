@@ -16,16 +16,6 @@
 
 ## New Features
 
-### surviving-mutant-controls
-
-[spec: evidence-kit/SPEC-surviving-mutant-controls.md]
-
-An adopter asked for surviving mutants as missing test controls: run a consumer mutation command scoped to the changed lines and record each surviving mutant as a missing-control finding beside the hand-written env-switched controls (evidence-kit/SPEC.md §Test controls). Distinct from [mutation-hunk-flag](#mutation-hunk-flag), whose subject is a hunk's flag rather than a survivor.
-
-**Deliverable:** feature, design-pending: a mutation command knob and a survivor-line grammar, no language baked in, off when empty.
-
-**Cost while deferred:** an untested changed line ships unseen by the controls; the adopter runs a diff-scoped mutation tool as a CI step meanwhile. About half a build session, inferred. Filed 2026-12-12 into the inbox after update-verb-confinement-pass' close, from an adopter request. Owner lookup: `mutant`, `survivor` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §Test controls.
-
 ### undeclared-break-detector
 
 [spec: gate-sdk/SPEC-undeclared-break-detector.md]
@@ -1399,4 +1389,5 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 - prior-art-host-fold
 - supersession-exclude-help
 - self-provisioning-doctrine
+- surviving-mutant-controls
 

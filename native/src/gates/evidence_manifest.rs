@@ -108,6 +108,45 @@ fn control_line(line: &str, grammar: &mut Vec<String>) -> Option<Vec<String>> {
     (grammar.len() == before).then_some(f)
 }
 
+const MUTATION_SHAPE: &str = "<run-key> - mutation=clean|survivors|failed survivors=<n>|- <date> commit=… cmd=…";
+
+// spec: evidence-kit/SPEC.md §Evidence manifest — a v2 mutation line's seven fields, `survivors=-`
+// exactly when the outcome is `failed`; `None` when the line is not one
+fn mutation_line(line: &str, grammar: &mut Vec<String>) -> Option<Vec<String>> {
+    let (f, rest) = fields(line, 7);
+    if f[6].is_empty() || !rest.is_empty() || f[1] != "-" {
+        grammar.push(format!("malformed mutation line (want '{}'): {}", MUTATION_SHAPE, line));
+        return None;
+    }
+    let before = grammar.len();
+    let outcome = f[2].strip_prefix("mutation=").unwrap_or("");
+    if !["clean", "survivors", "failed"].contains(&outcome) {
+        grammar.push(format!("bad mutation field '{}' (want mutation=clean|survivors|failed): {}", f[2], line));
+    }
+    let count = f[3].strip_prefix("survivors=");
+    let coupled = if outcome == "failed" {
+        count == Some("-")
+    } else {
+        count.is_some_and(evidence::is_digits)
+    };
+    if !coupled {
+        grammar.push(format!(
+            "bad survivors field '{}' (want survivors=<n>, and survivors=- exactly when mutation=failed): {}",
+            f[3], line
+        ));
+    }
+    if !evidence::is_date(&f[4]) {
+        grammar.push(format!("bad date '{}': {}", f[4], line));
+    }
+    if !f[5].strip_prefix("commit=").is_some_and(|c| c == "-" || crate::provenance::object_id(c)) {
+        grammar.push(format!("bad commit field '{}' (want commit=<40|64 lowercase hex>|-): {}", f[5], line));
+    }
+    if !f[6].strip_prefix("cmd=").is_some_and(evidence::is_hex64) {
+        grammar.push(format!("bad cmd field '{}': {}", f[6], line));
+    }
+    (grammar.len() == before).then_some(f)
+}
+
 pub fn run(args: &[String]) -> i32 {
     match rule(args) {
         Ok(rc) => rc,
@@ -151,12 +190,13 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let stage = evidence::state_stage(&stext).unwrap_or_default();
 
     // assertion B: every manifest line follows its header's major — v1's eight fields, or v2's
-    // line-kind rule, twelve-field suite line and nine-field control line placed under its suite
-    // line — and carries the current iteration
+    // line-kind rule, twelve-field suite line, nine-field control line placed under its suite line
+    // and seven-field mutation line — and carries the current iteration
     let mut grammar: Vec<String> = Vec::new();
     let mut clean_suite_date: Vec<(String, String)> = Vec::new();
     let mut have_line_for_iter = false;
     let mut suites_seen: Vec<(String, String)> = Vec::new();
+    let mut mutation: Option<(String, String)> = None;
     for line in evidence::data_lines(&mtext) {
         let third = line.split_whitespace().nth(2).unwrap_or("");
         if v2 && third.starts_with("control=") {
@@ -168,9 +208,20 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             }
             continue;
         }
+        if v2 && third.starts_with("mutation=") {
+            let Some(f) = mutation_line(line, &mut grammar) else {
+                continue;
+            };
+            if !iter.is_empty() && f[0] != iter {
+                grammar.push(format!("foreign iteration '{}' (current is '{}') — the iteration-boundary truncation was skipped: {}", f[0], iter, line));
+                continue;
+            }
+            mutation = Some((f[2].clone(), f[6].clone()));
+            continue;
+        }
         if v2 && !third.starts_with("sha256=") {
             grammar.push(format!(
-                "unknown line kind '{}' (a v2 line's third field is sha256=… or control=…): {}",
+                "unknown line kind '{}' (a v2 line's third field is sha256=…, control=… or mutation=…): {}",
                 third, line
             ));
             continue;
@@ -237,6 +288,27 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
                         errors.push(format!("close entry: suite '{}' clean line is dated {}, before the earliest validate stamp {} — stale evidence", suite, d, earliest_validate));
                     }
                 }
+            }
+        }
+        // spec: evidence-kit/SPEC.md §check-evidence-manifest — (A) with a mutation command set holds a
+        // clean mutation line of the configured command's digest
+        let cmd = walk::knob_array("EVIDENCE_KIT_MUTATION_CMD").map_err(Fault::refused)?;
+        if !cmd.is_empty() {
+            let want = format!("cmd={}", evidence::mutation_digest(&cmd));
+            match &mutation {
+                None => errors.push(format!(
+                    "close entry: EVIDENCE_KIT_MUTATION_CMD is set but '{}' has no mutation line — run --run-validate",
+                    iter
+                )),
+                Some((outcome, _)) if outcome != "mutation=clean" => errors.push(format!(
+                    "close entry: the mutation line for '{}' reads {} — every surviving mutant needs a control before close",
+                    iter, outcome
+                )),
+                Some((_, digest)) if *digest != want => errors.push(format!(
+                    "close entry: the mutation line for '{}' was recorded under another EVIDENCE_KIT_MUTATION_CMD — run --run-validate under the configured one",
+                    iter
+                )),
+                Some(_) => {}
             }
         }
     }

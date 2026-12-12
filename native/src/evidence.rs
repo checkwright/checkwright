@@ -553,6 +553,51 @@ impl ControlLine {
     }
 }
 
+// spec: evidence-kit/SPEC.md §Evidence manifest — one v2 mutation line's fields; `survivors` is
+// `None` exactly when the outcome is `failed`
+#[derive(Clone, Debug, PartialEq)]
+pub struct MutationLine {
+    pub key: String,
+    pub outcome: String,
+    pub survivors: Option<usize>,
+    pub date: String,
+    pub commit: String,
+    pub cmd: String,
+}
+
+impl MutationLine {
+    pub fn render(&self) -> String {
+        format!(
+            "{} - mutation={} survivors={} {} commit={} cmd={}",
+            self.key,
+            self.outcome,
+            self.survivors.map_or("-".to_string(), |n| n.to_string()),
+            self.date,
+            self.commit,
+            self.cmd
+        )
+    }
+}
+
+// spec: evidence-kit/SPEC.md §Evidence manifest — the mutation command's digest, serving the writer
+// and check-evidence-manifest (A)
+pub fn mutation_digest(cmd: &[String]) -> String {
+    crate::sha256::hex(format!("mutation {}\n", cmd.join(" ")).as_bytes())
+}
+
+// spec: evidence-kit/SPEC.md §Test controls — a survivor line, `<path>:<line>: <text>`, split at the
+// first `:` followed by decimal digits and `: `
+pub fn survivor(line: &str) -> Option<(&str, &str, &str)> {
+    for (at, _) in line.match_indices(':') {
+        let rest = &line[at + 1..];
+        let digits = rest.bytes().take_while(u8::is_ascii_digit).count();
+        if digits > 0 && rest[digits..].starts_with(": ") && at > 0 {
+            return Some((&line[..at], &rest[..digits], &rest[digits + 2..]));
+        }
+    }
+    None
+}
+
 // spec: evidence-kit/SPEC.md §check-evidence-baseline — the baseline as committed at `commit`, which
 // `label` names in a refusal: empty where that tree holds no such file, and Err on a git failure
 // listing or reading it, never an empty read
@@ -1395,6 +1440,37 @@ mod tests {
         let mut extra = st.clone();
         extra["predicate"]["future"] = "ignored".into();
         assert!(read_statement(extra.to_string().as_bytes()).is_ok(), "an unknown field is ignored");
+    }
+
+    // spec: evidence-kit/SPEC.md §Test controls — the survivor grammar splits at the first `:` that
+    // digits and `: ` follow, so a path carrying a colon keeps it
+    #[test]
+    fn a_survivor_line_splits_at_its_first_line_number() {
+        assert_eq!(survivor("src/a.rs:12: replaced + with -"), Some(("src/a.rs", "12", "replaced + with -")));
+        assert_eq!(survivor("c:/x.rs:3: m: n"), Some(("c:/x.rs", "3", "m: n")));
+        assert_eq!(survivor("src/a.rs:12 no colon"), None);
+        assert_eq!(survivor("src/a.rs: 12: spaced"), None);
+        assert_eq!(survivor(":4: no path"), None);
+    }
+
+    // spec: evidence-kit/SPEC.md §Evidence manifest — the mutation line's render and its digest, an
+    // edited argv reading as a new command
+    #[test]
+    fn a_mutation_line_renders_seven_fields_and_its_digest_follows_the_argv() {
+        let argv = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let line = MutationLine {
+            key: "it".into(),
+            outcome: "failed".into(),
+            survivors: None,
+            date: "2026-01-02".into(),
+            commit: "-".into(),
+            cmd: mutation_digest(&argv(&["m", "--x"])),
+        };
+        let rendered = line.render();
+        assert_eq!(rendered.split_whitespace().count(), 7);
+        assert!(rendered.starts_with("it - mutation=failed survivors=- 2026-01-02 commit=- cmd="));
+        assert_eq!(mutation_digest(&argv(&["m", "--x"])), crate::sha256::hex(b"mutation m --x\n"));
+        assert_ne!(mutation_digest(&argv(&["m", "--x"])), mutation_digest(&argv(&["m", "--y"])));
     }
 
     #[test]

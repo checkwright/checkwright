@@ -153,3 +153,39 @@ out="$(_es --run-validate 2>&1)" && [[ "$out" == *"green reused — clean at "*"
 cmp -s "$es/.tmp/manifest.before" "$es/.workflow/validate-evidence.txt" \
     || { echo "smoke(reuse): a run reusing every suite rewrote the manifest" >&2; exit 1; }
 rm -rf "$es"
+
+# spec: evidence-kit/SPEC.md §Test controls — Surviving mutants end to end: a scripted command handed the since commit prints one survivor (exit 1), nothing (exit 0), then exits 1 (a failed run); each run supersedes the key's mutation line, and a set command with no since commit refuses
+es="$PWD/.tmp/mutation-smoke"
+rm -rf "$es"; mkdir -p "$es/.workflow" "$es/scripts" "$es/.tmp"
+printf '# baseline\ngreen green pass\n' > "$es/.workflow/validate-baseline.txt"
+printf '# contract: evidence-manifest v2\n' > "$es/.workflow/validate-evidence.txt"
+printf '#!/usr/bin/env bash\n[ -n "$1" ] || exit 9\ncase "$(cat .tmp/mut-mode)" in\n  survive) printf "\\nsrc/a.rs:3: replaced + with -\\n" ;;\n  fail) exit 1 ;;\nesac\n' > "$es/scripts/mutate.sh"
+cat > "$es/scripts/evidence-config.knobs" <<'EOF'
+EVIDENCE_KIT_SUITES[] = green
+EVIDENCE_KIT_RUN_ID = smoke
+EVIDENCE_KIT_RUN_green = true
+EVIDENCE_KIT_MUTATION_CMD[] = bash
+EVIDENCE_KIT_MUTATION_CMD[] = scripts/mutate.sh
+EOF
+printf '.tmp/\n' > "$es/.gitignore"
+( cd "$es" && git init -q . && git config user.name smoke && git config user.email smoke@example.invalid \
+    && git add -A && git commit -q -m base ) >/dev/null 2>&1
+rc=0; out="$(_es --run-validate 2>&1)" || rc=$?
+[[ "$rc" -eq 2 && "$out" == *"EVIDENCE_KIT_CONTROL_SINCE"* ]] \
+    || { echo "smoke(mutation): a set command with no since commit did not refuse at 2 (rc=$rc): $out" >&2; exit 1; }
+printf 'EVIDENCE_KIT_CONTROL_SINCE = HEAD\n' >> "$es/scripts/evidence-config.knobs"
+printf 'survive\n' > "$es/.tmp/mut-mode"
+rc=0; out="$(_es --run-validate 2>&1)" || rc=$?
+[[ "$rc" -eq 1 && "$out" == *"missing control: src/a.rs:3: replaced + with -"* ]] \
+    && grep -qE '^smoke - mutation=survivors survivors=1 [0-9-]{10} commit=[0-9a-f]{40,64} cmd=[0-9a-f]{64}$' "$es/.workflow/validate-evidence.txt" \
+    || { echo "smoke(mutation): a survivor did not fail the run with its missing-control line (rc=$rc): $out" >&2; exit 1; }
+printf 'clean\n' > "$es/.tmp/mut-mode"
+_es --run-validate >/dev/null \
+    && [[ "$(grep -c ' mutation=' "$es/.workflow/validate-evidence.txt")" -eq 1 ]] \
+    && grep -q '^smoke - mutation=clean survivors=0 ' "$es/.workflow/validate-evidence.txt" \
+    || { echo "smoke(mutation): no survivor did not record one clean mutation line at exit 0" >&2; exit 1; }
+printf 'fail\n' > "$es/.tmp/mut-mode"
+rc=0; _es --run-validate >/dev/null 2>&1 || rc=$?
+[[ "$rc" -eq 1 ]] && grep -q '^smoke - mutation=failed survivors=- ' "$es/.workflow/validate-evidence.txt" \
+    || { echo "smoke(mutation): a failing command did not record mutation=failed at exit 1 (rc=$rc)" >&2; exit 1; }
+rm -rf "$es"
