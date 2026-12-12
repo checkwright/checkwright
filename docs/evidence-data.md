@@ -365,3 +365,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | adopter-order-pass | sc sp a b v c | 6f/2d | 6 · ≤0d | 22s clean | 182 |
 | price-class-pass | sc sp a b v c | 3f/0d | 3 · ≤0d | 22s clean | 182 |
 | cache-ttl-binding | sc sp a b v c | 2f/3d | 2 · ≤0d | 22s clean | 182 |
+| confinement-correctness-pass | sc sp · b v c | 0f/8d | 0 | 22s clean | 182 |

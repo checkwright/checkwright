@@ -16,6 +16,38 @@
 
 ## Deferred
 
+### config-surface-key-ratchet
+
+[cost: event/high] [surface: doctrine-kit]
+
+No rule or gate holds a consumer to one declared config file per owner (the party that may write it). A second surface with the same owner grows key by key, and the nearest gate, context-kit's `check-surface-ratchet`, ratchets a size ceiling, never a key set. A file a different owner holds to bound the first, such as a root-owned guard config the guarded agents cannot edit, stays apart by design.
+
+**Deliverable:** feature: a doctrine rule (one declared config file per owner; another with the same owner is retiring, never extended) and a native member: the consumer declares each config file with its owner plus a retiring list, each retiring file's key set is a baseline that may only shrink, and a new key in a retiring file or a new undeclared config file (shell-sourced `KEY=value`, TSV tables, host lists) reds naming the owner's declared file. Consumer-selectable, off among the choices. Fixture: declare `main.toml`, retiring `legacy.conf` keys A and B; adding C reds, removing B shrinks the baseline. Spec reconciles this repo's one-knob-file-per-kit pattern (each kit its own owner) and settles the member's owning kit.
+
+**Cost while deferred:** an adopter holds a one-line stopgap whose retirement trigger is the release shipping this; meanwhile a retiring surface can gain keys unseen. One doctrine rule, one native member and a fixture pair, about a build session, inferred; its new gate meets [update-measures-new-gate](#update-measures-new-gate). Filed 2026-12-12 by confinement-correctness-pass' close from an adopter request.
+
+### bounded-write-scratch-cwd
+
+[cost: event/low] [surface: guard-kit]
+
+Rule `bounded_write`'s bounds clause (b) compares a relative word with a relative `GUARD_KIT_SCRATCH_DIRS` member component by component as written, never resolving the member against the toplevel. From a subdirectory session `touch .tmp/x` writes `<sub>/.tmp/x` and reads as inside the scratch dir; clauses (c)-(e) read the word against the working directory since the done `payload-cwd-relative-readers`, so the grant still needs `<sub>/.tmp/x` ignored, untracked and linkless, and a subdirectory's ignored non-scratch write is auto-granted.
+
+**Deliverable:** debt: read clause (b)'s word against the payload's working directory and the member against the toplevel, as `in_scratch` does, with guard-test rows for a subdirectory session; the allow on a subdirectory's same-named non-scratch path moves to a decline.
+
+**Cost while deferred:** an ignored non-scratch write from a subdirectory session is granted with no prompt. A guard change plus rows, about a tenth of a build session, inferred. Filed 2026-12-12 by confinement-correctness-pass' close.
+
+### deselected-kit-seed-residue
+
+[cost: event/low] [surface: installer]
+
+A kit's create-once seeds outlive its deselection. `update --without-kit evidence-kit` keeps the seeded `.workflow/validate-baseline.txt`, whose contract header cites evidence-kit/SPEC.md, so after `git rm -r evidence-kit/`, the remedy the outside-the-selection note offers, `check-spec-pointer` reds on the missing target. Distinct from the done `removed-kit-declared-root`, which named the kept knob line.
+
+**Deliverable:** debt: the outside-the-selection note names each seed the deselected kit wrote, or the run retires an unedited one; spec settles which, `init` never deleting being the standing contract (installer/SPEC.md §Selecting kits and gates).
+
+**Inferred, not run:** the red after `git rm`; the seed's kit-keyed write and its citing header were read in source at this close.
+
+**Cost while deferred:** an adopter removing a deselected kit meets a red and edits its seeds by hand. About a tenth of a build session, inferred. Filed 2026-12-12 by confinement-correctness-pass' close.
+
 ### cache-ttl-writeless-request
 
 [cost: event/low] [surface: drift-kit]
