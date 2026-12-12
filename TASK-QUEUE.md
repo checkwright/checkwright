@@ -74,6 +74,16 @@ No program-readable roster lists every shipped feature with its purpose. Gates h
 
 **Cost while deferred:** an adopter wanting the rule declares it by hand, which [substrate-parity-self-declare](#substrate-parity-self-declare) would make red. A fifth of a build session, inferred. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter ask. Owner lookup: `step-order`, `STEP_ORDER` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-action-step-order.
 
+### release-grammar-gates-ship
+
+[spec: SPEC-release-grammar-ship.md]
+
+`check-release-bump`, `check-tightened-gates-grammar`, `check-release-declaration-parity` and `check-release-table-fresh` are consumer-declared (owner `-`, descriptors in `scripts/`), although their grammar knobs and the release-declaration surface are already gate-sdk's, so a vendoring adopter registering them reads unresolved. A clean-context audit of 28 unresolved gates found 5 generic and 23 publisher-only under gate-sdk/SPEC.md §Consumer payload's withhold rule.
+
+**Deliverable:** feature: ship the four from `gate-sdk/checks` with `install: on-surface`, the posts-dir, install-docs and releases-page paths (`GATE_LOCAL_*`) promoted to kit knobs defaulting dormant, and their SPEC home moved out of installer/SPEC.md into gate-sdk/SPEC.md.
+
+**Cost while deferred:** an adopter keeping release declarations cannot gate them. About a build session with a spec stage, inferred. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter ask. Owner lookup: `release-bump`, `tightened-gates`, `release-table-fresh` in this file and the disposed-findings record, none; owners installer/SPEC.md and gate-sdk/SPEC.md §Consumer payload.
+
 ## Technical Debt
 
 ### substrate-parity-self-declare
@@ -821,16 +831,6 @@ A tree whose `GATE_SDK_LEXICONS` names a lexicon carrying the `handback` row get
 **Deliverable:** feature: a kit's shipped `templates/lexicon.list` under a declared kit root joins the self-exempt list beside the starter rosters, with a case reding nothing on it under an own lexicon retiring one of its names; or `update` registers each vendored lexicon template as a tool lexicon. Spec rules between the two.
 
 **Cost while deferred:** any adopter whose own lexicon retires a name the kits' lexicon records fails its update commit until it finds the knob. A fifth of a build session with a spec decision, inferred. Filed 2026-12-13 after release-readiness-pass' close from an adopter's update defect, lead-relayed into this scope's intake. Owner lookup: `templates/lexicon.list`, `self-exempt`, `TOOL_LEXICONS` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
-
-### release-grammar-gates-ship
-
-[cost: event/low] [surface: gate-sdk]
-
-`check-release-bump`, `check-tightened-gates-grammar`, `check-release-declaration-parity` and `check-release-table-fresh` are consumer-declared (owner `-`, descriptors in `scripts/`), although their grammar knobs and the release-declaration surface are already gate-sdk's, so a vendoring adopter registering them reads unresolved. A clean-context audit of 28 unresolved gates found 5 generic and 23 publisher-only under gate-sdk/SPEC.md §Consumer payload's withhold rule.
-
-**Deliverable:** feature: ship the four from `gate-sdk/checks` with `install: on-surface`, the posts-dir, install-docs and releases-page paths (`GATE_LOCAL_*`) promoted to kit knobs defaulting dormant, and their SPEC home moved out of installer/SPEC.md into gate-sdk/SPEC.md.
-
-**Cost while deferred:** an adopter keeping release declarations cannot gate them. About a build session with a spec stage, inferred. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter ask. Owner lookup: `release-bump`, `tightened-gates`, `release-table-fresh` in this file and the disposed-findings record, none; owners installer/SPEC.md and gate-sdk/SPEC.md §Consumer payload.
 
 ## Icebox
 
