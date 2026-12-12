@@ -27,25 +27,40 @@ pub fn run(args: &[String]) -> i32 {
 }
 
 // spec: canon-kit/SPEC.md §check-command-liveness — the verb tree: every line a path, and every
-// prefix of a line a path too
+// prefix of a line a path too; a placeholder marks the path before it as taking an operand
 #[derive(Default)]
 pub(crate) struct Node {
     pub(crate) children: BTreeMap<String, Node>,
+    operand: bool,
 }
 
-fn parse_verbs(text: &str) -> Node {
+// spec: canon-kit/SPEC.md §check-command-liveness — the placeholder spelling the verb source and the
+// span share: a token wrapped in `<…>`, `[…]` or `{…}`
+fn is_placeholder(t: &str) -> bool {
+    let b = t.as_bytes();
+    b.len() >= 2 && matches!((b[0], b[b.len() - 1]), (b'<', b'>') | (b'[', b']') | (b'{', b'}'))
+}
+
+fn parse_verbs(text: &str) -> Result<Node, String> {
     let mut root = Node::default();
-    for line in text.lines() {
+    for (i, line) in text.lines().enumerate() {
         let t = line.trim();
         if t.is_empty() || t.starts_with('#') {
             continue;
         }
         let mut n = &mut root;
-        for tok in t.split_whitespace() {
+        for (k, tok) in t.split_whitespace().enumerate() {
+            if is_placeholder(tok) {
+                if k == 0 {
+                    return Err(format!("line {} `{}` opens with a placeholder, which marks no path", i + 1, t));
+                }
+                n.operand = true;
+                break;
+            }
             n = n.children.entry(tok.to_string()).or_default();
         }
     }
-    root
+    Ok(root)
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -106,7 +121,9 @@ pub(crate) fn load_verbs(root: &str) -> Result<(Node, String), Fault> {
     } else {
         return Ok((Node::default(), "no verb source".to_string()));
     };
-    let tree = parse_verbs(&text);
+    let tree = parse_verbs(&text).map_err(|why| {
+        Fault::input(format!("the {} {} — a broken generator's output; treating as failure (not clean)", label, why))
+    })?;
     if tree.children.is_empty() {
         return Err(Fault::input(format!(
             "the {} declares no verb path — a generator that broke prints nothing; treating as failure (not clean)",
@@ -290,7 +307,8 @@ enum Read {
 }
 
 // spec: canon-kit/SPEC.md §check-command-liveness — the walk descends while a token names a child;
-// a word naming none reds, and any other token, a leaf or the span's end resolves
+// a word naming none reds unless the path is marked, and any other token, a leaf or the span's end
+// resolves
 pub(crate) fn walk_tree(tree: &Node, toks: &[&str]) -> Option<String> {
     let mut node = tree.children.get(toks[0])?;
     let mut path: Vec<&str> = vec![toks[0]];
@@ -303,7 +321,7 @@ pub(crate) fn walk_tree(tree: &Node, toks: &[&str]) -> Option<String> {
             path.push(t);
             continue;
         }
-        if !is_word(t) {
+        if node.operand || is_placeholder(t) || !is_word(t) {
             return None;
         }
         let verbs: Vec<&str> = node.children.keys().map(String::as_str).collect();
@@ -573,7 +591,7 @@ mod tests {
     use super::*;
 
     fn tree() -> Node {
-        parse_verbs("# a comment\ntool job pool run\ntool item close\n\ntool --emit journal\nmake\n")
+        parse_verbs("# a comment\ntool job pool run\ntool item close\n\ntool --emit journal\nmake\n").unwrap()
     }
 
     fn red(content: &str, mode: Mode) -> Option<String> {
@@ -710,6 +728,35 @@ mod tests {
 
     #[test]
     fn an_empty_or_comment_only_list_declares_no_path() {
-        assert!(parse_verbs("# nothing\n\n   \n").children.is_empty());
+        assert!(parse_verbs("# nothing\n\n   \n").unwrap().children.is_empty());
+    }
+
+    // spec: canon-kit/SPEC.md §check-command-liveness — a placeholder marks the path before it as
+    // taking an operand: a child still descends, any other word is the operand, and the line's
+    // tokens after the placeholder are unread
+    #[test]
+    fn a_placeholder_marks_its_path_as_taking_an_operand() {
+        let t = parse_verbs("tool land go\ntool land drop\ntool land <branch> extra\ntool job pool\ntool {x}\n").unwrap();
+        for ok in ["tool land main", "tool land go", "tool land dorp", "tool land <b>", "tool anything", "tool land go x"] {
+            assert_eq!(walk_tree(&t, &ok.split_whitespace().collect::<Vec<_>>()), None, "{}", ok);
+        }
+        assert!(!t.children["tool"].children["land"].children.contains_key("extra"));
+        assert_eq!(
+            walk_tree(&t, &["tool", "job", "BRANCH"]).unwrap(),
+            "`tool job` has no verb `BRANCH` (its verbs: pool)"
+        );
+        assert_eq!(walk_tree(&t, &["tool", "land", "go", "x"]), None);
+        let bare = parse_verbs("tool land go\ntool land <branch>\n").unwrap();
+        assert!(bare.children["tool"].children["land"].operand);
+        assert!(!bare.children["tool"].children["land"].children.contains_key("<branch>"));
+        for opens in ["<x> y\n", "tool\n[opt]\n", "{a}\n"] {
+            assert!(parse_verbs(opens).err().unwrap_or_default().contains("opens with a placeholder"), "{:?}", opens);
+        }
+        for shape in ["<a>", "[b]", "{c}", "<>"] {
+            assert!(is_placeholder(shape), "{}", shape);
+        }
+        for not in ["<a", "a>", "<a]", "x", "<"] {
+            assert!(!is_placeholder(not), "{}", not);
+        }
     }
 }

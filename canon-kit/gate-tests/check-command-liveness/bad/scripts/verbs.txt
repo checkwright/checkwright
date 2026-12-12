@@ -1,5 +1,7 @@
-# fixture verb list: a nested tool, a list-spelled flag segment and a one-token root
+# fixture verb list: a nested tool, a list-spelled flag segment, a one-token root and a path marked as taking an operand
 tool job pool run
+tool land go
+tool land <branch>
 tool item close
 
 tool --emit journal

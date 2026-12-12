@@ -3,7 +3,7 @@
 # PATH arm at all, the command knob as the verb source (good, an empty
 # element passed as it stands, an argv of empty elements alone read as no
 # source, non-zero, timed out, non-UTF-8 output), a
-# source declaring no path, an absent verb
+# source declaring no path, a line opening with a placeholder, an absent verb
 # file, both sources set, a corpus with no resolver, the script arm alone
 # and its directory refusals, and an absolute glob reading a corpus outside
 # the root.
@@ -25,6 +25,7 @@ cat >"$SANDBOX/a.md" <<'EOF'
 Run `tool job` here, and `git` alone.
 EOF
 printf 'tool job\n' >"$SANDBOX/verbs.txt"
+printf 'tool job\n<branch> land\n' >"$SANDBOX/verbs-placeholder.txt"
 printf '%s\n' "printf 'tool job\\n'" >"$SANDBOX/gen-good.sh"
 printf '%s\n' "printf 'tool item\\n'" >"$SANDBOX/gen-other.sh"
 printf '%s\n' '[ "$#" -eq 2 ] && [ -z "$1" ] || exit 5' "printf 'tool job\\n'" >"$SANDBOX/gen-argc.sh"
@@ -99,6 +100,10 @@ check_case "command-non-utf8" 3 "printed output that is not UTF-8" "$out" "$rc"
 knobs "$(cmd gen-empty.sh)"
 out="$(run)"; rc=$?
 check_case "empty-verb-source" 3 "declares no verb path" "$out" "$rc"
+
+knobs 'CANON_KIT_COMMAND_LIVENESS_VERBS_FILE = verbs-placeholder.txt'
+out="$(run)"; rc=$?
+check_case "placeholder-led-line" 3 'line 2 `<branch> land` opens with a placeholder' "$out" "$rc"
 
 knobs 'CANON_KIT_COMMAND_LIVENESS_VERBS_FILE = missing.txt'
 out="$(run)"; rc=$?

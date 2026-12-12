@@ -27,3 +27,5 @@ Prose wraps `tool jbo
     > run` over a line indented past a quote marker.
 
 A script no named directory holds: `detach.sh`, and hosted as `bash detach.sh`.
+
+A word at a path with children that no line marks as taking an operand: `tool job BRANCH`, and at depth `tool job pool BRANCH`.

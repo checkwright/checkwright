@@ -18,7 +18,7 @@
 
 ### command-liveness-operand-path
 
-[spec: SPEC-command-liveness-operand-path.md]
+[spec: canon-kit/SPEC.md]
 
 check-command-liveness's tree arm reds an operand at a verb path that has children, a named honest limit (canon-kit/SPEC.md §check-command-liveness): with verbs-list lines `tool land`, `tool land go` and `tool land drop`, the doc span `tool land BRANCH` reds at `BRANCH`, while `tool land <branch>` passes as a placeholder. An adopter asked for the limit lifted.
 
