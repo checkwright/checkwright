@@ -19,7 +19,7 @@ Pairs `surviving-mutant-controls`. A test control (evidence-kit/SPEC.md §Test c
 
 > **Surviving mutants.** A control proves a test the consumer named can fail. A changed line no test can fail on is found by mutating it: a mutant that every suite still passes is a **survivor**, a missing control. `EVIDENCE_KIT_MUTATION_CMD` names the consumer's mutation command; empty, the default, runs none and arms no assertion below.
 >
-> - **The spawn.** After the last suite and its controls, `--run-validate` spawns the command once from the toplevel, its argv split as every command knob is (§The evidence adapters), with the **since commit** appended as its last argument: the iteration start, else `EVIDENCE_KIT_CONTROL_SINCE`, the revision §check-test-control (B) reads. The command scopes its mutants to the lines changed since it, which is how the kit stays out of any language's diff mapping. With the knob set and no since commit, the run refuses at the guards' exit 2 before the claim, naming `EVIDENCE_KIT_CONTROL_SINCE`. Its stdout is captured under the tmp dir as `validate-mutation.log`.
+> - **The spawn.** After the last suite and its controls, `--run-validate` spawns the command once from the toplevel, its argv one element per indexed line, with the **since commit** appended as its last argument: the iteration start, else `EVIDENCE_KIT_CONTROL_SINCE`, the revision §check-test-control (B) reads. A command knob, it is an indexed argv spawned directly with no shell, as `EVIDENCE_KIT_STATEMENT_WRITE_CMD` is (§Layout and configuration), never a word-split scalar. The command scopes its mutants to the lines changed since it, which is how the kit stays out of any language's diff mapping. With the knob set and no since commit, the run refuses at the guards' exit 2 before the claim, naming `EVIDENCE_KIT_CONTROL_SINCE`; a non-empty `EVIDENCE_KIT_CONTROL_SINCE` that resolves to no commit refuses the same way naming the revision, as §check-test-control's fail-closed read does, and a command that cannot be spawned is exit 3. The spawn runs whether or not every suite was reused (§bin/run-validate.sh, *A suite may be reused instead of run*), and the mutation line folds even where no suite line does. Its stdout is captured under the tmp dir as `validate-mutation.log`.
 > - **The line grammar.** A blank line is skipped. Every other line is one survivor, `<path>:<line>: <text>`: split at the first `:` followed by decimal digits and `: `, `<path>` a tree-relative path, `<line>` its line, `<text>` the mutant's description. No survivor line is **clean**.
 > - **The outcome** is `clean`, `survivors` or `failed`. A command that exits non-zero, cannot spawn, or prints a line the grammar does not parse is `failed`, and its verdict output names the cause: the exit status, the spawn error, or the first unparsed line and its number. A `failed` run records no survivor count, since a tool that broke midway reported a partial set.
 > - **The verdict.** Each survivor prints as `missing control: <path>:<line>: <text>`, and `survivors` or `failed` fails the run at exit 1, as a control that witnesses no red does. The mutation line is written either way. The suites' own `verdict=` is unchanged.
@@ -30,7 +30,7 @@ Pairs `surviving-mutant-controls`. A test control (evidence-kit/SPEC.md §Test c
 
 **Not yet applied.** evidence-kit/SPEC.md §Evidence manifest: the third-field rule gains `mutation=`, a **mutation line**, and a bullet after the control line's:
 
-> - **A mutation line is seven fields:** `<run-key> - mutation=<clean|survivors|failed> survivors=<n|-> <date> commit=<hex|-> cmd=<command-digest>`, written once per run whose `EVIDENCE_KIT_MUTATION_CMD` is set, after the last suite's lines. The second field is `-`, since the run spans every suite. `survivors=` is `-` exactly when the outcome is `failed`, and `cmd=` digests the mutation command's argv, so an edited command reads as a new one. A run supersedes the key's prior mutation line.
+> - **A mutation line is seven fields:** `<run-key> - mutation=<clean|survivors|failed> survivors=<n|-> <date> commit=<hex|-> cmd=<command-digest>`, written once per run whose `EVIDENCE_KIT_MUTATION_CMD` is set, after the last suite's lines. The second field is `-`, since the run spans every suite. `survivors=` is `-` exactly when the outcome is `failed`, and `cmd=` is the SHA-256 of one newline-terminated line, `mutation <elements>`, the argv elements re-joined with single spaces, one function in `native/src/evidence.rs` serving the writer and (A), so an edited command reads as a new one. A run supersedes the key's prior mutation line.
 
 Every v2 reader learns the kind in the build that writes it: the fold in `native/src/evidence.rs`, `check-evidence-manifest`'s grammar arm and `check-test-control`, which skips it. The header stays v2, since no field of an existing kind moves.
 
@@ -40,7 +40,7 @@ Every v2 reader learns the kind in the build that writes it: the fold in `native
 
 ### (4) The knob and the spawn roster {mechanical}
 
-**Not yet applied.** evidence-kit/SPEC.md §Layout and configuration gains `EVIDENCE_KIT_MUTATION_CMD` — the mutation command §Test controls spawns once per `--run-validate`, a command knob, default empty, which runs none. It is a plain knob, outside the five declared families. `evidence-kit/templates/evidence-config.knobs` gains it commented, beside the control examples, with a placeholder command naming no tool. gate-sdk/SPEC.md §The non-gate arm's `--run-validate` spawn sentence gains the mutation command.
+**Not yet applied.** evidence-kit/SPEC.md §Layout and configuration gains `EVIDENCE_KIT_MUTATION_CMD` — the mutation command §Test controls spawns once per `--run-validate`, an indexed command knob taking no environment override, default empty, which runs none. It is a plain knob, outside the five declared families, and §bin/run-validate.sh's declared knob roster and spawned-program sentence name it. `native/src/knobs/evidence_kit.rs` gains its `Row::indexed` row. `evidence-kit/templates/evidence-config.knobs` gains it commented, beside the control examples, with a placeholder command naming no tool. gate-sdk/SPEC.md §The non-gate arm's `--run-validate` spawn sentence gains the mutation command. The descriptors of `check-evidence-manifest` and `check-test-control` change nothing: the command knob is read as a value, never a corpus (gate-sdk/SPEC.md §The `# graph:` manifest).
 
 ### (5) Fixtures and smoke {mechanical}
 
@@ -56,13 +56,15 @@ Every v2 reader learns the kind in the build that writes it: the fold in `native
 
 ## Existing sections updated
 
-- `evidence-kit/SPEC.md` — §Test controls (delta 1), §Evidence manifest (delta 2), §check-evidence-manifest (delta 3), §Layout and configuration (delta 4).
+- `evidence-kit/SPEC.md` — §Test controls (delta 1), §Evidence manifest (delta 2), §check-evidence-manifest (delta 3), §Layout and configuration, §bin/run-validate.sh's declared knob roster and spawned-program sentence (delta 4), and its all-suites-reused sentence (delta 1).
+- `evidence-kit/README.md` — a sentence under its test-controls item naming the mutation command (delta 4), and `docs/evidence-kit/README.md`, its mirror.
+- `native/src/knobs/evidence_kit.rs` — the knob row (delta 4).
 - `evidence-kit/templates/evidence-config.knobs` — the commented knob (delta 4).
 - `gate-sdk/SPEC.md` — §The non-gate arm's `--run-validate` spawn sentence (delta 4).
 - `native/src/evidence.rs`, `native/src/gates/evidence_manifest.rs`, `native/src/gates/test_control.rs` — the spawn, the writer, the fold and the readers (deltas 1–3).
 - `evidence-kit/gate-tests/check-evidence-manifest/` and `evidence-kit/smoke/` — the cases (delta 5).
 - `docs/evidence-kit/SPEC.md`, `docs/gate-sdk/SPEC.md` — the on-site mirror, regenerated by its freshness gate's printed command (deltas 1–4).
-- `<workflow-dir>/release-declarations.md` — a behavior bullet for the knob and the manifest's new line kind, at the build that lands delta 2 (delta 2).
+- `<workflow-dir>/release-declarations.md` — a `## Knob changes` bullet for `EVIDENCE_KIT_MUTATION_CMD` and a `## Behavior changes` bullet for the manifest's new line kind, at the build that lands delta 2 (deltas 2 and 4).
 
 ## Retired spellings
 
