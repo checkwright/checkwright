@@ -8,3 +8,5 @@ spelling: the widget backup copy
 
 task: keep-legacy
 path: component/legacy.md
+task: keep-legacy
+path: component/migration.md

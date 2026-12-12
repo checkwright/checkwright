@@ -859,7 +859,7 @@ A tree setting no roster gets the clean skip, so the fixture pair and `check-dep
 
 Invariant: every subject the supersession record declares is gone once the task it is bound to resolves closed. A unit names in the record what it supersedes, when it plans the change. The gate proves each subject gone and infers none. Code no declaration names is the toolchain's unused-code check's, run as a gate of the consumer's own.
 
-**The record** is the file `CANON_KIT_SUPERSESSION_FILE` names, UTF-8 text read line by line. A blank line separates blocks, and a line whose first non-blank character is `#` is ignored. Each block opens with a `task: <slug>` line, in the binding grammar of §check-todo-task-liveness. One or more subject lines follow:
+**The record** is the file `CANON_KIT_SUPERSESSION_FILE` names, UTF-8 text read line by line. A `task:` line opens a block and closes any open one, so a blank line between blocks is optional, and a line whose first non-blank character is `#` is ignored. Each block opens with a `task: <slug>` line, in the binding grammar of §check-todo-task-liveness. One or more subject lines follow:
 
 ```
 task: <slug>
@@ -886,7 +886,7 @@ Any other kind is the consumer's: a database table, a CLI verb on a deployed hos
 
 **Exit 2:** the record set and naming no file, on gate-sdk/SPEC.md §Output contract's split, a malformed line, a consumer kind with no probe, a non-positive timeout, or no task source: the queue source with nothing at the queue path and no lookup command. The liveness gates read an absent queue as an absent subject, but here the record is the subject and the consumer named it, so a record no source can arm is refused rather than read clean. **Exit 3:** an unreadable record, a queue path naming anything but a file, a lookup or a probe that fails, and a `git` that cannot list. A failure prints no findings, as the resolver's does. **Empty knob:** the clean line names the disarmed state, and the descriptor declares `# armed-by: CANON_KIT_SUPERSESSION_FILE` (gate-sdk/SPEC.md §The install disposition).
 
-**Honest limits.** The record proves what it names, so a subject left out stays the review's. A remote branch is read from the clone's remote-tracking refs, so one deleted upstream reads present until a fetch prunes it. A block stays a guard until a consumer deletes it. Its subjects reaching gone discharges nothing, so a subject coming back reds again.
+**Honest limits.** The record proves what it names, so a subject left out stays the review's. A blank line between blocks is optional so that a record two branches each appended a block to survives a `merge=union`, which folds the shared leading blank into one. Where both sides' blocks end with the same subject line, union keeps a single copy, bound to the later block. A remote branch is read from the clone's remote-tracking refs, so one deleted upstream reads present until a fetch prunes it. A block stays a guard until a consumer deletes it. Its subjects reaching gone discharges nothing, so a subject coming back reds again.
 
 **Declared by `check-supersession.gate`, dispatching to the binary.** `precommit` tier, trigger `*`, since a spelling can come back in any tracked file. Its `good/`+`bad/` pair is its oracle:
 

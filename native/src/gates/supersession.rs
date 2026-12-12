@@ -94,7 +94,7 @@ fn parse(text: &str) -> Result<Record, (usize, String)> {
         };
         if key == "task" {
             if in_block {
-                return Err((ln, "a task: line inside a block — a blank line separates blocks".to_string()));
+                close(&task, block_subjects)?;
             }
             if !spec::is_slug(value) {
                 return Err((ln, format!("task: '{}' is not a slug ([a-z0-9][a-z0-9-]*)", value)));
@@ -424,7 +424,7 @@ mod tests {
     }
 
     #[test]
-    fn a_comment_and_a_trailing_blank_are_ignored_and_blank_lines_separate_blocks() {
+    fn a_comment_and_a_trailing_blank_are_ignored_and_a_blank_line_between_blocks_is_optional() {
         let text = "# contract: x\n\ntask: a\n  # note\npath: p\n\ntask: b\nspelling: s\n\n\n";
         let r = parse(text).unwrap();
         assert_eq!(r.blocks, 2);
@@ -443,7 +443,15 @@ mod tests {
         assert_eq!(parse("path: p\n").unwrap_err().0, 1);
         assert_eq!(parse("task: a\n\ntask: b\npath: p\n").unwrap_err().0, 1);
         assert_eq!(parse("task: a\npath: p\n\ntask: b\n").unwrap_err().0, 4);
-        assert_eq!(parse("task: a\npath: p\ntask: b\npath: q\n").unwrap_err().0, 3);
+        assert_eq!(parse("task: a\ntask: b\npath: q\n").unwrap_err().0, 1);
+    }
+
+    #[test]
+    fn a_task_line_closes_the_open_block_so_the_union_merged_shape_parses() {
+        let r = parse("task: a\npath: p\ntask: b\npath: q\n  deleted-by: c\ntask: d\nspelling: s\n").unwrap();
+        assert_eq!(r.blocks, 3);
+        assert_eq!(r.subjects, vec![subj(2, "path", "p", "a"), subj(4, "path", "q", "c"), subj(7, "spelling", "s", "d")]);
+        assert_eq!(parse("task: a\npath: p\ntask: B\npath: q\n").unwrap_err().0, 3);
     }
 
     #[test]
