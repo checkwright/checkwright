@@ -80,16 +80,6 @@ Re-verified at scope by reading: `fired()` in `prior_art.rs` calls `walk::at_or_
 
 **Cost while deferred:** a POSIX path holding a backslash can fire a prior-art hint it should not; advisory only. A fraction of a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from its second-vendor review; promoted rather than fixed at the drain because it moves the guard's prior-art verdict. Owner lookup: `prior_art`, `prior-art advisory` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The prior-art advisory.
 
-### smoke-new-gate-measured
-
-The installer smoke's new-gate arm checks only the `# unregistered: <gate> — measured at v` prefix, so a line whose result is `not measured: <cause>` passes it and the smoke still reports the gate re-added and measured.
-
-**Deliverable:** defect: `native/src/emit/installer_smoke/new_gate.rs` asserts a measured result, or words its success line to the weaker fact it checked (installer/SPEC.md §Payload recipes).
-
-Re-verified at scope by reading: `new_gate.rs` checks the `— measured at v` prefix alone, then prints `re-added and measured`.
-
-**Cost while deferred:** the smoke can call an unmeasured run measured. A fraction of a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from its second-vendor review. Owner lookup: `new-gate arm`, `new_gate` in this file and the disposed-findings record, none; owner installer/SPEC.md §Payload recipes.
-
 ### supersession-exclude-help
 
 An adopter carrying a retired spelling in a hash-pinned applied migration, a file that cannot hold a valve, asked for a new frozen-paths knob, missing `CANON_KIT_RETIRED_SPELLING_EXCLUDE`, which already holds such paths out. `check-supersession`'s help line names no way to hold out a file that cannot be edited.
@@ -1437,4 +1427,5 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 ## Done
 
 - config-surface-spec-seams
+- smoke-new-gate-measured
 

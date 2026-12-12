@@ -50,22 +50,32 @@ fn case(state: &mut Run, reader: bool) -> Step {
     } else {
         format!("new gate(s) {}/gates.list does not register, measured on this tree:", GATES_DIR)
     };
+    let row = format!("  {} — ", gate);
     let listed = said
         .lines()
         .skip_while(|l| !l.ends_with(&heading))
         .skip(1)
         .take_while(|l| l.starts_with("  "))
-        .any(|l| l.starts_with(&format!("  {} — ", gate)));
+        .find_map(|l| l.strip_prefix(&row).map(String::from));
     if !m.succeeded() || commits(&c)? != before + 1 || !is_file(&path) {
         return Err(failed(&m, format!("new-gate arm: update re-adding {} did not land its commit", gate)));
     }
-    if !listed {
+    let Some(result) = listed else {
         return Err(failed(&m, format!("new-gate arm: update did not report {} under '{}'", gate, heading)));
+    };
+    if !is_measured(&result) {
+        return Err(failed(&m, format!("new-gate arm: update listed {} as '{}', which is no measured result", gate, result)));
     }
     let line = format!("# unregistered: {} — measured at v", gate);
-    let declared = after.lines().any(|l| l.starts_with(&line));
-    if reader && !declared {
-        return Err(failed(&m, format!("new-gate arm: the registry registering its reader carries no measured line for {}", gate)));
+    let declared = after.lines().find_map(|l| l.strip_prefix(&line)).map(|rest| rest.split_once(": ").map_or("", |(_, r)| r));
+    match declared {
+        None if reader => {
+            return Err(failed(&m, format!("new-gate arm: the registry registering its reader carries no measured line for {}", gate)));
+        }
+        Some(r) if reader && !is_measured(r) => {
+            return Err(failed(&m, format!("new-gate arm: the registry declares {} with '{}', which is no measured result", gate, r)));
+        }
+        _ => {}
     }
     if !reader && after != edited {
         return Err(failed(&m, format!("new-gate arm: update wrote into a registry registering no reader, adding {}", gate)));
@@ -76,6 +86,12 @@ fn case(state: &mut Run, reader: bool) -> Step {
         if reader { "declared in the registry registering its reader" } else { "reported and the registry left unchanged" }
     ));
     Ok(())
+}
+
+// spec: installer/SPEC.md §Payload recipes — a member's record is `<kind>, exit <n>`, and a run that
+// yields none `not measured: <cause>`
+fn is_measured(result: &str) -> bool {
+    !result.starts_with("not measured")
 }
 
 // spec: installer/SPEC.md §The consumer smoke — every member declaration under the consumer's
@@ -93,4 +109,17 @@ fn vendored_members(c: &str, state: &Run) -> Result<Vec<(String, String)>, Outco
         out.extend(gates.into_iter().map(|g| (format!("{}/{}.gate", checks, g), g)));
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_measured;
+
+    #[test]
+    fn only_a_member_record_is_a_measured_result() {
+        assert!(is_measured("clean, exit 0"));
+        assert!(is_measured("finding, exit 1"));
+        assert!(!is_measured("not measured: exit 3"));
+        assert!(!is_measured("not measured: the gate binary did not start"));
+    }
 }
