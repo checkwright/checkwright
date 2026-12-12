@@ -101,12 +101,12 @@ fn call(gh: &programs::Program, secs: u64, endpoint: &str) -> Result<Vec<u8>, Fa
     let args = ["api", "--paginate", endpoint];
     let named = format!("{} {}", gh.name(), args.join(" "));
     match proc::run_bounded_capture_err(gh, &args, secs).map_err(Fault::tool)? {
-        None => Err(Fault::tool(format!(
+        (None, _, _) => Err(Fault::tool(format!(
             "{} outlived its {}-second bound (GATE_SDK_RUN_ANNOTATIONS_TIMEOUT) and was killed with its tree",
             named, secs
         ))),
-        Some((0, out, _)) => Ok(out),
-        Some((code, _, err)) => {
+        (Some(0), out, _) => Ok(out),
+        (Some(code), _, err) => {
             Err(Fault::tool(format!("{} exited {}: {}", named, code, String::from_utf8_lossy(&err).trim_end())))
         }
     }

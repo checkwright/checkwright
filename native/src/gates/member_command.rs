@@ -31,6 +31,30 @@ pub(crate) fn members(tracked: &[String], globs: &[String], prune: &[String]) ->
     out
 }
 
+// spec: gate-sdk/SPEC.md §check-member-command — a glob matching no unpruned tracked path is refused
+// naming it, as a typo would check nothing
+pub(crate) fn unmatched(tracked: &[String], globs: &[String], prune: &[String]) -> Result<(), Fault> {
+    let dead: Vec<&str> = globs
+        .iter()
+        .filter(|g| !tracked.iter().any(|f| !walk::path_pruned(f, prune) && walk::pattern_match(g, f)))
+        .map(String::as_str)
+        .collect();
+    if dead.is_empty() {
+        return Ok(());
+    }
+    Err(Fault::refused(format!("{} names {} matching no unpruned tracked path — correct or drop it", GLOB, dead.join(", "))))
+}
+
+// spec: gate-sdk/SPEC.md §check-member-command — a run exiting non-zero or outliving its bound is a
+// finding, either one followed by the stderr tail the run wrote
+pub(crate) fn verdict(ran: &proc::Captured, secs: u64) -> Option<(String, Vec<String>)> {
+    match ran {
+        (Some(0), _, _) => None,
+        (Some(code), _, err) => Some((format!("exit {}", code), tail(err))),
+        (None, _, err) => Some((format!("timed out after {}s", secs), tail(err))),
+    }
+}
+
 pub(crate) fn tail(err: &[u8]) -> Vec<String> {
     let text = String::from_utf8_lossy(err);
     let lines: Vec<&str> = text.lines().collect();
@@ -67,6 +91,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         .ok_or_else(|| Fault::refused(format!("{} is not a positive integer", TIMEOUT)))?;
     let prune = walk::prune_dirs().map_err(Fault::refused)?;
     let tracked = crate::listing::tracked_files(None, &[]).map_err(|e| Fault::tool(e.text()))?;
+    unmatched(&tracked, &globs, &prune)?;
     let found = members(&tracked, &globs, &prune);
     let (program, rest) = argv.split_first().ok_or_else(|| Fault::refused(format!("{} is empty", CMD)))?;
     let command = Program::consumer("GATE_SDK_MEMBER_CMD", program.as_str());
@@ -74,13 +99,9 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     for member in &found {
         let mut args: Vec<&str> = rest.iter().map(String::as_str).collect();
         args.push(member);
-        let verdict = match proc::run_bounded_capture_err(&command, &args, secs) {
-            Err(e) => return Err(Fault::tool(format!("{} ({}) could not be spawned for {}: {}", CMD, program, member, e))),
-            Ok(None) => Some((format!("timed out after {}s", secs), Vec::new())),
-            Ok(Some((0, _, _))) => None,
-            Ok(Some((code, _, err))) => Some((format!("exit {}", code), tail(&err))),
-        };
-        if let Some((why, lines)) = verdict {
+        let ran = proc::run_bounded_capture_err(&command, &args, secs)
+            .map_err(|e| Fault::tool(format!("{} ({}) could not be spawned for {}: {}", CMD, program, member, e)))?;
+        if let Some((why, lines)) = verdict(&ran, secs) {
             failed += 1;
             println!("member failed: {} ({})", member, why);
             for l in &lines {
@@ -109,6 +130,33 @@ mod tests {
         let tracked = s(&["b/Cargo.toml", "a/Cargo.toml", "a/src/lib.rs", "target/x/Cargo.toml"]);
         assert_eq!(members(&tracked, &s(&["*/Cargo.toml", "a/Cargo.toml"]), &s(&["target"])), s(&["a/Cargo.toml", "b/Cargo.toml"]));
         assert!(members(&tracked, &s(&["none/*"]), &[]).is_empty());
+    }
+
+    // spec: gate-sdk/SPEC.md §check-member-command — a glob matching only pruned paths or none is
+    // refused at exit 2 naming it, which no fixture can hold since a `bad/` case exits 1
+    #[test]
+    fn a_glob_matching_no_unpruned_tracked_path_is_refused_naming_it() {
+        let tracked = s(&["a/Cargo.toml", "target/x/Cargo.toml"]);
+        assert!(unmatched(&tracked, &s(&["*/Cargo.toml"]), &s(&["target"])).is_ok());
+        let refused = unmatched(&tracked, &s(&["*/Cargo.toml", "crates/*/Cargo.toml", "target/*/Cargo.toml"]), &s(&["target"]))
+            .expect_err("refused");
+        assert_eq!(refused.status(), 2);
+        let text = refused.to_string();
+        assert!(text.contains("GATE_SDK_MEMBER_GLOB names crates/*/Cargo.toml, target/*/Cargo.toml matching"), "{}", text);
+    }
+
+    // spec: gate-sdk/SPEC.md §check-member-command — the timed-out finding carries its stderr tail as
+    // the non-zero exit's does
+    #[test]
+    fn a_timed_out_run_reports_its_stderr_tail_like_a_failed_one() {
+        assert_eq!(verdict(&(Some(0), b"out".to_vec(), b"noise\n".to_vec()), 5), None);
+        let failed = verdict(&(Some(3), Vec::new(), b"broke\n".to_vec()), 5);
+        assert_eq!(failed, Some(("exit 3".to_string(), s(&["broke"]))));
+        let err: String = (1..=22).map(|n| format!("step {}\n", n)).collect();
+        let (why, lines) = verdict(&(None, Vec::new(), err.into_bytes()), 5).expect("a timeout is a finding");
+        assert_eq!(why, "timed out after 5s");
+        assert_eq!(lines.len(), 20);
+        assert_eq!(lines.last().map(String::as_str), Some("step 22"));
     }
 
     // spec: gate-sdk/SPEC.md §check-member-command — the dormant and refused arms, which no fixture

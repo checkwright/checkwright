@@ -47,12 +47,12 @@ fn spawn(argv: &[String], base: &str, secs: u64) -> Result<String, Fault> {
     let checker = Program::consumer("GATE_SDK_BREAK_CMD", program.as_str());
     match proc::run_bounded_capture_err(&checker, &args, secs) {
         Err(e) => Err(Fault::tool(format!("{} could not be spawned: {}", named, e))),
-        Ok(None) => Err(Fault::tool(format!(
+        Ok((None, _, _)) => Err(Fault::tool(format!(
             "{} outlived its {}-second bound (GATE_SDK_BREAK_TIMEOUT) and was killed with its tree",
             named, secs
         ))),
-        Ok(Some((0, out, _))) => Ok(String::from_utf8_lossy(&out).into_owned()),
-        Ok(Some((code, _, err))) => Err(Fault::tool(format!(
+        Ok((Some(0), out, _)) => Ok(String::from_utf8_lossy(&out).into_owned()),
+        Ok((Some(code), _, err)) => Err(Fault::tool(format!(
             "{} exited {}, so its break report is partial: {}",
             named,
             code,

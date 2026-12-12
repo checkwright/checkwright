@@ -26,14 +26,6 @@
 
 ## Technical Debt
 
-### member-command-timeout-tail
-
-`check-member-command`'s timeout finding carries no stderr tail: the timed-out arm in `native/src/gates/member_command.rs` passes an empty tail, where gate-sdk/SPEC.md §check-member-command follows either finding with the run's last stderr lines. No fixture or unit test reaches that arm.
-
-**Deliverable:** debt: capture stderr up to the bound and print its tail on a timeout too, with a unit test. Also settle in the section whether non-empty member globs matching no tracked path is clean; the section addresses only empty globs.
-
-**Cost while deferred:** a member that prints its failure and then hangs reds with no cause shown. A tenth of a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the second-vendor review. Owner lookup: `member-command`, `stderr tail` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-member-command.
-
 ### new-gate-smoke-measured-record
 
 The installer's new-gate smoke admits any result that does not open with `not measured` (`is_measured` in `native/src/emit/installer_smoke/new_gate.rs`). An empty or free-text result therefore passes where installer/SPEC.md wants a measured `<kind>, exit <n>` record.
@@ -1515,4 +1507,5 @@ The release job's existing-Release branch, the byte-exact body compare and rewri
 ## Done
 
 - mutation-capture-unread
+- member-command-timeout-tail
 

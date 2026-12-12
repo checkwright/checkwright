@@ -1265,7 +1265,8 @@ pub fn run_bounded_capture(
     env: &[(&str, &str)],
     cwd: Option<&std::path::Path>,
 ) -> Result<Option<(i32, Vec<u8>)>, String> {
-    Ok(capture_bounded(program, args, secs, env, cwd, None, false, None)?.map(|(code, out, _)| (code, out)))
+    let (code, out, _) = capture_bounded(program, args, secs, env, cwd, None, false, None)?;
+    Ok(code.map(|code| (code, out)))
 }
 
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — the spend extractor's spawn, stopped as a group
@@ -1276,7 +1277,8 @@ pub fn run_bounded_capture_stopped<A: AsRef<std::ffi::OsStr>>(
     cwd: Option<&std::path::Path>,
     stop: Stop,
 ) -> Result<Option<(i32, Vec<u8>)>, String> {
-    Ok(capture_bounded(program, args, secs, &[], cwd, Some(stop), false, None)?.map(|(code, out, _)| (code, out)))
+    let (code, out, _) = capture_bounded(program, args, secs, &[], cwd, Some(stop), false, None)?;
+    Ok(code.map(|code| (code, out)))
 }
 
 // spec: gate-sdk/SPEC.md §The program roster — one bounded consumer spawn: `frame` words each of its
@@ -1300,15 +1302,16 @@ pub(crate) fn consumer_spawn(
     }
 }
 
-pub type Captured = (i32, Vec<u8>, Vec<u8>);
+pub type Captured = (Option<i32>, Vec<u8>, Vec<u8>);
 
 // spec: gate-sdk/SPEC.md §The non-gate arm — `run_bounded_capture` for a caller that relays the
-// child's stderr on a non-zero exit, killed with its tree at the bound
+// child's stderr on a non-zero exit or at the bound, killed with its tree at the bound; the code is
+// `None` where the bound expired, and each stream holds what was written before the end
 pub fn run_bounded_capture_err(
     program: &Program,
     args: &[&str],
     secs: u64,
-) -> Result<Option<Captured>, String> {
+) -> Result<Captured, String> {
     capture_bounded(program, args, secs, &[], None, None, true, None)
 }
 
@@ -1320,7 +1323,8 @@ pub fn run_bounded_capture_input(
     secs: u64,
     input: &[u8],
 ) -> Result<Option<(i32, Vec<u8>)>, String> {
-    Ok(capture_bounded(program, args, secs, &[], None, None, false, Some(input))?.map(|(code, out, _)| (code, out)))
+    let (code, out, _) = capture_bounded(program, args, secs, &[], None, None, false, Some(input))?;
+    Ok(code.map(|code| (code, out)))
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1333,7 +1337,7 @@ fn capture_bounded<A: AsRef<std::ffi::OsStr>>(
     stop: Option<Stop>,
     keep_err: bool,
     input: Option<&[u8]>,
-) -> Result<Option<Captured>, String> {
+) -> Result<Captured, String> {
     #[cfg(test)]
     recorder::note(program.invocation());
     let spawn_err = |e: std::io::Error| {
@@ -1436,7 +1440,7 @@ fn capture_bounded<A: AsRef<std::ffi::OsStr>>(
         None => Vec::new(),
     };
     clean();
-    Ok(outcome.map(|code| (code, bytes, err_bytes)))
+    Ok((outcome, bytes, err_bytes))
 }
 
 // spec: delegation-kit/SPEC.md §The foreign-vendor run — a wait error leaves no child of ours behind:
@@ -2370,12 +2374,13 @@ pub(crate) mod tests {
     }
 
     // spec: gate-sdk/SPEC.md §The non-gate arm — the stderr-keeping capture holds each stream apart,
-    // and its bound expires as the plain capture's does
+    // and its bound expires as the plain capture's does, keeping the stderr written before it
     #[test]
     fn the_stderr_keeping_capture_returns_both_streams() {
         let got = run_bounded_capture_err(&BASH, &["-c", "printf out; printf err >&2; exit 4"], 30).expect("bash spawns");
-        assert_eq!(got, Some((4, b"out".to_vec(), b"err".to_vec())));
-        assert_eq!(run_bounded_capture_err(&BASH, &["-c", "sleep 5"], 1).expect("bash spawns"), None);
+        assert_eq!(got, (Some(4), b"out".to_vec(), b"err".to_vec()));
+        let expired = run_bounded_capture_err(&BASH, &["-c", "printf hung >&2; sleep 5"], 1).expect("bash spawns");
+        assert_eq!(expired, (None, Vec::new(), b"hung".to_vec()));
     }
 
     // spec: gate-sdk/SPEC.md §The program roster — the consumer spawn returns stdout on exit 0 and
