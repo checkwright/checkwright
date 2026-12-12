@@ -1330,11 +1330,3 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 
 ## Done
 
-- confinement-backslash-root
-- bounded-write-scratch-cwd
-- pipefail-quoted-prefix
-- command-liveness-operand-path
-- md-line-width-false-positives
-- macos-intel-floor
-- onto-drive-less-root
-
