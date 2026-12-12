@@ -4,7 +4,7 @@
 
   **Set record**
 
-  **The unit set (2026-12-12, scope, lead decision, not a ruling):** seven units, in build order: [macos-intel-floor](#macos-intel-floor), `confinement-backslash-root`, [bounded-write-scratch-cwd](#bounded-write-scratch-cwd), [onto-drive-less-root](#onto-drive-less-root), [pipefail-quoted-prefix](#pipefail-quoted-prefix), [command-liveness-operand-path](#command-liveness-operand-path), [md-line-width-false-positives](#md-line-width-false-positives). The two features stay Deferred for spec to author and promote; the five debt units are promoted. [config-surface-key-ratchet](#config-surface-key-ratchet) stays Deferred and costed, behind [update-measures-new-gate](#update-measures-new-gate). Grounds: v0.81.0 is deferred on the Intel floor, and the backslash finding is re-verified by run at this scope. Composition: bundled, guard-kit and gate-sdk sharing `walk.rs`'s root reading plus the floor's gate-sdk surface, canon-kit pairing the liveness operand with the line-width fixes; drain 7 against inflow 6.2. Supersession: `onto-drive-less-root` and `bounded-write-scratch-cwd` reshaped by `confinement-backslash-root`, which lands first; `macos-intel-floor` reshaped with `release-runner-capacity-cancel`, outside the set; `config-surface-key-ratchet` reshaped by `update-measures-new-gate`. Align trigger likely: the amendments span gate-sdk, guard-kit and canon-kit.
+  **The unit set (2026-12-12, scope, lead decision, not a ruling):** seven units, in build order: [macos-intel-floor](#macos-intel-floor), `confinement-backslash-root`, `bounded-write-scratch-cwd`, [onto-drive-less-root](#onto-drive-less-root), [pipefail-quoted-prefix](#pipefail-quoted-prefix), [command-liveness-operand-path](#command-liveness-operand-path), [md-line-width-false-positives](#md-line-width-false-positives). The two features stay Deferred for spec to author and promote; the five debt units are promoted. [config-surface-key-ratchet](#config-surface-key-ratchet) stays Deferred and costed, behind [update-measures-new-gate](#update-measures-new-gate). Grounds: v0.81.0 is deferred on the Intel floor, and the backslash finding is re-verified by run at this scope. Composition: bundled, guard-kit and gate-sdk sharing `walk.rs`'s root reading plus the floor's gate-sdk surface, canon-kit pairing the liveness operand with the line-width fixes; drain 7 against inflow 6.2. Supersession: `onto-drive-less-root` and `bounded-write-scratch-cwd` reshaped by `confinement-backslash-root`, which lands first; `macos-intel-floor` reshaped with `release-runner-capacity-cancel`, outside the set; `config-surface-key-ratchet` reshaped by `update-measures-new-gate`. Align trigger likely: the amendments span gate-sdk, guard-kit and canon-kit.
 
   **Push need (2026-12-12, inside the budget, lead decision):** 2 against 2, one mid-iteration push after `macos-intel-floor` and `onto-drive-less-root`, whose Intel advisory legs and `windows-msvc` legs a remote run judges before close, and the closing push.
 
@@ -39,14 +39,6 @@ Homebrew builds no bottles for x86_64 macOS any more, so `scripts/ci-macos-floor
 **Cost while deferred:** every tag's publish refuses at `pack`, and an Intel adopter's remedy is a source build. About half a build session plus a remote-judged push, inferred. Filed 2026-12-12 by confinement-correctness-pass' close, the lead deciding it the next scope's first unit, promoted at the next scope. Owner lookup: `ci-macos-floor`, `macos-remedy`, `apple-darwin`, `Homebrew` in this file and the disposed-findings record, one 2026-12-11 record on the Intel smoke's timeout headroom, distinct; owner gate-sdk/SPEC.md §Consumer payload.
 
 ## Technical Debt
-
-### bounded-write-scratch-cwd
-
-Rule `bounded_write`'s bounds clause (b) compares a relative word with a relative `GUARD_KIT_SCRATCH_DIRS` member component by component as written, never resolving the member against the toplevel. From a subdirectory session `touch .tmp/x` writes `<sub>/.tmp/x` and reads as inside the scratch dir; clauses (c)-(e) read the word against the working directory since the done `payload-cwd-relative-readers`, so the grant still needs `<sub>/.tmp/x` ignored, untracked and linkless, and a subdirectory's ignored non-scratch write is auto-granted.
-
-**Deliverable:** debt: read clause (b)'s word against the payload's working directory and the member against the toplevel, as `in_scratch` does, with guard-test rows for a subdirectory session; the allow on a subdirectory's same-named non-scratch path moves to a decline.
-
-**Cost while deferred:** an ignored non-scratch write from a subdirectory session is granted with no prompt. A guard change plus rows, about a tenth of a build session, inferred. Filed 2026-12-12 by confinement-correctness-pass' close.
 
 ### onto-drive-less-root
 
@@ -1365,4 +1357,5 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 ## Done
 
 - confinement-backslash-root
+- bounded-write-scratch-cwd
 
