@@ -298,16 +298,6 @@ A declared mode where an outside tool renders the queue file and the iteration h
 
 **Cost while deferred:** an outside state owner keeps the queue and stamps in step by hand. Surfaced 2026-11-15 by a design review the operator relayed at this scope. Owner lookup: `state owner`, `rendered by` in this file, none; owner lifecycle-kit/SPEC.md §The state machine.
 
-### release-body-existing-compare
-
-[observed-by: publish] [cost: event/low] [surface: installer]
-
-The release job's branch for a Release that already exists, the byte-exact compare of its body against the record and the rewrite on a difference (installer/SPEC.md §The release body), has never run live: each release so far took the create branch, since no Release existed for its tag. It was simulated locally only, the compare exiting 0 on an equal body and 1 on one differing by a trailing line feed.
-
-**Deliverable:** the observe half: read that branch's log on the next natural re-run of a tag's release job and dispose what it shows. Never force it by re-running a published release's job, which re-uploads its assets.
-
-**Cost while deferred:** a defect in that branch surfaces only on a re-run, as a failed job or a stale body left in place. One log read when the run exists. Filed 2026-11-29 by workspace-release-edges-pass' close as a gap bullet, promoted at the next scope. Owner lookup: `release-body`, `compare`, `existing Release` in this file and the disposed-findings record, none; owner installer/SPEC.md §The release body.
-
 ### powershell-untrusted-reach
 
 [cost: event/low] [surface: guard-kit] [not-icebox-eligible: 2026-12-12 ranked eighth in an adopter's order, 2026-12-11, lead-relayed]
@@ -1476,15 +1466,9 @@ the asking adopter retired its names lint on check-tree-terms (manifest and file
 
 A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidence, design-pending on a plan grammar and home kit, dormant since no adopter ranks it.
 
-## Done
+### release-body-existing-compare
 
-- config-surface-spec-seams
-- smoke-new-gate-measured
-- prior-art-host-fold
-- supersession-exclude-help
-- self-provisioning-doctrine
-- surviving-mutant-controls
-- undeclared-break-detector
-- crate-arms-per-package
-- append-only-shipped-rows
+The release job's existing-Release branch, the byte-exact body compare and rewrite of installer/SPEC.md §The release body, has never run live; read its log on the next natural re-run of a tag's release job, never forcing one.
+
+## Done
 
