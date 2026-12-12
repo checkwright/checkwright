@@ -14,6 +14,38 @@
 
 ## New Features
 
+### update-measures-new-gate
+
+[spec: installer/SPEC-update-measures-new-gate.md]
+
+On a consumer with a customized `gates.list`, `update` to a release that adds a gate exits 1 at its own commit: check-gate-substrate-parity finds the new gate registered nowhere. Data-free adopter repro: v0.79.0 added check-md-line-width; the adopter ran the gate by hand and wrote `# unregistered: <gate> — exit 0, 0 inputs: <reason>`.
+
+**Deliverable:** feature, cause removal: `update` runs each gate the release adds against the consumer's tree before its commit and prints or writes the register line, or the `# unregistered:` line carrying the measured exit and result; spec settles which it writes and when it asks.
+
+**Adopter weight (2026-12-11, lead-relayed, not a ruling):** asked as a cause removal; every customized registry pays it on every gate-adding release.
+
+**Cost while deferred:** each gate-adding release aborts `update` at every customized consumer, a hand run and a hand line apiece. One spec amendment plus half a build session, inferred; it lands before any unit that ships a new gate. Filed 2026-12-11 from a lead-relayed adopter ask at price-class-pass' scope. Owner lookup: `registered nowhere`, `unregistered` in this file and the disposed-findings record, the iceboxed [unregistered-gate-fixture-coverage](#unregistered-gate-fixture-coverage) only, distinct; owner installer/SPEC.md and gate-sdk/SPEC.md §check-gate-substrate-parity.
+
+### deselected-kit-seed-residue
+
+[spec: installer/SPEC-deselected-kit-seed-residue.md]
+
+A kit's create-once seeds outlive its deselection. `update --without-kit evidence-kit` keeps the seeded `.workflow/validate-baseline.txt`, whose contract header cites evidence-kit/SPEC.md, so after `git rm -r evidence-kit/`, the remedy the outside-the-selection note offers, `check-spec-pointer` reds on the missing target. Distinct from the done `removed-kit-declared-root`, which named the kept knob line.
+
+**Deliverable:** debt: the outside-the-selection note names each seed the deselected kit wrote, or the run retires an unedited one; spec settles which, `init` never deleting being the standing contract (installer/SPEC.md §Selecting kits and gates).
+
+**Cost while deferred:** an adopter removing a deselected kit meets a red and edits its seeds by hand. About a tenth of a build session, inferred. Filed 2026-12-12 by confinement-correctness-pass' close.
+
+### config-surface-key-ratchet
+
+[spec: gate-sdk/SPEC-config-surface-key-ratchet.md]
+
+No rule or gate holds a consumer to one declared config file per owner (the party that may write it). A second surface with the same owner grows key by key, and the nearest gate, context-kit's `check-surface-ratchet`, ratchets a size ceiling, never a key set. A file a different owner holds to bound the first, such as a root-owned guard config the guarded agents cannot edit, stays apart by design.
+
+**Deliverable:** feature: a doctrine rule (one declared config file per owner; another with the same owner is retiring, never extended) and a native member: the consumer declares each config file with its owner plus a retiring list, each retiring file's key set is a baseline that may only shrink, and a new key in a retiring file or a new undeclared config file (shell-sourced `KEY=value`, TSV tables, host lists) reds naming the owner's declared file. Consumer-selectable, off among the choices. Fixture: declare `main.toml`, retiring `legacy.conf` keys A and B; adding C reds, removing B shrinks the baseline. Spec reconciles this repo's one-knob-file-per-kit pattern (each kit its own owner) and settles the member's owning kit.
+
+**Cost while deferred:** an adopter holds a one-line stopgap whose retirement trigger is the release shipping this; meanwhile a retiring surface can gain keys unseen. One doctrine rule, one native member and a fixture pair, about a build session, inferred; its new gate meets [update-measures-new-gate](#update-measures-new-gate). Filed 2026-12-12 by confinement-correctness-pass' close from an adopter request.
+
 ## Technical Debt
 
 ### update-help-recorded-selection
@@ -53,28 +85,6 @@ The `experimental:` map's direct-child indent is set by its first indented non-b
 **Inferred, not run:** the gates' end-to-end verdict on the commented shape — `./native/target/release/checkwright-gates --emit agent-tiers --write` over a scratch agent dir holding a definition of that shape, then the context binding reader's verdict on the result.
 
 **Cost while deferred:** a commented map misreads a nested key and `--write` rewrites it; each second spelling drifts on its next edit. About a third of a build session, inferred. Surfaced 2026-12-12 by confinement-correctness-pass' close second-vendor review and audit (refactor-opportunity, rev 18f343aed107), promoted at the next scope. Owner lookup: `experimental:`, `agent_tiers`, `direct child` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The context binding.
-
-### config-surface-key-ratchet
-
-[cost: event/high] [surface: doctrine-kit]
-
-No rule or gate holds a consumer to one declared config file per owner (the party that may write it). A second surface with the same owner grows key by key, and the nearest gate, context-kit's `check-surface-ratchet`, ratchets a size ceiling, never a key set. A file a different owner holds to bound the first, such as a root-owned guard config the guarded agents cannot edit, stays apart by design.
-
-**Deliverable:** feature: a doctrine rule (one declared config file per owner; another with the same owner is retiring, never extended) and a native member: the consumer declares each config file with its owner plus a retiring list, each retiring file's key set is a baseline that may only shrink, and a new key in a retiring file or a new undeclared config file (shell-sourced `KEY=value`, TSV tables, host lists) reds naming the owner's declared file. Consumer-selectable, off among the choices. Fixture: declare `main.toml`, retiring `legacy.conf` keys A and B; adding C reds, removing B shrinks the baseline. Spec reconciles this repo's one-knob-file-per-kit pattern (each kit its own owner) and settles the member's owning kit.
-
-**Cost while deferred:** an adopter holds a one-line stopgap whose retirement trigger is the release shipping this; meanwhile a retiring surface can gain keys unseen. One doctrine rule, one native member and a fixture pair, about a build session, inferred; its new gate meets [update-measures-new-gate](#update-measures-new-gate). Filed 2026-12-12 by confinement-correctness-pass' close from an adopter request.
-
-### deselected-kit-seed-residue
-
-[cost: event/low] [surface: installer]
-
-A kit's create-once seeds outlive its deselection. `update --without-kit evidence-kit` keeps the seeded `.workflow/validate-baseline.txt`, whose contract header cites evidence-kit/SPEC.md, so after `git rm -r evidence-kit/`, the remedy the outside-the-selection note offers, `check-spec-pointer` reds on the missing target. Distinct from the done `removed-kit-declared-root`, which named the kept knob line.
-
-**Deliverable:** debt: the outside-the-selection note names each seed the deselected kit wrote, or the run retires an unedited one; spec settles which, `init` never deleting being the standing contract (installer/SPEC.md §Selecting kits and gates).
-
-**Inferred, not run:** the red after `git rm`; the seed's kit-keyed write and its citing header were read in source at this close.
-
-**Cost while deferred:** an adopter removing a deselected kit meets a red and edits its seeds by hand. About a tenth of a build session, inferred. Filed 2026-12-12 by confinement-correctness-pass' close.
 
 ### cache-ttl-writeless-request
 
@@ -133,18 +143,6 @@ drift-kit's task-economics arm reads spend per consumer work item, and no limit 
 **Adopter weight (2026-12-11, lead-relayed, not a ruling):** lower; it needs the weighted reading first.
 
 **Cost while deferred:** an item's overrun is seen only by reading the arm. One spec amendment plus half a build session, inferred; the weighted reading it needs landed with `price-class-grammar`. Filed 2026-12-11 by the lead's gap bullet after adopter-order-pass' close, promoted at the next scope. Owner lookup: `spend limit`, `per-item` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The task-economics arm.
-
-### update-measures-new-gate
-
-[cost: event/high] [surface: installer]
-
-On a consumer with a customized `gates.list`, `update` to a release that adds a gate exits 1 at its own commit: check-gate-substrate-parity finds the new gate registered nowhere. Data-free adopter repro: v0.79.0 added check-md-line-width; the adopter ran the gate by hand and wrote `# unregistered: <gate> — exit 0, 0 inputs: <reason>`.
-
-**Deliverable:** feature, cause removal: `update` runs each gate the release adds against the consumer's tree before its commit and prints or writes the register line, or the `# unregistered:` line carrying the measured exit and result; spec settles which it writes and when it asks.
-
-**Adopter weight (2026-12-11, lead-relayed, not a ruling):** asked as a cause removal; every customized registry pays it on every gate-adding release.
-
-**Cost while deferred:** each gate-adding release aborts `update` at every customized consumer, a hand run and a hand line apiece. One spec amendment plus half a build session, inferred; it lands before any unit that ships a new gate. Filed 2026-12-11 from a lead-relayed adopter ask at price-class-pass' scope. Owner lookup: `registered nowhere`, `unregistered` in this file and the disposed-findings record, the iceboxed [unregistered-gate-fixture-coverage](#unregistered-gate-fixture-coverage) only, distinct; owner installer/SPEC.md and gate-sdk/SPEC.md §check-gate-substrate-parity.
 
 ### identity-commit-kind-hook
 
