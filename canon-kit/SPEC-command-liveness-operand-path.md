@@ -1,6 +1,6 @@
 # SPEC amendment: command-liveness-operand-path
 
-Pairs `command-liveness-operand-path`. check-command-liveness's tree arm reds an operand at a verb path that has children, so a tool whose verb takes either a sub-verb or an operand (`tool land go`, `tool land <branch>`) can be documented only by its placeholder spelling or under a valve. This amendment lets a verbs-list line ending in a placeholder mark its path as also taking an operand. At a marked path a word naming a child still descends, and any other word ends the walk resolved, as a leaf's operand does.
+Pairs `command-liveness-operand-path`. check-command-liveness's tree arm reds an operand at a verb path that has children, so a tool whose verb takes either a sub-verb or an operand (`tool land go`, `tool land <branch>`) can be documented only by its placeholder spelling or under a valve. This amendment lets a placeholder token in a verbs-list line mark the path before it as also taking an operand, the line's tokens after the placeholder being unread. At a marked path a word naming a child still descends, and any other word ends the walk resolved, as a leaf's operand does.
 
 **Settled here, within the entry's deliverable (spec's to settle, not a ruling):** a misspelt child at a marked path is **not** caught. It reads as the operand. The tree carries no grammar that tells an operand from a misspelt verb, so the only discriminator left is resemblance. A resemblance bound such as an edit distance is a calibration. It would red a real operand that resembles a verb (a branch `dop` beside `drop`), it still misses a misspelling past the bound, and it would owe a consumer-selectable set rather than one threshold (doctrine-kit/DOCTRINE.md, Policy-as-choice). The mark is opt-in per path, so the loss is confined to the paths the consumer's own list declares as operand-taking, and a misspelt child at every other path still reds.
 
@@ -13,7 +13,7 @@ Pairs `command-liveness-operand-path`. check-command-liveness's tree arm reds an
 
 ## What changes
 
-### (1) The operand mark {design-bearing} {user-facing: the entry's deliverable, a verbs-list line ending in a placeholder marks its path as also taking an operand, spec settling the misspelt child as above}
+### (1) The operand mark {design-bearing} {user-facing: the entry's deliverable, a placeholder token in a verbs-list line marks the path before it as also taking an operand, spec settling the misspelt child as above}
 
 **Not yet applied.** In canon-kit/SPEC.md §check-command-liveness, the **verb tree** bullet is re-phrased:
 
@@ -29,14 +29,14 @@ In the **Honest limits** paragraph, the sentence *A path with children that also
 
 The **Exit 3** sentence gains one case, in its list of verb-source faults: *a line opening with a placeholder, which marks no path*. Such a line is a broken generator's output, the kind of fault the empty-source refusal also catches, and reading it as a root would make every span opening with that placeholder walk a path nobody declared.
 
-`native/src/gates/command_liveness.rs`: `parse_verbs` records the mark on the node before a line's first placeholder and stops reading the line there. A line opening with a placeholder is a `Fault::input` naming the line. `walk_tree` ends resolved on a non-child word at a marked node. The placeholder test is the one the walk already applies to a span's tokens: one shared predicate, not a second spelling of the three bracket pairs.
+`native/src/gates/command_liveness.rs`: `parse_verbs` records the mark on the node before a line's first placeholder and stops reading the line there. It returns a `Node` today, so it becomes a `Result` whose `Err` is a `Fault::input` naming a line that opens with a placeholder, and `load_verbs` propagates it. `walk_tree` ends resolved on a non-child word at a marked node. The walk has no placeholder predicate today: a placeholder span token resolves only as a non-word, and the crate's one other bracket test, in `fence_command_head.rs`, reads the angle pair alone. The change adds one predicate for the three bracket pairs, which `parse_verbs` and `walk_tree` share, so the verb source and the span read a placeholder by one spelling.
 
 ### (2) The fixture cases {mechanical}
 
 **Not yet applied.**
 
 - `canon-kit/gate-tests/check-command-liveness/good/`: the verbs list gains `tool land go`, `tool land drop` and `tool land <branch>`. The doc gains `tool land main`, `tool land go` and `tool land dorp`. The last pins the settled limit: a misspelt child at a marked path reads as the operand.
-- `bad/`: the verbs list gains `tool land go` and `tool land <branch>`, the same marked path as `good/`. The doc gains `tool job BRANCH`, a word at a path with children that no line marks, which still reds. It also gains `tool job pool BRANCH`, the same at depth. Its existing spans walk only unmarked paths, so none changes verdict.
+- `bad/`: the verbs list gains `tool land go` and `tool land <branch>`, the same marked path as `good/`. The doc gains `tool job BRANCH`, a word at a path with children that no line marks, which still reds. It also gains `tool job pool BRANCH`, the same at depth. Its existing spans walk only unmarked paths, so none changes verdict. Both `expect.txt` files restate their fixture's span counts, and `good/`'s counts its three new verb-tree spans, so each is re-derived from a run, and `bad/` gains two findings, each naming the unmarked path and the word.
 - `check-command-liveness.test.sh` gains a verb list holding a line opening with a placeholder, exit 3 naming the line.
 - A unit test beside `the_tree_arm_walks_while_a_token_names_a_child` holds the mark, the descent past it, and a line's tokens after its placeholder being unread.
 
@@ -46,12 +46,12 @@ The **Exit 3** sentence gains one case, in its list of verb-source faults: *a li
 
 **Not yet applied.** `.workflow/release-declarations.md` gains:
 
-- under *Behavior changes*: **A verbs-list line ending in a placeholder marks its path as taking an operand**. `check-command-liveness` and `check-procedure-declaration` then read a non-child word there as the operand, and a misspelt child there passes (canon-kit/SPEC.md §check-command-liveness). Problem: a verb taking a sub-verb or an operand could be documented only by its placeholder spelling or under a valve. Probe: none. Nothing to do. To lift a valve, list the path's placeholder line.
+- under *Behavior changes*: **A placeholder token in a verbs-list line marks the path before it as taking an operand**. `check-command-liveness` and `check-procedure-declaration` then read a non-child word there as the operand, and a misspelt child there passes (canon-kit/SPEC.md §check-command-liveness). Problem: a verb taking a sub-verb or an operand could be documented only by its placeholder spelling or under a valve. Probe: none. Nothing to do. To lift a valve, list the path's placeholder line.
 - under *New and tightened gates*: `check-command-liveness` refuses a verb source line opening with a placeholder, exit 3 naming the line (canon-kit/SPEC.md §check-command-liveness). Problem: such a line read as a root that only a span opening with the same placeholder could walk. Probe: `checkwright-gates check-command-liveness`. A line it names is a generator to fix.
 
 ## Producers and consumers
 
-- **Producer:** the consumer's verb source, a list file or the command knob's output, by a line ending in a placeholder. It is a deployed config, since the adopter's own list is the request's origin. `parse_verbs` is the one reader that turns the line into the mark (delta 1).
+- **Producer:** the consumer's verb source, a list file or the command knob's output, by a placeholder token in a line. It is a deployed config, since the adopter's own list is the request's origin. `parse_verbs` is the one reader that turns the line into the mark (delta 1).
 - **Consumers:** `walk_tree`, read by this gate's tree arm and by §check-procedure-declaration's arm D. Both take the mark with no change of their own. The roster's probe: `grep -rn "walk_tree\|load_verbs" native/src`.
 - **Roster-holding readers:** a finding's `its verbs:` list stops naming a placeholder as a verb, since a placeholder is no child any more. No other surface lists a path's children.
 - **Point 4, every field has a reader:** the mark is a node's one new field, read by `walk_tree` alone.
