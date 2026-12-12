@@ -18,6 +18,26 @@
 
 ## Deferred
 
+### append-only-glob-no-match
+
+[cost: event/low] [surface: gate-sdk]
+
+A `GATE_SDK_APPEND_ONLY_FILES` glob matching no path in the base tree or the index checks nothing and the gate prints clean, so a mistyped glob reads as protection. It is the twin of the no-match refusal release-readiness-pass' spec ruled into gate-sdk/SPEC.md §check-member-command. Re-verified by reading `run` in `native/src/gates/append_only_rows.rs`: a path no glob matches is skipped, and an all-unmatched set exits 0 printing `0 shipped file(s)`.
+
+**Deliverable:** feature: spec rules whether a declared glob matching no path in the base or the index refuses, as §check-member-command's does, then the gate, its `bad/` fixture and the release declaration land together.
+
+**Cost while deferred:** a consumer's typo leaves its shipped rows unheld under a green gate. A tenth of a build session plus a spec line, inferred. Filed 2026-12-12 by release-readiness-pass' close from spec's inbox bullet; →fix failed because a new refusal reds an upgrading consumer, a spec ruling. Owner lookup: `append-only`, `no-match`, `glob` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-append-only-rows.
+
+### run-validate-suite-bound
+
+[cost: event/low] [surface: evidence-kit]
+
+`--run-validate` bounds the mutation spawn (`EVIDENCE_KIT_MUTATION_TIMEOUT`) but no suite or control spawn: a hung suite holds the run open, and killing it discards every earlier suite's row, since the fold is the only write (evidence-kit/SPEC.md §Evidence manifest). Re-verified by grepping `native/src/emit/run_validate.rs`: `run_bounded_to_files` is called for the mutation command alone.
+
+**Deliverable:** feature: spec rules a per-suite bound knob, or an incremental row write that survives a kill, in evidence-kit/SPEC.md §bin/run-validate.sh; the build lands it with a fixture of a suite outliving its bound.
+
+**Cost while deferred:** a hung suite loses the whole run's evidence. About a quarter of a build session plus a spec ruling, inferred. Filed 2026-12-12 by release-readiness-pass' close from spec's inbox bullet; →fix failed because it adds a governed knob. Owner lookup: `hung`, `suite bound`, `SUITE_TIMEOUT` in this file, none; the disposed record of 2026-11-25 on `--run-validate` shares the term only; owner evidence-kit/SPEC.md §bin/run-validate.sh.
+
 ### agent-tiers-frontmatter-reader
 
 [cost: event/low] [surface: delegation-kit]

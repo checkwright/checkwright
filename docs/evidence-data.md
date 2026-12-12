@@ -369,3 +369,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | release-unblock-pass | sc sp a b v c | 0f/7d | 2 · ≤0d | 22s clean | 182 |
 | update-verb-confinement-pass | sc sp a b v c | 2f/5d | 3 · ≤0d | 22s clean | 183 |
 | self-provisioning-pass | sc sp a b v c | 6f/5d | 5 · ≤0d | 22s clean | 183 |
+| release-readiness-pass | sc sp a b v c | 1f/6d | 2 · ≤0d | 22s clean | 183 |
