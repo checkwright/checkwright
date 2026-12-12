@@ -8,11 +8,63 @@
 
   **Spec obligations (2026-12-12, lead decision):** spec settles whether self-provisioning is a new rule or a widened rule 39. `price-table-preset` is in the set only if spec places its provider literal without crossing the provenance seam; otherwise spec defers it with that reason and nothing backfills it.
 
+  **Spec rulings (2026-12-12, spec decision):** self-provisioning widens rule 39 rather than adding a rule, since one substantial list bounds both what a tool attempts and what it alerts on; the cache-TTL arm respells as `--cache-ttl`, forced by its new network spawn and exit 1. `price-table-preset` stays deferred, its reason on its entry; the set runs nine units. `crate-arms-per-package` lands as a shipped language-neutral member rather than an arm of the consumer-declared `check-crate-arms`, as `undeclared-break-detector` does beside `check-release-change-declared`, each by the lead's pre-ruling that the shipped kit names no tool.
+
   **Push need (2026-12-12, inside the budget, lead decision):** 1 against 2, the closing push alone; every unit builds and validates locally, and no mid-iteration push is made. The machine pre-push guard still refuses public pushes pending an external fix, so close may hand back unpushed.
 
 ---
 
 ## New Features
+
+### self-provisioning-doctrine
+
+[spec: SPEC-self-provisioning-doctrine.md]
+
+No doctrine rule says a tool obtains what it can for itself before it reports. Rule 39 (*A refusal names the nearest allowed form*) and rule 23 cover refusals and unparseable input, never a degrade: a result a tool cannot compute and reports instead of refusing. drift-kit's fail-visible `n/a` is kit-local, so an adopter with about a thousand agents read every `--emit cache-ttl` type as `n/a`, with no cause named, and asked for a transcript knob that was never missing. The cause was unpriced model ids in `DRIFT_KIT_PRICE_TABLE`.
+
+**Deliverable:** feature, design-pending. The doctrine: a tool first attempts a prerequisite it can obtain (fetch the price table, build a cache, seed a default config) and then runs. It alerts only when the prerequisite is substantial (a consumer choice per Policy-as-choice, an account, an outward or irreversible act, an unsanctioned tracked-file write) or when its attempt fails, and that alert names the cause and the repair. An output every row of which degrades is a failure, not a report. Spec settles whether this is a new rule or a widened rule 39, the bound on what an automatic attempt may do, and the enforcement candidate: a bare `n/a` with no parenthesised reason in a native arm's output, held as `check-gate-output` holds `help:` lines. **The first conforming consumer is drift-kit's priced arms** (§The cache-TTL arm, §The price-coverage arm), reconciled with the degrade discipline's exit 0. (1) With no model priceable, exit nonzero naming the unpriced ids and the repair: `--price-refresh --write` where the fetch knobs are set, else copying the template table. (2) With `DRIFT_KIT_PRICE_PAGE_CMD` set and the table absent or short a model, fetch first, then run, and fail only if the fetch fails. (3) With partial coverage, report, each `n/a` naming its unpriced model.
+
+**Cost while deferred:** an adopter reads a clean-looking all-`n/a` report at exit 0 and hunts a cause no line names. One doctrine amendment and a drift-kit arm change, about a spec session's third and half a build session, inferred. Filed 2026-12-12 into the inbox after update-verb-confinement-pass' close: an adopter friction report, then two filings by operator direction, 2026-12-12, the later superseding the earlier. Owner lookup: `degrade`, `self-provision`, `n/a (` in this file, doctrine-kit/DOCTRINE.md and the disposed-findings record, none; owners doctrine-kit/DOCTRINE.md rule 39 and drift-kit/SPEC.md §The cache-TTL arm.
+
+### surviving-mutant-controls
+
+[spec: evidence-kit/SPEC-surviving-mutant-controls.md]
+
+An adopter asked for surviving mutants as missing test controls: run a consumer mutation command scoped to the changed lines and record each surviving mutant as a missing-control finding beside the hand-written env-switched controls (evidence-kit/SPEC.md §Test controls). Distinct from [mutation-hunk-flag](#mutation-hunk-flag), whose subject is a hunk's flag rather than a survivor.
+
+**Deliverable:** feature, design-pending: a mutation command knob and a survivor-line grammar, no language baked in, off when empty.
+
+**Cost while deferred:** an untested changed line ships unseen by the controls; the adopter runs a diff-scoped mutation tool as a CI step meanwhile. About half a build session, inferred. Filed 2026-12-12 into the inbox after update-verb-confinement-pass' close, from an adopter request. Owner lookup: `mutant`, `survivor` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §Test controls.
+
+### undeclared-break-detector
+
+[spec: gate-sdk/SPEC-undeclared-break-detector.md]
+
+`check-release-change-declared` reads the declared changes only, so a breaking API change nobody declared passes it. An adopter asked for detection.
+
+**Deliverable:** feature, design-pending: a consumer break-detector command knob (a semver checker for the consumer's language, say) whose every reported break must be covered by a release declaration, red naming the break; no language baked in, off when empty. Owner gate-sdk/SPEC.md §check-release-change-declared.
+
+**Cost while deferred:** an undeclared break reaches a release; the adopter runs its checker as a CI step meanwhile. About half a build session, inferred. Filed 2026-12-12 into the inbox after update-verb-confinement-pass' close, from an adopter request. Owner lookup: `break-detector`, `semver` in this file and the disposed-findings record, none.
+
+### append-only-shipped-rows
+
+[spec: gate-sdk/SPEC-append-only-shipped-rows.md]
+
+An adopter asked for a gate over a declared file set, such as migrations or pin rows, where a branch may add rows but never edit or delete a row the default branch already carries; red names the edited row and the default-branch commit.
+
+**Deliverable:** feature, design-pending: the gate, its kit settled at spec, with the file set and the row grammar as consumer knobs, off when empty (doctrine-kit/DOCTRINE.md, Policy-as-choice).
+
+**Cost while deferred:** an edited shipped row reaches review undetected. A born-native gate with its fixture pair, about a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from an adopter tooling request in the inbox. Owner lookup: `append-only`, `shipped row` in this file, the kits' `checks/` and the disposed-findings record, none; owner to be settled at spec.
+
+### crate-arms-per-package
+
+[spec: gate-sdk/SPEC-crate-arms-per-package.md]
+
+An adopter asked `check-crate-arms` to build and lint each workspace package with its own features rather than the unified workspace feature set: an optional dependency enabled only behind a test feature and used in ungated library code passes the unified build and the battery, then fails the per-crate release build in CI.
+
+**Deliverable:** feature, design-pending: an opt-in per-package arm (`cargo check -p <pkg>` per workspace member), consumer-selectable and off by default, in gate-sdk/SPEC.md §check-crate-arms.
+
+**Cost while deferred:** the adopter keeps its own CI step as the stopgap. About half a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from an adopter tooling request in the inbox. Owner lookup: `per-package`, `-p <pkg>` in this file, gate-sdk/SPEC.md and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-crate-arms.
 
 ## Technical Debt
 
@@ -620,26 +672,6 @@ Measured over three iterations, scope, spec, align, close and supervision cost a
 
 **Cost while deferred:** each iteration sized below its amortization point pays the fixed cost again. Half a spec session plus a scope-template and drift-kit arm edit, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from the lead's delivery-efficiency inbox bullet; not fixed at the drain, since it adds a calibration. Owner lookup: `fixed cost`, `batch floor` in this file and the disposed-findings record, none; owners lifecycle-kit/templates/stages/scope.md's economic composition test and drift-kit/SPEC.md §The stage-economics meter.
 
-### crate-arms-per-package
-
-[cost: event/low] [surface: gate-sdk]
-
-An adopter asked `check-crate-arms` to build and lint each workspace package with its own features rather than the unified workspace feature set: an optional dependency enabled only behind a test feature and used in ungated library code passes the unified build and the battery, then fails the per-crate release build in CI.
-
-**Deliverable:** feature, design-pending: an opt-in per-package arm (`cargo check -p <pkg>` per workspace member), consumer-selectable and off by default, in gate-sdk/SPEC.md §check-crate-arms.
-
-**Cost while deferred:** the adopter keeps its own CI step as the stopgap. About half a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from an adopter tooling request in the inbox. Owner lookup: `per-package`, `-p <pkg>` in this file, gate-sdk/SPEC.md and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-crate-arms.
-
-### append-only-shipped-rows
-
-[cost: event/low] [surface: gate-sdk]
-
-An adopter asked for a gate over a declared file set, such as migrations or pin rows, where a branch may add rows but never edit or delete a row the default branch already carries; red names the edited row and the default-branch commit.
-
-**Deliverable:** feature, design-pending: the gate, its kit settled at spec, with the file set and the row grammar as consumer knobs, off when empty (doctrine-kit/DOCTRINE.md, Policy-as-choice).
-
-**Cost while deferred:** an edited shipped row reaches review undetected. A born-native gate with its fixture pair, about a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from an adopter tooling request in the inbox. Owner lookup: `append-only`, `shipped row` in this file, the kits' `checks/` and the disposed-findings record, none; owner to be settled at spec.
-
 ### always-loaded-rules-census
 
 [cost: event/low] [surface: doctrine-kit]
@@ -650,16 +682,6 @@ An adopter asked for a recurring audit that classes each always-loaded agent rul
 
 **Cost while deferred:** formalizable rules stay prose a session may skip. About half a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from an adopter tooling request in the inbox. Owner lookup: `formalizable`, `rules audit` in this file, doctrine-kit and drift-kit/SPEC.md and the disposed-findings record, none; owners doctrine-kit/DOCTRINE.md, Enforcement-first, and lifecycle-kit/SPEC.md §The audit roster.
 
-### self-provisioning-doctrine
-
-[cost: event/high] [surface: doctrine-kit]
-
-No doctrine rule says a tool obtains what it can for itself before it reports. Rule 39 (*A refusal names the nearest allowed form*) and rule 23 cover refusals and unparseable input, never a degrade: a result a tool cannot compute and reports instead of refusing. drift-kit's fail-visible `n/a` is kit-local, so an adopter with about a thousand agents read every `--emit cache-ttl` type as `n/a`, with no cause named, and asked for a transcript knob that was never missing. The cause was unpriced model ids in `DRIFT_KIT_PRICE_TABLE`.
-
-**Deliverable:** feature, design-pending. The doctrine: a tool first attempts a prerequisite it can obtain (fetch the price table, build a cache, seed a default config) and then runs. It alerts only when the prerequisite is substantial (a consumer choice per Policy-as-choice, an account, an outward or irreversible act, an unsanctioned tracked-file write) or when its attempt fails, and that alert names the cause and the repair. An output every row of which degrades is a failure, not a report. Spec settles whether this is a new rule or a widened rule 39, the bound on what an automatic attempt may do, and the enforcement candidate: a bare `n/a` with no parenthesised reason in a native arm's output, held as `check-gate-output` holds `help:` lines. **The first conforming consumer is drift-kit's priced arms** (§The cache-TTL arm, §The price-coverage arm), reconciled with the degrade discipline's exit 0. (1) With no model priceable, exit nonzero naming the unpriced ids and the repair: `--price-refresh --write` where the fetch knobs are set, else copying the template table. (2) With `DRIFT_KIT_PRICE_PAGE_CMD` set and the table absent or short a model, fetch first, then run, and fail only if the fetch fails. (3) With partial coverage, report, each `n/a` naming its unpriced model.
-
-**Cost while deferred:** an adopter reads a clean-looking all-`n/a` report at exit 0 and hunts a cause no line names. One doctrine amendment and a drift-kit arm change, about a spec session's third and half a build session, inferred. Filed 2026-12-12 into the inbox after update-verb-confinement-pass' close: an adopter friction report, then two filings by operator direction, 2026-12-12, the later superseding the earlier. Owner lookup: `degrade`, `self-provision`, `n/a (` in this file, doctrine-kit/DOCTRINE.md and the disposed-findings record, none; owners doctrine-kit/DOCTRINE.md rule 39 and drift-kit/SPEC.md §The cache-TTL arm.
-
 ### price-table-preset
 
 [cost: event/low] [surface: drift-kit]
@@ -668,27 +690,9 @@ Price fetching needs a hand-set page command, section and parser before `--price
 
 **Deliverable:** feature, design-pending: an opt-in preset for one provider's public pricing page (page command, section and parser), consumer-selectable at install or later and off unless chosen (doctrine-kit/DOCTRINE.md, Policy-as-choice). **Spec first settles where the provider literal may live without crossing gate-sdk/SPEC.md §The provenance seam.** If no placement holds, the entry is deferred with that reason and the set does not backfill it.
 
+**Placement ruled at spec (2026-12-12, spec decision):** no placement holds, so the entry stays deferred and the set does not backfill it. A preset is inert without its parser, and the parser encodes the provider's page format, which drift-kit/SPEC.md §The price-refresh arm already rules provider content the provenance seam keeps out of a kit. A shipped parser would also owe sh and ps1 twins under the adopter constraints, or a native page reader breaking that arm's "the consumer parses" contract. A URL-only preset delivers nothing, since `--price-refresh` exits 2 on an empty parse knob. The setup step it would save is what [self-provisioning-doctrine](#self-provisioning-doctrine)'s widened rule 39 classes as a substantial consumer choice, now met by an alert naming the repair. Reopen on a provider-neutral price feed whose format a kit could read without encoding one provider's page.
+
 **Cost while deferred:** each adopter hand-configures the fetch, or reads `n/a` until it does. About half a build session, inferred. Filed 2026-12-12 into the inbox after update-verb-confinement-pass' close (operator direction, 2026-12-12). Owner lookup: `preset`, `PRICE_PAGE` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The price-refresh arm.
-
-### surviving-mutant-controls
-
-[cost: event/low] [surface: evidence-kit]
-
-An adopter asked for surviving mutants as missing test controls: run a consumer mutation command scoped to the changed lines and record each surviving mutant as a missing-control finding beside the hand-written env-switched controls (evidence-kit/SPEC.md §Test controls). Distinct from [mutation-hunk-flag](#mutation-hunk-flag), whose subject is a hunk's flag rather than a survivor.
-
-**Deliverable:** feature, design-pending: a mutation command knob and a survivor-line grammar, no language baked in, off when empty.
-
-**Cost while deferred:** an untested changed line ships unseen by the controls; the adopter runs a diff-scoped mutation tool as a CI step meanwhile. About half a build session, inferred. Filed 2026-12-12 into the inbox after update-verb-confinement-pass' close, from an adopter request. Owner lookup: `mutant`, `survivor` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §Test controls.
-
-### undeclared-break-detector
-
-[cost: event/low] [surface: gate-sdk]
-
-`check-release-change-declared` reads the declared changes only, so a breaking API change nobody declared passes it. An adopter asked for detection.
-
-**Deliverable:** feature, design-pending: a consumer break-detector command knob (a semver checker for the consumer's language, say) whose every reported break must be covered by a release declaration, red naming the break; no language baked in, off when empty. Owner gate-sdk/SPEC.md §check-release-change-declared.
-
-**Cost while deferred:** an undeclared break reaches a release; the adopter runs its checker as a CI step meanwhile. About half a build session, inferred. Filed 2026-12-12 into the inbox after update-verb-confinement-pass' close, from an adopter request. Owner lookup: `break-detector`, `semver` in this file and the disposed-findings record, none.
 
 ## Icebox
 
