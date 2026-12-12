@@ -154,12 +154,12 @@ cmp -s "$es/.tmp/manifest.before" "$es/.workflow/validate-evidence.txt" \
     || { echo "smoke(reuse): a run reusing every suite rewrote the manifest" >&2; exit 1; }
 rm -rf "$es"
 
-# spec: evidence-kit/SPEC.md §Test controls — Surviving mutants end to end: a scripted command handed the since commit prints one survivor (exit 1), nothing (exit 0), then exits 1 (a failed run); each run supersedes the key's mutation line, and a set command with no since commit refuses
+# spec: evidence-kit/SPEC.md §Test controls — Surviving mutants end to end: a scripted command handed the since commit prints one survivor (exit 1), nothing but stderr narration it never parses (exit 0), then exits 1 (a failed run); each run supersedes the key's mutation line, and a set command with no since commit refuses
 es="$PWD/.tmp/mutation-smoke"
 rm -rf "$es"; mkdir -p "$es/.workflow" "$es/scripts" "$es/.tmp"
 printf '# baseline\ngreen green pass\n' > "$es/.workflow/validate-baseline.txt"
 printf '# contract: evidence-manifest v2\n' > "$es/.workflow/validate-evidence.txt"
-printf '#!/usr/bin/env bash\n[ -n "$1" ] || exit 9\ncase "$(cat .tmp/mut-mode)" in\n  survive) printf "\\nsrc/a.rs:3: replaced + with -\\n" ;;\n  fail) exit 1 ;;\nesac\n' > "$es/scripts/mutate.sh"
+printf '#!/usr/bin/env bash\n[ -n "$1" ] || exit 9\ncase "$(cat .tmp/mut-mode)" in\n  survive) printf "\\nsrc/a.rs:3: replaced + with -\\n" ;;\n  clean) printf "mutating 1 line\\n" >&2 ;;\n  fail) exit 1 ;;\nesac\n' > "$es/scripts/mutate.sh"
 cat > "$es/scripts/evidence-config.knobs" <<'EOF'
 EVIDENCE_KIT_SUITES[] = green
 EVIDENCE_KIT_RUN_ID = smoke

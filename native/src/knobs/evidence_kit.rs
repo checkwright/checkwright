@@ -95,6 +95,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("EVIDENCE_KIT_STATEMENT_WRITE_CMD", &[]),
         Row::indexed("EVIDENCE_KIT_TEST_FUNCTIONS_CMD", &[]),
         Row::indexed("EVIDENCE_KIT_MUTATION_CMD", &[]),
+        Row::scalar("EVIDENCE_KIT_MUTATION_TIMEOUT", "3600").empty_takes_default(),
         Row::scalar("EVIDENCE_KIT_VERIFY_REQUIRE", ""),
         Row::scalar("EVIDENCE_KIT_TREE_UNTRACKED", "ignore"),
         Row::scalar("EVIDENCE_KIT_IMPORTED_RUNS", "refuse"),
@@ -176,6 +177,9 @@ fn validate(v: &Values) -> Vec<String> {
     }
     if let Some(days) = scalar(v, "EVIDENCE_KIT_REUSE_MAX_AGE_DAYS").filter(|s| non_negative_integer(s).is_none()) {
         out.push(format!("EVIDENCE_KIT_REUSE_MAX_AGE_DAYS '{}' is not a non-negative decimal integer", days));
+    }
+    if let Some(secs) = scalar(v, "EVIDENCE_KIT_MUTATION_TIMEOUT").filter(|s| crate::knobs::gate_sdk::positive_of::<u64>(s).is_none()) {
+        out.push(format!("EVIDENCE_KIT_MUTATION_TIMEOUT '{}' is not a positive decimal integer", secs));
     }
     if let Some(sel) = scalar(v, "EVIDENCE_KIT_IMPORTED_RUNS").filter(|s| !["refuse", "accept"].contains(s)) {
         out.push(format!("EVIDENCE_KIT_IMPORTED_RUNS is '{}' (want refuse or accept)", sel));
@@ -299,6 +303,19 @@ mod tests {
         for bad in ["-1", "x", "", "+1", "1.5", "99999999999"] {
             let e = one("EVIDENCE_KIT_REUSE_MAX_AGE_DAYS", bad);
             assert!(e.len() == 1 && e[0].contains("EVIDENCE_KIT_REUSE_MAX_AGE_DAYS") && e[0].contains("non-negative decimal integer"), "{:?} -> {:?}", bad, e);
+        }
+    }
+
+    // spec: evidence-kit/SPEC.md §Layout and configuration — the mutation bound is a positive count of
+    // seconds, read after an empty value has taken the default
+    #[test]
+    fn the_mutation_bound_admits_only_a_positive_integer() {
+        for ok in ["1", "3600", "99999999999"] {
+            assert!(one("EVIDENCE_KIT_MUTATION_TIMEOUT", ok).is_empty(), "{:?}", ok);
+        }
+        for bad in ["0", "-1", "x", "", "+1", "1.5"] {
+            let e = one("EVIDENCE_KIT_MUTATION_TIMEOUT", bad);
+            assert!(e.len() == 1 && e[0].contains("EVIDENCE_KIT_MUTATION_TIMEOUT") && e[0].contains("positive decimal integer"), "{:?} -> {:?}", bad, e);
         }
     }
 

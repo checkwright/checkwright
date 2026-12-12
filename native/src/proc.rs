@@ -1487,26 +1487,56 @@ pub fn run_bounded_redirected<A: AsRef<std::ffi::OsStr>>(
     secs: u64,
     stop: Stop,
 ) -> Result<Ran, String> {
+    let stdin = std::fs::File::open(io.stdin).map_err(|e| format!("cannot run {}: {}", program.label(), e))?;
+    redirected(program, args, std::process::Stdio::from(stdin), io.stdout, io.stderr, secs, stop, &mut |cmd| {
+        cmd.current_dir(io.cwd);
+        for k in io.unset {
+            cmd.env_remove(k);
+        }
+        for (k, v) in io.set {
+            cmd.env(k, v);
+        }
+    })
+}
+
+// spec: evidence-kit/SPEC.md §Test controls — Surviving mutants: the mutation command's spawn, each
+// output stream written to its named file, stdin null and the caller's directory and environment
+// kept, stopped as a group at the bound
+pub fn run_bounded_to_files<A: AsRef<std::ffi::OsStr>>(
+    program: &Program,
+    args: &[A],
+    stdout: &std::path::Path,
+    stderr: &std::path::Path,
+    secs: u64,
+    stop: Stop,
+) -> Result<Waited, String> {
+    Ok(redirected(program, args, std::process::Stdio::null(), stdout, stderr, secs, stop, &mut |_| {})?.waited)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn redirected<A: AsRef<std::ffi::OsStr>>(
+    program: &Program,
+    args: &[A],
+    stdin: std::process::Stdio,
+    stdout: &std::path::Path,
+    stderr: &std::path::Path,
+    secs: u64,
+    stop: Stop,
+    shape: &mut dyn FnMut(&mut Command),
+) -> Result<Ran, String> {
     #[cfg(test)]
     recorder::note(program.invocation());
     let spawn_err = |e: std::io::Error| {
         format!("cannot run {}: {}", program.label(), e)
     };
-    let stdin = std::fs::File::open(io.stdin).map_err(spawn_err)?;
-    let stdout = std::fs::File::create(io.stdout).map_err(spawn_err)?;
-    let stderr = std::fs::File::create(io.stderr).map_err(spawn_err)?;
+    let stdout = std::fs::File::create(stdout).map_err(spawn_err)?;
+    let stderr = std::fs::File::create(stderr).map_err(spawn_err)?;
     let mut cmd = command(program, spawn_target(program.invocation())?.as_ref());
     cmd.args(args)
-        .current_dir(io.cwd)
-        .stdin(std::process::Stdio::from(stdin))
+        .stdin(stdin)
         .stdout(std::process::Stdio::from(stdout))
         .stderr(std::process::Stdio::from(stderr));
-    for k in io.unset {
-        cmd.env_remove(k);
-    }
-    for (k, v) in io.set {
-        cmd.env(k, v);
-    }
+    shape(&mut cmd);
     let started = std::time::Instant::now();
     let mut tree = Tree::spawn_stopped(cmd).map_err(spawn_err)?;
     let (ended, at) = tree.wait_stopped(deadline_after(started, secs), stop);
@@ -2414,6 +2444,26 @@ pub(crate) mod tests {
         let ran = run_bounded_redirected(&BASH, &["-c", script], &io, 30, Stop { grace: 30 }).expect("bash spawns");
         assert!(matches!(ran.waited, Waited::Exited(0)));
         assert_eq!(std::fs::read_to_string(dir.join("out")).expect("the output"), "given/over");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // spec: evidence-kit/SPEC.md §Test controls — Surviving mutants: stdout and stderr land in their
+    // own files, and a run outliving its bound is the bound expiring, never an exit
+    #[test]
+    fn a_spawn_to_files_keeps_its_streams_apart_and_reports_its_bound() {
+        let dir = std::env::temp_dir().join(format!("cw-to-files-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("scratch");
+        let (out, err) = (dir.join("out"), dir.join("err"));
+        let script = "printf 'a.rs:1: m\\n'; printf 'narration\\n' >&2; exit 0";
+        let done = run_bounded_to_files(&BASH, &["-c", script], &out, &err, 30, Stop { grace: 0 }).expect("bash spawns");
+        assert!(matches!(done, Waited::Exited(0)));
+        assert_eq!(std::fs::read_to_string(&out).expect("stdout"), "a.rs:1: m\n");
+        assert_eq!(std::fs::read_to_string(&err).expect("stderr"), "narration\n");
+        let started = std::time::Instant::now();
+        let hung = run_bounded_to_files(&BASH, &["-c", "sleep 30"], &out, &err, 1, Stop { grace: 0 }).expect("bash spawns");
+        assert!(matches!(hung, Waited::TimedOut));
+        assert!(started.elapsed() < std::time::Duration::from_secs(20), "the bound did not kill the run: {:?}", started.elapsed());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

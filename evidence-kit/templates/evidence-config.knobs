@@ -10,6 +10,8 @@
 # spec: evidence-kit/SPEC.md §Test controls — the mutation command, one argv element per line, handed the since commit and printing one `<path>:<line>: <text>` survivor per line; default empty (no mutation run)
 # EVIDENCE_KIT_MUTATION_CMD[] = <program>
 # EVIDENCE_KIT_MUTATION_CMD[] = <argument>
+# spec: evidence-kit/SPEC.md §Test controls — the seconds bounding the mutation run, killed with every process it started on expiry; default 3600, empty taking the default
+# EVIDENCE_KIT_MUTATION_TIMEOUT = <seconds>
 
 # spec: evidence-kit/SPEC.md §bin/run-validate.sh — a suite's per-test time budget in seconds and its flake re-run count; default unset (no reading)
 # EVIDENCE_KIT_TIME_BUDGET_<suite> = <seconds>

@@ -40,6 +40,7 @@ pub const KNOBS: &[&str] = &[
     "EVIDENCE_KIT_FLAKE_RUNS_*",
     "EVIDENCE_KIT_HYGIENE_ACTION",
     "EVIDENCE_KIT_MUTATION_CMD",
+    "EVIDENCE_KIT_MUTATION_TIMEOUT",
     "GATE_SDK_KIT_DIRS",
 ];
 
@@ -105,6 +106,7 @@ struct Cfg {
     flake_family: Vec<(String, String)>,
     action: String,
     mutation: Vec<String>,
+    mutation_secs: u64,
 }
 
 fn config() -> Result<Cfg, Refusal> {
@@ -140,6 +142,11 @@ fn config() -> Result<Cfg, Refusal> {
         flake_family: walk::knob_prefix(crate::knobs::evidence_kit::FLAKE_PREFIX).map_err(guard)?,
         action: scalar("EVIDENCE_KIT_HYGIENE_ACTION")?,
         mutation: walk::knob_array("EVIDENCE_KIT_MUTATION_CMD").map_err(guard)?,
+        mutation_secs: {
+            let v = scalar("EVIDENCE_KIT_MUTATION_TIMEOUT")?;
+            crate::knobs::gate_sdk::positive_of::<u64>(&v)
+                .ok_or_else(|| guard(format!("EVIDENCE_KIT_MUTATION_TIMEOUT '{}' is not a positive decimal integer", v)))?
+        },
     })
 }
 
@@ -681,25 +688,17 @@ struct Staged {
 }
 
 // spec: evidence-kit/SPEC.md §Test controls — Surviving mutants: the command spawned once with the
-// since commit appended, its stdout read as survivor lines; the exit is 1 for survivors or a broken
-// tool and 3 where the command could not be spawned, the line written in every case
+// since commit appended under its bound, its stdout read as survivor lines and its stderr kept apart
+// unread; the line is written in every case
 fn mutation_run(cfg: &Cfg, key: &str, today: &str, since: &str) -> Result<(evidence::MutationLine, i32), Refusal> {
     let (commit, _) = head_state(cfg).map_err(failed)?;
     let log = format!("{}/validate-mutation.log", cfg.tmpdir);
+    let err = format!("{}/validate-mutation.err", cfg.tmpdir);
     let program = programs::Program::consumer("EVIDENCE_KIT_MUTATION_CMD", cfg.mutation[0].as_str());
     let mut args: Vec<&str> = cfg.mutation[1..].iter().map(String::as_str).collect();
     args.push(since);
-    let (outcome, code) = match proc::run_to_env(&program, &args, &[], &proc::Sink::File(log.clone().into())) {
-        Err(e) => (Err(format!("EVIDENCE_KIT_MUTATION_CMD could not be spawned: {}", e)), exit::TOOL),
-        Ok(status) if status != 0 => (Err(format!("EVIDENCE_KIT_MUTATION_CMD exited {} (log: {})", status, log)), 1),
-        Ok(_) => match survivors(&read_or_empty(&log)) {
-            Err(e) => (Err(format!("EVIDENCE_KIT_MUTATION_CMD printed {} (log: {})", e, log)), 1),
-            Ok(found) => {
-                let n = found.len();
-                (Ok(found), i32::from(n > 0))
-            }
-        },
-    };
+    let ended = proc::run_bounded_to_files(&program, &args, Path::new(&log), Path::new(&err), cfg.mutation_secs, proc::Stop { grace: 0 });
+    let (outcome, code) = mutation_outcome(ended, || std::fs::read(&log), &log, &err, cfg.mutation_secs);
     let line = |outcome: &str, survivors: Option<usize>| evidence::MutationLine {
         key: key.to_string(),
         outcome: outcome.to_string(),
@@ -725,6 +724,34 @@ fn mutation_run(cfg: &Cfg, key: &str, today: &str, since: &str) -> Result<(evide
             (line("survivors", Some(found.len())), code)
         }
     })
+}
+
+// spec: evidence-kit/SPEC.md §Test controls — the outcome: exit 3 for a command that never started,
+// 1 for survivors and for every `failed` cause past the spawn, a log read error among them
+fn mutation_outcome(
+    ended: Result<proc::Waited, String>,
+    read: impl FnOnce() -> std::io::Result<Vec<u8>>,
+    log: &str,
+    err: &str,
+    secs: u64,
+) -> (Result<Vec<String>, String>, i32) {
+    let broke = |why: String| (Err(format!("EVIDENCE_KIT_MUTATION_CMD {} (log: {}, stderr: {})", why, log, err)), 1);
+    match ended {
+        Err(e) => (Err(format!("EVIDENCE_KIT_MUTATION_CMD could not be spawned: {}", e)), exit::TOOL),
+        Ok(proc::Waited::TimedOut) => broke(format!("outlived its {}-second bound (EVIDENCE_KIT_MUTATION_TIMEOUT) and was killed", secs)),
+        Ok(proc::Waited::Lost(why)) => broke(why),
+        Ok(proc::Waited::Exited(status)) if status != 0 => broke(format!("exited {}", status)),
+        Ok(proc::Waited::Exited(_)) => match read() {
+            Err(e) => (Err(format!("EVIDENCE_KIT_MUTATION_CMD exited 0 but its log {} cannot be read: {}", log, e)), 1),
+            Ok(bytes) => match survivors(&String::from_utf8_lossy(&bytes)) {
+                Err(e) => broke(format!("printed {}", e)),
+                Ok(found) => {
+                    let n = found.len();
+                    (Ok(found), i32::from(n > 0))
+                }
+            },
+        },
+    }
 }
 
 // spec: evidence-kit/SPEC.md §Test controls — every non-blank line one survivor; the first line the
@@ -1010,6 +1037,45 @@ mod tests {
             assert_eq!(err.code, 2);
             assert!(err.message.contains(word), "{}", err.message);
         }
+    }
+
+    // spec: evidence-kit/SPEC.md §Test controls — an unreadable log after a clean exit and a run
+    // outliving its bound are each `failed` at exit 1, apart from a spawn failure's exit 3
+    #[test]
+    fn an_unreadable_log_and_an_expired_bound_are_each_failed() {
+        let unreadable = || Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "denied"));
+        let (outcome, code) = mutation_outcome(Ok(proc::Waited::Exited(0)), unreadable, "t/m.log", "t/m.err", 5);
+        assert_eq!(code, 1);
+        assert!(matches!(&outcome, Err(c) if c.contains("t/m.log cannot be read: denied")), "{:?}", outcome);
+        let never = || -> std::io::Result<Vec<u8>> { panic!("a timed-out run's log was read") };
+        let (outcome, code) = mutation_outcome(Ok(proc::Waited::TimedOut), never, "t/m.log", "t/m.err", 5);
+        assert_eq!(code, 1);
+        assert!(matches!(&outcome, Err(c) if c.contains("5-second bound (EVIDENCE_KIT_MUTATION_TIMEOUT)")), "{:?}", outcome);
+        let (outcome, code) = mutation_outcome(Err("cannot run m: absent".into()), never, "t/m.log", "t/m.err", 5);
+        assert_eq!(code, exit::TOOL);
+        assert!(outcome.is_err());
+        let (outcome, code) = mutation_outcome(Ok(proc::Waited::Exited(0)), || Ok(b"\na.rs:3: m\n".to_vec()), "t/m.log", "t/m.err", 5);
+        assert_eq!((outcome, code), (Ok(vec!["a.rs:3: m".to_string()]), 1));
+        let (outcome, code) = mutation_outcome(Ok(proc::Waited::Exited(0)), || Ok(Vec::new()), "t/m.log", "t/m.err", 5);
+        assert_eq!((outcome, code), (Ok(Vec::new()), 0));
+    }
+
+    // spec: evidence-kit/SPEC.md §Test controls — the live spawn: a command outliving a one-second
+    // bound is killed and read as the bound expiring, its stderr kept out of the log
+    #[test]
+    fn a_mutation_command_outliving_its_bound_is_killed() {
+        let dir = std::env::temp_dir().join(format!("cw-mutation-bound-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("scratch");
+        let (log, err) = (dir.join("validate-mutation.log"), dir.join("validate-mutation.err"));
+        let bash = programs::Program::consumer("test", "bash");
+        let script = "printf 'noise\\n' >&2; sleep 30";
+        let ended = proc::run_bounded_to_files(&bash, &["-c", script, "since"], &log, &err, 1, proc::Stop { grace: 0 });
+        let (outcome, code) = mutation_outcome(ended, || std::fs::read(&log), "l", "e", 1);
+        assert_eq!(code, 1);
+        assert!(matches!(&outcome, Err(c) if c.contains("1-second bound")), "{:?}", outcome);
+        assert!(std::fs::read(&log).expect("the log").is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     fn git_in(dir: &Path, args: &[&str]) -> String {

@@ -24,16 +24,6 @@
 
 **Cost while deferred:** a consumer declaring the set reads protection the gate does not give, and the gate is unreleased, so v0.82.0 ships the gap unless this lands first. About half a build session plus a spec decision on (1), inferred. Filed 2026-12-12 by self-provisioning-pass' close from the second-vendor review, each claim re-read at its line. Owner lookup: `append-only`, `declared order` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-append-only-rows.
 
-### mutation-capture-unread
-
-[spec: SPEC-mutation-capture-read.md]
-
-`--run-validate` reads the mutation capture through a read that turns an error into empty text (`read_or_empty` in `native/src/emit/run_validate.rs`). A mutation command exiting 0 whose log is unreadable therefore records `mutation=clean survivors=0`. evidence-kit/SPEC.md never equates an unreadable capture with an empty one. The mutation spawn also takes no wall-clock bound, unlike `check-break-declared`'s and `check-member-command`'s commands.
-
-**Deliverable:** amendment: an unreadable capture records `mutation=failed`, and a bound for the spawn, knob-set as the siblings' are, or a stated reason none is owed.
-
-**Cost while deferred:** a broken capture reads clean at close, and a hung mutation tool hangs the validate run. A fifth of a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the second-vendor review and the close's baked-calibration sweep. Its `--run-validate` match against the disposed record of 2026-11-25 shares the term only; that finding was environment overrides. Owner lookup: `validate-mutation`, `read_or_empty` in this file and the disposed-findings record, none; owner evidence-kit/SPEC.md §Test controls.
-
 ## Technical Debt
 
 ### member-command-timeout-tail
@@ -1523,4 +1513,6 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 The release job's existing-Release branch, the byte-exact body compare and rewrite of installer/SPEC.md §The release body, has never run live; read its log on the next natural re-run of a tag's release job, never forcing one.
 
 ## Done
+
+- mutation-capture-unread
 
