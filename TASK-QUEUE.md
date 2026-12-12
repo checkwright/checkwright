@@ -42,6 +42,16 @@ An audit of main transcripts (18 sessions across three projects, 608 compactions
 
 **Cost while deferred:** each compaction re-pays a burst of refused calls. About half a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the lead's gap bullet. Owner lookup: `cold start`, `post-compact` in this file and the disposed-findings record, none; owner context-kit/SPEC.md.
 
+### inert-gate-verdict
+
+[spec: SPEC-inert-gate-verdict.md]
+
+A gate that reads an empty corpus exits clean and the run summary counts it a pass. Only `/adopt`'s verbose step treats a clean line counting zero as a configuration item. An adopter's 200-row audit on 0.81.0 found 10 gates that asserted nothing and 14 that could not run in a vendoring tree: stage-entry, stage-evidence, evidence-baseline and evidence-manifest, queue-sections, skill-binding, stage-skill-coverage, settings-paths, surface-duplication, workflow-tiering, battery-roster, gate-assertions, kit-enum, enforcement-fresh, docs-render, docs-liquid, docs-cname, migration-guard and action-run-shell.
+
+**Deliverable:** feature: (1) a distinct inert verdict, asserted nothing, that the run summary and `doctor` print and count apart from a pass, with the output contract stating which clean lines are inert; (2) each could-not-run gate diagnosed in a vendoring layout and given a cause line naming its missing input, or fixed. Spec settles the verdict's exit and summary grammar, and may file as its own entry any gate whose fix is more than a cause line. Its asserted-nothing and could-not-run values join the verdict enum [feature-roster-arm](#feature-roster-arm) authors (2026-12-13, lead decision).
+
+**Cost while deferred:** an adopter reads an inert gate as protection and a could-not-run gate as noise. Of the audit's 200 rows, 142 needed work: 32 not applicable until configured, 30 not resolving, 21 findings. About a build session with a spec stage, inferred, more if many gates need more than a cause line. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter's verdict table. Owner lookup: `asserted nothing`, `inert verdict` in this file and the disposed-findings record, none; related [drift-all-degraded-exit](#drift-all-degraded-exit), the same rule for drift-kit's arms; owner gate-sdk/SPEC.md §Output contract.
+
 ## Technical Debt
 
 ### substrate-parity-self-declare
@@ -789,16 +799,6 @@ A tree whose `GATE_SDK_LEXICONS` names a lexicon carrying the `handback` row get
 **Deliverable:** feature: a kit's shipped `templates/lexicon.list` under a declared kit root joins the self-exempt list beside the starter rosters, with a case reding nothing on it under an own lexicon retiring one of its names; or `update` registers each vendored lexicon template as a tool lexicon. Spec rules between the two.
 
 **Cost while deferred:** any adopter whose own lexicon retires a name the kits' lexicon records fails its update commit until it finds the knob. A fifth of a build session with a spec decision, inferred. Filed 2026-12-13 after release-readiness-pass' close from an adopter's update defect, lead-relayed into this scope's intake. Owner lookup: `templates/lexicon.list`, `self-exempt`, `TOOL_LEXICONS` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
-
-### inert-gate-verdict
-
-[cost: event/high] [surface: gate-sdk]
-
-A gate that reads an empty corpus exits clean and the run summary counts it a pass. Only `/adopt`'s verbose step treats a clean line counting zero as a configuration item. An adopter's 200-row audit on 0.81.0 found 10 gates that asserted nothing and 14 that could not run in a vendoring tree: stage-entry, stage-evidence, evidence-baseline and evidence-manifest, queue-sections, skill-binding, stage-skill-coverage, settings-paths, surface-duplication, workflow-tiering, battery-roster, gate-assertions, kit-enum, enforcement-fresh, docs-render, docs-liquid, docs-cname, migration-guard and action-run-shell.
-
-**Deliverable:** feature: (1) a distinct inert verdict, asserted nothing, that the run summary and `doctor` print and count apart from a pass, with the output contract stating which clean lines are inert; (2) each could-not-run gate diagnosed in a vendoring layout and given a cause line naming its missing input, or fixed. Spec settles the verdict's exit and summary grammar, and may file as its own entry any gate whose fix is more than a cause line. Its asserted-nothing and could-not-run values join the verdict enum [feature-roster-arm](#feature-roster-arm) authors (2026-12-13, lead decision).
-
-**Cost while deferred:** an adopter reads an inert gate as protection and a could-not-run gate as noise. Of the audit's 200 rows, 142 needed work: 32 not applicable until configured, 30 not resolving, 21 findings. About a build session with a spec stage, inferred, more if many gates need more than a cause line. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter's verdict table. Owner lookup: `asserted nothing`, `inert verdict` in this file and the disposed-findings record, none; related [drift-all-degraded-exit](#drift-all-degraded-exit), the same rule for drift-kit's arms; owner gate-sdk/SPEC.md §Output contract.
 
 ### feature-roster-arm
 
