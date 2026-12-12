@@ -346,6 +346,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let mut probes = Probes { root, record: file.clone(), corpus: None, refs: None, worktrees: None, probe, secs, valved: 0 };
     let mut findings: Vec<String> = Vec::new();
     let (mut gone, mut pending) = (0usize, 0usize);
+    let mut spelled = false;
     for s in &record.subjects {
         let answer = answers.iter().find(|(b, _)| *b == s.binding).map(|(_, t)| *t).unwrap_or(spec::Task::Unknown);
         if matches!(answer, spec::Task::Live(_)) {
@@ -354,16 +355,19 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         }
         match probes.present(s)? {
             None => gone += 1,
-            Some(at) => findings.push(format!(
-                "{}:{}: {} {} is still present — {} {}{}",
-                file,
-                s.line,
-                s.kind,
-                s.subject,
-                s.binding,
-                state(answer),
-                at.map(|a| format!("; first at {}", a)).unwrap_or_default()
-            )),
+            Some(at) => {
+                spelled |= s.kind == "spelling";
+                findings.push(format!(
+                    "{}:{}: {} {} is still present — {} {}{}",
+                    file,
+                    s.line,
+                    s.kind,
+                    s.subject,
+                    s.binding,
+                    state(answer),
+                    at.map(|a| format!("; first at {}", a)).unwrap_or_default()
+                ));
+            }
         }
     }
 
@@ -372,7 +376,14 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         for f in &findings {
             println!("  {}", f);
         }
-        println!("  help: a subject arms once its task resolves closed or unknown, and must then be gone — delete the superseded path, spelling, branch or worktree (or the consumer's own subject), or correct a mistyped slug; the block stays as a guard against the subject coming back until you delete it.");
+        // spec: canon-kit/SPEC.md §check-supersession — a spelling finding names both ways to keep a
+        // mention: the valve where the file can be edited, the exclude knob where it cannot
+        let keep = if spelled {
+            " A spelling a file must keep takes a `supersession-exempt: <reason>` valve on its line or the line above; a file you cannot edit, such as a hash-pinned migration, is held out whole by CANON_KIT_RETIRED_SPELLING_EXCLUDE."
+        } else {
+            ""
+        };
+        println!("  help: a subject arms once its task resolves closed or unknown, and must then be gone — delete the superseded path, spelling, branch or worktree (or the consumer's own subject), or correct a mistyped slug; the block stays as a guard against the subject coming back until you delete it.{}", keep);
         return Ok(1);
     }
     println!(

@@ -68,16 +68,6 @@ An adopter asked `check-crate-arms` to build and lint each workspace package wit
 
 ## Technical Debt
 
-### supersession-exclude-help
-
-An adopter carrying a retired spelling in a hash-pinned applied migration, a file that cannot hold a valve, asked for a new frozen-paths knob, missing `CANON_KIT_RETIRED_SPELLING_EXCLUDE`, which already holds such paths out. `check-supersession`'s help line names no way to hold out a file that cannot be edited.
-
-**Deliverable:** debt: the help line, for a spelling finding, names the exclude knob for a file that cannot be edited beside the `supersession-exempt:` valve for one that can (rule 39's form), with its fixture row; canon-kit/SPEC.md §check-supersession states it.
-
-Re-verified at scope by reading: the one `help:` line in `supersession.rs` names neither the valve nor the knob.
-
-**Cost while deferred:** an adopter asks for a knob that exists. A fraction of a build session, inferred. Filed 2026-12-12 into the inbox after update-verb-confinement-pass' close, from adopter friction. Owner lookup: `RETIRED_SPELLING_EXCLUDE` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-supersession.
-
 ## Deferred
 
 ### agent-tiers-frontmatter-reader
@@ -1417,4 +1407,5 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 - config-surface-spec-seams
 - smoke-new-gate-measured
 - prior-art-host-fold
+- supersession-exclude-help
 

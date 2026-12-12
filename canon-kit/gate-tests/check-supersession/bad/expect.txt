@@ -5,3 +5,4 @@ supersessions.txt:6: spelling
 — drop-backup closed; first at component/backup.md:1
 supersessions.txt:8: spelling
 — retire-widget closed; first at component/changelog.md:4 (its supersession-exempt valve carries no reason)
+a file you cannot edit, such as a hash-pinned migration, is held out whole by CANON_KIT_RETIRED_SPELLING_EXCLUDE.
