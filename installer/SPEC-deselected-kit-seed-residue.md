@@ -22,7 +22,7 @@ Pairs `deselected-kit-seed-residue`. A kit's create-once seeds outlive its desel
 
 A new paragraph follows the bullet *Why a note, not a refusal*:
 
-> **A seed whose kit directory is gone is named too.** A seed of a payload kit outside the selection, whose directory is not on disk, that is on disk and carries a `files` row, is listed under the heading `<n> seed(s) on disk from kits outside the selection:`. Each line is the indented `<path> (<kit>)`, or `the doctrine block in <agent file> (doctrine-kit)`. A `help:` line names `--with-kit <kit>` for each kit, or `git rm` of each path and deleting the block. It is a note on the same terms and range as the one above, and follows it.
+> **A seed whose kit directory is gone is named too.** A seed of a payload kit outside the selection, whose directory is not on disk, that is on disk and carries a `files` row (for the block, the agent file's), is listed under the heading `<n> seed(s) on disk from kits outside the selection:`. Each line is the indented `<path> (<kit>)`, or `the doctrine block in <agent file> (doctrine-kit)`. A `help:` line names `--with-kit <kit>` for each kit, or `git rm` of each path and deleting the block. It is a note on the same terms and range as the one above, and follows it.
 >
 > - **Why only a recorded seed.** A file at a seed's path with no `files` row is one `init` never wrote, so it is the adopter's own and cites nothing of the kit's.
 > - **Honest limit:** the queue file is seeded for its readers and not for one kit, so it is never listed. lifecycle-kit's agent-file block is written by that kit's own arm, never by `init`, so it is no seed and is not listed.
@@ -36,7 +36,7 @@ Under `--personal`, the seed lines print and the help is unchanged, offering `--
 **Not yet applied.**
 
 - A unit test beside `outside_listing`'s in `native/src/installer/init.rs` covers the new lines. A kit with two listed seeds prints both under its line, and the help's `git rm -r` names the directory and then both paths. A kit whose directory is gone prints under the second heading. The personal help is unchanged.
-- A crate test in `native/tests/seed_census.rs` installs a scratch consumer with evidence-kit selected and runs `update --without-kit evidence-kit`. It asserts the note names `.workflow/validate-baseline.txt` and `.workflow/validate-evidence.txt`. It then runs the help's `git rm`, commits, and asserts the battery's `check-spec-pointer` is clean. A re-run after `git rm -r evidence-kit/` alone prints both paths under the second heading.
+- A new arm of the installer consumer smoke (installer/SPEC.md §The consumer smoke), in a module of `native/src/emit/installer_smoke/` beside `queue_seed`, carries the end-to-end case, because it needs the real payload: `native/tests/seed_census.rs` is a census over this tree and `native/tests/installer_commit.rs`'s scratch package holds one toy kit. The arm reads off the package a payload kit whose seed plan names a path a `--with-kit` install of it records, and names no kit literally. The package ships one, and finding none is a named failure. It runs `update --without-kit` for that kit and asserts the note names each seed path. It then runs the help's `git rm`, commits, and asserts the battery's `check-spec-pointer` is clean. A re-run after `git rm -r <kit>/` alone prints each path under the second heading. §The consumer smoke gains a paragraph for it in the shape of its neighbours, each assertion a named failure.
 
 ## The seam
 
@@ -46,7 +46,7 @@ The note, its heading, its lines and the seed set read off `recipe::plan` are ki
 
 - **The seed lines.** Producer: `init` and `update` at every run reaching the plan, `--dry-run` and `--personal` included, where a payload kit outside the selection has a recorded seed on disk. Its enabling configuration is a `--without-kit` or narrowing profile move over a tree that installed that kit, which any adopter dropping a kit makes. Consumer: the adopter, who reads the remedy.
 - **The second note.** Producer: the same runs, for a recorded seed whose kit directory is gone. Consumer: the adopter.
-- **Point 2, roster-holding readers.** The note's text is read by `outside_listing`'s unit test and the init tests that assert it. Probe: `git grep -n "outside the selection" -- native/src native/tests`. The release note for v0.63.0 quotes the old heading as history, and history is not re-written.
+- **Point 2, roster-holding readers.** The note's text is read by `outside_listing`'s unit test, the init tests that assert it and the selection arm's `names_outside` in `native/src/emit/installer_smoke/moves.rs`. That reader matches the kit's `<kit>/` line and the `--with-kit` help line, so the lines the note gains leave it unchanged. Probe: `git grep -n "outside the selection" -- native/src native/tests`. The release note for v0.63.0 quotes the old heading as history, and history is not re-written.
 - **Point 5, narrowing.** None: the note only gains lines, and the run's exit is unchanged.
 - **Point 6, every member of the corpus.** Each deselected kit's seed is listed or excluded by a stated rule: no `files` row, not on disk, also planned by a selected kit, or the queue file.
 - **Fields.** None added to the manifest.
@@ -57,7 +57,7 @@ Roster probe: `git grep -n -e "outside the selection" -e "git rm -r" -- installe
 
 - `installer/SPEC.md` §Selecting kits and gates, the outside-the-selection paragraph and the new one after *Why a note, not a refusal* (delta 1).
 - `native/src/installer/init.rs` (deltas 1 and 2).
-- `native/tests/seed_census.rs` (delta 2).
+- `installer/SPEC.md` §The consumer smoke, the new arm's paragraph, and the arm's module under `native/src/emit/installer_smoke/` (delta 2).
 - `.workflow/release-declarations.md`: a Behavior changes bullet led by `init` and `update`, with its Problem: and Probe: fields (delta 1).
 - `docs/installer/SPEC.md`, the generated mirror (delta 1).
 

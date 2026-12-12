@@ -7,7 +7,7 @@ Pairs `update-measures-new-gate`. A consumer that edited its `gates.list` keeps 
 **What the tree does today**, each bullet with the probe that settled it:
 
 - `update` is `init` plus the lock precondition, so a behavior of `update` lives in `init`. Probe: `grep -n "super::init::run" native/src/installer/update.rs`.
-- A kept registry gets a report of `--with-gate` adds, drops, retired and unlisted members, and nothing about a member the release adds. Probe: `grep -n "payload_recipe::report_kept" native/src/installer/init.rs`, read against the `report_kept` arguments in `native/src/installer/payload_recipe.rs`.
+- A kept registry `init` wrote gets a report of `--with-gate` adds, drops, retired and unlisted members, and nothing about a member the release adds. One `init` never wrote gets an `add:` line for each member this run's own registry carries and it lacks, so an `on-surface` member the release adds, which no default registry carries, is named by neither. Probe: `grep -n "payload_recipe::report_kept" native/src/installer/init.rs`, read against the `report_kept` arguments in `native/src/installer/payload_recipe.rs`.
 - The installer writes no `# unregistered:` line, and the crate's only reader of the form is `check-gate-substrate-parity`. Probe: `git grep -n "unregistered_declarations" -- native/src` names `registry.rs` and two calls in `gates/gate_substrate_parity.rs`. `git grep -n "unregistered" -- native/src/installer` finds nothing.
 - A `--only` naming one member the registry does not hold runs it through the check dirs and reports its kind and exit. Probe: `checkwright-gates --run --json --only check-md-line-width` on this tree prints one member, `"kind":"notApplicable"`, `"exit":0`, journaled at this stage. The rule is gate-sdk/SPEC.md §run-gates, *A sole name the registry does not hold*.
 - `check-gate-substrate-parity` is `on-surface`, so only a consumer that registered it by hand or by `--with-gate` meets the abort. Probe: `grep -n "^# install:" gate-sdk/checks/check-gate-substrate-parity.gate`.
@@ -41,7 +41,7 @@ The rest of the paragraph is unchanged.
 
 **Not yet applied.** In lifecycle-kit/templates/upgrade.md step 3, the sentence "Register every gate its New and tightened gates section names into *<gates-list: …>*" becomes:
 
-> Register every gate its New and tightened gates section names into *<gates-list: …>*, or keep one out with your own reason in place of the `measured at` reason `update` wrote for it.
+> Register every gate its New and tightened gates section names into *<gates-list: …>* (or keep one out, your own reason in place of the `measured at` reason `update` wrote for it)
 
 The slot and the rest of the step are unchanged. In installer/SPEC.md §The upgrade contract, the clause "to register the note's newly declared gates and disposition each red" becomes "to register or keep out the note's newly declared gates and disposition each red".
 
@@ -60,7 +60,7 @@ In docs/maintenance.md, step 1 of the two upgrade phases gains, after "then run 
 **Not yet applied.**
 
 - A unit test in `native/src/installer/init.rs` covers the new-member set. It takes a declaration on disk before the run, a member already registered, a member already declared and a member the payload adds, and names the last alone.
-- A crate test in `native/tests/installer_commit.rs` installs a scratch consumer, edits its registry to register `check-gate-substrate-parity` and declare every in-scope member, then deletes one `on-surface` member's declaration from its kit's `checks/` and commits. An `update` from the same package re-adds that member as new. The test asserts the run exits 0 with its commit landed, the registry carries the member's `measured at` line, and the report lists it. A second case without the reader asserts the report and an unchanged registry. The test composes gate names from parts, as `recipe.rs`'s tests do.
+- A new arm of the installer consumer smoke (installer/SPEC.md §The consumer smoke), in a module of `native/src/emit/installer_smoke/` beside `queue_seed`, carries the end-to-end case, because it needs the real payload: `native/tests/installer_commit.rs`'s scratch package holds one toy kit with no gate and no registry. The arm installs a consumer, edits its registry to register the parity reader and declare every in-scope member, deletes one member's declaration from its kit's `checks/` and commits. A second `update` from the same package re-adds that member as new. The arm asserts the run exits 0 with its commit landed, the registry carries the member's `measured at` line, and the report lists it. A second case without the reader asserts the report and an unchanged registry. The arm reads every name off the package, as the selection arm does, and names no gate literally. §The consumer smoke gains a paragraph for it in the shape of its neighbours, each assertion a named failure.
 
 ## The seam
 
@@ -87,7 +87,7 @@ Roster probe: `git grep -n -e "never merged" -e "kept and reported" -e "Merging 
 - `lifecycle-kit/templates/upgrade.md` step 3 (delta 3).
 - `installer/README.md` and `docs/maintenance.md` (delta 4).
 - `native/src/installer/init.rs`, `native/src/installer/payload_recipe.rs` and `native/src/registry.rs` (deltas 1 and 5).
-- `native/tests/installer_commit.rs` (delta 5).
+- `installer/SPEC.md` §The consumer smoke, the new arm's paragraph, and the arm's module under `native/src/emit/installer_smoke/` (delta 5).
 - `.workflow/release-declarations.md`: a Behavior changes bullet led by `update`, with its Problem: and Probe: fields (delta 1).
 - `docs/installer/SPEC.md`, `docs/gate-sdk/SPEC.md` and `docs/installer/README.md`, the generated mirror (all deltas).
 

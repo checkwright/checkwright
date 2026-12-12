@@ -59,7 +59,7 @@ The rule's number is its position in the register. It joins the craft register a
 > - a declared or retiring path that is not tracked, naming the knob line to drop;
 > - with the sweep on, each tracked file a sweep glob matches, read through the pruned walk, that is neither declared nor retiring: `<path>: config file with no declared owner — move its keys into a declared file (<declared files>), or declare it retiring with its keys as a baseline`.
 >
-> **Refused at exit 2**, naming the knob and its line: a retiring owner that is no declared key; a path both declared and retiring; a retiring value that is not `<owner> <format>`, or names a format outside the four; a baseline element naming no retiring path. The clean line counts declared files, retiring files, baseline keys and swept files. A count of zero declared files is the disarmed state `doctor` names.
+> **Refused at exit 2**, naming the knob and its line: a retiring owner that is no declared key; a path both declared and retiring; a retiring value that is not `<owner> <format>`, or names a format outside the four; a baseline element naming no retiring path. The clean line counts declared files, retiring files, baseline keys and swept files. A count of zero declared files is the disarmed state `doctor` names, and its clean line opens `not applicable: ` (§Output contract).
 >
 > **The selectable set** (doctrine-kit/DOCTRINE.md, *Policy-as-choice*). The member is `on-surface`, so a consumer that never registers it has it off. That is `off` for the whole predicate, which the registry already offers. Registered, it holds the retiring baselines alone, and the sweep is the calibration whose `off` the empty default spells, since the baseline assertions survive without it. A sweep glob reaching a file of another kind is answered by declaring that file under an owner of its own, the per-record valve. The kit default leaves the sweep off, because which files count as config is the consumer's layout, and no glob is true of every tree.
 >
@@ -71,11 +71,11 @@ The rule's number is its position in the register. It joins the craft register a
 
 ### (3) This repo's binding {mechanical}
 
-**Not yet applied.** `scripts/gates.list` registers `check-config-surface`. `scripts/gate-sdk-config.knobs` declares each kit's tracked knob file under that kit's name as its owner, one `GATE_SDK_CONFIG_DECLARED[<kit>]` line per file the probe above lists, and sets `GATE_SDK_CONFIG_SWEEP[]` to the gates directory's `*-config.knobs`. The pruned walk drops `gate-tests/`, so the fixture copies are outside the corpus (inferred: build confirms the glob form against the walk). This is how the rule reads the one-knob-file-per-kit pattern. One party writes every file here, and each kit is the component whose keys its file sets, so each kit is an owner. `graph-vocab.knobs` falls outside the sweep, since it is rule content and not a knob file. No file is retiring, so the member's red here is the sweep's: a kit knob file added without its declaration.
+**Not yet applied.** `scripts/gates.list` registers `check-config-surface`. `scripts/gate-sdk-config.knobs` declares each tracked knob file the probe above lists under its stem as its owner, one `GATE_SDK_CONFIG_DECLARED[<stem>]` line per file, and sets `GATE_SDK_CONFIG_SWEEP[]` to the gates directory's `*-config.knobs`. The pruned walk drops `gate-tests/`, so the fixture copies are outside the corpus (inferred: build confirms the glob form against the walk). This is how the rule reads the one-knob-file-per-kit pattern. One party writes every file here, and each kit is the component whose keys its file sets, so each kit is an owner, labelled by its file's stem. `graph-vocab.knobs` falls outside the sweep, since it is rule content and not a knob file. No file is retiring, so the member's red here is the sweep's: a kit knob file added without its declaration.
 
 ### (4) The fixture pair and the cases {mechanical}
 
-**Not yet applied.** `gate-sdk/checks/gate-tests/check-config-surface/` carries the pair, per §run-gate-tests:
+**Not yet applied.** `gate-sdk/gate-tests/check-config-surface/` carries the pair, per §run-gate-tests:
 
 - `good/` declares `main.toml` under an owner and retires `legacy.conf`, format `kv`, with baseline key A. `legacy.conf` holds A, so B has left the file and its baseline line together.
 - `bad/` cases: `legacy.conf` holding A, B and C against baseline A and B, reding on C; a baseline key gone from the file; with the sweep on, an undeclared `extra.conf`; and an exit-2 case, a retiring owner with no declared file.
@@ -109,13 +109,13 @@ Roster probe: `git grep -n -e "Engineering-craft rules" -e "A guard refuses what
 
 - `doctrine-kit/DOCTRINE.md` §Engineering-craft rules, the new rule (delta 1).
 - `gate-sdk/SPEC.md`, the new §check-config-surface and the §Layout and configuration knob roster (delta 2).
-- `gate-sdk/checks/check-config-surface.gate` and its `gate-tests/` pair (deltas 2 and 4).
+- `gate-sdk/checks/check-config-surface.gate` and its pair under `gate-sdk/gate-tests/` (deltas 2 and 4).
 - `native/src/gates/config_surface.rs`, the crate's gate registry and `native/src/knobs/gate_sdk.rs` (deltas 2 and 4).
 - `gate-sdk/README.md`, the gate-roster block (delta 2).
 - `gate-sdk/smoke/install.sh`, the registry heredoc (delta 2).
 - `scripts/gates.list` and `scripts/gate-sdk-config.knobs` (delta 3).
 - `.workflow/release-declarations.md`: a New and tightened gates bullet for `check-config-surface`, saying that a consumer holding a hand check for one config file per owner retires it on this release, and a Knob changes bullet for the four knobs (delta 2).
-- `docs/doctrine-kit/DOCTRINE.md`, `docs/gate-sdk/SPEC.md`, `docs/enforcement.md`, `docs/value.md`, `docs/check-graph.html`, `docs/llms-full.txt` and `.workflow/surface-ceiling.txt`, the generated wake (all deltas).
+- `docs/doctrine-kit/DOCTRINE.md`, `docs/gate-sdk/SPEC.md`, `docs/gate-sdk/README.md`, `docs/requirements.md`'s install-size block, `docs/enforcement.md`, `docs/value.md`, `docs/check-graph.html`, `docs/llms-full.txt` and `.workflow/surface-ceiling.txt`, the generated wake (all deltas).
 
 ## Retired spellings
 
