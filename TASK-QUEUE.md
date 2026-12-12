@@ -14,16 +14,6 @@
 
 ## New Features
 
-### append-only-rows-fidelity
-
-[spec: SPEC-append-only-rows-fidelity.md]
-
-`check-append-only-rows` departs from its section in three ways, none fixtured. (1) "A path two globs match takes the first in declared order", but a keyed knob reaches a gate sorted by key (`native/src/knobs/mod.rs`), so `migrations/* = file` declared ahead of `* = line` reads `line` and a changed migration passes. (2) A base row is skipped when its *trimmed* text opens with `#`, where the section skips a line that starts with `#`, so a shipped `  #row` can be edited. (3) Both versions are compared after lossy UTF-8 decoding, so two different invalid bytes compare equal.
-
-**Deliverable:** amendment: either the precedence sentence follows the keyed shape (sorted, or most-specific glob) or the gate reads declared order; then the `#` test on the raw line, and a byte or refused-non-UTF-8 comparison. Each gets a fixture case.
-
-**Cost while deferred:** a consumer declaring the set reads protection the gate does not give, and the gate is unreleased, so v0.82.0 ships the gap unless this lands first. About half a build session plus a spec decision on (1), inferred. Filed 2026-12-12 by self-provisioning-pass' close from the second-vendor review, each claim re-read at its line. Owner lookup: `append-only`, `declared order` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-append-only-rows.
-
 ## Technical Debt
 
 ### new-gate-smoke-measured-record
@@ -1508,4 +1498,5 @@ The release job's existing-Release branch, the byte-exact body compare and rewri
 
 - mutation-capture-unread
 - member-command-timeout-tail
+- append-only-rows-fidelity
 

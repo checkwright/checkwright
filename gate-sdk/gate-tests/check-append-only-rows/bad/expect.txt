@@ -1,2 +1,5 @@
 edited shipped row: pins.txt:3 (in base): beta 2
 edited shipped file: migrations/001.sql (in base)
+edited shipped row: pins.txt:4 (in base):   # indented row
+edited shipped file: migrations/003.sql (in base)
+edited shipped row: rows.bin:1 (in base): row �

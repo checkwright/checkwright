@@ -30,25 +30,38 @@ pub fn refusals(files: &[(String, String)]) -> Vec<String> {
         .collect()
 }
 
-// spec: gate-sdk/SPEC.md §check-append-only-rows — a path two globs match takes the first in
-// declared order
+// spec: gate-sdk/SPEC.md §check-append-only-rows — a path any `file` glob matches is held as `file`
 pub(crate) fn grammar_of<'a>(files: &'a [(String, String)], path: &str) -> Option<&'a str> {
-    files.iter().find(|(glob, _)| walk::pattern_match(glob, path)).map(|(_, g)| g.trim())
+    let matched: Vec<&str> = files.iter().filter(|(glob, _)| walk::pattern_match(glob, path)).map(|(_, g)| g.trim()).collect();
+    matched.iter().find(|g| **g == "file").or(matched.first()).copied()
 }
 
-// spec: gate-sdk/SPEC.md §check-append-only-rows — the base rows are the lines neither blank nor
-// opening with `#`, placed in base order as a subsequence of the index lines; each row no placement
-// reaches is returned with its base line number
-pub(crate) fn unplaced<'a>(base: &'a str, now: &str) -> Vec<(usize, &'a str)> {
-    let lines: Vec<&str> = now.lines().collect();
+fn lines(text: &[u8]) -> Vec<&[u8]> {
+    let mut out: Vec<&[u8]> = text.split(|b| *b == b'\n').map(|l| l.strip_suffix(b"\r").unwrap_or(l)).collect();
+    if text.is_empty() || text.ends_with(b"\n") {
+        out.pop();
+    }
+    out
+}
+
+// spec: gate-sdk/SPEC.md §check-append-only-rows — a base row is a line not blank (spaces and tabs
+// only) whose first byte is not `#`
+fn is_row(line: &[u8]) -> bool {
+    !line.iter().all(|b| *b == b' ' || *b == b'\t') && line.first() != Some(&b'#')
+}
+
+// spec: gate-sdk/SPEC.md §check-append-only-rows — the base rows, compared as bytes, placed in base
+// order as a subsequence of the index lines; each row no placement reaches is returned with its base
+// line number
+pub(crate) fn unplaced<'a>(base: &'a [u8], now: &[u8]) -> Vec<(usize, &'a [u8])> {
+    let lines_now = lines(now);
     let mut at = 0usize;
     let mut out = Vec::new();
-    for (i, row) in base.lines().enumerate() {
-        let t = row.trim();
-        if t.is_empty() || t.starts_with('#') {
+    for (i, row) in lines(base).into_iter().enumerate() {
+        if !is_row(row) {
             continue;
         }
-        match lines[at..].iter().position(|l| *l == row) {
+        match lines_now[at..].iter().position(|l| *l == row) {
             Some(p) => at += p + 1,
             None => out.push((i + 1, row)),
         }
@@ -146,11 +159,10 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             }
             continue;
         }
-        let shipped = String::from_utf8_lossy(&shipped);
-        let now = now.map(|b| String::from_utf8_lossy(&b).into_owned()).unwrap_or_default();
-        held_rows += shipped.lines().filter(|l| !l.trim().is_empty() && !l.trim().starts_with('#')).count();
+        let now = now.unwrap_or_default();
+        held_rows += lines(&shipped).into_iter().filter(|l| is_row(l)).count();
         for (n, row) in unplaced(&shipped, &now) {
-            findings.push(format!("edited shipped row: {}:{} (in {}): {}", path, n, label, row));
+            findings.push(format!("edited shipped row: {}:{} (in {}): {}", path, n, label, String::from_utf8_lossy(row)));
         }
     }
     if !findings.is_empty() {
@@ -172,24 +184,30 @@ mod tests {
         ps.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect()
     }
 
-    // spec: gate-sdk/SPEC.md §check-append-only-rows — the `line` grammar's subsequence placement
+    // spec: gate-sdk/SPEC.md §check-append-only-rows — the `line` grammar's subsequence placement,
+    // over raw bytes with `#` tested on the unindented line
     #[test]
     fn a_base_row_must_survive_in_order_with_additions_anywhere() {
-        let base = "# header\na\n\nb\nc\n";
-        assert!(unplaced(base, "a\nnew\nb\nc\nlater\n").is_empty());
-        assert_eq!(unplaced(base, "a\nB\nc\n"), vec![(4, "b")]);
-        assert_eq!(unplaced(base, "c\nb\na\n"), vec![(4, "b"), (5, "c")]);
-        assert_eq!(unplaced("x\nx\n", "x\n"), vec![(2, "x")]);
-        assert!(unplaced(base, "a\r\nb\r\nc\r\n").is_empty());
+        let base: &[u8] = b"# header\na\n\t \nb\nc\n";
+        assert!(unplaced(base, b"a\nnew\nb\nc\nlater\n").is_empty());
+        assert_eq!(unplaced(base, b"a\nB\nc\n"), vec![(4, b"b".as_slice())]);
+        assert_eq!(unplaced(base, b"c\nb\na\n"), vec![(4, b"b".as_slice()), (5, b"c".as_slice())]);
+        assert_eq!(unplaced(b"x\nx\n", b"x\n"), vec![(2, b"x".as_slice())]);
+        assert!(unplaced(base, b"a\r\nb\r\nc\r\n").is_empty());
+        assert_eq!(unplaced(b"# kept\n  # row\n", b"# edited\n  # row edited\n"), vec![(2, b"  # row".as_slice())]);
+        assert_eq!(unplaced(b"row \xff\n", b"row \xfe\n"), vec![(1, b"row \xff".as_slice())]);
+        assert!(unplaced(b"row \xff\n", b"row \xff\nadded\n").is_empty());
     }
 
-    // spec: gate-sdk/SPEC.md §check-append-only-rows — the first declared glob wins, and a grammar
-    // outside the two is refused naming the knob
+    // spec: gate-sdk/SPEC.md §check-append-only-rows — a `file` glob wins whatever its sort position,
+    // and a grammar outside the two is refused naming the knob
     #[test]
-    fn the_first_glob_names_the_grammar_and_a_stray_grammar_refuses() {
-        let files = pairs(&[("migrations/*", "file"), ("*", "line")]);
+    fn a_file_glob_holds_its_path_and_a_stray_grammar_refuses() {
+        let files = pairs(&[("*.sql", "line"), ("migrations/*", "file"), ("pins.txt", "line")]);
         assert_eq!(grammar_of(&files, "migrations/001.sql"), Some("file"));
+        assert_eq!(grammar_of(&files, "seed.sql"), Some("line"));
         assert_eq!(grammar_of(&files, "pins.txt"), Some("line"));
+        assert_eq!(grammar_of(&files, "notes.md"), None);
         assert!(refusals(&files).is_empty());
         let errs = refusals(&pairs(&[("pins.txt", "lines")]));
         assert_eq!(errs.len(), 1);
