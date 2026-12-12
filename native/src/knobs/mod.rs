@@ -106,11 +106,23 @@ pub struct Row {
     pub exemption: Option<Option<&'static str>>,
 }
 
-// spec: gate-sdk/SPEC.md §The `# graph:` manifest — an element's field separator, and each field's
-// name with its list separator where the field is a list
+// spec: gate-sdk/SPEC.md §The `# graph:` manifest — an element's field separator, each field's name
+// with its list separator where the field is a list, and the keyed knob whose keys the first field
+// is, where the member's walk splits there rather than at the first separator
 pub struct Packing {
     pub sep: char,
     pub fields: &'static [(&'static str, Option<char>)],
+    pub head: Option<&'static str>,
+}
+
+// spec: gate-sdk/SPEC.md §check-config-surface — an element opening with one of `heads` and the
+// separator splits after the longest such head, the one split the gate and its projection share
+pub fn split_at_head<'a>(element: &'a str, heads: &[&str], sep: char) -> Option<(&'a str, &'a str)> {
+    heads
+        .iter()
+        .filter(|h| element.len() > h.len() && element.starts_with(**h) && element[h.len()..].starts_with(sep))
+        .max_by_key(|h| h.len())
+        .map(|h| (&element[..h.len()], &element[h.len() + sep.len_utf8()..]))
 }
 
 impl Row {
@@ -234,13 +246,25 @@ pub fn unpack(name: &str) -> Result<Vec<Unpacked>, String> {
         format!("{} declares no element packing, so it has no field to address — name the knob whole", name)
     })?;
     let raw = wire(name)?;
+    let heads = match packing.head {
+        Some(k) => wire(k)?,
+        None => String::new(),
+    };
+    let heads: Vec<&str> = heads.split('\t').filter(|e| !e.is_empty()).map(|e| e.split_once('=').map_or(e, |(k, _)| k)).collect();
+    Ok(unpack_wire(packing, &raw, &heads))
+}
+
+fn unpack_wire(packing: &Packing, raw: &str, heads: &[&str]) -> Vec<Unpacked> {
     if raw.is_empty() {
-        return Ok(Vec::new());
+        return Vec::new();
     }
-    Ok(raw
-        .split('\t')
+    raw.split('\t')
         .map(|el| {
-            let mut parts = el.splitn(packing.fields.len(), packing.sep);
+            let split: Vec<&str> = match split_at_head(el, heads, packing.sep) {
+                Some((head, rest)) => std::iter::once(head).chain(rest.splitn(packing.fields.len().saturating_sub(1).max(1), packing.sep)).collect(),
+                None => el.splitn(packing.fields.len(), packing.sep).collect(),
+            };
+            let mut parts = split.into_iter();
             packing
                 .fields
                 .iter()
@@ -254,7 +278,7 @@ pub fn unpack(name: &str) -> Result<Vec<Unpacked>, String> {
                 })
                 .collect()
         })
-        .collect())
+        .collect()
 }
 
 // spec: gate-sdk/SPEC.md §The `# graph:` manifest — one declared field's members flattened across
@@ -1605,6 +1629,17 @@ pub fn values(args: &[String]) -> Result<String, crate::exit::Fault> {
 mod tests {
     use super::*;
     use crate::knobenv;
+
+    #[test]
+    fn a_headed_packing_splits_after_the_longest_head_and_else_at_the_first_separator() {
+        let p = Packing { sep: ' ', fields: &[("path", None), ("key", None)], head: Some("UNUSED") };
+        let heads = ["my conf", "my conf.d/b c"];
+        let got: Vec<Vec<String>> = unpack_wire(&p, "my conf KEY V\tmy conf.d/b c K\tother.conf KEY", &heads)
+            .into_iter()
+            .map(|el| el.into_iter().flat_map(|(_, m)| m).collect())
+            .collect();
+        assert_eq!(got, vec![vec!["my conf", "KEY V"], vec!["my conf.d/b c", "K"], vec!["other.conf", "KEY"]]);
+    }
 
     struct Scratch(std::path::PathBuf);
 

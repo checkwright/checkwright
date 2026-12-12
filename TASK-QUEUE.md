@@ -16,14 +16,6 @@
 
 ## Technical Debt
 
-### config-baseline-blank-path
-
-`GATE_SDK_CONFIG_BASELINE`'s graph packing splits an element at its first blank (`native/src/knobs/gate_sdk.rs`), so a retiring path holding a blank projects truncated. `check-config-surface` splits at the last blank and reads the path whole, so the graph and the gate disagree.
-
-**Deliverable:** debt: pack the element at its last blank, the gate's split, with a knob-roster or graph case.
-
-**Cost while deferred:** a retiring path with a blank shows wrong in the check graph only; the verdict is right. A twentieth of a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the second-vendor review. Owner lookup: `CONFIG_BASELINE`, `last blank` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-config-surface.
-
 ### handback-respelling
 
 Kit text and printed native messages spell `hand-back` (27 files, 83 lines re-counted at the next scope: delegation-kit/templates, the native stop-liveness arm, the liveness guard rule, the survey filer). An adopter gates against a lexicon that retired that spelling and must exempt our vendored templates and binary until we change. The harness tool is `SubagentHandback`, and our lexicon pins neither spelling.
@@ -1492,4 +1484,5 @@ The release job's existing-Release branch, the byte-exact body compare and rewri
 - member-command-timeout-tail
 - append-only-rows-fidelity
 - new-gate-smoke-measured-record
+- config-baseline-blank-path
 

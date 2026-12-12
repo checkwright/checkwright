@@ -4,9 +4,10 @@ use super::{indexed, keyed, scalar, Kit, Packing, Resolve, Row, Shape, Value, Va
 
 // spec: gate-sdk/SPEC.md §check-config-surface — the three declaration knobs whose element is no
 // pattern, each packing the tracked path its `couples=` token projects
-const CONFIG_DECLARED_PACKING: Packing = Packing { sep: '=', fields: &[("owner", None), ("path", None)] };
-const CONFIG_RETIRING_PACKING: Packing = Packing { sep: '=', fields: &[("path", None), ("value", None)] };
-const CONFIG_BASELINE_PACKING: Packing = Packing { sep: ' ', fields: &[("path", None), ("key", None)] };
+const CONFIG_DECLARED_PACKING: Packing = Packing { sep: '=', fields: &[("owner", None), ("path", None)], head: None };
+const CONFIG_RETIRING_PACKING: Packing = Packing { sep: '=', fields: &[("path", None), ("value", None)], head: None };
+pub(crate) const CONFIG_BASELINE_PACKING: Packing =
+    Packing { sep: ' ', fields: &[("path", None), ("key", None)], head: Some(crate::gates::config_surface::RETIRING) };
 
 fn input_scalar(resolve: Resolve, name: &str) -> Result<String, String> {
     resolve(name).map(|(v, _)| v.wire())

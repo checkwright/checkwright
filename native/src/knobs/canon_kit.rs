@@ -6,6 +6,7 @@ use super::{indexed, keyed, scalar, Kit, Packing, Resolve, Row, Shape, Value, Va
 const EMBED_LANGS_PACKING: Packing = Packing {
     sep: '|',
     fields: &[("kind", None), ("fence-langs", Some(',')), ("file-globs", Some(','))],
+    head: None,
 };
 
 fn queue_file(resolve: Resolve) -> Result<Value, String> {

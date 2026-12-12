@@ -44,11 +44,7 @@ fn retiring(pairs: &[(String, String)]) -> Vec<Retiring> {
 // spec: gate-sdk/SPEC.md §check-config-surface — a baseline element opens with a retiring path and a
 // blank, the rest verbatim its key; the longest such path wins
 fn split_baseline<'a>(element: &'a str, paths: &[&str]) -> Option<(&'a str, &'a str)> {
-    paths
-        .iter()
-        .filter(|p| element.len() > p.len() && element.starts_with(**p) && element[p.len()..].starts_with(' '))
-        .max_by_key(|p| p.len())
-        .map(|p| (&element[..p.len()], &element[p.len() + 1..]))
+    crate::knobs::split_at_head(element, paths, ' ')
 }
 
 // spec: gate-sdk/SPEC.md §check-config-surface — the knob-file line that set one element: a keyed
