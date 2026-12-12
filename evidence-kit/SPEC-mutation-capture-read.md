@@ -35,23 +35,23 @@ In `native/src/emit/run_validate.rs`, `mutation_run` reads the log with a read w
 
 The **The verdict** bullet's exit sentence stays: a timeout is `failed` at exit 1, and only a command that cannot be spawned is exit 3.
 
-`mutation_run` adopts a bounded spawn face in `native/src/proc.rs`. `run_bounded_redirected` already sends stdout to a file; where no face fits, the build widens `proc.rs` rather than building a `Command` (gate-sdk/SPEC.md §Fail-closed contract).
-
+`mutation_run` adopts a bounded spawn face in `native/src/proc.rs` that leaves stdout in the log file and reports a bound expiring apart from an exit. No existing face does both, each probed at its definition. `run_bounded_capture` and its siblings return stdout in memory and delete the file, so the log and delta 1's unreadable-capture cause would be gone. `run_bounded_redirected` is the foreign run's face: it wants a stdin file, a second output file and a `Stop` grace, and its spawn catches the interrupt for that run's own stop. The build widens `proc.rs` with a face for this caller rather than building a `Command` (gate-sdk/SPEC.md §Fail-closed contract).
 ### (3) The knob {mechanical} {user-facing: the queue entry's deliverable, knob-set as the siblings' are}
 
 **Not yet applied.** evidence-kit/SPEC.md §Layout and configuration:
 
 - The `EVIDENCE_KIT_MUTATION_CMD` bullet becomes: `EVIDENCE_KIT_MUTATION_CMD` and `EVIDENCE_KIT_MUTATION_TIMEOUT` — the mutation command §Test controls spawns once per `--run-validate` (*Surviving mutants*) and the seconds bounding its run. The command defaults empty, which runs none, and is a **command knob** on `EVIDENCE_KIT_STATEMENT_CMD`'s terms. The bound is a positive integer, default `3600`, and empty takes the default. Both are plain knobs outside the five declared families.
-- The validator list gains: `EVIDENCE_KIT_MUTATION_TIMEOUT` is neither empty nor a positive decimal integer.
+- The validator list gains: `EVIDENCE_KIT_MUTATION_TIMEOUT` is not a positive decimal integer, an empty value having taken the default first.
+- `evidence-kit/templates/evidence-config.knobs` gains a commented `EVIDENCE_KIT_MUTATION_TIMEOUT = <seconds>` line under the command's, on the template's one-`spec:`-line-per-knob shape.
 
 §bin/run-validate.sh's declared knob roster gains `EVIDENCE_KIT_MUTATION_TIMEOUT` after `EVIDENCE_KIT_MUTATION_CMD`.
 
-In the crate: `native/src/knobs/evidence_kit.rs` gains `Row::scalar("EVIDENCE_KIT_MUTATION_TIMEOUT", "3600")` and the validator rule; `native/src/emit/run_validate.rs`'s `KNOBS` gains the name.
+In the crate: `native/src/knobs/evidence_kit.rs` gains `Row::scalar("EVIDENCE_KIT_MUTATION_TIMEOUT", "3600").empty_takes_default()`, the form the siblings' rows take, and the validator rule; `native/src/emit/run_validate.rs`'s `KNOBS` gains the name.
 
 ## Producers and consumers
 
 - **The `failed` outcome for a read error and for a timeout.** Producer: `mutation_run`. Consumers: the mutation line's `mutation=failed survivors=-`, read by `check-evidence-manifest`'s close-entry assertion (`native/src/gates/evidence_manifest.rs`), which already refuses a non-clean line, and the run's exit status. No value is added to the line grammar, so no reader's parse moves.
-- **`EVIDENCE_KIT_MUTATION_TIMEOUT`.** Producer: the consumer's knob file, else the kit default; the validator refuses a malformed value at exit 2 at the kit's first resolution, before the claim. Consumer: `mutation_run` alone. Roster-holding readers of the knob set: the kit table and its validator, `run_validate.rs`'s `KNOBS`, §bin/run-validate.sh's declared roster, and `--emit knob-roster` (derived from the table). An added knob also takes a knobs bullet on the release declaration surface (gate-sdk/SPEC.md §upgrade-smoke), below.
+- **`EVIDENCE_KIT_MUTATION_TIMEOUT`.** Producer: the consumer's knob file, else the kit default; the validator refuses a malformed value at exit 2 at the kit's first resolution, before the claim. Consumer: `mutation_run` alone. Roster-holding readers of the knob set: the kit table and its validator, `run_validate.rs`'s `KNOBS`, §bin/run-validate.sh's declared roster, the knob-file template, and `--emit knob-roster` (derived from the table). An added knob also takes a knobs bullet on the release declaration surface (gate-sdk/SPEC.md §upgrade-smoke), below.
 - **The read error's cause text.** Reader: the operator, in the verdict output.
 
 ## Existing sections updated
@@ -60,6 +60,7 @@ In the crate: `native/src/knobs/evidence_kit.rs` gains `Row::scalar("EVIDENCE_KI
 - `native/src/emit/run_validate.rs` — `mutation_run`'s read (delta 1), its bounded spawn (delta 2), and `KNOBS` (delta 3), each with a unit test: an unreadable log and a command outliving a one-second bound each yield `failed`.
 - `native/src/proc.rs` — only if no bounded face redirects stdout to a file (delta 2).
 - `native/src/knobs/evidence_kit.rs` — the row and the validator rule (delta 3).
+- `evidence-kit/templates/evidence-config.knobs` — the commented knob line (delta 3).
 - `.workflow/release-declarations.md` — the `EVIDENCE_KIT_MUTATION_CMD` bullet under Knob changes becomes the two-knob bullet, naming the bound and its default, on the `GATE_SDK_MEMBER_TIMEOUT` bullet's model (delta 3).
 - `docs/evidence-kit/SPEC.md` — the on-site mirror, regenerated with `--emit docs-mirror --write` (all deltas).
 

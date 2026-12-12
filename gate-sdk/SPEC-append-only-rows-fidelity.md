@@ -24,7 +24,7 @@ Pairs `append-only-rows-fidelity`. `check-append-only-rows` departs from its sec
 
 **Not yet applied.** In gate-sdk/SPEC.md §check-append-only-rows, the **Paths** bullet becomes:
 
-> - **Paths** are the base tree's paths matching a declared glob, so a file deleted since the base is still read. A path any `file` glob matches is held as `file`, since a byte-identical file keeps every row, so the precedence reads no order and a keyed knob keeps none (§The knob file). `migrations/* = file` beside `*.sql = line` holds `migrations/001.sql` byte-identical. A consumer keeping one file there as `line` narrows the `file` glob, say to `migrations/[0-9]*.sql`, instead of outranking it.
+> - **Paths** are the base tree's paths matching a declared glob, so a file deleted since the base is still read. A path any `file` glob matches is held as `file`, since a byte-identical file keeps every row, so the precedence reads no order and a keyed knob keeps none (§The knob file). `migrations/* = file` beside `*.sql = line` holds `migrations/001.sql` byte-identical. A consumer keeping one file there as `line` narrows the `file` glob, say to `migrations/0*.sql`, instead of outranking it.
 
 In `native/src/gates/append_only_rows.rs`, `grammar_of` answers `file` where any `file` glob matches the path, else `line` where a `line` glob does, else none.
 
@@ -43,7 +43,7 @@ In the module, `unplaced` and the clean line's count share one row predicate ove
 - Both cases' knob files gain `*.sql = line` beside `migrations/* = file`, a `line` glob that sorts first. `bad/` adds a migration whose base copy gains a line in the index and reds `edited shipped file`. `good/` adds a new migration and stays clean.
 - `bad/pins.txt` edits a base row opening `  #`, which reds `edited shipped row`. `good/` edits a line whose first byte is `#`, which stays clean.
 - A `line` file named with a `.bin` extension, the shape the tree's existing non-UTF-8 fixtures take, declared by its own glob: in `bad/` a row differs from its base copy in one invalid byte (`\xff` against `\xfe`) and reds, in `good/` it is unchanged and stays clean.
-- `bad/expect.txt` gains one line per new red.
+- `bad/expect.txt` gains one line per new red, and `good/expect.txt`'s clean line carries the new shipped file and row counts.
 
 In the module, the unit test `the_first_glob_names_the_grammar_and_a_stray_grammar_refuses` becomes a test that a `file` glob wins whatever its sort position, keeping the stray-grammar refusal. `a_base_row_must_survive_in_order_with_additions_anywhere` gains an indented-`#` row and a two-invalid-bytes row, and keeps its CRLF case.
 
