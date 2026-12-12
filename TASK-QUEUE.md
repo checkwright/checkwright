@@ -4,7 +4,7 @@
 
   **Set record**
 
-  **The unit set (2026-12-12, scope, lead decision, not a ruling):** seven units, in build order: [macos-intel-floor](#macos-intel-floor), [confinement-backslash-root](#confinement-backslash-root), [bounded-write-scratch-cwd](#bounded-write-scratch-cwd), [onto-drive-less-root](#onto-drive-less-root), [pipefail-quoted-prefix](#pipefail-quoted-prefix), [command-liveness-operand-path](#command-liveness-operand-path), [md-line-width-false-positives](#md-line-width-false-positives). The two features stay Deferred for spec to author and promote; the five debt units are promoted. [config-surface-key-ratchet](#config-surface-key-ratchet) stays Deferred and costed, behind [update-measures-new-gate](#update-measures-new-gate). Grounds: v0.81.0 is deferred on the Intel floor, and the backslash finding is re-verified by run at this scope. Composition: bundled, guard-kit and gate-sdk sharing `walk.rs`'s root reading plus the floor's gate-sdk surface, canon-kit pairing the liveness operand with the line-width fixes; drain 7 against inflow 6.2. Supersession: `onto-drive-less-root` and `bounded-write-scratch-cwd` reshaped by `confinement-backslash-root`, which lands first; `macos-intel-floor` reshaped with `release-runner-capacity-cancel`, outside the set; `config-surface-key-ratchet` reshaped by `update-measures-new-gate`. Align trigger likely: the amendments span gate-sdk, guard-kit and canon-kit.
+  **The unit set (2026-12-12, scope, lead decision, not a ruling):** seven units, in build order: [macos-intel-floor](#macos-intel-floor), `confinement-backslash-root`, [bounded-write-scratch-cwd](#bounded-write-scratch-cwd), [onto-drive-less-root](#onto-drive-less-root), [pipefail-quoted-prefix](#pipefail-quoted-prefix), [command-liveness-operand-path](#command-liveness-operand-path), [md-line-width-false-positives](#md-line-width-false-positives). The two features stay Deferred for spec to author and promote; the five debt units are promoted. [config-surface-key-ratchet](#config-surface-key-ratchet) stays Deferred and costed, behind [update-measures-new-gate](#update-measures-new-gate). Grounds: v0.81.0 is deferred on the Intel floor, and the backslash finding is re-verified by run at this scope. Composition: bundled, guard-kit and gate-sdk sharing `walk.rs`'s root reading plus the floor's gate-sdk surface, canon-kit pairing the liveness operand with the line-width fixes; drain 7 against inflow 6.2. Supersession: `onto-drive-less-root` and `bounded-write-scratch-cwd` reshaped by `confinement-backslash-root`, which lands first; `macos-intel-floor` reshaped with `release-runner-capacity-cancel`, outside the set; `config-surface-key-ratchet` reshaped by `update-measures-new-gate`. Align trigger likely: the amendments span gate-sdk, guard-kit and canon-kit.
 
   **Push need (2026-12-12, inside the budget, lead decision):** 2 against 2, one mid-iteration push after `macos-intel-floor` and `onto-drive-less-root`, whose Intel advisory legs and `windows-msvc` legs a remote run judges before close, and the closing push.
 
@@ -39,16 +39,6 @@ Homebrew builds no bottles for x86_64 macOS any more, so `scripts/ci-macos-floor
 **Cost while deferred:** every tag's publish refuses at `pack`, and an Intel adopter's remedy is a source build. About half a build session plus a remote-judged push, inferred. Filed 2026-12-12 by confinement-correctness-pass' close, the lead deciding it the next scope's first unit, promoted at the next scope. Owner lookup: `ci-macos-floor`, `macos-remedy`, `apple-darwin`, `Homebrew` in this file and the disposed-findings record, one 2026-12-11 record on the Intel smoke's timeout headroom, distinct; owner gate-sdk/SPEC.md §Consumer payload.
 
 ## Technical Debt
-
-### confinement-backslash-root
-
-Confinement still reads a leading backslash as a root off Windows. `walk::lexical_on` (native/src/walk.rs), reached through `Host::lexical` in `guard/host.rs`, asks the dialect-neutral `path_root`, which answers rooted for a leading `\` on every host, so from cwd `/m` an edit target `\notes.md` folds to `/\notes.md`, outside the main checkout, while the file it names is `/m/\notes.md` inside it. Re-verified by run at this scope: a child declared to a linked worktree, its session in the main checkout, writes `\notes.md` and `\docs\x.md` at exit 0 where `docs/x.md` exits 2. The containment fix left it. A second site shares the class: the `cp` and `install` operand resolver in `guard/rules/exec.rs` tests `path_root` and folds with `walk::abs_against`, shadowing `Host::lexical`, which every sibling rule now uses for the same question.
-
-**Deliverable:** debt: the fold reads a root host-sensitively, so a leading backslash off Windows is a filename byte (guard-kit/SPEC.md §The generic ruleset), and the exec resolver moves onto `Host::lexical`, keeping its unrooted-cwd passthrough; the fold lands first and the move inherits it. Rows in `guard-kit/gate-tests/write-confinement-guard.test.sh` and the guard-tests for the shell rule, off Windows only.
-
-Its divergence re-verified by run at this scope: with an executable `y` and an executable `\x` in the payload's cwd and the hook run from another directory, `cp a y` blocks at exit 2 and `cp a \x` passes at exit 0, the word folded as rooted and never found.
-
-**Cost while deferred:** a confined child writes a backslash-led name into the main checkout unprompted off Windows, and an adopter holds a stopgap retiring on the release shipping this. About a third of a build session, inferred. Surfaced 2026-12-12 by confinement-correctness-pass' close second-vendor review and audit (superseded-path), promoted at the next scope. Owner lookup: `path_root`, `lexical_on`, `abs_against`, `leading backslash` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The declared confinement root and §The generic ruleset.
 
 ### bounded-write-scratch-cwd
 
@@ -1373,4 +1363,6 @@ the asking adopter retired its names lint on check-tree-terms (manifest and file
 A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidence, design-pending on a plan grammar and home kit, dormant since no adopter ranks it.
 
 ## Done
+
+- confinement-backslash-root
 
