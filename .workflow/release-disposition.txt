@@ -1,3 +1,4 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
+release-unblock-pass release v0.81.0 — lead decision: adopters running a release wait on the confinement fix and --emit cache-ttl the deferred v0.81.0 carries, its macOS Intel build floor now held to a stock image; batches the deferred v0.81.0
