@@ -5,3 +5,4 @@
 ---
 
 agent-dir-adopter-pass scope a0fa3594 2026-12-13 f115b08f4
+agent-dir-adopter-pass spec ac6ea54e 2026-12-13 d128b8b59
