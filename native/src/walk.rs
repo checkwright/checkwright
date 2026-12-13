@@ -62,6 +62,12 @@ pub fn test_code(path: &str, text: &str, globs: &[String]) -> Option<usize> {
     text.lines().position(|l| l.trim_start().starts_with("#[cfg(test)]")).map(|i| i + 1)
 }
 
+// spec: gate-sdk/SPEC.md §The test-code classifier — a 1-based line is shipped code when it sits
+// before the start line `test_code` returned, or the file holds no test code
+pub fn shipped_line(test_from: Option<usize>, line: usize) -> bool {
+    test_from.map_or(true, |t| line < t)
+}
+
 // spec: gate-sdk/SPEC.md §check-gate-exemption-tasks — the compiled face of the `--tree` corpus
 // rule: tracked `*.sh`, minus the `*.test.sh` suffix, minus `path_pruned` above. A tree with no
 // tracked set yields none, on `authoring_tree`'s own degrade; an unresolved knob still fails closed

@@ -350,13 +350,14 @@ fn relative_literal(s: &str) -> bool {
 }
 
 // spec: gate-sdk/SPEC.md §check-path-dialect — a join handed one literal relative path, its value
-// escaping or not, since the reader of a literal child is a statement or a module away
+// escaping or not, since the reader of a literal child is a statement or a module away; blanks
+// inside the call's parentheses are skipped
 fn literal_child(code: &str) -> Option<String> {
     hits(code, JOIN, false).into_iter().find_map(|at| {
-        let rest = code.get(at + JOIN.len()..)?.strip_prefix('"')?;
+        let rest = code.get(at + JOIN.len()..)?.trim_start().strip_prefix('"')?;
         let end = rest.find('"')?;
         let lit = &rest[..end];
-        (rest[end + 1..].starts_with(')') && relative_literal(lit)).then(|| format!("{}\"{}\")", JOIN, lit))
+        (rest[end + 1..].trim_start().starts_with(')') && relative_literal(lit)).then(|| format!("{}\"{}\")", JOIN, lit))
     })
 }
 
@@ -366,7 +367,7 @@ fn literal_child(code: &str) -> Option<String> {
 fn scan_locality(path: &str, text: &str, is_crosser: bool, test_from: Option<usize>, t: &mut Tally, findings: &mut Vec<String>) {
     let lines = split_file(text, false);
     for (idx, line) in lines.iter().enumerate() {
-        let shipped = test_from.map_or(true, |n| idx + 1 < n);
+        let shipped = walk::shipped_line(test_from, idx + 1);
         let join = join_escape(&line.code)
             .map(str::to_string)
             .or_else(|| shipped.then(|| literal_child(&line.code)).flatten());
@@ -674,7 +675,8 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
     let crosser = format!("{}/walk.rs", src.trim_end_matches('/'));
     let globs = walk::knob_words("GATE_SDK_TEST_GLOBS").map_err(Fault::refused)?;
     let mut rust_files = 0usize;
-    if Path::new(&src).is_dir() {
+    let crate_read = Path::new(&src).is_dir();
+    if crate_read {
         for f in walk::find_with_prune(Path::new(&src), &|n| prune.iter().any(|d| d == n)).map_err(Fault::input)? {
             let p = f.display().to_string();
             if !p.ends_with(".rs") {
@@ -713,13 +715,18 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
         println!("        `# path-dialect-exempt: <reason>`");
         return Ok(1);
     }
+    // spec: gate-sdk/SPEC.md §Output contract — the crate half is an optional subject: a knob naming
+    // no directory reads as that half's absence, naming the knob and the path
+    let absent = (!crate_read).then(|| format!("GATE_SDK_NATIVE_SRC names no directory ({})", src));
     if shell.is_empty() && rust_files == 0 {
-        println!("PATH-DIALECT: clean (not applicable: no shell or Rust file in the corpus — 0 producer(s) to read)");
+        let why = absent.map_or(String::new(), |a| format!("; {}", a));
+        println!("PATH-DIALECT: clean (not applicable: no shell or Rust file in the corpus — 0 producer(s) to read{})", why);
         return Ok(0);
     }
+    let unread = absent.map_or(String::new(), |a| format!(" — the crate half read nothing: {}", a));
     println!(
-        "PATH-DIALECT: clean ({} shell file(s), {} Rust file(s) scanned; {} producer occurrence(s) — {} in `cd` position, {} `Path`-typed, {} inside the crate's crosser, {} by recorded verdict, {} presence probe(s) binding no value; {} primitive spelling(s) — {} inside the crate's speller, {} declared out of the filesystem namespace; {} shell absoluteness test(s) — {} inside gate_path_rooted, {} declared out of the filesystem namespace; {} two-root file(s) anchored)",
-        shell.len(), rust_files, t.total, t.cd, t.typed, t.crosser, t.verdict, t.probe, t.prim, t.local, t.namespace,
+        "PATH-DIALECT: clean ({} shell file(s), {} Rust file(s) scanned{}; {} producer occurrence(s) — {} in `cd` position, {} `Path`-typed, {} inside the crate's crosser, {} by recorded verdict, {} presence probe(s) binding no value; {} primitive spelling(s) — {} inside the crate's speller, {} declared out of the filesystem namespace; {} shell absoluteness test(s) — {} inside gate_path_rooted, {} declared out of the filesystem namespace; {} two-root file(s) anchored)",
+        shell.len(), rust_files, unread, t.total, t.cd, t.typed, t.crosser, t.verdict, t.probe, t.prim, t.local, t.namespace,
         t.shell_abs, t.shell_rooted, t.shell_namespace, t.anchored
     );
     Ok(0)
@@ -891,7 +898,9 @@ mod tests {
         }
         assert_eq!(literal_child(&format!("dir{}format!(\"{{}}.rs\", n))", JOIN)), None, "a computed child is not read");
         assert_eq!(literal_child(&format!("dir{}NAME)", JOIN)), None, "a constant child is not read");
-        assert_eq!(literal_child(&format!("dir{}\"a\" ).x", JOIN)), None, "the literal must close the call");
+        assert_eq!(literal_child(&format!("dir{}\"a\".to_string())", JOIN)), None, "the literal must close the call");
+        let spaced = format!("let p = dir{} \"checks\" );", JOIN);
+        assert_eq!(literal_child(&spaced), Some(format!("{}\"checks\")", JOIN)), "blanks inside the call are skipped");
     }
 
     // spec: gate-sdk/SPEC.md §check-path-dialect — the declaration's three states: absent, present

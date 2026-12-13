@@ -120,10 +120,6 @@ fn read_text(path: &Path) -> Result<Option<String>, Fault> {
     Ok((!walk::binary(&bytes)).then(|| String::from_utf8_lossy(&bytes).into_owned()))
 }
 
-fn shipped(test_from: Option<usize>, line: usize) -> bool {
-    !matches!(test_from, Some(t) if line >= t)
-}
-
 // spec: gate-sdk/SPEC.md §The since-base corpus — a literal is removed where any line it spans is,
 // so an edit inside a multi-line literal is collected
 fn touched(removed: &[(usize, usize)], lit: &Literal) -> bool {
@@ -147,7 +143,7 @@ fn removed(base: &Base, changed: &[String], hunks: &HashMap<String, since_base::
         let text = String::from_utf8_lossy(&bytes);
         let test_from = walk::test_code(p, &text, globs);
         for lit in literals::literals(&text, literals::lang(p)) {
-            if !shipped(test_from, lit.line) || !touched(&h.removed, &lit) {
+            if !walk::shipped_line(test_from, lit.line) || !touched(&h.removed, &lit) {
                 continue;
             }
             for f in literals::fragments(lit.body, lit.escapes, floor) {
@@ -168,7 +164,7 @@ fn drop_held(base: &Base, corpus: &[String], globs: &[String], fragments: &mut B
         let Some(text) = read_text(&base.path(p))? else { continue };
         let test_from = walk::test_code(p, &text, globs);
         for (i, line) in text.lines().enumerate() {
-            if !shipped(test_from, i + 1) {
+            if !walk::shipped_line(test_from, i + 1) {
                 break;
             }
             fragments.retain(|f, _| !line.contains(f.as_str()));

@@ -83,7 +83,7 @@ check-gate-assertions
 check-gate-substrate-parity
 check-install-disposition
 check-test-hermetic
-check-path-dialect
+check-path-dialect   # reads the tracked shell tree and the crate under GATE_SDK_NATIVE_SRC; a knob naming no directory leaves the crate half unread, and the clean line names it
 check-pipe-membership
 check-front-end-fail-open
 check-assertion-strength

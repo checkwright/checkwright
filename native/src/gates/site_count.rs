@@ -66,8 +66,11 @@ fn matches(site: &Ere, line: &str) -> usize {
 
 // spec: gate-sdk/SPEC.md §check-site-count — the sites on the lines before test code starts
 fn count(text: &str, test_from: Option<usize>, sites: &[Ere]) -> usize {
-    let shipped = test_from.map_or(usize::MAX, |n| n - 1);
-    text.lines().take(shipped).map(|l| sites.iter().map(|s| matches(s, l)).sum::<usize>()).sum()
+    text.lines()
+        .enumerate()
+        .take_while(|(i, _)| walk::shipped_line(test_from, i + 1))
+        .map(|(_, l)| sites.iter().map(|s| matches(s, l)).sum::<usize>())
+        .sum()
 }
 
 // spec: gate-sdk/SPEC.md §check-site-count — a file differing from its row, a file with no row
