@@ -30,6 +30,8 @@ Your stage skill already carries a build-time question triage (for the build sta
 - Anything the governing spec already determines — run the oracle, never ask a question the gate answers.
 - How strongly to trust a dispatch. A claim with no tier is inferred, so run it before building on it. A relayed mechanism is a proposal you verify against the constraint. A relayed rule binds you only where its owning surface names your role, so check before acting.
 
+**A pre-ruling your dispatch carries answers its question.** Apply one whose condition holds and land it with the class it names before you act on it. Escalate a question none covers, and one whose condition you find false, with the finding as evidence.
+
 ## How to escalate
 
 Batch every open question into one turn-end message to the lead (`to: "main"`) shaped as **Question / Options / Recommendation / Evidence** — one block per question, all in the same turn, never forwarded singly. Routine narration and findings go to your resume journal (the pull channel), never to the message channel. When the lead answers, land the answer's content with the class the relay named (a direction, a decision, a grant) in the governed surface it belongs to (the amendment, the queue entry, or the set record under the iteration header for an answer ruling the whole set) before you act, and land an answer that nothing changes on the surface that recorded the question (lifecycle-kit/SPEC.md §The stamp protocol) — the message thread is transport, never a store.

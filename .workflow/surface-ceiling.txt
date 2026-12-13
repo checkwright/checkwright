@@ -3,7 +3,7 @@
 4363cp .claude/agents/consult-session.md
 5241cp .claude/agents/edit-sweep.md
 6204cp .claude/agents/hotfix-session.md
-9208cp .claude/agents/stage-session.md
+9462cp .claude/agents/stage-session.md
 93cp .claude/commands/adopt.md
 1411cp .claude/commands/agent-execution.md
 551cp .claude/commands/align.md
@@ -169,7 +169,7 @@
 439571cp guard-kit/SPEC.md
 4905cp guard-kit/templates/close-triage.md
 428416cp installer/SPEC.md
-457201cp lifecycle-kit/SPEC.md
+458128cp lifecycle-kit/SPEC.md
 1798cp lifecycle-kit/templates/audit/enforcement-catalog.md
 1417cp lifecycle-kit/templates/audit/refactor-opportunity.md
 1623cp lifecycle-kit/templates/audit/superseded-path.md
@@ -178,7 +178,7 @@
 1902cp lifecycle-kit/templates/frames/stage-contract-sweep.md
 1412cp lifecycle-kit/templates/frames/stage-contract.md
 1922cp lifecycle-kit/templates/host-protocol.md
-46263cp lifecycle-kit/templates/lead.md
+47326cp lifecycle-kit/templates/lead.md
 2100cp lifecycle-kit/templates/release-sweep.md
 7644cp lifecycle-kit/templates/stages/align.md
 10115cp lifecycle-kit/templates/stages/build.md

@@ -46,16 +46,6 @@ The first close under the off-turn watch met three frictions. The push-budget bi
 
 **Cost while deferred:** an adopter's term table and this tree's prose name the roles with no shared definition. About a quarter of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from the agent-directory audit. Owner lookup: `lexicon`, `stage session` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §The lexicon.
 
-### dispatch-pre-rulings
-
-[spec: lifecycle-kit/SPEC-dispatch-pre-rulings.md]
-
-Scope, spec and align each paused once per iteration for a lead ruling and resumed, each resume a full context re-read, and most questions fell in predictable classes: unit-set confirmation, push need, a name, an envelope call the lead had already ruled.
-
-**Deliverable:** feature, design-pending: the lead template's dispatch carries pre-rulings for the predictable classes and a stage escalates only what they do not cover; the measure is resumes per stage per iteration.
-
-**Cost while deferred:** about one resume per early stage per iteration. A lead-template edit, a quarter of a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from the lead's delivery-efficiency inbox bullet; not fixed at the drain, since it changes the escalation contract. Owner lookup: `pre-ruling`, `predictable` in this file, lifecycle-kit/templates/lead.md and the disposed-findings record, none; owner lifecycle-kit/templates/lead.md §Economics.
-
 ### scope-fixed-cost-sizing
 
 [spec: SPEC-scope-fixed-cost-sizing.md]
@@ -1661,4 +1651,5 @@ A launch-time guard checking a dispatch's declared writes against the agent type
 - ci-wait-agent-variant
 - path-dialect-unread-crate
 - lead-close-binding-brevity
+- dispatch-pre-rulings
 
