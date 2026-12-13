@@ -1,4 +1,3 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
-adopter-verdict-pass release v0.83.0 — lead decision: an adopter running a release waits on the release-note and step-order gates shipped from gate-sdk, check-append-only-rows judged from the merge base and the line-width couples fix

@@ -1,18 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: adopter-verdict-pass
-
-  **Set record**
-
-  **The unit set (2026-12-13, scope, lead decision, not a ruling):** seven gate-sdk entries from an adopter's verdict table, its clean-context audit and its v0.82.0 update, one release's worth. Features, left Deferred for spec to author and promote: `inert-gate-verdict` (leads), `feature-roster-arm`, `action-step-order-ship`, `release-grammar-gates-ship`, and `tree-terms-range-lexicon` with `vendored-lexicon-judged` as one check-tree-terms batch. Debt, promoted: `substrate-parity-self-declare`, built after the two shipping units. Left Deferred as the cut the set declines: `output-contract-grammar-exit`, `tree-terms-tip-below-root`. Composition: bundled on gate-sdk; drain 7 against inflow 7.8, the intake being one adopter audit's.
-
-  **Spec obligations (2026-12-13, scope decision):** `release-grammar-gates-ship` moves a SPEC home from installer to gate-sdk, so its amendment spans two component dirs and align is owed. `feature-roster-arm` authors the verdict enum `adoption-health-survey` shares, whose remainder stays deferred.
-
-  **Set amendment (2026-12-13, spec, lead decision, not a ruling):** `session-brief-size` and `post-compact-cold-start` (context-kit) join the set, since both cut spend in every session, this repo's and every adopter's, for one more validate suite in the same build. Order: `session-brief-size` first, since it pays back across the rest of the iteration, then `post-compact-cold-start`, then the scope order. Both mint names, so spec authors and promotes them as features.
-
-  **Next iteration's lead (2026-12-13, lead decision, amended at spec):** the iteration-class rows `close-watch-off-turn`, `scope-fixed-cost-sizing` and `decision-durability`.
-
-  **Push need (2026-12-13, inside the budget, lead decision):** 1 against 2, the closing push alone, carrying the backlog; every unit builds and validates locally.
+## Iteration: —
 
 ---
 

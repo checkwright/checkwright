@@ -4,10 +4,4 @@
 
 ---
 
-adopter-verdict-pass scope af0f960e 2026-12-13 73bf62804
-adopter-verdict-pass spec a5efc114 2026-12-13 5ebaec673
-adopter-verdict-pass align abde4b59 2026-12-13 54e0a3bfe
-adopter-verdict-pass build a4fc4a08 2026-12-13 3955ef86f
-adopter-verdict-pass build acd7704c 2026-12-13 9d9bb0d75
-adopter-verdict-pass validate aabebc32 2026-12-13 5e08a2d8b
-adopter-verdict-pass close a1fcd06b 2026-12-13 6d4d2d389
+— scope a4375286 2026-12-13 e0659b5f6
