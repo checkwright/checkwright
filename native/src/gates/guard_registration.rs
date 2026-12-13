@@ -299,7 +299,7 @@ fn kit_root() -> Result<String, String> {
     walk::kit_roots_abs()?
         .into_iter()
         .find(|r| r.rsplit('/').next() == Some("guard-kit"))
-        .ok_or_else(|| "the kit roots name no guard-kit root, so the rule roster cannot be found".to_string())
+        .ok_or_else(|| "GATE_SDK_KIT_DIRS names no guard-kit root, so the rule roster cannot be found".to_string())
 }
 
 fn read(path: &str) -> Result<String, String> {

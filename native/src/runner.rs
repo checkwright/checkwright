@@ -1552,6 +1552,15 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
     if !skipped.is_empty() {
         let _ = writeln!(w, "{} skipped: {}", skipped.len(), skipped.join(" "));
     }
+    let inert: Vec<&str> = selected
+        .iter()
+        .zip(&outcomes)
+        .filter(|(_, o)| inert_outcome(o))
+        .map(|(s, _)| s.name.as_str())
+        .collect();
+    if let Some(line) = inert_line(&inert) {
+        let _ = writeln!(w, "{}", line);
+    }
     let _ = w.flush();
     let provenance =
         (!sarif_path.is_empty() || store.is_some() || json).then(|| provenance_of(scope, &selected, &resolve_dirs));
@@ -1599,6 +1608,19 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
         None => String::new(),
     };
     Ok((code, document))
+}
+
+// spec: gate-sdk/SPEC.md §Output contract — the inert verdict: a green member whose last clean line
+// is the not-applicable one asserted nothing
+fn inert_outcome(o: &Outcome) -> bool {
+    !o.failed && o.skipped.is_none() && sarif::green(&o.output, &o.tail).0 == "notApplicable"
+}
+
+// spec: gate-sdk/SPEC.md §run-gates — the inert line, apart from the summary and on no two-space
+// verdict prefix; nothing where no member is inert
+fn inert_line(names: &[&str]) -> Option<String> {
+    (!names.is_empty())
+        .then(|| format!("inert: {} asserted nothing (not applicable): {}", names.len(), names.join(", ")))
 }
 
 // spec: gate-sdk/SPEC.md §run-gates — one member's entry: its kind, its status where it ran, a
@@ -2247,6 +2269,40 @@ mod tests {
             assert_eq!((o.tail, o.failed), before);
             assert!(o.required.is_none());
         }
+    }
+
+    // spec: gate-sdk/SPEC.md §run-gates — the inert line counts the green members whose last clean
+    // line is not applicable, names them in order, and prints nothing for none; a red, skipped or
+    // required member is never inert
+    #[test]
+    fn the_inert_line_counts_and_names_the_members_that_asserted_nothing() {
+        let ran = |code: i32, output: &str| Outcome {
+            tail: "  PASS: m".to_string(),
+            output: output.as_bytes().to_vec(),
+            failed: code != 0,
+            errored: false,
+            exit: Some(code),
+            required: None,
+            skipped: None,
+            stopped: None,
+            ms: 0,
+        };
+        let na = "M: clean (not applicable: M_GLOBS is unset)\n";
+        assert!(inert_outcome(&ran(0, na)));
+        assert!(!inert_outcome(&ran(0, "M: clean (3 files)\n")));
+        assert!(!inert_outcome(&ran(1, na)));
+        let mut skipped = ran(0, na);
+        skipped.skipped = Some("check-a".to_string());
+        assert!(!inert_outcome(&skipped));
+        let mut required = ran(0, na);
+        require(&mut required, "m", String::new());
+        assert!(!inert_outcome(&required));
+        assert_eq!(inert_line(&[]), None);
+        assert_eq!(inert_line(&["check-a"]).as_deref(), Some("inert: 1 asserted nothing (not applicable): check-a"));
+        let several = inert_line(&["check-a", "check-b", "check-c"]).expect("a line");
+        assert_eq!(several, "inert: 3 asserted nothing (not applicable): check-a, check-b, check-c");
+        assert!(!several.starts_with("  "), "no two-space verdict prefix");
+        assert!(!several.contains("gates passed") && !several.contains("FAILED"));
     }
 
     // spec: gate-sdk/SPEC.md §run-gates — a member starts only once each prerequisite has finished,

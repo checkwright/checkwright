@@ -63,7 +63,7 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
     }
     if !Path::new(&cname).is_file() {
         return Err(Fault::refused(format!(
-            "check-docs-cname-parity: CNAME not found: {}",
+            "check-docs-cname-parity: CNAME not found: {} (SITE_KIT_CNAME)",
             cname
         )));
     }

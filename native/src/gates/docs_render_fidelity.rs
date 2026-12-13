@@ -93,7 +93,7 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
         )));
     }
     if !fresh::is_dir(&docs) {
-        return Err(Fault::refused(format!("{}: docs dir not found: {}", NAME, docs)));
+        return Err(Fault::refused(format!("{}: docs dir not found: {} (SITE_KIT_DOCS_DIR)", NAME, docs)));
     }
 
     let batch = walk::knob_array("SITE_KIT_RENDERER_BATCH").map_err(|e| Fault::refused(format!("{}: {}", NAME, e)))?;

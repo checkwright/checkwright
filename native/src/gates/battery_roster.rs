@@ -99,7 +99,7 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
         }
     };
     if !Path::new(&doc).is_file() {
-        return Err(Fault::refused(format!("check-battery-roster: runner doc not found: {}", doc)));
+        return Err(Fault::refused(format!("check-battery-roster: runner doc not found: {} (EVIDENCE_KIT_RUNNER_DOC)", doc)));
     }
 
     let suites = walk::knob_array("EVIDENCE_KIT_SUITES")

@@ -693,6 +693,12 @@ So **`DOCTOR: clean` is a claim about this machine as a consumer of this selecti
 
 with the member and knob read off the declaration, never spelled by `doctor`. A member declaring the content form renders `disarmed     check-tree-terms asserts nothing until a file GATE_SDK_MSG_PATTERN_FILES or GATE_SDK_MSG_PATTERN_FILES_LOCAL or GATE_SDK_TREE_TERMS_PATTERN_FILES or GATE_SDK_DENY_TERMS or GATE_SDK_LEXICONS names carries a live line`, read the same way, when no present file those knobs name carries one. Some members render nothing: one whose declaration does not resolve, carries no single `# armed-by:` line, or names a knob that refuses to resolve. So does a content form when a present file cannot be read, or no file its knobs name is present. The battery reports each at its own run, and `doctor` is not a second runner.
 
+**After the last disarmed line it counts them**, where at least one rendered:
+
+      disarmed     <n> of <m> registered members assert nothing yet
+
+`<m>` is the number of live registry members it read. A disarmed member is the static form of the inert verdict (gate-sdk/SPEC.md §Output contract), and the count is that verdict read before any run. A member inert only by an empty corpus is that line's to count, never `doctor`'s.
+
 The artifact, kit-root, omitted, disarmed and `latest` lines **report without setting the exit status**, and the asymmetry is deliberate. The status is the toolchain contract, and `init` gates its own precondition on it. Reddening here for a swapped or missing binary would block the `init` re-run that is the finding's own remedy. A binary that cannot be dispatched to is caught where it is dispatched from: the battery treats it as a harness error, not a skip. A disarmed member is neither a machine below contract nor an install that failed to verify. It is configuration the adopter has not written yet, so it takes the omitted lines' class and leaves the verdict line unchanged.
 
 Not setting the status is not staying quiet about it, and the verdict line says which state it is in. A run carrying an artifact finding reports the toolchain clean **and names the finding**, rather than signing off as plainly clean. A `doctor` that printed `DIGEST MISMATCH` above and `clean` below would teach a reader to disbelieve the last line.

@@ -123,7 +123,7 @@ mkdir -p "$SANDBOX/bare/scripts" "$SANDBOX/bare/kit-c"
 out="$( cd "$SANDBOX/bare" \
     && gate_env GATE_SDK_KIT_DIRS="$SANDBOX/bare/kit-c" GATE_SDK_GATES_DIR=scripts \
     && gate_run check-gate-assertions "$CHECKS" 2>&1 )"; rc=$?
-expect no-spec-at-all 2 'no SPEC.md found' "$rc" "$out"
+expect no-spec-at-all 2 'no SPEC.md under GATE_SDK_GATES_DIR' "$rc" "$out"
 
 if [[ "$fails" -gt 0 ]]; then
     echo "check-gate-assertions.test.sh: $fails case(s) failed"

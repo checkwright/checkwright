@@ -324,7 +324,7 @@ pub fn run(args: &[String]) -> i32 {
         }
     }
     if declared == 0 && findings.is_empty() {
-        eprintln!("check-install-disposition: kit roots enumerated but no gate found under any checks/");
+        eprintln!("check-install-disposition: GATE_SDK_KIT_DIRS roots enumerated but no gate found under any checks/");
         return exit::INPUT;
     }
 

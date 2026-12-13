@@ -39,7 +39,7 @@ fn inner(_args: &[String]) -> Result<i32, Fault> {
         return Err(Fault::refused(format!("{}: not a git repository — cannot enumerate tracked docs files", NAME)));
     }
     if !fresh::is_dir(&docs) {
-        return Err(Fault::refused(format!("{}: docs dir not found: {}", NAME, docs)));
+        return Err(Fault::refused(format!("{}: docs dir not found: {} (SITE_KIT_DOCS_DIR)", NAME, docs)));
     }
 
     let parser = walk::knob_array("SITE_KIT_LIQUID_PARSER").map_err(|e| Fault::refused(format!("{}: {}", NAME, e)))?;

@@ -152,7 +152,9 @@ fn disarmed_block(
     decl_dirs: &[String],
     resolve: impl Fn(&str) -> Result<String, String>,
 ) {
-    for member in crate::registry::members(list_text) {
+    let members = crate::registry::members(list_text);
+    let mut disarmed = 0usize;
+    for member in &members {
         let member = member.trim();
         let Some(src) = crate::registry::resolve(member, decl_dirs) else {
             continue;
@@ -167,6 +169,7 @@ fn disarmed_block(
         match crate::registry::arming_form(value) {
             crate::registry::Arming::Knob(knob) => {
                 if resolve(knob).is_ok_and(|v| v.is_empty()) {
+                    disarmed += 1;
                     let _ = writeln!(
                         out,
                         "  {:<12} {} asserts nothing until {} is set",
@@ -176,6 +179,7 @@ fn disarmed_block(
             }
             crate::registry::Arming::Content(knobs) if !knobs.is_empty() => {
                 if content_empty(root, &knobs, &resolve) == Some(true) {
+                    disarmed += 1;
                     let _ = writeln!(
                         out,
                         "  {:<12} {} asserts nothing until a file {} names carries a live line",
@@ -187,6 +191,16 @@ fn disarmed_block(
             }
             crate::registry::Arming::Content(_) => {}
         }
+    }
+    // spec: installer/SPEC.md §doctor — the count line, under the disarmed lines and only after one
+    if disarmed > 0 {
+        let _ = writeln!(
+            out,
+            "  {:<12} {} of {} registered members assert nothing yet",
+            "disarmed",
+            disarmed,
+            members.len()
+        );
     }
 }
 
@@ -718,7 +732,10 @@ mod tests {
         disarmed_block(&mut refused, &d, list, &dirs, |_| Err("malformed".to_string()));
         let _ = std::fs::remove_dir_all(&d);
 
-        assert_eq!(unset, "  disarmed     check-alpha asserts nothing until PROBE_KNOB is set\n");
+        assert_eq!(
+            unset,
+            "  disarmed     check-alpha asserts nothing until PROBE_KNOB is set\n  disarmed     1 of 3 registered members assert nothing yet\n"
+        );
         assert_eq!(set, "", "an armed member was named");
         assert_eq!(refused, "", "a knob that refuses is the battery's to report");
     }
@@ -761,7 +778,7 @@ mod tests {
 
         assert_eq!(
             comments_only,
-            "  disarmed     check-alpha asserts nothing until a file PROBE_REQ or PROBE_LOCAL names carries a live line\n"
+            "  disarmed     check-alpha asserts nothing until a file PROBE_REQ or PROBE_LOCAL names carries a live line\n  disarmed     1 of 1 registered members assert nothing yet\n"
         );
         assert_eq!(local_live, "", "the local file's live line arms the member");
         assert_eq!(required_absent, "", "an absent required file is the battery's to report");

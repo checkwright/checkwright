@@ -91,7 +91,7 @@ pub fn run(args: &[String]) -> i32 {
         },
     };
     if !Path::new(&dir).is_dir() {
-        eprintln!("check-skill-binding: skills dir not found: {}", dir);
+        eprintln!("check-skill-binding: skills dir not found: {} (LIFECYCLE_KIT_SKILLS_DIR)", dir);
         return exit::REFUSED;
     }
 

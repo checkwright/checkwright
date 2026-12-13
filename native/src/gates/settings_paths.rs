@@ -184,7 +184,7 @@ pub fn run(args: &[String]) -> i32 {
         Ok(t) => t,
         Err(_) => {
             eprintln!(
-                "check-settings-paths: settings file not readable: {}",
+                "check-settings-paths: settings file not readable: {} (CONTEXT_KIT_SETTINGS_FILE)",
                 settings_file
             );
             return if std::path::Path::new(&settings_file).is_file() { exit::INPUT } else { exit::REFUSED };

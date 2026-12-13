@@ -21,7 +21,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let emit_src = args.get(1).map(String::as_str).unwrap_or("");
 
     if !Path::new(projection).is_file() {
-        return Err(Fault::refused(format!("projection not found: {}", projection)));
+        return Err(Fault::refused(format!("projection not found: {} (GATE_SDK_ENFORCEMENT_FILE)", projection)));
     }
 
     let emitted = if !emit_src.is_empty() {

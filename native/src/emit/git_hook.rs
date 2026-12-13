@@ -569,9 +569,10 @@ mod tests {
         gate("check-ok", "echo quiet");
         gate("check-red", "echo 'x.rs:1: finding'; exit 1");
         gate("check-never", "echo reached");
+        gate("check-na", "echo 'NA: clean (not applicable: NA_GLOBS is unset)'");
         // spec: gate-sdk/SPEC.md §check-crate-arms — a script is run only once no sibling thread's
         // fork can still hold it open for writing, which a spawn meanwhile meets as ETXTBSY
-        for n in ["check-ok", "check-red", "check-never"] {
+        for n in ["check-ok", "check-red", "check-never", "check-na"] {
             let p = programs::Program::consumer(programs::GATE_DECLARATION, walk::child(&checks, &format!("{}.sh", n)).display().to_string());
             let mut tries = 0;
             while proc::run(&p, &[]).is_err_and(|e| e.contains("busy")) && tries < 200 {
@@ -589,7 +590,11 @@ mod tests {
         let red_code = report("pre-commit", &d, &sel(&["check-ok", "check-red", "check-never"]), false, &mut red);
         let green_code = report("commit-msg", &d, &sel(&["check-ok"]), false, &mut green);
         let loud_code = report("pre-commit", &d, &sel(&["check-ok"]), true, &mut loud);
+        let mut inert = String::new();
+        let inert_code = report("pre-commit", &d, &sel(&["check-ok", "check-na"]), false, &mut inert);
         let _ = std::fs::remove_dir_all(&base);
+        // spec: gate-sdk/SPEC.md §run-gates — the hook arm prints no inert line
+        assert_eq!((inert_code, inert.as_str()), (0, "pre-commit: 2 gate(s) passed.\n"));
         assert_eq!(red_code, 1);
         assert_eq!(
             red,

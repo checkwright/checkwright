@@ -420,7 +420,7 @@ fn kit_root() -> Result<String, Fault> {
         .find(|r| r.rsplit('/').next() == Some("guard-kit"))
         .ok_or_else(|| {
             Fault::refused(format!(
-                "{}: the kit roots name no guard-kit root, so the guard this table drives \
+                "{}: GATE_SDK_KIT_DIRS names no guard-kit root, so the guard this table drives \
                  and the tables themselves cannot be found",
                 NAME
             ))

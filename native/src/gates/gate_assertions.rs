@@ -344,7 +344,7 @@ fn inner(args: &[String]) -> Result<i32, Fault> {
     let scripts_dir = args.get(1).cloned().unwrap_or_default();
 
     if specs.is_empty() {
-        return Err(Fault::refused("check-gate-assertions: no SPEC.md found (run from repo root)"));
+        return Err(Fault::refused("check-gate-assertions: no SPEC.md under GATE_SDK_GATES_DIR or a GATE_SDK_KIT_DIRS root (run from repo root)"));
     }
     for s in &specs {
         if !Path::new(s).is_file() {

@@ -387,7 +387,9 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
         if kr.is_empty() {
             continue;
         }
-        for p in walk::find_files(Path::new(kr), &["sh"]).map_err(Fault::input)? {
+        for p in walk::find_files(Path::new(kr), &["sh"])
+            .map_err(|e| Fault::input(format!("{} (a GATE_SDK_KIT_DIRS root)", e)))?
+        {
             let rel = spec::strip_dot_slash(&p.display().to_string());
             if rel.contains("/templates/") {
                 continue;

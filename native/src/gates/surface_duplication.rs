@@ -294,7 +294,7 @@ fn check(args: &[String]) -> Result<i32, Fault> {
     let gloss = format!("{}/{}", root, glossary_name);
     if !std::path::Path::new(&gloss).is_file() {
         eprintln!(
-            "{}: no {} at {} (register the gate only where the glossary topology exists)",
+            "{}: no {} at {} (CANON_KIT_GLOSSARY_FILE; register the gate only where the glossary topology exists)",
             NAME, glossary_name, gloss
         );
         return Ok(exit::REFUSED);

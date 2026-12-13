@@ -18,16 +18,6 @@
 
 ## New Features
 
-### inert-gate-verdict
-
-[spec: SPEC-inert-gate-verdict.md]
-
-A gate that reads an empty corpus exits clean and the run summary counts it a pass. Only `/adopt`'s verbose step treats a clean line counting zero as a configuration item. An adopter's 200-row audit on 0.81.0 found 10 gates that asserted nothing and 14 that could not run in a vendoring tree: stage-entry, stage-evidence, evidence-baseline and evidence-manifest, queue-sections, skill-binding, stage-skill-coverage, settings-paths, surface-duplication, workflow-tiering, battery-roster, gate-assertions, kit-enum, enforcement-fresh, docs-render, docs-liquid, docs-cname, migration-guard and action-run-shell.
-
-**Deliverable:** feature: (1) a distinct inert verdict, asserted nothing, that the run summary and `doctor` print and count apart from a pass, with the output contract stating which clean lines are inert; (2) each could-not-run gate diagnosed in a vendoring layout and given a cause line naming its missing input, or fixed. Spec settles the verdict's exit and summary grammar, and may file as its own entry any gate whose fix is more than a cause line. Its asserted-nothing and could-not-run values join the verdict enum [feature-roster-arm](#feature-roster-arm) authors (2026-12-13, lead decision).
-
-**Cost while deferred:** an adopter reads an inert gate as protection and a could-not-run gate as noise. Of the audit's 200 rows, 142 needed work: 32 not applicable until configured, 30 not resolving, 21 findings. About a build session with a spec stage, inferred, more if many gates need more than a cause line. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter's verdict table. Owner lookup: `asserted nothing`, `inert verdict` in this file and the disposed-findings record, none; related [drift-all-degraded-exit](#drift-all-degraded-exit), the same rule for drift-kit's arms; owner gate-sdk/SPEC.md §Output contract.
-
 ### feature-roster-arm
 
 [spec: SPEC-feature-roster.md]
@@ -36,7 +26,7 @@ No program-readable roster lists every shipped feature with its purpose. Gates h
 
 **Deliverable:** feature: one derived arm over the kit roots emitting class, name, kit, purpose and armed state for every feature class, plus a post-upgrade view of features new since the prior pin and still unarmed, across every class where `impact` and `doctor` cover gates only. Spec settles the classes and the armed predicate per class.
 
-**Verdict-enum slice (2026-12-13, lead decision):** this entry's spec authors the verdict enum [adoption-health-survey](#adoption-health-survey) shares, as the roster's state column; [inert-gate-verdict](#inert-gate-verdict) supplies its asserted-nothing and could-not-run values.
+**Verdict-enum slice (2026-12-13, lead decision):** this entry's spec authors the verdict enum [adoption-health-survey](#adoption-health-survey) shares, as the roster's state column; `inert-gate-verdict` supplies its asserted-nothing and could-not-run values.
 
 **Cost while deferred:** each adopter re-derives the roster by hand, and a shipped feature stays unarmed because nothing names it. About a build session with a spec stage, inferred. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter ask. Owner lookup: `feature roster`, `armed state` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The non-gate arm.
 
@@ -1568,4 +1558,5 @@ The release job's existing-Release branch, the byte-exact body compare and rewri
 
 - session-brief-size
 - post-compact-cold-start
+- inert-gate-verdict
 
