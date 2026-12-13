@@ -87,14 +87,14 @@ fn blob(spec: &str) -> Result<Option<Vec<u8>>, Fault> {
 // spec: gate-sdk/SPEC.md §check-append-only-rows — where the base is read from: the merge base of
 // the resolved ref and `HEAD`, or a fixture's directory of tracked files
 enum Base {
-    Commit { hash: String },
+    Commit { hash: String, via: Option<String> },
     Dir(String),
 }
 
 impl Base {
     fn paths(&self) -> Result<Vec<String>, Fault> {
         match self {
-            Base::Commit { hash } => crate::listing::names(None, &["ls-tree", "-r", "-z", "--name-only", "--full-tree", hash]).map_err(|e| Fault::tool(e.text())),
+            Base::Commit { hash, .. } => crate::listing::names(None, &["ls-tree", "-r", "-z", "--name-only", "--full-tree", hash]).map_err(|e| Fault::tool(e.text())),
             Base::Dir(dir) => {
                 let tracked = crate::listing::tracked_files(None, &[dir.as_str()]).map_err(|e| Fault::tool(e.text()))?;
                 Ok(tracked.iter().filter_map(|p| walk::rel_under(dir, p)).map(String::from).collect())
@@ -104,7 +104,7 @@ impl Base {
 
     fn read(&self, path: &str) -> Result<Vec<u8>, Fault> {
         let got = match self {
-            Base::Commit { hash } => blob(&format!("{}:{}", hash, path))?,
+            Base::Commit { hash, .. } => blob(&format!("{}:{}", hash, path))?,
             Base::Dir(dir) => blob(&format!(":./{}/{}", dir.trim_end_matches('/'), path))?,
         };
         got.ok_or_else(|| Fault::tool(format!("{} lists {} but it cannot be read", self.label(), path)))
@@ -112,25 +112,101 @@ impl Base {
 
     fn label(&self) -> String {
         match self {
-            Base::Commit { hash } => format!("merge base {}", hash.get(..12).unwrap_or(hash)),
+            Base::Commit { hash, via } => {
+                let short = hash.get(..12).unwrap_or(hash);
+                match via {
+                    Some(r) => format!("merge base {} of {}", short, r),
+                    None => format!("merge base {}", short),
+                }
+            }
             Base::Dir(dir) => dir.clone(),
         }
     }
+
+    // spec: gate-sdk/SPEC.md §check-append-only-rows — the index's paths are those `git ls-files`
+    // lists where the gate reads its index blobs, the fixture mode's base directory excluded
+    fn index_paths(&self) -> Result<Vec<String>, Fault> {
+        let all = crate::listing::tracked_files(None, &[]).map_err(|e| Fault::tool(e.text()))?;
+        Ok(match self {
+            Base::Dir(dir) => all.into_iter().filter(|p| walk::rel_under(dir, p).is_none()).collect(),
+            Base::Commit { .. } => all,
+        })
+    }
+}
+
+const DEFAULT_BASE: &str = "origin/HEAD";
+
+trait Refs {
+    fn commit(&self, r: &str) -> Result<Option<String>, Fault>;
+    fn upstream(&self) -> Result<Option<String>, Fault>;
+    fn remotes(&self) -> Result<Vec<String>, Fault>;
+}
+
+struct Git;
+
+impl Refs for Git {
+    fn commit(&self, r: &str) -> Result<Option<String>, Fault> {
+        let spec = format!("{}^{{commit}}", r);
+        let done = proc::run(&programs::GIT, &["rev-parse", "-q", "--verify", &spec]).map_err(Fault::tool)?;
+        Ok(done.stdout().map(|b| String::from_utf8_lossy(b).trim().to_string()))
+    }
+
+    fn upstream(&self) -> Result<Option<String>, Fault> {
+        let done = proc::run(&programs::GIT, &["rev-parse", "-q", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"]).map_err(Fault::tool)?;
+        Ok(done.stdout().map(|b| String::from_utf8_lossy(b).trim().to_string()).filter(|s| !s.is_empty()))
+    }
+
+    fn remotes(&self) -> Result<Vec<String>, Fault> {
+        Ok(String::from_utf8_lossy(&git(&["remote"])?).lines().map(str::trim).filter(|l| !l.is_empty()).map(String::from).collect())
+    }
+}
+
+// spec: gate-sdk/SPEC.md §check-append-only-rows — only the default base falls back, to the current
+// branch's upstream and then the sole remote's HEAD; the ref a fallback took is returned with the tip
+fn tip(base: &str, refs: &impl Refs) -> Result<(String, Option<String>), Fault> {
+    if let Some(tip) = refs.commit(base)? {
+        return Ok((tip, None));
+    }
+    if base != DEFAULT_BASE {
+        return Err(Fault::refused(format!(
+            "{} = {} does not resolve to a commit\n  help: set {} to a ref that resolves (gate-sdk/SPEC.md §check-append-only-rows)",
+            BASE, base, BASE
+        )));
+    }
+    if let Some(up) = refs.upstream()? {
+        if let Some(tip) = refs.commit(&up)? {
+            return Ok((tip, Some(up)));
+        }
+    }
+    if let [only] = refs.remotes()?.as_slice() {
+        let head = format!("{}/HEAD", only);
+        if let Some(tip) = refs.commit(&head)? {
+            return Ok((tip, Some(head)));
+        }
+    }
+    Err(Fault::refused(format!(
+        "{} = {} does not resolve to a commit, and neither does the current branch's upstream nor a sole remote's HEAD\n  help: run `git remote set-head <remote> --auto`, or set {} to a ref that resolves, such as `<remote>/<default branch>` (gate-sdk/SPEC.md §check-append-only-rows)",
+        BASE, base, BASE
+    )))
 }
 
 fn resolve(base: &str) -> Result<Base, Fault> {
-    let spec = format!("{}^{{commit}}", base);
-    let done = proc::run(&programs::GIT, &["rev-parse", "-q", "--verify", &spec]).map_err(Fault::tool)?;
-    let Some(tip) = done.stdout().map(|b| String::from_utf8_lossy(b).trim().to_string()) else {
-        return Err(Fault::refused(format!(
-            "{} = {} does not resolve to a commit\n  help: run `git remote set-head origin --auto`, or set {} to a ref that resolves (gate-sdk/SPEC.md §check-append-only-rows)",
-            BASE, base, BASE
-        )));
-    };
+    let (tip, via) = tip(base, &Git)?;
+    let named = via.as_deref().unwrap_or(base);
     match since_base::merge_base(".", &tip, "HEAD")? {
-        Some(hash) => Ok(Base::Commit { hash }),
-        None => Err(Fault::refused(format!("{} = {} shares no merge base with HEAD\n  help: set {} to a ref whose history HEAD shares (gate-sdk/SPEC.md §check-append-only-rows)", BASE, base, BASE))),
+        Some(hash) => Ok(Base::Commit { hash, via }),
+        None => Err(Fault::refused(format!("{} = {} shares no merge base with HEAD\n  help: set {} to a ref whose history HEAD shares (gate-sdk/SPEC.md §check-append-only-rows)", BASE, named, BASE))),
     }
+}
+
+// spec: gate-sdk/SPEC.md §check-append-only-rows — a declared glob matching no path in the base
+// tree and none in the index checks nothing, so it refuses naming the knob and the glob
+fn unmatched(files: &[(String, String)], base: &[String], index: &[String]) -> Vec<String> {
+    files
+        .iter()
+        .filter(|(glob, _)| !base.iter().chain(index).any(|p| walk::pattern_match(glob, p)))
+        .map(|(glob, _)| format!("{}[{}] matches no path in the base or the index", FILES, glob))
+        .collect()
 }
 
 fn rule(args: &[String]) -> Result<i32, Fault> {
@@ -149,9 +225,17 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         _ => return Err(Fault::usage(format!("usage: {} [<base-dir>]", NAME))),
     };
     let label = base.label();
+    let paths = base.paths()?;
+    let missed = unmatched(&files, &paths, &base.index_paths()?);
+    if !missed.is_empty() {
+        return Err(Fault::refused(format!(
+            "{}\n  help: correct each glob to a path the base or the index holds, or drop it (gate-sdk/SPEC.md §check-append-only-rows)",
+            missed.join("\n")
+        )));
+    }
     let mut findings: Vec<String> = Vec::new();
     let (mut held_files, mut held_rows) = (0usize, 0usize);
-    for path in base.paths()? {
+    for path in paths {
         let Some(grammar) = grammar_of(&files, &path) else { continue };
         held_files += 1;
         let shipped = base.read(&path)?;
@@ -215,5 +299,50 @@ mod tests {
         let errs = refusals(&pairs(&[("pins.txt", "lines")]));
         assert_eq!(errs.len(), 1);
         assert!(errs[0].starts_with("GATE_SDK_APPEND_ONLY_FILES[pins.txt] = lines"), "{:?}", errs);
+    }
+
+    struct Stub {
+        resolved: &'static [&'static str],
+        upstream: Option<&'static str>,
+        remotes: &'static [&'static str],
+    }
+
+    impl Refs for Stub {
+        fn commit(&self, r: &str) -> Result<Option<String>, Fault> {
+            Ok(self.resolved.contains(&r).then(|| format!("tip-of-{}", r)))
+        }
+        fn upstream(&self) -> Result<Option<String>, Fault> {
+            Ok(self.upstream.map(String::from))
+        }
+        fn remotes(&self) -> Result<Vec<String>, Fault> {
+            Ok(self.remotes.iter().map(|s| s.to_string()).collect())
+        }
+    }
+
+    // spec: gate-sdk/SPEC.md §check-append-only-rows — the default falls back to the upstream, then
+    // the sole remote's HEAD; a set ref never falls back
+    #[test]
+    fn the_default_base_falls_back_to_the_upstream_then_the_sole_remote_head() {
+        let both = Stub { resolved: &["backup/master", "backup/HEAD"], upstream: Some("backup/master"), remotes: &["backup"] };
+        assert_eq!(tip(DEFAULT_BASE, &both).unwrap(), ("tip-of-backup/master".to_string(), Some("backup/master".to_string())));
+        let no_upstream = Stub { resolved: &["backup/HEAD"], upstream: None, remotes: &["backup"] };
+        assert_eq!(tip(DEFAULT_BASE, &no_upstream).unwrap(), ("tip-of-backup/HEAD".to_string(), Some("backup/HEAD".to_string())));
+        let origin = Stub { resolved: &["origin/HEAD", "backup/master"], upstream: Some("backup/master"), remotes: &["origin"] };
+        assert_eq!(tip(DEFAULT_BASE, &origin).unwrap(), ("tip-of-origin/HEAD".to_string(), None));
+        let two = Stub { resolved: &["a/HEAD", "b/HEAD"], upstream: None, remotes: &["a", "b"] };
+        let err = tip(DEFAULT_BASE, &two).unwrap_err().to_string();
+        assert!(err.contains("set-head <remote> --auto"), "{}", err);
+        let set = Stub { resolved: &["backup/master"], upstream: Some("backup/master"), remotes: &["backup"] };
+        let err = tip("trunk", &set).unwrap_err().to_string();
+        assert!(err.contains("GATE_SDK_APPEND_ONLY_BASE = trunk does not resolve to a commit"), "{}", err);
+    }
+
+    // spec: gate-sdk/SPEC.md §check-append-only-rows — a glob matching a base path or an index path
+    // holds; one matching neither refuses
+    #[test]
+    fn a_glob_matching_no_base_or_index_path_refuses() {
+        let files = pairs(&[("gone.txt", "line"), ("new.txt", "line"), ("typo.txt", "line")]);
+        let missed = unmatched(&files, &["gone.txt".to_string()], &["new.txt".to_string()]);
+        assert_eq!(missed, vec!["GATE_SDK_APPEND_ONLY_FILES[typo.txt] matches no path in the base or the index".to_string()]);
     }
 }

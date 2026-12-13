@@ -109,9 +109,48 @@ commit "$r" unrelated
 out="$(gate "$r")"; rc=$?
 expect no-merge-base 2 'GATE_SDK_APPEND_ONLY_BASE = main shares no merge base with HEAD' "$rc" "$out"
 
+# --- the default base absent: a clone whose one remote is named backup falls back to the branch's
+# upstream, then to the sole remote's HEAD; with two remotes and neither, it refuses naming the chain.
+gate_default() {  # gate_default <repo> — the gate with the base knob at its default
+    ( cd "$1" && gate_env GATE_SDK_KNOB_FILE="$KNOBS" && gate_run check-append-only-rows "$CHECKS" 2>&1 )
+}
+r="$(behind upstream-origin)"
+git -C "$r" checkout -q main
+git clone -q -o backup "$r" "$SANDBOX/upstream-clone"
+c="$SANDBOX/upstream-clone"
+git -C "$c" remote set-head backup -d
+out="$(gate_default "$c")"; rc=$?
+expect fallback-upstream 0 'shipped row(s) in merge base' "$rc" "$out"
+expect fallback-upstream-named 0 'of backup/main' "$rc" "$out"
+git -C "$c" branch -q --unset-upstream
+git -C "$c" remote set-head backup main
+out="$(gate_default "$c")"; rc=$?
+expect fallback-remote-head 0 'of backup/HEAD' "$rc" "$out"
+git -C "$c" remote set-head backup -d
+git -C "$c" remote add other "$r"
+out="$(gate_default "$c")"; rc=$?
+expect fallback-none 2 'set-head <remote> --auto' "$rc" "$out"
+git -C "$c" branch -q --set-upstream-to=backup/main
+out="$(gate "$c" trunk)"; rc=$?
+expect set-ref-no-fallback 2 'GATE_SDK_APPEND_ONLY_BASE = trunk does not resolve to a commit' "$rc" "$out"
+
+# --- a glob matching nothing beside one that matches: refused naming the unmatched glob. A glob
+# matching only a path deleted since the base still holds that path.
+GLOBS="$SANDBOX/globs.knobs"
+printf 'GATE_SDK_APPEND_ONLY_FILES[pins.txt] = line\nGATE_SDK_APPEND_ONLY_FILES[pinz.txt] = line\n' > "$GLOBS"
+r="$(behind globs)"
+out="$( cd "$r" && gate_env GATE_SDK_KNOB_FILE="$GLOBS" GATE_SDK_APPEND_ONLY_BASE=main && gate_run check-append-only-rows "$CHECKS" 2>&1 )"; rc=$?
+expect glob-unmatched 2 'GATE_SDK_APPEND_ONLY_FILES[pinz.txt] matches no path in the base or the index' "$rc" "$out"
+refute glob-matched-not-named 'GATE_SDK_APPEND_ONLY_FILES[pins.txt] matches' "$out"
+git -C "$r" rm -q locked/one.sql
+commit "$r" deleted
+printf 'GATE_SDK_APPEND_ONLY_FILES[locked/one.sql] = file\n' > "$GLOBS"
+out="$( cd "$r" && gate_env GATE_SDK_KNOB_FILE="$GLOBS" GATE_SDK_APPEND_ONLY_BASE=main && gate_run check-append-only-rows "$CHECKS" 2>&1 )"; rc=$?
+expect glob-deleted-path 1 'edited shipped file: locked/one.sql' "$rc" "$out"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-append-only-rows.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-append-only-rows.test.sh: clean (the merge base read for a branch behind its base, an edited row and an edited file still red, a level branch, and the unresolved-ref and no-merge-base refusals — $cases cases)"
+echo "check-append-only-rows.test.sh: clean (the merge base read for a branch behind its base, an edited row and an edited file still red, a level branch, the unresolved-ref and no-merge-base refusals, the default base's fallback to the upstream then the sole remote's HEAD, and the unmatched-glob refusal — $cases cases)"
 exit 0
