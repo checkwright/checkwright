@@ -265,6 +265,12 @@ pub struct Package {
     pub target: String,
 }
 
+const PAYLOAD: &str = "payload";
+
+pub fn payload_of(root: &Path) -> PathBuf {
+    walk::child(root, PAYLOAD)
+}
+
 fn dir_named(p: Option<&Path>, name: &str) -> Option<PathBuf> {
     let d = p?;
     if d.file_name()?.to_string_lossy() == name {
@@ -279,7 +285,7 @@ fn resolve_package() -> Option<Package> {
     let target_dir = exe.parent()?;
     let target = target_dir.file_name()?.to_string_lossy().into_owned();
     let artifact_dir = dir_named(target_dir.parent(), ARTIFACT_DIR)?;
-    let payload = dir_named(artifact_dir.parent(), "payload")?;
+    let payload = dir_named(artifact_dir.parent(), PAYLOAD)?;
     let root = payload.parent()?.to_path_buf();
     if !crate::walk::child(&root, "package.json").is_file() {
         return None;

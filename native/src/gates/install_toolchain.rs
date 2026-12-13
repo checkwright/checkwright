@@ -20,7 +20,7 @@ const REQUIRED: &str = "required";
 const CONTRIBUTORS: &str = "contributors";
 const REGISTERED_GATES: &str = "optional: if you register a gate that runs it";
 const KIT_LIST: &str = "optional: if your profile includes";
-const LAST_SEP: &str = " or ";
+const LAST_JOINER: &str = "or";
 
 pub fn run(args: &[String]) -> i32 {
     match rule(args) {
@@ -137,13 +137,7 @@ fn render(quad: &str) -> String {
         DERIVED => ANCHOR_ARMS_NEEDED.to_string(),
         kits => {
             let names: Vec<&str> = kits.split(KIT_JOIN).collect();
-            let listed = match names.split_last() {
-                Some((last, rest)) if !rest.is_empty() => {
-                    format!("{}{}{}", rest.join(SEP), LAST_SEP, last)
-                }
-                _ => names.join(SEP),
-            };
-            format!("{} {}", KIT_LIST, listed)
+            format!("{} {}", KIT_LIST, crate::output::list_phrase(&names, LAST_JOINER))
         }
     };
     format!("| {} | {} |", version, needed)

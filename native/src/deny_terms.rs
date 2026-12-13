@@ -168,19 +168,12 @@ pub fn malformed(file: &str, bad: Bad, g: &Grammar) -> Fault {
     Fault::refused(described(file, bad, g))
 }
 
-fn spoken(ids: &[&str]) -> String {
-    match ids.split_last() {
-        Some((last, rest)) if !rest.is_empty() => format!("{} or {}", rest.join(", "), last),
-        _ => ids.join(""),
-    }
-}
-
 // spec: gate-sdk/SPEC.md §The deny-term list — the refusal's words under a reader's grammar, for
 // a reader whose contract gives a bad list its own exit
 pub fn described(file: &str, bad: Bad, g: &Grammar) -> String {
     let what = match bad.why {
         Why::Id => format!("a '# rule:' line whose id is not {}", g.id_shape),
-        Why::Reserved => format!("a '# rule:' line naming an id the lexicon reserves, {}; rename the rule id", spoken(g.reserved)),
+        Why::Reserved => format!("a '# rule:' line naming an id the lexicon reserves, {}; rename the rule id", crate::output::list_phrase(g.reserved, "or")),
         Why::Orphan => "an attribute line before any '# rule:' line".to_string(),
         Why::Key => "an attribute line whose key this list does not take".to_string(),
         Why::Value => "an attribute line whose value its key refuses".to_string(),

@@ -17,7 +17,7 @@ pub const RESERVED: &[&str] = &[DOCTRINE_ONLY, DOCTRINE_REFERENCE];
 // sibling, which is a payload directory and not a kit; a declared kit root is admitted with no disk
 // predicate, so a set carrying it would put it inside every kit-root sweep
 pub fn payload_kits(installer: &Path) -> Vec<String> {
-    crate::walk::list_dir(&crate::walk::child(installer, "payload"))
+    crate::walk::list_dir(&super::payload_of(installer))
         .unwrap_or_default()
         .into_iter()
         .filter(|(name, is_dir)| *is_dir && name != super::ARTIFACT_DIR)
@@ -106,7 +106,7 @@ pub fn known(installer: &Path, want: &str) -> bool {
 pub fn gate_set(installer: &Path, kit_set: &[String], profile: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for kit in kit_set {
-        out.extend(recipe::gates(&crate::walk::child(installer, "payload").join(kit), profile));
+        out.extend(recipe::gates(&super::payload_of(installer).join(kit), profile));
     }
     out.sort();
     out.dedup();

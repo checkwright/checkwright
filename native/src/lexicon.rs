@@ -24,6 +24,11 @@ impl Row {
     pub fn same_meaning(&self, other: &Row) -> bool {
         collapse(&self.meaning) == collapse(&other.meaning)
     }
+
+    // spec: gate-sdk/SPEC.md §The lexicon — one term in one context with two meanings
+    pub fn conflicts(&self, other: &Row) -> bool {
+        self.key() == other.key() && self.context == other.context && !self.same_meaning(other)
+    }
 }
 
 // spec: gate-sdk/SPEC.md §The lexicon — `named` is the knob's spelling, which every record prints
@@ -145,12 +150,12 @@ fn field_name(i: usize) -> String {
 pub fn described(file: &str, bad: Bad) -> String {
     let what = match bad.why {
         Why::Fields => "the row has fewer than three tab-separated fields".to_string(),
-        Why::Empty(i) => format!("{} is empty", field_name(i)),
-        Why::Context => "the context is off its grammar, [a-z0-9][a-z0-9-]*".to_string(),
+        Why::Empty(i) => empty_text(&field_name(i)),
+        Why::Context => context_text("the context"),
         Why::Repeat => "the term is a second row for one term and context".to_string(),
         Why::RetiredIsTerm(i) => format!("{} is a term this file defines in the same context", field_name(i)),
         Why::Split(i) => format!("{} holds `...` as a word more than once or with an empty head or tail", field_name(i)),
-        Why::NotUtf8 => "the line is not UTF-8".to_string(),
+        Why::NotUtf8 => NOT_UTF8_TEXT.to_string(),
     };
     format!("{}:{}: {} (gate-sdk/SPEC.md §The lexicon)", file, bad.line, what)
 }
@@ -159,18 +164,36 @@ fn blank(c: char) -> bool {
     c == ' ' || c == '\t' || c == '\r'
 }
 
+// spec: gate-sdk/SPEC.md §The lexicon — a row's tab-separated fields, trimmed of blanks and a
+// carriage return; `None` for a blank or `#` line, which a row file skips. An accepted-pairs list
+// reads its lines the same way (§check-tree-terms).
+fn row_fields(line: &str) -> Option<Vec<&str>> {
+    let body = line.trim_matches(blank);
+    if body.is_empty() || body.starts_with('#') {
+        return None;
+    }
+    Some(line.trim_end_matches('\r').split('\t').map(|f| f.trim_matches(|c| c == ' ' || c == '\r')).collect())
+}
+
+fn empty_text(field: &str) -> String {
+    format!("{} is empty", field)
+}
+
+fn context_text(field: &str) -> String {
+    format!("{} is off its grammar, [a-z0-9][a-z0-9-]*", field)
+}
+
+const NOT_UTF8_TEXT: &str = "the line is not UTF-8";
+
 pub fn parse(text: &str) -> Result<Vec<Row>, Bad> {
     let mut rows: Vec<Row> = Vec::new();
     let mut seen: BTreeSet<(String, String)> = BTreeSet::new();
     for (i, line) in crate::fresh::file_lines(text).into_iter().enumerate() {
         let bad = |why| Bad { line: i + 1, why };
-        let body = line.trim_matches(blank);
-        if body.is_empty() || body.starts_with('#') {
+        let Some(fields) = row_fields(line) else {
             continue;
-        }
-        let fields: Vec<&str> =
-            line.trim_end_matches('\r').split('\t').map(|f| f.trim_matches(|c| c == ' ' || c == '\r')).collect();
-        if fields.len() < 3 {
+        };
+        if fields.len()< 3 {
             return Err(bad(Why::Fields));
         }
         if let Some(at) = fields.iter().position(|f| f.is_empty()) {
@@ -361,7 +384,7 @@ pub fn collisions(own: &[Lexicon], tool: &[Lexicon]) -> Collisions {
         for ra in &a.rows {
             for (j, b) in all.iter().enumerate() {
                 for rb in &b.rows {
-                    let meaning = i != j && ra.key() == rb.key() && ra.context == rb.context && !ra.same_meaning(rb);
+                    let meaning = i != j && ra.conflicts(rb);
                     let retired = ra.retired.iter().any(|r| fold(r) == rb.key());
                     if meaning || retired {
                         out.insert((i, ra.line));
@@ -431,10 +454,10 @@ const LIST_FIELDS: [&str; 3] = ["the term", "the own context", "the tool context
 pub fn described_list(file: &str, line: usize, why: ListWhy) -> String {
     let what = match why {
         ListWhy::Fields => "the line has other than three tab-separated fields".to_string(),
-        ListWhy::Empty(i) => format!("{} is empty", LIST_FIELDS[i]),
-        ListWhy::Context(i) => format!("{} is off its grammar, [a-z0-9][a-z0-9-]*", LIST_FIELDS[i]),
+        ListWhy::Empty(i) => empty_text(LIST_FIELDS[i]),
+        ListWhy::Context(i) => context_text(LIST_FIELDS[i]),
         ListWhy::Repeat => "the line repeats an earlier line".to_string(),
-        ListWhy::NotUtf8 => "the line is not UTF-8".to_string(),
+        ListWhy::NotUtf8 => NOT_UTF8_TEXT.to_string(),
     };
     format!("{}:{}: {} (gate-sdk/SPEC.md §check-tree-terms)", file, line, what)
 }
@@ -442,13 +465,10 @@ pub fn described_list(file: &str, line: usize, why: ListWhy) -> String {
 pub fn parse_accepted(text: &str) -> Result<Vec<Accepted>, (usize, ListWhy)> {
     let mut out: Vec<Accepted> = Vec::new();
     for (i, line) in crate::fresh::file_lines(text).into_iter().enumerate() {
-        let body = line.trim_matches(blank);
-        if body.is_empty() || body.starts_with('#') {
+        let Some(fields) = row_fields(line) else {
             continue;
-        }
-        let fields: Vec<&str> =
-            line.trim_end_matches('\r').split('\t').map(|f| f.trim_matches(|c| c == ' ' || c == '\r')).collect();
-        if fields.len() != 3 {
+        };
+        if fields.len()!= 3 {
             return Err((i + 1, ListWhy::Fields));
         }
         if let Some(at) = fields.iter().position(|f| f.is_empty()) {

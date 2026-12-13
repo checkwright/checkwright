@@ -114,7 +114,7 @@ const TARGET_HELP: &str =
 
 fn target(at: Option<&Path>) -> Result<Target, Refused> {
     let (root, payload, host) = match at {
-        Some(dir) => (dir.to_path_buf(), crate::walk::child(dir, "payload"), env!("CHECKWRIGHT_TARGET").to_string()),
+        Some(dir) => (dir.to_path_buf(), super::payload_of(dir), env!("CHECKWRIGHT_TARGET").to_string()),
         None => match super::package("impact previews") {
             Ok(p) => (p.root, p.payload, p.target),
             Err(_) => return Err(refused("this binary sits in no package, and no --target names one", TARGET_HELP)),

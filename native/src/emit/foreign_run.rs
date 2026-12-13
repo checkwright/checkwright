@@ -84,6 +84,10 @@ fn one_component(arm: &str, key: &str) -> Result<(), String> {
     Ok(())
 }
 
+fn run_dir(cfg: &Config, key: &str) -> PathBuf {
+    walk::child(&walk::child(Path::new(&cfg.base), "foreign"), key)
+}
+
 // spec: gate-sdk/SPEC.md §The bin/-tool contract — a dash-led token naming no option is a refusal,
 // and `--` ends option processing
 #[derive(Debug, PartialEq)]
@@ -1017,7 +1021,7 @@ fn workspace_shape(cfg: &Config, a: &Args, operand: &str) -> Result<Workspace, S
     if let Some(why) = git_entry(&root, root.file_name().and_then(|n| n.to_str()).unwrap_or_default(), true) {
         return Err(format!("{}: {}", shown, why));
     }
-    let run_dir = walk::physical_against_path(&cfg.here, &walk::child(&walk::child(Path::new(&cfg.base), "foreign"), &a.key).display().to_string());
+    let run_dir = walk::physical_against_path(&cfg.here, &run_dir(cfg, &a.key).display().to_string());
     if run_dir.starts_with(&root) {
         return Err(format!("the run's directory {} lies at or under it", displayed(&run_dir)));
     }
@@ -1140,7 +1144,7 @@ fn in_workspace(cfg: &Config, mut run: Run, w: &Workspace, argv: &[String], pair
 }
 
 fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
-    let dir = walk::child(Path::new(&cfg.base), "foreign").join(&a.key);
+    let dir = run_dir(cfg, &a.key);
     let mut run =
         Run { args: a, class: None, sandbox: None, dir, budget: "-", exit: "-".to_string(), wall: "-".to_string(), spend: unspent(), report: None, patch: None, sent: None, verdict: None };
     let argv = argv_of(&cfg.adapters, &a.adapter);
@@ -1358,7 +1362,7 @@ impl<'a> Turn<'a> {
 // spec: delegation-kit/SPEC.md §Resuming a session — the next turn, in the kept clone and the same
 // vendor session: `OK` and `FAILED` advance the turn and keep the session, `REFUSED` ends it
 fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
-    let dir = walk::child(Path::new(&cfg.base), "foreign").join(key);
+    let dir = run_dir(cfg, key);
     let session_path = walk::child(&dir, "session.txt");
     let mut t = Turn::unread(key);
     let Ok(text) = std::fs::read_to_string(&session_path) else {
@@ -1510,7 +1514,7 @@ fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
 // spec: delegation-kit/SPEC.md §Resuming a session — `--close` removes the clone and the binding and
 // keeps every report and the patch
 fn foreign_close(cfg: &Config, key: &str) -> Verdict {
-    let dir = walk::child(Path::new(&cfg.base), "foreign").join(key);
+    let dir = run_dir(cfg, key);
     let failed = |why: String| closed(key, &format!("FAILED ({})", why), exit::FAILED);
     if !walk::child(&dir, "session.txt").is_file() {
         return failed(format!("no open session under {}", dir.display()));
@@ -2325,7 +2329,7 @@ mod tests {
             let key = format!("fault{}", i);
             let v = foreign_run(&cfg, &Args { key: key.clone(), ..r.args("ro", false) });
             assert!(v.code == 0 && unwalled(&v.line).contains(&format!("exit=0 wall_ms=N{}", UNSPENT)) && v.line.ends_with("-> OK"), "{}", v.line);
-            let dir = walk::child(Path::new(&cfg.base), "foreign").join(&key);
+            let dir = run_dir(&cfg, &key);
             assert_eq!(extract(&cfg, &argv_of(&cfg.spend, "ro"), &dir), Err(why.to_string()), "{}", script);
         }
         let v = foreign_run(&r.cfg(RO, 60), &Args { key: "none".to_string(), ..r.args("ro", false) });

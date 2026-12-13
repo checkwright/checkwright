@@ -40,10 +40,8 @@ fn tool_against_tool(tool: &[Lexicon]) -> Vec<String> {
     for (i, a) in tool.iter().enumerate() {
         for b in &tool[i + 1..] {
             for ra in &a.rows {
-                for rb in b.rows.iter().filter(|rb| rb.key() == ra.key() && rb.context == ra.context) {
-                    if !ra.same_meaning(rb) {
-                        out.push((ra.key(), format!("{}\t{}\t{}", ra.term, cell(ra), cell(rb))));
-                    }
+                for rb in b.rows.iter().filter(|rb| ra.conflicts(rb)) {
+                    out.push((ra.key(), format!("{}\t{}\t{}", ra.term, cell(ra), cell(rb))));
                 }
             }
         }

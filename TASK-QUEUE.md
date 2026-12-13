@@ -134,14 +134,6 @@ gate-sdk/SPEC.md §check-append-only-rows claims its upstream fallback refuses m
 
 **Cost while deferred:** an edit to a row merged in after the upstream was set passes the gate. About a quarter of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from the second vendor's review and the close audit (refactor-opportunity, rev 006e967fecbe). Owner lookup: `commit_of`, `DEFAULT_BASE`, `upstream fallback` in this file and the disposed-findings record, none; [published-post-immutability](#published-post-immutability) registers the same gate, distinct; owner gate-sdk/SPEC.md §check-append-only-rows.
 
-### native-list-and-path-spellings
-
-Five second spellings shared-language-pass' close audit found in `native/src` (rev 006e967fecbe): `deny_terms.rs`'s `spoken` joins ids as "a, b or c", a third list phrasing beside `gates/install_toolchain.rs`'s `LAST_SEP` and `installer/init.rs`'s `profile_phrase`, and the `spec:` comment above `spoken` belongs to `described`; `emit/foreign_run.rs` composes the run dir `base/foreign/key` at four sites; the installer payload dir is rebuilt by `child(root, "payload")` at seven sites in `impact.rs`, `init.rs`, `payload_recipe.rs`, `profile.rs` and `selection.rs` although `Package.payload` holds it; `lexicon.rs`'s `parse_accepted`, `ListWhy` and `described_list` copy `parse`, `Why` and `described` row for row; and "same term and context, different meaning" is spelled in `emit/term_overlap.rs`'s `tool_against_tool` and twice in `lexicon.rs`.
-
-**Deliverable:** debt: one list-phrase helper taking the conjunction, the comment moved to `described`; one `run_dir(cfg, key)`; the payload path passed, or one `payload_of(root)`; one shared row-line reader with shared refusal text; one `Row::conflicts` owned by `lexicon.rs`.
-
-**Cost while deferred:** each second spelling drifts on its next edit. About a third of a build session, mechanical, inferred. Surfaced 2026-12-13 by shared-language-pass' close audit (refactor-opportunity), promoted at the next scope. Kept apart from [native-audit-single-spellings](#native-audit-single-spellings), whose body is near the cap. Owner lookup: `run_dir`, `payload_of`, `parse_accepted` in this file and the disposed-findings record, none; owners the named modules' SPEC sections.
-
 ## Deferred
 
 ### domain-term-qualify
@@ -1718,4 +1710,5 @@ A launch-time guard checking a dispatch's declared writes against the agent type
 
 - root-readme-upgrade-line
 - bootstrap-prefix-case
+- native-list-and-path-spellings
 

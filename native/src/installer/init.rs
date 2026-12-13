@@ -584,16 +584,7 @@ fn merged_knobs(existing: &str, composed: &str, declared: &[(String, String)]) -
 // spec: installer/SPEC.md §init — the install is named by its profile and the kits a selection adds
 // or removes, each list in payload order; `INIT:` and the commit body share this one phrase
 fn profile_phrase(profile_name: &str, profile_kits: &[String], kits: &[String]) -> String {
-    let join = |names: Vec<&String>| -> String {
-        match names.split_last() {
-            None => String::new(),
-            Some((last, [])) => last.to_string(),
-            Some((last, rest)) => {
-                let head: Vec<&str> = rest.iter().map(|k| k.as_str()).collect();
-                format!("{} and {}", head.join(", "), last)
-            }
-        }
-    };
+    let join = |names: Vec<&String>| crate::output::list_phrase(&names, "and");
     let added: Vec<&String> = kits.iter().filter(|k| !profile_kits.contains(k)).collect();
     let removed: Vec<&String> = profile_kits.iter().filter(|k| !kits.contains(k)).collect();
     let mut out = format!("{} profile", profile_name);
@@ -2093,10 +2084,10 @@ fn floor(pkg: &Package, kits: &[String], gates: Vec<String>, gates_dir: &str) ->
     // resolve to nothing and stop `bash` binding at the one moment it has to.
     // spec: context-kit/SPEC.md §bin/env-probe — every payload kit, not the selected ones: the
     // audience is a fact about the kits, and the selection is what `owed` intersects it with
-    let payload = crate::walk::child(&pkg.root, "payload");
+    let payload = &pkg.payload;
     let payload_roots: Vec<String> = profile::payload_kits(&pkg.root)
         .iter()
-        .map(|k| crate::walk::child(&payload, k).display().to_string())
+        .map(|k| crate::walk::child(payload, k).display().to_string())
         .collect();
     let derived = toolfloor::derived_audience_at(&payload.display().to_string(), &payload_roots, &crate::walk::sdk_root(), None)
         .map_err(|e| refuse(format!("could not derive the bash audience: {}", e), "", exit::TOOL))?;

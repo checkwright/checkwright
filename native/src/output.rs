@@ -29,9 +29,27 @@ pub fn not_applicable(l: &str) -> bool {
     parenthetical(l).is_some_and(|p| p.starts_with(NOT_APPLICABLE))
 }
 
+pub fn list_phrase<S: AsRef<str>>(items: &[S], conjunction: &str) -> String {
+    match items.split_last() {
+        Some((last, rest)) if !rest.is_empty() => {
+            let head: Vec<&str> = rest.iter().map(AsRef::as_ref).collect();
+            format!("{} {} {}", head.join(", "), conjunction, last.as_ref())
+        }
+        _ => items.iter().map(AsRef::as_ref).collect::<Vec<&str>>().join(""),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_list_phrase_joins_the_last_pair_with_the_conjunction() {
+        assert_eq!(list_phrase::<&str>(&[], "or"), "");
+        assert_eq!(list_phrase(&["a"], "or"), "a");
+        assert_eq!(list_phrase(&["a", "b"], "and"), "a and b");
+        assert_eq!(list_phrase(&["a", "b", "c"], "or"), "a, b or c");
+    }
 
     // spec: gate-sdk/SPEC.md §Output contract — the clean line's grammar, which a fixture pair
     // cannot pin: the runner asserts it about *other* members and owes no pair of its own.

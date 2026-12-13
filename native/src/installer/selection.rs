@@ -101,7 +101,7 @@ pub fn refuse_drops(run: &Selection, recorded: &Selection) -> Result<(), Refusal
 pub fn declinable(pkg_root: &Path) -> Vec<String> {
     let mut out: BTreeSet<String> = [QUEUE_FILE.to_string(), workflow::PATH.to_string()].into_iter().collect();
     for k in profile::payload_kits(pkg_root) {
-        for s in recipe::plan(&k, &crate::walk::child(pkg_root, "payload").join(&k)) {
+        for s in recipe::plan(&k, &super::payload_of(pkg_root).join(&k)) {
             if let recipe::Seeded::Path(p) = s {
                 out.insert(p);
             }
@@ -140,7 +140,7 @@ pub fn kit_set(pkg_root: &Path, profile_kits: &[String], s: &Selection) -> Vec<S
 fn resolve_dirs(pkg_root: &Path, root: &Path, gates_dir: &str, kits: &[String]) -> Vec<String> {
     let roots: Vec<String> = kits
         .iter()
-        .map(|k| crate::walk::onto(&crate::walk::child(pkg_root, "payload"), k).to_string_lossy().into_owned())
+        .map(|k| crate::walk::onto(&super::payload_of(pkg_root), k).to_string_lossy().into_owned())
         .collect();
     crate::registry::resolve_dirs(&crate::walk::onto(root, gates_dir).to_string_lossy(), &roots)
 }
@@ -148,7 +148,7 @@ fn resolve_dirs(pkg_root: &Path, root: &Path, gates_dir: &str, kits: &[String]) 
 fn shipped_gates(pkg_root: &Path, kits: &[String]) -> Vec<String> {
     let mut out: BTreeSet<String> = BTreeSet::new();
     for k in kits {
-        let checks = crate::walk::child(&crate::walk::child(pkg_root, "payload").join(k), "checks");
+        let checks = crate::walk::child(&super::payload_of(pkg_root).join(k), "checks");
         for (name, is_dir) in crate::walk::list_dir(&checks).unwrap_or_default() {
             let member = name.starts_with("check-") && (name.ends_with(".sh") || name.ends_with(".gate"));
             if !is_dir && member {
