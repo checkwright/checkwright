@@ -221,11 +221,6 @@ pub struct Tree<'a> {
     pub shims: Vec<String>,
 }
 
-fn kit_name(dir: &str) -> String {
-    let d = dir.trim_end_matches('/');
-    d.rsplit('/').next().unwrap_or(d).to_string()
-}
-
 // spec: gate-sdk/SPEC.md §The feature roster — the gate states: omitted, unresolved, not-configured
 // read as doctor reads it, armed, and unarmed for a shipped gate the registry does not name
 fn gate_rows(t: &Tree) -> Vec<Row> {
@@ -252,7 +247,7 @@ fn gate_rows(t: &Tree) -> Vec<Row> {
                 Some(g) => g.4.to_string(),
                 None => match &at {
                     Some((0, _)) | None => "-".to_string(),
-                    Some((_, p)) => kit_name(Path::new(p).parent().and_then(Path::parent).map_or("", |d| d.to_str().unwrap_or(""))),
+                    Some((_, p)) => crate::provenance::kit_name(Path::new(p).parent().and_then(Path::parent).map_or("", |d| d.to_str().unwrap_or(""))),
                 },
             };
             let state = if omitted.contains(&name) && !members.contains(&name) {
@@ -363,7 +358,7 @@ fn skill_rows(t: &Tree) -> Vec<Row> {
             }
             let text = std::fs::read_to_string(&f).unwrap_or_default();
             if has_slot(&text) || t.shims.contains(&p) {
-                found.push((p, kit_name(k)));
+                found.push((p, crate::provenance::kit_name(k)));
             }
         }
     }
