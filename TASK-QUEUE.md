@@ -16,6 +16,16 @@
 
 ## New Features
 
+### upgrade-view-empty-none
+
+[spec: SPEC-upgrade-view-empty-none.md]
+
+installer/SPEC.md §update says an empty "new since" set prints nothing. An adopter upgrading v0.83.0 to v0.84.0, which adds no gate or skill, saw no view and could not tell it from the old bug that dropped new gates from the view.
+
+**Deliverable:** feature: an empty set prints one token line, `new since v<old>, not armed: none`, per doctrine-kit/DOCTRINE.md, Absence statements; the SPEC line and the end-to-end test move with it.
+
+**Cost while deferred:** an adopter cannot tell a view that ran empty from one that never ran. A tenth of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from an adopter's report. Owner lookup: `new since`, `empty set` in this file and the disposed-findings record, none live; owner installer/SPEC.md §update.
+
 ## Technical Debt
 
 ### lead-close-binding-brevity
@@ -99,16 +109,6 @@ The shell guard refuses a backgrounded until-loop with a trailing command as an 
 **Deliverable:** feature: rule `background_no_record` reads such a loop as one observer, with guard-test rows, or the close binding spells the accepted form; spec settles which.
 
 **Cost while deferred:** each off-turn watch spelled with a trailing command is refused and respelled. A tenth of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from its own watch. Owner lookup: `until-loop`, `background_no_record` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
-
-### upgrade-view-empty-none
-
-[cost: event/low] [surface: installer]
-
-installer/SPEC.md §update says an empty "new since" set prints nothing. An adopter upgrading v0.83.0 to v0.84.0, which adds no gate or skill, saw no view and could not tell it from the old bug that dropped new gates from the view.
-
-**Deliverable:** feature: an empty set prints one token line, `new since v<old>, not armed: none`, per doctrine-kit/DOCTRINE.md, Absence statements; the SPEC line and the end-to-end test move with it.
-
-**Cost while deferred:** an adopter cannot tell a view that ran empty from one that never ran. A tenth of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from an adopter's report. Owner lookup: `new since`, `empty set` in this file and the disposed-findings record, none live; owner installer/SPEC.md §update.
 
 ### ci-wait-agent-variant
 
