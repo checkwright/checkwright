@@ -36,7 +36,7 @@ lifecycle-kit/templates/lead.md §Opening an iteration, the presence check, read
 
 ### (4) This tree binds its floor {mechanical}
 
-`scripts/lifecycle-config.knobs` binds `LIFECYCLE_KIT_SCOPE_BATCH_FLOOR = break-even` under a `spec:` comment pointing at the scope template's test. The binding is pending the lead's answer to this spec's escalation, and lands as answered; `off` leaves this tree with the figures alone.
+`scripts/lifecycle-config.knobs` binds `LIFECYCLE_KIT_SCOPE_BATCH_FLOOR = break-even` under a `spec:` comment pointing at the scope template's test. The lead ruled `break-even` for this tree (2026-12-13, a lead envelope call, relayed at align), so the binding lands at that value. `off` would have left this tree with the figures alone.
 
 ## Producers and consumers
 
@@ -68,5 +68,5 @@ Probe for the roster: `git grep -n "Composition:"` and `git grep -n "queue_flow:
 
 - drift-kit/SPEC.md states the arm and its knob, and lifecycle-kit/SPEC.md states the floor knob and the clause; both mirrors are regenerated.
 - The arm prints the rows and the mean over this tree's log, degrades on each named shape, and its unit tests cover the split, the `≥` and `n/a` cells, and the break-even ceiling.
-- The scope template and the lead's presence check carry the clause, and this tree's floor is bound as the lead answers.
+- The scope template and the lead's presence check carry the clause, and this tree's floor is bound at `break-even`.
 - The native crate builds, and the battery, drift-kit's and lifecycle-kit's fixture suites, and the crate's tests are green.
