@@ -70,14 +70,6 @@ The three-iteration figures were re-read at spec from the stage-economics log, m
 
 ## Technical Debt
 
-### lead-close-binding-brevity
-
-The lead and close bindings carry history narration: in `.claude/commands/lead.md`, the closed lead-split measurement, the twenty-one-point narration, "Nothing re-opens this" repeating the posture line, and the "Wiring is now" change narration; in `.claude/commands/close.md`, the fourteen-deferrals history. lead.md's ruling-config binding is one paragraph of about 3.5 KB mixing directions that are not ruling-config.
-
-**Deliverable:** debt: drop the narration, keep every dated stamp on an operator-authority claim (`.claude/commands/*.md` is in `LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS`, so `check-authority-claim` holds them), split the ruling-config binding into bullets and move its other directions to their own binding; the surface ceiling re-baselines.
-
-**Cost while deferred:** each lead session and each close re-reads the narration. About a third of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from the agent-directory audit. Owner lookup: `brevity pass`, `ruling-config` in this file and the disposed-findings record, none; owners the two bindings.
-
 ### claude-dir-restatement-terms
 
 `.claude/agents/hotfix-session.md` cites "DOCTRINE.md, rule 11" by position, and `audit-sweep.md` and `edit-sweep.md` carry a `## Tier` section repeating the generated frontmatter, wrong when a dispatch names another class. The directory also carries bare delivery terms: a scope survey counted stage 86, queue 46, scope 13, grant 7 and lane 7 hits over `.claude/agents` and `.claude/commands`, most of them compounds, among them `stage-session.md`'s "a grant" and "queue change", lead.md's "until scope finds" and "every stage", and scope.md's intake "lanes", which clash with the lexicon's test lane.
@@ -1668,4 +1660,5 @@ A launch-time guard checking a dispatch's declared writes against the agent type
 - tree-terms-tip-below-root
 - ci-wait-agent-variant
 - path-dialect-unread-crate
+- lead-close-binding-brevity
 
