@@ -233,7 +233,7 @@ This page positions Checkwright as the enforcement layer for a ubiquitous langua
 ## The mechanisms
 
 - **Banned-synonym enforcement.** A pattern file lists the synonyms that may never be committed; a gate scans every tracked file and blocks the commit when one appears. The canonical term wins because its rivals cannot land. Owned by [`gate-sdk/SPEC.md §check-tree-terms`](https://checkwright.dev/gate-sdk/SPEC.html#check-tree-terms).
-- **One meaning per term per context.** A lexicon lists each term with its context, its one meaning and the names it retired; the tree scan refuses a retired name and a term two lexicons define differently in one context, and `--emit term-overlap` names the words you share with the tools you use. Owned by [`gate-sdk/SPEC.md §The lexicon`](https://checkwright.dev/gate-sdk/SPEC.html#the-lexicon).
+- **One meaning per term per context.** A lexicon lists each term with its context, its one meaning and the names it retired; the tree scan refuses a retired name and a term two lexicons define differently in one context, and `--emit term-overlap` names the words you share with the tools you use; the kits' own contexts and terms are [the domain model](https://checkwright.dev/domain-model.html). Owned by [`gate-sdk/SPEC.md §The lexicon`](https://checkwright.dev/gate-sdk/SPEC.html#the-lexicon).
 - **Comment and naming directives.** The language reaches comments and identifiers too, where a restated definition drifts from the one it copied. Comment discipline — a comment is a directive or it is deleted — is owned by [`canon-kit/SPEC.md §check-comment-tier`](https://checkwright.dev/canon-kit/SPEC.html#check-comment-tier).
 - **One home per definition.** A term is defined once and cited everywhere else, so there is a single place to change when the model moves. The content-tiering doctrine that makes each surface point rather than restate is owned by [`canon-kit/SPEC.md §Content tiering — the star topology`](https://checkwright.dev/canon-kit/SPEC.html#content-tiering--the-star-topology).
 - **Vocabulary as consumer config.** Every banned-word list here, a lexicon or a pattern file, takes the same shape: optional consumer configuration a project supplies, following the pattern [`gate-sdk/SPEC.md §check-graph`](https://checkwright.dev/gate-sdk/SPEC.html#check-graph) establishes for rule content that lives outside the kit. This is the honesty clause. The kits ship generic mechanism and stay domain-neutral: no kit carries a domain word, and the coupling to any one domain — including the example below — lives in the consumer's config, never in Checkwright.
@@ -260,6 +260,168 @@ From then on a session that writes `parcel` where the model says `cargo` is stop
 
 - [Why Checkwright](https://checkwright.dev/methodology.html) — the delivery-methodology essay behind the mechanism.
 - [The kits](https://checkwright.dev/#the-kits) — one page per kit, in reading order.
+
+Source: https://checkwright.dev/domain-model.html
+
+# The domain model: the kits' bounded contexts
+
+A repository says many things twice: a doc names a command, a spec names a rule. A gate compares the two sides and blocks the commit when they disagree.
+
+Checkwright answers for the tree at one commit: whether its surfaces agree with each other and with their evidence. It does not answer for who does the work, in what order, or what is released. The SPEC sections own the rules, and this page only points to them.
+
+## Subdomains
+
+|Kind|Part|Kits|
+|---|---|---|
+|Core|Deciding whether a tree agrees with itself|gate-sdk, canon-kit|
+|Core|Proving that a result belongs to this tree|evidence-kit|
+|Supporting|Keeping an agent session inside safe and cheap bounds|guard-kit, context-kit, delegation-kit|
+|Supporting|Showing slow drift that no single commit breaks|drift-kit|
+|Supporting, optional|Running work as iterations|lifecycle-kit, queue-kit|
+|Generic|Shipping and publishing the kits|site-kit, the installer, companion, plugin|
+
+Doctrine-kit's rules bind all of them. Vocabulary is consumer config: see [domain-driven design](https://checkwright.dev/ddd.html) and [`gate-sdk/SPEC.md` §The provenance seam](https://checkwright.dev/gate-sdk/SPEC.html#the-provenance-seam).
+
+## Contexts
+
+|Context|What it answers|Kits|
+|---|---|---|
+|Gating|Check one invariant and say so in one form|gate-sdk|
+|Canon|Give each fact one home|canon-kit, doctrine-kit|
+|Evidence|Tie a test result to the tree it ran on|evidence-kit|
+|Iteration|Take work from the scope stage to close|lifecycle-kit|
+|Queue|Hold unlanded work in one governed file|queue-kit|
+|Guarding|Decide a command when it is called|guard-kit|
+|Delegation|Dispatch an agent and trust only what can be checked|delegation-kit|
+|Context economy|Keep what a session always loads small|context-kit|
+|Release|Say what an upgrade changes|gate-sdk, the installer|
+|Drift|Report a trend and never fail on it|drift-kit|
+
+Guarding and Delegation are two contexts, as their kits are. Each context's terms are the [glossary](https://checkwright.dev/domain-model.html#glossary)'s rows under its name.
+
+## How the contexts meet
+
+|From|To|What crosses|Owning section|
+|---|---|---|---|
+|Gating|every kit|the output contract, the registry, the knob files and the one binary; every kit is vendored beside gate-sdk, so Gating is the shared kernel|gate-sdk [§Output contract](https://checkwright.dev/gate-sdk/SPEC.html#output-contract), gate-sdk [§Layout and configuration](https://checkwright.dev/gate-sdk/SPEC.html#layout-and-configuration)|
+|Queue|Canon|the `[spec:]` tag pairing an entry with its amendment|canon-kit [§The amendment lifecycle](https://checkwright.dev/canon-kit/SPEC.html#the-amendment-lifecycle)|
+|Queue|Canon, Evidence, Gating|whether a task slug is live, read off the queue file; among the readers are canon-kit's task resolver, whose source a lookup command may replace, the exemption gate reading the `# until:`, `# port-until:` and `task:` bindings, and the evidence baseline gate|canon-kit [§The shared spec adapters](https://checkwright.dev/canon-kit/SPEC.html#the-shared-spec-adapters), gate-sdk [§check-gate-exemption-tasks](https://checkwright.dev/gate-sdk/SPEC.html#check-gate-exemption-tasks), evidence-kit [§check-evidence-baseline](https://checkwright.dev/evidence-kit/SPEC.html#check-evidence-baseline)|
+|Queue|Iteration|the queue file's live slugs, read by the stage gates|lifecycle-kit [§check-stage-entry](https://checkwright.dev/lifecycle-kit/SPEC.html#check-stage-entry)|
+|Iteration|Evidence|the iteration name as the run key, a run id where there is none|evidence-kit [§The evidence adapters](https://checkwright.dev/evidence-kit/SPEC.html#the-evidence-adapters), evidence-kit [§lifecycle-kit integration](https://checkwright.dev/evidence-kit/SPEC.html#lifecycle-kit-integration)|
+|Evidence|Delegation|the one-line liveness record, one grammar with two writers|evidence-kit [§The producer-liveness lock](https://checkwright.dev/evidence-kit/SPEC.html#the-producer-liveness-lock)|
+|Context economy|Drift|the always-loaded measurement, read and not computed again|context-kit [§The always-loaded meter](https://checkwright.dev/context-kit/SPEC.html#the-always-loaded-meter)|
+|Iteration|Drift|stamps joined with transcripts and a price table|drift-kit [§The stage-economics meter](https://checkwright.dev/drift-kit/SPEC.html#the-stage-economics-meter)|
+|Gating|Release|the release declarations a gate change owes|gate-sdk [§The declaration cohort](https://checkwright.dev/gate-sdk/SPEC.html#the-declaration-cohort)|
+
+Iteration and Queue are optional: a project running a delivery tool of its own leaves both off and keeps the rest.
+
+## Aggregates, states and events
+
+A state here is what a file on disk says, since the kits keep no database: each aggregate is a tracked file, a gitignored capture or a computed answer.
+
+### Gating
+
+|Aggregate|States|Events|gate-sdk|
+|---|---|---|---|
+|Gate: its module or script, descriptor and fixture pair|registered, or declared unregistered with a reason|written, ported, registered, deregistered|[§The gate model](https://checkwright.dev/gate-sdk/SPEC.html#the-gate-model), [§Porting a gate to the binary substrate](https://checkwright.dev/gate-sdk/SPEC.html#porting-a-gate-to-the-binary-substrate), gate-sdk §Layout and configuration|
+|Gate run|each exit the output contract names|finding printed, verdict given|gate-sdk §Output contract|
+|Knob file, with its overlay|default, tracked, overlaid|knob bound|[§The knob file](https://checkwright.dev/gate-sdk/SPEC.html#the-knob-file)|
+|Workflow file|projection or capture|captured, drained|[§The workflow directory](https://checkwright.dev/gate-sdk/SPEC.html#the-workflow-directory)|
+|Lexicon|a term live, a name retired|name retired|[§The lexicon](https://checkwright.dev/gate-sdk/SPEC.html#the-lexicon), [§check-tree-terms](https://checkwright.dev/gate-sdk/SPEC.html#check-tree-terms)|
+
+Value objects: the `# graph:` line, the install disposition, the exit code and the finding line ([§The `# graph:` manifest](https://checkwright.dev/gate-sdk/SPEC.html#the--graph-manifest), [§The install disposition](https://checkwright.dev/gate-sdk/SPEC.html#the-install-disposition)). A gate needs a reason to exist ([§When a gate earns its place](https://checkwright.dev/gate-sdk/SPEC.html#when-a-gate-earns-its-place)) and runs at an enforcement tier ([§Enforcement tiers](https://checkwright.dev/gate-sdk/SPEC.html#enforcement-tiers)).
+
+### Canon
+
+|Aggregate|States|Events|canon-kit|
+|---|---|---|---|
+|Spec|current|amendment merged|[§The spec model](https://checkwright.dev/canon-kit/SPEC.html#the-spec-model)|
+|Amendment, its deltas and retired spellings||authored, promoted with its queue entry, merged and deleted|canon-kit §The amendment lifecycle|
+|Fact|owned on one surface, cited on the others|restated, which is the defect|[§Content tiering — the star topology](https://checkwright.dev/canon-kit/SPEC.html#content-tiering--the-star-topology)|
+|Doctrine rule|vendored|re-vendored|[the doctrine](https://checkwright.dev/doctrine-kit/DOCTRINE.html)|
+
+### Evidence
+
+|Aggregate|States|Events|evidence-kit|
+|---|---|---|---|
+|Baseline manifest|each scenario's held result|promoted by a human commit|[§Baseline manifest](https://checkwright.dev/evidence-kit/SPEC.html#baseline-manifest)|
+|Evidence manifest|its line kinds and their values|run recorded, line superseded|[§Evidence manifest](https://checkwright.dev/evidence-kit/SPEC.html#evidence-manifest)|
+|Gate-run statement|built, verified|emitted, imported|[§The gate-run predicate](https://checkwright.dev/evidence-kit/SPEC.html#the-gate-run-predicate), [§verify-gate-run](https://checkwright.dev/evidence-kit/SPEC.html#verify-gate-run)|
+|Producer lock|held while its process lives, else free|claimed, released|evidence-kit §The producer-liveness lock|
+
+### Iteration
+
+|Aggregate|States|Events|lifecycle-kit|
+|---|---|---|---|
+|Iteration|the configured stage roster, in order|iteration stage entered by a stamp, iteration started at its first commit|[§The state machine](https://checkwright.dev/lifecycle-kit/SPEC.html#the-state-machine), [§The stamp protocol](https://checkwright.dev/lifecycle-kit/SPEC.html#the-stamp-protocol)|
+|Deviation|each transition the section names|taken|[§Deviation transitions](https://checkwright.dev/lifecycle-kit/SPEC.html#deviation-transitions)|
+|Gap inbox|filed, then drained at close||[§The committed gap inbox](https://checkwright.dev/lifecycle-kit/SPEC.html#the-committed-gap-inbox)|
+|Consult inbox|filed, then ruled in a consultation||[§The consult inbox](https://checkwright.dev/lifecycle-kit/SPEC.html#the-consult-inbox)|
+|Peer request|the states the channel names|one line per state change|[§The peer request channel](https://checkwright.dev/lifecycle-kit/SPEC.html#the-peer-request-channel)|
+|Ruling record|standing, discharged||[§The steering vocabulary](https://checkwright.dev/lifecycle-kit/SPEC.html#the-steering-vocabulary)|
+|Survey record|fresh, stale by its witness||[§The survey record](https://checkwright.dev/lifecycle-kit/SPEC.html#the-survey-record)|
+
+The six steering words are classes, and the class says whose authority a word carries (§The steering vocabulary).
+
+### Queue
+
+|Aggregate|States|Events|queue-kit|
+|---|---|---|---|
+|Queue entry: its slug, tags and body|the section it sits in, the sections being the consumer's|filed, promoted, demoted, evicted, landed|[§The queue format](https://checkwright.dev/queue-kit/SPEC.html#the-queue-format), [§The icebox tier](https://checkwright.dev/queue-kit/SPEC.html#the-icebox-tier); demotion is lifecycle-kit §Deviation transitions|
+
+Value objects: the tags ([§The tag algebra](https://checkwright.dev/queue-kit/SPEC.html#the-tag-algebra)).
+
+### Guarding
+
+|Aggregate|States|Events|guard-kit|
+|---|---|---|---|
+|Guarded call|blocked, steered, rewritten, allowed or passed through|decided, logged as friction|[§The shell guard](https://checkwright.dev/guard-kit/SPEC.html#the-shell-guard), [§The friction loop](https://checkwright.dev/guard-kit/SPEC.html#the-friction-loop)|
+|Friction log|captured, then triaged at close||guard-kit §The friction loop, [§The triage criterion](https://checkwright.dev/guard-kit/SPEC.html#the-triage-criterion)|
+|Allowlist|recommended, adopted||[§The recommended allowlist](https://checkwright.dev/guard-kit/SPEC.html#the-recommended-allowlist)|
+
+### Delegation
+
+|Aggregate|States|Events|delegation-kit|
+|---|---|---|---|
+|Dispatch: its brief, agent type and report|briefed, running, handed back|dispatched, handed back, commit verified|[§The delegation model](https://checkwright.dev/delegation-kit/SPEC.html#the-delegation-model), [§Verify after every agent commit](https://checkwright.dev/delegation-kit/SPEC.html#verify-after-every-agent-commit)|
+|Launch record|live, or dead with its process||delegation-kit §The delegation model|
+|Resume journal|open, then read by the next session|appended|[§Resume journal — agent writes, scratch reset sweeps](https://checkwright.dev/delegation-kit/SPEC.html#resume-journal--agent-writes-scratch-reset-sweeps)|
+|Tier binding|bound, unbound|rebound|[§The tier binding](https://checkwright.dev/delegation-kit/SPEC.html#the-tier-binding)|
+|Context binding|bound, unbound|rebound|[§The context binding](https://checkwright.dev/delegation-kit/SPEC.html#the-context-binding)|
+
+Computed answers: the usage verdict and the model verdict ([§usage-verdict](https://checkwright.dev/delegation-kit/SPEC.html#usage-verdict), [§model-verdict](https://checkwright.dev/delegation-kit/SPEC.html#model-verdict)).
+
+### Context economy
+
+|Aggregate|States|Events|context-kit|
+|---|---|---|---|
+|Always-loaded surface|within its ceiling or over it|grown, re-stamped|context-kit §The always-loaded meter, [§The surface ratchet](https://checkwright.dev/context-kit/SPEC.html#the-surface-ratchet)|
+|Kit footprint|per kit, by when the cost lands|published|[§bin/footprint](https://checkwright.dev/context-kit/SPEC.html#binfootprint), [§The consumer footprint](https://checkwright.dev/context-kit/SPEC.html#the-consumer-footprint)|
+
+### Release
+
+|Aggregate|States|Events|Owning section|
+|---|---|---|---|
+|Release note|composed, tagged|gate tightened, knob renamed, bump derived|installer [§The upgrade contract](https://checkwright.dev/installer/SPEC.html#the-upgrade-contract), installer [§Versioning](https://checkwright.dev/installer/SPEC.html#versioning), gate-sdk §The declaration cohort, gate-sdk [§check-release-bump](https://checkwright.dev/gate-sdk/SPEC.html#check-release-bump), gate-sdk [§check-tightened-gates-grammar](https://checkwright.dev/gate-sdk/SPEC.html#check-tightened-gates-grammar), gate-sdk [§check-release-declaration-parity](https://checkwright.dev/gate-sdk/SPEC.html#check-release-declaration-parity)|
+|Releases table|fresh or stale|regenerated|installer [§The releases table](https://checkwright.dev/installer/SPEC.html#the-releases-table), gate-sdk [§check-release-table-fresh](https://checkwright.dev/gate-sdk/SPEC.html#check-release-table-fresh)|
+|Upgrade|its two phases|upgraded, with the features new and still unarmed named|installer §The upgrade contract, installer [§update](https://checkwright.dev/installer/SPEC.html#update)|
+|Release channel|declared||installer [§The release channel](https://checkwright.dev/installer/SPEC.html#the-release-channel)|
+
+### Drift
+
+|Aggregate|States|Events|drift-kit|
+|---|---|---|---|
+|KPI|lead or lag, read or degraded, shown either way|reported|[§The report skeleton](https://checkwright.dev/drift-kit/SPEC.html#the-report-skeleton), [§The extensibility contract](https://checkwright.dev/drift-kit/SPEC.html#the-extensibility-contract)|
+|Knowledge friction|captured, then triaged|fixed|[§The knowledge-friction loop](https://checkwright.dev/drift-kit/SPEC.html#the-knowledge-friction-loop)|
+|Meter reading|one row per session or stage|recorded|[§The overhead meter](https://checkwright.dev/drift-kit/SPEC.html#the-overhead-meter), drift-kit §The stage-economics meter|
+
+## Shared words
+
+Where this project and a delivery tool share a word, this project holds verdict, gate, finding, evidence, handback and kit. It writes the delivery tool's words qualified: "scope stage", "iteration stage", "roadmap track", "test lane", "operator grant", "queue file". Handback is a dispatched session's report to its dispatcher; a delivery tool's task state of the same name is its own. Comparing a consumer's lexicon with the kits' is `--emit term-overlap` (§The lexicon).
+
+## Glossary
+
+The kits' lexicon, [`gate-sdk/templates/lexicon.list`](https://github.com/checkwright/checkwright/blob/master/gate-sdk/templates/lexicon.list), is the glossary: each row gives a term's meaning and its owning section, grouped under the contexts above.
 
 Source: https://checkwright.dev/positioning.html
 
@@ -546,10 +708,10 @@ A repository install commits the profile's kit files, the gate binary under the 
 
 | Profile | Kits | Files | Of which gate-tests | Size |
 | --- | --- | --- | --- | --- |
-| `starter` | 1 | 960 | 880 | 750 kB |
+| `starter` | 1 | 960 | 880 | 760 kB |
 | `workflow` | 3 | 1,300 | 1,100 | 1.3 MB |
 | `delegation` | 8 | 1,500 | 1,300 | 2.0 MB |
-| `prose` | 2 | 1,500 | 1,300 | 1.0 MB |
+| `prose` | 2 | 1,500 | 1,300 | 1.1 MB |
 | `full` | 11 | 2,100 | 1,900 | 2.4 MB |
 
 | Kit | Files | Of which gate-tests | Size |
@@ -560,7 +722,7 @@ A repository install commits the profile's kit files, the gate binary under the 
 | doctrine-kit | 13 | 10 | 100 kB |
 | drift-kit | 15 | 7 | 29 kB |
 | evidence-kit | 71 | 64 | 110 kB |
-| gate-sdk | 960 | 880 | 750 kB |
+| gate-sdk | 960 | 880 | 760 kB |
 | guard-kit | 51 | 38 | 300 kB |
 | lifecycle-kit | 220 | 190 | 460 kB |
 | queue-kit | 85 | 71 | 110 kB |

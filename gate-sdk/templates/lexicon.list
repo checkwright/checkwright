@@ -1,15 +1,103 @@
 # The kits' own lexicon (gate-sdk/SPEC.md §The lexicon): kit data, read by a consumer as a tool
 # lexicon through GATE_SDK_TOOL_LEXICONS and never edited there.
 # Rows: <term> TAB <context> TAB <meaning> [TAB <retired name>]...
+# Rows are grouped under comment lines by bounded context, the contexts of the site's domain-model page.
+# Gating
 kit	checkwright	A vendored directory holding a checks/ or a smoke/ beside gate-sdk, one installable unit of the methodology (gate-sdk/SPEC.md §Layout and configuration).
 gate	checkwright	A small program that checks one invariant across one or more governed surfaces and blocks the commit when they disagree (gate-sdk/SPEC.md, its opening).
+verdict	checkwright	A gate's judgment of one run: one clean line on success, else one line per finding and a help line, with its exit code (gate-sdk/SPEC.md §Output contract).
+finding	checkwright	One output line naming one violation, with an optional class (gate-sdk/SPEC.md §Output contract).
+invariant	checkwright	The one agreement between surfaces that a gate holds (gate-sdk/SPEC.md, its opening).
+registry	checkwright	The consumer's gates.list, which names the gates a tree runs (gate-sdk/SPEC.md §Layout and configuration).
+descriptor	checkwright	A ported gate's .gate file, from which its header directives are read as a gate script's are from its header (gate-sdk/SPEC.md §The install disposition).
+fixture pair	checkwright	A gate's good/ and bad/ trees, the one it must pass and the one it must fail (gate-sdk/SPEC.md §Fixture-pair discipline).
 knob	checkwright	A named configuration value, spelled <KIT>_<KNOB>, read from the environment or a knob file with the repository's layout as its default (gate-sdk/SPEC.md §Layout and configuration).
 overlay	checkwright	The gitignored local knob file read over the tracked one, for values that must not be tracked (gate-sdk/SPEC.md §The knob file).
-stage	checkwright	One step of an iteration's state machine, scope, spec, align, build, validate or close, each run by one session invoking its skill (lifecycle-kit/SPEC.md §The state machine).
-verdict	checkwright	A gate's judgment of one run: one clean line on success, else one line per finding and a help line, with its exit code (gate-sdk/SPEC.md §Output contract).
-scope	checkwright	The iteration's first stage, which selects the unit set the iteration delivers (lifecycle-kit/SPEC.md §The state machine).
-lane	checkwright	A family of cases one runner drives against one subject beside its run's other lanes (guard-kit/SPEC.md §Testing).
-horizon	checkwright	A roadmap tag's first label, [roadmap: <horizon>/<track>], its values named by QUEUE_KIT_HORIZONS (queue-kit/SPEC.md §The tag algebra).
-track	checkwright	A roadmap tag's second label, [roadmap: <horizon>/<track>], its values named by QUEUE_KIT_TRACKS (queue-kit/SPEC.md §The tag algebra).
+cycle valve	checkwright	A coupling whose leading design surface may run ahead of its lagging code surface through a queue-tracked marker, declared valve=PROPOSED on the gate's # graph: line (gate-sdk/SPEC.md §The `# graph:` manifest).
+enforcement tier	checkwright	One of three nested points a gate runs at, each a backstop for the one inside it: pre-commit, the pre-push full battery, and CI (gate-sdk/SPEC.md §Enforcement tiers).
+install disposition	checkwright	A gate's declared registration: zero-config registers it in a fresh consumer, on-surface once the adopter opts in, never on no tree (gate-sdk/SPEC.md §The install disposition).
 port	checkwright	Moving a gate onto the binary substrate, a Rust module with its descriptor and fixture pair (gate-sdk/SPEC.md §Porting a gate to the binary substrate).	port track	port-track
-handback	checkwright	The harness call through which a dispatched session delivers its report to its dispatcher, ending its run (delegation-kit/SPEC.md §The delegation model).	hand-back
+provenance seam	checkwright	The line between the mechanism a kit ships and the content its consumer supplies (gate-sdk/SPEC.md §The provenance seam).
+workflow projection	checkwright	A tracked workflow file whose first line names its contract (gate-sdk/SPEC.md §The workflow directory).
+workflow capture	checkwright	A gitignored workflow file that sessions append to and a later step drains (gate-sdk/SPEC.md §The workflow directory).
+payload	checkwright	What a gate on the binary substrate discloses to the consumer it judges (gate-sdk/SPEC.md §Consumer payload).
+consumer	checkwright	A repository that installs the kits and supplies their configuration (gate-sdk/SPEC.md §The provenance seam).
+lexicon	checkwright	A tool's or a project's vocabulary as data: each term, its meaning in a context, and the names it retired (gate-sdk/SPEC.md §The lexicon).
+retired name	checkwright	A spelling that a term replaced (gate-sdk/SPEC.md §The lexicon).
+# Canon
+surface	checkwright	A governed prose file, or the code surface, that owns one content tier and points to the facts others own (canon-kit/SPEC.md §Content tiering — the star topology).
+content tier	checkwright	The one kind of fact a governed surface owns, as the consumer's tier contract assigns it (canon-kit/SPEC.md §Content tiering — the star topology).
+glossary	checkwright	The one surface holding a term's canonical definition (canon-kit/SPEC.md §Content tiering — the star topology).
+spec	checkwright	The one complete and current description of a component (canon-kit/SPEC.md §The spec model).
+amendment	checkwright	A short-lived file describing a change designed and not yet built, deleted when it merges into its spec (canon-kit/SPEC.md §The spec model).
+delta	checkwright	One numbered change of an amendment (canon-kit/SPEC.md §The amendment lifecycle).
+component	checkwright	A top-level directory owning a body of work (canon-kit/SPEC.md §The spec model).
+doctrine rule	checkwright	One rule of the vendored delivery doctrine, in its methodology-maintenance or its engineering-craft register (doctrine-kit/DOCTRINE.md).
+# Evidence
+suite	checkwright	A named test command whose verdict and scenarios validate records, one of EVIDENCE_KIT_SUITES (evidence-kit/SPEC.md §Layout and configuration).
+scenario	checkwright	One result that a suite's parser emits (evidence-kit/SPEC.md §Baseline manifest).
+baseline	checkwright	The held result of each known scenario, changed only by a human commit (evidence-kit/SPEC.md §Baseline manifest).
+evidence	checkwright	A committed record of a suite's run: its counts, its commit and its command (evidence-kit/SPEC.md §Evidence manifest).
+test control	checkwright	A run meant to turn a scenario red, which shows that the scenario can fail (evidence-kit/SPEC.md §Test controls).
+gate-run statement	checkwright	An unsigned in-toto statement tying a run's counts to a commit and a command (evidence-kit/SPEC.md §The gate-run predicate).
+run key	checkwright	The name a run's evidence is filed under: the iteration, else a given run id (evidence-kit/SPEC.md §The evidence adapters).
+producer	checkwright	A process still writing what a later reader must not race, which owes a one-line launch record (evidence-kit/SPEC.md §The producer-liveness lock; delegation-kit/SPEC.md §The delegation model).
+# Iteration
+iteration	checkwright	One pass of the state machine through its stage roster, from the scope stage to close (lifecycle-kit/SPEC.md §The state machine).
+iteration stage	checkwright	One step of an iteration's state machine, run by a session invoking its skill; the roster is a consumer knob, scope, align, build, validate and close by default (lifecycle-kit/SPEC.md §The state machine).
+scope stage	checkwright	The iteration's first stage, which selects the unit set the iteration delivers (lifecycle-kit/SPEC.md §The state machine).
+stamp	checkwright	The line that records a stage's entry; the last one is the cursor (lifecycle-kit/SPEC.md §The stamp protocol).
+iteration-start commit	checkwright	The commit an iteration's growth is measured from (lifecycle-kit/SPEC.md §The state machine).
+deviation	checkwright	A named departure from the stage order, such as a split or an abandon (lifecycle-kit/SPEC.md §Deviation transitions).
+objective	checkwright	Where the project is going (lifecycle-kit/SPEC.md §The steering vocabulary).
+ruling	checkwright	An operator decision, taken in the consult skill, that overrides an instruction until the instruction is updated (lifecycle-kit/SPEC.md §The steering vocabulary).
+direction	checkwright	An operator answer given in a session, which a later stage may revise on better facts (lifecycle-kit/SPEC.md §The steering vocabulary).
+decision	checkwright	A lead's or a stage session's call inside its own authority (lifecycle-kit/SPEC.md §The steering vocabulary).
+advice	checkwright	A judgment-tier consultation's recommendation (lifecycle-kit/SPEC.md §The steering vocabulary).
+operator grant	checkwright	An iteration-scoped operator allowance, such as an extra push or a widened budget (lifecycle-kit/SPEC.md §The steering vocabulary).
+gap inbox	checkwright	The committed file a session files a gap to in place of a queue-file edit, drained at close (lifecycle-kit/SPEC.md §The committed gap inbox).
+consult inbox	checkwright	The file of items that wait for an operator's consultation (lifecycle-kit/SPEC.md §The consult inbox).
+peer request	checkwright	Another project's ask for a change, one file with one reply file beside it (lifecycle-kit/SPEC.md §The peer request channel).
+survey record	checkwright	The record of a survey's judged finding with its corpus and oracle, whose oracle a later stage re-runs to tell whether the finding still holds (lifecycle-kit/SPEC.md §The survey record).
+# Queue
+queue file	checkwright	The one governed file of work and its drain mechanics (queue-kit/SPEC.md §Queue and backlog).
+backlog	checkwright	The mass of unlanded work read as a quantity over time, its growth and its aging (queue-kit/SPEC.md §Queue and backlog).
+entry	checkwright	One piece of work in the queue file: a slug, its tags and a body (queue-kit/SPEC.md §The queue format).
+icebox	checkwright	The optional section of dormant entries (queue-kit/SPEC.md §The icebox tier).
+outcome check	checkwright	A queue tag for an effect to be checked after the work is done (queue-kit/SPEC.md §The tag algebra).
+horizon	checkwright	A roadmap tag's first label, [roadmap: <horizon>/<track>], its values named by QUEUE_KIT_HORIZONS (queue-kit/SPEC.md §The tag algebra).
+roadmap track	checkwright	A roadmap tag's second label, [roadmap: <horizon>/<track>], its values named by QUEUE_KIT_TRACKS (queue-kit/SPEC.md §The tag algebra).
+# Guarding
+guard rule	checkwright	A rule that decides a tool call before it runs (guard-kit/SPEC.md §The shell guard).
+steer	checkwright	Pointing a call to a better form: an advise lets the call run with the note, a block refuses it naming the form (guard-kit/SPEC.md §The shell guard).
+friction log	checkwright	The capture of calls no rule decided, triaged at close (guard-kit/SPEC.md §The friction loop).
+allowlist	checkwright	The recommended list of commands a harness runs without a prompt, merged by hand into the committed settings (guard-kit/SPEC.md §The recommended allowlist).
+test lane	checkwright	A family of cases one runner drives against one subject beside its run's other lanes (guard-kit/SPEC.md §Testing).
+# Delegation
+supervisor	checkwright	The one session that dispatches agents and owns every ruling (delegation-kit/SPEC.md §The delegation model).
+agent	checkwright	A dispatched session that carries out one bounded brief (delegation-kit/SPEC.md §The delegation model).
+brief	checkwright	The bounded instruction an agent is dispatched with (delegation-kit/SPEC.md §The delegation model).
+handback	checkwright	A dispatched session's report to its dispatcher: its final message, or the harness's report call where it has one, which ends its run (delegation-kit/SPEC.md §The delegation model).	hand-back
+launch record	checkwright	The one-line liveness record a launcher writes for a process that outlives its call, in the producer-liveness lock's grammar (delegation-kit/SPEC.md §The delegation model; evidence-kit/SPEC.md §The producer-liveness lock).
+resume journal	checkwright	The notes a session leaves so that another can take up its unit (delegation-kit/SPEC.md §Resume journal — agent writes, scratch reset sweeps).
+tier class	checkwright	A named level of work, judgment, routing or mechanical by default, bound once to a model (delegation-kit/SPEC.md §The tier binding).
+# Context economy
+always-loaded surface	checkwright	The text every session carries: the configured surface files and the session-start hook's body (context-kit/SPEC.md §The always-loaded meter).
+always-loaded meter	checkwright	The code-point count of the always-loaded surface (context-kit/SPEC.md §The always-loaded meter).
+ceiling	checkwright	The committed size a governed surface may not pass without a re-stamp (context-kit/SPEC.md §The surface ratchet).
+footprint	checkwright	The kits' measured context cost, attributed per kit and split by when the cost lands (context-kit/SPEC.md §bin/footprint).
+# Release
+release note	checkwright	A release's notes page, whose declaration-bearing sections declare what an upgrade must reconcile (installer/SPEC.md §The upgrade contract).
+tightened gate	checkwright	A gate a release landed new or made stricter, a lead token of its note's gates section (installer/SPEC.md §The upgrade contract).
+allowed-red set	checkwright	The gates a clean upgrade may turn red, read off a release note's tightened-gate tokens (installer/SPEC.md §The upgrade contract).
+bump rule	checkwright	The rule deriving a release's version floor from its note's declaration-bearing sections (installer/SPEC.md §Versioning).
+release channel	checkwright	The one declared line saying how releases reach an adopter (installer/SPEC.md §The release channel).
+releases table	checkwright	The releases page's generated table, one row per release note (installer/SPEC.md §The releases table).
+upgrade view	checkwright	What an upgrade prints of the features new since the placed binary and still unarmed (installer/SPEC.md §update).
+# Drift
+KPI	checkwright	One plugin's advisory measurement, reported as rows of the drift report and never failing a commit (drift-kit/SPEC.md §The report skeleton).
+lead indicator	checkwright	A KPI weighted high, read to act before drift compounds (drift-kit/SPEC.md §The report skeleton).
+lag indicator	checkwright	A KPI weighted low, which undercounts by construction and reads as a lower bound (drift-kit/SPEC.md §The report skeleton).
+knowledge friction	checkwright	A fact no doc owns that a session re-derived off a surface that does not own it (drift-kit/SPEC.md §The knowledge-friction loop).
+overhead meter	checkwright	The governance share of one session's volume (drift-kit/SPEC.md §The overhead meter).
+stage-economics meter	checkwright	Real spend by lifecycle stage, model and iteration (drift-kit/SPEC.md §The stage-economics meter).

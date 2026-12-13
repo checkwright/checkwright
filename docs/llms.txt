@@ -11,6 +11,7 @@
 - [Why Checkwright](https://checkwright.dev/methodology.html)
 - [Orchestration](https://checkwright.dev/orchestration.html)
 - [Domain-driven design](https://checkwright.dev/ddd.html)
+- [The domain model](https://checkwright.dev/domain-model.html)
 - [Where Checkwright sits](https://checkwright.dev/positioning.html)
 
 ## Install

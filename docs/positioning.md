@@ -1,7 +1,7 @@
 ---
 title: Where Checkwright sits
 nav_parent: methodology
-nav_child_order: 3
+nav_child_order: 4
 ---
 
 # Where Checkwright sits

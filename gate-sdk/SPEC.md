@@ -5557,7 +5557,7 @@ It takes no argument. Outside a work tree it refuses at exit 2 before anything e
 
 **One reader.** `native/src/lexicon.rs` owns the grammar, the comparison rules and the refusals; each reader owns its use.
 
-**The seam ruling.** Kit mechanism is the grammar, the reader, the two knobs and their readers. A kit's own vocabulary is kit data, voice rather than content: `gate-sdk/templates/lexicon.list` is the kits' own lexicon, context `checkwright`. Every consumer lexicon, glossary and context is consumer config.
+**The seam ruling.** Kit mechanism is the grammar, the reader, the two knobs and their readers. A kit's own vocabulary is kit data, voice rather than content: `gate-sdk/templates/lexicon.list` is the kits' own lexicon, context `checkwright`. It holds the kits' whole term list, grouped under comment lines by bounded context. A word a delivery tool also holds is written qualified, so `--emit term-overlap` against a delivery tool's lexicon pairs only the words both products hold. Every consumer lexicon, glossary and context is consumer config.
 
 **Honest limit.** A meaning cell paraphrases its owning section and may drift from it; review catches that, no gate. Sense is semantic: the format decides when two rows disagree and never which meaning is right.
 

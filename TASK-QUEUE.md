@@ -70,25 +70,13 @@ A close holds its turn through the binding runs and the publish run, 60 to 80 mi
 
 **Cost while deferred:** every pushing close pays the in-turn watch. Half a spec session plus a template edit, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from the lead's delivery-efficiency inbox bullet; not fixed at the drain, since it reshapes a stage contract. Owner lookup: `watch`, `completion notification` in this file and the disposed-findings record, none; owners lifecycle-kit/templates/stages/close.md, *The push precondition*, and delegation-kit/templates/agent-execution.md.
 
-### domain-model-page
-
-[spec: SPEC-domain-model-page.md]
-
-An adopter's delivery tool and this project need one shared language, and no page names this project's bounded contexts with their aggregates, states, events and terms. docs/ddd.md is the method, not the model, and the shipped lexicon template carries 12 terms.
-
-**Direction (operator direction, 2026-12-13, delegated to the lead):** this project holds verdict, gate, finding, evidence, handback and kit. A delivery tool holds scope, stage, track, lane, grant and queue, and this project's prose qualifies them as "scope stage", "iteration stage", "roadmap track", "test lane", "operator grant" and "queue file". No identifier, skill name, stamp grammar or knob changes. Handback stays this project's term, meaning an agent's final report and its text form (delegation-kit's clauses); a delivery tool's task state "handed back" is its own. This direction discharges the inbox bullet's wait on the operator for naming.
-
-**Deliverable:** feature: one short page under docs/ naming the contexts, Gating, Canon, Evidence, Iteration, Queue, Guarding, Delegation (kept apart from Guarding), Context economy, Release and Drift, each with its aggregates, states, events and terms, and the other side of a boundary only as "a delivery tool". It carries the Queue edges to Canon, Evidence and Gating, since gates outside queue-kit resolve task slugs through the queue file, and a Release context: gate-sdk's release declarations, the declared and tightened-gates grammar, the bump rule, the releases table and the upgrade view. The shipped lexicon grows to the full term list, so `--emit term-overlap` compares a consumer's vocabulary with this one, its handback row defining the report; a glossary rides the page. An adopter's draft, a page and a 92-row lexicon, is spec's input and never pasted: each row is re-read against its cited section, two section names corrected (canon-kit/SPEC.md §Content tiering — the star topology, delegation-kit/SPEC.md §Resume journal — agent writes, scratch reset sweeps), and its one dated provenance line dropped. The prose qualification across existing docs is [domain-term-qualify](#domain-term-qualify), split off as wide.
-
-**Cost while deferred:** a delivery tool and this project name the same concepts apart, and a consumer cannot compare its vocabulary with the kits'. About a spec session and half a build session, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close, relayed by an adopter (operator direction, 2026-12-13). Owner lookup: `domain model`, `bounded context`, `lexicon` in this file and the disposed-findings record, none live; owners docs/ddd.md and gate-sdk/SPEC.md §The lexicon.
-
 ### term-overlap-gate
 
 [spec: gate-sdk/SPEC-term-overlap-accepted.md]
 
 `check-tree-terms` reds a same-context `[TERM-COLLISION]`, but one term used in two contexts across declared lexicons is only reported, by `--emit term-overlap`, so an overlap no product agreed to passes.
 
-**Deliverable:** feature: a gated mode reading a tracked accepted-pairs list, so an overlap two products agreed to keep passes and a new one reds, with a fixture pair. Built after [domain-model-page](#domain-model-page) grows the lexicon, whose agreed split is the list's first content.
+**Deliverable:** feature: a gated mode reading a tracked accepted-pairs list, so an overlap two products agreed to keep passes and a new one reds, with a fixture pair. Built after `domain-model-page` grows the lexicon, whose agreed split is the list's first content.
 
 **Cost while deferred:** a new collision with a delivery tool's vocabulary is found by reading a report, never at commit. A third of a build session, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's domain-model review. Owner lookup: `term-overlap`, `accepted pairs` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-tree-terms.
 
@@ -108,11 +96,11 @@ An adopter's delivery tool and this project need one shared language, and no pag
 
 [cost: event/low] [surface: docs]
 
-Existing prose uses scope, stage, track, lane, grant and queue bare where [domain-model-page](#domain-model-page)'s direction has them qualified. The scope survey of 2026-12-13 (survey record) counted, over 781 tracked markdown files, bare stage 4125, queue 2733, scope 1149, grant 601, lane 129 and track 37 hits, most of them compounds or mechanism names that stay.
+Existing prose uses scope, stage, track, lane, grant and queue bare where `domain-model-page`'s direction has them qualified. The scope survey of 2026-12-13 (survey record) counted, over 781 tracked markdown files, bare stage 4125, queue 2733, scope 1149, grant 601, lane 129 and track 37 hits, most of them compounds or mechanism names that stay.
 
 **Deliverable:** debt: qualify each bare use carrying the delivery-tool sense, "scope stage", "iteration stage", "roadmap track", "test lane", "operator grant", "queue file", across SPECs, templates and docs pages, batched per kit; identifiers, skill names, stamp grammar and knobs stay. A judged sweep: which sense a hit carries is not decidable from its text, so no gate holds it.
 
-**Cost while deferred:** a reader arriving from a delivery tool's vocabulary meets the bare words in the other sense. Several build sessions of judged reading, inferred from the counts. Filed 2026-12-13 at scope, split off domain-model-page when its sweep measured wide. Owner lookup: `qualif`, `scope stage` in this file, none; owner the page [domain-model-page](#domain-model-page) lands.
+**Cost while deferred:** a reader arriving from a delivery tool's vocabulary meets the bare words in the other sense. Several build sessions of judged reading, inferred from the counts. Filed 2026-12-13 at scope, split off domain-model-page when its sweep measured wide. Owner lookup: `qualif`, `scope stage` in this file, none; owner the page `domain-model-page` lands.
 
 ### task-id-source
 
@@ -1709,4 +1697,5 @@ A launch-time guard checking a dispatch's declared writes against the agent type
 ## Done
 
 - installer-version-v-prefix
+- domain-model-page
 
