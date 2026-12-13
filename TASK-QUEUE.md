@@ -1,12 +1,38 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: shared-language-pass
+
+  **Set record**
+
+  **The unit set (2026-12-13, scope decision under the lead's dispatch, not a ruling):** nine entries, one release's worth, inside the operator grant for work agreed with adopters. Features, left Deferred for spec to author and promote: `domain-model-page` (leads, as the lead placed it), then `term-overlap-gate` on its grown lexicon; `close-watch-off-turn`, the board's first iteration-class row, joining since lifecycle-kit is a surface the set already carries and spec and align are already walked; `authority-seam-overlap`; `append-only-base-upstream` with `append-only-glob-no-match` as one check-append-only-rows batch; `path-dialect-join-lint`. Debt, promoted: `installer-version-v-prefix` and `upgrade-roster-after-vendor`, one installer batch. Left Deferred as the cut the set declines: `task-id-source` and `marker-block-freshness`, each M and cross-kit or a new gate family; `command-flag-liveness`, `native-helper-reuse`, `domain-term-qualify`; and the adopter asks already deferred, `member-command-workspace-build`, `per-gate-surface-knob`, `surface-duplication-bold-colon`, `manifest-count-wrapped-line`, `line-width-digest-exempt`. Composition: bundled on gate-sdk (lexicon, term overlap, append-only base, path dialect), an installer pair and a lifecycle-kit pair; drain 9 against inflow 9.0, not above it since the cut's M entries would carry the set past one release.
+
+  **Spec obligations (2026-12-13, scope decision):** `authority-seam-overlap` spans canon-kit and lifecycle-kit, so its amendment spans two component dirs and align is owed. `domain-model-page`'s source draft sits outside the tree: grep it for product, person and path names before any line lands. `close-watch-off-turn` reshapes the close this iteration runs; spec says whether it binds this close or the next.
+
+  **Next iteration's lead (2026-12-13, scope decision):** the remaining iteration-class rows, `scope-fixed-cost-sizing` then `decision-durability`, ahead of `task-id-source`.
+
+  **Push need (2026-12-13, inside the budget, scope decision):** 2 against 2: one mid-iteration push after `path-dialect-join-lint`'s build, whose site migration only the Windows crate-test legs judge, and the closing push. The first push also carries the eight local commits already ahead of the remote, among them 894316281, which drains the release declarations and moves the install pins to v0.83.0, so the first pushing stage watches every run it triggers for them too.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### installer-version-v-prefix
+
+`CHECKWRIGHT_VERSION=v0.83.0` builds `.../download/vv0.83.0/` and gets a 404, since `docs/install.sh` and `docs/install.ps1` prefix the value with `v` in the download path. Re-verified at scope by reading both bootstraps.
+
+**Deliverable:** fix: both bootstraps strip one leading `v` from the override before any use, installer/SPEC.md's `CHECKWRIGHT_VERSION` override bullet says either spelling names the release, and the installer smoke covers each spelling in each script.
+
+**Cost while deferred:** an adopter spelling the release as its tag name gets a bare 404. A tenth of a build session, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's report. Owner lookup: `CHECKWRIGHT_VERSION`, `v-prefix` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The hosted install pin.
+
+### upgrade-roster-after-vendor
+
+`native/src/installer/init.rs` takes the prior binary's feature roster (`prior_roster`, line 1364) after `vendor_kits` (line 1199) has written the new kit descriptors and templates, and the old binary's `gate_rows` and `skill_rows` list names off the kits' `checks/` and `templates/` dirs on disk. A gate or skill the release adds so already reads as prior, and the "new since v<old>, not armed:" block omits it. Re-verified at scope by reading both lines' order.
+
+**Deliverable:** fix: `init` takes the prior roster before any payload write, per installer/SPEC.md §update, covered by a stub whose roster reads the disk rather than a constant answer.
+
+**Cost while deferred:** an upgrading adopter is never told of the gates and skills the release adds. A fifth of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from the second vendor's review. Owner lookup: `prior roster`, `new since` in this file and the disposed-findings record, none live; owner installer/SPEC.md §update.
 
 ## Deferred
 
@@ -70,27 +96,9 @@ A file matched by both `CANON_KIT_SEAM_SURFACE_GLOBS` and `LIFECYCLE_KIT_AUTHORI
 
 **Deliverable:** feature: spec rules the lint's reach, every literal-child `Path::join` in production code steered to `walk::child` or carrying a site verdict, then the arm, its fixture cases and the site migration land together.
 
+**Push need (2026-12-13, inside the budget):** one mid-iteration push after the build, since only the Windows crate-test legs judge the migrated sites.
+
 **Cost while deferred:** the next mixed-separator compare is found only on a Windows leg after a push. About a build session with the migration, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet. Owner lookup: `Path::join`, `walk::child` in this file and the disposed-findings record, none live; owners gate-sdk/SPEC.md §check-path-dialect and §The path-dialect contract.
-
-### installer-version-v-prefix
-
-[cost: event/low] [surface: installer]
-
-`CHECKWRIGHT_VERSION=v0.83.0` builds `.../download/vv0.83.0/` and gets a 404, since `docs/install.sh` and `docs/install.ps1` prefix the value with `v` in the download path. Re-verified at scope by reading both bootstraps.
-
-**Deliverable:** fix: both bootstraps strip one leading `v` from the override before any use, installer/SPEC.md's `CHECKWRIGHT_VERSION` override bullet says either spelling names the release, and the installer smoke covers each spelling in each script.
-
-**Cost while deferred:** an adopter spelling the release as its tag name gets a bare 404. A tenth of a build session, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's report. Owner lookup: `CHECKWRIGHT_VERSION`, `v-prefix` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The hosted install pin.
-
-### upgrade-roster-after-vendor
-
-[cost: event/low] [surface: installer]
-
-`native/src/installer/init.rs` takes the prior binary's feature roster (`prior_roster`, line 1364) after `vendor_kits` (line 1199) has written the new kit descriptors and templates, and the old binary's `gate_rows` and `skill_rows` list names off the kits' `checks/` and `templates/` dirs on disk. A gate or skill the release adds so already reads as prior, and the "new since v<old>, not armed:" block omits it. Re-verified at scope by reading both lines' order.
-
-**Deliverable:** fix: `init` takes the prior roster before any payload write, per installer/SPEC.md §update, covered by a stub whose roster reads the disk rather than a constant answer.
-
-**Cost while deferred:** an upgrading adopter is never told of the gates and skills the release adds. A fifth of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from the second vendor's review. Owner lookup: `prior roster`, `new since` in this file and the disposed-findings record, none live; owner installer/SPEC.md §update.
 
 ### task-id-source
 
