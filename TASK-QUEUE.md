@@ -46,6 +46,18 @@ A file matched by both `CANON_KIT_SEAM_SURFACE_GLOBS` and `LIFECYCLE_KIT_AUTHORI
 
 **Cost while deferred:** an adopter binding both knobs over one file carries reds no wording clears. A third of a build session plus a spec ruling across two kits, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's report. Owner lookup: `AUTHORITY_CLAIM_GLOBS`, `SEAM_SURFACE_GLOBS` in this file and the disposed-findings record, none live; owners canon-kit/SPEC.md §check-provenance-seam and lifecycle-kit/SPEC.md §check-authority-claim.
 
+### path-dialect-join-lint
+
+[spec: gate-sdk/SPEC-path-dialect-join-lint.md]
+
+`native/src/emit/feature_roster.rs` joined a kit root with `Path::join` while its walk named entries through `walk::child`, so on Windows a path mixed separators and a shim-path compare missed. Every gate passed on Linux, and only the two Windows crate-test legs went red after the push, costing adopter-verdict-pass' close two hotfix pushes. `check-path-dialect`'s join arm reads a `Path::join` only where its value escapes into a string on the same line. The scope survey of 2026-12-13 (survey record) counted 108 production sites in 30 files joining a literal child.
+
+**Deliverable:** feature: spec rules the lint's reach, every literal-child `Path::join` in production code steered to `walk::child` or carrying a site verdict, then the arm, its fixture cases and the site migration land together.
+
+**Push need (2026-12-13, inside the budget):** one mid-iteration push after the build, since only the Windows crate-test legs judge the migrated sites.
+
+**Cost while deferred:** the next mixed-separator compare is found only on a Windows leg after a push. About a build session with the migration, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet. Owner lookup: `Path::join`, `walk::child` in this file and the disposed-findings record, none live; owners gate-sdk/SPEC.md §check-path-dialect and §The path-dialect contract.
+
 ## Technical Debt
 
 ### installer-version-v-prefix
@@ -97,18 +109,6 @@ Existing prose uses scope, stage, track, lane, grant and queue bare where [domai
 **Deliverable:** feature: a gated mode reading a tracked accepted-pairs list, so an overlap two products agreed to keep passes and a new one reds, with a fixture pair. Built after [domain-model-page](#domain-model-page) grows the lexicon, whose agreed split is the list's first content.
 
 **Cost while deferred:** a new collision with a delivery tool's vocabulary is found by reading a report, never at commit. A third of a build session, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's domain-model review. Owner lookup: `term-overlap`, `accepted pairs` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-tree-terms.
-
-### path-dialect-join-lint
-
-[cost: event/high] [surface: gate-sdk]
-
-`native/src/emit/feature_roster.rs` joined a kit root with `Path::join` while its walk named entries through `walk::child`, so on Windows a path mixed separators and a shim-path compare missed. Every gate passed on Linux, and only the two Windows crate-test legs went red after the push, costing adopter-verdict-pass' close two hotfix pushes. `check-path-dialect`'s join arm reads a `Path::join` only where its value escapes into a string on the same line. The scope survey of 2026-12-13 (survey record) counted 108 production sites in 30 files joining a literal child.
-
-**Deliverable:** feature: spec rules the lint's reach, every literal-child `Path::join` in production code steered to `walk::child` or carrying a site verdict, then the arm, its fixture cases and the site migration land together.
-
-**Push need (2026-12-13, inside the budget):** one mid-iteration push after the build, since only the Windows crate-test legs judge the migrated sites.
-
-**Cost while deferred:** the next mixed-separator compare is found only on a Windows leg after a push. About a build session with the migration, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet. Owner lookup: `Path::join`, `walk::child` in this file and the disposed-findings record, none live; owners gate-sdk/SPEC.md §check-path-dialect and §The path-dialect contract.
 
 ### task-id-source
 
