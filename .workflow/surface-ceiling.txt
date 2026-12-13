@@ -1,14 +1,14 @@
 # contract: context-kit/SPEC.md §The surface ratchet
-7210cp .claude/agents/audit-sweep.md
-4371cp .claude/agents/consult-session.md
-5093cp .claude/agents/edit-sweep.md
-6268cp .claude/agents/hotfix-session.md
-9526cp .claude/agents/stage-session.md
+7497cp .claude/agents/audit-sweep.md
+5171cp .claude/agents/consult-session.md
+5893cp .claude/agents/edit-sweep.md
+7068cp .claude/agents/hotfix-session.md
+9813cp .claude/agents/stage-session.md
 93cp .claude/commands/adopt.md
 1422cp .claude/commands/agent-execution.md
 551cp .claude/commands/align.md
 1263cp .claude/commands/build.md
-10421cp .claude/commands/close.md
+11269cp .claude/commands/close.md
 2375cp .claude/commands/consult.md
 1497cp .claude/commands/economics.md
 7024cp .claude/commands/lead.md
@@ -22,9 +22,9 @@
 29512cp companion/SPEC.md
 122977cp context-kit/SPEC.md
 2351cp context-kit/templates/close-brevity.md
-383727cp delegation-kit/SPEC.md
-41639cp delegation-kit/templates/agent-execution.md
-5783cp delegation-kit/templates/clauses.md
+384512cp delegation-kit/SPEC.md
+42546cp delegation-kit/templates/agent-execution.md
+6070cp delegation-kit/templates/clauses.md
 3397cp delegation-kit/templates/dispatch-checklists.md
 6425cp delegation-kit/templates/liveness-reader.md
 3468cp docs/agent-index.md
@@ -166,10 +166,10 @@
 3130cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md
-439571cp guard-kit/SPEC.md
+440010cp guard-kit/SPEC.md
 4905cp guard-kit/templates/close-triage.md
 428416cp installer/SPEC.md
-458141cp lifecycle-kit/SPEC.md
+458496cp lifecycle-kit/SPEC.md
 1798cp lifecycle-kit/templates/audit/enforcement-catalog.md
 1417cp lifecycle-kit/templates/audit/refactor-opportunity.md
 1623cp lifecycle-kit/templates/audit/superseded-path.md
@@ -182,7 +182,7 @@
 2100cp lifecycle-kit/templates/release-sweep.md
 7644cp lifecycle-kit/templates/stages/align.md
 10115cp lifecycle-kit/templates/stages/build.md
-26197cp lifecycle-kit/templates/stages/close.md
+26528cp lifecycle-kit/templates/stages/close.md
 21971cp lifecycle-kit/templates/stages/scope.md
 10536cp lifecycle-kit/templates/stages/spec.md
 6847cp lifecycle-kit/templates/stages/validate.md

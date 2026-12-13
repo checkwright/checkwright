@@ -87,6 +87,7 @@ block	true	until \sort -c -o out.txt data.txt; do sleep 5; done; echo waited
 block	true	until grep -q DONE .tmp/worker.log > out.txt; do sleep 5; done
 block	true	until make build & grep -q DONE .tmp/worker.log; do sleep 1; done
 advise	true	until gh run view 12 --json status 2>/dev/null | grep -q completed; do sleep 30; done
+block	true	until gh run view 12 --json status 2>/dev/null | grep -q completed; do sleep 30; done; gh run view 12 --json conclusion
 block	true	make build; until grep -q DONE .tmp/worker.log; do sleep 5; done
 block	true	sort -o out.txt in.txt; until grep -q DONE .tmp/worker.log; do sleep 5; done
 block	true	make build & until grep -q DONE .tmp/worker.log; do sleep 5; done

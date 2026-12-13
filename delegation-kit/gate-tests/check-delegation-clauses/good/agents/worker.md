@@ -6,7 +6,7 @@ model: inherit
 A dispatched worker.
 
 <!-- delegation-kit:wait-owes-producer:begin -->
-A question to your dispatcher is a turn end, never a wait: ask it and end the turn. A wait owes a producer that will make its condition true, so never launch a wait to hold a turn open. Prefer a backgrounded wait to the harness's event-stream form, and never arm that form with a command that does not exit on its own (delegation-kit/templates/agent-execution.md, the **Background + notification, never poll** rule).
+A question to your dispatcher is a turn end, never a wait: ask it and end the turn. A wait owes a producer that will make its condition true, so never launch a wait to hold a turn open. Prefer a backgrounded wait to the harness's event-stream form, and never arm that form with a command that does not exit on its own. Stop a wait your own act makes unreachable in the same motion as that act, and spell a condition to include its subject's terminal state. Before you hand back, stop every background observer you started; it wrote nothing, so stopping it loses nothing (delegation-kit/templates/agent-execution.md, the **Background + notification, never poll** rule).
 <!-- delegation-kit:wait-owes-producer:end -->
 
 <!-- delegation-kit:child-return:begin -->
