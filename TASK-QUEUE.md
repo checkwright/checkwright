@@ -50,14 +50,6 @@ The three-iteration figures were re-read at spec from the stage-economics log, m
 
 ## Technical Debt
 
-### claude-dir-restatement-terms
-
-`.claude/agents/hotfix-session.md` cites "DOCTRINE.md, rule 11" by position, and `audit-sweep.md` and `edit-sweep.md` carry a `## Tier` section repeating the generated frontmatter, wrong when a dispatch names another class. The directory also carries bare delivery terms: a scope survey counted stage 86, queue 46, scope 13, grant 7 and lane 7 hits over `.claude/agents` and `.claude/commands`, most of them compounds, among them `stage-session.md`'s "a grant" and "queue change", lead.md's "until scope finds" and "every stage", and scope.md's intake "lanes", which clash with the lexicon's test lane.
-
-**Deliverable:** debt: cite the rule by name (Scope-gated intake); delete both `## Tier` sections; qualify each bare use carrying the delivery-tool sense in `.claude/`, the bounded slice of [domain-term-qualify](#domain-term-qualify) this directory is.
-
-**Cost while deferred:** a positional citation stales on a renumber, and a Tier section misleads a dispatch on another class. About a quarter of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from the agent-directory audit. Owner lookup: `rule 11`, `## Tier` in this file and the disposed-findings record, none; owner docs/domain-model.md for the terms.
-
 ## Deferred
 
 ### domain-term-qualify
@@ -66,7 +58,7 @@ The three-iteration figures were re-read at spec from the stage-economics log, m
 
 Existing prose uses scope, stage, track, lane, grant and queue bare where the domain model page, docs/domain-model.md, has them qualified. The scope survey of 2026-12-13 (survey record) counted, over 781 tracked markdown files, bare stage 4125, queue 2733, scope 1149, grant 601, lane 129 and track 37 hits, most of them compounds or mechanism names that stay.
 
-**Deliverable:** debt: qualify each bare use carrying the delivery-tool sense, "scope stage", "iteration stage", "roadmap track", "test lane", "operator grant", "queue file", across SPECs, templates and docs pages, batched per kit; identifiers, skill names, stamp grammar and knobs stay. The `.claude/` slice rides [claude-dir-restatement-terms](#claude-dir-restatement-terms). A judged sweep: which sense a hit carries is not decidable from its text, so no gate holds it.
+**Deliverable:** debt: qualify each bare use carrying the delivery-tool sense, "scope stage", "iteration stage", "roadmap track", "test lane", "operator grant", "queue file", across SPECs, templates and docs pages, batched per kit; identifiers, skill names, stamp grammar and knobs stay. The `.claude/` slice rides `claude-dir-restatement-terms`. A judged sweep: which sense a hit carries is not decidable from its text, so no gate holds it.
 
 **Cost while deferred:** a reader arriving from a delivery tool's vocabulary meets the bare words in the other sense. Several build sessions of judged reading, inferred from the counts. Filed 2026-12-13 at scope, split off the domain model page's unit when its sweep measured wide. Owner lookup: `qualif`, `scope stage` in this file, none; owner docs/domain-model.md.
 
@@ -1643,4 +1635,5 @@ A launch-time guard checking a dispatch's declared writes against the agent type
 - lead-close-binding-brevity
 - dispatch-pre-rulings
 - lexicon-delegation-roles
+- claude-dir-restatement-terms
 

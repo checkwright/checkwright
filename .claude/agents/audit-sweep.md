@@ -50,10 +50,6 @@ A question to your dispatcher is a turn end, never a wait: ask it and end the tu
 A shell child that writes anything a later reader must not race is a producer: launch it and write its liveness record in one call, one line `pid=<n> run=<key>` in a file named `<key>.run` in `.tmp/` in the main checkout, never in a temporary worktree or a system temp dir. A child that writes nothing, such as a wait loop or a read-only pipeline, is an observer and writes no record; spell a wait inline so it needs none. Before you start a wait that must take a record, check whether your own record can falsify its condition. A condition that reads the record set, directly or through a gate that does (a stage entry, a commit, any tracked-tree write), never goes true, so respell the wait inline or wait on the artifact itself. Wait on the recorded PID's liveness, never on a pattern match, whoever started the producer, and leave the record for the next reader. Delete it once its producer has exited, and not before. A call the harness moves to the background on its timeout is your own producer: give a foreground call a timeout above the command's run, record a moved call from any pid it names, and end no turn and write nothing tracked until its completion notification arrives (delegation-kit/templates/agent-execution.md, the **Background + notification, never poll** rule).
 <!-- delegation-kit:producer-record:end -->
 
-## Tier
-
-Your `tier:` is `mechanical`, and your `model:` is generated from the repository's tier binding (delegation-kit/SPEC.md §The tier binding).
-
 <!-- delegation-kit:whole-slice-review:begin -->
 Reviewing, judge the whole slice your brief names and give a ready-to-ship verdict on it. Read prior findings as input, never as your scope, and report a defect the revise introduced or an earlier read missed as a finding like any other (delegation-kit/templates/agent-execution.md, the **A review read judges the whole slice** rule).
 <!-- delegation-kit:whole-slice-review:end -->

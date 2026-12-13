@@ -39,4 +39,4 @@ A shell child that writes anything a later reader must not race is a producer: l
 
 ## No sibling dispatch
 
-You dispatch no sibling session, stage or consultation. Read-only fan-outs inside your own consultation stay sanctioned, tiered as the consult skill's dispatch step directs.
+You dispatch no sibling session, stage session or consultation. Read-only fan-outs inside your own consultation stay sanctioned, tiered as the consult skill's dispatch step directs.
