@@ -28,26 +28,6 @@
 
 **Cost while deferred:** an adopter wanting the rule declares it by hand, which [substrate-parity-self-declare](#substrate-parity-self-declare) would make red. A fifth of a build session, inferred. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter ask. Owner lookup: `step-order`, `STEP_ORDER` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-action-step-order.
 
-### tree-terms-range-lexicon
-
-[spec: gate-sdk/SPEC-tree-terms-lexicon-revision.md]
-
-`check-tree-terms`' `--range` mode judges every commit's added lines against the lexicon as HEAD holds it (gate-sdk/SPEC.md §check-tree-terms). A retirement landing mid-range therefore reds lines earlier commits in the range added before the row existed, even where a later commit respelled them and HEAD is clean. release-readiness-pass' closing push redded on five such lines in three pre-retirement commits, and the only remedy was a history rewrite. §check-commit-msg's message arm already reads each lexicon at a revision through `git ls-tree` and one `git cat-file --batch` under `GATE_SDK_COMMIT_MSG_RETIRED=parent`.
-
-**Deliverable:** feature: the range mode judges a commit's added lines for retired names against the lexicons that commit's own tree holds, reusing the message arm's per-revision reader, with a range case where a retirement after an adding commit stays clean and the retiring commit's own additions still red. Patterns and deny terms keep today's reading, since the spec's add-then-remove case reds on purpose. Spec settles whether the per-commit read is always on or knob-selected.
-
-**Cost while deferred:** any push whose range spans a retirement reds on lines HEAD no longer carries, with no remedy short of rewriting published history. About half a build session with a spec stage, inferred. Filed 2026-12-12 into the inbox at release-readiness-pass' close from its own closing push. Not fixed inline at scope, since it changes the mode's asserted reading. Owner lookup: `HEAD lexicon`, `its own tree`, `--range` in this file and the disposed-findings record, none live; adjacent and distinct [tree-terms-tip-below-root](#tree-terms-tip-below-root), the tip scan's root resolution; owner gate-sdk/SPEC.md §check-tree-terms.
-
-### vendored-lexicon-judged
-
-[spec: gate-sdk/SPEC-tree-terms-lexicon-revision.md]
-
-A tree whose `GATE_SDK_LEXICONS` names a lexicon carrying the `handback` row gets `[TERM-RETIRED]` from `check-tree-terms` on the vendored `gate-sdk/templates/lexicon.list`, whose row names the retired spelling by design; an adopter's v0.82.0 update commit failed on it. gate-sdk/SPEC.md §check-tree-terms makes a kit's starter rosters under `<kit root>/templates/` self-exempt, and a lexicon only where a lexicon knob names it, so the shipped template is judged as tree prose unless the consumer names it in `GATE_SDK_TOOL_LEXICONS`, the workaround today.
-
-**Deliverable:** feature: a kit's shipped `templates/lexicon.list` under a declared kit root joins the self-exempt list beside the starter rosters, with a case reding nothing on it under an own lexicon retiring one of its names; or `update` registers each vendored lexicon template as a tool lexicon. Spec rules between the two.
-
-**Cost while deferred:** any adopter whose own lexicon retires a name the kits' lexicon records fails its update commit until it finds the knob. A fifth of a build session with a spec decision, inferred. Filed 2026-12-13 after release-readiness-pass' close from an adopter's update defect, lead-relayed into this scope's intake. Owner lookup: `templates/lexicon.list`, `self-exempt`, `TOOL_LEXICONS` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
-
 ## Technical Debt
 
 ### substrate-parity-self-declare
@@ -1539,4 +1519,6 @@ The release job's existing-Release branch, the byte-exact body compare and rewri
 - inert-gate-verdict
 - feature-roster-arm
 - release-grammar-gates-ship
+- tree-terms-range-lexicon
+- vendored-lexicon-judged
 

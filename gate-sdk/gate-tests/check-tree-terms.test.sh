@@ -300,6 +300,21 @@ fi
 out="$(lexrun own.lexicon '' GATE_SDK_LEXICON_EXEMPT=/retired.txt)"
 expect lexicon-exempt-rooted 2 'GATE_SDK_LEXICON_EXEMPT' "${out##*$'\n'}" "$out"
 
+# --- a kit's shipped lexicon template under a declared kit root is self-exempt, with no
+# tool-lexicon knob: own.lexicon retires parcel, and the template recording parcel takes
+# no record, while the same file outside a declared kit root is tree prose and reds.
+mkdir -p "$SANDBOX/lex/demo-kit/templates"
+printf 'cargo\tshipping\tThe goods.\tparcel\n' > "$SANDBOX/lex/demo-kit/templates/lexicon.list"
+git -C "$SANDBOX/lex" add demo-kit/templates/lexicon.list
+out="$(lexrun own.lexicon '' GATE_SDK_KIT_DIRS=demo-kit)"
+expect lexicon-template-exempt 1 'retired.txt:1: [TERM-RETIRED]' "${out##*$'\n'}" "$out"
+if grep -qF 'demo-kit/templates/lexicon.list' <<<"$out"; then
+    echo "  FAIL [lexicon-template-exempt]: the kit's lexicon template took a record -- $out"; fails=$((fails + 1))
+fi
+out="$(lexrun own.lexicon '' GATE_SDK_KIT_DIRS=sub)"
+expect lexicon-template-undeclared 1 'demo-kit/templates/lexicon.list:1: [TERM-RETIRED]' "${out##*$'\n'}" "$out"
+git -C "$SANDBOX/lex" rm -q --cached demo-kit/templates/lexicon.list && rm -r "$SANDBOX/lex/demo-kit"
+
 # --- a split retired name: its tail after its head on one command reds, a `;` parts
 # the command, and a row splitting twice is malformed.
 printf 'cargo\tshipping\tThe goods.\ttool grant ... --release\n' > "$SANDBOX/lex/split.lexicon"
@@ -314,6 +329,52 @@ if grep -qF 'split-parted.txt' <<<"$out"; then
 fi
 out="$(lexrun split-twice.lexicon '')"
 expect lexicon-split-twice 2 'split-twice.lexicon:1: retired name 1 holds' "${out##*$'\n'}" "$out"
+
+# --- the range mode judges a commit's retired names against that commit's own tree's
+# lexicons: A adds a line naming parcel while its tree holds no lexicon, B retires parcel
+# and respells A's line, C adds a new parcel. The range over A..C reds C alone; on a
+# branch where B also adds a parcel, the range reds B and C.
+lr="$SANDBOX/lexrange"
+mkdir -p "$lr" && git -C "$lr" init -q
+git -C "$lr" config user.email dev@example.com
+git -C "$lr" config user.name dev
+git -C "$lr" config core.abbrev 7
+lrcommit() {  # $1 = message; stages everything first
+    git -C "$lr" add -A && git -C "$lr" commit -q -m "$1"
+}
+lrrange() {  # $1 = range; the range mode in the lexrange repo, rc last
+    local out rc
+    out="$( cd "$lr" && gate_env GATE_SDK_MSG_PATTERN_FILES=empty.list GATE_SDK_LEXICONS=own.lexicon \
+        && gate_run check-tree-terms "$CHECKS" --range "$1" 2>&1 )"; rc=$?
+    printf '%s\n%s\n' "$out" "$rc"
+}
+printf '# nothing banned\n' > "$lr/empty.list"
+printf 'a clean line\n' > "$lr/a.txt"; lrcommit 'the base'
+lrbase="$(git -C "$lr" rev-parse HEAD)"
+printf 'a clean line\nship the parcel\n' > "$lr/a.txt"; lrcommit 'A: name it'
+lra="$(git -C "$lr" rev-parse --short HEAD)"
+printf 'cargo\tshipping\tThe goods.\tparcel\n' > "$lr/own.lexicon"
+printf 'a clean line\nship the cargo\n' > "$lr/a.txt"; lrcommit 'B: retire it'
+lrb="$(git -C "$lr" rev-parse --short HEAD)"
+printf 'a fresh parcel\n' > "$lr/c.txt"; lrcommit 'C: name it again'
+lrc="$(git -C "$lr" rev-parse --short HEAD)"
+out="$(lrrange "$lrbase..HEAD")"
+expect lexicon-range-later 1 "$lrc:c.txt:1: [TERM-RETIRED]" "${out##*$'\n'}" "$out"
+if grep -qE "^($lra|$lrb):" <<<"$out"; then
+    echo "  FAIL [lexicon-range-later]: a commit whose own tree did not retire the name, or one adding none, took a record -- $out"; fails=$((fails + 1))
+fi
+git -C "$lr" checkout -q -b retiring-adds "$lra"
+printf 'cargo\tshipping\tThe goods.\tparcel\n' > "$lr/own.lexicon"
+printf 'a clean line\nship the cargo\n' > "$lr/a.txt"; printf 'one more parcel\n' > "$lr/b.txt"; lrcommit 'B: retire it and name it'
+lrb2="$(git -C "$lr" rev-parse --short HEAD)"
+printf 'a fresh parcel\n' > "$lr/c.txt"; lrcommit 'C: name it again'
+lrc2="$(git -C "$lr" rev-parse --short HEAD)"
+out="$(lrrange "$lrbase..HEAD")"
+expect lexicon-range-retiring 1 "$lrb2:b.txt:1: [TERM-RETIRED]" "${out##*$'\n'}" "$out"
+expect lexicon-range-retiring-later 1 "$lrc2:c.txt:1: [TERM-RETIRED]" "${out##*$'\n'}" "$out"
+if grep -qE "^$lra:" <<<"$out"; then
+    echo "  FAIL [lexicon-range-retiring]: the commit predating the row took a record -- $out"; fails=$((fails + 1))
+fi
 
 # --- --emit term-retired: the rows a rollout burns down, from the root and below it.
 retrun() {  # $1 = directory under the lex repo, $2 = own lexicons, $3.. = NAME=VALUE pins, then -- and the arm's argv; rc last
@@ -448,7 +509,7 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-tree-terms.test.sh: $fails case(s) failed"
     exit 1
 fi
-arms="a non-repository cwd, the env-knob resolution path through a missing required pattern file, an empty pattern set leaving the tree unchecked, a banned shape inside a tracked binary yielding a path-only record, a tracked dangling symlink skipped rather than scanned, a malformed rule id, a pattern file and a deny-term list naming a reserved lexicon id, an attribute line before any rule and an unknown attribute key each refused without printing it, three path-prune values that cannot name a directory each refused naming the knob, a tree the prune empties reading not applicable, a deny-term list that is no regular file, the tree scan's own pattern knob (a retired word red under its id, the shared pair displaced and exempt, a missing file refused, the deny terms beside it, a positional list outranking it and the shared file then not exempt, and the clean line naming it only under it), the lexicons (an own retired name red and a tool's not, a name joined by _ clean, the lexicons self-exempt, a collision red at both lines with each class's own help line, two contexts, agreeing rows and two tools disagreeing clean, a malformed row, a missing, an untracked, a directory, a linked lexicon and one reached through a linked directory refused, an unreadable one an input error, the clean line naming them only while one is in force, an exempt path clean of retired names while a deny term still reds it, and a rooted exempt value refused), --emit term-retired (a row, the same rows below the root, none for an exempt path or with no own lexicon, a name holding a colon printed whole, and a missing lexicon, a deny-term list naming a reserved id (beside the gate refusing it), an argument and a non-repository cwd refused), --emit term-overlap's operand (a directory and one under a regular file refused, one behind an unsearchable directory an input error), and the bad pair's record order"
+arms="a non-repository cwd, the env-knob resolution path through a missing required pattern file, an empty pattern set leaving the tree unchecked, a banned shape inside a tracked binary yielding a path-only record, a tracked dangling symlink skipped rather than scanned, a malformed rule id, a pattern file and a deny-term list naming a reserved lexicon id, an attribute line before any rule and an unknown attribute key each refused without printing it, three path-prune values that cannot name a directory each refused naming the knob, a tree the prune empties reading not applicable, a deny-term list that is no regular file, the tree scan's own pattern knob (a retired word red under its id, the shared pair displaced and exempt, a missing file refused, the deny terms beside it, a positional list outranking it and the shared file then not exempt, and the clean line naming it only under it), the lexicons (an own retired name red and a tool's not, a name joined by _ clean, the lexicons self-exempt, a collision red at both lines with each class's own help line, two contexts, agreeing rows and two tools disagreeing clean, a malformed row, a missing, an untracked, a directory, a linked lexicon and one reached through a linked directory refused, an unreadable one an input error, the clean line naming them only while one is in force, an exempt path clean of retired names while a deny term still reds it, a rooted exempt value refused, a kit's lexicon template self-exempt under a declared kit root and tree prose outside one, and a range judging each commit's retired names against its own tree's lexicons, so a line added before the retiring row stays clean while the retiring and a later commit's additions red), --emit term-retired (a row, the same rows below the root, none for an exempt path or with no own lexicon, a name holding a colon printed whole, and a missing lexicon, a deny-term list naming a reserved id (beside the gate refusing it), an argument and a non-repository cwd refused), --emit term-overlap's operand (a directory and one under a regular file refused, one behind an unsearchable directory an input error), and the bad pair's record order"
 skips=()
 [[ "$link_arm" == run ]] || skips+=("the dangling-symlink arm, this host refusing ln -s")
 [[ "$lexlink_arm" == run ]] || skips+=("the linked-lexicon arms, this host refusing ln -s")

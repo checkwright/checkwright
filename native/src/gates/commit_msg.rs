@@ -308,8 +308,14 @@ fn listed_at(paths: &Paths, rev: &str, in_range: bool) -> Result<Vec<(String, St
         )));
     };
     let records = crate::listing::decode(out).map_err(|e| Fault::tool(e.text()))?;
+    blobs_listed(paths, &records, rev, in_range)
+}
+
+// spec: gate-sdk/SPEC.md §check-commit-msg — each named path's blob among a revision's `ls-tree`
+// records; a path the records lack contributes nothing
+fn blobs_listed(paths: &Paths, records: &[String], rev: &str, in_range: bool) -> Result<Vec<(String, String)>, Fault> {
     let mut entries: Vec<(&str, &str, &str, &str)> = Vec::new();
-    for rec in &records {
+    for rec in records {
         let Some((meta, path)) = rec.split_once('\t') else {
             return Err(Fault::tool(format!("git ls-tree printed an unreadable entry at {}", rev)));
         };
@@ -402,6 +408,16 @@ fn retired_at(paths: &Paths, revs: &[&str], in_range: bool) -> Result<HashMap<St
         out.insert(rev.to_string(), distinct(&names));
     }
     Ok(out)
+}
+
+// spec: gate-sdk/SPEC.md §check-tree-terms — the retired names each named revision's own tree
+// holds, by revision, through this module's per-revision reader; `None` while no lexicon is named
+pub(super) fn retired_names_at(revs: &[&str]) -> Result<Option<HashMap<String, Vec<String>>>, Fault> {
+    let Some(paths) = lexicon_paths()? else {
+        return Ok(None);
+    };
+    let by = retired_at(&paths, revs, true)?;
+    Ok(Some(by.into_iter().map(|(rev, names)| (rev, names.into_iter().map(|r| r.name).collect())).collect()))
 }
 
 // spec: gate-sdk/SPEC.md §check-commit-msg — what the retired-name arm judges a commit list by
@@ -948,6 +964,25 @@ user-01
         assert_eq!(arm.clause(), "; 2 retired name(s) read");
         assert_eq!(Arm::Unjudged.clause(), "; retired names unjudged: records carry no parent");
         assert_eq!(Arm::Off.clause(), "");
+    }
+
+    // spec: gate-sdk/SPEC.md §check-tree-terms — a named path a revision's tree lacks contributes no
+    // blob, and one it holds as a directory refuses naming the revision
+    #[test]
+    fn a_path_absent_from_a_revision_contributes_nothing() {
+        let paths = Paths {
+            named: vec![
+                ("lexicon.list".to_string(), Some("lexicon.list".to_string())),
+                ("kit/lexicon.list".to_string(), Some("kit/lexicon.list".to_string())),
+            ],
+        };
+        let held = vec!["100644 blob 1111\tkit/lexicon.list".to_string()];
+        assert_eq!(blobs_listed(&paths, &held, "c1", true).unwrap(), vec![("kit/lexicon.list".to_string(), "1111".to_string())]);
+        assert!(blobs_listed(&paths, &[], "c0", true).unwrap().is_empty());
+        let dir = vec!["040000 tree 2222\tlexicon.list".to_string()];
+        let e = blobs_listed(&paths, &dir, "c2", true).expect_err("a refusal");
+        assert_eq!(e.kind, crate::exit::Kind::Refused);
+        assert!(e.message.contains("c2 holds as a directory"), "{}", e.message);
     }
 
     // spec: gate-sdk/SPEC.md §check-commit-msg — with the arm off, a pattern hit's header is the
