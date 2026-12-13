@@ -1,16 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: shared-language-pass
-
-  **Set record**
-
-  **The unit set (2026-12-13, scope decision under the lead's dispatch, not a ruling):** nine entries, one release's worth, inside the operator grant for work agreed with adopters. Features, left Deferred for spec to author and promote: `domain-model-page` (leads, as the lead placed it), then `term-overlap-gate` on its grown lexicon; `close-watch-off-turn`, the board's first iteration-class row, joining since lifecycle-kit is a surface the set already carries and spec and align are already walked; `authority-seam-overlap`; `append-only-base-upstream` with `append-only-glob-no-match` as one check-append-only-rows batch; `path-dialect-join-lint`. Debt, promoted: `installer-version-v-prefix` and `upgrade-roster-after-vendor`, one installer batch. Left Deferred as the cut the set declines: `task-id-source` and `marker-block-freshness`, each M and cross-kit or a new gate family; `command-flag-liveness`, `native-helper-reuse`, `domain-term-qualify`; and the adopter asks already deferred, `member-command-workspace-build`, `per-gate-surface-knob`, `surface-duplication-bold-colon`, `manifest-count-wrapped-line`, `line-width-digest-exempt`. Composition: bundled on gate-sdk (lexicon, term overlap, append-only base, path dialect), an installer pair and a lifecycle-kit pair; drain 9 against inflow 9.0, not above it since the cut's M entries would carry the set past one release.
-
-  **Spec obligations (2026-12-13, scope decision):** `authority-seam-overlap` spans canon-kit and lifecycle-kit, so its amendment spans two component dirs and align is owed. `domain-model-page`'s source draft sits outside the tree: grep it for product, person and path names before any line lands. `close-watch-off-turn` reshapes the close this iteration runs; spec says whether it binds this close or the next.
-
-  **Next iteration's lead (2026-12-13, scope decision):** the remaining iteration-class rows, `scope-fixed-cost-sizing` then `decision-durability`, ahead of `task-id-source`.
-
-  **Push need (2026-12-13, inside the budget, scope decision):** 2 against 2: one mid-iteration push after `path-dialect-join-lint`'s build, whose site migration only the Windows crate-test legs judge, and the closing push. The first push also carries the eight local commits already ahead of the remote, among them 894316281, which drains the release declarations and moves the install pins to v0.83.0, so the first pushing stage watches every run it triggers for them too.
+## Iteration: —
 
 ---
 
