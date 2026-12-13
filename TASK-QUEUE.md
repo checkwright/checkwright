@@ -46,6 +46,16 @@ The first close under the off-turn watch met three frictions. The push-budget bi
 
 **Cost while deferred:** each close can leave a live observer behind and re-derive the watcher type. About a third of a build session with a spec stage, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from its own watch, joined at scope by the lead's relay of the orphaned loop. Owner lookup: `watcher`, `reap`, `observer` in this file and the disposed-findings record, none; adjacent the iceboxed [wait-primitive-and-record-compose-to-false-completion](#wait-primitive-and-record-compose-to-false-completion), its waiters exiting early, distinct; owners `.claude/commands/close.md`'s push-budget binding and delegation-kit/templates/agent-execution.md.
 
+### ci-wait-agent-variant
+
+[spec: delegation-kit/SPEC-ci-wait-agent-variant.md]
+
+The agent type `stage-session-closing` differs from `stage-session` only in `cacheTtl` 1h against 5m, plus `name:` and `variant-of:`; `--emit agent-tiers --write` generates it from `DELEGATION_KIT_AGENT_VARIANT` (delegation-kit/SPEC.md §The context binding), so its description is the base's word for word. "Closing" is wrong: validate rides it, and a build batch that owns a push and its watch rides the 5m type, so each CI wait over five minutes rewrites its context; the last build wrote 1.4% of its cache reads only because its second watch was handed back.
+
+**Deliverable:** feature: rename the variant after its property (candidate `stage-session-ci-wait`) across `scripts/delegation-config.knobs`, `lifecycle-config.knobs`, `context-config.knobs`, `.claude/commands/lead.md` and the regenerated `docs/check-graph.html`, with `--write` run; the lead binding's per-batch build tiering dispatches a batch owning a push and its watch as that type. Option M: a variant carries its own `description:` line.
+
+**Cost while deferred:** a pushing build pays a context rewrite per long CI wait, and the type's name misleads its dispatcher. About a third of a build session, or more with option M, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from the agent-directory audit and the lead's cache reading. Owner lookup: `stage-session-closing`, `cacheTtl` in this file and the disposed-findings record, none live; owner delegation-kit/SPEC.md §The context binding.
+
 ## Technical Debt
 
 ### lead-close-binding-brevity
@@ -109,16 +119,6 @@ Five second spellings shared-language-pass' close audit found in `native/src` (r
 **Cost while deferred:** each second spelling drifts on its next edit. About a third of a build session, mechanical, inferred. Surfaced 2026-12-13 by shared-language-pass' close audit (refactor-opportunity), promoted at the next scope. Kept apart from [native-audit-single-spellings](#native-audit-single-spellings), whose body is near the cap. Owner lookup: `run_dir`, `payload_of`, `parse_accepted` in this file and the disposed-findings record, none; owners the named modules' SPEC sections.
 
 ## Deferred
-
-### ci-wait-agent-variant
-
-[cost: iteration/low] [surface: .claude]
-
-The agent type `stage-session-closing` differs from `stage-session` only in `cacheTtl` 1h against 5m, plus `name:` and `variant-of:`; `--emit agent-tiers --write` generates it from `DELEGATION_KIT_AGENT_VARIANT` (delegation-kit/SPEC.md §The context binding), so its description is the base's word for word. "Closing" is wrong: validate rides it, and a build batch that owns a push and its watch rides the 5m type, so each CI wait over five minutes rewrites its context; the last build wrote 1.4% of its cache reads only because its second watch was handed back.
-
-**Deliverable:** feature: rename the variant after its property (candidate `stage-session-ci-wait`) across `scripts/delegation-config.knobs`, `lifecycle-config.knobs`, `context-config.knobs`, `.claude/commands/lead.md` and the regenerated `docs/check-graph.html`, with `--write` run; the lead binding's per-batch build tiering dispatches a batch owning a push and its watch as that type. Option M: a variant carries its own `description:` line.
-
-**Cost while deferred:** a pushing build pays a context rewrite per long CI wait, and the type's name misleads its dispatcher. About a third of a build session, or more with option M, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from the agent-directory audit and the lead's cache reading. Owner lookup: `stage-session-closing`, `cacheTtl` in this file and the disposed-findings record, none live; owner delegation-kit/SPEC.md §The context binding.
 
 ### lexicon-delegation-roles
 
