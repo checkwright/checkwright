@@ -1859,7 +1859,7 @@ mod tests {
         }
 
         fn run_dir(&self) -> PathBuf {
-            self.foreign().join("prompt")
+            walk::child(&self.foreign(), "prompt")
         }
 
         fn host(&self, segs: &[&str]) -> String {
@@ -1871,7 +1871,7 @@ mod tests {
         fn echoed(&self, key: &str, segs: &[&str]) -> String {
             // path-dialect-exempt: a run directory's path as the binary echoes it, a computed key and
             // file under the composed `foreign` root, so the assertion pins the spelling it prints
-            segs.iter().fold(self.foreign().join(key), |p, s| p.join(s)).display().to_string()
+            segs.iter().fold(walk::child(&self.foreign(), key), |p, s| p.join(s)).display().to_string()
         }
 
         fn tree_kept(&self) -> bool {
@@ -2240,7 +2240,7 @@ mod tests {
         let v = foreign_run(&cfg, &Args { key: "failed".to_string(), ..r.args("bad", false) });
         assert_eq!(v.code, 2, "{}", v.line);
         assert_eq!(std::fs::read_to_string(r.root.join("order.txt")).unwrap_or_default(), "post\nproduce clone\n");
-        assert!(!r.foreign().join("failed").join("tree").exists(), "the clone outlived the failed turn");
+        assert!(!walk::child(&r.foreign(), "failed").join("tree").exists(), "the clone outlived the failed turn");
     }
 
     // spec: delegation-kit/SPEC.md §Testing — a failing command leaves the line as the turn left it
@@ -2447,7 +2447,7 @@ mod tests {
     }
 
     fn sent_at(r: &Repo, key: &str) -> PathBuf {
-        walk::child(&r.foreign().join(key), "sent.txt")
+        walk::child(&walk::child(&r.foreign(), key), "sent.txt")
     }
 
     // spec: delegation-kit/SPEC.md §Testing — OK over a built workspace: the record lists the prompt
@@ -2527,7 +2527,7 @@ mod tests {
         let ws = workspace(&r, "ws");
         let (cfg, a) = (r.cfg(RO, 60), in_ws(&r, "ro", &ws, "gone"));
         let w = workspace_shape(&cfg, &a, &ws.display().to_string()).expect("the shape");
-        let dir = r.foreign().join("gone");
+        let dir = walk::child(&r.foreign(), "gone");
         std::fs::create_dir_all(&dir).expect("the run's directory");
         let run = Run { args: &a, class: None, sandbox: None, dir: dir.clone(), budget: "-", exit: "-".to_string(), wall: "-".to_string(), spend: unspent(), report: None, patch: None, sent: None, verdict: None };
         let gone = r.root.join("gone.md");
@@ -2648,7 +2648,7 @@ mod tests {
         cfg.outbound = check(&record);
         let v = foreign_run(&cfg, &in_ws(&r, "w", &ws, "pass"));
         assert!(v.code == 0 && v.line.ends_with("-> OK") && ran() == 1, "{}", v.line);
-        let dir = r.foreign().join("pass");
+        let dir = walk::child(&r.foreign(), "pass");
         assert_eq!(logged(), format!("{}|ws|sent|read\n", dir.display()));
         let cases = [
             ("exit 1", 60, "-> FAILED (outbound: exited 1)"),
@@ -2819,7 +2819,7 @@ mod tests {
         let second = Args { key: "second".to_string(), ..r.args("w", false) };
         let v = foreign_run(&cfg, &second);
         assert!(v.code == 2 && v.line.contains("key=second budget=PAUSE exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none") && v.line.contains("FAILED (budget: used=100%"), "{}", v.line);
-        assert!(!r.foreign().join("second").exists(), "a paused open makes no run directory");
+        assert!(!walk::child(&r.foreign(), "second").exists(), "a paused open makes no run directory");
     }
 
     // spec: delegation-kit/SPEC.md §Testing — a resumed turn ending FAILED hands over the session's
@@ -3105,7 +3105,7 @@ mod tests {
         for (stub, key) in [("true", "nothing"), ("printf ' \\n\\t\\r\\n'", "blank")] {
             let v = audit(stub, true, &keyed(key, false));
             assert!(v.code == 2 && v.line.contains(" exit=0 ") && v.line.ends_with("-> FAILED (the report is empty)"), "{}: {}", empty, v.line);
-            let dir = r.foreign().join(key);
+            let dir = walk::child(&r.foreign(), key);
             assert!(v.line.contains(&format!("report={}", r.echoed(key, &["report.txt"]))), "the report is named: {}", v.line);
             assert!(!dir.join("session.txt").exists() && !dir.join("tree").exists(), "the open opens no session");
             let v = audit(stub, false, &keyed(&format!("{}-ok", key), false));
