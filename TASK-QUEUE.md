@@ -144,14 +144,6 @@ The bootstraps strip the `CHECKWRIGHT_VERSION` prefix differently: `docs/install
 
 **Push need (2026-12-13, inside the budget):** the mid-iteration push, shared with [path-dialect-unread-crate](#path-dialect-unread-crate): only the Windows legs run the PowerShell bootstrap, and no local host has PowerShell.
 
-### root-readme-upgrade-line
-
-The root README's quickstart shows `init`, `demo` and `--upgrade-smoke` alone, so an adopter that vendored at v0.83.0 could not find the upgrade command. Re-verified at scope: README.md names no update verb.
-
-**Deliverable:** debt: the quickstart names `npx checkwright@<version> update` and `impact`, with a pointer to installer/README.md §What you can run.
-
-**Cost while deferred:** an upgrading adopter hunts for the verb. A twentieth of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from an adopter's report. Owner lookup: `upgrade line`, `quickstart` in this file and the disposed-findings record, none; owner installer/README.md §What you can run.
-
 ### native-list-and-path-spellings
 
 Five second spellings shared-language-pass' close audit found in `native/src` (rev 006e967fecbe): `deny_terms.rs`'s `spoken` joins ids as "a, b or c", a third list phrasing beside `gates/install_toolchain.rs`'s `LAST_SEP` and `installer/init.rs`'s `profile_phrase`, and the `spec:` comment above `spoken` belongs to `described`; `emit/foreign_run.rs` composes the run dir `base/foreign/key` at four sites; the installer payload dir is rebuilt by `child(root, "payload")` at seven sites in `impact.rs`, `init.rs`, `payload_recipe.rs`, `profile.rs` and `selection.rs` although `Package.payload` holds it; `lexicon.rs`'s `parse_accepted`, `ListWhy` and `described_list` copy `parse`, `Why` and `described` row for row; and "same term and context, different meaning" is spelled in `emit/term_overlap.rs`'s `tool_against_tool` and twice in `lexicon.rs`.
@@ -1733,4 +1725,6 @@ check-brevity cannot be exempted for an over-cap kit-written bullet inside an ad
 A launch-time guard checking a dispatch's declared writes against the agent type's write rights, the mechanism half of the doctrine rule the typed sweep agents now hold by convention.
 
 ## Done
+
+- root-readme-upgrade-line
 

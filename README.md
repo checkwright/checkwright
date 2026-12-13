@@ -46,6 +46,8 @@ npx checkwright init                                                           #
 
 Profiles, the other verbs and how to pass them arguments: [`docs/install.md` §Install](docs/install.md#install). From a harness's plugin marketplace instead: [`docs/install.md` §From a plugin marketplace](docs/install.md#from-a-plugin-marketplace).
 
+To upgrade an install, run `npx checkwright@<version> update` from the same root; `npx checkwright@<version> impact` first previews which gates the release reds and what to fix. Every verb: [`installer/README.md` §What you can run](installer/README.md#what-you-can-run).
+
 Where the project is heading, and what moves an item: [`ROADMAP.md`](ROADMAP.md). What is already *ruled* — the operator's standing overrides of business as usual — is [`TRAJECTORY.md`](TRAJECTORY.md), hand-authored rather than generated.
 
 ## The premise
