@@ -41,7 +41,8 @@ pub fn binary(bytes: &[u8]) -> bool {
 }
 
 // spec: gate-sdk/SPEC.md §The test-code classifier — the line test code starts at in a file: 1
-// for a test path, else a `.rs` file's first `#[cfg(test)]` line, else none
+// for a test path or a `.rs` file under a file-level `#![cfg(test)]`, else a `.rs` file's first
+// `#[cfg(test)]` line, else none
 pub fn test_code(path: &str, text: &str, globs: &[String]) -> Option<usize> {
     let (dirs, base) = path.rsplit_once('/').map_or(("", path), |(d, b)| (d, b));
     let hit = globs.iter().any(|g| match g.strip_suffix('/') {
@@ -53,6 +54,9 @@ pub fn test_code(path: &str, text: &str, globs: &[String]) -> Option<usize> {
     }
     if !base.ends_with(".rs") {
         return None;
+    }
+    if text.lines().any(|l| l.trim_start().starts_with("#![cfg(test)]")) {
+        return Some(1);
     }
     text.lines().position(|l| l.trim_start().starts_with("#[cfg(test)]")).map(|i| i + 1)
 }
@@ -1984,6 +1988,7 @@ mod tests {
         assert_eq!(test_code("src/run_test.go", "", &globs), Some(1));
         assert_eq!(test_code("test_x.py", "", &globs), Some(1));
         assert_eq!(test_code("src/a.rs", "fn a() {}\n  #[cfg(test)]\nmod t {}\n", &globs), Some(2));
+        assert_eq!(test_code("src/a.rs", "// a\n#![cfg(test)]\nfn t() {}\n", &globs), Some(1));
         assert_eq!(test_code("src/a.sh", "#[cfg(test)]\n", &globs), None);
         assert_eq!(test_code("tests/a.rs", "x\n", &[]), None);
     }

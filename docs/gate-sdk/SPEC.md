@@ -4136,7 +4136,7 @@ The record carries `<found>/<count>` because the fix is a number in the baseline
 
 ### The test-code classifier
 
-`walk::test_code` tells test code from shipped code for every content gate that skips or selects it, so that no gate reads a test differently from another. A path is **test code** when one of its components matches a `GATE_SDK_TEST_GLOBS` glob ending in `/`, the glob less its slash, or its basename matches any other glob; a glob's `*` matches any run of characters. In a `.rs` file the lines from the first `#[cfg(test)]` attribute on are test code too, whatever the path, since Rust keeps a module's tests in its own file. The reader answers with the line test code starts at, 1 for a test path and none for a file holding no test code.
+`walk::test_code` tells test code from shipped code for every content gate that skips or selects it, so every gate reads a test alike. A path is **test code** when a component matches a `GATE_SDK_TEST_GLOBS` glob ending in `/`, the glob less its slash, or its basename matches any other glob; a glob's `*` matches any run of characters. In a `.rs` file the lines from the first `#[cfg(test)]` on are test code too, whatever the path, since Rust keeps a module's tests in its file; a file under `#![cfg(test)]` is test code whole. The reader answers the line test code starts at: 1 for a test path, none for a file without test code.
 
 Test layout is a language and project convention, so the globs are a knob: its default names the common layouts and a consumer narrows or empties it. **Honest limit:** the `.rs` cut is lexical, so a test module ahead of shipped code takes that code with it.
 

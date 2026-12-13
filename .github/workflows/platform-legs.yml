@@ -242,7 +242,7 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: |
           set -o pipefail
-          cargo test --release --manifest-path native/Cargo.toml --target "$TARGET" 2>&1 | tee "$RUNNER_TEMP/crate-tests.log"
+          cargo test --release --no-fail-fast --manifest-path native/Cargo.toml --target "$TARGET" 2>&1 | tee "$RUNNER_TEMP/crate-tests.log"
 
       # spec: gate-sdk/SPEC.md §run-gates — the twin's parity where a native-Windows adopter meets it
       - name: front-end parity, bash stub against its PowerShell twin
@@ -667,7 +667,7 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: |
           set -o pipefail
-          cargo test --release --manifest-path native/Cargo.toml --target "$TARGET" 2>&1 | tee "$RUNNER_TEMP/crate-tests.log"
+          cargo test --release --no-fail-fast --manifest-path native/Cargo.toml --target "$TARGET" 2>&1 | tee "$RUNNER_TEMP/crate-tests.log"
 
       - name: annotate the failing tests for ${{ matrix.target }}
         if: failure()

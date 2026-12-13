@@ -9,6 +9,7 @@ Six words of prose sit here.
 <!-- a comment of any length is skipped, however many words it carries on its one line of text -->
 
 | Row | Cell |
+| --- | :---: |
 
 ```sh
 run it

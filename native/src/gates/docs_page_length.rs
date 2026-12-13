@@ -120,6 +120,7 @@ fn page_words(text: &str) -> usize {
             words += line.split_whitespace().count();
             continue;
         }
+        let table = line.trim_start().starts_with('|');
         let mut rest: &str = line;
         loop {
             if comment {
@@ -133,12 +134,12 @@ fn page_words(text: &str) -> usize {
             } else {
                 match rest.find("<!--") {
                     Some(s) => {
-                        words += rest[..s].split_whitespace().count();
+                        words += tokens(&rest[..s], table);
                         rest = &rest[s + 4..];
                         comment = true;
                     }
                     None => {
-                        words += rest.split_whitespace().count();
+                        words += tokens(rest, table);
                         break;
                     }
                 }
@@ -148,6 +149,17 @@ fn page_words(text: &str) -> usize {
     words
 }
 
+// spec: canon-kit/SPEC.md §check-docs-page-length — a table row's cell delimiters are markup, not
+// words: its tokens split at `|` too, and a token of only `-` and `:` is its separator row's
+fn tokens(seg: &str, table: bool) -> usize {
+    if !table {
+        return seg.split_whitespace().count();
+    }
+    seg.split(|c: char| c.is_whitespace() || c == '|')
+        .filter(|t| t.chars().any(|c| c != '-' && c != ':'))
+        .count()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -155,7 +167,16 @@ mod tests {
     #[test]
     fn front_matter_and_comments_are_skipped_and_tables_and_fences_count() {
         let page = "---\ntitle: not counted here\n---\n# One two\n\nthree <!-- skipped\nstill skipped --> four\n\n| five | six |\n\n```sh\nseven <!-- eight -->\n```\n";
-        assert_eq!(page_words(page), 16);
+        assert_eq!(page_words(page), 13);
+    }
+
+    #[test]
+    fn a_table_counts_its_cells_whatever_its_spacing() {
+        let spaced = "| one | two |\n| --- | :---: |\n| three | four |\n";
+        let compact = "|one|two|\n|---|:---:|\n|three|four|\n";
+        assert_eq!(page_words(spaced), 4);
+        assert_eq!(page_words(compact), 4);
+        assert_eq!(page_words("- one --- two\n"), 4);
     }
 
     #[test]
