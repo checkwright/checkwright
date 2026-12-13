@@ -5,3 +5,4 @@
 ---
 
 shared-language-pass scope a4375286 2026-12-13 e0659b5f6
+shared-language-pass spec aaa63671 2026-12-13 67e744ff1
