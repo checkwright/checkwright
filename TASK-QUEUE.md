@@ -22,6 +22,106 @@
 
 ## Deferred
 
+### line-width-digest-exempt
+
+[cost: event/low] [surface: canon-kit]
+
+`check-md-line-width` has no exemption for the doctrine digest lines the renderer writes into an instructions file, so a tree vendoring the doctrine block and holding that file to a width reds on lines it did not author. Reported by an adopter on 0.81.0, not run here. The digest's one-line-per-rule shape is doctrine-kit's, so the lines are long by design.
+
+**Deliverable:** fix: spec rules which generated blocks the gate skips, doctrine-kit's digest markers alone or every kit's begin/end marker block, then the gate reads them through the marker roster the adopt arms already own, with a fixture case.
+
+**Cost while deferred:** an adopter holding its instructions file to a width either excludes the whole file or carries a red. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet `line-width-digest-exempt`; →fix failed because the exempt set is a design ruling across canon-kit and doctrine-kit, and naming another kit's markers in canon-kit is a cross-kit literal. Owner lookup: `digest`, `line-width` in this file, none live; owner canon-kit/SPEC.md §check-md-line-width.
+
+### manifest-count-wrapped-line
+
+[cost: event/low] [surface: canon-kit]
+
+An adopter reports that `check-manifest-count` names the wrong line when the matched phrase wraps over two lines, measured on 0.81.0. Not reproduced here: five wrap shapes (plain paragraph, list item, indented item, mid-paragraph, second paragraph) each reported the phrase's first line, and the gate's code is unchanged since 0.81.0.
+
+**Deliverable:** fix: obtain the adopter's failing shape as a data-free repro, then fix the line arithmetic with that shape as a fixture case, or discard the entry if the shape is clean on the current release.
+
+**Cost while deferred:** a misplaced line number on one gate's finding, the verdict itself right. Under an hour once the shape is in hand, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet; →fix failed because the reported defect did not reproduce on five shapes, so no fixture could pin it. Owner lookup: `check-manifest-count` in this file, none live; owner canon-kit/SPEC.md §check-manifest-count.
+
+### clause-pointer-vendored-root
+
+[cost: event/low] [surface: delegation-kit]
+
+An adopter reports that the whole-slice-review clause points at a kit path a tree vendoring only the doctrine lacks. Not reproduced as stated: clauses install only from a vendored delegation-kit, doctrine-kit carries no whole-slice text, and every clause shares one `(delegation-kit/templates/agent-execution.md, the **X** rule)` pointer form. The residue is general: that pointer resolves only where the kit sits at the repo root, inferred for any tree vendoring it under a prefix.
+
+**Deliverable:** fix: spec rules the clause pointer's form across every clause, a path rooted at the vendored kit, the published URL, or a pointer-free clause, and the clause blocks and their parity fixtures move together.
+
+**Cost while deferred:** a clause pointer that misses in a tree vendoring kits under a prefix sends the agent to a missing file. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet `whole-slice-clause-pointer`; →fix failed because the reported premise did not reproduce and the residue changes every clause's text, a spec ruling. Owner lookup: `whole-slice`, `clause pointer` in this file, none live; owner delegation-kit/SPEC.md §install-delegation.
+
+### surface-duplication-bold-colon
+
+[cost: event/low] [surface: canon-kit]
+
+An adopter reports that `check-surface-duplication` does not see a definition written `**Term**: text`, so two pages defining one term in that form pass. Measured on 0.81.0, not run here.
+
+**Deliverable:** feature: the definition shapes the gate reads widen to the bold-then-colon form, with a fixture case per shape and the SPEC's shape list moved with it.
+
+**Cost while deferred:** a duplicated definition in that form passes. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet; →fix failed because widening the definition shapes widens a shipped gate's verdict, which the close's drain list did not take. Owner lookup: `check-surface-duplication`, `bold` in this file, none live; owner canon-kit/SPEC.md §check-surface-duplication.
+
+### stage-entry-unstamped-inert
+
+[cost: event/low] [surface: lifecycle-kit]
+
+`check-stage-entry` and `check-stage-evidence` red at exit 1 on the unstamped state file init seeds, naming the file but not `LIFECYCLE_KIT_STATE_FILE`. `inert-gate-verdict`'s optional-subject reading (gate-sdk/SPEC.md §Output contract) would read an unstamped file as not applicable. Distinct from `inert-gate-verdict`: the follow-on its diagnosis split off.
+
+**Deliverable:** fix: both gates read an unstamped state file as not applicable, naming the knob, with their lifecycle-kit SPEC sections and a fixture case each.
+
+**Cost while deferred:** a tree that installs the state file without running the machine carries two reds it cannot act on; init registers neither gate today. About half a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet; →fix failed because it moves a lifecycle-kit verdict, more than a cause line. Owner lookup: `unstamped`, `check-stage-entry` in this file, none live; owner lifecycle-kit/SPEC.md §The stamp protocol.
+
+### member-command-workspace-build
+
+[cost: event/high] [surface: gate-sdk]
+
+`check-member-command` builds each member crate, about seven builds for a seven-crate workspace in a pre-CI battery, so an adopter deferred registering it for cost.
+
+**Deliverable:** feature: one workspace build, or a knob naming an existing target dir whose artifacts the gate reads, checking every member's command against that single build.
+
+**Cost while deferred:** a multi-crate adopter pays one build per member or leaves the gate off. Half a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from an adopter's ask; →fix failed because it is a feature that mints a knob. Owner lookup: `workspace`, `check-member-command` in this file, none live; owner gate-sdk/SPEC.md §check-member-command.
+
+### per-gate-surface-knob
+
+[cost: event/low] [surface: canon-kit]
+
+`check-deprecation-task` and `check-todo-task-liveness` read the shared surface knob, so widening it for them makes `check-comment-tier` and `check-spec-pointer` judge sources they should not.
+
+**Deliverable:** feature: a per-gate surface knob for each of the two, falling back to the shared one, rostered in canon-kit's and drift-kit's knob sections.
+
+**Cost while deferred:** an adopter widening the two gates' corpus widens two unrelated gates with it. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from an adopter's ask; →fix failed because it is a feature that mints knobs. Owner lookup: `surface knob`, `check-todo-task-liveness` in this file, none live; owner canon-kit/SPEC.md §Layout and configuration.
+
+### restatement-page-source-map
+
+[cost: event/low] [surface: canon-kit]
+
+`check-docs-restatement-parity` cannot bind a page that restates a root README's flags to that README; `CANON_KIT_RESTATEMENT_PAGES[] = docs/setup.md` exits 2.
+
+**Deliverable:** feature: a knob mapping a restating page to its source file, with a fixture case.
+
+**Cost while deferred:** a page restating a README goes unheld. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from an adopter's ask; →fix failed because it is a feature that mints a knob. Owner lookup: `RESTATEMENT_PAGES` in this file, none live; owner canon-kit/SPEC.md §check-docs-restatement-parity.
+
+### prose-tells-rate
+
+[cost: event/low] [surface: canon-kit]
+
+`check-prose-tells` judges lists of three per file, so a long reference page trips it by length alone.
+
+**Deliverable:** feature: a rate per N words as a consumer-selectable calibration beside the per-file count, the count staying the default.
+
+**Cost while deferred:** a long page reds where a short one with the same density passes. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from an adopter's ask; →fix failed because it is a feature that mints a calibration. Owner lookup: `check-prose-tells` in this file, none live; owner canon-kit/SPEC.md §check-prose-tells.
+
+### post-compact-after-reading
+
+[cost: once/low] [surface: context-kit]
+
+`post-compact-cold-start` landed a fix against a measured before: first-ten-tool-results error rate 6.1% against 3.8% for the rest, over 51 compactions, the command recorded in the landing commit's message.
+
+**Deliverable:** fix: once at least twenty further compaction records exist past the landing, re-run that command over the repo's top-level transcripts and compare against the before reading in two lines.
+
+**Cost while deferred:** the fix's effect stays unmeasured. Under ten minutes. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet; →fix failed because the twenty records do not exist yet. Owner lookup: `post-compact`, `cold-start` in this file, none live beyond the Done row; owner context-kit/SPEC.md §The session-context hook.
+
 ### published-post-immutability
 
 [cost: event/low] [surface: gate-sdk]
