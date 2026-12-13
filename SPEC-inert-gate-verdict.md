@@ -46,7 +46,7 @@ The build diagnoses each member the queue entry lists in a tree `init` makes and
 
 - **Inert line.** The producer is the runner's summary in `native/src/runner.rs`. The consumer is the person reading `--run`, plus `/adopt`'s verbose step, which already treats a not-applicable line as a configuration item.
 - **Disarmed count.** The producer is `native/src/installer/doctor.rs`, after the disarmed lines. The consumer is the adopter.
-- **Cause line.** The producer is each diagnosed gate module. The consumers are the adopter, and the feature roster's `could-not-run` state, which reads the SARIF `error` kind.
+- **Cause line.** The producer is each diagnosed gate module. The consumers are the adopter, and the feature roster's `could-not-run` state, which reads a SARIF `fail` result carrying `properties.exitStatus` 2 or 3 (§run-gates), the field `native/src/sarif.rs` emits under the feature roster amendment's delta 7. A fail result with status 1 reads `failed`, so a refusal and a red run stay apart.
 
 ## Existing sections updated
 
@@ -55,6 +55,8 @@ The build diagnoses each member the queue entry lists in a tree `init` makes and
 - `native/src/runner.rs` — the inert line, printed by `--run` and not by the hook arm (delta 2).
 - `native/src/installer/doctor.rs` — the count line (delta 3).
 - `native/tests/empty_corpus.rs` — the cause-line case (delta 5).
+<!-- update-target-exempt: the field is the feature roster amendment's delta 7, which this amendment's cause line (delta 4) is read through -->
+- `native/src/sarif.rs` — a fail result's `properties.exitStatus`, so the cause line's refusal is distinguishable in the log; the fixture case is `sarif.rs`' unit test.
 
 ## Retired spellings
 

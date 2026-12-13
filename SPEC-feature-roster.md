@@ -37,10 +37,11 @@ The state column takes one closed set, defined in the new section. Every value i
 | `omitted` | gate: a declared omission in the registry |
 | `unarmed` | any class: shipped and not wired in this tree |
 | `ambient` | arm: callable on demand, with nothing to wire |
-| `asserted-nothing` | gate: under `--sarif`, its result is `notApplicable` |
-| `could-not-run` | gate: under `--sarif`, its result is `error`, a member that reached no verdict |
+| `asserted-nothing` | gate: under `--sarif`, its result is `notApplicable`, a member that ran and asserted nothing, a skipped member or a declared omission alike |
+| `failed` | gate: under `--sarif`, its result is `fail` with `properties.exitStatus` 1, red with findings; a `fail` result carrying no `exitStatus` also reads `failed` |
+| `could-not-run` | gate: under `--sarif`, its result is `fail` with `properties.exitStatus` 2 or 3, a member that refused or could not parse its input and reached no verdict |
 
-**`--sarif <log>`** reads a battery's SARIF log (§run-gates). It overlays the two run-time states on `armed` gate rows. A log that does not parse refuses at exit 2. The other states are static, so the arm runs no gate. The enum is closed, and a value is minted only with the reader that emits it. A survey judging rows the binary cannot derive extends the set in its own amendment.
+**`--sarif <log>`** reads a battery's SARIF log (§run-gates). It overlays the three run-time states on `armed` gate rows. A log that does not parse refuses at exit 2. A `fail` result with no `exitStatus` is a log written before delta 7's field, and the arm prints one `note:` line saying the log predates it. The two readings of a red member stay apart because the log's result kinds do not tell them apart (§run-gates has no `error` kind) and the status does. The other states are static, so the arm runs no gate. The enum is closed, and a value is minted only with the reader that emits it. A survey judging rows the binary cannot derive extends the set in its own amendment.
 
 ### (4) The machine form {mechanical}
 
@@ -57,18 +58,25 @@ The rows are the new binary's, in-process, absent from the old set, with state `
 
 ### (6) Tests {mechanical}
 
-- **The arm.** A unit test in `feature_roster.rs` covers one row per class and per static state in a scratch tree, the `--sarif` overlay from a fixture log, and the goldens.
+- **The arm.** A unit test in `feature_roster.rs` covers one row per class and per static state in a scratch tree, the `--sarif` overlay from a fixture log carrying a `notApplicable`, a `fail` with `exitStatus` 1, a `fail` with `exitStatus` 3 and a `fail` with none, and the goldens.
+- **The log.** `sarif.rs`' unit test asserts `properties.exitStatus` on a fail result, and its byte-compared goldens carry it (delta 7).
 - **The view.** An installer test runs an upgrade from a stub prior binary answering a smaller roster, and asserts the view's rows. A stub that refuses the arm must yield the note.
+
+### (7) The log carries each member's exit status {design-bearing} {user-facing: an additive field of the SARIF verdict contract}
+
+A `fail` result in the SARIF log gains `properties.exitStatus`, the member's exit status as an integer, in SARIF's own `properties` bag beside `ruleClass`. A fail result placed by a finding line carries both properties. The field is purely additive: a reader that does not know it ignores it, so the log's kinds, levels and fingerprints are unchanged. A member that resolved nowhere ran no process and carries none. gate-sdk/SPEC.md §run-gates names the field in the verdict contract's version rule as a property added, so the contract's minor rises to `1.4.0`, with an `1.4.0` migration note naming it and the goldens under `docs/contracts/verdict/v1/` re-rendered. The `--run --json` document's own contract is a separate key and does not move.
 
 ## Producers and consumers
 
 - **The rows.** The producer is the arm in `native/src/emit/feature_roster.rs`.
 - **Who reads them.** The consumers are three. The adopter reads the person form, matching filed work against the shipped set. `init`'s post-upgrade view reads the JSON form. A future survey reads the state column.
-- **Inputs.** The run-time states come from §run-gates' SARIF log, through `native/src/sarif.rs`. The static gate states come from the registry reader `doctor` already uses.
+- **Inputs.** The run-time states come from §run-gates' SARIF log, through `native/src/sarif.rs`, which emits `properties.exitStatus` from the status the runner already holds per member. The static gate states come from the registry reader `doctor` already uses.
 
 ## Existing sections updated
 
-- `gate-sdk/SPEC.md` — gains §The feature roster after §The non-gate arm (deltas 1–4). §The non-gate arm's pointer list names the arm beside `--list` and `--emit knob-roster` (delta 1).
+- `gate-sdk/SPEC.md` — gains §The feature roster after §The non-gate arm (deltas 1–4). §The non-gate arm's pointer list names the arm beside `--list` and `--emit knob-roster` (delta 1). §run-gates' SARIF fail-result bullets and its verdict-contract version (`1.4.0`) and migration note name `properties.exitStatus` (delta 7).
+- `native/src/sarif.rs` — emits `properties.exitStatus` on a fail result, and `CONTRACT` rises to `1.4.0`; `native/src/runner.rs` hands each member's status to `sarif::Member` (delta 7).
+- `docs/contracts/verdict/v1/` — `red.sarif` and `failures.sarif` re-rendered with the field (delta 7).
 - `installer/SPEC.md` — §update gains the post-upgrade view (delta 5).
 - `native/src/emit/mod.rs` — the `ARMS` row for `--emit-feature-roster` (delta 1).
 - `native/src/installer/init.rs` — the view's two reads and its print (delta 5).
@@ -81,6 +89,7 @@ The rows are the new binary's, in-process, absent from the old set, with state `
 ## Definition of Done
 
 - **The arm.** `--emit feature-roster` on this tree lists every gate, hook member, arm and skill template with a state from the enum, and `--json` matches its goldens.
-- **The overlay.** `--sarif` over a `--run` log turns this tree's not-applicable members into `asserted-nothing`.
+- **The overlay.** `--sarif` over a `--run` log turns this tree's not-applicable members into `asserted-nothing`, a red member with status 1 into `failed` and one with status 2 or 3 into `could-not-run`.
+- **The log.** A fail result carries `properties.exitStatus`, the contract reads `1.4.0`, and the goldens match.
 - **The view.** An upgrade prints the new-and-unarmed rows, or the note.
 - **Suites.** gate-sdk's and installer's suites are green, and so is the consumer smoke.
