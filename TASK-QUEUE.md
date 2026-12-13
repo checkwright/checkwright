@@ -66,6 +66,16 @@ The agent type `stage-session-closing` differs from `stage-session` only in `cac
 
 **Cost while deferred:** a direct binary run of the tip scan below the root is exit 2 on a knob file a root run finds; the battery front-end enters the root first, so a battery run is unaffected. About a tenth of a build session with a spec decision, inferred. Filed 2026-12-05 by lexicon-hardening-pass' close from its build's inbox bullet; re-verified by running the binary from `gate-sdk/` with the knob naming `gate-sdk/templates/msg-patterns.list` (exit 2, missing) and from the root (clean). Not fixed at the drain: entering the root breaks the fixture cases' cwd-relative config. Owner lookup: `below the root`, `root-relative knob` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-tree-terms.
 
+### lexicon-delegation-roles
+
+[spec: SPEC-lexicon-delegation-roles.md]
+
+`gate-sdk/templates/lexicon.list` has no row for `lead`, `stage session` or `hotfix session`. The audit's premise that `supervisor` and the iteration-scoped `operator grant` lack rows fell at scope: both are rows. What stands is the `/lead` invocation's "operator's grant" sense, which needs one ruling against that row.
+
+**Deliverable:** feature: the three role rows, each checked against lifecycle-kit/SPEC.md's usage, and the grant sense ruled, a second row or a respelling at the invocation; offered to the adopter as part of the term table.
+
+**Cost while deferred:** an adopter's term table and this tree's prose name the roles with no shared definition. About a quarter of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from the agent-directory audit. Owner lookup: `lexicon`, `stage session` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §The lexicon.
+
 ## Technical Debt
 
 ### lead-close-binding-brevity
@@ -129,16 +139,6 @@ Five second spellings shared-language-pass' close audit found in `native/src` (r
 **Cost while deferred:** each second spelling drifts on its next edit. About a third of a build session, mechanical, inferred. Surfaced 2026-12-13 by shared-language-pass' close audit (refactor-opportunity), promoted at the next scope. Kept apart from [native-audit-single-spellings](#native-audit-single-spellings), whose body is near the cap. Owner lookup: `run_dir`, `payload_of`, `parse_accepted` in this file and the disposed-findings record, none; owners the named modules' SPEC sections.
 
 ## Deferred
-
-### lexicon-delegation-roles
-
-[cost: event/low] [surface: gate-sdk]
-
-`gate-sdk/templates/lexicon.list` has no row for `lead`, `stage session` or `hotfix session`. The audit's premise that `supervisor` and the iteration-scoped `operator grant` lack rows fell at scope: both are rows. What stands is the `/lead` invocation's "operator's grant" sense, which needs one ruling against that row.
-
-**Deliverable:** feature: the three role rows, each checked against lifecycle-kit/SPEC.md's usage, and the grant sense ruled, a second row or a respelling at the invocation; offered to the adopter as part of the term table.
-
-**Cost while deferred:** an adopter's term table and this tree's prose name the roles with no shared definition. About a quarter of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from the agent-directory audit. Owner lookup: `lexicon`, `stage session` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §The lexicon.
 
 ### domain-term-qualify
 
