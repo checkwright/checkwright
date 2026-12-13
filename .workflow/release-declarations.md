@@ -11,6 +11,8 @@
 
 ## Behavior changes
 
+- **The close stage watches its push off its own turn** — the push precondition reads each run once when its watch starts and once at its conclusion, backgrounded where no dispatcher holds the session, else through a mechanical-tier watcher (lifecycle-kit/SPEC.md §templates/stages/). Problem: a close held its turn through every run its push triggered, and each status read re-read the iteration's largest context. Probe: none, since the saving shows only in the next close's stage-economics row. Nothing to do; a `push-budget` binding that spells its watch may name the backgrounded spelling and the conclusion read.
+
 - **An upgrade's "new since" view names the gates and skills the release adds** — `init` reads the placed binary's feature roster before it writes the new kits (installer/SPEC.md §update). Problem: the roster was read after the new descriptors and templates were on disk, so the prior binary listed them as its own and the view left them out. Probe: none, since only an upgrade prints the view; the next one's `new since v<old>, not armed:` block names each gate the release adds. Nothing to do.
 
 - **`check-append-only-rows` finds a base where `origin/HEAD` is absent** — with `GATE_SDK_APPEND_ONLY_BASE` at its default, an unresolved `origin/HEAD` falls back to the current branch's upstream, then to the sole remote's HEAD, and the verdict line names the ref it took as `merge base <hash> of <ref>` (gate-sdk/SPEC.md §check-append-only-rows). Problem: a clone whose only remote has another name refused at exit 2 until the knob was bound. Probe: `checkwright-gates --only check-append-only-rows` in such a clone. Nothing to do; a base you set still refuses at once where it does not resolve.

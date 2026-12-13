@@ -28,18 +28,6 @@
 
 **Cost while deferred:** the next mixed-separator compare is found only on a Windows leg after a push. About a build session with the migration, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet. Owner lookup: `Path::join`, `walk::child` in this file and the disposed-findings record, none live; owners gate-sdk/SPEC.md §check-path-dialect and §The path-dialect contract.
 
-### close-watch-off-turn
-
-[spec: lifecycle-kit/SPEC-close-watch-off-turn.md]
-
-A close holds its turn through the binding runs and the publish run, 60 to 80 minutes and about 250 tool calls, each poll re-reading the full stage context; close ran about USD 9 per iteration, the largest fixed stage cost after build.
-
-**Deliverable:** feature, design-pending: the close template and the push-budget binding hand the watch to a cheap watcher, or end the turn and resume on the run's completion notification, so a watch costs one read per state change; the measure is close's cost per iteration in the stage-economics log.
-
-**Measured:** `--emit stage-economics` rows for close run USD 6 to 16 an iteration, about 9 at the median, with cache reads of 14 to 39 million tokens against under 140 thousand written; the log carries no call count or duration, so those two figures stay the filer's reading.
-
-**Cost while deferred:** every pushing close pays the in-turn watch. Half a spec session plus a template edit, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from the lead's delivery-efficiency inbox bullet; not fixed at the drain, since it reshapes a stage contract. Owner lookup: `watch`, `completion notification` in this file and the disposed-findings record, none; owners lifecycle-kit/templates/stages/close.md, *The push precondition*, and delegation-kit/templates/agent-execution.md.
-
 ## Technical Debt
 
 ## Deferred
@@ -1655,4 +1643,5 @@ A launch-time guard checking a dispatch's declared writes against the agent type
 - append-only-base-upstream
 - append-only-glob-no-match
 - upgrade-roster-after-vendor
+- close-watch-off-turn
 
