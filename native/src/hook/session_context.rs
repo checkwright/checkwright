@@ -19,6 +19,7 @@ pub const KNOBS: &[&str] = &[
     "CONTEXT_KIT_BRIEF_NUDGES",
     "CONTEXT_KIT_BRIEF_FOOTER_FILE",
     "CONTEXT_KIT_BRIEF_COMMANDS",
+    "CONTEXT_KIT_BRIEF_BUDGET",
     "GATE_SDK_TMP_DIR",
     "GATE_SDK_NATIVE_BIN",
 ];
@@ -38,6 +39,7 @@ struct Knobs {
     nudges: Vec<(String, String)>,
     footer_file: String,
     commands: Vec<String>,
+    budget: Option<usize>,
     tmp_dir: String,
     door: String,
 }
@@ -55,6 +57,7 @@ fn knobs() -> Result<Knobs, String> {
         nudges: walk::knob_map("CONTEXT_KIT_BRIEF_NUDGES")?,
         footer_file: walk::knob_scalar("CONTEXT_KIT_BRIEF_FOOTER_FILE")?,
         commands: walk::knob_array("CONTEXT_KIT_BRIEF_COMMANDS")?,
+        budget: budget_bytes(&walk::knob_scalar("CONTEXT_KIT_BRIEF_BUDGET")?)?,
         tmp_dir: walk::knob_scalar("GATE_SDK_TMP_DIR")?,
         door: crate::gates::door_spelling(&walk::knob_scalar("GATE_SDK_NATIVE_BIN")?),
     })
@@ -72,6 +75,18 @@ fn horizon_secs(raw: &str) -> Result<Option<u64>, String> {
     }
 }
 
+// spec: context-kit/SPEC.md §Layout and configuration — `off` is no fold, else a positive byte count,
+// the table validator's predicate
+fn budget_bytes(raw: &str) -> Result<Option<usize>, String> {
+    if raw == "off" {
+        return Ok(None);
+    }
+    match raw.parse::<usize>() {
+        Ok(b) if b > 0 => Ok(Some(b)),
+        _ => Err(format!("CONTEXT_KIT_BRIEF_BUDGET is '{}', neither a positive integer nor off", raw)),
+    }
+}
+
 pub fn run(payload: &Payload) -> i32 {
     // spec: context-kit/SPEC.md §The session-context hook — a knob that cannot resolve is the one
     // path that prints no brief: the member declines before its first line
@@ -83,94 +98,223 @@ pub fn run(payload: &Payload) -> i32 {
     0
 }
 
+// spec: context-kit/SPEC.md §The always-loaded meter — under the meter's mark the steps that recurse
+// or act are skipped
+fn metered() -> bool {
+    std::env::var_os(crate::emit::always_loaded::METERED_VAR).is_some_and(|v| !v.is_empty())
+}
+
+// spec: context-kit/SPEC.md §The session-context hook — a brief is a sequence of named blocks; a
+// foldable one carries its fold rank and the one line that reaches its body
+struct Block {
+    name: &'static str,
+    body: String,
+    rank: u8,
+    fold: Option<Box<dyn Fn() -> String>>,
+}
+
+impl Block {
+    fn plain(name: &'static str, body: String) -> Block {
+        Block { name, body, rank: 0, fold: None }
+    }
+    fn foldable(name: &'static str, body: String, rank: u8, fold: Box<dyn Fn() -> String>) -> Block {
+        Block { name, body, rank, fold: Some(fold) }
+    }
+}
+
+const FOLD_RANKS: [u8; 3] = [1, 2, 3];
+
+// spec: context-kit/SPEC.md §The session-context hook — fold by rank while over budget; a brief still
+// over budget names its overrun and its largest unfolded block directly under the opening rule
+fn fit(mut blocks: Vec<Block>, budget: Option<usize>) -> String {
+    let frame = RULE_OPEN.len() + 2 + RULE_CLOSE.len() + 1;
+    let size = |bs: &[Block]| frame + bs.iter().map(|b| b.body.len()).sum::<usize>();
+    let mut head = String::new();
+    if let Some(limit) = budget {
+        for rank in FOLD_RANKS {
+            if size(&blocks) <= limit {
+                break;
+            }
+            for b in blocks.iter_mut().filter(|b| b.rank == rank) {
+                if let Some(fold) = b.fold.take() {
+                    b.body = fold();
+                }
+            }
+        }
+        let total = size(&blocks);
+        if total > limit {
+            let largest = blocks
+                .iter()
+                .filter(|b| b.fold.is_some() || b.rank == 0)
+                .max_by_key(|b| b.body.len())
+                .map_or("", |b| b.name);
+            head = format!(
+                "⚠ brief {} bytes, over its {} budget — the harness may show only its head; trim {}\n",
+                total, limit, largest
+            );
+        }
+    }
+    let mut out = format!("{}\n{}\n", RULE_OPEN, head);
+    for b in &blocks {
+        out.push_str(&b.body);
+    }
+    out.push_str(RULE_CLOSE);
+    out.push('\n');
+    out
+}
+
 fn brief(k: &Knobs, payload: Option<&Value>) -> String {
-    let mut out = format!("{}\n\n", RULE_OPEN);
     let stage = std::fs::read(&k.state_file)
         .map(|b| crate::stages::current_stage(&String::from_utf8_lossy(&b)))
         .unwrap_or_default();
     let lead = is_lead(&k.role_file, payload);
+    let metered = metered();
+    let mut blocks: Vec<Block> = Vec::new();
 
-    let mut index = vec!["--emit", "queue-index"];
-    if stage != "close" && stage != "scope" {
-        index.push("--collapse-deferred");
+    let full_board = stage == "close" || stage == "scope";
+    let index_text = |collapse: bool| {
+        let mut index = vec!["--emit", "queue-index"];
+        if collapse {
+            index.push("--collapse-deferred");
+        }
+        match own_arm(&index) {
+            Some((0, text)) => format!("{}\n", text),
+            _ => "(queue-index unavailable)\n\n".to_string(),
+        }
+    };
+    let index = index_text(!full_board);
+    if full_board {
+        let door = k.door.clone();
+        blocks.push(Block::foldable(
+            "the queue index",
+            index,
+            3,
+            Box::new(move || {
+                let mut text = index_text(true);
+                text.insert_str(
+                    text.len() - 1,
+                    &format!("(Deferred board folded to fit the brief budget — full board: {} --emit queue-index)\n", door),
+                );
+                text
+            }),
+        ));
+    } else {
+        blocks.push(Block::plain("the queue index", index));
     }
-    match own_arm(&index) {
-        Some((0, text)) => out.push_str(&text),
-        _ => out.push_str("(queue-index unavailable)\n"),
+
+    if let Some((changed, text)) = dirty_surface(&k.mark) {
+        let (mark, door) = (k.mark.clone(), k.door.clone());
+        blocks.push(Block::foldable(
+            "the dirty-surface pub-index",
+            text,
+            1,
+            Box::new(move || folded_surface(&changed, &mark, &door)),
+        ));
     }
-    out.push('\n');
 
-    out.push_str(&dirty_surface(&k.mark));
-
-    if !k.drift_arm.is_empty() {
+    if !k.drift_arm.is_empty() && !metered {
         if let Some((_, text)) = own_arm(&["--emit", &k.drift_arm, "--trend"]) {
             let line = text.trim_end_matches('\n');
             if !line.is_empty() {
-                out.push_str(&format!("{}  (full: {} --emit {})\n\n", line, k.door, k.drift_arm));
+                blocks.push(Block::plain(
+                    "the drift line",
+                    format!("{}  (full: {} --emit {})\n\n", line, k.door, k.drift_arm),
+                ));
             }
         }
     }
 
     // spec: context-kit/SPEC.md §The session-context hook — a brief command's line is the point,
     // so it prints whatever status the command exits
+    let mut commands = String::new();
     for cmd in &k.commands {
         let words: Vec<&str> = cmd.split_ascii_whitespace().collect();
         if let Some((_, text)) = configured(&words, "CONTEXT_KIT_BRIEF_COMMANDS") {
             if !text.trim().is_empty() {
-                out.push_str(&with_newline(&text));
-                out.push('\n');
+                commands.push_str(&with_newline(&text));
+                commands.push('\n');
             }
         }
     }
+    blocks.push(Block::plain("the brief commands", commands));
 
     if !lead {
         if let Some((_, file)) = k.nudges.iter().find(|(s, _)| *s == stage) {
             if let Ok(text) = std::fs::read_to_string(file) {
-                out.push_str(&with_newline(&text));
-                out.push('\n');
+                blocks.push(Block::plain("the stage nudge", format!("{}\n", with_newline(&text))));
             }
         }
     }
 
-    out.push_str(&memory_backstop());
-    out.push_str(&sweep(k, hook::observed(), std::time::SystemTime::now()));
-    out.push_str(&footer(k));
+    blocks.push(Block::plain("the memory backstop", memory_backstop()));
+    if !metered {
+        blocks.push(Block::plain("the sweep line", sweep(k, hook::observed(), std::time::SystemTime::now())));
+    }
+    blocks.push(Block::plain("the footer", footer(k)));
 
     if !lead && !stage.is_empty() && !k.stage_rules.is_empty() {
         let mut words: Vec<&str> = k.stage_rules.split_ascii_whitespace().collect();
         words.push(&stage);
-        match configured(&words, "CONTEXT_KIT_STAGE_RULES") {
+        let text = match configured(&words, "CONTEXT_KIT_STAGE_RULES") {
             Some((0, block)) => {
                 let block = block.trim_end_matches('\n');
-                if !block.is_empty() {
-                    out.push_str(&format!(
+                if block.is_empty() {
+                    String::new()
+                } else {
+                    format!(
                         "\nCraft rules for the {} stage — follow the doctrine link before the matching action:\n{}\n",
                         stage, block
-                    ));
+                    )
                 }
             }
-            failed => out.push_str(&format!(
+            failed => format!(
                 "\n⚠ craft rules unavailable: the CONTEXT_KIT_STAGE_RULES command exited {} — fix the knob (context-kit/SPEC.md §Layout and configuration).\n",
                 failed.map_or(NOT_STARTED, |(rc, _)| rc)
-            )),
-        }
+            ),
+        };
+        blocks.push(Block::plain("the craft rules", text));
     }
 
     if Path::new(&k.env_profile).is_file() {
-        let _ = own_arm(&["--emit", "env-probe"]);
-        out.push_str(&format!(
-            "\nLocal env profile ({}) — adapt commands to this box:\n",
-            k.env_profile
-        ));
+        if !metered {
+            let _ = own_arm(&["--emit", "env-probe"]);
+        }
         if let Ok(b) = std::fs::read(&k.env_profile) {
-            out.push_str(&String::from_utf8_lossy(&b));
+            blocks.push(profile_block(&k.env_profile, &String::from_utf8_lossy(&b)));
         }
     }
 
-    if let Some((0, text)) = own_arm(&["--emit", "update-notice"]) {
-        out.push_str(&text);
+    if !metered {
+        if let Some((0, text)) = own_arm(&["--emit", "update-notice"]) {
+            blocks.push(Block::plain("the update notice", text));
+        }
     }
-    out.push_str(RULE_CLOSE);
+    fit(blocks, k.budget)
+}
+
+fn profile_block(file: &str, body: &str) -> Block {
+    let (name, size) = (file.to_string(), body.len());
+    Block::foldable(
+        "the env profile",
+        format!("\nLocal env profile ({}) — adapt commands to this box:\n{}", file, body),
+        2,
+        Box::new(move || {
+            format!(
+                "\nLocal env profile ({}, {} bytes) folded to fit the brief budget — read it before adapting commands to this box.\n",
+                name, size
+            )
+        }),
+    )
+}
+
+fn folded_surface(changed: &[String], mark: &str, door: &str) -> String {
+    let mut out = format!(
+        "Uncommitted changes touch: {}\nTheir pub-index is folded to fit the brief budget — run it per component:\n",
+        changed.join(" ")
+    );
+    for c in changed {
+        out.push_str(&format!("  {} --emit pub-index {}/{}/\n", door, c, mark));
+    }
     out.push('\n');
     out
 }
@@ -232,14 +376,14 @@ fn changed_components(paths: &[String], mark: &str, holds_mark: &dyn Fn(&str) ->
     out
 }
 
-fn dirty_surface(mark: &str) -> String {
-    let Ok(status) = crate::listing::status(None, &[]) else { return String::new() };
+fn dirty_surface(mark: &str) -> Option<(Vec<String>, String)> {
+    let status = crate::listing::status(None, &[]).ok()?;
     let paths: Vec<String> = status.into_iter().map(|s| s.path).collect();
     let changed = changed_components(&paths, mark, &|top| {
         Path::new(top).join(mark).is_dir()
     });
     if changed.is_empty() {
-        return String::new();
+        return None;
     }
     let mut out = format!(
         "Uncommitted changes touch: {}\nPublic API surface of those components (pub-index — read the file for bodies):\n\n",
@@ -251,7 +395,7 @@ fn dirty_surface(mark: &str) -> String {
         }
     }
     out.push('\n');
-    out
+    Some((changed, out))
 }
 
 fn holds_content(dir: &Path) -> bool {
@@ -482,6 +626,7 @@ mod tests {
             nudges: Vec::new(),
             footer_file: footer_file.to_string(),
             commands: Vec::new(),
+            budget: Some(9000),
             tmp_dir: String::new(),
             door: "./gates".to_string(),
         }
@@ -498,5 +643,91 @@ mod tests {
         let no_mark = footer(&k("", ""));
         assert!(!no_mark.contains("pub-index") && no_mark.contains("md-section"));
         assert_eq!(footer(&k("src", "/no/such/footer/file")), "");
+    }
+
+    fn sized(name: &'static str, bytes: usize) -> Block {
+        Block::plain(name, format!("{}\n", "x".repeat(bytes - 1)))
+    }
+
+    fn folding(name: &'static str, bytes: usize, rank: u8, folded: &'static str) -> Block {
+        Block::foldable(name, format!("{}\n", "y".repeat(bytes - 1)), rank, Box::new(move || folded.to_string()))
+    }
+
+    // spec: context-kit/SPEC.md §The session-context hook — the fold runs pub-index, then profile,
+    // then board, and stops at the first rank that fits
+    #[test]
+    fn an_over_budget_brief_folds_in_rank_order_and_stops_once_it_fits() {
+        let blocks = || {
+            vec![
+                folding("the queue index", 3000, 3, "BOARD\n"),
+                folding("the dirty-surface pub-index", 4000, 1, "SURFACE\n"),
+                sized("the footer", 500),
+                folding("the env profile", 3000, 2, "PROFILE\n"),
+            ]
+        };
+        let one = fit(blocks(), Some(7000));
+        assert!(one.contains("SURFACE\n") && !one.contains("PROFILE") && !one.contains("BOARD"));
+        let two = fit(blocks(), Some(4000));
+        assert!(two.contains("SURFACE\n") && two.contains("PROFILE\n") && !two.contains("BOARD"));
+        let three = fit(blocks(), Some(1300));
+        assert!(three.contains("SURFACE\n") && three.contains("PROFILE\n") && three.contains("BOARD\n"));
+        assert!(!one.contains('⚠') && !two.contains('⚠') && !three.contains('⚠'));
+        assert!(one.len() <= 7000 && two.len() <= 4000 && three.len() <= 1300);
+    }
+
+    // spec: context-kit/SPEC.md §The session-context hook — a brief over budget after every fold
+    // names its overrun and its largest unfolded block on the line under the opening rule; off folds nothing
+    #[test]
+    fn a_brief_still_over_budget_heads_with_its_overrun_and_off_folds_nothing() {
+        let blocks = || vec![sized("the craft rules", 2000), folding("the env profile", 3000, 2, "P\n"), sized("the footer", 400)];
+        let over = fit(blocks(), Some(1000));
+        let second = over.lines().nth(1).unwrap_or("");
+        assert!(second.starts_with("⚠ brief "), "{}", second);
+        assert!(second.contains("over its 1000 budget") && second.ends_with("trim the craft rules"), "{}", second);
+        assert!(over.contains("P\n"));
+        let off = fit(blocks(), None);
+        assert!(!off.contains('⚠') && !off.contains("P\n") && off.contains(&"y".repeat(2999)));
+    }
+
+    // spec: context-kit/SPEC.md §The session-context hook — the budget held at build time: a worst-case
+    // brief, every block populated at its largest realistic size, fits the default with no head line
+    #[test]
+    fn the_worst_case_brief_fits_the_default_budget() {
+        let k = Knobs { commands: vec!["a".into()], ..knobs_for_test("src", "") };
+        let changed: Vec<String> = ["alpha", "beta", "gamma", "native"].map(String::from).to_vec();
+        let surface = format!("Uncommitted changes touch: {}\n{}\n", changed.join(" "), "pub fn item(x: u8) -> u8\n".repeat(4000));
+        let (mark, door) = (k.mark.clone(), k.door.clone());
+        let fold_changed = changed.clone();
+        let board = "- **slug** — a deferred entry's one index line, its board tags beside it\n".repeat(150);
+        let collapsed = format!("{}Deferred: 150 entries\n", "  • a-slug — an active entry's index line, cut at the width the queue-index arm prints\n".repeat(15));
+        let blocks = vec![
+            Block::foldable(
+                "the queue index",
+                format!("{}{}\n", collapsed, board),
+                3,
+                Box::new(move || format!("{}(Deferred board folded to fit the brief budget — full board: ./gates --emit queue-index)\n\n", collapsed)),
+            ),
+            Block::foldable("the dirty-surface pub-index", surface, 1, Box::new(move || folded_surface(&fold_changed, &mark, &door))),
+            sized("the drift line", 240),
+            sized("the brief commands", 900),
+            sized("the stage nudge", 700),
+            sized("the memory backstop", 220),
+            sized("the sweep line", 120),
+            Block::plain("the footer", footer(&k)),
+            sized("the craft rules", 3000),
+            profile_block("ENV.local.md", &"- a hand-authored gotcha line about this box's tools\n".repeat(400)),
+            sized("the update notice", 200),
+        ];
+        let out = fit(blocks, Some(9000));
+        assert!(out.len() <= 9000, "worst-case brief is {} bytes", out.len());
+        assert!(!out.contains("⚠ brief"));
+        assert!(out.contains("./gates --emit pub-index native/src/") && out.contains("ENV.local.md, 21200 bytes"));
+    }
+
+    #[test]
+    fn the_budget_reads_a_positive_integer_or_off() {
+        assert_eq!(budget_bytes("off"), Ok(None));
+        assert_eq!(budget_bytes("9000"), Ok(Some(9000)));
+        assert!(budget_bytes("0").is_err() && budget_bytes("many").is_err());
     }
 }

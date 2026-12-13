@@ -124,23 +124,28 @@ fn baseline_row(path: &str) -> Option<Row> {
     Some(split_row(&line))
 }
 
-// spec: context-kit/SPEC.md §The always-loaded meter — the hook body is measured by running
-// whatever command the knob names and counting the code points it wrote: the knob is a consumer
-// command seam, so the spawn is the contract rather than an implementation detail.
+// spec: context-kit/SPEC.md §The always-loaded meter — the mark the meter's spawn of the hook body
+// carries, read by the session-context hook
+pub const METERED_VAR: &str = "CHECKWRIGHT_BRIEF_METERED";
+
+// spec: context-kit/SPEC.md §The always-loaded meter — the hook body is the code points the knob's
+// command writes, spawned with the metered mark: the knob is a consumer command seam, so the spawn is
+// the contract rather than an implementation detail.
 fn hook_cp(argv: &[String]) -> u64 {
     let Some((program, rest)) = argv.split_first() else {
         return 0;
     };
     let args: Vec<&str> = rest.iter().map(String::as_str).collect();
     let program = programs::Program::consumer("CONTEXT_KIT_HOOK_CMD", program.as_str());
-    let out = match proc::run_streamed(&program, &args, b"", proc::Stderr::Discard) {
+    let mark = [(METERED_VAR.to_string(), "1".to_string())];
+    let out = match proc::run_with_env(&program, &args, &mark) {
         Ok(o) => o,
         // spec: context-kit/SPEC.md §The always-loaded meter — a hook command that could not run
         // contributes nothing, the holder's `|| true`: its stdout is read whatever its status, so
         // a failing command that still printed is counted on what it printed.
         Err(_) => return 0,
     };
-    cp_of(out.stdout())
+    cp_of(out.streams().0)
 }
 
 // spec: context-kit/SPEC.md §The surface ratchet — the governed set is the configured surfaces plus

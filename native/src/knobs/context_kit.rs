@@ -37,7 +37,7 @@ fn pub_lang_dir(resolve: Resolve) -> Result<Value, String> {
     in_gates_dir(resolve, "pub-lang")
 }
 
-// spec: context-kit/SPEC.md §Layout and configuration — the battery front-end's queue index, found
+// spec: context-kit/SPEC.md §Layout and configuration — the battery front-end's session-context hook, found
 // consumer-first over two candidates with file existence as the predicate, else empty; the roster's
 // placeholder renders the first candidate rather than probe it
 fn hook_cmd(resolve: Resolve) -> Result<Value, String> {
@@ -45,7 +45,7 @@ fn hook_cmd(resolve: Resolve) -> Result<Value, String> {
     let first = format!("{}/run-gates.sh", gates);
     let argv = |c: String| {
         Value::Indexed(
-            ["bash", c.as_str(), "--emit", "queue-index", "--collapse-deferred"]
+            ["bash", c.as_str(), "--hook", "session-context"]
                 .iter()
                 .map(|s| s.to_string())
                 .collect(),
@@ -106,6 +106,7 @@ pub const KIT: Kit = Kit {
         Row::keyed("CONTEXT_KIT_BRIEF_NUDGES", &[]),
         Row::scalar("CONTEXT_KIT_BRIEF_FOOTER_FILE", ""),
         Row::indexed("CONTEXT_KIT_BRIEF_COMMANDS", &[]),
+        Row::scalar("CONTEXT_KIT_BRIEF_BUDGET", "9000"),
     ],
     validate: Some(("context config", validate)),
     open_family: false,
@@ -118,8 +119,8 @@ pub const KIT: Kit = Kit {
 };
 
 // spec: context-kit/SPEC.md §Layout and configuration — a broken context config gates nothing:
-// emptiness, the cap's positive-integer shape, the sweep horizon's positive-integer-or-off shape,
-// and a settings file a consumer set to a path that is absent
+// emptiness, the cap's positive-integer shape, the sweep horizon's and the brief budget's
+// positive-integer-or-off shape, and a settings file a consumer set to a path that is absent
 fn validate(v: &Values) -> Vec<String> {
     let mut errs: Vec<String> = Vec::new();
     for n in ["CONTEXT_KIT_SETTINGS_FILE", "CONTEXT_KIT_SETTINGS_PINS", "CONTEXT_KIT_BREVITY_FILE"] {
@@ -138,5 +139,29 @@ fn validate(v: &Values) -> Vec<String> {
             errs.push(format!("CONTEXT_KIT_SWEEP_HORIZON_HOURS must be a positive integer of hours or off (got '{}')", h));
         }
     }
+    if let Some(b) = scalar(v, "CONTEXT_KIT_BRIEF_BUDGET") {
+        if b != "off" && !b.parse::<usize>().is_ok_and(|n| n > 0) {
+            errs.push(format!("CONTEXT_KIT_BRIEF_BUDGET must be a positive integer of bytes or off (got '{}')", b));
+        }
+    }
     errs
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn budget(raw: &str) -> Vec<String> {
+        let mut v: Values = Values::new();
+        v.insert("CONTEXT_KIT_BRIEF_BUDGET", (Value::Scalar(raw.to_string()), Origin::Tracked));
+        validate(&v)
+    }
+
+    // spec: context-kit/SPEC.md §Layout and configuration — the brief budget is a positive integer or off
+    #[test]
+    fn the_brief_budget_refuses_zero_and_a_word_other_than_off() {
+        assert!(budget("9000").is_empty() && budget("off").is_empty());
+        assert!(budget("0").iter().any(|e| e.contains("CONTEXT_KIT_BRIEF_BUDGET")));
+        assert!(budget("never").iter().any(|e| e.contains("CONTEXT_KIT_BRIEF_BUDGET")));
+    }
 }

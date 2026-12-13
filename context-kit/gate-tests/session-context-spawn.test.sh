@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# spec: context-kit/SPEC.md §The session-context hook — a configured command is started as a program with no shell: a brief command's stdout is printed whatever status it exits, one that cannot be started is silent, the stage-rules command takes the stage as its last argument, and one that cannot be started is reported at 127 with the hook still exiting 0
+# spec: context-kit/SPEC.md §The session-context hook — a configured command is started as a program with no shell: a brief command's stdout is printed whatever status it exits, one that cannot be started is silent, the stage-rules command takes the stage as its last argument, and one that cannot be started is reported at 127 with the hook still exiting 0; a brief over its budget folds the env profile to its one line
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -47,6 +47,16 @@ out="$(brief)"; rc=$?
 grep -qF 'the CONTEXT_KIT_STAGE_RULES command exited 127' <<<"$out" || note unstartable-text "the unstartable stage-rules command is not reported at 127: $out"
 grep -qF "'brief-command-ran'" <<<"$out" || note unstartable-brief "the brief commands stopped printing beside a broken stage-rules knob: $out"
 
+# 3. a brief over a low budget folds the env profile to the one line naming the file and its size
+knobs 'git rev-parse --sq-quote stage-rules-ran'
+printf 'CONTEXT_KIT_BRIEF_BUDGET = 1500\nCONTEXT_KIT_ENV_PROFILE_FILE = profile.md\n' >>"$repo/witness.knobs"
+for i in $(seq 1 60); do printf -- '- profile-gotcha-line-%s about this box\n' "$i"; done >"$repo/profile.md"
+out="$(brief)"; rc=$?
+[[ "$rc" -eq 0 ]] || note fold-status "want exit 0 from the hook, got $rc -- $out"
+size="$(wc -c <"$repo/profile.md" | tr -d ' ')"
+grep -qF "Local env profile (profile.md, $size bytes) folded to fit the brief budget" <<<"$out" || note fold-line "the env profile did not fold to its one line: $out"
+grep -qF 'profile-gotcha-line-1 ' <<<"$out" && note fold-body "the folded env profile still printed its body: $out"
+
 [[ "$fails" -eq 0 ]] || { echo "session-context-spawn.test: $fails assertion(s) failed; the last run's stderr: $(cat "$SANDBOX/stderr.txt" 2>/dev/null)"; exit 1; }
-echo "session-context-spawn.test: clean (a configured program is started with no shell: a brief command prints whatever status it exits and is silent when it cannot be started, the stage-rules program takes the stage last, and one that cannot be started is reported at 127 with the hook exiting 0)"
+echo "session-context-spawn.test: clean (a configured program is started with no shell: a brief command prints whatever status it exits and is silent when it cannot be started, the stage-rules program takes the stage last, and one that cannot be started is reported at 127 with the hook exiting 0; a brief over its budget folds the env profile to one line)"
 exit 0

@@ -18,18 +18,6 @@
 
 ## New Features
 
-### session-brief-size
-
-[spec: context-kit/SPEC-session-brief-budget.md]
-
-The SessionStart (compact) brief measured 123.5KB at one compaction and 16.7KB at another. The harness persists output past its limit and shows a short preview, so the bulk, mostly the uncommitted-component pub-index, is paid for and never read. context-kit's always-loaded meter counted the hook at about 955cp then and at 139cp at this close, an undercount either way.
-
-**Deliverable:** fix: cap the brief under the harness preview limit (the pub-index summarised or dropped when large), meter the hook's real output, and red a brief over the limit. context-kit/SPEC.md §Out of scope's memory line, which says a live session's context is no scannable surface, retires, since transcripts are scannable.
-
-**Measured at spec (2026-12-13):** this tree's clean-tree brief is 10089 bytes, past the harness's persistence limit of about 10KB, which shows a 2KB preview. The two compaction sizes above were read off a lead session's transcript.
-
-**Cost while deferred:** every compaction pays for a brief it never reads, and the meter reads low. About a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the lead's gap bullet. Owner lookup: `session brief`, `preview limit`, `brief size` in this file and the disposed-findings record, none; owner context-kit/SPEC.md.
-
 ### post-compact-cold-start
 
 [spec: SPEC-guard-primer.md]
@@ -1589,4 +1577,6 @@ A doctrine-kit check refusing an audit plan whose verdict lacks per-item evidenc
 The release job's existing-Release branch, the byte-exact body compare and rewrite of installer/SPEC.md §The release body, has never run live; read its log on the next natural re-run of a tag's release job, never forcing one.
 
 ## Done
+
+- session-brief-size
 

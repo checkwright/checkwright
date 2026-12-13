@@ -12,13 +12,6 @@ CONTEXT_KIT_PRUNE_DIRS[] = dist
 CONTEXT_KIT_PRUNE_DIRS[] = build
 CONTEXT_KIT_PRUNE_DIRS[] = worktrees
 
-# comment-tier-exempt: gate-sdk lives at gate-sdk/bin/ in this monorepo, so name the front-end explicitly rather than lean on the default gates-dir probe
-CONTEXT_KIT_HOOK_CMD[] = bash
-CONTEXT_KIT_HOOK_CMD[] = gate-sdk/bin/run-gates.sh
-CONTEXT_KIT_HOOK_CMD[] = --emit
-CONTEXT_KIT_HOOK_CMD[] = queue-index
-CONTEXT_KIT_HOOK_CMD[] = --collapse-deferred
-
 # comment-tier-exempt: docs/ is the generated SPEC mirror and gate-tests/ holds fixtures — both are copies, so their growth is the source's, counted once at the source
 CONTEXT_KIT_GROWTH_PATHS[] = *.md
 CONTEXT_KIT_GROWTH_PATHS[] = :(exclude)docs/
@@ -61,3 +54,4 @@ CONTEXT_KIT_SWEEP_HORIZON_HOURS = off
 # spec: context-kit/SPEC.md §Layout and configuration — the policy calibrations this repo relies on, bound at the values its gates are green at so a kit default's move moves no verdict here (Policy-as-choice)
 CONTEXT_KIT_BREVITY_CAP = 330
 CONTEXT_KIT_BREVITY_POINTER_RE = §
+CONTEXT_KIT_BRIEF_BUDGET = 9000
