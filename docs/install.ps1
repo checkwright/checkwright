@@ -3,7 +3,7 @@
 #
 # usage: irm https://checkwright.dev/install.ps1 | iex
 #        & ([scriptblock]::Create((irm https://checkwright.dev/install.ps1))) [verb] [args...]
-#   $env:CHECKWRIGHT_VERSION       the release to install (default: the pin below)
+#   $env:CHECKWRIGHT_VERSION       the release to install, bare or v-prefixed (default: the pin below)
 #   $env:CHECKWRIGHT_RELEASE_BASE  the download base (default: this project's GitHub Releases)
 
 # spec: installer/SPEC.md §The dependency boundary — the whole body is one function called on the last line, so a truncated fetch defines nothing and runs nothing; every preference it sets is scoped to that function, so none leaks into the reader's session
@@ -18,6 +18,7 @@ function Install-Checkwright {
     if (Test-Path Variable:PSNativeCommandUseErrorActionPreference) { $PSNativeCommandUseErrorActionPreference = $false }
 
     $version = if ($env:CHECKWRIGHT_VERSION) { $env:CHECKWRIGHT_VERSION } else { $pin }
+    $version = $version -replace '^v', ''
     $base = if ($env:CHECKWRIGHT_RELEASE_BASE) { $env:CHECKWRIGHT_RELEASE_BASE } else { 'https://github.com/checkwright/checkwright/releases/download' }
     $verbArgs = @($args)
     if ($verbArgs.Count -eq 0) { $verbArgs = @('init') }

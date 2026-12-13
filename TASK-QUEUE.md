@@ -94,14 +94,6 @@ An adopter's delivery tool and this project need one shared language, and no pag
 
 ## Technical Debt
 
-### installer-version-v-prefix
-
-`CHECKWRIGHT_VERSION=v0.83.0` builds `.../download/vv0.83.0/` and gets a 404, since `docs/install.sh` and `docs/install.ps1` prefix the value with `v` in the download path. Re-verified at scope by reading both bootstraps.
-
-**Deliverable:** fix: both bootstraps strip one leading `v` from the override before any use, installer/SPEC.md's `CHECKWRIGHT_VERSION` override bullet says either spelling names the release, and the installer smoke covers each spelling in each script.
-
-**Cost while deferred:** an adopter spelling the release as its tag name gets a bare 404. A tenth of a build session, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's report. Owner lookup: `CHECKWRIGHT_VERSION`, `v-prefix` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The hosted install pin.
-
 ### upgrade-roster-after-vendor
 
 `native/src/installer/init.rs` takes the prior binary's feature roster (`prior_roster`, line 1364) after `vendor_kits` (line 1199) has written the new kit descriptors and templates, and the old binary's `gate_rows` and `skill_rows` list names off the kits' `checks/` and `templates/` dirs on disk. A gate or skill the release adds so already reads as prior, and the "new since v<old>, not armed:" block omits it. Re-verified at scope by reading both lines' order.
@@ -1715,4 +1707,6 @@ check-brevity cannot be exempted for an over-cap kit-written bullet inside an ad
 A launch-time guard checking a dispatch's declared writes against the agent type's write rights, the mechanism half of the doctrine rule the typed sweep agents now hold by convention.
 
 ## Done
+
+- installer-version-v-prefix
 

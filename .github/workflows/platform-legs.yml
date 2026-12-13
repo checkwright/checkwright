@@ -1046,6 +1046,15 @@ jobs:
           expect_lock runner-path
           echo "the one-liner printed each attestation outcome: below the floor, verified, refused, and unchecked"
 
+          # spec: installer/SPEC.md §Requirements — CHECKWRIGHT_VERSION names the release bare or v-prefixed, each fetched from the one tag directory and checked against the one tag
+          attest v-prefix-below-floor v0.0.1 ''
+          expect_line v-prefix-below-floor 'checkwright install: v0.0.1 predates build attestation; checked against its digest only'
+          expect_lock v-prefix-below-floor
+          attest v-prefix-stub-pass v99.0.0 "$stubs/pass:"
+          expect_line v-prefix-stub-pass 'checkwright install: build attestation verified'
+          expect_lock v-prefix-stub-pass
+          echo "the one-liner took the v-prefixed spelling to the same release as the bare one, fetched and attested"
+
       # spec: installer/SPEC.md §The CI action — its witness, through uses: ./installer
       - name: serve the packed release for the CI action
         shell: bash
@@ -2258,6 +2267,12 @@ jobs:
               $r = Invoke-Arm 'runner-path' '99.0.0' ''
               $want = 'checkwright install: build attestation not checked (gh is not installed or not signed in); to check it: gh attestation verify checkwright-99.0.0.tgz --repo checkwright/checkwright --source-ref refs/tags/v99.0.0'
               Check "the runner's own PATH and no token: the unchecked line, exit 0 and a lock" ($r.Err.Contains($want) -and $r.Code -eq 0 -and $r.Lock) "exit $($r.Code), lock $($r.Lock)"
+              $r = Invoke-Arm 'v-prefix-below-floor' 'v0.0.1' ''
+              $want = 'checkwright install: v0.0.1 predates build attestation; checked against its digest only'
+              Check "a v-prefixed version below the floor: the same release, the digest-only line, exit 0 and a lock" ($r.Err.Contains($want) -and $r.Code -eq 0 -and $r.Lock) "exit $($r.Code), lock $($r.Lock)"
+              $r = Invoke-Arm 'v-prefix-stub-pass' 'v99.0.0' "$stubs\pass;"
+              $want = 'checkwright install: build attestation verified'
+              Check "a v-prefixed version with a passing gh: the same release, the verified line, exit 0 and a lock" ($r.Err.Contains($want) -and $r.Code -eq 0 -and $r.Lock) "exit $($r.Code), lock $($r.Lock)"
           } finally { Stop-Process -Id $srv.Id -Force -ErrorAction SilentlyContinue }
           if ($script:fails -ne 0) { exit 1 }
           Write-Host "the one-liner printed each attestation outcome under Windows PowerShell: below the floor, verified, refused, and unchecked"

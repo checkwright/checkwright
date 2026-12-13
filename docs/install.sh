@@ -4,7 +4,7 @@
 # no-port: installer/SPEC.md §The install boundary — this file's whole body is `bootstrap`-disposition steps: it fetches, verifies and unpacks the first artifact and hands off to its bootstrap, which the binary cannot do for itself
 #
 # usage: curl -fsSL https://checkwright.dev/install.sh | sh -s -- [verb] [args...]
-#   CHECKWRIGHT_VERSION       the release to install (default: the pin below)
+#   CHECKWRIGHT_VERSION       the release to install, bare or v-prefixed (default: the pin below)
 #   CHECKWRIGHT_RELEASE_BASE  the download base (default: this project's GitHub Releases)
 
 # spec: installer/SPEC.md §The dependency boundary — the whole body is one function called on the last line, so a truncated fetch defines nothing and runs nothing
@@ -13,6 +13,7 @@ checkwright_install() {
     attest_from='0.31.1'
     set -u
     cw_version="${CHECKWRIGHT_VERSION:-$pin}"
+    cw_version="${cw_version#v}"
     cw_base="${CHECKWRIGHT_RELEASE_BASE:-https://github.com/checkwright/checkwright/releases/download}"
     cw_tgz="checkwright-$cw_version.tgz"
 
