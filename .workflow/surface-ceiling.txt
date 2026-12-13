@@ -17,7 +17,7 @@
 1155cp .claude/commands/spec.md
 2414cp .claude/commands/validate.md
 13166cp CLAUDE.md
-332652cp canon-kit/SPEC.md
+332649cp canon-kit/SPEC.md
 5741cp canon-kit/templates/amendment.md
 29512cp companion/SPEC.md
 122977cp context-kit/SPEC.md
@@ -147,6 +147,7 @@
 17782cp docs/posts/2026-12-12-checkwright-v0-81-0.md
 15431cp docs/posts/2026-12-12-checkwright-v0-82-0.md
 20542cp docs/posts/2026-12-13-checkwright-v0-83-0.md
+9102cp docs/posts/2026-12-13-checkwright-v0-84-0.md
 7064cp docs/projection-fan-outs.md
 1491cp docs/queue-kit/index.md
 8758cp docs/requirements.md
@@ -161,7 +162,7 @@
 2698cp drift-kit/templates/close-knowledge.md
 4823cp drift-kit/templates/economics.md
 235434cp evidence-kit/SPEC.md
-1415858cp gate-sdk/SPEC.md
+1415851cp gate-sdk/SPEC.md
 3130cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md
@@ -181,7 +182,7 @@
 2100cp lifecycle-kit/templates/release-sweep.md
 7644cp lifecycle-kit/templates/stages/align.md
 10115cp lifecycle-kit/templates/stages/build.md
-26309cp lifecycle-kit/templates/stages/close.md
+26197cp lifecycle-kit/templates/stages/close.md
 21971cp lifecycle-kit/templates/stages/scope.md
 10536cp lifecycle-kit/templates/stages/spec.md
 6847cp lifecycle-kit/templates/stages/validate.md
