@@ -36,6 +36,16 @@ The shell guard refuses a backgrounded until-loop with a trailing command as an 
 
 **Cost while deferred:** each off-turn watch spelled with a trailing command is refused and respelled. A tenth of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from its own watch. Owner lookup: `until-loop`, `background_no_record` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
 
+### close-watch-wait-reaping
+
+[spec: SPEC-close-watch-wait-reaping.md]
+
+The first close under the off-turn watch met three frictions. The push-budget binding names neither the watcher's dispatch type nor its cleanup: `general-purpose` is refused by the dispatch guard as an undeclared mutating type, and `audit-sweep` with a worktree works but its worktree blocked the scope simulate until reaped. The post-tag `publish` run needs close to approve the npm-publish environment mid-run, so a watcher that decides nothing cannot own it. And close backgrounded `until <publish pending>; do sleep 60; done`, then approved in-turn, which made the condition impossible: the loop ran 2h43m after the handback and kept the agent live until the lead stopped it. An observer writes no run record, so `check-producer-liveness` cannot see it.
+
+**Deliverable:** feature: the close binding names the watcher type and its reap step, and states that `publish` is watched in-turn until approval and off-turn after it, or the watcher wakes on the waiting-approval state; delegation-kit's wait rules add that a wait whose condition the session's own next act retires is killed by that act, and that a turn end reaps the session's own background observers.
+
+**Cost while deferred:** each close can leave a live observer behind and re-derive the watcher type. About a third of a build session with a spec stage, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from its own watch, joined at scope by the lead's relay of the orphaned loop. Owner lookup: `watcher`, `reap`, `observer` in this file and the disposed-findings record, none; adjacent the iceboxed [wait-primitive-and-record-compose-to-false-completion](#wait-primitive-and-record-compose-to-false-completion), its waiters exiting early, distinct; owners `.claude/commands/close.md`'s push-budget binding and delegation-kit/templates/agent-execution.md.
+
 ## Technical Debt
 
 ### lead-close-binding-brevity
@@ -99,16 +109,6 @@ Five second spellings shared-language-pass' close audit found in `native/src` (r
 **Cost while deferred:** each second spelling drifts on its next edit. About a third of a build session, mechanical, inferred. Surfaced 2026-12-13 by shared-language-pass' close audit (refactor-opportunity), promoted at the next scope. Kept apart from [native-audit-single-spellings](#native-audit-single-spellings), whose body is near the cap. Owner lookup: `run_dir`, `payload_of`, `parse_accepted` in this file and the disposed-findings record, none; owners the named modules' SPEC sections.
 
 ## Deferred
-
-### close-watch-wait-reaping
-
-[cost: iteration/low] [surface: lifecycle-kit]
-
-The first close under the off-turn watch met three frictions. The push-budget binding names neither the watcher's dispatch type nor its cleanup: `general-purpose` is refused by the dispatch guard as an undeclared mutating type, and `audit-sweep` with a worktree works but its worktree blocked the scope simulate until reaped. The post-tag `publish` run needs close to approve the npm-publish environment mid-run, so a watcher that decides nothing cannot own it. And close backgrounded `until <publish pending>; do sleep 60; done`, then approved in-turn, which made the condition impossible: the loop ran 2h43m after the handback and kept the agent live until the lead stopped it. An observer writes no run record, so `check-producer-liveness` cannot see it.
-
-**Deliverable:** feature: the close binding names the watcher type and its reap step, and states that `publish` is watched in-turn until approval and off-turn after it, or the watcher wakes on the waiting-approval state; delegation-kit's wait rules add that a wait whose condition the session's own next act retires is killed by that act, and that a turn end reaps the session's own background observers.
-
-**Cost while deferred:** each close can leave a live observer behind and re-derive the watcher type. About a third of a build session with a spec stage, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from its own watch, joined at scope by the lead's relay of the orphaned loop. Owner lookup: `watcher`, `reap`, `observer` in this file and the disposed-findings record, none; adjacent the iceboxed [wait-primitive-and-record-compose-to-false-completion](#wait-primitive-and-record-compose-to-false-completion), its waiters exiting early, distinct; owners `.claude/commands/close.md`'s push-budget binding and delegation-kit/templates/agent-execution.md.
 
 ### ci-wait-agent-variant
 
