@@ -10,3 +10,4 @@ agent-dir-adopter-pass align ac67d39a 2026-12-13 1e6ba5a60
 agent-dir-adopter-pass build a0fa0d9b 2026-12-13 a6968e38d
 agent-dir-adopter-pass build a02d288e 2026-12-13 a059c4c96
 agent-dir-adopter-pass build a1171af9 2026-12-14 439f64df9
+agent-dir-adopter-pass build a8681c49 2026-12-14 e6ff67ee2
