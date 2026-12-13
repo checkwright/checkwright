@@ -1624,13 +1624,3 @@ A launch-time guard checking a dispatch's declared writes against the agent type
 
 ## Done
 
-- installer-version-v-prefix
-- domain-model-page
-- term-overlap-gate
-- authority-seam-overlap
-- append-only-base-upstream
-- append-only-glob-no-match
-- upgrade-roster-after-vendor
-- close-watch-off-turn
-- path-dialect-join-lint
-
