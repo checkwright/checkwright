@@ -16,6 +16,26 @@
 
 ## New Features
 
+### append-only-base-upstream
+
+[spec: SPEC-append-only-base-and-match.md]
+
+`check-append-only-rows` defaults its base to `origin/HEAD` and exits 2 in a clone whose only remote is not named `origin`; an adopter measured it with its remote named `backup`. Re-read at scope: gate-sdk/SPEC.md §check-append-only-rows' Base bullet names only `git remote set-head origin --auto` or the knob as the remedy.
+
+**Deliverable:** feature: an unresolved default base falls back to the current branch's configured upstream, then the sole remote's HEAD, before exit 2. Spec rules whether §The since-base corpus states the order for every since-base reader, whose default is `GATE_SDK_BASE_REF`'s rather than `origin/HEAD`. Built as one batch with [append-only-glob-no-match](#append-only-glob-no-match), the same gate's other refusal.
+
+**Cost while deferred:** a clone with a differently named remote cannot run the gate without binding the knob. A third of a build session, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's report. Owner lookup: `origin/HEAD`, `upstream` in this file and the disposed-findings record, none live; owners gate-sdk/SPEC.md §check-append-only-rows and §The since-base corpus.
+
+### append-only-glob-no-match
+
+[spec: SPEC-append-only-base-and-match.md]
+
+A `GATE_SDK_APPEND_ONLY_FILES` glob matching no path in the base tree or the index checks nothing and the gate prints clean, so a mistyped glob reads as protection. It is the twin of the no-match refusal release-readiness-pass' spec ruled into gate-sdk/SPEC.md §check-member-command. Re-verified by reading `run` in `native/src/gates/append_only_rows.rs`: a path no glob matches is skipped, and an all-unmatched set exits 0 printing `0 shipped file(s)`.
+
+**Deliverable:** feature: spec rules whether a declared glob matching no path in the base or the index refuses, as §check-member-command's does, then the gate, its `bad/` fixture and the release declaration land together.
+
+**Cost while deferred:** a consumer's typo leaves its shipped rows unheld under a green gate. A tenth of a build session plus a spec line, inferred. Filed 2026-12-12 by release-readiness-pass' close from spec's inbox bullet; →fix failed because a new refusal reds an upgrading consumer, a spec ruling. Owner lookup: `append-only`, `no-match`, `glob` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-append-only-rows.
+
 ## Technical Debt
 
 ### installer-version-v-prefix
@@ -77,16 +97,6 @@ A file matched by both `CANON_KIT_SEAM_SURFACE_GLOBS` and `LIFECYCLE_KIT_AUTHORI
 **Deliverable:** feature: both SPECs state the two surfaces disjoint, and an overlap refuses at exit 2 naming both knobs, with a fixture pair; spec rules which gate reads both knobs to refuse it.
 
 **Cost while deferred:** an adopter binding both knobs over one file carries reds no wording clears. A third of a build session plus a spec ruling across two kits, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's report. Owner lookup: `AUTHORITY_CLAIM_GLOBS`, `SEAM_SURFACE_GLOBS` in this file and the disposed-findings record, none live; owners canon-kit/SPEC.md §check-provenance-seam and lifecycle-kit/SPEC.md §check-authority-claim.
-
-### append-only-base-upstream
-
-[cost: event/low] [surface: gate-sdk]
-
-`check-append-only-rows` defaults its base to `origin/HEAD` and exits 2 in a clone whose only remote is not named `origin`; an adopter measured it with its remote named `backup`. Re-read at scope: gate-sdk/SPEC.md §check-append-only-rows' Base bullet names only `git remote set-head origin --auto` or the knob as the remedy.
-
-**Deliverable:** feature: an unresolved default base falls back to the current branch's configured upstream, then the sole remote's HEAD, before exit 2. Spec rules whether §The since-base corpus states the order for every since-base reader, whose default is `GATE_SDK_BASE_REF`'s rather than `origin/HEAD`. Built as one batch with [append-only-glob-no-match](#append-only-glob-no-match), the same gate's other refusal.
-
-**Cost while deferred:** a clone with a differently named remote cannot run the gate without binding the knob. A third of a build session, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's report. Owner lookup: `origin/HEAD`, `upstream` in this file and the disposed-findings record, none live; owners gate-sdk/SPEC.md §check-append-only-rows and §The since-base corpus.
 
 ### path-dialect-join-lint
 
@@ -279,16 +289,6 @@ evidence-kit/SPEC.md §Surviving mutants says an expired mutation run is killed 
 **Deliverable:** fix: spec rules between stating the process-group limit in each bounded spawn's SPEC section and reaping past it, then the SPEC text, or the reaper and its test, lands.
 
 **Cost while deferred:** a mutation tool that daemonizes keeps writing after its run is recorded failed; the SPEC overstates the bound. A spec line, or a build session if reaping is ruled, inferred. Filed 2026-12-12 by release-readiness-pass' close from the second vendor's review; →fix failed because narrowing a SPEC's asserted behavior is a spec ruling. Owner lookup: `setsid`, `process group`, `MUTATION_TIMEOUT` in this file, none live; owner evidence-kit/SPEC.md §Surviving mutants.
-
-### append-only-glob-no-match
-
-[cost: event/low] [surface: gate-sdk]
-
-A `GATE_SDK_APPEND_ONLY_FILES` glob matching no path in the base tree or the index checks nothing and the gate prints clean, so a mistyped glob reads as protection. It is the twin of the no-match refusal release-readiness-pass' spec ruled into gate-sdk/SPEC.md §check-member-command. Re-verified by reading `run` in `native/src/gates/append_only_rows.rs`: a path no glob matches is skipped, and an all-unmatched set exits 0 printing `0 shipped file(s)`.
-
-**Deliverable:** feature: spec rules whether a declared glob matching no path in the base or the index refuses, as §check-member-command's does, then the gate, its `bad/` fixture and the release declaration land together.
-
-**Cost while deferred:** a consumer's typo leaves its shipped rows unheld under a green gate. A tenth of a build session plus a spec line, inferred. Filed 2026-12-12 by release-readiness-pass' close from spec's inbox bullet; →fix failed because a new refusal reds an upgrading consumer, a spec ruling. Owner lookup: `append-only`, `no-match`, `glob` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-append-only-rows.
 
 ### run-validate-suite-bound
 
