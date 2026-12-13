@@ -18,7 +18,7 @@ The armed-by knob is the action, since the action names what the rule orders. A 
 
 §check-action-step-order's paragraph opening "It is the declaring tree's own gate and does not ship" is replaced. **Not yet applied.**
 
-> **It ships, dormant until a tree binds both values.** No kit template calls a toolchain, so the kit ships the rule and neither value. `# install: on-surface` registers it on a tree carrying Actions workflows, and `doctor` names it disarmed until `GATE_SDK_STEP_ORDER_ACTION` is set.
+> **It ships, dormant until a tree binds both values.** No kit template calls a toolchain, so the kit ships the rule and neither value. `# install: on-surface` leaves its registration to the adopter, who opts in on a tree carrying Actions workflows, and `doctor` names it disarmed once registered until `GATE_SDK_STEP_ORDER_ACTION` is set.
 
 The closing tier paragraph names `gate-sdk/checks/check-action-step-order.gate`. This tree's binding moves to `scripts/gate-sdk-config.knobs`, which keeps the action `./.github/actions/toolchain` and the programs `cargo`, `rustc`, `rustup`, `rustdoc`, `rustfmt` and `clippy-driver`.
 
@@ -28,13 +28,16 @@ The moved pair stays green under gate-sdk's fixture runner, and the moved `.test
 
 ## Producers and consumers
 
-- **The descriptor.** gate-sdk produces it. `init` reads it on any tree carrying Actions workflows, and so does `doctor`'s disarmed reading.
+- **The descriptor.** gate-sdk produces it. `init` reads its `# install: on-surface` line and does not register it, and `doctor`'s disarmed reading reads it where the adopter has registered it.
 - **The knobs.** The knob resolver produces them, and `native/src/gates/action_step_order.rs` reads them.
 - **This tree.** It binds both knobs in `scripts/gate-sdk-config.knobs`, and its `scripts/gates.list` member now resolves to the kit.
 
 ## Existing sections updated
 
 - `gate-sdk/SPEC.md` — §check-action-step-order spells the knobs (delta 2) and replaces the ship paragraph and the tier paragraph's descriptor path (delta 3). §Layout and configuration's knob roster gains the two knobs (delta 2).
+- `gate-sdk/README.md` and `docs/gate-sdk/README.md` — the gate roster gains the member (delta 1).
+- `gate-sdk/smoke/install.sh` — the member is declared `# unregistered:` and `# smoke-unregistered:`, the scratch consumer binding no step-order action (§check-gate-substrate-parity assertion I; delta 1).
+- `native/src/knobs/gate_sdk.rs` — the two knob rows (delta 2).
 - `docs/gate-sdk/SPEC.md` — the mirror, regenerated (deltas 2, 3).
 - `native/src/gates/mod.rs` — the owner becomes `gate-sdk`, and the knob slice is respelled (deltas 1, 2).
 - `native/src/gates/action_step_order.rs` — reads the respelled knobs (delta 2).

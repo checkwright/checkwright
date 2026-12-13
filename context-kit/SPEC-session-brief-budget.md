@@ -43,7 +43,7 @@ In the crate, `native/src/knobs/context_kit.rs` gains the row `CONTEXT_KIT_BRIEF
 
 > The hook body is the output of the configured hook-body command (`CONTEXT_KIT_HOOK_CMD`), whose default runs the session-context hook itself. The meter spawns it with the internal mark `CHECKWRIGHT_BRIEF_METERED` in its environment, under which the hook skips the steps that recurse or act: the drift line, which runs this meter, the scratch sweep, the env re-probe and the update notice. **Honest limit:** the reading follows the cursor's stage and the dirty surface at the moment it is taken.
 
-§Layout and configuration's `CONTEXT_KIT_HOOK_CMD` bullet reads "the command whose output is the hook body the meter counts", and its default becomes `bash <gates-dir>/run-gates.sh --hook session-context`. `hook_cmd` in `native/src/knobs/context_kit.rs` returns that argv. `session_context.rs` reads the mark and skips the four steps under it. This tree's `scripts/context-config.knobs` drops its `CONTEXT_KIT_HOOK_CMD` rows so the default applies.
+§Layout and configuration's `CONTEXT_KIT_HOOK_CMD` bullet reads "the command whose output is the hook body the meter counts", and its default becomes `bash <gates-dir>/run-gates.sh --hook session-context`. The default's candidate rule, its empty answer and its `--emit knob-roster` rendering stand, with the argv respelled. `hook_cmd` in `native/src/knobs/context_kit.rs` returns that argv. `session_context.rs` reads the mark and skips the four steps under it. This tree's `scripts/context-config.knobs` drops its `CONTEXT_KIT_HOOK_CMD` rows so the default applies.
 
 ### (4) The memory line in §Out of scope retires {mechanical}
 

@@ -12,11 +12,11 @@ The four `scripts/check-*.gate` descriptors move to `gate-sdk/checks/`, and each
 
 | Retired | Promoted | Shape | Readers |
 |---|---|---|---|
-| `GATE_LOCAL_RELEASE_POSTS_DIR` | `GATE_SDK_RELEASE_POSTS_DIR` | scalar | the three declaration gates, the release-table arm |
-| `GATE_LOCAL_INSTALL_DOCS` | `GATE_SDK_INSTALL_DOCS` | indexed | the parity gate's Platforms section, and this tree's `check-install-pin`, `check-kit-ref-liveness` and install-docs members |
+| `GATE_LOCAL_RELEASE_POSTS_DIR` | `GATE_SDK_RELEASE_POSTS_DIR` | scalar | the three declaration gates, `check-release-table-fresh`, the release-table arm, and this tree's `check-kit-ref-liveness` |
+| `GATE_LOCAL_INSTALL_DOCS` | `GATE_SDK_INSTALL_DOCS` | indexed | the parity gate's Platforms section, and this tree's install-docs members `check-install-pin`, `check-install-toolchain`, `check-install-platforms` and `check-release-channel-parity` |
 | `GATE_LOCAL_RELEASES_PAGE` | `GATE_SDK_RELEASES_PAGE` | scalar | `check-release-table-fresh`, the release-table arm |
 
-All three join gate-sdk's static knob table and §Layout and configuration's roster, each defaulting empty. An empty knob is a not-applicable clean line naming it (§Output contract). A gate reading the install pages with that knob empty reads its Platforms section as not applicable, and its other sections still judge. This tree binds all three in `scripts/gate-sdk-config.knobs`, and the knob declarations on `scripts/check-install-pin.gate` go.
+All three join gate-sdk's static knob table and §Layout and configuration's roster, each defaulting empty. An empty knob is a not-applicable clean line naming it (§Output contract), for a gate. The release-table arm is no gate and keeps its exit 2 on a knob that names nothing (installer/SPEC.md §The releases table), as it did on an unset one. A gate reading the install pages with that knob empty reads its Platforms section as not applicable, and its other sections still judge. This tree binds all three in `scripts/gate-sdk-config.knobs`, and the knob declarations on `scripts/check-install-pin.gate` go.
 
 ### (3) The SPEC home moves to gate-sdk {design-bearing}
 
@@ -28,9 +28,11 @@ gate-sdk/SPEC.md gains four sections after §The declaration cohort: `### check-
 
 Each installer section keeps what a note means to an upgrader and the contract the gates enforce, and cites the gate-sdk section for the enforcement. Each descriptor's `# spec:` line points at its new gate-sdk section.
 
-§The declaration cohort's opening sentence calls the three members consumer-declared. It is replaced. **Not yet applied.**
+§The declaration cohort's opening paragraph calls the three members consumer-declared in its second sentence. The paragraph is replaced. **Not yet applied.**
 
-> **Three members, `check-release-bump`, `check-tightened-gates-grammar` and `check-release-declaration-parity`, and what the cohort buys is the release-note declaration family off the shell substrate.** They were consumer-declared at the port and ship now, each under its own section below.
+> **Three members, `check-release-bump`, `check-tightened-gates-grammar` and `check-release-declaration-parity`, and what the cohort buys is the release-note declaration family off the shell substrate.** They were consumer-declared at the port and ship now, each under its own section below, with `check-release-table-fresh`'s beside them. The first-mover design every later tranche inherits is §check-gate-substrate-parity's assertion-B owner clause.
+
+The cohort section's citation of `scripts/gate-tests/check-release-bump.test.sh` and §lib/declaration.sh's citation of `scripts/gate-tests/check-release-declaration-parity` respell to `gate-sdk/gate-tests/`.
 
 ### (4) Tests {mechanical}
 
@@ -44,7 +46,10 @@ The moved pairs and `.test.sh` files stay green under gate-sdk's fixture runner.
 
 ## Existing sections updated
 
-- `gate-sdk/SPEC.md` — gains the four gate sections, and §The declaration cohort's opening is replaced (delta 3). §Layout and configuration gains the three knobs (delta 2).
+- `gate-sdk/SPEC.md` — gains the four gate sections, and §The declaration cohort's opening paragraph is replaced and its test-path citation respelled (delta 3). §lib/declaration.sh's fixture-pair path is respelled (delta 3). §Layout and configuration gains the three knobs (delta 2).
+- `gate-sdk/README.md` and `docs/gate-sdk/README.md` — the gate roster gains the four members (delta 1).
+- `gate-sdk/smoke/install.sh` — each of the four is declared `# unregistered:` and `# smoke-unregistered:`, the scratch consumer binding no release declaration surface (§check-gate-substrate-parity assertion I; delta 1).
+- `native/src/knobs/gate_sdk.rs` — the three knob rows (delta 2).
 - `installer/SPEC.md` — §Versioning, §The upgrade contract and §The releases table cite the gate-sdk sections in place of the moved gate paragraphs, and §The hosted install pin spells the promoted install-docs knob (deltas 2, 3).
 - `docs/gate-sdk/SPEC.md` — the mirror, regenerated (deltas 2, 3).
 - `docs/installer/SPEC.md` — the mirror, regenerated (deltas 2, 3).
