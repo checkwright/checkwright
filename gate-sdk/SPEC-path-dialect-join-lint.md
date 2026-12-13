@@ -17,7 +17,7 @@ The locality arm's join form gains a second reading, applied to every line outsi
 
 ### (2) The clearances stay the locality arm's, and the namespace token covers a host-native reader {design-bearing}
 
-The site is `walk.rs`, or it carries `// path-dialect-exempt: <reason>` with a non-empty reason, the window the arm already reads. No `spec:` verdict clears the form, on the arm's existing ground. §Porting to Rust does not retire dialect exposure's namespace paragraph replaces its opening sentence with this text (**Not yet applied**):
+The site is `walk.rs`, or it carries `// path-dialect-exempt: <reason>` with a non-empty reason, the window the arm already reads. No `spec:` verdict clears the form, on the arm's existing ground. §Porting to Rust does not retire dialect exposure's namespace paragraph replaces its bold lead and the sentence after it, which end at "is outside it.", with this text (**Not yet applied**):
 
 > **The contract binds a value naming a filesystem location in the declared dialect.** A `/`-separated string in another namespace, such as a queue tag's `horizon/track` field or a markdown link target, is outside it. So is a location a host-native reader takes in the host's own spelling, where that reader refuses `/`.
 
@@ -40,7 +40,7 @@ Each site becomes `crate::walk::child(<receiver as &Path>, "<literal>")`, borrow
 
 ## Existing sections updated
 
-- `gate-sdk/SPEC.md` — §check-path-dialect: the third locality bullet, the paragraph *The join arm reads the occurrence, never the dataflow* and its honest limit, the corpus sentence naming the test-code cut, and the fixture bullets (deltas 1 and 4). §Porting to Rust does not retire dialect exposure: the namespace paragraph's opening sentence (delta 2).
+- `gate-sdk/SPEC.md` — §check-path-dialect: the third locality bullet, the paragraph *The join arm reads the occurrence, never the dataflow* and its honest limit, the corpus sentence naming the test-code cut, and the fixture bullets (deltas 1 and 4). §Porting to Rust does not retire dialect exposure: the namespace paragraph's bold lead and the sentence after it (delta 2).
 - `docs/gate-sdk/SPEC.md` — the mirror, regenerated (deltas 1, 2 and 4).
 - `native/src/gates/path_dialect.rs` — the predicate, the test-code cut and the unit test (deltas 1 and 4).
 - `gate-sdk/gate-tests/check-path-dialect/good/`, `gate-sdk/gate-tests/check-path-dialect/bad/` — the cases and `bad/expect.txt` (delta 4).

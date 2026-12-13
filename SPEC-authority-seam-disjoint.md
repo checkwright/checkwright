@@ -26,7 +26,7 @@ The **Fail-closed** list gains the item `a corpus file LIFECYCLE_KIT_AUTHORITY_C
 
 §check-authority-claim's **Honest limits** paragraph is preceded by a paragraph of its own (**Not yet applied**):
 
-> **The surfaces are disjoint from the provenance seam's corpus.** A surface here records who decided what and when, and the seam's corpus is published undated, so no wording passes both. canon-kit's `check-provenance-seam` refuses a file on both (canon-kit/SPEC.md §check-provenance-seam); this gate reads no canon-kit knob.
+> **The glob surfaces are disjoint from the provenance seam's corpus.** A surface `LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS` names records who decided what and when, and the seam's corpus is published undated, so no wording passes both. canon-kit's `check-provenance-seam` refuses a file on both (canon-kit/SPEC.md §check-provenance-seam); this gate reads no canon-kit knob.
 
 The `LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS` line under §Layout and configuration gains `disjoint from canon-kit's seam corpus` after its default clause (**Not yet applied**).
 

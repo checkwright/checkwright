@@ -31,7 +31,7 @@ The arm's cases ride `check-tree-terms.test.sh`'s lexicon sandbox, since a lexic
 
 ### (4) The knob and the release {mechanical}
 
-The knob joins gate-sdk/SPEC.md §Layout and configuration beside `GATE_SDK_LEXICON_EXEMPT`, the gate-sdk knob table, and this member's declared knobs and `# armed-by: content` set. With the arm in force, the clean line adds `; <k> overlap(s) accepted`. The knob is declared on `.workflow/release-declarations.md` under the knob-changes role. The arm is off by default, so no gate is declared tightened.
+The knob joins gate-sdk/SPEC.md §Layout and configuration beside `GATE_SDK_LEXICON_EXEMPT`, the gate-sdk knob table, this member's declared knobs (the `KNOBS` roster in `native/src/gates/tree_terms.rs`, which `--emit term-retired` declares too) and the `# armed-by: content` set of `check-tree-terms.gate`. With the arm in force, the clean line adds `; <k> overlap(s) accepted`. The knob is declared on `.workflow/release-declarations.md` under the knob-changes role. The arm is off by default, so no gate is declared tightened.
 
 ## Producers and consumers
 
@@ -43,14 +43,14 @@ This tree declares no tool lexicon, so the arm runs nowhere here and this tree b
 
 ## Existing sections updated
 
-- `gate-sdk/SPEC.md` — §check-tree-terms, the overlap arm, its records, the reserved id and the test paragraph. §The lexicon, a sentence after the `--emit term-overlap` paragraph naming the arm. §Layout and configuration, the knob (deltas 1 to 4).
+- `gate-sdk/SPEC.md` — §check-tree-terms, the overlap arm, its records, the reserved id and the test paragraph. §The lexicon, a sentence naming the arm, closing the paragraph that opens "It exits 0 with rows or none" after `--emit term-overlap`'s. §Layout and configuration, the knob (deltas 1 to 4).
 - `docs/gate-sdk/SPEC.md` — the mirror, regenerated (deltas 1 to 4).
-- `native/src/gates/tree_terms.rs` — the arm (delta 1).
+- `native/src/gates/tree_terms.rs` — the arm (delta 1) and the declared knob (delta 4).
 - `native/src/lexicon.rs` — the shared pairing function and the list reader (deltas 1 and 2).
 - `native/src/emit/term_overlap.rs` — calls the shared pairing (delta 1).
 - `native/src/deny_terms.rs` — the reserved id (delta 2).
 - `native/src/knobs/gate_sdk.rs` — the knob row (delta 4).
-- `gate-sdk/checks/check-tree-terms.gate` — the declared knob (delta 4).
+- `gate-sdk/checks/check-tree-terms.gate` — the `# armed-by: content` set (delta 4).
 - `gate-sdk/gate-tests/check-tree-terms.test.sh` — the cases (delta 3).
 - `.workflow/release-declarations.md` — the knob (delta 4).
 

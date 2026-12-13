@@ -45,12 +45,12 @@ The module's unit tests hold the fallback order over a stubbed resolver, so the 
 ## Producers and consumers
 
 - **The fallback base.** Producer: `resolve` in `native/src/gates/append_only_rows.rs`, on the default value only, reading `git rev-parse --verify` for each candidate and `git remote` for the remote count. Consumer: `rule`, which reads the base's paths and blobs as before, and the label, whose one reader is the person reading the verdict line.
-- **The unmatched-glob refusal.** Producer: `rule`, after the grammar refusals and before the base resolves, from the knob map, the base listing and a `git ls-files` listing. Consumer: the exit contract, read by `run-gates` and the hooks as every exit 2 is.
+- **The unmatched-glob refusal.** Producer: `rule`, after the grammar refusals and the base's resolution, since it reads the base listing, and before any row is read, from the knob map, that listing and a `git ls-files` listing. An unresolvable base is therefore refused first, as today. Consumer: the exit contract, read by `run-gates` and the hooks as every exit 2 is.
 - **The release declaration.** Producer: the build session landing delta 3, appending to `<workflow-dir>/release-declarations.md`. Consumer: the close composing the release note.
 
 ## Existing sections updated
 
-- `gate-sdk/SPEC.md` — §check-append-only-rows: the Base bullet gains the fallback order, its default-only rule and the label (delta 1); a bullet beside **Paths** gains the unmatched-glob refusal (delta 3); the Honest limits paragraph gains the upstream limit (delta 1). §Layout and configuration's `GATE_SDK_APPEND_ONLY_BASE` line says the default falls back (delta 1).
+- `gate-sdk/SPEC.md` — §check-append-only-rows: the Base bullet gains the fallback order, its default-only rule and the label (delta 1); the **Red** bullet's two spellings gain the label's `of <ref>` form (delta 1); a bullet beside **Paths** gains the unmatched-glob refusal (delta 3); the Honest limits paragraph gains the upstream limit (delta 1). §Layout and configuration's `GATE_SDK_APPEND_ONLY_BASE` line says the default falls back (delta 1).
 - `docs/gate-sdk/SPEC.md` — the mirror, regenerated (deltas 1 and 3).
 - `native/src/gates/append_only_rows.rs` — `resolve` and `rule` (deltas 1 and 3), unit tests (delta 4).
 - `gate-sdk/gate-tests/check-append-only-rows.test.sh` — the sandbox cases (delta 4).

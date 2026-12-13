@@ -8,7 +8,7 @@ No page names this project's bounded contexts with their aggregates, states, eve
 
 ### (1) The page {design-bearing} {user-facing: a public docs page mapping the kits' bounded contexts}
 
-A new file, `docs/domain-model.md`, titled "The domain model", with `nav_parent: methodology` and a `nav_child_order` placing it directly after docs/ddd.md. Its sections, in order:
+A new file, `docs/domain-model.md`, titled "The domain model", with `nav_parent: methodology` and `nav_child_order: 3`, directly after docs/ddd.md, so docs/positioning.md moves from 3 to 4. Its sections, in order:
 
 1. **Opening.** What a gate does, in two sentences: a repository says things twice, and a gate blocks the commit when the two sides disagree. The accountability sentence: Checkwright answers for the tree at one commit, whether its surfaces agree with each other and with their evidence. It does not answer for who does the work, in what order, or what is released. Then: SPEC sections own the rules, and this page only points.
 2. **Subdomains.** One table, `Kind | Part | Kits`. Core: deciding whether a tree agrees with itself (gate-sdk, canon-kit), and proving that a result belongs to this tree (evidence-kit). Supporting: keeping an agent session inside safe and cheap bounds (guard-kit, context-kit, delegation-kit), and showing slow drift that no single commit breaks (drift-kit). Supporting, optional: running work as iterations (lifecycle-kit, queue-kit). Generic: shipping and publishing the kits (site-kit, the installer, companion, plugin). Doctrine-kit's rules bind all of them. Vocabulary is consumer config, linking docs/ddd.md and gate-sdk/SPEC.md §The provenance seam.
@@ -16,7 +16,7 @@ A new file, `docs/domain-model.md`, titled "The domain model", with `nav_parent:
 4. **How the contexts meet.** One table, `From | To | What crosses | Owning section`:
    - Gating to every kit: the output contract, the registry, the knob files and the one binary (gate-sdk §Output contract, §Layout and configuration). Every kit is vendored beside gate-sdk, so Gating is the shared kernel.
    - Queue to Canon: the `[spec:]` tag pairing an entry with its amendment (canon-kit §The amendment lifecycle).
-   - Queue to Canon, Evidence and Gating: whether a task slug is live, read off the queue file. The readers are canon-kit's task resolver (§The shared spec adapters), whose source a lookup command may replace, gate-sdk §check-gate-exemption-tasks and §check-gate-substrate-parity, and evidence-kit §check-evidence-baseline. The row states no count of readers.
+   - Queue to Canon, Evidence and Gating: whether a task slug is live, read off the queue file. The readers are canon-kit's task resolver (§The shared spec adapters), whose source a lookup command may replace, gate-sdk §check-gate-exemption-tasks, which reads the `# until:`, `# port-until:` and `task:` bindings, and evidence-kit §check-evidence-baseline. They are among the readers, and the row states no count.
    - Queue to Iteration: lifecycle-kit's stage gates read the queue file's live slugs (lifecycle-kit §check-stage-entry).
    - Iteration to Evidence: the iteration name as the run key, a run id where there is none (evidence-kit §The evidence adapters, §lifecycle-kit integration).
    - Evidence to Delegation: the one-line liveness record, one grammar with two writers (evidence-kit §The producer-liveness lock).
@@ -43,7 +43,7 @@ Every section link is a docs-mirror link, `<component>/SPEC.md#<anchor>`, the fo
 
 ### (2) The kits' lexicon grows to the full term list {mechanical}
 
-`gate-sdk/templates/lexicon.list` becomes the rows below, in this order (**Not yet applied**). Each row is written `<term> TAB checkwright TAB <meaning>`, the meaning running to the line's end with its owning section in parentheses. The block shows the two fields separated by ` | `, a sequence no meaning holds. A row marked *shipped* keeps its shipped meaning and retired names byte for byte. A row marked *renamed* keeps its shipped meaning under the new term. The file's three header lines stay, and a fourth is added: `# Rows are grouped under comment lines by bounded context, the contexts of the site's domain-model page.`
+`gate-sdk/templates/lexicon.list` becomes the rows below, in this order (**Not yet applied**). Each row is written `<term> TAB checkwright TAB <meaning>`, the meaning running to the line's end with its owning section in parentheses. The block shows the two fields separated by ` | `, a sequence no meaning holds. A row marked *shipped* keeps its shipped meaning and retired names byte for byte. A row marked *renamed* keeps its shipped meaning under the new term, unless the row states a meaning, which then replaces it. The file's three header lines stay, and a fourth is added: `# Rows are grouped under comment lines by bounded context, the contexts of the site's domain-model page.`
 
 ```
 # Gating
@@ -161,7 +161,7 @@ The seam-ruling paragraph of gate-sdk/SPEC.md §The lexicon gains, after its sen
 
 ### (4) The page joins the site {mechanical}
 
-The new page takes a menu slot, so `check-docs-nav-reachable` holds it and the agent index projects it. `docs/llms.txt` and `docs/llms-full.txt` are regenerated by the arm their freshness gate prints. The methodology children's overview rule holds as the nav gate states it. docs/ddd.md's **One meaning per term per context** bullet gains a clause linking the page as the kits' own contexts and terms. The gate-sdk SPEC mirror is regenerated.
+The new page takes a menu slot, so `check-docs-nav-reachable` holds it and the agent index projects it. `docs/llms.txt` and `docs/llms-full.txt` are regenerated by the arm their freshness gate prints. The page links one sibling, docs/ddd.md, and no other, so it is no overview among the methodology children, which the nav gate would red. docs/ddd.md's **One meaning per term per context** bullet gains a clause linking the page as the kits' own contexts and terms. The gate-sdk SPEC mirror is regenerated.
 
 ## Producers and consumers
 
@@ -175,6 +175,7 @@ The new page takes a menu slot, so `check-docs-nav-reachable` holds it and the a
 - `gate-sdk/SPEC.md` — §The lexicon, its seam-ruling paragraph (delta 3).
 - `docs/gate-sdk/SPEC.md` — the mirror, regenerated (delta 3).
 - `docs/ddd.md` — the link to the page (delta 4).
+- `docs/positioning.md` — its `nav_child_order` moves from 3 to 4 (delta 1).
 - `docs/llms.txt`, `docs/llms-full.txt` — the agent index, regenerated (delta 4).
 - `.workflow/release-declarations.md` — the behavior change (delta 2).
 
