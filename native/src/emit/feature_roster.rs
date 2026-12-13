@@ -228,7 +228,7 @@ fn gate_rows(t: &Tree) -> Vec<Row> {
     let omitted: Vec<String> = crate::registry::omissions(&t.list_text).iter().map(|(_, n, _)| n.to_string()).collect();
     let mut names: Vec<String> = crate::gates::REGISTRY.iter().map(|g| g.0.to_string()).collect();
     for k in &t.kit_roots {
-        for (n, _) in crate::walk::list_dir(&Path::new(k).join("checks")).unwrap_or_default() {
+        for (n, _) in crate::walk::list_dir(&crate::walk::child(Path::new(k), "checks")).unwrap_or_default() {
             if let Some(n) = n.strip_suffix(".gate") {
                 names.push(n.to_string());
             }
@@ -349,7 +349,7 @@ fn has_slot(text: &str) -> bool {
 fn skill_rows(t: &Tree) -> Vec<Row> {
     let mut found: Vec<(String, String)> = Vec::new();
     for k in &t.kit_roots {
-        let dir = Path::new(k).join("templates");
+        let dir = crate::walk::child(Path::new(k), "templates");
         let Ok(files) = crate::walk::find_link_entries_with_prune(&dir, &|_| false) else { continue };
         for f in files {
             let p = f.display().to_string();
@@ -367,7 +367,7 @@ fn skill_rows(t: &Tree) -> Vec<Row> {
     found
         .into_iter()
         .map(|(path, kit)| {
-            let name = path.rsplit('/').next().unwrap_or(&path).trim_end_matches(".md").to_string();
+            let name = path.rsplit(['/', '\\']).next().unwrap_or(&path).trim_end_matches(".md").to_string();
             let text = std::fs::read_to_string(&path).unwrap_or_default();
             let state = if t.shims.contains(&path) { "armed" } else { "unarmed" };
             Row { class: "skill", name, kit, state, purpose: first_sentence(&text) }
