@@ -55,6 +55,10 @@ direction	checkwright	An operator answer given in a session, which a later stage
 decision	checkwright	A lead's or a stage session's call inside its own authority (lifecycle-kit/SPEC.md §The steering vocabulary).
 advice	checkwright	A judgment-tier consultation's recommendation (lifecycle-kit/SPEC.md §The steering vocabulary).
 operator grant	checkwright	An iteration-scoped operator allowance, such as an extra push or a widened budget (lifecycle-kit/SPEC.md §The steering vocabulary).
+open grant	checkwright	The operator's authorization for a lead to open iterations, arriving on the consumer's bound channel and authorizing the number it states, else one (lifecycle-kit/SPEC.md §templates/lead.md).
+lead	checkwright	The optional role a supervisor takes when it runs an iteration: it dispatches the stage sessions, rules or relays their escalations, and leaves every lifecycle-state write to the stage session (lifecycle-kit/SPEC.md §templates/lead.md).
+stage session	checkwright	A session that runs one stage skill to completion and writes that stage's lifecycle state, its stamp first; under a live lead it escalates to the lead instead of the user (lifecycle-kit/SPEC.md §The state machine).
+hotfix session	checkwright	A session a lead dispatches for one ruled fix of an impacting failure, minimal and test-and-doc-complete in one commit, which is no stage session (lifecycle-kit/SPEC.md §templates/lead.md).
 gap inbox	checkwright	The committed file a session files a gap to in place of a queue-file edit, drained at close (lifecycle-kit/SPEC.md §The committed gap inbox).
 consult inbox	checkwright	The file of items that wait for an operator's consultation (lifecycle-kit/SPEC.md §The consult inbox).
 peer request	checkwright	Another project's ask for a change, one file with one reply file beside it (lifecycle-kit/SPEC.md §The peer request channel).

@@ -36,16 +36,6 @@ The first close under the off-turn watch met three frictions. The push-budget bi
 
 **Cost while deferred:** each close can leave a live observer behind and re-derive the watcher type. About a third of a build session with a spec stage, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from its own watch, joined at scope by the lead's relay of the orphaned loop. Owner lookup: `watcher`, `reap`, `observer` in this file and the disposed-findings record, none; adjacent the iceboxed [wait-primitive-and-record-compose-to-false-completion](#wait-primitive-and-record-compose-to-false-completion), its waiters exiting early, distinct; owners `.claude/commands/close.md`'s push-budget binding and delegation-kit/templates/agent-execution.md.
 
-### lexicon-delegation-roles
-
-[spec: SPEC-lexicon-delegation-roles.md]
-
-`gate-sdk/templates/lexicon.list` has no row for `lead`, `stage session` or `hotfix session`. The audit's premise that `supervisor` and the iteration-scoped `operator grant` lack rows fell at scope: both are rows. What stands is the `/lead` invocation's "operator's grant" sense, which needs one ruling against that row.
-
-**Deliverable:** feature: the three role rows, each checked against lifecycle-kit/SPEC.md's usage, and the grant sense ruled, a second row or a respelling at the invocation; offered to the adopter as part of the term table.
-
-**Cost while deferred:** an adopter's term table and this tree's prose name the roles with no shared definition. About a quarter of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from the agent-directory audit. Owner lookup: `lexicon`, `stage session` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §The lexicon.
-
 ### scope-fixed-cost-sizing
 
 [spec: SPEC-scope-fixed-cost-sizing.md]
@@ -1652,4 +1642,5 @@ A launch-time guard checking a dispatch's declared writes against the agent type
 - path-dialect-unread-crate
 - lead-close-binding-brevity
 - dispatch-pre-rulings
+- lexicon-delegation-roles
 

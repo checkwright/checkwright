@@ -2,7 +2,7 @@ Execute the template at lifecycle-kit/templates/lead.md, applying the bindings b
 
 ## Bindings
 
-**open-authorization-channel** — the lead skill's own invocation. Typing `/lead` here *is* the operator's grant; no separate act is looked for and none is asked for. Cardinality: **the number the argument states** (`/lead 3 iterations …`), **else open**: iterate until scope finds nothing worth one or the budget runs low, then report which.
+**open-authorization-channel** — the lead skill's own invocation. Typing `/lead` here *is* the operator's open grant; no separate act is looked for and none is asked for. Cardinality: **the number the argument states** (`/lead 3 iterations …`), **else open**: iterate until scope finds nothing worth one or the budget runs low, then report which.
 
 **ruling-config** — the dispatched types, the rulers and the posture:
 
