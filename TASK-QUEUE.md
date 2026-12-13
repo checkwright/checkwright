@@ -58,6 +58,18 @@ A file matched by both `CANON_KIT_SEAM_SURFACE_GLOBS` and `LIFECYCLE_KIT_AUTHORI
 
 **Cost while deferred:** the next mixed-separator compare is found only on a Windows leg after a push. About a build session with the migration, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet. Owner lookup: `Path::join`, `walk::child` in this file and the disposed-findings record, none live; owners gate-sdk/SPEC.md §check-path-dialect and §The path-dialect contract.
 
+### close-watch-off-turn
+
+[spec: lifecycle-kit/SPEC-close-watch-off-turn.md]
+
+A close holds its turn through the binding runs and the publish run, 60 to 80 minutes and about 250 tool calls, each poll re-reading the full stage context; close ran about USD 9.5 per iteration, the largest fixed stage cost after build.
+
+**Deliverable:** feature, design-pending: the close template and the push-budget binding hand the watch to a cheap watcher, or end the turn and resume on the run's completion notification, so a watch costs one read per state change; the measure is close's cost per iteration in the stage-economics log.
+
+**Inferred, not run:** the per-poll context re-read and the call count, off the filer's session reading — bash gate-sdk/bin/run-gates.sh --emit stage-economics
+
+**Cost while deferred:** every pushing close pays the in-turn watch. Half a spec session plus a template edit, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from the lead's delivery-efficiency inbox bullet; not fixed at the drain, since it reshapes a stage contract. Owner lookup: `watch`, `completion notification` in this file and the disposed-findings record, none; owners lifecycle-kit/templates/stages/close.md, *The push precondition*, and delegation-kit/templates/agent-execution.md.
+
 ## Technical Debt
 
 ### installer-version-v-prefix
@@ -783,18 +795,6 @@ A registry `init` derives and that carries `check-gate-substrate-parity` through
 **Inferred, not run:** the red itself; a scratch `init --with-gate check-gate-substrate-parity` then `--run --only check-gate-substrate-parity` settles it, and needs a packed payload. Re-verified at the drain: both that gate and `check-config-surface` declare `# install: on-surface`.
 
 **Cost while deferred:** a fresh `--with-gate` parity install is red until its members are declared by hand. About a third of a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from spec's inbox bullet; not fixed at the drain, since it changes `init`'s derived output and needs an amendment. Owner lookup: `derived registry`, `unregistered:` in this file and the disposed-findings record, none; owners installer/SPEC.md §Selecting kits and gates and gate-sdk/SPEC.md §check-gate-substrate-parity.
-
-### close-watch-off-turn
-
-[cost: iteration/high] [surface: lifecycle-kit]
-
-A close holds its turn through the binding runs and the publish run, 60 to 80 minutes and about 250 tool calls, each poll re-reading the full stage context; close ran about USD 9.5 per iteration, the largest fixed stage cost after build.
-
-**Deliverable:** feature, design-pending: the close template and the push-budget binding hand the watch to a cheap watcher, or end the turn and resume on the run's completion notification, so a watch costs one read per state change; the measure is close's cost per iteration in the stage-economics log.
-
-**Inferred, not run:** the per-poll context re-read and the call count, off the filer's session reading.
-
-**Cost while deferred:** every pushing close pays the in-turn watch. Half a spec session plus a template edit, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from the lead's delivery-efficiency inbox bullet; not fixed at the drain, since it reshapes a stage contract. Owner lookup: `watch`, `completion notification` in this file and the disposed-findings record, none; owners lifecycle-kit/templates/stages/close.md, *The push precondition*, and delegation-kit/templates/agent-execution.md.
 
 ### dispatch-pre-rulings
 
