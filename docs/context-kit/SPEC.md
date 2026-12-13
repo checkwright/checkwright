@@ -418,7 +418,7 @@ The class it defends recurs with every gate port: replacing a kit's `checks/<gat
 
 **The extraction predicate**, scoped against the shapes a permission array actually carries:
 
-- A candidate is taken only from a `Bash(<command>)` entry. Leading `env NAME=VALUE` assignments and a `bash`/`sh` interpreter word are skipped, and the first remaining token is the candidate. <!-- harness-binding: the gate parses the shipped binding's rule wrapper -->
+- A candidate is taken only from a `Bash(<command>)` entry. Leading `NAME=VALUE` assignments, with or without an `env` word, and a `bash`/`sh` interpreter word are skipped, as a shell skips them, and the first remaining token is the candidate. <!-- harness-binding: the gate parses the shipped binding's rule wrapper -->
 - A candidate not ending in `.sh` is out of scope. A bare command names no path, and a non-`.sh` path entry (a log truncation, a scratch removal) names a runtime-created gitignored path whose absence is its ordinary state, so existence is the wrong predicate for it.
 - A candidate **containing `*`** is a pattern, polymorphic over files that need not exist today, and is skipped. The rule reads the *command token*, not the entry: a grant taking arguments is commonly a bare entry beside a `*`-suffixed twin, and the twin's path is as literal and as strandable as the bare form's, so it stays in scope.
 
@@ -452,8 +452,8 @@ Dispositions:
 
 **The pair pins the scoping, not merely the verdict:**
 
-- `good/` carries every skipped grant shape (pattern tokens, bare non-path commands, non-`.sh` paths) beside resolving literals in all three extraction shapes (bare, `env`-prefixed, trailing-flag). Its hooks, under two events, are a bare script, an `env`-prefixed one, a placeholder-prefixed one, an exec-form `args` one, a `--hook` registration naming a member the binary carries, a `$`-rooted token and a non-`command` hook type. Its expectation pins **both checked counts**: an expanded pattern resolves by construction, so the pattern-expansion defect passes an exit-code-only fixture and shows only in the count.
-- `bad/` carries a dead grant path in the bare, `*`-twin and `env`-prefixed shapes, a dead hook script and a `--hook` operand the binary does not carry, each beside a resolving one. A broken extraction arm then shows as a missing finding rather than a still-red exit.
+- `good/` carries every skipped grant shape (pattern tokens, bare non-path commands, non-`.sh` paths) beside resolving literals in all four extraction shapes (bare, `env`-prefixed, assignment-prefixed, trailing-flag). Its hooks, under two events, are a bare script, an `env`-prefixed one, an assignment-prefixed one, a placeholder-prefixed one, an exec-form `args` one, a `--hook` registration naming a member the binary carries, a `$`-rooted token and a non-`command` hook type. Its expectation pins **both checked counts**: an expanded pattern resolves by construction, so the pattern-expansion defect passes an exit-code-only fixture and shows only in the count.
+- `bad/` carries a dead grant path in the bare, `*`-twin, `env`-prefixed and assignment-prefixed shapes, a dead hook script and a `--hook` operand the binary does not carry, each beside a resolving one. A broken extraction arm then shows as a missing finding rather than a still-red exit.
 
 Its `# graph:` manifest names the settings file as its subject and the check script globs as a **reverse trigger**, not content, a distinction gate-sdk/SPEC.md's port criterion 4 turns on. The trigger is a partial route by construction: the pre-commit hook reads staged `ACMR` paths, so a *deleted* `.sh` never matches it. It catches the ordinary edit that strands a grant; the full battery, run whole-tree with no trigger filter, catches the deleting cohort.
 

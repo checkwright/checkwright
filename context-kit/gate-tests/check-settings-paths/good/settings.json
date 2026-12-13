@@ -4,6 +4,7 @@
       "Bash(bash tools/real-tool.sh)",
       "Bash(bash tools/real-tool.sh *)",
       "Bash(env DEMO_FLAG=1 bash tools/real-tool.sh)",
+      "Bash(DEMO_FLAG=1 bash tools/real-tool.sh)",
       "Bash(bash tools/real-tool.sh --write)",
       "Bash(bash tools/*.sh)",
       "Bash(bash */checks/check-*.sh)",
@@ -25,6 +26,10 @@
           {
             "type": "command",
             "command": "env DEMO_FLAG=1 bash tools/real-tool.sh"
+          },
+          {
+            "type": "command",
+            "command": "DEMO_FLAG=1 tools/real-tool.sh"
           },
           {
             "type": "command",

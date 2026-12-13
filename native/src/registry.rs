@@ -1539,14 +1539,22 @@ mod tests {
             "packed",
             "CANON_KIT_EMBED_LANGS[] = rs|rust,rs|*.rs\n\
              CANON_KIT_EMBED_LANGS[] = make|make|Makefile,**/build/*.mk\n\
-             CANON_KIT_EMBED_LANGS[] = bare\n",
+             CANON_KIT_EMBED_LANGS[] = bare\n\
+             CANON_KIT_LINE_WIDTH[] = 120 docs/*.md\n\
+             CANON_KIT_LINE_WIDTH[] = 80  README.md\n",
         );
         let roots = vec!["gate-sdk".to_string()];
         assert_eq!(
             expand_couples("*SPEC*.md,knob:CANON_KIT_EMBED_LANGS.file-globs", &roots).expect("a declared field"),
             "*SPEC*.md,*.rs,*Makefile,*build/*.mk"
         );
+        assert_eq!(
+            expand_couples("*.md,knob:CANON_KIT_LINE_WIDTH.glob", &roots).expect("a width element's glob"),
+            "*.md,*docs/*.md,*README.md",
+            "a `<width> <glob>` element couples on its glob, the width never a member"
+        );
         for refused in [
+            "knob:CANON_KIT_LINE_WIDTH",
             "knob:CANON_KIT_EMBED_LANGS",
             "knob:CANON_KIT_EMBED_LANGS.no-such-field",
             "knob:CANON_KIT_SPEC_NAME.file-globs",

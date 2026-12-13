@@ -242,16 +242,13 @@ pub fn command_tokens(hook: &Value) -> Vec<&str> {
     }
 }
 
-// spec: context-kit/SPEC.md §check-settings-paths — the command token is not always argv[0]: a
-// command may lead with `env NAME=VALUE ...` before the interpreter, and a `bash`/`sh` interpreter
-// word is then skipped too. One walk for the grant reader, the hook reader and the enforcement map.
+// spec: context-kit/SPEC.md §check-settings-paths — leading `NAME=VALUE` assignments, `env` or
+// not, then a `bash`/`sh` word, are skipped; one walk for the grant reader, the hook reader and
+// the enforcement map
 pub fn command_index(tok: &[&str]) -> Option<usize> {
-    let mut i = 0usize;
-    if tok.first() == Some(&"env") {
-        i = 1;
-        while i < tok.len() && is_assignment(tok[i]) {
-            i += 1;
-        }
+    let mut i = usize::from(tok.first() == Some(&"env"));
+    while i < tok.len() && is_assignment(tok[i]) {
+        i += 1;
     }
     if matches!(tok.get(i), Some(&"bash") | Some(&"sh")) {
         i += 1;
@@ -259,10 +256,13 @@ pub fn command_index(tok: &[&str]) -> Option<usize> {
     (i < tok.len()).then_some(i)
 }
 
+// spec: context-kit/SPEC.md §check-settings-paths — a shell assignment's name: a letter or `_`,
+// then letters, digits and `_`, so a path carrying `=` stays a command token
 fn is_assignment(t: &str) -> bool {
     let Some(at) = t.find('=') else { return false };
-    let b = t.as_bytes();
-    at > 0 && (b[0].is_ascii_alphabetic() || b[0] == b'_')
+    let name = &t.as_bytes()[..at];
+    name.first().is_some_and(|b| b.is_ascii_alphabetic() || *b == b'_')
+        && name.iter().all(|b| b.is_ascii_alphanumeric() || *b == b'_')
 }
 
 pub const FRONT_ENDS: [&str; 2] = ["run-gates.sh", "run-gates.ps1"];

@@ -318,6 +318,9 @@ mod tests {
             Some("scripts/x.sh")
         );
         assert_eq!(command_token(&tokens("env FOO=1 scripts/x.sh")), Some("scripts/x.sh"));
+        assert_eq!(command_token(&tokens("A=/x /bin/sh -c true")), Some("/bin/sh"));
+        assert_eq!(command_token(&tokens("A=1 B=2 bash scripts/x.sh")), Some("scripts/x.sh"));
+        assert_eq!(command_token(&tokens("scripts/a=b.sh")), Some("scripts/a=b.sh"));
         assert_eq!(command_token(&tokens("sh scripts/x.sh")), Some("scripts/x.sh"));
         assert_eq!(command_token(&tokens("git status")), Some("git"));
         assert_eq!(command_token(&tokens("")), None);

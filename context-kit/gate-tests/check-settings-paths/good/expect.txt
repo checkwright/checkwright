@@ -1,2 +1,2 @@
-SETTINGS-PATHS: clean (4 literal .sh grant(s) and 7 hook path(s)
+SETTINGS-PATHS: clean (5 literal .sh grant(s) and 8 hook path(s)
 3 hook(s) skipped for a `$` root or an absolute path

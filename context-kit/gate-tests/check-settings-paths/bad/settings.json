@@ -5,6 +5,7 @@
       "Bash(bash tools/removed-gate.sh)",
       "Bash(bash tools/removed-gate.sh *)",
       "Bash(env DEMO_FLAG=1 bash tools/removed-gate.sh)",
+      "Bash(DEMO_FLAG=1 bash tools/removed-gate.sh)",
       "Bash(bash */checks/check-*.sh)",
       "Bash(git add *)"
     ]

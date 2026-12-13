@@ -451,7 +451,15 @@ pub fn outside(path: &str) -> bool {
 pub fn parity(kit: &str, target: &str, text: &str, clauses: &[Clause], sel: &Selection, knob: &str) -> (Vec<String>, usize, usize) {
     let mut findings: Vec<String> = Vec::new();
     let (mut held, mut trims) = (0, 0);
-    for b in blocks(kit, text) {
+    let found = blocks(kit, text);
+    // spec: gate-sdk/SPEC.md §The adopt-arm contract — a selection key is the target's opt-in to
+    // its clauses, so a selected clause holding no block was deleted by hand
+    if let Some((_, names)) = sel.iter().find(|(t, _)| t == target) {
+        for n in names.iter().filter(|n| !found.iter().any(|b| &b.name == *n)) {
+            findings.push(format!("{}: clause '{}' is selected in {} and holds no block", target, n, knob));
+        }
+    }
+    for b in found {
         let at = format!("{}:{}", target, b.line);
         let Some(c) = clauses.iter().find(|c| c.name == b.name) else {
             findings.push(format!("{}: block names clause '{}', which the clause roster lacks", at, b.name));
@@ -691,6 +699,9 @@ y
                 "t.md:11: block names clause 'zz', which the clause roster lacks",
             ]
         );
+        let a_and_absent: Selection = vec![("t.md".to_string(), vec!["a".to_string(), "absent".to_string()])];
+        let (f, _, _) = parity("k", "t.md", "<!-- k:a:begin -->\nbody a\n<!-- k:a:end -->\n", &clauses, &a_and_absent, "K_SEL");
+        assert_eq!(f, ["t.md: clause 'absent' is selected in K_SEL and holds no block"]);
     }
 
     fn abc() -> Vec<Clause> {

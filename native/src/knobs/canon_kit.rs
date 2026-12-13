@@ -9,6 +9,10 @@ const EMBED_LANGS_PACKING: Packing = Packing {
     head: None,
 };
 
+// spec: canon-kit/SPEC.md §Layout and configuration — `CANON_KIT_LINE_WIDTH`' element packing, its
+// glob the field a `couples=` token addresses
+const LINE_WIDTH_PACKING: Packing = Packing { sep: ' ', fields: &[("width", None), ("glob", None)], head: None };
+
 fn queue_file(resolve: Resolve) -> Result<Value, String> {
     resolve("GATE_SDK_QUEUE_FILE").map(|(v, _)| v)
 }
@@ -65,7 +69,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("CANON_KIT_UNWRAP_GLOBS", &[]),
         Row::indexed("CANON_KIT_UNWRAP_EXCLUDE", &[]).exempts(),
         Row::indexed("CANON_KIT_UNWRAP_DECLARATION_LEADS", &[]),
-        Row::indexed("CANON_KIT_LINE_WIDTH", &[]),
+        Row::indexed("CANON_KIT_LINE_WIDTH", &[]).packed(&LINE_WIDTH_PACKING),
         Row::indexed("CANON_KIT_LINE_WIDTH_EXCLUDE", &[]).exempts_by("`line-width-exempt: <reason>`"),
         Row::indexed("CANON_KIT_RESTATEMENT_PAGES", &[]),
         Row::indexed("CANON_KIT_RESTATEMENT_PATTERN_GLOBS", &[]),

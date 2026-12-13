@@ -262,6 +262,7 @@ fn unpack_wire(packing: &Packing, raw: &str, heads: &[&str]) -> Vec<Unpacked> {
         .map(|el| {
             let split: Vec<&str> = match split_at_head(el, heads, packing.sep) {
                 Some((head, rest)) => std::iter::once(head).chain(rest.splitn(packing.fields.len().saturating_sub(1).max(1), packing.sep)).collect(),
+                None if packing.sep == ' ' && packing.head.is_none() => blank_split(el, packing.fields.len()),
                 None => el.splitn(packing.fields.len(), packing.sep).collect(),
             };
             let mut parts = split.into_iter();
@@ -279,6 +280,20 @@ fn unpack_wire(packing: &Packing, raw: &str, heads: &[&str]) -> Vec<Unpacked> {
                 .collect()
         })
         .collect()
+}
+
+// spec: gate-sdk/SPEC.md §The `# graph:` manifest — an unheaded space separator is a run of spaces and tabs
+// over the trimmed element, the last field keeping the rest trimmed
+fn blank_split(el: &str, n: usize) -> Vec<&str> {
+    let mut out: Vec<&str> = Vec::new();
+    let mut rest = el.trim_matches([' ', '\t']);
+    while out.len() + 1 < n {
+        let Some(at) = rest.find([' ', '\t']) else { break };
+        out.push(&rest[..at]);
+        rest = rest[at..].trim_start_matches([' ', '\t']);
+    }
+    out.push(rest);
+    out
 }
 
 // spec: gate-sdk/SPEC.md §The `# graph:` manifest — one declared field's members flattened across
@@ -1639,6 +1654,16 @@ mod tests {
             .map(|el| el.into_iter().flat_map(|(_, m)| m).collect())
             .collect();
         assert_eq!(got, vec![vec!["my conf", "KEY V"], vec!["my conf.d/b c", "K"], vec!["other.conf", "KEY"]]);
+    }
+
+    #[test]
+    fn an_unheaded_space_packing_splits_at_a_blank_run_as_the_width_element_reads() {
+        let p = Packing { sep: ' ', fields: &[("width", None), ("glob", None)], head: None };
+        let got: Vec<Vec<String>> = unpack_wire(&p, "120 docs/*.md\t 80   README.md \t72", &[])
+            .into_iter()
+            .map(|el| el.into_iter().flat_map(|(_, m)| m).collect())
+            .collect();
+        assert_eq!(got, vec![vec!["120", "docs/*.md"], vec!["80", "README.md"], vec!["72", ""]]);
     }
 
     struct Scratch(std::path::PathBuf);
