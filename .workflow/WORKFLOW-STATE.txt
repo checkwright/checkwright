@@ -8,3 +8,4 @@ agent-dir-adopter-pass scope a0fa3594 2026-12-13 f115b08f4
 agent-dir-adopter-pass spec ac6ea54e 2026-12-13 d128b8b59
 agent-dir-adopter-pass align ac67d39a 2026-12-13 1e6ba5a60
 agent-dir-adopter-pass build a0fa0d9b 2026-12-13 a6968e38d
+agent-dir-adopter-pass build a02d288e 2026-12-13 a059c4c96
