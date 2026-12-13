@@ -1193,6 +1193,10 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
 
     agent_file_resolves(&root, &agent)?;
 
+    // spec: installer/SPEC.md §update — on an upgrade the placed binary's roster is read before any
+    // payload write, since it lists the kits' descriptors and templates off the disk
+    let prior_roster = (!f.dry && upgrading(&locked_version, &version))
+        .then(|| prior_roster(&root, &super::seam_named(&root, &seam).unwrap_or_else(|| artifact_dest.clone())));
     let fresh = new_members(&root, &pkg.payload, &kits, &std::fs::read_to_string(root.join(&gates_list)).unwrap_or_default())?;
     let mut kept_registry: Option<String> = None;
     let mut r = Roster::new();
@@ -1359,10 +1363,6 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
             }
         }
     }
-    // spec: installer/SPEC.md §update — on an upgrade the placed binary's roster is read before the
-    // new binary replaces it
-    let prior_roster = (!f.dry && upgrading(&locked_version, &version))
-        .then(|| prior_roster(&root, &super::seam_named(&root, &seam).unwrap_or_else(|| artifact_dest.clone())));
     let place_records = install::place(&placement, &recorded)
         .map_err(|e| refuse(format!("the gate binary could not be placed: {}", e), "", exit::TOOL))?;
     for line in place_records {

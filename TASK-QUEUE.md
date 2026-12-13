@@ -42,14 +42,6 @@ A close holds its turn through the binding runs and the publish run, 60 to 80 mi
 
 ## Technical Debt
 
-### upgrade-roster-after-vendor
-
-`native/src/installer/init.rs` takes the prior binary's feature roster (`prior_roster`, line 1364) after `vendor_kits` (line 1199) has written the new kit descriptors and templates, and the old binary's `gate_rows` and `skill_rows` list names off the kits' `checks/` and `templates/` dirs on disk. A gate or skill the release adds so already reads as prior, and the "new since v<old>, not armed:" block omits it. Re-verified at scope by reading both lines' order.
-
-**Deliverable:** fix: `init` takes the prior roster before any payload write, per installer/SPEC.md §update, covered by a stub whose roster reads the disk rather than a constant answer.
-
-**Cost while deferred:** an upgrading adopter is never told of the gates and skills the release adds. A fifth of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from the second vendor's review. Owner lookup: `prior roster`, `new since` in this file and the disposed-findings record, none live; owner installer/SPEC.md §update.
-
 ## Deferred
 
 ### domain-term-qualify
@@ -1662,4 +1654,5 @@ A launch-time guard checking a dispatch's declared writes against the agent type
 - authority-seam-overlap
 - append-only-base-upstream
 - append-only-glob-no-match
+- upgrade-roster-after-vendor
 
