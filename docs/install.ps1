@@ -18,7 +18,7 @@ function Install-Checkwright {
     if (Test-Path Variable:PSNativeCommandUseErrorActionPreference) { $PSNativeCommandUseErrorActionPreference = $false }
 
     $version = if ($env:CHECKWRIGHT_VERSION) { $env:CHECKWRIGHT_VERSION } else { $pin }
-    $version = $version -replace '^v', ''
+    $version = $version -creplace '^v', ''
     $base = if ($env:CHECKWRIGHT_RELEASE_BASE) { $env:CHECKWRIGHT_RELEASE_BASE } else { 'https://github.com/checkwright/checkwright/releases/download' }
     $verbArgs = @($args)
     if ($verbArgs.Count -eq 0) { $verbArgs = @('init') }

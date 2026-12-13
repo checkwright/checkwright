@@ -124,7 +124,7 @@ Four adopter-facing gaps in `check-path-dialect`. gate-sdk/README.md rows the ga
 
 **Cost while deferred:** an adopter tree with no crate at the default path reads a bare pass and cannot tell its crates went unread. About a third of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from the lead's adopter relay, the second vendor's review and the close audit (refactor-opportunity, rev 006e967fecbe); re-verified at scope by reading the README row. Owner lookup: `NATIVE_SRC`, `literal_child`, `shipped_line` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-path-dialect.
 
-**Push need (2026-12-13, inside the budget):** the mid-iteration push, shared with [bootstrap-prefix-case](#bootstrap-prefix-case): a wider literal-child match may migrate sites only the Windows crate-test legs judge.
+**Push need (2026-12-13, inside the budget):** the mid-iteration push, shared with `bootstrap-prefix-case`: a wider literal-child match may migrate sites only the Windows crate-test legs judge.
 
 ### append-only-newer-base
 
@@ -133,16 +133,6 @@ gate-sdk/SPEC.md §check-append-only-rows claims its upstream fallback refuses m
 **Deliverable:** debt: take the newer of the two merge bases, so the claim holds, with a unit case of the merged-branch shape; the trait method calls `since_base::commit_of`; the default is read from the knobs module.
 
 **Cost while deferred:** an edit to a row merged in after the upstream was set passes the gate. About a quarter of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from the second vendor's review and the close audit (refactor-opportunity, rev 006e967fecbe). Owner lookup: `commit_of`, `DEFAULT_BASE`, `upstream fallback` in this file and the disposed-findings record, none; [published-post-immutability](#published-post-immutability) registers the same gate, distinct; owner gate-sdk/SPEC.md §check-append-only-rows.
-
-### bootstrap-prefix-case
-
-The bootstraps strip the `CHECKWRIGHT_VERSION` prefix differently: `docs/install.ps1`'s `-replace '^v'` is case-insensitive, while `docs/install.sh`'s `${cw_version#v}` is case-sensitive, so `V0.84.0` installs under PowerShell and builds a bad path under sh. Re-verified at scope by reading both lines.
-
-**Deliverable:** debt: both strip one leading lowercase `v` alone, the form installer/SPEC.md's override bullet names, PowerShell through `-creplace`, with the uppercase arm added to the one-liner witness for each script.
-
-**Cost while deferred:** the same override installs under one bootstrap and 404s under the other. A tenth of a build session plus the Windows leg's judgment, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from its audit sweep. Owner lookup: `CHECKWRIGHT_VERSION`, `-replace` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The hosted install pin.
-
-**Push need (2026-12-13, inside the budget):** the mid-iteration push, shared with [path-dialect-unread-crate](#path-dialect-unread-crate): only the Windows legs run the PowerShell bootstrap, and no local host has PowerShell.
 
 ### native-list-and-path-spellings
 
@@ -1727,4 +1717,5 @@ A launch-time guard checking a dispatch's declared writes against the agent type
 ## Done
 
 - root-readme-upgrade-line
+- bootstrap-prefix-case
 

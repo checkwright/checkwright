@@ -1054,6 +1054,12 @@ jobs:
           expect_line v-prefix-stub-pass 'checkwright install: build attestation verified'
           expect_lock v-prefix-stub-pass
           echo "the one-liner took the v-prefixed spelling to the same release as the bare one, fetched and attested"
+          attest v-upper-below-floor V0.0.1 ''
+          [ "$rc" -ne 0 ] || { echo "::error::the v-upper-below-floor arm exited 0 over an uppercase prefix"; exit 1; }
+          expect_line v-upper-below-floor "checkwright install: download failed: $base/vV0.0.1/checkwright-V0.0.1.tgz"
+          [ ! -e "$work/attest-v-upper-below-floor/checkwright.lock" ] \
+            || { echo "::error::the v-upper-below-floor arm refused and still wrote checkwright.lock"; exit 1; }
+          echo "the one-liner refused the uppercase prefix at the download"
 
       # spec: installer/SPEC.md §The CI action — its witness, through uses: ./installer
       - name: serve the packed release for the CI action
@@ -2273,6 +2279,9 @@ jobs:
               $r = Invoke-Arm 'v-prefix-stub-pass' 'v99.0.0' "$stubs\pass;"
               $want = 'checkwright install: build attestation verified'
               Check "a v-prefixed version with a passing gh: the same release, the verified line, exit 0 and a lock" ($r.Err.Contains($want) -and $r.Code -eq 0 -and $r.Lock) "exit $($r.Code), lock $($r.Lock)"
+              $r = Invoke-Arm 'v-upper-below-floor' 'V0.0.1' ''
+              $want = "checkwright install: download failed: $base/vV0.0.1/checkwright-V0.0.1.tgz"
+              Check "an uppercase-V version: refused at the download, nonzero exit and no lock" ($r.Err.Contains($want) -and $r.Code -ne 0 -and -not $r.Lock) "exit $($r.Code), lock $($r.Lock)"
           } finally { Stop-Process -Id $srv.Id -Force -ErrorAction SilentlyContinue }
           if ($script:fails -ne 0) { exit 1 }
           Write-Host "the one-liner printed each attestation outcome under Windows PowerShell: below the floor, verified, refused, and unchecked"
