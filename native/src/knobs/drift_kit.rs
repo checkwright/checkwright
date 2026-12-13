@@ -169,6 +169,7 @@ pub const KIT: Kit = Kit {
         Row::derived("DRIFT_KIT_STATE_FILE", Shape::Scalar, state_file, &["GATE_SDK_WORKFLOW_DIR"]),
         Row::scalar("DRIFT_KIT_SUPERVISION_LABEL", "supervision"),
         Row::scalar("DRIFT_KIT_FANOUT_SUFFIX", "+fanout"),
+        Row::scalar("DRIFT_KIT_UNIT_STAGES", "build"),
         Row::derived("DRIFT_KIT_MANUAL_OPS_LOG", Shape::Scalar, manual_ops_log, &["DRIFT_KIT_METRIC_DIR"]),
         Row::indexed("DRIFT_KIT_MANUAL_OPS_IGNORE", &[]),
         Row::scalar("DRIFT_KIT_MANUAL_OPS_TOP", "10"),
@@ -229,5 +230,37 @@ fn validate(v: &Values) -> Vec<String> {
     if let Some(s) = scalar(v, "DRIFT_KIT_MANUAL_OPS_TOP").filter(|s| !positive(s)) {
         errs.push(format!("DRIFT_KIT_MANUAL_OPS_TOP '{}' is not a positive integer", s));
     }
+    // spec: drift-kit/SPEC.md §Layout and configuration — every unit stage is a stage-or-role token,
+    // and an empty set leaves no unit cost to divide the fixed cost by
+    if let Some(s) = scalar(v, "DRIFT_KIT_UNIT_STAGES") {
+        if s.split_whitespace().next().is_none() {
+            errs.push("DRIFT_KIT_UNIT_STAGES is empty".to_string());
+        }
+        for w in s.split_whitespace().filter(|w| !crate::gates::audit_roster::word(w)) {
+            errs.push(format!("DRIFT_KIT_UNIT_STAGES value '{}' is not a stage-or-role token [a-z][a-z0-9-]*", w));
+        }
+    }
     errs
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // spec: drift-kit/SPEC.md §Layout and configuration — every unit stage a stage-or-role token, the
+    // set never empty
+    #[test]
+    fn a_unit_stage_off_the_token_grammar_or_an_empty_set_is_refused() {
+        let run = |s: &str| {
+            let mut v: Values = Values::new();
+            v.insert("DRIFT_KIT_UNIT_STAGES", (Value::Scalar(s.to_string()), Origin::Tracked));
+            validate(&v).into_iter().filter(|e| e.contains("DRIFT_KIT_UNIT_STAGES")).count()
+        };
+        for good in ["build", "build polish-2"] {
+            assert_eq!(run(good), 0, "{}", good);
+        }
+        for bad in ["", "  ", "Build", "build+fanout", "2build"] {
+            assert_eq!(run(bad), 1, "{}", bad);
+        }
+    }
 }

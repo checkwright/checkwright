@@ -16,18 +16,6 @@
 
 ## New Features
 
-### scope-fixed-cost-sizing
-
-[spec: SPEC-scope-fixed-cost-sizing.md]
-
-Measured over three iterations, scope, spec, align, close and supervision cost about USD 25 of about USD 45 per iteration while build cost 16 to 22, so a six-unit iteration pays most of its spend as fixed overhead; scope's economic composition test weighs that cost in prose and reads no figure.
-
-**Deliverable:** feature, design-pending: scope reads the measured fixed cost per iteration and the cost per unit from the stage-economics log and sizes the set against them, with a batch floor a consumer binds, off by default (doctrine-kit/DOCTRINE.md, Policy-as-choice).
-
-The three-iteration figures were re-read at spec from the stage-economics log, measured; the amendment carries them.
-
-**Cost while deferred:** each iteration sized below its amortization point pays the fixed cost again. Half a spec session plus a scope-template and drift-kit arm edit, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from the lead's delivery-efficiency inbox bullet; not fixed at the drain, since it adds a calibration. Owner lookup: `fixed cost`, `batch floor` in this file and the disposed-findings record, none; owners lifecycle-kit/templates/stages/scope.md's economic composition test and drift-kit/SPEC.md §The stage-economics meter.
-
 ## Technical Debt
 
 ## Deferred
@@ -1618,4 +1606,5 @@ A launch-time guard checking a dispatch's declared writes against the agent type
 - claude-dir-restatement-terms
 - until-loop-trailing-command
 - close-watch-wait-reaping
+- scope-fixed-cost-sizing
 

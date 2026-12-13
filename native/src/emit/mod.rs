@@ -48,6 +48,7 @@ pub mod install_hooks;
 pub mod install_lifecycle;
 pub mod install_size;
 pub mod installer_smoke;
+pub mod iteration_cost;
 pub mod journal;
 pub mod kfric;
 pub mod kpi;
@@ -825,6 +826,13 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         "--emit-queue-flow",
         Arm::Emit(queue_flow::emit, Grammar::Parsed(queue_flow::USAGE)),
         queue_flow::KNOBS,
+    ),
+    // spec: drift-kit/SPEC.md §The iteration-cost arm — an `Arm::Emit` on the queue-flow arm's
+    // ground; its roster is the windows' knobs plus the log, the suffix and the unit stages
+    (
+        "--emit-iteration-cost",
+        Arm::Emit(iteration_cost::emit, Grammar::Parsed(iteration_cost::USAGE)),
+        iteration_cost::KNOBS,
     ),
     // spec: drift-kit/SPEC.md §The statistics view — an `Arm::Emit` because its whole exit grammar
     // is the 0/2/3 collapse; its roster is its file and the knobs of the harvests and reads it calls

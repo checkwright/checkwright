@@ -57,6 +57,7 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 "$gates" --emit drift-report --trend  # one compact line (fragments joined with ·)
 "$gates" --emit trajectory   # governed-trajectory table (one row per closed iteration)
 "$gates" --emit queue-flow [<n>]  # design-pending pool filed/drained per trailing iteration, plus mean-filed
+"$gates" --emit iteration-cost [<n>]  # each trailing iteration's fixed and per-unit spend, plus the break-even unit count
 "$gates" --emit overhead-meter   # governance-vs-task byte proxy for this session's transcript (a delegated session passes its transcript or stamp id)
 "$gates" --emit stage-economics  # real spend by stage × model × iteration (stamps ⋈ transcripts ⋈ price table)
 "$gates" --emit statistics [<n>]  # the per-iteration figures charted into one local HTML view
@@ -80,6 +81,8 @@ gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 The `trajectory` emit arm is the published-evidence extractor ([drift-kit/SPEC.md §The published-evidence extractor](SPEC.md#the-published-evidence-extractor)): a pure function of committed git history that emits one row per closed iteration — stages run, commit shape, amendment latency, validate attestations, gate-roster growth — for a consumer to pin behind a freshness gate.
 
 `--emit queue-flow` is the queue-flow arm ([drift-kit/SPEC.md §The queue-flow arm](SPEC.md#the-queue-flow-arm)): `kpi-queue-net-delta`'s filed and drained counts over each of the trailing closed iterations, and their mean inflow, the figure a scope session weighs a unit set against.
+
+`--emit iteration-cost` is the iteration-cost arm ([drift-kit/SPEC.md §The iteration-cost arm](SPEC.md#the-iteration-cost-arm)): over the same windows, it splits each iteration's stage-economics rows into the spend that scales with its units (the stages `DRIFT_KIT_UNIT_STAGES` names) and the spend it pays whatever its size. It prints their means and the break-even unit count, the figures a scope session sizes a unit set against.
 
 `--emit stage-economics` is the stage-economics meter ([drift-kit/SPEC.md §The stage-economics meter](SPEC.md#the-stage-economics-meter)): it prices real spend by lifecycle stage × model × iteration by joining WORKFLOW-STATE stamps to their session transcripts to a consumer-supplied price table, keeping the cache-read burn lever visible close-over-close. Copy `templates/price-table.tsv` beside your gates dir and fill your model roster (the roster is consumer config, never a kit literal — the provenance seam); absent it, cost degrades to `n/a` and tokens still report. The `/economics` skill (`templates/economics.md`, materialized in your agent-skill directory) chains overhead-meter → stage-economics → manual-ops into one post-iteration cost narrative and renders the statistics view — a reporting ritual the close skill may invoke, not a lifecycle stage and not a gate. If your decisions read the log, run the meter at your terminal stage — its rows are dated by their stamps, so a re-run at every close re-dates nothing — and `kpi-stage-economics-lag` shows how many closes have gone unpriced when that feed is skipped.
 

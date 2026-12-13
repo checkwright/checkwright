@@ -119,6 +119,7 @@ pub const KIT: Kit = Kit {
         ),
         Row::derived("LIFECYCLE_KIT_DISPOSED_FILE", Shape::Scalar, disposed_file, &["GATE_SDK_WORKFLOW_DIR"]),
         Row::scalar("LIFECYCLE_KIT_RECURRENCE_THRESHOLD", "2"),
+        Row::scalar("LIFECYCLE_KIT_SCOPE_BATCH_FLOOR", "off"),
         Row::derived(
             "LIFECYCLE_KIT_STAGE_JOURNAL_PATTERN",
             Shape::Scalar,
@@ -201,6 +202,12 @@ fn validate(v: &Values) -> Vec<String> {
     }
     if let Some(s) = scalar(v, "LIFECYCLE_KIT_AUDIT_ROSTER_LINE_CAP").filter(|s| *s != "off" && !positive(s)) {
         errs.push(format!("LIFECYCLE_KIT_AUDIT_ROSTER_LINE_CAP '{}' is neither a positive integer nor off", s));
+    }
+    if let Some(s) = scalar(v, "LIFECYCLE_KIT_SCOPE_BATCH_FLOOR").filter(|s| *s != "off" && *s != "break-even" && !positive(s)) {
+        errs.push(format!(
+            "LIFECYCLE_KIT_SCOPE_BATCH_FLOOR '{}' is none of off, break-even or a positive integer",
+            s
+        ));
     }
     if let Some(words) = indexed(v, "LIFECYCLE_KIT_AUDIT_VERDICTS") {
         if words.is_empty() {
@@ -398,6 +405,22 @@ mod tests {
             assert_eq!(run(bad), vec![format!("LIFECYCLE_KIT_CRITIQUE_ADAPTER '{}' is outside [a-z0-9-]", bad)]);
         }
         assert!(run("demo-1").is_empty() && run("").is_empty());
+    }
+
+    // spec: lifecycle-kit/SPEC.md §Layout and configuration — the batch floor takes three forms
+    #[test]
+    fn a_batch_floor_outside_its_three_forms_is_refused() {
+        let run = |s: &str| {
+            let mut v: Values = Values::new();
+            v.insert("LIFECYCLE_KIT_SCOPE_BATCH_FLOOR", (Value::Scalar(s.to_string()), Origin::Tracked));
+            validate(&v).into_iter().filter(|e| e.contains("LIFECYCLE_KIT_SCOPE_BATCH_FLOOR")).count()
+        };
+        for good in ["off", "break-even", "4"] {
+            assert_eq!(run(good), 0, "{}", good);
+        }
+        for bad in ["", "0", "-1", "breakeven", "2.5"] {
+            assert_eq!(run(bad), 1, "{}", bad);
+        }
     }
 
     // spec: lifecycle-kit/SPEC.md §Layout and configuration — the consultation's class is one name in

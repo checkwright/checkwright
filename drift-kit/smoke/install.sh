@@ -281,6 +281,31 @@ if qflow 0 >/dev/null 2>&1; then fail "queue-flow accepted a zero window count";
 [[ "$(DRIFT_KIT_STATE_FILE=.workflow/absent.txt qflow)" == 'n/a (no committed state file at .workflow/absent.txt)' ]] \
     || fail "queue-flow over a state file with no history did not degrade to its n/a line"
 
+# spec: drift-kit/SPEC.md §The iteration-cost arm — the queue-flow windows over a purpose-built
+# log: the unit stages split from the rest, fan-out folded to its stage, the in-flight third no row.
+iclog="$work/iteration-cost-log.txt"
+{
+    echo "2025-01-01 one scope m in=1 out=1 cr=0 cw=0 cost=4.00"
+    echo "2025-01-01 one build m in=1 out=1 cr=0 cw=0 cost=2.00"
+    echo "2025-01-01 one supervision+fanout m in=1 out=1 cr=0 cw=0 cost=1.00"
+    echo "2025-01-01 two build m in=1 out=1 cr=0 cw=0 cost=1.50"
+    echo "2025-01-01 two align m in=1 out=1 cr=0 cw=0 cost=3.00"
+    echo "2025-01-01 three build m in=1 out=1 cr=0 cw=0 cost=9.00"
+} > "$iclog"
+icost() { ( cd "$qrepo" && GATE_SDK_NATIVE_BIN="$TRAJ_BIN" DRIFT_KIT_STAGE_ECONOMICS_LOG="$iclog" \
+    bash "$SMOKE_KIT_ROOT/../gate-sdk/bin/run-gates.sh" --emit iteration-cost "$@" ); }
+set +e
+icout="$(icost)"; icrc=$?
+set -e
+[[ "$icrc" -eq 0 ]] || fail "the iteration-cost arm exited $icrc (advisory emission must exit 0)"
+[[ "$icout" == $'one fixed 5.00 unit 2.00 units 1 per-unit 2.00\ntwo fixed 3.00 unit 1.50 units 1 per-unit 1.50\nmean fixed 4.00 per-unit 1.75 break-even 3' ]] \
+    || fail "iteration-cost rows or mean wrong: $icout"
+[[ "$(DRIFT_KIT_UNIT_STAGES='build align' icost 1)" == $'two fixed 0.00 unit 4.50 units 1 per-unit 4.50\nmean fixed 0.00 per-unit 4.50 break-even 1' ]] \
+    || fail "iteration-cost did not honour DRIFT_KIT_UNIT_STAGES and its window count: $(DRIFT_KIT_UNIT_STAGES='build align' icost 1)"
+if icost 0 >/dev/null 2>&1; then fail "iteration-cost accepted a zero window count"; fi
+[[ "$(iclog="$work/absent-log.txt" icost)" == "n/a (no stage-economics log at $work/absent-log.txt)" ]] \
+    || fail "iteration-cost over an absent log did not degrade to its n/a line"
+
 # spec: drift-kit/SPEC.md §Testing — the synthetic-transcript classifier smoke:
 # known category bytes in (smoke/overhead-fixture.jsonl), known percentages out.
 fixture="$SMOKE_KIT_ROOT/smoke/overhead-fixture.jsonl"

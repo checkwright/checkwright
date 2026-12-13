@@ -85,6 +85,7 @@ pub const PURPOSE: &[(&str, &str)] = &[
     ("--emit-compaction-census", "the compactions per transcript, logged and summarized"),
     ("--emit-context-census", "per dispatched agent, its peak context, per-class tokens and wall time"),
     ("--emit-queue-flow", "the per-iteration inflow and drain of the design-pending pool"),
+    ("--emit-iteration-cost", "the per-iteration fixed and per-unit spend, and its break-even unit count"),
     ("--emit-statistics", "the per-iteration figures charted into one self-contained HTML document"),
     ("--emit-cite-survey", "one survey record block as an inline-ready snippet"),
     ("--emit-audit-due", "which machine-due audit roster classes are due at a given instant"),

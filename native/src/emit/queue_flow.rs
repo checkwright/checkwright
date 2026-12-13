@@ -18,14 +18,16 @@ const DEFAULT_WINDOWS: usize = 5;
 pub const USAGE: &str =
     "usage: --emit queue-flow [<n>]   (<n> a positive integer, the trailing windows; default 5)";
 
-fn windows_arg(args: &[String]) -> Result<usize, Fault> {
+// spec: drift-kit/SPEC.md §The iteration-cost arm — the two window arms share one count grammar,
+// each refusing with its own usage line
+pub fn windows_arg(args: &[String], usage: &'static str) -> Result<usize, Fault> {
     match args {
         [] => Ok(DEFAULT_WINDOWS),
         [n] => match n.parse::<usize>() {
             Ok(v) if v > 0 && n.bytes().all(|b| b.is_ascii_digit()) => Ok(v),
-            _ => Err(Fault::usage(USAGE)),
+            _ => Err(Fault::usage(usage)),
         },
-        _ => Err(Fault::usage(USAGE)),
+        _ => Err(Fault::usage(usage)),
     }
 }
 
@@ -65,7 +67,7 @@ pub struct Window {
 }
 
 pub fn emit(args: &[String]) -> Result<String, Fault> {
-    let n = windows_arg(args)?;
+    let n = windows_arg(args, USAGE)?;
     let rows = match windows(Some(n))? {
         Ok(rows) => rows,
         Err(reason) => return Ok(format!("n/a ({})\n", reason)),
@@ -156,12 +158,13 @@ mod tests {
     // anything else is a usage error rather than a silently substituted default
     #[test]
     fn the_window_count_is_a_positive_integer_defaulting_to_five() {
-        assert_eq!(windows_arg(&[]), Ok(5));
-        assert_eq!(windows_arg(&["3".to_string()]), Ok(3));
-        assert!(windows_arg(&["0".to_string()]).is_err());
-        assert!(windows_arg(&["+3".to_string()]).is_err());
-        assert!(windows_arg(&["x".to_string()]).is_err());
-        assert!(windows_arg(&["1".to_string(), "2".to_string()]).is_err());
+        let w = |a: &[&str]| windows_arg(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>(), USAGE);
+        assert_eq!(w(&[]), Ok(5));
+        assert_eq!(w(&["3"]), Ok(3));
+        assert!(w(&["0"]).is_err());
+        assert!(w(&["+3"]).is_err());
+        assert!(w(&["x"]).is_err());
+        assert!(w(&["1", "2"]).is_err());
     }
 
     // spec: drift-kit/SPEC.md §The queue-flow arm — keyed on the head, labelled by the newest
