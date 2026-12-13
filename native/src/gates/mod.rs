@@ -2113,7 +2113,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[("git", "")],
     ),
     // spec: gate-sdk/SPEC.md §check-action-step-order — the scan root is its cohort's `?`-free
-    // default walk, and the action and the program set are the declaring descriptor's
+    // default walk, and the action and the program set are the kit knobs a tree binds
     (
         "check-action-step-order",
         action_step_order::run,
@@ -2121,10 +2121,10 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
-            "GATE_LOCAL_STEP_ORDER_ACTION",
-            "GATE_LOCAL_STEP_ORDER_PROGRAMS",
+            action_step_order::ACTION_KNOB,
+            action_step_order::PROGRAMS_KNOB,
         ],
-        "-",
+        "gate-sdk",
         &[],
     ),
     (

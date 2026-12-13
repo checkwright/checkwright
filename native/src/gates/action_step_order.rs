@@ -5,8 +5,8 @@ use crate::exit;
 use crate::walk;
 use std::path::Path;
 
-const ACTION_KNOB: &str = "GATE_LOCAL_STEP_ORDER_ACTION";
-const PROGRAMS_KNOB: &str = "GATE_LOCAL_STEP_ORDER_PROGRAMS";
+pub const ACTION_KNOB: &str = "GATE_SDK_STEP_ORDER_ACTION";
+pub const PROGRAMS_KNOB: &str = "GATE_SDK_STEP_ORDER_PROGRAMS";
 
 #[derive(Default)]
 struct Audit {

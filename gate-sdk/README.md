@@ -105,6 +105,7 @@ check-action-run-path
 check-action-gh-repo
 check-action-permissions
 check-action-job-ref
+check-action-step-order
 check-commit-msg
 check-commit-subject
 check-text

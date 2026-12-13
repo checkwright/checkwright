@@ -1,0 +1,3 @@
+GATE_SDK_STEP_ORDER_ACTION = ./.github/actions/toolchain
+GATE_SDK_STEP_ORDER_PROGRAMS[] = cargo
+GATE_SDK_STEP_ORDER_PROGRAMS[] = rustc

@@ -18,23 +18,13 @@
 
 ## New Features
 
-### action-step-order-ship
-
-[spec: gate-sdk/SPEC-action-step-order-ship.md]
-
-`check-action-step-order` is consumer-declared (owner `-`, descriptor in `scripts/`) only because no kit template calls a toolchain, yet its rule is generic (gate-sdk/SPEC.md §check-action-step-order). Its two values are `GATE_LOCAL_STEP_ORDER_ACTION` and `_PROGRAMS` on the descriptor, and either empty is already a clean skip.
-
-**Deliverable:** feature: ship the descriptor from `gate-sdk/checks`, its values promoted to `GATE_SDK_STEP_ORDER_ACTION` and `GATE_SDK_STEP_ORDER_PROGRAMS` defaulting empty, with this tree binding its own values and the install disposition stated.
-
-**Cost while deferred:** an adopter wanting the rule declares it by hand, which [substrate-parity-self-declare](#substrate-parity-self-declare) would make red. A fifth of a build session, inferred. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter ask. Owner lookup: `step-order`, `STEP_ORDER` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-action-step-order.
-
 ## Technical Debt
 
 ### substrate-parity-self-declare
 
 gate-sdk/SPEC.md §check-gate-substrate-parity assertion B says a consumer-declared (owner `-`) descriptor exists iff the tree publishes, so an adopter can never hold one. `native/src/gates/gate_substrate_parity.rs` reds only a descriptor naming no subcommand or a registration the binary lacks, so an adopter writing its own `scripts/<name>.gate` for an owner-`-` member passes. Found by a clean-context audit; re-verified at scope by reading `roster_parity`, which counts an out-of-scope subcommand and skips it whether or not a descriptor is present.
 
-**Deliverable:** fix: the code is hardened to assertion B, so a consumer-declared descriptor in a non-publishing tree reds naming the member, with a `bad/` case. Built after [action-step-order-ship](#action-step-order-ship) and `release-grammar-gates-ship`, so the five members an adopter wants ship from the kit before self-declaring them reds.
+**Deliverable:** fix: the code is hardened to assertion B, so a consumer-declared descriptor in a non-publishing tree reds naming the member, with a `bad/` case. Built after `action-step-order-ship` and `release-grammar-gates-ship`, so the five members an adopter wants ship from the kit before self-declaring them reds.
 
 **Shape ruled (2026-12-13, lead decision, not a ruling):** harden to assertion B as debt, not bless self-declaration.
 
@@ -1521,4 +1511,5 @@ The release job's existing-Release branch, the byte-exact body compare and rewri
 - release-grammar-gates-ship
 - tree-terms-range-lexicon
 - vendored-lexicon-judged
+- action-step-order-ship
 

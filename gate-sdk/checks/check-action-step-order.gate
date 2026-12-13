@@ -1,0 +1,4 @@
+# graph: couples=*.yml,*.yaml dir=one valve=none tier=precommit
+# install: on-surface
+# armed-by: GATE_SDK_STEP_ORDER_ACTION
+# spec: gate-sdk/SPEC.md §check-action-step-order — a job whose run: bodies spell a listed program has a step on the listed action ordered before the job's first such spelling

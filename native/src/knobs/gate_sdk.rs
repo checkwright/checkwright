@@ -351,6 +351,8 @@ pub const KIT: Kit = Kit {
         Row::scalar("GATE_SDK_MEMBER_TIMEOUT", "600").empty_takes_default(),
         Row::keyed(crate::gates::append_only_rows::FILES, &[]),
         Row::scalar("GATE_SDK_APPEND_ONLY_BASE", "origin/HEAD"),
+        Row::scalar(crate::gates::action_step_order::ACTION_KNOB, ""),
+        Row::indexed(crate::gates::action_step_order::PROGRAMS_KNOB, &[]),
         Row::derived("GATE_SDK_NATIVE_BIN", Shape::Scalar, native_bin, &[]).empty_takes_default(),
         Row::indexed(
             "GATE_SDK_PROGRAM_FLOOR",
