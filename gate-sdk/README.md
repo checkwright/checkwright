@@ -122,6 +122,10 @@ check-projection-roster
 check-template-copy-parity
 check-template-registry-parity
 check-gate-sdk-clauses
+check-release-bump
+check-tightened-gates-grammar
+check-release-declaration-parity
+check-release-table-fresh
 ```
 <!-- gate-roster:end -->
 

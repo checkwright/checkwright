@@ -10,7 +10,7 @@
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
 
-DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"   # scripts/, the gates dir declaring the member
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"   # gate-sdk/, whose checks/ declares the member
 CASE="$DIR/gate-tests/check-tightened-gates-grammar/bad"
 
 fails=0
@@ -19,7 +19,7 @@ trap 'rm -rf "$tmp"' EXIT
 
 roster() {
     printf '%s\n' "$@" >"$tmp/gate-sdk-config.knobs"
-    out="$( cd "$CASE" && gate_env GATE_SDK_KNOB_FILE="$tmp/gate-sdk-config.knobs" && gate_run check-tightened-gates-grammar "$DIR" posts release-declarations.md 2>&1 )"; rc=$?
+    out="$( cd "$CASE" && gate_env GATE_SDK_KNOB_FILE="$tmp/gate-sdk-config.knobs" && gate_run check-tightened-gates-grammar "$DIR/checks" posts release-declarations.md 2>&1 )"; rc=$?
 }
 
 roster 'GATE_SDK_RELEASE_SECTIONS[] = behavior: Behavior changes'
@@ -53,7 +53,7 @@ compose_case() {
     git -C "$d" add . && git -C "$d" commit -qm seed
     [[ "$3" == tag ]] && git -C "$d" tag -a v99.1.0 -m v99.1.0
     printf '%s\n' 'GATE_SDK_RELEASE_SECTIONS[] = gates: New and tightened gates' 'GATE_SDK_RELEASE_SECTIONS[] = behavior: Behavior changes' >"$tmp/gate-sdk-config.knobs"
-    out="$( cd "$d" && gate_env GATE_SDK_KNOB_FILE="$tmp/gate-sdk-config.knobs" && gate_run check-tightened-gates-grammar "$DIR" posts release-declarations.md 2>&1 )"; rc=$?
+    out="$( cd "$d" && gate_env GATE_SDK_KNOB_FILE="$tmp/gate-sdk-config.knobs" && gate_run check-tightened-gates-grammar "$DIR/checks" posts release-declarations.md 2>&1 )"; rc=$?
     if [[ "$rc" -ne "$4" ]] || ! grep -qF "$5" <<<"$out"; then
         echo "  FAIL [$1]: want exit $4 naming '$5', got $rc -- $out"; fails=$((fails + 1))
     fi
@@ -66,9 +66,16 @@ compose_case probe-without-meaning " Problem: a miss. Probe: \`git log -1\`" unt
 compose_case field-inside-lead " Problem: a miss. Probe: none, every consumer meets it." untagged 1 "'Behavior changes' bullet lacks its problem-and-probe field" "- **Problem: a miss. Probe: none, every consumer meets it.** — moved."
 compose_case none-opening-skips-nothing "" untagged 1 "'New and tightened gates' bullet lacks its problem-and-probe field" "" $'None.\n\n- `check-x` — tightened.'
 
+# With no posts positional and GATE_SDK_RELEASE_POSTS_DIR empty the gate is not applicable.
+mkdir -p "$tmp/no-knob"
+out="$(cd "$tmp/no-knob" && gate_run check-tightened-gates-grammar "$DIR/checks" 2>&1)"; rc=$?
+if [[ "$rc" -ne 0 ]] || ! grep -qF "TIGHTENED-GATES-GRAMMAR: clean (not applicable: GATE_SDK_RELEASE_POSTS_DIR is empty" <<<"$out"; then
+    echo "  FAIL [posts-knob-empty]: want exit 0 and the not-applicable line, got $rc -- $out"; fails=$((fails + 1))
+fi
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-tightened-gates-grammar.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-tightened-gates-grammar.test.sh: clean (a behavior-only roster reads the surface's behavior section and reds on it, a roster with no section the surface carries passes reading no note, and an untagged note reds without the problem-and-probe field and passes with it while a tagged one is never read for it; a probe command with no meaning, a field inside the lead token and a bullet under a None. opening each red; 8 cases)"
+echo "check-tightened-gates-grammar.test.sh: clean (a behavior-only roster reads the surface's behavior section and reds on it, a roster with no section the surface carries passes reading no note, and an untagged note reds without the problem-and-probe field and passes with it while a tagged one is never read for it; a probe command with no meaning, a field inside the lead token and a bullet under a None. opening each red; an empty posts knob reads not applicable; 9 cases)"
 exit 0

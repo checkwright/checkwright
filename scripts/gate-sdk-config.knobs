@@ -112,3 +112,13 @@ GATE_SDK_LEXICON_EXEMPT = docs/posts/*
 
 # spec: gate-sdk/SPEC.md §check-commit-msg — this repo's messages are judged for those retired names against the commit each follows
 GATE_SDK_COMMIT_MSG_RETIRED = parent
+
+# spec: gate-sdk/SPEC.md §check-release-bump — this repo publishes its release notes as dated posts on the docs site, and its releases table on one page there
+GATE_SDK_RELEASE_POSTS_DIR = docs/posts
+GATE_SDK_RELEASES_PAGE = docs/releases.md
+
+# spec: gate-sdk/SPEC.md §check-release-declaration-parity — the install pages carrying this repo's platforms block, pin lines and figures
+GATE_SDK_INSTALL_DOCS[] = docs/install.md
+GATE_SDK_INSTALL_DOCS[] = docs/requirements.md
+GATE_SDK_INSTALL_DOCS[] = docs/manual-install.md
+GATE_SDK_INSTALL_DOCS[] = docs/maintenance.md

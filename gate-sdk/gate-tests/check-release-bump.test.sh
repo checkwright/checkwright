@@ -13,7 +13,7 @@ set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-GATES_DIR="$ROOT/scripts"
+GATES_DIR="$ROOT/gate-sdk/checks"
 
 fails=0
 tmp="$(mktemp -d)"
@@ -392,9 +392,16 @@ check_deferral "two-lines-one-iteration-single-note-red" "$h" \
 alpha release none — still nothing
 ' 1 "disposition lines for iteration 'alpha'"
 
+# With no posts positional and GATE_SDK_RELEASE_POSTS_DIR empty the gate is not applicable.
+mkdir -p "$tmp/no-knob"
+out="$(cd "$tmp/no-knob" && gate_run check-release-bump "$GATES_DIR" 2>&1)"; rc=$?
+if [[ "$rc" -ne 0 ]] || ! grep -qF "RELEASE-BUMP: clean (not applicable: GATE_SDK_RELEASE_POSTS_DIR is empty" <<<"$out"; then
+    echo "  FAIL [posts-knob-empty]: want exit 0 and the not-applicable line, got $rc -- $out"; fails=$((fails + 1))
+fi
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-release-bump.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "check-release-bump.test: ok (a note under composition missing any roster section, Platforms included, fails closed and a former heading does not stand in there; its summary table reds when absent, miscounted, misanchored or short a row, printing the rows it derives; an unknown roster role refuses at exit 2; a tagged note's former gates heading still counts toward the floor; the non-empty section floors a patch red and passes a minor; all-None patch stays clean; an outstanding deferral floors a patch red and a single-note tree too, discharges on a later release line but not on a withdrawn one history alone keeps unless its tag is cut, passes a minor that clears it, and reds a minor bump the numeric floor still sits above; the roster presence assertion arms on a note under composition, reds when the section is absent there, and reports itself dormant once the note's version is tagged; a version token outside the triple refuses at exit 3 naming the token, its source and the grammar, from a note key and from a disposition line alike; two live disposition lines for one iteration red naming both, while a line rewritten in place across commits and one line each for two iterations pass)"
+echo "check-release-bump.test: ok (a note under composition missing any roster section, Platforms included, fails closed and a former heading does not stand in there; its summary table reds when absent, miscounted, misanchored or short a row, printing the rows it derives; an unknown roster role refuses at exit 2; a tagged note's former gates heading still counts toward the floor; the non-empty section floors a patch red and passes a minor; all-None patch stays clean; an outstanding deferral floors a patch red and a single-note tree too, discharges on a later release line but not on a withdrawn one history alone keeps unless its tag is cut, passes a minor that clears it, and reds a minor bump the numeric floor still sits above; the roster presence assertion arms on a note under composition, reds when the section is absent there, and reports itself dormant once the note's version is tagged; a version token outside the triple refuses at exit 3 naming the token, its source and the grammar, from a note key and from a disposition line alike; two live disposition lines for one iteration red naming both, while a line rewritten in place across commits and one line each for two iterations pass; an empty posts knob reads not applicable)"
 exit 0

@@ -64,7 +64,7 @@ The rows below derive from the class registries — the gate registry, the KPI r
 | (consumer) | check-llms-fresh | precommit |
 | (consumer) | check-license-line | precommit |
 | (consumer) | check-support-table-fresh | precommit |
-| (consumer) | check-release-table-fresh | precommit |
+| [gate-sdk](gate-sdk/index.md) | check-release-table-fresh | precommit |
 | (consumer) | check-install-size-fresh | precommit |
 | [gate-sdk](gate-sdk/index.md) | check-exec-bit | precommit |
 | [gate-sdk](gate-sdk/index.md) | check-leftover-files | precommit |
@@ -147,13 +147,13 @@ The rows below derive from the class registries — the gate registry, the KPI r
 | [canon-kit](canon-kit/index.md) | check-install-claim | precommit |
 | [canon-kit](canon-kit/index.md) | check-payload-claim | precommit |
 | (consumer) | check-installer-no-deps | precommit |
-| (consumer) | check-release-bump | precommit |
+| [gate-sdk](gate-sdk/index.md) | check-release-bump | precommit |
 | (consumer) | check-release-channel-parity | precommit |
 | (consumer) | check-install-pin | precommit |
 | (consumer) | check-front-door-verbs | precommit |
 | (consumer) | check-plugin-parity | precommit |
-| (consumer) | check-tightened-gates-grammar | precommit |
-| (consumer) | check-release-declaration-parity | precommit |
+| [gate-sdk](gate-sdk/index.md) | check-tightened-gates-grammar | precommit |
+| [gate-sdk](gate-sdk/index.md) | check-release-declaration-parity | precommit |
 | (consumer) | check-release-change-declared | precommit |
 | (consumer) | check-release-assets | precommit |
 | (consumer) | check-release-body | precommit |

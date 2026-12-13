@@ -1,12 +1,12 @@
 // spec: installer/SPEC.md §The hosted install pin — the install pages: the member set
-// `GATE_LOCAL_INSTALL_DOCS` names, read from the tree or from the members a tag carries, each
+// `GATE_SDK_INSTALL_DOCS` names, read from the tree or from the members a tag carries, each
 // block or line taken from the one member carrying it
 use super::pinned_release;
 use crate::exit::Fault;
 use crate::{fresh, walk};
 use std::path::Path;
 
-pub(crate) const KNOB: &str = "GATE_LOCAL_INSTALL_DOCS";
+pub(crate) const KNOB: &str = "GATE_SDK_INSTALL_DOCS";
 
 pub(crate) struct Member {
     pub(crate) path: String,

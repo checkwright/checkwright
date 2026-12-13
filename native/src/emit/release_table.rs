@@ -8,10 +8,23 @@ use crate::release_sections::{self as rs, Role, Section};
 use crate::walk;
 use std::path::Path;
 
-pub const POSTS_KNOB: &str = "GATE_LOCAL_RELEASE_POSTS_DIR";
-pub const PAGE_KNOB: &str = "GATE_LOCAL_RELEASES_PAGE";
+pub const POSTS_KNOB: &str = "GATE_SDK_RELEASE_POSTS_DIR";
+pub const PAGE_KNOB: &str = "GATE_SDK_RELEASES_PAGE";
 const BEGIN: &str = "<!-- release-table:begin -->";
 const END: &str = "<!-- release-table:end -->";
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — the posts directory: the positional, else the
+// knob's one word, empty where the knob is; a word list only so an empty value roots no trigger
+pub fn posts_dir(args: &[String], n: usize) -> Result<String, String> {
+    if let Some(a) = args.get(n).filter(|a| !a.is_empty()) {
+        return Ok(a.clone());
+    }
+    match walk::knob_words(POSTS_KNOB)?.as_slice() {
+        [] => Ok(String::new()),
+        [one] => Ok(one.clone()),
+        more => Err(format!("{} names {} directories, and the release notes sit in one", POSTS_KNOB, more.len())),
+    }
+}
 const ABSENT: &str = "—";
 const ARROW: char = '→';
 
@@ -114,8 +127,11 @@ pub fn block(page: &str, text: &str) -> Result<st::Block, String> {
 // spec: installer/SPEC.md §The releases table — the bare arm prints the block; `--write`
 // rewrites it in place and touches nothing else
 pub fn emit(args: &[String]) -> Result<String, Fault> {
-    let posts = walk::knob_scalar(POSTS_KNOB).map_err(Fault::refused)?;
+    let posts = posts_dir(&[], 0).map_err(Fault::refused)?;
     let page = walk::knob_scalar(PAGE_KNOB).map_err(Fault::refused)?;
+    if let Some(knob) = [(POSTS_KNOB, &posts), (PAGE_KNOB, &page)].iter().find(|(_, v)| v.is_empty()).map(|(k, _)| k) {
+        return Err(Fault::refused(format!("{} is empty — set it in the gate-sdk knob file to name what the table derives from and where it lands", knob)));
+    }
     let roster = rs::roster().map_err(Fault::refused)?;
     let table = table(&notes(&posts, &page).map_err(Fault::input)?, &roster);
     if args.iter().any(|a| a == "--write") {

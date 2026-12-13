@@ -1,4 +1,4 @@
-// spec: installer/SPEC.md §Versioning — the derivable bump floor: a release note carrying a bullet
+// spec: gate-sdk/SPEC.md §check-release-bump — the derivable bump floor: a release note carrying a bullet
 // in any declaration-bearing section, or inheriting an outstanding deferred release's floor, may
 // not ride a patch-only bump over its predecessor
 use crate::exit::Fault;
@@ -6,6 +6,7 @@ use crate::declaration;
 use crate::release_sections;
 use crate::spec;
 use crate::{proc, programs};
+use crate::emit::release_table::POSTS_KNOB;
 use crate::walk;
 use std::path::Path;
 
@@ -50,7 +51,7 @@ pub(crate) fn parse_version(token: &str, source: &str) -> Result<Version, String
         }
     }
     Err(format!(
-        "version token '{}' from {} is outside the grammar this gate orders ({}) — the ordering could not be derived; treating as failure (not clean).\n  help: a prerelease or build-metadata suffix has no ruled order here (installer/SPEC.md §Versioning names where that ruling is owed); re-key the token to the triple, or land the ordering ruling first.",
+        "version token '{}' from {} is outside the grammar this gate orders ({}) — the ordering could not be derived; treating as failure (not clean).\n  help: a prerelease or build-metadata suffix has no ruled order here (gate-sdk/SPEC.md §check-release-bump names where that ruling is owed); re-key the token to the triple, or land the ordering ruling first.",
         token, source, GRAMMAR
     ))
 }
@@ -71,7 +72,7 @@ pub fn front_matter_release(text: &str) -> Option<String> {
         .map(|rest| rest.trim_start_matches([' ', '\t']).to_string())
 }
 
-// spec: installer/SPEC.md §Versioning — history ∪ live, each line marked live where the file still
+// spec: gate-sdk/SPEC.md §check-release-bump — history ∪ live, each line marked live where the file still
 // carries it. The `git log` arm silences its own failure and yields no historical disposition;
 // the branch is unreachable in a tree that has a repository.
 fn collect_dispositions(file: &str) -> Vec<(String, bool)> {
@@ -235,8 +236,12 @@ pub fn run(args: &[String]) -> i32 {
 }
 
 fn rule(args: &[String]) -> Result<i32, Fault> {
-    let posts = crate::fresh::positional_or_knob(args, 0, "GATE_LOCAL_RELEASE_POSTS_DIR").map_err(Fault::refused)?;
+    let posts = crate::emit::release_table::posts_dir(args, 0).map_err(Fault::refused)?;
     let posts = posts.as_str();
+    if posts.is_empty() {
+        println!("RELEASE-BUMP: clean (not applicable: {} is empty, so no release note and no disposition file was read and nothing was checked)", POSTS_KNOB);
+        return Ok(0);
+    }
     let disposition = match args.get(1).filter(|a| !a.is_empty()) {
         Some(a) => a.clone(),
         None => disposition_file().map_err(Fault::refused)?,
@@ -274,7 +279,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
 
     let outstanding = outstanding(collect_dispositions(disposition), discharges)?;
     let floor = outstanding.floor.as_ref();
-    // spec: installer/SPEC.md §Versioning — the tag read's honest limit, named beside the red it
+    // spec: gate-sdk/SPEC.md §check-release-bump — the tag read's honest limit, named beside the red it
     // can cause: a clone lacking its tags reads a shipped release as withdrawn
     let tag_note = || {
         if !outstanding.untagged.is_empty() {

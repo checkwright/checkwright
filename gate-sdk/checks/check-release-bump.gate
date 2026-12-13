@@ -1,0 +1,4 @@
+# graph: couples=knob:GATE_SDK_RELEASE_POSTS_DIR/*.md,.workflow/release-disposition.txt dir=one valve=none tier=precommit
+# install: on-surface
+# armed-by: GATE_SDK_RELEASE_POSTS_DIR
+# spec: gate-sdk/SPEC.md §check-release-bump — the derivable bump floor: a release note carrying a bullet in any declaration-bearing section, or inheriting an outstanding deferred release's floor, may not ride a patch-only bump over its predecessor, and the live disposition file carries one line per iteration

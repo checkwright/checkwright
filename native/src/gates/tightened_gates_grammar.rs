@@ -1,4 +1,4 @@
-// spec: installer/SPEC.md §The upgrade contract — every release note's gates section, under its
+// spec: gate-sdk/SPEC.md §check-tightened-gates-grammar — every release note's gates section, under its
 // roster heading or an alias, resolves to an explicit `None` or to a non-empty set of backticked bare gate names; a
 // non-`none` section yielding no tokens is the silently-empty declaration; each declared bullet carries its field
 use crate::declaration;
@@ -35,8 +35,12 @@ pub fn run(args: &[String]) -> i32 {
 }
 
 fn rule(args: &[String]) -> Result<i32, Fault> {
-    let posts = crate::fresh::positional_or_knob(args, 0, "GATE_LOCAL_RELEASE_POSTS_DIR").map_err(Fault::refused)?;
+    let posts = crate::emit::release_table::posts_dir(args, 0).map_err(Fault::refused)?;
     let posts = posts.as_str();
+    if posts.is_empty() {
+        println!("TIGHTENED-GATES-GRAMMAR: clean (not applicable: {} is empty, so no release note and no declaration surface was read and nothing was checked)", crate::emit::release_table::POSTS_KNOB);
+        return Ok(0);
+    }
     if !Path::new(posts).is_dir() {
         return Err(Fault::refused(format!("posts dir not found: {}", posts)));
     }
@@ -47,7 +51,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
 
     let mut errors: Vec<String> = Vec::new();
     let (mut notes, mut tokens, mut none) = (0usize, 0usize, 0usize);
-    // spec: installer/SPEC.md §The upgrade contract — a roster with no gates role leaves the notes
+    // spec: gate-sdk/SPEC.md §check-tightened-gates-grammar — a roster with no gates role leaves the notes
     // unread, never the declaration surface's other sections
     let read_notes = if gates.is_some() { walk::glob_files(Path::new(posts), &["*.md".to_string()]).map_err(Fault::input)? } else { Vec::new() };
     for f in read_notes {
@@ -81,7 +85,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         }
     }
 
-    // spec: installer/SPEC.md §The upgrade contract — the note under composition carries the field in the
+    // spec: gate-sdk/SPEC.md §check-tightened-gates-grammar — the note under composition carries the field in the
     // surface's sections; a tagged note is never read for it
     let mut composing = 0usize;
     for (_, path) in release_bump::untagged_notes(Path::new(posts)).map_err(Fault::tool)? {
@@ -90,7 +94,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         errors.extend(field_findings(&path, &text, &roster));
     }
 
-    // spec: installer/SPEC.md §The upgrade contract — the release declaration surface is held to the
+    // spec: gate-sdk/SPEC.md §check-tightened-gates-grammar — the release declaration surface is held to the
     // same grammar at every commit; a surface not yet carrying the section, or carrying it empty, is
     // a declaration still accumulating, never a finding
     let surface = match args.get(1).filter(|a| !a.is_empty()) {
@@ -121,7 +125,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             println!("  {}", e);
         }
         let gates_rule = if gates.is_some() { format!("a '{}' bullet's lead token is a backticked, unbolded bare gate name directly after the bullet marker (- `check-foo` — …); strip any bold emphasis and add the backticks. A release that landed or tightened no gate states a bare \"None.\" body instead. The surface's other sections take their own rule: ", section) } else { "each surface section takes its own rule: ".to_string() };
-        println!("  help: {}{}. Every declared bullet on the surface and in the note under composition carries, on its own line after what moved, `Problem: <the failure a consumer met>` then `Probe: ` and either a backticked command followed by what its result means or `none` and why no command decides it. installer/SPEC.md §The upgrade contract owns the grammar; a mechanical consumer reads these tokens as the release's allowed-red set, so a section that parses to nothing disarms it silently.", gates_rule, surface_rules(&roster));
+        println!("  help: {}{}. Every declared bullet on the surface and in the note under composition carries, on its own line after what moved, `Problem: <the failure a consumer met>` then `Probe: ` and either a backticked command followed by what its result means or `none` and why no command decides it. gate-sdk/SPEC.md §check-tightened-gates-grammar owns the grammar; a mechanical consumer reads these tokens as the release's allowed-red set, so a section that parses to nothing disarms it silently.", gates_rule, surface_rules(&roster));
         return Ok(1);
     }
     let read = if gates.is_some() {
@@ -139,7 +143,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     Ok(0)
 }
 
-// spec: installer/SPEC.md §The upgrade contract — the surface carries every declaration-bearing section
+// spec: gate-sdk/SPEC.md §check-tightened-gates-grammar — the surface carries every declaration-bearing section
 // but Platforms, which composition derives, so a section the roster gives no rule or gives Platforms is not read
 fn surface_roles(roster: &[release_sections::Section]) -> impl Iterator<Item = (&release_sections::Section, TokenRule)> {
     roster
@@ -160,7 +164,7 @@ fn surface_rules(roster: &[release_sections::Section]) -> String {
     surface_roles(roster).map(|(s, r)| format!("'{}' takes {}", s.heading, rule_words(r))).collect::<Vec<_>>().join("; ")
 }
 
-// spec: installer/SPEC.md §The upgrade contract — each surface section's bullets, read by its role's
+// spec: gate-sdk/SPEC.md §check-tightened-gates-grammar — each surface section's bullets, read by its role's
 // lead-token rule; an absent or empty section is accumulation. Returns the findings and the sections read.
 fn surface_findings(surface: &str, text: &str, roster: &[release_sections::Section]) -> (Vec<String>, usize) {
     let mut errors = Vec::new();
@@ -186,7 +190,7 @@ fn surface_findings(surface: &str, text: &str, roster: &[release_sections::Secti
     (errors, read)
 }
 
-// spec: installer/SPEC.md §The upgrade contract — the field on every bullet whose lead token reads, in
+// spec: gate-sdk/SPEC.md §check-tightened-gates-grammar — the field on every bullet whose lead token reads, in
 // each section the surface carries; an unreadable lead is the lead-token finding's, never a second one
 fn field_findings(file: &str, text: &str, roster: &[release_sections::Section]) -> Vec<String> {
     let mut errors = Vec::new();
@@ -256,7 +260,7 @@ mod tests {
         assert!(!is_note("---\ntitle: x\n---\n\nrelease: v1.2.3\n"));
     }
 
-    // spec: installer/SPEC.md §The upgrade contract — each surface section, under its heading or an
+    // spec: gate-sdk/SPEC.md §check-tightened-gates-grammar — each surface section, under its heading or an
     // alias, is read by its role's rule; Platforms is not read and an absent section is accumulation
     #[test]
     fn a_surface_section_is_read_by_its_roles_rule_under_an_alias_heading() {

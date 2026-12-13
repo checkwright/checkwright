@@ -10,7 +10,7 @@ set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-GATES_DIR="$ROOT/scripts"
+GATES_DIR="$ROOT/gate-sdk/checks"
 
 fails=0
 tmp="$(mktemp -d)"
@@ -315,9 +315,21 @@ git -C "$t" tag -a v99.1.0-rc1 -m rc
 write_note "$t" "99.1.0" 'None.'
 check_case "platforms-prerelease-tag-refused" "$t" 3 "is outside the grammar this gate orders" git
 
+# The empty knobs: with no posts positional and GATE_SDK_RELEASE_POSTS_DIR empty the gate is
+# not applicable, and with no page positional and GATE_SDK_INSTALL_DOCS empty arm P alone is.
+mkdir -p "$tmp/no-knob"
+out="$(cd "$tmp/no-knob" && gate_run check-release-declaration-parity "$GATES_DIR" 2>&1)"; rc=$?
+if [[ "$rc" -ne 0 ]] || ! grep -qF "not applicable: GATE_SDK_RELEASE_POSTS_DIR is empty" <<<"$out"; then
+    echo "  FAIL [posts-knob-empty]: want exit 0 and the not-applicable line, got $rc -- $out"; fails=$((fails + 1))
+fi
+out="$(cd "$c" && gate_run check-release-declaration-parity "$GATES_DIR" posts release-declarations.md 2>&1)"; rc=$?
+if [[ "$rc" -ne 0 ]] || ! grep -qF "Platforms not applicable: GATE_SDK_INSTALL_DOCS is empty" <<<"$out"; then
+    echo "  FAIL [install-docs-knob-empty]: want exit 0 with Platforms not applicable, got $rc -- $out"; fails=$((fails + 1))
+fi
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-release-declaration-parity.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "check-release-declaration-parity.test: ok (each direction of the set inequality reds in isolation, in the gates section and in each prose section; equal sets in any section order and both-empty sets pass; a shared lead token whose Problem clause or probe command differs, or whose field the note dropped, reds while reworded prose around an equal field passes; the arming predicate resolves real tags, going dormant once tagged and arming before; two untagged notes refuse and a post without a release: key is not counted; a headerless surface, an absent note section, and an unparseable note or surface section each fail closed; arm P resolves the previous release through the tags, passes a Platforms section equal to the table's diff, reds and prints the derived bullets in either direction, reads no prior tag as the empty table, and refuses a tag outside the version grammar)"
+echo "check-release-declaration-parity.test: ok (each direction of the set inequality reds in isolation, in the gates section and in each prose section; equal sets in any section order and both-empty sets pass; a shared lead token whose Problem clause or probe command differs, or whose field the note dropped, reds while reworded prose around an equal field passes; the arming predicate resolves real tags, going dormant once tagged and arming before; two untagged notes refuse and a post without a release: key is not counted; a headerless surface, an absent note section, and an unparseable note or surface section each fail closed; arm P resolves the previous release through the tags, passes a Platforms section equal to the table's diff, reds and prints the derived bullets in either direction, reads no prior tag as the empty table, and refuses a tag outside the version grammar; an empty posts knob reads the gate not applicable and an empty install-docs knob arm P alone)"
 exit 0

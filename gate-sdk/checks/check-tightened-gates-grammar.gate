@@ -1,0 +1,4 @@
+# graph: couples=knob:GATE_SDK_RELEASE_POSTS_DIR/*.md,.workflow/release-declarations.md dir=one valve=none tier=precommit
+# install: on-surface
+# armed-by: GATE_SDK_RELEASE_POSTS_DIR
+# spec: gate-sdk/SPEC.md §check-tightened-gates-grammar — every release note's gates section, under its roster heading or an alias, resolves to an explicit `None` or to a non-empty set of backticked bare gate names; a non-`none` section yielding no tokens is the silently-empty declaration the smoke cannot see; every declared bullet on the release declaration surface and in the note under composition carries its problem-and-probe field

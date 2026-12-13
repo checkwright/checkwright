@@ -247,7 +247,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     // the posts directory, the evidence projection and the release declarations, each by its knob
     let frozen = || -> Result<(String, String, String), String> {
         Ok((
-            fresh::strip_trailing_slash(&walk::knob_scalar("GATE_LOCAL_RELEASE_POSTS_DIR")?).to_string(),
+            fresh::strip_trailing_slash(&crate::emit::release_table::posts_dir(&[], 0)?).to_string(),
             walk::knob_scalar("GATE_LOCAL_EVIDENCE_PAGE")?,
             fresh::knob_joined("GATE_SDK_WORKFLOW_DIR", "release-declarations.md")?,
         ))

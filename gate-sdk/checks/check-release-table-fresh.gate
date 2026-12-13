@@ -1,0 +1,5 @@
+# graph: couples=knob:GATE_SDK_RELEASE_POSTS_DIR/*.md,knob:GATE_SDK_RELEASES_PAGE,native/src/gates/release_table_fresh.rs,native/src/emit/release_table.rs dir=one valve=none tier=precommit
+# install: on-surface
+# armed-by: GATE_SDK_RELEASES_PAGE
+# projection: knob:GATE_SDK_RELEASES_PAGE
+# spec: gate-sdk/SPEC.md §check-release-table-fresh — the releases page's release-table block carries the table the release notes derive

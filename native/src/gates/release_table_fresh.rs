@@ -1,4 +1,4 @@
-// spec: installer/SPEC.md §The releases table — the page's block carries the arm's rendering,
+// spec: gate-sdk/SPEC.md §check-release-table-fresh — the page's block carries the arm's rendering,
 // compared in process
 use crate::exit::Fault;
 use crate::emit::release_table;
@@ -15,9 +15,13 @@ pub fn run(args: &[String]) -> i32 {
 }
 
 fn rule(args: &[String]) -> Result<i32, Fault> {
-    let posts = fresh::positional_or_knob(args, 0, release_table::POSTS_KNOB).map_err(Fault::refused)?;
+    let posts = release_table::posts_dir(args, 0).map_err(Fault::refused)?;
     let page = fresh::positional_or_knob(args, 1, release_table::PAGE_KNOB).map_err(Fault::refused)?;
     let (posts, page) = (posts.as_str(), page.as_str());
+    if let Some(knob) = [(release_table::POSTS_KNOB, posts), (release_table::PAGE_KNOB, page)].iter().find(|(_, v)| v.is_empty()).map(|(k, _)| k) {
+        println!("RELEASE-TABLE-FRESH: clean (not applicable: {} is empty, so no releases table was derived and nothing was compared)", knob);
+        return Ok(0);
+    }
     let want = release_table::render(posts, page).map_err(Fault::input)?;
     let text = fresh::read_captured(page).map_err(|e| Fault::reading(page, format!("{}: {}", page, e)))?;
     let blk = release_table::block(page, &text).map_err(Fault::input)?;

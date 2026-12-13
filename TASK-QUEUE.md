@@ -28,16 +28,6 @@
 
 **Cost while deferred:** an adopter wanting the rule declares it by hand, which [substrate-parity-self-declare](#substrate-parity-self-declare) would make red. A fifth of a build session, inferred. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter ask. Owner lookup: `step-order`, `STEP_ORDER` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-action-step-order.
 
-### release-grammar-gates-ship
-
-[spec: SPEC-release-grammar-ship.md]
-
-`check-release-bump`, `check-tightened-gates-grammar`, `check-release-declaration-parity` and `check-release-table-fresh` are consumer-declared (owner `-`, descriptors in `scripts/`), although their grammar knobs and the release-declaration surface are already gate-sdk's, so a vendoring adopter registering them reads unresolved. A clean-context audit of 28 unresolved gates found 5 generic and 23 publisher-only under gate-sdk/SPEC.md §Consumer payload's withhold rule.
-
-**Deliverable:** feature: ship the four from `gate-sdk/checks` with `install: on-surface`, the posts-dir, install-docs and releases-page paths (`GATE_LOCAL_*`) promoted to kit knobs defaulting dormant, and their SPEC home moved out of installer/SPEC.md into gate-sdk/SPEC.md.
-
-**Cost while deferred:** an adopter keeping release declarations cannot gate them. About a build session with a spec stage, inferred. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter ask. Owner lookup: `release-bump`, `tightened-gates`, `release-table-fresh` in this file and the disposed-findings record, none; owners installer/SPEC.md and gate-sdk/SPEC.md §Consumer payload.
-
 ### tree-terms-range-lexicon
 
 [spec: gate-sdk/SPEC-tree-terms-lexicon-revision.md]
@@ -64,7 +54,7 @@ A tree whose `GATE_SDK_LEXICONS` names a lexicon carrying the `handback` row get
 
 gate-sdk/SPEC.md §check-gate-substrate-parity assertion B says a consumer-declared (owner `-`) descriptor exists iff the tree publishes, so an adopter can never hold one. `native/src/gates/gate_substrate_parity.rs` reds only a descriptor naming no subcommand or a registration the binary lacks, so an adopter writing its own `scripts/<name>.gate` for an owner-`-` member passes. Found by a clean-context audit; re-verified at scope by reading `roster_parity`, which counts an out-of-scope subcommand and skips it whether or not a descriptor is present.
 
-**Deliverable:** fix: the code is hardened to assertion B, so a consumer-declared descriptor in a non-publishing tree reds naming the member, with a `bad/` case. Built after [action-step-order-ship](#action-step-order-ship) and [release-grammar-gates-ship](#release-grammar-gates-ship), so the five members an adopter wants ship from the kit before self-declaring them reds.
+**Deliverable:** fix: the code is hardened to assertion B, so a consumer-declared descriptor in a non-publishing tree reds naming the member, with a `bad/` case. Built after [action-step-order-ship](#action-step-order-ship) and `release-grammar-gates-ship`, so the five members an adopter wants ship from the kit before self-declaring them reds.
 
 **Shape ruled (2026-12-13, lead decision, not a ruling):** harden to assertion B as debt, not bless self-declaration.
 
@@ -1548,4 +1538,5 @@ The release job's existing-Release branch, the byte-exact body compare and rewri
 - post-compact-cold-start
 - inert-gate-verdict
 - feature-roster-arm
+- release-grammar-gates-ship
 

@@ -74,6 +74,10 @@ check-gate-sdk-clauses
 # unregistered: check-break-declared — the scratch consumer runs no API break checker
 # unregistered: check-member-command — the scratch consumer declares no members
 # unregistered: check-append-only-rows — the scratch consumer declares no append-only file set
+# unregistered: check-release-bump — the scratch consumer binds no release declaration surface
+# unregistered: check-tightened-gates-grammar — the scratch consumer binds no release declaration surface
+# unregistered: check-release-declaration-parity — the scratch consumer binds no release declaration surface
+# unregistered: check-release-table-fresh — the scratch consumer binds no release declaration surface
 EOF
 
 # smoke-unregistered: check-root-tiering — its subject is the consumer-curated root manifest GATE_SDK_ROOT_ALLOWLIST (default scripts/root-allowlist.list), which no kit install can author: the vendored root set is per-adoption and gate-sdk installs first, before that set exists
@@ -81,6 +85,10 @@ EOF
 # smoke-unregistered: check-break-declared — the scratch consumer runs no API break checker, so a registered run could only report it dormant
 # smoke-unregistered: check-member-command — the scratch consumer declares no members and no command, so a registered run could only report it dormant
 # smoke-unregistered: check-append-only-rows — the scratch consumer declares no append-only file set and has no remote base, so a registered run could only report it dormant
+# smoke-unregistered: check-release-bump — the scratch consumer binds no release declaration surface, so a registered run could only report it not applicable
+# smoke-unregistered: check-tightened-gates-grammar — the scratch consumer binds no release declaration surface, so a registered run could only report it not applicable
+# smoke-unregistered: check-release-declaration-parity — the scratch consumer binds no release declaration surface, so a registered run could only report it not applicable
+# smoke-unregistered: check-release-table-fresh — the scratch consumer binds no release declaration surface, so a registered run could only report it not applicable
 # spec: gate-sdk/SPEC.md §Consumer smoke — ship the tracked default pattern list; the local companion is absent, exercising the fresh-clone path
 cp "$SDK/templates/msg-patterns.list" scripts/msg-patterns.list
 

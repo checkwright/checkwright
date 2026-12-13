@@ -1,4 +1,4 @@
-// spec: installer/SPEC.md §The upgrade contract — a note under composition equals its surface in
+// spec: gate-sdk/SPEC.md §check-release-declaration-parity — a note under composition equals its surface in
 // each surface-declared section, and the platforms-table diff in Platforms, both directions
 use crate::exit::{self, Fault};
 use crate::declaration;
@@ -24,7 +24,7 @@ pub fn run(args: &[String]) -> i32 {
     }
 }
 
-// spec: installer/SPEC.md §The upgrade contract — the per-section cost of each direction, which the
+// spec: gate-sdk/SPEC.md §check-release-declaration-parity — the per-section cost of each direction, which the
 // gates pair states for the allowed-red set and the prose sections state for a reconstruction
 fn grounds(role: Role) -> (&'static str, &'static str) {
     match role {
@@ -47,7 +47,7 @@ fn grounds(role: Role) -> (&'static str, &'static str) {
 // unparsed one refuses with its lines, and `None` is the empty set
 fn note_tokens(text: &str, file: &str, s: &Section, rule: TokenRule) -> Result<Result<Vec<String>, i32>, String> {
     match declaration::section_tokens(text, &s.names(), rule) {
-        SectionVerdict::Absent => Err(format!("note {} has no '{}' section, so there is nothing to hold it against (installer/SPEC.md §The upgrade contract owns the note grammar)", file, s.heading)),
+        SectionVerdict::Absent => Err(format!("note {} has no '{}' section, so there is nothing to hold it against (gate-sdk/SPEC.md §check-release-declaration-parity owns the note grammar)", file, s.heading)),
         SectionVerdict::Unparsed(b) => {
             eprintln!("{}: note {}'s '{}' section does not parse, so it would compare as a silently wrong set:", NAME, file, s.heading);
             for line in &b {
@@ -60,7 +60,7 @@ fn note_tokens(text: &str, file: &str, s: &Section, rule: TokenRule) -> Result<R
     }
 }
 
-// spec: installer/SPEC.md §The upgrade contract — the field of every bullet under a token, sorted;
+// spec: gate-sdk/SPEC.md §check-release-declaration-parity — the field of every bullet under a token, sorted;
 // a bullet whose field is absent or malformed holds `None`, unequal to any well-formed one
 type Field = Option<(String, String)>;
 
@@ -117,7 +117,7 @@ fn status(s: &State) -> String {
     }
 }
 
-// spec: installer/SPEC.md §The upgrade contract — the previous release is the newest `v*` tag below
+// spec: gate-sdk/SPEC.md §check-release-declaration-parity — the previous release is the newest `v*` tag below
 // the note's version, ordered as check-release-bump orders notes
 fn previous_tag(note_v: &str) -> Result<Option<String>, Fault> {
     let raw = note_v.strip_prefix('v').unwrap_or(note_v);
@@ -139,7 +139,7 @@ fn previous_tag(note_v: &str) -> Result<Option<String>, Fault> {
     Ok(best.map(|(_, t)| t))
 }
 
-// spec: installer/SPEC.md §The upgrade contract — the install pages at the previous release, a page
+// spec: gate-sdk/SPEC.md §check-release-declaration-parity — the install pages at the previous release, a page
 // or a tag absent there reading as the empty table
 fn pages_at(tag: &str, pages: &[String]) -> Result<Vec<install_docs::Member>, String> {
     let mut out = Vec::new();
@@ -160,7 +160,7 @@ fn pages_at(tag: &str, pages: &[String]) -> Result<Vec<install_docs::Member>, St
     Ok(out)
 }
 
-// spec: installer/SPEC.md §The upgrade contract — the table of the one page carrying the block, and
+// spec: gate-sdk/SPEC.md §check-release-declaration-parity — the table of the one page carrying the block, and
 // the empty table where none does
 fn table_of(pages: &[install_docs::Member]) -> Result<(Option<String>, String), Fault> {
     Ok(match platforms_page(pages)? {
@@ -169,7 +169,7 @@ fn table_of(pages: &[install_docs::Member]) -> Result<(Option<String>, String), 
     })
 }
 
-// spec: installer/SPEC.md §The upgrade contract — a triple is changed when it was added, removed,
+// spec: gate-sdk/SPEC.md §check-release-declaration-parity — a triple is changed when it was added, removed,
 // or its Minimum or Status cell moved; each change is printed as the bullet it derives
 fn changed(before: &[Decl], after: &[Decl]) -> BTreeMap<String, String> {
     let index = |d: &[Decl]| -> BTreeMap<String, (String, String)> {
@@ -204,8 +204,12 @@ fn changed(before: &[Decl], after: &[Decl]) -> BTreeMap<String, String> {
 }
 
 fn rule(args: &[String]) -> Result<i32, Fault> {
-    let posts = crate::fresh::positional_or_knob(args, 0, "GATE_LOCAL_RELEASE_POSTS_DIR").map_err(Fault::refused)?;
+    let posts = crate::emit::release_table::posts_dir(args, 0).map_err(Fault::refused)?;
     let posts = posts.as_str();
+    if posts.is_empty() {
+        println!("RELEASE-DECLARATION-PARITY: clean (not applicable: {} is empty, so no release note was read and nothing was compared)", crate::emit::release_table::POSTS_KNOB);
+        return Ok(0);
+    }
     let decl_file = match args.get(1).filter(|a| !a.is_empty()) {
         Some(a) => a.clone(),
         None => format!("{}/release-declarations.md", walk::knob_scalar("GATE_SDK_WORKFLOW_DIR").map_err(Fault::refused)?),
@@ -266,11 +270,15 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         sets.push((s, note, decl, drift));
     }
 
-    // spec: installer/SPEC.md §The upgrade contract — arm P: Platforms is derived at composition
+    // spec: gate-sdk/SPEC.md §check-release-declaration-parity — arm P: Platforms is derived at composition
     // from the platforms table, never declared on the surface. The third positional is the page in
     // the tree and the fourth stands in for its previous release's copy, so a fixture holds a base.
     let mut derived: Option<(String, BTreeMap<String, String>)> = None;
-    if let Some(s) = release_sections::find(&roster, Role::Platforms) {
+    // spec: gate-sdk/SPEC.md §check-release-declaration-parity — with no install page named, arm P
+    // is not applicable and the other sections still judge
+    let no_pages = !args.get(2).is_some_and(|a| !a.is_empty()) && walk::knob_array(install_docs::KNOB).map_err(Fault::refused)?.is_empty();
+    let platforms = release_sections::find(&roster, Role::Platforms).filter(|_| !no_pages);
+    if let Some(s) = platforms {
         let page_paths = install_docs::paths(args, 2)?;
         let pages = install_docs::read(&page_paths, "install page not found")?;
         let (carrier, now) = table_of(&pages)?;
@@ -341,6 +349,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
 
     let platforms = match &derived {
         Some((from, _)) => format!("; Platforms equals the platforms-table diff of {}", from),
+        None if no_pages && release_sections::find(&roster, Role::Platforms).is_some() => format!("; Platforms not applicable: {} is empty", install_docs::KNOB),
         None => String::new(),
     };
     println!(
