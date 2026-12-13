@@ -168,8 +168,6 @@ pub fn malformed(file: &str, bad: Bad, g: &Grammar) -> Fault {
     Fault::refused(described(file, bad, g))
 }
 
-// spec: gate-sdk/SPEC.md §The deny-term list — the refusal's words under a reader's grammar, for
-// a reader whose contract gives a bad list its own exit
 fn spoken(ids: &[&str]) -> String {
     match ids.split_last() {
         Some((last, rest)) if !rest.is_empty() => format!("{} or {}", rest.join(", "), last),
@@ -177,6 +175,8 @@ fn spoken(ids: &[&str]) -> String {
     }
 }
 
+// spec: gate-sdk/SPEC.md §The deny-term list — the refusal's words under a reader's grammar, for
+// a reader whose contract gives a bad list its own exit
 pub fn described(file: &str, bad: Bad, g: &Grammar) -> String {
     let what = match bad.why {
         Why::Id => format!("a '# rule:' line whose id is not {}", g.id_shape),

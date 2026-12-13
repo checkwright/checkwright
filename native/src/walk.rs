@@ -55,7 +55,8 @@ pub fn test_code(path: &str, text: &str, globs: &[String]) -> Option<usize> {
     if !base.ends_with(".rs") {
         return None;
     }
-    if text.lines().any(|l| l.trim_start().starts_with("#![cfg(test)]")) {
+    let mut head = text.lines().map(str::trim).take_while(|l| l.is_empty() || l.starts_with("//") || l.starts_with("#!["));
+    if head.any(|l| l.starts_with("#![cfg(test)]")) {
         return Some(1);
     }
     text.lines().position(|l| l.trim_start().starts_with("#[cfg(test)]")).map(|i| i + 1)
@@ -1989,6 +1990,7 @@ mod tests {
         assert_eq!(test_code("test_x.py", "", &globs), Some(1));
         assert_eq!(test_code("src/a.rs", "fn a() {}\n  #[cfg(test)]\nmod t {}\n", &globs), Some(2));
         assert_eq!(test_code("src/a.rs", "// a\n#![cfg(test)]\nfn t() {}\n", &globs), Some(1));
+        assert_eq!(test_code("src/a.rs", "fn a() {}\nmod t {\n    #![cfg(test)]\n}\n", &globs), None, "a module's inner attribute is not the file's");
         assert_eq!(test_code("src/a.sh", "#[cfg(test)]\n", &globs), None);
         assert_eq!(test_code("tests/a.rs", "x\n", &[]), None);
     }

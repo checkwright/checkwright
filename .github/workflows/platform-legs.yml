@@ -1046,7 +1046,7 @@ jobs:
           expect_lock runner-path
           echo "the one-liner printed each attestation outcome: below the floor, verified, refused, and unchecked"
 
-          # spec: installer/SPEC.md §Requirements — CHECKWRIGHT_VERSION names the release bare or v-prefixed, each fetched from the one tag directory and checked against the one tag
+          # spec: installer/SPEC.md §The dependency boundary — CHECKWRIGHT_VERSION names the release bare or v-prefixed, each fetched from the one tag directory and checked against the one tag
           attest v-prefix-below-floor v0.0.1 ''
           expect_line v-prefix-below-floor 'checkwright install: v0.0.1 predates build attestation; checked against its digest only'
           expect_lock v-prefix-below-floor
