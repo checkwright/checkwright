@@ -1848,14 +1848,26 @@ mod tests {
             Args { sandbox: Some(policy.to_string()), ..self.args(adapter, sweep) }
         }
 
+        // spec: gate-sdk/SPEC.md §check-path-dialect — composed as the binary composes it, so a
+        // displayed path compares in the spelling it echoes
+        fn foreign(&self) -> PathBuf {
+            walk::child(&self.root.join("tmp"), "foreign")
+        }
+
         fn run_dir(&self) -> PathBuf {
-            self.root.join("tmp").join("foreign").join("prompt")
+            self.foreign().join("prompt")
         }
 
         fn host(&self, segs: &[&str]) -> String {
             // path-dialect-exempt: a fixture root in the host's dialect, as an adopter's shell hands one
             // over, so the assertions pin the run directory the binary echoes back in that dialect
             segs.iter().fold(self.root.clone(), |p, s| p.join(s)).display().to_string()
+        }
+
+        fn echoed(&self, key: &str, segs: &[&str]) -> String {
+            // path-dialect-exempt: a run directory's path as the binary echoes it, a computed key and
+            // file under the composed `foreign` root, so the assertion pins the spelling it prints
+            segs.iter().fold(self.foreign().join(key), |p, s| p.join(s)).display().to_string()
         }
 
         fn tree_kept(&self) -> bool {
@@ -1944,7 +1956,7 @@ mod tests {
             let writes = ["sw=bash", "sw=-c", "sw=git hash-object --stdin > contract.hash"];
             let v = foreign_run(&r.cfg(&writes, 60), &r.args("sw", true));
             assert_eq!(v.code, 0, "{}: {}", stage, v.line);
-            let patch = r.run_dir().join("change.patch");
+            let patch = walk::child(&r.run_dir(), "change.patch");
             assert!(v.line.contains("mode=sweep class=- sandbox=- key=prompt") && v.line.ends_with(&format!("patch={} sent=none -> OK", patch.display())), "{}", v.line);
             let body = String::from_utf8_lossy(&std::fs::read(&patch).expect("the patch")).into_owned();
             let hash = hash_of(&r, doc.as_bytes());
@@ -1999,7 +2011,7 @@ mod tests {
         let script = "git config --file tracked.cfg a.b 2 && git config --file new.cfg c.d 3";
         let v = foreign_run(&r.cfg(&["sw=bash", "sw=-c", &format!("sw={}", script)], 60), &r.args("sw", true));
         assert_eq!(v.code, 0, "{}", v.line);
-        let patch = r.run_dir().join("change.patch");
+        let patch = walk::child(&r.run_dir(), "change.patch");
         assert!(v.line.contains(&format!("patch={} sent=none -> OK", patch.display())), "{}", v.line);
         let src = r.root.join("src");
         git(&src, &["apply", "--check", patch.to_str().unwrap_or_default()]).expect("the patch applies cleanly");
@@ -2163,7 +2175,7 @@ mod tests {
         let log = r.root.join("post-turn.txt");
         let record = format!("echo \"$0|$1|$([ -d \"$0/tree\" ] && echo clone || echo none)\" >> '{}'", slashed(&log));
         let lines = || std::fs::read_to_string(&log).unwrap_or_default().lines().map(str::to_string).collect::<Vec<_>>();
-        let at = |key: &str| format!("{}|{}|clone", r.host(&["tmp", "foreign", key]), key);
+        let at = |key: &str| format!("{}|{}|clone", r.echoed(key, &[]), key);
         let commit = ["c=git", "c=-c", "c=user.name=t", "c=-c", "c=user.email=t@example.invalid", "c=commit", "c=--allow-empty", "c=-q", "c=-m", "c=x"];
         let bad = ["bad=git", "bad=rev-parse", "bad=--verify", "bad=no-such-ref"];
         let slow = ["slow=bash", "slow=-c", "slow=exec sleep 5"];
@@ -2224,7 +2236,7 @@ mod tests {
         let v = foreign_run(&cfg, &Args { key: "failed".to_string(), ..r.args("bad", false) });
         assert_eq!(v.code, 2, "{}", v.line);
         assert_eq!(std::fs::read_to_string(r.root.join("order.txt")).unwrap_or_default(), "post\nproduce clone\n");
-        assert!(!r.root.join("tmp").join("foreign").join("failed").join("tree").exists(), "the clone outlived the failed turn");
+        assert!(!r.foreign().join("failed").join("tree").exists(), "the clone outlived the failed turn");
     }
 
     // spec: delegation-kit/SPEC.md §Testing — a failing command leaves the line as the turn left it
@@ -2313,7 +2325,7 @@ mod tests {
             let key = format!("fault{}", i);
             let v = foreign_run(&cfg, &Args { key: key.clone(), ..r.args("ro", false) });
             assert!(v.code == 0 && unwalled(&v.line).contains(&format!("exit=0 wall_ms=N{}", UNSPENT)) && v.line.ends_with("-> OK"), "{}", v.line);
-            let dir = PathBuf::from(&cfg.base).join("foreign").join(&key);
+            let dir = walk::child(Path::new(&cfg.base), "foreign").join(&key);
             assert_eq!(extract(&cfg, &argv_of(&cfg.spend, "ro"), &dir), Err(why.to_string()), "{}", script);
         }
         let v = foreign_run(&r.cfg(RO, 60), &Args { key: "none".to_string(), ..r.args("ro", false) });
@@ -2431,7 +2443,7 @@ mod tests {
     }
 
     fn sent_at(r: &Repo, key: &str) -> PathBuf {
-        r.root.join("tmp").join("foreign").join(key).join("sent.txt")
+        walk::child(&r.foreign().join(key), "sent.txt")
     }
 
     // spec: delegation-kit/SPEC.md §Testing — OK over a built workspace: the record lists the prompt
@@ -2490,7 +2502,7 @@ mod tests {
             std::fs::write(ws.join("a\nb"), "x").expect("a name with a line break");
             cases.push((ws, "a\\nb: a name carrying a line break".to_string()));
         }
-        std::fs::create_dir_all(r.root.join("tmp").join("foreign")).expect("the scratch");
+        std::fs::create_dir_all(r.foreign()).expect("the scratch");
         cases.push((r.root.join("tmp"), "lies at or under it".to_string()));
         cases.push((r.root.join("prompt.md"), "is not a readable directory".to_string()));
         cases.push((r.root.join("absent"), "is not a readable directory".to_string()));
@@ -2511,7 +2523,7 @@ mod tests {
         let ws = workspace(&r, "ws");
         let (cfg, a) = (r.cfg(RO, 60), in_ws(&r, "ro", &ws, "gone"));
         let w = workspace_shape(&cfg, &a, &ws.display().to_string()).expect("the shape");
-        let dir = r.root.join("tmp").join("foreign").join("gone");
+        let dir = r.foreign().join("gone");
         std::fs::create_dir_all(&dir).expect("the run's directory");
         let run = Run { args: &a, class: None, sandbox: None, dir: dir.clone(), budget: "-", exit: "-".to_string(), wall: "-".to_string(), spend: unspent(), report: None, patch: None, sent: None, verdict: None };
         let gone = r.root.join("gone.md");
@@ -2632,7 +2644,7 @@ mod tests {
         cfg.outbound = check(&record);
         let v = foreign_run(&cfg, &in_ws(&r, "w", &ws, "pass"));
         assert!(v.code == 0 && v.line.ends_with("-> OK") && ran() == 1, "{}", v.line);
-        let dir = r.root.join("tmp").join("foreign").join("pass");
+        let dir = r.foreign().join("pass");
         assert_eq!(logged(), format!("{}|ws|sent|read\n", dir.display()));
         let cases = [
             ("exit 1", 60, "-> FAILED (outbound: exited 1)"),
@@ -2803,7 +2815,7 @@ mod tests {
         let second = Args { key: "second".to_string(), ..r.args("w", false) };
         let v = foreign_run(&cfg, &second);
         assert!(v.code == 2 && v.line.contains("key=second budget=PAUSE exit=- wall_ms=- tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report=none") && v.line.contains("FAILED (budget: used=100%"), "{}", v.line);
-        assert!(!r.root.join("tmp").join("foreign").join("second").exists(), "a paused open makes no run directory");
+        assert!(!r.foreign().join("second").exists(), "a paused open makes no run directory");
     }
 
     // spec: delegation-kit/SPEC.md §Testing — a resumed turn ending FAILED hands over the session's
@@ -2901,7 +2913,7 @@ mod tests {
         assert_eq!((k.code, k.word), (2, "OFF"), "{}", k.line);
         assert!(k.line.starts_with("foreign-budget: adapter=ro -> OFF (no DELEGATION_KIT_FOREIGN_USAGE snapshot"), "{}", k.line);
         assert!(budget_form(&r.cfg(RO, 60), "nope").is_err(), "an unconfigured adapter is a shape refusal");
-        assert!(!r.root.join("tmp").join("foreign").exists(), "the form makes no clone");
+        assert!(!r.foreign().exists(), "the form makes no clone");
     }
 
     // spec: delegation-kit/SPEC.md §Layout and configuration — an adapter's argv is its elements'
@@ -3048,8 +3060,8 @@ mod tests {
         assert_eq!(foreign_run(&cfg, &r.args("s", true)).code, 0);
         let v = foreign_resume(&cfg, "prompt", "answer.md");
         assert_eq!(v.code, 0, "{}", v.line);
-        let patch = r.run_dir().join("change.patch");
-        assert!(unwalled(&v.line).contains(&format!("mode=sweep class=- sandbox=- key=prompt turn=2 budget=OFF exit=0 wall_ms=N tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report={} patch={} -> OK", r.host(&["tmp", "foreign", "prompt", "report.txt"]), patch.display())), "{}", v.line);
+        let patch = walk::child(&r.run_dir(), "change.patch");
+        assert!(unwalled(&v.line).contains(&format!("mode=sweep class=- sandbox=- key=prompt turn=2 budget=OFF exit=0 wall_ms=N tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report={} patch={} -> OK", r.echoed("prompt", &["report.txt"]), patch.display())), "{}", v.line);
         let body = String::from_utf8_lossy(&std::fs::read(&patch).expect("the patch")).into_owned();
         assert!(body.contains("tracked.cfg") && body.contains("new.cfg"), "{}", body);
         git(&r.root.join("src"), &["apply", "--check", patch.to_str().unwrap_or_default()]).expect("the patch applies cleanly");
@@ -3066,8 +3078,8 @@ mod tests {
         assert_eq!(foreign_run(&cfg, &r.args("s", true)).code, 0);
         let v = foreign_resume(&cfg, "prompt", "answer.md");
         assert_eq!(v.code, 2, "{}", v.line);
-        let patch = r.run_dir().join("change.patch");
-        assert!(unwalled(&v.line).contains(&format!("turn=2 budget=OFF exit=3 wall_ms=N tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report={} patch={} -> FAILED (the adapter exited 3)", r.host(&["tmp", "foreign", "prompt", "report.txt"]), patch.display())), "{}", v.line);
+        let patch = walk::child(&r.run_dir(), "change.patch");
+        assert!(unwalled(&v.line).contains(&format!("turn=2 budget=OFF exit=3 wall_ms=N tokens_in=- tokens_out=- tokens_cached=- tokens_cache_write=- cost=- report={} patch={} -> FAILED (the adapter exited 3)", r.echoed("prompt", &["report.txt"]), patch.display())), "{}", v.line);
         assert_eq!(foreign_close(&cfg, "prompt").code, 0);
         let body = String::from_utf8_lossy(&std::fs::read(&patch).expect("close keeps the patch")).into_owned();
         assert!(body.contains("tracked.cfg") && body.contains("new.cfg"), "{}", body);
@@ -3089,8 +3101,8 @@ mod tests {
         for (stub, key) in [("true", "nothing"), ("printf ' \\n\\t\\r\\n'", "blank")] {
             let v = audit(stub, true, &keyed(key, false));
             assert!(v.code == 2 && v.line.contains(" exit=0 ") && v.line.ends_with("-> FAILED (the report is empty)"), "{}: {}", empty, v.line);
-            let dir = r.root.join("tmp").join("foreign").join(key);
-            assert!(v.line.contains(&format!("report={}", r.host(&["tmp", "foreign", key, "report.txt"]))), "the report is named: {}", v.line);
+            let dir = r.foreign().join(key);
+            assert!(v.line.contains(&format!("report={}", r.echoed(key, &["report.txt"]))), "the report is named: {}", v.line);
             assert!(!dir.join("session.txt").exists() && !dir.join("tree").exists(), "the open opens no session");
             let v = audit(stub, false, &keyed(&format!("{}-ok", key), false));
             assert!(v.code == 0 && v.line.contains("-> OK"), "under ok: {}", v.line);
