@@ -77,15 +77,19 @@ pub fn resolve_at(top: String, flag: Option<&str>, head: Option<&str>) -> Result
             None => refuse("shares no merge base with HEAD, which names no commit"),
         });
     };
-    let c = git(&top, &["merge-base", &commit, &head_commit])?;
+    match merge_base(&top, &commit, &head_commit)? {
+        Some(mb) => Ok(Base { commit: mb, tip: commit, top, head: head.map(|_| head_commit) }),
+        None => Err(refuse(&format!("shares no merge base with {}", against))),
+    }
+}
+
+// spec: gate-sdk/SPEC.md §The since-base corpus — `git merge-base` exits 1 for two commits sharing no
+// history, so only that exit is an absent merge base and every other failure is git's
+pub(crate) fn merge_base(top: &str, one: &str, other: &str) -> Result<Option<String>, Fault> {
+    let c = git(top, &["merge-base", one, other])?;
     match (c.stdout(), c.code()) {
-        (Some(o), _) => Ok(Base {
-            commit: String::from_utf8_lossy(o).trim().to_string(),
-            tip: commit,
-            top,
-            head: head.map(|_| head_commit),
-        }),
-        (None, Some(1)) => Err(refuse(&format!("shares no merge base with {}", against))),
+        (Some(o), _) => Ok(Some(String::from_utf8_lossy(o).trim().to_string())),
+        (None, Some(1)) => Ok(None),
         (None, _) => Err(failed(&c, "git merge-base failed")),
     }
 }

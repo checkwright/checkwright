@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# Behavioral test of check-append-only-rows's git arm, which the good/+bad/ pair cannot reach: the
+# pair stands a directory in for the base, and a committed fixture is identical to HEAD. Each case
+# runs in a sandbox repository whose history the case builds: the merge base a branch behind its
+# base is held to, an edit still read as red, and the refusals for a ref that resolves to nothing
+# or shares no history.
+#
+# Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
+set -uo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/../../gate-sdk/lib/test-hermetic.sh"
+
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"   # gate-sdk/
+CHECKS="$DIR/checks"
+SANDBOX="$(mktemp -d)"
+trap 'rm -rf "$SANDBOX"' EXIT
+
+fails=0
+cases=0
+
+expect() {  # expect <label> <want-rc> <substring> <got-rc> <output>
+    cases=$((cases + 1))
+    if [[ "$4" -ne "$2" ]]; then
+        echo "  FAIL [$1]: want exit $2, got $4 -- $5"; fails=$((fails + 1))
+    elif ! grep -qF -- "$3" <<<"$5"; then
+        echo "  FAIL [$1]: exit $2 but output lacks '$3': $5"; fails=$((fails + 1))
+    fi
+}
+
+refute() {  # refute <label> <substring> <output>
+    if grep -qF -- "$2" <<<"$3"; then
+        echo "  FAIL [$1]: output holds '$2': $3"; fails=$((fails + 1))
+    fi
+}
+
+KNOBS="$SANDBOX/append-only.knobs"
+printf 'GATE_SDK_APPEND_ONLY_FILES[pins.txt] = line\nGATE_SDK_APPEND_ONLY_FILES[locked/*] = file\n' > "$KNOBS"
+
+commit() {  # commit <repo> <message> — everything staged
+    git -C "$1" add -A
+    git -C "$1" -c user.name=t -c user.email=t@e.invalid commit -qm "$2"
+}
+
+# A repository on main shipping two rows and one locked file, a topic branch checked out over it, then
+# main advanced by a third row the topic has never seen.
+behind() {  # behind <name> — prints the repository path
+    local r="$SANDBOX/$1"
+    mkdir -p "$r/locked"
+    git -C "$r" init -q -b main
+    printf 'alpha 1\nbeta 1\n' > "$r/pins.txt"
+    printf 'frozen\n' > "$r/locked/one.sql"
+    commit "$r" base
+    git -C "$r" checkout -qb topic
+    git -C "$r" checkout -q main
+    printf 'alpha 1\nbeta 1\ngamma 1\n' > "$r/pins.txt"
+    printf 'also frozen\n' > "$r/locked/two.sql"
+    commit "$r" newer
+    git -C "$r" checkout -q topic
+    printf '%s' "$r"
+}
+gate() {  # gate <repo> [BASE] — the gate in <repo> against BASE (default main)
+    ( cd "$1" && gate_env GATE_SDK_KNOB_FILE="$KNOBS" GATE_SDK_APPEND_ONLY_BASE="${2:-main}" \
+        && gate_run check-append-only-rows "$CHECKS" 2>&1 )
+}
+
+# --- a branch behind its base, declared files untouched: held to the rows it branched from.
+r="$(behind behind-untouched)"
+out="$(gate "$r")"; rc=$?
+expect behind-untouched 0 'clean (2 shipped file(s), 2 shipped row(s) in merge base' "$rc" "$out"
+refute behind-untouched-no-gamma 'gamma' "$out"
+
+# --- the branch appends a row and adds a file: still clean.
+printf 'alpha 1\nbeta 1\ndelta 1\n' > "$r/pins.txt"
+printf 'new\n' > "$r/locked/three.sql"
+commit "$r" appended
+out="$(gate "$r")"; rc=$?
+expect behind-appended 0 'clean (' "$rc" "$out"
+
+# --- the branch edits a row the merge base shipped: red, naming the merge base.
+r="$(behind behind-edited)"
+printf 'alpha 2\nbeta 1\n' > "$r/pins.txt"
+commit "$r" edited
+mb="$(git -C "$r" merge-base main HEAD)"
+out="$(gate "$r")"; rc=$?
+expect behind-edited-row 1 "edited shipped row: pins.txt:1 (in merge base ${mb:0:12}): alpha 1" "$rc" "$out"
+refute behind-edited-not-newer 'gamma' "$out"
+printf 'frozen, edited\n' > "$r/locked/one.sql"
+commit "$r" edited-file
+out="$(gate "$r")"; rc=$?
+expect behind-edited-file 1 "edited shipped file: locked/one.sql (in merge base ${mb:0:12})" "$rc" "$out"
+refute behind-edited-file-not-newer 'locked/two.sql' "$out"
+
+# --- a branch not behind: the merge base is the base's own tip.
+r="$(behind level)"
+git -C "$r" merge -q --no-edit main
+out="$(gate "$r")"; rc=$?
+expect level 0 'clean (' "$rc" "$out"
+printf 'alpha 1\nbeta 1\n' > "$r/pins.txt"
+commit "$r" dropped-gamma
+out="$(gate "$r")"; rc=$?
+expect level-dropped 1 'edited shipped row: pins.txt:3' "$rc" "$out"
+
+# --- a base that resolves to no commit, and one sharing no history: refused, never clean.
+r="$(behind refusals)"
+out="$(gate "$r" trunk)"; rc=$?
+expect base-unresolved 2 'GATE_SDK_APPEND_ONLY_BASE = trunk does not resolve to a commit' "$rc" "$out"
+git -C "$r" checkout -q --orphan unrelated
+printf 'alpha 1\n' > "$r/pins.txt"
+commit "$r" unrelated
+out="$(gate "$r")"; rc=$?
+expect no-merge-base 2 'GATE_SDK_APPEND_ONLY_BASE = main shares no merge base with HEAD' "$rc" "$out"
+
+if [[ "$fails" -gt 0 ]]; then
+    echo "check-append-only-rows.test.sh: $fails case(s) failed"
+    exit 1
+fi
+echo "check-append-only-rows.test.sh: clean (the merge base read for a branch behind its base, an edited row and an edited file still red, a level branch, and the unresolved-ref and no-merge-base refusals — $cases cases)"
+exit 0

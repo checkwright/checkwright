@@ -1,7 +1,7 @@
 // spec: gate-sdk/SPEC.md §check-append-only-rows — a row the base carries survives in the index
 // unedited
 use crate::exit::Fault;
-use crate::{programs, proc, walk};
+use crate::{programs, proc, since_base, walk};
 
 const NAME: &str = "check-append-only-rows";
 pub const FILES: &str = "GATE_SDK_APPEND_ONLY_FILES";
@@ -84,17 +84,17 @@ fn blob(spec: &str) -> Result<Option<Vec<u8>>, Fault> {
     git(&["cat-file", "blob", spec]).map(Some)
 }
 
-// spec: gate-sdk/SPEC.md §check-append-only-rows — where the base is read from: a resolved commit,
-// or a fixture's directory of tracked files
+// spec: gate-sdk/SPEC.md §check-append-only-rows — where the base is read from: the merge base of
+// the resolved ref and `HEAD`, or a fixture's directory of tracked files
 enum Base {
-    Commit { label: String, hash: String },
+    Commit { hash: String },
     Dir(String),
 }
 
 impl Base {
     fn paths(&self) -> Result<Vec<String>, Fault> {
         match self {
-            Base::Commit { hash, .. } => crate::listing::names(None, &["ls-tree", "-r", "-z", "--name-only", "--full-tree", hash]).map_err(|e| Fault::tool(e.text())),
+            Base::Commit { hash } => crate::listing::names(None, &["ls-tree", "-r", "-z", "--name-only", "--full-tree", hash]).map_err(|e| Fault::tool(e.text())),
             Base::Dir(dir) => {
                 let tracked = crate::listing::tracked_files(None, &[dir.as_str()]).map_err(|e| Fault::tool(e.text()))?;
                 Ok(tracked.iter().filter_map(|p| walk::rel_under(dir, p)).map(String::from).collect())
@@ -104,7 +104,7 @@ impl Base {
 
     fn read(&self, path: &str) -> Result<Vec<u8>, Fault> {
         let got = match self {
-            Base::Commit { hash, .. } => blob(&format!("{}:{}", hash, path))?,
+            Base::Commit { hash } => blob(&format!("{}:{}", hash, path))?,
             Base::Dir(dir) => blob(&format!(":./{}/{}", dir.trim_end_matches('/'), path))?,
         };
         got.ok_or_else(|| Fault::tool(format!("{} lists {} but it cannot be read", self.label(), path)))
@@ -112,7 +112,7 @@ impl Base {
 
     fn label(&self) -> String {
         match self {
-            Base::Commit { label, hash } => format!("{}@{}", label, hash),
+            Base::Commit { hash } => format!("merge base {}", hash.get(..12).unwrap_or(hash)),
             Base::Dir(dir) => dir.clone(),
         }
     }
@@ -120,13 +120,16 @@ impl Base {
 
 fn resolve(base: &str) -> Result<Base, Fault> {
     let spec = format!("{}^{{commit}}", base);
-    let done = proc::run(&programs::GIT, &["rev-parse", "-q", "--verify", "--short", &spec]).map_err(Fault::tool)?;
-    match done.stdout() {
-        Some(b) => Ok(Base::Commit { label: base.to_string(), hash: String::from_utf8_lossy(b).trim().to_string() }),
-        None => Err(Fault::refused(format!(
+    let done = proc::run(&programs::GIT, &["rev-parse", "-q", "--verify", &spec]).map_err(Fault::tool)?;
+    let Some(tip) = done.stdout().map(|b| String::from_utf8_lossy(b).trim().to_string()) else {
+        return Err(Fault::refused(format!(
             "{} = {} does not resolve to a commit\n  help: run `git remote set-head origin --auto`, or set {} to a ref that resolves (gate-sdk/SPEC.md §check-append-only-rows)",
             BASE, base, BASE
-        ))),
+        )));
+    };
+    match since_base::merge_base(".", &tip, "HEAD")? {
+        Some(hash) => Ok(Base::Commit { hash }),
+        None => Err(Fault::refused(format!("{} = {} shares no merge base with HEAD\n  help: set {} to a ref whose history HEAD shares (gate-sdk/SPEC.md §check-append-only-rows)", BASE, base, BASE))),
     }
 }
 
