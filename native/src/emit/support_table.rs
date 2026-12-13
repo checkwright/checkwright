@@ -79,7 +79,7 @@ fn subdirs(p: &Path) -> Result<Vec<String>, String> {
 pub fn render(dir: &str) -> Result<String, String> {
     let kits = toolkits(dir)?;
     let natives = natives(dir, &kits)?;
-    let fixtures = Path::new(dir).join("fixtures");
+    let fixtures = crate::walk::child(Path::new(dir), "fixtures");
     for tk in subdirs(&fixtures)? {
         if !kits.iter().any(|k| k.key == tk) {
             return Err(format!(

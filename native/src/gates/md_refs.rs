@@ -156,7 +156,7 @@ fn undeclared_kit_dirs(files: &[&str]) -> Result<Vec<String>, String> {
         let mut d = dirname(&norm(&spec::relative_to_cwd(f)));
         while d != "." && d != "/" && !d.is_empty() && !d.starts_with("..") {
             let dir = Path::new(&d);
-            if dir.join("checks").is_dir() || dir.join("smoke").is_dir() {
+            if walk::child(dir, "checks").is_dir() || walk::child(dir, "smoke").is_dir() {
                 if !roots.contains(&d) && !out.contains(&d) {
                     out.push(d);
                 }

@@ -111,7 +111,7 @@ pub fn seams_written(payload: &Path, kits: &[String]) -> BTreeSet<String> {
 // spec: installer/SPEC.md §Payload recipes — the second refusal: a recipe file naming a seam the
 // selected kit set does not write, whose help names the profiles that write every one
 pub fn check_seams(pkg_root: &Path, profile_name: &str, kits: &[String], recipes: &[Recipe]) -> Result<(), Refusal> {
-    let payload = pkg_root.join("payload");
+    let payload = crate::walk::child(pkg_root, "payload");
     let written = seams_written(&payload, kits);
     let wanted: BTreeSet<&str> = recipes
         .iter()

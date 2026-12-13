@@ -51,7 +51,7 @@ pub fn gate_descriptors(roots: &[String]) -> usize {
     roots
         .iter()
         .map(|r| {
-            walk::list_dir(&Path::new(r).join("checks"))
+            walk::list_dir(&walk::child(Path::new(r), "checks"))
                 .map(|entries| {
                     entries
                         .iter()

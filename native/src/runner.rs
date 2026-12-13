@@ -1501,7 +1501,7 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
 
     if writes_timings(&parsed.only, &parsed.paths, explicit) {
         write_timings(
-            &PathBuf::from(&tmp_dir).join("gate-timings.txt"),
+            &crate::walk::child(&PathBuf::from(&tmp_dir), "gate-timings.txt"),
             &selected,
             &outcomes,
         );

@@ -1,5 +1,6 @@
-// Five locality findings: a leading-separator test, std::path's own absoluteness answer, a bare
-// prefix composition, a declaration whose reason is empty and a join escaping into a string.
+// Seven locality findings: a leading-separator test, std::path's own absoluteness answer, a bare
+// prefix composition, a declaration whose reason is empty, a join escaping into a string, and two
+// literal-child joins bound to a `Path`, one of a single segment and one of several.
 pub fn rooted(p: &str) -> bool {
     p.starts_with('/')
 }
@@ -20,4 +21,12 @@ pub fn under_checks(kit: &str, p: &str) -> bool {
 
 pub fn joined(dir: &std::path::Path) -> String {
     dir.join("checks").display().to_string()
+}
+
+pub fn held(dir: &std::path::Path) -> std::path::PathBuf {
+    dir.join("checks")
+}
+
+pub fn nested(dir: &std::path::Path) -> bool {
+    dir.join("templates/stages").is_dir()
 }

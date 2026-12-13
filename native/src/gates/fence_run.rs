@@ -378,9 +378,9 @@ fn execute(fences: &[Runnable], bin: &str) -> Result<Vec<Option<String>>, String
             .map_err(|e| format!("cannot locate the running binary: {}", e))?;
         csmoke::place_artifact(&exe.display().to_string(), &placed)?;
     }
-    let home = dir.join(".git").join("fence-home");
+    let home = walk::child(&dir, ".git/fence-home");
     std::fs::create_dir_all(&home).map_err(|e| format!("cannot create {}: {}", home.display(), e))?;
-    let gitconfig = home.join(".gitconfig");
+    let gitconfig = walk::child(&home, ".gitconfig");
     std::fs::write(&gitconfig, "").map_err(|e| format!("cannot write {}: {}", gitconfig.display(), e))?;
     let env = fixed_env(&home, &gitconfig, &placed);
 

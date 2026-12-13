@@ -542,8 +542,8 @@ pub fn run(args: &[String]) -> i32 {
 fn check() -> Result<bool, String> {
     let here = walk::cwd()?;
     let sdk = PathBuf::from(walk::abs_against(&here, walk::sdk_root().trim_end_matches('/')));
-    let stub = sdk.join("bin").join("run-gates.sh");
-    let twin = sdk.join("bin").join("run-gates.ps1");
+    let stub = walk::child(&sdk, "bin/run-gates.sh");
+    let twin = walk::child(&sdk, "bin/run-gates.ps1");
     for f in [&stub, &twin] {
         if !f.is_file() {
             return Err(format!("{} is not a file", f.display()));
@@ -698,7 +698,7 @@ fn prepare(
         link(dir, case.linked, exe)?;
     }
     for sub in ["bin", "lib"] {
-        let dest = dir.join("gate-sdk").join(sub);
+        let dest = walk::child(dir, "gate-sdk").join(sub);
         std::fs::create_dir_all(&dest).map_err(|e| format!("cannot create {}: {}", dest.display(), e))?;
         let from = sdk.join(sub);
         for (name, is_dir) in walk::list_dir(&from)? {
@@ -711,10 +711,10 @@ fn prepare(
     for (rel, body) in case.files {
         write(&dir.join(rel), body)?;
     }
-    nest(&dir.join("sub"), case.nested)?;
+    nest(&walk::child(dir, "sub"), case.nested)?;
     made(&start)?;
     if !case.start.is_empty() {
-        let bin = dir.join("gate-sdk").join("bin");
+        let bin = walk::child(dir, "gate-sdk/bin");
         return Ok((
             forward_slashed(walk::child(&bin, "run-gates.sh").display().to_string()),
             forward_slashed(walk::child(&bin, "run-gates.ps1").display().to_string()),
@@ -727,7 +727,7 @@ fn prepare(
 }
 
 fn nest(sub: &Path, nested: Nested) -> Result<(), String> {
-    let mark = sub.join(".git");
+    let mark = walk::child(sub, ".git");
     let made = |r: std::io::Result<()>| r.map_err(|e| format!("cannot make {}: {}", mark.display(), e));
     if nested != Nested::None {
         made(std::fs::create_dir_all(sub))?;
@@ -736,9 +736,9 @@ fn nest(sub: &Path, nested: Nested) -> Result<(), String> {
     match nested {
         Nested::None => Ok(()),
         Nested::EmptyDir => made(std::fs::create_dir_all(&mark)),
-        Nested::GarbageHead => write(&mark.join("HEAD"), "garbage\n"),
+        Nested::GarbageHead => write(&walk::child(&mark, "HEAD"), "garbage\n"),
         Nested::Repo => git_init(sub),
-        Nested::DanglingLink => made(symlink(&sub.join("absent"), &mark)),
+        Nested::DanglingLink => made(symlink(&walk::child(sub, "absent"), &mark)),
         Nested::Gitfile => {
             git_init(&store)?;
             write(&mark, "gitdir: ../store/.git\r\n")
@@ -754,12 +754,12 @@ fn nest(sub: &Path, nested: Nested) -> Result<(), String> {
         }
         Nested::GitfileLinkThenParent => {
             git_init(&store)?;
-            made(symlink(Path::new("../store/.git"), &sub.join("alias")))?;
+            made(symlink(Path::new("../store/.git"), &walk::child(sub, "alias")))?;
             write(&mark, "gitdir: alias/../.git\n")
         }
         Nested::GitfileLinkParentFoldsToDir => {
             git_init(&store)?;
-            made(symlink(Path::new("../store/.git/objects"), &sub.join("alias")))?;
+            made(symlink(Path::new("../store/.git/objects"), &walk::child(sub, "alias")))?;
             write(&mark, "gitdir: alias/..\n")
         }
         Nested::StartViaLink => {
@@ -810,22 +810,19 @@ fn link(dir: &Path, linked: Linked, exe: &Path) -> Result<(), String> {
         .ok_or_else(|| format!("{} has no name", dir.display()))?;
     let main = dir.with_file_name(format!("{}-main", leaf));
     git_init(&main)?;
-    let admin = main.join(".git").join("worktrees").join("linked");
-    write(&admin.join("HEAD"), "ref: refs/heads/linked\n")?;
-    write(&admin.join("commondir"), "../..\n")?;
+    let admin = walk::child(&main, ".git/worktrees/linked");
+    write(&walk::child(&admin, "HEAD"), "ref: refs/heads/linked\n")?;
+    write(&walk::child(&admin, "commondir"), "../..\n")?;
     write(
-        &admin.join("gitdir"),
+        &walk::child(&admin, "gitdir"),
         &format!("{}\n", forward_slashed(walk::child(dir, ".git").display().to_string())),
     )?;
     write(
-        &dir.join(".git"),
+        &walk::child(dir, ".git"),
         &format!("gitdir: {}\n", forward_slashed(admin.display().to_string())),
     )?;
     if linked == Linked::MainBin {
-        let bin = main
-            .join("native")
-            .join("target")
-            .join("release")
+        let bin = walk::child(&main, "native/target/release")
             .join(format!("checkwright-gates{}", std::env::consts::EXE_SUFFIX));
         if let Some(parent) = bin.parent() {
             std::fs::create_dir_all(parent).map_err(|e| format!("cannot create {}: {}", parent.display(), e))?;

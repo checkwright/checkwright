@@ -1605,14 +1605,16 @@ fn has_meta(s: &str) -> bool {
 // speller. `Path::join` appends `MAIN_SEP`, which is not the declared dialect's separator, and the
 // fs answering it is what makes the wrong spelling survive to a `/`-splitting reader.
 pub fn child(dir: &Path, name: &str) -> PathBuf {
-    let d = dir.display().to_string();
-    if d.is_empty() {
+    if dir.as_os_str().is_empty() {
         return PathBuf::from(name);
     }
-    if d.ends_with('/') || (cfg!(windows) && d.ends_with('\\')) {
-        return PathBuf::from(format!("{}{}", d, name));
+    let tail = dir.as_os_str().to_string_lossy();
+    let mut d = dir.as_os_str().to_os_string();
+    if !(tail.ends_with('/') || (cfg!(windows) && tail.ends_with('\\'))) {
+        d.push("/");
     }
-    PathBuf::from(format!("{}/{}", d, name))
+    d.push(name);
+    PathBuf::from(d)
 }
 
 // spec: gate-sdk/SPEC.md §Porting to Rust does not retire dialect exposure — `child` for a value
@@ -2977,6 +2979,12 @@ mod tests {
         assert_eq!(child(Path::new("/srv/repo"), "kit").display().to_string(), "/srv/repo/kit");
         assert_eq!(child(Path::new("/"), "kit").display().to_string(), "/kit");
         assert_eq!(child(Path::new(""), "kit").display().to_string(), "kit");
+        #[cfg(unix)]
+        {
+            use std::os::unix::ffi::OsStrExt;
+            let raw = Path::new(std::ffi::OsStr::from_bytes(b"/h\xff"));
+            assert_eq!(child(raw, ".local/share").as_os_str().as_bytes(), b"/h\xff/.local/share", "a non-UTF-8 parent is kept whole");
+        }
     }
 
     // spec: gate-sdk/SPEC.md §Porting to Rust does not retire dialect exposure — a rooted value in

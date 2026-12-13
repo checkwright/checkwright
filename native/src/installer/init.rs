@@ -317,7 +317,7 @@ fn placed_artifact(pkg: &Package, musl: bool) -> Result<Placed, Refusal> {
             exit::INPUT,
         )
     };
-    let roster = std::fs::read_to_string(dir.join("targets.list"))
+    let roster = std::fs::read_to_string(crate::walk::child(dir, "targets.list"))
         .map_err(|e| refuse(format!("could not read the payload's target roster: {}", e), "", exit::INPUT))?;
     if !roster.lines().map(str::trim).any(|l| l == sibling) {
         return running();
@@ -827,7 +827,7 @@ fn remedy(listed: &[&Outside], personal: bool, rm: &str) -> String {
 }
 
 pub(super) fn read_package_field(pkg: &Package, path: &[&str]) -> String {
-    let Ok(text) = std::fs::read_to_string(pkg.root.join("package.json")) else {
+    let Ok(text) = std::fs::read_to_string(crate::walk::child(&pkg.root, "package.json")) else {
         return String::new();
     };
     let Ok(doc) = serde_json::from_str::<serde_json::Value>(&text) else {
@@ -1128,7 +1128,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
     // spec: installer/SPEC.md §doctor — the gate set unites the registry this run will write with
     // an on-disk registry
     let mut gates: Vec<String> = registered(&planned_registry);
-    if let Ok(text) = std::fs::read_to_string(root.join(&gates_dir).join("gates.list")) {
+    if let Ok(text) = std::fs::read_to_string(crate::walk::child(&root.join(&gates_dir), "gates.list")) {
         gates.extend(crate::registry::members(&text).iter().map(|m| m.trim().to_string()));
     }
     floor(pkg, &kits, gates, &gates_dir)?;
@@ -2093,7 +2093,7 @@ fn floor(pkg: &Package, kits: &[String], gates: Vec<String>, gates_dir: &str) ->
     // resolve to nothing and stop `bash` binding at the one moment it has to.
     // spec: context-kit/SPEC.md §bin/env-probe — every payload kit, not the selected ones: the
     // audience is a fact about the kits, and the selection is what `owed` intersects it with
-    let payload = pkg.root.join("payload");
+    let payload = crate::walk::child(&pkg.root, "payload");
     let payload_roots: Vec<String> = profile::payload_kits(&pkg.root)
         .iter()
         .map(|k| crate::walk::child(&payload, k).display().to_string())
@@ -2158,10 +2158,10 @@ fn follow_up(out: &mut dyn Write, artifact_dest: &str, personal: bool) {
 // a `SPEC.md`, `native/Cargo.toml`, and that manifest's package name equal to this binary's
 // name; a name that does not parse holds the third mark too, and the refusal names it
 fn source_tree(root: &Path, roster: &[String]) -> Option<String> {
-    if !roster.iter().any(|k| root.join(k).join("SPEC.md").is_file()) {
+    if !roster.iter().any(|k| crate::walk::child(&root.join(k), "SPEC.md").is_file()) {
         return None;
     }
-    let toml = std::fs::read_to_string(root.join("native").join("Cargo.toml")).ok()?;
+    let toml = std::fs::read_to_string(crate::walk::child(root, "native/Cargo.toml")).ok()?;
     match crate::toml_line::package_string(&toml, "name") {
         Ok(Some(name)) if name == env!("CARGO_PKG_NAME") => Some("the work tree is a Checkwright source tree".to_string()),
         Ok(_) => None,

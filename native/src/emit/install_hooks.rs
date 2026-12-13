@@ -378,7 +378,7 @@ fn chain_probe() -> bool {
         return false;
     };
     let d = base.join(format!("checkwright-chain-probe.{}", run_tag()));
-    let (empty, input) = (d.join("hooks"), d.join("stdin"));
+    let (empty, input) = (crate::walk::child(&d, "hooks"), crate::walk::child(&d, "stdin"));
     let ready = std::fs::create_dir_all(&empty).and_then(|()| std::fs::write(&input, ""));
     let ran = ready.is_ok()
         && proc::run(

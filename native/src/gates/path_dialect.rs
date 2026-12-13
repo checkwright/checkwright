@@ -339,22 +339,47 @@ fn join_escape(code: &str) -> Option<&'static str> {
     None
 }
 
+// spec: gate-sdk/SPEC.md §check-path-dialect — a literal relative path: `/`-separated segments,
+// each of ASCII letters, digits, `.`, `_` and `-` with a letter or digit among them, which no slice
+// join's separator is
+fn relative_literal(s: &str) -> bool {
+    s.split('/').all(|seg| {
+        seg.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'_' | b'-'))
+            && seg.bytes().any(|c| c.is_ascii_alphanumeric())
+    })
+}
+
+// spec: gate-sdk/SPEC.md §check-path-dialect — a join handed one literal relative path, its value
+// escaping or not, since the reader of a literal child is a statement or a module away
+fn literal_child(code: &str) -> Option<String> {
+    hits(code, JOIN, false).into_iter().find_map(|at| {
+        let rest = code.get(at + JOIN.len()..)?.strip_prefix('"')?;
+        let end = rest.find('"')?;
+        let lit = &rest[..end];
+        (rest[end + 1..].starts_with(')') && relative_literal(lit)).then(|| format!("{}\"{}\")", JOIN, lit))
+    })
+}
+
 // spec: gate-sdk/SPEC.md §Porting to Rust does not retire dialect exposure — the locality arm: the
 // three text-level primitives are the crate speller's, and a module outside it reaches each through
 // a named `walk` helper or declares its value out of the filesystem namespace at the site
-fn scan_locality(path: &str, text: &str, is_crosser: bool, t: &mut Tally, findings: &mut Vec<String>) {
+fn scan_locality(path: &str, text: &str, is_crosser: bool, test_from: Option<usize>, t: &mut Tally, findings: &mut Vec<String>) {
     let lines = split_file(text, false);
     for (idx, line) in lines.iter().enumerate() {
+        let shipped = test_from.map_or(true, |n| idx + 1 < n);
+        let join = join_escape(&line.code)
+            .map(str::to_string)
+            .or_else(|| shipped.then(|| literal_child(&line.code)).flatten());
         let owners = [
             (
-                ABS_FORMS.iter().copied().find(|f| line.code.contains(f)),
+                ABS_FORMS.iter().copied().find(|f| line.code.contains(f)).map(str::to_string),
                 "walk::path_root — or walk::abs_against, where the site's other arm joins onto an anchor",
             ),
             (
-                prefix_spelling(&line.code),
+                prefix_spelling(&line.code).map(str::to_string),
                 "walk::under / walk::at_or_under / walk::rel_under",
             ),
-            (join_escape(&line.code), "walk::child"),
+            (join, "walk::child"),
         ];
         for (form, owner) in owners {
             let form = match form {
@@ -647,6 +672,7 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
     let src = walk::knob_scalar("GATE_SDK_NATIVE_SRC").map_err(Fault::refused)?;
     let prune = walk::prune_dirs().map_err(Fault::refused)?;
     let crosser = format!("{}/walk.rs", src.trim_end_matches('/'));
+    let globs = walk::knob_words("GATE_SDK_TEST_GLOBS").map_err(Fault::refused)?;
     let mut rust_files = 0usize;
     if Path::new(&src).is_dir() {
         for f in walk::find_with_prune(Path::new(&src), &|n| prune.iter().any(|d| d == n)).map_err(Fault::input)? {
@@ -657,7 +683,8 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
             rust_files += 1;
             let text = read(&f).map_err(Fault::input)?;
             scan_rust(&p, &text, p == crosser, &mut t, &mut findings);
-            scan_locality(&p, &text, p == crosser, &mut t, &mut findings);
+            let test_from = walk::test_code(&p, &text, &globs);
+            scan_locality(&p, &text, p == crosser, test_from, &mut t, &mut findings);
         }
     }
 
@@ -673,7 +700,8 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
         println!("  help: a site that deliberately does not cross records the verdict at the site — an adjacent");
         println!("        `spec:` comment citing gate-sdk/SPEC.md §The path-dialect contract");
         println!("  help: a text-level path primitive — testing absoluteness, composing a prefix to test");
-        println!("        containment, joining a segment whose value becomes a string — is native/src/walk.rs's;");
+        println!("        containment, joining a literal child or a segment whose value becomes a string — is");
+        println!("        native/src/walk.rs's;");
         println!("        reach it through the named helper rather than");
         println!("        re-spelling it. A `/`-separated value naming something other than a filesystem");
         println!("        location is outside the contract and says so at its own line or the one above, with");
@@ -847,6 +875,23 @@ mod tests {
         assert_eq!(join_escape(&inner), None, "the escape belongs to the enclosing call's value");
         let words = format!("parts{}\", \").len()", JOIN);
         assert_eq!(join_escape(&words), None);
+    }
+
+    // spec: gate-sdk/SPEC.md §check-path-dialect — a literal child is a relative path of one segment
+    // or several, and the slice-join separators the crate's shipped code holds are none
+    #[test]
+    fn a_literal_child_is_read_by_its_literal_alone() {
+        for lit in ["checks", ".git", "a_b-c.d", "templates/stages", ".github/workflows/x.yml"] {
+            let held = format!("let p = dir{}\"{}\");", JOIN, lit);
+            assert_eq!(literal_child(&held), Some(format!("{}\"{}\")", JOIN, lit)), "{}", held);
+        }
+        for sep in ["", ".", "..", " ", ", ", "\\n", "/", " and ", "\\t", "|", " | ", "; ", "\\n\\n", "a b", "--", "_", "a//b", "/a"] {
+            let line = format!("let s = parts{}\"{}\");", JOIN, sep);
+            assert_eq!(literal_child(&line), None, "{}", line);
+        }
+        assert_eq!(literal_child(&format!("dir{}format!(\"{{}}.rs\", n))", JOIN)), None, "a computed child is not read");
+        assert_eq!(literal_child(&format!("dir{}NAME)", JOIN)), None, "a constant child is not read");
+        assert_eq!(literal_child(&format!("dir{}\"a\" ).x", JOIN)), None, "the literal must close the call");
     }
 
     // spec: gate-sdk/SPEC.md §check-path-dialect — the declaration's three states: absent, present

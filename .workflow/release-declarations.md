@@ -4,6 +4,7 @@
 
 - `check-provenance-seam` — refuses at exit 2 a file on both its corpus and the surfaces `LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS` names, printing the file and the two knobs that put it there (canon-kit/SPEC.md §check-provenance-seam). Problem: such a file had no passing wording, since check-authority-claim asks a dated stamp and the seam refuses a dated attribution. Probe: `checkwright-gates --only check-provenance-seam`. Narrow `LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS` or the seam knob the line names so no file is on both.
 - `check-append-only-rows` — refuses at exit 2 a `GATE_SDK_APPEND_ONLY_FILES` glob that matches no path in the base or the index, naming the glob (gate-sdk/SPEC.md §check-append-only-rows). Problem: a mistyped glob checked nothing while the clean line read as protection. Probe: `checkwright-gates --only check-append-only-rows`. Correct each named glob to a path the base or the index holds, or drop it.
+- `check-path-dialect` — reds a `Path::join` handed one literal relative path in the crate's shipped code, its value escaping into a string or not, and names `walk::child` (gate-sdk/SPEC.md §check-path-dialect). Problem: a literal child joined with the host separator became the root of a later walk, so on Windows each entry's path mixed `\` and `/` and matched no spelling a reader held. Probe: `checkwright-gates --only check-path-dialect` over a crate the gate reads. Route each named site through `walk::child`, or declare a host-native reader with `// path-dialect-exempt: <reason>`.
 
 ## Knob changes
 

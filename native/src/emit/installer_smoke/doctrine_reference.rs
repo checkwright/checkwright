@@ -46,7 +46,7 @@ fn owed_block(state: &Run) -> Result<(String, String), String> {
         return Err("the packed package.json carries no commit stamp or repository.url".to_string());
     }
     let link = format!("{}/blob/{}/{}", repo, commit, REFERENCED);
-    let scratch = std::path::Path::new(&state.scratch).join("doctrine-reference-owed");
+    let scratch = crate::walk::child(std::path::Path::new(&state.scratch), "doctrine-reference-owed");
     std::fs::create_dir_all(&scratch).map_err(|e| format!("cannot create {}: {}", scratch.display(), e))?;
     std::fs::write(scratch.join(AGENT), "").map_err(|e| format!("cannot write the scratch agent file: {}", e))?;
     let doctrine = format!("{}/payload/{}", state.pkg_root, REFERENCED);

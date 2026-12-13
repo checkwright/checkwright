@@ -281,7 +281,7 @@ fn resolve_package() -> Option<Package> {
     let artifact_dir = dir_named(target_dir.parent(), ARTIFACT_DIR)?;
     let payload = dir_named(artifact_dir.parent(), "payload")?;
     let root = payload.parent()?.to_path_buf();
-    if !root.join("package.json").is_file() {
+    if !crate::walk::child(&root, "package.json").is_file() {
         return None;
     }
     Some(Package {

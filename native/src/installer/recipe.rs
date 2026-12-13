@@ -32,7 +32,7 @@ fn entries(dir: &Path) -> Vec<std::path::PathBuf> {
 // consumer config is whatever `templates/*-config.sh` or `*-config.knobs` it ships. It plans and writes nothing — a
 // copy landing before the claim hashes the tree destroys the evidence the refusal is computed from.
 pub fn config_seam_plan(kit_payload: &Path, gates_dir: &str) -> Vec<(String, String)> {
-    entries(&kit_payload.join("templates"))
+    entries(&crate::walk::child(kit_payload, "templates"))
         .into_iter()
         .filter_map(|t| {
             let base = t.file_name()?.to_string_lossy().into_owned();
@@ -75,7 +75,7 @@ pub fn install_disposition(gate_file: &Path) -> String {
 // spec: gate-sdk/SPEC.md §Consumer payload — both declaration spellings are scanned, because a
 // ported gate is still a gate a kit ships and its descriptor rides the payload on the same terms.
 pub fn gates(kit_payload: &Path, _profile: &str) -> Vec<String> {
-    let checks = kit_payload.join("checks");
+    let checks = crate::walk::child(kit_payload, "checks");
     if !checks.is_dir() {
         return Vec::new();
     }
@@ -270,7 +270,7 @@ fn seed_in(kit: &str, kit_payload: &Path, root: Option<&Path>, at: &At) -> Resul
     let mut out: Vec<Seeded> = Vec::new();
     match kit {
         "gate-sdk" => {
-            let src = kit_payload.join("templates/msg-patterns.list");
+            let src = crate::walk::child(kit_payload, "templates/msg-patterns.list");
             if src.is_file() {
                 out.push(Seeded::Plan(
                     src.to_string_lossy().into_owned(),

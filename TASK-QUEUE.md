@@ -16,18 +16,6 @@
 
 ## New Features
 
-### path-dialect-join-lint
-
-[spec: gate-sdk/SPEC-path-dialect-join-lint.md]
-
-`native/src/emit/feature_roster.rs` joined a kit root with `Path::join` while its walk named entries through `walk::child`, so on Windows a path mixed separators and a shim-path compare missed. Every gate passed on Linux, and only the two Windows crate-test legs went red after the push, costing adopter-verdict-pass' close two hotfix pushes. `check-path-dialect`'s join arm reads a `Path::join` only where its value escapes into a string on the same line. The scope survey of 2026-12-13 (survey record) counted 108 production sites in 30 files joining a literal child.
-
-**Deliverable:** feature: spec rules the lint's reach, every literal-child `Path::join` in production code steered to `walk::child` or carrying a site verdict, then the arm, its fixture cases and the site migration land together.
-
-**Push need (2026-12-13, inside the budget):** one mid-iteration push after the build, since only the Windows crate-test legs judge the migrated sites.
-
-**Cost while deferred:** the next mixed-separator compare is found only on a Windows leg after a push. About a build session with the migration, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet. Owner lookup: `Path::join`, `walk::child` in this file and the disposed-findings record, none live; owners gate-sdk/SPEC.md §check-path-dialect and §The path-dialect contract.
-
 ## Technical Debt
 
 ## Deferred
@@ -1644,4 +1632,5 @@ A launch-time guard checking a dispatch's declared writes against the agent type
 - append-only-glob-no-match
 - upgrade-roster-after-vendor
 - close-watch-off-turn
+- path-dialect-join-lint
 

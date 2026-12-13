@@ -14,7 +14,7 @@ fn untracked_bin(state: &Run) -> String {
 // spec: installer/SPEC.md §The binary mode — the targets the packed payload carries, each a
 // directory holding a digest sidecar
 fn payload_targets(state: &Run) -> Result<BTreeSet<String>, Outcome> {
-    let root = std::path::Path::new(&state.pkg_root).join("payload").join("artifact");
+    let root = crate::walk::child(std::path::Path::new(&state.pkg_root), "payload/artifact");
     let mut out = BTreeSet::new();
     for (name, is_dir) in crate::walk::list_dir(&root).map_err(refuse)? {
         let dir = root.join(&name);
@@ -112,7 +112,7 @@ pub(super) fn untracked(state: &mut Run) -> Step {
 
     let set = path_set(&state.run_path);
     let h = state.front_end(&cl, &["--install-hooks"])?;
-    let hooks = std::path::Path::new(&cl).join(".git").join(crate::emit::hook_launcher::DIR);
+    let hooks = crate::walk::child(std::path::Path::new(&cl), ".git").join(crate::emit::hook_launcher::DIR);
     let missing = crate::emit::hook_launcher::missing(&hooks);
     if !h.succeeded() || !missing.is_empty() {
         return Err(failed(&h, format!("untracked arm: --install-hooks after the fetch failed or left {:?} unplaced", missing)));

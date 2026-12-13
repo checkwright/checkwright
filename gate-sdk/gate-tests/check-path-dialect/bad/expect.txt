@@ -1,4 +1,4 @@
-PATH-DIALECT: 14 violation(s):
+PATH-DIALECT: 16 violation(s):
 tree/bound-root.sh:3 — `git rev-parse --show-toplevel` binds a root that is never crossed
 tree/common-dir.sh:3 — `git rev-parse --git-common-dir` binds a root that is never crossed
 tree/late-anchor.sh:3 — the file binds 2 roots, one from `BASH_SOURCE`, and composes them by string arithmetic with no cwd anchor
@@ -6,11 +6,13 @@ tree/two-root.sh:3 — the file binds 2 roots, one from `BASH_SOURCE`, and compo
 tree/logical-readback.sh:4 — the crossed `cd` at line 3 is read back with a logical `pwd`
 tree/glob-test.sh:3 — `[[ … == /* ]]` tests absoluteness in one dialect
 tree/case-arm.sh:4 — `case … /*)` tests absoluteness in one dialect
-native/src/primitive.rs:4 — `starts_with('/')` spells a text-level path primitive outside the crate's speller
-native/src/primitive.rs:8 — `.is_absolute()` spells a text-level path primitive outside the crate's speller
-native/src/primitive.rs:12 — `format!("{}/"` spells a text-level path primitive outside the crate's speller
-native/src/primitive.rs:18 — `starts_with(&format!(` carries a `path-dialect-exempt:` declaration whose reason is empty
-native/src/primitive.rs:22 — `Path::join(…).display()` spells a text-level path primitive outside the crate's speller: route it through walk::child
+native/src/primitive.rs:5 — `starts_with('/')` spells a text-level path primitive outside the crate's speller
+native/src/primitive.rs:9 — `.is_absolute()` spells a text-level path primitive outside the crate's speller
+native/src/primitive.rs:13 — `format!("{}/"` spells a text-level path primitive outside the crate's speller
+native/src/primitive.rs:19 — `starts_with(&format!(` carries a `path-dialect-exempt:` declaration whose reason is empty
+native/src/primitive.rs:23 — `Path::join(…).display()` spells a text-level path primitive outside the crate's speller: route it through walk::child
+native/src/primitive.rs:27 — `.join("checks")` spells a text-level path primitive outside the crate's speller: route it through walk::child
+native/src/primitive.rs:31 — `.join("templates/stages")` spells a text-level path primitive outside the crate's speller: route it through walk::child
 native/src/producer.rs:2 — `env::current_dir(` is a platform-native producer outside the crate's crosser
 native/src/producer.rs:7 — `env!("CARGO_MANIFEST_DIR")` is a platform-native producer outside the crate's crosser
 help: cross at the producer

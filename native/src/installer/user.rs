@@ -209,11 +209,11 @@ fn dirs(env: Env, windows: bool) -> Result<Dirs, Refusal> {
         let xdg = |k: &str| env(k).map(PathBuf::from).filter(|p| walk::absolute_on(&p.to_string_lossy(), false));
         let data = match xdg("XDG_DATA_HOME") {
             Some(p) => p,
-            None => required(env, "HOME", false)?.join(".local").join("share"),
+            None => walk::child(&required(env, "HOME", false)?, ".local/share"),
         };
         let state = match xdg("XDG_STATE_HOME") {
             Some(p) => p,
-            None => required(env, "HOME", false)?.join(".local").join("state"),
+            None => walk::child(&required(env, "HOME", false)?, ".local/state"),
         };
         (data.join(APP), state.join(APP))
     };

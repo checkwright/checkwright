@@ -162,7 +162,7 @@ fn setup(args: &[String]) -> Result<Harness, Fault> {
 // the gate-sdk root locator, absolutized here because every case runs in another working directory
 fn sdk_root() -> Result<String, String> {
     let root = walk::abs_against(&walk::cwd()?, walk::sdk_root().trim_end_matches('/'));
-    if !Path::new(&root).join("lib/gate.sh").is_file() {
+    if !walk::child(Path::new(&root), "lib/gate.sh").is_file() {
         return Err(format!(
             "{}: GATE_SDK_ROOT names {}, which holds no lib/gate.sh, so the shell library this \
              runner resolves each case's dispatch through cannot be found",

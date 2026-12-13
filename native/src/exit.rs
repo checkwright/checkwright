@@ -243,11 +243,11 @@ pub mod sealed {
         }
 
         fn nest_sub(&self) -> PathBuf {
-            self.root.join(LISTABLE_NEST).join("s/subagents")
+            crate::walk::child(&crate::walk::child(&self.root, LISTABLE_NEST), "s/subagents")
         }
 
         fn nest_top(&self) -> PathBuf {
-            self.root.join(LISTABLE_NEST).join("top.jsonl")
+            crate::walk::child(&crate::walk::child(&self.root, LISTABLE_NEST), "top.jsonl")
         }
 
         fn seal(&self) -> Result<(), String> {
@@ -255,25 +255,25 @@ pub mod sealed {
                 r.unwrap_or_else(|e| panic!("{} failed: {} — a broken fixture setup fails, never a SKIP", what, e))
             };
             let _ = std::fs::remove_dir_all(&self.root);
-            setup("creating the sealed directory", std::fs::create_dir_all(self.root.join("sealed")));
-            setup("writing the plain file", std::fs::write(self.root.join("plain"), "x\n"));
-            setup("writing the sealed file", std::fs::write(self.root.join("sealed/file"), "x\n"));
+            setup("creating the sealed directory", std::fs::create_dir_all(crate::walk::child(&self.root, "sealed")));
+            setup("writing the plain file", std::fs::write(crate::walk::child(&self.root, "plain"), "x\n"));
+            setup("writing the sealed file", std::fs::write(crate::walk::child(&self.root, "sealed/file"), "x\n"));
             let listable = [self.root.join(LISTABLE_TOP), self.nest_sub()];
             for d in &listable {
                 setup("making the listable directories", std::fs::create_dir_all(d));
             }
-            setup("writing the listable top file", std::fs::write(self.root.join(LISTABLE_TOP).join("a.jsonl"), "x\n"));
-            setup("writing the listable nested file", std::fs::write(self.nest_sub().join("a.jsonl"), "x\n"));
+            setup("writing the listable top file", std::fs::write(crate::walk::child(&self.root.join(LISTABLE_TOP), "a.jsonl"), "x\n"));
+            setup("writing the listable nested file", std::fs::write(crate::walk::child(&self.nest_sub(), "a.jsonl"), "x\n"));
             setup("writing the reachable nest file", std::fs::write(self.nest_top(), "x\n"));
             for d in &listable {
                 setup("making the directory listable only", std::fs::set_permissions(d, std::fs::Permissions::from_mode(0o444)));
             }
             setup(
                 "sealing the directory",
-                std::fs::set_permissions(self.root.join("sealed"), std::fs::Permissions::from_mode(0o000)),
+                std::fs::set_permissions(crate::walk::child(&self.root, "sealed"), std::fs::Permissions::from_mode(0o000)),
             );
-            if std::fs::metadata(self.root.join("sealed/file")).is_ok()
-                || std::fs::metadata(self.root.join(LISTABLE_TOP).join("a.jsonl")).is_ok()
+            if std::fs::metadata(crate::walk::child(&self.root, "sealed/file")).is_ok()
+                || std::fs::metadata(crate::walk::child(&self.root.join(LISTABLE_TOP), "a.jsonl")).is_ok()
             {
                 return Err("this account reads past a directory's permissions, so no file is unreached".to_string());
             }
@@ -317,7 +317,7 @@ pub mod sealed {
 
     impl Drop for Sealed {
         fn drop(&mut self) {
-            for d in [self.root.join("sealed"), self.root.join(LISTABLE_TOP), self.nest_sub()] {
+            for d in [crate::walk::child(&self.root, "sealed"), self.root.join(LISTABLE_TOP), self.nest_sub()] {
                 let _ = std::fs::set_permissions(d, std::fs::Permissions::from_mode(0o755));
             }
             let _ = std::fs::remove_dir_all(&self.root);

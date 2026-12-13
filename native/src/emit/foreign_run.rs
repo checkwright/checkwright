@@ -1051,7 +1051,7 @@ const NOT_RESUMABLE_IN_WORKSPACE: &str = "OK — not resumable (a workspace run 
 // clone, no git and no cleanup
 fn in_workspace(cfg: &Config, mut run: Run, w: &Workspace, argv: &[String], pair: &Pair, confine: &Confine, prompt: &Path) -> Verdict {
     let a = run.args;
-    let sent = run.dir.join("sent.txt");
+    let sent = walk::child(&run.dir, "sent.txt");
     let bytes = match std::fs::read(prompt) {
         Ok(b) => b,
         Err(e) => return run.failed(&format!("cannot read the prompt file {}: {}", prompt.display(), e)),
@@ -1140,7 +1140,7 @@ fn in_workspace(cfg: &Config, mut run: Run, w: &Workspace, argv: &[String], pair
 }
 
 fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
-    let dir = PathBuf::from(&cfg.base).join("foreign").join(&a.key);
+    let dir = walk::child(Path::new(&cfg.base), "foreign").join(&a.key);
     let mut run =
         Run { args: a, class: None, sandbox: None, dir, budget: "-", exit: "-".to_string(), wall: "-".to_string(), spend: unspent(), report: None, patch: None, sent: None, verdict: None };
     let argv = argv_of(&cfg.adapters, &a.adapter);
@@ -1161,8 +1161,8 @@ fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
     if std::fs::File::open(&prompt).is_err() || !prompt.is_file() {
         return run.failed(&format!("cannot read the prompt file {}", prompt.display()));
     }
-    let tree = run.dir.join("tree");
-    let session = run.dir.join("session.txt");
+    let tree = walk::child(&run.dir, "tree");
+    let session = walk::child(&run.dir, "session.txt");
     // spec: delegation-kit/SPEC.md §The foreign-vendor run — an open session and a clone an earlier
     // refusal kept are each never overwritten
     if session.exists() {
@@ -1204,7 +1204,7 @@ fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
     }
     let report = run.dir.join(returned(REPORT));
     let stderr = run.dir.join(returned(STDERR));
-    let patch = run.dir.join("change.patch");
+    let patch = walk::child(&run.dir, "change.patch");
     clear_returns(&run.dir);
     run.verdict = Some(run.dir.join(returned(VERDICT)));
     // spec: delegation-kit/SPEC.md §The foreign-vendor run — each verdict from here on is rendered,
@@ -1279,7 +1279,7 @@ fn foreign_run(cfg: &Config, a: &Args) -> Verdict {
         ));
     }
     let binding = Session { adapter: a.adapter.clone(), sweep: a.sweep, pair, confine, base, turn: 1, id };
-    let recorded = std::fs::write(run.dir.join("refs.txt"), &before)
+    let recorded = std::fs::write(walk::child(&run.dir, "refs.txt"), &before)
         .and_then(|()| std::fs::write(&session, binding.render()));
     if let Err(e) = recorded {
         let _ = std::fs::remove_file(&session);
@@ -1358,8 +1358,8 @@ impl<'a> Turn<'a> {
 // spec: delegation-kit/SPEC.md §Resuming a session — the next turn, in the kept clone and the same
 // vendor session: `OK` and `FAILED` advance the turn and keep the session, `REFUSED` ends it
 fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
-    let dir = PathBuf::from(&cfg.base).join("foreign").join(key);
-    let session_path = dir.join("session.txt");
+    let dir = walk::child(Path::new(&cfg.base), "foreign").join(key);
+    let session_path = walk::child(&dir, "session.txt");
     let mut t = Turn::unread(key);
     let Ok(text) = std::fs::read_to_string(&session_path) else {
         return t.failed(&format!("no open session under {}", dir.display()));
@@ -1413,11 +1413,11 @@ fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
             p, s.adapter, SANDBOX_TOKEN
         ));
     }
-    let tree = dir.join("tree");
+    let tree = walk::child(&dir, "tree");
     if !tree.is_dir() {
         return t.failed(&format!("the session's clone {} is missing", tree.display()));
     }
-    let before = match std::fs::read(dir.join("refs.txt")) {
+    let before = match std::fs::read(walk::child(&dir, "refs.txt")) {
         Ok(b) => b,
         Err(e) => return t.failed(&format!("cannot read {}: {}", walk::child(&dir, "refs.txt").display(), e)),
     };
@@ -1480,7 +1480,7 @@ fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
     // spec: delegation-kit/SPEC.md §Resuming a session — every spawned sweep turn regenerates the
     // patch, a failed one included, so a session closed after it keeps that turn's change
     let patched = if next.sweep {
-        write_patch(&tree, &next.base, &dir.join("change.patch"))
+        write_patch(&tree, &next.base, &walk::child(&dir, "change.patch"))
             .map(|p| t.patch = p)
             .map_err(|e| format!("the sweep's change is unreadable: {}", e))
     } else {
@@ -1510,12 +1510,12 @@ fn foreign_resume(cfg: &Config, key: &str, prompt: &str) -> Verdict {
 // spec: delegation-kit/SPEC.md §Resuming a session — `--close` removes the clone and the binding and
 // keeps every report and the patch
 fn foreign_close(cfg: &Config, key: &str) -> Verdict {
-    let dir = PathBuf::from(&cfg.base).join("foreign").join(key);
+    let dir = walk::child(Path::new(&cfg.base), "foreign").join(key);
     let failed = |why: String| closed(key, &format!("FAILED ({})", why), exit::FAILED);
-    if !dir.join("session.txt").is_file() {
+    if !walk::child(&dir, "session.txt").is_file() {
         return failed(format!("no open session under {}", dir.display()));
     }
-    let tree = dir.join("tree");
+    let tree = walk::child(&dir, "tree");
     if tree.exists() {
         if let Err(e) = std::fs::remove_dir_all(&tree) {
             return failed(format!("cannot remove {}: {}", tree.display(), e));

@@ -17,14 +17,14 @@ const RUNNING: &str = r#"{"session_id":"smoke-user","hook_event_name":"SubagentS
 fn roots(base: &str) -> (Vec<(String, String)>, PathBuf, PathBuf) {
     let at = |rel: &str| format!("{}/{}", base, rel);
     if cfg!(windows) {
-        let data = Path::new(&at("local")).join("checkwright");
-        let state = data.join("state");
+        let data = walk::child(Path::new(&at("local")), "checkwright");
+        let state = walk::child(&data, "state");
         (vec![("LOCALAPPDATA".to_string(), at("local"))], data, state)
     } else {
         (
             vec![("XDG_DATA_HOME".to_string(), at("data")), ("XDG_STATE_HOME".to_string(), at("state"))],
-            Path::new(&at("data")).join("checkwright"),
-            Path::new(&at("state")).join("checkwright"),
+            walk::child(Path::new(&at("data")), "checkwright"),
+            walk::child(Path::new(&at("state")), "checkwright"),
         )
     }
 }

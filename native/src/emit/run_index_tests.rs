@@ -310,7 +310,7 @@ fn parent_of(root: &str) -> Result<String, Fault> {
 fn make_scratch() -> Result<Scratch, Fault> {
     let root = crate::runner::run_scratch(&walk::knob_scalar("GATE_SDK_TMP_DIR").map_err(Fault::refused)?)
         .map_err(Fault::tool)?;
-    std::fs::create_dir_all(root.join("pub-lang"))
+    std::fs::create_dir_all(walk::child(&root, "pub-lang"))
         .map_err(|e| Fault::tool(format!("cannot create the scratch dir {}: {}", root.display(), e)))?;
     Ok(Scratch { root })
 }
@@ -319,14 +319,14 @@ fn make_scratch() -> Result<Scratch, Fault> {
 // `CONTEXT_KIT_PUB_LANG_DIR` at: its `rust.sh` emits a marker row, so the built-in grammar's
 // absence is visible in the golden rather than inferred.
 fn write_shadow(scratch: &Scratch) -> Result<String, Fault> {
-    let dir = scratch.root.join("pub-lang");
+    let dir = walk::child(&scratch.root, "pub-lang");
     write(
-        &dir.join("rust.sh"),
+        &walk::child(&dir, "rust.sh"),
         "# shellcheck shell=bash disable=SC2034\n\
          PUB_LANG_GLOBS=(\"*.rs\")\n\
          pub_lang_extract() { printf 'shadow ok 1\\n'; }\n",
     )?;
-    let cfg = scratch.root.join("shadow.knobs");
+    let cfg = walk::child(&scratch.root, "shadow.knobs");
     write(
         &cfg,
         &format!(
@@ -341,8 +341,8 @@ fn write_shadow(scratch: &Scratch) -> Result<String, Fault> {
 // fixture corpus (the state file pinned absent-but-nonempty-path), so the golden holds a
 // measurement of the corpus rather than of this repo's live iteration state.
 fn write_meter_config(scratch: &Scratch, corpus: &str) -> Result<String, Fault> {
-    let cfg = scratch.root.join("meter.knobs");
-    let absent_state = scratch.root.join("no-iteration-state.txt");
+    let cfg = walk::child(&scratch.root, "meter.knobs");
+    let absent_state = walk::child(&scratch.root, "no-iteration-state.txt");
     write(
         &cfg,
         &format!(

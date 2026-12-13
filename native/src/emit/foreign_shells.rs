@@ -108,10 +108,10 @@ fn provision() -> Result<PathBuf, Fault> {
     let dash = walk::knob_scalar("GATE_SDK_FOREIGN_DASH_IMAGE").map_err(Fault::refused)?;
     let tmp_knob = walk::knob_scalar("GATE_SDK_TMP_DIR").map_err(Fault::refused)?;
     let tmp = walk::abs_against(&walk::cwd().map_err(Fault::tool)?, &tmp_knob);
-    let dir = Path::new(&tmp).join("foreign-shells").join(key(&pwsh, &dash));
+    let dir = walk::child(Path::new(&tmp), "foreign-shells").join(key(&pwsh, &dash));
     walk::make_scratch(&tmp).map_err(|e| Fault::tool(format!("cannot create {}: {}", tmp, e)))?;
     if dir.join(MARKER).is_file() {
-        return Ok(dir.join("bin"));
+        return Ok(walk::child(&dir, "bin"));
     }
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).map_err(|e| Fault::tool(format!("cannot create {}: {}", dir.display(), e)))?;
@@ -119,7 +119,7 @@ fn provision() -> Result<PathBuf, Fault> {
         let _ = std::fs::remove_dir_all(&dir);
         return Err(Fault::tool(e));
     }
-    Ok(dir.join("bin"))
+    Ok(walk::child(&dir, "bin"))
 }
 
 #[cfg(target_os = "linux")]
@@ -130,10 +130,10 @@ fn key(pwsh: &str, dash: &str) -> String {
 #[cfg(target_os = "linux")]
 fn populate(dir: &Path, pwsh: &str, dash: &str) -> Result<(), String> {
     if !pwsh.is_empty() {
-        copy_out(pwsh, PWSH_DIR, &dir.join("pwsh"))?;
+        copy_out(pwsh, PWSH_DIR, &walk::child(dir, "pwsh"))?;
     }
     if !dash.is_empty() {
-        copy_out(dash, DASH_FILE, &dir.join("dash"))?;
+        copy_out(dash, DASH_FILE, &walk::child(dir, "dash"))?;
     }
     let bin = link_bin(dir, !pwsh.is_empty(), !dash.is_empty())?;
     if !pwsh.is_empty() {
@@ -175,7 +175,7 @@ fn copy_out(image: &str, from: &str, to: &Path) -> Result<(), String> {
 // stays valid wherever the scratch root sits
 #[cfg(target_os = "linux")]
 fn link_bin(dir: &Path, pwsh: bool, dash: bool) -> Result<PathBuf, String> {
-    let bin = dir.join("bin");
+    let bin = walk::child(dir, "bin");
     std::fs::create_dir_all(&bin).map_err(|e| format!("cannot create {}: {}", bin.display(), e))?;
     let mut links: Vec<(&str, &str)> = Vec::new();
     if pwsh {

@@ -57,7 +57,7 @@ fn is_link(p: &Path) -> bool {
 // repository a linked directory holds is its target's
 fn repo_of(dir: &Path) -> Option<PathBuf> {
     dir.ancestors()
-        .find(|a| !is_link(a) && std::fs::symlink_metadata(a.join(".git")).is_ok())
+        .find(|a| !is_link(a) && std::fs::symlink_metadata(crate::walk::child(a, ".git")).is_ok())
         .and_then(crate::walk::canonical_path)
 }
 

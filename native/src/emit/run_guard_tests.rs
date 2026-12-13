@@ -598,7 +598,7 @@ pub(crate) fn classify(rc: i32, out: &str) -> String {
 // rather than scenery: the section enumerates them and says what turns green for the wrong reason
 // when a harness builds four.
 pub(crate) fn build_sandbox(base: &Path) -> Result<Sandbox, Fault> {
-    let made = base.join("guard-sandbox");
+    let made = walk::child(base, "guard-sandbox");
     let _ = std::fs::remove_dir_all(&made);
     mkdir(&made.display().to_string())?;
     // spec: gate-sdk/SPEC.md §The crate's crosser — `sandbox.root` is composed into paths by

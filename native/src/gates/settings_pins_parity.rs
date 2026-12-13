@@ -104,7 +104,7 @@ fn the_pin_path_layer_agrees_with_jq_on_every_generated_case() {
     }
     let dir = std::env::temp_dir().join(format!("checkwright-pin-parity-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("cannot create the differential scratch dir");
-    let file = dir.join("settings.json");
+    let file = crate::walk::child(&dir, "settings.json");
 
     let mut compared = 0usize;
     let mut divergences: Vec<String> = Vec::new();

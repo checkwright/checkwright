@@ -273,8 +273,8 @@ fn dropped_path(names: &[&str]) -> Result<String, Outcome> {
 fn git_cmd_dir() -> Option<std::path::PathBuf> {
     let done = crate::proc::run(&programs::GIT, &["--exec-path"]).ok()?;
     let exec = text(done.stdout()?).trim().to_string();
-    let cmd = Path::new(&exec).parent()?.parent()?.parent()?.join("cmd");
-    cmd.join("git.exe").is_file().then_some(cmd)
+    let cmd = walk::child(Path::new(&exec).parent()?.parent()?.parent()?, "cmd");
+    walk::child(&cmd, "git.exe").is_file().then_some(cmd)
 }
 
 // spec: installer/SPEC.md §The consumer smoke — a control program resolved on the masked PATH and
