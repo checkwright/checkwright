@@ -2,7 +2,8 @@
 # Behavioral test of the config-driven paths the one-pair good/bad harness cannot
 # hold: the kit-roots-off default, an absent queue file, the _EXTRA marker union,
 # the fence skip as an absence (expect.txt asserts presence only), the fail-closed
-# config arms, the dated arm beside an attribution, and a seam surface's corpus and arm set.
+# config arms, the dated arm beside an attribution, a seam surface's corpus and arm set,
+# and the corpus kept disjoint from the authority-claim surfaces.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -128,9 +129,31 @@ if grep -qF "consumer-roster: " <<<"$out"; then
     printf '    %s\n' "$out"; fails=$((fails + 1))
 fi
 
+# The seam corpus and the authority-claim surfaces are disjoint: a file on both is a
+# configuration with no passing wording, refused before a line is read and naming the
+# seam knob that put it there beside the claim knob.
+mkdir -p "$SANDBOX/notes"
+printf '# Notes\n\nPlain.\n' >"$SANDBOX/notes/log.md"
+cat >"$SANDBOX/claim-surface.lifecycle" <<'EOF'
+LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS[] = PUBLIC.md
+EOF
+cat >"$SANDBOX/claim-kit.lifecycle" <<'EOF'
+LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS[] = widget-toolkit/*.md
+EOF
+cat >"$SANDBOX/claim-apart.lifecycle" <<'EOF'
+LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS[] = notes/*.md
+EOF
+out="$(run "$SANDBOX/surface.knobs" LIFECYCLE_KIT_KNOB_FILE="$SANDBOX/claim-surface.lifecycle")"; rc=$?
+check_case "overlap-surface" 2 "PUBLIC.md — on both surfaces through CANON_KIT_SEAM_SURFACE_GLOBS and LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS" "$out" "$rc"
+check_case "overlap-help" 2 "help: narrow LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS" "$out" "$rc"
+out="$(run "$SANDBOX/on.knobs" LIFECYCLE_KIT_KNOB_FILE="$SANDBOX/claim-kit.lifecycle")"; rc=$?
+check_case "overlap-kit-spec" 2 "widget-toolkit/SPEC.md — on both surfaces through CANON_KIT_SCAN_KIT_ROOTS" "$out" "$rc"
+out="$(run "$SANDBOX/surface.knobs" LIFECYCLE_KIT_KNOB_FILE="$SANDBOX/claim-apart.lifecycle")"; rc=$?
+check_case "disjoint-judges" 1 "PUBLIC.md:3  dated-attribution: 2026-08-12" "$out" "$rc"
+
 if [[ "$fails" -gt 0 ]]; then
     echo "check-provenance-seam.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "check-provenance-seam.test.sh: clean (kit-roots-off default + fence skip + dated arm + _EXTRA union + absent queue file + malformed marker + non-positive slug floor + seam surface at kit-roots off, roster arm off)"
+echo "check-provenance-seam.test.sh: clean (kit-roots-off default + fence skip + dated arm + _EXTRA union + absent queue file + malformed marker + non-positive slug floor + seam surface at kit-roots off, roster arm off + a file on both the seam corpus and the claim surfaces, through a seam glob and through the kit roots, refused; disjoint globs judged)"
 exit 0

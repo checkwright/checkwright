@@ -10,3 +10,5 @@ LIFECYCLE_KIT_PREDECESSOR[align] = spec
 LIFECYCLE_KIT_PREDECESSOR[build] = scope
 LIFECYCLE_KIT_PREDECESSOR[validate] = build
 LIFECYCLE_KIT_PREDECESSOR[close] = validate
+# The authority-claim surface matches a file outside the seam corpus, so the clean case reads both knobs.
+LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS[] = TASK-QUEUE.md

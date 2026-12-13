@@ -36,16 +36,6 @@ A `GATE_SDK_APPEND_ONLY_FILES` glob matching no path in the base tree or the ind
 
 **Cost while deferred:** a consumer's typo leaves its shipped rows unheld under a green gate. A tenth of a build session plus a spec line, inferred. Filed 2026-12-12 by release-readiness-pass' close from spec's inbox bullet; →fix failed because a new refusal reds an upgrading consumer, a spec ruling. Owner lookup: `append-only`, `no-match`, `glob` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-append-only-rows.
 
-### authority-seam-overlap
-
-[spec: SPEC-authority-seam-disjoint.md]
-
-A file matched by both `CANON_KIT_SEAM_SURFACE_GLOBS` and `LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS` has no passing wording: `check-authority-claim` arm B requires `, YYYY-MM-DD` after a stamped class, and `check-provenance-seam`'s dated-attribution arm refuses that sentence. An adopter measured 21 unpassable lines in 2 files. The intended arrangement is disjoint surfaces, which neither SPEC states.
-
-**Deliverable:** feature: both SPECs state the two surfaces disjoint, and an overlap refuses at exit 2 naming both knobs, with a fixture pair; spec rules which gate reads both knobs to refuse it.
-
-**Cost while deferred:** an adopter binding both knobs over one file carries reds no wording clears. A third of a build session plus a spec ruling across two kits, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's report. Owner lookup: `AUTHORITY_CLAIM_GLOBS`, `SEAM_SURFACE_GLOBS` in this file and the disposed-findings record, none live; owners canon-kit/SPEC.md §check-provenance-seam and lifecycle-kit/SPEC.md §check-authority-claim.
-
 ### path-dialect-join-lint
 
 [spec: gate-sdk/SPEC-path-dialect-join-lint.md]
@@ -1689,4 +1679,5 @@ A launch-time guard checking a dispatch's declared writes against the agent type
 - installer-version-v-prefix
 - domain-model-page
 - term-overlap-gate
+- authority-seam-overlap
 

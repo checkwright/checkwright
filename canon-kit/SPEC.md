@@ -498,6 +498,8 @@ Calibration shares §check-manifest-temporal's procedure: the default noun list 
 
 **Corpus.** Two sets. The canonical spec (`CANON_KIT_SPEC_NAME`) at the root of every kit root (gate-sdk/SPEC.md §Layout and configuration), derived rather than listed, is scanned **only when `CANON_KIT_SCAN_KIT_ROOTS` is `1`**, that knob's existing meaning: the kit docs are the consumer's own first-party content. At the default `0` they are a dependency's, since an adopter vendoring a SPEC-bearing tree would otherwise have its own queue slugs and private names red someone else's document. The files `CANON_KIT_SEAM_SURFACE_GLOBS` matches are the consumer's own by declaration, so they are scanned whatever the kit-roots knob says. They take the **provenance arms** (dated-attribution, dated, agent-file-pointer, private-surface, queue-slug and hex-reference) and **not** the consumer-roster arm: that arm bars a kit from quoting a consumer's configuration, and a consumer's own record describing its own configuration is that consumer's content. A file both sets reach is scanned once, as a kit SPEC. With both sets empty the gate passes, and its clean line names which set was off. It declares no `# armed-by:`, because that default is the intended one (gate-sdk/SPEC.md §The install disposition). The gate ships in a kit rather than as a consumer gate because the seam is a rule for every kit publisher.
 
+The corpus and `check-authority-claim`'s surfaces (lifecycle-kit/SPEC.md §check-authority-claim) are disjoint: a file the authority-claim globs match carries dated stamps, which the dated-attribution arm refuses. A corpus file those globs match is exit 2, naming the file and both knobs.
+
 **Fenced blocks are skipped; nothing else is.** There is no per-site valve, no section carve-out and no path exemption. A fence holds grammar being shown, and a shown instance is a specimen, not a stamp. An inline-code span *is* scanned: a pointer written in backticks is exactly as dead in a vendored copy. Each paragraph is rejoined across its line wraps, so a marker split by a wrap still matches, and a finding reports its first physical line.
 
 **Arms.** Each finding names file, line, arm and matched span.
@@ -531,7 +533,8 @@ Those shapes are held by the close-stage review, not by this gate.
 - a kit SPEC or the queue file that exists but cannot be read, at exit 3;
 - an authority marker that does not compile, every pattern compiling before the first line is read, as §check-manifest-temporal's do, at exit 2;
 - an authority marker set empty in both base and extra, at exit 2;
-- a non-positive or non-integer slug floor, at exit 2.
+- a non-positive or non-integer slug floor, at exit 2;
+- a corpus file `LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS` also matches, at exit 2.
 
 **An absent queue file** switches the queue-slug arm off and says so in the clean line, as an empty private-surface list does for its arm: a kit publisher with no work queue is an ordinary configuration, and the other arms still judge it.
 
@@ -540,7 +543,8 @@ Producer: the pre-commit hook and `run-gates.sh`, on a commit touching a kit SPE
 The fixture pair trips each arm and carries a fenced copy of every trip that must add no finding. Its consumer knob file sets a keyed knob. `good/` quotes one configured pair and two pairs equal to the default, and carries a decimal `2147483646`, an all-letter hex word, a fenced object name and a specimen dated `YYYY-MM-DD`. `check-provenance-seam.test.sh` holds the paths a pair cannot spell:
 - the kit-roots-off default and an absent queue file;
 - the `_EXTRA` union, with the `dated` arm silent on a sentence dated-attribution reports;
-- a seam surface redding at kit-roots `0`, and one quoting two configured roster elements with no consumer-roster finding.
+- a seam surface redding at kit-roots `0`, and one quoting two configured roster elements with no consumer-roster finding;
+- a claim glob matching a seam surface, and one matching a kit SPEC with kit roots scanned, each exit 2 naming its seam knob, beside disjoint globs the arms judge. `good/` binds a claim glob matching no corpus file.
 
 ### check-measured-claim
 

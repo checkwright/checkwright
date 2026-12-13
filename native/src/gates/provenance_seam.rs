@@ -103,6 +103,7 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
     }
     let kit_count = files.len();
     files.extend(surfaces.iter().cloned());
+    disjoint(&files, kit_count)?;
 
     let rosters: Vec<(&str, Vec<String>)> = crate::knobs::consumer_elements().map_err(Fault::refused)?
         .into_iter()
@@ -155,6 +156,42 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
         suffix
     );
     Ok(0)
+}
+
+const CLAIM_GLOBS: &str = "LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS";
+
+// spec: canon-kit/SPEC.md §check-provenance-seam — the corpus and check-authority-claim's surfaces
+// are disjoint: a corpus file the claim globs match is exit 2, naming the file and both knobs
+fn disjoint(files: &[String], kit_count: usize) -> Result<(), Fault> {
+    let globs: Vec<String> = walk::knob_array(CLAIM_GLOBS).map_err(Fault::refused)?
+        .into_iter()
+        .filter(|s| !s.is_empty())
+        .collect();
+    if globs.is_empty() {
+        return Ok(());
+    }
+    let claimed: Vec<String> = walk::glob_corpus(Path::new("."), &globs).map_err(Fault::input)?
+        .into_iter()
+        .filter(|p| p.is_file())
+        .map(|p| spec::strip_dot_slash(&p.display().to_string()))
+        .collect();
+    let both: Vec<String> = files
+        .iter()
+        .enumerate()
+        .filter(|(_, f)| claimed.contains(f))
+        .map(|(i, f)| {
+            let seam = if i < kit_count { "CANON_KIT_SCAN_KIT_ROOTS" } else { "CANON_KIT_SEAM_SURFACE_GLOBS" };
+            format!("  {} — on both surfaces through {} and {}", f, seam, CLAIM_GLOBS)
+        })
+        .collect();
+    if both.is_empty() {
+        return Ok(());
+    }
+    Err(Fault::refused(format!(
+        "a file is on both the seam corpus and the authority-claim surfaces — a seam surface is published undated and a claim surface records who decided what and when, so no wording passes both:\n{}\n  help: narrow {} or the seam knob it names so no file is on both (canon-kit/SPEC.md §check-provenance-seam)",
+        both.join("\n"),
+        CLAIM_GLOBS
+    )))
 }
 
 // spec: canon-kit/SPEC.md §check-provenance-seam — a slug equal to a mechanism name the tree
