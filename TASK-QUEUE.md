@@ -26,6 +26,16 @@ installer/SPEC.md §update says an empty "new since" set prints nothing. An adop
 
 **Cost while deferred:** an adopter cannot tell a view that ran empty from one that never ran. A tenth of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from an adopter's report. Owner lookup: `new since`, `empty set` in this file and the disposed-findings record, none live; owner installer/SPEC.md §update.
 
+### until-loop-trailing-command
+
+[spec: SPEC-until-loop-trailing-command.md]
+
+The shell guard refuses a backgrounded until-loop with a trailing command as an unrecorded producer, while the bare loop passes, so the off-turn watch spelling hits it.
+
+**Deliverable:** feature: rule `background_no_record` reads such a loop as one observer, with guard-test rows, or the close binding spells the accepted form; spec settles which.
+
+**Cost while deferred:** each off-turn watch spelled with a trailing command is refused and respelled. A tenth of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from its own watch. Owner lookup: `until-loop`, `background_no_record` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
+
 ## Technical Debt
 
 ### lead-close-binding-brevity
@@ -99,16 +109,6 @@ The first close under the off-turn watch met three frictions. The push-budget bi
 **Deliverable:** feature: the close binding names the watcher type and its reap step, and states that `publish` is watched in-turn until approval and off-turn after it, or the watcher wakes on the waiting-approval state; delegation-kit's wait rules add that a wait whose condition the session's own next act retires is killed by that act, and that a turn end reaps the session's own background observers.
 
 **Cost while deferred:** each close can leave a live observer behind and re-derive the watcher type. About a third of a build session with a spec stage, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from its own watch, joined at scope by the lead's relay of the orphaned loop. Owner lookup: `watcher`, `reap`, `observer` in this file and the disposed-findings record, none; adjacent the iceboxed [wait-primitive-and-record-compose-to-false-completion](#wait-primitive-and-record-compose-to-false-completion), its waiters exiting early, distinct; owners `.claude/commands/close.md`'s push-budget binding and delegation-kit/templates/agent-execution.md.
-
-### until-loop-trailing-command
-
-[cost: event/low] [surface: guard-kit]
-
-The shell guard refuses a backgrounded until-loop with a trailing command as an unrecorded producer, while the bare loop passes, so the off-turn watch spelling hits it.
-
-**Deliverable:** feature: rule `background_no_record` reads such a loop as one observer, with guard-test rows, or the close binding spells the accepted form; spec settles which.
-
-**Cost while deferred:** each off-turn watch spelled with a trailing command is refused and respelled. A tenth of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from its own watch. Owner lookup: `until-loop`, `background_no_record` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
 
 ### ci-wait-agent-variant
 
