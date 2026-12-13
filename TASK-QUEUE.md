@@ -18,18 +18,6 @@
 
 ## New Features
 
-### post-compact-cold-start
-
-[spec: SPEC-guard-primer.md]
-
-An audit of main transcripts (18 sessions across three projects, 608 compactions, 1460 operator turns) found no context rot by fill. Tool and hook errors run two to three times higher in the first ten requests after a compaction, and most are shell-guard refusals already learned once.
-
-**Deliverable:** feature: the post-compact brief carries the guard's refused forms and their nearest allowed forms, compact and first-screen; the first-ten-request error rate is measured before and after. This retires the idea of restarting the lead each iteration, since a restart repeats the cold-start cost.
-
-**Source (2026-12-13, spec):** the audit's figures are the lead's transcript survey, carried as its claim, since its corpus spans other projects. This tree's own shell-guard refusal histogram, read at spec, puts eight refused shapes at about 200 of about 260 refusals, and the amendment's measurement delta re-reads the error rate at build.
-
-**Cost while deferred:** each compaction re-pays a burst of refused calls. About half a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the lead's gap bullet. Owner lookup: `cold start`, `post-compact` in this file and the disposed-findings record, none; owner context-kit/SPEC.md.
-
 ### inert-gate-verdict
 
 [spec: SPEC-inert-gate-verdict.md]
@@ -1579,4 +1567,5 @@ The release job's existing-Release branch, the byte-exact body compare and rewri
 ## Done
 
 - session-brief-size
+- post-compact-cold-start
 

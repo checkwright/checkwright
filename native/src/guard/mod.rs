@@ -22,6 +22,11 @@ pub fn rule_table() -> &'static [engine::Rule] {
     rules::TABLE
 }
 
+// spec: guard-kit/SPEC.md §guard-primer — the primer rows as `(rule, refused, allowed)`
+pub fn primer() -> &'static [(&'static str, &'static str, &'static str)] {
+    rules::PRIMER
+}
+
 // spec: guard-kit/SPEC.md §scan-prompts — a redirect pair's target on the rules' own fd-word test:
 // the file it writes, or `None` for an fd-dup.
 pub fn file_target(pair: &str) -> Option<&str> {

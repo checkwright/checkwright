@@ -20,7 +20,7 @@
 331939cp canon-kit/SPEC.md
 5741cp canon-kit/templates/amendment.md
 29512cp companion/SPEC.md
-122718cp context-kit/SPEC.md
+122857cp context-kit/SPEC.md
 2351cp context-kit/templates/close-brevity.md
 382727cp delegation-kit/SPEC.md
 41639cp delegation-kit/templates/agent-execution.md
@@ -163,7 +163,7 @@
 3130cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md
-438455cp guard-kit/SPEC.md
+439571cp guard-kit/SPEC.md
 4905cp guard-kit/templates/close-triage.md
 431947cp installer/SPEC.md
 455301cp lifecycle-kit/SPEC.md

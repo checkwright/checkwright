@@ -110,6 +110,7 @@ pub mod ruling_staleness;
 pub mod run_annotations;
 pub mod run_config_variant;
 pub mod run_consumer_smoke;
+pub mod guard_primer;
 pub mod guard_ps_variants;
 pub mod guard_verdict;
 pub mod guard_variants;
@@ -662,6 +663,13 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
         "--emit-scan-prompts",
         Arm::Emit(scan_prompts::emit, Grammar::Parsed(scan_prompts::USAGE)),
         scan_prompts::KNOBS,
+    ),
+    // spec: guard-kit/SPEC.md §guard-primer — the primer, a table member reading no knob, as the
+    // `--emit-reads-census` row is: a mistyped `--emit` can be steered only to a table member.
+    (
+        "--emit-guard-primer",
+        Arm::Emit(guard_primer::emit, Grammar::Flags(&[])),
+        guard_primer::KNOBS,
     ),
     // spec: gate-sdk/SPEC.md §The workflow directory — the rotation drain every close triage runs
     // before reading a capture log, a table member so the front end's one `--emit` grant covers it

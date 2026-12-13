@@ -54,6 +54,7 @@ Run these arms with the gate binary `GATE_SDK_NATIVE_BIN` names, where `init` pl
 gates="${GATE_SDK_NATIVE_BIN:-./scripts/checkwright-gates}"
 "$gates" --emit scan-prompts          # rank what nothing granted, filtered by the allowlist
 "$gates" --emit scan-prompts --count  # <patterns>/<occurrences> token (drift KPI)
+"$gates" --emit guard-primer          # the most-hit refused forms with their allowed forms, a brief command
 "$gates" --emit compare-settings-allow  # local-overlay entries a committed glob already grants, those a probe proves too broad, and those naming a script that does not exist
 "$gates" --rewrite [--regex] [--expect <n>] [--] <find> <replace> <file>…  # replace text in tracked files, printing every changed span
 ```

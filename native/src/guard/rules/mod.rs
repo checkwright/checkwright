@@ -134,6 +134,19 @@ pub static TABLE: &[Rule] = &[
     },
 ];
 
+// spec: guard-kit/SPEC.md §guard-primer — the most-hit refusals, most-hit first, each keyed to the
+// roster rule that refuses its form
+pub static PRIMER: &[(&str, &str, &str)] = &[
+    ("expansion", "`$VAR`, `${…}`, `$(…)`, `<(…)` or `NAME=value`", "the literal value or path, inline"),
+    ("sed_file", "`sed -n 'A,Bp' <file>`", "the Read tool with offset and limit"),
+    ("sed_file", "`<cmd> | sed -n 'A,Bp'`", "`<cmd> | head -n B | tail -n +A`"),
+    ("background_no_record", "`<cmd> &` with no liveness record", "launch it and write its `<key>.run` liveness record in the same call"),
+    ("cat_file", "`cat <file>`", "the Read tool"),
+    ("abs_prefix", "`<repo root>/<path>`", "the repo-relative path"),
+    ("cd_compound", "`cd <dir> && <cmd>`", "absolute paths, or `git -C <dir>`"),
+    ("sed_file", "`awk 'NR>=A' <file>`", "the Read tool with offset and limit"),
+];
+
 // spec: guard-kit/SPEC.md §The generic ruleset — the literal test every grant and rewrite takes: the
 // received call passes each word as spelled. Rule `bounded_wait` reads it with arm (B)'s record
 // statement set aside.

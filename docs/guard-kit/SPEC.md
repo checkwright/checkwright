@@ -1307,6 +1307,14 @@ The key derivation, the verdict's shapes and exclusions, the grant test's readin
 
 **Two changes are recorded as no step.** Moving the measurement from a spawn-and-parse to an in-crate call left the keying untouched, read with both holders present. Ranking PowerShell lines apart moves no Bash line: 20 across 54 before and after.
 
+## guard-primer
+
+`run-gates.sh --emit guard-primer` prints the shell guard's most-hit refusals: one header line, `Shell guard — refused form → allowed form:`, then one line per row, `• <refused> → <allowed>` indented two spaces. **A session re-learns the guard after every compaction**, its errors running higher in the first requests after one, most of them refusals it had already met. A brief re-arms it each time by carrying this block ([context-kit/SPEC.md §The session-context hook](../context-kit/SPEC.md#the-session-context-hook)).
+
+The rows are the kit's ranking of which refusals recur, about eight, so the block stays a few hundred bytes. They are generic shell spellings and carry no project's vocabulary. Each row is keyed to the roster rule that refuses its form, and a unit test reds a row whose key names no rule, so a renamed or retired rule cannot leave a stale row. A session meets the full corrective at the refusal itself, so a row is the short form, never a copy of the message. A consumer that wants none leaves the arm out of its brief.
+
+It is an arm-table member, `Arm::Emit`, reading no knob and exiting 0 ([gate-sdk/SPEC.md §The non-gate arm](../gate-sdk/SPEC.md#the-non-gate-arm)).
+
 ## guard-verdict
 
 `--guard-verdict [--sandbox] [--powershell | --monitor] [--background] [--bin <binary>] (--stdin | [--] <command>)` prints the decision the shell guard returns for `<command>`. **The member is the gate binary's arm**, reached as `bash gate-sdk/bin/run-gates.sh --guard-verdict …`. It is spelled bare because its child runs the consumer's rule command and any binary `--bin` names ([gate-sdk/SPEC.md §The non-gate arm](../gate-sdk/SPEC.md#the-non-gate-arm)).
