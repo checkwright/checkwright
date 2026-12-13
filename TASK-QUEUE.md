@@ -76,6 +76,16 @@ The agent type `stage-session-closing` differs from `stage-session` only in `cac
 
 **Cost while deferred:** an adopter's term table and this tree's prose name the roles with no shared definition. About a quarter of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from the agent-directory audit. Owner lookup: `lexicon`, `stage session` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §The lexicon.
 
+### dispatch-pre-rulings
+
+[spec: lifecycle-kit/SPEC-dispatch-pre-rulings.md]
+
+Scope, spec and align each paused once per iteration for a lead ruling and resumed, each resume a full context re-read, and most questions fell in predictable classes: unit-set confirmation, push need, a name, an envelope call the lead had already ruled.
+
+**Deliverable:** feature, design-pending: the lead template's dispatch carries pre-rulings for the predictable classes and a stage escalates only what they do not cover; the measure is resumes per stage per iteration.
+
+**Cost while deferred:** about one resume per early stage per iteration. A lead-template edit, a quarter of a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from the lead's delivery-efficiency inbox bullet; not fixed at the drain, since it changes the escalation contract. Owner lookup: `pre-ruling`, `predictable` in this file, lifecycle-kit/templates/lead.md and the disposed-findings record, none; owner lifecycle-kit/templates/lead.md §Economics.
+
 ## Technical Debt
 
 ### lead-close-binding-brevity
@@ -813,16 +823,6 @@ A registry `init` derives and that carries `check-gate-substrate-parity` through
 **Inferred, not run:** the red itself; a scratch `init --with-gate check-gate-substrate-parity` then `--run --only check-gate-substrate-parity` settles it, and needs a packed payload. Re-verified at the drain: both that gate and `check-config-surface` declare `# install: on-surface`.
 
 **Cost while deferred:** a fresh `--with-gate` parity install is red until its members are declared by hand. About a third of a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from spec's inbox bullet; not fixed at the drain, since it changes `init`'s derived output and needs an amendment. Owner lookup: `derived registry`, `unregistered:` in this file and the disposed-findings record, none; owners installer/SPEC.md §Selecting kits and gates and gate-sdk/SPEC.md §check-gate-substrate-parity.
-
-### dispatch-pre-rulings
-
-[cost: iteration/low] [surface: lifecycle-kit]
-
-Scope, spec and align each paused once per iteration for a lead ruling and resumed, each resume a full context re-read, and most questions fell in predictable classes: unit-set confirmation, push need, a name, an envelope call the lead had already ruled.
-
-**Deliverable:** feature, design-pending: the lead template's dispatch carries pre-rulings for the predictable classes and a stage escalates only what they do not cover; the measure is resumes per stage per iteration.
-
-**Cost while deferred:** about one resume per early stage per iteration. A lead-template edit, a quarter of a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from the lead's delivery-efficiency inbox bullet; not fixed at the drain, since it changes the escalation contract. Owner lookup: `pre-ruling`, `predictable` in this file, lifecycle-kit/templates/lead.md and the disposed-findings record, none; owner lifecycle-kit/templates/lead.md §Economics.
 
 ### scope-fixed-cost-sizing
 
