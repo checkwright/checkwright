@@ -205,7 +205,8 @@ run_case tree-no-repo "$G" 0 '0 file(s) read for header-declaration shape and 0 
 # --- H: assertion J, each kit's smoke registry heredoc against the kit's owned subcommands ---
 # Neither fixture case publishes, so the pair cannot reach J, for the reason E names for G's tree
 # half. The kit root is named for a real kit so the binary's owner column answers for it, its
-# descriptors and the consumer's are copied in so assertion B has nothing to say, and every
+# descriptors are copied in, and the consumer's too where the sandbox publishes (a non-publishing
+# tree holding one is assertion B's red), so assertion B has nothing to say, and every
 # in-scope subcommand is declared unregistered so assertion I is quiet and nothing dispatches.
 REGISTRY_HEREDOC="cat >> scripts/gates.list <<'EOF'
 # site-kit
@@ -217,7 +218,7 @@ smoke_sandbox() {  # smoke_sandbox <label> <smoke-body> [publishing: 1|0]
     d="$(make_sandbox "$1")"
     mkdir -p "$d/site-kit/checks" "$d/site-kit/smoke" "$d/crate"
     cp "$REPO"/site-kit/checks/*.gate "$d/site-kit/checks/"
-    cp "$REPO"/scripts/*.gate "$d/scripts/"
+    if [[ "${3:-1}" == 1 ]]; then cp "$REPO"/scripts/*.gate "$d/scripts/"; fi
     {
         printf 'check-alpha\n'
         for g in "$d"/site-kit/checks/*.gate "$d"/scripts/*.gate; do

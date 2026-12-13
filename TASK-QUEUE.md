@@ -20,16 +20,6 @@
 
 ## Technical Debt
 
-### substrate-parity-self-declare
-
-gate-sdk/SPEC.md §check-gate-substrate-parity assertion B says a consumer-declared (owner `-`) descriptor exists iff the tree publishes, so an adopter can never hold one. `native/src/gates/gate_substrate_parity.rs` reds only a descriptor naming no subcommand or a registration the binary lacks, so an adopter writing its own `scripts/<name>.gate` for an owner-`-` member passes. Found by a clean-context audit; re-verified at scope by reading `roster_parity`, which counts an out-of-scope subcommand and skips it whether or not a descriptor is present.
-
-**Deliverable:** fix: the code is hardened to assertion B, so a consumer-declared descriptor in a non-publishing tree reds naming the member, with a `bad/` case. Built after `action-step-order-ship` and `release-grammar-gates-ship`, so the five members an adopter wants ship from the kit before self-declaring them reds.
-
-**Shape ruled (2026-12-13, lead decision, not a ruling):** harden to assertion B as debt, not bless self-declaration.
-
-**Cost while deferred:** an adopter's self-declared member passes with no promise behind it, against the spec's stated invariant. A fifth of a build session, inferred. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter trial's audit. Owner lookup: `self-declar`, `substrate-parity` in this file and the disposed-findings record, none live; [init-derived-parity-declare](#init-derived-parity-declare) is adjacent and distinct; owner gate-sdk/SPEC.md §check-gate-substrate-parity.
-
 ## Deferred
 
 ### published-post-immutability
@@ -1512,4 +1502,5 @@ The release job's existing-Release branch, the byte-exact body compare and rewri
 - tree-terms-range-lexicon
 - vendored-lexicon-judged
 - action-step-order-ship
+- substrate-parity-self-declare
 

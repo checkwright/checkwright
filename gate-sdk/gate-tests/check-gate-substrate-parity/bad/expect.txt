@@ -7,6 +7,7 @@ more than one hold declaration: scripts/check-heldtwice.sh
 contradictory port declarations: scripts/check-both.sh
 scripts/check-orphan.gate carries a '# port-until:' line
 descriptor names no subcommand
+consumer-declared descriptor in a non-publishing tree: check-npm-publish-spec.gate
 no recorded disposition: check-alpha
 manifest-class annotation in implementation source
 implementation sibling in the vendoring set: kitroot/check-orphan.rs

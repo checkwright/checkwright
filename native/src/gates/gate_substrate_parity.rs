@@ -167,6 +167,13 @@ fn roster_parity(
                 "descriptor names no subcommand: {}.gate declares a gate the binary does not carry",
                 g
             ));
+        // spec: gate-sdk/SPEC.md §check-gate-substrate-parity — the consumer clause's other
+        // direction: a vendored tree can never hold a descriptor for a consumer-declared member
+        } else if !publishing && roster.iter().any(|(s, o)| s == g && o == CONSUMER_OWNER) {
+            v.findings.push(format!(
+                "consumer-declared descriptor in a non-publishing tree: {}.gate declares a subcommand no kit ships and this tree does not publish — a vendored tree cannot hold it, so the declaration promises nothing",
+                g
+            ));
         }
     }
     // spec: gate-sdk/SPEC.md §check-gate-substrate-parity — the roster half speaks only for what
@@ -1367,6 +1374,21 @@ mod tests {
         );
         assert!(v.findings.is_empty(), "{:?}", v.findings);
         assert_eq!((v.in_scope, v.out_of_scope), (1, 1));
+    }
+
+    // spec: gate-sdk/SPEC.md §check-gate-substrate-parity — the consumer clause's other direction:
+    // an adopter writing its own descriptor for a consumer-declared member reds naming it, while
+    // the publishing tree holding the same descriptor and a kit-owned shadow stay clean
+    #[test]
+    fn a_consumer_declared_descriptor_reds_in_an_adopter_only() {
+        let roster = rows(&[("check-vendored", "kitroot"), ("check-consumer", "-")]);
+        let adopter = roster_parity(&strs(&["check-consumer", "check-vendored"]), &roster, &strs(&["kitroot"]), false, "");
+        assert_eq!(adopter.findings.len(), 1, "{:?}", adopter.findings);
+        assert!(adopter.findings[0].starts_with("consumer-declared descriptor in a non-publishing tree: check-consumer.gate"));
+        let publisher = roster_parity(&strs(&["check-consumer", "check-vendored"]), &roster, &strs(&["kitroot"]), true, "");
+        assert!(publisher.findings.is_empty(), "{:?}", publisher.findings);
+        let shadow = roster_parity(&strs(&["check-vendored"]), &roster, &strs(&["kitroot"]), false, "");
+        assert!(shadow.findings.is_empty(), "{:?}", shadow.findings);
     }
 
     // spec: gate-sdk/SPEC.md §check-gate-substrate-parity — and in scope in the publishing tree,
