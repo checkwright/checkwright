@@ -9,7 +9,7 @@ pub const KNOB: &str = "GATE_SDK_SARIF_FILE";
 pub const RESULTS_KNOB: &str = "GATE_SDK_SARIF_RESULTS";
 
 // spec: gate-sdk/SPEC.md §run-gates — the verdict contract's version, raised by its migration rule
-pub const CONTRACT: &str = "1.3.0";
+pub const CONTRACT: &str = "1.4.0";
 
 // spec: gate-sdk/SPEC.md §run-gates — the fail result's fingerprint key, versioned with its recipe
 pub const FINGERPRINT: &str = "checkwright/v1";
@@ -74,6 +74,9 @@ pub struct Member<'a> {
     pub skipped: Option<String>,
     pub invariant: Option<Invariant>,
     pub kit: Option<String>,
+    // spec: gate-sdk/SPEC.md §run-gates — the member's exit status, a fail result's
+    // `properties.exitStatus`; none where it resolved nowhere and ran no process
+    pub exit: Option<i32>,
 }
 
 pub struct Invariant {
@@ -219,6 +222,15 @@ fn result(rule: usize, name: &str, kind: &str, message: &str, locations: Value) 
     })
 }
 
+// spec: gate-sdk/SPEC.md §run-gates — a fail result's `properties.exitStatus`, its member's status
+fn status(exit: Option<i32>) -> Map<String, Value> {
+    let mut props = Map::new();
+    if let Some(c) = exit {
+        props.insert("exitStatus".into(), json!(c));
+    }
+    props
+}
+
 fn rule(name: &str, invariant: Option<&Invariant>, kit: Option<&str>) -> Value {
     let mut rule = json!({ "id": name });
     if let Some(inv) = invariant {
@@ -311,8 +323,12 @@ pub fn render(run: &Run, members: &[Member], omissions: &[Omission], artifact: &
             if let Some(p) = location(line, artifact) {
                 let mut fail = result(idx, m.name, "fail", line, at(&p.path, &p.region));
                 fail["fingerprints"] = fingerprint(&mut seen, m.name, &p.path, &p.text);
+                let mut props = status(m.exit);
                 if let Some(c) = class(&p.text) {
-                    fail["properties"] = json!({ "ruleClass": c });
+                    props.insert("ruleClass".into(), json!(c));
+                }
+                if !props.is_empty() {
+                    fail["properties"] = Value::Object(props);
                 }
                 results.push(fail);
                 found = true;
@@ -323,6 +339,10 @@ pub fn render(run: &Run, members: &[Member], omissions: &[Omission], artifact: &
             let message = if block.trim().is_empty() { m.tail.trim() } else { block };
             let mut fail = result(idx, m.name, "fail", message, registry_at(&registry, row));
             fail["fingerprints"] = fingerprint(&mut seen, m.name, &registry, "");
+            let props = status(m.exit);
+            if !props.is_empty() {
+                fail["properties"] = Value::Object(props);
+            }
             results.push(fail);
         }
     }
@@ -388,6 +408,7 @@ mod tests {
             skipped: None,
             invariant: None,
             kit: None,
+            exit: Some(if failed { 1 } else { 0 }),
         }
     }
 
@@ -497,6 +518,30 @@ mod tests {
         assert_eq!(classes, [Some("TELL-B"), None, Some("N"), None]);
         assert!(results[2]["locations"][0]["physicalLocation"].get("region").is_none());
         assert_eq!(results[2]["locations"][0]["physicalLocation"]["artifactLocation"]["uri"], "a");
+    }
+
+    // spec: gate-sdk/SPEC.md §run-gates — every fail result carries its member's status as
+    // `properties.exitStatus`, beside a placed result's class; a member that resolved nowhere carries
+    // none, and a green result carries no property
+    #[test]
+    fn a_fail_result_carries_its_members_exit_status() {
+        let mut refused = red("check-b", Some(2), b"cannot parse the input\n");
+        refused.exit = Some(3);
+        let mut unresolved = red("check-c", Some(3), b"check-c listed but resolves in none\n");
+        unresolved.exit = None;
+        let log = all(&[red("check-a", Some(1), b"a/b.md:4: [TELL-B] hedged\nc.rs:2: plain\n"), refused, unresolved, pass("check-d", 4, b"")]);
+        let results = log["runs"][0]["results"].as_array().unwrap();
+        let props: Vec<Value> = results.iter().map(|r| r.get("properties").cloned().unwrap_or(Value::Null)).collect();
+        assert_eq!(
+            props,
+            [
+                json!({ "exitStatus": 1, "ruleClass": "TELL-B" }),
+                json!({ "exitStatus": 1 }),
+                json!({ "exitStatus": 3 }),
+                Value::Null,
+                Value::Null,
+            ]
+        );
     }
 
     // spec: gate-sdk/SPEC.md §run-gates — a byte-offset finding's identity excludes its offset, so the
@@ -744,6 +789,7 @@ mod tests {
         });
         a.kit = Some("gate-sdk".into());
         let mut b = red("check-silent", Some(2), b"the corpus could not be read\n");
+        b.exit = Some(3);
         b.kit = Some("canon-kit".into());
         let mut c = pass("check-green", 3, b"CHECK-GREEN: clean (4 files)\n");
         c.kit = Some("gate-sdk".into());

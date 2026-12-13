@@ -1580,6 +1580,7 @@ fn battery(parsed: &Args) -> Result<(i32, String), exit::Kind> {
                 skipped: o.skipped.as_deref().map(skip_reason),
                 invariant: declared(&d, &s.name),
                 kit: member_kit(&s.name, &resolve_dirs, &kit_roots),
+                exit: o.exit,
             })
             .collect();
         if let Err(e) = write_log(&sarif_path, &list, provenance, scope, selection, &members, &omissions) {

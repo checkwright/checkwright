@@ -24,6 +24,7 @@ pub mod enforcement_map;
 pub mod enter_stage;
 pub mod entry_history;
 pub mod enum_sets;
+pub mod feature_roster;
 pub mod env_probe;
 pub mod consult_count;
 pub mod file_consult;
@@ -880,6 +881,13 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
     // spec: gate-sdk/SPEC.md §The non-gate arm — the static knob table published, an `Arm::Emit`
     // whose roster is empty by construction: the arm takes no knob and reads no file
     ("--emit-knob-roster", Arm::Emit(crate::knobs::emit, Grammar::Flags(&[])), &[]),
+    // spec: gate-sdk/SPEC.md §The feature roster — the derived roster of what ships; its callers are
+    // an adopter by hand and `init`'s post-upgrade view
+    (
+        "--emit-feature-roster",
+        Arm::Emit(feature_roster::emit, Grammar::Parsed(feature_roster::USAGE)),
+        feature_roster::KNOBS,
+    ),
     // spec: gate-sdk/SPEC.md §The non-gate arm — the resolved static values, the one producer the
     // shell couples expander and every shell knob read take; its roster is its argv's closure
     (

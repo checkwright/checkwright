@@ -18,18 +18,6 @@
 
 ## New Features
 
-### feature-roster-arm
-
-[spec: SPEC-feature-roster.md]
-
-No program-readable roster lists every shipped feature with its purpose. Gates have `--list` (name and kit) and a purpose only on each descriptor's `# spec:` line, knobs have `--emit knob-roster`, and templates, skill shims, `--hook` members, emit arms and KPIs have none; the hook member table prints only on an unknown-member refusal. An adopter hand-built a 200-row verdict table (188 gates, 12 hooks) to match its filed work against what ships.
-
-**Deliverable:** feature: one derived arm over the kit roots emitting class, name, kit, purpose and armed state for every feature class, plus a post-upgrade view of features new since the prior pin and still unarmed, across every class where `impact` and `doctor` cover gates only. Spec settles the classes and the armed predicate per class.
-
-**Verdict-enum slice (2026-12-13, lead decision):** this entry's spec authors the verdict enum [adoption-health-survey](#adoption-health-survey) shares, as the roster's state column; `inert-gate-verdict` supplies its asserted-nothing and could-not-run values.
-
-**Cost while deferred:** each adopter re-derives the roster by hand, and a shipped feature stays unarmed because nothing names it. About a build session with a spec stage, inferred. Filed 2026-12-13 into the inbox after release-readiness-pass' close from an adopter ask. Owner lookup: `feature roster`, `armed state` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §The non-gate arm.
-
 ### action-step-order-ship
 
 [spec: gate-sdk/SPEC-action-step-order-ship.md]
@@ -752,7 +740,7 @@ Adopters and this project under-adopt shipped features, and convention capture d
 
 **Cost while deferred:** under-adoption is found only when someone notices it. Several iterations, inferred. Filed 2026-12-12 by self-provisioning-pass' close (operator direction, 2026-12-12). Owner lookup: `adoption-health`, `failure-pattern` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The knowledge-friction loop.
 
-**Extended 2026-12-13 (adopter evidence, filed after release-readiness-pass' close):** an adopter's data-free 200-row verdict table on 0.81.0 is the survey's first real example: armed 23, ready but unarmed 10, needs work 142, covered by its own tool 9, refused as subject absent 16. The 10 ready gates stayed unarmed because nothing turned a verdict into a task, so the survey closes only when each row is armed, has a live task, or is refused with measured proof, never as a table. Its result classes (does not resolve, not applicable until configured, asserted nothing, could not run, compared by name only) seed the verdict enum. **Slice taken (2026-12-13, lead decision):** that enum alone is authored by [feature-roster-arm](#feature-roster-arm) as its state column, and the rest of this entry stays deferred, citing it.
+**Extended 2026-12-13 (adopter evidence, filed after release-readiness-pass' close):** an adopter's data-free 200-row verdict table on 0.81.0 is the survey's first real example: armed 23, ready but unarmed 10, needs work 142, covered by its own tool 9, refused as subject absent 16. The 10 ready gates stayed unarmed because nothing turned a verdict into a task, so the survey closes only when each row is armed, has a live task, or is refused with measured proof, never as a table. Its result classes (does not resolve, not applicable until configured, asserted nothing, could not run, compared by name only) seed the verdict enum. **Slice taken (2026-12-13, lead decision):** that enum alone is authored by `feature-roster-arm` as its state column, and the rest of this entry stays deferred, citing it.
 
 ### doc-reach-gate
 
@@ -1559,4 +1547,5 @@ The release job's existing-Release branch, the byte-exact body compare and rewri
 - session-brief-size
 - post-compact-cold-start
 - inert-gate-verdict
+- feature-roster-arm
 

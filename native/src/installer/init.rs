@@ -1359,6 +1359,10 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
             }
         }
     }
+    // spec: installer/SPEC.md §update — on an upgrade the placed binary's roster is read before the
+    // new binary replaces it
+    let prior_roster = (!f.dry && upgrading(&locked_version, &version))
+        .then(|| prior_roster(&root, &super::seam_named(&root, &seam).unwrap_or_else(|| artifact_dest.clone())));
     let place_records = install::place(&placement, &recorded)
         .map_err(|e| refuse(format!("the gate binary could not be placed: {}", e), "", exit::TOOL))?;
     for line in place_records {
@@ -1428,6 +1432,9 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         if let Some(p) = in_tree(&root, &graph) {
             r.record(&p, None);
         }
+    }
+    if let Some(old) = &prior_roster {
+        print!("{}", upgrade_view(&locked_version, old.as_deref(), &crate::emit::feature_roster::rows_at(&root).unwrap_or_default()));
     }
 
     let mut stage = carry_forward(&root, &prior, &mut r);
@@ -2267,6 +2274,41 @@ pub fn command_token(bin: &str) -> String {
 // spec: installer/SPEC.md §init — the binary init just placed runs at the consumer's root with the
 // gate-sdk root locator the front-end would have exported, so the artifacts a consumer ends up with
 // are the ones their own gate-sdk makes; no `bash` is spawned
+// spec: installer/SPEC.md §update — an upgrade is a lock version below the payload's
+fn upgrading(locked: &str, version: &str) -> bool {
+    !locked.is_empty() && locked != version && toolfloor::floor_met(locked, version) == Some(true)
+}
+
+// spec: installer/SPEC.md §update — the prior binary's `(class, name)` set, its stdin closed; `None`
+// where it is absent, refuses the arm or prints no parseable document
+fn prior_roster(root: &Path, bin: &str) -> Option<Vec<(String, String)>> {
+    let path = crate::walk::onto(root, bin);
+    if !path.is_file() {
+        return None;
+    }
+    let prog = programs::CHECKWRIGHT_GATES.at(path.to_string_lossy().into_owned());
+    let out = crate::proc::run_with_env_in(&prog, &["--emit", "feature-roster", "--json"], &[], Some(root)).ok()?;
+    crate::emit::feature_roster::parse_document(&String::from_utf8_lossy(out.stdout()?))
+}
+
+// spec: installer/SPEC.md §update — the new rows absent from the prior set and not wired, or the
+// note; it never sets the exit status
+fn upgrade_view(old_version: &str, old: Option<&[(String, String)]>, new: &[crate::emit::feature_roster::Row]) -> String {
+    let Some(old) = old else {
+        return format!("note: the prior binary (v{}) carries no feature roster, so no new-and-unarmed view\n", old_version);
+    };
+    let fresh: Vec<crate::emit::feature_roster::Row> = new
+        .iter()
+        .filter(|r| matches!(r.state, "unarmed" | "not-configured"))
+        .filter(|r| !old.iter().any(|(c, n)| c == r.class && *n == r.name))
+        .cloned()
+        .collect();
+    if fresh.is_empty() {
+        return String::new();
+    }
+    format!("\nnew since v{}, not armed:\n{}", old_version, crate::emit::feature_roster::table(&fresh, "  "))
+}
+
 fn run_vendored(
     root: &Path,
     artifact: &str,
@@ -2913,5 +2955,50 @@ mod tests {
         );
         assert!(composed.contains("# mine\n") && composed.contains("MY_KNOB = 1\n"));
         assert!(merged_knobs(&composed, &composed, &declared).is_empty());
+    }
+
+    // spec: installer/SPEC.md §update — an upgrade from a stub prior binary answering a smaller
+    // roster prints the new unwired rows; a stub refusing the arm, or none at all, prints the note
+    #[cfg(unix)]
+    #[test]
+    fn the_upgrade_view_names_what_is_new_and_unarmed() {
+        use crate::emit::feature_roster::Row;
+        use std::os::unix::fs::PermissionsExt;
+        assert!(upgrading("0.81.0", "0.82.0"));
+        assert!(!upgrading("0.82.0", "0.82.0") && !upgrading("", "0.82.0") && !upgrading("0.83.0", "0.82.0"));
+        let dir = std::env::temp_dir().join(format!("init-upgrade-view-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let stub = |name: &str, body: &str| {
+            let p = dir.join(name);
+            std::fs::write(&p, format!("#!/bin/sh\n{}\n", body)).unwrap();
+            std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).unwrap();
+        };
+        stub("old", "test \"$*\" = '--emit feature-roster --json' || exit 2\nprintf '%s\\n' '{\"contract\":\"1.0.0\",\"features\":[{\"class\":\"gate\",\"kit\":\"k\",\"name\":\"check-old\",\"purpose\":\"\",\"state\":\"unarmed\"}]}'");
+        stub("refusing", "echo 'unknown arm' >&2\nexit 2");
+        let old = prior_roster(&dir, "old").expect("the stub answers a roster");
+        assert_eq!(old, vec![("gate".to_string(), "check-old".to_string())]);
+        assert_eq!(prior_roster(&dir, "refusing"), None);
+        assert_eq!(prior_roster(&dir, "absent"), None);
+        let row = |class: &'static str, name: &str, state: &'static str| Row {
+            class,
+            name: name.into(),
+            kit: "k".into(),
+            state,
+            purpose: "p".into(),
+        };
+        let new = vec![
+            row("gate", "check-old", "unarmed"),
+            row("gate", "check-new", "not-configured"),
+            row("gate", "check-wired", "armed"),
+            row("hook", "new-hook", "unarmed"),
+        ];
+        assert_eq!(
+            upgrade_view("0.81.0", Some(&old), &new),
+            "\nnew since v0.81.0, not armed:\n  gate  check-new  k  not-configured  p\n  hook  new-hook   k  unarmed         p\n"
+        );
+        assert_eq!(upgrade_view("0.81.0", Some(&old), &new[..1]), "");
+        assert!(upgrade_view("0.81.0", None, &new).starts_with("note: the prior binary (v0.81.0) carries no feature roster"));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

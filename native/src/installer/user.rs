@@ -236,6 +236,16 @@ fn dirs(env: Env, windows: bool) -> Result<Dirs, Refusal> {
     Ok(Dirs { data, state })
 }
 
+// spec: gate-sdk/SPEC.md §The feature roster — a hook member `user.lock` records is armed; no lock,
+// or one that refuses to read, records none
+pub(crate) fn recorded_hooks(env: Env) -> Vec<String> {
+    dirs(env, cfg!(windows))
+        .ok()
+        .and_then(|d| UserLock::read(&d.data.join(LOCK_FILE)).ok().flatten())
+        .map(|l| l.hooks)
+        .unwrap_or_default()
+}
+
 fn required(env: Env, var: &str, windows: bool) -> Result<PathBuf, Refusal> {
     let help = format!("the user install derives its directories from {}; set it to an absolute path, then re-run.", var);
     match env(var).filter(|v| !v.is_empty()) {

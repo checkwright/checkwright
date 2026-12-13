@@ -736,6 +736,13 @@ It checks existence and no more. An unreadable schema, a stale downgrade and a b
 
 **`update --user`** takes no operand and requires `user.lock` ([§The manifest](#the-manifest)); with none, or one recording no arm, it refuses at exit 1, naming `init --user`. A recorded member that is not tree-free in this release is refused at exit 2. Otherwise it runs `init --user` for each member in `hooks`, so the downgrade refusal reads `user.lock`'s `version`, the new binary is placed once, and each member's settings block is reprinted ([§The user install](#the-user-install)). It forwards `--dry-run` and `--force` with their `init` meanings.
 
+**An upgrade names what is new and still unarmed.** An upgrade is a run whose lock records a version below the payload's, and the view skips `--dry-run`. Before the new binary replaces the placed one, `init` reads the placed binary's `--emit feature-roster --json` ([gate-sdk/SPEC.md §The feature roster](../gate-sdk/SPEC.md#the-feature-roster)) with stdin closed and keeps its `(class, name)` set. After the graph record it prints:
+
+    new since v<old>, not armed:
+      <class>  <name>  <kit>  <state>  <purpose>
+
+The rows are the new binary's, read in process, that are absent from the old set and whose state is `unarmed` or `not-configured`. An empty set prints nothing. A prior binary that is absent, refuses the arm or prints no parseable document gives one `note:` line instead, saying it carries no feature roster, so an upgrade from a release before the arm reads that way once. The view never sets the exit status.
+
 ### The update notice
 
 **An installed tree learns when a newer release exists.** The gate binary's `--emit update-notice` arm compares the release the lock records with the upstream's newest release tag. Bare `doctor` renders the same reading in process, and context-kit's session-context hook runs the arm ([context-kit/SPEC.md §The session-context hook](../context-kit/SPEC.md#the-session-context-hook)). The arm exits 0, or 2 for a usage error, and prints nothing unless all five conditions hold:

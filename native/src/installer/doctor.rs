@@ -143,8 +143,35 @@ fn omitted_block(out: &mut String, list_text: &str) {
     }
 }
 
-// spec: installer/SPEC.md §doctor — the disarmed line, bare or content form; whatever refuses to
-// resolve or read renders nothing, since the battery reports it at its own run
+// spec: installer/SPEC.md §doctor — one member's disarmed reading, the knob it waits on or the files
+// it waits on, shared with gate-sdk/SPEC.md §The feature roster's `not-configured`; `None` arms it,
+// and so does whatever refuses to resolve or read, since the battery reports that at its own run
+pub(crate) enum Disarmed {
+    Knob(String),
+    Content(Vec<String>),
+}
+
+pub(crate) fn disarmed(
+    root: &std::path::Path,
+    text: &str,
+    resolve: &impl Fn(&str) -> Result<String, String>,
+) -> Option<Disarmed> {
+    let arming = crate::registry::armed_by(text);
+    let [value] = arming.as_slice() else {
+        return None;
+    };
+    match crate::registry::arming_form(value) {
+        crate::registry::Arming::Knob(knob) => {
+            resolve(knob).is_ok_and(|v| v.is_empty()).then(|| Disarmed::Knob(knob.to_string()))
+        }
+        crate::registry::Arming::Content(knobs) if !knobs.is_empty() => (content_empty(root, &knobs, resolve)
+            == Some(true))
+        .then(|| Disarmed::Content(knobs.iter().map(|k| k.to_string()).collect())),
+        crate::registry::Arming::Content(_) => None,
+    }
+}
+
+// spec: installer/SPEC.md §doctor — the disarmed line, bare or content form
 fn disarmed_block(
     out: &mut String,
     root: &std::path::Path,
@@ -153,7 +180,7 @@ fn disarmed_block(
     resolve: impl Fn(&str) -> Result<String, String>,
 ) {
     let members = crate::registry::members(list_text);
-    let mut disarmed = 0usize;
+    let mut disarmed_n = 0usize;
     for member in &members {
         let member = member.trim();
         let Some(src) = crate::registry::resolve(member, decl_dirs) else {
@@ -162,43 +189,23 @@ fn disarmed_block(
         let Ok(text) = std::fs::read_to_string(&src) else {
             continue;
         };
-        let arming = crate::registry::armed_by(&text);
-        let [value] = arming.as_slice() else {
-            continue;
+        let line = match disarmed(root, &text, &resolve) {
+            Some(Disarmed::Knob(knob)) => format!("{} asserts nothing until {} is set", member, knob),
+            Some(Disarmed::Content(knobs)) => {
+                format!("{} asserts nothing until a file {} names carries a live line", member, knobs.join(" or "))
+            }
+            None => continue,
         };
-        match crate::registry::arming_form(value) {
-            crate::registry::Arming::Knob(knob) => {
-                if resolve(knob).is_ok_and(|v| v.is_empty()) {
-                    disarmed += 1;
-                    let _ = writeln!(
-                        out,
-                        "  {:<12} {} asserts nothing until {} is set",
-                        "disarmed", member, knob
-                    );
-                }
-            }
-            crate::registry::Arming::Content(knobs) if !knobs.is_empty() => {
-                if content_empty(root, &knobs, &resolve) == Some(true) {
-                    disarmed += 1;
-                    let _ = writeln!(
-                        out,
-                        "  {:<12} {} asserts nothing until a file {} names carries a live line",
-                        "disarmed",
-                        member,
-                        knobs.join(" or ")
-                    );
-                }
-            }
-            crate::registry::Arming::Content(_) => {}
-        }
+        disarmed_n += 1;
+        let _ = writeln!(out, "  {:<12} {}", "disarmed", line);
     }
     // spec: installer/SPEC.md §doctor — the count line, under the disarmed lines and only after one
-    if disarmed > 0 {
+    if disarmed_n > 0 {
         let _ = writeln!(
             out,
             "  {:<12} {} of {} registered members assert nothing yet",
             "disarmed",
-            disarmed,
+            disarmed_n,
             members.len()
         );
     }
@@ -237,7 +244,7 @@ pub(super) fn tree_disarmed_block(out: &mut String, root: &std::path::Path, list
 
 // spec: installer/SPEC.md §doctor — the tree's own resolution, anchored at its root as the battery
 // run there anchors it: its gates directory first, then each kit root's `checks/`
-pub(super) fn tree_decl_dirs(root: &std::path::Path) -> Option<(String, Vec<String>)> {
+pub(crate) fn tree_decl_dirs(root: &std::path::Path) -> Option<(String, Vec<String>)> {
     let (gates, kits) = tree_kit_roots(root);
     let dirs = crate::registry::resolve_dirs(&gates, &kits.ok()?);
     Some((gates, dirs))

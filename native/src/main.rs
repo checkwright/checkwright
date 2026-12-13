@@ -252,7 +252,11 @@ fn harness_roster() -> String {
 }
 
 // spec: gate-sdk/SPEC.md §The non-gate arm — each pointer names an arm the roster also lists
-const POINTERS: &[(&str, &str)] = &[("gate subcommands", "--list"), ("knobs, each with its default", "--emit knob-roster")];
+const POINTERS: &[(&str, &str)] = &[
+    ("gate subcommands", "--list"),
+    ("knobs, each with its default", "--emit knob-roster"),
+    ("every shipped feature, with its state in this tree", "--emit feature-roster"),
+];
 
 // spec: gate-sdk/SPEC.md §install-hooks — the one arm an adopter runs beside the verbs, pointed to
 // from the verb block, where an adopter stops reading
