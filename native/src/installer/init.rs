@@ -2295,7 +2295,7 @@ fn upgrade_view(old_version: &str, old: Option<&[(String, String)]>, new: &[crat
         .cloned()
         .collect();
     if fresh.is_empty() {
-        return String::new();
+        return format!("\nnew since v{}, not armed: none\n", old_version);
     }
     format!("\nnew since v{}, not armed:\n{}", old_version, crate::emit::feature_roster::table(&fresh, "  "))
 }
@@ -2949,7 +2949,8 @@ mod tests {
     }
 
     // spec: installer/SPEC.md §update — an upgrade from a stub prior binary answering a smaller
-    // roster prints the new unwired rows; a stub refusing the arm, or none at all, prints the note
+    // roster prints the new unwired rows, an empty set prints the none token, and a stub refusing the arm,
+    // or none at all, prints the note
     #[cfg(unix)]
     #[test]
     fn the_upgrade_view_names_what_is_new_and_unarmed() {
@@ -2988,7 +2989,7 @@ mod tests {
             upgrade_view("0.81.0", Some(&old), &new),
             "\nnew since v0.81.0, not armed:\n  gate  check-new  k  not-configured  p\n  hook  new-hook   k  unarmed         p\n"
         );
-        assert_eq!(upgrade_view("0.81.0", Some(&old), &new[..1]), "");
+        assert_eq!(upgrade_view("0.81.0", Some(&old), &new[..1]), "\nnew since v0.81.0, not armed: none\n");
         assert!(upgrade_view("0.81.0", None, &new).starts_with("note: the prior binary (v0.81.0) carries no feature roster"));
         let _ = std::fs::remove_dir_all(&dir);
     }

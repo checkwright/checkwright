@@ -110,3 +110,19 @@ fn an_upgrade_names_the_gate_the_release_adds() {
     assert!(rows.iter().any(|l| l.contains("check-new")), "the added gate is not named new: {:?}", rows);
     assert!(!rows.iter().any(|l| l.contains("check-old")), "a prior gate is named new: {:?}", rows);
 }
+
+// spec: installer/SPEC.md §update — an upgrade to a release adding no gate prints the header closed by
+// the none token, with no row after it; the prior binary is the placed one, whose roster carries the
+// binary's own rows as the in-process read does
+#[test]
+fn an_upgrade_adding_nothing_unarmed_prints_none() {
+    let s = scratch("adds-nothing");
+    release(&s, "1.2.2", &["check-old"]);
+    let (code, _, err) = init(&s);
+    assert_eq!(code, Some(0), "the first init failed: {}", err);
+    release(&s, "1.2.3", &["check-old"]);
+    let (code, out, err) = init(&s);
+    assert_eq!(code, Some(0), "the upgrading init failed: {}\n{}", out, err);
+    let after = out.split("new since v1.2.2, not armed: none\n").nth(1).unwrap_or_else(|| panic!("no none line: {}", out));
+    assert!(!after.lines().next().is_some_and(|l| l.starts_with("  ")), "a row follows the none line: {}", out);
+}

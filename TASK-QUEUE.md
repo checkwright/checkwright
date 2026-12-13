@@ -16,16 +16,6 @@
 
 ## New Features
 
-### upgrade-view-empty-none
-
-[spec: SPEC-upgrade-view-empty-none.md]
-
-installer/SPEC.md §update says an empty "new since" set prints nothing. An adopter upgrading v0.83.0 to v0.84.0, which adds no gate or skill, saw no view and could not tell it from the old bug that dropped new gates from the view.
-
-**Deliverable:** feature: an empty set prints one token line, `new since v<old>, not armed: none`, per doctrine-kit/DOCTRINE.md, Absence statements; the SPEC line and the end-to-end test move with it.
-
-**Cost while deferred:** an adopter cannot tell a view that ran empty from one that never ran. A tenth of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from an adopter's report. Owner lookup: `new since`, `empty set` in this file and the disposed-findings record, none live; owner installer/SPEC.md §update.
-
 ### until-loop-trailing-command
 
 [spec: SPEC-until-loop-trailing-command.md]
@@ -1704,4 +1694,5 @@ A launch-time guard checking a dispatch's declared writes against the agent type
 - bootstrap-prefix-case
 - native-list-and-path-spellings
 - append-only-newer-base
+- upgrade-view-empty-none
 
