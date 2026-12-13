@@ -126,14 +126,6 @@ Four adopter-facing gaps in `check-path-dialect`. gate-sdk/README.md rows the ga
 
 **Push need (2026-12-13, inside the budget):** the mid-iteration push, shared with `bootstrap-prefix-case`: a wider literal-child match may migrate sites only the Windows crate-test legs judge.
 
-### append-only-newer-base
-
-gate-sdk/SPEC.md §check-append-only-rows claims its upstream fallback refuses more, never less. A feature branch that merged newer default-branch commits before pushing keeps an older upstream, so its merge base predates those rows and an edit to them passes where the sole remote's HEAD would protect them. In the same module, `Git::commit` re-spells `since_base::commit_of` and folds its absent-versus-git-failure split into `None`, and `DEFAULT_BASE` is a second home for the `GATE_SDK_APPEND_ONLY_BASE` default `native/src/knobs/gate_sdk.rs` holds.
-
-**Deliverable:** debt: take the newer of the two merge bases, so the claim holds, with a unit case of the merged-branch shape; the trait method calls `since_base::commit_of`; the default is read from the knobs module.
-
-**Cost while deferred:** an edit to a row merged in after the upstream was set passes the gate. About a quarter of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from the second vendor's review and the close audit (refactor-opportunity, rev 006e967fecbe). Owner lookup: `commit_of`, `DEFAULT_BASE`, `upstream fallback` in this file and the disposed-findings record, none; [published-post-immutability](#published-post-immutability) registers the same gate, distinct; owner gate-sdk/SPEC.md §check-append-only-rows.
-
 ## Deferred
 
 ### domain-term-qualify
@@ -1711,4 +1703,5 @@ A launch-time guard checking a dispatch's declared writes against the agent type
 - root-readme-upgrade-line
 - bootstrap-prefix-case
 - native-list-and-path-spellings
+- append-only-newer-base
 

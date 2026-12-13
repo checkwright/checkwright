@@ -94,6 +94,17 @@ pub(crate) fn merge_base(top: &str, one: &str, other: &str) -> Result<Option<Str
     }
 }
 
+// spec: gate-sdk/SPEC.md §The since-base corpus — `git merge-base --is-ancestor` exits 1 where the
+// first commit is not an ancestor of the second, so only that exit is a no and every other is git's
+pub(crate) fn is_ancestor(top: &str, one: &str, other: &str) -> Result<bool, Fault> {
+    let c = git(top, &["merge-base", "--is-ancestor", one, other])?;
+    match c.code() {
+        Some(0) => Ok(true),
+        Some(1) => Ok(false),
+        _ => Err(failed(&c, "git merge-base --is-ancestor failed")),
+    }
+}
+
 impl Base {
     pub fn short(&self) -> &str {
         self.commit.get(..12).unwrap_or(&self.commit)

@@ -3,6 +3,7 @@
 ## New and tightened gates
 
 - `check-path-dialect` — reads a literal-child join with blanks inside its parentheses, such as `dir.join( "checks" )`, as the literal form it already reds without them, and names `walk::child` (gate-sdk/SPEC.md §check-path-dialect). Problem: a blank after `.join(` or before the closing `)` let a literal child escape the arm the SPEC states for any literal relative path. Probe: `checkwright-gates --only check-path-dialect` over a crate the gate reads. Route each newly named site through `walk::child`, or declare a host-native reader with `// path-dialect-exempt: <reason>`.
+- `check-append-only-rows` — where `origin/HEAD` is absent and both the branch's upstream and a sole remote's HEAD resolve, holds the index to the remote HEAD's merge base unless the upstream's descends from it, and a git failure resolving a ref is exit 3 rather than an unresolved ref (gate-sdk/SPEC.md §check-append-only-rows). Problem: a feature branch that merged newer default-branch commits before pushing was held to its older upstream, so an edit to a row merged in since passed. Probe: `checkwright-gates --only check-append-only-rows` on such a branch names `merge base <hash> of <remote>/HEAD`. Restore each named row as the base carries it and add the change as a new row.
 
 ## Behavior changes
 
