@@ -149,6 +149,9 @@ live_case "unformable-ident-exit-3" 3 "git var GIT_AUTHOR_IDENT cannot form an i
     "$KINDS" GIT_AUTHOR_NAME=
 
 # --- the range mode: each commit's stored ident ---
+# A git hook running this suite exports the outer commit's author ident, which would outrank the
+# scratch repo's config on these commits.
+unset GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_AUTHOR_DATE GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL GIT_COMMITTER_DATE
 git -C "$REPO" commit -q --allow-empty -m base
 git -C "$REPO" commit -q --allow-empty -m kept
 GIT_COMMITTER_EMAIL=foreign@example.com git -C "$REPO" commit -q --allow-empty -m foreign
