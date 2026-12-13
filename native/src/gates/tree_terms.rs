@@ -236,8 +236,10 @@ fn own_files(words: &[String]) -> Result<Vec<String>, Fault> {
         match crate::exit::lookup(Path::new(f)) {
             crate::exit::Lookup::Absent => {
                 return Err(Fault::refused(format!(
-                    "check-tree-terms: {} names a pattern file that is missing: {}",
-                    PATTERN_KNOB, f
+                    "check-tree-terms: {} names a pattern file that is missing: {}{}",
+                    PATTERN_KNOB,
+                    f,
+                    below_root_help(f)
                 )))
             }
             crate::exit::Lookup::Unreached(_) => return Err(unreadable()),
@@ -248,6 +250,20 @@ fn own_files(words: &[String]) -> Result<Vec<String>, Fault> {
         }
     }
     Ok(words.to_vec())
+}
+
+// spec: gate-sdk/SPEC.md §check-tree-terms — a pattern file missing below the root that the root
+// holds names the root run; the help is advisory, so a git failure probing for it adds nothing
+fn below_root_help(f: &str) -> String {
+    let below = walk::cwd_prefix().is_ok_and(|p| !p.is_empty());
+    let top = if below { walk::toplevel_opt().ok().flatten() } else { None };
+    match top {
+        Some(top) if walk::onto(Path::new(&top), f).is_file() => format!(
+            "\n  help: {} exists from the repository root; a pattern file resolves from the working directory, so run from the root",
+            f
+        ),
+        _ => String::new(),
+    }
 }
 
 // spec: gate-sdk/SPEC.md §check-tree-terms — a resolution refusal prints its diagnostic, then the
@@ -939,6 +955,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_pattern_file_under_a_regular_file_is_refused_and_one_unreached_is_input() {
+        let _knobs = crate::knobenv::lock();
         let s = crate::exit::sealed::Sealed::new("tree-terms-own");
         assert_eq!(own_files(&[s.under_plain()]).unwrap_err().kind, crate::exit::Kind::Refused);
         if let Some(behind) = s.behind() {
