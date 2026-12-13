@@ -70,6 +70,18 @@ A close holds its turn through the binding runs and the publish run, 60 to 80 mi
 
 **Cost while deferred:** every pushing close pays the in-turn watch. Half a spec session plus a template edit, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from the lead's delivery-efficiency inbox bullet; not fixed at the drain, since it reshapes a stage contract. Owner lookup: `watch`, `completion notification` in this file and the disposed-findings record, none; owners lifecycle-kit/templates/stages/close.md, *The push precondition*, and delegation-kit/templates/agent-execution.md.
 
+### domain-model-page
+
+[spec: SPEC-domain-model-page.md]
+
+An adopter's delivery tool and this project need one shared language, and no page names this project's bounded contexts with their aggregates, states, events and terms. docs/ddd.md is the method, not the model, and the shipped lexicon template carries 12 terms.
+
+**Direction (operator direction, 2026-12-13, delegated to the lead):** this project holds verdict, gate, finding, evidence, handback and kit. A delivery tool holds scope, stage, track, lane, grant and queue, and this project's prose qualifies them as "scope stage", "iteration stage", "roadmap track", "test lane", "operator grant" and "queue file". No identifier, skill name, stamp grammar or knob changes. Handback stays this project's term, meaning an agent's final report and its text form (delegation-kit's clauses); a delivery tool's task state "handed back" is its own. This direction discharges the inbox bullet's wait on the operator for naming.
+
+**Deliverable:** feature: one short page under docs/ naming the contexts, Gating, Canon, Evidence, Iteration, Queue, Guarding, Delegation (kept apart from Guarding), Context economy, Release and Drift, each with its aggregates, states, events and terms, and the other side of a boundary only as "a delivery tool". It carries the Queue edges to Canon, Evidence and Gating, since eleven gates outside queue-kit resolve task slugs through the queue file, and a Release context: gate-sdk's release declarations, the declared and tightened-gates grammar, the bump rule, the releases table and the upgrade view. The shipped lexicon grows to the full term list, so `--emit term-overlap` compares a consumer's vocabulary with this one, its handback row defining the report; a glossary rides the page. An adopter's draft, a page and a 92-row lexicon, is spec's input and never pasted: each row is re-read against its cited section, two section names corrected (canon-kit/SPEC.md §Content tiering — the star topology, delegation-kit/SPEC.md §Resume journal — agent writes, scratch reset sweeps), and its one dated provenance line dropped. The prose qualification across existing docs is [domain-term-qualify](#domain-term-qualify), split off as wide.
+
+**Cost while deferred:** a delivery tool and this project name the same concepts apart, and a consumer cannot compare its vocabulary with the kits'. About a spec session and half a build session, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close, relayed by an adopter (operator direction, 2026-12-13). Owner lookup: `domain model`, `bounded context`, `lexicon` in this file and the disposed-findings record, none live; owners docs/ddd.md and gate-sdk/SPEC.md §The lexicon.
+
 ## Technical Debt
 
 ### installer-version-v-prefix
@@ -89,18 +101,6 @@ A close holds its turn through the binding runs and the publish run, 60 to 80 mi
 **Cost while deferred:** an upgrading adopter is never told of the gates and skills the release adds. A fifth of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from the second vendor's review. Owner lookup: `prior roster`, `new since` in this file and the disposed-findings record, none live; owner installer/SPEC.md §update.
 
 ## Deferred
-
-### domain-model-page
-
-[cost: event/high] [surface: docs]
-
-An adopter's delivery tool and this project need one shared language, and no page names this project's bounded contexts with their aggregates, states, events and terms. docs/ddd.md is the method, not the model, and the shipped lexicon template carries 12 terms.
-
-**Direction (operator direction, 2026-12-13, delegated to the lead):** this project holds verdict, gate, finding, evidence, handback and kit. A delivery tool holds scope, stage, track, lane, grant and queue, and this project's prose qualifies them as "scope stage", "iteration stage", "roadmap track", "test lane", "operator grant" and "queue file". No identifier, skill name, stamp grammar or knob changes. Handback stays this project's term, meaning an agent's final report and its text form (delegation-kit's clauses); a delivery tool's task state "handed back" is its own. This direction discharges the inbox bullet's wait on the operator for naming.
-
-**Deliverable:** feature: one short page under docs/ naming the contexts, Gating, Canon, Evidence, Iteration, Queue, Guarding, Delegation (kept apart from Guarding), Context economy, Release and Drift, each with its aggregates, states, events and terms, and the other side of a boundary only as "a delivery tool". It carries the Queue edges to Canon, Evidence and Gating, since eleven gates outside queue-kit resolve task slugs through the queue file, and a Release context: gate-sdk's release declarations, the declared and tightened-gates grammar, the bump rule, the releases table and the upgrade view. The shipped lexicon grows to the full term list, so `--emit term-overlap` compares a consumer's vocabulary with this one, its handback row defining the report; a glossary rides the page. An adopter's draft, a page and a 92-row lexicon, is spec's input and never pasted: each row is re-read against its cited section, two section names corrected (canon-kit/SPEC.md §Content tiering — the star topology, delegation-kit/SPEC.md §Resume journal — agent writes, scratch reset sweeps), and its one dated provenance line dropped. The prose qualification across existing docs is [domain-term-qualify](#domain-term-qualify), split off as wide.
-
-**Cost while deferred:** a delivery tool and this project name the same concepts apart, and a consumer cannot compare its vocabulary with the kits'. About a spec session and half a build session, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close, relayed by an adopter (operator direction, 2026-12-13). Owner lookup: `domain model`, `bounded context`, `lexicon` in this file and the disposed-findings record, none live; owners docs/ddd.md and gate-sdk/SPEC.md §The lexicon.
 
 ### domain-term-qualify
 
