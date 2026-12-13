@@ -10,6 +10,148 @@
 
 ## Deferred
 
+### domain-model-page
+
+[cost: event/high] [surface: docs]
+
+An adopter's delivery tool and this project need one shared language, and no page names this project's bounded contexts with their aggregates, states, events and terms. docs/ddd.md is the method, not the model, and the shipped lexicon template carries 12 terms.
+
+**Direction (operator direction, 2026-12-13, delegated to the lead):** this project holds verdict, gate, finding, evidence, handback and kit. A delivery tool holds scope, stage, track, lane, grant and queue, and this project's prose qualifies them as "scope stage", "iteration stage", "roadmap track", "test lane", "operator grant" and "queue file". No identifier, skill name, stamp grammar or knob changes. Handback stays this project's term, meaning an agent's final report and its text form (delegation-kit's clauses); a delivery tool's task state "handed back" is its own. This direction discharges the inbox bullet's wait on the operator for naming.
+
+**Deliverable:** feature: one short page under docs/ naming the contexts, Gating, Canon, Evidence, Iteration, Queue, Guarding, Delegation (kept apart from Guarding), Context economy, Release and Drift, each with its aggregates, states, events and terms, and the other side of a boundary only as "a delivery tool". It carries the Queue edges to Canon, Evidence and Gating, since eleven gates outside queue-kit resolve task slugs through the queue file, and a Release context: gate-sdk's release declarations, the declared and tightened-gates grammar, the bump rule, the releases table and the upgrade view. The shipped lexicon grows to the full term list, so `--emit term-overlap` compares a consumer's vocabulary with this one, its handback row defining the report; a glossary rides the page. An adopter's draft, a page and a 92-row lexicon, is spec's input and never pasted: each row is re-read against its cited section, two section names corrected (canon-kit/SPEC.md §Content tiering — the star topology, delegation-kit/SPEC.md §Resume journal — agent writes, scratch reset sweeps), and its one dated provenance line dropped. The prose qualification across existing docs is [domain-term-qualify](#domain-term-qualify), split off as wide.
+
+**Cost while deferred:** a delivery tool and this project name the same concepts apart, and a consumer cannot compare its vocabulary with the kits'. About a spec session and half a build session, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close, relayed by an adopter (operator direction, 2026-12-13). Owner lookup: `domain model`, `bounded context`, `lexicon` in this file and the disposed-findings record, none live; owners docs/ddd.md and gate-sdk/SPEC.md §The lexicon.
+
+### domain-term-qualify
+
+[cost: event/low] [surface: docs]
+
+Existing prose uses scope, stage, track, lane, grant and queue bare where [domain-model-page](#domain-model-page)'s direction has them qualified. The scope survey of 2026-12-13 (survey record) counted, over 781 tracked markdown files, bare stage 4125, queue 2733, scope 1149, grant 601, lane 129 and track 37 hits, most of them compounds or mechanism names that stay.
+
+**Deliverable:** debt: qualify each bare use carrying the delivery-tool sense, "scope stage", "iteration stage", "roadmap track", "test lane", "operator grant", "queue file", across SPECs, templates and docs pages, batched per kit; identifiers, skill names, stamp grammar and knobs stay. A judged sweep: which sense a hit carries is not decidable from its text, so no gate holds it.
+
+**Cost while deferred:** a reader arriving from a delivery tool's vocabulary meets the bare words in the other sense. Several build sessions of judged reading, inferred from the counts. Filed 2026-12-13 at scope, split off domain-model-page when its sweep measured wide. Owner lookup: `qualif`, `scope stage` in this file, none; owner the page [domain-model-page](#domain-model-page) lands.
+
+### term-overlap-gate
+
+[cost: event/low] [surface: gate-sdk]
+
+`check-tree-terms` reds a same-context `[TERM-COLLISION]`, but one term used in two contexts across declared lexicons is only reported, by `--emit term-overlap`, so an overlap no product agreed to passes.
+
+**Deliverable:** feature: a gated mode reading a tracked accepted-pairs list, so an overlap two products agreed to keep passes and a new one reds, with a fixture pair. Built after [domain-model-page](#domain-model-page) grows the lexicon, whose agreed split is the list's first content.
+
+**Cost while deferred:** a new collision with a delivery tool's vocabulary is found by reading a report, never at commit. A third of a build session, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's domain-model review. Owner lookup: `term-overlap`, `accepted pairs` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-tree-terms.
+
+### authority-seam-overlap
+
+[cost: event/low] [surface: lifecycle-kit]
+
+A file matched by both `CANON_KIT_SEAM_SURFACE_GLOBS` and `LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS` has no passing wording: `check-authority-claim` arm B requires `, YYYY-MM-DD` after a stamped class, and `check-provenance-seam`'s dated-attribution arm refuses that sentence. An adopter measured 21 unpassable lines in 2 files. The intended arrangement is disjoint surfaces, which neither SPEC states.
+
+**Deliverable:** feature: both SPECs state the two surfaces disjoint, and an overlap refuses at exit 2 naming both knobs, with a fixture pair; spec rules which gate reads both knobs to refuse it.
+
+**Cost while deferred:** an adopter binding both knobs over one file carries reds no wording clears. A third of a build session plus a spec ruling across two kits, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's report. Owner lookup: `AUTHORITY_CLAIM_GLOBS`, `SEAM_SURFACE_GLOBS` in this file and the disposed-findings record, none live; owners canon-kit/SPEC.md §check-provenance-seam and lifecycle-kit/SPEC.md §check-authority-claim.
+
+### append-only-base-upstream
+
+[cost: event/low] [surface: gate-sdk]
+
+`check-append-only-rows` defaults its base to `origin/HEAD` and exits 2 in a clone whose only remote is not named `origin`; an adopter measured it with its remote named `backup`. Re-read at scope: gate-sdk/SPEC.md §check-append-only-rows' Base bullet names only `git remote set-head origin --auto` or the knob as the remedy.
+
+**Deliverable:** feature: an unresolved default base falls back to the current branch's configured upstream, then the sole remote's HEAD, before exit 2. Spec rules whether §The since-base corpus states the order for every since-base reader, whose default is `GATE_SDK_BASE_REF`'s rather than `origin/HEAD`. Built as one batch with [append-only-glob-no-match](#append-only-glob-no-match), the same gate's other refusal.
+
+**Cost while deferred:** a clone with a differently named remote cannot run the gate without binding the knob. A third of a build session, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's report. Owner lookup: `origin/HEAD`, `upstream` in this file and the disposed-findings record, none live; owners gate-sdk/SPEC.md §check-append-only-rows and §The since-base corpus.
+
+### path-dialect-join-lint
+
+[cost: event/high] [surface: gate-sdk]
+
+`native/src/emit/feature_roster.rs` joined a kit root with `Path::join` while its walk named entries through `walk::child`, so on Windows a path mixed separators and a shim-path compare missed. Every gate passed on Linux, and only the two Windows crate-test legs went red after the push, costing adopter-verdict-pass' close two hotfix pushes. `check-path-dialect`'s join arm reads a `Path::join` only where its value escapes into a string on the same line. The scope survey of 2026-12-13 (survey record) counted 108 production sites in 30 files joining a literal child.
+
+**Deliverable:** feature: spec rules the lint's reach, every literal-child `Path::join` in production code steered to `walk::child` or carrying a site verdict, then the arm, its fixture cases and the site migration land together.
+
+**Cost while deferred:** the next mixed-separator compare is found only on a Windows leg after a push. About a build session with the migration, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet. Owner lookup: `Path::join`, `walk::child` in this file and the disposed-findings record, none live; owners gate-sdk/SPEC.md §check-path-dialect and §The path-dialect contract.
+
+### installer-version-v-prefix
+
+[cost: event/low] [surface: installer]
+
+`CHECKWRIGHT_VERSION=v0.83.0` builds `.../download/vv0.83.0/` and gets a 404, since `docs/install.sh` and `docs/install.ps1` prefix the value with `v` in the download path. Re-verified at scope by reading both bootstraps.
+
+**Deliverable:** fix: both bootstraps strip one leading `v` from the override before any use, installer/SPEC.md's `CHECKWRIGHT_VERSION` override bullet says either spelling names the release, and the installer smoke covers each spelling in each script.
+
+**Cost while deferred:** an adopter spelling the release as its tag name gets a bare 404. A tenth of a build session, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's report. Owner lookup: `CHECKWRIGHT_VERSION`, `v-prefix` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The hosted install pin.
+
+### upgrade-roster-after-vendor
+
+[cost: event/low] [surface: installer]
+
+`native/src/installer/init.rs` takes the prior binary's feature roster (`prior_roster`, line 1364) after `vendor_kits` (line 1199) has written the new kit descriptors and templates, and the old binary's `gate_rows` and `skill_rows` list names off the kits' `checks/` and `templates/` dirs on disk. A gate or skill the release adds so already reads as prior, and the "new since v<old>, not armed:" block omits it. Re-verified at scope by reading both lines' order.
+
+**Deliverable:** fix: `init` takes the prior roster before any payload write, per installer/SPEC.md §update, covered by a stub whose roster reads the disk rather than a constant answer.
+
+**Cost while deferred:** an upgrading adopter is never told of the gates and skills the release adds. A fifth of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from the second vendor's review. Owner lookup: `prior roster`, `new since` in this file and the disposed-findings record, none live; owner installer/SPEC.md §update.
+
+### task-id-source
+
+[cost: event/high] [surface: canon-kit]
+
+Eleven gates outside queue-kit read the queue file only to resolve a task slug: amendment-queue, deprecation-task, supersession, todo-task-liveness, provenance-seam's queue-slug arm, evidence-baseline, evidence-manifest, test-control and gate-exemption-tasks, and line-width and fence-balance as exemptions. A tree tracking work in a delivery tool keeps a stand-in queue file for them alone. The count is an adopter's, not re-run here.
+
+**Deliverable:** feature, design-pending: a task-liveness command knob a delivery tool answers, as an alternative to the queue file, read by every one of those gates; spec settles the command's contract and whether one knob serves three kits.
+
+**Cost while deferred:** an adopter with its own delivery tool maintains a second work record for these gates. About a spec session and a build session across canon-kit, evidence-kit and gate-sdk, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's domain-model review. Owner lookup: `task-liveness`, `stand-in queue` in this file and the disposed-findings record, none live; [per-gate-surface-knob](#per-gate-surface-knob) is adjacent and distinct, its subject the source corpus; owner queue-kit/SPEC.md §The queue format.
+
+### marker-block-freshness
+
+[cost: event/low] [surface: gate-sdk]
+
+No shipped gate byte-compares a marked block in a hand-written page against a consumer-declared emitter command, so each adopter writes its own freshness gate, and this tree's fresh-gates repeat that shape.
+
+**Deliverable:** feature, design-pending: one gate over a packed knob of rows (page, block key, command, input globs) that declares `# projection:` through the knob and couples on the input globs, weighed against the shell escape hatch that already serves a consumer.
+
+**Cost while deferred:** each adopter hand-writes one gate per generated block. About a build session with a spec ruling, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's ask. Owner lookup: `marker block`, `freshness` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-projection-roster, the projection declaration it reads.
+
+### command-flag-liveness
+
+[cost: event/low] [surface: canon-kit]
+
+`check-command-liveness` ends its walk at a flag unless the verb source spells that flag, so a retired `--flag` after a live verb passes.
+
+**Deliverable:** feature: flags are held to a per-verb flag source when the consumer binds one, and the gate's limits state it stays inert otherwise, with a fixture case.
+
+**Cost while deferred:** a doc naming a retired flag passes the gate. A third of a build session, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's domain-model review. Owner lookup: `flag source`, `check-command-liveness` in this file and the disposed-findings record, none live; [flag-span-arm-liveness](#flag-span-arm-liveness) is adjacent and distinct, its subject a gate-binary arm's spelling; owner canon-kit/SPEC.md §check-command-liveness.
+
+### settings-env-after-assign
+
+[cost: event/low] [surface: context-kit]
+
+`native/src/hook/mod.rs`'s `command_index` recognizes `env` only at token zero, so `A=1 env B=2 bash tools/removed.sh` returns `env` as the command token and `check-settings-paths` skips the missing script, against context-kit/SPEC.md §check-settings-paths' assignment reading. Re-verified at scope by reading `command_index`.
+
+**Deliverable:** fix: skip leading assignments, then an optional `env` word and its assignments, with a unit assert and a `bad/` fixture case.
+
+**Cost while deferred:** a settings command spelled that way hides a missing script from the gate. A tenth of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from the second vendor's review. Owner lookup: `command_index`, `env` in this file and the disposed-findings record, none live; owner context-kit/SPEC.md §check-settings-paths.
+
+### brief-budget-hold-overclaim
+
+[cost: event/low] [surface: context-kit]
+
+context-kit/SPEC.md §Testing says a worst-case brief at every block's largest realistic size fits the default budget, so a fold that stops fitting reds at build time. The unit test in `native/src/hook/session_context.rs` builds hand-sized blocks and calls `fit`, never `brief`, so a production command, frame or added block growing past the budget stays green.
+
+**Deliverable:** fix: spec rules between driving `brief` with controlled command outputs and narrowing the claim, then the test or the SPEC sentence lands.
+
+**Cost while deferred:** the SPEC asserts a hold no test makes. A fifth of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from the second vendor's review. Owner lookup: `worst-case brief`, `budget` in this file and the disposed-findings record, none live; owner context-kit/SPEC.md §Testing.
+
+### native-helper-reuse
+
+[cost: event/low] [surface: native]
+
+Six second spellings adopter-verdict-pass' close audit found in `native/src` (rev 1f378a1d7f4e), each beside a helper that already owns the shape: `emit/feature_roster.rs`'s `shim_targets` hand-parses the shim header `skill_binding::template_of` owns, whose `LEAD` and `TAIL` `shim_restatement.rs` repeats; its `has_slot` re-spells `skill_binding::slots_of` and already diverges on a slot's first character and colon; `toolfloor.rs` and `gates/smoke_entry_guard.rs` re-spell `provenance::kit_name`, the second splitting on `/` alone; `feature_roster.rs`'s `gate_rows` re-spells `runner.rs`'s `member_kit`; the empty-posts not-applicable return in `gates/release_bump.rs` is spelled again in `release_declaration_parity.rs` and `tightened_gates_grammar.rs`; and `gates/migration_guard.rs` maps the merge-base outcome beside `since_base::merge_base`.
+
+**Deliverable:** debt: one `LEAD`/`TAIL` home and `template_of` called; `slots_of` made `pub(crate)` and `has_slot` defined over it; both `kit_name` copies folded into `provenance::kit_name`; `member_kit` made `pub(crate)` and called; one `release_table` helper returning the posts dir or the inert skip, its clean line spelled from `output::NOT_APPLICABLE`; `since_base::merge_base` called.
+
+**Cost while deferred:** each second spelling drifts on its next edit, `has_slot` already has. A third of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close audit (refactor-opportunity). Kept apart from [native-audit-single-spellings](#native-audit-single-spellings), whose body is near the entry cap: these six each call an existing helper, a cheaper class of edit. Owner lookup: `template_of`, `kit_name`, `member_kit` in this file and the disposed-findings record, none live; owners the named modules' SPEC sections.
+
 ### line-width-digest-exempt
 
 [cost: event/low] [surface: canon-kit]
@@ -759,6 +901,8 @@ No shipped gate reports a governed doc that no reference chain from the instruct
 **Deliverable:** feature: a canon-kit gate of transitive reach over configurable edge kinds (markdown links through `check-md-refs`' extractor, path.md section citations through `check-spec-pointer`'s reader, `spec:` directives), from declared roots (the instructions file plus skill, command and agent files, so Load-trigger residency is not pushed into the always-loaded file) over declared doc-set globs; an empty set is a clean skip, with a mandatory-reason valve. `check-docs-nav-reachable` is a site-menu model and is not generalised. Also: document topic ownership as a named use of `check-rule-id-coverage` and adopt it here, with a later arm checking a row's link matches the claiming doc; and, pending an adopter's confirmed case, per-family glob keys for `check-rule-id-coverage`, whose shared globs count a second family's mentions as second homes (cost S).
 
 **Inferred, not run:** the trial on this tree, links only, 13 of 170 docs unreached, and with citations, 1.
+
+**Joined 2026-12-13 (an adopter's ask, filed after adopter-verdict-pass' close):** no gate holds that a declared subject has exactly one page in a declared docs tree; candidate, a packed knob of subject and page rows, red on a subject with zero pages or two. It rides this gate's doc-set globs as a second arm (cost S), since the topic-ownership use of `check-rule-id-coverage` above is its nearest shipped reading.
 
 **Cost while deferred:** an unreached doc is found when a session misnames an owner. About a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from the lead's gap bullet. Owner lookup: `unreached`, `reference chain`, `rule-id-coverage` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md.
 
