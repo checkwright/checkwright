@@ -86,6 +86,18 @@ Scope, spec and align each paused once per iteration for a lead ruling and resum
 
 **Cost while deferred:** about one resume per early stage per iteration. A lead-template edit, a quarter of a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from the lead's delivery-efficiency inbox bullet; not fixed at the drain, since it changes the escalation contract. Owner lookup: `pre-ruling`, `predictable` in this file, lifecycle-kit/templates/lead.md and the disposed-findings record, none; owner lifecycle-kit/templates/lead.md §Economics.
 
+### scope-fixed-cost-sizing
+
+[spec: SPEC-scope-fixed-cost-sizing.md]
+
+Measured over three iterations, scope, spec, align, close and supervision cost about USD 25 of about USD 45 per iteration while build cost 16 to 22, so a six-unit iteration pays most of its spend as fixed overhead; scope's economic composition test weighs that cost in prose and reads no figure.
+
+**Deliverable:** feature, design-pending: scope reads the measured fixed cost per iteration and the cost per unit from the stage-economics log and sizes the set against them, with a batch floor a consumer binds, off by default (doctrine-kit/DOCTRINE.md, Policy-as-choice).
+
+The three-iteration figures were re-read at spec from the stage-economics log, measured; the amendment carries them.
+
+**Cost while deferred:** each iteration sized below its amortization point pays the fixed cost again. Half a spec session plus a scope-template and drift-kit arm edit, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from the lead's delivery-efficiency inbox bullet; not fixed at the drain, since it adds a calibration. Owner lookup: `fixed cost`, `batch floor` in this file and the disposed-findings record, none; owners lifecycle-kit/templates/stages/scope.md's economic composition test and drift-kit/SPEC.md §The stage-economics meter.
+
 ## Technical Debt
 
 ### lead-close-binding-brevity
@@ -823,18 +835,6 @@ A registry `init` derives and that carries `check-gate-substrate-parity` through
 **Inferred, not run:** the red itself; a scratch `init --with-gate check-gate-substrate-parity` then `--run --only check-gate-substrate-parity` settles it, and needs a packed payload. Re-verified at the drain: both that gate and `check-config-surface` declare `# install: on-surface`.
 
 **Cost while deferred:** a fresh `--with-gate` parity install is red until its members are declared by hand. About a third of a build session, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from spec's inbox bullet; not fixed at the drain, since it changes `init`'s derived output and needs an amendment. Owner lookup: `derived registry`, `unregistered:` in this file and the disposed-findings record, none; owners installer/SPEC.md §Selecting kits and gates and gate-sdk/SPEC.md §check-gate-substrate-parity.
-
-### scope-fixed-cost-sizing
-
-[cost: iteration/high] [surface: lifecycle-kit]
-
-Measured over three iterations, scope, spec, align, close and supervision cost about USD 25 of about USD 45 per iteration while build cost 16 to 22, so a six-unit iteration pays most of its spend as fixed overhead; scope's economic composition test weighs that cost in prose and reads no figure.
-
-**Deliverable:** feature, design-pending: scope reads the measured fixed cost per iteration and the cost per unit from the stage-economics log and sizes the set against them, with a batch floor a consumer binds, off by default (doctrine-kit/DOCTRINE.md, Policy-as-choice).
-
-**Inferred, not run:** the three-iteration figures, the filer's reading of the stage-economics log.
-
-**Cost while deferred:** each iteration sized below its amortization point pays the fixed cost again. Half a spec session plus a scope-template and drift-kit arm edit, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from the lead's delivery-efficiency inbox bullet; not fixed at the drain, since it adds a calibration. Owner lookup: `fixed cost`, `batch floor` in this file and the disposed-findings record, none; owners lifecycle-kit/templates/stages/scope.md's economic composition test and drift-kit/SPEC.md §The stage-economics meter.
 
 ### always-loaded-rules-census
 
