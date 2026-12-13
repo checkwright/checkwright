@@ -8,5 +8,6 @@ stale-window.md: stale context: cacheTtl: 5m, autoCompactWindow: 100000 (type 's
 unnamed.md: type 'unnamed' is not named by DELEGATION_KIT_AGENT_CONTEXT
 DELEGATION_KIT_AGENT_CONTEXT[ghost]: names no definition, so it binds nothing
 missing-ttl-closing.md: variant file differs from its generation
+nested-ttl-closing.md: variant file differs from its generation
 stale-window-closing.md: variant file missing
 orphan.md: carries variant-of: but no DELEGATION_KIT_AGENT_VARIANT key names it

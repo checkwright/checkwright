@@ -10,6 +10,7 @@ pub const KNOBS: &[&str] = &[
     "DELEGATION_KIT_TIER_MODEL",
     "DELEGATION_KIT_AGENT_CONTEXT",
     "DELEGATION_KIT_AGENT_VARIANT",
+    "DELEGATION_KIT_AGENT_VARIANT_DESCRIPTION",
     "GATE_SDK_PRUNE_DIRS",
     "GATE_SDK_PRUNE_EXTRA_DIRS",
 ];
@@ -20,11 +21,12 @@ pub const VARIANT_OF: &str = "variant-of";
 const MAP: &str = "experimental";
 
 // spec: delegation-kit/SPEC.md §The context binding — the three bindings the arm and assertion C
-// read, each empty when off
+// read, each empty when off, and the variants' bound descriptions
 pub struct Bindings {
     pub tier: Vec<String>,
     pub context: Vec<(String, String)>,
     pub variants: Vec<(String, String)>,
+    pub descriptions: Vec<(String, String)>,
 }
 
 impl Bindings {
@@ -33,6 +35,7 @@ impl Bindings {
             tier: walk::knob_array("DELEGATION_KIT_TIER_MODEL")?,
             context: walk::knob_map("DELEGATION_KIT_AGENT_CONTEXT")?,
             variants: walk::knob_map("DELEGATION_KIT_AGENT_VARIANT")?,
+            descriptions: walk::knob_map("DELEGATION_KIT_AGENT_VARIANT_DESCRIPTION")?,
         })
     }
 
@@ -48,6 +51,10 @@ impl Bindings {
 
     fn is_variant(&self, ty: &str) -> bool {
         self.variants.iter().any(|(v, _)| v == ty)
+    }
+
+    fn description(&self, variant: &str) -> Option<&str> {
+        self.descriptions.iter().find(|(k, _)| k == variant).map(|(_, v)| v.as_str())
     }
 }
 
@@ -258,9 +265,10 @@ pub fn contextualize(text: &str, ttl: &str, window: &str) -> String {
 }
 
 // spec: delegation-kit/SPEC.md §The context binding — a variant's text: the base's generation with
-// `name:` set to the variant and a `variant-of:` line after it
-pub fn rename(text: &str, variant: &str, base: &str) -> String {
-    let Some((mut out, close)) = block(text) else {
+// `name:` set to the variant, a `variant-of:` line after it, and a bound description written where
+// the base's stands or after `variant-of:`
+pub fn rename(text: &str, variant: &str, base: &str, description: Option<&str>) -> String {
+    let Some((mut out, mut close)) = block(text) else {
         return text.to_string();
     };
     let nl = eol(&out[0]);
@@ -271,11 +279,22 @@ pub fn rename(text: &str, variant: &str, base: &str) -> String {
         }
         None => {
             out.insert(1, format!("name: {}{}", variant, nl));
+            close += 1;
             1
         }
     };
     let line = format!("{}: {}{}", VARIANT_OF, base, eol(&out[at]));
     out.insert(at + 1, line);
+    close += 1;
+    if let Some(text) = description {
+        match (1..close).find(|i| is_key(&out[*i], "description")) {
+            Some(i) => out[i] = format!("description: {}{}", text, eol(&out[i])),
+            None => {
+                let line = format!("description: {}{}", text, eol(&out[at + 1]));
+                out.insert(at + 2, line);
+            }
+        }
+    }
     out.concat()
 }
 
@@ -321,7 +340,7 @@ pub fn variants(dir: &str, defs: &[Def], b: &Bindings) -> (Vec<Planned>, Vec<Str
             Ok(t) => t.unwrap_or_else(|| base_def.text.clone()),
             Err(_) => continue,
         };
-        let mut after = rename(&generated, variant, base);
+        let mut after = rename(&generated, variant, base, b.description(variant));
         if !b.context.is_empty() {
             let Some((ttl, window)) = b.pair(variant) else {
                 faults.push(format!("{}: type '{}' is not named by DELEGATION_KIT_AGENT_CONTEXT", path, variant));
@@ -431,6 +450,7 @@ mod tests {
             tier: tier.iter().map(|s| s.to_string()).collect(),
             context: Vec::new(),
             variants: Vec::new(),
+            descriptions: Vec::new(),
         }
     }
 
@@ -599,6 +619,7 @@ mod tests {
             tier: vec!["judgment=big".to_string()],
             context: pairs(&[("base", "5m,100"), ("closing", "1h,100")]),
             variants: pairs(&[("closing", "base")]),
+            descriptions: Vec::new(),
         };
         let planned = plan(&dir, &b).expect("a plan");
         let bare = report(&planned, false).expect("the bare report");
@@ -634,6 +655,7 @@ mod tests {
             tier: Vec::new(),
             context: pairs(&[("base", "5m,1"), ("closing", "5m,1"), ("orphan", "5m,1")]),
             variants: pairs(&[("closing", "base"), ("orphan", "nowhere"), ("chained", "closing")]),
+            descriptions: Vec::new(),
         };
         let err = plan(&dir, &b).err().expect("the faults refuse");
         assert_eq!(err.status(), 2);
@@ -647,5 +669,31 @@ mod tests {
         }
         assert_eq!(std::fs::read_to_string(format!("{}/closing.md", dir)).unwrap(), own);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // spec: delegation-kit/SPEC.md §The context binding — a bound description replaces the base's
+    // line where it stands, is inserted after `variant-of:` where the base has none, and an unbound
+    // variant keeps its base's line
+    #[test]
+    fn a_bound_description_is_the_variants_own_line() {
+        let based = "---\nname: base\ndescription: the base's role\nmodel: inherit\n---\nbody\n";
+        assert_eq!(
+            rename(based, "long", "base", Some("the long role")),
+            "---\nname: long\nvariant-of: base\ndescription: the long role\nmodel: inherit\n---\nbody\n"
+        );
+        assert_eq!(
+            rename(based, "long", "base", None),
+            "---\nname: long\nvariant-of: base\ndescription: the base's role\nmodel: inherit\n---\nbody\n"
+        );
+        let bare = "---\r\nmodel: inherit\r\n---\r\nbody description: x\r\n";
+        assert_eq!(
+            rename(bare, "long", "base", Some("the long role")),
+            "---\r\nname: long\r\nvariant-of: base\r\ndescription: the long role\r\nmodel: inherit\r\n---\r\nbody description: x\r\n"
+        );
+        let late = "---\nname: base\nmodel: inherit\ndescription: d\n---\n";
+        assert_eq!(
+            rename(late, "long", "base", Some("e")),
+            "---\nname: long\nvariant-of: base\nmodel: inherit\ndescription: e\n---\n"
+        );
     }
 }

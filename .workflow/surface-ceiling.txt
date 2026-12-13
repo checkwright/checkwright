@@ -11,7 +11,7 @@
 10625cp .claude/commands/close.md
 2355cp .claude/commands/consult.md
 1451cp .claude/commands/economics.md
-8156cp .claude/commands/lead.md
+8329cp .claude/commands/lead.md
 714cp .claude/commands/release-sweep.md
 6970cp .claude/commands/scope.md
 1155cp .claude/commands/spec.md
@@ -22,7 +22,7 @@
 29512cp companion/SPEC.md
 122977cp context-kit/SPEC.md
 2351cp context-kit/templates/close-brevity.md
-382788cp delegation-kit/SPEC.md
+383727cp delegation-kit/SPEC.md
 41639cp delegation-kit/templates/agent-execution.md
 5783cp delegation-kit/templates/clauses.md
 3397cp delegation-kit/templates/dispatch-checklists.md

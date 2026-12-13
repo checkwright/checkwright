@@ -74,7 +74,7 @@ RELEASING.md step 5's parenthetical "(`gh run watch <id> --interval 60`, one wat
 - `delegation-kit/templates/agent-execution.md` — the **Background + notification, never poll** bullet (delta 1).
 - `delegation-kit/templates/clauses.md` — `wait-owes-producer` and `producer-record` (delta 2).
 - `.claude/agents/stage-session.md` — re-rendered clause blocks, by `--install-delegation` (delta 2).
-- `.claude/agents/stage-session-closing.md` — regenerated whole from its base by `--emit agent-tiers --write` after the re-render, under the name the ci-wait-agent-variant unit gives it (delta 2).
+- `.claude/agents/stage-session-long-wait.md` — regenerated whole from its base by `--emit agent-tiers --write` after the re-render, under the name the ci-wait-agent-variant unit gives it (delta 2).
 - `.claude/agents/hotfix-session.md`, `.claude/agents/consult-session.md`, `.claude/agents/edit-sweep.md` and `.claude/agents/audit-sweep.md` — each re-rendered where it carries either clause (delta 2).
 - `delegation-kit/SPEC.md` — §The delegation model, the new paragraph after the recorded-wait paragraph (delta 3).
 - `docs/delegation-kit/SPEC.md` — the mirror, regenerated (delta 3).

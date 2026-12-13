@@ -37,7 +37,7 @@ lifecycle-kit/templates/lead.md §Economics, the journal bullet, adds the count 
 - `lifecycle-kit/SPEC.md` — §templates/lead.md's pre-ruling paragraph (delta 2).
 - `docs/lifecycle-kit/SPEC.md` — the mirror, regenerated (delta 2).
 - `.claude/agents/stage-session.md` — §Ruling classes' consuming line (delta 2).
-- `.claude/agents/stage-session-closing.md` — regenerated from its base by `--emit agent-tiers --write`, under the name the ci-wait-agent-variant unit gives it (delta 2).
+- `.claude/agents/stage-session-long-wait.md` — regenerated from its base by `--emit agent-tiers --write`, under the name the ci-wait-agent-variant unit gives it (delta 2).
 
 Probe for the roster: `git grep -n "pre-ruling"` over the tracked tree, excluding the queue, found none; the escalation protocol's sections are the lead template's and its SPEC roster's, and the consuming half sits in each stage-session definition the consumer binds.
 

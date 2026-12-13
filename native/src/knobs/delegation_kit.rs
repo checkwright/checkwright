@@ -82,6 +82,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("DELEGATION_KIT_TIER_MODEL", &[]),
         Row::keyed("DELEGATION_KIT_AGENT_CONTEXT", &[]),
         Row::keyed("DELEGATION_KIT_AGENT_VARIANT", &[]),
+        Row::keyed("DELEGATION_KIT_AGENT_VARIANT_DESCRIPTION", &[]),
         Row::indexed("DELEGATION_KIT_FOREIGN_TIER_MODEL", &[]),
         Row::indexed("DELEGATION_KIT_FOREIGN_HARNESS", &[]),
         Row::scalar("DELEGATION_KIT_SESSIONS_DIR", ""),
@@ -262,7 +263,28 @@ fn context_refusals(v: &Values) -> Vec<String> {
             errs.push(format!("DELEGATION_KIT_AGENT_VARIANT[{}] names '{}', which is itself a variant", k, base));
         }
     }
+    for (k, text) in keyed(v, "DELEGATION_KIT_AGENT_VARIANT_DESCRIPTION").unwrap_or(&[]) {
+        if !variants.iter().any(|(variant, _)| variant == k) {
+            errs.push(format!("DELEGATION_KIT_AGENT_VARIANT_DESCRIPTION[{}] names no DELEGATION_KIT_AGENT_VARIANT key", k));
+        } else if text.is_empty() {
+            errs.push(format!("DELEGATION_KIT_AGENT_VARIANT_DESCRIPTION[{}] is empty", k));
+        } else if !plain_scalar(text) {
+            errs.push(format!(
+                "DELEGATION_KIT_AGENT_VARIANT_DESCRIPTION[{}] is not a YAML plain scalar: it opens with an indicator character, or carries a colon before a blank, a blank before '#', or a closing colon",
+                k
+            ));
+        }
+    }
     errs
+}
+
+// spec: delegation-kit/SPEC.md §Layout and configuration — a description the harness's YAML reads as
+// the text bound: no opening indicator character, no colon before a blank, no blank before `#`, and no closing colon
+fn plain_scalar(s: &str) -> bool {
+    !s.starts_with(['-', '?', ':', ',', '[', ']', '{', '}', '#', '&', '*', '!', '|', '>', '\'', '"', '%', '@', '`'])
+        && !s.contains(": ")
+        && !s.contains(" #")
+        && !s.ends_with(':')
 }
 
 pub(crate) fn adapter_name(a: &str) -> bool {
@@ -536,6 +558,32 @@ mod tests {
         for (want, context, variants) in cases {
             let errs = run(context, variants);
             assert!(errs.iter().any(|e| e.contains(want)), "{:?} {:?} did not refuse with '{}': {:?}", context, variants, want, errs);
+        }
+    }
+
+    // spec: delegation-kit/SPEC.md §Layout and configuration — a description refuses a key naming no
+    // variant, an empty value and a value a YAML plain scalar misreads, and a well-formed one passes
+    #[test]
+    fn every_variant_description_refusal_fires_on_its_own_shape() {
+        let run = |descriptions: &[(&str, &str)]| {
+            let map = |m: &[(&str, &str)]| Value::Keyed(m.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect());
+            let mut v: Values = Values::new();
+            v.insert("DELEGATION_KIT_AGENT_VARIANT", (map(&[("b", "a")]), Origin::Tracked));
+            v.insert("DELEGATION_KIT_AGENT_VARIANT_DESCRIPTION", (map(descriptions), Origin::Tracked));
+            validate(&v)
+        };
+        assert!(run(&[("b", "A session that waits past the cache window — validate, close (see a.md).")]).is_empty());
+        let cases: &[(&str, &[(&str, &str)])] = &[
+            ("[c] names no DELEGATION_KIT_AGENT_VARIANT key", &[("c", "text")]),
+            ("[b] is empty", &[("b", "")]),
+            ("[b] is not a YAML plain scalar", &[("b", "a role: the long one")]),
+            ("[b] is not a YAML plain scalar", &[("b", "a role #1")]),
+            ("[b] is not a YAML plain scalar", &[("b", "- a role")]),
+            ("[b] is not a YAML plain scalar", &[("b", "a role:")]),
+        ];
+        for (want, descriptions) in cases {
+            let errs = run(descriptions);
+            assert!(errs.iter().any(|e| e.contains(want)), "{:?} did not refuse with '{}': {:?}", descriptions, want, errs);
         }
     }
 

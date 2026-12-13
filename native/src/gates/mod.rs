@@ -2411,6 +2411,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "DELEGATION_KIT_TIER_MODEL",
             "DELEGATION_KIT_AGENT_CONTEXT",
             "DELEGATION_KIT_AGENT_VARIANT",
+            "DELEGATION_KIT_AGENT_VARIANT_DESCRIPTION",
             "GATE_SDK_NATIVE_BIN",
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",

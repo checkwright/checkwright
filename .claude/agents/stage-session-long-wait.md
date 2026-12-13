@@ -1,7 +1,7 @@
 ---
-name: stage-session-closing
+name: stage-session-long-wait
 variant-of: stage-session
-description: A lifecycle stage session dispatched by the iteration lead (lifecycle-kit/templates/lead.md). Runs exactly one stage skill to completion — the entry stamp, commits, every state write happen here — and batches decision-shaped escalations back to the lead instead of pausing for the user directly. Use this type when a live lead dispatches a stage; a stage run with no live lead is an ordinary skill invocation and needs no custom type.
+description: A lifecycle stage session the iteration lead dispatches for a stage that waits in-turn past the five-minute prompt cache — validate and its battery, close and its release watch, a build batch that owns a push and its CI watch. It differs from stage-session (.claude/agents/stage-session.md), whose contract it carries, only by its one-hour cache TTL. Use this type only where a live lead dispatches such a stage.
 tier: judgment
 model: opus
 effort: high

@@ -1,7 +1,7 @@
 ---
 name: explicit-paired-closing
 variant-of: explicit-paired
-description: Fixture agent definition holding both halves of its class's bound pair.
+description: Fixture variant definition carrying its own bound description.
 tier: judgment
 model: big-tier-placeholder
 effort: deep-effort-placeholder

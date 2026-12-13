@@ -36,16 +36,6 @@ The first close under the off-turn watch met three frictions. The push-budget bi
 
 **Cost while deferred:** each close can leave a live observer behind and re-derive the watcher type. About a third of a build session with a spec stage, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from its own watch, joined at scope by the lead's relay of the orphaned loop. Owner lookup: `watcher`, `reap`, `observer` in this file and the disposed-findings record, none; adjacent the iceboxed [wait-primitive-and-record-compose-to-false-completion](#wait-primitive-and-record-compose-to-false-completion), its waiters exiting early, distinct; owners `.claude/commands/close.md`'s push-budget binding and delegation-kit/templates/agent-execution.md.
 
-### ci-wait-agent-variant
-
-[spec: delegation-kit/SPEC-ci-wait-agent-variant.md]
-
-The agent type `stage-session-closing` differs from `stage-session` only in `cacheTtl` 1h against 5m, plus `name:` and `variant-of:`; `--emit agent-tiers --write` generates it from `DELEGATION_KIT_AGENT_VARIANT` (delegation-kit/SPEC.md §The context binding), so its description is the base's word for word. "Closing" is wrong: validate rides it, and a build batch that owns a push and its watch rides the 5m type, so each CI wait over five minutes rewrites its context; the last build wrote 1.4% of its cache reads only because its second watch was handed back.
-
-**Deliverable:** feature: rename the variant after its property (candidate `stage-session-ci-wait`) across `scripts/delegation-config.knobs`, `lifecycle-config.knobs`, `context-config.knobs`, `.claude/commands/lead.md` and the regenerated `docs/check-graph.html`, with `--write` run; the lead binding's per-batch build tiering dispatches a batch owning a push and its watch as that type. Option M: a variant carries its own `description:` line.
-
-**Cost while deferred:** a pushing build pays a context rewrite per long CI wait, and the type's name misleads its dispatcher. About a third of a build session, or more with option M, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from the agent-directory audit and the lead's cache reading. Owner lookup: `stage-session-closing`, `cacheTtl` in this file and the disposed-findings record, none live; owner delegation-kit/SPEC.md §The context binding.
-
 ### lexicon-delegation-roles
 
 [spec: SPEC-lexicon-delegation-roles.md]
@@ -95,16 +85,6 @@ The lead and close bindings carry history narration: in `.claude/commands/lead.m
 **Deliverable:** debt: cite the rule by name (Scope-gated intake); delete both `## Tier` sections; qualify each bare use carrying the delivery-tool sense in `.claude/`, the bounded slice of [domain-term-qualify](#domain-term-qualify) this directory is.
 
 **Cost while deferred:** a positional citation stales on a renumber, and a Tier section misleads a dispatch on another class. About a quarter of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from the agent-directory audit. Owner lookup: `rule 11`, `## Tier` in this file and the disposed-findings record, none; owner docs/domain-model.md for the terms.
-
-### path-dialect-unread-crate
-
-Four adopter-facing gaps in `check-path-dialect`. gate-sdk/README.md rows the gate without its crate-half corpus knob `GATE_SDK_NATIVE_SRC`, so an adopter with about 1958 literal `.join` calls in its own crates could not tell whether the gate reads them. With that knob naming no directory, the gate exits 0 on `PATH-DIALECT: clean (40 shell file(s), 0 Rust file(s) scanned; ...)`, naming neither the knob nor the absent directory, and since the line does not open `not applicable:`, `--run`'s inert line omits it. `literal_child` needs the quote right after `.join(` and the paren right after the literal, so `dir.join( "checks" )` escapes the arm the SPEC states for any literal relative path. And the shipped-line test given `walk::test_code`'s start line is spelled three times: in `gates/path_dialect.rs`'s `scan_locality`, in `emit/stale_literals.rs`'s `shipped` and in `gates/site_count.rs`.
-
-**Deliverable:** debt: the README row names the knob and says an absent directory leaves the crate half unread; that run's verdict line says the crate half read nothing and names the knob, per gate-sdk/SPEC.md §Output contract's optional-subject reading, with a fixture case; the literal-child reader skips whitespace inside the call, with a unit case and any newly matched site migrated; one `walk::shipped_line` beside `test_code`, called at the three sites.
-
-**Cost while deferred:** an adopter tree with no crate at the default path reads a bare pass and cannot tell its crates went unread. About a third of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from the lead's adopter relay, the second vendor's review and the close audit (refactor-opportunity, rev 006e967fecbe); re-verified at scope by reading the README row. Owner lookup: `NATIVE_SRC`, `literal_child`, `shipped_line` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-path-dialect.
-
-**Push need (2026-12-13, inside the budget):** the mid-iteration push, shared with `bootstrap-prefix-case`: a wider literal-child match may migrate sites only the Windows crate-test legs judge.
 
 ## Deferred
 
@@ -1686,4 +1666,6 @@ A launch-time guard checking a dispatch's declared writes against the agent type
 - append-only-newer-base
 - upgrade-view-empty-none
 - tree-terms-tip-below-root
+- ci-wait-agent-variant
+- path-dialect-unread-crate
 
