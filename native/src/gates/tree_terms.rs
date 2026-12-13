@@ -3,7 +3,7 @@
 use crate::exit::{self, Fault};
 use crate::fresh;
 use crate::lexicon;
-use crate::deny_terms::{self, Attrs, Entry, Rule, COLLISION_ID, PATTERNS, RETIRED_ID};
+use crate::deny_terms::{self, Attrs, Entry, Rule, COLLISION_ID, OVERLAP_ID, PATTERNS, RETIRED_ID};
 use crate::gates::commit_msg::{self, resolve_files, RANGE_FLAG};
 use crate::knobs::gate_sdk::{MSG_PATTERN_FILE, STRINGS_SHAPES_FILE};
 use crate::proc;
@@ -24,6 +24,7 @@ pub(crate) const KNOBS: &[&str] = &[
     "GATE_SDK_LEXICONS",
     "GATE_SDK_TOOL_LEXICONS",
     "GATE_SDK_LEXICON_EXEMPT",
+    lexicon::ACCEPTED_KNOB,
     "GATE_SDK_PRUNE_DIRS",
     "GATE_SDK_PRUNE_EXTRA_DIRS",
     "GATE_SDK_TREE_TERMS_PRUNE_PATHS",
@@ -266,18 +267,31 @@ struct Prepared {
     collisions: Collisions,
 }
 
-// spec: gate-sdk/SPEC.md §check-tree-terms — the collision records and which classes they hold,
-// each class taking its own help line
+// spec: gate-sdk/SPEC.md §check-tree-terms — the lexicon records: the collision records and which
+// classes they hold, the unaccepted overlaps and the stale accepted lines, each class taking its
+// own help line
 struct Collisions {
     lines: Vec<String>,
     meaning: bool,
     retired: bool,
+    overlaps: Vec<String>,
+    stale: Vec<String>,
 }
 
 impl Collisions {
     fn is_empty(&self) -> bool {
-        self.lines.is_empty()
+        self.lines.is_empty() && self.overlaps.is_empty() && self.stale.is_empty()
     }
+}
+
+// spec: gate-sdk/SPEC.md §check-tree-terms — the lists the accepted-pairs knob names, read as names
+// against the root, for the self-exempt paths in every mode
+fn accepted_names() -> Result<Vec<String>, Fault> {
+    let words = walk::knob_words(lexicon::ACCEPTED_KNOB).map_err(Fault::refused)?;
+    let Some(top) = walk::toplevel_opt().map_err(Fault::tool)? else {
+        return Ok(words);
+    };
+    Ok(words.iter().map(|w| walk::abs_against(&top, w)).collect())
 }
 
 fn shared_names() -> Result<Vec<String>, Fault> {
@@ -291,10 +305,12 @@ fn shared_names() -> Result<Vec<String>, Fault> {
 const LEXICON_TEMPLATE: &str = "lexicon.list";
 
 // spec: gate-sdk/SPEC.md §check-tree-terms — the self-exempt paths: the named pattern files, the
-// deny-term lists, every declared lexicon, and each kit's starter rosters and lexicon template
+// deny-term lists, every declared lexicon and accepted-pairs list, and each kit's starter rosters
+// and lexicon template
 fn self_exempt(mut named: Vec<String>, term_files: Vec<String>, lexicons: &[&lexicon::Lexicon]) -> Result<Vec<String>, Fault> {
     named.extend(term_files);
     named.extend(lexicons.iter().map(|l| l.path.clone()));
+    named.extend(accepted_names().map_err(|e| e.prefixed("check-tree-terms"))?);
     walk::self_exempt_paths(&named, &[MSG_PATTERN_FILE, STRINGS_SHAPES_FILE, LEXICON_TEMPLATE])
         .map_err(|e| Fault::refused(format!("check-tree-terms: {}", e)))
 }
@@ -328,15 +344,30 @@ fn prepare(positional: &[String], prefix: String, range: bool) -> Result<Prepare
     let retired = lexicon::retired_names(&own);
     let all: Vec<&lexicon::Lexicon> = own.iter().chain(tool.iter()).collect();
     let found = lexicon::collisions(&own, &tool);
+    // spec: gate-sdk/SPEC.md §check-tree-terms — the overlap arm is the tip scan's alone, and off
+    // while its knob is empty
+    let lists = match range {
+        true => Vec::new(),
+        false => lexicon::read_accepted().map_err(|e| e.prefixed("check-tree-terms"))?,
+    };
+    let over = lexicon::overlaps(&own, &tool, &lists);
     let collisions = Collisions {
         lines: found.lines.iter().map(|&(i, line)| format!("{}:{}: [{}]", all[i].named, line, COLLISION_ID)).collect(),
         meaning: found.meaning,
         retired: found.retired,
+        overlaps: match lists.is_empty() {
+            true => Vec::new(),
+            false => over.lines.iter().map(|&(i, line)| format!("{}:{}: [{}]", own[i].named, line, OVERLAP_ID)).collect(),
+        },
+        stale: over.stale.iter().map(|&(k, line)| format!("{}:{}: [{}]", lists[k].named, line, OVERLAP_ID)).collect(),
     };
-    let note = match all.len() {
+    let mut note = match all.len() {
         0 => source.to_string(),
         n => format!("{}; {} lexicon(s) read", source, n),
     };
+    if !lists.is_empty() {
+        note.push_str(&format!("; {} overlap(s) accepted", over.accepted));
+    }
 
     // spec: gate-sdk/SPEC.md §check-tree-terms — the fail-closed obligation is on a missing
     // pattern file, never on an empty one
@@ -399,12 +430,24 @@ pub(crate) fn enter_root(who: &str) -> Result<(), Fault> {
     std::env::set_current_dir(&top).map_err(|e| Fault::tool(format!("{}: cannot enter the work tree at {}: {}", who, top, e)))
 }
 
-// spec: gate-sdk/SPEC.md §check-tree-terms — the collision records, then the tree's under their
-// header, then a help line per class present
+// spec: gate-sdk/SPEC.md §check-tree-terms — the collision records, the overlap records and the stale
+// accepted lines, then the tree's under their header, then a help line per class present
 fn report(collisions: &Collisions, header: &str, hits: &[String], help: &[&str]) {
-    if !collisions.is_empty() {
+    if !collisions.lines.is_empty() {
         println!("check-tree-terms: declared lexicons define one term in one context differently:");
         for c in &collisions.lines {
+            println!("{}", c);
+        }
+    }
+    if !collisions.overlaps.is_empty() {
+        println!("check-tree-terms: an own lexicon shares a term with a tool lexicon under a pair no accepted line names:");
+        for c in &collisions.overlaps {
+            println!("{}", c);
+        }
+    }
+    if !collisions.stale.is_empty() {
+        println!("check-tree-terms: an accepted line names no pair the declared lexicons hold:");
+        for c in &collisions.stale {
             println!("{}", c);
         }
     }
@@ -425,6 +468,15 @@ fn report(collisions: &Collisions, header: &str, hits: &[String], help: &[&str])
     }
     if collisions.retired {
         println!("  help: drop the retired name from its row, or rename the term another lexicon defines.");
+    }
+    if !collisions.overlaps.is_empty() {
+        println!(
+            "  help: record the agreement as a line '<term> TAB <own context> TAB <tool context>' in a list {} names, or rename the own term.",
+            lexicon::ACCEPTED_KNOB
+        );
+    }
+    if !collisions.stale.is_empty() {
+        println!("  help: delete the stale accepted line, since it names no pair the declared lexicons hold.");
     }
 }
 

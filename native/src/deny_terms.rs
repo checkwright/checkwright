@@ -51,10 +51,11 @@ pub struct Grammar {
 // spec: gate-sdk/SPEC.md §The lexicon — the ids check-tree-terms records a lexicon finding under
 pub const RETIRED_ID: &str = "TERM-RETIRED";
 pub const COLLISION_ID: &str = "TERM-COLLISION";
+pub const OVERLAP_ID: &str = "TERM-OVERLAP";
 
 // spec: gate-sdk/SPEC.md §The deny-term list — the lexicon's ids, which no list read beside the
 // lexicon may name
-const LEXICON_IDS: &[&str] = &[RETIRED_ID, COLLISION_ID];
+const LEXICON_IDS: &[&str] = &[RETIRED_ID, COLLISION_ID, OVERLAP_ID];
 
 // spec: gate-sdk/SPEC.md §check-binary-strings — a shape list's grammar: class ids, none reserved,
 // no attribute key
@@ -169,10 +170,17 @@ pub fn malformed(file: &str, bad: Bad, g: &Grammar) -> Fault {
 
 // spec: gate-sdk/SPEC.md §The deny-term list — the refusal's words under a reader's grammar, for
 // a reader whose contract gives a bad list its own exit
+fn spoken(ids: &[&str]) -> String {
+    match ids.split_last() {
+        Some((last, rest)) if !rest.is_empty() => format!("{} or {}", rest.join(", "), last),
+        _ => ids.join(""),
+    }
+}
+
 pub fn described(file: &str, bad: Bad, g: &Grammar) -> String {
     let what = match bad.why {
         Why::Id => format!("a '# rule:' line whose id is not {}", g.id_shape),
-        Why::Reserved => format!("a '# rule:' line naming an id the lexicon reserves, {}; rename the rule id", g.reserved.join(" or ")),
+        Why::Reserved => format!("a '# rule:' line naming an id the lexicon reserves, {}; rename the rule id", spoken(g.reserved)),
         Why::Orphan => "an attribute line before any '# rule:' line".to_string(),
         Why::Key => "an attribute line whose key this list does not take".to_string(),
         Why::Value => "an attribute line whose value its key refuses".to_string(),
@@ -289,19 +297,21 @@ mod tests {
     }
 
     // spec: gate-sdk/SPEC.md §The deny-term list — a term list and a pattern file refuse the
-    // lexicon's two ids exactly, at their line; a shape list reserves none
+    // lexicon's ids exactly, at their line; a shape list reserves none
     #[test]
     fn the_lexicon_ids_are_refused_by_the_reserving_grammars_alone() {
         for g in [&TERMS, &PATTERNS] {
             let bad = |text: &str| parse_with(text, g, &mut Attrs::new()).map(|_| ()).map_err(|b| (b.line, b.why));
             assert_eq!(bad("a\n# rule: TERM-RETIRED\nb\n"), Err((2, Why::Reserved)));
             assert_eq!(bad("# rule: TERM-COLLISION\nb\n"), Err((1, Why::Reserved)));
+            assert_eq!(bad("a\n\n# rule: TERM-OVERLAP\nb\n"), Err((3, Why::Reserved)));
             assert_eq!(bad("# rule: TERM-RETIRED-X\nb\n# rule: TERMS-RETIRED\nc\n"), Ok(()));
         }
-        let shapes = parse_with("# rule: TERM-RETIRED\na\n# rule: TERM-COLLISION\nb\n", &CLASS, &mut Attrs::new());
-        assert_eq!(shapes.map(|v| v.len()), Ok(2));
+        let shapes =
+            parse_with("# rule: TERM-RETIRED\na\n# rule: TERM-COLLISION\nb\n# rule: TERM-OVERLAP\nc\n", &CLASS, &mut Attrs::new());
+        assert_eq!(shapes.map(|v| v.len()), Ok(3));
         let said = described("f.list", Bad { line: 2, why: Why::Reserved }, &TERMS);
-        assert!(said.starts_with("f.list:2: ") && said.contains("TERM-RETIRED or TERM-COLLISION"), "{}", said);
+        assert!(said.starts_with("f.list:2: ") && said.contains("TERM-RETIRED, TERM-COLLISION or TERM-OVERLAP"), "{}", said);
         assert!(!said.contains("\nb"), "{}", said);
     }
 

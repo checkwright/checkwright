@@ -11,19 +11,8 @@ fn cell(r: &Row) -> String {
     format!("{}: {}", r.context, r.meaning)
 }
 
-// spec: gate-sdk/SPEC.md §The lexicon — an own row and a tool row naming one term with another
-// context or meaning, sorted by folded term
 fn shared(own: &[Lexicon], tool: &[Lexicon]) -> Vec<String> {
-    let mut out: Vec<(String, String)> = Vec::new();
-    for o in own.iter().flat_map(|l| l.rows.iter()) {
-        for t in tool.iter().flat_map(|l| l.rows.iter()) {
-            if o.key() == t.key() && (o.context != t.context || !o.same_meaning(t)) {
-                out.push((o.key(), format!("{}\t{}\t{}", o.term, cell(o), cell(t))));
-            }
-        }
-    }
-    out.sort_by(|a, b| a.0.cmp(&b.0));
-    out.into_iter().map(|(_, r)| r).collect()
+    lexicon::pairs(own, tool).into_iter().map(|(_, o, t)| format!("{}\t{}\t{}", o.term, cell(o), cell(t))).collect()
 }
 
 // spec: gate-sdk/SPEC.md §The lexicon — the opt-in reading: a tool term no own lexicon defines, at

@@ -330,6 +330,48 @@ fi
 out="$(lexrun split-twice.lexicon '')"
 expect lexicon-split-twice 2 'split-twice.lexicon:1: retired name 1 holds' "${out##*$'\n'}" "$out"
 
+# --- the overlap arm (gate-sdk/SPEC.md §check-tree-terms): own2 and the tool lexicon
+# twoctx define cargo in two contexts, a pair. Off while its knob is empty; with a list
+# named, an unlisted pair reds at the own row, a listed one passes, a line naming no pair
+# reds at the list, and a list is read as a lexicon is.
+printf '# none accepted\n' > "$SANDBOX/lex/acc-none.list"
+printf '# agreed with the tool\ncargo\tshipping\tbilling\n' > "$SANDBOX/lex/acc-ok.list"
+printf 'cargo\tshipping\tbilling\nbox\tshipping\tkit\n' > "$SANDBOX/lex/acc-stale.list"
+printf 'cargo\tshipping\n' > "$SANDBOX/lex/acc-bad.list"
+printf 'cargo\tshipping\tbilling\nCargo\tshipping\tbilling\n' > "$SANDBOX/lex/acc-dup.list"
+printf 'cargo\tshipping\tbilling\n' > "$SANDBOX/lex/acc-loose.list"
+printf 'agreed\n' > "$SANDBOX/acc-deny.list"
+printf '# rule: TERM-OVERLAP\nparcel\n' > "$SANDBOX/lex/forged-overlap.list"
+git -C "$SANDBOX/lex" add acc-none.list acc-ok.list acc-stale.list acc-bad.list acc-dup.list
+out="$(lexrun own2.lexicon twoctx.lexicon)"
+if [[ "${out##*$'\n'}" -ne 0 ]] || grep -qF 'accepted' <<<"$out"; then
+    echo "  FAIL [overlap-off]: with the knob empty a pair must stay clean and unnamed -- $out"; fails=$((fails + 1))
+fi
+out="$(lexrun own2.lexicon twoctx.lexicon GATE_SDK_LEXICON_ACCEPTED_OVERLAPS=acc-none.list)"
+expect overlap-unlisted 1 'own2.lexicon:1: [TERM-OVERLAP]' "${out##*$'\n'}" "$out"
+expect overlap-unlisted-help 1 'GATE_SDK_LEXICON_ACCEPTED_OVERLAPS names, or rename the own term' "${out##*$'\n'}" "$out"
+out="$(lexrun own2.lexicon twoctx.lexicon GATE_SDK_LEXICON_ACCEPTED_OVERLAPS=acc-ok.list)"
+expect overlap-listed 0 '; 2 lexicon(s) read; 1 overlap(s) accepted)' "${out##*$'\n'}" "$out"
+out="$(lexrun own2.lexicon twoctx.lexicon GATE_SDK_LEXICON_ACCEPTED_OVERLAPS=acc-stale.list)"
+expect overlap-stale 1 'acc-stale.list:2: [TERM-OVERLAP]' "${out##*$'\n'}" "$out"
+if grep -qE '^(own2\.lexicon|acc-stale\.list:1):' <<<"$out"; then
+    echo "  FAIL [overlap-stale]: the listed pair or its line took a record -- $out"; fails=$((fails + 1))
+fi
+out="$(lexrun own2.lexicon twoctx.lexicon GATE_SDK_LEXICON_ACCEPTED_OVERLAPS=acc-bad.list)"
+expect overlap-malformed 2 'acc-bad.list:1: the line has other than three' "${out##*$'\n'}" "$out"
+out="$(lexrun own2.lexicon twoctx.lexicon GATE_SDK_LEXICON_ACCEPTED_OVERLAPS=acc-dup.list)"
+expect overlap-duplicate 2 'acc-dup.list:2: the line repeats' "${out##*$'\n'}" "$out"
+out="$(lexrun own2.lexicon twoctx.lexicon GATE_SDK_LEXICON_ACCEPTED_OVERLAPS=absent.list)"
+expect overlap-missing 2 'names an accepted-pairs list that is missing: absent.list' "${out##*$'\n'}" "$out"
+out="$(lexrun own2.lexicon twoctx.lexicon GATE_SDK_LEXICON_ACCEPTED_OVERLAPS=acc-loose.list)"
+expect overlap-untracked 2 'not in the index: acc-loose.list' "${out##*$'\n'}" "$out"
+out="$(lexrun own2.lexicon twoctx.lexicon GATE_SDK_LEXICON_ACCEPTED_OVERLAPS=acc-ok.list GATE_SDK_DENY_TERMS="$SANDBOX/acc-deny.list")"
+if [[ "${out##*$'\n'}" -ne 0 ]] || grep -qF 'acc-ok.list' <<<"$out"; then
+    echo "  FAIL [overlap-self-exempt]: the named list was scanned -- $out"; fails=$((fails + 1))
+fi
+out="$(lexrun own2.lexicon '' GATE_SDK_TREE_TERMS_PATTERN_FILES=forged-overlap.list)"
+expect reserved-id-overlap 2 'forged-overlap.list:1: ' "${out##*$'\n'}" "$out"
+
 # --- the range mode judges a commit's retired names against that commit's own tree's
 # lexicons: A adds a line naming parcel while its tree holds no lexicon, B retires parcel
 # and respells A's line, C adds a new parcel. The range over A..C reds C alone; on a
@@ -509,7 +551,7 @@ if [[ "$fails" -gt 0 ]]; then
     echo "check-tree-terms.test.sh: $fails case(s) failed"
     exit 1
 fi
-arms="a non-repository cwd, the env-knob resolution path through a missing required pattern file, an empty pattern set leaving the tree unchecked, a banned shape inside a tracked binary yielding a path-only record, a tracked dangling symlink skipped rather than scanned, a malformed rule id, a pattern file and a deny-term list naming a reserved lexicon id, an attribute line before any rule and an unknown attribute key each refused without printing it, three path-prune values that cannot name a directory each refused naming the knob, a tree the prune empties reading not applicable, a deny-term list that is no regular file, the tree scan's own pattern knob (a retired word red under its id, the shared pair displaced and exempt, a missing file refused, the deny terms beside it, a positional list outranking it and the shared file then not exempt, and the clean line naming it only under it), the lexicons (an own retired name red and a tool's not, a name joined by _ clean, the lexicons self-exempt, a collision red at both lines with each class's own help line, two contexts, agreeing rows and two tools disagreeing clean, a malformed row, a missing, an untracked, a directory, a linked lexicon and one reached through a linked directory refused, an unreadable one an input error, the clean line naming them only while one is in force, an exempt path clean of retired names while a deny term still reds it, a rooted exempt value refused, a kit's lexicon template self-exempt under a declared kit root and tree prose outside one, and a range judging each commit's retired names against its own tree's lexicons, so a line added before the retiring row stays clean while the retiring and a later commit's additions red), --emit term-retired (a row, the same rows below the root, none for an exempt path or with no own lexicon, a name holding a colon printed whole, and a missing lexicon, a deny-term list naming a reserved id (beside the gate refusing it), an argument and a non-repository cwd refused), --emit term-overlap's operand (a directory and one under a regular file refused, one behind an unsearchable directory an input error), and the bad pair's record order"
+arms="a non-repository cwd, the env-knob resolution path through a missing required pattern file, an empty pattern set leaving the tree unchecked, a banned shape inside a tracked binary yielding a path-only record, a tracked dangling symlink skipped rather than scanned, a malformed rule id, a pattern file and a deny-term list naming a reserved lexicon id, an attribute line before any rule and an unknown attribute key each refused without printing it, three path-prune values that cannot name a directory each refused naming the knob, a tree the prune empties reading not applicable, a deny-term list that is no regular file, the tree scan's own pattern knob (a retired word red under its id, the shared pair displaced and exempt, a missing file refused, the deny terms beside it, a positional list outranking it and the shared file then not exempt, and the clean line naming it only under it), the lexicons (an own retired name red and a tool's not, a name joined by _ clean, the lexicons self-exempt, a collision red at both lines with each class's own help line, two contexts, agreeing rows and two tools disagreeing clean, a malformed row, a missing, an untracked, a directory, a linked lexicon and one reached through a linked directory refused, an unreadable one an input error, the clean line naming them only while one is in force, an exempt path clean of retired names while a deny term still reds it, a rooted exempt value refused, a kit's lexicon template self-exempt under a declared kit root and tree prose outside one, and a range judging each commit's retired names against its own tree's lexicons, so a line added before the retiring row stays clean while the retiring and a later commit's additions red), the overlap arm (off with its knob empty, an unlisted pair red at the own row, a listed pair clean with the accepted count named, a stale line red at the list, a malformed, a duplicate, a missing and an untracked list refused, a named list self-exempt, and a pattern file naming its id refused), --emit term-retired (a row, the same rows below the root, none for an exempt path or with no own lexicon, a name holding a colon printed whole, and a missing lexicon, a deny-term list naming a reserved id (beside the gate refusing it), an argument and a non-repository cwd refused), --emit term-overlap's operand (a directory and one under a regular file refused, one behind an unsearchable directory an input error), and the bad pair's record order"
 skips=()
 [[ "$link_arm" == run ]] || skips+=("the dangling-symlink arm, this host refusing ln -s")
 [[ "$lexlink_arm" == run ]] || skips+=("the linked-lexicon arms, this host refusing ln -s")

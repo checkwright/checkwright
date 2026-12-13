@@ -370,6 +370,7 @@ pub const KIT: Kit = Kit {
         Row::scalar("GATE_SDK_LEXICONS", "").empty_takes_default().words(),
         Row::scalar("GATE_SDK_TOOL_LEXICONS", "").empty_takes_default().words(),
         Row::scalar("GATE_SDK_LEXICON_EXEMPT", "").empty_takes_default().words().exempts(),
+        Row::scalar(crate::lexicon::ACCEPTED_KNOB, "").empty_takes_default().words(),
         Row::scalar("GATE_SDK_COMMIT_MSG_RETIRED", "off").empty_takes_default(),
         Row::derived("GATE_SDK_EXEC_GLOBS", Shape::Scalar, exec_globs, GATES).empty_takes_default().words(),
         Row::scalar("GATE_SDK_EXEC_PRUNE", "gate-tests fixtures templates smoke").empty_takes_default().words(),

@@ -70,16 +70,6 @@ A close holds its turn through the binding runs and the publish run, 60 to 80 mi
 
 **Cost while deferred:** every pushing close pays the in-turn watch. Half a spec session plus a template edit, inferred. Filed 2026-12-12 by update-verb-confinement-pass' close from the lead's delivery-efficiency inbox bullet; not fixed at the drain, since it reshapes a stage contract. Owner lookup: `watch`, `completion notification` in this file and the disposed-findings record, none; owners lifecycle-kit/templates/stages/close.md, *The push precondition*, and delegation-kit/templates/agent-execution.md.
 
-### term-overlap-gate
-
-[spec: gate-sdk/SPEC-term-overlap-accepted.md]
-
-`check-tree-terms` reds a same-context `[TERM-COLLISION]`, but one term used in two contexts across declared lexicons is only reported, by `--emit term-overlap`, so an overlap no product agreed to passes.
-
-**Deliverable:** feature: a gated mode reading a tracked accepted-pairs list, so an overlap two products agreed to keep passes and a new one reds, with a fixture pair. Built after `domain-model-page` grows the lexicon, whose agreed split is the list's first content.
-
-**Cost while deferred:** a new collision with a delivery tool's vocabulary is found by reading a report, never at commit. A third of a build session, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's domain-model review. Owner lookup: `term-overlap`, `accepted pairs` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-tree-terms.
-
 ## Technical Debt
 
 ### upgrade-roster-after-vendor
@@ -1698,4 +1688,5 @@ A launch-time guard checking a dispatch's declared writes against the agent type
 
 - installer-version-v-prefix
 - domain-model-page
+- term-overlap-gate
 

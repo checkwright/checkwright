@@ -246,48 +246,56 @@ fn through_link(top: &str, path: &str) -> std::io::Result<bool> {
 // spec: gate-sdk/SPEC.md §The lexicon — a symbolic link's index mode
 const LINK_MODE: &str = "120000 ";
 
-fn link_refused(knob: &str, named: &str) -> Fault {
+fn link_refused(knob: &str, named: &str, noun: &str) -> Fault {
     Fault::refused(format!(
-        "{} names a lexicon that is a symbolic link: {}\n  help: name the file the link points to, tracked inside the tree",
-        knob, named
+        "{} names {} that is a symbolic link: {}\n  help: name the file the link points to, tracked inside the tree",
+        knob, noun, named
     ))
 }
 
+const LEXICON_NOUN: &str = "a lexicon";
+
 // spec: gate-sdk/SPEC.md §The lexicon — missing, a directory, untracked, a link or reached through
-// one is exit 2, tracked and unreadable exit 3; a link is refused before any read, so none is followed
-fn read_one(knob: &str, named: &str, top: &str) -> Result<Lexicon, Fault> {
+// one is exit 2, tracked and unreadable exit 3; a link is refused before any read, so none is
+// followed. An accepted-pairs list takes the same refusals (§check-tree-terms), under its own noun.
+fn read_tracked(knob: &str, named: &str, top: &str, noun: &str) -> Result<(String, Vec<u8>), Fault> {
     let path = walk::abs_against(top, named);
     match std::fs::symlink_metadata(&path) {
         Err(e) if crate::exit::names_nothing(&e) => {
-            return Err(Fault::refused(format!("{} names a lexicon that is missing: {}", knob, named)));
+            return Err(Fault::refused(format!("{} names {} that is missing: {}", knob, noun, named)));
         }
-        Err(e) => return Err(Fault::input(format!("{} names a lexicon that is not readable: {}: {}", knob, named, e))),
-        Ok(m) if m.file_type().is_symlink() => return Err(link_refused(knob, named)),
+        Err(e) => return Err(Fault::input(format!("{} names {} that is not readable: {}: {}", knob, noun, named, e))),
+        Ok(m) if m.file_type().is_symlink() => return Err(link_refused(knob, named, noun)),
         Ok(m) if !m.is_file() => {
-            return Err(Fault::refused(format!("{} names a lexicon that is not a file: {}", knob, named)));
+            return Err(Fault::refused(format!("{} names {} that is not a file: {}", knob, noun, named)));
         }
         Ok(_) => {}
     }
     if through_link(top, &path)
-        .map_err(|e| Fault::input(format!("{} names a lexicon that is not readable: {}: {}", knob, named, e)))?
+        .map_err(|e| Fault::input(format!("{} names {} that is not readable: {}: {}", knob, noun, named, e)))?
     {
         return Err(Fault::refused(format!(
-            "{} names a lexicon through a symbolic link: {}
+            "{} names {} through a symbolic link: {}
   help: name the file the link points to, tracked inside the tree",
-            knob, named
+            knob, noun, named
         )));
     }
     let Some(entry) = index_entry(top, &path)? else {
         return Err(Fault::refused(format!(
-            "{} names a lexicon that is not in the index: {}\n  help: git add it, since a lexicon is read only where it is tracked",
-            knob, named
+            "{} names {} that is not in the index: {}\n  help: git add it, since {} is read only where it is tracked",
+            knob, noun, named, noun
         )));
     };
     if entry.starts_with(LINK_MODE) {
-        return Err(link_refused(knob, named));
+        return Err(link_refused(knob, named, noun));
     }
     let bytes = std::fs::read(&path)
-        .map_err(|e| Fault::input(format!("{} names a lexicon that is not readable: {}: {}", knob, named, e)))?;
+        .map_err(|e| Fault::input(format!("{} names {} that is not readable: {}: {}", knob, noun, named, e)))?;
+    Ok((path, bytes))
+}
+
+fn read_one(knob: &str, named: &str, top: &str) -> Result<Lexicon, Fault> {
+    let (path, bytes) = read_tracked(knob, named, top, LEXICON_NOUN)?;
     let rows = decode(&bytes).and_then(parse).map_err(|bad| Fault::refused(described(named, bad)))?;
     Ok(Lexicon { named: named.to_string(), path, rows })
 }
@@ -367,6 +375,158 @@ pub fn collisions(own: &[Lexicon], tool: &[Lexicon]) -> Collisions {
     }
     found.lines = out.into_iter().collect();
     found
+}
+
+// spec: gate-sdk/SPEC.md §The lexicon — a pair: an own row and a tool row naming one term with
+// another context or meaning, with the own row's lexicon index, sorted by folded term. The one
+// pairing `--emit term-overlap` prints and §check-tree-terms' overlap arm judges.
+pub fn pairs<'a>(own: &'a [Lexicon], tool: &'a [Lexicon]) -> Vec<(usize, &'a Row, &'a Row)> {
+    let mut out = Vec::new();
+    for (i, l) in own.iter().enumerate() {
+        for o in &l.rows {
+            for t in tool.iter().flat_map(|l| l.rows.iter()) {
+                if o.key() == t.key() && (o.context != t.context || !o.same_meaning(t)) {
+                    out.push((i, o, t));
+                }
+            }
+        }
+    }
+    out.sort_by_key(|a| a.1.key());
+    out
+}
+
+pub const ACCEPTED_KNOB: &str = "GATE_SDK_LEXICON_ACCEPTED_OVERLAPS";
+const LIST_NOUN: &str = "an accepted-pairs list";
+
+// spec: gate-sdk/SPEC.md §check-tree-terms — one accepted line: the term, folded as a lexicon term
+// is, the own context and the tool context
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Accepted {
+    pub line: usize,
+    pub term: String,
+    pub own: String,
+    pub tool: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct AcceptedList {
+    pub named: String,
+    pub path: String,
+    pub lines: Vec<Accepted>,
+}
+
+// spec: gate-sdk/SPEC.md §check-tree-terms — a malformed accepted line is named by its field and
+// never by its text, as a lexicon row is
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ListWhy {
+    Fields,
+    Empty(usize),
+    Context(usize),
+    Repeat,
+    NotUtf8,
+}
+
+const LIST_FIELDS: [&str; 3] = ["the term", "the own context", "the tool context"];
+
+pub fn described_list(file: &str, line: usize, why: ListWhy) -> String {
+    let what = match why {
+        ListWhy::Fields => "the line has other than three tab-separated fields".to_string(),
+        ListWhy::Empty(i) => format!("{} is empty", LIST_FIELDS[i]),
+        ListWhy::Context(i) => format!("{} is off its grammar, [a-z0-9][a-z0-9-]*", LIST_FIELDS[i]),
+        ListWhy::Repeat => "the line repeats an earlier line".to_string(),
+        ListWhy::NotUtf8 => "the line is not UTF-8".to_string(),
+    };
+    format!("{}:{}: {} (gate-sdk/SPEC.md §check-tree-terms)", file, line, what)
+}
+
+pub fn parse_accepted(text: &str) -> Result<Vec<Accepted>, (usize, ListWhy)> {
+    let mut out: Vec<Accepted> = Vec::new();
+    for (i, line) in crate::fresh::file_lines(text).into_iter().enumerate() {
+        let body = line.trim_matches(blank);
+        if body.is_empty() || body.starts_with('#') {
+            continue;
+        }
+        let fields: Vec<&str> =
+            line.trim_end_matches('\r').split('\t').map(|f| f.trim_matches(|c| c == ' ' || c == '\r')).collect();
+        if fields.len() != 3 {
+            return Err((i + 1, ListWhy::Fields));
+        }
+        if let Some(at) = fields.iter().position(|f| f.is_empty()) {
+            return Err((i + 1, ListWhy::Empty(at)));
+        }
+        if let Some(at) = (1..3).find(|at| !context_ok(fields[*at])) {
+            return Err((i + 1, ListWhy::Context(at)));
+        }
+        let acc = Accepted { line: i + 1, term: fold(fields[0]), own: fields[1].to_string(), tool: fields[2].to_string() };
+        if out.iter().any(|a| (&a.term, &a.own, &a.tool) == (&acc.term, &acc.own, &acc.tool)) {
+            return Err((i + 1, ListWhy::Repeat));
+        }
+        out.push(acc);
+    }
+    Ok(out)
+}
+
+// spec: gate-sdk/SPEC.md §check-tree-terms — the lists `GATE_SDK_LEXICON_ACCEPTED_OVERLAPS` names,
+// each read as a lexicon is; none while the knob is empty, which leaves the arm off
+pub fn read_accepted() -> Result<Vec<AcceptedList>, Fault> {
+    let words = walk::knob_words(ACCEPTED_KNOB).map_err(Fault::refused)?;
+    if words.is_empty() {
+        return Ok(Vec::new());
+    }
+    let Some(top) = walk::toplevel_opt().map_err(Fault::tool)? else {
+        return Err(Fault::refused(format!("{} is set outside a git repository, where no list is tracked", ACCEPTED_KNOB)));
+    };
+    let mut out: Vec<AcceptedList> = Vec::new();
+    for w in words {
+        let (path, bytes) = read_tracked(ACCEPTED_KNOB, &w, &top, LIST_NOUN)?;
+        let text = decode(&bytes).map_err(|bad| Fault::refused(described_list(&w, bad.line, ListWhy::NotUtf8)))?;
+        let lines = parse_accepted(text).map_err(|(line, why)| Fault::refused(described_list(&w, line, why)))?;
+        if !out.iter().any(|l| l.path == path) {
+            out.push(AcceptedList { named: w, path, lines });
+        }
+    }
+    Ok(out)
+}
+
+// spec: gate-sdk/SPEC.md §check-tree-terms — the overlap arm's findings: each unaccepted pair's own
+// defining line as `(own lexicon index, line)`, each stale accepted line as `(list index, line)`,
+// both ordered, and the count of pairs an accepted line names
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Overlaps {
+    pub lines: Vec<(usize, usize)>,
+    pub stale: Vec<(usize, usize)>,
+    pub accepted: usize,
+}
+
+// spec: gate-sdk/SPEC.md §check-tree-terms — a pair passes where one accepted line names its term,
+// own context and tool context; an accepted line naming no pair is stale
+pub fn overlaps(own: &[Lexicon], tool: &[Lexicon], lists: &[AcceptedList]) -> Overlaps {
+    let mut lines: BTreeSet<(usize, usize)> = BTreeSet::new();
+    let mut used: BTreeSet<(usize, usize)> = BTreeSet::new();
+    let mut accepted = 0;
+    for (i, o, t) in pairs(own, tool) {
+        let key = o.key();
+        let names: Vec<(usize, usize)> = lists
+            .iter()
+            .enumerate()
+            .flat_map(|(k, l)| l.lines.iter().map(move |a| (k, a)))
+            .filter(|(_, a)| a.term == key && a.own == o.context && a.tool == t.context)
+            .map(|(k, a)| (k, a.line))
+            .collect();
+        if names.is_empty() {
+            lines.insert((i, o.line));
+        } else {
+            accepted += 1;
+            used.extend(names);
+        }
+    }
+    let stale = lists
+        .iter()
+        .enumerate()
+        .flat_map(|(k, l)| l.lines.iter().map(move |a| (k, a.line)))
+        .filter(|at| !used.contains(at))
+        .collect();
+    Overlaps { lines: lines.into_iter().collect(), stale, accepted }
 }
 
 #[cfg(test)]
@@ -511,6 +671,31 @@ mod tests {
         assert_eq!(collisions(&own, &[retired]), want);
         let (t4, t5) = (lex("t4", "x\tc\tOne.\n"), lex("t5", "x\tc\tTwo.\n"));
         assert_eq!(collisions(&own, &[t4, t5]), Collisions::default(), "two tools disagreeing is not judged");
+    }
+
+    #[test]
+    fn an_accepted_line_takes_a_term_and_two_contexts_and_names_a_bad_one_by_field() {
+        let why = |text: &str| parse_accepted(text).map(|v| v.len());
+        assert_eq!(why("# c\n\nCargo  Box\tshipping\tkit\ncargo box\tbilling\tkit\n"), Ok(2));
+        assert_eq!(why("cargo\tshipping\n"), Err((1, ListWhy::Fields)));
+        assert_eq!(why("cargo\tshipping\tkit\tmore\n"), Err((1, ListWhy::Fields)));
+        assert_eq!(why("cargo\t \tkit\n"), Err((1, ListWhy::Empty(1))));
+        assert_eq!(why("cargo\tshipping\tKit\n"), Err((1, ListWhy::Context(2))));
+        assert_eq!(why("cargo\tshipping\tkit\nCARGO\tshipping\tkit\n"), Err((2, ListWhy::Repeat)));
+        let said = described_list("ok.list", 4, ListWhy::Context(1));
+        assert_eq!(said, "ok.list:4: the own context is off its grammar, [a-z0-9][a-z0-9-]* (gate-sdk/SPEC.md §check-tree-terms)");
+    }
+
+    #[test]
+    fn a_pair_passes_where_a_line_names_its_term_and_contexts_and_an_unused_line_is_stale() {
+        let own = vec![lex("own", "cargo\tshipping\tThe goods.\nkit\tc\tA bundle.\n")];
+        let tool = vec![lex("tool", "Cargo\tkit\tA crate.\nkit\tc\tA  bundle.\n")];
+        let list = |text: &str| AcceptedList { named: "a".into(), path: "a".into(), lines: parse_accepted(text).expect("ok") };
+        assert_eq!(overlaps(&own, &tool, &[list("")]), Overlaps { lines: vec![(0, 1)], stale: vec![], accepted: 0 });
+        assert_eq!(overlaps(&own, &tool, &[list("CARGO\tshipping\tkit\n")]), Overlaps { lines: vec![], stale: vec![], accepted: 1 });
+        let want = Overlaps { lines: vec![(0, 1)], stale: vec![(0, 1), (0, 2)], accepted: 0 };
+        assert_eq!(overlaps(&own, &tool, &[list("cargo\tkit\tshipping\nkit\tc\tc\n")]), want, "the contexts are ordered, own then tool");
+        assert_eq!(pairs(&own, &tool).len(), 1, "an agreeing row is no pair");
     }
 
     #[test]
