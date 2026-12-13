@@ -1,6 +1,16 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: agent-dir-adopter-pass
+
+  **Set record**
+
+  **The unit set (2026-12-13, lead ruling under the split posture):** set A, fifteen entries across lifecycle-kit, the `.claude` bindings, gate-sdk, the installer trio and native. Features, left Deferred for spec to author and promote: `scope-fixed-cost-sizing` (leads), `dispatch-pre-rulings`, `ci-wait-agent-variant`, `close-watch-wait-reaping`, `until-loop-trailing-command`, `lexicon-delegation-roles`, `tree-terms-tip-below-root`, `upgrade-view-empty-none`. Debt, promoted: `lead-close-binding-brevity`, `claude-dir-restatement-terms`, `path-dialect-unread-crate`, `append-only-newer-base`, `bootstrap-prefix-case`, `root-readme-upgrade-line`, `native-list-and-path-spellings` (mechanical class). Drain 15 against an inflow of 9.8. `release-pin-lag` stays deferred. The lead dropped the CI fail-fast and `walk::test_code` items from its guidance because both were already landed and pushed.
+
+  **Push need (2026-12-13, lead ruling):** 2 against a budget of 2, accepted as stated: one mid-iteration push after the installer and gate-sdk batch, which also carries the local commits ahead of the remote, the v0.84.0 drain among them, with every run they trigger watched; then the closing push.
+
+  **Spec obligations (2026-12-13, scope decision):** `close-watch-wait-reaping` spans lifecycle-kit and delegation-kit, so align is likely owed. `ci-wait-agent-variant` decides on option M, which reshapes `agent-tiers-frontmatter-reader`. `lexicon-delegation-roles` rules the "operator's grant" sense against the existing row. `append-only-newer-base` lands before `published-post-immutability`.
+
+  **Next iteration's lead (2026-12-13, lead ruling):** the canon-kit adopter-ask batch, `per-gate-surface-knob`, `restatement-page-source-map`, `prose-tells-rate`, `surface-duplication-bold-colon` and `command-flag-liveness`, then a doctrine pass led by `decision-durability`.
 
 ---
 
@@ -8,11 +18,23 @@
 
 ## Technical Debt
 
-## Deferred
+### lead-close-binding-brevity
+
+The lead and close bindings carry history narration: in `.claude/commands/lead.md`, the closed lead-split measurement, the twenty-one-point narration, "Nothing re-opens this" repeating the posture line, and the "Wiring is now" change narration; in `.claude/commands/close.md`, the fourteen-deferrals history. lead.md's ruling-config binding is one paragraph of about 3.5 KB mixing directions that are not ruling-config.
+
+**Deliverable:** debt: drop the narration, keep every dated stamp on an operator-authority claim (`.claude/commands/*.md` is in `LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS`, so `check-authority-claim` holds them), split the ruling-config binding into bullets and move its other directions to their own binding; the surface ceiling re-baselines.
+
+**Cost while deferred:** each lead session and each close re-reads the narration. About a third of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from the agent-directory audit. Owner lookup: `brevity pass`, `ruling-config` in this file and the disposed-findings record, none; owners the two bindings.
+
+### claude-dir-restatement-terms
+
+`.claude/agents/hotfix-session.md` cites "DOCTRINE.md, rule 11" by position, and `audit-sweep.md` and `edit-sweep.md` carry a `## Tier` section repeating the generated frontmatter, wrong when a dispatch names another class. The directory also carries bare delivery terms: a scope survey counted stage 86, queue 46, scope 13, grant 7 and lane 7 hits over `.claude/agents` and `.claude/commands`, most of them compounds, among them `stage-session.md`'s "a grant" and "queue change", lead.md's "until scope finds" and "every stage", and scope.md's intake "lanes", which clash with the lexicon's test lane.
+
+**Deliverable:** debt: cite the rule by name (Scope-gated intake); delete both `## Tier` sections; qualify each bare use carrying the delivery-tool sense in `.claude/`, the bounded slice of [domain-term-qualify](#domain-term-qualify) this directory is.
+
+**Cost while deferred:** a positional citation stales on a renumber, and a Tier section misleads a dispatch on another class. About a quarter of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from the agent-directory audit. Owner lookup: `rule 11`, `## Tier` in this file and the disposed-findings record, none; owner docs/domain-model.md for the terms.
 
 ### path-dialect-unread-crate
-
-[cost: event/low] [surface: gate-sdk]
 
 Four adopter-facing gaps in `check-path-dialect`. gate-sdk/README.md rows the gate without its crate-half corpus knob `GATE_SDK_NATIVE_SRC`, so an adopter with about 1958 literal `.join` calls in its own crates could not tell whether the gate reads them. With that knob naming no directory, the gate exits 0 on `PATH-DIALECT: clean (40 shell file(s), 0 Rust file(s) scanned; ...)`, naming neither the knob nor the absent directory, and since the line does not open `not applicable:`, `--run`'s inert line omits it. `literal_child` needs the quote right after `.join(` and the paren right after the literal, so `dir.join( "checks" )` escapes the arm the SPEC states for any literal relative path. And the shipped-line test given `walk::test_code`'s start line is spelled three times: in `gates/path_dialect.rs`'s `scan_locality`, in `emit/stale_literals.rs`'s `shipped` and in `gates/site_count.rs`.
 
@@ -20,9 +42,9 @@ Four adopter-facing gaps in `check-path-dialect`. gate-sdk/README.md rows the ga
 
 **Cost while deferred:** an adopter tree with no crate at the default path reads a bare pass and cannot tell its crates went unread. About a third of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from the lead's adopter relay, the second vendor's review and the close audit (refactor-opportunity, rev 006e967fecbe); re-verified at scope by reading the README row. Owner lookup: `NATIVE_SRC`, `literal_child`, `shipped_line` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-path-dialect.
 
-### append-only-newer-base
+**Push need (2026-12-13, inside the budget):** the mid-iteration push, shared with [bootstrap-prefix-case](#bootstrap-prefix-case): a wider literal-child match may migrate sites only the Windows crate-test legs judge.
 
-[cost: event/low] [surface: gate-sdk]
+### append-only-newer-base
 
 gate-sdk/SPEC.md §check-append-only-rows claims its upstream fallback refuses more, never less. A feature branch that merged newer default-branch commits before pushing keeps an older upstream, so its merge base predates those rows and an edit to them passes where the sole remote's HEAD would protect them. In the same module, `Git::commit` re-spells `since_base::commit_of` and folds its absent-versus-git-failure split into `None`, and `DEFAULT_BASE` is a second home for the `GATE_SDK_APPEND_ONLY_BASE` default `native/src/knobs/gate_sdk.rs` holds.
 
@@ -30,9 +52,25 @@ gate-sdk/SPEC.md §check-append-only-rows claims its upstream fallback refuses m
 
 **Cost while deferred:** an edit to a row merged in after the upstream was set passes the gate. About a quarter of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from the second vendor's review and the close audit (refactor-opportunity, rev 006e967fecbe). Owner lookup: `commit_of`, `DEFAULT_BASE`, `upstream fallback` in this file and the disposed-findings record, none; [published-post-immutability](#published-post-immutability) registers the same gate, distinct; owner gate-sdk/SPEC.md §check-append-only-rows.
 
-### native-list-and-path-spellings
+### bootstrap-prefix-case
 
-[cost: event/low] [surface: native]
+The bootstraps strip the `CHECKWRIGHT_VERSION` prefix differently: `docs/install.ps1`'s `-replace '^v'` is case-insensitive, while `docs/install.sh`'s `${cw_version#v}` is case-sensitive, so `V0.84.0` installs under PowerShell and builds a bad path under sh. Re-verified at scope by reading both lines.
+
+**Deliverable:** debt: both strip one leading lowercase `v` alone, the form installer/SPEC.md's override bullet names, PowerShell through `-creplace`, with the uppercase arm added to the one-liner witness for each script.
+
+**Cost while deferred:** the same override installs under one bootstrap and 404s under the other. A tenth of a build session plus the Windows leg's judgment, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from its audit sweep. Owner lookup: `CHECKWRIGHT_VERSION`, `-replace` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The hosted install pin.
+
+**Push need (2026-12-13, inside the budget):** the mid-iteration push, shared with [path-dialect-unread-crate](#path-dialect-unread-crate): only the Windows legs run the PowerShell bootstrap, and no local host has PowerShell.
+
+### root-readme-upgrade-line
+
+The root README's quickstart shows `init`, `demo` and `--upgrade-smoke` alone, so an adopter that vendored at v0.83.0 could not find the upgrade command. Re-verified at scope: README.md names no update verb.
+
+**Deliverable:** debt: the quickstart names `npx checkwright@<version> update` and `impact`, with a pointer to installer/README.md §What you can run.
+
+**Cost while deferred:** an upgrading adopter hunts for the verb. A twentieth of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from an adopter's report. Owner lookup: `upgrade line`, `quickstart` in this file and the disposed-findings record, none; owner installer/README.md §What you can run.
+
+### native-list-and-path-spellings
 
 Five second spellings shared-language-pass' close audit found in `native/src` (rev 006e967fecbe): `deny_terms.rs`'s `spoken` joins ids as "a, b or c", a third list phrasing beside `gates/install_toolchain.rs`'s `LAST_SEP` and `installer/init.rs`'s `profile_phrase`, and the `spec:` comment above `spoken` belongs to `described`; `emit/foreign_run.rs` composes the run dir `base/foreign/key` at four sites; the installer payload dir is rebuilt by `child(root, "payload")` at seven sites in `impact.rs`, `init.rs`, `payload_recipe.rs`, `profile.rs` and `selection.rs` although `Package.payload` holds it; `lexicon.rs`'s `parse_accepted`, `ListWhy` and `described_list` copy `parse`, `Why` and `described` row for row; and "same term and context, different meaning" is spelled in `emit/term_overlap.rs`'s `tool_against_tool` and twice in `lexicon.rs`.
 
@@ -40,15 +78,7 @@ Five second spellings shared-language-pass' close audit found in `native/src` (r
 
 **Cost while deferred:** each second spelling drifts on its next edit. About a third of a build session, mechanical, inferred. Surfaced 2026-12-13 by shared-language-pass' close audit (refactor-opportunity), promoted at the next scope. Kept apart from [native-audit-single-spellings](#native-audit-single-spellings), whose body is near the cap. Owner lookup: `run_dir`, `payload_of`, `parse_accepted` in this file and the disposed-findings record, none; owners the named modules' SPEC sections.
 
-### bootstrap-prefix-case
-
-[cost: event/low] [surface: installer]
-
-The bootstraps strip the `CHECKWRIGHT_VERSION` prefix differently: `docs/install.ps1`'s `-replace '^v'` is case-insensitive, while `docs/install.sh`'s `${cw_version#v}` is case-sensitive, so `V0.84.0` installs under PowerShell and builds a bad path under sh. Re-verified at scope by reading both lines.
-
-**Deliverable:** debt: both strip one leading lowercase `v` alone, the form installer/SPEC.md's override bullet names, PowerShell through `-creplace`, with the uppercase arm added to the one-liner witness for each script.
-
-**Cost while deferred:** the same override installs under one bootstrap and 404s under the other. A tenth of a build session plus the Windows leg's judgment, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from its audit sweep. Owner lookup: `CHECKWRIGHT_VERSION`, `-replace` in this file and the disposed-findings record, none live; owner installer/SPEC.md §The hosted install pin.
+## Deferred
 
 ### close-watch-wait-reaping
 
@@ -70,16 +100,6 @@ The shell guard refuses a backgrounded until-loop with a trailing command as an 
 
 **Cost while deferred:** each off-turn watch spelled with a trailing command is refused and respelled. A tenth of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from its own watch. Owner lookup: `until-loop`, `background_no_record` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The rule roster.
 
-### root-readme-upgrade-line
-
-[cost: event/low] [surface: README.md]
-
-The root README's quickstart shows `init`, `demo` and `--upgrade-smoke` alone, so an adopter that vendored at v0.83.0 could not find the upgrade command. Re-verified at scope: README.md names no update verb.
-
-**Deliverable:** debt: the quickstart names `npx checkwright@<version> update` and `impact`, with a pointer to installer/README.md §What you can run.
-
-**Cost while deferred:** an upgrading adopter hunts for the verb. A twentieth of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from an adopter's report. Owner lookup: `upgrade line`, `quickstart` in this file and the disposed-findings record, none; owner installer/README.md §What you can run.
-
 ### upgrade-view-empty-none
 
 [cost: event/low] [surface: installer]
@@ -99,26 +119,6 @@ The agent type `stage-session-closing` differs from `stage-session` only in `cac
 **Deliverable:** feature: rename the variant after its property (candidate `stage-session-ci-wait`) across `scripts/delegation-config.knobs`, `lifecycle-config.knobs`, `context-config.knobs`, `.claude/commands/lead.md` and the regenerated `docs/check-graph.html`, with `--write` run; the lead binding's per-batch build tiering dispatches a batch owning a push and its watch as that type. Option M: a variant carries its own `description:` line.
 
 **Cost while deferred:** a pushing build pays a context rewrite per long CI wait, and the type's name misleads its dispatcher. About a third of a build session, or more with option M, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from the agent-directory audit and the lead's cache reading. Owner lookup: `stage-session-closing`, `cacheTtl` in this file and the disposed-findings record, none live; owner delegation-kit/SPEC.md §The context binding.
-
-### lead-close-binding-brevity
-
-[cost: iteration/low] [surface: .claude]
-
-The lead and close bindings carry history narration: in `.claude/commands/lead.md`, the closed lead-split measurement, the twenty-one-point narration, "Nothing re-opens this" repeating the posture line, and the "Wiring is now" change narration; in `.claude/commands/close.md`, the fourteen-deferrals history. lead.md's ruling-config binding is one paragraph of about 3.5 KB mixing directions that are not ruling-config.
-
-**Deliverable:** debt: drop the narration, keep every dated stamp on an operator-authority claim (`.claude/commands/*.md` is in `LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS`, so `check-authority-claim` holds them), split the ruling-config binding into bullets and move its other directions to their own binding; the surface ceiling re-baselines.
-
-**Cost while deferred:** each lead session and each close re-reads the narration. About a third of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from the agent-directory audit. Owner lookup: `brevity pass`, `ruling-config` in this file and the disposed-findings record, none; owners the two bindings.
-
-### claude-dir-restatement-terms
-
-[cost: event/low] [surface: .claude]
-
-`.claude/agents/hotfix-session.md` cites "DOCTRINE.md, rule 11" by position, and `audit-sweep.md` and `edit-sweep.md` carry a `## Tier` section repeating the generated frontmatter, wrong when a dispatch names another class. The directory also carries bare delivery terms: a scope survey counted stage 86, queue 46, scope 13, grant 7 and lane 7 hits over `.claude/agents` and `.claude/commands`, most of them compounds, among them `stage-session.md`'s "a grant" and "queue change", lead.md's "until scope finds" and "every stage", and scope.md's intake "lanes", which clash with the lexicon's test lane.
-
-**Deliverable:** debt: cite the rule by name (Scope-gated intake); delete both `## Tier` sections; qualify each bare use carrying the delivery-tool sense in `.claude/`, the bounded slice of [domain-term-qualify](#domain-term-qualify) this directory is.
-
-**Cost while deferred:** a positional citation stales on a renumber, and a Tier section misleads a dispatch on another class. About a quarter of a build session, inferred. Filed 2026-12-13 into the inbox at shared-language-pass' close from the agent-directory audit. Owner lookup: `rule 11`, `## Tier` in this file and the disposed-findings record, none; owner docs/domain-model.md for the terms.
 
 ### lexicon-delegation-roles
 
