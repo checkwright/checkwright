@@ -82,6 +82,16 @@ An adopter's delivery tool and this project need one shared language, and no pag
 
 **Cost while deferred:** a delivery tool and this project name the same concepts apart, and a consumer cannot compare its vocabulary with the kits'. About a spec session and half a build session, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close, relayed by an adopter (operator direction, 2026-12-13). Owner lookup: `domain model`, `bounded context`, `lexicon` in this file and the disposed-findings record, none live; owners docs/ddd.md and gate-sdk/SPEC.md §The lexicon.
 
+### term-overlap-gate
+
+[spec: gate-sdk/SPEC-term-overlap-accepted.md]
+
+`check-tree-terms` reds a same-context `[TERM-COLLISION]`, but one term used in two contexts across declared lexicons is only reported, by `--emit term-overlap`, so an overlap no product agreed to passes.
+
+**Deliverable:** feature: a gated mode reading a tracked accepted-pairs list, so an overlap two products agreed to keep passes and a new one reds, with a fixture pair. Built after [domain-model-page](#domain-model-page) grows the lexicon, whose agreed split is the list's first content.
+
+**Cost while deferred:** a new collision with a delivery tool's vocabulary is found by reading a report, never at commit. A third of a build session, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's domain-model review. Owner lookup: `term-overlap`, `accepted pairs` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-tree-terms.
+
 ## Technical Debt
 
 ### installer-version-v-prefix
@@ -111,16 +121,6 @@ Existing prose uses scope, stage, track, lane, grant and queue bare where [domai
 **Deliverable:** debt: qualify each bare use carrying the delivery-tool sense, "scope stage", "iteration stage", "roadmap track", "test lane", "operator grant", "queue file", across SPECs, templates and docs pages, batched per kit; identifiers, skill names, stamp grammar and knobs stay. A judged sweep: which sense a hit carries is not decidable from its text, so no gate holds it.
 
 **Cost while deferred:** a reader arriving from a delivery tool's vocabulary meets the bare words in the other sense. Several build sessions of judged reading, inferred from the counts. Filed 2026-12-13 at scope, split off domain-model-page when its sweep measured wide. Owner lookup: `qualif`, `scope stage` in this file, none; owner the page [domain-model-page](#domain-model-page) lands.
-
-### term-overlap-gate
-
-[cost: event/low] [surface: gate-sdk]
-
-`check-tree-terms` reds a same-context `[TERM-COLLISION]`, but one term used in two contexts across declared lexicons is only reported, by `--emit term-overlap`, so an overlap no product agreed to passes.
-
-**Deliverable:** feature: a gated mode reading a tracked accepted-pairs list, so an overlap two products agreed to keep passes and a new one reds, with a fixture pair. Built after [domain-model-page](#domain-model-page) grows the lexicon, whose agreed split is the list's first content.
-
-**Cost while deferred:** a new collision with a delivery tool's vocabulary is found by reading a report, never at commit. A third of a build session, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's domain-model review. Owner lookup: `term-overlap`, `accepted pairs` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-tree-terms.
 
 ### task-id-source
 
