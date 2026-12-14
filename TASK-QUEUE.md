@@ -18,16 +18,6 @@
 
 ## New Features
 
-### rule-id-family-globs
-
-[spec: canon-kit/SPEC-rule-id-family-globs.md]
-
-An adopter ask, ruled accept-reshaped by the lead on a fresh-context judge's reading. `check-rule-id-coverage` reads one shared `CANON_KIT_RULE_ID_DECLARE_GLOBS` and `CANON_KIT_RULE_ID_SPEC_GLOBS` set for every family, so one family's cite pattern runs over spec files only another family needs, and reports false cited-twice and undeclared findings (`native/src/gates/rule_id_coverage.rs`, the glob reads and the one-owner and undeclared arms).
-
-**Deliverable:** feature, design-pending: two keyed knobs, keyed by family as the declares and cites knobs are, each packed `<family>=<glob>[,<glob>...]` with a declared globs field as `CANON_KIT_EMBED_LANGS` does; spec fixes the names. Replace, not union, per side; the shared knobs stay the default, so no existing verdict moves. One-owner and undeclared read the family's own spec set. Exit-2 refusals: a key naming no family, an empty globs field, a set family whose resolved declare or spec set is empty. `check-comment-tier` blesses a declaration only in its own family's declaring set. Readers take rows and `couples=` by projection. Honest limit: a stale id outside a family's spec set goes unseen.
-
-**Cost while deferred:** the adopter's families read false findings, and it waits on the tag. One small-to-medium unit: canon-kit SPEC sections and mirror, a fixture pair extension, a Knob changes declaration, inferred. Filed 2026-12-14 after prune-ledger-adopter-pass' close from the lead's gap bullet, taking the per-family clause [doc-reach-gate](#doc-reach-gate) carried. Owner lookup: `RULE_ID`, `per-family` in this file and the disposed-findings record, that clause only; owner canon-kit/SPEC.md §check-rule-id-coverage.
-
 ### clean-context-judgement
 
 [spec: doctrine-kit/SPEC-clean-context-judgement.md]
@@ -740,7 +730,7 @@ Adopters and this project under-adopt shipped features, and convention capture d
 
 No shipped gate reports a governed doc that no reference chain from the instructions root reaches, and an adopter's session named the wrong owner doc because nothing linked it.
 
-**Deliverable:** feature: a canon-kit gate of transitive reach over configurable edge kinds (markdown links through `check-md-refs`' extractor, path.md section citations through `check-spec-pointer`'s reader, `spec:` directives), from declared roots (the instructions file plus skill, command and agent files, so Load-trigger residency is not pushed into the always-loaded file) over declared doc-set globs; an empty set is a clean skip, with a mandatory-reason valve. `check-docs-nav-reachable` is a site-menu model and is not generalised. Also: document topic ownership as a named use of `check-rule-id-coverage` and adopt it here, with a later arm checking a row's link matches the claiming doc. The per-family glob keys this entry once carried left for [rule-id-family-globs](#rule-id-family-globs) on an adopter's confirmed case.
+**Deliverable:** feature: a canon-kit gate of transitive reach over configurable edge kinds (markdown links through `check-md-refs`' extractor, path.md section citations through `check-spec-pointer`'s reader, `spec:` directives), from declared roots (the instructions file plus skill, command and agent files, so Load-trigger residency is not pushed into the always-loaded file) over declared doc-set globs; an empty set is a clean skip, with a mandatory-reason valve. `check-docs-nav-reachable` is a site-menu model and is not generalised. Also: document topic ownership as a named use of `check-rule-id-coverage` and adopt it here, with a later arm checking a row's link matches the claiming doc. The per-family glob keys this entry once carried left for `rule-id-family-globs` on an adopter's confirmed case.
 
 **Inferred, not run:** the trial on this tree, links only, 13 of 170 docs unreached, and with citations, 1.
 
@@ -1600,4 +1590,5 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 - cause-removal-outranks-gate
 - one-time-access-findings
 - one-shot-artifact-doctrine
+- rule-id-family-globs
 

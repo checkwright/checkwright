@@ -254,6 +254,13 @@ pub fn unpack(name: &str) -> Result<Vec<Unpacked>, String> {
     Ok(unpack_wire(packing, &raw, &heads))
 }
 
+// spec: gate-sdk/SPEC.md §The `# graph:` manifest — a keyed packed knob's resolved pairs read through
+// the same parser, the key its first field, for a validator holding the table rather than the wire
+pub fn unpack_keyed(packing: &Packing, pairs: &[(String, String)]) -> Vec<Unpacked> {
+    let raw: Vec<String> = pairs.iter().map(|(k, v)| format!("{}{}{}", k, packing.sep, v)).collect();
+    unpack_wire(packing, &raw.join("\t"), &[])
+}
+
 fn unpack_wire(packing: &Packing, raw: &str, heads: &[&str]) -> Vec<Unpacked> {
     if raw.is_empty() {
         return Vec::new();

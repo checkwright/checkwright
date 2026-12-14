@@ -4,7 +4,7 @@ use crate::exit::Fault;
 use super::task_label_resolution::labels;
 use super::task_path_claim::valve_reason;
 use crate::ere::EreCapture;
-use crate::knobs::canon_kit::{rule_id_refusals, RuleIdConfig};
+use crate::knobs::canon_kit::{family_glob_pairs, resolved_globs, rule_id_refusals, RuleIdConfig, FAMILY_DECLARE_GLOBS, FAMILY_SPEC_GLOBS};
 use crate::spec;
 use crate::walk;
 use std::collections::{BTreeMap, BTreeSet};
@@ -31,6 +31,8 @@ struct Family {
     name: String,
     declare: EreCapture,
     cite: EreCapture,
+    declaring: Vec<String>,
+    specs: Vec<String>,
 }
 
 type Pick = fn(&Family) -> &EreCapture;
@@ -58,36 +60,78 @@ struct Occurrence {
     valve: Valve,
 }
 
+struct Knobs {
+    declares: Vec<(String, String)>,
+    cites: Vec<(String, String)>,
+    declare_globs: Vec<String>,
+    spec_globs: Vec<String>,
+    family_declare_globs: Vec<(String, String)>,
+    family_spec_globs: Vec<(String, String)>,
+}
+
+impl Knobs {
+    fn read() -> Result<Knobs, String> {
+        Ok(Knobs {
+            declares: walk::knob_map(DECLARES)?,
+            cites: walk::knob_map(CITES)?,
+            declare_globs: spec::knob_array_pub(DECLARE_GLOBS)?,
+            spec_globs: spec::knob_array_pub(SPEC_GLOBS)?,
+            family_declare_globs: walk::knob_map(FAMILY_DECLARE_GLOBS)?,
+            family_spec_globs: walk::knob_map(FAMILY_SPEC_GLOBS)?,
+        })
+    }
+
+    fn families(&self) -> Result<Vec<Family>, String> {
+        families(
+            &self.declares,
+            &self.cites,
+            (&family_glob_pairs(&self.family_declare_globs), &self.declare_globs),
+            (&family_glob_pairs(&self.family_spec_globs), &self.spec_globs),
+        )
+    }
+}
+
 fn rule(args: &[String]) -> Result<i32, Fault> {
     let root = args.first().map(String::as_str).unwrap_or(".");
     if !Path::new(root).is_dir() {
         return Err(Fault::refused(format!("not a directory: {}", root)));
     }
-    let (declares, cites) = (walk::knob_map(DECLARES).map_err(Fault::refused)?, walk::knob_map(CITES).map_err(Fault::refused)?);
-    let (declare_globs, spec_globs) = (spec::knob_array_pub(DECLARE_GLOBS).map_err(Fault::refused)?, spec::knob_array_pub(SPEC_GLOBS).map_err(Fault::refused)?);
+    let k = Knobs::read().map_err(Fault::refused)?;
     let homes = spec::knob_pub(HOMES).map_err(Fault::refused)?;
     let refusals = rule_id_refusals(&RuleIdConfig {
-        declares: &declares,
-        cites: &cites,
-        declare_globs: &declare_globs,
-        spec_globs: &spec_globs,
+        declares: &k.declares,
+        cites: &k.cites,
+        declare_globs: &k.declare_globs,
+        spec_globs: &k.spec_globs,
+        family_declare_globs: &k.family_declare_globs,
+        family_spec_globs: &k.family_spec_globs,
         homes: &homes,
     });
     if !refusals.is_empty() {
         return Err(Fault::refused(refusals.join("; ")));
     }
-    if declares.is_empty() {
+    if k.declares.is_empty() {
         println!(
             "RULE-ID-COVERAGE: clean (not applicable: no rule family is configured: {} is empty)",
             DECLARES
         );
         return Ok(0);
     }
-    let families = families(&declares, &cites).map_err(Fault::refused)?;
-    let declaring = files(root, &declare_globs).map_err(Fault::input)?;
-    let specs = files(root, &spec_globs).map_err(Fault::input)?;
-    let decls = occurrences(&declaring, &families, declare_side).map_err(Fault::input)?;
-    let cites = occurrences(&specs, &families, cite_side).map_err(Fault::input)?;
+    let families = k.families().map_err(Fault::refused)?;
+    let mut walks = Walks::new(root);
+    let (mut decls, mut cites): (Vec<Occurrence>, Vec<Occurrence>) = (Vec::new(), Vec::new());
+    let (mut declaring, mut specs): (BTreeSet<String>, BTreeSet<String>) = (BTreeSet::new(), BTreeSet::new());
+    for (n, fam) in families.iter().enumerate() {
+        for (globs, pick, seen, out) in [
+            (&fam.declaring, declare_side as Pick, &mut declaring, &mut decls),
+            (&fam.specs, cite_side as Pick, &mut specs, &mut cites),
+        ] {
+            for file in walks.files(globs).map_err(Fault::input)? {
+                out.extend(scan(&file, walks.text(&file).map_err(Fault::input)?, fam, n, pick));
+                seen.insert(file);
+            }
+        }
+    }
     let report = judge(&families, &decls, &cites, homes == "one");
 
     if !report.findings.is_empty() {
@@ -117,8 +161,14 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
 }
 
 // spec: canon-kit/SPEC.md §check-rule-id-coverage — the two knobs pair by key, each value a
-// one-group ERE; the table validator's refusals are the one home of both rules
-fn families(declares: &[(String, String)], cites: &[(String, String)]) -> Result<Vec<Family>, String> {
+// one-group ERE, and each family carries its own resolved glob set per side; the table validator's
+// refusals are the one home of every rule
+fn families(
+    declares: &[(String, String)],
+    cites: &[(String, String)],
+    declaring: (&[(String, Vec<String>)], &[String]),
+    specs: (&[(String, Vec<String>)], &[String]),
+) -> Result<Vec<Family>, String> {
     let compile = |p: &str| EreCapture::compile(p).map_err(|e| e.to_string());
     let mut out: Vec<Family> = Vec::new();
     for (k, d) in declares {
@@ -127,11 +177,42 @@ fn families(declares: &[(String, String)], cites: &[(String, String)]) -> Result
                 name: k.clone(),
                 declare: compile(d)?,
                 cite: compile(c)?,
+                declaring: resolved_globs(k, declaring.0, declaring.1),
+                specs: resolved_globs(k, specs.0, specs.1),
             });
         }
     }
     out.sort_by(|a, b| a.name.cmp(&b.name));
     Ok(out)
+}
+
+// spec: canon-kit/SPEC.md §check-rule-id-coverage — families sharing a glob set share its walk, and
+// a file read by several families is read once
+struct Walks<'a> {
+    root: &'a str,
+    sets: BTreeMap<Vec<String>, Vec<String>>,
+    texts: BTreeMap<String, String>,
+}
+
+impl<'a> Walks<'a> {
+    fn new(root: &'a str) -> Walks<'a> {
+        Walks { root, sets: BTreeMap::new(), texts: BTreeMap::new() }
+    }
+
+    fn files(&mut self, globs: &[String]) -> Result<Vec<String>, String> {
+        if !self.sets.contains_key(globs) {
+            self.sets.insert(globs.to_vec(), files(self.root, globs)?);
+        }
+        Ok(self.sets[globs].clone())
+    }
+
+    fn text(&mut self, file: &str) -> Result<&str, String> {
+        if !self.texts.contains_key(file) {
+            let text = spec::read_text(Path::new(file)).map_err(|e| format!("cannot read {}: {}", file, e))?;
+            self.texts.insert(file.to_string(), text);
+        }
+        Ok(&self.texts[file])
+    }
 }
 
 fn files(root: &str, globs: &[String]) -> Result<Vec<String>, String> {
@@ -148,20 +229,7 @@ fn files(root: &str, globs: &[String]) -> Result<Vec<String>, String> {
 
 // spec: canon-kit/SPEC.md §check-rule-id-coverage — fenced code is skipped in a markdown file only,
 // and the valve rides the shared exempt window
-fn occurrences(
-    files: &[String],
-    families: &[Family],
-    pick: Pick,
-) -> Result<Vec<Occurrence>, String> {
-    let mut out: Vec<Occurrence> = Vec::new();
-    for file in files {
-        let text = spec::read_text(Path::new(file)).map_err(|e| format!("cannot read {}: {}", file, e))?;
-        out.extend(scan(file, &text, families, pick));
-    }
-    Ok(out)
-}
-
-fn scan(file: &str, text: &str, families: &[Family], pick: Pick) -> Vec<Occurrence> {
+fn scan(file: &str, text: &str, fam: &Family, family: usize, pick: Pick) -> Vec<Occurrence> {
     let markdown = file.ends_with(".md");
     let raw: Vec<&str> = text.lines().collect();
     let mut out: Vec<Occurrence> = Vec::new();
@@ -179,56 +247,70 @@ fn scan(file: &str, text: &str, families: &[Family], pick: Pick) -> Vec<Occurren
             Some("") => Valve::Empty,
             Some(_) => Valve::Exempt,
         };
-        for (n, f) in families.iter().enumerate() {
-            for id in labels(pick(f), line) {
-                out.push(Occurrence {
-                    family: n,
-                    id,
-                    file: file.to_string(),
-                    line: i + 1,
-                    valve,
-                });
-            }
+        for id in labels(pick(fam), line) {
+            out.push(Occurrence {
+                family,
+                id,
+                file: file.to_string(),
+                line: i + 1,
+                valve,
+            });
         }
     }
     out
 }
 
-// spec: canon-kit/SPEC.md §check-comment-tier — the declaring set and the declare match this gate
-// reads, shared so a declaring comment is blessed on exactly this gate's terms
+// spec: canon-kit/SPEC.md §check-comment-tier — each family's declaring set and declare match as
+// this gate reads them, shared so a declaring comment is blessed on exactly this gate's terms
 pub(crate) struct Declaring {
-    families: Vec<Family>,
-    files: BTreeSet<String>,
+    families: Vec<(Family, BTreeSet<String>)>,
 }
 
 impl Declaring {
     pub(crate) fn resolve(root: &str) -> Result<Option<Declaring>, String> {
-        let declares = walk::knob_map(DECLARES)?;
-        if declares.is_empty() {
+        let k = Knobs::read()?;
+        if k.declares.is_empty() {
             return Ok(None);
         }
-        let families = families(&declares, &walk::knob_map(CITES)?)?;
-        let files = files(root, &spec::knob_array_pub(DECLARE_GLOBS)?)?
-            .iter()
-            .map(|p| spec::strip_dot_slash(walk::rel_under(root, p).unwrap_or(p)))
-            .collect();
-        Ok(Some(Declaring { families, files }))
+        let mut walks = Walks::new(root);
+        let mut out: Vec<(Family, BTreeSet<String>)> = Vec::new();
+        for fam in k.families()? {
+            let files = walks
+                .files(&fam.declaring)?
+                .iter()
+                .map(|p| spec::strip_dot_slash(walk::rel_under(root, p).unwrap_or(p)))
+                .collect();
+            out.push((fam, files));
+        }
+        Ok(Some(Declaring { families: out }))
     }
 
     pub(crate) fn lines(&self, rel: &str, text: &str) -> BTreeSet<usize> {
-        if !self.files.contains(rel) {
-            return BTreeSet::new();
-        }
-        scan(rel, text, &self.families, declare_side).iter().map(|o| o.line).collect()
+        self.families
+            .iter()
+            .enumerate()
+            .filter(|(_, (_, files))| files.contains(rel))
+            .flat_map(|(n, (fam, _))| scan(rel, text, fam, n, declare_side))
+            .map(|o| o.line)
+            .collect()
     }
 
     #[cfg(test)]
     pub(crate) fn of(declare: &str, files: &[&str]) -> Declaring {
-        let pair = vec![("rule".to_string(), declare.to_string())];
-        Declaring {
-            families: families(&pair, &pair).expect("the family compiles"),
-            files: files.iter().map(|f| f.to_string()).collect(),
-        }
+        Declaring::of_families(&[("rule", declare, files)])
+    }
+
+    #[cfg(test)]
+    pub(crate) fn of_families(sets: &[(&str, &str, &[&str])]) -> Declaring {
+        let families = sets
+            .iter()
+            .map(|(name, declare, files)| {
+                let pair = vec![(name.to_string(), declare.to_string())];
+                let fam = families(&pair, &pair, (&[], &[]), (&[], &[])).expect("the family compiles").remove(0);
+                (fam, files.iter().map(|f| f.to_string()).collect())
+            })
+            .collect();
+        Declaring { families }
     }
 }
 
@@ -311,14 +393,14 @@ mod tests {
 
     fn rule_family() -> Vec<Family> {
         let pair = |a: &str, b: &str| vec![(a.to_string(), b.to_string())];
-        families(&pair("rule", "rule\\(\"(R-[0-9]+)\"\\)"), &pair("rule", "\\[(R-[0-9]+)\\]"))
+        families(&pair("rule", "rule\\(\"(R-[0-9]+)\"\\)"), &pair("rule", "\\[(R-[0-9]+)\\]"), (&[], &[]), (&[], &[]))
             .expect("the family compiles")
     }
 
     fn judged(decl: &str, specs: &[(&str, &str)], one_home: bool) -> Report {
         let fams = rule_family();
-        let decls = scan("src/rules.rs", decl, &fams, declare_side);
-        let cites: Vec<Occurrence> = specs.iter().flat_map(|(file, text)| scan(file, text, &fams, cite_side)).collect();
+        let decls = scan("src/rules.rs", decl, &fams[0], 0, declare_side);
+        let cites: Vec<Occurrence> = specs.iter().flat_map(|(file, text)| scan(file, text, &fams[0], 0, cite_side)).collect();
         judge(&fams, &decls, &cites, one_home)
     }
 
@@ -357,7 +439,34 @@ mod tests {
     fn a_fence_is_skipped_in_markdown_alone() {
         let fams = rule_family();
         let text = "```\n[R-1]\n```\n";
-        assert!(scan("a.md", text, &fams, cite_side).is_empty());
-        assert_eq!(scan("a.txt", text, &fams, cite_side).len(), 1);
+        assert!(scan("a.md", text, &fams[0], 0, cite_side).is_empty());
+        assert_eq!(scan("a.txt", text, &fams[0], 0, cite_side).len(), 1);
+    }
+
+    #[test]
+    fn a_family_pair_replaces_the_shared_glob_set_on_its_side() {
+        let pair = |a: &str, b: &str| (a.to_string(), b.to_string());
+        let shared = ["src/*.rs".to_string()];
+        let own = [("limit".to_string(), vec!["limits/*.md".to_string()])];
+        let fams = families(
+            &[pair("rule", "rule\\((R-[0-9]+)\\)"), pair("limit", "limit\\((L-[0-9]+)\\)")],
+            &[pair("rule", "\\[(R-[0-9]+)\\]"), pair("limit", "\\{(L-[0-9]+)\\}")],
+            (&[], &shared),
+            (&own, &shared),
+        )
+        .expect("the families compile");
+        let by = |n: &str| fams.iter().find(|f| f.name == n).expect("the family is set");
+        assert_eq!((by("rule").declaring.clone(), by("rule").specs.clone()), (shared.to_vec(), shared.to_vec()));
+        assert_eq!((by("limit").declaring.clone(), by("limit").specs.clone()), (shared.to_vec(), own[0].1.clone()));
+    }
+
+    #[test]
+    fn a_declaration_in_another_familys_declaring_set_is_unblessed() {
+        let _knobs = crate::knobenv::lock();
+        let d = Declaring::of_families(&[("rule", "rule\\((R-[0-9]+)\\)", &["src/a.rs"]), ("limit", "limit\\((L-[0-9]+)\\)", &["lib/b.rs"])]);
+        let text = "// rule(R-1)\n// limit(L-1)\n";
+        assert_eq!(d.lines("src/a.rs", text), BTreeSet::from([1]));
+        assert_eq!(d.lines("lib/b.rs", text), BTreeSet::from([2]));
+        assert!(d.lines("src/c.rs", text).is_empty());
     }
 }

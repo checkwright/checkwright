@@ -268,13 +268,14 @@ macro_rules! own_surface_roots {
 const TODO_TASK_SURFACE_ROOTS: &[RootDecl] = own_surface_roots!("CANON_KIT_TODO_TASK_SURFACE");
 const DEPRECATION_SURFACE_ROOTS: &[RootDecl] = own_surface_roots!("CANON_KIT_DEPRECATION_SURFACE");
 
-// spec: canon-kit/SPEC.md §check-comment-tier — the comment surface beside the rule-id declaring
-// set, whose walk is the one `check-rule-id-coverage` makes
+// spec: canon-kit/SPEC.md §check-comment-tier — the comment surface beside each rule family's
+// declaring set, whose walk is the one `check-rule-id-coverage` makes
 const COMMENT_TIER_ROOTS: &[RootDecl] = &[
     (".", "glob:knob:CANON_KIT_COMMENT_SURFACE", "", ""),
     (".", "else:CANON_KIT_COMMENT_SURFACE:ext:lit:sh,gate", "", ""),
     (".", "ext:lit:yml,yaml", "", ""),
     (".", "glob:knob:CANON_KIT_RULE_ID_DECLARE_GLOBS", "", ""),
+    (".", "glob:knob:CANON_KIT_RULE_ID_FAMILY_DECLARE_GLOBS.globs", "", ""),
 ];
 
 // spec: gate-sdk/SPEC.md §check-reads-couples — `MANIFEST_ROOTS` and `COMMENT_SURFACE_ROOTS`
@@ -884,14 +885,16 @@ pub const REGISTRY: &[GateEntry] = &[
         "canon-kit",
         &[],
     ),
-    // spec: canon-kit/SPEC.md §check-rule-id-coverage — the declaring files and the spec files are
-    // the two knobs' glob walks
+    // spec: canon-kit/SPEC.md §check-rule-id-coverage — a family's declaring files and spec files are
+    // its own pair's glob walk on each side, else the shared knob's
     (
         "check-rule-id-coverage",
         rule_id_coverage::run,
         &[
             (".", "glob:knob:CANON_KIT_RULE_ID_DECLARE_GLOBS", "", ""),
             (".", "glob:knob:CANON_KIT_RULE_ID_SPEC_GLOBS", "", ""),
+            (".", "glob:knob:CANON_KIT_RULE_ID_FAMILY_DECLARE_GLOBS.globs", "", ""),
+            (".", "glob:knob:CANON_KIT_RULE_ID_FAMILY_SPEC_GLOBS.globs", "", ""),
         ],
         &[
             "GATE_SDK_PRUNE_DIRS",
@@ -899,6 +902,8 @@ pub const REGISTRY: &[GateEntry] = &[
             crate::walk::PRUNE_PATHS_KNOB,
             "CANON_KIT_RULE_ID_DECLARE_GLOBS",
             "CANON_KIT_RULE_ID_SPEC_GLOBS",
+            "CANON_KIT_RULE_ID_FAMILY_DECLARE_GLOBS",
+            "CANON_KIT_RULE_ID_FAMILY_SPEC_GLOBS",
             "CANON_KIT_RULE_ID_DECLARES",
             "CANON_KIT_RULE_ID_CITES",
             "CANON_KIT_RULE_ID_HOMES",
@@ -1338,6 +1343,8 @@ pub const REGISTRY: &[GateEntry] = &[
             "CANON_KIT_COUNT_ALLOWED_PHRASES",
             "CANON_KIT_RULE_ID_DECLARE_GLOBS",
             "CANON_KIT_RULE_ID_SPEC_GLOBS",
+            "CANON_KIT_RULE_ID_FAMILY_DECLARE_GLOBS",
+            "CANON_KIT_RULE_ID_FAMILY_SPEC_GLOBS",
             "CANON_KIT_RULE_ID_DECLARES",
             "CANON_KIT_RULE_ID_CITES",
             "CANON_KIT_RULE_ID_HOMES",

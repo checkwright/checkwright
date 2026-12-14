@@ -1,6 +1,6 @@
 // spec: canon-kit/SPEC.md §Layout and configuration — canon-kit's static knob table and validator
 use super::gate_sdk::{digits, is_positive as positive};
-use super::{indexed, keyed, scalar, Kit, Packing, Resolve, Row, Shape, Value, Values};
+use super::{indexed, keyed, scalar, unpack_keyed, Kit, Packing, Resolve, Row, Shape, Value, Values};
 
 // spec: canon-kit/SPEC.md §Layout and configuration — `CANON_KIT_EMBED_LANGS`' element packing
 const EMBED_LANGS_PACKING: Packing = Packing {
@@ -16,6 +16,10 @@ const LINE_WIDTH_PACKING: Packing = Packing { sep: ' ', fields: &[("width", None
 // spec: canon-kit/SPEC.md §check-docs-restatement-parity — a page path keys its source path, the
 // field a `couples=` token addresses
 const RESTATEMENT_SOURCES_PACKING: Packing = Packing { sep: '=', fields: &[("page", None), ("source", None)], head: None };
+
+// spec: canon-kit/SPEC.md §Layout and configuration — a rule family keys its own glob set on one
+// side, the field a `couples=` token addresses
+const RULE_ID_FAMILY_GLOBS_PACKING: Packing = Packing { sep: '=', fields: &[("family", None), ("globs", Some(','))], head: None };
 
 fn queue_file(resolve: Resolve) -> Result<Value, String> {
     resolve("GATE_SDK_QUEUE_FILE").map(|(v, _)| v)
@@ -109,6 +113,8 @@ pub const KIT: Kit = Kit {
         Row::keyed("CANON_KIT_TASK_LABEL_DEFINES", &[]),
         Row::indexed("CANON_KIT_RULE_ID_DECLARE_GLOBS", &[]),
         Row::indexed("CANON_KIT_RULE_ID_SPEC_GLOBS", &[]),
+        Row::keyed("CANON_KIT_RULE_ID_FAMILY_DECLARE_GLOBS", &[]).packed(&RULE_ID_FAMILY_GLOBS_PACKING),
+        Row::keyed("CANON_KIT_RULE_ID_FAMILY_SPEC_GLOBS", &[]).packed(&RULE_ID_FAMILY_GLOBS_PACKING),
         Row::keyed("CANON_KIT_RULE_ID_DECLARES", &[]),
         Row::keyed("CANON_KIT_RULE_ID_CITES", &[]),
         Row::scalar("CANON_KIT_RULE_ID_HOMES", "one"),
@@ -503,6 +509,8 @@ fn validate(v: &Values) -> Vec<String> {
         cites: keyed(v, "CANON_KIT_RULE_ID_CITES").unwrap_or(&[]),
         declare_globs: indexed(v, "CANON_KIT_RULE_ID_DECLARE_GLOBS").unwrap_or(&[]),
         spec_globs: indexed(v, "CANON_KIT_RULE_ID_SPEC_GLOBS").unwrap_or(&[]),
+        family_declare_globs: keyed(v, "CANON_KIT_RULE_ID_FAMILY_DECLARE_GLOBS").unwrap_or(&[]),
+        family_spec_globs: keyed(v, "CANON_KIT_RULE_ID_FAMILY_SPEC_GLOBS").unwrap_or(&[]),
         homes: scalar(v, "CANON_KIT_RULE_ID_HOMES").unwrap_or("one"),
     }));
     errs.extend(delta_refusals(
@@ -608,11 +616,37 @@ pub(crate) struct RuleIdConfig<'a> {
     pub cites: &'a [(String, String)],
     pub declare_globs: &'a [String],
     pub spec_globs: &'a [String],
+    pub family_declare_globs: &'a [(String, String)],
+    pub family_spec_globs: &'a [(String, String)],
     pub homes: &'a str,
 }
 
+pub(crate) const FAMILY_DECLARE_GLOBS: &str = "CANON_KIT_RULE_ID_FAMILY_DECLARE_GLOBS";
+pub(crate) const FAMILY_SPEC_GLOBS: &str = "CANON_KIT_RULE_ID_FAMILY_SPEC_GLOBS";
+
+// spec: canon-kit/SPEC.md §check-rule-id-coverage — each family-glob pair's family and its globs,
+// read through the packing's one parser
+pub(crate) fn family_glob_pairs(pairs: &[(String, String)]) -> Vec<(String, Vec<String>)> {
+    unpack_keyed(&RULE_ID_FAMILY_GLOBS_PACKING, pairs)
+        .into_iter()
+        .map(|el| {
+            let mut fields = el.into_iter();
+            let family = fields.next().and_then(|(_, m)| m.into_iter().next()).unwrap_or_default();
+            let globs = fields.next().map(|(_, m)| m).unwrap_or_default();
+            (family, globs)
+        })
+        .collect()
+}
+
+// spec: canon-kit/SPEC.md §check-rule-id-coverage — a family's own pair replaces the shared set on
+// its side, never adding to it
+pub(crate) fn resolved_globs(family: &str, own: &[(String, Vec<String>)], shared: &[String]) -> Vec<String> {
+    own.iter().find(|(f, _)| f == family).map(|(_, g)| g.clone()).unwrap_or_else(|| shared.to_vec())
+}
+
 // spec: canon-kit/SPEC.md §check-rule-id-coverage — the two id knobs carry one key set, each value
-// a one-group ERE, a set family needs both glob sets, and the home count is one or any
+// a one-group ERE, a family-glob pair names a family and a glob, a set family resolves a glob set on
+// both sides, and the home count is one or any
 pub(crate) fn rule_id_refusals(c: &RuleIdConfig) -> Vec<String> {
     const DECLARES: &str = "CANON_KIT_RULE_ID_DECLARES";
     const CITES: &str = "CANON_KIT_RULE_ID_CITES";
@@ -635,16 +669,30 @@ pub(crate) fn rule_id_refusals(c: &RuleIdConfig) -> Vec<String> {
             }
         }
     }
-    let families: Vec<&str> = c.declares.iter().chain(c.cites).map(|(k, _)| k.as_str()).collect();
-    if let Some(first) = families.first() {
-        for (knob, globs) in [
-            ("CANON_KIT_RULE_ID_DECLARE_GLOBS", c.declare_globs),
-            ("CANON_KIT_RULE_ID_SPEC_GLOBS", c.spec_globs),
-        ] {
-            if globs.is_empty() {
+    let mut families: Vec<&str> = c.declares.iter().chain(c.cites).map(|(k, _)| k.as_str()).collect();
+    families.sort();
+    families.dedup();
+    for (knob, shared_knob, pairs, shared) in [
+        (FAMILY_DECLARE_GLOBS, "CANON_KIT_RULE_ID_DECLARE_GLOBS", c.family_declare_globs, c.declare_globs),
+        (FAMILY_SPEC_GLOBS, "CANON_KIT_RULE_ID_SPEC_GLOBS", c.family_spec_globs, c.spec_globs),
+    ] {
+        let own = family_glob_pairs(pairs);
+        for (f, globs) in &own {
+            if !c.declares.iter().any(|(k, _)| k == f) {
                 errs.push(format!(
-                    "{} is empty while the rule family '{}' is set: a family reads both sides",
-                    knob, first
+                    "{}[{}] names no rule family: '{}' is not a key of {}",
+                    knob, f, f, DECLARES
+                ));
+            }
+            if globs.is_empty() {
+                errs.push(format!("{}[{}] holds no glob: a family's own set names at least one", knob, f));
+            }
+        }
+        for f in families.iter().filter(|f| !own.iter().any(|(o, _)| o == *f)) {
+            if shared.is_empty() {
+                errs.push(format!(
+                    "the rule family '{}' resolves an empty glob set: {} has no '{}' pair and {} is empty, and a family reads both sides",
+                    f, knob, f, shared_knob
                 ));
             }
         }
@@ -1035,6 +1083,8 @@ mod tests {
                 cites,
                 declare_globs,
                 spec_globs: declare_globs,
+                family_declare_globs: &[],
+                family_spec_globs: &[],
                 homes,
             }
         }
@@ -1044,14 +1094,57 @@ mod tests {
         let e = rule_id_refusals(&cfg(&d, &c, &[], "all"));
         assert_eq!(e.len(), 3, "{:?}", e);
         assert!(e[0].contains("CANON_KIT_RULE_ID_HOMES") && e[0].contains("'all'"), "{:?}", e);
-        assert!(e[1].contains("CANON_KIT_RULE_ID_DECLARE_GLOBS is empty") && e[1].contains("'rule'"), "{:?}", e);
-        assert!(e[2].contains("CANON_KIT_RULE_ID_SPEC_GLOBS is empty"), "{:?}", e);
+        assert!(e[1].contains("'rule' resolves an empty glob set") && e[1].contains("CANON_KIT_RULE_ID_DECLARE_GLOBS is empty"), "{:?}", e);
+        assert!(e[2].contains("'rule' resolves an empty glob set") && e[2].contains("CANON_KIT_RULE_ID_SPEC_GLOBS is empty"), "{:?}", e);
         let e = rule_id_refusals(&cfg(&d, &pair("req", "(b)"), &globs, "one"));
         assert_eq!(e.len(), 2, "{:?}", e);
         assert!(e[0].contains("'rule'") && e[1].contains("'req'") && e[0].contains("one key set"), "{:?}", e);
         let e = rule_id_refusals(&cfg(&pair("rule", "a"), &pair("rule", "(b)(c)"), &globs, "one"));
         assert!(e[0].contains("CANON_KIT_RULE_ID_DECLARES[rule]") && e[0].contains("no capture group"), "{:?}", e);
         assert!(e[1].contains("CANON_KIT_RULE_ID_CITES[rule]") && e[1].contains("second capture group"), "{:?}", e);
+    }
+
+    // spec: canon-kit/SPEC.md §check-rule-id-coverage — a family's own pair replaces the shared set,
+    // so every family carrying both pairs may leave the shared knobs empty; a pair naming no family
+    // or no glob is refused
+    #[test]
+    fn a_family_glob_pair_replaces_the_shared_set_and_is_refused_malformed() {
+        let pair = |a: &str, b: &str| (a.to_string(), b.to_string());
+        let d = [pair("rule", "rule\\((R-[0-9]+)\\)"), pair("limit", "limit\\((L-[0-9]+)\\)")];
+        let c = [pair("rule", "\\[(R-[0-9]+)\\]"), pair("limit", "\\{(L-[0-9]+)\\}")];
+        let own = [pair("rule", "src/*.rs"), pair("limit", "lib/*.rs,lib/**/*.rs")];
+        let specs = [pair("rule", "specs/*.md"), pair("limit", "limits/*.md")];
+        let shared = ["src/**".to_string()];
+        let refused = |fd: &[(String, String)], fs: &[(String, String)], shared: &[String]| {
+            rule_id_refusals(&RuleIdConfig {
+                declares: &d,
+                cites: &c,
+                declare_globs: shared,
+                spec_globs: shared,
+                family_declare_globs: fd,
+                family_spec_globs: fs,
+                homes: "one",
+            })
+        };
+        assert!(refused(&own, &specs, &[]).is_empty());
+        let pairs = family_glob_pairs(&own);
+        assert_eq!(pairs[1], ("limit".to_string(), vec!["lib/*.rs".to_string(), "lib/**/*.rs".to_string()]));
+        assert_eq!(resolved_globs("limit", &pairs, &shared), vec!["lib/*.rs", "lib/**/*.rs"]);
+        assert_eq!(resolved_globs("other", &pairs, &shared), shared);
+        let e = refused(&own[..1], &specs, &[]);
+        assert_eq!(e.len(), 1, "{:?}", e);
+        assert!(
+            e[0].contains("'limit' resolves an empty glob set")
+                && e[0].contains("CANON_KIT_RULE_ID_FAMILY_DECLARE_GLOBS has no 'limit' pair"),
+            "{:?}",
+            e
+        );
+        let e = refused(&[pair("rules", "src/*.rs")], &[], &shared);
+        assert_eq!(e.len(), 1, "{:?}", e);
+        assert!(e[0].contains("CANON_KIT_RULE_ID_FAMILY_DECLARE_GLOBS[rules] names no rule family"), "{:?}", e);
+        let e = refused(&[], &[pair("rule", ",")], &shared);
+        assert_eq!(e.len(), 1, "{:?}", e);
+        assert!(e[0].contains("CANON_KIT_RULE_ID_FAMILY_SPEC_GLOBS[rule] holds no glob"), "{:?}", e);
     }
 
     // spec: canon-kit/SPEC.md §check-delta-agreement — the exit-2 config: an empty path reads no
