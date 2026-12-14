@@ -16,9 +16,11 @@
 
 Existing prose uses scope, stage, track, lane, grant and queue bare where the domain model page, docs/domain-model.md, has them qualified. The scope survey of 2026-12-13 (survey record) counted, over 781 tracked markdown files, bare stage 4125, queue 2733, scope 1149, grant 601, lane 129 and track 37 hits, most of them compounds or mechanism names that stay.
 
-**Deliverable:** debt: qualify each bare use carrying the delivery-tool sense, "scope stage", "iteration stage", "roadmap track", "test lane", "operator grant", "queue file", across SPECs, templates and docs pages, batched per kit; identifiers, skill names, stamp grammar and knobs stay. The `.claude/` slice landed as `claude-dir-restatement-terms`. A judged sweep: which sense a hit carries is not decidable from its text, so no gate holds it.
+**Deliverable:** debt: qualify each bare use carrying the delivery-tool sense, "scope stage", "iteration stage", "roadmap track", "test lane", "operator grant", "queue file", across SPECs, templates and docs pages, batched per kit; identifiers, skill names, stamp grammar and knobs stay. The `.claude/` directory is already qualified and out of this sweep. A judged sweep: which sense a hit carries is not decidable from its text, so no gate holds it.
 
 **Cost while deferred:** a reader arriving from a delivery tool's vocabulary meets the bare words in the other sense. Several build sessions of judged reading, inferred from the counts. Filed 2026-12-13 at scope, split off the domain model page's unit when its sweep measured wide. Owner lookup: `qualif`, `scope stage` in this file, none; owner docs/domain-model.md.
+
+**Detached from its landed slice (2026-12-14, lead triage ruling, option a):** this body no longer cites that slice, so the roadmap-lag arm reads no row for it, and its per-kit batches land as build batches of this one entry, never as queue splits; it stays untagged debt.
 
 ### task-id-source
 
@@ -829,6 +831,70 @@ A prose span naming a gate-binary arm by a retired spelling survives every check
 **Cost while deferred:** a renamed arm's old spelling survives in prose until a reader runs it and gets a usage error. About half a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from its own staleness read. Owner lookup: `flag-led`, `arm roster`, `arm spelling` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-command-liveness.
 
 **Left deferred at scope (2026-12-12, scope decision under the lead's promote-if-small pre-ruling):** sized medium, not small. It owes a spec ruling on arm versus sibling and a new knob, and it buys nothing here until this tree arms the gate: a verb source for the gate binary's arms with its freshness gate, then a drain of whatever the tree arm finds across the queue and governed prose.
+
+### iteration-cost-break-even
+
+[cost: event/low] [surface: drift-kit]
+
+`native/src/emit/iteration_cost.rs` (line 114) takes the ceiling of fixed over per-unit as an `f64`, so fixed 0.07 over per-unit 0.01 gives 7.000000000000001 and a break-even of 8, one unit high. The unit tests cover whole-number exact division only. Re-verified at scope by reading the line.
+
+**Deliverable:** debt: compute the break-even in integer cents, or take the ceiling past a tolerance, with a unit assert on a float-boundary pair; drift-kit/SPEC.md §The iteration-cost arm's ceiling sentence holds unchanged.
+
+**Cost while deferred:** a scope batch floor bound to `break-even` reads one unit high on such a pair. A tenth of a build session, inferred. Surfaced 2026-12-14 by agent-dir-adopter-pass' close second-vendor review, promoted at the next scope. Not fixed at intake: a behavior change owed its unit test and drift-kit's suite in a build. Owner lookup: `break-even`, `ceil` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The iteration-cost arm.
+
+### iteration-cost-window-join
+
+[cost: event/low] [surface: drift-kit]
+
+`native/src/emit/iteration_cost.rs` (line 65) joins log rows to a window by iteration name alone, so two closed windows sharing a name consume one row set. drift-kit/SPEC.md §The iteration-cost arm's honest limit covers renamed stamps and says the arm never mis-joins, stating no name-uniqueness prerequisite. Re-verified at scope by reading the line and the SPEC sentence.
+
+**Deliverable:** debt: key the join on the name and the window's dates so the SPEC's never-mis-joins claim holds, with a unit assert on two same-named windows.
+
+**Cost while deferred:** a reused iteration name double-counts one window's cost into the mean. A tenth of a build session, inferred. Surfaced 2026-12-14 by agent-dir-adopter-pass' close second-vendor review, promoted at the next scope. Not fixed at intake: a behavior change owed its unit test in a build. Owner lookup: `mis-join`, `name-uniqueness` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The iteration-cost arm.
+
+### agent-tiers-block-scalar
+
+[cost: event/low] [surface: delegation-kit]
+
+The agent-tiers `rename` (`native/src/emit/agent_tiers.rs`, near line 291) replaces only a variant's `description:` line, so a base whose description is a YAML block scalar (`description: |` then indented lines) keeps its continuation lines under the bound text, and YAML reads the two joined. Re-verified at scope by reading the line.
+
+**Deliverable:** debt: the rename replaces a block-scalar description's whole extent, or refuses one naming the line, with a unit assert; delegation-kit/SPEC.md §The context binding states which. It rides [agent-tiers-frontmatter-reader](#agent-tiers-frontmatter-reader)'s frontmatter-lines iterator, which lands first.
+
+**Cost while deferred:** a variant cut from a block-scalar base carries a corrupted description. A tenth of a build session, inferred. Surfaced 2026-12-14 by agent-dir-adopter-pass' close second-vendor review, promoted at the next scope. Not fixed at intake: it reshapes against the reader refactor. Owner lookup: `block scalar`, `block-scalar` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The context binding.
+
+### variant-description-scalar
+
+[cost: event/low] [surface: delegation-kit]
+
+`DELEGATION_KIT_AGENT_VARIANT_DESCRIPTION` admits texts YAML resolves to a non-string, such as `true`, `null` or `123`: `plain_scalar` in `native/src/knobs/delegation_kit.rs` (line 283) checks indicator characters and colon and hash placement only, and the writer emits the text unquoted, so the SPEC's refusal of a text YAML misreads misses the core-schema scalars. Re-verified at scope by reading the function.
+
+**Deliverable:** debt: refuse the core-schema non-string scalars, or quote the written value, with a knob-check case.
+
+**Inferred, not run:** whether the harness rejects a non-string description.
+
+**Cost while deferred:** a variant description YAML reads as a boolean, null or number. A tenth of a build session, inferred. Surfaced 2026-12-14 by agent-dir-adopter-pass' close second-vendor review, promoted at the next scope. Not fixed at intake: a knob-check change owed delegation-kit's suite in a build. Owner lookup: `plain_scalar`, `core-schema` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §Layout and configuration.
+
+### publish-waiting-status
+
+[cost: event/high] [surface: .claude]
+
+The close binding's publish watch (`.claude/commands/close.md`, push-budget) waits for status `waiting` before the npm approval. `waiting` is in `gh run list`'s status vocabulary, but no publish run in this tree has yet been observed reporting it at an environment-approval pause, and the consumed `close-watch-wait-reaping` amendment marked it inferred.
+
+**Deliverable:** debt: at the next release's publish watch, record the status the run reports at the approval pause; if it is not `waiting`, correct the binding's loop condition.
+
+**Inferred, not run:** the status at the pause; only a tag-triggered publish run produces it.
+
+**Cost while deferred:** if the pause reports another status, a release close holds until the approval timeout. Minutes at a release close. Surfaced 2026-12-14 by agent-dir-adopter-pass' close second-vendor review as an open question, promoted at the next scope. Not fixed at intake: the witness is a release run. Owner lookup: `waiting`, `npm-publish` in this file and the disposed-findings record, none; owner `.claude/commands/close.md`, push-budget.
+
+### stop-wait-window
+
+[cost: event/low] [surface: delegation-kit]
+
+An adopter's feature ask, accepted and reshaped (lead adopter-ask ruling, 2026-12-14): a turn-end short wait. Add `DELEGATION_KIT_STOP_WAIT_WINDOW=<seconds>`, default 0 (off, today's behaviour). Under `DELEGATION_KIT_STOP_WAIT=resume-wait` only: when the turn-end liveness hook would allow a stop while one of the session's own shell tasks is still running, it refuses once. The refusal names an exact in-turn wait, the template's liveness while-form on the task's own output file or pid, capped at the window, or says to stop the task if it is an observer, keeping `TASK_REFUSAL`'s observer clause. A firing with `stop_hook_active` allows, on the same refuse-once ground as the unresolved verdict. There is no duration predictor: the harness payload carries no task start time, and the adopter's stops are green allows over tasks with no launch record. `refuse` is unchanged.
+
+**Deliverable:** feature: the knob and the refusal in `native/src/hook/stop_liveness.rs` and `native/src/knobs/delegation_kit.rs`, delegation-kit/SPEC.md's turn-end liveness hook and knob list, and `scripts/gate-tests/subagent-stop-reader.test.sh`. The adopter retires its own stop hook at the tag that ships it.
+
+**Cost while deferred:** the adopter keeps a stop hook of its own. M, design-bearing. Surfaced 2026-12-14 by an adopter's ask after agent-dir-adopter-pass' close, promoted at the next scope. Owner lookup: `STOP_WAIT_WINDOW`, `short wait`, `stop_hook_active` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The turn-end liveness hook.
 
 ## Icebox
 
