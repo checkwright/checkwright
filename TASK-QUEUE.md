@@ -78,6 +78,16 @@ A prose span naming a gate-binary arm by a retired spelling survives every check
 
 **Left deferred at scope (2026-12-12, scope decision under the lead's promote-if-small pre-ruling):** sized medium, not small. It owes a spec ruling on arm versus sibling and a new knob, and it buys nothing here until this tree arms the gate: a verb source for the gate binary's arms with its freshness gate, then a drain of whatever the tree arm finds across the queue and governed prose.
 
+### line-width-digest-exempt
+
+[spec: SPEC-line-width-digest-exempt.md]
+
+`check-md-line-width` has no exemption for the doctrine digest lines the renderer writes into an instructions file, so a tree vendoring the doctrine block and holding that file to a width reds on lines it did not author. Reported by an adopter on 0.81.0, not run here. The digest's one-line-per-rule shape is doctrine-kit's, so the lines are long by design.
+
+**Deliverable:** fix: spec rules which generated blocks the gate skips, doctrine-kit's digest markers alone or every kit's begin/end marker block, then the gate reads them through the marker roster the adopt arms already own, with a fixture case.
+
+**Cost while deferred:** an adopter holding its instructions file to a width either excludes the whole file or carries a red. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet `line-width-digest-exempt`; →fix failed because the exempt set is a design ruling across canon-kit and doctrine-kit, and naming another kit's markers in canon-kit is a cross-kit literal. Owner lookup: `digest`, `line-width` in this file, none live; owner canon-kit/SPEC.md §check-md-line-width.
+
 ## Technical Debt
 
 ### agent-tiers-frontmatter-reader
@@ -187,16 +197,6 @@ Six second spellings adopter-verdict-pass' close audit found in `native/src` (re
 **Deliverable:** debt: one `LEAD`/`TAIL` home and `template_of` called; `slots_of` made `pub(crate)` and `has_slot` defined over it; both `kit_name` copies folded into `provenance::kit_name`; `member_kit` made `pub(crate)` and called; one `release_table` helper returning the posts dir or the inert skip, its clean line spelled from `output::NOT_APPLICABLE`; `since_base::merge_base` called; `since_base::is_ancestor` called at the four ancestry sites, each mapping its `Err` to its present fault class.
 
 **Cost while deferred:** each second spelling drifts on its next edit, `has_slot` already has. A third of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close audit (refactor-opportunity). Kept apart from [native-audit-single-spellings](#native-audit-single-spellings), whose body is near the entry cap: these six each call an existing helper, a cheaper class of edit. Owner lookup: `template_of`, `kit_name`, `member_kit` in this file and the disposed-findings record, none live; owners the named modules' SPEC sections. The ancestry sites joined 2026-12-14 from agent-dir-adopter-pass' close drain, re-verified by grep: four spellings, no shared caller.
-
-### line-width-digest-exempt
-
-[cost: event/low] [surface: canon-kit]
-
-`check-md-line-width` has no exemption for the doctrine digest lines the renderer writes into an instructions file, so a tree vendoring the doctrine block and holding that file to a width reds on lines it did not author. Reported by an adopter on 0.81.0, not run here. The digest's one-line-per-rule shape is doctrine-kit's, so the lines are long by design.
-
-**Deliverable:** fix: spec rules which generated blocks the gate skips, doctrine-kit's digest markers alone or every kit's begin/end marker block, then the gate reads them through the marker roster the adopt arms already own, with a fixture case.
-
-**Cost while deferred:** an adopter holding its instructions file to a width either excludes the whole file or carries a red. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet `line-width-digest-exempt`; →fix failed because the exempt set is a design ruling across canon-kit and doctrine-kit, and naming another kit's markers in canon-kit is a cross-kit literal. Owner lookup: `digest`, `line-width` in this file, none live; owner canon-kit/SPEC.md §check-md-line-width.
 
 ### clause-pointer-vendored-root
 
