@@ -41,3 +41,11 @@ a body cell | a body row without outer pipes runs on past forty
 a one-column header with no pipe in it runs past forty
 |---|
 a one-column body row with no pipe in it runs past forty
+
+<!-- widget-kit:begin -->
+A line inside a single-name generated region runs past forty, its emitter's.
+<!-- widget-kit:end -->
+
+<!-- widget-kit:clause:begin -->
+A line inside an adopt clause region runs past forty, verbatim kit text.
+<!-- widget-kit:clause:end -->

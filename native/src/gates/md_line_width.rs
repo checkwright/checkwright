@@ -83,6 +83,7 @@ fn scan(text: &str, width: usize) -> Vec<Over> {
     let front = spec::front_matter_span(&lines);
     let mut fence = spec::Fence::with_tilde();
     let mut fenced: Option<usize> = None;
+    let mut region = false;
     let mut table = Table::default();
     let mut out = Vec::new();
     for (i, line) in lines.iter().enumerate() {
@@ -104,6 +105,11 @@ fn scan(text: &str, width: usize) -> Vec<Over> {
         let (depth, at) = strip_quotes(line);
         if fence.delimits(&line[at..]) {
             fenced = Some(depth);
+            table.close();
+            continue;
+        }
+        if region || spec::is_gen_marker(line, ":begin") {
+            region = !spec::is_gen_marker(line, ":end");
             table.close();
             continue;
         }
@@ -290,6 +296,19 @@ mod tests {
         let o = scan(&format!("<!-- line-width-exempt: -->\n{}\n", long), 30);
         assert_eq!(o, vec![Over { line: 2, measured: long.chars().count(), reasonless: true }]);
         assert!(over("<!-- line-width-exempt: -->\nshort\n", 30).is_empty());
+    }
+
+    // spec: canon-kit/SPEC.md §check-md-line-width — a generated region is its emitter's, its
+    // markers included; a marker named in a sentence or fenced opens nothing
+    #[test]
+    fn a_generated_region_is_held_out_and_a_named_marker_opens_nothing() {
+        let long = "word ".repeat(10);
+        let single = format!("<!-- widget-kit:begin -->\n{}\n<!-- widget-kit:end -->\n{}\n", long, long);
+        assert_eq!(over(&single, 20), vec![4]);
+        let clause = format!("<!-- widget-kit:clause:begin -->\n{}\n<!-- widget-kit:clause:end -->\n", long);
+        assert!(over(&clause, 20).is_empty());
+        assert_eq!(over(&format!("a <!-- widget-kit:begin --> marker\n{}\n", long), 20), vec![1, 2]);
+        assert_eq!(over(&format!("```\n<!-- widget-kit:begin -->\n```\n{}\n", long), 20), vec![4]);
     }
 
     #[test]

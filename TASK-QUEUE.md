@@ -68,16 +68,6 @@ A prose span naming a gate-binary arm by a retired spelling survives every check
 
 **Left deferred at scope (2026-12-12, scope decision under the lead's promote-if-small pre-ruling):** sized medium, not small. It owes a spec ruling on arm versus sibling and a new knob, and it buys nothing here until this tree arms the gate: a verb source for the gate binary's arms with its freshness gate, then a drain of whatever the tree arm finds across the queue and governed prose.
 
-### line-width-digest-exempt
-
-[spec: SPEC-line-width-digest-exempt.md]
-
-`check-md-line-width` has no exemption for the doctrine digest lines the renderer writes into an instructions file, so a tree vendoring the doctrine block and holding that file to a width reds on lines it did not author. Reported by an adopter on 0.81.0, not run here. The digest's one-line-per-rule shape is doctrine-kit's, so the lines are long by design.
-
-**Deliverable:** fix: spec rules which generated blocks the gate skips, doctrine-kit's digest markers alone or every kit's begin/end marker block, then the gate reads them through the marker roster the adopt arms already own, with a fixture case.
-
-**Cost while deferred:** an adopter holding its instructions file to a width either excludes the whole file or carries a red. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet `line-width-digest-exempt`; →fix failed because the exempt set is a design ruling across canon-kit and doctrine-kit, and naming another kit's markers in canon-kit is a cross-kit literal. Owner lookup: `digest`, `line-width` in this file, none live; owner canon-kit/SPEC.md §check-md-line-width.
-
 ### handback-observer-guard
 
 [spec: delegation-kit/SPEC.md]
@@ -1606,4 +1596,5 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 - iteration-cost-break-even
 - iteration-cost-window-join
 - per-gate-surface-knob
+- line-width-digest-exempt
 

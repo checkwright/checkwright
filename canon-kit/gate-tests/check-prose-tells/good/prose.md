@@ -29,6 +29,12 @@ It's worth noting that this generated line — held out — by its marker pair �
 
 <!-- roster:end -->
 
+<!-- widget-kit:clause:begin -->
+
+It's worth noting that this adopted clause — held out — by its two-segment marker pair — stays clean.
+
+<!-- widget-kit:clause:end -->
+
 <!-- prose-tell-exempt: a deliberate dash cluster kept to demonstrate the valve -->
 This kept line leans on the em-dash — again — and once more — yet the valve holds it clean.
 

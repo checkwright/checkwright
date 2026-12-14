@@ -1056,7 +1056,7 @@ pub fn prose_heading_level(s: &str) -> usize {
     i
 }
 
-// spec: gate-sdk/SPEC.md §lib/inject.sh — a marker is the line's whole trimmed content; prose naming one opens nothing.
+// spec: canon-kit/SPEC.md §The shared spec adapters — the generated region's marker grammar.
 pub fn is_gen_marker(s: &str, suffix: &str) -> bool {
     let inner = match s
         .trim()
@@ -1067,12 +1067,12 @@ pub fn is_gen_marker(s: &str, suffix: &str) -> bool {
         None => return false,
     };
     match inner.strip_suffix(suffix) {
-        Some(name) => {
-            !name.is_empty()
-                && name
+        Some(name) => name.split(':').all(|seg| {
+            !seg.is_empty()
+                && seg
                     .bytes()
                     .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
-        }
+        }),
         None => false,
     }
 }
@@ -2552,6 +2552,20 @@ mod tests {
         knobs.remove("GATE_SDK_GATES_DIR");
         crate::knobs::reset(&knobs);
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    // spec: canon-kit/SPEC.md §The shared spec adapters — the generated region's marker grammar
+    #[test]
+    fn a_marker_name_is_colon_joined_segments_alone_on_its_line() {
+        for ok in ["widget-kit", "widget-kit:clause", "a_b:c-d:e1"] {
+            assert!(is_gen_marker(&format!("  <!-- {ok}:begin -->  "), ":begin"), "{ok}");
+            assert!(is_gen_marker(&format!("<!-- {ok}:end -->"), ":end"), "{ok}");
+        }
+        for bad in ["a::b", ":a", "a:", "", "widget kit", "widget-kit:a b"] {
+            assert!(!is_gen_marker(&format!("<!-- {bad}:begin -->"), ":begin"), "{bad:?}");
+        }
+        assert!(!is_gen_marker("see <!-- widget-kit:begin --> here", ":begin"));
+        assert!(!is_gen_marker("<!-- widget-kit:begin --> trailing prose", ":begin"));
     }
 
     // spec: canon-kit/SPEC.md §Layout and configuration — an empty per-gate selector reads the shared

@@ -11,3 +11,6 @@ A reasonless valve holds nothing, so this.
 This line ends the quote and its fence, so it reds.
 
 a | b is no table row without a delimiter row under it
+
+Naming <!-- widget-kit:begin --> here
+so this line, past forty, is still prose: reds.
