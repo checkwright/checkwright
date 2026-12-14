@@ -374,3 +374,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | shared-language-pass | sc sp a b v c | 5f/6d | 6 · ≤0d | 22s clean | 183 |
 | agent-dir-adopter-pass | sc sp a b v c | 5f/7d | 8 · ≤1d | 22s clean | 183 |
 | canon-adopter-ask-pass | sc sp a b v c | 8f/4d | 7 · ≤0d | 22s clean | 183 |
+| prune-ledger-adopter-pass | sc sp a b v c | 3f/7d | 2 · ≤0d | 22s clean | 184 |

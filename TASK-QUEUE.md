@@ -770,6 +770,18 @@ An adopter asked for a gate holding a documentation page to co-change with its s
 
 **Cost while deferred:** none until the start condition holds; meanwhile the content recipe catches a page drifting from its source. Filed 2026-12-14 by canon-adopter-ask-pass' close from the lead's adopter ruling. Owner lookup: `cochange`, `co-change` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md.
 
+### tree-terms-prune-retire
+
+[cost: event/low] [surface: gate-sdk]
+
+`GATE_SDK_TREE_TERMS_PRUNE_PATHS` stays live, documented as superseded by `GATE_SDK_PRUNE_PATHS`, which every walk reads; it is kept unchanged rather than aliased, since an alias would widen an existing binding from one gate to every walk.
+
+**Do not start** until no known consumer binds it; an adopter moves its binding to the new knob on taking the release that ships it.
+
+**Deliverable:** debt: retire the knob: a release Knob changes declaration (old to none), its knob row, the tree-terms reader and its gate-sdk/SPEC.md text removed, and a `.workflow/supersessions.txt` `task:` block naming the spelling.
+
+**Cost while deferred:** one superseded knob carried in the reader and the SPEC. A tenth of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its build's inbox bullet, the retirement following `prune-paths-knob` and not a re-filing of it. Owner lookup: `TREE_TERMS_PRUNE_PATHS`, `prune` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-tree-terms.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
