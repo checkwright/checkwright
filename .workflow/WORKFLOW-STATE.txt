@@ -9,3 +9,4 @@ prune-ledger-adopter-pass spec a6e1e268 2026-12-14 30c1f773c
 prune-ledger-adopter-pass align a614666c 2026-12-14 c876feed7
 prune-ledger-adopter-pass build ad112eae 2026-12-14 f7988be1e
 prune-ledger-adopter-pass build a590cefe 2026-12-14 69590f3f3
+prune-ledger-adopter-pass build af890323 2026-12-14 08afe17e7
