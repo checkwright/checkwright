@@ -1,12 +1,66 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: canon-adopter-ask-pass
+
+  **Set record**
+
+  **The unit set (2026-12-14, lead ruling under the split posture):** set A plus `handback-observer-guard`, fourteen entries across canon-kit, delegation-kit and drift-kit. Features, left Deferred for spec to author and promote: `per-gate-surface-knob`, `restatement-page-source-map`, `prose-tells-rate`, `surface-duplication-bold-colon`, `command-flag-liveness`, `flag-span-arm-liveness`, `line-width-digest-exempt`, `stop-wait-window`, `handback-observer-guard`. Debt, promoted: `agent-tiers-frontmatter-reader`, `agent-tiers-block-scalar`, `variant-description-scalar`, `iteration-cost-break-even`, `iteration-cost-window-join`. Drain 14 against an inflow of 8.4. `doc-reach-gate` and `task-id-source` stay deferred; `decision-durability` leads the next iteration's doctrine pass. `manifest-count-wrapped-line` is discarded (lead triage ruling, 2026-12-14), its grounds in the disposed-findings record; its done line is a retirement, not a landing.
+
+  **Push need (2026-12-14, lead ruling):** 2 against a budget of 2: one mid-iteration push after the native batch (`stop-wait-window`, the agent-tiers trio, `variant-description-scalar`, the iteration-cost pair), whose Windows and macOS crate-test legs only a remote run reaches, carrying the local commits ahead of the remote; then the closing push with the v0.85.0 tag.
+
+  **Release (2026-12-14, lead release call):** this iteration's close tags v0.85.0, which also carries agent-dir-adopter-pass' `deferred:v0.85.0` declarations, the boundary having truncated the release-disposition record. Close's publish watch records the status the run reports at the npm approval pause and disposes `publish-waiting-status` on it.
+
+  **Spec obligations (2026-12-14, scope decision):** `command-flag-liveness` and `flag-span-arm-liveness` take one `check-command-liveness` amendment, the per-verb flag source first. `agent-tiers-frontmatter-reader` lands before `agent-tiers-block-scalar`. `line-width-digest-exempt` spans canon-kit and doctrine-kit's markers, so align is likely owed.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### agent-tiers-frontmatter-reader
+
+The `experimental:` map's direct-child indent is set by its first indented non-blank line, a comment included: the reader (`experimental` in `native/src/emit/agent_tiers.rs`) and the `--write` writer (`contextualize`) both take it, so `experimental:`, a four-space comment, a two-space `nested:` and a four-space `cacheTtl:` read the nested key as the map's own, and `--write` rewrites it in place, against delegation-kit/SPEC.md §The context binding's first-entry rule. Re-verified by reading both sites. The same close's audit found the module's reads spelled more than once: `agent_tier_explicit`'s run loop re-walks the agent dir `agent_tiers::definitions` already walks; the first-frontmatter-block opener is spelled in `field`, `experimental`, `block`, `has_explicit_model` and `defined_type`; reader and writer each locate the map and compute its child indent; the unnamed-type message is spelled three times.
+
+**Deliverable:** debt: one map-span helper returning the direct-child line indices, skipping comment lines when it fixes the indent, called by reader and writer, with a red fixture; one frontmatter-lines iterator the readers share, `rename`'s `name`, variant-of and `description` writes among its callers (option M of `ci-wait-agent-variant` added the `description` writer, a sixth opener spelling); `agent_tier_explicit` over `definitions`, keeping its absent and empty inert branches; one `Bindings` method for the unnamed-type text.
+
+**Inferred, cannot run before build:** the gates' end-to-end verdict on the commented shape — the deliverable's red fixture is that run, and scope re-read the reader and writer sites instead.
+
+**Cost while deferred:** a commented map misreads a nested key and `--write` rewrites it; each second spelling drifts on its next edit. About a third of a build session plus `rename`'s caller, inferred. Surfaced 2026-12-12 by confinement-correctness-pass' close second-vendor review and audit (refactor-opportunity, rev 18f343aed107), promoted at the next scope. Owner lookup: `experimental:`, `agent_tiers`, `direct child` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The context binding.
+
+### agent-tiers-block-scalar
+
+The agent-tiers `rename` (`native/src/emit/agent_tiers.rs`, near line 291) replaces only a variant's `description:` line, so a base whose description is a YAML block scalar (`description: |` then indented lines) keeps its continuation lines under the bound text, and YAML reads the two joined. Re-verified at scope by reading the line.
+
+**Deliverable:** debt: the rename replaces a block-scalar description's whole extent, or refuses one naming the line, with a unit assert; delegation-kit/SPEC.md §The context binding states which. It rides [agent-tiers-frontmatter-reader](#agent-tiers-frontmatter-reader)'s frontmatter-lines iterator, which lands first.
+
+**Cost while deferred:** a variant cut from a block-scalar base carries a corrupted description. A tenth of a build session, inferred. Surfaced 2026-12-14 by agent-dir-adopter-pass' close second-vendor review, promoted at the next scope. Not fixed at intake: it reshapes against the reader refactor. Owner lookup: `block scalar`, `block-scalar` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The context binding.
+
+### variant-description-scalar
+
+`DELEGATION_KIT_AGENT_VARIANT_DESCRIPTION` admits texts YAML resolves to a non-string, such as `true`, `null` or `123`: `plain_scalar` in `native/src/knobs/delegation_kit.rs` (line 283) checks indicator characters and colon and hash placement only, and the writer emits the text unquoted, so the SPEC's refusal of a text YAML misreads misses the core-schema scalars. Re-verified at scope by reading the function.
+
+**Deliverable:** debt: refuse the core-schema non-string scalars, or quote the written value, with a knob-check case.
+
+**Inferred, cannot run before build:** whether the harness rejects a non-string description — only a harness load of a variant written that way answers it, and the fix refuses or quotes the value either way.
+
+**Cost while deferred:** a variant description YAML reads as a boolean, null or number. A tenth of a build session, inferred. Surfaced 2026-12-14 by agent-dir-adopter-pass' close second-vendor review, promoted at the next scope. Not fixed at intake: a knob-check change owed delegation-kit's suite in a build. Owner lookup: `plain_scalar`, `core-schema` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §Layout and configuration.
+
+### iteration-cost-break-even
+
+`native/src/emit/iteration_cost.rs` (line 114) takes the ceiling of fixed over per-unit as an `f64`, so fixed 0.07 over per-unit 0.01 gives 7.000000000000001 and a break-even of 8, one unit high. The unit tests cover whole-number exact division only. Re-verified at scope by reading the line.
+
+**Deliverable:** debt: compute the break-even in integer cents, or take the ceiling past a tolerance, with a unit assert on a float-boundary pair; drift-kit/SPEC.md §The iteration-cost arm's ceiling sentence holds unchanged.
+
+**Cost while deferred:** a scope batch floor bound to `break-even` reads one unit high on such a pair. A tenth of a build session, inferred. Surfaced 2026-12-14 by agent-dir-adopter-pass' close second-vendor review, promoted at the next scope. Not fixed at intake: a behavior change owed its unit test and drift-kit's suite in a build. Owner lookup: `break-even`, `ceil` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The iteration-cost arm.
+
+### iteration-cost-window-join
+
+`native/src/emit/iteration_cost.rs` (line 65) joins log rows to a window by iteration name alone, so two closed windows sharing a name consume one row set. drift-kit/SPEC.md §The iteration-cost arm's honest limit covers renamed stamps and says the arm never mis-joins, stating no name-uniqueness prerequisite. Re-verified at scope by reading the line and the SPEC sentence.
+
+**Deliverable:** debt: key the join on the name and the window's dates so the SPEC's never-mis-joins claim holds, with a unit assert on two same-named windows.
+
+**Cost while deferred:** a reused iteration name double-counts one window's cost into the mean. A tenth of a build session, inferred. Surfaced 2026-12-14 by agent-dir-adopter-pass' close second-vendor review, promoted at the next scope. Not fixed at intake: a behavior change owed its unit test in a build. Owner lookup: `mis-join`, `name-uniqueness` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The iteration-cost arm.
 
 ## Deferred
 
@@ -91,16 +145,6 @@ Six second spellings adopter-verdict-pass' close audit found in `native/src` (re
 **Deliverable:** fix: spec rules which generated blocks the gate skips, doctrine-kit's digest markers alone or every kit's begin/end marker block, then the gate reads them through the marker roster the adopt arms already own, with a fixture case.
 
 **Cost while deferred:** an adopter holding its instructions file to a width either excludes the whole file or carries a red. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet `line-width-digest-exempt`; →fix failed because the exempt set is a design ruling across canon-kit and doctrine-kit, and naming another kit's markers in canon-kit is a cross-kit literal. Owner lookup: `digest`, `line-width` in this file, none live; owner canon-kit/SPEC.md §check-md-line-width.
-
-### manifest-count-wrapped-line
-
-[cost: event/low] [surface: canon-kit]
-
-An adopter reports that `check-manifest-count` names the wrong line when the matched phrase wraps over two lines, measured on 0.81.0. Not reproduced here: five wrap shapes (plain paragraph, list item, indented item, mid-paragraph, second paragraph) each reported the phrase's first line, and the gate's code is unchanged since 0.81.0.
-
-**Deliverable:** fix: obtain the adopter's failing shape as a data-free repro, then fix the line arithmetic with that shape as a fixture case, or discard the entry if the shape is clean on the current release.
-
-**Cost while deferred:** a misplaced line number on one gate's finding, the verdict itself right. Under an hour once the shape is in hand, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet; →fix failed because the reported defect did not reproduce on five shapes, so no fixture could pin it. Owner lookup: `check-manifest-count` in this file, none live; owner canon-kit/SPEC.md §check-manifest-count.
 
 ### clause-pointer-vendored-root
 
@@ -211,18 +255,6 @@ evidence-kit/SPEC.md §Surviving mutants says an expired mutation run is killed 
 **Deliverable:** feature: spec rules a per-suite bound knob, or an incremental row write that survives a kill, in evidence-kit/SPEC.md §bin/run-validate.sh; the build lands it with a fixture of a suite outliving its bound.
 
 **Cost while deferred:** a hung suite loses the whole run's evidence. About a quarter of a build session plus a spec ruling, inferred. Filed 2026-12-12 by release-readiness-pass' close from spec's inbox bullet; →fix failed because it adds a governed knob. Owner lookup: `hung`, `suite bound`, `SUITE_TIMEOUT` in this file, none; the disposed record of 2026-11-25 on `--run-validate` shares the term only; owner evidence-kit/SPEC.md §bin/run-validate.sh.
-
-### agent-tiers-frontmatter-reader
-
-[cost: event/low] [surface: delegation-kit]
-
-The `experimental:` map's direct-child indent is set by its first indented non-blank line, a comment included: the reader (`experimental` in `native/src/emit/agent_tiers.rs`) and the `--write` writer (`contextualize`) both take it, so `experimental:`, a four-space comment, a two-space `nested:` and a four-space `cacheTtl:` read the nested key as the map's own, and `--write` rewrites it in place, against delegation-kit/SPEC.md §The context binding's first-entry rule. Re-verified by reading both sites. The same close's audit found the module's reads spelled more than once: `agent_tier_explicit`'s run loop re-walks the agent dir `agent_tiers::definitions` already walks; the first-frontmatter-block opener is spelled in `field`, `experimental`, `block`, `has_explicit_model` and `defined_type`; reader and writer each locate the map and compute its child indent; the unnamed-type message is spelled three times.
-
-**Deliverable:** debt: one map-span helper returning the direct-child line indices, skipping comment lines when it fixes the indent, called by reader and writer, with a red fixture; one frontmatter-lines iterator the readers share, `rename`'s `name`, variant-of and `description` writes among its callers (option M of `ci-wait-agent-variant` added the `description` writer, a sixth opener spelling); `agent_tier_explicit` over `definitions`, keeping its absent and empty inert branches; one `Bindings` method for the unnamed-type text.
-
-**Inferred, not run:** the gates' end-to-end verdict on the commented shape — `./native/target/release/checkwright-gates --emit agent-tiers --write` over a scratch agent dir holding a definition of that shape, then the context binding reader's verdict on the result.
-
-**Cost while deferred:** a commented map misreads a nested key and `--write` rewrites it; each second spelling drifts on its next edit. About a third of a build session plus `rename`'s caller, inferred. Surfaced 2026-12-12 by confinement-correctness-pass' close second-vendor review and audit (refactor-opportunity, rev 18f343aed107), promoted at the next scope. Owner lookup: `experimental:`, `agent_tiers`, `direct child` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The context binding.
 
 ### handback-observer-guard
 
@@ -831,48 +863,6 @@ A prose span naming a gate-binary arm by a retired spelling survives every check
 **Cost while deferred:** a renamed arm's old spelling survives in prose until a reader runs it and gets a usage error. About half a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from its own staleness read. Owner lookup: `flag-led`, `arm roster`, `arm spelling` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-command-liveness.
 
 **Left deferred at scope (2026-12-12, scope decision under the lead's promote-if-small pre-ruling):** sized medium, not small. It owes a spec ruling on arm versus sibling and a new knob, and it buys nothing here until this tree arms the gate: a verb source for the gate binary's arms with its freshness gate, then a drain of whatever the tree arm finds across the queue and governed prose.
-
-### iteration-cost-break-even
-
-[cost: event/low] [surface: drift-kit]
-
-`native/src/emit/iteration_cost.rs` (line 114) takes the ceiling of fixed over per-unit as an `f64`, so fixed 0.07 over per-unit 0.01 gives 7.000000000000001 and a break-even of 8, one unit high. The unit tests cover whole-number exact division only. Re-verified at scope by reading the line.
-
-**Deliverable:** debt: compute the break-even in integer cents, or take the ceiling past a tolerance, with a unit assert on a float-boundary pair; drift-kit/SPEC.md §The iteration-cost arm's ceiling sentence holds unchanged.
-
-**Cost while deferred:** a scope batch floor bound to `break-even` reads one unit high on such a pair. A tenth of a build session, inferred. Surfaced 2026-12-14 by agent-dir-adopter-pass' close second-vendor review, promoted at the next scope. Not fixed at intake: a behavior change owed its unit test and drift-kit's suite in a build. Owner lookup: `break-even`, `ceil` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The iteration-cost arm.
-
-### iteration-cost-window-join
-
-[cost: event/low] [surface: drift-kit]
-
-`native/src/emit/iteration_cost.rs` (line 65) joins log rows to a window by iteration name alone, so two closed windows sharing a name consume one row set. drift-kit/SPEC.md §The iteration-cost arm's honest limit covers renamed stamps and says the arm never mis-joins, stating no name-uniqueness prerequisite. Re-verified at scope by reading the line and the SPEC sentence.
-
-**Deliverable:** debt: key the join on the name and the window's dates so the SPEC's never-mis-joins claim holds, with a unit assert on two same-named windows.
-
-**Cost while deferred:** a reused iteration name double-counts one window's cost into the mean. A tenth of a build session, inferred. Surfaced 2026-12-14 by agent-dir-adopter-pass' close second-vendor review, promoted at the next scope. Not fixed at intake: a behavior change owed its unit test in a build. Owner lookup: `mis-join`, `name-uniqueness` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The iteration-cost arm.
-
-### agent-tiers-block-scalar
-
-[cost: event/low] [surface: delegation-kit]
-
-The agent-tiers `rename` (`native/src/emit/agent_tiers.rs`, near line 291) replaces only a variant's `description:` line, so a base whose description is a YAML block scalar (`description: |` then indented lines) keeps its continuation lines under the bound text, and YAML reads the two joined. Re-verified at scope by reading the line.
-
-**Deliverable:** debt: the rename replaces a block-scalar description's whole extent, or refuses one naming the line, with a unit assert; delegation-kit/SPEC.md §The context binding states which. It rides [agent-tiers-frontmatter-reader](#agent-tiers-frontmatter-reader)'s frontmatter-lines iterator, which lands first.
-
-**Cost while deferred:** a variant cut from a block-scalar base carries a corrupted description. A tenth of a build session, inferred. Surfaced 2026-12-14 by agent-dir-adopter-pass' close second-vendor review, promoted at the next scope. Not fixed at intake: it reshapes against the reader refactor. Owner lookup: `block scalar`, `block-scalar` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The context binding.
-
-### variant-description-scalar
-
-[cost: event/low] [surface: delegation-kit]
-
-`DELEGATION_KIT_AGENT_VARIANT_DESCRIPTION` admits texts YAML resolves to a non-string, such as `true`, `null` or `123`: `plain_scalar` in `native/src/knobs/delegation_kit.rs` (line 283) checks indicator characters and colon and hash placement only, and the writer emits the text unquoted, so the SPEC's refusal of a text YAML misreads misses the core-schema scalars. Re-verified at scope by reading the function.
-
-**Deliverable:** debt: refuse the core-schema non-string scalars, or quote the written value, with a knob-check case.
-
-**Inferred, not run:** whether the harness rejects a non-string description.
-
-**Cost while deferred:** a variant description YAML reads as a boolean, null or number. A tenth of a build session, inferred. Surfaced 2026-12-14 by agent-dir-adopter-pass' close second-vendor review, promoted at the next scope. Not fixed at intake: a knob-check change owed delegation-kit's suite in a build. Owner lookup: `plain_scalar`, `core-schema` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §Layout and configuration.
 
 ### publish-waiting-status
 
@@ -1669,4 +1659,6 @@ A launch-time guard checking a dispatch's declared writes against the agent type
 A guard refusing an act on a declared subject unless it names an approved decision id; no adopter claims it since its asker re-ranked it to adopt later, and the withdrawn amendment and its open design points are recoverable from guard-kit/SPEC-decision-guard.md's history.
 
 ## Done
+
+- manifest-count-wrapped-line
 

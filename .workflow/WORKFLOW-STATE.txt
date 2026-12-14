@@ -4,4 +4,4 @@
 
 ---
 
-— scope acf85633 2026-12-14 e3d392e0b
+canon-adopter-ask-pass scope acf85633 2026-12-14 e3d392e0b
