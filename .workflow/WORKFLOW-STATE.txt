@@ -12,3 +12,4 @@ agent-dir-adopter-pass build a02d288e 2026-12-13 a059c4c96
 agent-dir-adopter-pass build a1171af9 2026-12-14 439f64df9
 agent-dir-adopter-pass build a8681c49 2026-12-14 e6ff67ee2
 agent-dir-adopter-pass validate ad32ec14 2026-12-14 b8c0f3122
+agent-dir-adopter-pass close abf46d2c 2026-12-14 1c73d26fc
