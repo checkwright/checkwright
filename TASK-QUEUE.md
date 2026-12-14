@@ -16,16 +16,6 @@
 
 ## New Features
 
-### per-gate-surface-knob
-
-[spec: SPEC-per-gate-surface-knob.md]
-
-`check-deprecation-task` and `check-todo-task-liveness` read the shared surface knob, so widening it for them makes `check-comment-tier` and `check-spec-pointer` judge sources they should not.
-
-**Deliverable:** feature: a per-gate surface knob for each of the two, falling back to the shared one, rostered in canon-kit's and drift-kit's knob sections.
-
-**Cost while deferred:** an adopter widening the two gates' corpus widens two unrelated gates with it. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from an adopter's ask; →fix failed because it is a feature that mints knobs. Owner lookup: `surface knob`, `check-todo-task-liveness` in this file, none live; owner canon-kit/SPEC.md §Layout and configuration.
-
 ### restatement-page-source-map
 
 [spec: SPEC-restatement-page-source-map.md]
@@ -126,7 +116,7 @@ Eleven gates outside queue-kit read the queue file only to resolve a task slug: 
 
 **Deliverable:** feature, design-pending: a task-liveness command knob a delivery tool answers, as an alternative to the queue file, read by every one of those gates; spec settles the command's contract and whether one knob serves three kits.
 
-**Cost while deferred:** an adopter with its own delivery tool maintains a second work record for these gates. About a spec session and a build session across canon-kit, evidence-kit and gate-sdk, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's domain-model review. Owner lookup: `task-liveness`, `stand-in queue` in this file and the disposed-findings record, none live; [per-gate-surface-knob](#per-gate-surface-knob) is adjacent and distinct, its subject the source corpus; owner queue-kit/SPEC.md §The queue format.
+**Cost while deferred:** an adopter with its own delivery tool maintains a second work record for these gates. About a spec session and a build session across canon-kit, evidence-kit and gate-sdk, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's domain-model review. Owner lookup: `task-liveness`, `stand-in queue` in this file and the disposed-findings record, none live; `per-gate-surface-knob` is adjacent and distinct, its subject the source corpus; owner queue-kit/SPEC.md §The queue format.
 
 ### marker-block-freshness
 
@@ -1615,4 +1605,5 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 - variant-description-scalar
 - iteration-cost-break-even
 - iteration-cost-window-join
+- per-gate-surface-knob
 

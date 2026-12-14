@@ -250,6 +250,23 @@ const COMMENT_SURFACE_ROOTS: &[RootDecl] = &[
     (".", "ext:lit:yml,yaml", "", ""),
 ];
 
+// spec: canon-kit/SPEC.md §The shared spec adapters — a task-binding member's own selector ahead of the shared
+// one, which it reads only where its own is empty; the shared derived branch stays guarded by the shared
+// selector alone, so a set per-gate knob over-declares that walk
+macro_rules! own_surface_roots {
+    ($own:literal) => {
+        &[
+            (".", concat!("glob:knob:", $own), "", ""),
+            (".", concat!("else:", $own, ":glob:knob:CANON_KIT_COMMENT_SURFACE"), "", ""),
+            (".", "else:CANON_KIT_COMMENT_SURFACE:ext:lit:sh,gate", "", ""),
+            (".", "ext:lit:yml,yaml", "", ""),
+        ]
+    };
+}
+
+const TODO_TASK_SURFACE_ROOTS: &[RootDecl] = own_surface_roots!("CANON_KIT_TODO_TASK_SURFACE");
+const DEPRECATION_SURFACE_ROOTS: &[RootDecl] = own_surface_roots!("CANON_KIT_DEPRECATION_SURFACE");
+
 // spec: canon-kit/SPEC.md §check-comment-tier — the comment surface beside the rule-id declaring
 // set, whose walk is the one `check-rule-id-coverage` makes
 const COMMENT_TIER_ROOTS: &[RootDecl] = &[
@@ -1316,13 +1333,14 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-todo-task-liveness",
         todo_task_liveness::run,
-        COMMENT_SURFACE_ROOTS,
+        TODO_TASK_SURFACE_ROOTS,
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
             "GATE_SDK_KIT_DIRS",
             "GATE_SDK_WORKFLOW_DIR",
             "CANON_KIT_SCAN_KIT_ROOTS",
+            "CANON_KIT_TODO_TASK_SURFACE",
             "CANON_KIT_COMMENT_SURFACE",
             "CANON_KIT_COMMENT_ACTIONS",
             "CANON_KIT_QUEUE_FILE",
@@ -1397,13 +1415,14 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-deprecation-task",
         deprecation_task::run,
-        COMMENT_SURFACE_ROOTS,
+        DEPRECATION_SURFACE_ROOTS,
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
             "GATE_SDK_KIT_DIRS",
             "GATE_SDK_WORKFLOW_DIR",
             "CANON_KIT_SCAN_KIT_ROOTS",
+            "CANON_KIT_DEPRECATION_SURFACE",
             "CANON_KIT_COMMENT_SURFACE",
             "CANON_KIT_COMMENT_ACTIONS",
             "CANON_KIT_DEPRECATION_MARKERS",

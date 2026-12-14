@@ -31,7 +31,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             return Ok(0);
         }
     };
-    let surface = spec::comment_surface(root, false).map_err(Fault::input)?;
+    let surface = spec::comment_surface(root, false, spec::TODO_TASK_SURFACE).map_err(Fault::input)?;
 
     let mut stale: Vec<String> = Vec::new();
     let mut unresolved: Vec<String> = Vec::new();

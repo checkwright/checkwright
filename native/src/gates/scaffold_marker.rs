@@ -102,7 +102,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     }
     let base = since_base::resolve(flag.as_deref(), None)?;
     let prefix = walk::cwd_prefix().map_err(Fault::tool)?;
-    let surface: BTreeSet<String> = spec::comment_surface(".", false)
+    let surface: BTreeSet<String> = spec::comment_surface(".", false, spec::COMMENT_SURFACE)
         .map_err(Fault::input)?
         .iter()
         .map(|f| format!("{}{}", prefix, spec::strip_dot_slash(f)))

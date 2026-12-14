@@ -366,7 +366,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     // spec: canon-kit/SPEC.md §check-comment-tier — the governed surface via the shared
     // primitive; the with-templates variant adds the templates/ sources this gate governs
     // where check-spec-pointer exempts them
-    let surface = spec::comment_surface(root, true).map_err(Fault::input)?;
+    let surface = spec::comment_surface(root, true, spec::COMMENT_SURFACE).map_err(Fault::input)?;
     let mut errors: Vec<String> = Vec::new();
     let mut scanned = 0usize;
     for f in &surface {

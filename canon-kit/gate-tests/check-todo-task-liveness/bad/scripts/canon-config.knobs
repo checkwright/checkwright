@@ -1,4 +1,5 @@
-# spec: canon-kit/SPEC.md §The shared spec adapters — a Rust consumer brings its language into the derived surface through the knob, the arm this pair proves
-CANON_KIT_COMMENT_SURFACE[] = **/*.sh
-CANON_KIT_COMMENT_SURFACE[] = **/*.gate
-CANON_KIT_COMMENT_SURFACE[] = **/*.rs
+# spec: canon-kit/SPEC.md §Layout and configuration — the gate's own selection, with no shared one set, reaches bad.py
+CANON_KIT_TODO_TASK_SURFACE[] = **/*.sh
+CANON_KIT_TODO_TASK_SURFACE[] = **/*.gate
+CANON_KIT_TODO_TASK_SURFACE[] = **/*.rs
+CANON_KIT_TODO_TASK_SURFACE[] = **/*.py

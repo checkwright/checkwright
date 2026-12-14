@@ -43,7 +43,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     // one alternation and *interpreted*, which is what puts this member on the engine
     let marker_re = spec::compile_pattern(&markers.join("|"), MARKERS).map_err(Fault::refused)?;
 
-    let surface = spec::comment_surface(root, false).map_err(Fault::input)?;
+    let surface = spec::comment_surface(root, false, spec::DEPRECATION_SURFACE).map_err(Fault::input)?;
 
     let mut unbound: Vec<String> = Vec::new();
     let mut stale: Vec<String> = Vec::new();

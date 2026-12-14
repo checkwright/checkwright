@@ -28,6 +28,7 @@ pub const KNOBS: &[&str] = &[
     // spec: drift-kit/SPEC.md §Bundled KPIs — what `kpi-deprecated-surface` reads in process: the
     // marker roster, and the comment surface's own reads through canon-kit's shared function
     "CANON_KIT_DEPRECATION_MARKERS",
+    "CANON_KIT_DEPRECATION_SURFACE",
     "CANON_KIT_COMMENT_SURFACE",
     "CANON_KIT_COMMENT_ACTIONS",
     "CANON_KIT_SCAN_KIT_ROOTS",

@@ -277,16 +277,25 @@ impl Tracked {
     }
 }
 
+pub const COMMENT_SURFACE: &str = "CANON_KIT_COMMENT_SURFACE";
+pub const TODO_TASK_SURFACE: &str = "CANON_KIT_TODO_TASK_SURFACE";
+pub const DEPRECATION_SURFACE: &str = "CANON_KIT_DEPRECATION_SURFACE";
+
 // spec: canon-kit/SPEC.md §The shared spec adapters — `_spec_comment_surface`: the governed-source corpus
 // across all four of its arms, with `templates/` kept for the tier gate and pruned for the
 // three members that read it as placeholder-by-design
 // spec: canon-kit/SPEC.md §The shared spec adapters — the knob selects which *files* the corpus is drawn from and
 // nothing else, so every arm past that point is the corpus's definition rather than one branch's and
 // both branches pass through all five of them
-pub fn comment_surface(root: &str, with_templates: bool) -> Result<Vec<String>, String> {
+// spec: canon-kit/SPEC.md §Layout and configuration — `selector` names the knob that selects the files, and an
+// empty per-gate selector falls back to the shared one rather than unioning with it
+pub fn comment_surface(root: &str, with_templates: bool, selector: &str) -> Result<Vec<String>, String> {
     let rootp = Path::new(root);
     let abs_root = walk::abs_against(&walk::cwd()?, root);
-    let globs = knob_array("CANON_KIT_COMMENT_SURFACE")?;
+    let mut globs = knob_array(selector)?;
+    if globs.is_empty() && selector != COMMENT_SURFACE {
+        globs = knob_array(COMMENT_SURFACE)?;
+    }
     let actions = comment_actions()?;
     let mut selected: Vec<PathBuf> = if globs.is_empty() {
         walk::find_files(rootp, &["sh", "gate"])?
@@ -2484,7 +2493,7 @@ mod tests {
         let surface = |value: &str| {
             knobs.set("CANON_KIT_COMMENT_ACTIONS", value);
             crate::knobs::reset(&knobs);
-            comment_surface(&root, true)
+            comment_surface(&root, true, COMMENT_SURFACE)
         };
         let mut actions: Vec<String> = crate::actions_run::actions_files(Path::new(&root))
             .expect("the walk runs")
@@ -2529,7 +2538,7 @@ mod tests {
         crate::knobs::reset(&knobs);
         let root = tree.display().to_string();
         let base = |f: &String| f.rsplit('/').next().unwrap_or(f).to_string();
-        let derived: Vec<String> = comment_surface(&root, true).expect("derives").iter().map(base).collect();
+        let derived: Vec<String> = comment_surface(&root, true, COMMENT_SURFACE).expect("derives").iter().map(base).collect();
         assert_eq!(derived, vec!["a.sh", "b.gate"], "the derived surface reached a consumer language");
         std::fs::write(
             gates.join("canon-config.knobs"),
@@ -2537,9 +2546,49 @@ mod tests {
         )
         .expect("write");
         crate::knobs::reset(&knobs);
-        let bound: Vec<String> = comment_surface(&root, true).expect("binds").iter().map(base).collect();
+        let bound: Vec<String> = comment_surface(&root, true, COMMENT_SURFACE).expect("binds").iter().map(base).collect();
         assert_eq!(bound, vec!["a.sh", "b.gate", "main.rs"], "the knob did not bring the language in");
         knobs.remove("CANON_KIT_COMMENT_SURFACE");
+        knobs.remove("GATE_SDK_GATES_DIR");
+        crate::knobs::reset(&knobs);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    // spec: canon-kit/SPEC.md §Layout and configuration — an empty per-gate selector reads the shared
+    // selection, a set one replaces it for its own caller alone, and never unions with it
+    #[test]
+    fn a_per_gate_selector_falls_back_to_the_shared_one_and_scopes_to_its_caller() {
+        let knobs = crate::knobenv::lock();
+        let d = std::env::temp_dir().join(format!("checkwright-comment-selector.{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let gates = d.join("gates");
+        let tree = d.join("tree");
+        std::fs::create_dir_all(&gates).expect("scratch");
+        std::fs::create_dir_all(tree.join("src")).expect("scratch");
+        for f in ["a.sh", "src/main.rs", "src/lib.py"] {
+            std::fs::write(tree.join(f), "\n").expect("write");
+        }
+        knobs.set("GATE_SDK_GATES_DIR", &gates.display().to_string());
+        for k in ["CANON_KIT_KNOB_FILE", "CANON_KIT_LOCAL_KNOB_FILE", "CANON_KIT_COMMENT_ACTIONS", COMMENT_SURFACE, TODO_TASK_SURFACE, DEPRECATION_SURFACE] {
+            knobs.remove(k);
+        }
+        let root = tree.display().to_string();
+        let base = |f: &String| f.rsplit('/').next().unwrap_or(f).to_string();
+        let read = |sel: &str| -> Vec<String> {
+            crate::knobs::reset(&knobs);
+            comment_surface(&root, false, sel).expect("selects").iter().map(base).collect()
+        };
+        std::fs::write(gates.join("canon-config.knobs"), "CANON_KIT_COMMENT_SURFACE[] = **/*.rs\n").expect("write");
+        assert_eq!(read(TODO_TASK_SURFACE), vec!["main.rs"], "an empty per-gate knob did not take the shared selection");
+        assert_eq!(read(DEPRECATION_SURFACE), vec!["main.rs"], "an empty per-gate knob did not take the shared selection");
+        std::fs::write(
+            gates.join("canon-config.knobs"),
+            "CANON_KIT_COMMENT_SURFACE[] = **/*.rs\nCANON_KIT_DEPRECATION_SURFACE[] = **/*.py\n",
+        )
+        .expect("write");
+        assert_eq!(read(DEPRECATION_SURFACE), vec!["lib.py"], "a set per-gate knob unioned with the shared selection");
+        assert_eq!(read(TODO_TASK_SURFACE), vec!["main.rs"], "one gate's knob reached the other gate");
+        assert_eq!(read(COMMENT_SURFACE), vec!["main.rs"], "a per-gate knob moved the shared caller's surface");
         knobs.remove("GATE_SDK_GATES_DIR");
         crate::knobs::reset(&knobs);
         let _ = std::fs::remove_dir_all(&d);
