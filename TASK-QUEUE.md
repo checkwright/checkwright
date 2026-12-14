@@ -736,18 +736,6 @@ gate-sdk/SPEC.md §Output contract is ambiguous for a grammar error in a caller-
 
 **Cost while deferred:** a new member may pick either status for the same fault, and a client's first line is blank. A tenth of a build session, inferred; deferred at the drain because the transcript change runs every kit's fixture suite. Filed 2026-12-12 by self-provisioning-pass' close from the lead's gap bullet. Owner lookup: `grammar error`, `leading newline` in this file and the disposed-findings record, none; adjacent and distinct [configured-read-exit-sweep](#configured-read-exit-sweep), the unreached-file split; owner gate-sdk/SPEC.md §Output contract.
 
-### publish-waiting-status
-
-[cost: event/high] [surface: .claude]
-
-The close binding's publish watch (`.claude/commands/close.md`, push-budget) waits for status `waiting` before the npm approval. `waiting` is in `gh run list`'s status vocabulary, but no publish run in this tree has yet been observed reporting it at an environment-approval pause, and the consumed `close-watch-wait-reaping` amendment marked it inferred.
-
-**Deliverable:** debt: at the next release's publish watch, record the status the run reports at the approval pause; if it is not `waiting`, correct the binding's loop condition.
-
-**Inferred, not run:** the status at the pause; only a tag-triggered publish run produces it.
-
-**Cost while deferred:** if the pause reports another status, a release close holds until the approval timeout. Minutes at a release close. Surfaced 2026-12-14 by agent-dir-adopter-pass' close second-vendor review as an open question, promoted at the next scope. Not fixed at intake: the witness is a release run. Owner lookup: `waiting`, `npm-publish` in this file and the disposed-findings record, none; owner `.claude/commands/close.md`, push-budget.
-
 ### discard-exit-verb
 
 [cost: event/low] [surface: queue-kit]
@@ -1607,4 +1595,6 @@ A launch-time guard checking a dispatch's declared writes against the agent type
 A guard refusing an act on a declared subject unless it names an approved decision id; no adopter claims it since its asker re-ranked it to adopt later, and the withdrawn amendment and its open design points are recoverable from guard-kit/SPEC-decision-guard.md's history.
 
 ## Done
+
+- publish-waiting-status
 
