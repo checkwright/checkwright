@@ -734,7 +734,7 @@ It checks existence and no more. An unreadable schema, a stale downgrade and a b
     new since v<old>, not armed:
       <class>  <name>  <kit>  <state>  <purpose>
 
-The rows are the new binary's, read in process, that are absent from the old set and whose state is `unarmed` or `not-configured`. An empty set prints the header alone, closed by the token: `new since v<old>, not armed: none`. So an upgrade that adds nothing unarmed reads differently from a view that never ran. A prior binary that is absent, refuses the arm or prints no parseable document gives one `note:` line instead, saying it carries no feature roster, so an upgrade from a release before the arm reads that way once. The view never sets the exit status. Its end-to-end test upgrades over a stub prior binary that lists the kit's descriptors off the disk, so a roster read after the payload write would take a gate the release adds as prior.
+The rows are the new binary's, read in process, that are absent from the old set and whose state is `unarmed` or `not-configured`. An empty set prints the header alone, closed by the token: `new since v<old>, not armed: none`, so an upgrade adding nothing unarmed reads differently from a view that never ran. A prior binary that is absent, refuses the arm or prints no parseable document gives one `note:` line instead, saying it carries no feature roster, so an upgrade from a release before the arm reads that way once. An unreadable new roster gives a `note:` naming the failure, never the token. The view never sets the exit status.
 
 ### The update notice
 

@@ -26,7 +26,7 @@
 
 Existing prose uses scope, stage, track, lane, grant and queue bare where the domain model page, docs/domain-model.md, has them qualified. The scope survey of 2026-12-13 (survey record) counted, over 781 tracked markdown files, bare stage 4125, queue 2733, scope 1149, grant 601, lane 129 and track 37 hits, most of them compounds or mechanism names that stay.
 
-**Deliverable:** debt: qualify each bare use carrying the delivery-tool sense, "scope stage", "iteration stage", "roadmap track", "test lane", "operator grant", "queue file", across SPECs, templates and docs pages, batched per kit; identifiers, skill names, stamp grammar and knobs stay. The `.claude/` slice rides `claude-dir-restatement-terms`. A judged sweep: which sense a hit carries is not decidable from its text, so no gate holds it.
+**Deliverable:** debt: qualify each bare use carrying the delivery-tool sense, "scope stage", "iteration stage", "roadmap track", "test lane", "operator grant", "queue file", across SPECs, templates and docs pages, batched per kit; identifiers, skill names, stamp grammar and knobs stay. The `.claude/` slice landed as `claude-dir-restatement-terms`. A judged sweep: which sense a hit carries is not decidable from its text, so no gate holds it.
 
 **Cost while deferred:** a reader arriving from a delivery tool's vocabulary meets the bare words in the other sense. Several build sessions of judged reading, inferred from the counts. Filed 2026-12-13 at scope, split off the domain model page's unit when its sweep measured wide. Owner lookup: `qualif`, `scope stage` in this file, none; owner docs/domain-model.md.
 
@@ -84,11 +84,11 @@ context-kit/SPEC.md §Testing says a worst-case brief at every block's largest r
 
 [cost: event/low] [surface: native]
 
-Six second spellings adopter-verdict-pass' close audit found in `native/src` (rev 1f378a1d7f4e), each beside a helper that already owns the shape: `emit/feature_roster.rs`'s `shim_targets` hand-parses the shim header `skill_binding::template_of` owns, whose `LEAD` and `TAIL` `shim_restatement.rs` repeats; its `has_slot` re-spells `skill_binding::slots_of` and already diverges on a slot's first character and colon; `toolfloor.rs` and `gates/smoke_entry_guard.rs` re-spell `provenance::kit_name`, the second splitting on `/` alone; `feature_roster.rs`'s `gate_rows` re-spells `runner.rs`'s `member_kit`; the empty-posts not-applicable return in `gates/release_bump.rs` is spelled again in `release_declaration_parity.rs` and `tightened_gates_grammar.rs`; and `gates/migration_guard.rs` maps the merge-base outcome beside `since_base::merge_base`.
+Six second spellings adopter-verdict-pass' close audit found in `native/src` (rev 1f378a1d7f4e), each beside a helper that already owns the shape: `emit/feature_roster.rs`'s `shim_targets` hand-parses the shim header `skill_binding::template_of` owns, whose `LEAD` and `TAIL` `shim_restatement.rs` repeats; its `has_slot` re-spells `skill_binding::slots_of` and already diverges on a slot's first character and colon; `toolfloor.rs` and `gates/smoke_entry_guard.rs` re-spell `provenance::kit_name`, the second splitting on `/` alone; `feature_roster.rs`'s `gate_rows` re-spells `runner.rs`'s `member_kit`; the empty-posts not-applicable return in `gates/release_bump.rs` is spelled again in `release_declaration_parity.rs` and `tightened_gates_grammar.rs`; and `gates/migration_guard.rs` maps the merge-base outcome beside `since_base::merge_base`. Four more `git merge-base --is-ancestor` spellings sit beside `since_base::is_ancestor`, added for check-append-only-rows: `emit/peer_channel.rs` (its own `is_ancestor`), `emit/run_validate.rs`, `emit/verify_gate_run.rs` and `gates/evidence_baseline.rs`; their failure arms differ (`run_validate` reads every non-zero exit as a no, `evidence_baseline` faults closed), so each call keeps its caller's fault class.
 
-**Deliverable:** debt: one `LEAD`/`TAIL` home and `template_of` called; `slots_of` made `pub(crate)` and `has_slot` defined over it; both `kit_name` copies folded into `provenance::kit_name`; `member_kit` made `pub(crate)` and called; one `release_table` helper returning the posts dir or the inert skip, its clean line spelled from `output::NOT_APPLICABLE`; `since_base::merge_base` called.
+**Deliverable:** debt: one `LEAD`/`TAIL` home and `template_of` called; `slots_of` made `pub(crate)` and `has_slot` defined over it; both `kit_name` copies folded into `provenance::kit_name`; `member_kit` made `pub(crate)` and called; one `release_table` helper returning the posts dir or the inert skip, its clean line spelled from `output::NOT_APPLICABLE`; `since_base::merge_base` called; `since_base::is_ancestor` called at the four ancestry sites, each mapping its `Err` to its present fault class.
 
-**Cost while deferred:** each second spelling drifts on its next edit, `has_slot` already has. A third of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close audit (refactor-opportunity). Kept apart from [native-audit-single-spellings](#native-audit-single-spellings), whose body is near the entry cap: these six each call an existing helper, a cheaper class of edit. Owner lookup: `template_of`, `kit_name`, `member_kit` in this file and the disposed-findings record, none live; owners the named modules' SPEC sections.
+**Cost while deferred:** each second spelling drifts on its next edit, `has_slot` already has. A third of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close audit (refactor-opportunity). Kept apart from [native-audit-single-spellings](#native-audit-single-spellings), whose body is near the entry cap: these six each call an existing helper, a cheaper class of edit. Owner lookup: `template_of`, `kit_name`, `member_kit` in this file and the disposed-findings record, none live; owners the named modules' SPEC sections. The ancestry sites joined 2026-12-14 from agent-dir-adopter-pass' close drain, re-verified by grep: four spellings, no shared caller.
 
 ### line-width-digest-exempt
 
@@ -226,11 +226,43 @@ evidence-kit/SPEC.md §Surviving mutants says an expired mutation run is killed 
 
 The `experimental:` map's direct-child indent is set by its first indented non-blank line, a comment included: the reader (`experimental` in `native/src/emit/agent_tiers.rs`) and the `--write` writer (`contextualize`) both take it, so `experimental:`, a four-space comment, a two-space `nested:` and a four-space `cacheTtl:` read the nested key as the map's own, and `--write` rewrites it in place, against delegation-kit/SPEC.md §The context binding's first-entry rule. Re-verified by reading both sites. The same close's audit found the module's reads spelled more than once: `agent_tier_explicit`'s run loop re-walks the agent dir `agent_tiers::definitions` already walks; the first-frontmatter-block opener is spelled in `field`, `experimental`, `block`, `has_explicit_model` and `defined_type`; reader and writer each locate the map and compute its child indent; the unnamed-type message is spelled three times.
 
-**Deliverable:** debt: one map-span helper returning the direct-child line indices, skipping comment lines when it fixes the indent, called by reader and writer, with a red fixture; one frontmatter-lines iterator the readers share; `agent_tier_explicit` over `definitions`, keeping its absent and empty inert branches; one `Bindings` method for the unnamed-type text.
+**Deliverable:** debt: one map-span helper returning the direct-child line indices, skipping comment lines when it fixes the indent, called by reader and writer, with a red fixture; one frontmatter-lines iterator the readers share, `rename`'s `name`, variant-of and `description` writes among its callers (option M of `ci-wait-agent-variant` added the `description` writer, a sixth opener spelling); `agent_tier_explicit` over `definitions`, keeping its absent and empty inert branches; one `Bindings` method for the unnamed-type text.
 
 **Inferred, not run:** the gates' end-to-end verdict on the commented shape — `./native/target/release/checkwright-gates --emit agent-tiers --write` over a scratch agent dir holding a definition of that shape, then the context binding reader's verdict on the result.
 
-**Cost while deferred:** a commented map misreads a nested key and `--write` rewrites it; each second spelling drifts on its next edit. About a third of a build session, inferred. Surfaced 2026-12-12 by confinement-correctness-pass' close second-vendor review and audit (refactor-opportunity, rev 18f343aed107), promoted at the next scope. Owner lookup: `experimental:`, `agent_tiers`, `direct child` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The context binding.
+**Cost while deferred:** a commented map misreads a nested key and `--write` rewrites it; each second spelling drifts on its next edit. About a third of a build session plus `rename`'s caller, inferred. Surfaced 2026-12-12 by confinement-correctness-pass' close second-vendor review and audit (refactor-opportunity, rev 18f343aed107), promoted at the next scope. Owner lookup: `experimental:`, `agent_tiers`, `direct child` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The context binding.
+
+### handback-observer-guard
+
+[cost: event/low] [surface: delegation-kit]
+
+Nothing refuses a dispatched session's handback while a background observer it launched still runs: the before-tool-call payload carries no task state, and the turn-end hook's refusal after a delivered handback reaches no one, so the wait-reaping rule binds by template and clause alone (delegation-kit/SPEC.md §The delegation model, its *Honest limit* on the stranded wait). A candidate is a before-tool-call member on the handback tool reading the session transcript's launched-and-uncompleted task ids, which is uncontracted harness state.
+
+**Deliverable:** feature, design-pending: probe whether the transcript carries a launched shell task's completion; if it does, a guard member refusing the handback over a live own observer, with a red fixture, and the honest limit narrowed; if not, the limit restated with the probe's finding.
+
+**Inferred, not run:** that the transcript records task launch and completion in a readable form.
+
+**Cost while deferred:** an orphaned observer holds its session for hours, attested once. About half a build session, inferred. Filed 2026-12-14 by agent-dir-adopter-pass' close drain from a 2026-12-13 build bullet; re-verified against delegation-kit/SPEC.md, whose limit states the absence. Not fixed at the drain: a new guard member is a verdict-moving guard change, which a close never lands. Owner lookup: `handback`, `observer` in this file and the disposed-findings record, none live; owner delegation-kit/SPEC.md §The delegation model.
+
+### test-path-spelling-lint
+
+[cost: event/low] [surface: native]
+
+A Windows-only test-path defect recurred two iterations running (a748c10a4, then 439f64df9): production built a run dir with `walk::child`, which joins with a forward slash, while its tests built the expectation with `Path::join`, a backslash on Windows. Both went red only on the remote `crate-tests-windows` legs (gates runs 49116565915 and 49164942338), each costing a push to find.
+
+**Deliverable:** debt: one shared expected-path constructor the crate tests call wherever production composes through `walk::child`, or a lint (a `check-path-dialect` arm or a sibling) flagging a test comparing a `walk::child`-built path against a `Path::join`-built expectation, with a fixture pair.
+
+**Cost while deferred:** each recurrence costs a remote round and a push. About a third of a build session, inferred. Filed 2026-12-14 by agent-dir-adopter-pass' close drain from a 2026-12-14 build bullet; re-verified: both commits exist and `walk::child` joins with `/` in native/src/walk.rs. Not fixed at the drain: a lint is a born-native gate with a fixture pair. Owner lookup: `walk::child`, `Path::join` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-path-dialect.
+
+### intel-smoke-timeout
+
+[cost: event/low] [surface: scripts]
+
+The advisory `install-smoke-sh-macos-intel` leg hit its 45-minute job timeout on push 12c5dba5c (run 49164942098) with no assertion failing; every arm ran about twice as slow as on the 46c36bd2b green run (impact 7.6 minutes against 4.2). The cancellation hides whether the run was green, and the timeout leaves no headroom for slow-runner variance on the Intel leg.
+
+**Deliverable:** debt: raise or split the job timeout, or shard the arms, weighed with [crate-tests-intel-floor](#crate-tests-intel-floor)'s floor narrowing on the same runner class, measured on the Intel leg.
+
+**Cost while deferred:** an advisory leg that may cancel rather than conclude, never a release input. About a tenth of a build session plus a remote-judged push, inferred. Filed 2026-12-14 by agent-dir-adopter-pass' close drain from a 2026-12-14 build bullet; re-verified from the run's job conclusion. Not fixed at the drain: the measurement is a remote leg this close's one push cannot spend twice. Owner lookup: `install-smoke-sh-macos-intel`, `timeout-minutes` in this file and the disposed-findings record: record 2026-12-11 discarded a 30-minute claim on the 45-minute ceiling, whose ground still holds for that claim; owner installer/SPEC.md §The consumer smoke.
 
 ### cache-ttl-writeless-request
 

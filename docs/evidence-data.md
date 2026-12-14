@@ -372,3 +372,4 @@ Knowledge-friction counts are excluded: their log is gitignored per-iteration sc
 | release-readiness-pass | sc sp a b v c | 1f/6d | 2 · ≤0d | 22s clean | 183 |
 | adopter-verdict-pass | sc sp a b v c | 7f/4d | 7 · ≤0d | 22s clean | 183 |
 | shared-language-pass | sc sp a b v c | 5f/6d | 6 · ≤0d | 22s clean | 183 |
+| agent-dir-adopter-pass | sc sp a b v c | 5f/7d | 8 · ≤1d | 22s clean | 183 |

@@ -1425,7 +1425,7 @@ fn vendor(pkg: &Package, f: &Flags) -> Result<i32, Refusal> {
         }
     }
     if let Some(old) = &prior_roster {
-        print!("{}", upgrade_view(&locked_version, old.as_deref(), &crate::emit::feature_roster::rows_at(&root).unwrap_or_default()));
+        print!("{}", upgrade_view(&locked_version, old.as_deref(), crate::emit::feature_roster::rows_at(&root)));
     }
 
     let mut stage = carry_forward(&root, &prior, &mut r);
@@ -2284,9 +2284,17 @@ fn prior_roster(root: &Path, bin: &str) -> Option<Vec<(String, String)>> {
 
 // spec: installer/SPEC.md §update — the new rows absent from the prior set and not wired, or the
 // note; it never sets the exit status
-fn upgrade_view(old_version: &str, old: Option<&[(String, String)]>, new: &[crate::emit::feature_roster::Row]) -> String {
+fn upgrade_view(
+    old_version: &str,
+    old: Option<&[(String, String)]>,
+    new: Result<Vec<crate::emit::feature_roster::Row>, crate::exit::Fault>,
+) -> String {
     let Some(old) = old else {
         return format!("note: the prior binary (v{}) carries no feature roster, so no new-and-unarmed view\n", old_version);
+    };
+    let new = match new {
+        Ok(rows) => rows,
+        Err(e) => return format!("note: the new feature roster could not be read ({}), so no new-and-unarmed view\n", e),
     };
     let fresh: Vec<crate::emit::feature_roster::Row> = new
         .iter()
@@ -2986,11 +2994,13 @@ mod tests {
             row("hook", "new-hook", "unarmed"),
         ];
         assert_eq!(
-            upgrade_view("0.81.0", Some(&old), &new),
+            upgrade_view("0.81.0", Some(&old), Ok(new.clone())),
             "\nnew since v0.81.0, not armed:\n  gate  check-new  k  not-configured  p\n  hook  new-hook   k  unarmed         p\n"
         );
-        assert_eq!(upgrade_view("0.81.0", Some(&old), &new[..1]), "\nnew since v0.81.0, not armed: none\n");
-        assert!(upgrade_view("0.81.0", None, &new).starts_with("note: the prior binary (v0.81.0) carries no feature roster"));
+        assert_eq!(upgrade_view("0.81.0", Some(&old), Ok(new[..1].to_vec())), "\nnew since v0.81.0, not armed: none\n");
+        assert!(upgrade_view("0.81.0", None, Ok(new.clone())).starts_with("note: the prior binary (v0.81.0) carries no feature roster"));
+        assert!(upgrade_view("0.81.0", Some(&old), Err(crate::exit::Fault::tool("unreadable")))
+            .starts_with("note: the new feature roster could not be read (unreadable)"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
