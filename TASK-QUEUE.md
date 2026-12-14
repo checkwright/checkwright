@@ -28,16 +28,6 @@ An adopter ask, ruled accept-reshaped by the lead on a fresh-context judge's rea
 
 **Cost while deferred:** the adopter's families read false findings, and it waits on the tag. One small-to-medium unit: canon-kit SPEC sections and mirror, a fixture pair extension, a Knob changes declaration, inferred. Filed 2026-12-14 after prune-ledger-adopter-pass' close from the lead's gap bullet, taking the per-family clause [doc-reach-gate](#doc-reach-gate) carried. Owner lookup: `RULE_ID`, `per-family` in this file and the disposed-findings record, that clause only; owner canon-kit/SPEC.md §check-rule-id-coverage.
 
-### one-shot-artifact-doctrine
-
-[spec: doctrine-kit/SPEC-one-shot-artifact-doctrine.md]
-
-No doctrine rule governs a one-shot artifact's lifetime. A script, note or copy an agent makes for one task outlives the task in an ignored scratch dir, and a later session reads it as precedent and re-edits it in place of the tool's current verb, reviving workarounds for defects since fixed. Adopter measurement: 794 scratch scripts, 788 obsolete. Rule 9 (*Spec-over-precedent*) bars mining prior artifacts and rule 25 names scratch outliving its session for commit messages alone; neither sets a lifetime.
-
-**Deliverable:** feature: a rule that one-shot artifacts die with their run and a kept one names what cites or retires it, with its *Under agent work* paragraph (any visible artifact is read as precedent) and its digest line; *Enforced by* names the construction where a tool provides it (context-kit's session-start scratch sweep, lifecycle-kit's iteration-boundary wipe), else convention. Spec settles a standalone rule against a clause; the lead leans standalone, rule 41 governing the tool's domain rather than artifact lifetime.
-
-**Cost while deferred:** an adopter's scratch keeps reviving retired workarounds. One doctrine amendment, a third of a spec stage, inferred. Filed 2026-12-11 by cache-ttl-binding's close from an adopter-reported inbox bullet. Owner lookup: `one-shot`, `scratch`, `precedent`, `outlive` in this file, the disposed-findings record and doctrine-kit/DOCTRINE.md, rules 9 and 25 adjacent and distinct; owner doctrine-kit/DOCTRINE.md.
-
 ### clean-context-judgement
 
 [spec: doctrine-kit/SPEC-clean-context-judgement.md]
@@ -1609,4 +1599,5 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 - direction-revision-return
 - cause-removal-outranks-gate
 - one-time-access-findings
+- one-shot-artifact-doctrine
 

@@ -56,6 +56,7 @@ The cross-kit delivery rules live in [doctrine-kit/DOCTRINE.md](doctrine-kit/DOC
 - **Policy-as-choice** — a kit ships a calibration as a consumer-selectable set, off among them, never its author's one choice; each consumer binds its own.
 - **Adopt, then feed back** — adopt what a relied-on product owns, searched infrastructure-first and asked of its owner; send its gaps to that owner with a data-free repro; a stopgap carries its retirement trigger.
 - **Absence statements** — state an absence only where a reader must know it was considered, and then as a token; elsewhere omit it: an empty section is its heading alone.
+- **Artifact lifetime** — a one-shot script, note or copy dies with its run; a kept one names what cites or retires it.
 <!-- doctrine-kit:end -->
 
 ## Conventions established in gate-sdk (keep every kit consistent)
