@@ -13,6 +13,10 @@ const EMBED_LANGS_PACKING: Packing = Packing {
 // glob the field a `couples=` token addresses
 const LINE_WIDTH_PACKING: Packing = Packing { sep: ' ', fields: &[("width", None), ("glob", None)], head: None };
 
+// spec: canon-kit/SPEC.md §check-docs-restatement-parity — a page path keys its source path, the
+// field a `couples=` token addresses
+const RESTATEMENT_SOURCES_PACKING: Packing = Packing { sep: '=', fields: &[("page", None), ("source", None)], head: None };
+
 fn queue_file(resolve: Resolve) -> Result<Value, String> {
     resolve("GATE_SDK_QUEUE_FILE").map(|(v, _)| v)
 }
@@ -72,6 +76,7 @@ pub const KIT: Kit = Kit {
         Row::indexed("CANON_KIT_LINE_WIDTH", &[]).packed(&LINE_WIDTH_PACKING),
         Row::indexed("CANON_KIT_LINE_WIDTH_EXCLUDE", &[]).exempts_by("`line-width-exempt: <reason>`"),
         Row::indexed("CANON_KIT_RESTATEMENT_PAGES", &[]),
+        Row::keyed("CANON_KIT_RESTATEMENT_SOURCES", &[]).packed(&RESTATEMENT_SOURCES_PACKING),
         Row::indexed("CANON_KIT_RESTATEMENT_PATTERN_GLOBS", &[]),
         Row::indexed("CANON_KIT_RESTATEMENT_PATTERNS", &[]),
         Row::indexed("CANON_KIT_ENFORCEMENT_CATALOGS", &[]),
@@ -478,6 +483,7 @@ fn validate(v: &Values) -> Vec<String> {
             errs.push(format!("CANON_KIT_LINE_WIDTH[{}] = '{}' {}", k, e, why));
         }
     }
+    errs.extend(restatement_source_refusals(keyed(v, "CANON_KIT_RESTATEMENT_SOURCES").unwrap_or(&[])));
     errs.extend(task_label_refusals(
         keyed(v, "CANON_KIT_TASK_LABEL_CITES").unwrap_or(&[]),
         keyed(v, "CANON_KIT_TASK_LABEL_DEFINES").unwrap_or(&[]),
@@ -742,9 +748,24 @@ fn catalog_refusals(members: &[String]) -> Vec<String> {
         .collect()
 }
 
+// spec: canon-kit/SPEC.md §check-docs-restatement-parity — a page and its source are both paths
+fn restatement_source_refusals(map: &[(String, String)]) -> Vec<String> {
+    map.iter()
+        .filter(|(k, s)| k.trim().is_empty() || s.trim().is_empty())
+        .map(|(k, s)| format!("CANON_KIT_RESTATEMENT_SOURCES[{}] = '{}' must name a page path and a source path", k, s))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_restatement_source_entry_with_an_empty_side_is_refused() {
+        let pair = |k: &str, s: &str| (k.to_string(), s.to_string());
+        assert!(restatement_source_refusals(&[pair("docs/setup.md", "README.md")]).is_empty());
+        assert_eq!(restatement_source_refusals(&[pair("docs/setup.md", ""), pair(" ", "README.md")]).len(), 2);
+    }
 
     #[test]
     fn an_empty_catalog_member_is_refused_naming_it() {

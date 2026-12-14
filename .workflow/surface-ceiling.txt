@@ -17,7 +17,7 @@
 1175cp .claude/commands/spec.md
 2414cp .claude/commands/validate.md
 13166cp CLAUDE.md
-336133cp canon-kit/SPEC.md
+337390cp canon-kit/SPEC.md
 5741cp canon-kit/templates/amendment.md
 29512cp companion/SPEC.md
 122977cp context-kit/SPEC.md

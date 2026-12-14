@@ -724,7 +724,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[("git", "")],
     ),
     // spec: canon-kit/SPEC.md §check-docs-restatement-parity — the page corpus is the knob's glob
-    // walk, each page's source the README beside it
+    // walk, each page's source its mapped file or the README beside it
     (
         "check-docs-restatement-parity",
         docs_restatement_parity::run,
@@ -734,6 +734,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "GATE_SDK_PRUNE_EXTRA_DIRS",
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_RESTATEMENT_PAGES",
+            "CANON_KIT_RESTATEMENT_SOURCES",
         ],
         "canon-kit",
         &[],

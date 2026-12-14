@@ -3,3 +3,4 @@
 '--run-listed-nowhere' occurs nowhere in widget-kit/README.md
 '--emit-ghost' occurs nowhere in widget-kit/README.md
 'WIDGET_KIT_WRAPPED_GHOST' occurs nowhere in widget-kit/README.md
+docs/setup.md:6: '--place-hooks' occurs nowhere in GUIDE.md

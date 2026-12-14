@@ -1,2 +1,4 @@
-# spec: canon-kit/SPEC.md §check-docs-restatement-parity — fixture consumer config: one restating page per kit directory, held to the README beside it
+# spec: canon-kit/SPEC.md §check-docs-restatement-parity — fixture consumer config: one restating page per kit directory, held to the README beside it, and a setup page the map holds to a guide
 CANON_KIT_RESTATEMENT_PAGES[] = */index.md
+CANON_KIT_RESTATEMENT_PAGES[] = docs/setup.md
+CANON_KIT_RESTATEMENT_SOURCES[docs/setup.md] = GUIDE.md

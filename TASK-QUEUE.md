@@ -16,16 +16,6 @@
 
 ## New Features
 
-### restatement-page-source-map
-
-[spec: SPEC-restatement-page-source-map.md]
-
-`check-docs-restatement-parity` cannot bind a page that restates a root README's flags to that README; `CANON_KIT_RESTATEMENT_PAGES[] = docs/setup.md` exits 2.
-
-**Deliverable:** feature: a knob mapping a restating page to its source file, with a fixture case.
-
-**Cost while deferred:** a page restating a README goes unheld. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from an adopter's ask; →fix failed because it is a feature that mints a knob. Owner lookup: `RESTATEMENT_PAGES` in this file, none live; owner canon-kit/SPEC.md §check-docs-restatement-parity.
-
 ### prose-tells-rate
 
 [spec: SPEC-prose-tells-rate.md]
@@ -1597,4 +1587,5 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 - iteration-cost-window-join
 - per-gate-surface-knob
 - line-width-digest-exempt
+- restatement-page-source-map
 

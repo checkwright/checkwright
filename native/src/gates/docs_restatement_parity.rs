@@ -1,5 +1,5 @@
 // spec: canon-kit/SPEC.md §check-docs-restatement-parity — every arm and kit-knob token a
-// declared restating page carries in its code still occurs in the `README.md` beside it
+// declared restating page carries in its code still occurs in its source
 use super::docs_cmd::{block_spans, kit_knob_prefixes, kit_knob_runs};
 use crate::exit::Fault;
 use crate::spec;
@@ -38,7 +38,8 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     pages.sort();
     pages.dedup();
 
-    let pairs = pair(&pages).map_err(Fault::refused)?;
+    let map = walk::knob_map(SOURCES_KNOB).map_err(Fault::refused)?;
+    let pairs = pair(root, &pages, &map).map_err(Fault::refused)?;
     let prefixes = kit_knob_prefixes().map_err(Fault::refused)?;
     let mut bad: Vec<String> = Vec::new();
     let mut ntok = 0usize;
@@ -59,34 +60,60 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         for b in &bad {
             println!("  {}", b);
         }
-        println!("  help: the source README is the owner — re-spell the page's code to the arm or knob the README now names, or drop the token from the page; the page may carry a subset, never a token its source lacks.");
+        println!("  help: the source is the owner — re-spell the page's code to the arm or knob the source now names, or drop the token from the page; the page may carry a subset, never a token its source lacks.");
         return Ok(1);
     }
     if pairs.is_empty() {
-        println!("DOCS-RESTATEMENT-PARITY: clean (not applicable: no restating page with a sibling {} — 0 token(s) to hold)", SOURCE);
+        println!("DOCS-RESTATEMENT-PARITY: clean (not applicable: no declared restating page — 0 token(s) to hold)");
         return Ok(0);
     }
-    println!(
-        "DOCS-RESTATEMENT-PARITY: clean ({} page(s), {} token(s) held to their sibling {})",
-        pairs.len(),
-        ntok,
-        SOURCE
-    );
+    println!("DOCS-RESTATEMENT-PARITY: clean ({} page(s), {} token(s) held to their source)", pairs.len(), ntok);
     Ok(0)
 }
 
-// spec: canon-kit/SPEC.md §check-docs-restatement-parity — a declared page with no source
-// beside it is a configuration error, never a pass, so every page is paired before any compare
-fn pair(pages: &[String]) -> Result<Vec<(String, String)>, String> {
-    let mut pairs: Vec<(String, String)> = Vec::new();
-    for page in pages {
-        let source = sibling(page);
-        if !Path::new(&source).is_file() {
+const SOURCES_KNOB: &str = "CANON_KIT_RESTATEMENT_SOURCES";
+
+// spec: canon-kit/SPEC.md §check-docs-restatement-parity — a page's source is the file the map
+// names for it, else the README beside it; a page with no source and a key naming no declared
+// page are configuration errors, never a pass, so every page is paired before any compare
+fn pair(root: &str, pages: &[String], map: &[(String, String)]) -> Result<Vec<(String, String)>, String> {
+    let rel = |p: &str| -> String {
+        if root == "." {
+            return p.to_string();
+        }
+        let base = root.trim_end_matches('/');
+        p.strip_prefix(base).and_then(|r| r.strip_prefix('/')).unwrap_or(p).to_string()
+    };
+    for (key, _) in map {
+        if !pages.iter().any(|p| rel(p) == *key) {
             return Err(format!(
-                "{} is a declared restating page (CANON_KIT_RESTATEMENT_PAGES) with no {} beside it to hold it to",
-                page, SOURCE
+                "{}[{}] names no declared restating page (CANON_KIT_RESTATEMENT_PAGES): drop the key or declare the page",
+                SOURCES_KNOB, key
             ));
         }
+    }
+    let mut pairs: Vec<(String, String)> = Vec::new();
+    for page in pages {
+        let key = rel(page);
+        let source = match map.iter().find(|(k, _)| *k == key) {
+            Some((_, v)) => {
+                let s = if root == "." { v.clone() } else { walk::child(Path::new(root), v).display().to_string() };
+                if !Path::new(&s).is_file() {
+                    return Err(format!("{}[{}] = {} is not a file to hold the page to", SOURCES_KNOB, key, v));
+                }
+                s
+            }
+            None => {
+                let s = sibling(page);
+                if !Path::new(&s).is_file() {
+                    return Err(format!(
+                        "{} is a declared restating page (CANON_KIT_RESTATEMENT_PAGES) with no {} beside it and no {} entry to hold it to",
+                        page, SOURCE, SOURCES_KNOB
+                    ));
+                }
+                s
+            }
+        };
         pairs.push((page.clone(), source));
     }
     Ok(pairs)
@@ -206,11 +233,33 @@ mod tests {
         std::fs::create_dir_all(&kit).expect("cannot create the scratch page directory");
         std::fs::write(kit.join("index.md"), "`--emit graph`\n").expect("cannot write the scratch page");
         let pages = vec![format!("{}/kit/index.md", dir.display())];
-        let err = pair(&pages).expect_err("a page with no sibling README was paired rather than refused");
+        let err = pair(".", &pages, &[]).expect_err("a page with no sibling README was paired rather than refused");
         assert!(err.contains("no README.md beside it"), "{}", err);
         std::fs::write(kit.join(SOURCE), "`--emit graph`\n").expect("cannot write the scratch source");
-        let paired = pair(&pages).expect("a page with its sibling README was refused");
+        let paired = pair(".", &pages, &[]).expect("a page with its sibling README was refused");
         assert_eq!(paired[0].1, format!("{}/kit/README.md", dir.display()));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // spec: canon-kit/SPEC.md §check-docs-restatement-parity — a mapped page is held to its mapped
+    // source over the README beside it; a mapped source that is no file and a key naming no declared
+    // page are exit 2, which a `bad/` fixture cannot express
+    #[test]
+    fn a_mapped_page_is_held_to_its_mapped_source_and_a_stale_or_dangling_entry_refuses() {
+        let dir = std::env::temp_dir().join(format!("ck-restate-map-{}", std::process::id()));
+        let root = dir.display().to_string();
+        std::fs::create_dir_all(dir.join("docs")).expect("cannot create the scratch page directory");
+        std::fs::write(dir.join("docs").join("setup.md"), "`--emit graph`\n").expect("cannot write the scratch page");
+        std::fs::write(dir.join("docs").join(SOURCE), "nothing\n").expect("cannot write the scratch sibling");
+        std::fs::write(dir.join(SOURCE), "`--emit graph`\n").expect("cannot write the scratch source");
+        let pages = vec![format!("{}/docs/setup.md", root)];
+        let map = |k: &str, v: &str| vec![(k.to_string(), v.to_string())];
+        let paired = pair(&root, &pages, &map("docs/setup.md", SOURCE)).expect("a mapped page was refused");
+        assert_eq!(paired[0].1, walk::child(&dir, SOURCE).display().to_string());
+        let err = pair(&root, &pages, &map("docs/gone.md", SOURCE)).expect_err("a stale key was read");
+        assert!(err.contains("CANON_KIT_RESTATEMENT_SOURCES[docs/gone.md] names no declared"), "{}", err);
+        let err = pair(&root, &pages, &map("docs/setup.md", "missing.md")).expect_err("a dangling source was read");
+        assert!(err.contains("= missing.md is not a file"), "{}", err);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
