@@ -136,7 +136,7 @@ fn families(declares: &[(String, String)], cites: &[(String, String)]) -> Result
 
 fn files(root: &str, globs: &[String]) -> Result<Vec<String>, String> {
     let prune = walk::prune_dirs()?;
-    let mut out: Vec<String> = walk::glob_files_pruned(Path::new(root), globs, &|n| prune.iter().any(|d| d == n))?
+    let mut out: Vec<String> = walk::glob_files_pruned(Path::new(root), globs, &prune)?
         .into_iter()
         .filter(|p| p.is_file())
         .map(|p| spec::strip_dot_slash(&p.display().to_string()))

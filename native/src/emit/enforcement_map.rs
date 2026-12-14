@@ -366,7 +366,7 @@ fn monitor_section(scan: &str) -> Result<Option<Section>, Fault> {
         )));
     }
     let prune = walk::prune_dirs().map_err(Fault::refused)?;
-    let files = walk::find_with_prune(Path::new(scan), &|n| prune.iter().any(|d| d == n)).map_err(Fault::input)?;
+    let files = walk::find_pruned(Path::new(scan), &prune).map_err(Fault::input)?;
     let mut hits: Vec<(String, String)> = Vec::new();
     for f in files {
         let rel = f.display().to_string();

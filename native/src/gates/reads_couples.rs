@@ -316,16 +316,32 @@ fn under_declared_prune(root: &str, path: &str, prune_globs: &[String]) -> bool 
     })
 }
 
+// spec: gate-sdk/SPEC.md §check-reads-couples — a reported root is filtered by the prune its
+// substrate's walk reads: a `.sh` member's `gate_find` the names alone, a `.gate` member's both halves
 struct Ctx {
-    prune: Vec<String>,
+    names: walk::Prune,
+    full: walk::Prune,
     findings: Vec<String>,
+}
+
+impl Ctx {
+    fn new(full: walk::Prune) -> Ctx {
+        Ctx { names: full.names_only(), full, findings: Vec::new() }
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Pruned {
+    Not,
+    Names,
+    Full,
 }
 
 // spec: gate-sdk/SPEC.md §check-reads-couples — one root's demand: what it selects and what the
 // member's expanded couples offer against it
 struct Demand<'a> {
     root: &'a str,
-    prune: bool,
+    prune: Pruned,
     filter: &'a Filter,
     declared_prune: &'a [String],
     gname: &'a str,
@@ -347,7 +363,12 @@ impl Ctx {
         let (root, prune, gname, where_, globs, couples) =
             (d.root, d.prune, d.gname, d.where_, d.globs, d.couples);
         for f in listed.iter().map(String::as_str) {
-            if prune && walk::path_pruned(f, &self.prune) {
+            let pruned = match prune {
+                Pruned::Not => false,
+                Pruned::Names => walk::path_pruned(f, &self.names),
+                Pruned::Full => walk::path_pruned(f, &self.full),
+            };
+            if pruned {
                 continue;
             }
             // spec: gate-sdk/SPEC.md §check-reads-couples — a file under a declared-pruned directory
@@ -438,10 +459,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     // spec: gate-sdk/SPEC.md §Layout and configuration — the working-directory spelling, the one the
     // `git ls-files` corpus these globs are compared with is spelled in
     let kit_roots_here = walk::kit_roots().map_err(Fault::refused)?;
-    let mut ctx = Ctx {
-        prune: walk::prune_dirs().map_err(Fault::refused)?,
-        findings: Vec::new(),
-    };
+    let mut ctx = Ctx::new(walk::prune_dirs().map_err(Fault::refused)?);
     let mut analyzed = 0usize;
     let mut skipped = 0usize;
     let mut exempt = 0usize;
@@ -509,7 +527,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
                 analyzed += 1;
                 ctx.cover_root(&Demand {
                     root,
-                    prune: true,
+                    prune: Pruned::Full,
                     filter: &filter,
                     declared_prune: &declared_prune,
                     gname: &gname,
@@ -543,7 +561,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             let where_ = format!("recursive walk over '{}' (line {})", root, w.lno);
             ctx.cover_root(&Demand {
                 root: &root,
-                prune: w.prune,
+                prune: if w.prune { Pruned::Names } else { Pruned::Not },
                 filter: &filter,
                 // spec: gate-sdk/SPEC.md §check-reads-couples — the shell arm parses a walk rather
                 // than reading a declaration, so there is no declared prune to honour for it
@@ -634,7 +652,7 @@ mod tests {
         let kit_roots =
             walk::kit_roots_rel_from(&format!("{}/gate-sdk", repo), "").expect("the kit roots derive");
         let mut ctx =
-            Ctx { prune: walk::prune_dirs().expect("the prune set resolves"), findings: Vec::new() };
+            Ctx::new(walk::prune_dirs().expect("the prune set resolves"));
         let mut analyzed = 0usize;
         let mut failures: Vec<String> = Vec::new();
         for (name, owner, (root, fspec, pspec, _)) in &guarded {
@@ -657,7 +675,7 @@ mod tests {
                 ctx.cover_listing(
                     &Demand {
                         root,
-                        prune: true,
+                        prune: Pruned::Full,
                         filter: &filter,
                         declared_prune: &declared_prune,
                         gname: name,
@@ -758,11 +776,11 @@ mod tests {
             let couples = crate::registry::expand_couples(&manifest_field(descriptor, "couples"), roots)
                 .expect("the couple expands");
             let globs: Vec<String> = couples.split(',').map(String::from).collect();
-            let mut ctx = Ctx { prune: Vec::new(), findings: Vec::new() };
+            let mut ctx = Ctx::new(walk::Prune::default());
             ctx.cover_listing(
                 &Demand {
                     root: "tools/alpha/SPEC.md",
-                    prune: false,
+                    prune: Pruned::Not,
                     filter: &Filter::Unfiltered,
                     declared_prune: &[],
                     gname: "check-alpha",

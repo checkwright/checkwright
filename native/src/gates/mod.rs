@@ -1625,7 +1625,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-door-binding",
         door_binding::run,
-        &[("?", "", "", "dynamic@src/gates/door_binding.rs:297")],
+        &[("?", "", "", "dynamic@src/gates/door_binding.rs:294")],
         &["GATE_SDK_KIT_DIRS", "GUARD_KIT_DOOR_ROOTS"],
         "guard-kit",
         &[("git", "")],
@@ -2120,7 +2120,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-install-toolchain",
         install_toolchain::run,
-        &[("?", "", "", "dynamic@src/toolfloor.rs:171 via toolfloor::derived_kit_audience_here")],
+        &[("?", "", "", "dynamic@src/toolfloor.rs:170 via toolfloor::derived_kit_audience_here")],
         &["GATE_SDK_KIT_DIRS", "GATE_SDK_NATIVE_SRC", "GATE_SDK_INSTALL_DOCS", "GATE_LOCAL_CONTRIBUTING_FILE"],
         "-",
         &[("git", "")],
@@ -4089,6 +4089,7 @@ mod tests {
         "find_files",
         "find_named",
         "find_with_prune",
+        "find_pruned",
         "find_matching",
         "find_link_entries_with_prune",
         "glob_files",

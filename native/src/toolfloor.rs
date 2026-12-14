@@ -166,9 +166,8 @@ fn registered_shell_gate(anchor: &str, roots: &[String], floor: &str, gates_dir:
 // payload carries before any adopter content exists. Kit roots read and none shipping a surface
 // is an answer, the empty list; no kit root read beside the floor-holder is `None`, no answer.
 fn kit_arms_at(anchor: &str, roots: &[String], sdk_root: &str) -> Result<Option<Vec<String>>, String> {
-    let configured = crate::walk::prune_dirs()?;
-    let prune = |n: &str| n == "gate-tests" || n == "smoke" || configured.iter().any(|d| d == n);
-    let tree = crate::walk::find_with_prune(std::path::Path::new(anchor), &prune)?;
+    let prune = crate::walk::prune_dirs()?.with_names(&["gate-tests", "smoke"]);
+    let tree = crate::walk::find_pruned(std::path::Path::new(anchor), &prune)?;
     let floor = kit_name(sdk_root);
     let mut read = false;
     let mut out: Vec<String> = Vec::new();

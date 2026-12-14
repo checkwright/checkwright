@@ -938,7 +938,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let prune = walk::prune_dirs().map_err(Fault::refused)?;
     let mut impl_scanned = 0usize;
     if fresh::is_dir(&impl_dir) {
-        for f in walk::find_with_prune(Path::new(&impl_dir), &|n| prune.iter().any(|d| d == n)).map_err(Fault::input)? {
+        for f in walk::find_pruned(Path::new(&impl_dir), &prune).map_err(Fault::input)? {
             impl_scanned += 1;
             let p = f.display().to_string();
             let text = read(&p).map_err(Fault::input)?;
@@ -963,7 +963,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
             continue;
         }
         kit_scanned += 1;
-        for f in walk::find_with_prune(Path::new(root), &|n| prune.iter().any(|d| d == n)).map_err(Fault::input)? {
+        for f in walk::find_pruned(Path::new(root), &prune).map_err(Fault::input)? {
             let p = f.display().to_string();
             let base = p.rsplit('/').next().unwrap_or(&p);
             let Some((stem, ext)) = base.rsplit_once('.') else {

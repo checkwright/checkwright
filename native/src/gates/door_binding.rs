@@ -260,9 +260,7 @@ fn tracked_under(root: &str, entry: &str) -> Result<Vec<String>, String> {
 // (shown, path), a directory yielding its tracked members under A's own prune so a page added
 // under it is swept unedited, and anything else the misconfiguration answer rather than a clean
 fn configured(root: &str) -> Result<Vec<(String, String)>, Fault> {
-    let mut prune = walk::prune_dirs().map_err(Fault::refused)?;
-    prune.push("gate-tests".to_string());
-    prune.push("smoke".to_string());
+    let prune = walk::prune_dirs().map_err(Fault::refused)?.with_names(&["gate-tests", "smoke"]);
     let base = root.trim_end_matches('/');
     let mut out: Vec<(String, String)> = Vec::new();
     for entry in walk::knob_array(ROOTS).map_err(Fault::refused)?.iter().filter(|e| !e.is_empty()) {
@@ -271,7 +269,7 @@ fn configured(root: &str) -> Result<Vec<(String, String)>, Fault> {
         members.sort();
         if Path::new(&format!("{}/{}", base, e)).is_dir() {
             for m in members {
-                if walk::path_pruned(&m, &prune) {
+                if prune.pruned_under(base, &m) {
                     continue;
                 }
                 out.push((m.clone(), format!("{}/{}", base, m)));
@@ -292,9 +290,8 @@ fn configured(root: &str) -> Result<Vec<(String, String)>, Fault> {
 // so the walked-root set is bounded at one whatever the kit roster holds; the prune composes the
 // configured set with this gate's own
 fn walk_tree(root: &str) -> Result<Vec<String>, Fault> {
-    let configured = walk::prune_dirs().map_err(Fault::refused)?;
-    let prune = |n: &str| n == "gate-tests" || n == "smoke" || configured.iter().any(|d| d == n);
-    Ok(walk::find_with_prune(Path::new(root), &prune).map_err(Fault::input)?
+    let prune = walk::prune_dirs().map_err(Fault::refused)?.with_names(&["gate-tests", "smoke"]);
+    Ok(walk::find_pruned(Path::new(root), &prune).map_err(Fault::input)?
         .iter()
         .filter_map(|p| p.to_str().map(String::from))
         .collect())

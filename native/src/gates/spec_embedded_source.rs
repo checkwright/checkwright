@@ -129,7 +129,7 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
     let wirekind = walk::knob_scalar("CANON_KIT_EMBED_WIRE_KIND").map_err(Fault::refused)?;
 
     let prune = walk::prune_dirs().map_err(Fault::refused)?;
-    let mut candidates: Vec<String> = walk::find_matching(Path::new(root), &|n| prune.iter().any(|d| d == n), &l.globs)
+    let mut candidates: Vec<String> = walk::find_matching(Path::new(root), &prune, &l.globs)
         .map_err(Fault::input)?
         .into_iter()
         .map(|p| spec::strip_dot_slash(&p.display().to_string()))

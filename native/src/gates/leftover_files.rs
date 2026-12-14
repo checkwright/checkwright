@@ -80,7 +80,7 @@ fn corpus(roots: &[String]) -> Result<(Vec<String>, String), Fault> {
             Fault::refused("not a git repository and no root named — cannot enumerate the tracked tree")
         })?;
         let listing = crate::listing::tracked_files(Some(&top), &[]).map_err(|e| Fault::tool(e.text()))?;
-        let files = listing.into_iter().filter(|p| !walk::path_pruned(p, &prune)).collect();
+        let files = listing.into_iter().filter(|p| !prune.pruned_under(&top, p)).collect();
         return Ok((files, "the tracked tree".to_string()));
     }
     let mut files: Vec<String> = Vec::new();
@@ -89,7 +89,7 @@ fn corpus(roots: &[String]) -> Result<(Vec<String>, String), Fault> {
             return Err(Fault::refused(format!("no directory at {}", root)));
         }
         let all = vec!["*".to_string()];
-        let found = walk::find_matching(Path::new(root), &|n| prune.iter().any(|d| d == n), &all)
+        let found = walk::find_matching(Path::new(root), &prune, &all)
             .map_err(Fault::input)?;
         files.extend(found.iter().map(|f| f.display().to_string()));
     }

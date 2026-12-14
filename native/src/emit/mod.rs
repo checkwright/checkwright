@@ -184,12 +184,12 @@ pub fn targets(args: &[String], usage: &str) -> Result<Vec<String>, crate::exit:
 // matched below each target, never on the target or its ancestors, in that section's traversal and
 // order, down to what a target that is neither a file nor a directory contributes.
 pub fn corpus(targets: &[String], globs: &[&str]) -> Result<Vec<String>, String> {
-    let prune = crate::walk::knob_array("CONTEXT_KIT_PRUNE_DIRS")?;
+    let prune = crate::walk::Prune::names(crate::walk::knob_array("CONTEXT_KIT_PRUNE_DIRS")?);
     let mut out: Vec<String> = Vec::new();
     for t in targets {
         let path = std::path::Path::new(t);
         if path.is_dir() {
-            for p in crate::walk::find_link_entries_with_prune(path, &|n| prune.iter().any(|d| d == n))?
+            for p in crate::walk::find_link_entries_with_prune(path, &|n| prune.name(n))?
             {
                 let p = p.display().to_string();
                 let below = crate::walk::rel_under(t, &p).unwrap_or(&p);

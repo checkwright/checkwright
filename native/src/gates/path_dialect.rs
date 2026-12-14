@@ -677,7 +677,7 @@ fn rule(_args: &[String]) -> Result<i32, Fault> {
     let mut rust_files = 0usize;
     let crate_read = Path::new(&src).is_dir();
     if crate_read {
-        for f in walk::find_with_prune(Path::new(&src), &|n| prune.iter().any(|d| d == n)).map_err(Fault::input)? {
+        for f in walk::find_pruned(Path::new(&src), &prune).map_err(Fault::input)? {
             let p = f.display().to_string();
             if !p.ends_with(".rs") {
                 continue;

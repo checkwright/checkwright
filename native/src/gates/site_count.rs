@@ -86,7 +86,7 @@ fn records(id: &str, found: &Counts, reviewed: &Counts) -> Vec<String> {
         .collect()
 }
 
-fn found(rule: &Rule, prune: &[String], globs: &[String]) -> Result<(Counts, usize), Fault> {
+fn found(rule: &Rule, prune: &walk::Prune, globs: &[String]) -> Result<(Counts, usize), Fault> {
     let specs: Vec<&str> = if rule.paths.is_empty() { vec!["."] } else { rule.paths.iter().map(String::as_str).collect() };
     let listed = crate::listing::tracked(None, &specs).map_err(|e| Fault::tool(e.text()))?;
     let (mut counts, mut read) = (Counts::new(), 0);

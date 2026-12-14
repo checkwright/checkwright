@@ -65,7 +65,7 @@ pub fn corpus(args: &[String]) -> Result<Option<(Vec<String>, bool)>, Fault> {
         if path.is_file() {
             files.insert(normalized(p));
         } else if path.is_dir() {
-            let found = walk::find_with_prune(path, &|n| prune.iter().any(|d| d == n)).map_err(Fault::input)?;
+            let found = walk::find_pruned(path, &prune).map_err(Fault::input)?;
             for f in found.iter().filter(|f| f.extension().is_some_and(|e| e == "sh")) {
                 files.insert(normalized(&f.to_string_lossy()));
             }

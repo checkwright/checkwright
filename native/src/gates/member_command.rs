@@ -23,7 +23,7 @@ pub fn run(args: &[String]) -> i32 {
 
 // spec: gate-sdk/SPEC.md §check-member-command — a member is each tracked path a glob matches, as
 // the config sweep matches, in path order
-pub(crate) fn members(tracked: &[String], globs: &[String], prune: &[String]) -> Vec<String> {
+pub(crate) fn members(tracked: &[String], globs: &[String], prune: &walk::Prune) -> Vec<String> {
     let mut out: Vec<String> =
         tracked.iter().filter(|f| !walk::path_pruned(f, prune) && globs.iter().any(|g| walk::pattern_match(g, f))).cloned().collect();
     out.sort();
@@ -33,7 +33,7 @@ pub(crate) fn members(tracked: &[String], globs: &[String], prune: &[String]) ->
 
 // spec: gate-sdk/SPEC.md §check-member-command — a glob matching no unpruned tracked path is refused
 // naming it, as a typo would check nothing
-pub(crate) fn unmatched(tracked: &[String], globs: &[String], prune: &[String]) -> Result<(), Fault> {
+pub(crate) fn unmatched(tracked: &[String], globs: &[String], prune: &walk::Prune) -> Result<(), Fault> {
     let dead: Vec<&str> = globs
         .iter()
         .filter(|g| !tracked.iter().any(|f| !walk::path_pruned(f, prune) && walk::pattern_match(g, f)))
@@ -128,8 +128,8 @@ mod tests {
     #[test]
     fn members_are_the_matched_tracked_paths_in_path_order_once_each() {
         let tracked = s(&["b/Cargo.toml", "a/Cargo.toml", "a/src/lib.rs", "target/x/Cargo.toml"]);
-        assert_eq!(members(&tracked, &s(&["*/Cargo.toml", "a/Cargo.toml"]), &s(&["target"])), s(&["a/Cargo.toml", "b/Cargo.toml"]));
-        assert!(members(&tracked, &s(&["none/*"]), &[]).is_empty());
+        assert_eq!(members(&tracked, &s(&["*/Cargo.toml", "a/Cargo.toml"]), &walk::Prune::names(s(&["target"]))), s(&["a/Cargo.toml", "b/Cargo.toml"]));
+        assert!(members(&tracked, &s(&["none/*"]), &walk::Prune::default()).is_empty());
     }
 
     // spec: gate-sdk/SPEC.md §check-member-command — a glob matching only pruned paths or none is
@@ -137,8 +137,8 @@ mod tests {
     #[test]
     fn a_glob_matching_no_unpruned_tracked_path_is_refused_naming_it() {
         let tracked = s(&["a/Cargo.toml", "target/x/Cargo.toml"]);
-        assert!(unmatched(&tracked, &s(&["*/Cargo.toml"]), &s(&["target"])).is_ok());
-        let refused = unmatched(&tracked, &s(&["*/Cargo.toml", "crates/*/Cargo.toml", "target/*/Cargo.toml"]), &s(&["target"]))
+        assert!(unmatched(&tracked, &s(&["*/Cargo.toml"]), &walk::Prune::names(s(&["target"]))).is_ok());
+        let refused = unmatched(&tracked, &s(&["*/Cargo.toml", "crates/*/Cargo.toml", "target/*/Cargo.toml"]), &walk::Prune::names(s(&["target"])))
             .expect_err("refused");
         assert_eq!(refused.status(), 2);
         let text = refused.to_string();

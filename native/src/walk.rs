@@ -9,11 +9,71 @@ use std::path::{Path, PathBuf};
 pub const PRUNE_PATHS_KNOB: &str = "GATE_SDK_PRUNE_PATHS";
 
 // spec: gate-sdk/SPEC.md §lib/gate.sh — the prune set composed at the reader: the replacing knob's
-// words, then the appending knob's
-pub fn prune_dirs() -> Result<Vec<String>, String> {
-    let mut out = knob_words("GATE_SDK_PRUNE_DIRS")?;
-    out.extend(knob_words("GATE_SDK_PRUNE_EXTRA_DIRS")?);
-    Ok(out)
+// words, then the appending knob's, and the path knob's read from the working directory
+pub fn prune_dirs() -> Result<Prune, String> {
+    let mut names = knob_words("GATE_SDK_PRUNE_DIRS")?;
+    names.extend(knob_words("GATE_SDK_PRUNE_EXTRA_DIRS")?);
+    let paths = knob_words(PRUNE_PATHS_KNOB)?;
+    if paths.is_empty() {
+        return Ok(Prune::names(names));
+    }
+    Prune::rooted(&cwd()?, names, &paths)
+}
+
+// spec: gate-sdk/SPEC.md §lib/gate.sh — the crate's prune: names matched as basenames, paths
+// resolved against the directory they are read from; private, so no reader takes one half alone
+#[derive(Clone, Debug, Default)]
+pub struct Prune {
+    names: Vec<String>,
+    root: String,
+    paths: Vec<String>,
+}
+
+impl Prune {
+    // spec: gate-sdk/SPEC.md §lib/gate.sh — a name set with no path half, for a walk reading no
+    // gate-sdk prune knob
+    pub fn names(names: Vec<String>) -> Prune {
+        Prune { names, root: String::new(), paths: Vec::new() }
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — each path value validated as the knob
+    // table validates it and held resolved against `root`
+    pub fn rooted(root: &str, names: Vec<String>, paths: &[String]) -> Result<Prune, String> {
+        let mut held = Vec::new();
+        for w in paths {
+            held.push(abs_against(root, &crate::knobs::gate_sdk::prune_path(PRUNE_PATHS_KNOB, w)?));
+        }
+        Ok(Prune { names, root: root.to_string(), paths: held })
+    }
+
+    // spec: gate-sdk/SPEC.md §check-reads-couples — the half the shell adapters read
+    pub fn names_only(&self) -> Prune {
+        Prune::names(self.names.clone())
+    }
+
+    pub fn with_names(mut self, more: &[&str]) -> Prune {
+        self.names.extend(more.iter().map(|n| n.to_string()));
+        self
+    }
+
+    pub fn name(&self, n: &str) -> bool {
+        self.names.iter().any(|d| d == n)
+    }
+
+    // spec: gate-sdk/SPEC.md §lib/gate.sh — the path half for a path read from the prune's root
+    fn path(&self, p: &str) -> bool {
+        !self.paths.is_empty() && {
+            let at = abs_against(&self.root, p);
+            self.paths.iter().any(|d| at_or_under(d, &at))
+        }
+    }
+
+    // spec: canon-kit/SPEC.md §The shared spec adapters — a path read under another scan root joins
+    // that root first
+    pub fn pruned_under(&self, root: &str, p: &str) -> bool {
+        path_pruned_names(p, &self.names)
+            || (!self.paths.is_empty() && self.path(&abs_against(&abs_against(&self.root, root), p)))
+    }
 }
 
 // spec: gate-sdk/SPEC.md §lib/gate.sh — a whitespace-list knob's words, split by its reader and
@@ -29,9 +89,14 @@ pub fn knob_words(knob: &str) -> Result<Vec<String>, String> {
 }
 
 // spec: gate-sdk/SPEC.md §lib/gate.sh — `gate_path_pruned`: the prune-dir set matched as a
-// leading, `./`-led or interior path component, beside the `prune_dirs` whose value it reads
-pub fn path_pruned(p: &str, prune: &[String]) -> bool {
-    prune.iter().any(|d| {
+// leading, `./`-led or interior path component, beside the `prune_dirs` whose value it reads; the
+// path half reads `p` from the prune's root
+pub fn path_pruned(p: &str, prune: &Prune) -> bool {
+    path_pruned_names(p, &prune.names) || prune.path(p)
+}
+
+fn path_pruned_names(p: &str, names: &[String]) -> bool {
+    names.iter().any(|d| {
         p.starts_with(&format!("{}/", d))
             || p.starts_with(&format!("./{}/", d))
             || p.contains(&format!("/{}/", d))
@@ -97,7 +162,7 @@ pub fn tracked_suites() -> Result<Vec<String>, String> {
         .collect())
 }
 
-fn is_suite(p: &str, prune: &[String], tests_dir: &str) -> bool {
+fn is_suite(p: &str, prune: &Prune, tests_dir: &str) -> bool {
     let Some((dir, _)) = p.rsplit_once('/') else {
         return false;
     };
@@ -1195,7 +1260,8 @@ pub fn find_named_pruning(
     let rootstr = root.display().to_string();
     walk_pruned(
         root,
-        &|n| pruned.iter().any(|d| d == n),
+        &|n| pruned.name(n),
+        Some(&pruned),
         Links::Skip,
         Some(&|dir: &Path| dir_prune_matches(&rootstr, dir, prune_globs)),
         &|name: &[u8]| names.iter().any(|n| n.as_bytes() == name),
@@ -1244,7 +1310,7 @@ fn dir_glob_walk(gs: &[&str], ps: &[&str]) -> bool {
 // tree reported as clean is the vacuity the substrate port exists not to introduce.
 pub fn find_files(root: &Path, exts: &[&str]) -> Result<Vec<PathBuf>, String> {
     let prune = prune_dirs()?;
-    walk_pruned(root, &|n| prune.iter().any(|d| d == n), Links::Skip, None, &|name: &[u8]| {
+    walk_pruned(root, &|n| prune.name(n), Some(&prune), Links::Skip, None, &|name: &[u8]| {
         extension(name).is_some_and(|e| exts.iter().any(|x| x.as_bytes() == e))
     })
 }
@@ -1355,17 +1421,22 @@ pub fn find_with_prune(
     root: &Path,
     prune: &dyn Fn(&str) -> bool,
 ) -> Result<Vec<PathBuf>, String> {
-    walk_pruned(root, prune, Links::Skip, None, &|_| true)
+    walk_pruned(root, prune, None, Links::Skip, None, &|_| true)
+}
+
+// spec: gate-sdk/SPEC.md §lib/gate.sh — the same traversal under the crate's prune, both halves
+pub fn find_pruned(root: &Path, prune: &Prune) -> Result<Vec<PathBuf>, String> {
+    walk_pruned(root, &|n| prune.name(n), Some(prune), Links::Skip, None, &|_| true)
 }
 
 // spec: gate-sdk/SPEC.md §The crate's crosser — the same walk selecting by whole-name glob
 // (`pattern_match`'s rule), judged on each name's own bytes
 pub fn find_matching(
     root: &Path,
-    prune: &dyn Fn(&str) -> bool,
+    prune: &Prune,
     globs: &[String],
 ) -> Result<Vec<PathBuf>, String> {
-    walk_pruned(root, prune, Links::Skip, None, &|name: &[u8]| {
+    walk_pruned(root, &|n| prune.name(n), Some(prune), Links::Skip, None, &|name: &[u8]| {
         globs.iter().any(|g| glob_here(g.as_bytes(), name))
     })
 }
@@ -1382,7 +1453,7 @@ pub fn find_link_entries_with_prune(
     root: &Path,
     prune: &dyn Fn(&str) -> bool,
 ) -> Result<Vec<PathBuf>, String> {
-    walk_pruned(root, prune, Links::Entry, None, &|_| true)
+    walk_pruned(root, prune, None, Links::Entry, None, &|_| true)
 }
 
 // spec: gate-sdk/SPEC.md §check-reads-couples — the second prune is by *path* where the first is by
@@ -1394,6 +1465,7 @@ type DirPrune<'a> = Option<&'a dyn Fn(&Path) -> bool>;
 fn walk_pruned(
     root: &Path,
     prune: &dyn Fn(&str) -> bool,
+    held: Option<&Prune>,
     links: Links,
     dir_prune: DirPrune,
     select: &dyn Fn(&[u8]) -> bool,
@@ -1403,7 +1475,7 @@ fn walk_pruned(
     #[cfg(test)]
     recorder::note(&root.display().to_string());
     let skip = match links {
-        Links::Skip => Descent::at(root, prune)?,
+        Links::Skip => Descent::at(root, prune, held)?,
         Links::Entry => Descent::named(prune),
     };
     let mut out = Vec::new();
@@ -1451,30 +1523,36 @@ fn walk_pruned(
 }
 
 // spec: gate-sdk/SPEC.md §Layout and configuration — a descent's two prunes: the caller's by name,
-// and the resolved tmp dir by path whatever its name, held only where it lies under the walk's root
+// and by path the resolved tmp dir whatever its name and the prune's paths, each held only where it
+// lies under the walk's root
 // spec: context-kit/SPEC.md §Index-first reading — `named` is the index walk's, which keeps scratch
 struct Descent<'a> {
     name: &'a dyn Fn(&str) -> bool,
     here: String,
-    tmp: Option<String>,
+    held: Vec<String>,
 }
 
 impl<'a> Descent<'a> {
-    fn at(root: &Path, name: &'a dyn Fn(&str) -> bool) -> Result<Self, String> {
+    fn at(root: &Path, name: &'a dyn Fn(&str) -> bool, prune: Option<&Prune>) -> Result<Self, String> {
         let here = cwd()?;
         let tmp = abs_against(&here, &knob_scalar("GATE_SDK_TMP_DIR")?);
         let root = abs_against(&here, &root.display().to_string());
-        let bare = segments(&root).next().is_none() && path_root(&root) == path_root(&tmp);
-        let tmp = (bare || under(&root, &tmp)).then_some(tmp);
-        Ok(Descent { name, here, tmp })
+        let bare = segments(&root).next().is_none();
+        let holds = |d: &str| (bare && path_root(&root) == path_root(d)) || under(&root, d);
+        let mut held: Vec<String> = holds(&tmp).then_some(tmp).into_iter().collect();
+        held.extend(prune.into_iter().flat_map(|p| p.paths.iter()).filter(|d| holds(d)).cloned());
+        Ok(Descent { name, here, held })
     }
 
     fn named(name: &'a dyn Fn(&str) -> bool) -> Self {
-        Descent { name, here: String::new(), tmp: None }
+        Descent { name, here: String::new(), held: Vec::new() }
     }
 
     fn scratch(&self, dir: &Path) -> bool {
-        self.tmp.as_deref().is_some_and(|t| same_path(t, &abs_against(&self.here, &dir.display().to_string())))
+        !self.held.is_empty() && {
+            let at = abs_against(&self.here, &dir.display().to_string());
+            self.held.iter().any(|t| same_path(t, &at))
+        }
     }
 }
 
@@ -1654,7 +1732,7 @@ fn entry_path(dir: &Path, ent: &fs::DirEntry) -> Option<PathBuf> {
 // Bash-faithful: no prune set applies, because pathname expansion has none.
 // spec: gate-sdk/SPEC.md §Layout and configuration — the tmp dir's own prune still bounds `**`
 pub fn glob_files(root: &Path, globs: &[String]) -> Result<Vec<PathBuf>, String> {
-    glob_files_pruned(root, globs, &|_| false)
+    glob_files_pruned(root, globs, &Prune::default())
 }
 
 // spec: canon-kit/SPEC.md §check-comment-tier — the same expansion whose `**` never descends into a
@@ -1662,11 +1740,12 @@ pub fn glob_files(root: &Path, globs: &[String]) -> Result<Vec<PathBuf>, String>
 pub fn glob_files_pruned(
     root: &Path,
     globs: &[String],
-    prune: &dyn Fn(&str) -> bool,
+    prune: &Prune,
 ) -> Result<Vec<PathBuf>, String> {
     #[cfg(test)]
     recorder::note(&root.display().to_string());
-    let skip = Descent::at(root, prune)?;
+    let name = |n: &str| prune.name(n);
+    let skip = Descent::at(root, &name, Some(prune))?;
     let mut out = Vec::new();
     for g in globs {
         let mut hits: Vec<PathBuf> = Vec::new();
@@ -1676,7 +1755,7 @@ pub fn glob_files_pruned(
                 let base = comps[..lit].iter().fold(PathBuf::from(start), |b, c| child(&b, c));
                 #[cfg(test)]
                 recorder::note(&base.display().to_string());
-                expand(&base, &comps[lit..], &Descent::at(&base, prune)?, &mut hits)?;
+                expand(&base, &comps[lit..], &Descent::at(&base, &name, Some(prune))?, &mut hits)?;
             }
             None => {
                 let comps: Vec<&str> = g.split('/').filter(|c| !c.is_empty()).collect();
@@ -1708,8 +1787,7 @@ fn glob_root(g: &str, windows: bool) -> Option<(String, Vec<&str>)> {
 // consumer's glob: the prune set bounds the `**` descent, and a literal component still reaches a
 // pruned directory the glob names outright
 pub fn glob_corpus(root: &Path, globs: &[String]) -> Result<Vec<PathBuf>, String> {
-    let prune = prune_dirs()?;
-    glob_files_pruned(root, globs, &|n| prune.iter().any(|d| d == n))
+    glob_files_pruned(root, globs, &prune_dirs()?)
 }
 
 fn expand(
@@ -2555,7 +2633,7 @@ mod tests {
         fs::write(root.join(&tag).join("e.md"), "x\n").expect("write");
         let at = normalize_abs(&away.display().to_string());
         let abs = format!("{}/**/*.md", away.display());
-        let hits = glob_files_pruned(&root, &[abs], &|n| n == "skip");
+        let hits = glob_files_pruned(&root, &[abs], &Prune::names(vec!["skip".to_string()]));
         let slashed = glob_files(&root, &[format!("/{}/*.md", tag)]);
         let relative = glob_files(&root, &[format!("{}/*.md", tag)]);
         let _ = (fs::remove_dir_all(&root), fs::remove_dir_all(&away));
@@ -2602,11 +2680,68 @@ mod tests {
         let _ = std::fs::remove_dir_all(&base);
     }
 
+    // spec: gate-sdk/SPEC.md §Layout and configuration — the path half matches from the prune's root
+    // on component boundaries, case-sensitive, a `./` lead stripped
+    #[test]
+    fn the_path_half_matches_on_component_boundaries() {
+        let _knobs = crate::knobenv::lock();
+        let words = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let prune = Prune::rooted("/repo", words(&["dist"]), &words(&["vendor/gate", "lib/"])).expect("valid paths");
+        for p in ["vendor/gate/a.rs", "./vendor/gate/deep/b.rs", "lib/x.md", "dist/y.md", "src/dist/z.md", "/repo/vendor/gate/c"] {
+            assert!(path_pruned(p, &prune), "{}", p);
+        }
+        for p in ["vendor/gate-sdk/a.rs", "src/vendor/gate/a.rs", "Vendor/gate/a.rs", "vendor/Gate/a.rs", "library/x.md", "/elsewhere/vendor/gate/c"] {
+            assert!(!path_pruned(p, &prune), "{}", p);
+        }
+        assert!(prune.pruned_under("vendor", "gate/a.rs") && !prune.pruned_under("src", "vendor/gate/a.rs"));
+        let more = prune.with_names(&["smoke"]);
+        assert!(path_pruned("vendor/gate/a.rs", &more) && path_pruned("x/smoke/a.sh", &more));
+        assert!(!path_pruned("vendor/gate/a.rs", &more.names_only()) && path_pruned("dist/y.md", &more.names_only()));
+        assert!(Prune::rooted("/repo", Vec::new(), &words(&["../up"])).is_err());
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — a descent skips a held path and its
+    // namesake elsewhere is still walked; a walk rooted inside one, or a glob's literal component
+    // naming one, reads it
+    #[test]
+    fn a_descent_skips_a_held_path_and_reads_a_walk_rooted_inside_it() {
+        let _knobs = crate::knobenv::lock();
+        let base = std::env::temp_dir().join(format!("walk-path-prune-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        for f in ["src/a.md", "vendor/kit/b.md", "src/vendor/kit/c.md", "vendor/kitchen/d.md"] {
+            let p = base.join(f);
+            fs::create_dir_all(p.parent().expect("parent")).expect("mk");
+            fs::write(&p, "x").expect("w");
+        }
+        let top = base.display().to_string();
+        let prune = Prune::rooted(&top, Vec::new(), &["vendor/kit".to_string()]).expect("valid path");
+        let rel = |v: Result<Vec<PathBuf>, String>, root: &Path| -> Vec<String> {
+            v.expect("the walk must succeed")
+                .iter()
+                .map(|p| p.strip_prefix(root).expect("under root").display().to_string().replace('\\', "/"))
+                .collect()
+        };
+        let walked = rel(find_pruned(&base, &prune), &base);
+        let inside = rel(find_pruned(&base.join("vendor/kit"), &prune), &base);
+        let matched = rel(find_matching(&base, &prune, &["*.md".to_string()]), &base);
+        let starred = rel(glob_files_pruned(&base, &["**/*.md".to_string()], &prune), &base);
+        let literal = rel(glob_files_pruned(&base, &["vendor/kit/*.md".to_string()], &prune), &base);
+        let more = rel(find_pruned(&base, &prune.clone().with_names(&["src"])), &base);
+        let _ = fs::remove_dir_all(&base);
+        let kept = vec!["src/a.md", "src/vendor/kit/c.md", "vendor/kitchen/d.md"];
+        assert_eq!(walked, kept);
+        assert_eq!(matched, kept);
+        assert_eq!(starred, kept);
+        assert_eq!(inside, vec!["vendor/kit/b.md"]);
+        assert_eq!(literal, vec!["vendor/kit/b.md"]);
+        assert_eq!(more, vec!["vendor/kitchen/d.md"]);
+    }
+
     // spec: gate-sdk/SPEC.md §check-pipe-membership — a suite is a direct child of an unpruned tests
     // dir; a file inside a case directory, or under a pruned component above, stays out
     #[test]
     fn a_suite_is_a_direct_child_of_an_unpruned_tests_dir() {
-        let prune: Vec<String> = ["gate-tests", ".tmp"].iter().map(|s| s.to_string()).collect();
+        let prune = Prune::names(["gate-tests", ".tmp"].iter().map(|s| s.to_string()).collect());
         assert!(is_suite("gate-sdk/gate-tests/lib-gate.test.sh", &prune, "scripts/gate-tests"));
         assert!(is_suite("scripts/gate-tests/x.test.sh", &prune, "scripts/gate-tests"));
         assert!(is_suite("gate-tests/x.test.sh", &prune, "scripts/gate-tests"));
@@ -2622,7 +2757,7 @@ mod tests {
     // resolved path, beside every kit's `gate-tests`, and a same-named directory elsewhere does not
     #[test]
     fn a_relocated_tests_dir_holds_its_suites() {
-        let prune: Vec<String> = ["gate-tests", ".tmp"].iter().map(|s| s.to_string()).collect();
+        let prune = Prune::names(["gate-tests", ".tmp"].iter().map(|s| s.to_string()).collect());
         assert!(is_suite("ops/tests/x.test.sh", &prune, "ops/tests"));
         assert!(is_suite("gate-sdk/gate-tests/lib-gate.test.sh", &prune, "ops/tests"));
         assert!(!is_suite("other/tests/x.test.sh", &prune, "ops/tests"));
@@ -2818,11 +2953,11 @@ mod tests {
     // one predicate: it sat beside each consuming member while each carried its own copy.
     #[test]
     fn the_prune_predicate_matches_components_and_not_prefixes() {
-        let p = vec![
+        let p = Prune::names(vec![
             "gate-tests".to_string(),
             "worktrees".to_string(),
             ".git".to_string(),
-        ];
+        ]);
         assert!(path_pruned("kit/gate-tests/x/good/a.md", &p));
         assert!(path_pruned("gate-tests/a.md", &p));
         assert!(path_pruned("./worktrees/a.md", &p));

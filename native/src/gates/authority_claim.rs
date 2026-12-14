@@ -157,7 +157,7 @@ fn kit_text(root: &str) -> Result<Vec<String>, Fault> {
         if !dir.is_dir() {
             continue;
         }
-        let found = walk::find_with_prune(&dir, &|n| n == "gate-tests" || prune.iter().any(|d| d == n)).map_err(Fault::input)?;
+        let found = walk::find_pruned(&dir, &prune).map_err(Fault::input)?;
         for p in found {
             let base = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
             if !base.ends_with(".md") || walk::glob_match(&amendment, base) {

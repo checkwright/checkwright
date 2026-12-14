@@ -163,7 +163,7 @@ fn amendments_walk(root: &str, strict: bool) -> Result<Vec<PathBuf>, String> {
     // spec: canon-kit/SPEC.md §check-amendment-queue — the finder is best-effort by
     // construction, its shell form ending `2>/dev/null … || true`: an unwalkable scan root
     // yields no amendments rather than a refusal, and that section owns why
-    let walked = walk::find_matching(Path::new(root), &|n| prune.iter().any(|d| d == n), &[glob]);
+    let walked = walk::find_matching(Path::new(root), &prune, &[glob]);
     let walked = match walked {
         Ok(w) => w,
         Err(e) if strict => return Err(e),
@@ -302,13 +302,13 @@ pub fn comment_surface(root: &str, with_templates: bool, selector: &str) -> Resu
     } else {
         // spec: canon-kit/SPEC.md §check-comment-tier — the prune set bounds the `**` descent and
         // then the result, the second for a glob that names a pruned directory outright, read
-        // under the scan root alone
+        // under the scan root alone, joined to it for the path half
         let prune = walk::prune_dirs()?;
-        walk::glob_files_pruned(rootp, &globs, &|n| prune.iter().any(|d| d == n))?
+        walk::glob_files_pruned(rootp, &globs, &prune)?
             .into_iter()
             .filter(|f| {
                 let p = f.display().to_string();
-                f.is_file() && !rel_in(root, &abs_root, &p).is_some_and(|r| walk::path_pruned(r, &prune))
+                f.is_file() && !rel_in(root, &abs_root, &p).is_some_and(|r| prune.pruned_under(root, r))
             })
             .collect()
     };

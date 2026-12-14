@@ -80,12 +80,12 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
 // match, through the pruning walk
 pub(crate) fn task_lists(root: &str, globs: &[String]) -> Result<Vec<String>, String> {
     let prune = walk::prune_dirs()?;
-    task_lists_pruned(root, globs, &|n| prune.iter().any(|d| d == n))
+    task_lists_pruned(root, globs, &prune)
 }
 
 // spec: installer/SPEC.md §prove — the same lists for a reader resolving the prune set in a tree it
 // has not entered
-pub(crate) fn task_lists_pruned(root: &str, globs: &[String], prune: &dyn Fn(&str) -> bool) -> Result<Vec<String>, String> {
+pub(crate) fn task_lists_pruned(root: &str, globs: &[String], prune: &walk::Prune) -> Result<Vec<String>, String> {
     let mut lists: Vec<String> = walk::glob_files_pruned(Path::new(root), globs, prune)?
         .into_iter()
         .filter(|p| p.is_file() && p.extension().is_some_and(|e| e == "md"))

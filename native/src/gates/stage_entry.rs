@@ -125,7 +125,7 @@ fn knobs(args: &[String]) -> Result<Knobs, String> {
 // templates/ paths excluded (a shipped stub is not a live amendment).
 fn live_tree() -> Result<Vec<String>, String> {
     let prune = walk::prune_dirs()?;
-    let files = walk::find_with_prune(Path::new("."), &|n| prune.iter().any(|d| d == n))?;
+    let files = walk::find_pruned(Path::new("."), &prune)?;
     let mut rel: Vec<String> = Vec::new();
     for f in &files {
         let p = f.display().to_string();

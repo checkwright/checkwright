@@ -544,12 +544,12 @@ fn task_list(clone: &Path, gates: &str) -> Result<Option<String>, String> {
     if globs.is_empty() {
         return Ok(None);
     }
-    let mut prune: Vec<String> = Vec::new();
-    for k in ["GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS"] {
-        prune.extend(knob(k)?.split_whitespace().map(String::from));
-    }
+    let words = |k: &str| -> Result<Vec<String>, String> { Ok(knob(k)?.split_whitespace().map(String::from).collect()) };
+    let mut names = words("GATE_SDK_PRUNE_DIRS")?;
+    names.extend(words("GATE_SDK_PRUNE_EXTRA_DIRS")?);
     let top = clone.display().to_string();
-    let lists = crate::gates::task_path_claim::task_lists_pruned(&top, &globs, &|n| prune.iter().any(|d| d == n))?;
+    let prune = crate::walk::Prune::rooted(&top, names, &words(crate::walk::PRUNE_PATHS_KNOB)?)?;
+    let lists = crate::gates::task_path_claim::task_lists_pruned(&top, &globs, &prune)?;
     Ok(lists.iter().find_map(|l| Path::new(l).strip_prefix(clone).ok().and_then(|r| confined(clone, r))))
 }
 

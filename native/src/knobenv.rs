@@ -503,6 +503,7 @@ mod tests {
         for known in [
             "walk::prune_dirs",
             "walk::find_files",
+            "walk::find_pruned",
             "walk::Descent::at",
             "walk::glob_files",
             "registry::couples_knob_names",
