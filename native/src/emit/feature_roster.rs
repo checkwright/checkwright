@@ -7,18 +7,15 @@ use std::path::Path;
 
 pub const CONTRACT: &str = "1.0.0";
 
-pub const KNOBS: &[&str] = &[
+pub const KNOBS: &[&str] = crate::walk::prune_knobs!(
     "GATE_SDK_GATES_DIR",
     "GATE_SDK_KIT_DIRS",
-    "GATE_SDK_PRUNE_DIRS",
-    "GATE_SDK_PRUNE_EXTRA_DIRS",
-    crate::walk::PRUNE_PATHS_KNOB,
     "LIFECYCLE_KIT_SKILLS_DIR",
     "CONTEXT_KIT_SETTINGS_FILE",
     "GUARD_KIT_SETTINGS",
     "GUARD_KIT_SETTINGS_LOCAL",
     super::EVERY_REGISTERED_KNOB,
-];
+);
 
 pub const USAGE: &str = "usage: --emit feature-roster [--json] [--sarif <log>]\n  prints one row per shipped gate, hook member, arm and skill template with its state in this tree\n  --sarif <log> overlays a battery's SARIF log on the armed gate rows";
 

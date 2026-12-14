@@ -13,14 +13,11 @@ const WS: [char; 5] = [' ', '\t', '\x0b', '\x0c', '\r'];
 // spec: lifecycle-kit/SPEC.md §The ruling-staleness probe — the declared roster; the arm's own
 // knobs default empty or inert kit-side, so an adopter keeping no ruling record reaches a
 // configured-off report rather than a broken arm, and the prune set bounds the citer walk.
-pub const KNOBS: &[&str] = &[
+pub const KNOBS: &[&str] = crate::walk::prune_knobs!(
     "LIFECYCLE_KIT_RULING_RECORD",
     "LIFECYCLE_KIT_RULING_CITERS",
     "LIFECYCLE_KIT_RULING_ORACLE_TIMEOUT",
-    "GATE_SDK_PRUNE_DIRS",
-    "GATE_SDK_PRUNE_EXTRA_DIRS",
-    crate::walk::PRUNE_PATHS_KNOB,
-];
+);
 
 // spec: lifecycle-kit/SPEC.md §The ruling-staleness probe — the deliberately weak, FP-bearing prose
 // match that finds a conditioned ruling nobody declared. It is generic forward-looking English, so

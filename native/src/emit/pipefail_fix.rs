@@ -4,15 +4,12 @@ use crate::exit::Fault;
 use crate::gates::pipefail_readers::{self, Lint};
 use crate::shell_lines::{self, Edit};
 
-pub const KNOBS: &[&str] = &[
+pub const KNOBS: &[&str] = crate::walk::prune_knobs!(
     "GATE_SDK_PIPEFAIL_PATHS",
     "GATE_SDK_PIPEFAIL_LIBRARIES",
     "GATE_SDK_PIPEFAIL_ALL",
     "GATE_SDK_PIPEFAIL_WAIVER_MIN",
-    "GATE_SDK_PRUNE_DIRS",
-    "GATE_SDK_PRUNE_EXTRA_DIRS",
-    crate::walk::PRUNE_PATHS_KNOB,
-];
+);
 
 pub const USAGE: &str = "usage: --emit pipefail-fix [<path>…]";
 

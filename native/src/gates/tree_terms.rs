@@ -16,7 +16,7 @@ const GATE: &str = "check-tree-terms";
 
 // spec: gate-sdk/SPEC.md §check-tree-terms — the gate's declared knobs, which `--emit term-retired`
 // declares too since it judges through the same filter
-pub(crate) const KNOBS: &[&str] = &[
+pub(crate) const KNOBS: &[&str] = crate::walk::prune_knobs!(
     "GATE_SDK_MSG_PATTERN_FILES",
     "GATE_SDK_MSG_PATTERN_FILES_LOCAL",
     "GATE_SDK_TREE_TERMS_PATTERN_FILES",
@@ -25,12 +25,9 @@ pub(crate) const KNOBS: &[&str] = &[
     "GATE_SDK_TOOL_LEXICONS",
     "GATE_SDK_LEXICON_EXEMPT",
     lexicon::ACCEPTED_KNOB,
-    "GATE_SDK_PRUNE_DIRS",
-    "GATE_SDK_PRUNE_EXTRA_DIRS",
-    crate::walk::PRUNE_PATHS_KNOB,
     "GATE_SDK_TREE_TERMS_PRUNE_PATHS",
     "GATE_SDK_KIT_DIRS",
-];
+);
 
 pub fn run(args: &[String]) -> i32 {
     let result = if args.first().map(String::as_str) == Some(RANGE_FLAG) {

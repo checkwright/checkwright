@@ -6,16 +6,13 @@ use crate::spec;
 use crate::walk;
 use std::path::Path;
 
-pub const KNOBS: &[&str] = &[
+pub const KNOBS: &[&str] = crate::walk::prune_knobs!(
     "DELEGATION_KIT_AGENT_DIR",
     "DELEGATION_KIT_TIER_MODEL",
     "DELEGATION_KIT_AGENT_CONTEXT",
     "DELEGATION_KIT_AGENT_VARIANT",
     "DELEGATION_KIT_AGENT_VARIANT_DESCRIPTION",
-    "GATE_SDK_PRUNE_DIRS",
-    "GATE_SDK_PRUNE_EXTRA_DIRS",
-    crate::walk::PRUNE_PATHS_KNOB,
-];
+);
 
 pub const CACHE_TTL: &str = "cacheTtl";
 pub const WINDOW: &str = "autoCompactWindow";

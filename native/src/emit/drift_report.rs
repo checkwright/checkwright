@@ -11,7 +11,7 @@ use std::path::Path;
 // spec: drift-kit/SPEC.md §The KPI plugin contract — the declared reads: `DRIFT_KIT_*` is the
 // **prefix family**, the kit's family read rather than a transcribed roster, so a consumer knob file's
 // own scalar resolves and reaches a plugin unchanged.
-pub const KNOBS: &[&str] = &[
+pub const KNOBS: &[&str] = crate::walk::prune_knobs!(
     "DRIFT_KIT_*",
     "GATE_SDK_GATES_DIR",
     "GATE_SDK_KIT_DIRS",
@@ -32,11 +32,8 @@ pub const KNOBS: &[&str] = &[
     "CANON_KIT_COMMENT_SURFACE",
     "CANON_KIT_COMMENT_ACTIONS",
     "CANON_KIT_SCAN_KIT_ROOTS",
-    "GATE_SDK_PRUNE_DIRS",
-    "GATE_SDK_PRUNE_EXTRA_DIRS",
-    crate::walk::PRUNE_PATHS_KNOB,
     "GATE_SDK_WORKFLOW_DIR",
-];
+);
 
 const HEADER: &str = "=== Drift KPIs (advisory — trend, not level) ===";
 const LEAD_BANNER: &str = "--- Lead (weighted high — act before drift compounds) ---";

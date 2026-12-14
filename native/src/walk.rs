@@ -7,12 +7,28 @@ use std::path::{Path, PathBuf};
 // spec: gate-sdk/SPEC.md §Layout and configuration — the path prune's knob, the one spelling every
 // declaration naming `GATE_SDK_PRUNE_DIRS` names beside it
 pub const PRUNE_PATHS_KNOB: &str = "GATE_SDK_PRUNE_PATHS";
+pub const PRUNE_DIRS_KNOB: &str = "GATE_SDK_PRUNE_DIRS";
+pub const PRUNE_EXTRA_DIRS_KNOB: &str = "GATE_SDK_PRUNE_EXTRA_DIRS";
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — a declaration of knob reads names the three
+// prune knobs through this fragment, then its own: a fourth prune knob is one edit, here
+macro_rules! prune_knobs {
+    ($($own:expr),* $(,)?) => {
+        &[
+            $crate::walk::PRUNE_DIRS_KNOB,
+            $crate::walk::PRUNE_EXTRA_DIRS_KNOB,
+            $crate::walk::PRUNE_PATHS_KNOB,
+            $($own,)*
+        ]
+    };
+}
+pub(crate) use prune_knobs;
 
 // spec: gate-sdk/SPEC.md §lib/gate.sh — the prune set composed at the reader: the replacing knob's
 // words, then the appending knob's, and the path knob's read from the working directory
 pub fn prune_dirs() -> Result<Prune, String> {
-    let mut names = knob_words("GATE_SDK_PRUNE_DIRS")?;
-    names.extend(knob_words("GATE_SDK_PRUNE_EXTRA_DIRS")?);
+    let mut names = knob_words(PRUNE_DIRS_KNOB)?;
+    names.extend(knob_words(PRUNE_EXTRA_DIRS_KNOB)?);
     let paths = knob_words(PRUNE_PATHS_KNOB)?;
     if paths.is_empty() {
         return Ok(Prune::names(names));

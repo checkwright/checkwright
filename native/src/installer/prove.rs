@@ -545,8 +545,8 @@ fn task_list(clone: &Path, gates: &str) -> Result<Option<String>, String> {
         return Ok(None);
     }
     let words = |k: &str| -> Result<Vec<String>, String> { Ok(knob(k)?.split_whitespace().map(String::from).collect()) };
-    let mut names = words("GATE_SDK_PRUNE_DIRS")?;
-    names.extend(words("GATE_SDK_PRUNE_EXTRA_DIRS")?);
+    let mut names = words(crate::walk::PRUNE_DIRS_KNOB)?;
+    names.extend(words(crate::walk::PRUNE_EXTRA_DIRS_KNOB)?);
     let top = clone.display().to_string();
     let prune = crate::walk::Prune::rooted(&top, names, &words(crate::walk::PRUNE_PATHS_KNOB)?)?;
     let lists = crate::gates::task_path_claim::task_lists_pruned(&top, &globs, &prune)?;

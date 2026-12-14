@@ -12,19 +12,16 @@ use std::path::Path;
 // spec: gate-sdk/SPEC.md §The non-gate arm — the arm's declared structural knobs. A hardcoded
 // top-level flag has no row in the arm table, so this tool ported as one would hide its reads
 // from the knob-file derivation; the family is forced, not chosen.
-pub const KNOBS: &[&str] = &[
+pub const KNOBS: &[&str] = crate::walk::prune_knobs!(
     "GATE_SDK_GATES_DIR",
     "GATE_SDK_KIT_DIRS",
-    "GATE_SDK_PRUNE_DIRS",
-    "GATE_SDK_PRUNE_EXTRA_DIRS",
-    crate::walk::PRUNE_PATHS_KNOB,
     "GATE_SDK_PROGRAM_FLOOR",
     "GATE_SDK_TESTS_DIR",
     // spec: gate-sdk/SPEC.md §The non-gate arm — the union sentinel: this arm resolves an
     // *arbitrary* knob discovered at scan time, so a fixed roster cannot name what it must read.
     // It expands to the knobs of every member the **tree's** registry names, `--gates-dir`-scoped.
     super::EVERY_REGISTERED_KNOB,
-];
+);
 
 pub const USAGE: &str = "\
 usage: --emit port-blockers [--gates-dir <dir>] [--group | --tree]

@@ -321,15 +321,12 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
     (
         "--emit-close-surfaces",
         Arm::Emit(close_surfaces::emit, Grammar::Parsed(close_surfaces::USAGE)),
-        &[
+        crate::walk::prune_knobs!(
             "GATE_SDK_KIT_DIRS",
-            "GATE_SDK_PRUNE_DIRS",
-            "GATE_SDK_PRUNE_EXTRA_DIRS",
-            crate::walk::PRUNE_PATHS_KNOB,
             "LIFECYCLE_KIT_ROSTER_BASENAME",
             "LIFECYCLE_KIT_CLOSE_SURFACE_GLOBS",
             "GATE_SDK_WORKFLOW_DIR",
-        ],
+        ),
     ),
     // spec: lifecycle-kit/SPEC.md §The ruling-staleness probe — a reporting member whose callers
     // are the closing stage's repair step and a session running it by hand before relying on a
@@ -342,33 +339,27 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
     (
         "--emit-enforcement-map",
         Arm::Emit(enforcement_map::emit, Grammar::Flags(&[])),
-        &[
+        crate::walk::prune_knobs!(
             "GATE_SDK_GATES_DIR",
             "GATE_SDK_ENFORCEMENT_FILE",
             "GATE_SDK_ENFORCE_SCAN_DIR",
             "GATE_SDK_KIT_DIRS",
-            "GATE_SDK_PRUNE_DIRS",
-            "GATE_SDK_PRUNE_EXTRA_DIRS",
-            crate::walk::PRUNE_PATHS_KNOB,
             "DRIFT_KIT_KPIS_FILE",
             "CONTEXT_KIT_SETTINGS_FILE",
             "CANON_KIT_DOCS_BLOB_REF",
             "EVIDENCE_KIT_SUITES",
             "EVIDENCE_KIT_RUN_*",
-        ],
+        ),
     ),
     // spec: docs/generated-projections.md §Generated projections and their freshness gates — the join
     // reads both sibling emitters live, so it declares the union of what they read.
     (
         "--emit-value-rollup",
         Arm::Emit(value_rollup::emit, Grammar::Flags(&["--write"])),
-        &[
+        crate::walk::prune_knobs!(
             "GATE_SDK_GATES_DIR",
             "GATE_SDK_ENFORCE_SCAN_DIR",
             "GATE_SDK_KIT_DIRS",
-            "GATE_SDK_PRUNE_DIRS",
-            "GATE_SDK_PRUNE_EXTRA_DIRS",
-            crate::walk::PRUNE_PATHS_KNOB,
             "DRIFT_KIT_KPIS_FILE",
             "CONTEXT_KIT_SETTINGS_FILE",
             "CANON_KIT_DOCS_BLOB_REF",
@@ -376,7 +367,7 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
             "EVIDENCE_KIT_RUN_*",
             "CONTEXT_KIT_SURFACES",
             value_rollup::PAGE_KNOB,
-        ],
+        ),
     ),
     // spec: docs/generated-projections.md §Generated projections and their freshness gates — a
     // repo-local projection beside the value rollup; its source and sites are this repo's descriptor
@@ -435,13 +426,10 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
     (
         "--emit-docs-since",
         Arm::Emit(docs_since::emit, Grammar::Flags(&["--write"])),
-        &[
+        crate::walk::prune_knobs!(
             docs_since::PAGES_KNOB,
             docs_since::NOTES_KNOB,
-            "GATE_SDK_PRUNE_DIRS",
-            "GATE_SDK_PRUNE_EXTRA_DIRS",
-            crate::walk::PRUNE_PATHS_KNOB,
-        ],
+        ),
     ),
     // spec: canon-kit/SPEC.md §The reference-link grammar — the source set is derived from the
     // tracked tree rather than enumerated, so the configured values are the blob ref, the mirror
@@ -449,18 +437,15 @@ pub const ARMS: &[(&str, Arm, &[&str])] = &[
     (
         "--emit-docs-mirror",
         Arm::Emit(docs_mirror::emit, Grammar::Parsed(docs_mirror::USAGE)),
-        &[
+        crate::walk::prune_knobs!(
             "CANON_KIT_DOCS_BLOB_REF",
             "CANON_KIT_MIRROR_ROOT",
-            "GATE_SDK_PRUNE_DIRS",
-            "GATE_SDK_PRUNE_EXTRA_DIRS",
-            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_SPEC_NAME",
             "CANON_KIT_SCAN_KIT_ROOTS",
             "CANON_KIT_MANIFEST_FILES",
             "CANON_KIT_PROSE_SURFACE_GLOBS",
-        ],
+        ),
     ),
     // spec: drift-kit/SPEC.md §The published-evidence extractor — the stage roster and the
     // evidence-surface pair are this consumer's vocabulary, so they are knobs; a

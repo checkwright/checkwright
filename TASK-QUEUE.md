@@ -20,14 +20,6 @@
 
 ## Technical Debt
 
-### prune-knob-triple-once
-
-The prune knobs `GATE_SDK_PRUNE_DIRS`, `GATE_SDK_PRUNE_EXTRA_DIRS` and `walk::PRUNE_PATHS_KNOB` are spelled together in every walking row of the gate registry in `native/src/gates/mod.rs` and in the emit rosters, about a hundred sites, so a fourth prune knob is a hundred edits.
-
-**Deliverable:** debt: declare the triple once beside `walk::PRUNE_PATHS_KNOB`, a shared fragment in the registry's `manifest_roots!` style, and read it at every site.
-
-**Cost while deferred:** the next prune knob is a sweep rather than one edit, and a missed row under-declares a walk's reads. A fifth of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its refactor-opportunity audit. Owner lookup: `PRUNE_EXTRA_DIRS`, `manifest_roots` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
-
 ### scenario-globs-keyed-couple
 
 `check-evidence-baseline` couples a bare `knob:EVIDENCE_KIT_SCENARIO_GLOBS`, a keyed knob with no element packing, so a set value expands to `<suite>=<glob>` trigger members. Probed 2026-12-14 at scope with a local knob file: one glob turns `check-graph` and `check-reads-couples` red, the couple reading `*demo=evidence-kit/smoke/*.sh`, and a two-glob value, legal since the gate splits the value on whitespace, makes `--for` refuse at exit 2 on the couples expansion's comma-or-whitespace refusal. The empty default hides it.
@@ -1558,4 +1550,5 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 - clean-context-judgement
 - decision-durability
 - prune-path-backslash-traversal
+- prune-knob-triple-once
 

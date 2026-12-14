@@ -14,16 +14,13 @@ use std::path::Path;
 // spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the declared roster: the `LIFECYCLE_KIT_*`
 // family, the gate-sdk names the arm and its pre-flight gates read, and the session-role
 // marker's knob the lead-journal opener writes through.
-pub const KNOBS: &[&str] = &[
+pub const KNOBS: &[&str] = crate::walk::prune_knobs!(
     "LIFECYCLE_KIT_*",
     "GATE_SDK_TMP_DIR",
-    "GATE_SDK_PRUNE_DIRS",
-    "GATE_SDK_PRUNE_EXTRA_DIRS",
-    crate::walk::PRUNE_PATHS_KNOB,
     "GATE_SDK_KIT_DIRS",
     "GATE_SDK_POWERSHELL",
     "CONTEXT_KIT_SESSION_ROLE_FILE",
-];
+);
 
 // spec: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the unnamed-iteration placeholder, resolved
 // once: the boundary reset's header rewrite and bootstrap stamp, the boundary-require skip, and

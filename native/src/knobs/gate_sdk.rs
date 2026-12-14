@@ -268,7 +268,7 @@ pub(crate) fn prune_path(knob: &str, word: &str) -> Result<String, String> {
 // holding `/` refuses, naming both remedies
 fn prune_name_refusals(v: &Values) -> Vec<String> {
     let mut errs = Vec::new();
-    for knob in ["GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS", "GATE_SDK_EXEC_PRUNE"] {
+    for knob in [crate::walk::PRUNE_DIRS_KNOB, crate::walk::PRUNE_EXTRA_DIRS_KNOB, "GATE_SDK_EXEC_PRUNE"] {
         for w in scalar(v, knob).unwrap_or("").split_whitespace().filter(|w| w.contains('/')) {
             errs.push(format!(
                 "{} value '{}' contains '/', but this knob names directories by basename — name the basename \
@@ -795,7 +795,7 @@ mod tests {
     #[test]
     fn a_name_prune_knob_refuses_a_slash_and_names_the_path_knob() {
         let env = knobenv::lock();
-        for knob in ["GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS", "GATE_SDK_EXEC_PRUNE"] {
+        for knob in [crate::walk::PRUNE_DIRS_KNOB, crate::walk::PRUNE_EXTRA_DIRS_KNOB, "GATE_SDK_EXEC_PRUNE"] {
             for (value, ok) in [("vendor", true), ("vendor .cache", true), ("vendor/gate-sdk", false), ("vendor/", false), ("a /b", false)] {
                 env.set(knob, value);
                 reset(&env);
