@@ -2,7 +2,7 @@
 title: The handback hook
 nav_parent: install
 nav_child_order: 12
-since: unreleased
+since: v0.85.0
 description: The handback-guard hook refuses a dispatched session's handback while a background task it launched is still live, and installs on its own, for one user, with no repository.
 ---
 
