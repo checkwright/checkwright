@@ -1,6 +1,18 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: doctrine-durability-pass
+
+  **Set record**
+
+  **The unit set (2026-12-14, lead ruling under the split posture, option A):** fourteen units. Features, left Deferred for spec to author and promote: `decision-durability` (the rule and grammar slice, split (a)), `clean-context-judgement`, `cause-removal-outranks-gate`, `one-shot-artifact-doctrine`, `one-time-access-findings`, `rule-id-family-globs`; `direction-revision-return` is absorbed into `decision-durability`'s revisability part. Debt, promoted: `prune-path-backslash-traversal`, `prune-knob-triple-once`, `scenario-globs-keyed-couple`, `gen-region-orphan-end`, `marker-name-one-grammar`, `helper-reuse-fault-fidelity`, `finding-classes-tidy`. Drain 14 against an inflow of 6.8. Build batches by surface: doctrine-kit; canon-kit, the two `native/src/spec.rs` entries together; gate-sdk; then evidence-kit and lifecycle-kit. `decision-durability-capture`, `kpi-loop-doctrine`, `always-loaded-rules-census`, `gate-budget-retirement-review`, `domain-term-qualify`, `task-id-source` and `tree-terms-prune-retire` stay deferred; `crate-tests-intel-floor` leads a later set, its narrowing judged on a remote leg.
+
+  **Push need (2026-12-14, lead ruling):** 1 against a budget of 2: the closing push, carrying the local commits ahead of the remote, the v0.86.0 close's release drain and gap filing among them. No unit reads a remote run before it.
+
+  **Spec obligations (2026-12-14, lead ruling):** `rule-id-family-globs` keeps its filed contract, spec fixing the knob names. `scenario-globs-keyed-couple` carries its gate-sdk widening as debt text, spec confirming the wording.
+
+  **Spec obligations (2026-12-14, scope decision):** spec rules `helper-reuse-fault-fidelity`'s feature-roster shim grammar. `cause-removal-outranks-gate` reshapes `gate-budget-retirement-review` and `always-loaded-rules-census`, so it lands before either is taken. `decision-durability` and `clean-context-judgement` each span two or more kits, so the audit stage runs.
+
+  **Close obligations (2026-12-14, scope decision):** a release tag; an adopter waits on `rule-id-family-globs`, and an adopter vendors the release carrying `cause-removal-outranks-gate`.
 
 ---
 
