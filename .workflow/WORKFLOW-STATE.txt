@@ -4,4 +4,4 @@
 
 ---
 
-— scope a4b25576 2026-12-14 83705da3a
+prune-ledger-adopter-pass scope a4b25576 2026-12-14 83705da3a

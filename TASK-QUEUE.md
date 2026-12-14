@@ -1,12 +1,82 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: —
+## Iteration: prune-ledger-adopter-pass
+
+  **Set record**
+
+  **The unit set (2026-12-14, lead ruling under the split posture, option b):** nine entries. Features, left Deferred for spec to author and promote: `prune-paths-knob`, `finding-class-ledger`. Debt, promoted: `hook-retire-route`, `agent-tiers-yaml-reader`, `handback-notified-element`, `restatement-parity-dot-root`, `iteration-cost-inflight-cents`, `native-helper-reuse`, `native-audit-single-spellings`. Drain 9 against an inflow of 6.4. Build order: the adopter features and the debt fixes first, the two native refactor entries last, so no refactor blocks `prune-paths-knob`. `decision-durability` leads the next iteration's doctrine pass; `domain-term-qualify`, `task-id-source` and `clean-context-judgement` stay deferred.
+
+  **Push need (2026-12-14, lead ruling):** 1 against a budget of 2: the closing push, carrying the local commits ahead of the remote, the v0.85.0 close's two among them. No unit reads a remote run before it.
+
+  **Spec obligations (2026-12-14, scope decision):** `finding-class-ledger` lands ahead of `task-id-source`, its `task <slug>` disposition joining the slug readers that entry would re-source. The pre-rulings stand on the entries: `FINDING_MODE` defaults to `advise`; `GATE_SDK_TREE_TERMS_PRUNE_PATHS` stays superseded, never an alias; `hook-retire-route` adds no verb and prints the restore, never writes it. Spec also rules `agent-tiers-yaml-reader`'s unclosed front-matter reading.
+
+  **Close obligations (2026-12-14, scope decision):** a release tag; an adopter waits on `prune-paths-knob` and adopts `finding-class-ledger` on ship.
 
 ---
 
 ## New Features
 
 ## Technical Debt
+
+### hook-retire-route
+
+An adopter asked how to retire the placed hooks, ruled a defect: the route is undocumented, while the fail-closed launcher is correct. Deleting `<git-common-dir>/gate-hooks` before restoring `core.hooksPath` leaves the key dangling, and git then silently runs no hooks.
+
+**Deliverable:** fix: (1) the launcher's binary-start refusal help names the retire route, `--uninstall` for an installer-managed install and the manual retire otherwise; (2) installer/SPEC.md §Reviewing the pre-commit hook, its *How to disable it*, gains the order: restore or unset `core.hooksPath` first and delete `<git-common-dir>/gate-hooks` second, both before any commit removing the binary or the registry; where the key names another tool's chain directory that records `gate-hooks` downstream, the key stays, that tool retargets its record off `gate-hooks`, then the directory goes; (3) a lock-less `--uninstall` prints the hooks restore line on its no-block refusal, which installer/SPEC.md promises and `uninstall.rs`'s reap skips by returning early. No new retire verb: the restore stays printed, never written.
+
+**Cost while deferred:** an adopter retiring in the wrong order is left with no hooks and no signal. About a third of a build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from the lead's adopter ruling. Owner lookup: `hooksPath`, `--uninstall` in this file and the disposed-findings record, only [site-documents-unreleased](#site-documents-unreleased)'s history, a different subject; owner installer/SPEC.md §Reviewing the pre-commit hook.
+
+### agent-tiers-yaml-reader
+
+Three readings of agent-definition YAML in the gate binary miss delegation-kit/SPEC.md. `map_span` in `native/src/emit/agent_tiers.rs` ends the `experimental:` map at an unindented comment line, so `experimental:`, `# c`, `cacheTtl: 1h` misses the existing key and `--emit agent-tiers --write` inserts a second `cacheTtl`, a duplicate YAML key, though §The context binding rules that a comment fixes no indent and is no child. `plain_scalar` in `native/src/knobs/delegation_kit.rs` refuses only a literal colon-space and space-hash, so a description holding a colon-tab or a tab-hash passes and is written verbatim as invalid YAML. And `agent_tiers::frontmatter` is a second front-matter opener beside `spec::front_matter_span`, differing by rule: an exact `---` against a trailing-whitespace-tolerant one, no `...` closer, and an unclosed block read to the file's end against an empty span.
+
+**Deliverable:** debt: `map_span` skips comment lines before its indent test; `plain_scalar` refuses a colon or `#` beside any YAML blank, space or tab; `frontmatter` converges on `front_matter_span`, spec ruling the unclosed-block reading and delegation-kit/SPEC.md §check-agent-tier-explicit stating the one rule; a unit assert or fixture case per reading.
+
+**Cost while deferred:** a commented `experimental:` map gains a duplicate key on write, a tab-bearing description ships invalid YAML, and two openers read one definition two ways. About a third of a build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close, two from the second vendor's review and one from its refactor-opportunity audit (rev 071fa3ddd0c1); re-verified at scope by reading the three functions. Owner lookup: `agent_tiers`, `map_span`, `plain_scalar`, `front_matter` in this file, git history and the disposed-findings record: the done `agent-tiers-frontmatter-reader`, `agent-tiers-block-scalar` and `variant-description-scalar`, shipped in v0.85.0, whose readings these recur after; owners delegation-kit/SPEC.md §The context binding, §Layout and configuration and §check-agent-tier-explicit.
+
+### handback-notified-element
+
+`notified` in `native/src/hook/handback.rs` takes every task-id in the whole notification-bearing record, so a user record holding a task notification and also quoting another task's task-id clears that still-running task, and the guard admits a handback over live work, against delegation-kit/SPEC.md §The handback guard.
+
+**Deliverable:** fix: read only the ids inside the task-notification element, with a unit assert on a record quoting a second task's id outside it.
+
+**Cost while deferred:** a quoted task-id lets a session hand back over a running task. A tenth of a build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from the second vendor's review; re-verified at scope by reading `notified`. Owner lookup: `notified`, `task-id`, `handback` in this file, git history and the disposed-findings record: the done `handback-observer-guard`, shipped in v0.85.0, whose reader this recurs after; the iceboxed [reader-handback-head-line](#reader-handback-head-line), a return contract's head line, distinct; owner delegation-kit/SPEC.md §The handback guard.
+
+### restatement-parity-dot-root
+
+`check-docs-restatement-parity` normalizes its page paths with `spec::strip_dot_slash` but strips the raw root when it keys them against `CANON_KIT_RESTATEMENT_SOURCES`, so a root spelled `./fixture` keys a page as `fixture/docs/...` and a valid `docs/...` key reds as naming no declared page, at exit 2.
+
+**Deliverable:** fix: normalize the root as the pages are, with a case run under a `./`-spelled root.
+
+**Cost while deferred:** a consumer passing a `./` root meets a false configuration refusal. A tenth of a build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from the second vendor's review; re-verified at scope by reading the gate's page and key paths. Owner lookup: `restatement-parity`, `strip_dot_slash` in this file, git history and the disposed-findings record: the done `restatement-page-source-map`, shipped in v0.85.0, whose key check this recurs after; [docs-cochange-gate](#docs-cochange-gate) cites the gate as serving a case, distinct; owner canon-kit/SPEC.md §check-docs-restatement-parity.
+
+### iteration-cost-inflight-cents
+
+Two defects in `--emit iteration-cost`. Its row join, `owner` in `native/src/emit/iteration_cost.rs`, reads closed windows only, so an in-flight iteration reusing a closed one's name charges its boundary-day rows to the closed window, against drift-kit/SPEC.md §The iteration-cost arm's in-flight exclusion. And its break-even rounds the mean's cents with `f64::round`, half away from zero, while the printed cell formats decimally, so a 0.125 mean prints 0.12 and prices as 13 cents.
+
+**Deliverable:** fix: carry the in-flight window into the join and drop its rows after it; derive the break-even's cents from the printed cell; a unit assert for each.
+
+**Cost while deferred:** the figures scope's composition test copies can charge a closed window an in-flight iteration's rows and price a break-even off its printed mean. A fifth of a build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from the second vendor's review; re-verified at scope by reading `owner`, the window bounds and the break-even's cents. Owner lookup: `iteration-cost`, `break-even` in this file, git history and the disposed-findings record: the done `iteration-cost-window-join` and `iteration-cost-break-even`, shipped in v0.85.0, which these recur after; owner drift-kit/SPEC.md §The iteration-cost arm.
+
+### native-helper-reuse
+
+[recurrence: 2026-12-14]
+
+Six second spellings adopter-verdict-pass' close audit found in `native/src` (rev 1f378a1d7f4e), each beside a helper that already owns the shape: `emit/feature_roster.rs`'s `shim_targets` hand-parses the shim header `skill_binding::template_of` owns, whose `LEAD` and `TAIL` `shim_restatement.rs` repeats; its `has_slot` re-spells `skill_binding::slots_of` and already diverges on a slot's first character and colon; `toolfloor.rs` and `gates/smoke_entry_guard.rs` re-spell `provenance::kit_name`, the second splitting on `/` alone; `feature_roster.rs`'s `gate_rows` re-spells `runner.rs`'s `member_kit`; the empty-posts not-applicable return in `gates/release_bump.rs` is spelled again in `release_declaration_parity.rs` and `tightened_gates_grammar.rs`; and `gates/migration_guard.rs` maps the merge-base outcome beside `since_base::merge_base`. Four more `git merge-base --is-ancestor` spellings sit beside `since_base::is_ancestor`, added for check-append-only-rows: `emit/peer_channel.rs` (its own `is_ancestor`), `emit/run_validate.rs`, `emit/verify_gate_run.rs` and `gates/evidence_baseline.rs`; their failure arms differ (`run_validate` reads every non-zero exit as a no, `evidence_baseline` faults closed), so each call keeps its caller's fault class. Three from canon-adopter-ask-pass' close audit (rev 071fa3ddd0c1): `emit/installer_smoke/seed_residue.rs` joins the payload dir beside `installer::payload_of`; `hook/stop_liveness.rs`' `own_shell_task_running` re-runs `own_running_ids`' ownership filter; and its caller re-zeroes `window` outside `ResumeWait`, which `inputs()` already does under `Refuse`.
+
+**Deliverable:** debt: one `LEAD`/`TAIL` home and `template_of` called; `slots_of` made `pub(crate)` and `has_slot` defined over it; both `kit_name` copies folded into `provenance::kit_name`; `member_kit` made `pub(crate)` and called; one `release_table` helper returning the posts dir or the inert skip, its clean line spelled from `output::NOT_APPLICABLE`; `since_base::merge_base` called; `since_base::is_ancestor` called at the four ancestry sites, each mapping its `Err` to its present fault class; `payload_of` called at `seed_residue`; `own_shell_task_running`'s callers testing `own_running_ids` for non-empty, its `spec:` comment moving to `running_shell_tasks`; the re-zeroing line deleted, its one `Refuse` test passing window 0.
+
+**Cost while deferred:** each second spelling drifts on its next edit, `has_slot` already has. A third of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close audit (refactor-opportunity). Kept apart from [native-audit-single-spellings](#native-audit-single-spellings), whose body is near the entry cap: these six each call an existing helper, a cheaper class of edit. Owner lookup: `template_of`, `kit_name`, `member_kit` in this file and the disposed-findings record, none live; owners the named modules' SPEC sections. The ancestry sites joined 2026-12-14 from agent-dir-adopter-pass' close drain, re-verified by grep: four spellings, no shared caller.
+
+### native-audit-single-spellings
+
+[recurrence: 2026-12-14]
+
+Four second spellings adopter-order-pass' close audit found in `native/src`: the libc remedy sentence hand-spelled at `installer/prove.rs`, `init.rs` and `doctor.rs` with three conditions, `init.rs` round-tripping the `musl` bool through the lock string; the `Commit` record literal spelled six times in `gates/commit_msg.rs` beside a positional rev-list field order; `gates/authority_claim.rs`'s `valves`, a fourth walk of the reasoned-valve window `task_path_claim::valve_windows` already owns; and `emit/diff_baseline.rs` probing log presence itself where `emit::read_log` owns the refusal. Two more from confinement-correctness-pass' close audit (rev 18f343aed107): `emit/cache_ttl.rs` carries a third copy of the local knob wrapper `stage_economics.rs` and `task_economics.rs` spell, and `installer/doctor.rs`'s verdict restates the kit-root refusal as a second literal for any `tree_kit_roots` error while the kit roots line above prints the cause. One more from release-unblock-pass' close audit (rev 5df746ca02d0): a sixth relative-segment fold, `gates/md_line_width.rs`'s `queue_path`, beside `walk::fold_from` and the folds in `emit/llms.rs`, `gates/docs_link_convention.rs`, `gates/spec_pointer.rs`, `gates/packed_links.rs` and `guard/prior_art.rs`. Five more from release-readiness-pass' close audit (rev 2f784536d767): the gate `run` prefix-and-report wrapper in 13 gate files, which `emit/mod.rs` centralises for arms; the positive-seconds knob parse six times (`member_command`, `break_declared`, `run_annotations`, `audit_file`, `selection_probe`, `price_coverage`'s `page_timeout`) beside `knobs/gate_sdk.rs`' `positive_of`; `break_declared`'s bounded-capture outcome mapping again in `run_annotations::call`; `cache_ttl::attempt` respelling `price_refresh::refresh`'s fetch-and-parse pair; and `cache_ttl` pricing every request twice behind a `secs = 0` sentinel. Four from canon-adopter-ask-pass' close audit (rev 071fa3ddd0c1): that knob wrapper at six more sites (`iteration_cost`, `queue_flow`, `statistics`, `prose_bounds`, `prose_tells`, `stale_literals`); `prose_tells`' `int_or_off`, taking the knob name twice, beside `prose_bounds`' `bound`; the gen-region tracker spelled in `md_line_width`, `citation_link`, `command_liveness`, `prose_tells`, `restatement_patterns` and `spec`; and `queue_flow::starts`' positional triple.
+
+**Deliverable:** debt: one walk helper folding a relative path on given separators, returning None on a climb out of its base, called at each fold site; one `libc_remedy` beside `install::placed_target`; a `Commit::record` constructor and one field table; `valves` over `valve_windows`; a `require_log` split out of `read_log` and called from `diff_baseline`; one walk-side knob-to-`Fault` helper every wrapper site calls; one off-or-integer reader beside `knob_int`; one region tracker beside `is_gen_marker` the six call; a named `Start`; doctor's verdict set from the cause, so a reworded refusal or another error cannot read as not a directory; one exit-side `finish(NAME, result)` each gate calls; one `walk::knob_secs` on `positive_of`; one proc-side outcome helper over `Captured` given the knob name; one `price_coverage` fetch-and-parse naming its failed stage; `cache_ttl` tallying once and re-pricing only after a fetch changed the table.
+
+**Cost while deferred:** each second spelling drifts on its next edit. About a build session, inferred. Surfaced 2026-12-11 by adopter-order-pass' close audit (refactor-opportunity, superseded-path), promoted at the next scope; joined 2026-12-12 by two findings of confinement-correctness-pass' close audit at the next scope, 2026-12-12 by one of release-unblock-pass' at the next scope, and 2026-12-12 by five of release-readiness-pass' at the next scope, and 2026-12-14 by four of canon-adopter-ask-pass', its wrapper a recurrence. Owner lookup: `libc`, `valve_windows`, `read_log` in this file and the disposed-findings record, none; owners the named modules' SPEC sections.
 
 ## Deferred
 
@@ -61,16 +131,6 @@ context-kit/SPEC.md §Testing says a worst-case brief at every block's largest r
 **Deliverable:** fix: spec rules between driving `brief` with controlled command outputs and narrowing the claim, then the test or the SPEC sentence lands.
 
 **Cost while deferred:** the SPEC asserts a hold no test makes. A fifth of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from the second vendor's review. Owner lookup: `worst-case brief`, `budget` in this file and the disposed-findings record, none live; owner context-kit/SPEC.md §Testing.
-
-### native-helper-reuse
-
-[cost: event/low] [surface: native] [recurrence: 2026-12-14]
-
-Six second spellings adopter-verdict-pass' close audit found in `native/src` (rev 1f378a1d7f4e), each beside a helper that already owns the shape: `emit/feature_roster.rs`'s `shim_targets` hand-parses the shim header `skill_binding::template_of` owns, whose `LEAD` and `TAIL` `shim_restatement.rs` repeats; its `has_slot` re-spells `skill_binding::slots_of` and already diverges on a slot's first character and colon; `toolfloor.rs` and `gates/smoke_entry_guard.rs` re-spell `provenance::kit_name`, the second splitting on `/` alone; `feature_roster.rs`'s `gate_rows` re-spells `runner.rs`'s `member_kit`; the empty-posts not-applicable return in `gates/release_bump.rs` is spelled again in `release_declaration_parity.rs` and `tightened_gates_grammar.rs`; and `gates/migration_guard.rs` maps the merge-base outcome beside `since_base::merge_base`. Four more `git merge-base --is-ancestor` spellings sit beside `since_base::is_ancestor`, added for check-append-only-rows: `emit/peer_channel.rs` (its own `is_ancestor`), `emit/run_validate.rs`, `emit/verify_gate_run.rs` and `gates/evidence_baseline.rs`; their failure arms differ (`run_validate` reads every non-zero exit as a no, `evidence_baseline` faults closed), so each call keeps its caller's fault class. Three from canon-adopter-ask-pass' close audit (rev 071fa3ddd0c1): `emit/installer_smoke/seed_residue.rs` joins the payload dir beside `installer::payload_of`; `hook/stop_liveness.rs`' `own_shell_task_running` re-runs `own_running_ids`' ownership filter; and its caller re-zeroes `window` outside `ResumeWait`, which `inputs()` already does under `Refuse`.
-
-**Deliverable:** debt: one `LEAD`/`TAIL` home and `template_of` called; `slots_of` made `pub(crate)` and `has_slot` defined over it; both `kit_name` copies folded into `provenance::kit_name`; `member_kit` made `pub(crate)` and called; one `release_table` helper returning the posts dir or the inert skip, its clean line spelled from `output::NOT_APPLICABLE`; `since_base::merge_base` called; `since_base::is_ancestor` called at the four ancestry sites, each mapping its `Err` to its present fault class; `payload_of` called at `seed_residue`; `own_shell_task_running`'s callers testing `own_running_ids` for non-empty, its `spec:` comment moving to `running_shell_tasks`; the re-zeroing line deleted, its one `Refuse` test passing window 0.
-
-**Cost while deferred:** each second spelling drifts on its next edit, `has_slot` already has. A third of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close audit (refactor-opportunity). Kept apart from [native-audit-single-spellings](#native-audit-single-spellings), whose body is near the entry cap: these six each call an existing helper, a cheaper class of edit. Owner lookup: `template_of`, `kit_name`, `member_kit` in this file and the disposed-findings record, none live; owners the named modules' SPEC sections. The ancestry sites joined 2026-12-14 from agent-dir-adopter-pass' close drain, re-verified by grep: four spellings, no shared caller.
 
 ### clause-pointer-vendored-root
 
@@ -231,16 +291,6 @@ check-identity's author and committer kinds are not read by an ordinary commit's
 **Adopter weight (2026-12-11, lead-relayed, not a ruling):** an adopter asked for the per-commit selection.
 
 **Cost while deferred:** a commit carrying another ident passes the hook. Half a build session with a spec stage, inferred. Surfaced 2026-12-11 by adopter-order-pass' close second-vendor review and audit, promoted at the next scope. Owner lookup: `commit kind`, `--author` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §check-identity.
-
-### native-audit-single-spellings
-
-[cost: event/low] [surface: native] [recurrence: 2026-12-14]
-
-Four second spellings adopter-order-pass' close audit found in `native/src`: the libc remedy sentence hand-spelled at `installer/prove.rs`, `init.rs` and `doctor.rs` with three conditions, `init.rs` round-tripping the `musl` bool through the lock string; the `Commit` record literal spelled six times in `gates/commit_msg.rs` beside a positional rev-list field order; `gates/authority_claim.rs`'s `valves`, a fourth walk of the reasoned-valve window `task_path_claim::valve_windows` already owns; and `emit/diff_baseline.rs` probing log presence itself where `emit::read_log` owns the refusal. Two more from confinement-correctness-pass' close audit (rev 18f343aed107): `emit/cache_ttl.rs` carries a third copy of the local knob wrapper `stage_economics.rs` and `task_economics.rs` spell, and `installer/doctor.rs`'s verdict restates the kit-root refusal as a second literal for any `tree_kit_roots` error while the kit roots line above prints the cause. One more from release-unblock-pass' close audit (rev 5df746ca02d0): a sixth relative-segment fold, `gates/md_line_width.rs`'s `queue_path`, beside `walk::fold_from` and the folds in `emit/llms.rs`, `gates/docs_link_convention.rs`, `gates/spec_pointer.rs`, `gates/packed_links.rs` and `guard/prior_art.rs`. Five more from release-readiness-pass' close audit (rev 2f784536d767): the gate `run` prefix-and-report wrapper in 13 gate files, which `emit/mod.rs` centralises for arms; the positive-seconds knob parse six times (`member_command`, `break_declared`, `run_annotations`, `audit_file`, `selection_probe`, `price_coverage`'s `page_timeout`) beside `knobs/gate_sdk.rs`' `positive_of`; `break_declared`'s bounded-capture outcome mapping again in `run_annotations::call`; `cache_ttl::attempt` respelling `price_refresh::refresh`'s fetch-and-parse pair; and `cache_ttl` pricing every request twice behind a `secs = 0` sentinel. Four from canon-adopter-ask-pass' close audit (rev 071fa3ddd0c1): that knob wrapper at six more sites (`iteration_cost`, `queue_flow`, `statistics`, `prose_bounds`, `prose_tells`, `stale_literals`); `prose_tells`' `int_or_off`, taking the knob name twice, beside `prose_bounds`' `bound`; the gen-region tracker spelled in `md_line_width`, `citation_link`, `command_liveness`, `prose_tells`, `restatement_patterns` and `spec`; and `queue_flow::starts`' positional triple.
-
-**Deliverable:** debt: one walk helper folding a relative path on given separators, returning None on a climb out of its base, called at each fold site; one `libc_remedy` beside `install::placed_target`; a `Commit::record` constructor and one field table; `valves` over `valve_windows`; a `require_log` split out of `read_log` and called from `diff_baseline`; one walk-side knob-to-`Fault` helper every wrapper site calls; one off-or-integer reader beside `knob_int`; one region tracker beside `is_gen_marker` the six call; a named `Start`; doctor's verdict set from the cause, so a reworded refusal or another error cannot read as not a directory; one exit-side `finish(NAME, result)` each gate calls; one `walk::knob_secs` on `positive_of`; one proc-side outcome helper over `Captured` given the knob name; one `price_coverage` fetch-and-parse naming its failed stage; `cache_ttl` tallying once and re-pricing only after a fetch changed the table.
-
-**Cost while deferred:** each second spelling drifts on its next edit. About a build session, inferred. Surfaced 2026-12-11 by adopter-order-pass' close audit (refactor-opportunity, superseded-path), promoted at the next scope; joined 2026-12-12 by two findings of confinement-correctness-pass' close audit at the next scope, 2026-12-12 by one of release-unblock-pass' at the next scope, and 2026-12-12 by five of release-readiness-pass' at the next scope, and 2026-12-14 by four of canon-adopter-ask-pass', its wrapper a recurrence. Owner lookup: `libc`, `valve_windows`, `read_log` in this file and the disposed-findings record, none; owners the named modules' SPEC sections.
 
 ### cause-removal-outranks-gate
 
@@ -778,16 +828,6 @@ An adopter asked for a path prune every walk reads, ruled accept-reshaped. `GATE
 
 **Cost while deferred:** an adopter waits on the knob and is notified when the release carrying it is cut. About two build sessions, the ruling's estimate. Filed 2026-12-14 by canon-adopter-ask-pass' close from the lead's adopter ruling. Owner lookup: `PRUNE_PATHS`, `prune` in this file and the disposed-findings record, the iceboxed [prune-set-convergence-question](#prune-set-convergence-question) only, a different question; owner gate-sdk/SPEC.md §Layout and configuration.
 
-### hook-retire-route
-
-[cost: event/high] [surface: installer]
-
-An adopter asked how to retire the placed hooks, ruled a defect: the route is undocumented, while the fail-closed launcher is correct. Deleting `<git-common-dir>/gate-hooks` before restoring `core.hooksPath` leaves the key dangling, and git then silently runs no hooks.
-
-**Deliverable:** fix: (1) the launcher's binary-start refusal help names the retire route, `--uninstall` for an installer-managed install and the manual retire otherwise; (2) installer/SPEC.md §Reviewing the pre-commit hook, its *How to disable it*, gains the order: restore or unset `core.hooksPath` first and delete `<git-common-dir>/gate-hooks` second, both before any commit removing the binary or the registry; where the key names another tool's chain directory that records `gate-hooks` downstream, the key stays, that tool retargets its record off `gate-hooks`, then the directory goes; (3) a lock-less `--uninstall` prints the hooks restore line on its no-block refusal, which installer/SPEC.md promises and `uninstall.rs`'s reap skips by returning early. No new retire verb: the restore stays printed, never written.
-
-**Cost while deferred:** an adopter retiring in the wrong order is left with no hooks and no signal. About a third of a build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from the lead's adopter ruling. Owner lookup: `hooksPath`, `--uninstall` in this file and the disposed-findings record, only [site-documents-unreleased](#site-documents-unreleased)'s history, a different subject; owner installer/SPEC.md §Reviewing the pre-commit hook.
-
 ### finding-class-ledger
 
 [cost: event/low] [surface: lifecycle-kit]
@@ -813,46 +853,6 @@ An adopter asked for a gate holding a documentation page to co-change with its s
 **Deliverable:** feature, about one build session: canon-kit's `check-docs-cochange`. `CANON_KIT_COCHANGE_PAIRS[] = <source-glob> => <page>`, the page a tracked file, empty dormant; `CANON_KIT_COCHANGE_RANGE`, `staged` (the default, the index against HEAD) or `branch` (the merge base with `GATE_SDK_BASE_REF`); any source status counts, a page only on a non-whitespace diff; commit-msg tier; a valve trailer `Docs-Exempt: <page>: <reason>`, its key a knob and its reason mandatory, read through git's trailer parser, branch mode reading trailers across the range; exit 2 on a malformed element, an untracked page, a glob matching nothing or no merge base. Honest limits: it proves a touch, not correctness, and a squash drops trailers.
 
 **Cost while deferred:** none until the start condition holds; meanwhile the content recipe catches a page drifting from its source. Filed 2026-12-14 by canon-adopter-ask-pass' close from the lead's adopter ruling. Owner lookup: `cochange`, `co-change` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md.
-
-### agent-tiers-yaml-reader
-
-[cost: event/low] [surface: delegation-kit]
-
-Three readings of agent-definition YAML in the gate binary miss delegation-kit/SPEC.md. `map_span` in `native/src/emit/agent_tiers.rs` ends the `experimental:` map at an unindented comment line, so `experimental:`, `# c`, `cacheTtl: 1h` misses the existing key and `--emit agent-tiers --write` inserts a second `cacheTtl`, a duplicate YAML key, though §The context binding rules that a comment fixes no indent and is no child. `plain_scalar` in `native/src/knobs/delegation_kit.rs` refuses only a literal colon-space and space-hash, so a description holding a colon-tab or a tab-hash passes and is written verbatim as invalid YAML. And `agent_tiers::frontmatter` is a second front-matter opener beside `spec::front_matter_span`, differing by rule: an exact `---` against a trailing-whitespace-tolerant one, no `...` closer, and an unclosed block read to the file's end against an empty span.
-
-**Deliverable:** debt: `map_span` skips comment lines before its indent test; `plain_scalar` refuses a colon or `#` beside any YAML blank, space or tab; `frontmatter` converges on `front_matter_span`, spec ruling the unclosed-block reading and delegation-kit/SPEC.md §check-agent-tier-explicit stating the one rule; a unit assert or fixture case per reading.
-
-**Cost while deferred:** a commented `experimental:` map gains a duplicate key on write, a tab-bearing description ships invalid YAML, and two openers read one definition two ways. About a third of a build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close, two from the second vendor's review and one from its refactor-opportunity audit (rev 071fa3ddd0c1); re-verified at scope by reading the three functions. Owner lookup: `agent_tiers`, `map_span`, `plain_scalar`, `front_matter` in this file, git history and the disposed-findings record: the done `agent-tiers-frontmatter-reader`, `agent-tiers-block-scalar` and `variant-description-scalar`, shipped in v0.85.0, whose readings these recur after; owners delegation-kit/SPEC.md §The context binding, §Layout and configuration and §check-agent-tier-explicit.
-
-### handback-notified-element
-
-[cost: event/low] [surface: delegation-kit]
-
-`notified` in `native/src/hook/handback.rs` takes every task-id in the whole notification-bearing record, so a user record holding a task notification and also quoting another task's task-id clears that still-running task, and the guard admits a handback over live work, against delegation-kit/SPEC.md §The handback guard.
-
-**Deliverable:** fix: read only the ids inside the task-notification element, with a unit assert on a record quoting a second task's id outside it.
-
-**Cost while deferred:** a quoted task-id lets a session hand back over a running task. A tenth of a build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from the second vendor's review; re-verified at scope by reading `notified`. Owner lookup: `notified`, `task-id`, `handback` in this file, git history and the disposed-findings record: the done `handback-observer-guard`, shipped in v0.85.0, whose reader this recurs after; the iceboxed [reader-handback-head-line](#reader-handback-head-line), a return contract's head line, distinct; owner delegation-kit/SPEC.md §The handback guard.
-
-### restatement-parity-dot-root
-
-[cost: event/low] [surface: canon-kit]
-
-`check-docs-restatement-parity` normalizes its page paths with `spec::strip_dot_slash` but strips the raw root when it keys them against `CANON_KIT_RESTATEMENT_SOURCES`, so a root spelled `./fixture` keys a page as `fixture/docs/...` and a valid `docs/...` key reds as naming no declared page, at exit 2.
-
-**Deliverable:** fix: normalize the root as the pages are, with a case run under a `./`-spelled root.
-
-**Cost while deferred:** a consumer passing a `./` root meets a false configuration refusal. A tenth of a build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from the second vendor's review; re-verified at scope by reading the gate's page and key paths. Owner lookup: `restatement-parity`, `strip_dot_slash` in this file, git history and the disposed-findings record: the done `restatement-page-source-map`, shipped in v0.85.0, whose key check this recurs after; [docs-cochange-gate](#docs-cochange-gate) cites the gate as serving a case, distinct; owner canon-kit/SPEC.md §check-docs-restatement-parity.
-
-### iteration-cost-inflight-cents
-
-[cost: event/low] [surface: drift-kit]
-
-Two defects in `--emit iteration-cost`. Its row join, `owner` in `native/src/emit/iteration_cost.rs`, reads closed windows only, so an in-flight iteration reusing a closed one's name charges its boundary-day rows to the closed window, against drift-kit/SPEC.md §The iteration-cost arm's in-flight exclusion. And its break-even rounds the mean's cents with `f64::round`, half away from zero, while the printed cell formats decimally, so a 0.125 mean prints 0.12 and prices as 13 cents.
-
-**Deliverable:** fix: carry the in-flight window into the join and drop its rows after it; derive the break-even's cents from the printed cell; a unit assert for each.
-
-**Cost while deferred:** the figures scope's composition test copies can charge a closed window an in-flight iteration's rows and price a break-even off its printed mean. A fifth of a build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from the second vendor's review; re-verified at scope by reading `owner`, the window bounds and the break-even's cents. Owner lookup: `iteration-cost`, `break-even` in this file, git history and the disposed-findings record: the done `iteration-cost-window-join` and `iteration-cost-break-even`, shipped in v0.85.0, which these recur after; owner drift-kit/SPEC.md §The iteration-cost arm.
 
 ## Icebox
 
