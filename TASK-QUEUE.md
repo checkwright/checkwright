@@ -624,7 +624,7 @@ The Spec Kit catalog refresh at each release (RELEASING.md step 8) is composed b
 
 ### direction-revision-return
 
-[cost: once/low] [surface: lifecycle-kit]
+[cost: once/low] [surface: lifecycle-kit] [not-icebox-eligible: 2026-12-14 a doctrine amendment the 2026-12-13 lead ruling's doctrine pass, sequenced after the next iteration, weighs]
 
 The stricter form of doctrine-kit/DOCTRINE.md's *A unit deletes what it leaves behind*: a later stage revising a direction returns the revision to the direction's giver before work proceeds on it. As landed, the rule only states the revision in the handback for relay, and lifecycle-kit/SPEC.md §The steering vocabulary lets a later scoping or authoring stage revise a direction on better facts with no return. Lead decision, 2026-12-06, to file it as its own amendment, not a ruling.
 
@@ -634,27 +634,13 @@ The stricter form of doctrine-kit/DOCTRINE.md's *A unit deletes what it leaves b
 
 ### one-time-access-findings
 
-[cost: once/low] [surface: doctrine-kit]
+[cost: once/low] [surface: doctrine-kit] [not-icebox-eligible: 2026-12-14 a doctrine edit the 2026-12-13 lead ruling's doctrine pass, sequenced after the next iteration, weighs]
 
 doctrine-kit/DOCTRINE.md's *Rigor matches reversibility and reuse* lets a review of a one-time change block only on lost data or a failed rollback. A one-time access or permissions repair that grants the wrong principal loses no data and rolls back cleanly, yet the rollback does not undo the exposure.
 
 **Deliverable:** design-pending: the rule bounds its waiver to changes whose material effects the rollback reverses, and keeps correctness and access-control findings blocking, or states why it does not.
 
 **Cost while deferred:** an adopter applying the rule as written may ship an access repair over an unheld finding. A doctrine edit, inferred. Filed 2026-12-06 by problem-probe-pass' close from its second-vendor review, a policy reading. Owner lookup: `access-control`, `principal` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
-
-### decision-id-act-gate
-
-[cost: event/low] [surface: guard-kit]
-
-An adopter offers a generic gate refusing an act on a declared subject (an edit or write tool call, or a shell redirect onto a declared path; optionally a push or publish) unless it names an approved decision id, found through a consumer lookup command of `CANON_KIT_TASK_LOOKUP_CMD`'s shape. It ships its own instance at the point of use. Not taken: commit-message directions, advisory only, and settings files, which the harness owns.
-
-**Deliverable:** amendment, design-pending: the rule in guard-kit's framework (guard-kit/SPEC.md §The guard framework), its subject declaration and lookup, or a refusal recorded.
-
-**Demoted from adopter-asks-pass (2026-12-07, align, lead decision, not a ruling):** the adopter that ranked it first re-ranked it to adopt later, its tracker not backing the lookup and deleting the code plus `check-supersession` in CI already covering the reversals it would catch, the guard only catching them earlier. No adopter claims it now. A full amendment was drafted and withdrawn at that iteration; recover it from `guard-kit/SPEC-decision-guard.md`'s history. Its open design points, where a reopening starts: the firing case rows cannot fire in the guard-test sandbox, so they move to a `.test.sh`; the shell write-target extraction, one `segment_write_targets` shared with `bounded_write`; the NotebookEdit payload fields, never measured; renderings whose payload carries no text field, where the member declines; the `{user-facing}` items the mark left open; and lexical against canonical containment of the subject.
-
-**Trigger:** a path-bound reversal reaches a commit despite `check-supersession`.
-
-**Cost while deferred:** none for this repo; the offering adopter keeps its own instance and marked it not urgent, and no adopter now claims it. About a spec-and-build pass, inferred. Filed 2026-12-06 by the lead after field-fidelity-pass' close, from an adopter offer; disposed at this scope. Owner lookup: `decision id` in this file and the disposed-findings record, none; owner guard-kit/SPEC.md §The guard framework.
 
 ### heredoc-sh-escape-check
 
@@ -1622,21 +1608,9 @@ check-brevity cannot be exempted for an over-cap kit-written bullet inside an ad
 
 A launch-time guard checking a dispatch's declared writes against the agent type's write rights, the mechanism half of the doctrine rule the typed sweep agents now hold by convention.
 
-## Done
+### decision-id-act-gate
 
-- root-readme-upgrade-line
-- bootstrap-prefix-case
-- native-list-and-path-spellings
-- append-only-newer-base
-- upgrade-view-empty-none
-- tree-terms-tip-below-root
-- ci-wait-agent-variant
-- path-dialect-unread-crate
-- lead-close-binding-brevity
-- dispatch-pre-rulings
-- lexicon-delegation-roles
-- claude-dir-restatement-terms
-- until-loop-trailing-command
-- close-watch-wait-reaping
-- scope-fixed-cost-sizing
+A guard refusing an act on a declared subject unless it names an approved decision id; no adopter claims it since its asker re-ranked it to adopt later, and the withdrawn amendment and its open design points are recoverable from guard-kit/SPEC-decision-guard.md's history.
+
+## Done
 
