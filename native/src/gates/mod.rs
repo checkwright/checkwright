@@ -2405,7 +2405,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-agent-tier-explicit",
         agent_tier_explicit::run,
-        &[("?", "", "", "dynamic@src/gates/agent_tier_explicit.rs:68")],
+        &[("?", "", "", "dynamic@src/emit/agent_tiers.rs:140 via emit::agent_tiers::definitions")],
         &[
             "DELEGATION_KIT_AGENT_DIR",
             "DELEGATION_KIT_TIER_MODEL",

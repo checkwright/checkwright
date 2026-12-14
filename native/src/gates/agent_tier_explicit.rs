@@ -13,20 +13,7 @@ use std::path::Path;
 // `---`-delimited block; a file that does not open one is unscannable and reds by
 // construction, and the field is read only inside that first block, never past its close
 pub(crate) fn has_explicit_model(text: &str) -> bool {
-    let mut lines = text.lines();
-    match lines.next() {
-        Some("---") => {}
-        _ => return false,
-    }
-    for line in lines {
-        if line == "---" {
-            return false;
-        }
-        if is_model_line(line) {
-            return true;
-        }
-    }
-    false
+    agent_tiers::frontmatter(text).is_some_and(|mut lines| lines.any(is_model_line))
 }
 
 fn is_model_line(line: &str) -> bool {
@@ -65,41 +52,25 @@ pub fn run(args: &[String]) -> i32 {
         return inert(&dir, &bindings, "no agent-definition directory");
     }
 
-    let files = match walk::find_files(root, &["md"]) {
-        Ok(f) => f,
+    let defs = match agent_tiers::definitions(&dir) {
+        Ok(d) => d,
         Err(e) => {
             eprintln!("check-agent-tier-explicit: {}", e);
-            return exit::INPUT;
+            return e.status();
         }
     };
 
-    if files.is_empty() {
+    if defs.is_empty() {
         return inert(&dir, &bindings, "nothing to check");
     }
     let binding = &bindings.tier;
 
-    let mut bare: Vec<String> = Vec::new();
-    let mut unbound: Vec<String> = Vec::new();
-    let mut defs: Vec<Def> = Vec::new();
-    for f in &files {
-        let text = match std::fs::read_to_string(f) {
-            Ok(t) => t,
-            Err(e) => {
-                eprintln!("check-agent-tier-explicit: cannot read {}: {}", f.display(), e);
-                return exit::INPUT;
-            }
-        };
-        if !has_explicit_model(&text) {
-            bare.push(f.display().to_string());
-        }
-        if !binding.is_empty() {
-            if let Some(finding) = generated(&text, binding) {
-                unbound.push(format!("{}: {}", f.display(), finding));
-            }
-        }
-        let stem = f.file_stem().and_then(|s| s.to_str()).unwrap_or("");
-        defs.push(Def { ty: defined_type(&text, stem), path: f.display().to_string(), text });
-    }
+    let bare: Vec<&str> = defs.iter().filter(|d| !has_explicit_model(&d.text)).map(|d| d.path.as_str()).collect();
+    let unbound: Vec<String> = if binding.is_empty() {
+        Vec::new()
+    } else {
+        defs.iter().filter_map(|d| generated(&d.text, binding).map(|f| format!("{}: {}", d.path, f))).collect()
+    };
     let context = context_findings(&dir, &defs, &bindings);
 
     if !bare.is_empty() || !unbound.is_empty() || !context.is_empty() {
@@ -143,7 +114,7 @@ pub fn run(args: &[String]) -> i32 {
     };
     println!(
         "AGENT-TIER-EXPLICIT: clean ({} agent definition(s) under {}, each declaring an explicit model:; {}; {})",
-        files.len(),
+        defs.len(),
         dir,
         state,
         context_state
@@ -188,7 +159,7 @@ fn context_findings(dir: &str, defs: &[Def], b: &Bindings) -> Vec<String> {
     if !b.context.is_empty() {
         for d in defs.iter().filter(|d| !d.is_variant_file()) {
             match b.pair(&d.ty) {
-                None => out.push(format!("{}: type '{}' is not named by DELEGATION_KIT_AGENT_CONTEXT", d.path, d.ty)),
+                None => out.push(format!("{}: {}", d.path, Bindings::unnamed(&d.ty))),
                 Some((ttl, window)) if agent_tiers::contextualize(&d.text, ttl, window) != d.text => out.push(format!(
                     "{}: stale context: {}: {}, {}: {} (type '{}' is bound to {},{})",
                     d.path,
@@ -263,21 +234,12 @@ fn generated(text: &str, binding: &[String]) -> Option<String> {
 // spec: delegation-kit/SPEC.md §The delegation model — D5's lookup: the type a definition declares
 // is its first frontmatter block's `name:`, else the file's stem, as the harness names a type
 pub(crate) fn defined_type(text: &str, stem: &str) -> String {
-    let mut lines = text.lines();
-    if lines.next() == Some("---") {
-        for line in lines {
-            if line == "---" {
-                break;
-            }
-            if let Some(rest) = line.strip_prefix("name:") {
-                let name = rest.trim().trim_matches(['"', '\'']);
-                if !name.is_empty() {
-                    return name.to_string();
-                }
-            }
-        }
-    }
-    stem.to_string()
+    agent_tiers::frontmatter(text)
+        .and_then(|mut lines| {
+            lines.find_map(|l| l.strip_prefix("name:").map(|r| r.trim().trim_matches(['"', '\''])).filter(|n| !n.is_empty()))
+        })
+        .unwrap_or(stem)
+        .to_string()
 }
 
 #[cfg(test)]

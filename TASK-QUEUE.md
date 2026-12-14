@@ -104,24 +104,6 @@ Nothing refuses a dispatched session's handback while a background observer it l
 
 ## Technical Debt
 
-### agent-tiers-frontmatter-reader
-
-The `experimental:` map's direct-child indent is set by its first indented non-blank line, a comment included: the reader (`experimental` in `native/src/emit/agent_tiers.rs`) and the `--write` writer (`contextualize`) both take it, so `experimental:`, a four-space comment, a two-space `nested:` and a four-space `cacheTtl:` read the nested key as the map's own, and `--write` rewrites it in place, against delegation-kit/SPEC.md §The context binding's first-entry rule. Re-verified by reading both sites. The same close's audit found the module's reads spelled more than once: `agent_tier_explicit`'s run loop re-walks the agent dir `agent_tiers::definitions` already walks; the first-frontmatter-block opener is spelled in `field`, `experimental`, `block`, `has_explicit_model` and `defined_type`; reader and writer each locate the map and compute its child indent; the unnamed-type message is spelled three times.
-
-**Deliverable:** debt: one map-span helper returning the direct-child line indices, skipping comment lines when it fixes the indent, called by reader and writer, with a red fixture; one frontmatter-lines iterator the readers share, `rename`'s `name`, variant-of and `description` writes among its callers (option M of `ci-wait-agent-variant` added the `description` writer, a sixth opener spelling); `agent_tier_explicit` over `definitions`, keeping its absent and empty inert branches; one `Bindings` method for the unnamed-type text.
-
-**Inferred, cannot run before build:** the gates' end-to-end verdict on the commented shape — the deliverable's red fixture is that run, and scope re-read the reader and writer sites instead.
-
-**Cost while deferred:** a commented map misreads a nested key and `--write` rewrites it; each second spelling drifts on its next edit. About a third of a build session plus `rename`'s caller, inferred. Surfaced 2026-12-12 by confinement-correctness-pass' close second-vendor review and audit (refactor-opportunity, rev 18f343aed107), promoted at the next scope. Owner lookup: `experimental:`, `agent_tiers`, `direct child` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The context binding.
-
-### agent-tiers-block-scalar
-
-The agent-tiers `rename` (`native/src/emit/agent_tiers.rs`, near line 291) replaces only a variant's `description:` line, so a base whose description is a YAML block scalar (`description: |` then indented lines) keeps its continuation lines under the bound text, and YAML reads the two joined. Re-verified at scope by reading the line.
-
-**Deliverable:** debt: the rename replaces a block-scalar description's whole extent, or refuses one naming the line, with a unit assert; delegation-kit/SPEC.md §The context binding states which. It rides [agent-tiers-frontmatter-reader](#agent-tiers-frontmatter-reader)'s frontmatter-lines iterator, which lands first.
-
-**Cost while deferred:** a variant cut from a block-scalar base carries a corrupted description. A tenth of a build session, inferred. Surfaced 2026-12-14 by agent-dir-adopter-pass' close second-vendor review, promoted at the next scope. Not fixed at intake: it reshapes against the reader refactor. Owner lookup: `block scalar`, `block-scalar` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The context binding.
-
 ### variant-description-scalar
 
 `DELEGATION_KIT_AGENT_VARIANT_DESCRIPTION` admits texts YAML resolves to a non-string, such as `true`, `null` or `123`: `plain_scalar` in `native/src/knobs/delegation_kit.rs` (line 283) checks indicator characters and colon and hash placement only, and the writer emits the text unquoted, so the SPEC's refusal of a text YAML misreads misses the core-schema scalars. Re-verified at scope by reading the function.
@@ -1654,4 +1636,6 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 
 - manifest-count-wrapped-line
 - stop-wait-window
+- agent-tiers-frontmatter-reader
+- agent-tiers-block-scalar
 

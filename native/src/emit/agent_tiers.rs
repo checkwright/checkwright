@@ -56,6 +56,10 @@ impl Bindings {
     fn description(&self, variant: &str) -> Option<&str> {
         self.descriptions.iter().find(|(k, _)| k == variant).map(|(_, v)| v.as_str())
     }
+
+    pub fn unnamed(ty: &str) -> String {
+        format!("type '{}' is not named by DELEGATION_KIT_AGENT_CONTEXT", ty)
+    }
 }
 
 // spec: delegation-kit/SPEC.md §The delegation model — one definition as D5 finds it: its path,
@@ -86,58 +90,40 @@ impl Planned {
     }
 }
 
-// spec: delegation-kit/SPEC.md §check-agent-tier-explicit — a field read inside the first
-// frontmatter block only, the block `check-agent-tier-explicit` reads `model:` in
-pub fn field(text: &str, key: &str) -> Option<String> {
+// spec: delegation-kit/SPEC.md §check-agent-tier-explicit — the first frontmatter block's lines, up
+// to its close or the file's end, none where the file opens no block; every reader and writer opens here
+pub fn frontmatter(text: &str) -> Option<impl Iterator<Item = &str>> {
     let mut lines = text.lines();
-    if lines.next() != Some("---") {
-        return None;
-    }
-    for line in lines {
-        if line == "---" {
-            return None;
-        }
-        if let Some(rest) = line.strip_prefix(key).and_then(|r| r.strip_prefix(':')) {
-            return Some(rest.trim().to_string());
-        }
-    }
-    None
+    (lines.next() == Some("---")).then(|| lines.take_while(|l| *l != "---"))
 }
 
-// spec: drift-kit/SPEC.md §The cache-TTL arm — a key of the `experimental:` map: the indented block
-// under an `experimental:` line with no value of its own, inside the first frontmatter block; only a
-// direct child, at the indent of the map's first entry, is the map's key
+pub fn field(text: &str, key: &str) -> Option<String> {
+    frontmatter(text)?.find_map(|l| l.strip_prefix(key).and_then(|r| r.strip_prefix(':')).map(|r| r.trim().to_string()))
+}
+
+// spec: drift-kit/SPEC.md §The cache-TTL arm — a key of the `experimental:` map, read off its
+// direct children alone (`children`)
 pub fn experimental(text: &str, key: &str) -> Option<String> {
-    let mut lines = text.lines();
-    if lines.next() != Some("---") {
-        return None;
-    }
-    let mut inside = false;
-    let mut child: Option<&str> = None;
-    for line in lines {
-        if line == "---" {
-            return None;
-        }
-        if line.trim().is_empty() {
-            continue;
-        }
-        if !line.starts_with([' ', '\t']) {
-            inside = line.trim_end() == "experimental:";
-            child = None;
-            continue;
-        }
-        if !inside {
-            continue;
-        }
-        let pad = indent(line);
-        if *child.get_or_insert(pad) != pad {
-            continue;
-        }
-        if let Some(rest) = line.trim_start().strip_prefix(key).and_then(|r| r.strip_prefix(':')) {
-            return Some(rest.trim().trim_matches(['"', '\'']).to_string());
-        }
-    }
-    None
+    let lines: Vec<&str> = frontmatter(text)?.collect();
+    let (_, direct) = map_span(&lines)?;
+    direct
+        .iter()
+        .find_map(|j| lines[*j].trim_start().strip_prefix(key).and_then(|r| r.strip_prefix(':')))
+        .map(|r| r.trim().trim_matches(['"', '\'']).to_string())
+}
+
+// spec: delegation-kit/SPEC.md §The context binding — the `experimental:` line with no value of its
+// own and its direct children's indices: the indented lines under it at the indent of its first entry
+// that is no comment, a comment line fixing no indent and being no child
+fn map_span<S: AsRef<str>>(lines: &[S]) -> Option<(usize, Vec<usize>)> {
+    let at = |j: usize| bare(lines[j].as_ref());
+    let m = (0..lines.len()).find(|i| at(*i).trim_end() == format!("{}:", MAP))?;
+    let entries: Vec<usize> = (m + 1..lines.len())
+        .take_while(|j| at(*j).trim().is_empty() || at(*j).starts_with([' ', '\t']))
+        .filter(|j| !at(*j).trim().is_empty() && !at(*j).trim_start().starts_with('#'))
+        .collect();
+    let pad = entries.first().map(|j| indent(at(*j)));
+    Some((m, entries.iter().copied().filter(|j| Some(indent(at(*j))) == pad).collect()))
 }
 
 fn indent(l: &str) -> &str {
@@ -184,15 +170,12 @@ fn is_key(l: &str, key: &str) -> bool {
     l.strip_prefix(key).is_some_and(|r| r.starts_with(':'))
 }
 
-// spec: delegation-kit/SPEC.md §check-agent-tier-explicit — the first frontmatter block's lines and
-// the index of its closing line, none where the file opens no block
+// spec: delegation-kit/SPEC.md §check-agent-tier-explicit — a writer's view of `frontmatter`: the
+// file's lines with their endings and the index of the block's close, none where the block never closes
 fn block(text: &str) -> Option<(Vec<String>, usize)> {
+    let close = frontmatter(text)?.count() + 1;
     let lines: Vec<String> = text.split_inclusive('\n').map(str::to_string).collect();
-    if lines.first().map(|l| bare(l)) != Some("---") {
-        return None;
-    }
-    let close = lines.iter().skip(1).position(|l| bare(l) == "---")? + 1;
-    Some((lines, close))
+    (lines.get(close).map(|l| bare(l)) == Some("---")).then_some((lines, close))
 }
 
 // spec: delegation-kit/SPEC.md §check-agent-tier-explicit — `--write`'s rewrite of the `model:` line
@@ -232,19 +215,13 @@ pub fn contextualize(text: &str, ttl: &str, window: &str) -> String {
         return text.to_string();
     };
     let nl = eol(&out[0]);
-    match (1..close).find(|i| bare(&out[*i]).trim_end() == format!("{}:", MAP)) {
-        Some(m) => {
-            let entries: Vec<usize> = (m + 1..close)
-                .take_while(|j| bare(&out[*j]).trim().is_empty() || out[*j].starts_with([' ', '\t']))
-                .filter(|j| !bare(&out[*j]).trim().is_empty())
-                .collect();
+    match map_span(&out[..close]) {
+        Some((m, direct)) => {
             let pad_of = |j: usize| indent(bare(&out[j])).to_string();
-            let child = entries.first().map(|j| pad_of(*j));
-            let mut direct = entries.iter().copied().filter(|j| Some(pad_of(*j)) == child);
-            match direct.find(|j| is_key(bare(&out[*j]).trim_start(), CACHE_TTL)) {
+            match direct.iter().copied().find(|j| is_key(bare(&out[*j]).trim_start(), CACHE_TTL)) {
                 Some(j) => out[j] = format!("{}{}: {}{}", pad_of(j), CACHE_TTL, ttl, eol(&out[j])),
                 None => {
-                    let pad = child.clone().unwrap_or_else(|| "  ".to_string());
+                    let pad = direct.first().map_or_else(|| "  ".to_string(), |j| pad_of(*j));
                     let line = format!("{}{}: {}{}", pad, CACHE_TTL, ttl, eol(&out[m]));
                     out.insert(m + 1, line);
                     close += 1;
@@ -288,7 +265,10 @@ pub fn rename(text: &str, variant: &str, base: &str, description: Option<&str>) 
     close += 1;
     if let Some(text) = description {
         match (1..close).find(|i| is_key(&out[*i], "description")) {
-            Some(i) => out[i] = format!("description: {}{}", text, eol(&out[i])),
+            Some(i) => {
+                let end = value_end(&out[..close], i);
+                out.splice(i..end, [format!("description: {}{}", text, eol(&out[i]))]);
+            }
             None => {
                 let line = format!("description: {}{}", text, eol(&out[at + 1]));
                 out.insert(at + 2, line);
@@ -296,6 +276,21 @@ pub fn rename(text: &str, variant: &str, base: &str, description: Option<&str>) 
         }
     }
     out.concat()
+}
+
+// spec: delegation-kit/SPEC.md §The context binding — the end of a top-level key's value: its line
+// and every following indented line, blank lines between them included, as a block or multi-line
+// scalar continues
+fn value_end(lines: &[String], key: usize) -> usize {
+    let mut end = key + 1;
+    for (j, l) in lines.iter().enumerate().skip(key + 1) {
+        if bare(l).starts_with([' ', '\t']) && !bare(l).trim().is_empty() {
+            end = j + 1;
+        } else if !bare(l).trim().is_empty() {
+            break;
+        }
+    }
+    end
 }
 
 // spec: delegation-kit/SPEC.md §check-agent-tier-explicit — one non-variant definition's generation,
@@ -312,7 +307,7 @@ pub fn own(d: &Def, b: &Bindings) -> Result<Option<String>, String> {
     }
     if !b.context.is_empty() {
         let Some((ttl, window)) = b.pair(&d.ty) else {
-            return Err(format!("type '{}' is not named by DELEGATION_KIT_AGENT_CONTEXT", d.ty));
+            return Err(Bindings::unnamed(&d.ty));
         };
         text = contextualize(&text, ttl, window);
         reached = true;
@@ -343,7 +338,7 @@ pub fn variants(dir: &str, defs: &[Def], b: &Bindings) -> (Vec<Planned>, Vec<Str
         let mut after = rename(&generated, variant, base, b.description(variant));
         if !b.context.is_empty() {
             let Some((ttl, window)) = b.pair(variant) else {
-                faults.push(format!("{}: type '{}' is not named by DELEGATION_KIT_AGENT_CONTEXT", path, variant));
+                faults.push(format!("{}: {}", path, Bindings::unnamed(variant)));
                 continue;
             };
             after = contextualize(&after, ttl, window);
@@ -583,6 +578,34 @@ mod tests {
         assert_eq!(contextualize(&written, "5m", "7"), written);
     }
 
+    // spec: delegation-kit/SPEC.md §The context binding — a comment fixes no indent: under a deeper
+    // comment, the reader and the writer both take the map's entries at the first key's indent
+    #[test]
+    fn a_comment_does_not_set_the_maps_indent() {
+        let commented = "---\nexperimental:\n    # deeper\n  nested:\n    cacheTtl: 1h\nautoCompactWindow: 7\n---\n";
+        assert_eq!(experimental(commented, CACHE_TTL), None);
+        let written = contextualize(commented, "5m", "7");
+        assert_eq!(written, "---\nexperimental:\n  cacheTtl: 5m\n    # deeper\n  nested:\n    cacheTtl: 1h\nautoCompactWindow: 7\n---\n");
+        assert_eq!(experimental(&written, CACHE_TTL).as_deref(), Some("5m"));
+        assert_eq!(contextualize(&written, "5m", "7"), written);
+        let only = "---\nexperimental:\n  # only a comment\nautoCompactWindow: 7\n---\n";
+        assert_eq!(contextualize(only, "1h", "7"), "---\nexperimental:\n  cacheTtl: 1h\n  # only a comment\nautoCompactWindow: 7\n---\n");
+        let own = "---\nexperimental:\n      # deeper\n    cacheTtl: 1h\n---\n";
+        assert_eq!(experimental(own, CACHE_TTL).as_deref(), Some("1h"));
+    }
+
+    // spec: delegation-kit/SPEC.md §check-agent-tier-explicit — every reader and the writers' block
+    // open at the first block alone; an unclosed block reads to the file's end and is never written
+    #[test]
+    fn the_readers_and_the_writers_share_one_opener() {
+        assert_eq!(frontmatter("---\na: 1\n---\nb: 2\n").map(|l| l.collect::<Vec<_>>()), Some(vec!["a: 1"]));
+        assert_eq!(frontmatter("---\r\na: 1\r\n---\r\n").map(|l| l.collect::<Vec<_>>()), Some(vec!["a: 1"]));
+        assert!(frontmatter("a: 1\n---\n").is_none());
+        assert_eq!(field("---\nmodel: x\n", "model").as_deref(), Some("x"), "an unclosed block reads to the end");
+        assert_eq!(rewrite("---\ntier: judgment\n", "big", None), "---\ntier: judgment\n", "an unclosed block is never written");
+        assert_eq!(rename("---\nname: a\n", "b", "a", None), "---\nname: a\n");
+    }
+
     // spec: delegation-kit/SPEC.md §check-agent-tier-explicit — the map inserted before the close
     // where absent, its key inserted or rewritten where present, the window rewritten where it stands
     // or inserted before the close, line endings kept, and the write idempotent
@@ -695,5 +718,25 @@ mod tests {
             rename(late, "long", "base", Some("e")),
             "---\nname: long\nvariant-of: base\nmodel: inherit\ndescription: e\n---\n"
         );
+    }
+
+    // spec: delegation-kit/SPEC.md §The context binding — a bound description replaces the base's
+    // whole value: a block scalar's continuation lines, blank lines between them included, and a
+    // multi-line plain scalar's, never the next key nor a blank line before it
+    #[test]
+    fn a_bound_description_replaces_a_block_scalar_whole() {
+        let block = "---\nname: base\ndescription: |\n  first line\n\n  second line\n\nmodel: inherit\n---\n";
+        assert_eq!(
+            rename(block, "long", "base", Some("the long role")),
+            "---\nname: long\nvariant-of: base\ndescription: the long role\n\nmodel: inherit\n---\n"
+        );
+        let folded = "---\r\ndescription: >-\r\n  folded\r\n---\r\nbody\r\n  indented body\r\n";
+        assert_eq!(
+            rename(folded, "long", "base", Some("e")),
+            "---\r\nname: long\r\nvariant-of: base\r\ndescription: e\r\n---\r\nbody\r\n  indented body\r\n"
+        );
+        let plain = "---\ndescription: a role\n  that wraps\nmodel: inherit\n---\n";
+        assert_eq!(rename(plain, "long", "base", Some("e")), "---\nname: long\nvariant-of: base\ndescription: e\nmodel: inherit\n---\n");
+        assert_eq!(rename(block, "long", "base", None), block.replace("name: base\n", "name: long\nvariant-of: base\n"), "an unbound variant keeps the base's value");
     }
 }
