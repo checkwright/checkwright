@@ -104,16 +104,6 @@ Nothing refuses a dispatched session's handback while a background observer it l
 
 ## Technical Debt
 
-### variant-description-scalar
-
-`DELEGATION_KIT_AGENT_VARIANT_DESCRIPTION` admits texts YAML resolves to a non-string, such as `true`, `null` or `123`: `plain_scalar` in `native/src/knobs/delegation_kit.rs` (line 283) checks indicator characters and colon and hash placement only, and the writer emits the text unquoted, so the SPEC's refusal of a text YAML misreads misses the core-schema scalars. Re-verified at scope by reading the function.
-
-**Deliverable:** debt: refuse the core-schema non-string scalars, or quote the written value, with a knob-check case.
-
-**Inferred, cannot run before build:** whether the harness rejects a non-string description — only a harness load of a variant written that way answers it, and the fix refuses or quotes the value either way.
-
-**Cost while deferred:** a variant description YAML reads as a boolean, null or number. A tenth of a build session, inferred. Surfaced 2026-12-14 by agent-dir-adopter-pass' close second-vendor review, promoted at the next scope. Not fixed at intake: a knob-check change owed delegation-kit's suite in a build. Owner lookup: `plain_scalar`, `core-schema` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §Layout and configuration.
-
 ### iteration-cost-break-even
 
 `native/src/emit/iteration_cost.rs` (line 114) takes the ceiling of fixed over per-unit as an `f64`, so fixed 0.07 over per-unit 0.01 gives 7.000000000000001 and a break-even of 8, one unit high. The unit tests cover whole-number exact division only. Re-verified at scope by reading the line.
@@ -1638,4 +1628,5 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 - stop-wait-window
 - agent-tiers-frontmatter-reader
 - agent-tiers-block-scalar
+- variant-description-scalar
 

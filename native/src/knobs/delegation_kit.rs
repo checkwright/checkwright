@@ -275,6 +275,11 @@ fn context_refusals(v: &Values) -> Vec<String> {
                 "DELEGATION_KIT_AGENT_VARIANT_DESCRIPTION[{}] is not a YAML plain scalar: it opens with an indicator character, or carries a colon before a blank, a blank before '#', or a closing colon",
                 k
             ));
+        } else if core_non_string(text) {
+            errs.push(format!(
+                "DELEGATION_KIT_AGENT_VARIANT_DESCRIPTION[{}] = '{}' is no string to YAML: the core schema reads it as a null, a boolean or a number",
+                k, text
+            ));
         }
     }
     errs
@@ -287,6 +292,27 @@ fn plain_scalar(s: &str) -> bool {
         && !s.contains(": ")
         && !s.contains(" #")
         && !s.ends_with(':')
+}
+
+// spec: delegation-kit/SPEC.md §Layout and configuration — the YAML 1.2 core schema's null, boolean,
+// integer and float forms, which a plain scalar resolves to before it is a string
+fn core_non_string(s: &str) -> bool {
+    let digits = |t: &str, radix: u32| !t.is_empty() && t.chars().all(|c| c.is_digit(radix));
+    let unsigned = s.strip_prefix(['-', '+']).unwrap_or(s);
+    let float = |t: &str| {
+        let (mantissa, exp) = t.split_once(['e', 'E']).unwrap_or((t, "0"));
+        let exp = exp.strip_prefix(['-', '+']).unwrap_or(exp);
+        let (whole, frac) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+        digits(exp, 10)
+            && (whole.is_empty() || digits(whole, 10))
+            && (frac.is_empty() || digits(frac, 10))
+            && !(whole.is_empty() && frac.is_empty())
+    };
+    matches!(s, "~" | "null" | "Null" | "NULL" | "true" | "True" | "TRUE" | "false" | "False" | "FALSE" | ".nan" | ".NaN" | ".NAN")
+        || matches!(unsigned, ".inf" | ".Inf" | ".INF")
+        || s.strip_prefix("0o").is_some_and(|t| digits(t, 8))
+        || s.strip_prefix("0x").is_some_and(|t| digits(t, 16))
+        || float(unsigned)
 }
 
 pub(crate) fn adapter_name(a: &str) -> bool {
@@ -564,7 +590,8 @@ mod tests {
     }
 
     // spec: delegation-kit/SPEC.md §Layout and configuration — a description refuses a key naming no
-    // variant, an empty value and a value a YAML plain scalar misreads, and a well-formed one passes
+    // variant, an empty value, a value a YAML plain scalar misreads and one the core schema reads as no
+    // string, and a well-formed one passes
     #[test]
     fn every_variant_description_refusal_fires_on_its_own_shape() {
         let run = |descriptions: &[(&str, &str)]| {
@@ -586,6 +613,13 @@ mod tests {
         for (want, descriptions) in cases {
             let errs = run(descriptions);
             assert!(errs.iter().any(|e| e.contains(want)), "{:?} did not refuse with '{}': {:?}", descriptions, want, errs);
+        }
+        for text in ["true", "False", "NULL", "~", "123", "+12", "0o17", "0x1F", "1.5", ".5", "1.", "1e3", "+2.5E-3", ".inf", "+.Inf", ".NaN"] {
+            let errs = run(&[("b", text)]);
+            assert!(errs.iter().any(|e| e.contains("is no string to YAML")), "'{}' was not refused: {:?}", text, errs);
+        }
+        for text in ["yes", "tRUE", "1.2.3", "1e", ".", "0x", "0b101", "12 roles", "nan", "infinite", "e5"] {
+            assert!(run(&[("b", text)]).is_empty(), "'{}' is a string to the core schema", text);
         }
     }
 
