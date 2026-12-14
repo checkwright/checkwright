@@ -237,6 +237,7 @@ pub const KIT: Kit = Kit {
         Row::scalar("CANON_KIT_PROSE_TELL_RHYTHM_MIN_SENTENCES", "4"),
         Row::scalar("CANON_KIT_PROSE_TELL_RHYTHM_CV_MIN", "0.25"),
         Row::scalar("CANON_KIT_PROSE_TELL_TRICOLON_MAX", "2"),
+        Row::scalar("CANON_KIT_PROSE_TELL_TRICOLON_PER_WORDS", "off"),
         Row::scalar("CANON_KIT_PROSE_TELL_ABBR_MIN_LEN", "3"),
         Row::indexed(
             "CANON_KIT_PROSE_TELL_PHRASES",
@@ -437,6 +438,12 @@ fn validate(v: &Values) -> Vec<String> {
     if let Some(s) = scalar(v, "CANON_KIT_PROSE_TELL_ABBR_MIN_LEN").filter(|s| !abbr_min_len(s)) {
         errs.push(format!(
             "CANON_KIT_PROSE_TELL_ABBR_MIN_LEN must be an integer >= 2 or off (got '{}')",
+            s
+        ));
+    }
+    if let Some(s) = scalar(v, "CANON_KIT_PROSE_TELL_TRICOLON_PER_WORDS").filter(|s| !at_least_or_off(s, 1)) {
+        errs.push(format!(
+            "CANON_KIT_PROSE_TELL_TRICOLON_PER_WORDS must be an integer >= 1 or off (got '{}')",
             s
         ));
     }
@@ -765,6 +772,17 @@ mod tests {
         let pair = |k: &str, s: &str| (k.to_string(), s.to_string());
         assert!(restatement_source_refusals(&[pair("docs/setup.md", "README.md")]).is_empty());
         assert_eq!(restatement_source_refusals(&[pair("docs/setup.md", ""), pair(" ", "README.md")]).len(), 2);
+    }
+
+    // spec: canon-kit/SPEC.md §Layout and configuration — the tricolon word span is off or at least 1
+    #[test]
+    fn a_tricolon_word_span_is_off_or_a_positive_integer() {
+        for ok in ["off", "1", "250"] {
+            assert!(at_least_or_off(ok, 1), "{ok} refused");
+        }
+        for bad in ["0", "", "on", "-5", "2.5"] {
+            assert!(!at_least_or_off(bad, 1), "{bad} accepted");
+        }
     }
 
     #[test]

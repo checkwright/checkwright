@@ -16,11 +16,20 @@ pub fn run(args: &[String]) -> i32 {
     }
 }
 
-fn abbr_min(s: &str) -> Result<Option<usize>, Fault> {
+fn int_or_off(name: &str, s: &str) -> Result<Option<usize>, Fault> {
     if s == "off" {
         return Ok(None);
     }
-    spec::knob_int("CANON_KIT_PROSE_TELL_ABBR_MIN_LEN", s).map(Some)
+    spec::knob_int(name, s).map(Some)
+}
+
+// spec: canon-kit/SPEC.md §check-prose-tells — assertion F's allowance: the fixed count, or under
+// the rate that count per N words, never below the fixed count
+fn tricolon_allowance(max: f64, per_words: Option<usize>, words: usize) -> f64 {
+    match per_words {
+        Some(n) => max * (words / n).max(1) as f64,
+        None => max,
+    }
 }
 
 struct Thresholds {
@@ -32,6 +41,7 @@ struct Thresholds {
     rhythm_cv_min: f64,
     tricolon_max: f64,
     tricolon_max_raw: String,
+    tricolon_per_words: Option<usize>,
     abbr_min: Option<usize>,
 }
 
@@ -169,11 +179,22 @@ impl Sink<'_> {
         }
         let sec = self.sec_buf.clone();
         let n = count_matches(tricolon_re, &sec);
-        if n as f64 > self.th.tricolon_max {
-            let m = format!(
-                "tricolon density ({} \"A, B, and C\" triples > {}) in a section",
-                n, self.th.tricolon_max_raw
-            );
+        let words = sec
+            .split_whitespace()
+            .filter(|w| w.chars().any(char::is_alphanumeric))
+            .count();
+        let allowed = tricolon_allowance(self.th.tricolon_max, self.th.tricolon_per_words, words);
+        if n as f64 > allowed {
+            let m = match self.th.tricolon_per_words {
+                None => format!(
+                    "tricolon density ({} \"A, B, and C\" triples > {}) in a section",
+                    n, self.th.tricolon_max_raw
+                ),
+                Some(per) => format!(
+                    "tricolon density ({} \"A, B, and C\" triples > {} allowed over {} words at {} per {}) in a section",
+                    n, allowed, words, self.th.tricolon_max_raw, per
+                ),
+            };
             let at = self.sec_startline;
             self.emit(file, at, "F", &m);
         }
@@ -553,7 +574,8 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         rhythm_cv_min: threshold("CANON_KIT_PROSE_TELL_RHYTHM_CV_MIN")?.1,
         tricolon_max,
         tricolon_max_raw,
-        abbr_min: abbr_min(&walk::knob_scalar("CANON_KIT_PROSE_TELL_ABBR_MIN_LEN").map_err(Fault::refused)?)?,
+        tricolon_per_words: int_or_off("CANON_KIT_PROSE_TELL_TRICOLON_PER_WORDS", &walk::knob_scalar("CANON_KIT_PROSE_TELL_TRICOLON_PER_WORDS").map_err(Fault::refused)?)?,
+        abbr_min: int_or_off("CANON_KIT_PROSE_TELL_ABBR_MIN_LEN", &walk::knob_scalar("CANON_KIT_PROSE_TELL_ABBR_MIN_LEN").map_err(Fault::refused)?)?,
     };
 
     let contrast_re = Ere::compile("not[^.]*(—|, but)[^.]*it('s| is)")
@@ -634,7 +656,8 @@ mod tests {
             rhythm_cv_min: 0.0,
             tricolon_max: 0.0,
             tricolon_max_raw: String::new(),
-            abbr_min: abbr_min(min).expect("a validated value"),
+            tricolon_per_words: None,
+            abbr_min: int_or_off("CANON_KIT_PROSE_TELL_ABBR_MIN_LEN", min).expect("a validated value"),
         };
         let re = Ere::compile("x").expect("compiles");
         let mut sink = Sink {
@@ -719,5 +742,16 @@ mod tests {
         assert!(kein.opens("Kein Eintrag."));
         assert!(!kein.opens("No changes."));
         assert!(!kein.is_placeholder("None"));
+    }
+
+    // spec: canon-kit/SPEC.md §check-prose-tells — the rate never narrows the fixed count
+    #[test]
+    fn the_tricolon_rate_widens_by_whole_spans_and_off_is_the_fixed_count() {
+        assert_eq!(tricolon_allowance(2.0, Some(100), 40), 2.0, "a section below N words keeps the fixed count");
+        assert_eq!(tricolon_allowance(2.0, Some(100), 100), 2.0, "exactly N words earns one span");
+        assert_eq!(tricolon_allowance(2.0, Some(100), 199), 2.0, "a part span earns nothing");
+        assert_eq!(tricolon_allowance(2.0, Some(100), 300), 6.0, "a multiple of N earns that many spans");
+        assert_eq!(tricolon_allowance(2.0, None, 300), 2.0, "off is the fixed count whatever the length");
+        assert_eq!(tricolon_allowance(0.0, Some(10), 500), 0.0, "a zero count stays zero under the rate");
     }
 }

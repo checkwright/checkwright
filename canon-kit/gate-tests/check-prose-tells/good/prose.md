@@ -49,3 +49,9 @@ A tell in a tilde fence is a specimen too:
 ~~~
 It is worth noting that the pipeline runs green — every time — without fail — really.
 ~~~
+
+## Rate
+
+The pipeline reads widgets, gadgets, and sprockets from the inbound queue. Each one is weighed. A worker then sorts them by size, colour, and weight before the packing line takes over for the night shift, which runs until the morning crew arrives and checks the totals against the ledger kept beside the scale.
+
+Operators watch the belts, the scales, and the sealing press from a raised booth. Nobody touches the stock by hand during a run. When a fault stops the belt, the supervisor logs the time, the station, and the cause in the shared book, and the line restarts after a short inspection of every station along the floor.

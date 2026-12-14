@@ -1162,6 +1162,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "CANON_KIT_PROSE_TELL_RHYTHM_MIN_SENTENCES",
             "CANON_KIT_PROSE_TELL_RHYTHM_CV_MIN",
             "CANON_KIT_PROSE_TELL_TRICOLON_MAX",
+            "CANON_KIT_PROSE_TELL_TRICOLON_PER_WORDS",
             "CANON_KIT_PROSE_TELL_ABBR_MIN_LEN",
         ],
         "canon-kit",

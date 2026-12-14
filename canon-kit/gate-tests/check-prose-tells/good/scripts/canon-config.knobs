@@ -6,3 +6,6 @@ CANON_KIT_PROSE_TELL_ABSENCE_GLOBS[] = absence.md
 CANON_KIT_PROSE_TELL_ABBR_ALLOW_EXTRA[] = ZFS
 
 CANON_KIT_PROSE_TELL_ABSENCE_OPENERS[] = there is no
+
+# spec: canon-kit/SPEC.md §check-prose-tells — the rate lets the long Rate section carry four triples where the fixed count allows two
+CANON_KIT_PROSE_TELL_TRICOLON_PER_WORDS = 40

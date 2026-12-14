@@ -16,16 +16,6 @@
 
 ## New Features
 
-### prose-tells-rate
-
-[spec: SPEC-prose-tells-rate.md]
-
-`check-prose-tells` judges lists of three per file, so a long reference page trips it by length alone.
-
-**Deliverable:** feature: a rate per N words as a consumer-selectable calibration beside the per-file count, the count staying the default.
-
-**Cost while deferred:** a long page reds where a short one with the same density passes. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from an adopter's ask; →fix failed because it is a feature that mints a calibration. Owner lookup: `check-prose-tells` in this file, none live; owner canon-kit/SPEC.md §check-prose-tells.
-
 ### surface-duplication-bold-colon
 
 [spec: SPEC-surface-duplication-bold-colon.md]
@@ -1588,4 +1578,5 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 - per-gate-surface-knob
 - line-width-digest-exempt
 - restatement-page-source-map
+- prose-tells-rate
 
