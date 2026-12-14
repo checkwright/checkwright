@@ -5,8 +5,8 @@
 # source, non-zero, timed out, non-UTF-8 output), a
 # source declaring no path, a line opening with a placeholder, an absent verb
 # file, both sources set, a corpus with no resolver, the script arm alone
-# and its directory refusals, and an absolute glob reading a corpus outside
-# the root.
+# and its directory refusals, the flag mode and the flag root under each
+# mode, and an absolute glob reading a corpus outside the root.
 #
 # Run by the --run-gate-tests arm (any <tests-dir>/*.test.sh; must exit 0).
 set -uo pipefail
@@ -149,6 +149,60 @@ check_case "script-dir-rooted" 2 "'/bin' is rooted or carries a '..' segment" "$
 knobs 'CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS = bin/../..'
 out="$(run)"; rc=$?
 check_case "script-dir-parent" 2 "'bin/../..' is rooted or carries a '..' segment" "$out" "$rc"
+
+# The flag mode: under closed a flag spelled at its path resolves, at a path,
+# past a leaf, after a marked flag's operand and joined to its value, and a
+# misspelt one reds at the deepest path; the same corpus under off stays clean.
+cat >"$SANDBOX/verbs-flags.txt" <<'EOF'
+tool job
+tool job run --force
+tool job run --mode <m>
+tool job --dry-run
+tool item close <id>
+tool item close --force
+tool --emit journal
+tool --emit file-gap
+tool --cache-ttl
+EOF
+cat >"$SANDBOX/f.md" <<'EOF'
+# F
+
+Run `tool job --dry-run run`, `tool job run --mode fast --force`,
+`tool job run --mode=fast` and `tool item close <id> --force`.
+EOF
+knobs 'CANON_KIT_COMMAND_LIVENESS_VERBS_FILE = verbs-flags.txt'
+out="$(run CANON_KIT_COMMAND_LIVENESS_FLAGS=closed)"; rc=$?
+check_case "flags-closed-green" 0 "; flags closed)" "$out" "$rc"
+printf '\nA misspelt `tool job run --forse`, and `tool item close 42 --forse`.\n' >>"$SANDBOX/f.md"
+out="$(run CANON_KIT_COMMAND_LIVENESS_FLAGS=closed)"; rc=$?
+check_case "flags-closed-red-past-leaf" 1 "f.md:6: \`tool job run --forse\`: \`tool job run\` takes no flag \`--forse\` (its flags: --force, --mode)" "$out" "$rc"
+check_case "flags-closed-red-past-operand" 1 "f.md:6: \`tool item close 42 --forse\`: \`tool item close\` takes no flag \`--forse\` (its flags: --force)" "$out" "$rc"
+out="$(run)"; rc=$?
+check_case "flags-off-clean" 0 "; flags off)" "$out" "$rc"
+out="$(run CANON_KIT_COMMAND_LIVENESS_FLAGS=open)"; rc=$?
+check_case "flags-mode-refused" 2 "CANON_KIT_COMMAND_LIVENESS_FLAGS must be off|closed" "$out" "$rc"
+rm "$SANDBOX/f.md"
+
+# The flag root: a flag-led span walks under the named root, a misspelt verb
+# under it reds in either mode and a bare misspelt flag under closed alone; a
+# root the tree lacks is refused, and with the knob empty the span is unread.
+printf '# R\n\nName `--emit file-gap` and `--cache-ttl` bare.\n' >"$SANDBOX/r.md"
+out="$(run CANON_KIT_COMMAND_LIVENESS_FLAG_ROOT=tool)"; rc=$?
+check_case "flag-root-green" 0 "2 by the flag-root arm (tool); flags off)" "$out" "$rc"
+printf '\nA retired `--emit jornal`, and a bare `--cache-tty`.\n' >>"$SANDBOX/r.md"
+out="$(run CANON_KIT_COMMAND_LIVENESS_FLAG_ROOT=tool)"; rc=$?
+check_case "flag-root-verb-red-off" 1 "r.md:5: \`--emit jornal\`: \`tool --emit\` has no verb \`jornal\` (its verbs: file-gap, journal)" "$out" "$rc"
+if grep -qF -- "--cache-tty" <<<"$out"; then
+    echo "  FAIL [flag-root-bare-flag-off]: an unspelled flag reds under off -- $out"; fails=$((fails + 1))
+fi
+covered+=("flag-root-bare-flag-off")
+out="$(run CANON_KIT_COMMAND_LIVENESS_FLAG_ROOT=tool CANON_KIT_COMMAND_LIVENESS_FLAGS=closed)"; rc=$?
+check_case "flag-root-bare-flag-closed" 1 "r.md:5: \`--cache-tty\`: \`tool\` takes no flag \`--cache-tty\`" "$out" "$rc"
+out="$(run CANON_KIT_COMMAND_LIVENESS_FLAG_ROOT=nope)"; rc=$?
+check_case "flag-root-absent" 2 "CANON_KIT_COMMAND_LIVENESS_FLAG_ROOT names 'nope', which is no root" "$out" "$rc"
+out="$(run)"; rc=$?
+check_case "flag-root-empty-unread" 0 "0 by the flag-root arm (off); flags off)" "$out" "$rc"
+rm "$SANDBOX/r.md"
 
 # An absolute glob in the overlay reads a corpus outside the root, and a finding
 # names the file by its absolute path. Under Git Bash the binary is a native

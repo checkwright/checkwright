@@ -97,6 +97,8 @@ pub const KIT: Kit = Kit {
         Row::scalar("CANON_KIT_COMMAND_LIVENESS_VERBS_TIMEOUT", "10"),
         Row::scalar("CANON_KIT_COMMAND_LIVENESS_PATH", "off"),
         Row::scalar("CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS", "").words(),
+        Row::scalar("CANON_KIT_COMMAND_LIVENESS_FLAGS", "off"),
+        Row::scalar("CANON_KIT_COMMAND_LIVENESS_FLAG_ROOT", ""),
         Row::indexed("CANON_KIT_CITATION_LINK_PAGES", &[]),
         Row::indexed("CANON_KIT_FENCE_PASTE_PAGES", &[]),
         Row::indexed("CANON_KIT_PROCEDURE_GLOBS", &[]),
@@ -483,6 +485,7 @@ fn validate(v: &Values) -> Vec<String> {
         timeout: scalar(v, "CANON_KIT_COMMAND_LIVENESS_VERBS_TIMEOUT").unwrap_or("10"),
         path: scalar(v, "CANON_KIT_COMMAND_LIVENESS_PATH").unwrap_or("off"),
         script_dirs: scalar(v, "CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS").unwrap_or(""),
+        flags: scalar(v, "CANON_KIT_COMMAND_LIVENESS_FLAGS").unwrap_or("off"),
     }));
     // spec: canon-kit/SPEC.md §check-md-line-width — each element is a positive width, then one glob
     for (k, e) in indexed(v, "CANON_KIT_LINE_WIDTH").unwrap_or(&[]).iter().enumerate() {
@@ -673,14 +676,19 @@ struct CommandLiveness<'a> {
     timeout: &'a str,
     path: &'a str,
     script_dirs: &'a str,
+    flags: &'a str,
 }
 
-// spec: canon-kit/SPEC.md §check-command-liveness — the mode is one of three, the bound a positive
-// integer, the verb source one owner, and a declared corpus has a resolver to judge it
+// spec: canon-kit/SPEC.md §check-command-liveness — the PATH mode is one of three and the flag mode
+// one of two, the bound a positive integer, the verb source one owner, and a declared corpus has a
+// resolver to judge it
 fn command_liveness_refusals(c: &CommandLiveness) -> Vec<String> {
     let mut errs = Vec::new();
     if !matches!(c.path, "off" | "multi" | "all") {
         errs.push(format!("CANON_KIT_COMMAND_LIVENESS_PATH must be off|multi|all (got '{}')", c.path));
+    }
+    if !matches!(c.flags, "off" | "closed") {
+        errs.push(format!("CANON_KIT_COMMAND_LIVENESS_FLAGS must be off|closed (got '{}')", c.flags));
     }
     if !positive(c.timeout) {
         errs.push(format!(
@@ -821,7 +829,22 @@ mod tests {
     }
 
     fn liveness_with<'a>(globs: &'a [String], file: &'a str, cmd: &'a [String], timeout: &'a str, path: &'a str, script_dirs: &'a str) -> Vec<String> {
-        command_liveness_refusals(&CommandLiveness { globs, verbs_file: file, verbs_cmd: cmd, timeout, path, script_dirs })
+        command_liveness_refusals(&CommandLiveness { globs, verbs_file: file, verbs_cmd: cmd, timeout, path, script_dirs, flags: "off" })
+    }
+
+    // spec: canon-kit/SPEC.md §check-command-liveness — the flag mode is off or closed
+    #[test]
+    fn a_command_liveness_flag_mode_outside_off_and_closed_is_refused() {
+        let at = |flags: &str| {
+            command_liveness_refusals(&CommandLiveness { globs: &[], verbs_file: "", verbs_cmd: &[], timeout: "10", path: "off", script_dirs: "", flags })
+        };
+        assert!(at("off").is_empty());
+        assert!(at("closed").is_empty());
+        for bad in ["open", "", "Closed", "on"] {
+            let e = at(bad);
+            assert_eq!(e.len(), 1, "{}", bad);
+            assert!(e[0].contains("CANON_KIT_COMMAND_LIVENESS_FLAGS"), "{:?}", e);
+        }
     }
 
     // spec: canon-kit/SPEC.md §Layout and configuration — the script directories alone are a

@@ -14,6 +14,8 @@ const CMD_KNOB: &str = "CANON_KIT_COMMAND_LIVENESS_VERBS_CMD";
 const TIMEOUT_KNOB: &str = "CANON_KIT_COMMAND_LIVENESS_VERBS_TIMEOUT";
 const PATH_KNOB: &str = "CANON_KIT_COMMAND_LIVENESS_PATH";
 const SCRIPT_DIRS_KNOB: &str = "CANON_KIT_COMMAND_LIVENESS_SCRIPT_DIRS";
+const FLAGS_KNOB: &str = "CANON_KIT_COMMAND_LIVENESS_FLAGS";
+const FLAG_ROOT_KNOB: &str = "CANON_KIT_COMMAND_LIVENESS_FLAG_ROOT";
 const VALVE: &str = "command-liveness-exempt:";
 
 pub fn run(args: &[String]) -> i32 {
@@ -303,13 +305,130 @@ fn program_shaped(t: &str) -> bool {
 enum Read {
     Unread,
     Tree(Option<String>),
+    Flag(Option<String>),
     Path(Option<String>),
+}
+
+struct Arms<'a> {
+    tree: &'a Node,
+    mode: Mode,
+    flags: Flags,
+    flag_root: Option<&'a str>,
+    on_path: &'a dyn Fn(&str) -> bool,
+    scripts: &'a Scripts,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Flags {
+    Off,
+    Closed,
+}
+
+impl Flags {
+    fn name(self) -> &'static str {
+        match self {
+            Flags::Off => "off",
+            Flags::Closed => "closed",
+        }
+    }
+}
+
+// spec: canon-kit/SPEC.md §Layout and configuration — the flag mode is validated by the kit's knob
+// table before a gate reads it, so an unknown one here is a validator bug
+pub(crate) fn flag_mode() -> Result<Flags, Fault> {
+    match walk::knob_scalar(FLAGS_KNOB).map_err(Fault::refused)?.as_str() {
+        "off" => Ok(Flags::Off),
+        "closed" => Ok(Flags::Closed),
+        m => Err(Fault::refused(format!("{} is '{}', not off|closed despite table validation", FLAGS_KNOB, m))),
+    }
+}
+
+// spec: canon-kit/SPEC.md §check-command-liveness — a flag is `-` or `--`, an ASCII letter, then
+// letters, digits, `-` and `_`, read with any trailing `=value` dropped
+fn flag_name(t: &str) -> Option<&str> {
+    let name = t.split_once('=').map_or(t, |(n, _)| n);
+    let body = name.strip_prefix("--").or_else(|| name.strip_prefix('-'))?;
+    let b = body.as_bytes();
+    let shaped = !b.is_empty()
+        && b[0].is_ascii_alphabetic()
+        && b.iter().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'));
+    shaped.then_some(name)
+}
+
+// spec: canon-kit/SPEC.md §check-command-liveness — a shell operator is a control operator or a
+// redirection, a leading file-descriptor number allowed
+fn shell_operator(t: &str) -> bool {
+    let r = t.trim_start_matches(|c: char| c.is_ascii_digit());
+    !is_placeholder(t) && (r.starts_with(['>', '<']) || (!r.is_empty() && r.chars().all(|c| "|&;()".contains(c))))
+}
+
+fn has_verbs(node: &Node) -> bool {
+    node.children.keys().any(|k| flag_name(k).is_none())
+}
+
+// spec: canon-kit/SPEC.md §check-command-liveness — the walk under the consumer's flag mode, the
+// same walk §check-procedure-declaration's arm D takes
+pub(crate) fn walk_tree(tree: &Node, toks: &[&str], flags: Flags) -> Option<String> {
+    match flags {
+        Flags::Off => walk_open(tree, toks),
+        Flags::Closed => walk_closed(tree, toks),
+    }
+}
+
+// spec: canon-kit/SPEC.md §check-command-liveness — under `closed` a path's verbs are its children
+// that are not flags and its flags the children that are; the walk reads past a leaf and an operand,
+// holding each later flag to the deepest path, until a shell operator or `--` alone
+fn walk_closed(tree: &Node, toks: &[&str]) -> Option<String> {
+    let mut node = tree.children.get(toks[0])?;
+    let mut path: Vec<&str> = vec![toks[0]];
+    let mut descending = true;
+    let mut rest = toks[1..].iter();
+    while let Some(&t) = rest.next() {
+        if t == "--" || shell_operator(t) {
+            return None;
+        }
+        if let Some(f) = flag_name(t) {
+            match node.children.get(f) {
+                Some(n) if !n.children.is_empty() => {
+                    node = n;
+                    path.push(f);
+                    descending = true;
+                }
+                Some(n) => {
+                    if n.operand && !t.contains('=') {
+                        rest.next();
+                    }
+                }
+                None => {
+                    let takes: Vec<&str> = node.children.keys().map(String::as_str).filter(|k| flag_name(k).is_some()).collect();
+                    let takes = if takes.is_empty() { "it takes none".to_string() } else { format!("its flags: {}", takes.join(", ")) };
+                    return Some(format!("`{}` takes no flag `{}` ({})", path.join(" "), f, takes));
+                }
+            }
+            continue;
+        }
+        if !descending {
+            continue;
+        }
+        if let Some(n) = node.children.get(t) {
+            node = n;
+            path.push(t);
+            continue;
+        }
+        if !has_verbs(node) || node.operand || is_placeholder(t) || !is_word(t) {
+            descending = false;
+            continue;
+        }
+        let verbs: Vec<&str> = node.children.keys().map(String::as_str).filter(|k| flag_name(k).is_none()).collect();
+        return Some(format!("`{}` has no verb `{}` (its verbs: {})", path.join(" "), t, verbs.join(", ")));
+    }
+    None
 }
 
 // spec: canon-kit/SPEC.md §check-command-liveness — the walk descends while a token names a child;
 // a word naming none reds unless the path is marked, and any other token, a leaf or the span's end
 // resolves
-pub(crate) fn walk_tree(tree: &Node, toks: &[&str]) -> Option<String> {
+fn walk_open(tree: &Node, toks: &[&str]) -> Option<String> {
     let mut node = tree.children.get(toks[0])?;
     let mut path: Vec<&str> = vec![toks[0]];
     for t in &toks[1..] {
@@ -330,13 +449,20 @@ pub(crate) fn walk_tree(tree: &Node, toks: &[&str]) -> Option<String> {
     None
 }
 
-fn classify(content: &str, tree: &Node, mode: Mode, on_path: &dyn Fn(&str) -> bool) -> Read {
+fn classify(content: &str, arms: &Arms) -> Read {
+    let (tree, mode, on_path) = (arms.tree, arms.mode, arms.on_path);
     let toks: Vec<&str> = content.split_whitespace().skip_while(|t| is_assignment(t)).collect();
     let Some(first) = toks.first() else {
         return Read::Unread;
     };
+    // spec: canon-kit/SPEC.md §check-command-liveness — the flag-root arm walks a flag-led span as
+    // if the named root opened it
+    if let Some(root) = arms.flag_root.filter(|_| flag_name(first).is_some()) {
+        let walked: Vec<&str> = std::iter::once(root).chain(toks.iter().copied()).collect();
+        return Read::Flag(walk_tree(tree, &walked, arms.flags));
+    }
     if tree.children.contains_key(*first) {
-        return Read::Tree(walk_tree(tree, &toks));
+        return Read::Tree(walk_tree(tree, &toks, arms.flags));
     }
     let admitted = match mode {
         Mode::Off => false,
@@ -435,6 +561,7 @@ struct Finding {
 #[derive(Default)]
 struct Tally {
     tree: usize,
+    flag: usize,
     path: usize,
     script: usize,
     found: Vec<Finding>,
@@ -443,15 +570,7 @@ struct Tally {
 // spec: canon-kit/SPEC.md §check-command-liveness — both reader options, a reasoned valve holding
 // out its line and the one below, a reasonless one holding nothing; each span reported at the line
 // it opens on
-fn judge_doc(
-    full: &str,
-    rel: &str,
-    tree: &Node,
-    mode: Mode,
-    on_path: &dyn Fn(&str) -> bool,
-    scripts: &Scripts,
-    tally: &mut Tally,
-) -> Result<(), Fault> {
+fn judge_doc(full: &str, rel: &str, arms: &Arms, tally: &mut Tally) -> Result<(), Fault> {
     let text = spec::read_text(Path::new(full)).map_err(Fault::input)?;
     let mut sink = BlockSink::default();
     let (held, reasonless) = super::task_path_claim::valve_windows(&text, VALVE);
@@ -473,10 +592,14 @@ fn judge_doc(
             // spec: canon-kit/SPEC.md §check-command-liveness — the script arm reads beside the other
             // two, so a host word's span is read by both
             let mut whys: Vec<Option<String>> = Vec::new();
-            match classify(content, tree, mode, on_path) {
+            match classify(content, arms) {
                 Read::Unread => {}
                 Read::Tree(w) => {
                     tally.tree += 1;
+                    whys.push(w);
+                }
+                Read::Flag(w) => {
+                    tally.flag += 1;
                     whys.push(w);
                 }
                 Read::Path(w) => {
@@ -484,7 +607,7 @@ fn judge_doc(
                     whys.push(w);
                 }
             }
-            if let Some(w) = scripts.read(content) {
+            if let Some(w) = arms.scripts.read(content) {
                 tally.script += 1;
                 whys.push(w);
             }
@@ -553,23 +676,38 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
         println!("COMMAND-LIVENESS: clean (not applicable: 0 file(s); nothing read)");
         return Ok(0);
     }
+    let flags = flag_mode()?;
+    let raw_root = walk::knob_scalar(FLAG_ROOT_KNOB).map_err(Fault::refused)?;
+    let flag_root = Some(raw_root.trim()).filter(|r| !r.is_empty());
     let (tree, source) = load_verbs(root)?;
+    // spec: canon-kit/SPEC.md §check-command-liveness — a flag root the tree does not hold would walk
+    // every flag-led span through nothing
+    if let Some(r) = flag_root.filter(|r| !tree.children.contains_key(*r)) {
+        return Err(Fault::refused(format!(
+            "{} names '{}', which is no root of the verb tree ({}): every flag-led span would walk nothing",
+            FLAG_ROOT_KNOB, r, source
+        )));
+    }
     let on_path = |p: &str| crate::proc::which(p).is_some();
+    let arms = Arms { tree: &tree, mode, flags, flag_root, on_path: &on_path, scripts: &scripts };
     let mut tally = Tally::default();
     for (full, rel) in &files {
-        judge_doc(full, rel, &tree, mode, &on_path, &scripts, &mut tally)?;
+        judge_doc(full, rel, &arms, &mut tally)?;
     }
     if tally.found.is_empty() {
         let dirs = if scripts.dirs.is_empty() { "off".to_string() } else { scripts.dirs.join(" ") };
         println!(
-            "COMMAND-LIVENESS: clean ({} file(s); {} span(s) read by the verb tree ({}), {} by the PATH arm ({}), {} by the script arm ({}))",
+            "COMMAND-LIVENESS: clean ({} file(s); {} span(s) read by the verb tree ({}), {} by the PATH arm ({}), {} by the script arm ({}), {} by the flag-root arm ({}); flags {})",
             files.len(),
             tally.tree,
             source,
             tally.path,
             mode.name(),
             tally.script,
-            dirs
+            dirs,
+            tally.flag,
+            flag_root.unwrap_or("off"),
+            flags.name()
         );
         return Ok(0);
     }
@@ -595,11 +733,97 @@ mod tests {
     }
 
     fn red(content: &str, mode: Mode) -> Option<String> {
+        read_as(content, mode, Flags::Off, None, &tree())
+    }
+
+    fn read_as(content: &str, mode: Mode, flags: Flags, flag_root: Option<&str>, tree: &Node) -> Option<String> {
         let held = |p: &str| p == "git";
-        match classify(content, &tree(), mode, &held) {
+        let scripts = Scripts::default();
+        let arms = Arms { tree, mode, flags, flag_root, on_path: &held, scripts: &scripts };
+        match classify(content, &arms) {
             Read::Unread => None,
-            Read::Tree(w) | Read::Path(w) => Some(w.unwrap_or_default()),
+            Read::Tree(w) | Read::Flag(w) | Read::Path(w) => Some(w.unwrap_or_default()),
         }
+    }
+
+    fn flagged() -> Node {
+        parse_verbs(concat!(
+            "tool --emit journal\n",
+            "tool --emit file-gap\n",
+            "tool --cache-ttl\n",
+            "tool job run\n",
+            "tool job run --force\n",
+            "tool job run --mode <m>\n",
+            "tool job --dry-run\n",
+            "tool item close <id>\n",
+            "tool item close --force\n",
+        ))
+        .unwrap()
+    }
+
+    // spec: canon-kit/SPEC.md §check-command-liveness — under `closed` each flag is held to the flags
+    // its path spells, past a leaf and an operand, and `off` keeps a flag the end of the walk
+    #[test]
+    fn the_closed_flag_mode_holds_each_flag_to_its_path() {
+        let t = flagged();
+        let closed = |s: &str| read_as(s, Mode::Off, Flags::Closed, None, &t);
+        let off = |s: &str| read_as(s, Mode::Off, Flags::Off, None, &t);
+        for ok in [
+            "tool job --dry-run",
+            "tool job --dry-run run",
+            "tool job run --force",
+            "tool job run --mode fast --force",
+            "tool job run --mode=fast",
+            "tool job run 42 --force",
+            "tool item close <id> --force",
+            "tool item close 42 --force",
+            "tool --emit journal",
+            "tool --emit=journal",
+            "tool --cache-ttl",
+            "tool job run --force | grep --nope",
+            "tool job run 2>&1 --nope",
+            "tool job run -- --anything",
+        ] {
+            assert_eq!(closed(ok), Some(String::new()), "{}", ok);
+        }
+        assert_eq!(closed("tool job run --forse").unwrap(), "`tool job run` takes no flag `--forse` (its flags: --force, --mode)");
+        assert_eq!(closed("tool job --dry-rn").unwrap(), "`tool job` takes no flag `--dry-rn` (its flags: --dry-run)");
+        assert_eq!(closed("tool item close 42 --forse=1").unwrap(), "`tool item close` takes no flag `--forse` (its flags: --force)");
+        assert_eq!(closed("tool --emit journal --x").unwrap(), "`tool --emit journal` takes no flag `--x` (it takes none)");
+        assert_eq!(closed("tool --emit jornal").unwrap(), "`tool --emit` has no verb `jornal` (its verbs: file-gap, journal)");
+        assert_eq!(closed("tool jbo").unwrap(), "`tool` has no verb `jbo` (its verbs: item, job)");
+        for unarmed in ["tool job run --forse", "tool job --dry-rn", "tool item close 42 --forse=1", "tool --emit=jornal"] {
+            assert_eq!(off(unarmed), Some(String::new()), "{}", unarmed);
+        }
+        for flag in ["-x", "--dry-run", "--emit=journal", "-abc", "--a_b-2"] {
+            assert!(flag_name(flag).is_some(), "{}", flag);
+        }
+        for not in ["-", "--", "-1", "--=x", "---x", "x--", "--é"] {
+            assert!(flag_name(not).is_none(), "{}", not);
+        }
+        for op in ["|", "&&", ";", ">", "2>&1", ">>out", "<in"] {
+            assert!(shell_operator(op), "{}", op);
+        }
+        for not in ["<id>", "2", "a|b", ""] {
+            assert!(!shell_operator(not), "{}", not);
+        }
+    }
+
+    // spec: canon-kit/SPEC.md §check-command-liveness — a flag-led span walks under the flag root, its
+    // misspelt verb red in either mode and its bare unspelled flag red under `closed` alone
+    #[test]
+    fn the_flag_root_walks_a_flag_led_span_under_the_named_program() {
+        let t = flagged();
+        let at = |s: &str, flags: Flags, root: Option<&str>| read_as(s, Mode::Off, flags, root, &t);
+        assert_eq!(at("--emit file-gap", Flags::Off, Some("tool")), Some(String::new()));
+        assert_eq!(at("--cache-ttl", Flags::Closed, Some("tool")), Some(String::new()));
+        for flags in [Flags::Off, Flags::Closed] {
+            assert_eq!(at("--emit jornal", flags, Some("tool")).unwrap(), "`tool --emit` has no verb `jornal` (its verbs: file-gap, journal)");
+        }
+        assert_eq!(at("--cache-tty", Flags::Off, Some("tool")), Some(String::new()));
+        assert_eq!(at("--cache-tty", Flags::Closed, Some("tool")).unwrap(), "`tool` takes no flag `--cache-tty` (its flags: --cache-ttl, --emit)");
+        assert_eq!(at("--emit jornal", Flags::Closed, None), None);
+        assert_eq!(at("-1 x", Flags::Closed, Some("tool")), None);
     }
 
     // spec: canon-kit/SPEC.md §check-command-liveness — every prefix of a line is a path, and a
@@ -738,14 +962,14 @@ mod tests {
     fn a_placeholder_marks_its_path_as_taking_an_operand() {
         let t = parse_verbs("tool land go\ntool land drop\ntool land <branch> extra\ntool job pool\ntool {x}\n").unwrap();
         for ok in ["tool land main", "tool land go", "tool land dorp", "tool land <b>", "tool anything", "tool land go x"] {
-            assert_eq!(walk_tree(&t, &ok.split_whitespace().collect::<Vec<_>>()), None, "{}", ok);
+            assert_eq!(walk_tree(&t, &ok.split_whitespace().collect::<Vec<_>>(), Flags::Off), None, "{}", ok);
         }
         assert!(!t.children["tool"].children["land"].children.contains_key("extra"));
         assert_eq!(
-            walk_tree(&t, &["tool", "job", "BRANCH"]).unwrap(),
+            walk_tree(&t, &["tool", "job", "BRANCH"], Flags::Off).unwrap(),
             "`tool job` has no verb `BRANCH` (its verbs: pool)"
         );
-        assert_eq!(walk_tree(&t, &["tool", "land", "go", "x"]), None);
+        assert_eq!(walk_tree(&t, &["tool", "land", "go", "x"], Flags::Off), None);
         let bare = parse_verbs("tool land go\ntool land <branch>\n").unwrap();
         assert!(bare.children["tool"].children["land"].operand);
         assert!(!bare.children["tool"].children["land"].children.contains_key("<branch>"));

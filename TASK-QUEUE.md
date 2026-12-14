@@ -16,28 +16,6 @@
 
 ## New Features
 
-### command-flag-liveness
-
-[spec: SPEC-command-flag-liveness.md]
-
-`check-command-liveness` ends its walk at a flag unless the verb source spells that flag, so a retired `--flag` after a live verb passes.
-
-**Deliverable:** feature: flags are held to a per-verb flag source when the consumer binds one, and the gate's limits state it stays inert otherwise, with a fixture case.
-
-**Cost while deferred:** a doc naming a retired flag passes the gate. A third of a build session, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's domain-model review. Owner lookup: `flag source`, `check-command-liveness` in this file and the disposed-findings record, none live; [flag-span-arm-liveness](#flag-span-arm-liveness) is adjacent and distinct, its subject a gate-binary arm's spelling; owner canon-kit/SPEC.md §check-command-liveness.
-
-### flag-span-arm-liveness
-
-[spec: SPEC-command-flag-liveness.md]
-
-A prose span naming a gate-binary arm by a retired spelling survives every check. This close found a queue body still naming `--emit cache-ttl` after the arm was respelled `--cache-ttl`, and fixed it inline. `check-command-liveness` never reads a span opening with a flag, by design, and this tree leaves it unconfigured.
-
-**Deliverable:** a consumer-selected program whose flag-led spans (`--emit <arm>`, `--<arm>`) resolve against that program's arm roster, read over the queue and the governed prose. It is either a new arm of `check-command-liveness` or a sibling member.
-
-**Cost while deferred:** a renamed arm's old spelling survives in prose until a reader runs it and gets a usage error. About half a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from its own staleness read. Owner lookup: `flag-led`, `arm roster`, `arm spelling` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-command-liveness.
-
-**Left deferred at scope (2026-12-12, scope decision under the lead's promote-if-small pre-ruling):** sized medium, not small. It owes a spec ruling on arm versus sibling and a new knob, and it buys nothing here until this tree arms the gate: a verb source for the gate binary's arms with its freshness gate, then a drain of whatever the tree arm finds across the queue and governed prose.
-
 ### handback-observer-guard
 
 [spec: delegation-kit/SPEC.md]
@@ -1570,4 +1548,6 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 - restatement-page-source-map
 - prose-tells-rate
 - surface-duplication-bold-colon
+- command-flag-liveness
+- flag-span-arm-liveness
 

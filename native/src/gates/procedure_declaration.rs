@@ -1,7 +1,7 @@
 // spec: canon-kit/SPEC.md §check-procedure-declaration — a procedure section says whether one command
 // runs it, a long procedure names that command, and a declared command still resolves where the tree
 // decides it
-use super::command_liveness::{load_verbs, walk_tree};
+use super::command_liveness::{flag_mode, load_verbs, walk_tree, Flags};
 use super::docs_cmd::invocations;
 use super::fence_command_head::{dirname, tracked_files, tracked_path, Ctx};
 use crate::bashscan;
@@ -143,6 +143,7 @@ fn relative_path(w: &str) -> bool {
 struct Verbs {
     tree: super::command_liveness::Node,
     source: String,
+    flags: Flags,
 }
 
 #[derive(Default)]
@@ -215,7 +216,7 @@ fn judge_command(ctx: &Ctx, verbs: &Verbs, docdir: &str, cmd: &str) -> (bool, bo
         if verbs.tree.children.contains_key(prog) {
             by_arm = true;
             let toks: Vec<&str> = std::iter::once(prog).chain(operands.iter().map(String::as_str)).collect();
-            if let Some(why) = walk_tree(&verbs.tree, &toks) {
+            if let Some(why) = walk_tree(&verbs.tree, &toks, verbs.flags) {
                 found.push(format!("arm: `{}`: {}", inv.segment, why));
             }
         }
@@ -249,6 +250,7 @@ fn shape_findings(s: &Section, bound: Option<usize>, headings: &[crate::ere::Ere
 // command: no repository refuses, and the verb source's own exits stand
 fn resolvers(top: Option<String>, root: &str) -> Result<(Ctx, Verbs), Fault> {
     let top = top.ok_or_else(|| Fault::refused("not a git repository — a command declaration's path cannot be held to the index"))?;
+    let flags = flag_mode()?;
     let (tree, source) = load_verbs(root)?;
     let ctx = Ctx {
         tracked: tracked_files(&top).map_err(Fault::tool)?,
@@ -256,7 +258,7 @@ fn resolvers(top: Option<String>, root: &str) -> Result<(Ctx, Verbs), Fault> {
         top,
         programs: HashSet::new(),
     };
-    Ok((ctx, Verbs { tree, source }))
+    Ok((ctx, Verbs { tree, source, flags }))
 }
 
 fn rule(args: &[String]) -> Result<i32, Fault> {
