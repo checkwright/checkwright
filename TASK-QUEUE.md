@@ -8,6 +8,62 @@
 
 ## Technical Debt
 
+### prune-path-backslash-traversal
+
+`prune_path` in `native/src/knobs/gate_sdk.rs` refuses an empty, `.` or `..` component by splitting a `GATE_SDK_PRUNE_PATHS` value on `/` alone, while `Prune::rooted` resolves the value through `walk::abs_against`, which folds on both `/` and `\`. So `vendor\..\src` passes the validator and prunes `src`, on every OS.
+
+**Deliverable:** debt: the validator splits on the separators the resolver folds, with a unit test for the `\`-spelled traversal beside the `/` ones.
+
+**Cost while deferred:** a value spelled with `\` traversal prunes a directory it does not name, with no refusal. A tenth of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its second-vendor review. Owner lookup: `prune_path`, `abs_against` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
+
+### prune-knob-triple-once
+
+The prune knobs `GATE_SDK_PRUNE_DIRS`, `GATE_SDK_PRUNE_EXTRA_DIRS` and `walk::PRUNE_PATHS_KNOB` are spelled together in every walking row of the gate registry in `native/src/gates/mod.rs` and in the emit rosters, about a hundred sites, so a fourth prune knob is a hundred edits.
+
+**Deliverable:** debt: declare the triple once beside `walk::PRUNE_PATHS_KNOB`, a shared fragment in the registry's `manifest_roots!` style, and read it at every site.
+
+**Cost while deferred:** the next prune knob is a sweep rather than one edit, and a missed row under-declares a walk's reads. A fifth of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its refactor-opportunity audit. Owner lookup: `PRUNE_EXTRA_DIRS`, `manifest_roots` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
+
+### scenario-globs-keyed-couple
+
+`check-evidence-baseline` couples a bare `knob:EVIDENCE_KIT_SCENARIO_GLOBS`, a keyed knob with no element packing, so a set value expands to `<suite>=<glob>` trigger members. Probed 2026-12-14 at scope with a local knob file: one glob turns `check-graph` and `check-reads-couples` red, the couple reading `*demo=evidence-kit/smoke/*.sh`, and a two-glob value, legal since the gate splits the value on whitespace, makes `--for` refuse at exit 2 on the couples expansion's comma-or-whitespace refusal. The empty default hides it.
+
+**Deliverable:** debt: declare an element packing on the knob's row and couple `knob:EVIDENCE_KIT_SCENARIO_GLOBS.<globs-field>`, per gate-sdk/SPEC.md §The `# graph:` manifest's packed-knob rule; widen that rule by one sentence so a bare couples token on any keyed knob is refused by shape, spec confirming the wording; a unit test of the keyed refusal and of the projected members.
+
+**Cost while deferred:** any consumer arming a scenario glob reds its battery or loses `--for` selection. About a quarter of a build session, inferred. Filed 2026-12-14 after prune-ledger-adopter-pass' close from the lead's gap bullet. Owner lookup: `SCENARIO_GLOBS`, `keyed` in this file and the disposed-findings record, none; owners gate-sdk/SPEC.md §The `# graph:` manifest and evidence-kit/SPEC.md §check-evidence-baseline.
+
+### gen-region-orphan-end
+
+`GenRegion::holds` in `native/src/spec.rs` returns true on any `:end` marker line, a region open or not, so since the generated-region consolidation an orphan end marker is held out of `check-md-line-width` and the other region readers. canon-kit/SPEC.md §The shared spec adapters defines a region as a begin marker through the next end marker.
+
+**Deliverable:** debt: an end marker is held only while a region is open, or the SPEC rules an orphan marker line the emitter's; a fixture for the ruled reading.
+
+**Cost while deferred:** an orphan end-marker line over the width reads green. A tenth of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its second-vendor review. Owner lookup: `GenRegion`, `orphan` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The shared spec adapters.
+
+### marker-name-one-grammar
+
+Two marker-name grammars sit in one crate. `block_id` in `native/src/gates/doctrine_registration.rs` reads a foreign block's name as `[a-z0-9:-]`, lowercase with no underscore and an empty segment admitted, while `spec::is_gen_marker` in `native/src/spec.rs` reads one or more `:`-joined segments of `[A-Za-z0-9_-]`. doctrine-kit/SPEC.md §check-doctrine-registration admits any marker name.
+
+**Deliverable:** debt: one marker-name reader both call, with the fixture pair gaining a foreign block named with a capital or an underscore.
+
+**Cost while deferred:** a kit block so named is read as digest content by assertions B, C and F. A tenth of a build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from its align's inbox bullet. Owner lookup: `block_id`, `is_gen_marker` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §lib/inject.sh.
+
+### helper-reuse-fault-fidelity
+
+The helper-reuse refactor changed two readers' behavior. `reused` in `native/src/emit/run_validate.rs` reads `since_base::is_ancestor(..).unwrap_or(false)`, so a `git` that cannot start becomes a cache miss that runs the suite, where evidence-kit/SPEC.md says a `git` the read cannot start is exit 3. And `shim_targets` and `has_slot` in `native/src/emit/feature_roster.rs` moved onto `skill_binding::template_of` and `slots_of`: a directive now counts on any line, trailing text after it no longer does, a backtick-wrapped path keeps its backticks, and a slot name may lead with a digit no longer.
+
+**Deliverable:** debt: propagate the spawn fault at the `is_ancestor` call; rule the feature roster's shim grammar to the shared reader's in gate-sdk/SPEC.md §The feature roster, or restore the old forms, with a fixture for the form ruled.
+
+**Cost while deferred:** a `git` that cannot start reruns the suite in silence; a consumer shim in a dropped form reads unarmed in the roster. A quarter of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its second-vendor review. Owner lookup: `is_ancestor`, `template_of` in this file and the disposed-findings record, none; owners evidence-kit/SPEC.md §bin/run-validate.sh and gate-sdk/SPEC.md §The feature roster.
+
+### finding-classes-tidy
+
+`native/src/gates/finding_classes.rs` landed with one loose read and three second spellings. `records` accepts any `# contract:` line holding `§The finding-class ledger`, so `# contract: unrelated.md §The finding-class ledger` passes as the header of the ledger or of the disposition record, where lifecycle-kit/SPEC.md §The finding-class ledger requires a header citing that section and close seeds the disposition record's header byte for byte. Its local `knob` is `walk::knob_refused`; `number_or_off` is `spec::knob_int_or_off` and, with `config`, re-checks values the knob table already validates; `run`'s match is `exit::finish`.
+
+**Deliverable:** debt: the gate requires the citation `lifecycle-kit/SPEC.md §The finding-class ledger` and the disposition record's header as the SPEC spells it, with a bad fixture for a wrong citation; the three spellings call their owners.
+
+**Cost while deferred:** a mis-cited header reads green, and three readers drift from their owners. A fifth of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its second-vendor review and its refactor-opportunity audit. Owner lookup: `finding_classes`, `# contract:` header, `knob_int_or_off` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §check-finding-classes.
+
 ## Deferred
 
 ### domain-term-qualify
@@ -500,16 +556,6 @@ The Spec Kit catalog refresh at each release (RELEASING.md step 8) is composed b
 
 **Cost while deferred:** each release's close composes it by hand, three edits at the last one. About a tenth of a build session, inferred. Filed 2026-12-05 by verdict-fidelity-pass' close after its drain. Owner lookup: `catalog refresh`, `refresh issue` in this file and the disposed-findings record, none; adjacent [speckit-default-catalog](#speckit-default-catalog), distinct; owner RELEASING.md step 8 and companion/SPEC.md §The Spec Kit extension.
 
-### direction-revision-return
-
-[cost: once/low] [surface: lifecycle-kit] [not-icebox-eligible: 2026-12-14 a doctrine amendment the 2026-12-13 lead ruling's doctrine pass, sequenced after the next iteration, weighs]
-
-The stricter form of doctrine-kit/DOCTRINE.md's *A unit deletes what it leaves behind*: a later stage revising a direction returns the revision to the direction's giver before work proceeds on it. As landed, the rule only states the revision in the handback for relay, and lifecycle-kit/SPEC.md §The steering vocabulary lets a later scoping or authoring stage revise a direction on better facts with no return. Lead decision, 2026-12-06, to file it as its own amendment, not a ruling.
-
-**Deliverable:** amendment, design-pending: §The steering vocabulary narrows a later stage's revision of a direction to one returned to its giver, and the doctrine rule's handback clause points at it.
-
-**Cost while deferred:** a revision proceeds on the revising stage's judgment and its giver learns of it only from the relayed handback, after work has run on it. About a third of a spec-and-build pass, inferred. Filed 2026-12-06 by problem-probe-pass' close, merging two inbox bullets, one from its spec and one from its build. Owner lookup: `giver`, `revision to the` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The steering vocabulary.
-
 ### one-time-access-findings
 
 [cost: once/low] [surface: doctrine-kit] [not-icebox-eligible: 2026-12-14 a doctrine edit the 2026-12-13 lead ruling's doctrine pass, sequenced after the next iteration, weighs]
@@ -656,11 +702,27 @@ Under context pressure, quality judgement belongs in a clean-context agent type,
 
 Already-agreed operator turns run 5 to 8% at every compaction index. One lead journal held 16 directions the operator gave that never landed on a tracked binding, though lifecycle-kit/SPEC.md §The steering vocabulary requires it. Two adopters say most repeats were already written, so the failure is adherence after a cold start more than landing, and one showed directions misattributed to the operator.
 
-**Deliverable:** feature, design-pending, shipped to adopters: (1) a doctrine-kit rule: a direction lands on its owner surface under a short stable name, attributed by origin (agent decided; agent proposed and operator approved, stamped `on <role> proposal`; operator originated, suggested or enforced), preferring an action-time guard, gate or required field to prose; (2) a kit-agnostic arm, `direction add TEXT --origin <class>`, proposing the nearest existing rule line, landing due at close, the stamp grammar consumer-selectable; (3) a gate outside lifecycle-kit: stamps parse, same-name duplicates, an operator stamp the capture log contradicts; (4) a context-kit post-compact section of recently changed directions and an opt-in prompt counter that nudges, never writes; (5) a lifecycle-kit close drain for opted-in journals; (6) private decisions may live in an untracked local binding; (7) revisability follows origin. Measure per adopter by failure class: never written, written not loaded, loaded but ignored, misattributed.
+**Deliverable:** feature, design-pending, shipped to adopters, the rule and grammar slice: (1) a doctrine-kit rule: a direction lands on its owner surface under a short stable name, attributed by origin (agent decided; agent proposed and operator approved, stamped `on <role> proposal`; operator originated, suggested or enforced), preferring an action-time guard, gate or required field to prose; (3) a gate outside lifecycle-kit holding that stamps parse and that no two directions share a name; (6) private decisions may live in an untracked local binding; (7) revisability follows origin. Measure per adopter by failure class: never written, written not loaded, loaded but ignored, misattributed.
+
+**Joined 2026-12-14 (lead ruling at scope):** `direction-revision-return` folds into part (7): §The steering vocabulary narrows a later stage's revision of a direction to one returned to its giver, and the doctrine rule's handback clause points at it.
 
 **Inferred, not run:** the repeat rate and the adopters' readings.
 
 **Cost while deferred:** the operator re-states settled directions after each compaction, and a misattributed one binds as the operator's. Several iterations across four kits, inferred. Filed 2026-12-12 by self-provisioning-pass' close (operator direction, 2026-12-12). Owner lookup: `durability`, `misattribut` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The steering vocabulary.
+
+**Split 2026-12-14 (lead ruling at scope):** the capture machinery, parts (2), (4), (5) and the capture-log assertion of (3), left for [decision-durability-capture](#decision-durability-capture), since that assertion reads the log part (2) creates.
+
+### decision-durability-capture
+
+[cost: iteration/high] [surface: lifecycle-kit]
+
+The capture half of [decision-durability](#decision-durability), split from it at scope 2026-12-14 by lead ruling: the machinery its rule and stamp grammar do not need.
+
+**Deliverable:** feature, design-pending: (2) a kit-agnostic arm, `direction add TEXT --origin <class>`, proposing the nearest existing rule line, landing due at close, the stamp grammar consumer-selectable; (3) the gate assertion that reds an operator stamp the capture log contradicts; (4) a context-kit post-compact section of recently changed directions and an opt-in prompt counter that nudges, never writes; (5) a lifecycle-kit close drain for opted-in journals.
+
+**Sequenced after the parent:** the contradiction assertion reads the log part (2) creates, and every part reads the parent's origin classes and stamp grammar.
+
+**Cost while deferred:** directions land by convention alone, and a session after compaction re-reads none of the recently changed ones. About two build sessions across three kits, inferred. Filed 2026-12-14 at scope, split from its parent by lead ruling. Owner lookup: `direction add`, `capture log` in this file and the disposed-findings record, the parent only; owner lifecycle-kit/SPEC.md §The steering vocabulary.
 
 ### adoption-health-survey
 
@@ -680,7 +742,7 @@ Adopters and this project under-adopt shipped features, and convention capture d
 
 No shipped gate reports a governed doc that no reference chain from the instructions root reaches, and an adopter's session named the wrong owner doc because nothing linked it.
 
-**Deliverable:** feature: a canon-kit gate of transitive reach over configurable edge kinds (markdown links through `check-md-refs`' extractor, path.md section citations through `check-spec-pointer`'s reader, `spec:` directives), from declared roots (the instructions file plus skill, command and agent files, so Load-trigger residency is not pushed into the always-loaded file) over declared doc-set globs; an empty set is a clean skip, with a mandatory-reason valve. `check-docs-nav-reachable` is a site-menu model and is not generalised. Also: document topic ownership as a named use of `check-rule-id-coverage` and adopt it here, with a later arm checking a row's link matches the claiming doc; and, pending an adopter's confirmed case, per-family glob keys for `check-rule-id-coverage`, whose shared globs count a second family's mentions as second homes (cost S).
+**Deliverable:** feature: a canon-kit gate of transitive reach over configurable edge kinds (markdown links through `check-md-refs`' extractor, path.md section citations through `check-spec-pointer`'s reader, `spec:` directives), from declared roots (the instructions file plus skill, command and agent files, so Load-trigger residency is not pushed into the always-loaded file) over declared doc-set globs; an empty set is a clean skip, with a mandatory-reason valve. `check-docs-nav-reachable` is a site-menu model and is not generalised. Also: document topic ownership as a named use of `check-rule-id-coverage` and adopt it here, with a later arm checking a row's link matches the claiming doc. The per-family glob keys this entry once carried left for [rule-id-family-globs](#rule-id-family-globs) on an adopter's confirmed case.
 
 **Inferred, not run:** the trial on this tree, links only, 13 of 170 docs unreached, and with citations, 1.
 
@@ -738,16 +800,6 @@ A deferred entry discarded rather than landed has no exit but `--queue done`, si
 
 **Cost while deferred:** a stale arm spelling survives until a reader runs it. One generator arm, a freshness gate or command binding, a knob edit and a drain of unknown size, about one build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from three inbox bullets, the lead's split of this tree's arming off `flag-span-arm-liveness`. Owner lookup: `FLAG_ROOT`, `verb source` in this file and the disposed-findings record, none; adjacent iceboxed [command-liveness-flags-fences](#command-liveness-flags-fences), the kit grammar rather than this tree's arming; owner canon-kit/SPEC.md §check-command-liveness.
 
-### marker-name-one-grammar
-
-[cost: event/low] [surface: doctrine-kit]
-
-Two marker-name grammars sit in one crate. `block_id` in `native/src/gates/doctrine_registration.rs` reads a foreign block's name as `[a-z0-9:-]`, lowercase with no underscore and an empty segment admitted, while `spec::is_gen_marker` in `native/src/spec.rs` reads one or more `:`-joined segments of `[A-Za-z0-9_-]`. doctrine-kit/SPEC.md §check-doctrine-registration admits any marker name.
-
-**Deliverable:** debt: one marker-name reader both call, with the fixture pair gaining a foreign block named with a capital or an underscore.
-
-**Cost while deferred:** a kit block so named is read as digest content by assertions B, C and F. A tenth of a build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from its align's inbox bullet. Owner lookup: `block_id`, `is_gen_marker` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §lib/inject.sh.
-
 ### docs-cochange-gate
 
 [cost: event/low] [surface: canon-kit]
@@ -772,55 +824,15 @@ An adopter asked for a gate holding a documentation page to co-change with its s
 
 **Cost while deferred:** one superseded knob carried in the reader and the SPEC. A tenth of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its build's inbox bullet, the retirement following `prune-paths-knob` and not a re-filing of it. Owner lookup: `TREE_TERMS_PRUNE_PATHS`, `prune` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-tree-terms.
 
-### prune-path-backslash-traversal
-
-[cost: event/low] [surface: gate-sdk]
-
-`prune_path` in `native/src/knobs/gate_sdk.rs` refuses an empty, `.` or `..` component by splitting a `GATE_SDK_PRUNE_PATHS` value on `/` alone, while `Prune::rooted` resolves the value through `walk::abs_against`, which folds on both `/` and `\`. So `vendor\..\src` passes the validator and prunes `src`, on every OS.
-
-**Deliverable:** debt: the validator splits on the separators the resolver folds, with a unit test for the `\`-spelled traversal beside the `/` ones.
-
-**Cost while deferred:** a value spelled with `\` traversal prunes a directory it does not name, with no refusal. A tenth of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its second-vendor review. Owner lookup: `prune_path`, `abs_against` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
-
-### helper-reuse-fault-fidelity
-
-[cost: event/low] [surface: evidence-kit]
-
-The helper-reuse refactor changed two readers' behavior. `reused` in `native/src/emit/run_validate.rs` reads `since_base::is_ancestor(..).unwrap_or(false)`, so a `git` that cannot start becomes a cache miss that runs the suite, where evidence-kit/SPEC.md says a `git` the read cannot start is exit 3. And `shim_targets` and `has_slot` in `native/src/emit/feature_roster.rs` moved onto `skill_binding::template_of` and `slots_of`: a directive now counts on any line, trailing text after it no longer does, a backtick-wrapped path keeps its backticks, and a slot name may lead with a digit no longer.
-
-**Deliverable:** debt: propagate the spawn fault at the `is_ancestor` call; rule the feature roster's shim grammar to the shared reader's in gate-sdk/SPEC.md §The feature roster, or restore the old forms, with a fixture for the form ruled.
-
-**Cost while deferred:** a `git` that cannot start reruns the suite in silence; a consumer shim in a dropped form reads unarmed in the roster. A quarter of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its second-vendor review. Owner lookup: `is_ancestor`, `template_of` in this file and the disposed-findings record, none; owners evidence-kit/SPEC.md §bin/run-validate.sh and gate-sdk/SPEC.md §The feature roster.
-
-### finding-classes-tidy
-
-[cost: event/low] [surface: lifecycle-kit]
-
-`native/src/gates/finding_classes.rs` landed with one loose read and three second spellings. `records` accepts any `# contract:` line holding `§The finding-class ledger`, so `# contract: unrelated.md §The finding-class ledger` passes as the header of the ledger or of the disposition record, where lifecycle-kit/SPEC.md §The finding-class ledger requires a header citing that section and close seeds the disposition record's header byte for byte. Its local `knob` is `walk::knob_refused`; `number_or_off` is `spec::knob_int_or_off` and, with `config`, re-checks values the knob table already validates; `run`'s match is `exit::finish`.
-
-**Deliverable:** debt: the gate requires the citation `lifecycle-kit/SPEC.md §The finding-class ledger` and the disposition record's header as the SPEC spells it, with a bad fixture for a wrong citation; the three spellings call their owners.
-
-**Cost while deferred:** a mis-cited header reads green, and three readers drift from their owners. A fifth of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its second-vendor review and its refactor-opportunity audit. Owner lookup: `finding_classes`, `# contract:` header, `knob_int_or_off` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §check-finding-classes.
-
-### prune-knob-triple-once
-
-[cost: event/low] [surface: gate-sdk]
-
-The prune knobs `GATE_SDK_PRUNE_DIRS`, `GATE_SDK_PRUNE_EXTRA_DIRS` and `walk::PRUNE_PATHS_KNOB` are spelled together in every walking row of the gate registry in `native/src/gates/mod.rs` and in the emit rosters, about a hundred sites, so a fourth prune knob is a hundred edits.
-
-**Deliverable:** debt: declare the triple once beside `walk::PRUNE_PATHS_KNOB`, a shared fragment in the registry's `manifest_roots!` style, and read it at every site.
-
-**Cost while deferred:** the next prune knob is a sweep rather than one edit, and a missed row under-declares a walk's reads. A fifth of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its refactor-opportunity audit. Owner lookup: `PRUNE_EXTRA_DIRS`, `manifest_roots` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
-
-### gen-region-orphan-end
+### rule-id-family-globs
 
 [cost: event/low] [surface: canon-kit]
 
-`GenRegion::holds` in `native/src/spec.rs` returns true on any `:end` marker line, a region open or not, so since the generated-region consolidation an orphan end marker is held out of `check-md-line-width` and the other region readers. canon-kit/SPEC.md §The shared spec adapters defines a region as a begin marker through the next end marker.
+An adopter ask, ruled accept-reshaped by the lead on a fresh-context judge's reading. `check-rule-id-coverage` reads one shared `CANON_KIT_RULE_ID_DECLARE_GLOBS` and `CANON_KIT_RULE_ID_SPEC_GLOBS` set for every family, so one family's cite pattern runs over spec files only another family needs, and reports false cited-twice and undeclared findings (`native/src/gates/rule_id_coverage.rs`, the glob reads and the one-owner and undeclared arms).
 
-**Deliverable:** debt: an end marker is held only while a region is open, or the SPEC rules an orphan marker line the emitter's; a fixture for the ruled reading.
+**Deliverable:** feature, design-pending: two keyed knobs, keyed by family as the declares and cites knobs are, each packed `<family>=<glob>[,<glob>...]` with a declared globs field as `CANON_KIT_EMBED_LANGS` does; spec fixes the names. Replace, not union, per side; the shared knobs stay the default, so no existing verdict moves. One-owner and undeclared read the family's own spec set. Exit-2 refusals: a key naming no family, an empty globs field, a set family whose resolved declare or spec set is empty. `check-comment-tier` blesses a declaration only in its own family's declaring set. Readers take rows and `couples=` by projection. Honest limit: a stale id outside a family's spec set goes unseen.
 
-**Cost while deferred:** an orphan end-marker line over the width reads green. A tenth of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its second-vendor review. Owner lookup: `GenRegion`, `orphan` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The shared spec adapters.
+**Cost while deferred:** the adopter's families read false findings, and it waits on the tag. One small-to-medium unit: canon-kit SPEC sections and mirror, a fixture pair extension, a Knob changes declaration, inferred. Filed 2026-12-14 after prune-ledger-adopter-pass' close from the lead's gap bullet, taking the per-family clause [doc-reach-gate](#doc-reach-gate) carried. Owner lookup: `RULE_ID`, `per-family` in this file and the disposed-findings record, that clause only; owner canon-kit/SPEC.md §check-rule-id-coverage.
 
 ## Icebox
 
@@ -1595,4 +1607,6 @@ A launch-time guard checking a dispatch's declared writes against the agent type
 A guard refusing an act on a declared subject unless it names an approved decision id; no adopter claims it since its asker re-ranked it to adopt later, and the withdrawn amendment and its open design points are recoverable from guard-kit/SPEC-decision-guard.md's history.
 
 ## Done
+
+- direction-revision-return
 
