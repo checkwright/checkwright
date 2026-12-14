@@ -18,16 +18,6 @@
 
 ## Technical Debt
 
-### agent-tiers-yaml-reader
-
-Three readings of agent-definition YAML in the gate binary miss delegation-kit/SPEC.md. `map_span` in `native/src/emit/agent_tiers.rs` ends the `experimental:` map at an unindented comment line, so `experimental:`, `# c`, `cacheTtl: 1h` misses the existing key and `--emit agent-tiers --write` inserts a second `cacheTtl`, a duplicate YAML key, though §The context binding rules that a comment fixes no indent and is no child. `plain_scalar` in `native/src/knobs/delegation_kit.rs` refuses only a literal colon-space and space-hash, so a description holding a colon-tab or a tab-hash passes and is written verbatim as invalid YAML. And `agent_tiers::frontmatter` is a second front-matter opener beside `spec::front_matter_span`, differing by rule: an exact `---` against a trailing-whitespace-tolerant one, no `...` closer, and an unclosed block read to the file's end against an empty span.
-
-**Deliverable:** debt: `map_span` skips comment lines before its indent test; `plain_scalar` refuses a colon or `#` beside any YAML blank, space or tab; `frontmatter` converges on `front_matter_span`, spec ruling the unclosed-block reading and delegation-kit/SPEC.md §check-agent-tier-explicit stating the one rule; a unit assert or fixture case per reading.
-
-**Cost while deferred:** a commented `experimental:` map gains a duplicate key on write, a tab-bearing description ships invalid YAML, and two openers read one definition two ways. About a third of a build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close, two from the second vendor's review and one from its refactor-opportunity audit (rev 071fa3ddd0c1); re-verified at scope by reading the three functions. Owner lookup: `agent_tiers`, `map_span`, `plain_scalar`, `front_matter` in this file, git history and the disposed-findings record: the done `agent-tiers-frontmatter-reader`, `agent-tiers-block-scalar` and `variant-description-scalar`, shipped in v0.85.0, whose readings these recur after; owners delegation-kit/SPEC.md §The context binding, §Layout and configuration and §check-agent-tier-explicit.
-
-**Settled at spec (2026-12-14, stage decision, not a ruling):** an unclosed front-matter block reads as **no front matter**, `front_matter_span`'s empty span, and its tolerant `---` and `...` closer come with it. `--write`'s `block` already declines an unclosed block, so the readers join the writer. Reading to the file's end would take body prose as fields, and a `model:` line there would pass assertion A. The empty span fails closed instead: assertion A reds the definition for want of `model:`, which surfaces the malformed block.
-
 ### handback-notified-element
 
 `notified` in `native/src/hook/handback.rs` takes every task-id in the whole notification-bearing record, so a user record holding a task notification and also quoting another task's task-id clears that still-running task, and the guard admits a handback over live work, against delegation-kit/SPEC.md §The handback guard.
@@ -1602,4 +1592,5 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 - prune-paths-knob
 - finding-class-ledger
 - hook-retire-route
+- agent-tiers-yaml-reader
 

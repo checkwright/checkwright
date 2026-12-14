@@ -290,7 +290,9 @@ fn context_refusals(v: &Values) -> Vec<String> {
 fn plain_scalar(s: &str) -> bool {
     !s.starts_with(['-', '?', ':', ',', '[', ']', '{', '}', '#', '&', '*', '!', '|', '>', '\'', '"', '%', '@', '`'])
         && !s.contains(": ")
+        && !s.contains(":\t")
         && !s.contains(" #")
+        && !s.contains("\t#")
         && !s.ends_with(':')
 }
 
@@ -607,6 +609,8 @@ mod tests {
             ("[b] is empty", &[("b", "")]),
             ("[b] is not a YAML plain scalar", &[("b", "a role: the long one")]),
             ("[b] is not a YAML plain scalar", &[("b", "a role #1")]),
+            ("[b] is not a YAML plain scalar", &[("b", "a role:\tthe long one")]),
+            ("[b] is not a YAML plain scalar", &[("b", "a role\t#1")]),
             ("[b] is not a YAML plain scalar", &[("b", "- a role")]),
             ("[b] is not a YAML plain scalar", &[("b", "a role:")]),
         ];

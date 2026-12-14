@@ -2,6 +2,7 @@
 // definition's bindings determine: `model:` and a bound `effort:` from the tier binding,
 // `cacheTtl:` and `autoCompactWindow:` from the context binding, and each variant's file whole
 use crate::exit::Fault;
+use crate::spec;
 use crate::walk;
 use std::path::Path;
 
@@ -91,11 +92,13 @@ impl Planned {
     }
 }
 
-// spec: delegation-kit/SPEC.md §check-agent-tier-explicit — the first frontmatter block's lines, up
-// to its close or the file's end, none where the file opens no block; every reader and writer opens here
+// spec: delegation-kit/SPEC.md §check-agent-tier-explicit — the first frontmatter block's lines
+// between its opener and closer, none where the file opens no block or the block never closes; every
+// reader and writer opens here, on the shared span
 pub fn frontmatter(text: &str) -> Option<impl Iterator<Item = &str>> {
-    let mut lines = text.lines();
-    (lines.next() == Some("---")).then(|| lines.take_while(|l| *l != "---"))
+    let lines: Vec<&str> = text.lines().collect();
+    let span = spec::front_matter_span(&lines);
+    (span > 0).then(|| lines.into_iter().skip(1).take(span - 2))
 }
 
 pub fn field(text: &str, key: &str) -> Option<String> {
@@ -120,7 +123,7 @@ fn map_span<S: AsRef<str>>(lines: &[S]) -> Option<(usize, Vec<usize>)> {
     let at = |j: usize| bare(lines[j].as_ref());
     let m = (0..lines.len()).find(|i| at(*i).trim_end() == format!("{}:", MAP))?;
     let entries: Vec<usize> = (m + 1..lines.len())
-        .take_while(|j| at(*j).trim().is_empty() || at(*j).starts_with([' ', '\t']))
+        .take_while(|j| at(*j).trim().is_empty() || at(*j).starts_with([' ', '\t']) || at(*j).starts_with('#'))
         .filter(|j| !at(*j).trim().is_empty() && !at(*j).trim_start().starts_with('#'))
         .collect();
     let pad = entries.first().map(|j| indent(at(*j)));
@@ -175,8 +178,7 @@ fn is_key(l: &str, key: &str) -> bool {
 // file's lines with their endings and the index of the block's close, none where the block never closes
 fn block(text: &str) -> Option<(Vec<String>, usize)> {
     let close = frontmatter(text)?.count() + 1;
-    let lines: Vec<String> = text.split_inclusive('\n').map(str::to_string).collect();
-    (lines.get(close).map(|l| bare(l)) == Some("---")).then_some((lines, close))
+    Some((text.split_inclusive('\n').map(str::to_string).collect(), close))
 }
 
 // spec: delegation-kit/SPEC.md §check-agent-tier-explicit — `--write`'s rewrite of the `model:` line
@@ -595,14 +597,27 @@ mod tests {
         assert_eq!(experimental(own, CACHE_TTL).as_deref(), Some("1h"));
     }
 
+    // spec: delegation-kit/SPEC.md §The context binding — a comment line, indented or not, ends no map
+    #[test]
+    fn an_unindented_comment_does_not_end_the_map() {
+        let text = "---\nexperimental:\n# c\n  cacheTtl: 1h\nname: a\n---\n";
+        assert_eq!(experimental(text, CACHE_TTL).as_deref(), Some("1h"));
+        let written = contextualize(text, "5m", "7");
+        assert_eq!(written, "---\nexperimental:\n# c\n  cacheTtl: 5m\nname: a\nautoCompactWindow: 7\n---\n");
+        assert_eq!(written.matches(CACHE_TTL).count(), 1, "{}", written);
+    }
+
     // spec: delegation-kit/SPEC.md §check-agent-tier-explicit — every reader and the writers' block
-    // open at the first block alone; an unclosed block reads to the file's end and is never written
+    // open at the first block alone, on the shared span: an unclosed block is no front matter, read
+    // by no reader and written by no writer
     #[test]
     fn the_readers_and_the_writers_share_one_opener() {
         assert_eq!(frontmatter("---\na: 1\n---\nb: 2\n").map(|l| l.collect::<Vec<_>>()), Some(vec!["a: 1"]));
         assert_eq!(frontmatter("---\r\na: 1\r\n---\r\n").map(|l| l.collect::<Vec<_>>()), Some(vec!["a: 1"]));
+        assert_eq!(frontmatter("--- \na: 1\n... \nb: 2\n").map(|l| l.collect::<Vec<_>>()), Some(vec!["a: 1"]));
         assert!(frontmatter("a: 1\n---\n").is_none());
-        assert_eq!(field("---\nmodel: x\n", "model").as_deref(), Some("x"), "an unclosed block reads to the end");
+        assert!(frontmatter("---\nmodel: x\n").is_none(), "an unclosed block is no front matter");
+        assert_eq!(field("---\nmodel: x\n", "model"), None);
         assert_eq!(rewrite("---\ntier: judgment\n", "big", None), "---\ntier: judgment\n", "an unclosed block is never written");
         assert_eq!(rename("---\nname: a\n", "b", "a", None), "---\nname: a\n");
     }

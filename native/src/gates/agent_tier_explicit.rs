@@ -255,6 +255,14 @@ mod tests {
         assert!(!has_explicit_model("---\nno model here\n---\n"));
     }
 
+    // spec: delegation-kit/SPEC.md §check-agent-tier-explicit — an unclosed block is no front matter,
+    // so assertion A reds it for want of `model:` rather than reading body prose as fields
+    #[test]
+    fn an_unclosed_block_reds_assertion_a() {
+        assert!(!has_explicit_model("---\nname: a\n\nmodel: sonnet\n"));
+        assert!(has_explicit_model("--- \nmodel: sonnet\n... \n"));
+    }
+
     // spec: delegation-kit/SPEC.md §check-agent-tier-explicit — assertion B's three findings and its
     // two passing shapes
     #[test]
