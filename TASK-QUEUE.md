@@ -1608,19 +1608,3 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 
 ## Done
 
-- manifest-count-wrapped-line
-- stop-wait-window
-- agent-tiers-frontmatter-reader
-- agent-tiers-block-scalar
-- variant-description-scalar
-- iteration-cost-break-even
-- iteration-cost-window-join
-- per-gate-surface-knob
-- line-width-digest-exempt
-- restatement-page-source-map
-- prose-tells-rate
-- surface-duplication-bold-colon
-- command-flag-liveness
-- flag-span-arm-liveness
-- handback-observer-guard
-
