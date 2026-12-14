@@ -18,18 +18,6 @@
 
 ## New Features
 
-### clean-context-judgement
-
-[spec: doctrine-kit/SPEC-clean-context-judgement.md]
-
-Under context pressure, quality judgement belongs in a clean-context agent type, not a skill or an inline reminder. A loaded skill re-attaches after every compaction and never unloads, so skills pile up in a lead session, and a judgement made in a crowded context is weaker than one made in a context holding only its instructions.
-
-**Deliverable:** amendment: a doctrine rule (new, or widening *Load-trigger residency*) plus delegation-kit template mechanism. Delegate a judgement class to an agent type when it is verdict-bearing (others act on it), briefable (inputs nameable without conversation state), anchor-prone (the session holds a view or a crowded context), and heavy or recurring (its procedure would otherwise stay resident). Keep inline: live unbriefable state, a short lookup, a one-shot tiny procedure. Bounds: gate first (Enforcement-first), extend before adding, a trigger fires it, a measure with retirement (*Name the revert signal first*). Repeated correction is one trigger to write a type, not the only one. Audit this repo's lead-loaded skills as move candidates. The lead binding's adopter-ask brief is the first instance.
-
-**Inferred, cannot run before build:** that a crowded context judges worse — the measure the rule names, a correction count over about twenty judged items, is read off a shipped type's verdicts.
-
-**Cost while deferred:** each lead session judges with every skill it loaded still resident. One doctrine amendment and a template paragraph, inferred at a spec stage plus a third of a build session. Filed 2026-12-12 by self-provisioning-pass' close (operator direction, 2026-12-12), superseding an adopter's narrower repeated-misjudgement proposal. Owner lookup: `clean context`, `misjudge` in this file and the disposed-findings record, none; owners doctrine-kit/DOCTRINE.md *Load-trigger residency*, and delegation-kit/templates/agent-execution.md.
-
 ### decision-durability
 
 [spec: doctrine-kit/SPEC-decision-durability.md]
@@ -1591,4 +1579,5 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 - one-time-access-findings
 - one-shot-artifact-doctrine
 - rule-id-family-globs
+- clean-context-judgement
 

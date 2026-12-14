@@ -1,7 +1,8 @@
 # spec: delegation-kit/SPEC.md §Layout and configuration — this repo's delegation-kit consumer knob file
 
-# spec: delegation-kit/SPEC.md §The delegation model — this repo's D2 roster: audit-sweep is dispatched read-only by its own agent-definition description ("it mutates nothing"); stage-session is not read-only and stays off, and a type with no Edit/Write tools is still not exempt from declaring isolation once dispatched read-only (it still reaches git through its shell) — there is none such in this roster today
+# spec: delegation-kit/SPEC.md §The delegation model — this repo's D2 roster: audit-sweep and adopter-ask-judge are dispatched read-only by their own agent-definition descriptions ("it mutates nothing", "it edits nothing"); stage-session is not read-only and stays off, and a type with no Edit/Write tools is still not exempt from declaring isolation once dispatched read-only (it still reaches git through its shell) — there is none such in this roster today
 DELEGATION_KIT_READONLY_TYPES[] = audit-sweep
+DELEGATION_KIT_READONLY_TYPES[] = adopter-ask-judge
 
 # spec: delegation-kit/SPEC.md §The delegation model — this repo's D4 roster: the types that commit to the shared tree; general-purpose stays off, so an undeclared dispatch takes isolation: worktree
 DELEGATION_KIT_MUTATING_TYPES[] = stage-session
@@ -27,7 +28,8 @@ DELEGATION_KIT_TIER_MODEL[] = judgment=opus,high
 DELEGATION_KIT_TIER_MODEL[] = mechanical=sonnet,high
 DELEGATION_KIT_TIER_MODEL[] = trivial=haiku,medium
 
-# spec: delegation-kit/SPEC.md §The context binding — each type's TTL is its --cache-ttl suggest, read once; validate, close and a build batch owning a push and its watch dispatch as the stage-session-long-wait variant, whose sub-rows suggest 1h, and the variant states that role in its own description; every window is 200000
+# spec: delegation-kit/SPEC.md §The context binding — each type's TTL is its --cache-ttl suggest, read once, and a type with no runs to suggest from takes 5m; validate, close and a build batch owning a push and its watch dispatch as the stage-session-long-wait variant, whose sub-rows suggest 1h, and the variant states that role in its own description; every window is 200000
+DELEGATION_KIT_AGENT_CONTEXT[adopter-ask-judge] = 5m,200000
 DELEGATION_KIT_AGENT_CONTEXT[audit-sweep] = 5m,200000
 DELEGATION_KIT_AGENT_CONTEXT[consult-session] = 5m,200000
 DELEGATION_KIT_AGENT_CONTEXT[edit-sweep] = 5m,200000
@@ -46,12 +48,14 @@ DELEGATION_KIT_CLAUSE_TARGETS[] = .claude/agents/consult-session.md
 DELEGATION_KIT_CLAUSE_TARGETS[] = .claude/agents/hotfix-session.md
 DELEGATION_KIT_CLAUSE_TARGETS[] = .claude/agents/audit-sweep.md
 DELEGATION_KIT_CLAUSE_TARGETS[] = .claude/agents/edit-sweep.md
+DELEGATION_KIT_CLAUSE_TARGETS[] = .claude/agents/adopter-ask-judge.md
 DELEGATION_KIT_CLAUSE_TARGETS[] = CLAUDE.md
 DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/stage-session.md] = wait-in-turn,wait-owes-producer,producer-record,durable-findings,brief-adopts
 DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/consult-session.md] = wait-in-turn,wait-owes-producer,producer-record,durable-findings,resume-journal
 DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/hotfix-session.md] = wait-in-turn,wait-owes-producer,producer-record,durable-findings,resume-journal
 DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/audit-sweep.md] = wait-in-turn,wait-owes-producer,producer-record,isolated-child,resume-journal,child-return,whole-slice-review
 DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/edit-sweep.md] = wait-in-turn,wait-owes-producer,producer-record,durable-findings,resume-journal,child-return
+DELEGATION_KIT_TARGET_CLAUSES[.claude/agents/adopter-ask-judge.md] = isolated-child,child-return,resume-journal
 DELEGATION_KIT_TARGET_CLAUSES[CLAUDE.md] = protocol-pointer
 
 # spec: delegation-kit/SPEC.md §usage-verdict — sample the footprint per verdict into the gitignored measurement dir; --emit-usage-trend reports the evolution

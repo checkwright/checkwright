@@ -49,9 +49,22 @@ Where a rule below is *Enforced by* judgment, what it asks is not machine-decida
 
     *Digest:* one line per rule here; the mechanism behind the pointer.
 
-6. **Load-trigger residency.** The always-loaded file earns a rule only when no stage, skill, or tool-call trigger exists to load it; anything a trigger can pull lives in its owned doc behind that trigger. *Under agent work:* always-loaded context is the scarcest budget; a rule that a stage or a tool call would load anyway costs nothing to defer and everything to keep resident. *Enforced by:* the stage/skill load-triggers in [lifecycle-kit/SPEC.md](../lifecycle-kit/SPEC.md) and the tool-call hook seam in [guard-kit/SPEC.md](../guard-kit/SPEC.md), which give every triggered rule a home that loads on demand.
+6. **Load-trigger residency.** The always-loaded file earns a rule only when no stage, skill, or tool-call trigger exists to load it; anything a trigger can pull lives in its owned doc behind that trigger. A loaded skill is resident too: it re-attaches after every compaction and never unloads.
 
-    *Digest:* resident only when no stage, skill, or tool loads it.
+    So a judgement class moves into a clean-context agent type when it passes four tests:
+
+    - **Verdict-bearing** — others act on its result.
+    - **Briefable** — its inputs are nameable without the conversation's state.
+    - **Anchor-prone** — the session holds a view of the answer, or a crowded context.
+    - **Heavy or recurring** — its procedure would otherwise stay resident.
+
+    It stays inline when it needs live state no brief carries, is a short lookup, or is a one-shot procedure smaller than its brief. A type is bounded like any mechanism: a gate that decides the class outranks it (*Enforcement-first*), extending a type outranks adding one, a named trigger fires each dispatch, and each type names its measure and the result that retires it (*Name the revert signal first*). Repeated correction of one class is one trigger to write a type, never the only one.
+
+    *Under agent work:* always-loaded context is the scarcest budget; a rule that a stage or a tool call would load anyway costs nothing to defer and everything to keep resident. And a session judges with all it loaded on the way to the question and with the answer it already leans to, where a clean context holds only the brief.
+
+    *Enforced by:* the stage/skill load-triggers in [lifecycle-kit/SPEC.md](../lifecycle-kit/SPEC.md) and the tool-call hook seam in [guard-kit/SPEC.md](../guard-kit/SPEC.md), which give every triggered rule a home that loads on demand. Whether a judgement class meets the four tests is judgment; [delegation-kit/templates/agent-execution.md](https://github.com/checkwright/checkwright/blob/master/delegation-kit/templates/agent-execution.md) carries the instruction that writes a type.
+
+    *Digest:* resident only when no stage, skill, or tool loads it; a verdict-bearing judgement runs in a clean-context agent type.
 
 7. **Widest-true-tier placement.** A fact lands at the widest tier where it holds for every reader of that tier. That is the kit-shipped surface when it is true for every consumer, a consumer-tracked binding or config when it names this repo's own choices, and the local-only private brief when it cannot be published. A template's binding-slot grammar is the seam marker between the first two. *Under agent work:* a fact placed too narrow is re-derived by every reader who needed it wider; placed too wide, it publishes a choice or a secret that was never the reader's to see. *Enforced by:* the binding-slot grammar in [lifecycle-kit/SPEC.md §check-skill-binding](../lifecycle-kit/SPEC.md#check-skill-binding), the seam marker between kit-shipped and consumer-tracked tiers.
 

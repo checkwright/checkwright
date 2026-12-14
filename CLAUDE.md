@@ -46,7 +46,7 @@ The cross-kit delivery rules live in [doctrine-kit/DOCTRINE.md](doctrine-kit/DOC
 - **De-literalization** — prose cites names; code or the owning SPEC owns values.
 - **Derivation-first** — derive the derivable (a roster, a count), never maintain it; a needed copy is generated and freshness-gated.
 - **Always-loaded shape** — one line per rule here; the mechanism behind the pointer.
-- **Load-trigger residency** — resident only when no stage, skill, or tool loads it.
+- **Load-trigger residency** — resident only when no stage, skill, or tool loads it; a verdict-bearing judgement runs in a clean-context agent type.
 - **Widest-true-tier placement** — the widest tier true for every reader of it.
 - **Oracle-first** — run the gate, never emulate it; a red run is the feedback channel.
 - **Spec-over-precedent** — the owner doc is ground truth; history answers what happened, never what is correct.

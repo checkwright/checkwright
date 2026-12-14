@@ -1,4 +1,5 @@
 # contract: context-kit/SPEC.md §The surface ratchet
+5560cp .claude/agents/adopter-ask-judge.md
 7497cp .claude/agents/audit-sweep.md
 5171cp .claude/agents/consult-session.md
 5893cp .claude/agents/edit-sweep.md
@@ -11,19 +12,19 @@
 11237cp .claude/commands/close.md
 2375cp .claude/commands/consult.md
 1497cp .claude/commands/economics.md
-7024cp .claude/commands/lead.md
+7384cp .claude/commands/lead.md
 714cp .claude/commands/release-sweep.md
 7034cp .claude/commands/scope.md
 1175cp .claude/commands/spec.md
 2414cp .claude/commands/validate.md
-13280cp CLAUDE.md
+13344cp CLAUDE.md
 345824cp canon-kit/SPEC.md
 5741cp canon-kit/templates/amendment.md
 29512cp companion/SPEC.md
 122977cp context-kit/SPEC.md
 2351cp context-kit/templates/close-brevity.md
 396187cp delegation-kit/SPEC.md
-42546cp delegation-kit/templates/agent-execution.md
+43180cp delegation-kit/templates/agent-execution.md
 6070cp delegation-kit/templates/clauses.md
 3397cp delegation-kit/templates/dispatch-checklists.md
 6425cp delegation-kit/templates/liveness-reader.md
