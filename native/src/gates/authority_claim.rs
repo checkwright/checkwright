@@ -216,7 +216,7 @@ fn stamped_after(hay: &str, end: usize) -> bool {
             .all(|(k, c)| if k == 4 || k == 7 { *c == b'-' } else { c.is_ascii_digit() })
 }
 
-fn hits(hay: &str, re: &Ere) -> Vec<(usize, usize)> {
+pub(crate) fn hits(hay: &str, re: &Ere) -> Vec<(usize, usize)> {
     let mut out = Vec::new();
     let mut from = 0usize;
     while from <= hay.len() {

@@ -18,22 +18,6 @@
 
 ## New Features
 
-### decision-durability
-
-[spec: doctrine-kit/SPEC-decision-durability.md]
-
-Already-agreed operator turns run 5 to 8% at every compaction index. One lead journal held 16 directions the operator gave that never landed on a tracked binding, though lifecycle-kit/SPEC.md §The steering vocabulary requires it. Two adopters say most repeats were already written, so the failure is adherence after a cold start more than landing, and one showed directions misattributed to the operator.
-
-**Deliverable:** feature, design-pending, shipped to adopters, the rule and grammar slice: (1) a doctrine-kit rule: a direction lands on its owner surface under a short stable name, attributed by origin (agent decided; agent proposed and operator approved, stamped `on <role> proposal`; operator originated, suggested or enforced), preferring an action-time guard, gate or required field to prose; (3) a gate outside lifecycle-kit holding that stamps parse and that no two directions share a name; (6) private decisions may live in an untracked local binding; (7) revisability follows origin. Measure per adopter by failure class: never written, written not loaded, loaded but ignored, misattributed.
-
-**Joined 2026-12-14 (lead ruling at scope):** `direction-revision-return` folds into part (7): §The steering vocabulary narrows a later stage's revision of a direction to one returned to its giver, and the doctrine rule's handback clause points at it.
-
-**Inferred, cannot run before build:** the repeat rate and the adopters' readings — both are adopter-side measurements this tree holds no data for.
-
-**Cost while deferred:** the operator re-states settled directions after each compaction, and a misattributed one binds as the operator's. Several iterations across four kits, inferred. Filed 2026-12-12 by self-provisioning-pass' close (operator direction, 2026-12-12). Owner lookup: `durability`, `misattribut` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The steering vocabulary.
-
-**Split 2026-12-14 (lead ruling at scope):** the capture machinery, parts (2), (4), (5) and the capture-log assertion of (3), left for [decision-durability-capture](#decision-durability-capture), since that assertion reads the log part (2) creates.
-
 ## Technical Debt
 
 ### prune-path-backslash-traversal
@@ -692,7 +676,7 @@ DOCTRINE.md's *A tool obtains what it can* says an output in which every row deg
 
 [cost: iteration/high] [surface: lifecycle-kit]
 
-The capture half of [decision-durability](#decision-durability), split from it at scope 2026-12-14 by lead ruling: the machinery its rule and stamp grammar do not need.
+The capture half of `decision-durability`, split from it at scope 2026-12-14 by lead ruling: the machinery its rule and stamp grammar do not need.
 
 **Deliverable:** feature, design-pending: (2) a kit-agnostic arm, `direction add TEXT --origin <class>`, proposing the nearest existing rule line, landing due at close, the stamp grammar consumer-selectable; (3) the gate assertion that reds an operator stamp the capture log contradicts; (4) a context-kit post-compact section of recently changed directions and an opt-in prompt counter that nudges, never writes; (5) a lifecycle-kit close drain for opted-in journals.
 
@@ -1580,4 +1564,5 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 - one-shot-artifact-doctrine
 - rule-id-family-globs
 - clean-context-judgement
+- decision-durability
 

@@ -13,6 +13,7 @@ GATE_SDK_SPEC_BASE_URL = https://checkwright.dev
 GATE_SDK_CONFIG_DECLARED[canon] = scripts/canon-config.knobs
 GATE_SDK_CONFIG_DECLARED[context] = scripts/context-config.knobs
 GATE_SDK_CONFIG_DECLARED[delegation] = scripts/delegation-config.knobs
+GATE_SDK_CONFIG_DECLARED[doctrine] = scripts/doctrine-config.knobs
 GATE_SDK_CONFIG_DECLARED[drift] = scripts/drift-config.knobs
 GATE_SDK_CONFIG_DECLARED[evidence] = scripts/evidence-config.knobs
 GATE_SDK_CONFIG_DECLARED[gate-sdk] = scripts/gate-sdk-config.knobs

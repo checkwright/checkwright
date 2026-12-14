@@ -1,0 +1,3 @@
+# comment-tier-exempt: fixture config — the direction class and the surfaces this case dir binds
+DOCTRINE_KIT_DIRECTION_CLASS_RE[] = operator('s)? directions?
+DOCTRINE_KIT_DIRECTION_GLOBS[] = notes/*.md

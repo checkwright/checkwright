@@ -7,7 +7,8 @@ Execute the template at lifecycle-kit/templates/lead.md, applying the bindings b
 **ruling-config** — the dispatched types, the rulers and the posture:
 
 - **Stage sessions.** `.claude/agents/stage-session.md` (dispatch `subagent_type: stage-session`) for scope, spec, align and build, and its generated variant `.claude/agents/stage-session-long-wait.md` (dispatch `subagent_type: stage-session-long-wait`) for validate and close; the base's §Ruling classes holds the escalate-vs-decide roster.
-- **Hotfix sessions.** `.claude/agents/hotfix-session.md` (dispatch `subagent_type: hotfix-session`); its §Stop on a design question is its escalation roster. Hotfix ruler: **`lead`** (`operator direction, 2026-11-30`).
+- **Hotfix sessions.** `.claude/agents/hotfix-session.md` (dispatch `subagent_type: hotfix-session`); its §Stop on a design question is its escalation roster.
+- **Hotfix ruler** (`operator direction, 2026-11-30`): **`lead`**.
 - **Adopter-ask judge.** `.claude/agents/adopter-ask-judge.md` (dispatch `subagent_type: adopter-ask-judge`, `isolation: worktree`) carries the fixed brief the **Adopter asks** term below names, and its measure. Overrule tally: 2 verdicts, 0 overruled — the first two dispatched as `audit-sweep` under a hand-written fixed brief.
 - **Operator-reserved roster** (`operator direction, 2026-12-01`): only a call the operator's judgement alone can settle — an adopter ask conflicting with an operator objective, an irreversible move outside the release machinery, a high-impact permission-settings edit (CLAUDE.md §Housekeeping).
 - **Everything else is the lead's.** The lead decides every other call alone and reports it, an obvious one never escalated: release calls, push need and any push past the close binding's `push-budget`, hotfix rulings, composition and adopter-agreement calls among them.

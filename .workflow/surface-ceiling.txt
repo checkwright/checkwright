@@ -9,15 +9,15 @@
 1422cp .claude/commands/agent-execution.md
 551cp .claude/commands/align.md
 1263cp .claude/commands/build.md
-11237cp .claude/commands/close.md
+11346cp .claude/commands/close.md
 2375cp .claude/commands/consult.md
 1497cp .claude/commands/economics.md
-7384cp .claude/commands/lead.md
+7390cp .claude/commands/lead.md
 714cp .claude/commands/release-sweep.md
 7034cp .claude/commands/scope.md
 1175cp .claude/commands/spec.md
 2414cp .claude/commands/validate.md
-13344cp CLAUDE.md
+13491cp CLAUDE.md
 345824cp canon-kit/SPEC.md
 5741cp canon-kit/templates/amendment.md
 29512cp companion/SPEC.md
@@ -160,7 +160,7 @@
 5463cp docs/spec-toolkits.md
 3532cp docs/speckit.md
 2523cp docs/value.md
-37415cp doctrine-kit/SPEC.md
+41929cp doctrine-kit/SPEC.md
 195278cp drift-kit/SPEC.md
 667cp drift-kit/templates/clauses.md
 2698cp drift-kit/templates/close-knowledge.md
@@ -173,7 +173,7 @@
 440010cp guard-kit/SPEC.md
 4905cp guard-kit/templates/close-triage.md
 428932cp installer/SPEC.md
-471493cp lifecycle-kit/SPEC.md
+472354cp lifecycle-kit/SPEC.md
 1798cp lifecycle-kit/templates/audit/enforcement-catalog.md
 1417cp lifecycle-kit/templates/audit/refactor-opportunity.md
 1623cp lifecycle-kit/templates/audit/superseded-path.md
@@ -192,6 +192,6 @@
 6847cp lifecycle-kit/templates/stages/validate.md
 3181cp lifecycle-kit/templates/upgrade.md
 25249cp plugin/SPEC.md
-172397cp queue-kit/SPEC.md
+172481cp queue-kit/SPEC.md
 1392cp queue-kit/templates/TASK-QUEUE.md
 63467cp site-kit/SPEC.md

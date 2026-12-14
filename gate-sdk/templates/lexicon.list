@@ -51,7 +51,7 @@ iteration-start commit	checkwright	The commit an iteration's growth is measured 
 deviation	checkwright	A named departure from the stage order, such as a split or an abandon (lifecycle-kit/SPEC.md §Deviation transitions).
 objective	checkwright	Where the project is going (lifecycle-kit/SPEC.md §The steering vocabulary).
 ruling	checkwright	An operator decision, taken in the consult skill, that overrides an instruction until the instruction is updated (lifecycle-kit/SPEC.md §The steering vocabulary).
-direction	checkwright	An operator answer given in a session, which a later stage may revise on better facts (lifecycle-kit/SPEC.md §The steering vocabulary).
+direction	checkwright	An operator answer given in a session, whose revision a later stage returns to its giver (lifecycle-kit/SPEC.md §The steering vocabulary).
 decision	checkwright	A lead's or a stage session's call inside its own authority (lifecycle-kit/SPEC.md §The steering vocabulary).
 advice	checkwright	A judgment-tier consultation's recommendation (lifecycle-kit/SPEC.md §The steering vocabulary).
 operator grant	checkwright	An iteration-scoped operator allowance, such as an extra push or a widened budget (lifecycle-kit/SPEC.md §The steering vocabulary).

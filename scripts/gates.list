@@ -30,6 +30,7 @@ check-smoke-entry-guard
 check-docs-kit-parity
 check-docs-nav-reachable
 check-doctrine-registration
+check-direction-entries
 check-lifecycle-registration
 check-guard-registration
 check-kit-ref-liveness

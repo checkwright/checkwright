@@ -1,0 +1,5 @@
+# spec: doctrine-kit/SPEC.md §check-direction-entries — this repo's bindings, the agent file and the two binding directories, take named directions; the queue, the knob files and the capture records stay out, a stamp there recording a filing's provenance rather than a standing direction. The class pattern is the one LIFECYCLE_KIT_STAMPED_CLASS_RE binds, each kit owning its own copy.
+DOCTRINE_KIT_DIRECTION_CLASS_RE[] = operator('s)? directions?
+DOCTRINE_KIT_DIRECTION_GLOBS[] = CLAUDE.md
+DOCTRINE_KIT_DIRECTION_GLOBS[] = .claude/commands/*.md
+DOCTRINE_KIT_DIRECTION_GLOBS[] = .claude/agents/*.md

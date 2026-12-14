@@ -110,6 +110,25 @@ The gate satisfies the four gate-sdk contracts (gate-sdk/SPEC.md §The gate mode
 
 Positional form `check-doctrine-registration [agent-file [doctrine-file]]` lets the fixtures point at a synthetic agent and doctrine file.
 
+## check-direction-entries
+
+Invariant: on each surface `DOCTRINE_KIT_DIRECTION_GLOBS` names, every direction stamp sits in a named entry, parses, and names a direction no other entry names. The doctrine's *Direction durability* rule is what it holds: a direction a session can find again by name, and a stamp saying where it came from (lifecycle-kit/SPEC.md §The steering vocabulary owns the stamp's origin field).
+
+**A named entry** is a list item whose text opens with a bold label and then the stamp in parentheses: `- **<name>** (<stamp>): <text>`, the stamp optionally in a code span. The parenthesis closes at its first `)` outside a code span, and the colon follows it at once. The label is the direction's name, compared ASCII-case-folded with surrounding whitespace trimmed. **A stamp** is a `DOCTRINE_KIT_DIRECTION_CLASS_RE` match at the parenthesis's start followed by `, <YYYY-MM-DD>`, then zero or more `, <field>`; a code span's backticks inside it are presentation and read as absent. An origin field is `enforced`, `on <role> proposal`, or the advice origin `on consult advice`, and any other field is free text.
+
+- **A — a stamp outside a named entry.** Red where a class match on a bound surface is not in a named entry's parenthesised stamp.
+- **B — a stamp that does not parse.** Red where the date is not a calendar date, and where a field opening with the word `on` and closing with `proposal` is not `on <one word> proposal`. Red too where a field is spelled `enforced` anywhere but first, or where two origin fields appear. A parenthesis that holds a class match but does not open with one is red here too, and so is a class match the date does not follow after a comma.
+- **C — a name two entries share.** Red on the second and later entries carrying a name, across every bound surface, each finding naming the first. Bound files are read in sorted path order, so which entry is first is stable.
+- The letter **D** is reserved for the capture log's contradiction assertion, which reads the name as its join key.
+
+The unit is the list item, a wrapped item's continuation lines joining it; text outside a list is read by the paragraph. Matching is whitespace-normalized and ASCII-lowercased, so a class pattern is written in lowercase.
+
+**Both knobs default empty, so the gate is clean and inert** (gate-sdk/SPEC.md §The provenance seam): the class spelling is the consumer's authority vocabulary, and which surfaces are bindings is a fact about its tree. doctrine-kit reads no lifecycle-kit knob, so a consumer running both binds the class spelling in each kit, the way `check-authority-claim` and this gate each own their pattern. A bound class pattern with an empty globs knob, or the reverse, exits 2 naming both. An unreadable bound file and a pattern that does not compile exit 3.
+
+**Honest limits.** A direction stated without a stamp is invisible, as is one on an unbound surface or in the untracked local binding the rule allows. The name's shortness and stability are judgment. The gate holds the shape, never that the stamp is true: a decision spelled as a direction passes, the residue `check-authority-claim`'s arm B also leaves. Fenced blocks and code spans outside an entry's stamp are held out, on check-authority-claim's reading.
+
+**Born native**: a module in the crate, a `.gate` descriptor and a `good/`+`bad/` pair, the `bad/` case planting one finding per assertion across two bound files. An optional scan-root argument is the fixture capability. `gate-tests/check-direction-entries.test.sh` holds what a pair cannot spell: the inert default, the exit-2 half-binding in each direction, and a pattern that does not compile. Tier `precommit`; the `# graph:` manifest couples the globs knob, which declares its walk, and the kit's knob file, which carries the class knob, a pattern being no path set. The arms carry `assertion A:` through `assertion C:` markers for `check-gate-assertions`. Its output is the `DIRECTION-ENTRIES: clean` line or one finding per site naming its assertion, file and line, with a `help:` remedy per assertion.
+
 ## stage-rules
 
 The engineering-craft rules are load-triggered — behind the doctrine link, not digested (§The doctrine deliverable) — and a *stage* is itself a load trigger. The `--emit-stage-rules` arm closes that gap: it derives, for a given stage, the craft rules that bear on it and emits one pointer line per hit. A session entering a stage is thereby reminded of the craft rules to follow *before* the matching action, without the always-loaded surface carrying the prose. **The `## stage-rules` heading is the section name, not a file name**: the citations in `context-kit/SPEC.md` and `doctrine-kit/README.md` resolve against this heading.
@@ -139,18 +158,20 @@ The pointer line is unchanged. The phase is what the caller asked for, and the r
 
 ## Knob defaults
 
-doctrine-kit's knobs are **static**: the binary resolves them in process from its own defaults table and the consumer's knob file, so the installer arm, the gate and the stage-rules emitter read one resolved configuration (gate-sdk/SPEC.md §The knob file). `bash gate-sdk/bin/run-gates.sh --emit knob-roster` prints each one with its shape and rendered default. Each is a scalar but the stage map, an array:
+doctrine-kit's knobs are **static**: the binary resolves them in process from its own defaults table and the consumer's knob file, so the installer arm, the gate and the stage-rules emitter read one resolved configuration (gate-sdk/SPEC.md §The knob file). `bash gate-sdk/bin/run-gates.sh --emit knob-roster` prints each one with its shape and rendered default. The stage map and the two direction knobs are arrays, and the rest scalars:
 
 - `DOCTRINE_KIT_AGENT_FILE` — the always-loaded file the installer edits and the gate scans, default `CLAUDE.md`.
 - `DOCTRINE_KIT_DOCTRINE_FILE` — the link target the installer writes and the gate asserts, default `doctrine-kit/DOCTRINE.md`.
 - `DOCTRINE_KIT_DIGEST_SECTION` — the agent-file heading whose bullet list the gate reads as the methodology-rule digest (assertions B and C), default `## Delivery doctrine`. The default is the installer arm's installed block heading, so a zero-config consumer that installed via the tool is green out of the box. A consumer that renamed the heading repoints this knob; a rename that leaves it stale exits 2 rather than passing an empty set.
 - `DOCTRINE_KIT_STAGE_MAP` — array, default empty: entries `<phase>=<stage>[,<stage>…]`, each mapping a consumer phase onto the kit stages whose craft rules it takes (§stage-rules).
+- `DOCTRINE_KIT_DIRECTION_GLOBS` — array, default empty: the path globs of the surfaces §check-direction-entries reads as bindings.
+- `DOCTRINE_KIT_DIRECTION_CLASS_RE` — array, default empty: the EREs spelling the direction class §check-direction-entries finds a stamp by.
 
-The defaults are this repo's own layout, so this repo runs the kit on itself with no knob file: `CLAUDE.md` is the always-loaded agent file, and its `## Delivery doctrine` reference block links `doctrine-kit/DOCTRINE.md`.
+The defaults are this repo's own layout, so this repo runs the installer and the registration gate on itself unconfigured: `CLAUDE.md` is the always-loaded agent file, and its `## Delivery doctrine` reference block links `doctrine-kit/DOCTRINE.md`. Its knob file binds only the two direction knobs, whose empty defaults leave §check-direction-entries inert.
 
 ## Layout and configuration
 
-The kit is vendored beside gate-sdk (conventionally at `doctrine-kit/`), its gate registered in the consumer's `gates.list` by name and resolved through gate-sdk's multi-kit path. It is vendored alone under `init --doctrine-only`, or not at all under `init --doctrine-reference` (installer/SPEC.md §The doctrine installs), where no gate holds the block and `update` rewrites it. Config is a **knob file**: an optional `doctrine-config.knobs` in the gates dir (or a `DOCTRINE_KIT_KNOB_FILE` elsewhere) sets any knob §Knob defaults lists, and a gitignored `doctrine-config.local.knobs` beside it carries private overlay values; defaults fill what both leave unset. The grammar, the environment-over-file precedence for a scalar, and the refusals — a set `DOCTRINE_KIT_KNOB_FILE` that does not exist, a left-behind `doctrine-config.sh`, a non-empty file named by the retired `DOCTRINE_KIT_CONFIG_FILE` — are gate-sdk/SPEC.md §The knob file's.
+The kit is vendored beside gate-sdk (conventionally at `doctrine-kit/`), its gates registered in the consumer's `gates.list` by name and resolved through gate-sdk's multi-kit path. It is vendored alone under `init --doctrine-only`, or not at all under `init --doctrine-reference` (installer/SPEC.md §The doctrine installs), where no gate holds the block and `update` rewrites it. Config is a **knob file**: an optional `doctrine-config.knobs` in the gates dir (or a `DOCTRINE_KIT_KNOB_FILE` elsewhere) sets any knob §Knob defaults lists, and a gitignored `doctrine-config.local.knobs` beside it carries private overlay values; defaults fill what both leave unset. The grammar, the environment-over-file precedence for a scalar, and the refusals — a set `DOCTRINE_KIT_KNOB_FILE` that does not exist, a left-behind `doctrine-config.sh`, a non-empty file named by the retired `DOCTRINE_KIT_CONFIG_FILE` — are gate-sdk/SPEC.md §The knob file's.
 
 ## Out of scope
 

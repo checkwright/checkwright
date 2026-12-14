@@ -1,0 +1,328 @@
+// spec: doctrine-kit/SPEC.md §check-direction-entries — on each bound surface every direction
+// stamp sits in a named entry, parses, and names a direction no other entry names
+use super::authority_claim::hits;
+use crate::ere::Ere;
+use crate::exit::Fault;
+use crate::queue::is_calendar_date;
+use crate::{spec, walk};
+use std::collections::BTreeMap;
+use std::ops::Range;
+use std::path::Path;
+
+pub fn run(args: &[String]) -> i32 {
+    match rule(args) {
+        Ok(rc) => rc,
+        Err(e) => {
+            eprintln!("check-direction-entries: {}", e);
+            e.status()
+        }
+    }
+}
+
+const CLASS: &str = "DOCTRINE_KIT_DIRECTION_CLASS_RE";
+const GLOBS: &str = "DOCTRINE_KIT_DIRECTION_GLOBS";
+
+fn rule(args: &[String]) -> Result<i32, Fault> {
+    let root = args.first().map(String::as_str).filter(|a| !a.is_empty()).unwrap_or(".");
+    if !Path::new(root).is_dir() {
+        return Err(Fault::refused(format!("not a directory: {}", root)));
+    }
+    let class: Vec<Ere> = walk::knob_array(CLASS)
+        .map_err(Fault::refused)?
+        .iter()
+        .map(|p| Ere::compile(p).map_err(|e| Fault::input(format!("{}: pattern '{}' does not compile: {}", CLASS, p, e))))
+        .collect::<Result<_, _>>()?;
+    let globs = walk::knob_array(GLOBS).map_err(Fault::refused)?;
+    match (class.is_empty(), globs.is_empty()) {
+        (true, true) => {
+            println!("DIRECTION-ENTRIES: clean (not applicable: no direction surface bound — {} and {} are empty)", CLASS, GLOBS);
+            return Ok(0);
+        }
+        (false, false) => {}
+        _ => {
+            return Err(Fault::refused(format!(
+                "{} and {} bind together: one is set and the other empty, so the gate would assert nothing",
+                CLASS, GLOBS
+            )))
+        }
+    }
+    let mut files: Vec<String> = walk::glob_corpus(Path::new(root), &globs)
+        .map_err(Fault::input)?
+        .into_iter()
+        .filter(|p| p.is_file())
+        .map(|p| spec::strip_dot_slash(&p.display().to_string()))
+        .collect();
+    files.sort();
+    files.dedup();
+
+    let mut sink = Sink { class: &class, findings: Vec::new(), entries: Vec::new() };
+    spec::walk_prose(&files, &[], spec::ProseReader { tilde: true, front_matter: false }, &mut sink).map_err(Fault::input)?;
+    let Sink { mut findings, entries, .. } = sink;
+    // assertion C: a direction's name is unique across every bound surface
+    let mut first: BTreeMap<String, &Entry> = BTreeMap::new();
+    for e in &entries {
+        match first.get(&e.key) {
+            Some(f) => findings.push(format!(
+                "  {}:{}: [C] a direction name another entry already names: '{}' (first at {}:{})",
+                e.file, e.line, e.name, f.file, f.line
+            )),
+            None => {
+                first.insert(e.key.clone(), e);
+            }
+        }
+    }
+
+    if !findings.is_empty() {
+        println!("check-direction-entries: {} finding(s) on the bound direction surfaces:", findings.len());
+        for f in &findings {
+            println!("{}", f);
+        }
+        println!("  help: [A] land the direction as a named entry, '- **<name>** (<stamp>): <text>', with the stamp alone in the parentheses.");
+        println!("  help: [B] write the stamp as the class, ', <YYYY-MM-DD>', then at most one origin (', enforced' first, or ', on <role> proposal') and any free-text note.");
+        println!("  help: [C] give one of the two entries its own name, or merge them into one direction.");
+        return Ok(1);
+    }
+    println!(
+        "DIRECTION-ENTRIES: clean ({} file(s) walked, {} named direction(s), every stamp in its entry and parsed)",
+        files.len(),
+        entries.len()
+    );
+    Ok(0)
+}
+
+struct Entry {
+    file: String,
+    line: usize,
+    name: String,
+    key: String,
+}
+
+struct Sink<'a> {
+    class: &'a [Ere],
+    findings: Vec<String>,
+    entries: Vec<Entry>,
+}
+
+impl spec::ProseSink for Sink<'_> {
+    fn on_pflush(&mut self, file: &str, para: &spec::Para) {
+        if para.len() == 0 {
+            return;
+        }
+        // spec: doctrine-kit/SPEC.md §check-direction-entries — a list item opens a unit of its own,
+        // so a bullet run is read item by item, a wrapped item's continuation lines joining it
+        let mut unit = spec::Para::default();
+        for (k, line) in para.line.iter().enumerate() {
+            if unit.len() > 0 && spec::is_list_item(line) {
+                self.unit(file, &unit);
+                unit.reset();
+            }
+            unit.add(para.fnr[k], line);
+        }
+        self.unit(file, &unit);
+    }
+}
+
+impl Sink<'_> {
+    fn unit(&mut self, file: &str, para: &spec::Para) {
+        let flat = spec::flatten_para(para);
+        let text = flat.text.as_str();
+        let spans = spec::code_spans(text.as_bytes());
+        let entry = named_entry(text, &spans);
+        let stamp = entry.as_ref().map(|(_, s)| s.clone());
+        let inside = |r: &Range<usize>, s: usize, e: usize| r.start <= s && e <= r.end;
+        let mut hay = text.as_bytes().to_vec();
+        for &(s, e) in &spans {
+            if stamp.as_ref().is_some_and(|r| inside(r, s, e)) {
+                continue;
+            }
+            for c in &mut hay[s..e] {
+                *c = b' ';
+            }
+        }
+        let hay = String::from_utf8_lossy(&hay).to_ascii_lowercase();
+        let mut stamped = false;
+        for re in self.class {
+            for (s, e) in hits(&hay, re) {
+                if stamp.as_ref().is_some_and(|r| inside(r, s, e)) {
+                    stamped = true;
+                    continue;
+                }
+                // assertion A: a direction stamp sits in a named entry's parentheses
+                self.findings.push(format!(
+                    "  {}:{}: [A] a direction stamp outside a named entry: '{}'",
+                    file,
+                    flat.line_at(s),
+                    &text[s..e]
+                ));
+            }
+        }
+        let Some((label, stamp)) = entry.filter(|_| stamped) else { return };
+        // assertion B: the stamp parses — the class, a calendar date, at most one origin
+        if let Err(why) = parse_stamp(&text[stamp.clone()], self.class) {
+            self.findings.push(format!(
+                "  {}:{}: [B] a direction stamp that does not parse: {}",
+                file,
+                flat.line_at(stamp.start),
+                why
+            ));
+        }
+        let name = text[label.clone()].trim().to_string();
+        self.entries.push(Entry {
+            file: file.to_string(),
+            line: flat.line_at(label.start),
+            key: name.to_ascii_lowercase(),
+            name,
+        });
+    }
+}
+
+// spec: doctrine-kit/SPEC.md §check-direction-entries — a list marker, as the shared prose adapter
+// opens a list item
+fn marker_end(text: &str) -> Option<usize> {
+    let b = text.as_bytes();
+    let digits = b.iter().take_while(|c| c.is_ascii_digit()).count();
+    let mark = match b.first() {
+        Some(b'-' | b'*' | b'+') => 1,
+        _ if digits > 0 && b.get(digits) == Some(&b'.') => digits + 1,
+        _ => return None,
+    };
+    (b.get(mark) == Some(&b' ')).then_some(mark + 1)
+}
+
+// spec: doctrine-kit/SPEC.md §check-direction-entries — the named-entry shape
+// `- **<name>** (<stamp>): <text>`: the label's range and the parenthesis's inner range, its close
+// the first `)` outside a code span
+fn named_entry(text: &str, spans: &[(usize, usize)]) -> Option<(Range<usize>, Range<usize>)> {
+    let b = text.as_bytes();
+    let at = marker_end(text)?;
+    if !text[at..].starts_with("**") {
+        return None;
+    }
+    let lo = at + 2;
+    let hi = lo + text[lo..].find("**")?;
+    if text[lo..hi].trim().is_empty() {
+        return None;
+    }
+    let mut j = hi + 2;
+    if b.get(j) == Some(&b' ') {
+        j += 1;
+    }
+    if b.get(j) != Some(&b'(') {
+        return None;
+    }
+    let open = j + 1;
+    let mut k = open;
+    loop {
+        if let Some(&(_, e)) = spans.iter().find(|(s, e)| *s <= k && k < *e) {
+            k = e;
+            continue;
+        }
+        match b.get(k) {
+            None => return None,
+            Some(b')') => break,
+            Some(_) => k += 1,
+        }
+    }
+    (b.get(k + 1) == Some(&b':')).then_some((lo..hi, open..k))
+}
+
+// spec: doctrine-kit/SPEC.md §check-direction-entries — the stamp grammar: the class at the
+// parenthesis's start, `, <YYYY-MM-DD>`, then comma-separated fields, of which `enforced`,
+// `on <role> proposal` and `on consult advice` are origins; code-span backticks are presentation
+fn parse_stamp(raw: &str, class: &[Ere]) -> Result<(), String> {
+    let s = raw.replace('`', "");
+    let s = s.trim();
+    let lc = s.to_ascii_lowercase();
+    let Some(end) = class.iter().filter_map(|re| re.find_from(&lc, 0)).filter(|(a, _)| *a == 0).map(|(_, e)| e).max() else {
+        return Err(format!("'{}' does not open with the direction class", s));
+    };
+    let Some(rest) = lc[end..].strip_prefix(", ") else {
+        return Err(format!("'{}' carries no ', <YYYY-MM-DD>' after the class", s));
+    };
+    let mut fields = rest.split(',').map(str::trim);
+    let date = fields.next().unwrap_or("");
+    if !is_calendar_date(date) {
+        return Err(format!("'{}' is not a calendar date", date));
+    }
+    let mut origins = 0usize;
+    for (k, f) in fields.enumerate() {
+        if f == "enforced" {
+            if k != 0 {
+                return Err("'enforced' is not the first field after the date".to_string());
+            }
+            origins += 1;
+        } else if f.starts_with("on ") && f.ends_with(" proposal") {
+            let role = f.strip_prefix("on ").and_then(|r| r.strip_suffix(" proposal")).unwrap_or("");
+            if role.is_empty() || role.contains(char::is_whitespace) {
+                return Err(format!("'{}' is not 'on <one word> proposal'", f));
+            }
+            origins += 1;
+        } else if f == "on consult advice" {
+            origins += 1;
+        }
+    }
+    if origins > 1 {
+        return Err(format!("'{}' carries two origin fields", s));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn class() -> Vec<Ere> {
+        vec![Ere::compile("operator('s)? directions?").unwrap()]
+    }
+
+    // spec: doctrine-kit/SPEC.md §check-direction-entries — the grammar every stamp written before
+    // the origin field keeps parsing, and each refusal assertion B names
+    #[test]
+    fn the_stamp_grammar_admits_the_old_spelling_and_refuses_each_named_break() {
+        let c = class();
+        for ok in [
+            "operator direction, 2026-11-30",
+            "`operator direction, 2026-12-01`, adopter-relayed",
+            "operator direction, 2026-12-01, enforced",
+            "operator direction, 2026-12-01, on lead proposal, relayed",
+            "operator direction, 2026-12-01, on consult advice",
+            "operator directions, 2024-02-29",
+        ] {
+            assert!(parse_stamp(ok, &c).is_ok(), "{}", ok);
+        }
+        for bad in [
+            "operator direction, 2026-02-30",
+            "operator direction, 2026-11-29: \"a quote\"",
+            "operator direction 2026-11-29",
+            "see operator direction, 2026-11-29",
+            "operator direction, 2026-12-01, relayed, enforced",
+            "operator direction, 2026-12-01, on the lead proposal",
+            "operator direction, 2026-12-01, on proposal",
+            "operator direction, 2026-12-01, enforced, on lead proposal",
+            "operator direction, 2026-12-01, on lead proposal, on consult advice",
+        ] {
+            assert!(parse_stamp(bad, &c).is_err(), "{}", bad);
+        }
+    }
+
+    // spec: doctrine-kit/SPEC.md §check-direction-entries — the entry shape closes `):` on the first
+    // `)` outside a code span, and a dash after the parenthesis is no entry
+    #[test]
+    fn the_named_entry_shape_is_label_parenthesis_colon() {
+        let t = "- **Hotfix ruler** (`operator direction, 2026-11-30`): **`lead`**.";
+        let (label, stamp) = named_entry(t, &spec::code_spans(t.as_bytes())).unwrap();
+        assert_eq!(&t[label], "Hotfix ruler");
+        assert_eq!(&t[stamp], "`operator direction, 2026-11-30`");
+        let t = "1. **A (b)** (`x)y`): z";
+        let (_, stamp) = named_entry(t, &spec::code_spans(t.as_bytes())).unwrap();
+        assert_eq!(&t[stamp], "`x)y`");
+        for none in [
+            "- **Need** (operator direction, 2026-11-29: \"q\") — text",
+            "- **Hotfix sessions.** text (operator direction, 2026-11-30).",
+            "text **Name** (operator direction, 2026-11-30): body",
+            "- **** (operator direction, 2026-11-30): body",
+        ] {
+            assert!(named_entry(none, &spec::code_spans(none.as_bytes())).is_none(), "{}", none);
+        }
+    }
+}

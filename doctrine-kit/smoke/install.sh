@@ -209,6 +209,7 @@ rm -rf .doctrine-refusal
 cat >> scripts/gates.list <<'EOF'
 # doctrine-kit
 check-doctrine-registration
+check-direction-entries
 EOF
 
 bash "$SDK/bin/run-gates.sh" --emit graph > scripts/CHECK-GRAPH.html

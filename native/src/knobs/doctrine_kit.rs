@@ -19,6 +19,8 @@ pub const KIT: Kit = Kit {
         Row::scalar("DOCTRINE_KIT_DOCTRINE_FILE", "doctrine-kit/DOCTRINE.md"),
         Row::scalar("DOCTRINE_KIT_DIGEST_SECTION", "## Delivery doctrine"),
         Row::indexed("DOCTRINE_KIT_STAGE_MAP", &[]),
+        Row::indexed("DOCTRINE_KIT_DIRECTION_GLOBS", &[]),
+        Row::indexed("DOCTRINE_KIT_DIRECTION_CLASS_RE", &[]),
     ],
     validate: Some(("doctrine config", validate)),
     open_family: false,

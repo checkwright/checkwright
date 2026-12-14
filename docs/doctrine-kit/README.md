@@ -34,13 +34,16 @@ Procedure: steps
 
    It writes (or updates) the `## Delivery doctrine` block in `CLAUDE.md`, linking `doctrine-kit/DOCTRINE.md`. A harness-less consumer can paste the marker block by hand instead — the installer is only its generator. Point `DOCTRINE_KIT_AGENT_FILE` / `DOCTRINE_KIT_DOCTRINE_FILE` at your own paths if they differ from the defaults.
 
-2. Register the gate — add to your `gates.list`:
+2. Register the gates — add to your `gates.list`:
 
    <!-- gate-roster:begin -->
    ```
    check-doctrine-registration
+   check-direction-entries
    ```
    <!-- gate-roster:end -->
+
+   `check-direction-entries` is inert until you bind the surfaces your directions live on and the spelling your stamps use, both in `scripts/doctrine-config.knobs`; it then holds each direction stamp in a named entry that parses and names a direction once ([SPEC.md](SPEC.md#check-direction-entries)).
 
    The pre-commit hook runs the gates their `# graph:` manifests trigger, read at commit; `--install-hooks` on the gate binary `GATE_SDK_NATIVE_BIN` names places both hooks in a clone once, and a gate registered later is reached with no re-install.
 

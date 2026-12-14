@@ -36,6 +36,7 @@ pub mod door_binding;
 pub mod deferred_board_tags;
 pub mod delta_agreement;
 pub mod deprecation_task;
+pub mod direction_entries;
 pub mod docs_cmd;
 pub mod docs_highlight_coverage;
 pub mod docs_liquid_parse;
@@ -2505,6 +2506,22 @@ pub const REGISTRY: &[GateEntry] = &[
             "DOCTRINE_KIT_DOCTRINE_FILE",
             "DOCTRINE_KIT_DIGEST_SECTION",
             "GATE_SDK_NATIVE_BIN",
+        ],
+        "doctrine-kit",
+        &[],
+    ),
+    // spec: doctrine-kit/SPEC.md §check-direction-entries — the one walk is the bound glob surface,
+    // through the prune set.
+    (
+        "check-direction-entries",
+        direction_entries::run,
+        &[(".", "glob:knob:DOCTRINE_KIT_DIRECTION_GLOBS", "", "")],
+        &[
+            "DOCTRINE_KIT_DIRECTION_GLOBS",
+            "DOCTRINE_KIT_DIRECTION_CLASS_RE",
+            "GATE_SDK_PRUNE_DIRS",
+            "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
         ],
         "doctrine-kit",
         &[],

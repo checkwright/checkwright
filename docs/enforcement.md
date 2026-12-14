@@ -50,6 +50,7 @@ The rows below derive from the class registries — the gate registry, the KPI r
 | (consumer) | check-docs-kit-parity | precommit |
 | (consumer) | check-docs-nav-reachable | precommit |
 | [doctrine-kit](doctrine-kit/index.md) | check-doctrine-registration | precommit |
+| [doctrine-kit](doctrine-kit/index.md) | check-direction-entries | precommit |
 | [lifecycle-kit](lifecycle-kit/index.md) | check-lifecycle-registration | precommit |
 | (consumer) | check-guard-registration | precommit |
 | (consumer) | check-kit-ref-liveness | precommit |
