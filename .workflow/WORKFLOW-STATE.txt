@@ -4,12 +4,4 @@
 
 ---
 
-prune-ledger-adopter-pass scope a4b25576 2026-12-14 83705da3a
-prune-ledger-adopter-pass spec a6e1e268 2026-12-14 30c1f773c
-prune-ledger-adopter-pass align a614666c 2026-12-14 c876feed7
-prune-ledger-adopter-pass build ad112eae 2026-12-14 f7988be1e
-prune-ledger-adopter-pass build a590cefe 2026-12-14 69590f3f3
-prune-ledger-adopter-pass build af890323 2026-12-14 08afe17e7
-prune-ledger-adopter-pass build a52f5d5d 2026-12-14 99853da9c
-prune-ledger-adopter-pass validate a6d9ed1f 2026-12-14 ed8aa4920
-prune-ledger-adopter-pass close a365190b 2026-12-14 dc3f8074f
+— scope a3f80f88 2026-12-14 7a8154903

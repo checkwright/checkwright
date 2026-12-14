@@ -1,16 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: prune-ledger-adopter-pass
-
-  **Set record**
-
-  **The unit set (2026-12-14, lead ruling under the split posture, option b):** nine entries. Features, left Deferred for spec to author and promote: `prune-paths-knob`, `finding-class-ledger`. Debt, promoted: `hook-retire-route`, `agent-tiers-yaml-reader`, `handback-notified-element`, `restatement-parity-dot-root`, `iteration-cost-inflight-cents`, `native-helper-reuse`, `native-audit-single-spellings`. Drain 9 against an inflow of 6.4. Build order: the adopter features and the debt fixes first, the two native refactor entries last, so no refactor blocks `prune-paths-knob`. `decision-durability` leads the next iteration's doctrine pass; `domain-term-qualify`, `task-id-source` and `clean-context-judgement` stay deferred.
-
-  **Push need (2026-12-14, lead ruling):** 1 against a budget of 2: the closing push, carrying the local commits ahead of the remote, the v0.85.0 close's two among them. No unit reads a remote run before it.
-
-  **Spec obligations (2026-12-14, scope decision):** `finding-class-ledger` lands ahead of `task-id-source`, its `task <slug>` disposition joining the slug readers that entry would re-source. The pre-rulings stand on the entries: `FINDING_MODE` defaults to `advise`; `GATE_SDK_TREE_TERMS_PRUNE_PATHS` stays superseded, never an alias; `hook-retire-route` adds no verb and prints the restore, never writes it. Spec also rules `agent-tiers-yaml-reader`'s unclosed front-matter reading.
-
-  **Close obligations (2026-12-14, scope decision):** a release tag; an adopter waits on `prune-paths-knob` and adopts `finding-class-ledger` on ship.
+## Iteration: —
 
 ---
 
