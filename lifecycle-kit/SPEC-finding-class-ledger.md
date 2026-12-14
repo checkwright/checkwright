@@ -14,7 +14,7 @@ lifecycle-kit/SPEC.md gains a section, **The finding-class ledger**, after §The
 > <YYYY-MM-DD> TAB <class> TAB <location> [TAB <note>]
 > ```
 >
-> The date is calendar-valid, the queue's strict date parse (queue-kit/SPEC.md §The shared queue adapters). The class matches `[a-z][a-z0-9-]*`, and where `LIFECYCLE_KIT_FINDING_CLASSES` is set, names one of its members. The location is non-empty text naming where the finding landed, and is never resolved, since a finding's location is history the tree may no longer hold. A fourth field, when present, is non-empty. Lines need not be in date order.
+> The date is calendar-valid, by the shared queue adapter's strict calendar-date test (`queue::is_calendar_date`, queue-kit/SPEC.md §The shared queue adapters), the one `check-disposed-findings` reads. The class matches `[a-z][a-z0-9-]*`, and where `LIFECYCLE_KIT_FINDING_CLASSES` is set, names one of its members. The location is non-empty text naming where the finding landed, and is never resolved, since a finding's location is history the tree may no longer hold. A fourth field, when present, is non-empty. Lines need not be in date order.
 >
 > **The disposition record** is `.workflow/finding-dispositions.txt` (knob `LIFECYCLE_KIT_FINDING_DISPOSITION_FILE`), a committed `.txt` in the workflow directory (gate-sdk/SPEC.md §The workflow directory). Its first line is
 >
@@ -25,7 +25,7 @@ lifecycle-kit/SPEC.md gains a section, **The finding-class ledger**, after §The
 > and every later non-blank line is one disposition. It has three kinds:
 >
 > - `rule <file>` names the tracked file that now holds the class, such as a gate or a doctrine line. The file must be tracked.
-> - `task <slug>` names the queue entry filed to answer the class. The slug must name a live entry or one in the done section, through the shared queue adapter's slug resolution, so it is a slug reader beside the gates that resolve a task slug.
+> - `task <slug>` names the queue entry filed to answer the class. The slug must name a live entry or one in the done section, through the shared queue adapter's slug lists (`queue::live_slugs` over the sections `Sections::with_done()` names, and `queue::done_slugs`), the pair `check-task-conservation` and `check-queue-slug-liveness` combine, so it is a slug reader beside the gates that resolve a task slug. The gate declares the `QUEUE_KIT_*` section knobs those lists read.
 > - `discard <reason>` records that the class is not worth answering, the reason running to the ` — ` separator and non-empty.
 >
 > The note after ` — ` is non-empty. The class follows the ledger's class rule. A disposition **covers every finding of its class dated on or before its own date**, so a class's count restarts after its newest disposition. No kind harvests the findings it covers: the ledger keeps them. The record is written by hand at close (§templates/stages/), in close's commit, the first record seeding the header byte for byte. It takes normal merge semantics, since a `task` record is rewritten when its task lands, on §The disposed-findings record's ground.
