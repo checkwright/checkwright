@@ -73,17 +73,21 @@ fn rule(args: &[String]) -> Result<i32, Fault> {
 
 const SOURCES_KNOB: &str = "CANON_KIT_RESTATEMENT_SOURCES";
 
+// spec: canon-kit/SPEC.md §check-docs-restatement-parity — a page's map key is its path from the
+// root, the root spelled with or without a leading `./` as the pages are
+fn page_key(root: &str, page: &str) -> String {
+    if root == "." {
+        return page.to_string();
+    }
+    let base = spec::strip_dot_slash(root.trim_end_matches('/'));
+    page.strip_prefix(base.as_str()).and_then(|r| r.strip_prefix('/')).unwrap_or(page).to_string()
+}
+
 // spec: canon-kit/SPEC.md §check-docs-restatement-parity — a page's source is the file the map
 // names for it, else the README beside it; a page with no source and a key naming no declared
 // page are configuration errors, never a pass, so every page is paired before any compare
 fn pair(root: &str, pages: &[String], map: &[(String, String)]) -> Result<Vec<(String, String)>, String> {
-    let rel = |p: &str| -> String {
-        if root == "." {
-            return p.to_string();
-        }
-        let base = root.trim_end_matches('/');
-        p.strip_prefix(base).and_then(|r| r.strip_prefix('/')).unwrap_or(p).to_string()
-    };
+    let rel = |p: &str| page_key(root, p);
     for (key, _) in map {
         if !pages.iter().any(|p| rel(p) == *key) {
             return Err(format!(
@@ -239,6 +243,16 @@ mod tests {
         let paired = pair(".", &pages, &[]).expect("a page with its sibling README was refused");
         assert_eq!(paired[0].1, format!("{}/kit/README.md", dir.display()));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    // spec: canon-kit/SPEC.md §check-docs-restatement-parity — a `./`-spelled root keys a page as the
+    // bare spelling does
+    #[test]
+    fn a_dot_slash_root_keys_a_page_from_the_root() {
+        assert_eq!(page_key("./fixture", "fixture/docs/a.md"), "docs/a.md");
+        assert_eq!(page_key("fixture/", "fixture/docs/a.md"), "docs/a.md");
+        assert_eq!(page_key("fixture", "fixture/docs/a.md"), "docs/a.md");
+        assert_eq!(page_key(".", "docs/a.md"), "docs/a.md");
     }
 
     // spec: canon-kit/SPEC.md §check-docs-restatement-parity — a mapped page is held to its mapped

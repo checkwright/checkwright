@@ -18,14 +18,6 @@
 
 ## Technical Debt
 
-### restatement-parity-dot-root
-
-`check-docs-restatement-parity` normalizes its page paths with `spec::strip_dot_slash` but strips the raw root when it keys them against `CANON_KIT_RESTATEMENT_SOURCES`, so a root spelled `./fixture` keys a page as `fixture/docs/...` and a valid `docs/...` key reds as naming no declared page, at exit 2.
-
-**Deliverable:** fix: normalize the root as the pages are, with a case run under a `./`-spelled root.
-
-**Cost while deferred:** a consumer passing a `./` root meets a false configuration refusal. A tenth of a build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from the second vendor's review; re-verified at scope by reading the gate's page and key paths. Owner lookup: `restatement-parity`, `strip_dot_slash` in this file, git history and the disposed-findings record: the done `restatement-page-source-map`, shipped in v0.85.0, whose key check this recurs after; [docs-cochange-gate](#docs-cochange-gate) cites the gate as serving a case, distinct; owner canon-kit/SPEC.md §check-docs-restatement-parity.
-
 ### iteration-cost-inflight-cents
 
 Two defects in `--emit iteration-cost`. Its row join, `owner` in `native/src/emit/iteration_cost.rs`, reads closed windows only, so an in-flight iteration reusing a closed one's name charges its boundary-day rows to the closed window, against drift-kit/SPEC.md §The iteration-cost arm's in-flight exclusion. And its break-even rounds the mean's cents with `f64::round`, half away from zero, while the printed cell formats decimally, so a 0.125 mean prints 0.12 and prices as 13 cents.
@@ -1586,4 +1578,5 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 - hook-retire-route
 - agent-tiers-yaml-reader
 - handback-notified-element
+- restatement-parity-dot-root
 
