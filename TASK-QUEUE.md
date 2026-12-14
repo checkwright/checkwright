@@ -1,16 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: agent-dir-adopter-pass
-
-  **Set record**
-
-  **The unit set (2026-12-13, lead ruling under the split posture):** set A, fifteen entries across lifecycle-kit, the `.claude` bindings, gate-sdk, the installer trio and native. Features, left Deferred for spec to author and promote: `scope-fixed-cost-sizing` (leads), `dispatch-pre-rulings`, `ci-wait-agent-variant`, `close-watch-wait-reaping`, `until-loop-trailing-command`, `lexicon-delegation-roles`, `tree-terms-tip-below-root`, `upgrade-view-empty-none`. Debt, promoted: `lead-close-binding-brevity`, `claude-dir-restatement-terms`, `path-dialect-unread-crate`, `append-only-newer-base`, `bootstrap-prefix-case`, `root-readme-upgrade-line`, `native-list-and-path-spellings` (mechanical class). Drain 15 against an inflow of 9.8. `release-pin-lag` stays deferred. The lead dropped the CI fail-fast and `walk::test_code` items from its guidance because both were already landed and pushed.
-
-  **Push need (2026-12-13, lead ruling):** 2 against a budget of 2, accepted as stated: one mid-iteration push after the installer and gate-sdk batch, which also carries the local commits ahead of the remote, the v0.84.0 drain among them, with every run they trigger watched; then the closing push.
-
-  **Spec obligations (2026-12-13, scope decision):** `close-watch-wait-reaping` spans lifecycle-kit and delegation-kit, so align is likely owed. `ci-wait-agent-variant` decides on option M, which reshapes `agent-tiers-frontmatter-reader`. `lexicon-delegation-roles` rules the "operator's grant" sense against the existing row. `append-only-newer-base` lands before `published-post-immutability`.
-
-  **Next iteration's lead (2026-12-13, lead ruling):** the canon-kit adopter-ask batch, `per-gate-surface-knob`, `restatement-page-source-map`, `prose-tells-rate`, `surface-duplication-bold-colon` and `command-flag-liveness`, then a doctrine pass led by `decision-durability`.
+## Iteration: —
 
 ---
 
