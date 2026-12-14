@@ -56,6 +56,28 @@ An adopter reports that `check-surface-duplication` does not see a definition wr
 
 **Cost while deferred:** a duplicated definition in that form passes. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet; →fix failed because widening the definition shapes widens a shipped gate's verdict, which the close's drain list did not take. Owner lookup: `check-surface-duplication`, `bold` in this file, none live; owner canon-kit/SPEC.md §check-surface-duplication.
 
+### command-flag-liveness
+
+[spec: SPEC-command-flag-liveness.md]
+
+`check-command-liveness` ends its walk at a flag unless the verb source spells that flag, so a retired `--flag` after a live verb passes.
+
+**Deliverable:** feature: flags are held to a per-verb flag source when the consumer binds one, and the gate's limits state it stays inert otherwise, with a fixture case.
+
+**Cost while deferred:** a doc naming a retired flag passes the gate. A third of a build session, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's domain-model review. Owner lookup: `flag source`, `check-command-liveness` in this file and the disposed-findings record, none live; [flag-span-arm-liveness](#flag-span-arm-liveness) is adjacent and distinct, its subject a gate-binary arm's spelling; owner canon-kit/SPEC.md §check-command-liveness.
+
+### flag-span-arm-liveness
+
+[spec: SPEC-command-flag-liveness.md]
+
+A prose span naming a gate-binary arm by a retired spelling survives every check. This close found a queue body still naming `--emit cache-ttl` after the arm was respelled `--cache-ttl`, and fixed it inline. `check-command-liveness` never reads a span opening with a flag, by design, and this tree leaves it unconfigured.
+
+**Deliverable:** a consumer-selected program whose flag-led spans (`--emit <arm>`, `--<arm>`) resolve against that program's arm roster, read over the queue and the governed prose. It is either a new arm of `check-command-liveness` or a sibling member.
+
+**Cost while deferred:** a renamed arm's old spelling survives in prose until a reader runs it and gets a usage error. About half a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from its own staleness read. Owner lookup: `flag-led`, `arm roster`, `arm spelling` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-command-liveness.
+
+**Left deferred at scope (2026-12-12, scope decision under the lead's promote-if-small pre-ruling):** sized medium, not small. It owes a spec ruling on arm versus sibling and a new knob, and it buys nothing here until this tree arms the gate: a verb source for the gate binary's arms with its freshness gate, then a drain of whatever the tree arm finds across the queue and governed prose.
+
 ## Technical Debt
 
 ### agent-tiers-frontmatter-reader
@@ -135,16 +157,6 @@ No shipped gate byte-compares a marked block in a hand-written page against a co
 **Deliverable:** feature, design-pending: one gate over a packed knob of rows (page, block key, command, input globs) that declares `# projection:` through the knob and couples on the input globs, weighed against the shell escape hatch that already serves a consumer.
 
 **Cost while deferred:** each adopter hand-writes one gate per generated block. About a build session with a spec ruling, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's ask. Owner lookup: `marker block`, `freshness` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-projection-roster, the projection declaration it reads.
-
-### command-flag-liveness
-
-[cost: event/low] [surface: canon-kit]
-
-`check-command-liveness` ends its walk at a flag unless the verb source spells that flag, so a retired `--flag` after a live verb passes.
-
-**Deliverable:** feature: flags are held to a per-verb flag source when the consumer binds one, and the gate's limits state it stays inert otherwise, with a fixture case.
-
-**Cost while deferred:** a doc naming a retired flag passes the gate. A third of a build session, inferred. Filed 2026-12-13 into the inbox after adopter-verdict-pass' close from an adopter's domain-model review. Owner lookup: `flag source`, `check-command-liveness` in this file and the disposed-findings record, none live; [flag-span-arm-liveness](#flag-span-arm-liveness) is adjacent and distinct, its subject a gate-binary arm's spelling; owner canon-kit/SPEC.md §check-command-liveness.
 
 ### settings-env-after-assign
 
@@ -851,18 +863,6 @@ gate-sdk/SPEC.md §Output contract is ambiguous for a grammar error in a caller-
 **Deliverable:** debt: state that a caller-written declaration's grammar error is 2 and an undecodable file 3; drop the transcript's leading newline, which no contract pins and `--emit parse-gates-log` tolerates.
 
 **Cost while deferred:** a new member may pick either status for the same fault, and a client's first line is blank. A tenth of a build session, inferred; deferred at the drain because the transcript change runs every kit's fixture suite. Filed 2026-12-12 by self-provisioning-pass' close from the lead's gap bullet. Owner lookup: `grammar error`, `leading newline` in this file and the disposed-findings record, none; adjacent and distinct [configured-read-exit-sweep](#configured-read-exit-sweep), the unreached-file split; owner gate-sdk/SPEC.md §Output contract.
-
-### flag-span-arm-liveness
-
-[cost: event/low] [surface: canon-kit]
-
-A prose span naming a gate-binary arm by a retired spelling survives every check. This close found a queue body still naming `--emit cache-ttl` after the arm was respelled `--cache-ttl`, and fixed it inline. `check-command-liveness` never reads a span opening with a flag, by design, and this tree leaves it unconfigured.
-
-**Deliverable:** a consumer-selected program whose flag-led spans (`--emit <arm>`, `--<arm>`) resolve against that program's arm roster, read over the queue and the governed prose. It is either a new arm of `check-command-liveness` or a sibling member.
-
-**Cost while deferred:** a renamed arm's old spelling survives in prose until a reader runs it and gets a usage error. About half a build session, inferred. Filed 2026-12-12 by self-provisioning-pass' close from its own staleness read. Owner lookup: `flag-led`, `arm roster`, `arm spelling` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §check-command-liveness.
-
-**Left deferred at scope (2026-12-12, scope decision under the lead's promote-if-small pre-ruling):** sized medium, not small. It owes a spec ruling on arm versus sibling and a new knob, and it buys nothing here until this tree arms the gate: a verb source for the gate binary's arms with its freshness gate, then a drain of whatever the tree arm finds across the queue and governed prose.
 
 ### publish-waiting-status
 
