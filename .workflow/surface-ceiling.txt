@@ -8,7 +8,7 @@
 1422cp .claude/commands/agent-execution.md
 551cp .claude/commands/align.md
 1263cp .claude/commands/build.md
-11269cp .claude/commands/close.md
+11237cp .claude/commands/close.md
 2375cp .claude/commands/consult.md
 1497cp .claude/commands/economics.md
 7024cp .claude/commands/lead.md
@@ -168,7 +168,7 @@
 361cp gate-sdk/templates/practices.md
 440010cp guard-kit/SPEC.md
 4905cp guard-kit/templates/close-triage.md
-428416cp installer/SPEC.md
+428304cp installer/SPEC.md
 460024cp lifecycle-kit/SPEC.md
 1798cp lifecycle-kit/templates/audit/enforcement-catalog.md
 1417cp lifecycle-kit/templates/audit/refactor-opportunity.md
@@ -183,7 +183,7 @@
 7644cp lifecycle-kit/templates/stages/align.md
 10115cp lifecycle-kit/templates/stages/build.md
 26528cp lifecycle-kit/templates/stages/close.md
-22952cp lifecycle-kit/templates/stages/scope.md
+22904cp lifecycle-kit/templates/stages/scope.md
 10536cp lifecycle-kit/templates/stages/spec.md
 6847cp lifecycle-kit/templates/stages/validate.md
 3181cp lifecycle-kit/templates/upgrade.md
