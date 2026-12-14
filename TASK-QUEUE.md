@@ -20,14 +20,6 @@
 
 ## Technical Debt
 
-### prune-path-backslash-traversal
-
-`prune_path` in `native/src/knobs/gate_sdk.rs` refuses an empty, `.` or `..` component by splitting a `GATE_SDK_PRUNE_PATHS` value on `/` alone, while `Prune::rooted` resolves the value through `walk::abs_against`, which folds on both `/` and `\`. So `vendor\..\src` passes the validator and prunes `src`, on every OS.
-
-**Deliverable:** debt: the validator splits on the separators the resolver folds, with a unit test for the `\`-spelled traversal beside the `/` ones.
-
-**Cost while deferred:** a value spelled with `\` traversal prunes a directory it does not name, with no refusal. A tenth of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its second-vendor review. Owner lookup: `prune_path`, `abs_against` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
-
 ### prune-knob-triple-once
 
 The prune knobs `GATE_SDK_PRUNE_DIRS`, `GATE_SDK_PRUNE_EXTRA_DIRS` and `walk::PRUNE_PATHS_KNOB` are spelled together in every walking row of the gate registry in `native/src/gates/mod.rs` and in the emit rosters, about a hundred sites, so a fourth prune knob is a hundred edits.
@@ -1565,4 +1557,5 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 - rule-id-family-globs
 - clean-context-judgement
 - decision-durability
+- prune-path-backslash-traversal
 

@@ -253,7 +253,7 @@ pub(crate) fn prune_path(knob: &str, word: &str) -> Result<String, String> {
         "a root"
     } else if v.contains(['*', '?', '[']) {
         "a glob character"
-    } else if v.split('/').any(|c| c.is_empty() || c == "." || c == "..") {
+    } else if v.split(['/', '\\']).any(|c| c.is_empty() || c == "." || c == "..") {
         "an empty, '.' or '..' component"
     } else {
         return Ok(v.to_string());
@@ -766,6 +766,9 @@ mod tests {
             ("a?", "a glob character"),
             ("[ab]", "a glob character"),
             ("a//", "an empty"),
+            ("vendor\\..\\src", "an empty, '.' or '..'"),
+            ("a\\.\\b", "an empty, '.' or '..'"),
+            ("a\\\\b", "an empty, '.' or '..'"),
         ] {
             let e = super::prune_path("K", bad).expect_err(bad);
             assert!(e.starts_with(&format!("K value '{}' holds", bad)) && e.contains(why), "{}: {}", bad, e);
