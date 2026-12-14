@@ -24,6 +24,8 @@ lifecycle-kit/SPEC.md §The steering vocabulary, the **Direction** bullet's stam
 
 > … stated as `operator direction, <date>`, followed by its origin where the operator did not originate it as a suggestion: `, enforced` for one the operator holds against revision, and `, on <role> proposal` for one an agent of that role proposed and the operator approved, `<role>` one word (`lead`, `spec`, `consult`). An unmarked stamp reads as suggested, so every stamp written before the field keeps its meaning. `, on consult advice` is the advice origin and stays as **Advice** states it. Any further comma-separated note after the origin is free text.
 
+The closing paragraph's sentence "So no who-when-channel stamp is written beside content" takes no edit: the stamp already carried a date and `, on consult advice` before this field, and the origin names a class of giver, a role and never a person, a session or a channel, so the sentence's reading is unchanged.
+
 The origin set is closed and the role is open, since a role is the consumer's stage and agent vocabulary. An agent's own call is a **Decision** and stays unstamped, as that bullet states.
 
 ### (3) Revisability follows origin, returned to the giver {design-bearing} {user-facing: the entry's deliverable, part 7, with `direction-revision-return` joined by the lead's ruling at scope}
@@ -55,13 +57,13 @@ A doctrine-kit gate, born native: a module in the crate, `doctrine-kit/checks/ch
 >
 > Tier `precommit`; the `# graph:` manifest couples both knobs and declares the globs knob's walk. The arms carry `assertion A:` through `assertion C:` markers for `check-gate-assertions`.
 
-doctrine-kit/SPEC.md §Knob defaults and §Layout and configuration gain the two rows: `DOCTRINE_KIT_DIRECTION_GLOBS`, indexed, default empty; `DOCTRINE_KIT_DIRECTION_CLASS_RE`, indexed, default empty.
+doctrine-kit/SPEC.md §Knob defaults, the prose list of the kit's knobs, gains the two entries: `DOCTRINE_KIT_DIRECTION_GLOBS`, indexed, default empty; `DOCTRINE_KIT_DIRECTION_CLASS_RE`, indexed, default empty. §Layout and configuration is prose with no knob rows and takes no edit. `native/src/knobs/doctrine_kit.rs` gains the two indexed rows, and the kit reads them from an optional `scripts/doctrine-config.knobs` (`<gates-dir>/<stem>-config.knobs`), which this tree does not yet carry, so delta 5 creates it.
 
-Probed at spec over this repo's bound surfaces (`git grep -n -iE "operator('s)? directions?, [0-9]{4}-" -- CLAUDE.md .claude/commands .claude/agents`): 14 stamps, every named label distinct, and two stamps outside a named entry — `.claude/commands/close.md`'s dormancy clause on the elapsed-time limb and `.claude/commands/lead.md`'s hotfix-ruler binding. Delta 5 gives each its own named entry.
+Probed at spec over this repo's bound surfaces (`git grep -n -iE "operator('s)? directions?, [0-9]{4}-" -- CLAUDE.md .claude/commands .claude/agents`): 14 stamps, every named label distinct, and three stamps the grammar refuses: two outside a named entry — `.claude/commands/close.md`'s dormancy clause on the elapsed-time limb and `.claude/commands/lead.md`'s hotfix-ruler binding — and one inside a named entry whose parenthesis carries more than the stamp, `.claude/commands/close.md`'s **An adopter's need, by lead decision** entry, whose stamp runs `<date>: "<quote>"` and whose entry closes `) —` where the shape is `):`, which assertion B's date parse and the entry shape both refuse. Delta 5 gives each its fix.
 
 ### (5) This repo binds the gate {mechanical}
 
-`scripts/gates.list` registers `check-direction-entries`; a doctrine-kit knob file binds `DOCTRINE_KIT_DIRECTION_CLASS_RE[] = operator('s)? directions?`, the spelling `LIFECYCLE_KIT_STAMPED_CLASS_RE` binds, and `DOCTRINE_KIT_DIRECTION_GLOBS[]` to `CLAUDE.md`, `.claude/commands/*.md` and `.claude/agents/*.md`. `TASK-QUEUE.md`, the knob files and the capture records stay out: a stamp there records a filing's provenance, not a standing direction. The two stamps the probe under delta 4 finds outside a named entry each move into one, in the landing commit.
+`scripts/gates.list` registers `check-direction-entries`; a doctrine-kit knob file binds `DOCTRINE_KIT_DIRECTION_CLASS_RE[] = operator('s)? directions?`, the spelling `LIFECYCLE_KIT_STAMPED_CLASS_RE` binds, and `DOCTRINE_KIT_DIRECTION_GLOBS[]` to `CLAUDE.md`, `.claude/commands/*.md` and `.claude/agents/*.md`. `TASK-QUEUE.md`, the knob files and the capture records stay out: a stamp there records a filing's provenance, not a standing direction. The three stamps the probe under delta 4 refuses are fixed in the landing commit: the two outside a named entry each move into one, and the quote in `.claude/commands/close.md`'s **An adopter's need, by lead decision** entry leaves the parenthesis, so the entry reads `(`operator direction, 2026-11-29`): "<quote>" — <text>` with the stamp alone in the parentheses and the `):` shape. The quote stays verbatim.
 
 ## Producers and consumers
 
@@ -78,11 +80,16 @@ The roster is from `git grep -n -iE "may revise|on better facts"` and `git grep 
 - `.workflow/surface-ceiling.txt` — delta 1.
 - `lifecycle-kit/SPEC.md` §The steering vocabulary — deltas 2 and 3.
 - `gate-sdk/templates/lexicon.list` — delta 3.
-- `doctrine-kit/SPEC.md` — delta 4.
+- `doctrine-kit/SPEC.md` — delta 4, the new section and §Knob defaults.
 - `doctrine-kit/checks/check-direction-entries.gate` — delta 4, new.
+- `native/src/gates/` — delta 4, the new module and its registration in `mod.rs`.
+- `native/src/knobs/doctrine_kit.rs` — delta 4, the two indexed rows.
+- `doctrine-kit/gate-tests/check-direction-entries/` — delta 4, the `good/`+`bad/` pair, new.
 - `scripts/gates.list` — delta 5.
-- `.claude/commands/close.md` — delta 5, the elapsed-time limb's dormancy stamp.
+- `scripts/doctrine-config.knobs` — delta 5, new.
+- `.claude/commands/close.md` — delta 5, the elapsed-time limb's dormancy stamp and the quote in the **An adopter's need, by lead decision** entry.
 - `.claude/commands/lead.md` — delta 5, the hotfix-ruler stamp.
+- The projections a new gate fans out to (docs/projection-fan-outs.md), by their regen commands: `docs/check-graph.html`, `docs/enforcement.md`, `docs/value.md`, `docs/llms-full.txt`, the doctrine-kit README roster and its smoke, and the ceiling file for every governed surface delta 5 grows. The landing of `check-authority-claim` is the model for the set.
 - `docs/lifecycle-kit/SPEC.md` — deltas 2 and 3, by regenerating the mirror.
 - `docs/doctrine-kit/DOCTRINE.md` — delta 1, by regenerating the mirror.
 - `docs/doctrine-kit/SPEC.md` — delta 4, by regenerating the mirror.

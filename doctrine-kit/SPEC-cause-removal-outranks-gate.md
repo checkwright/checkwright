@@ -26,7 +26,7 @@ The installed line follows by re-running `--install-doctrine`, never by hand. Th
 
 ### (3) The two sentences citing the ranking follow it {mechanical}
 
-- doctrine-kit/DOCTRINE.md rule 45 (*A unit deletes what it leaves behind*), its *Enforced by* sentence (**Not yet applied**): "*Enforcement-first* ranks removing a cause above gating it, and this rule makes a unit's own leavings its own to remove."
+- doctrine-kit/DOCTRINE.md *A unit deletes what it leaves behind*, its *Enforced by* sentence (**Not yet applied**): "*Enforcement-first* ranks removing a cause above gating it, and this rule makes a unit's own leavings its own to remove."
 - gate-sdk/SPEC.md, the paragraph opening **No gate reads this rule, and that is ruled rather than deferred.**, its last sentence (**Not yet applied**): "Enforcement-first's ranking of removing the cause above gating it points at one stated rule plus behavioral coverage, never a static scanner that would green the case it was bought for."
 
 gate-sdk/SPEC.md's sentence ending "removing the duplication outranks gating it" in its CI-step paragraph stays: it names an instance, which the widened rule keeps true.
@@ -41,7 +41,7 @@ gate-sdk/SPEC.md's sentence ending "removing the duplication outranks gating it"
 
 The roster is from `git grep -nE "duplication outranks|removing the duplication|No duplication with no gate|removing a duplicate|duplicate above gating"` and `git grep -ln "the fix and the gate that catches it"` over the tree at the spec stage's entry, dated release posts excluded.
 
-- `doctrine-kit/DOCTRINE.md` rule 2 — deltas 1, 2; rule 45 — delta 3.
+- `doctrine-kit/DOCTRINE.md` rule 2 — deltas 1, 2; *A unit deletes what it leaves behind* — delta 3.
 - `CLAUDE.md` doctrine block — delta 2, by `--install-doctrine`.
 - `gate-sdk/SPEC.md` — delta 3.
 - `docs/doctrine-kit/DOCTRINE.md` — all deltas, by regenerating the mirror (docs/generated-projections.md).
@@ -54,7 +54,7 @@ The roster is from `git grep -nE "duplication outranks|removing the duplication|
 
 ## Definition of Done
 
-- [ ] Rule 2, its digest, rule 45's sentence and gate-sdk/SPEC.md's sentence carry the replacement text, and every **Not yet applied** marker here is gone.
+- [ ] Rule 2, its digest, *A unit deletes what it leaves behind*'s sentence and gate-sdk/SPEC.md's sentence carry the replacement text, and every **Not yet applied** marker here is gone.
 - [ ] `--install-doctrine` re-run, `CLAUDE.md`'s one line changed, `check-doctrine-registration` green.
 - [ ] The docs mirrors regenerated.
 - [ ] Battery and suites — the full battery green and the doctrine-kit fixture suite run.

@@ -1,1 +1,2 @@
 # contract: lifecycle-kit/SPEC.md §The committed gap inbox — append-only mid-iteration gap capture, close-drained; one `- <YYYY-MM-DD> — <gap>` bullet per gap below (filed via run-gates.sh --emit file-gap).
+- 2026-12-14 — TASK-QUEUE.md's deferred KPI entry cites craft rule 36 by number four times (Name the revert signal first, in its lines naming rule 36); the doctrine-durability batch's two inserted rules shift it to rule 38. Cost: one name-only edit of the four cites at the close drain or the entry's own scope; fix by naming the rule and dropping the number.
