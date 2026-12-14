@@ -1556,14 +1556,3 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 
 ## Done
 
-- publish-waiting-status
-- prune-paths-knob
-- finding-class-ledger
-- hook-retire-route
-- agent-tiers-yaml-reader
-- handback-notified-element
-- restatement-parity-dot-root
-- iteration-cost-inflight-cents
-- native-helper-reuse
-- native-audit-single-spellings
-
