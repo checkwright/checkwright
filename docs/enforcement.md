@@ -238,6 +238,7 @@ The rows below derive from the class registries — the gate registry, the KPI r
 | [lifecycle-kit](lifecycle-kit/index.md) | workflow-state-guard | PreToolUse | Write\|Edit |
 | [guard-kit](guard-kit/index.md) | write-confinement-guard | PreToolUse | Edit\|Write\|NotebookEdit\|MultiEdit |
 | [guard-kit](guard-kit/index.md) | untrusted-read-guard | PreToolUse | Read\|Grep\|Glob |
+| [delegation-kit](delegation-kit/index.md) | handback-guard | PreToolUse | SubagentHandback |
 | [delegation-kit](delegation-kit/index.md) | subagent-stop-liveness | SubagentStop | * |
 
 ## Session warnings

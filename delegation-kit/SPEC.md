@@ -518,12 +518,11 @@ It names no exit that hands back over the task.
 
 **A notification counts only as a line of its own.** A completion notification is a user line whose content is a string. A tool result quoting a notification's text, which a session reading its own transcript produces, completes nothing, so a task read that way still refuses.
 
-**The transcript is found by three routes, tried in order:** the child-transcript key where the payload carries one, the transcript path where it already names the child's own file, and the child's file under the session's subagents directory, by the binding row's name. Which of these a before-tool-call firing inside a child carries is inferred until the live check reads one.
+**The transcript is found by three routes, tried in order:** the child-transcript key where the payload carries one, the transcript path where it already names the child's own file, and the child's file under the session's subagents directory, by the binding row's name. A live firing inside a child located its transcript and refused.
 
 **Honest limits.**
 
 - **The transcript is uncontracted harness state.** The member's whole subject rests on it, as the task view's ownership test does. A revision renaming the launch key or the notification's id element fails the member open; one dropping the stop call's id leaves a stopped observer refusing, and the refusal still names the await exit. Only a fresh live check catches either.
-- **That a before-tool-call event fires on the handback tool is inferred.** No recorded firing shows it. Until a live check shows it, wiring the member may enforce nothing.
 - **A task stopped by a route the transcript does not record still refuses**, for example one killed from a shell by its pid. The session's exit is the await, which returns at once on an exited pid.
 
 **One turn-end contract, two acts.** The handback guard refuses the **handback act**. The turn-end hook refuses **turn ends**: the record set and the task view always, and the window once under `resume-wait`. A session whose handback is refused has not ended its turn, so the turn-end hook does not fire on that state. A handback the guard allows holds no own live task in the transcript's reading. So the turn-end refusal that follows a delivered handback is reached only where the two readings disagree, which is the transcript's drift. It remains a log row for the triage, the residue the delivered-report paragraphs of §The turn-end liveness hook already name.

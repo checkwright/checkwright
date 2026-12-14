@@ -199,6 +199,19 @@
             ]
           }
         ]
+      },
+      {
+        "matcher": "SubagentHandback",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/native/target/release/checkwright-gates",
+            "args": [
+              "--hook",
+              "handback-guard"
+            ]
+          }
+        ]
       }
     ]
   }

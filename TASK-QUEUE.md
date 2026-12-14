@@ -16,20 +16,6 @@
 
 ## New Features
 
-### handback-observer-guard
-
-[spec: delegation-kit/SPEC.md]
-
-**Built, live check open (not done):** the member, its tests and its spec section landed with the turn-end amendment, merged into delegation-kit/SPEC.md §The handback guard. The entry leaves for Done only on the amendment's live check: the operator applies the registration diff the build prepared, a PreToolUse group with matcher `SubagentHandback` running `--hook handback-guard`, and a child handing back over a backgrounded observer is refused. The window refusal's live firing is not readable here, since this repo binds `DELEGATION_KIT_STOP_WAIT` to `refuse`, under which the window changes nothing; its two test lanes carry it.
-
-Nothing refuses a dispatched session's handback while a background observer it launched still runs: the before-tool-call payload carries no task state, and the turn-end hook's refusal after a delivered handback reaches no one, so the wait-reaping rule binds by template and clause alone (delegation-kit/SPEC.md §The delegation model, its *Honest limit* on the stranded wait). A candidate is a before-tool-call member on the handback tool reading the session transcript's launched-and-uncompleted task ids, which is uncontracted harness state.
-
-**Deliverable:** feature, design-pending: probe whether the transcript carries a launched shell task's completion; if it does, a guard member refusing the handback over a live own observer, with a red fixture, and the honest limit narrowed; if not, the limit restated with the probe's finding.
-
-**Probed at spec:** the transcript records task launch and completion in a readable form; the counts are the amendment's table. Still inferred: that a before-tool-call event fires on the handback tool, which the amendment's live check settles.
-
-**Cost while deferred:** an orphaned observer holds its session for hours, attested once. About half a build session, inferred. Filed 2026-12-14 by agent-dir-adopter-pass' close drain from a 2026-12-13 build bullet; re-verified against delegation-kit/SPEC.md, whose limit states the absence. Not fixed at the drain: a new guard member is a verdict-moving guard change, which a close never lands. Owner lookup: `handback`, `observer` in this file and the disposed-findings record, none live; owner delegation-kit/SPEC.md §The delegation model.
-
 ## Technical Debt
 
 ## Deferred
@@ -1550,4 +1536,5 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 - surface-duplication-bold-colon
 - command-flag-liveness
 - flag-span-arm-liveness
+- handback-observer-guard
 
