@@ -26,6 +26,20 @@ An adopter asked for a path prune every walk reads, ruled accept-reshaped. `GATE
 
 **Cost while deferred:** an adopter waits on the knob and is notified when the release carrying it is cut. About two build sessions, the ruling's estimate. Filed 2026-12-14 by canon-adopter-ask-pass' close from the lead's adopter ruling. Owner lookup: `PRUNE_PATHS`, `prune` in this file and the disposed-findings record, the iceboxed [prune-set-convergence-question](#prune-set-convergence-question) only, a different question; owner gate-sdk/SPEC.md §Layout and configuration.
 
+### finding-class-ledger
+
+[spec: SPEC-finding-class-ledger.md]
+
+An adopter asked for a ledger of recurring finding classes whose count past a threshold forces a disposition, ruled accept-reshaped. The adopter adopts it on ship and keeps no stopgap.
+
+**Deliverable:** feature, lifecycle-kit's, about one spec and two build sessions:
+- an adopter-written ledger, `LIFECYCLE_KIT_FINDING_LEDGER_FILE`, empty being inert, its first line a `# contract:` header citing the new section, its lines `<YYYY-MM-DD> TAB <class> TAB <location> [TAB <note>]`, the class `[a-z][a-z0-9-]*` and the location never resolved;
+- a committed disposition record, `LIFECYCLE_KIT_FINDING_DISPOSITION_FILE`, default `.workflow/finding-dispositions.txt`, lines `<date> <class> rule <file>|task <slug>|discard <reason> — <note>`: a rule's file must be tracked, a disposition covers findings up to its date and the count restarts after it, and there is no harvest kind;
+- knobs `FINDING_CLASSES` (empty admits any slug, else a closed set), `FINDING_THRESHOLD` (an integer or `off`, default 3), `FINDING_WINDOW_DAYS` (an integer or `off`, default `off`, anchored to the ledger's newest date, never the clock) and `FINDING_MODE` (`block` or `advise`, default `advise`);
+- a native gate, `check-finding-classes`, holding the grammar, the class set and the hold, its red naming the class, the count, the window and the remedy; the close template's disposition step; optionally `--emit finding-classes` sharing the gate's parser; and the fixed-vocabulary honest limit stated beside the recurrence tag.
+
+**Cost while deferred:** the adopter's recurring classes stay counted by hand. Filed 2026-12-14 by canon-adopter-ask-pass' close from the lead's adopter ruling. Owner lookup: `finding-class`, `FINDING_` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md, a new section.
+
 ## Technical Debt
 
 ### hook-retire-route
@@ -827,20 +841,6 @@ Two marker-name grammars sit in one crate. `block_id` in `native/src/gates/doctr
 **Deliverable:** debt: one marker-name reader both call, with the fixture pair gaining a foreign block named with a capital or an underscore.
 
 **Cost while deferred:** a kit block so named is read as digest content by assertions B, C and F. A tenth of a build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from its align's inbox bullet. Owner lookup: `block_id`, `is_gen_marker` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §lib/inject.sh.
-
-### finding-class-ledger
-
-[cost: event/low] [surface: lifecycle-kit]
-
-An adopter asked for a ledger of recurring finding classes whose count past a threshold forces a disposition, ruled accept-reshaped. The adopter adopts it on ship and keeps no stopgap.
-
-**Deliverable:** feature, lifecycle-kit's, about one spec and two build sessions:
-- an adopter-written ledger, `LIFECYCLE_KIT_FINDING_LEDGER_FILE`, empty being inert, its first line a `# contract:` header citing the new section, its lines `<YYYY-MM-DD> TAB <class> TAB <location> [TAB <note>]`, the class `[a-z][a-z0-9-]*` and the location never resolved;
-- a committed disposition record, `LIFECYCLE_KIT_FINDING_DISPOSITION_FILE`, default `.workflow/finding-dispositions.txt`, lines `<date> <class> rule <file>|task <slug>|discard <reason> — <note>`: a rule's file must be tracked, a disposition covers findings up to its date and the count restarts after it, and there is no harvest kind;
-- knobs `FINDING_CLASSES` (empty admits any slug, else a closed set), `FINDING_THRESHOLD` (an integer or `off`, default 3), `FINDING_WINDOW_DAYS` (an integer or `off`, default `off`, anchored to the ledger's newest date, never the clock) and `FINDING_MODE` (`block` or `advise`, default `advise`);
-- a native gate, `check-finding-classes`, holding the grammar, the class set and the hold, its red naming the class, the count, the window and the remedy; the close template's disposition step; optionally `--emit finding-classes` sharing the gate's parser; and the fixed-vocabulary honest limit stated beside the recurrence tag.
-
-**Cost while deferred:** the adopter's recurring classes stay counted by hand. Filed 2026-12-14 by canon-adopter-ask-pass' close from the lead's adopter ruling. Owner lookup: `finding-class`, `FINDING_` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md, a new section.
 
 ### docs-cochange-gate
 
