@@ -11,3 +11,4 @@ canon-adopter-ask-pass build a06832f1 2026-12-14 4baf9b935
 canon-adopter-ask-pass build aeae3bf2 2026-12-14 1514c64f2
 canon-adopter-ask-pass build a935ea18 2026-12-14 3ab57635a
 canon-adopter-ask-pass validate a314e840 2026-12-14 8510fd356
+canon-adopter-ask-pass close a872dec3 2026-12-14 3b25d3536
