@@ -88,6 +88,28 @@ A prose span naming a gate-binary arm by a retired spelling survives every check
 
 **Cost while deferred:** an adopter holding its instructions file to a width either excludes the whole file or carries a red. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet `line-width-digest-exempt`; →fix failed because the exempt set is a design ruling across canon-kit and doctrine-kit, and naming another kit's markers in canon-kit is a cross-kit literal. Owner lookup: `digest`, `line-width` in this file, none live; owner canon-kit/SPEC.md §check-md-line-width.
 
+### stop-wait-window
+
+[spec: SPEC-turn-end-task-contract.md]
+
+An adopter's feature ask, accepted and reshaped (lead adopter-ask ruling, 2026-12-14): a turn-end short wait. Add `DELEGATION_KIT_STOP_WAIT_WINDOW=<seconds>`, default 0 (off, today's behaviour). Under `DELEGATION_KIT_STOP_WAIT=resume-wait` only: when the turn-end liveness hook would allow a stop while one of the session's own shell tasks is still running, it refuses once. The refusal names an exact in-turn wait, the template's liveness while-form on the task's own output file or pid, capped at the window, or says to stop the task if it is an observer, keeping `TASK_REFUSAL`'s observer clause. A firing with `stop_hook_active` allows, on the same refuse-once ground as the unresolved verdict. There is no duration predictor: the harness payload carries no task start time, and the adopter's stops are green allows over tasks with no launch record. `refuse` is unchanged.
+
+**Deliverable:** feature: the knob and the refusal in `native/src/hook/stop_liveness.rs` and `native/src/knobs/delegation_kit.rs`, delegation-kit/SPEC.md's turn-end liveness hook and knob list, and `scripts/gate-tests/subagent-stop-reader.test.sh`. The adopter retires its own stop hook at the tag that ships it.
+
+**Cost while deferred:** the adopter keeps a stop hook of its own. M, design-bearing. Surfaced 2026-12-14 by an adopter's ask after agent-dir-adopter-pass' close, promoted at the next scope. Owner lookup: `STOP_WAIT_WINDOW`, `short wait`, `stop_hook_active` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The turn-end liveness hook.
+
+### handback-observer-guard
+
+[spec: SPEC-turn-end-task-contract.md]
+
+Nothing refuses a dispatched session's handback while a background observer it launched still runs: the before-tool-call payload carries no task state, and the turn-end hook's refusal after a delivered handback reaches no one, so the wait-reaping rule binds by template and clause alone (delegation-kit/SPEC.md §The delegation model, its *Honest limit* on the stranded wait). A candidate is a before-tool-call member on the handback tool reading the session transcript's launched-and-uncompleted task ids, which is uncontracted harness state.
+
+**Deliverable:** feature, design-pending: probe whether the transcript carries a launched shell task's completion; if it does, a guard member refusing the handback over a live own observer, with a red fixture, and the honest limit narrowed; if not, the limit restated with the probe's finding.
+
+**Probed at spec:** the transcript records task launch and completion in a readable form; the counts are the amendment's table. Still inferred: that a before-tool-call event fires on the handback tool, which the amendment's live check settles.
+
+**Cost while deferred:** an orphaned observer holds its session for hours, attested once. About half a build session, inferred. Filed 2026-12-14 by agent-dir-adopter-pass' close drain from a 2026-12-13 build bullet; re-verified against delegation-kit/SPEC.md, whose limit states the absence. Not fixed at the drain: a new guard member is a verdict-moving guard change, which a close never lands. Owner lookup: `handback`, `observer` in this file and the disposed-findings record, none live; owner delegation-kit/SPEC.md §The delegation model.
+
 ## Technical Debt
 
 ### agent-tiers-frontmatter-reader
@@ -267,18 +289,6 @@ evidence-kit/SPEC.md §Surviving mutants says an expired mutation run is killed 
 **Deliverable:** feature: spec rules a per-suite bound knob, or an incremental row write that survives a kill, in evidence-kit/SPEC.md §bin/run-validate.sh; the build lands it with a fixture of a suite outliving its bound.
 
 **Cost while deferred:** a hung suite loses the whole run's evidence. About a quarter of a build session plus a spec ruling, inferred. Filed 2026-12-12 by release-readiness-pass' close from spec's inbox bullet; →fix failed because it adds a governed knob. Owner lookup: `hung`, `suite bound`, `SUITE_TIMEOUT` in this file, none; the disposed record of 2026-11-25 on `--run-validate` shares the term only; owner evidence-kit/SPEC.md §bin/run-validate.sh.
-
-### handback-observer-guard
-
-[cost: event/low] [surface: delegation-kit]
-
-Nothing refuses a dispatched session's handback while a background observer it launched still runs: the before-tool-call payload carries no task state, and the turn-end hook's refusal after a delivered handback reaches no one, so the wait-reaping rule binds by template and clause alone (delegation-kit/SPEC.md §The delegation model, its *Honest limit* on the stranded wait). A candidate is a before-tool-call member on the handback tool reading the session transcript's launched-and-uncompleted task ids, which is uncontracted harness state.
-
-**Deliverable:** feature, design-pending: probe whether the transcript carries a launched shell task's completion; if it does, a guard member refusing the handback over a live own observer, with a red fixture, and the honest limit narrowed; if not, the limit restated with the probe's finding.
-
-**Inferred, not run:** that the transcript records task launch and completion in a readable form.
-
-**Cost while deferred:** an orphaned observer holds its session for hours, attested once. About half a build session, inferred. Filed 2026-12-14 by agent-dir-adopter-pass' close drain from a 2026-12-13 build bullet; re-verified against delegation-kit/SPEC.md, whose limit states the absence. Not fixed at the drain: a new guard member is a verdict-moving guard change, which a close never lands. Owner lookup: `handback`, `observer` in this file and the disposed-findings record, none live; owner delegation-kit/SPEC.md §The delegation model.
 
 ### test-path-spelling-lint
 
@@ -875,16 +885,6 @@ The close binding's publish watch (`.claude/commands/close.md`, push-budget) wai
 **Inferred, not run:** the status at the pause; only a tag-triggered publish run produces it.
 
 **Cost while deferred:** if the pause reports another status, a release close holds until the approval timeout. Minutes at a release close. Surfaced 2026-12-14 by agent-dir-adopter-pass' close second-vendor review as an open question, promoted at the next scope. Not fixed at intake: the witness is a release run. Owner lookup: `waiting`, `npm-publish` in this file and the disposed-findings record, none; owner `.claude/commands/close.md`, push-budget.
-
-### stop-wait-window
-
-[cost: event/low] [surface: delegation-kit]
-
-An adopter's feature ask, accepted and reshaped (lead adopter-ask ruling, 2026-12-14): a turn-end short wait. Add `DELEGATION_KIT_STOP_WAIT_WINDOW=<seconds>`, default 0 (off, today's behaviour). Under `DELEGATION_KIT_STOP_WAIT=resume-wait` only: when the turn-end liveness hook would allow a stop while one of the session's own shell tasks is still running, it refuses once. The refusal names an exact in-turn wait, the template's liveness while-form on the task's own output file or pid, capped at the window, or says to stop the task if it is an observer, keeping `TASK_REFUSAL`'s observer clause. A firing with `stop_hook_active` allows, on the same refuse-once ground as the unresolved verdict. There is no duration predictor: the harness payload carries no task start time, and the adopter's stops are green allows over tasks with no launch record. `refuse` is unchanged.
-
-**Deliverable:** feature: the knob and the refusal in `native/src/hook/stop_liveness.rs` and `native/src/knobs/delegation_kit.rs`, delegation-kit/SPEC.md's turn-end liveness hook and knob list, and `scripts/gate-tests/subagent-stop-reader.test.sh`. The adopter retires its own stop hook at the tag that ships it.
-
-**Cost while deferred:** the adopter keeps a stop hook of its own. M, design-bearing. Surfaced 2026-12-14 by an adopter's ask after agent-dir-adopter-pass' close, promoted at the next scope. Owner lookup: `STOP_WAIT_WINDOW`, `short wait`, `stop_hook_active` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The turn-end liveness hook.
 
 ## Icebox
 
