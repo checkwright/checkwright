@@ -782,6 +782,56 @@ An adopter asked for a gate holding a documentation page to co-change with its s
 
 **Cost while deferred:** one superseded knob carried in the reader and the SPEC. A tenth of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its build's inbox bullet, the retirement following `prune-paths-knob` and not a re-filing of it. Owner lookup: `TREE_TERMS_PRUNE_PATHS`, `prune` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-tree-terms.
 
+### prune-path-backslash-traversal
+
+[cost: event/low] [surface: gate-sdk]
+
+`prune_path` in `native/src/knobs/gate_sdk.rs` refuses an empty, `.` or `..` component by splitting a `GATE_SDK_PRUNE_PATHS` value on `/` alone, while `Prune::rooted` resolves the value through `walk::abs_against`, which folds on both `/` and `\`. So `vendor\..\src` passes the validator and prunes `src`, on every OS.
+
+**Deliverable:** debt: the validator splits on the separators the resolver folds, with a unit test for the `\`-spelled traversal beside the `/` ones.
+
+**Cost while deferred:** a value spelled with `\` traversal prunes a directory it does not name, with no refusal. A tenth of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its second-vendor review. Owner lookup: `prune_path`, `abs_against` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
+
+### helper-reuse-fault-fidelity
+
+[cost: event/low] [surface: evidence-kit]
+
+The helper-reuse refactor changed two readers' behavior. `reused` in `native/src/emit/run_validate.rs` reads `since_base::is_ancestor(..).unwrap_or(false)`, so a `git` that cannot start becomes a cache miss that runs the suite, where evidence-kit/SPEC.md says a `git` the read cannot start is exit 3. And `shim_targets` and `has_slot` in `native/src/emit/feature_roster.rs` moved onto `skill_binding::template_of` and `slots_of`: a directive now counts on any line, trailing text after it no longer does, a backtick-wrapped path keeps its backticks, and a slot name may lead with a digit no longer.
+
+**Deliverable:** debt: propagate the spawn fault at the `is_ancestor` call; rule the feature roster's shim grammar to the shared reader's in gate-sdk/SPEC.md §The feature roster, or restore the old forms, with a fixture for the form ruled.
+
+**Cost while deferred:** a `git` that cannot start reruns the suite in silence; a consumer shim in a dropped form reads unarmed in the roster. A quarter of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its second-vendor review. Owner lookup: `is_ancestor`, `template_of` in this file and the disposed-findings record, none; owners evidence-kit/SPEC.md §bin/run-validate.sh and gate-sdk/SPEC.md §The feature roster.
+
+### finding-classes-tidy
+
+[cost: event/low] [surface: lifecycle-kit]
+
+`native/src/gates/finding_classes.rs` landed with one loose read and three second spellings. `records` accepts any `# contract:` line holding `§The finding-class ledger`, so `# contract: unrelated.md §The finding-class ledger` passes as the header of the ledger or of the disposition record, where lifecycle-kit/SPEC.md §The finding-class ledger requires a header citing that section and close seeds the disposition record's header byte for byte. Its local `knob` is `walk::knob_refused`; `number_or_off` is `spec::knob_int_or_off` and, with `config`, re-checks values the knob table already validates; `run`'s match is `exit::finish`.
+
+**Deliverable:** debt: the gate requires the citation `lifecycle-kit/SPEC.md §The finding-class ledger` and the disposition record's header as the SPEC spells it, with a bad fixture for a wrong citation; the three spellings call their owners.
+
+**Cost while deferred:** a mis-cited header reads green, and three readers drift from their owners. A fifth of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its second-vendor review and its refactor-opportunity audit. Owner lookup: `finding_classes`, `# contract:` header, `knob_int_or_off` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §check-finding-classes.
+
+### prune-knob-triple-once
+
+[cost: event/low] [surface: gate-sdk]
+
+The prune knobs `GATE_SDK_PRUNE_DIRS`, `GATE_SDK_PRUNE_EXTRA_DIRS` and `walk::PRUNE_PATHS_KNOB` are spelled together in every walking row of the gate registry in `native/src/gates/mod.rs` and in the emit rosters, about a hundred sites, so a fourth prune knob is a hundred edits.
+
+**Deliverable:** debt: declare the triple once beside `walk::PRUNE_PATHS_KNOB`, a shared fragment in the registry's `manifest_roots!` style, and read it at every site.
+
+**Cost while deferred:** the next prune knob is a sweep rather than one edit, and a missed row under-declares a walk's reads. A fifth of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its refactor-opportunity audit. Owner lookup: `PRUNE_EXTRA_DIRS`, `manifest_roots` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §Layout and configuration.
+
+### gen-region-orphan-end
+
+[cost: event/low] [surface: canon-kit]
+
+`GenRegion::holds` in `native/src/spec.rs` returns true on any `:end` marker line, a region open or not, so since the generated-region consolidation an orphan end marker is held out of `check-md-line-width` and the other region readers. canon-kit/SPEC.md §The shared spec adapters defines a region as a begin marker through the next end marker.
+
+**Deliverable:** debt: an end marker is held only while a region is open, or the SPEC rules an orphan marker line the emitter's; a fixture for the ruled reading.
+
+**Cost while deferred:** an orphan end-marker line over the width reads green. A tenth of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its second-vendor review. Owner lookup: `GenRegion`, `orphan` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The shared spec adapters.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).
