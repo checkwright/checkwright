@@ -16,6 +16,16 @@
 
 ## New Features
 
+### per-gate-surface-knob
+
+[spec: SPEC-per-gate-surface-knob.md]
+
+`check-deprecation-task` and `check-todo-task-liveness` read the shared surface knob, so widening it for them makes `check-comment-tier` and `check-spec-pointer` judge sources they should not.
+
+**Deliverable:** feature: a per-gate surface knob for each of the two, falling back to the shared one, rostered in canon-kit's and drift-kit's knob sections.
+
+**Cost while deferred:** an adopter widening the two gates' corpus widens two unrelated gates with it. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from an adopter's ask; →fix failed because it is a feature that mints knobs. Owner lookup: `surface knob`, `check-todo-task-liveness` in this file, none live; owner canon-kit/SPEC.md §Layout and configuration.
+
 ## Technical Debt
 
 ### agent-tiers-frontmatter-reader
@@ -185,16 +195,6 @@ An adopter reports that `check-surface-duplication` does not see a definition wr
 **Deliverable:** feature: one workspace build, or a knob naming an existing target dir whose artifacts the gate reads, checking every member's command against that single build.
 
 **Cost while deferred:** a multi-crate adopter pays one build per member or leaves the gate off. Half a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from an adopter's ask; →fix failed because it is a feature that mints a knob. Owner lookup: `workspace`, `check-member-command` in this file, none live; owner gate-sdk/SPEC.md §check-member-command.
-
-### per-gate-surface-knob
-
-[cost: event/low] [surface: canon-kit]
-
-`check-deprecation-task` and `check-todo-task-liveness` read the shared surface knob, so widening it for them makes `check-comment-tier` and `check-spec-pointer` judge sources they should not.
-
-**Deliverable:** feature: a per-gate surface knob for each of the two, falling back to the shared one, rostered in canon-kit's and drift-kit's knob sections.
-
-**Cost while deferred:** an adopter widening the two gates' corpus widens two unrelated gates with it. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from an adopter's ask; →fix failed because it is a feature that mints knobs. Owner lookup: `surface knob`, `check-todo-task-liveness` in this file, none live; owner canon-kit/SPEC.md §Layout and configuration.
 
 ### restatement-page-source-map
 
