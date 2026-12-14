@@ -13,6 +13,7 @@ pub const KNOBS: &[&str] = &[
     "DELEGATION_KIT_AGENT_VARIANT_DESCRIPTION",
     "GATE_SDK_PRUNE_DIRS",
     "GATE_SDK_PRUNE_EXTRA_DIRS",
+    crate::walk::PRUNE_PATHS_KNOB,
 ];
 
 pub const CACHE_TTL: &str = "cacheTtl";

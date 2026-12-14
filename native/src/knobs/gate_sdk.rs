@@ -244,6 +244,47 @@ fn clash_policy_refusal(v: &Values) -> Option<String> {
         .map(|s| format!("GATE_SDK_MIGRATION_CLASH_POLICY must be both|first-by-author-time (got '{}')", s))
 }
 
+// spec: gate-sdk/SPEC.md §Layout and configuration — one path prune value, one trailing `/`
+// dropped; a value that cannot name a directory by its path from the root refuses naming the knob,
+// so a typo never prunes nothing in silence
+pub(crate) fn prune_path(knob: &str, word: &str) -> Result<String, String> {
+    let v = word.strip_suffix('/').unwrap_or(word);
+    let why = if crate::walk::path_root(v).is_some() {
+        "a root"
+    } else if v.contains(['*', '?', '[']) {
+        "a glob character"
+    } else if v.split('/').any(|c| c.is_empty() || c == "." || c == "..") {
+        "an empty, '.' or '..' component"
+    } else {
+        return Ok(v.to_string());
+    };
+    Err(format!(
+        "{} value '{}' holds {}; name each directory by its path from the repository root, such as vendor/gate-sdk",
+        knob, word, why
+    ))
+}
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — a name knob matches basenames, so a value
+// holding `/` refuses, naming both remedies
+fn prune_name_refusals(v: &Values) -> Vec<String> {
+    let mut errs = Vec::new();
+    for knob in ["GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS", "GATE_SDK_EXEC_PRUNE"] {
+        for w in scalar(v, knob).unwrap_or("").split_whitespace().filter(|w| w.contains('/')) {
+            errs.push(format!(
+                "{} value '{}' contains '/', but this knob names directories by basename — name the basename \
+                 without the slash, or the directory by its path from the repository root in {}",
+                knob,
+                w,
+                crate::walk::PRUNE_PATHS_KNOB
+            ));
+        }
+    }
+    for knob in [crate::walk::PRUNE_PATHS_KNOB, "GATE_SDK_TREE_TERMS_PRUNE_PATHS"] {
+        errs.extend(scalar(v, knob).unwrap_or("").split_whitespace().filter_map(|w| prune_path(knob, w).err()));
+    }
+    errs
+}
+
 // spec: installer/SPEC.md §The update notice — the interval takes its three values only, so a
 // misspelt `off` refuses rather than reads as the default
 fn validate(v: &Values) -> Vec<String> {
@@ -280,6 +321,7 @@ fn validate(v: &Values) -> Vec<String> {
     // spec: gate-sdk/SPEC.md §check-append-only-rows — the grammar refusal is the member's, shared
     errs.extend(crate::gates::append_only_rows::refusals(keyed(v, crate::gates::append_only_rows::FILES).unwrap_or(&[])));
     errs.extend(floor_refusals(v));
+    errs.extend(prune_name_refusals(v));
     errs.extend(refs_refusals(v));
     errs.extend(unrelated_refs_refusal(v));
     errs.extend(clash_policy_refusal(v));
@@ -365,6 +407,7 @@ pub const KIT: Kit = Kit {
         ),
         Row::scalar("GATE_SDK_PRUNE_DIRS", "target .git node_modules .tmp gate-tests worktrees").empty_takes_default().words(),
         Row::scalar("GATE_SDK_PRUNE_EXTRA_DIRS", "").empty_takes_default().words(),
+        Row::scalar(crate::walk::PRUNE_PATHS_KNOB, "").empty_takes_default().words().exempts(),
         Row::scalar("GATE_SDK_TREE_TERMS_PRUNE_PATHS", "").empty_takes_default().words().exempts(),
         Row::scalar("GATE_SDK_TREE_TERMS_PATTERN_FILES", "").empty_takes_default().words(),
         Row::scalar("GATE_SDK_LEXICONS", "").empty_takes_default().words(),
@@ -703,6 +746,64 @@ mod tests {
         let refusal = resolve("GATE_SDK_STALE_LITERAL_LETTERS").expect_err("letters 4 above chars 3");
         assert!(refusal.contains("GATE_SDK_STALE_LITERAL_LETTERS (4) is above GATE_SDK_STALE_LITERAL_CHARS (3)"), "{}", refusal);
         env.remove("GATE_SDK_STALE_LITERAL_CHARS");
+        reset(&env);
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — a path prune value names a directory from
+    // the root, one trailing `/` dropped, and both path knobs read through the one validator
+    #[test]
+    fn a_path_prune_value_names_a_directory_from_the_root() {
+        assert_eq!(super::prune_path("K", "vendor/gate-sdk/").as_deref(), Ok("vendor/gate-sdk"));
+        assert_eq!(super::prune_path("K", "Vendor").as_deref(), Ok("Vendor"));
+        for (bad, why) in [
+            ("/abs", "a root"),
+            ("\\abs", "a root"),
+            ("C:/abs", "a root"),
+            ("a//b", "an empty"),
+            ("./a", "an empty, '.'"),
+            ("a/../b", "an empty, '.' or '..'"),
+            ("vendor/*", "a glob character"),
+            ("a?", "a glob character"),
+            ("[ab]", "a glob character"),
+            ("a//", "an empty"),
+        ] {
+            let e = super::prune_path("K", bad).expect_err(bad);
+            assert!(e.starts_with(&format!("K value '{}' holds", bad)) && e.contains(why), "{}: {}", bad, e);
+        }
+        let env = knobenv::lock();
+        for knob in [crate::walk::PRUNE_PATHS_KNOB, "GATE_SDK_TREE_TERMS_PRUNE_PATHS"] {
+            for (value, ok) in [("vendor/gate-sdk", true), ("vendor/ src/x", true), ("", true), ("../up", false), ("vendor/*", false)] {
+                env.set(knob, value);
+                reset(&env);
+                let got = resolve(knob);
+                assert_eq!(got.is_ok(), ok, "{}={} -> {:?}", knob, value, got);
+                if let Err(e) = got {
+                    assert!(e.contains(knob), "{}", e);
+                }
+            }
+            env.remove(knob);
+        }
+        reset(&env);
+        assert_eq!(resolved(crate::walk::PRUNE_PATHS_KNOB), "");
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — a name knob refuses a value holding `/`,
+    // a trailing-slash basename included, and its help names the path knob
+    #[test]
+    fn a_name_prune_knob_refuses_a_slash_and_names_the_path_knob() {
+        let env = knobenv::lock();
+        for knob in ["GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS", "GATE_SDK_EXEC_PRUNE"] {
+            for (value, ok) in [("vendor", true), ("vendor .cache", true), ("vendor/gate-sdk", false), ("vendor/", false), ("a /b", false)] {
+                env.set(knob, value);
+                reset(&env);
+                let got = resolve(knob);
+                assert_eq!(got.is_ok(), ok, "{}={} -> {:?}", knob, value, got);
+                if let Err(e) = got {
+                    assert!(e.contains(knob) && e.contains(crate::walk::PRUNE_PATHS_KNOB), "{}", e);
+                }
+            }
+            env.remove(knob);
+        }
         reset(&env);
     }
 

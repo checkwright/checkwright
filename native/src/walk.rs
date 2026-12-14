@@ -4,6 +4,10 @@ use crate::programs;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+// spec: gate-sdk/SPEC.md §Layout and configuration — the path prune's knob, the one spelling every
+// declaration naming `GATE_SDK_PRUNE_DIRS` names beside it
+pub const PRUNE_PATHS_KNOB: &str = "GATE_SDK_PRUNE_PATHS";
+
 // spec: gate-sdk/SPEC.md §lib/gate.sh — the prune set composed at the reader: the replacing knob's
 // words, then the appending knob's
 pub fn prune_dirs() -> Result<Vec<String>, String> {

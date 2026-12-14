@@ -27,6 +27,7 @@ pub(crate) const KNOBS: &[&str] = &[
     lexicon::ACCEPTED_KNOB,
     "GATE_SDK_PRUNE_DIRS",
     "GATE_SDK_PRUNE_EXTRA_DIRS",
+    crate::walk::PRUNE_PATHS_KNOB,
     "GATE_SDK_TREE_TERMS_PRUNE_PATHS",
     "GATE_SDK_KIT_DIRS",
 ];
@@ -167,33 +168,13 @@ fn under_pruned_path(path: &str, prune_paths: &[String]) -> bool {
     prune_paths.iter().any(|d| walk::under(d, path))
 }
 
-// spec: gate-sdk/SPEC.md §check-tree-terms — `GATE_SDK_TREE_TERMS_PRUNE_PATHS`' values, one trailing
-// `/` dropped; a value that cannot name a directory by its path from the root refuses at 2, so a
-// typo never prunes nothing in silence
+// spec: gate-sdk/SPEC.md §check-tree-terms — `GATE_SDK_TREE_TERMS_PRUNE_PATHS`' values through the
+// kit's shared path validator
 fn prune_paths(who: &str) -> Result<Vec<String>, Fault> {
     const KNOB: &str = "GATE_SDK_TREE_TERMS_PRUNE_PATHS";
-    let words = walk::knob_words(KNOB).map_err(|e| Fault::refused(format!("{}: {}", who, e)))?;
-    let mut out = Vec::new();
-    for w in words {
-        let v = w.strip_suffix('/').unwrap_or(&w);
-        let fault = if walk::path_root(v).is_some() {
-            Some("a root")
-        } else if v.contains(['*', '?', '[']) {
-            Some("a glob character")
-        } else if v.split('/').any(|c| c.is_empty() || c == "." || c == "..") {
-            Some("an empty, '.' or '..' component")
-        } else {
-            None
-        };
-        if let Some(why) = fault {
-            return Err(Fault::refused(format!(
-                "{}: {} value '{}' holds {}; name each directory by its path from the repository root, such as vendor/gate-sdk",
-                who, KNOB, w, why
-            )));
-        }
-        out.push(v.to_string());
-    }
-    Ok(out)
+    let refused = |e: String| Fault::refused(format!("{}: {}", who, e));
+    let words = walk::knob_words(KNOB).map_err(refused)?;
+    words.iter().map(|w| crate::knobs::gate_sdk::prune_path(KNOB, w).map_err(refused)).collect()
 }
 
 // spec: gate-sdk/SPEC.md §check-tree-terms — `GATE_SDK_LEXICON_EXEMPT`'s globs; a value holding a

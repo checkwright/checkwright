@@ -306,7 +306,7 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-action-pinning",
         action_pinning::run,
         &[(".", "ext:lit:yml,yaml", "", "")],
-        &["GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS", "GATE_SDK_IMAGE_PINNING", "GATE_SDK_DOCKERFILES", "GATE_SDK_IMAGE_REFS"],
+        &["GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS", crate::walk::PRUNE_PATHS_KNOB, "GATE_SDK_IMAGE_PINNING", "GATE_SDK_DOCKERFILES", "GATE_SDK_IMAGE_REFS"],
         "gate-sdk",
         &[],
     ),
@@ -318,7 +318,7 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-action-run-shell",
         action_run_shell::run,
         &[(".", "ext:lit:yml,yaml", "", "")],
-        &["GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS"],
+        &["GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS", crate::walk::PRUNE_PATHS_KNOB],
         "gate-sdk",
         &[("shellcheck", "")],
     ),
@@ -326,7 +326,7 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-action-run-path",
         action_run_path::run,
         &[(".", "ext:lit:yml,yaml", "", "")],
-        &["GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS"],
+        &["GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS", crate::walk::PRUNE_PATHS_KNOB],
         "gate-sdk",
         &[],
     ),
@@ -334,7 +334,7 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-action-gh-repo",
         action_gh_repo::run,
         &[(".", "ext:lit:yml,yaml", "", "")],
-        &["GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS"],
+        &["GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS", crate::walk::PRUNE_PATHS_KNOB],
         "gate-sdk",
         &[],
     ),
@@ -342,7 +342,7 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-action-permissions",
         action_permissions::run,
         &[(".", "ext:lit:yml,yaml", "", "")],
-        &["GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS"],
+        &["GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS", crate::walk::PRUNE_PATHS_KNOB],
         "gate-sdk",
         &[],
     ),
@@ -350,7 +350,7 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-action-job-ref",
         action_job_ref::run,
         &[(".", "ext:lit:md,yml,yaml", "", "")],
-        &["GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS", "GATE_SDK_JOB_REF_PATTERNS"],
+        &["GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS", crate::walk::PRUNE_PATHS_KNOB, "GATE_SDK_JOB_REF_PATTERNS"],
         "gate-sdk",
         &[],
     ),
@@ -498,6 +498,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_SPEC_NAME",
             "CANON_KIT_MIRROR_ROOT",
@@ -521,6 +522,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_SPEC_NAME",
             "CANON_KIT_MIRROR_ROOT",
@@ -542,6 +544,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "CANON_KIT_MEASURED_CLAIMS_CMD",
             "CANON_KIT_MEASURED_SURFACE_GLOBS",
             "CANON_KIT_MEASURED_SPAN",
@@ -562,6 +565,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_SPEC_NAME",
             "CANON_KIT_MIRROR_ROOT",
@@ -579,6 +583,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_SPEC_NAME",
             "CANON_KIT_MIRROR_ROOT",
@@ -600,6 +605,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_SPEC_NAME",
             "CANON_KIT_MIRROR_ROOT",
@@ -623,6 +629,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_SPEC_NAME",
             "CANON_KIT_MIRROR_ROOT",
@@ -647,6 +654,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_SPEC_NAME",
             "CANON_KIT_MIRROR_ROOT",
@@ -672,6 +680,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "CANON_KIT_CLAIM_CLASSES_CMD",
             "CANON_KIT_MEASURED_SURFACE_GLOBS",
             "CANON_KIT_MEASURED_SPAN",
@@ -686,6 +695,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_SPEC_NAME",
             "CANON_KIT_MIRROR_ROOT",
@@ -709,6 +719,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_SPEC_NAME",
             "CANON_KIT_MIRROR_ROOT",
@@ -732,6 +743,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_RESTATEMENT_PAGES",
             "CANON_KIT_RESTATEMENT_SOURCES",
@@ -747,6 +759,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "CANON_KIT_RESTATEMENT_PATTERN_GLOBS",
             "CANON_KIT_RESTATEMENT_PATTERNS",
             "CANON_KIT_ENFORCEMENT_CATALOGS",
@@ -766,6 +779,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "CANON_KIT_PAGE_REPEAT_PAGES",
             "CANON_KIT_PAGE_REPEAT_MIN_WORDS",
             "CANON_KIT_PAGE_REPEAT_CHROME",
@@ -781,6 +795,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "CANON_KIT_DUPLICATE_TEXT_GLOBS",
             "CANON_KIT_DUPLICATE_TEXT_EXCLUDE",
             "CANON_KIT_DUPLICATE_TEXT_MIN_WORDS",
@@ -797,6 +812,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "CANON_KIT_COMMAND_LIVENESS_GLOBS",
             "CANON_KIT_COMMAND_LIVENESS_EXCLUDE",
             "CANON_KIT_COMMAND_LIVENESS_VERBS_FILE",
@@ -818,6 +834,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "CANON_KIT_PAGE_LENGTH_PAGES",
             "CANON_KIT_PAGE_LENGTH_EXCLUDE",
             "CANON_KIT_PAGE_LENGTH_MAX_WORDS",
@@ -833,6 +850,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "CANON_KIT_CITATION_LINK_PAGES",
         ],
         "canon-kit",
@@ -844,7 +862,7 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-task-path-claim",
         task_path_claim::run,
         &[(".", "glob:knob:CANON_KIT_TASK_LIST_GLOBS", "", "")],
-        &["GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS", "CANON_KIT_TASK_LIST_GLOBS"],
+        &["GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS", crate::walk::PRUNE_PATHS_KNOB, "CANON_KIT_TASK_LIST_GLOBS"],
         "canon-kit",
         &[],
     ),
@@ -857,6 +875,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "CANON_KIT_TASK_LIST_GLOBS",
             "CANON_KIT_TASK_LABEL_CITES",
             "CANON_KIT_TASK_LABEL_DEFINES",
@@ -876,6 +895,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "CANON_KIT_RULE_ID_DECLARE_GLOBS",
             "CANON_KIT_RULE_ID_SPEC_GLOBS",
             "CANON_KIT_RULE_ID_DECLARES",
@@ -894,6 +914,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "CANON_KIT_DELTA_PATH",
             "CANON_KIT_DELTA_BASE_DIR",
             "CANON_KIT_DELTA_BASE_ITEM",
@@ -912,6 +933,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_SPEC_NAME",
             "CANON_KIT_MIRROR_ROOT",
@@ -934,6 +956,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "GATE_SDK_NATIVE_BIN",
             "CANON_KIT_SPEC_NAME",
@@ -955,6 +978,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "CANON_KIT_FENCE_PASTE_PAGES",
         ],
         "canon-kit",
@@ -969,6 +993,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "CANON_KIT_PROCEDURE_GLOBS",
             "CANON_KIT_PROCEDURE_HEADINGS",
             "CANON_KIT_PROCEDURE_STEPS_MAX",
@@ -989,6 +1014,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_SPEC_NAME",
             "CANON_KIT_MIRROR_ROOT",
@@ -1041,6 +1067,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_SPEC_NAME",
             "CANON_KIT_MIRROR_ROOT",
@@ -1063,6 +1090,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "GATE_SDK_KIT_DIRS",
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             EVERY_FILTER_KNOB,
             crate::registry::EVERY_COUPLES_KNOB,
         ],
@@ -1089,6 +1117,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_SPEC_NAME",
             "CANON_KIT_MIRROR_ROOT",
@@ -1117,6 +1146,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "GATE_SDK_NATIVE_CRATE",
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_EXEMPTION_WIDTH",
             "GATE_SDK_LEXICON_EXEMPT",
             "GATE_SDK_LEFTOVER_ALLOW",
@@ -1150,6 +1180,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "CANON_KIT_PROSE_TELL_GLOBS",
             "CANON_KIT_PROSE_TELL_ABSENCE_GLOBS",
             "CANON_KIT_PROSE_TELL_ABSENCE_TOKENS",
@@ -1180,6 +1211,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "CANON_KIT_PROSE_BOUND_GLOBS",
             "CANON_KIT_PROSE_BOUND_SENTENCE_MAX",
             "CANON_KIT_PROSE_BOUND_PARAGRAPH_MAX",
@@ -1224,6 +1256,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_SPEC_NAME",
             "CANON_KIT_DEFAULT_COUPLING_WINDOW",
@@ -1241,6 +1274,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_SPEC_NAME",
             "CANON_KIT_MIRROR_ROOT",
@@ -1263,6 +1297,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_SPEC_NAME",
             "CANON_KIT_MIRROR_ROOT",
@@ -1286,6 +1321,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "GATE_SDK_WORKFLOW_DIR",
             "CANON_KIT_SCAN_KIT_ROOTS",
@@ -1317,6 +1353,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "GATE_SDK_WORKFLOW_DIR",
             "CANON_KIT_SPEC_NAME",
@@ -1342,6 +1379,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "GATE_SDK_WORKFLOW_DIR",
             "CANON_KIT_SCAN_KIT_ROOTS",
@@ -1368,6 +1406,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_SCAN_KIT_ROOTS",
             "CANON_KIT_AMENDMENT_GLOB",
@@ -1391,6 +1430,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_SCAN_KIT_ROOTS",
             "CANON_KIT_AMENDMENT_GLOB",
@@ -1407,6 +1447,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_SCAN_KIT_ROOTS",
             "CANON_KIT_AMENDMENT_GLOB",
@@ -1424,6 +1465,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "GATE_SDK_WORKFLOW_DIR",
             "CANON_KIT_SCAN_KIT_ROOTS",
@@ -1450,6 +1492,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_SCAN_KIT_ROOTS",
             "CANON_KIT_AMENDMENT_GLOB",
@@ -1476,6 +1519,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "GATE_SDK_WORKFLOW_DIR",
             "GATE_SDK_BASE_REF",
@@ -1520,6 +1564,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "QUEUE_KIT_QUEUE_FILE",
             "QUEUE_KIT_PROSE_SURFACE_GLOBS",
             "QUEUE_KIT_CITATION_SURFACE_GLOBS",
@@ -1772,6 +1817,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "LIFECYCLE_KIT_MIRROR_ROOT",
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
         ],
         "lifecycle-kit",
         &[],
@@ -1787,6 +1833,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "GATE_SDK_KIT_DIRS",
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "LIFECYCLE_KIT_ROSTER_BASENAME",
             "LIFECYCLE_KIT_CLOSE_SURFACE_GLOBS",
             "GATE_SDK_WORKFLOW_DIR",
@@ -1807,6 +1854,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "GATE_SDK_KIT_DIRS",
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "LIFECYCLE_KIT_AMENDMENT_GLOB",
             "LIFECYCLE_KIT_RULING_RECORD",
             "LIFECYCLE_KIT_AUTHORITY_CLAIM_GLOBS",
@@ -1900,6 +1948,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "LIFECYCLE_KIT_SKILLS_DIR",
             "LIFECYCLE_KIT_SHIM_NGRAM",
@@ -1919,6 +1968,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "LIFECYCLE_KIT_PERMANENT_SURFACE_GLOBS",
             "LIFECYCLE_KIT_STATE_FILE",
             "LIFECYCLE_KIT_LESSON_EVIDENCE_FILE",
@@ -2011,6 +2061,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "GATE_SDK_KIT_DIRS",
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
         ],
         "-",
         &[("git", "")],
@@ -2045,6 +2096,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "GATE_SDK_NATIVE_BIN",
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_KIT_DIRS",
             "CANON_KIT_SPEC_NAME",
             "CANON_KIT_SCAN_KIT_ROOTS",
@@ -2108,6 +2160,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "GATE_SDK_WORKFLOW_DIR",
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
         ],
         "-",
         &[("git", "")],
@@ -2120,6 +2173,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "GATE_SDK_KIT_DIRS",
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_QUEUE_FILE",
             "GATE_SDK_WORKFLOW_DIR",
             "GATE_SDK_RELEASE_POSTS_DIR",
@@ -2145,6 +2199,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             action_step_order::ACTION_KNOB,
             action_step_order::PROGRAMS_KNOB,
         ],
@@ -2248,6 +2303,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "GATE_SDK_KIT_DIRS",
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "DRIFT_KIT_KPIS_FILE",
             "CONTEXT_KIT_SETTINGS_FILE",
             "CANON_KIT_DOCS_BLOB_REF",
@@ -2331,6 +2387,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_LOCAL_LICENSE_CONF",
             "GATE_LOCAL_LICENSE_HEADING",
             "GATE_LOCAL_README_FILE",
@@ -2365,6 +2422,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "GATE_SDK_KIT_DIRS",
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "DRIFT_KIT_KPIS_FILE",
             "CONTEXT_KIT_SETTINGS_FILE",
             "CANON_KIT_DOCS_BLOB_REF",
@@ -2429,7 +2487,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-agent-tier-explicit",
         agent_tier_explicit::run,
-        &[("?", "", "", "dynamic@src/emit/agent_tiers.rs:140 via emit::agent_tiers::definitions")],
+        &[("?", "", "", "dynamic@src/emit/agent_tiers.rs:141 via emit::agent_tiers::definitions")],
         &[
             "DELEGATION_KIT_AGENT_DIR",
             "DELEGATION_KIT_TIER_MODEL",
@@ -2439,6 +2497,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "GATE_SDK_NATIVE_BIN",
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
         ],
         "delegation-kit",
         &[],
@@ -2622,6 +2681,7 @@ pub const REGISTRY: &[GateEntry] = &[
         &[
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_GATES_DIR",
             "GATE_SDK_NATIVE_BIN",
             "GATE_SDK_KIT_DIRS",
@@ -2662,6 +2722,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "GATE_SDK_NATIVE_PUBLISH_WORKFLOW",
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             crate::registry::EVERY_COUPLES_KNOB,
         ],
         "gate-sdk",
@@ -2814,6 +2875,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "SITE_KIT_EXEMPT_PATHS",
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
         ],
         "site-kit",
         &[("git", "")],
@@ -2842,6 +2904,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "SITE_KIT_RENDERER_BATCH",
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
         ],
         "site-kit",
         &[
@@ -2858,6 +2921,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "SITE_KIT_DOCS_DIR",
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
         ],
         "site-kit",
         &[("git", "")],
@@ -2872,6 +2936,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "SITE_KIT_LIQUID_TEMPLATES",
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
         ],
         "site-kit",
         &[("git", ""), ("?", "SITE_KIT_LIQUID_PARSER")],
@@ -2888,6 +2953,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "SITE_KIT_RELEASE_NOTES_DIR",
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_NATIVE_BIN",
         ],
         "site-kit",
@@ -2929,6 +2995,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "GATE_SDK_LEFTOVER_ALLOW",
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
         ],
         "gate-sdk",
         &[("git", "")],
@@ -2952,6 +3019,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "GATE_SDK_CONFIG_SWEEP",
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
         ],
         "gate-sdk",
         &[("git", "")],
@@ -2982,7 +3050,7 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-member-command",
         member_command::run,
         &[],
-        &["GATE_SDK_MEMBER_CMD", "GATE_SDK_MEMBER_GLOB", "GATE_SDK_MEMBER_TIMEOUT", "GATE_SDK_PRUNE_DIRS"],
+        &["GATE_SDK_MEMBER_CMD", "GATE_SDK_MEMBER_GLOB", "GATE_SDK_MEMBER_TIMEOUT", "GATE_SDK_PRUNE_DIRS", crate::walk::PRUNE_PATHS_KNOB],
         "gate-sdk",
         &[("git", ""), ("?", "GATE_SDK_MEMBER_CMD")],
     ),
@@ -3047,7 +3115,7 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-path-names",
         path_names::run,
         &[],
-        &["GATE_SDK_DENY_TERMS", "GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS", "GATE_SDK_KIT_DIRS"],
+        &["GATE_SDK_DENY_TERMS", "GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS", crate::walk::PRUNE_PATHS_KNOB, "GATE_SDK_KIT_DIRS"],
         "gate-sdk",
         &[("git", "")],
     ),
@@ -3065,6 +3133,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "GATE_SDK_PIPEFAIL_WAIVER_MIN",
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
             "GATE_SDK_NATIVE_BIN",
         ],
         "gate-sdk",
@@ -3076,7 +3145,7 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-script-preflight",
         script_preflight::run,
         &[],
-        &["GATE_SDK_SCRIPT_FILES", "GATE_SDK_SCRIPT_RULES", "GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS"],
+        &["GATE_SDK_SCRIPT_FILES", "GATE_SDK_SCRIPT_RULES", "GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS", crate::walk::PRUNE_PATHS_KNOB],
         "gate-sdk",
         &[("git", "")],
     ),
@@ -3086,7 +3155,7 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-site-count",
         site_count::run,
         &[],
-        &["GATE_SDK_SITE_RULES", "GATE_SDK_TEST_GLOBS", "GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS"],
+        &["GATE_SDK_SITE_RULES", "GATE_SDK_TEST_GLOBS", "GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS", crate::walk::PRUNE_PATHS_KNOB],
         "gate-sdk",
         &[("git", "")],
     ),
@@ -3106,7 +3175,7 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-exec-write",
         exec_write::run,
         &[],
-        &["GATE_SDK_EXEC_WRITE_PATHS", "GATE_SDK_EXEC_WRITE_HELPERS", "GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS"],
+        &["GATE_SDK_EXEC_WRITE_PATHS", "GATE_SDK_EXEC_WRITE_HELPERS", "GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS", crate::walk::PRUNE_PATHS_KNOB],
         "gate-sdk",
         &[("git", "")],
     ),
@@ -3116,7 +3185,7 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-rust-orphan-module",
         rust_orphan_module::run,
         &[],
-        &["GATE_SDK_RUST_ORPHAN_PATHS", "GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS"],
+        &["GATE_SDK_RUST_ORPHAN_PATHS", "GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS", crate::walk::PRUNE_PATHS_KNOB],
         "gate-sdk",
         &[("git", "")],
     ),
@@ -3177,6 +3246,7 @@ pub const REGISTRY: &[GateEntry] = &[
             "GATE_SDK_KIT_DIRS",
             "GATE_SDK_PRUNE_DIRS",
             "GATE_SDK_PRUNE_EXTRA_DIRS",
+            crate::walk::PRUNE_PATHS_KNOB,
         ],
         "canon-kit",
         &[],
@@ -3198,7 +3268,7 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-path-dialect",
         path_dialect::run,
         &[("?", "", "", "dynamic@src/gates/path_dialect.rs:680")],
-        &["GATE_SDK_NATIVE_SRC", "GATE_SDK_TEST_GLOBS", "GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS"],
+        &["GATE_SDK_NATIVE_SRC", "GATE_SDK_TEST_GLOBS", "GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS", crate::walk::PRUNE_PATHS_KNOB],
         "gate-sdk",
         &[("git", "")],
     ),
@@ -3208,7 +3278,7 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-pipe-membership",
         pipe_membership::run,
         &[],
-        &["GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS", "GATE_SDK_TESTS_DIR"],
+        &["GATE_SDK_PRUNE_DIRS", "GATE_SDK_PRUNE_EXTRA_DIRS", crate::walk::PRUNE_PATHS_KNOB, "GATE_SDK_TESTS_DIR"],
         "gate-sdk",
         &[("git", "")],
     ),
@@ -3542,6 +3612,24 @@ mod tests {
         )
         .is_ok());
         assert!(declaration_covers("walked", &[(".", "KIT_A")], &["other".into()]).is_err());
+    }
+
+    // spec: gate-sdk/SPEC.md §Layout and configuration — a member reading the name set reads the
+    // path set through the same prune, so a declaration naming the one names the other
+    #[test]
+    fn every_declaration_naming_the_prune_dirs_names_the_prune_paths() {
+        let gates = REGISTRY.iter().map(|(name, _, _, knobs, _, _)| (*name, *knobs));
+        let arms = crate::emit::ARMS.iter().map(|(arm, _, knobs)| (*arm, *knobs));
+        let rows: Vec<(&str, &[&str])> = gates.chain(arms).collect();
+        let naming: Vec<&str> =
+            rows.iter().filter(|(_, k)| k.contains(&"GATE_SDK_PRUNE_DIRS")).map(|(n, _)| *n).collect();
+        assert!(naming.len() > 1, "the registry's prune readers vanished: {:?}", naming);
+        let missing: Vec<&str> = rows
+            .iter()
+            .filter(|(_, k)| k.contains(&"GATE_SDK_PRUNE_DIRS") && !k.contains(&crate::walk::PRUNE_PATHS_KNOB))
+            .map(|(n, _)| *n)
+            .collect();
+        assert!(missing.is_empty(), "declares GATE_SDK_PRUNE_DIRS without {}: {:?}", crate::walk::PRUNE_PATHS_KNOB, missing);
     }
 
     // spec: gate-sdk/SPEC.md §check-gate-substrate-parity — the owner column is registry data

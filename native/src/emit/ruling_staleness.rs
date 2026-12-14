@@ -19,6 +19,7 @@ pub const KNOBS: &[&str] = &[
     "LIFECYCLE_KIT_RULING_ORACLE_TIMEOUT",
     "GATE_SDK_PRUNE_DIRS",
     "GATE_SDK_PRUNE_EXTRA_DIRS",
+    crate::walk::PRUNE_PATHS_KNOB,
 ];
 
 // spec: lifecycle-kit/SPEC.md §The ruling-staleness probe — the deliberately weak, FP-bearing prose

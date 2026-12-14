@@ -17,6 +17,7 @@ pub const KNOBS: &[&str] = &[
     "GATE_SDK_KIT_DIRS",
     "GATE_SDK_PRUNE_DIRS",
     "GATE_SDK_PRUNE_EXTRA_DIRS",
+    crate::walk::PRUNE_PATHS_KNOB,
     "GATE_SDK_PROGRAM_FLOOR",
     "GATE_SDK_TESTS_DIR",
     // spec: gate-sdk/SPEC.md §The non-gate arm — the union sentinel: this arm resolves an

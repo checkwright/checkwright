@@ -34,6 +34,7 @@ pub const KNOBS: &[&str] = &[
     "CANON_KIT_SCAN_KIT_ROOTS",
     "GATE_SDK_PRUNE_DIRS",
     "GATE_SDK_PRUNE_EXTRA_DIRS",
+    crate::walk::PRUNE_PATHS_KNOB,
     "GATE_SDK_WORKFLOW_DIR",
 ];
 

@@ -62,8 +62,8 @@ got="$(gate_find "$sandbox" -name '*.proto' | sed "s#^$sandbox/##" | sort | past
 
 # --- a live agent worktree is out of the walk -------------------------------
 # The default carries the leaf basename `worktrees`, not the path `.claude/worktrees`:
-# a basename matcher cannot match a slash, so the path spelling would silently
-# restore the second-copy-of-the-repo the member exists to exclude.
+# a basename matcher cannot match a slash, so the path spelling is refused below
+# rather than restoring the second copy of the repo the member exists to exclude.
 mkdir -p "$sandbox/.claude/worktrees/agent-x" "$sandbox/.claude/commands"
 : >"$sandbox/.claude/worktrees/agent-x/f.proto"; : >"$sandbox/.claude/commands/g.proto"
 got="$(gate_find "$sandbox" -name '*.proto' | sed "s#^$sandbox/##" | sort | paste -sd, -)"
@@ -83,6 +83,15 @@ got="$(GATE_SDK_PRUNE_EXTRA_DIRS='vendor' extra_probe)"
 got="$(GATE_SDK_PRUNE_DIRS='only' GATE_SDK_PRUNE_EXTRA_DIRS='vendor' extra_probe)"
 [[ "$got" == 'only,vendor' ]] \
     || { echo "  FAIL: EXTRA_DIRS did not append to an explicit PRUNE_DIRS (got '$got', want 'only,vendor')"; fails=$((fails + 1)); }
+
+# --- a name knob refuses a path spelling through the shell adapter -----------
+# The basename matcher never honoured a slash, so the binary's refusal reaches the
+# shell reader at 2, naming the path knob that holds paths.
+for knob in GATE_SDK_PRUNE_DIRS GATE_SDK_PRUNE_EXTRA_DIRS; do
+    rc=0; out="$(env "$knob=vendor/gate-sdk" bash -c "source '$DIR/lib/gate.sh'; gate_prune_load" 2>&1)" || rc=$?
+    [[ "$rc" -eq 2 && "$out" == *"$knob value 'vendor/gate-sdk' contains '/'"* && "$out" == *GATE_SDK_PRUNE_PATHS* ]] \
+        || { echo "  FAIL: a '/'-bearing $knob did not refuse at 2 naming GATE_SDK_PRUNE_PATHS (rc=$rc): $out"; fails=$((fails + 1)); }
+done
 
 # --- registry + resolution (gate-sdk additions) -------------------------------
 list="$sandbox/gates.list"
@@ -169,5 +178,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "lib-gate.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "lib-gate.test: ok (fail_closed branches; gate_path_pruned; GATE_GREP_EXCLUDES; gate_find prune incl. the worktrees leaf; PRUNE_EXTRA_DIRS append over both branches; registry + resolution; .gate declaration/argv split + PowerShell and executable exec argv + dispatch fail-closed)"
+echo "lib-gate.test: ok (fail_closed branches; gate_path_pruned; GATE_GREP_EXCLUDES; gate_find prune incl. the worktrees leaf; PRUNE_EXTRA_DIRS append over both branches; a slash in a name knob refused; registry + resolution; .gate declaration/argv split + PowerShell and executable exec argv + dispatch fail-closed)"
 exit 0

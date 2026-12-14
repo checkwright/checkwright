@@ -19,6 +19,7 @@ pub const KNOBS: &[&str] = &[
     "GATE_SDK_TMP_DIR",
     "GATE_SDK_PRUNE_DIRS",
     "GATE_SDK_PRUNE_EXTRA_DIRS",
+    crate::walk::PRUNE_PATHS_KNOB,
     "GATE_SDK_KIT_DIRS",
     "GATE_SDK_POWERSHELL",
     "CONTEXT_KIT_SESSION_ROLE_FILE",

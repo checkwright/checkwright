@@ -872,7 +872,7 @@ Two alternatives stay refused. Reading the flag in any position repairs one spel
 
 **The declared roster is the prefix family `LIFECYCLE_KIT_*`, plus names outside it.** The family is derived rather than transcribed. This arm and the pre-flight gates it dispatches read lifecycle-kit knobs, and a transcribed union drifts the first time one of those gates gains a knob. Each dispatched gate inherits the invoking environment unchanged and resolves its own knobs. They are:
 
-- `GATE_SDK_PRUNE_DIRS` and `GATE_SDK_PRUNE_EXTRA_DIRS`, which are `check-stage-entry`'s;
+- `GATE_SDK_PRUNE_DIRS`, `GATE_SDK_PRUNE_EXTRA_DIRS` and `GATE_SDK_PRUNE_PATHS`, which are `check-stage-entry`'s;
 - `GATE_SDK_KIT_DIRS`, the kit roots whose `checks/` directories the two pre-flight members resolve in;
 - `GATE_SDK_POWERSHELL`, the host a pre-flight member declared `# exec:` with a `.ps1` script starts under;
 - `GATE_SDK_TMP_DIR`, the scratch dir: the temp state file's home, the boundary wipe's subject and the resume journal's parent;

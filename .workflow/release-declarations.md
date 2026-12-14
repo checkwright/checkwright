@@ -1,1 +1,10 @@
 # contract: gate-sdk/SPEC.md §upgrade-smoke — the accumulating release declaration surface; the note's declaration-bearing sections in the note's grammar, Platforms excepted since composition derives it, appended by the session landing a kit-shipped change or the one discovering its omission, composed into the release note and drained to this header at the tag.
+
+## Knob changes
+
+- `GATE_SDK_PRUNE_PATHS` — new scalar knob, default empty: space-separated directories, each named by its path from the repository root, such as `vendor/gate-sdk`; a trailing `/` is dropped, and the table refuses at exit 2 the root, a glob character, an empty, `.` or `..` component (gate-sdk/SPEC.md §Layout and configuration). It is in the exemption-width class, so under the `file` exemption-width policy each value takes a `task:` or `permanent:` binding. Problem: a prune could name a directory only by basename, which drops every same-named directory in the tree. Probe: `checkwright-gates --emit knob-values GATE_SDK_PRUNE_PATHS`. Nothing to do while it stays empty.
+- `GATE_SDK_TREE_TERMS_PRUNE_PATHS` — superseded by `GATE_SDK_PRUNE_PATHS`, keeping its name, grammar and one-gate width; it retires once no consumer binds it (gate-sdk/SPEC.md §Layout and configuration). Problem: two knobs carried one path grammar, one of them read by a single gate. Probe: `checkwright-gates --emit knob-values GATE_SDK_TREE_TERMS_PRUNE_PATHS`. Nothing to do; move a binding to `GATE_SDK_PRUNE_PATHS` when every walk should skip the directory.
+
+## Behavior changes
+
+- **A name prune knob refuses a `/`** — `GATE_SDK_PRUNE_DIRS`, `GATE_SDK_PRUNE_EXTRA_DIRS` and `GATE_SDK_EXEC_PRUNE` refuse at exit 2 a value containing `/`, a trailing-slash basename included, naming `GATE_SDK_PRUNE_PATHS` (gate-sdk/SPEC.md §Layout and configuration). Problem: the basename matchers never matched a slash, so a path spelling pruned nothing, silently. Probe: `checkwright-gates --emit knob-values GATE_SDK_PRUNE_DIRS` exits 2 naming the value. Drop the slash from a basename, or move a path to `GATE_SDK_PRUNE_PATHS`.

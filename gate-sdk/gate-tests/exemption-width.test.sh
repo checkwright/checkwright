@@ -55,6 +55,17 @@ for policy in file off; do
     expect "interior-binding-$policy" 2 'it carries two bindings' "$rc" "$out"
 done
 
+# --- a path prune value names a directory, so under file it is wide until bound
+mkdir -p "$SANDBOX/vendor/gate-sdk"
+prune_run() {  # prune_run <value> -> sets rc/out
+    out="$(cd "$SANDBOX" && gate_env GATE_SDK_EXEMPTION_WIDTH=file GATE_SDK_PRUNE_PATHS="$1" \
+           && gate_run check-gate-exemption-tasks "$CHECKS" "$SANDBOX/TASK-QUEUE.md" "$SANDBOX/scripts" 2>&1)"; rc=$?
+}
+prune_run 'vendor/gate-sdk'
+expect prune-path-unbound 2 'GATE_SDK_PRUNE_PATHS: `vendor/gate-sdk` is wider than one file' "$rc" "$out"
+prune_run 'vendor/gate-sdk permanent:vendored'
+expect prune-path-bound 0 'GATE-EXEMPTION-TASKS: clean' "$rc" "$out"
+
 # --- a third policy value is refused; under off the wide value passes
 run wide 'docs/*'
 expect third-value 2 "GATE_SDK_EXEMPTION_WIDTH must be off|file (got 'wide')" "$rc" "$out"
@@ -65,5 +76,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "exemption-width.test.sh: $fails case(s) failed"
     exit 1
 fi
-echo "exemption-width.test.sh: clean (a wide value refused under file naming the fix, admitted bound by task: or permanent:, a malformed reason refused under both policies, a binding-shaped head word refused under both, a third policy value refused, and the wide value passing under off — 12 cases)"
+echo "exemption-width.test.sh: clean (a wide value refused under file naming the fix, admitted bound by task: or permanent:, a malformed reason refused under both policies, a binding-shaped head word refused under both, a path prune value refused unbound and admitted bound under file, a third policy value refused, and the wide value passing under off — 14 cases)"
 exit 0
