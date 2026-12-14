@@ -40,6 +40,16 @@ Doctrine's Enforcement-first ranks only removing a duplication above gating it, 
 
 **Cost while deferred:** each convention-caused finding is answered with a gate the budget pays for, at every adopter vendoring the rule. About a third of a build session with a spec stage, inferred. Filed 2026-12-11 by adopter-order-pass' close from the lead's inbox bullet. Owner lookup: `removing the cause`, `Enforcement-first` in this file and the disposed-findings record, the iceboxed [enforcement-first-behavioral-regressions](#enforcement-first-behavioral-regressions) only, a different ask; owner doctrine-kit/DOCTRINE.md, Enforcement-first.
 
+### one-time-access-findings
+
+[spec: doctrine-kit/SPEC-one-time-access-findings.md] [not-icebox-eligible: 2026-12-14 a doctrine edit the 2026-12-13 lead ruling's doctrine pass, sequenced after the next iteration, weighs]
+
+doctrine-kit/DOCTRINE.md's *Rigor matches reversibility and reuse* lets a review of a one-time change block only on lost data or a failed rollback. A one-time access or permissions repair that grants the wrong principal loses no data and rolls back cleanly, yet the rollback does not undo the exposure.
+
+**Deliverable:** design-pending: the rule bounds its waiver to changes whose material effects the rollback reverses, and keeps correctness and access-control findings blocking, or states why it does not.
+
+**Cost while deferred:** an adopter applying the rule as written may ship an access repair over an unheld finding. A doctrine edit, inferred. Filed 2026-12-06 by problem-probe-pass' close from its second-vendor review, a policy reading. Owner lookup: `access-control`, `principal` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
+
 ## Technical Debt
 
 ### prune-path-backslash-traversal
@@ -577,16 +587,6 @@ The Spec Kit catalog refresh at each release (RELEASING.md step 8) is composed b
 **Deliverable:** feature, design-pending: an arm printing that issue's title and fields off the tag.
 
 **Cost while deferred:** each release's close composes it by hand, three edits at the last one. About a tenth of a build session, inferred. Filed 2026-12-05 by verdict-fidelity-pass' close after its drain. Owner lookup: `catalog refresh`, `refresh issue` in this file and the disposed-findings record, none; adjacent [speckit-default-catalog](#speckit-default-catalog), distinct; owner RELEASING.md step 8 and companion/SPEC.md §The Spec Kit extension.
-
-### one-time-access-findings
-
-[cost: once/low] [surface: doctrine-kit] [not-icebox-eligible: 2026-12-14 a doctrine edit the 2026-12-13 lead ruling's doctrine pass, sequenced after the next iteration, weighs]
-
-doctrine-kit/DOCTRINE.md's *Rigor matches reversibility and reuse* lets a review of a one-time change block only on lost data or a failed rollback. A one-time access or permissions repair that grants the wrong principal loses no data and rolls back cleanly, yet the rollback does not undo the exposure.
-
-**Deliverable:** design-pending: the rule bounds its waiver to changes whose material effects the rollback reverses, and keeps correctness and access-control findings blocking, or states why it does not.
-
-**Cost while deferred:** an adopter applying the rule as written may ship an access repair over an unheld finding. A doctrine edit, inferred. Filed 2026-12-06 by problem-probe-pass' close from its second-vendor review, a policy reading. Owner lookup: `access-control`, `principal` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
 
 ### heredoc-sh-escape-check
 
