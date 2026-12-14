@@ -34,6 +34,7 @@ Vendor the kit beside [gate-sdk](../gate-sdk/), which it requires, or elsewhere 
    check-scratch-citation       # no permanent surface points a reader into per-iteration scratch
    check-gap-inbox-neutrality   # inert until a gap is filed (--emit file-gap)
    check-disposed-findings      # inert until a drain discards a finding
+   check-finding-classes        # inert until LIFECYCLE_KIT_FINDING_LEDGER_FILE names a ledger
    check-stamp-subject          # commit-msg tier: a stamp commit's subject scope is its stage
    check-dispatch-entry         # commit-msg tier: inert until a lead declares a dispatch (--enter-stage --dispatch)
    ```

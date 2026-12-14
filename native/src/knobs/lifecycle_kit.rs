@@ -42,6 +42,10 @@ fn disposed_file(resolve: Resolve) -> Result<Value, String> {
     in_workflow_dir(resolve, "disposed-findings.txt")
 }
 
+fn finding_disposition_file(resolve: Resolve) -> Result<Value, String> {
+    in_workflow_dir(resolve, "finding-dispositions.txt")
+}
+
 // spec: lifecycle-kit/SPEC.md §The state machine — the journal pattern defers to the scratch dir's
 // own knob rather than restating its literal
 fn stage_journal_pattern(resolve: Resolve) -> Result<Value, String> {
@@ -119,6 +123,17 @@ pub const KIT: Kit = Kit {
         ),
         Row::derived("LIFECYCLE_KIT_DISPOSED_FILE", Shape::Scalar, disposed_file, &["GATE_SDK_WORKFLOW_DIR"]),
         Row::scalar("LIFECYCLE_KIT_RECURRENCE_THRESHOLD", "2"),
+        Row::scalar("LIFECYCLE_KIT_FINDING_LEDGER_FILE", ""),
+        Row::derived(
+            "LIFECYCLE_KIT_FINDING_DISPOSITION_FILE",
+            Shape::Scalar,
+            finding_disposition_file,
+            &["GATE_SDK_WORKFLOW_DIR"],
+        ),
+        Row::indexed("LIFECYCLE_KIT_FINDING_CLASSES", &[]),
+        Row::scalar("LIFECYCLE_KIT_FINDING_THRESHOLD", "3"),
+        Row::scalar("LIFECYCLE_KIT_FINDING_WINDOW_DAYS", "off"),
+        Row::scalar("LIFECYCLE_KIT_FINDING_MODE", "advise"),
         Row::scalar("LIFECYCLE_KIT_SCOPE_BATCH_FLOOR", "off"),
         Row::derived(
             "LIFECYCLE_KIT_STAGE_JOURNAL_PATTERN",
@@ -208,6 +223,22 @@ fn validate(v: &Values) -> Vec<String> {
             "LIFECYCLE_KIT_SCOPE_BATCH_FLOOR '{}' is none of off, break-even or a positive integer",
             s
         ));
+    }
+    for n in ["LIFECYCLE_KIT_FINDING_THRESHOLD", "LIFECYCLE_KIT_FINDING_WINDOW_DAYS"] {
+        if let Some(s) = scalar(v, n).filter(|s| *s != "off" && !positive(s)) {
+            errs.push(format!("{} '{}' is neither a positive integer nor off", n, s));
+        }
+    }
+    if let Some(m) = scalar(v, "LIFECYCLE_KIT_FINDING_MODE").filter(|m| *m != "block" && *m != "advise") {
+        errs.push(format!("LIFECYCLE_KIT_FINDING_MODE '{}' is neither 'block' nor 'advise'", m));
+    }
+    let classes: &[String] = indexed(v, "LIFECYCLE_KIT_FINDING_CLASSES").unwrap_or(&[]);
+    for (n, w) in classes.iter().enumerate() {
+        if !crate::gates::audit_roster::word(w) {
+            errs.push(format!("LIFECYCLE_KIT_FINDING_CLASSES class '{}' is off the grammar [a-z][a-z0-9-]*", w));
+        } else if classes[..n].contains(w) {
+            errs.push(format!("LIFECYCLE_KIT_FINDING_CLASSES names '{}' twice", w));
+        }
     }
     if let Some(words) = indexed(v, "LIFECYCLE_KIT_AUDIT_VERDICTS") {
         if words.is_empty() {
@@ -405,6 +436,37 @@ mod tests {
             assert_eq!(run(bad), vec![format!("LIFECYCLE_KIT_CRITIQUE_ADAPTER '{}' is outside [a-z0-9-]", bad)]);
         }
         assert!(run("demo-1").is_empty() && run("").is_empty());
+    }
+
+    // spec: lifecycle-kit/SPEC.md §Layout and configuration — the finding-class knobs: a threshold and a
+    // window each a positive integer or off, a mode of two words, a class set of distinct words
+    #[test]
+    fn every_finding_class_knob_refusal_fires_on_its_own_shape() {
+        let run = |name: &'static str, val: Value| {
+            let mut v: Values = Values::new();
+            v.insert(name, (val, Origin::Tracked));
+            validate(&v).into_iter().filter(|e| e.contains(name)).count()
+        };
+        let sc = |s: &str| Value::Scalar(s.to_string());
+        let list = |xs: &[&str]| Value::Indexed(xs.iter().map(|s| s.to_string()).collect());
+        for n in ["LIFECYCLE_KIT_FINDING_THRESHOLD", "LIFECYCLE_KIT_FINDING_WINDOW_DAYS"] {
+            for good in ["off", "1", "30"] {
+                assert_eq!(run(n, sc(good)), 0, "{} {}", n, good);
+            }
+            for bad in ["", "0", "-2", "3d", "Off"] {
+                assert_eq!(run(n, sc(bad)), 1, "{} {}", n, bad);
+            }
+        }
+        for good in ["block", "advise"] {
+            assert_eq!(run("LIFECYCLE_KIT_FINDING_MODE", sc(good)), 0, "{}", good);
+        }
+        for bad in ["", "warn", "Block", "off"] {
+            assert_eq!(run("LIFECYCLE_KIT_FINDING_MODE", sc(bad)), 1, "{}", bad);
+        }
+        assert_eq!(run("LIFECYCLE_KIT_FINDING_CLASSES", list(&[])), 0);
+        assert_eq!(run("LIFECYCLE_KIT_FINDING_CLASSES", list(&["stale-count", "dead-link"])), 0);
+        assert_eq!(run("LIFECYCLE_KIT_FINDING_CLASSES", list(&["Stale", "dead link", "-x"])), 3);
+        assert_eq!(run("LIFECYCLE_KIT_FINDING_CLASSES", list(&["stale", "stale"])), 1);
     }
 
     // spec: lifecycle-kit/SPEC.md §Layout and configuration — the batch floor takes three forms

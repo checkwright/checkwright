@@ -1,0 +1,3 @@
+# comment-tier-exempt: fixture config — the ledger this case dir keeps, its holds read under block
+LIFECYCLE_KIT_FINDING_LEDGER_FILE = findings.tsv
+LIFECYCLE_KIT_FINDING_MODE = block

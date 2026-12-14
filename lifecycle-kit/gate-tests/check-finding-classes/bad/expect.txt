@@ -1,0 +1,2 @@
+[held] class 'stale-count' counts 3 finding(s) with no disposition, threshold 3, window off
+help: under LIFECYCLE_KIT_FINDING_MODE=block a held class owes a disposition

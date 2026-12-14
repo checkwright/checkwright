@@ -1,0 +1,9 @@
+# contract: lifecycle-kit/SPEC.md §The finding-class ledger — <YYYY-MM-DD> TAB <class> TAB <location> [TAB <note>]
+2026-03-01	stale-count	docs/a.md	a count the prose restated
+2026-03-02	stale-count	docs/b.md
+2026-03-04	stale-count	docs/c.md	the third, which held the class
+2026-03-03	dead-link	docs/a.md
+2026-03-05	dead-link	docs/d.md
+2026-03-06	dead-link	docs/e.md
+2026-03-06	typo	docs/e.md
+2026-03-07	stale-count	docs/f.md	after the rule landed, one finding

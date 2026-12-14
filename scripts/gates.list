@@ -91,6 +91,7 @@ check-audit-findings
 check-scratch-citation
 check-gap-inbox-neutrality
 check-disposed-findings
+check-finding-classes
 check-queue-sections
 check-queue-hygiene
 check-tag-lead-line

@@ -47,6 +47,7 @@ pub mod restatement_patterns;
 pub mod fence_command_head;
 pub mod fence_paste_unit;
 pub mod fence_run;
+pub mod finding_classes;
 pub mod gate_assertions;
 pub mod gate_exemption_tasks;
 pub mod gate_fail_closed;
@@ -1703,6 +1704,26 @@ pub const REGISTRY: &[GateEntry] = &[
         &["LIFECYCLE_KIT_DISPOSED_FILE"],
         "lifecycle-kit",
         &[],
+    ),
+    (
+        "check-finding-classes",
+        finding_classes::run,
+        &[],
+        &[
+            "LIFECYCLE_KIT_FINDING_LEDGER_FILE",
+            "LIFECYCLE_KIT_FINDING_DISPOSITION_FILE",
+            "LIFECYCLE_KIT_FINDING_CLASSES",
+            "LIFECYCLE_KIT_FINDING_THRESHOLD",
+            "LIFECYCLE_KIT_FINDING_WINDOW_DAYS",
+            "LIFECYCLE_KIT_FINDING_MODE",
+            "LIFECYCLE_KIT_QUEUE_FILE",
+            "QUEUE_KIT_ACTIVE_SECTIONS",
+            "QUEUE_KIT_DEFERRED_SECTION",
+            "QUEUE_KIT_ICEBOX_SECTION",
+            "QUEUE_KIT_DONE_SECTION",
+        ],
+        "lifecycle-kit",
+        &[("git", "")],
     ),
     (
         "check-gap-inbox-neutrality",
