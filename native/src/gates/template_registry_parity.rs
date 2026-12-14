@@ -1,7 +1,8 @@
 // spec: gate-sdk/SPEC.md §check-template-registry-parity — a kit's shipped `.list` registry
 // template names exactly the artifacts of its sibling directory, both directions
 use crate::exit;
-use crate::gates::smoke_entry_guard::{kit_name, scan_root_or_status};
+use crate::gates::smoke_entry_guard::scan_root_or_status;
+use crate::provenance::kit_name;
 use crate::walk;
 use std::path::Path;
 
@@ -132,7 +133,7 @@ pub fn run(args: &[String]) -> i32 {
         // sibling directory of kit-shipped artifacts, **or** native dispatch of that registry;
         // neither is a skip-and-count, and that section owns why a widening needs both
         let dir_base = base.trim_end_matches(".list");
-        let native = native_members(kit, dir_base);
+        let native = native_members(&kit, dir_base);
         if !Path::new(&dir).is_dir() && native.is_none() {
             skipped += 1;
             continue;

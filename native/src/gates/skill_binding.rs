@@ -25,7 +25,7 @@ fn sorted_unique(mut v: Vec<String>) -> Vec<String> {
 
 // spec: lifecycle-kit/SPEC.md §check-skill-binding — a template slot is `*<name:`, the
 // gate-owned literal shape the shell form greps for
-fn slots_of(text: &str) -> Vec<String> {
+pub(crate) fn slots_of(text: &str) -> Vec<String> {
     let mut out = Vec::new();
     for line in text.lines() {
         let b = line.as_bytes();

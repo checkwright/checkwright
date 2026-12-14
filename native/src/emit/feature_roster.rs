@@ -248,10 +248,7 @@ fn gate_rows(t: &Tree) -> Vec<Row> {
             let text = at.as_ref().and_then(|(_, p)| std::fs::read_to_string(p).ok());
             let kit = match crate::gates::REGISTRY.iter().find(|g| g.0 == name) {
                 Some(g) => g.4.to_string(),
-                None => match &at {
-                    Some((0, _)) | None => "-".to_string(),
-                    Some((_, p)) => crate::provenance::kit_name(Path::new(p).parent().and_then(Path::parent).map_or("", |d| d.to_str().unwrap_or(""))),
-                },
+                None => crate::runner::member_kit(&name, &t.decl_dirs, &t.kit_roots).unwrap_or_else(|| "-".to_string()),
             };
             let state = if omitted.contains(&name) && !members.contains(&name) {
                 "omitted"
@@ -340,11 +337,7 @@ fn first_sentence(text: &str) -> String {
 }
 
 fn has_slot(text: &str) -> bool {
-    text.match_indices("*<").any(|(i, _)| {
-        let rest = &text[i + 2..];
-        let name: String = rest.chars().take_while(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == '-').collect();
-        !name.is_empty() && rest[name.len()..].starts_with(": ")
-    })
+    !crate::gates::skill_binding::slots_of(text).is_empty()
 }
 
 // spec: gate-sdk/SPEC.md §The feature roster — the skill rows: each slotted template under a kit
@@ -384,11 +377,8 @@ fn shim_targets(root: &Path, dir: &Path) -> Vec<String> {
     let mut out = Vec::new();
     for (n, _) in crate::walk::list_dir(dir).unwrap_or_default() {
         let Ok(text) = std::fs::read_to_string(dir.join(n)) else { continue };
-        let Some(first) = text.lines().next() else { continue };
-        if let Some(rest) = first.strip_prefix("Execute the template at ") {
-            if let Some((path, _)) = rest.split_once(", applying the bindings below.") {
-                out.push(crate::walk::onto(root, path.trim_matches('`')).display().to_string());
-            }
+        if let Some(path) = crate::gates::skill_binding::template_of(&text) {
+            out.push(crate::walk::onto(root, path).display().to_string());
         }
     }
     out

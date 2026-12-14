@@ -2,7 +2,8 @@
 // payload withholds, and with an empty base the packed README is its tracked source byte for byte
 use crate::exit;
 use crate::emit::pack_installer::resolve_spec_links;
-use crate::gates::smoke_entry_guard::{kit_abs, kit_name, scan_root_or_status};
+use crate::gates::smoke_entry_guard::{kit_abs, scan_root_or_status};
+use crate::provenance::kit_name;
 use crate::walk;
 use std::path::Path;
 
@@ -137,7 +138,7 @@ pub fn run(args: &[String]) -> i32 {
     // from the same kit-root derivation its loop yields
     let leaves: Vec<String> = kit_roots
         .iter()
-        .map(|r| kit_name(r.trim_end_matches('/')).to_string())
+        .map(|r| kit_name(r.trim_end_matches('/')))
         .collect();
     let mut findings: Vec<String> = Vec::new();
     let mut swept = 0usize;
@@ -148,6 +149,7 @@ pub fn run(args: &[String]) -> i32 {
         let r = raw.trim_end_matches('/');
         let abs = kit_abs(&root, r);
         let leaf = kit_name(r);
+        let leaf = leaf.as_str();
         let readme = format!("{}/README.md", abs);
         let text = match std::fs::read_to_string(&readme) {
             Ok(t) => t,

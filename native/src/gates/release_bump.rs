@@ -6,7 +6,6 @@ use crate::declaration;
 use crate::release_sections;
 use crate::spec;
 use crate::{proc, programs};
-use crate::emit::release_table::POSTS_KNOB;
 use crate::walk;
 use std::path::Path;
 
@@ -236,12 +235,10 @@ pub fn run(args: &[String]) -> i32 {
 }
 
 fn rule(args: &[String]) -> Result<i32, Fault> {
-    let posts = crate::emit::release_table::posts_dir(args, 0).map_err(Fault::refused)?;
-    let posts = posts.as_str();
-    if posts.is_empty() {
-        println!("RELEASE-BUMP: clean (not applicable: {} is empty, so no release note and no disposition file was read and nothing was checked)", POSTS_KNOB);
+    let Some(posts) = crate::emit::release_table::posts_or_skip(args, "RELEASE-BUMP", "no release note and no disposition file was read and nothing was checked")? else {
         return Ok(0);
-    }
+    };
+    let posts = posts.as_str();
     let disposition = match args.get(1).filter(|a| !a.is_empty()) {
         Some(a) => a.clone(),
         None => disposition_file().map_err(Fault::refused)?,

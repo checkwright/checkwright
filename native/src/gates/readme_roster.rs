@@ -1,7 +1,8 @@
 // spec: gate-sdk/SPEC.md §check-readme-roster — every kit README's gate-roster marker block
 // holds name-set parity with the kit's shipped checks/ basenames, both directions
 use crate::exit;
-use crate::gates::smoke_entry_guard::{kit_name, scan_root_or_status};
+use crate::gates::smoke_entry_guard::scan_root_or_status;
+use crate::provenance::kit_name;
 use crate::walk;
 use std::collections::BTreeSet;
 use std::path::Path;

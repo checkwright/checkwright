@@ -18,16 +18,6 @@
 
 ## Technical Debt
 
-### native-helper-reuse
-
-[recurrence: 2026-12-14]
-
-Six second spellings adopter-verdict-pass' close audit found in `native/src` (rev 1f378a1d7f4e), each beside a helper that already owns the shape: `emit/feature_roster.rs`'s `shim_targets` hand-parses the shim header `skill_binding::template_of` owns, whose `LEAD` and `TAIL` `shim_restatement.rs` repeats; its `has_slot` re-spells `skill_binding::slots_of` and already diverges on a slot's first character and colon; `toolfloor.rs` and `gates/smoke_entry_guard.rs` re-spell `provenance::kit_name`, the second splitting on `/` alone; `feature_roster.rs`'s `gate_rows` re-spells `runner.rs`'s `member_kit`; the empty-posts not-applicable return in `gates/release_bump.rs` is spelled again in `release_declaration_parity.rs` and `tightened_gates_grammar.rs`; and `gates/migration_guard.rs` maps the merge-base outcome beside `since_base::merge_base`. Four more `git merge-base --is-ancestor` spellings sit beside `since_base::is_ancestor`, added for check-append-only-rows: `emit/peer_channel.rs` (its own `is_ancestor`), `emit/run_validate.rs`, `emit/verify_gate_run.rs` and `gates/evidence_baseline.rs`; their failure arms differ (`run_validate` reads every non-zero exit as a no, `evidence_baseline` faults closed), so each call keeps its caller's fault class. Three from canon-adopter-ask-pass' close audit (rev 071fa3ddd0c1): `emit/installer_smoke/seed_residue.rs` joins the payload dir beside `installer::payload_of`; `hook/stop_liveness.rs`' `own_shell_task_running` re-runs `own_running_ids`' ownership filter; and its caller re-zeroes `window` outside `ResumeWait`, which `inputs()` already does under `Refuse`.
-
-**Deliverable:** debt: one `LEAD`/`TAIL` home and `template_of` called; `slots_of` made `pub(crate)` and `has_slot` defined over it; both `kit_name` copies folded into `provenance::kit_name`; `member_kit` made `pub(crate)` and called; one `release_table` helper returning the posts dir or the inert skip, its clean line spelled from `output::NOT_APPLICABLE`; `since_base::merge_base` called; `since_base::is_ancestor` called at the four ancestry sites, each mapping its `Err` to its present fault class; `payload_of` called at `seed_residue`; `own_shell_task_running`'s callers testing `own_running_ids` for non-empty, its `spec:` comment moving to `running_shell_tasks`; the re-zeroing line deleted, its one `Refuse` test passing window 0.
-
-**Cost while deferred:** each second spelling drifts on its next edit, `has_slot` already has. A third of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close audit (refactor-opportunity). Kept apart from [native-audit-single-spellings](#native-audit-single-spellings), whose body is near the entry cap: these six each call an existing helper, a cheaper class of edit. Owner lookup: `template_of`, `kit_name`, `member_kit` in this file and the disposed-findings record, none live; owners the named modules' SPEC sections. The ancestry sites joined 2026-12-14 from agent-dir-adopter-pass' close drain, re-verified by grep: four spellings, no shared caller.
-
 ### native-audit-single-spellings
 
 [recurrence: 2026-12-14]
@@ -1572,4 +1562,5 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 - handback-notified-element
 - restatement-parity-dot-root
 - iteration-cost-inflight-cents
+- native-helper-reuse
 

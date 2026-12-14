@@ -324,7 +324,7 @@ fn reused(r: &Reuse, manifest_text: &str, suite: &str, cmd: &str) -> Result<Opti
         argv.extend_from_slice(args);
         proc::run(&programs::GIT, &argv)
     };
-    if git(&["merge-base", "--is-ancestor", commit, "HEAD"])?.code() != Some(0) {
+    if !crate::since_base::is_ancestor(r.dir, commit, "HEAD").unwrap_or(false) {
         return Ok(None);
     }
     let excludes: Vec<String> = r.ignore.iter().map(|p| format!(":(exclude){}", p)).collect();

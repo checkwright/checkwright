@@ -211,7 +211,6 @@ pub fn fire(
             }
         }
     }
-    let window = if wait == Wait::ResumeWait { window } else { 0 };
     // spec: delegation-kit/SPEC.md §The turn-end liveness hook — the short-wait window refuses an
     // allowing firing once over a running `shell` task the session launched; ownership errs toward
     // no refusal, and the loop guard's firing allows
@@ -299,24 +298,18 @@ fn reader_could_not_read(code: i32) -> bool {
 
 const TASK_REFUSAL: &str = "turn-end refused: the harness shows a background shell task of this session still running (a call moved to the background, or a backgrounded launch); await its completion notification before ending the turn. Where the task is this session's own wait and nothing will make its condition true, stop it instead: an observer wrote nothing, so stopping it loses nothing.\n";
 
-// spec: delegation-kit/SPEC.md §The turn-end liveness hook — only an object element of an array
-// `background_tasks` with `type` `shell` and `status` `running` counts; anything else in the view
-// contributes nothing, so a malformed view degrades to the record-set decision
 // spec: delegation-kit/SPEC.md §The turn-end liveness hook — only the session's own launches
-// count, the transcript read lazily, once; where ownership cannot be shown, `unknown_is_own`
-// decides: `refuse` stays unscoped, `resume-wait` withholds the allow.
+// count; where ownership cannot be shown, `unknown_is_own` decides: `refuse` stays unscoped,
+// `resume-wait` withholds the allow.
 fn own_shell_task_running(payload: Option<&Value>, unknown_is_own: bool) -> bool {
-    let running = running_shell_tasks(payload);
-    if running.is_empty() {
-        return false;
+    if !own_running_ids(payload).is_empty() {
+        return true;
     }
-    let Some(transcript) = child_transcript(payload) else {
-        return unknown_is_own;
-    };
-    running.iter().any(|t| match t.get(TASK_ID).and_then(Value::as_str) {
-        Some(id) if !id.is_empty() => has_whole_token(&transcript, id.as_bytes()),
-        _ => unknown_is_own,
-    })
+    let running = running_shell_tasks(payload);
+    let unshown = !running.is_empty()
+        && (child_transcript(payload).is_none()
+            || running.iter().any(|t| t.get(TASK_ID).and_then(Value::as_str).map_or(true, str::is_empty)));
+    unknown_is_own && unshown
 }
 
 // spec: delegation-kit/SPEC.md §The turn-end liveness hook — the window's own task ids: ownership
@@ -337,6 +330,9 @@ fn own_running_ids(payload: Option<&Value>) -> Vec<String> {
         .collect()
 }
 
+// spec: delegation-kit/SPEC.md §The turn-end liveness hook — only an object element of an array
+// `background_tasks` with `type` `shell` and `status` `running` counts; anything else in the view
+// contributes nothing, so a malformed view degrades to the record-set decision
 fn running_shell_tasks(payload: Option<&Value>) -> Vec<&Value> {
     payload
         .and_then(|d| d.get(LIVE_TASKS))
@@ -1175,7 +1171,7 @@ mod tests {
     }
 
     // spec: delegation-kit/SPEC.md §The turn-end liveness hook — the stub-driven lane takes the
-    // window on both sides, and under `refuse` the window changes no row
+    // window on both sides, and under `refuse` the window is read as `0`
     #[test]
     fn the_window_refuses_an_allowing_turn_end_once_over_an_own_task() {
         let own = r#"{"id":"t1","type":"shell","status":"running"}"#;
@@ -1190,7 +1186,7 @@ mod tests {
             ("win-foreign", 0, Wait::ResumeWait, 600, theirs, false, false, "green", 0),
             ("win-unreadable", 0, Wait::ResumeWait, 600, None, false, false, "green", 0),
             ("win-zero", 0, Wait::ResumeWait, 0, mine, false, false, "green", 0),
-            ("win-refuse", 0, Wait::Refuse, 600, mine, false, false, "green", 2),
+            ("win-refuse", 0, Wait::Refuse, 0, mine, false, false, "green", 2),
         ] {
             let s = Scratch::new(case);
             if verdict == "red" {
@@ -1217,8 +1213,7 @@ mod tests {
             let line = s.log("w.log");
             assert_eq!(f.code, rc, "case {}: {}", case, line);
             let decision = if rc == 2 { "decision=refuse" } else { "decision=allow" };
-            let logged = if wait == Wait::ResumeWait { window } else { 0 };
-            want(&line, case, &[&format!("verdict={}", verdict), &format!("window={}", logged), decision]);
+            want(&line, case, &[&format!("verdict={}", verdict), &format!("window={}", window), decision]);
             match case {
                 "win-refuse" => assert_eq!(f.stderr, TASK_REFUSAL, "case {}", case),
                 _ if rc == 2 => {

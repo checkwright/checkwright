@@ -2,7 +2,8 @@
 // names a front-end stub as a command to run, and no kit template names a path to the gate binary
 use crate::emit::FAIL_OPEN_ARMS;
 use crate::exit::Fault;
-use crate::gates::smoke_entry_guard::{kit_abs, kit_name, scan_root_or_status};
+use crate::gates::smoke_entry_guard::{kit_abs, scan_root_or_status};
+use crate::provenance::kit_name;
 use crate::walk;
 use std::path::Path;
 

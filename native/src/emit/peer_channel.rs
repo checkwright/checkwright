@@ -1,6 +1,7 @@
 // spec: lifecycle-kit/SPEC.md §The peer request channel — the four arms over one channel directory:
 // the peer's filing and ready notice, the receiver's list and reply, one writer per file.
 use crate::exit::Fault;
+use crate::since_base::is_ancestor;
 use std::path::{Path, PathBuf};
 
 pub const KNOBS: &[&str] = &[KNOB];
@@ -591,19 +592,6 @@ fn git_in(top: &str, args: &[&str]) -> Result<crate::proc::Completed, Fault> {
     let mut argv = vec!["-C", top];
     argv.extend(args);
     crate::proc::run(&crate::programs::GIT, &argv).map_err(Fault::tool)
-}
-
-// spec: lifecycle-kit/SPEC.md §The peer request channel — ancestry by `git merge-base --is-ancestor`,
-// whose 1 is "not contained" and whose every other failure is git's to report
-fn is_ancestor(top: &str, commit: &str, of: &str) -> Result<bool, Fault> {
-    let c = git_in(top, &["merge-base", "--is-ancestor", commit, of])?;
-    match c.code() {
-        Some(0) => Ok(true),
-        Some(1) => Ok(false),
-        _ => Err(Fault::tool(
-            c.failure_report().map_or_else(|| "git merge-base failed".to_string(), |r| format!("git merge-base failed: {}", r)),
-        )),
-    }
 }
 
 fn receiver() -> Result<Option<String>, Fault> {

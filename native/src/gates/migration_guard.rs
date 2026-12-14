@@ -249,14 +249,9 @@ fn ref_additions(b: &since_base::Base, dir_top: &str, globs: &[String], claimed:
     let mut out = Vec::new();
     let mut unrelated = Vec::new();
     for r in String::from_utf8_lossy(refs).lines().filter(|r| !r.is_empty() && Some(*r) != own.as_deref()) {
-        let mb = git(&b.top, &["merge-base", r, &b.tip])?;
-        let mb = match (mb.stdout(), mb.code()) {
-            (Some(o), _) => String::from_utf8_lossy(o).trim().to_string(),
-            (None, Some(1)) => {
-                unrelated.push(r.to_string());
-                continue;
-            }
-            (None, _) => return Err(git_failed(&mb, &format!("git merge-base {}", r))),
+        let Some(mb) = since_base::merge_base(&b.top, r, &b.tip)? else {
+            unrelated.push(r.to_string());
+            continue;
         };
         let names = listing::names(Some(&b.top), &["diff", "--name-only", "-z", "--no-renames", "--diff-filter=A", &mb, r, "--", dir_top])
             .map_err(|e| Fault::tool(e.text()))?;

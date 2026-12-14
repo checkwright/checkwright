@@ -1626,7 +1626,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-door-binding",
         door_binding::run,
-        &[("?", "", "", "dynamic@src/gates/door_binding.rs:294")],
+        &[("?", "", "", "dynamic@src/gates/door_binding.rs:295")],
         &["GATE_SDK_KIT_DIRS", "GUARD_KIT_DOOR_ROOTS"],
         "guard-kit",
         &[("git", "")],
@@ -1656,7 +1656,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-template-registry-parity",
         template_registry_parity::run,
-        &[("?", "", "", "dynamic@src/gates/template_registry_parity.rs:89")],
+        &[("?", "", "", "dynamic@src/gates/template_registry_parity.rs:90")],
         &["GATE_SDK_KIT_DIRS"],
         "gate-sdk",
         &[("git", "")],
@@ -1963,8 +1963,8 @@ pub const REGISTRY: &[GateEntry] = &[
         "check-shim-restatement",
         shim_restatement::run,
         &[
-            ("?", "", "", "dynamic@src/gates/shim_restatement.rs:125"),
-            ("?", "", "", "dynamic@src/gates/shim_restatement.rs:164"),
+            ("?", "", "", "dynamic@src/gates/shim_restatement.rs:121"),
+            ("?", "", "", "dynamic@src/gates/shim_restatement.rs:160"),
         ],
         &[
             "GATE_SDK_PRUNE_DIRS",
@@ -2025,7 +2025,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-release-bump",
         release_bump::run,
-        &[("?", "", "", "dynamic@src/gates/release_bump.rs:264")],
+        &[("?", "", "", "dynamic@src/gates/release_bump.rs:261")],
         &["GATE_SDK_RELEASE_POSTS_DIR", "GATE_SDK_RELEASE_SECTIONS", "GATE_SDK_RELEASE_SECTION_ALIASES"],
         "gate-sdk",
         &[("git", "")],
@@ -2033,7 +2033,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-tightened-gates-grammar",
         tightened_gates_grammar::run,
-        &[("?", "", "", "dynamic@src/gates/tightened_gates_grammar.rs:56")],
+        &[("?", "", "", "dynamic@src/gates/tightened_gates_grammar.rs:54")],
         &["GATE_SDK_RELEASE_POSTS_DIR", "GATE_SDK_RELEASE_SECTIONS", "GATE_SDK_RELEASE_SECTION_ALIASES"],
         "gate-sdk",
         &[("git", "")],
@@ -2041,7 +2041,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-release-declaration-parity",
         release_declaration_parity::run,
-        &[("?", "", "", "dynamic@src/gates/release_bump.rs:462 via gates::release_bump::untagged_notes")],
+        &[("?", "", "", "dynamic@src/gates/release_bump.rs:459 via gates::release_bump::untagged_notes")],
         &["GATE_SDK_RELEASE_POSTS_DIR", "GATE_SDK_RELEASE_SECTIONS", "GATE_SDK_RELEASE_SECTION_ALIASES", "GATE_SDK_INSTALL_DOCS"],
         "gate-sdk",
         &[("git", "")],
@@ -2141,7 +2141,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-install-toolchain",
         install_toolchain::run,
-        &[("?", "", "", "dynamic@src/toolfloor.rs:170 via toolfloor::derived_kit_audience_here")],
+        &[("?", "", "", "dynamic@src/toolfloor.rs:165 via toolfloor::derived_kit_audience_here")],
         &["GATE_SDK_KIT_DIRS", "GATE_SDK_NATIVE_SRC", "GATE_SDK_INSTALL_DOCS", "GATE_LOCAL_CONTRIBUTING_FILE"],
         "-",
         &[("git", "")],
@@ -2364,7 +2364,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-release-table-fresh",
         release_table_fresh::run,
-        &[("?", "", "", "dynamic@src/emit/release_table.rs:57 via emit::release_table::render")],
+        &[("?", "", "", "dynamic@src/emit/release_table.rs:68 via emit::release_table::render")],
         &[
             "GATE_SDK_NATIVE_BIN",
             "GATE_SDK_RELEASE_POSTS_DIR",
@@ -2641,7 +2641,7 @@ pub const REGISTRY: &[GateEntry] = &[
     (
         "check-readme-roster",
         readme_roster::run,
-        &[("?", "", "", "dynamic@src/gates/readme_roster.rs:102")],
+        &[("?", "", "", "dynamic@src/gates/readme_roster.rs:103")],
         &["GATE_SDK_KIT_DIRS"],
         "gate-sdk",
         &[],
@@ -2967,7 +2967,7 @@ pub const REGISTRY: &[GateEntry] = &[
         docs_since::run,
         &[
             (".", "glob:knob:SITE_KIT_SINCE_PAGES", "", ""),
-            ("?", "", "", "dynamic@src/gates/release_bump.rs:462 via emit::docs_since::note"),
+            ("?", "", "", "dynamic@src/gates/release_bump.rs:459 via emit::docs_since::note"),
         ],
         &[
             "SITE_KIT_SINCE_PAGES",

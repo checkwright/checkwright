@@ -15,7 +15,7 @@ const GONE_HEADING: &str = "seed(s) on disk from kits outside the selection:";
 
 // spec: installer/SPEC.md §What init seeds — a payload kit's seed-plan paths over the empty tree
 fn plan_paths(state: &Run, kit: &str) -> Vec<String> {
-    recipe::plan(kit, &crate::walk::child(Path::new(&state.pkg_root), "payload").join(kit))
+    recipe::plan(kit, &crate::installer::payload_of(Path::new(&state.pkg_root)).join(kit))
         .into_iter()
         .filter_map(|s| match s {
             recipe::Seeded::Path(p) | recipe::Seeded::Declined(p) | recipe::Seeded::Plan(_, p) => Some(p),

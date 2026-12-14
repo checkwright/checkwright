@@ -25,6 +25,17 @@ pub fn posts_dir(args: &[String], n: usize) -> Result<String, String> {
         more => Err(format!("{} names {} directories, and the release notes sit in one", POSTS_KNOB, more.len())),
     }
 }
+
+// spec: gate-sdk/SPEC.md §Layout and configuration — the posts directory a release-note gate reads,
+// or the inert skip an empty one is: the gate's clean line naming what went unread, and none
+pub fn posts_or_skip(args: &[String], line: &str, unread: &str) -> Result<Option<String>, Fault> {
+    let posts = posts_dir(args, 0).map_err(Fault::refused)?;
+    if posts.is_empty() {
+        println!("{}: clean ({}{} is empty, so {})", line, crate::output::NOT_APPLICABLE, POSTS_KNOB, unread);
+        return Ok(None);
+    }
+    Ok(Some(posts))
+}
 const ABSENT: &str = "—";
 const ARROW: char = '→';
 

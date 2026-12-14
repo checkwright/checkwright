@@ -42,13 +42,6 @@ pub fn kit_abs(root: &str, r: &str) -> String {
     }
 }
 
-pub fn kit_name(r: &str) -> &str {
-    match r.rfind('/') {
-        Some(i) => &r[i + 1..],
-        None => r,
-    }
-}
-
 pub fn run(args: &[String]) -> i32 {
     let root = match scan_root_or_status(args, "check-smoke-entry-guard") {
         Ok(r) => r,
@@ -76,7 +69,7 @@ pub fn run(args: &[String]) -> i32 {
     for raw in &kit_roots {
         let r = raw.trim_end_matches('/');
         let abs = kit_abs(&root, r);
-        let kit = kit_name(r);
+        let kit = crate::provenance::kit_name(r);
         if !Path::new(&format!("{}/smoke", abs)).is_dir() {
             continue;
         }
@@ -136,11 +129,5 @@ mod tests {
         assert_eq!(kit_abs(".", "alpha-kit"), "./alpha-kit");
         assert_eq!(kit_abs("/repo", "gate-sdk"), "/repo/gate-sdk");
         assert_eq!(kit_abs("/repo", "/elsewhere/kit"), "/elsewhere/kit");
-    }
-
-    #[test]
-    fn the_kit_label_is_the_root_basename_in_either_spelling() {
-        assert_eq!(kit_name("gate-sdk"), "gate-sdk");
-        assert_eq!(kit_name("/repo/gate-sdk"), "gate-sdk");
     }
 }

@@ -225,6 +225,15 @@ pub fn collect(kit_roots: &[String], set: Option<(&str, &GateSet)>) -> Provenanc
 mod tests {
     use super::*;
 
+    // spec: gate-sdk/SPEC.md §run-gates — a kit's name is its root's last component in either
+    // separator, a trailing one dropped
+    #[test]
+    fn a_kit_name_is_the_root_basename_in_either_spelling() {
+        assert_eq!(kit_name("gate-sdk"), "gate-sdk");
+        assert_eq!(kit_name("/repo/gate-sdk/"), "gate-sdk");
+        assert_eq!(kit_name("C:\\repo\\gate-sdk"), "gate-sdk");
+    }
+
     fn bare() -> Provenance {
         Provenance {
             tool_version: None,

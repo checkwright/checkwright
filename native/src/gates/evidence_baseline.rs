@@ -2,7 +2,6 @@
 // liveness against the queue, per-suite manifest↔disk set equality, and flip causation
 use crate::evidence::data_lines;
 use crate::exit;
-use crate::{proc, programs};
 use crate::stages;
 use crate::walk;
 use std::path::Path;
@@ -118,14 +117,13 @@ fn flip_causation(baseline: &str, state: &str, rows: &[Row], errors: &mut Vec<St
             errors.push(format!("reproduces-at '{}' resolves to no commit: {}", rev, r.line));
             continue;
         }
-        let anc = proc::run(&programs::GIT, &["merge-base", "--is-ancestor", rev, &start])?;
-        match anc.code() {
-            Some(0) => {}
-            Some(1) => errors.push(format!(
+        let anc = crate::since_base::is_ancestor(".", rev, &start)
+            .map_err(|_| closed(format!("cannot order {} against the iteration start {}", rev, start)))?;
+        if !anc {
+            errors.push(format!(
                 "reproduces-at '{}' names a commit inside the iteration (not at or before its start {}): {}",
                 rev, start, r.line
-            )),
-            _ => return Err(closed(format!("cannot order {} against the iteration start {}", rev, start))),
+            ));
         }
     }
     Ok(format!("flip causation judged against the iteration start {}", start))

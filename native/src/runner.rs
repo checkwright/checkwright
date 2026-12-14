@@ -1815,7 +1815,7 @@ fn write_log(
 
 // spec: gate-sdk/SPEC.md §run-gates — a rule's `properties.kit`: the kit root its member resolved
 // from, none for the consumer's gates dir at index 0
-fn member_kit(name: &str, resolve_dirs: &[String], kit_roots: &[String]) -> Option<String> {
+pub(crate) fn member_kit(name: &str, resolve_dirs: &[String], kit_roots: &[String]) -> Option<String> {
     let (i, _) = registry::resolve_at(name, resolve_dirs)?;
     let root = kit_roots.get(i.checked_sub(1)?)?;
     Some(crate::provenance::kit_name(root))

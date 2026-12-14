@@ -204,12 +204,10 @@ fn changed(before: &[Decl], after: &[Decl]) -> BTreeMap<String, String> {
 }
 
 fn rule(args: &[String]) -> Result<i32, Fault> {
-    let posts = crate::emit::release_table::posts_dir(args, 0).map_err(Fault::refused)?;
-    let posts = posts.as_str();
-    if posts.is_empty() {
-        println!("RELEASE-DECLARATION-PARITY: clean (not applicable: {} is empty, so no release note was read and nothing was compared)", crate::emit::release_table::POSTS_KNOB);
+    let Some(posts) = crate::emit::release_table::posts_or_skip(args, "RELEASE-DECLARATION-PARITY", "no release note was read and nothing was compared")? else {
         return Ok(0);
-    }
+    };
+    let posts = posts.as_str();
     let decl_file = match args.get(1).filter(|a| !a.is_empty()) {
         Some(a) => a.clone(),
         None => format!("{}/release-declarations.md", walk::knob_scalar("GATE_SDK_WORKFLOW_DIR").map_err(Fault::refused)?),

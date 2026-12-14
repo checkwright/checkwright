@@ -5,9 +5,6 @@ use crate::walk;
 use std::collections::HashMap;
 use std::path::Path;
 
-const LEAD: &str = "Execute the template at ";
-const TAIL: &str = ", applying the bindings below.";
-
 fn read(p: &Path) -> Result<String, String> {
     std::fs::read(p)
         .map(|b| String::from_utf8_lossy(&b).into_owned())
@@ -45,8 +42,7 @@ fn sorted_unique(mut v: Vec<String>) -> Vec<String> {
 }
 
 fn is_shim(text: &str) -> bool {
-    text.lines()
-        .any(|l| l.starts_with(LEAD) && l.ends_with(TAIL) && l.len() > LEAD.len() + TAIL.len())
+    super::skill_binding::template_of(text).is_some()
 }
 
 pub fn run(args: &[String]) -> i32 {

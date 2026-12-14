@@ -35,12 +35,10 @@ pub fn run(args: &[String]) -> i32 {
 }
 
 fn rule(args: &[String]) -> Result<i32, Fault> {
-    let posts = crate::emit::release_table::posts_dir(args, 0).map_err(Fault::refused)?;
-    let posts = posts.as_str();
-    if posts.is_empty() {
-        println!("TIGHTENED-GATES-GRAMMAR: clean (not applicable: {} is empty, so no release note and no declaration surface was read and nothing was checked)", crate::emit::release_table::POSTS_KNOB);
+    let Some(posts) = crate::emit::release_table::posts_or_skip(args, "TIGHTENED-GATES-GRAMMAR", "no release note and no declaration surface was read and nothing was checked")? else {
         return Ok(0);
-    }
+    };
+    let posts = posts.as_str();
     if !Path::new(posts).is_dir() {
         return Err(Fault::refused(format!("posts dir not found: {}", posts)));
     }

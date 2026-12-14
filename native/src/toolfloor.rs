@@ -13,6 +13,8 @@ pub const PROBE_SET: &[&str] = &[
     "cargo:1.71::contributor",
 ];
 
+use crate::provenance::kit_name;
+
 // spec: context-kit/SPEC.md §bin/env-probe — the three spelled audience values that name no kit
 pub const CONTRIBUTOR: &str = "contributor";
 pub const REGISTERED: &str = "registered";
@@ -38,13 +40,6 @@ pub fn resolved_audience(audience: &str, derived: &[String]) -> String {
         return derived.join(&KIT_JOIN.to_string());
     }
     audience.to_string()
-}
-
-// spec: context-kit/SPEC.md §bin/env-probe — a root's kit name, its final path component, the
-// spelling an audience value carries and `--emit kit-roots` prints a root as
-pub fn kit_name(root: &str) -> String {
-    let r = root.trim_end_matches('/');
-    r.rsplit(['/', '\\']).next().unwrap_or(r).to_string()
 }
 
 // spec: context-kit/SPEC.md §bin/env-probe — enough of a file to hold its shebang line, which is

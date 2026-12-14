@@ -182,18 +182,17 @@ pub(crate) fn judge(bytes: &[u8]) -> Result<Judged, Fault> {
                     .filter(|t| tree.code() == Some(0) && crate::provenance::object_id(t))
                     .ok_or_else(|| Fault::tool(format!("cannot read the subject {}'s tree", subject)))?,
             );
-            let anc = git(&["merge-base", "--is-ancestor", &subject, &head])?;
-            match anc.code() {
-                Some(0) => {
-                    let count = git(&["rev-list", "--count", &format!("{}..{}", subject, head)])?;
-                    ahead = count
-                        .stdout()
-                        .map(|b| String::from_utf8_lossy(b).trim().to_string())
-                        .filter(|n| evidence::is_digits(n))
-                        .ok_or_else(|| Fault::tool("cannot count the commits HEAD is ahead of the subject"))?;
-                }
-                Some(1) => findings.push(format!("subject {} is neither HEAD nor an ancestor of it", subject)),
-                _ => return Err(Fault::tool(format!("cannot order the subject {} against HEAD", subject))),
+            let anc = crate::since_base::is_ancestor(".", &subject, &head)
+                .map_err(|_| Fault::tool(format!("cannot order the subject {} against HEAD", subject)))?;
+            if anc {
+                let count = git(&["rev-list", "--count", &format!("{}..{}", subject, head)])?;
+                ahead = count
+                    .stdout()
+                    .map(|b| String::from_utf8_lossy(b).trim().to_string())
+                    .filter(|n| evidence::is_digits(n))
+                    .ok_or_else(|| Fault::tool("cannot count the commits HEAD is ahead of the subject"))?;
+            } else {
+                findings.push(format!("subject {} is neither HEAD nor an ancestor of it", subject));
             }
         }
         Some(1) => findings.push(format!("subject {} names no commit in this repository", subject)),
