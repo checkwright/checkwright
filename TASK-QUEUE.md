@@ -18,6 +18,16 @@
 
 ## New Features
 
+### rule-id-family-globs
+
+[spec: canon-kit/SPEC-rule-id-family-globs.md]
+
+An adopter ask, ruled accept-reshaped by the lead on a fresh-context judge's reading. `check-rule-id-coverage` reads one shared `CANON_KIT_RULE_ID_DECLARE_GLOBS` and `CANON_KIT_RULE_ID_SPEC_GLOBS` set for every family, so one family's cite pattern runs over spec files only another family needs, and reports false cited-twice and undeclared findings (`native/src/gates/rule_id_coverage.rs`, the glob reads and the one-owner and undeclared arms).
+
+**Deliverable:** feature, design-pending: two keyed knobs, keyed by family as the declares and cites knobs are, each packed `<family>=<glob>[,<glob>...]` with a declared globs field as `CANON_KIT_EMBED_LANGS` does; spec fixes the names. Replace, not union, per side; the shared knobs stay the default, so no existing verdict moves. One-owner and undeclared read the family's own spec set. Exit-2 refusals: a key naming no family, an empty globs field, a set family whose resolved declare or spec set is empty. `check-comment-tier` blesses a declaration only in its own family's declaring set. Readers take rows and `couples=` by projection. Honest limit: a stale id outside a family's spec set goes unseen.
+
+**Cost while deferred:** the adopter's families read false findings, and it waits on the tag. One small-to-medium unit: canon-kit SPEC sections and mirror, a fixture pair extension, a Knob changes declaration, inferred. Filed 2026-12-14 after prune-ledger-adopter-pass' close from the lead's gap bullet, taking the per-family clause [doc-reach-gate](#doc-reach-gate) carried. Owner lookup: `RULE_ID`, `per-family` in this file and the disposed-findings record, that clause only; owner canon-kit/SPEC.md §check-rule-id-coverage.
+
 ## Technical Debt
 
 ### prune-path-backslash-traversal
@@ -835,16 +845,6 @@ An adopter asked for a gate holding a documentation page to co-change with its s
 **Deliverable:** debt: retire the knob: a release Knob changes declaration (old to none), its knob row, the tree-terms reader and its gate-sdk/SPEC.md text removed, and a `.workflow/supersessions.txt` `task:` block naming the spelling.
 
 **Cost while deferred:** one superseded knob carried in the reader and the SPEC. A tenth of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its build's inbox bullet, the retirement following `prune-paths-knob` and not a re-filing of it. Owner lookup: `TREE_TERMS_PRUNE_PATHS`, `prune` in this file and the disposed-findings record, none live; owner gate-sdk/SPEC.md §check-tree-terms.
-
-### rule-id-family-globs
-
-[cost: event/low] [surface: canon-kit]
-
-An adopter ask, ruled accept-reshaped by the lead on a fresh-context judge's reading. `check-rule-id-coverage` reads one shared `CANON_KIT_RULE_ID_DECLARE_GLOBS` and `CANON_KIT_RULE_ID_SPEC_GLOBS` set for every family, so one family's cite pattern runs over spec files only another family needs, and reports false cited-twice and undeclared findings (`native/src/gates/rule_id_coverage.rs`, the glob reads and the one-owner and undeclared arms).
-
-**Deliverable:** feature, design-pending: two keyed knobs, keyed by family as the declares and cites knobs are, each packed `<family>=<glob>[,<glob>...]` with a declared globs field as `CANON_KIT_EMBED_LANGS` does; spec fixes the names. Replace, not union, per side; the shared knobs stay the default, so no existing verdict moves. One-owner and undeclared read the family's own spec set. Exit-2 refusals: a key naming no family, an empty globs field, a set family whose resolved declare or spec set is empty. `check-comment-tier` blesses a declaration only in its own family's declaring set. Readers take rows and `couples=` by projection. Honest limit: a stale id outside a family's spec set goes unseen.
-
-**Cost while deferred:** the adopter's families read false findings, and it waits on the tag. One small-to-medium unit: canon-kit SPEC sections and mirror, a fixture pair extension, a Knob changes declaration, inferred. Filed 2026-12-14 after prune-ledger-adopter-pass' close from the lead's gap bullet, taking the per-family clause [doc-reach-gate](#doc-reach-gate) carried. Owner lookup: `RULE_ID`, `per-family` in this file and the disposed-findings record, that clause only; owner canon-kit/SPEC.md §check-rule-id-coverage.
 
 ## Icebox
 
