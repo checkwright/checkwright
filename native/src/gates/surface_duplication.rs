@@ -249,8 +249,7 @@ fn probe_of(line: &str) -> String {
     stripped.trim_start_matches(is_space).to_string()
 }
 
-// spec: canon-kit/SPEC.md §check-surface-duplication — the three definition punctuations:
-// `**Term.**`, `**Term** —`, `**Term** -`. Narration that merely bolds a phrase is not one.
+// spec: canon-kit/SPEC.md §check-surface-duplication — a bold lead-in's four definition punctuations
 fn definition_lead_in(probe: &str) -> Option<&str> {
     let rest = probe.strip_prefix("**")?;
     let star = rest.find('*')?;
@@ -259,7 +258,8 @@ fn definition_lead_in(probe: &str) -> Option<&str> {
     }
     let dotted = star >= 2 && rest.as_bytes()[star - 1] == b'.';
     let dashed = star >= 1 && (rest[star..].starts_with("** —") || rest[star..].starts_with("** -"));
-    if dotted || dashed {
+    let colon = star >= 1 && rest[star..].starts_with("**:");
+    if dotted || dashed || colon {
         Some(rest)
     } else {
         None
@@ -424,9 +424,12 @@ mod tests {
     // the narration that merely bolds a phrase. A fixture pair asserts a finding's presence and
     // never its absence, so the negative half of the rule lives here.
     #[test]
-    fn only_the_three_definition_punctuations_are_lead_ins() {
+    fn only_the_four_definition_punctuations_are_lead_ins() {
         for yes in [
             "**Widget.** A unit of work.",
+            "**Widget.**",
+            "**Widget**: a unit of work.",
+            "**Widget**:",
             "**Widget** — a unit of work.",
             "**Widget** - a unit of work.",
         ] {
@@ -440,7 +443,10 @@ mod tests {
             "A **Widget** mid-sentence.",
             "**Widget** carries no punctuation.",
             "****",
+            "****:",
             "**Widget**",
+            "Its **Widget**: mid-line.",
+            "**Widget** : a spaced colon.",
         ] {
             assert!(
                 definition_lead_in(no).is_none(),

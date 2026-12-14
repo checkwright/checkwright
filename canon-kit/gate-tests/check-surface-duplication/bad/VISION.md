@@ -4,3 +4,9 @@
 
 Restating the glossary's canonical definition here is the second-source defect:
 a copy no gate reads, drifting silently the moment the glossary changes.
+
+**Gadget**: a tool a unit of work is processed with.
+
+- **Sprocket** — a wheel the belt turns on.
+
+**Gizmo** - a part with no settled name.

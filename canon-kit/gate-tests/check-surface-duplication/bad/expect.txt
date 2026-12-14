@@ -1,1 +1,5 @@
 bold-lead-in definition of glossary term
+VISION.md:3: bold-lead-in definition of glossary term 'widget'
+VISION.md:8: bold-lead-in definition of glossary term 'gadget'
+VISION.md:10: bold-lead-in definition of glossary term 'sprocket'
+VISION.md:12: bold-lead-in definition of glossary term 'gizmo'

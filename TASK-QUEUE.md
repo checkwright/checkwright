@@ -16,16 +16,6 @@
 
 ## New Features
 
-### surface-duplication-bold-colon
-
-[spec: SPEC-surface-duplication-bold-colon.md]
-
-An adopter reports that `check-surface-duplication` does not see a definition written `**Term**: text`, so two pages defining one term in that form pass. Measured on 0.81.0, not run here.
-
-**Deliverable:** feature: the definition shapes the gate reads widen to the bold-then-colon form, with a fixture case per shape and the SPEC's shape list moved with it.
-
-**Cost while deferred:** a duplicated definition in that form passes. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet; →fix failed because widening the definition shapes widens a shipped gate's verdict, which the close's drain list did not take. Owner lookup: `check-surface-duplication`, `bold` in this file, none live; owner canon-kit/SPEC.md §check-surface-duplication.
-
 ### command-flag-liveness
 
 [spec: SPEC-command-flag-liveness.md]
@@ -1579,4 +1569,5 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 - line-width-digest-exempt
 - restatement-page-source-map
 - prose-tells-rate
+- surface-duplication-bold-colon
 
