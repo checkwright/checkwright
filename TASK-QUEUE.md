@@ -46,6 +46,16 @@
 
 **Cost while deferred:** a long page reds where a short one with the same density passes. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from an adopter's ask; →fix failed because it is a feature that mints a calibration. Owner lookup: `check-prose-tells` in this file, none live; owner canon-kit/SPEC.md §check-prose-tells.
 
+### surface-duplication-bold-colon
+
+[spec: SPEC-surface-duplication-bold-colon.md]
+
+An adopter reports that `check-surface-duplication` does not see a definition written `**Term**: text`, so two pages defining one term in that form pass. Measured on 0.81.0, not run here.
+
+**Deliverable:** feature: the definition shapes the gate reads widen to the bold-then-colon form, with a fixture case per shape and the SPEC's shape list moved with it.
+
+**Cost while deferred:** a duplicated definition in that form passes. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet; →fix failed because widening the definition shapes widens a shipped gate's verdict, which the close's drain list did not take. Owner lookup: `check-surface-duplication`, `bold` in this file, none live; owner canon-kit/SPEC.md §check-surface-duplication.
+
 ## Technical Debt
 
 ### agent-tiers-frontmatter-reader
@@ -185,16 +195,6 @@ An adopter reports that the whole-slice-review clause points at a kit path a tre
 **Deliverable:** fix: spec rules the clause pointer's form across every clause, a path rooted at the vendored kit, the published URL, or a pointer-free clause, and the clause blocks and their parity fixtures move together.
 
 **Cost while deferred:** a clause pointer that misses in a tree vendoring kits under a prefix sends the agent to a missing file. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet `whole-slice-clause-pointer`; →fix failed because the reported premise did not reproduce and the residue changes every clause's text, a spec ruling. Owner lookup: `whole-slice`, `clause pointer` in this file, none live; owner delegation-kit/SPEC.md §install-delegation.
-
-### surface-duplication-bold-colon
-
-[cost: event/low] [surface: canon-kit]
-
-An adopter reports that `check-surface-duplication` does not see a definition written `**Term**: text`, so two pages defining one term in that form pass. Measured on 0.81.0, not run here.
-
-**Deliverable:** feature: the definition shapes the gate reads widen to the bold-then-colon form, with a fixture case per shape and the SPEC's shape list moved with it.
-
-**Cost while deferred:** a duplicated definition in that form passes. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet; →fix failed because widening the definition shapes widens a shipped gate's verdict, which the close's drain list did not take. Owner lookup: `check-surface-duplication`, `bold` in this file, none live; owner canon-kit/SPEC.md §check-surface-duplication.
 
 ### stage-entry-unstamped-inert
 
