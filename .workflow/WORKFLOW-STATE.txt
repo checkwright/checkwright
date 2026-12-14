@@ -9,3 +9,4 @@ doctrine-durability-pass spec aa5892db 2026-12-14 d0b4d2c7a
 doctrine-durability-pass align a60ed64d 2026-12-14 9bb987a53
 doctrine-durability-pass build a02129ca 2026-12-14 67e99c072
 doctrine-durability-pass build af840e08 2026-12-14 bf524698c
+doctrine-durability-pass build a2083b3c 2026-12-15 6846e5a91
