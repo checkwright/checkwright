@@ -65,7 +65,8 @@ The roster is from `grep -rn 'RULE_ID' --include=*.rs --include=*.gate --include
 - `native/src/knobs/canon_kit.rs` — deltas 1, 3.
 - `native/src/gates/rule_id_coverage.rs` — deltas 2, 4.
 - `native/src/gates/mod.rs` — delta 5.
-- `canon-kit/checks/check-rule-id-coverage.gate`, `canon-kit/checks/check-comment-tier.gate` — delta 5.
+- `canon-kit/checks/check-rule-id-coverage.gate` — delta 5.
+- `canon-kit/checks/check-comment-tier.gate` — delta 5.
 - `canon-kit/gate-tests/check-rule-id-coverage/` — delta 6.
 
 ## Retired spellings
