@@ -28,16 +28,6 @@ An adopter ask, ruled accept-reshaped by the lead on a fresh-context judge's rea
 
 **Cost while deferred:** the adopter's families read false findings, and it waits on the tag. One small-to-medium unit: canon-kit SPEC sections and mirror, a fixture pair extension, a Knob changes declaration, inferred. Filed 2026-12-14 after prune-ledger-adopter-pass' close from the lead's gap bullet, taking the per-family clause [doc-reach-gate](#doc-reach-gate) carried. Owner lookup: `RULE_ID`, `per-family` in this file and the disposed-findings record, that clause only; owner canon-kit/SPEC.md §check-rule-id-coverage.
 
-### one-time-access-findings
-
-[spec: doctrine-kit/SPEC-one-time-access-findings.md] [not-icebox-eligible: 2026-12-14 a doctrine edit the 2026-12-13 lead ruling's doctrine pass, sequenced after the next iteration, weighs]
-
-doctrine-kit/DOCTRINE.md's *Rigor matches reversibility and reuse* lets a review of a one-time change block only on lost data or a failed rollback. A one-time access or permissions repair that grants the wrong principal loses no data and rolls back cleanly, yet the rollback does not undo the exposure.
-
-**Deliverable:** design-pending: the rule bounds its waiver to changes whose material effects the rollback reverses, and keeps correctness and access-control findings blocking, or states why it does not.
-
-**Cost while deferred:** an adopter applying the rule as written may ship an access repair over an unheld finding. A doctrine edit, inferred. Filed 2026-12-06 by problem-probe-pass' close from its second-vendor review, a policy reading. Owner lookup: `access-control`, `principal` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
-
 ### one-shot-artifact-doctrine
 
 [spec: doctrine-kit/SPEC-one-shot-artifact-doctrine.md]
@@ -1618,4 +1608,5 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 
 - direction-revision-return
 - cause-removal-outranks-gate
+- one-time-access-findings
 
