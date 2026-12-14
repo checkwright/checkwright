@@ -16,6 +16,16 @@
 
 ## New Features
 
+### prune-paths-knob
+
+[spec: SPEC-prune-paths-knob.md]
+
+An adopter asked for a path prune every walk reads, ruled accept-reshaped. `GATE_SDK_TREE_TERMS_PRUNE_PATHS` prunes paths for one gate, and the name knobs `GATE_SDK_PRUNE_DIRS`, `GATE_SDK_PRUNE_EXTRA_DIRS` and `GATE_SDK_EXEC_PRUNE` take names, a value containing `/` being a silent no-op today.
+
+**Deliverable:** feature: `GATE_SDK_PRUNE_PATHS`, whitespace-separated root-relative directory paths, one trailing `/` dropped, refused at exit 2 on a root, an empty, `.` or `..` component or a glob character; a component-boundary match through `walk::under`; `.exempts()` as the tree-terms knob. Every walk reads it through a typed `{names, paths}` prune from `walk::prune_dirs()`, so every listing filter (`path_pruned`) and descent (`find_files`, `find_named_pruning`, `glob_corpus`, the `spec.rs` corpus, `Descent` generalising `tmp`) handles paths, and it is declared wherever `GATE_SDK_PRUNE_DIRS` is, through a shared const. `GATE_SDK_TREE_TERMS_PRUNE_PATHS` stays unchanged, marked superseded and retired once unbound, since an alias would widen existing bindings. Folded in: the name knobs refuse a value containing `/` and point at the path knob. State that the shell adapters read names only.
+
+**Cost while deferred:** an adopter waits on the knob and is notified when the release carrying it is cut. About two build sessions, the ruling's estimate. Filed 2026-12-14 by canon-adopter-ask-pass' close from the lead's adopter ruling. Owner lookup: `PRUNE_PATHS`, `prune` in this file and the disposed-findings record, the iceboxed [prune-set-convergence-question](#prune-set-convergence-question) only, a different question; owner gate-sdk/SPEC.md §Layout and configuration.
+
 ## Technical Debt
 
 ### hook-retire-route
@@ -817,16 +827,6 @@ Two marker-name grammars sit in one crate. `block_id` in `native/src/gates/doctr
 **Deliverable:** debt: one marker-name reader both call, with the fixture pair gaining a foreign block named with a capital or an underscore.
 
 **Cost while deferred:** a kit block so named is read as digest content by assertions B, C and F. A tenth of a build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from its align's inbox bullet. Owner lookup: `block_id`, `is_gen_marker` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §lib/inject.sh.
-
-### prune-paths-knob
-
-[cost: event/high] [surface: gate-sdk]
-
-An adopter asked for a path prune every walk reads, ruled accept-reshaped. `GATE_SDK_TREE_TERMS_PRUNE_PATHS` prunes paths for one gate, and the name knobs `GATE_SDK_PRUNE_DIRS`, `GATE_SDK_PRUNE_EXTRA_DIRS` and `GATE_SDK_EXEC_PRUNE` take names, a value containing `/` being a silent no-op today.
-
-**Deliverable:** feature: `GATE_SDK_PRUNE_PATHS`, whitespace-separated root-relative directory paths, one trailing `/` dropped, refused at exit 2 on a root, an empty, `.` or `..` component or a glob character; a component-boundary match through `walk::under`; `.exempts()` as the tree-terms knob. Every walk reads it through a typed `{names, paths}` prune from `walk::prune_dirs()`, so every listing filter (`path_pruned`) and descent (`find_files`, `find_named_pruning`, `glob_corpus`, the `spec.rs` corpus, `Descent` generalising `tmp`) handles paths, and it is declared wherever `GATE_SDK_PRUNE_DIRS` is, through a shared const. `GATE_SDK_TREE_TERMS_PRUNE_PATHS` stays unchanged, marked superseded and retired once unbound, since an alias would widen existing bindings. Folded in: the name knobs refuse a value containing `/` and point at the path knob. State that the shell adapters read names only.
-
-**Cost while deferred:** an adopter waits on the knob and is notified when the release carrying it is cut. About two build sessions, the ruling's estimate. Filed 2026-12-14 by canon-adopter-ask-pass' close from the lead's adopter ruling. Owner lookup: `PRUNE_PATHS`, `prune` in this file and the disposed-findings record, the iceboxed [prune-set-convergence-question](#prune-set-convergence-question) only, a different question; owner gate-sdk/SPEC.md §Layout and configuration.
 
 ### finding-class-ledger
 
