@@ -18,14 +18,6 @@
 
 ## Technical Debt
 
-### handback-notified-element
-
-`notified` in `native/src/hook/handback.rs` takes every task-id in the whole notification-bearing record, so a user record holding a task notification and also quoting another task's task-id clears that still-running task, and the guard admits a handback over live work, against delegation-kit/SPEC.md §The handback guard.
-
-**Deliverable:** fix: read only the ids inside the task-notification element, with a unit assert on a record quoting a second task's id outside it.
-
-**Cost while deferred:** a quoted task-id lets a session hand back over a running task. A tenth of a build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from the second vendor's review; re-verified at scope by reading `notified`. Owner lookup: `notified`, `task-id`, `handback` in this file, git history and the disposed-findings record: the done `handback-observer-guard`, shipped in v0.85.0, whose reader this recurs after; the iceboxed [reader-handback-head-line](#reader-handback-head-line), a return contract's head line, distinct; owner delegation-kit/SPEC.md §The handback guard.
-
 ### restatement-parity-dot-root
 
 `check-docs-restatement-parity` normalizes its page paths with `spec::strip_dot_slash` but strips the raw root when it keys them against `CANON_KIT_RESTATEMENT_SOURCES`, so a root spelled `./fixture` keys a page as `fixture/docs/...` and a valid `docs/...` key reds as naming no declared page, at exit 2.
@@ -1593,4 +1585,5 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 - finding-class-ledger
 - hook-retire-route
 - agent-tiers-yaml-reader
+- handback-notified-element
 

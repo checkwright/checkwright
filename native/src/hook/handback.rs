@@ -120,10 +120,22 @@ fn notification(v: &Value) -> Option<&str> {
     }
 }
 
+// spec: delegation-kit/SPEC.md §The handback guard — the ids a record's notification elements
+// carry, each read from its opening tag to its closing one, so an id quoted outside one counts for nothing
 fn notified(s: &str) -> Vec<&str> {
-    let open = format!("<{}>", NOTIFICATION_TASK_ID);
-    let close = format!("</{}>", NOTIFICATION_TASK_ID);
-    s.split(open.as_str()).skip(1).filter_map(|rest| rest.split_once(close.as_str()).map(|(id, _)| id.trim())).collect()
+    let (open, close) = (format!("<{}>", NOTIFICATION), format!("</{}>", NOTIFICATION));
+    let (id_open, id_close) = (format!("<{}>", NOTIFICATION_TASK_ID), format!("</{}>", NOTIFICATION_TASK_ID));
+    s.split(open.as_str())
+        .skip(1)
+        .filter_map(|rest| rest.split_once(close.as_str()).map(|(element, _)| element))
+        .flat_map(|element| {
+            element
+                .split(id_open.as_str())
+                .skip(1)
+                .filter_map(|r| r.split_once(id_close.as_str()).map(|(id, _)| id.trim()))
+                .collect::<Vec<_>>()
+        })
+        .collect()
 }
 
 // spec: delegation-kit/SPEC.md §The handback guard — the live ids and the two exits, neither of
@@ -146,6 +158,7 @@ mod tests {
     const LAUNCH_T1: &str = r#"{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"u1","content":"running in background"}]},"toolUseResult":{"backgroundTaskId":"t1","stdout":""}}"#;
     const LAUNCH_T2: &str = r#"{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"u2","content":"running in background"}]},"toolUseResult":{"backgroundTaskId":"t2","stdout":""}}"#;
     const DONE_T1: &str = r#"{"type":"user","message":{"role":"user","content":"<task-notification>\n<task-id>t1</task-id>\n<status>completed</status>\n</task-notification>"}}"#;
+    const DONE_T2_QUOTING_T1: &str = r#"{"type":"user","message":{"role":"user","content":"<task-notification>\n<task-id>t2</task-id>\n<status>completed</status>\n</task-notification>\nearlier: <task-id>t1</task-id> was running"}}"#;
     const STOP_T1: &str = r#"{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"u3","name":"TaskStop","input":{"task_id":"t1"}}]}}"#;
     const QUOTED_T1: &str = r#"{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"u4","content":"<task-notification>\n<task-id>t1</task-id>"}]},"toolUseResult":{"file":{"content":"<task-notification><task-id>t1</task-id>"}}}"#;
     const QUEUED_DONE_T1: &str = r#"{"type":"attachment","attachment":{"type":"queued_command","prompt":"<task-notification>\n<task-id>t1</task-id>\n<status>completed</status>\n</task-notification>"}}"#;
@@ -203,6 +216,7 @@ mod tests {
             ("stopped", vec![LAUNCH_T1, STOP_T1], Decision::None),
             ("quoted", vec![LAUNCH_T1, QUOTED_T1], Decision::Refuse(vec!["t1".to_string()])),
             ("two-one-live", vec![LAUNCH_T1, LAUNCH_T2, DONE_T1], Decision::Refuse(vec!["t2".to_string()])),
+            ("quoted-beside-a-notification", vec![LAUNCH_T1, LAUNCH_T2, DONE_T2_QUOTING_T1], Decision::Refuse(vec!["t1".to_string()])),
             ("none", vec![DONE_T1], Decision::None),
         ] {
             let s = Scratch::new(case);
