@@ -96,6 +96,8 @@ The prune knobs `GATE_SDK_PRUNE_DIRS`, `GATE_SDK_PRUNE_EXTRA_DIRS` and `walk::PR
 
 **Deliverable:** debt: declare an element packing on the knob's row and couple `knob:EVIDENCE_KIT_SCENARIO_GLOBS.<globs-field>`, per gate-sdk/SPEC.md §The `# graph:` manifest's packed-knob rule; widen that rule by one sentence so a bare couples token on any keyed knob is refused by shape, spec confirming the wording; a unit test of the keyed refusal and of the projected members.
 
+**Settled at spec (stage decision, not a ruling):** the packing is `Packing { sep: '=', fields: &[("suite", None), ("globs", Some(' '))], head: None }`, the space list separator matching the gate's whitespace split, since a wire value holds no tab; the couple and the reads row (`native/src/gates/mod.rs`, `glob:knob:EVIDENCE_KIT_SCENARIO_GLOBS`) both take `.globs`. The sentence, appended after the packed-knob rule's refusal sentence: "A bare token on a keyed knob is refused the same way, judged by the row's shape and not by a declared packing, since every element of a keyed knob is a `<key>=<value>` pair: a keyed knob a member couples declares its packing and is addressed by field." A probe of every `.gate` couple and every registry and emit `knob:` token against the 22 keyed rows finds this knob the only bare one, so the widening reds nothing else.
+
 **Cost while deferred:** any consumer arming a scenario glob reds its battery or loses `--for` selection. About a quarter of a build session, inferred. Filed 2026-12-14 after prune-ledger-adopter-pass' close from the lead's gap bullet. Owner lookup: `SCENARIO_GLOBS`, `keyed` in this file and the disposed-findings record, none; owners gate-sdk/SPEC.md §The `# graph:` manifest and evidence-kit/SPEC.md §check-evidence-baseline.
 
 ### gen-region-orphan-end
@@ -103,6 +105,8 @@ The prune knobs `GATE_SDK_PRUNE_DIRS`, `GATE_SDK_PRUNE_EXTRA_DIRS` and `walk::PR
 `GenRegion::holds` in `native/src/spec.rs` returns true on any `:end` marker line, a region open or not, so since the generated-region consolidation an orphan end marker is held out of `check-md-line-width` and the other region readers. canon-kit/SPEC.md §The shared spec adapters defines a region as a begin marker through the next end marker.
 
 **Deliverable:** debt: an end marker is held only while a region is open, or the SPEC rules an orphan marker line the emitter's; a fixture for the ruled reading.
+
+**Settled at spec (stage decision, not a ruling):** the first reading, which the owner already determines: canon-kit/SPEC.md §The shared spec adapters runs a region from a begin marker through the next end marker, so an orphan end marker is in no region and is an ordinary line to every region reader. `GenRegion::holds` holds an end marker only while a region is open; the prose unit's holding-out of a marker line is a separate test and stays. The fixture is a `check-md-line-width` bad case, an orphan end marker over the width. No SPEC text moves; the section's honest limit gains the twin of its lone-begin sentence only if the build finds a reader the change leaves holding the line.
 
 **Cost while deferred:** an orphan end-marker line over the width reads green. A tenth of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its second-vendor review. Owner lookup: `GenRegion`, `orphan` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md §The shared spec adapters.
 
@@ -112,6 +116,8 @@ Two marker-name grammars sit in one crate. `block_id` in `native/src/gates/doctr
 
 **Deliverable:** debt: one marker-name reader both call, with the fixture pair gaining a foreign block named with a capital or an underscore.
 
+**Settled at spec (stage decision, not a ruling):** `spec::is_gen_marker`'s grammar wins, since the owner states it: canon-kit/SPEC.md §The shared spec adapters defines a marker's `<name>` as one or more non-empty `:`-joined segments of ASCII letters, digits, `_` and `-`. `block_id`'s lowercase, empty-segment reading is the drift; `doctrine_registration.rs` calls the shared name reader, factored out of `is_gen_marker`. A block named with an empty segment then reads as content, and the fixture pair's foreign block carries a capital and an underscore.
+
 **Cost while deferred:** a kit block so named is read as digest content by assertions B, C and F. A tenth of a build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from its align's inbox bullet. Owner lookup: `block_id`, `is_gen_marker` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §lib/inject.sh.
 
 ### helper-reuse-fault-fidelity
@@ -119,6 +125,8 @@ Two marker-name grammars sit in one crate. `block_id` in `native/src/gates/doctr
 The helper-reuse refactor changed two readers' behavior. `reused` in `native/src/emit/run_validate.rs` reads `since_base::is_ancestor(..).unwrap_or(false)`, so a `git` that cannot start becomes a cache miss that runs the suite, where evidence-kit/SPEC.md says a `git` the read cannot start is exit 3. And `shim_targets` and `has_slot` in `native/src/emit/feature_roster.rs` moved onto `skill_binding::template_of` and `slots_of`: a directive now counts on any line, trailing text after it no longer does, a backtick-wrapped path keeps its backticks, and a slot name may lead with a digit no longer.
 
 **Deliverable:** debt: propagate the spawn fault at the `is_ancestor` call; rule the feature roster's shim grammar to the shared reader's in gate-sdk/SPEC.md §The feature roster, or restore the old forms, with a fixture for the form ruled.
+
+**Settled at spec (stage decision, not a ruling):** the shared reader's grammar. A shim is a binding only as lifecycle-kit/SPEC.md §check-skill-binding reads it, the directive whole on its line and a slot opening with a lowercase letter, so each dropped form is a shim that gate already reds, and a roster reading it armed would report a binding the battery refuses. gate-sdk/SPEC.md §The feature roster's skill row cites `skill_binding::template_of` and `slots_of` as its reader, adding no grammar of its own; the fixture is a roster unit case where a shim with trailing text after its directive reads `unarmed`.
 
 **Cost while deferred:** a `git` that cannot start reruns the suite in silence; a consumer shim in a dropped form reads unarmed in the roster. A quarter of a build session, inferred. Filed 2026-12-14 by prune-ledger-adopter-pass' close from its second-vendor review. Owner lookup: `is_ancestor`, `template_of` in this file and the disposed-findings record, none; owners evidence-kit/SPEC.md §bin/run-validate.sh and gate-sdk/SPEC.md §The feature roster.
 
