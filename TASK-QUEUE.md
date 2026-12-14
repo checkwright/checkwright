@@ -60,6 +60,18 @@ No doctrine rule governs a one-shot artifact's lifetime. A script, note or copy 
 
 **Cost while deferred:** an adopter's scratch keeps reviving retired workarounds. One doctrine amendment, a third of a spec stage, inferred. Filed 2026-12-11 by cache-ttl-binding's close from an adopter-reported inbox bullet. Owner lookup: `one-shot`, `scratch`, `precedent`, `outlive` in this file, the disposed-findings record and doctrine-kit/DOCTRINE.md, rules 9 and 25 adjacent and distinct; owner doctrine-kit/DOCTRINE.md.
 
+### clean-context-judgement
+
+[spec: doctrine-kit/SPEC-clean-context-judgement.md]
+
+Under context pressure, quality judgement belongs in a clean-context agent type, not a skill or an inline reminder. A loaded skill re-attaches after every compaction and never unloads, so skills pile up in a lead session, and a judgement made in a crowded context is weaker than one made in a context holding only its instructions.
+
+**Deliverable:** amendment: a doctrine rule (new, or widening *Load-trigger residency*) plus delegation-kit template mechanism. Delegate a judgement class to an agent type when it is verdict-bearing (others act on it), briefable (inputs nameable without conversation state), anchor-prone (the session holds a view or a crowded context), and heavy or recurring (its procedure would otherwise stay resident). Keep inline: live unbriefable state, a short lookup, a one-shot tiny procedure. Bounds: gate first (Enforcement-first), extend before adding, a trigger fires it, a measure with retirement (*Name the revert signal first*). Repeated correction is one trigger to write a type, not the only one. Audit this repo's lead-loaded skills as move candidates. The lead binding's adopter-ask brief is the first instance.
+
+**Inferred, cannot run before build:** that a crowded context judges worse — the measure the rule names, a correction count over about twenty judged items, is read off a shipped type's verdicts.
+
+**Cost while deferred:** each lead session judges with every skill it loaded still resident. One doctrine amendment and a template paragraph, inferred at a spec stage plus a third of a build session. Filed 2026-12-12 by self-provisioning-pass' close (operator direction, 2026-12-12), superseding an adopter's narrower repeated-misjudgement proposal. Owner lookup: `clean context`, `misjudge` in this file and the disposed-findings record, none; owners doctrine-kit/DOCTRINE.md *Load-trigger residency*, and delegation-kit/templates/agent-execution.md.
+
 ## Technical Debt
 
 ### prune-path-backslash-traversal
@@ -705,18 +717,6 @@ DOCTRINE.md's *A tool obtains what it can* says an output in which every row deg
 **Deliverable:** amendment: a per-arm exit-1 verdict on an all-degraded output, with the report's "never fails a session" contract re-ruled at spec, whose exit 1 is advisory to a session yet visible to a caller.
 
 **Cost while deferred:** an all-`n/a` report still reads clean. About half a build session per arm family, inferred. Filed 2026-12-12 by self-provisioning-pass' close from its spec's inbox bullet. Owner lookup: `all-degraded`, `every row degrades` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The report skeleton.
-
-### clean-context-judgement
-
-[cost: iteration/low] [surface: doctrine-kit]
-
-Under context pressure, quality judgement belongs in a clean-context agent type, not a skill or an inline reminder. A loaded skill re-attaches after every compaction and never unloads, so skills pile up in a lead session, and a judgement made in a crowded context is weaker than one made in a context holding only its instructions.
-
-**Deliverable:** amendment: a doctrine rule (new, or widening *Load-trigger residency*) plus delegation-kit template mechanism. Delegate a judgement class to an agent type when it is verdict-bearing (others act on it), briefable (inputs nameable without conversation state), anchor-prone (the session holds a view or a crowded context), and heavy or recurring (its procedure would otherwise stay resident). Keep inline: live unbriefable state, a short lookup, a one-shot tiny procedure. Bounds: gate first (Enforcement-first), extend before adding, a trigger fires it, a measure with retirement (*Name the revert signal first*). Repeated correction is one trigger to write a type, not the only one. Audit this repo's lead-loaded skills as move candidates. The lead binding's adopter-ask brief is the first instance.
-
-**Inferred, not run:** that a crowded context judges worse. An adopter brings a correction count after about twenty judged items, the measure the rule names.
-
-**Cost while deferred:** each lead session judges with every skill it loaded still resident. One doctrine amendment and a template paragraph, inferred at a spec stage plus a third of a build session. Filed 2026-12-12 by self-provisioning-pass' close (operator direction, 2026-12-12), superseding an adopter's narrower repeated-misjudgement proposal. Owner lookup: `clean context`, `misjudge` in this file and the disposed-findings record, none; owners doctrine-kit/DOCTRINE.md *Load-trigger residency*, and delegation-kit/templates/agent-execution.md.
 
 ### decision-durability
 
