@@ -3,7 +3,7 @@
 // read off the child's own transcript, and fails open but loud where that transcript cannot be read.
 use crate::hook;
 use crate::hook::binding::{
-    CHILD_ID, CHILD_TRANSCRIPT, CHILD_TRANSCRIPT_PREFIX, LAUNCH_RESULT, LAUNCH_TASK_ID, NOTIFICATION, NOTIFICATION_TASK_ID,
+    ATTACHMENT_PROMPT, ATTACHMENT_QUEUED, RECORD_ATTACHMENT, RECORD_TYPE, RECORD_USER, CHILD_ID, CHILD_TRANSCRIPT, CHILD_TRANSCRIPT_PREFIX, LAUNCH_RESULT, LAUNCH_TASK_ID, NOTIFICATION, NOTIFICATION_TASK_ID,
     RECORD_CONTENT, RECORD_MESSAGE, STOP_TASK_ID, SUBAGENTS_DIR, TOOL_TASK_STOP, TOOL_USE_BLOCK, TRANSCRIPT_PATH,
     TRANSCRIPT_SUFFIX,
 };
@@ -67,7 +67,7 @@ fn transcript(payload: Option<&Value>, child: &str) -> Option<String> {
 }
 
 // spec: delegation-kit/SPEC.md §The handback guard — an own live task, and a notification counted
-// only as a line of its own; `Err` is the first line that does not parse, numbered from one
+// only as a record of its own; `Err` is the first line that does not parse, numbered from one
 fn live_tasks(text: &str) -> Result<Vec<String>, usize> {
     let mut live: Vec<String> = Vec::new();
     for (n, line) in text.lines().enumerate() {
@@ -81,25 +81,43 @@ fn live_tasks(text: &str) -> Result<Vec<String>, usize> {
             }
             continue;
         }
-        match v.get(RECORD_MESSAGE).and_then(|m| m.get(RECORD_CONTENT)) {
-            Some(Value::String(s)) if s.contains(&format!("<{}>", NOTIFICATION)) => {
-                for id in notified(s) {
+        if let Some(s) = notification(&v) {
+            for id in notified(s) {
+                live.retain(|l| l != id);
+            }
+            continue;
+        }
+        if let Some(Value::Array(blocks)) = v.get(RECORD_MESSAGE).and_then(|m| m.get(RECORD_CONTENT)) {
+            for b in blocks {
+                let is_stop = b.get("type").and_then(Value::as_str) == Some(TOOL_USE_BLOCK)
+                    && b.get("name").and_then(Value::as_str) == Some(TOOL_TASK_STOP);
+                if let Some(id) = b.get("input").and_then(|i| i.get(STOP_TASK_ID)).and_then(Value::as_str).filter(|_| is_stop) {
                     live.retain(|l| l != id);
                 }
             }
-            Some(Value::Array(blocks)) => {
-                for b in blocks {
-                    let is_stop = b.get("type").and_then(Value::as_str) == Some(TOOL_USE_BLOCK)
-                        && b.get("name").and_then(Value::as_str) == Some(TOOL_TASK_STOP);
-                    if let Some(id) = b.get("input").and_then(|i| i.get(STOP_TASK_ID)).and_then(Value::as_str).filter(|_| is_stop) {
-                        live.retain(|l| l != id);
-                    }
-                }
-            }
-            _ => {}
         }
     }
     Ok(live)
+}
+
+// spec: delegation-kit/SPEC.md §The handback guard — a notification's text, read off its two
+// recorded shapes only, so a record echoing one completes nothing
+fn notification(v: &Value) -> Option<&str> {
+    let open = format!("<{}>", NOTIFICATION);
+    match v.get(RECORD_TYPE).and_then(Value::as_str) {
+        Some(RECORD_USER) => v
+            .get(RECORD_MESSAGE)
+            .and_then(|m| m.get(RECORD_CONTENT))
+            .and_then(Value::as_str)
+            .filter(|s| s.contains(&open)),
+        Some(RECORD_ATTACHMENT) => v
+            .get(RECORD_ATTACHMENT)
+            .filter(|a| a.get(RECORD_TYPE).and_then(Value::as_str) == Some(ATTACHMENT_QUEUED))
+            .and_then(|a| a.get(ATTACHMENT_PROMPT))
+            .and_then(Value::as_str)
+            .filter(|s| s.trim_start().starts_with(&open)),
+        _ => None,
+    }
 }
 
 fn notified(s: &str) -> Vec<&str> {
@@ -130,6 +148,9 @@ mod tests {
     const DONE_T1: &str = r#"{"type":"user","message":{"role":"user","content":"<task-notification>\n<task-id>t1</task-id>\n<status>completed</status>\n</task-notification>"}}"#;
     const STOP_T1: &str = r#"{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"u3","name":"TaskStop","input":{"task_id":"t1"}}]}}"#;
     const QUOTED_T1: &str = r#"{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"u4","content":"<task-notification>\n<task-id>t1</task-id>"}]},"toolUseResult":{"file":{"content":"<task-notification><task-id>t1</task-id>"}}}"#;
+    const QUEUED_DONE_T1: &str = r#"{"type":"attachment","attachment":{"type":"queued_command","prompt":"<task-notification>\n<task-id>t1</task-id>\n<status>completed</status>\n</task-notification>"}}"#;
+    const QUEUED_QUOTE_T1: &str = r#"{"type":"attachment","attachment":{"type":"queued_command","prompt":"is <task-notification><task-id>t1</task-id> done?"}}"#;
+    const BLOB_ECHO_T1: &str = r#"{"type":"api-request-blob","message":{"role":"user","content":"<task-notification>\n<task-id>t1</task-id>\n<status>completed</status>\n</task-notification>"},"attachment":{"type":"queued_command","prompt":"<task-notification>\n<task-id>t1</task-id>"}}"#;
 
     // comment-tier-exempt: one scratch root per case, so parallel cases never share a transcript
     struct Scratch(std::path::PathBuf);
@@ -168,14 +189,17 @@ mod tests {
         p
     }
 
-    // spec: delegation-kit/SPEC.md §The handback guard — the red case and its allowing pair: a launch
-    // with nothing after it refuses naming its id; a notification or a stop call naming it allows,
-    // and a tool result quoting a notification completes nothing
+    // spec: delegation-kit/SPEC.md §The handback guard — a launch with no later end refuses naming
+    // its id; a notification in either recorded shape, or a stop call, naming it allows; a tool
+    // result, queued prompt or request blob quoting a notification completes nothing
     #[test]
     fn a_launch_with_no_later_end_refuses_and_a_named_end_allows() {
         for (case, lines, want) in [
             ("red", vec![LAUNCH_T1], Decision::Refuse(vec!["t1".to_string()])),
             ("notified", vec![LAUNCH_T1, DONE_T1], Decision::None),
+            ("notified-queued", vec![LAUNCH_T1, QUEUED_DONE_T1], Decision::None),
+            ("queued-quote", vec![LAUNCH_T1, QUEUED_QUOTE_T1], Decision::Refuse(vec!["t1".to_string()])),
+            ("blob-echo", vec![LAUNCH_T1, BLOB_ECHO_T1], Decision::Refuse(vec!["t1".to_string()])),
             ("stopped", vec![LAUNCH_T1, STOP_T1], Decision::None),
             ("quoted", vec![LAUNCH_T1, QUOTED_T1], Decision::Refuse(vec!["t1".to_string()])),
             ("two-one-live", vec![LAUNCH_T1, LAUNCH_T2, DONE_T1], Decision::Refuse(vec!["t2".to_string()])),
