@@ -88,19 +88,11 @@ A prose span naming a gate-binary arm by a retired spelling survives every check
 
 **Cost while deferred:** an adopter holding its instructions file to a width either excludes the whole file or carries a red. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from its inbox bullet `line-width-digest-exempt`; →fix failed because the exempt set is a design ruling across canon-kit and doctrine-kit, and naming another kit's markers in canon-kit is a cross-kit literal. Owner lookup: `digest`, `line-width` in this file, none live; owner canon-kit/SPEC.md §check-md-line-width.
 
-### stop-wait-window
-
-[spec: SPEC-turn-end-task-contract.md]
-
-An adopter's feature ask, accepted and reshaped (lead adopter-ask ruling, 2026-12-14): a turn-end short wait. Add `DELEGATION_KIT_STOP_WAIT_WINDOW=<seconds>`, default 0 (off, today's behaviour). Under `DELEGATION_KIT_STOP_WAIT=resume-wait` only: when the turn-end liveness hook would allow a stop while one of the session's own shell tasks is still running, it refuses once. The refusal names an exact in-turn wait, the template's liveness while-form on the task's own output file or pid, capped at the window, or says to stop the task if it is an observer, keeping `TASK_REFUSAL`'s observer clause. A firing with `stop_hook_active` allows, on the same refuse-once ground as the unresolved verdict. There is no duration predictor: the harness payload carries no task start time, and the adopter's stops are green allows over tasks with no launch record. `refuse` is unchanged.
-
-**Deliverable:** feature: the knob and the refusal in `native/src/hook/stop_liveness.rs` and `native/src/knobs/delegation_kit.rs`, delegation-kit/SPEC.md's turn-end liveness hook and knob list, and `scripts/gate-tests/subagent-stop-reader.test.sh`. The adopter retires its own stop hook at the tag that ships it.
-
-**Cost while deferred:** the adopter keeps a stop hook of its own. M, design-bearing. Surfaced 2026-12-14 by an adopter's ask after agent-dir-adopter-pass' close, promoted at the next scope. Owner lookup: `STOP_WAIT_WINDOW`, `short wait`, `stop_hook_active` in this file and the disposed-findings record, none; owner delegation-kit/SPEC.md §The turn-end liveness hook.
-
 ### handback-observer-guard
 
-[spec: SPEC-turn-end-task-contract.md]
+[spec: delegation-kit/SPEC.md]
+
+**Built, live check open (not done):** the member, its tests and its spec section landed with the turn-end amendment, merged into delegation-kit/SPEC.md §The handback guard. The entry leaves for Done only on the amendment's live check: the operator applies the registration diff the build prepared, a PreToolUse group with matcher `SubagentHandback` running `--hook handback-guard`, and a child handing back over a backgrounded observer is refused. The window refusal's live firing is not readable here, since this repo binds `DELEGATION_KIT_STOP_WAIT` to `refuse`, under which the window changes nothing; its two test lanes carry it.
 
 Nothing refuses a dispatched session's handback while a background observer it launched still runs: the before-tool-call payload carries no task state, and the turn-end hook's refusal after a delivered handback reaches no one, so the wait-reaping rule binds by template and clause alone (delegation-kit/SPEC.md §The delegation model, its *Honest limit* on the stranded wait). A candidate is a before-tool-call member on the handback tool reading the session transcript's launched-and-uncompleted task ids, which is uncontracted harness state.
 
@@ -1661,4 +1653,5 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 ## Done
 
 - manifest-count-wrapped-line
+- stop-wait-window
 

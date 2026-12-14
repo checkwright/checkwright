@@ -131,7 +131,16 @@ want marked-message "$(cat "$tmp/marked.err")" "declares a handback" "delete a r
 printf '{"toolUseResult":{"backgroundTaskId":"t1"}}\n' >"$tmp/agent.jsonl"
 payload="{\"session_id\":\"s-1\",\"hook_event_name\":\"SubagentStop\",\"agent_transcript_path\":\"$tmp/agent.jsonl\",\"background_tasks\":[{\"id\":\"t1\",\"type\":\"shell\",\"status\":\"running\"}]}"
 line="$(fire resumed "$marked" 0 DELEGATION_KIT_STOP_WAIT=resume-wait)"
-want resumed "$line" "verdict=red" "records=1" "wait=resume-wait" "decision=allow"
+want resumed "$line" "verdict=red" "records=1" "window=0" "wait=resume-wait" "decision=allow"
+
+# H — the same allowing firing with the short-wait window set: the own running task refuses once,
+#     the row carrying the window, and the loop guard's retry allows.
+line="$(fire window "$marked" 2 DELEGATION_KIT_STOP_WAIT=resume-wait DELEGATION_KIT_STOP_WAIT_WINDOW=600)"
+want window "$line" "verdict=red" "window=600" "wait=resume-wait" "decision=refuse"
+want window-message "$(cat "$tmp/window.err")" "refused once" "t1" "timeout set to 600 seconds" "runs=k"
+payload="${payload%\}},\"stop_hook_active\":true}"
+line="$(fire window-retry "$marked" 0 DELEGATION_KIT_STOP_WAIT=resume-wait DELEGATION_KIT_STOP_WAIT_WINDOW=600)"
+want window-retry "$line" "verdict=red" "window=600" "wait=resume-wait" "decision=allow"
 unset payload
 
 # G — a malformed wait member declines: the turn end goes unguarded, no record is written, and the
@@ -144,5 +153,5 @@ if [[ "$fails" -gt 0 ]]; then
     echo "subagent-stop-reader.test: $fails assertion(s) failed"
     exit 1
 fi
-echo "subagent-stop-reader.test: ok (the resolved reader answers and its verdict reaches the exit: clean scratch dir green and allowed, live producer red and refused with a reason naming the argv the hook spawned, an absent dispatch binary declining open with no record, an override that produces no reading unresolved and refused rather than reported unavailable, a firing from a linked worktree reading the main checkout record set, a handoff-bearing record read red and refused under resume-wait, the same record emptied beside an own task allowed, a malformed wait member declining)"
+echo "subagent-stop-reader.test: ok (the resolved reader answers and its verdict reaches the exit: clean scratch dir green and allowed, live producer red and refused with a reason naming the argv the hook spawned, an absent dispatch binary declining open with no record, an override that produces no reading unresolved and refused rather than reported unavailable, a firing from a linked worktree reading the main checkout record set, a handoff-bearing record read red and refused under resume-wait, the same record emptied beside an own task allowed, then refused once under a short-wait window and allowed on the retry, a malformed wait member declining)"
 exit 0

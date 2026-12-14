@@ -73,6 +73,7 @@ pub const KIT: Kit = Kit {
         Row::derived("DELEGATION_KIT_STOP_LOG", Shape::Scalar, stop_log, &["GATE_SDK_WORKFLOW_DIR"]),
         Row::scalar("DELEGATION_KIT_STOP_WAIT", "refuse"),
         Row::scalar("DELEGATION_KIT_STOP_STALL_AGE", "0"),
+        Row::scalar("DELEGATION_KIT_STOP_WAIT_WINDOW", "0"),
         Row::indexed("DELEGATION_KIT_LIVENESS_CMD", &[]),
         Row::indexed("DELEGATION_KIT_READONLY_TYPES", &[]),
         Row::indexed("DELEGATION_KIT_MUTATING_TYPES", &[]),
@@ -164,6 +165,7 @@ fn validate(v: &Values) -> Vec<String> {
         "DELEGATION_KIT_LOGIN_SETTLE",
         "DELEGATION_KIT_REFRESH_MIN_AGE",
         "DELEGATION_KIT_STOP_STALL_AGE",
+        "DELEGATION_KIT_STOP_WAIT_WINDOW",
     ] {
         if let Some(s) = scalar(v, n).filter(|s| !digits(s)) {
             errs.push(format!("{} must be a non-negative integer (got '{}')", n, s));
@@ -587,26 +589,29 @@ mod tests {
         }
     }
 
-    // spec: delegation-kit/SPEC.md §Layout and configuration — the stall bound is a non-negative
-    // integer, `0` among them
+    // spec: delegation-kit/SPEC.md §Layout and configuration — the stall bound and the short-wait
+    // window are each a non-negative integer, `0` among them
     #[test]
-    fn the_stall_bound_admits_only_a_non_negative_integer() {
-        let run = |s: &str| {
-            let mut v: Values = Values::new();
-            v.insert("DELEGATION_KIT_STOP_STALL_AGE", (Value::Scalar(s.to_string()), Origin::Tracked));
-            validate(&v)
-        };
-        for good in ["0", "600"] {
-            assert!(run(good).is_empty(), "'{}' must pass", good);
-        }
-        for bad in ["-1", "1.5", "", "10s"] {
-            let errs = run(bad);
-            assert!(
-                errs.len() == 1 && errs[0].contains("DELEGATION_KIT_STOP_STALL_AGE must be a non-negative integer"),
-                "'{}' must refuse: {:?}",
-                bad,
-                errs
-            );
+    fn the_stall_bound_and_the_wait_window_admit_only_a_non_negative_integer() {
+        for knob in ["DELEGATION_KIT_STOP_STALL_AGE", "DELEGATION_KIT_STOP_WAIT_WINDOW"] {
+            let run = |s: &str| {
+                let mut v: Values = Values::new();
+                v.insert(knob, (Value::Scalar(s.to_string()), Origin::Tracked));
+                validate(&v)
+            };
+            for good in ["0", "600"] {
+                assert!(run(good).is_empty(), "{}='{}' must pass", knob, good);
+            }
+            for bad in ["-1", "1.5", "", "10s"] {
+                let errs = run(bad);
+                assert!(
+                    errs.len() == 1 && errs[0].contains(&format!("{} must be a non-negative integer", knob)),
+                    "{}='{}' must refuse: {:?}",
+                    knob,
+                    bad,
+                    errs
+                );
+            }
         }
     }
 

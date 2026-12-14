@@ -15,6 +15,7 @@ pub const TOOL_MULTI_EDIT: &str = "MultiEdit";
 pub const TOOL_NOTEBOOK_EDIT: &str = "NotebookEdit";
 pub const TOOL_DISPATCH: &str = "Agent";
 pub const TOOL_MESSAGE: &str = "SendMessage";
+pub const TOOL_HANDBACK: &str = "SubagentHandback";
 pub const TOOL_WAKE: &str = "ScheduleWakeup";
 pub const TOOL_CRON: &str = "CronCreate";
 pub const TOOL_READ: &str = "Read";
@@ -79,6 +80,13 @@ pub const TOOL_USE_BLOCK: &str = "tool_use";
 pub const RECORD_MESSAGE: &str = "message";
 pub const RECORD_CONTENT: &str = "content";
 pub const RECORD_TEXT: &str = "text";
+pub const CHILD_TRANSCRIPT_PREFIX: &str = "agent-";
+pub const LAUNCH_RESULT: &str = "toolUseResult";
+pub const LAUNCH_TASK_ID: &str = "backgroundTaskId";
+pub const NOTIFICATION: &str = "task-notification";
+pub const NOTIFICATION_TASK_ID: &str = "task-id";
+pub const TOOL_TASK_STOP: &str = "TaskStop";
+pub const STOP_TASK_ID: &str = "task_id";
 
 // spec: gate-sdk/SPEC.md §The hook contract — the file-writing tools, each with the input field
 // naming the path it writes: the one roster the manual-operation meter and write-confinement-guard read

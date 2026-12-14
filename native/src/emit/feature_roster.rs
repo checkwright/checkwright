@@ -170,6 +170,7 @@ pub const PURPOSE: &[(&str, &str)] = &[
     ("agent-budget-guard", "blocks an agent dispatch on a PAUSE usage verdict"),
     ("agent-dispatch-guard", "holds an agent dispatch to the declared shape, isolation and tier"),
     ("subagent-stop-liveness", "refuses a dispatched agent's turn end while its own producer still runs"),
+    ("handback-guard", "refuses a dispatched agent's handback while a background task it launched is live"),
     ("context-size-advisory", "advises a dispatched agent past the hand-off context size"),
     ("escalation-guard", "nudges a headerless escalation to the lead toward the decision shape"),
     ("session-context", "assembles the session brief at session start"),

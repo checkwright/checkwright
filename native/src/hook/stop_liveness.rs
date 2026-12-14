@@ -28,6 +28,8 @@ const READER_BOUND_SECS: u64 = 10;
 // field it explains: one log spans a change of the wait set
 // spec: delegation-kit/SPEC.md §The turn-end liveness hook — `stall_age` and `stalled` follow `runs`,
 // the bound immediately before the set it explains
+// spec: delegation-kit/SPEC.md §The turn-end liveness hook — `window` sits immediately before `wait`,
+// the bound the firing was taken under
 const FIELDS: &[&str] = &[
     "event",
     "session",
@@ -38,6 +40,7 @@ const FIELDS: &[&str] = &[
     "runs",
     "stall_age",
     "stalled",
+    "window",
     "wait",
     "decision",
     "keys",
@@ -70,14 +73,20 @@ impl Wait {
 
 const NAME: &str = "subagent-stop-liveness";
 
-// spec: delegation-kit/SPEC.md §The turn-end liveness hook — the five knob reads, any fault among
-// them the firing's decline reason
+// spec: delegation-kit/SPEC.md §The turn-end liveness hook — the six knob reads, any fault among
+// them the firing's decline reason; the window is read under `resume-wait` alone and is `0` elsewhere
 pub(crate) struct Inputs {
     log: String,
     liveness_cmd: Vec<String>,
     run_dir: String,
     wait: Wait,
     stall_age: u64,
+    window: u64,
+}
+
+fn seconds(knob: &str) -> Result<u64, String> {
+    let v = walk::knob_scalar(knob)?;
+    v.parse::<u64>().map_err(|_| format!("{} must be a non-negative integer (got '{}')", knob, v))
 }
 
 pub(crate) fn inputs() -> Result<Inputs, String> {
@@ -88,19 +97,20 @@ pub(crate) fn inputs() -> Result<Inputs, String> {
         "resume-wait" => Wait::ResumeWait,
         _ => Wait::Refuse,
     };
-    let stall_age = walk::knob_scalar("DELEGATION_KIT_STOP_STALL_AGE")?;
-    let stall_age = stall_age
-        .parse::<u64>()
-        .map_err(|_| format!("DELEGATION_KIT_STOP_STALL_AGE must be a non-negative integer (got '{}')", stall_age))?;
+    let stall_age = seconds("DELEGATION_KIT_STOP_STALL_AGE")?;
+    let window = match wait {
+        Wait::ResumeWait => seconds("DELEGATION_KIT_STOP_WAIT_WINDOW")?,
+        Wait::Refuse => 0,
+    };
     tree_free_inputs(&run_dir, &log, &liveness_cmd)?;
-    Ok(Inputs { log, liveness_cmd, run_dir, wait, stall_age })
+    Ok(Inputs { log, liveness_cmd, run_dir, wait, stall_age, window })
 }
 
 pub fn run(payload: Option<&Value>) -> i32 {
     if let Some(code) = hook::decline_on_fault(NAME, payload) {
         return code;
     }
-    let Inputs { log, liveness_cmd, run_dir, wait, stall_age } = match inputs() {
+    let Inputs { log, liveness_cmd, run_dir, wait, stall_age, window } = match inputs() {
         Ok(i) => i,
         Err(e) => return hook::decline(NAME, &e, payload),
     };
@@ -109,7 +119,7 @@ pub fn run(payload: Option<&Value>) -> i32 {
     // session's launch records are written and the shell guard reads them
     let run_dir = walk::capture_path(&run_dir);
     let reader = reader_argv(&liveness_cmd, &run_dir);
-    let firing = fire(payload, &log, reader.as_deref(), &run_dir, wait, stall_age);
+    let firing = fire(payload, &log, reader.as_deref(), &run_dir, wait, stall_age, window);
     if !firing.stderr.is_empty() {
         eprint!("{}", firing.stderr);
     }
@@ -126,6 +136,7 @@ pub fn fire(
     run_dir: &str,
     wait: Wait,
     stall_age: u64,
+    window: u64,
 ) -> Firing {
     let event = sanitize(&hook::field(payload, &[EVENT_NAME]));
     let session = sanitize(&hook::field(payload, &[SESSION_ID]));
@@ -200,6 +211,17 @@ pub fn fire(
             }
         }
     }
+    let window = if wait == Wait::ResumeWait { window } else { 0 };
+    // spec: delegation-kit/SPEC.md §The turn-end liveness hook — the short-wait window refuses an
+    // allowing firing once over a running `shell` task the session launched; ownership errs toward
+    // no refusal, and the loop guard's firing allows
+    let mut waiting = Vec::new();
+    if window > 0 && decision == "allow" && !continuing {
+        waiting = own_running_ids(payload);
+        if !waiting.is_empty() {
+            decision = "refuse";
+        }
+    }
     // spec: delegation-kit/SPEC.md §The turn-end liveness hook — a harness helper's firing allows on
     // every arm and keeps its verdict, so `red`, `corrupt` or `unresolved` beside `allow` marks it
     if harness_helper(payload) {
@@ -216,6 +238,7 @@ pub fn fire(
         runs.as_str(),
         &stall_age.to_string(),
         &sanitize(&stalled.join(",")),
+        &window.to_string(),
         wait.token(),
         decision,
         keys.as_str(),
@@ -224,6 +247,10 @@ pub fn fire(
 
     if decision != "refuse" {
         return Firing { code: 0, stderr: String::new() };
+    }
+    if !waiting.is_empty() {
+        let set = (verdict == "red").then_some((run_dir, runs.as_str()));
+        return Firing { code: exit::HOOK_BLOCK, stderr: window_refusal(&waiting, window, set) };
     }
     if !reader_refused {
         return Firing { code: exit::HOOK_BLOCK, stderr: TASK_REFUSAL.to_string() };
@@ -279,7 +306,39 @@ const TASK_REFUSAL: &str = "turn-end refused: the harness shows a background she
 // count, the transcript read lazily, once; where ownership cannot be shown, `unknown_is_own`
 // decides: `refuse` stays unscoped, `resume-wait` withholds the allow.
 fn own_shell_task_running(payload: Option<&Value>, unknown_is_own: bool) -> bool {
-    let running: Vec<&Value> = payload
+    let running = running_shell_tasks(payload);
+    if running.is_empty() {
+        return false;
+    }
+    let Some(transcript) = child_transcript(payload) else {
+        return unknown_is_own;
+    };
+    running.iter().any(|t| match t.get(TASK_ID).and_then(Value::as_str) {
+        Some(id) if !id.is_empty() => has_whole_token(&transcript, id.as_bytes()),
+        _ => unknown_is_own,
+    })
+}
+
+// spec: delegation-kit/SPEC.md §The turn-end liveness hook — the window's own task ids: ownership
+// shown, never assumed, so an absent transcript or id names none
+fn own_running_ids(payload: Option<&Value>) -> Vec<String> {
+    let running = running_shell_tasks(payload);
+    if running.is_empty() {
+        return Vec::new();
+    }
+    let Some(transcript) = child_transcript(payload) else {
+        return Vec::new();
+    };
+    running
+        .iter()
+        .filter_map(|t| t.get(TASK_ID).and_then(Value::as_str))
+        .filter(|id| !id.is_empty() && has_whole_token(&transcript, id.as_bytes()))
+        .map(String::from)
+        .collect()
+}
+
+fn running_shell_tasks(payload: Option<&Value>) -> Vec<&Value> {
+    payload
         .and_then(|d| d.get(LIVE_TASKS))
         .and_then(Value::as_array)
         .map(|tasks| {
@@ -291,21 +350,33 @@ fn own_shell_task_running(payload: Option<&Value>, unknown_is_own: bool) -> bool
                 })
                 .collect()
         })
-        .unwrap_or_default();
-    if running.is_empty() {
-        return false;
-    }
-    let Some(transcript) = payload
+        .unwrap_or_default()
+}
+
+fn child_transcript(payload: Option<&Value>) -> Option<Vec<u8>> {
+    payload
         .and_then(|d| d.get(CHILD_TRANSCRIPT))
         .and_then(Value::as_str)
         .and_then(|p| std::fs::read(p).ok())
-    else {
-        return unknown_is_own;
-    };
-    running.iter().any(|t| match t.get(TASK_ID).and_then(Value::as_str) {
-        Some(id) if !id.is_empty() => has_whole_token(&transcript, id.as_bytes()),
-        _ => unknown_is_own,
-    })
+}
+
+// spec: delegation-kit/SPEC.md §The turn-end liveness hook — the window arm's message: the own task
+// ids, the window, the in-turn call in its two forms with its timeout set to the window, the
+// notification for a task with neither, and the observer exit; a `red` reading adds its record set
+fn window_refusal(ids: &[String], window: u64, set: Option<(&str, &str)>) -> String {
+    let mut text = format!(
+        "turn-end refused once: the background shell tasks this session launched that are still running are {}, and the short-wait window is {}s, so wait for them in this turn rather than end the turn on them.\n\
+         Make one foreground shell call with its timeout set to {} seconds: `while kill -0 <pid> 2>/dev/null; do sleep 5; done` on the pid the task's own launch record names, or `until <done>; do sleep 5; done` on the task's own artifact. A task with neither waits on its completion notification.\n\
+         Where the task is this session's own wait and nothing will make its condition true, stop it instead: an observer wrote nothing, so stopping it loses nothing.\n\
+         The next turn end allows, so a wait that outlasts the window ends the turn on the completion path.\n",
+        ids.join(","),
+        window,
+        window
+    );
+    if let Some((run_dir, runs)) = set {
+        text.push_str(&format!("A launch record under {} also names a live producer. The record set read was runs={}.\n", run_dir, runs));
+    }
+    text
 }
 
 // spec: delegation-kit/SPEC.md §The turn-end liveness hook — the marker read: each record parsed by
@@ -671,7 +742,7 @@ mod tests {
     #[test]
     fn no_reader_at_all_is_unavailable_and_allows() {
         let s = Scratch::new("no-reader");
-        let f = fire(payload(PAYLOAD).as_ref(), &s.at("a.log"), None, &s.at("runs"), Wait::Refuse, 0);
+        let f = fire(payload(PAYLOAD).as_ref(), &s.at("a.log"), None, &s.at("runs"), Wait::Refuse, 0, 0);
         assert_eq!(f.code, 0, "{}", s.log("a.log"));
         assert!(f.stderr.is_empty(), "an allowing firing must write no reason");
         want(&s.log("a.log"), "no-reader", &[
@@ -686,14 +757,14 @@ mod tests {
     #[test]
     fn the_record_set_is_named_by_key_and_an_empty_set_renders_absent() {
         let s = Scratch::new("runs-pair");
-        fire(payload(PAYLOAD).as_ref(), &s.at("empty.log"), None, &s.at("runs"), Wait::Refuse, 0);
+        fire(payload(PAYLOAD).as_ref(), &s.at("empty.log"), None, &s.at("runs"), Wait::Refuse, 0, 0);
         let empty = s.log("empty.log");
         assert_eq!(field(&empty, "runs"), "-", "an empty record set renders absent: {}", empty);
         assert_eq!(field(&empty, "records"), "0");
 
         s.record("beta.run");
         s.record("alpha.run");
-        fire(payload(PAYLOAD).as_ref(), &s.at("full.log"), None, &s.at("runs"), Wait::Refuse, 0);
+        fire(payload(PAYLOAD).as_ref(), &s.at("full.log"), None, &s.at("runs"), Wait::Refuse, 0, 0);
         let full = s.log("full.log");
         assert_eq!(
             field(&full, "runs"), "alpha,beta",
@@ -712,15 +783,15 @@ mod tests {
     fn the_two_record_bearing_arms_name_the_set_and_unresolved_does_not() {
         let s = Scratch::new("runs-message");
         s.record("sibling.run");
-        let red = fire(payload(PAYLOAD).as_ref(), &s.at("mr.log"), Some(&s.reader("mrr", 1)), &s.at("runs"), Wait::Refuse, 0);
+        let red = fire(payload(PAYLOAD).as_ref(), &s.at("mr.log"), Some(&s.reader("mrr", 1)), &s.at("runs"), Wait::Refuse, 0, 0);
         assert_eq!(red.code, 2, "{}", s.log("mr.log"));
         want(&red.stderr, "red-runs", &["runs=sibling"]);
-        let corrupt = fire(payload(PAYLOAD).as_ref(), &s.at("mc.log"), Some(&s.reader("mcc", 2)), &s.at("runs"), Wait::Refuse, 0);
+        let corrupt = fire(payload(PAYLOAD).as_ref(), &s.at("mc.log"), Some(&s.reader("mcc", 2)), &s.at("runs"), Wait::Refuse, 0, 0);
         assert_eq!(corrupt.code, 2, "{}", s.log("mc.log"));
         want(&corrupt.stderr, "corrupt-runs", &["runs=sibling"]);
 
         let u = Scratch::new("runs-message-unresolved");
-        let unresolved = fire(payload(PAYLOAD).as_ref(), &u.at("mu.log"), Some(&u.reader("muu", 2)), &u.at("runs"), Wait::Refuse, 0);
+        let unresolved = fire(payload(PAYLOAD).as_ref(), &u.at("mu.log"), Some(&u.reader("muu", 2)), &u.at("runs"), Wait::Refuse, 0, 0);
         assert_eq!(unresolved.code, 2, "{}", u.log("mu.log"));
         assert!(
             !unresolved.stderr.contains("runs="),
@@ -745,7 +816,7 @@ mod tests {
             s.record("k.run");
             let stub = s.reader(&format!("reader-{}", verdict), code);
             let log = s.at(&format!("{}.log", verdict));
-            let f = fire(payload(PAYLOAD).as_ref(), &log, Some(&stub), &s.at("runs"), Wait::Refuse, 0);
+            let f = fire(payload(PAYLOAD).as_ref(), &log, Some(&stub), &s.at("runs"), Wait::Refuse, 0, 0);
             let line = s.log(&format!("{}.log", verdict));
             assert_eq!(f.code, rc, "reader exit {} must map to exit {}: {}", code, rc, line);
             assert_eq!(
@@ -769,7 +840,7 @@ mod tests {
         let p = s.script("hung", "#!/bin/sh\nexec sleep 60\n");
         let reader = reader_argv(&[p], &s.at("runs")).expect("an executable stub must resolve");
         let started = std::time::Instant::now();
-        let f = fire(payload(PAYLOAD).as_ref(), &s.at("h.log"), Some(&reader), &s.at("runs"), Wait::Refuse, 0);
+        let f = fire(payload(PAYLOAD).as_ref(), &s.at("h.log"), Some(&reader), &s.at("runs"), Wait::Refuse, 0, 0);
         let line = s.log("h.log");
         assert!(
             started.elapsed() >= std::time::Duration::from_secs(READER_BOUND_SECS),
@@ -787,13 +858,13 @@ mod tests {
     fn each_refusing_arm_names_its_own_finding_and_remedy() {
         let s = Scratch::new("messages");
         s.record("k.run");
-        let red = fire(payload(PAYLOAD).as_ref(), &s.at("r.log"), Some(&s.reader("rr", 1)), &s.at("runs"), Wait::Refuse, 0);
+        let red = fire(payload(PAYLOAD).as_ref(), &s.at("r.log"), Some(&s.reader("rr", 1)), &s.at("runs"), Wait::Refuse, 0, 0);
         assert_eq!(red.code, 2, "{}", s.log("r.log"));
         want(&red.stderr, "red-message", &[
             "turn-end refused", "wait for the producer on its own artifact",
             "delete the record once the producer has exited", &s.at("runs"),
         ]);
-        let corrupt = fire(payload(PAYLOAD).as_ref(), &s.at("c.log"), Some(&s.reader("cc", 2)), &s.at("runs"), Wait::Refuse, 0);
+        let corrupt = fire(payload(PAYLOAD).as_ref(), &s.at("c.log"), Some(&s.reader("cc", 2)), &s.at("runs"), Wait::Refuse, 0, 0);
         assert_eq!(corrupt.code, 2, "{}", s.log("c.log"));
         want(&corrupt.stderr, "corrupt-message", &["does not parse", "which record is malformed"]);
     }
@@ -804,7 +875,7 @@ mod tests {
     #[test]
     fn reader_exit_two_over_an_empty_set_is_unresolved_not_corrupt() {
         let s = Scratch::new("unresolved");
-        let f = fire(payload(PAYLOAD).as_ref(), &s.at("u.log"), Some(&s.reader("ru", 2)), &s.at("runs"), Wait::Refuse, 0);
+        let f = fire(payload(PAYLOAD).as_ref(), &s.at("u.log"), Some(&s.reader("ru", 2)), &s.at("runs"), Wait::Refuse, 0, 0);
         assert_eq!(f.code, 2, "{}", s.log("u.log"));
         want(&s.log("u.log"), "unresolved", &[
             "verdict=unresolved", "live=no", "records=0", "decision=refuse",
@@ -817,7 +888,7 @@ mod tests {
             "the unresolved arm reused the corrupt arm's wording over a case holding no record"
         );
         let t = Scratch::new("unresolved-3");
-        let f = fire(payload(PAYLOAD).as_ref(), &t.at("u.log"), Some(&t.reader("ru", 3)), &t.at("runs"), Wait::Refuse, 0);
+        let f = fire(payload(PAYLOAD).as_ref(), &t.at("u.log"), Some(&t.reader("ru", 3)), &t.at("runs"), Wait::Refuse, 0, 0);
         assert_eq!(f.code, 2, "{}", t.log("u.log"));
         want(&t.log("u.log"), "unresolved-3", &["verdict=unresolved", "records=0", "decision=refuse"]);
     }
@@ -843,7 +914,7 @@ mod tests {
         ] {
             let s = Scratch::new(case);
             let log = s.at(&format!("{}.log", case));
-            let f = fire(payload(&src).as_ref(), &log, Some(&s.reader("rg", 0)), &s.at("runs"), Wait::Refuse, 0);
+            let f = fire(payload(&src).as_ref(), &log, Some(&s.reader("rg", 0)), &s.at("runs"), Wait::Refuse, 0, 0);
             let line = s.log(&format!("{}.log", case));
             assert_eq!(f.code, rc, "case {}: {}", case, line);
             let decision = if rc == 2 { "decision=refuse" } else { "decision=allow" };
@@ -888,7 +959,7 @@ mod tests {
             }
             let src = with(task, present.then_some(transcript.as_str()));
             let log = s.at(&format!("{}.log", case));
-            let f = fire(payload(&src).as_ref(), &log, Some(&s.reader("ro", 0)), &s.at("runs"), Wait::Refuse, 0);
+            let f = fire(payload(&src).as_ref(), &log, Some(&s.reader("ro", 0)), &s.at("runs"), Wait::Refuse, 0, 0);
             let line = s.log(&format!("{}.log", case));
             assert_eq!(f.code, rc, "case {}: {}", case, line);
             let decision = if rc == 2 { "decision=refuse" } else { "decision=allow" };
@@ -946,7 +1017,7 @@ mod tests {
                             s.record("k.run");
                         }
                         let log = s.at(&format!("{}.log", arm));
-                        let f = fire(payload(&src).as_ref(), &log, Some(&s.reader(&format!("r-{}", arm), code)), &s.at("runs"), Wait::Refuse, 0);
+                        let f = fire(payload(&src).as_ref(), &log, Some(&s.reader(&format!("r-{}", arm), code)), &s.at("runs"), Wait::Refuse, 0, 0);
                         let line = s.log(&format!("{}.log", arm));
                         let _ = std::fs::remove_file(s.0.join("runs").join("k.run"));
                         assert_eq!(f.code, if helper { 0 } else { 2 }, "case {} {}: {}", case, arm, line);
@@ -969,12 +1040,12 @@ mod tests {
         ] {
             let s = Scratch::new(case);
             let log = s.at("k.log");
-            let f = fire(payload(&src).as_ref(), &log, Some(&s.reader("rk", 0)), &s.at("runs"), Wait::Refuse, 0);
+            let f = fire(payload(&src).as_ref(), &log, Some(&s.reader("rk", 0)), &s.at("runs"), Wait::Refuse, 0, 0);
             assert_eq!(f.code, 2, "case {}: an absent key must fail its condition: {}", case, s.log("k.log"));
         }
         let s = Scratch::new("helper-no-view");
         let bare = r#"{"session_id":"s-1","hook_event_name":"SubagentStop","stop_hook_active":false,"agent_type":"","agent_transcript_path":"/nonexistent/agent.jsonl","agent_id":"a-help"}"#;
-        let f = fire(payload(bare).as_ref(), &s.at("n.log"), Some(&s.reader("rn", 1)), &s.at("runs"), Wait::Refuse, 0);
+        let f = fire(payload(bare).as_ref(), &s.at("n.log"), Some(&s.reader("rn", 1)), &s.at("runs"), Wait::Refuse, 0, 0);
         assert_eq!(f.code, 2, "a firing with no view cannot show its id unlisted, so it is no helper: {}", s.log("n.log"));
     }
 
@@ -1080,7 +1151,7 @@ mod tests {
                 UNSTARTED => reader_argv(&[s.script("ru", "#!/nonexistent/interpreter\nexit 1\n")], &s.at("runs")),
                 code => Some(s.reader("r", code)),
             };
-            let f = fire(payload(&src).as_ref(), &s.at("w.log"), argv.as_deref(), &s.at("runs"), Wait::ResumeWait, 0);
+            let f = fire(payload(&src).as_ref(), &s.at("w.log"), argv.as_deref(), &s.at("runs"), Wait::ResumeWait, 0, 0);
             let line = s.log("w.log");
             assert_eq!(f.code, rc, "case {}: {}", case, line);
             let decision = if rc == 2 { "decision=refuse" } else { "decision=allow" };
@@ -1103,6 +1174,66 @@ mod tests {
         }
     }
 
+    // spec: delegation-kit/SPEC.md §The turn-end liveness hook — the stub-driven lane takes the
+    // window on both sides, and under `refuse` the window changes no row
+    #[test]
+    fn the_window_refuses_an_allowing_turn_end_once_over_an_own_task() {
+        let own = r#"{"id":"t1","type":"shell","status":"running"}"#;
+        let mine = Some(r#"{"toolUseResult":{"backgroundTaskId":"t1"}}"#);
+        let theirs = Some(r#"{"toolUseResult":{"backgroundTaskId":"t9"}}"#);
+        for (case, reader, wait, window, body, active, helper, verdict, rc) in [
+            ("win-green", 0, Wait::ResumeWait, 600, mine, false, false, "green", 2),
+            ("win-red-own", 1, Wait::ResumeWait, 600, mine, false, false, "red", 2),
+            ("win-unavailable", UNAVAILABLE, Wait::ResumeWait, 600, mine, false, false, "unavailable", 2),
+            ("win-continuing", 0, Wait::ResumeWait, 600, mine, true, false, "green", 0),
+            ("win-helper", 0, Wait::ResumeWait, 600, mine, false, true, "green", 0),
+            ("win-foreign", 0, Wait::ResumeWait, 600, theirs, false, false, "green", 0),
+            ("win-unreadable", 0, Wait::ResumeWait, 600, None, false, false, "green", 0),
+            ("win-zero", 0, Wait::ResumeWait, 0, mine, false, false, "green", 0),
+            ("win-refuse", 0, Wait::Refuse, 600, mine, false, false, "green", 2),
+        ] {
+            let s = Scratch::new(case);
+            if verdict == "red" {
+                s.record("k.run");
+            }
+            let transcript = s.at("agent.jsonl");
+            if let Some(b) = body {
+                std::fs::write(&transcript, b).expect("transcript");
+            }
+            let mut d = serde_json::json!({
+                "session_id": "s-1",
+                "hook_event_name": "SubagentStop",
+                "stop_hook_active": active,
+                "agent_transcript_path": transcript,
+                "background_tasks": [serde_json::from_str::<Value>(own).expect("task")],
+            });
+            if helper {
+                d["agent_type"] = Value::from("");
+                d["agent_id"] = Value::from("a-help");
+                d["agent_transcript_path"] = Value::from(s.at("absent.jsonl"));
+            }
+            let argv = (reader != UNAVAILABLE).then(|| s.reader("r", reader));
+            let f = fire(Some(&d), &s.at("w.log"), argv.as_deref(), &s.at("runs"), wait, 0, window);
+            let line = s.log("w.log");
+            assert_eq!(f.code, rc, "case {}: {}", case, line);
+            let decision = if rc == 2 { "decision=refuse" } else { "decision=allow" };
+            let logged = if wait == Wait::ResumeWait { window } else { 0 };
+            want(&line, case, &[&format!("verdict={}", verdict), &format!("window={}", logged), decision]);
+            match case {
+                "win-refuse" => assert_eq!(f.stderr, TASK_REFUSAL, "case {}", case),
+                _ if rc == 2 => {
+                    want(&f.stderr, case, &[
+                        "refused once", "still running are t1", "window is 600s", "timeout set to 600 seconds",
+                        "while kill -0 <pid> 2>/dev/null; do sleep 5; done", "until <done>; do sleep 5; done",
+                        "completion notification", "stop it instead",
+                    ]);
+                    assert_eq!(f.stderr.contains("runs=k"), verdict == "red", "case {}: {}", case, f.stderr);
+                }
+                _ => assert!(f.stderr.is_empty(), "case {}: an allow carries no reason", case),
+            }
+        }
+    }
+
     fn aged(s: &Scratch, name: &str, secs: u64) {
         let p = s.0.join("runs").join(name);
         std::fs::write(&p, "pid=1 run=k\n").expect("record");
@@ -1118,9 +1249,9 @@ mod tests {
         let s = Scratch::new("stall");
         aged(&s, "old.run", 600);
         aged(&s, "new.run", 0);
-        let red = fire(payload(PAYLOAD).as_ref(), &s.at("b.log"), Some(&s.reader("rb", 1)), &s.at("runs"), Wait::Refuse, 60);
+        let red = fire(payload(PAYLOAD).as_ref(), &s.at("b.log"), Some(&s.reader("rb", 1)), &s.at("runs"), Wait::Refuse, 60, 0);
         let bounded = s.log("b.log");
-        let unbound = fire(payload(PAYLOAD).as_ref(), &s.at("z.log"), Some(&s.reader("rz", 1)), &s.at("runs"), Wait::Refuse, 0);
+        let unbound = fire(payload(PAYLOAD).as_ref(), &s.at("z.log"), Some(&s.reader("rz", 1)), &s.at("runs"), Wait::Refuse, 0, 0);
         let zero = s.log("z.log");
         assert!(red.code == 2 && unbound.code == 2, "{} / {}", bounded, zero);
         assert_eq!((field(&bounded, "stall_age"), field(&bounded, "stalled")), ("60".to_string(), "old".to_string()), "{}", bounded);
@@ -1130,9 +1261,9 @@ mod tests {
         assert!(!unbound.stderr.contains("stall bound"), "{}", unbound.stderr);
         let fields: Vec<&str> = bounded.split_whitespace().skip(1).map(|t| t.split('=').next().unwrap_or_default()).collect();
         let at = |k: &str| fields.iter().position(|f| *f == k);
-        assert!(at("runs") < at("stall_age") && at("stall_age") < at("stalled") && at("stalled") < at("wait"), "{:?}", fields);
+        assert!(at("runs") < at("stall_age") && at("stall_age") < at("stalled") && at("stalled") < at("window") && at("window").map(|i| i + 1) == at("wait"), "{:?}", fields);
 
-        let green = fire(payload(PAYLOAD).as_ref(), &s.at("g.log"), Some(&s.reader("rg", 0)), &s.at("runs"), Wait::Refuse, 60);
+        let green = fire(payload(PAYLOAD).as_ref(), &s.at("g.log"), Some(&s.reader("rg", 0)), &s.at("runs"), Wait::Refuse, 60, 0);
         assert_eq!(green.code, 0);
         want(&s.log("g.log"), "stall-green", &["verdict=green", "stall_age=60", "stalled=-"]);
 
@@ -1142,7 +1273,7 @@ mod tests {
             r#"{{"session_id":"s-1","hook_event_name":"SubagentStop","stop_hook_active":false,"agent_transcript_path":{},"background_tasks":[{{"id":"t1","type":"shell","status":"running"}}]}}"#,
             Value::from(transcript.as_str())
         );
-        let allowed = fire(payload(&src).as_ref(), &s.at("w.log"), Some(&s.reader("rw", 1)), &s.at("runs"), Wait::ResumeWait, 60);
+        let allowed = fire(payload(&src).as_ref(), &s.at("w.log"), Some(&s.reader("rw", 1)), &s.at("runs"), Wait::ResumeWait, 60, 0);
         assert!(allowed.code == 0 && allowed.stderr.is_empty(), "{}", allowed.stderr);
         want(&s.log("w.log"), "stall-resume-wait", &["verdict=red", "stalled=old", "decision=allow"]);
     }
@@ -1156,7 +1287,7 @@ mod tests {
         std::fs::write(&handoff, "report\n").expect("handoff");
         std::fs::write(s.0.join("runs").join("k.run"), format!("pid=1 run=k handoff={}\n", handoff)).expect("record");
         let src = r#"{"session_id":"s-1","hook_event_name":"SubagentStop","stop_hook_active":false,"agent_type":"","agent_transcript_path":"/nonexistent/agent.jsonl","agent_id":"a-help","background_tasks":[{"id":"t1","type":"shell","status":"running"}]}"#;
-        let f = fire(payload(src).as_ref(), &s.at("h.log"), Some(&s.reader("rh", 1)), &s.at("runs"), Wait::ResumeWait, 0);
+        let f = fire(payload(src).as_ref(), &s.at("h.log"), Some(&s.reader("rh", 1)), &s.at("runs"), Wait::ResumeWait, 0, 0);
         assert_eq!(f.code, 0, "{}", s.log("h.log"));
         assert!(f.stderr.is_empty());
         want(&s.log("h.log"), "rw-helper", &["verdict=red", "wait=resume-wait", "decision=allow"]);
@@ -1168,7 +1299,7 @@ mod tests {
     #[test]
     fn unresolved_allows_once_the_harness_is_already_continuing() {
         let s = Scratch::new("continuing");
-        let f = fire(payload(CONTINUING).as_ref(), &s.at("uc.log"), Some(&s.reader("ruc", 2)), &s.at("runs"), Wait::Refuse, 0);
+        let f = fire(payload(CONTINUING).as_ref(), &s.at("uc.log"), Some(&s.reader("ruc", 2)), &s.at("runs"), Wait::Refuse, 0, 0);
         assert_eq!(f.code, 0, "{}", s.log("uc.log"));
         want(&s.log("uc.log"), "unresolved-continuing", &[
             "verdict=unresolved", "records=0", "decision=allow",
@@ -1176,7 +1307,7 @@ mod tests {
         s.record("k.run");
         for (verdict, code) in [("red", 1), ("corrupt", 2)] {
             let log = s.at(&format!("{}c.log", verdict));
-            let g = fire(payload(CONTINUING).as_ref(), &log, Some(&s.reader(&format!("c{}", verdict), code)), &s.at("runs"), Wait::Refuse, 0);
+            let g = fire(payload(CONTINUING).as_ref(), &log, Some(&s.reader(&format!("c{}", verdict), code)), &s.at("runs"), Wait::Refuse, 0, 0);
             assert_eq!(
                 g.code, 2,
                 "{} still refuses while continuing: {}", verdict, s.log(&format!("{}c.log", verdict))
@@ -1195,7 +1326,7 @@ mod tests {
         let s = Scratch::new("race");
         let path = s.stub("reader-race", 2, Some((&s.at("runs/r.run"), "pid=1 run=r")));
         let stub = reader_argv(std::slice::from_ref(&path), &s.at("runs")).expect("an executable stub must resolve");
-        let f = fire(payload(PAYLOAD).as_ref(), &s.at("race.log"), Some(&stub), &s.at("runs"), Wait::Refuse, 0);
+        let f = fire(payload(PAYLOAD).as_ref(), &s.at("race.log"), Some(&stub), &s.at("runs"), Wait::Refuse, 0, 0);
         assert_eq!(f.code, 2, "{}", s.log("race.log"));
         want(&s.log("race.log"), "race", &["verdict=corrupt", "records=1", "decision=refuse"]);
     }
@@ -1209,7 +1340,7 @@ mod tests {
         s.record("k.run");
         let path = s.script("reader-unstarted", "#!/nonexistent/interpreter\nexit 1\n");
         let reader = reader_argv(std::slice::from_ref(&path), &s.at("runs")).expect("an executable stub must resolve");
-        let f = fire(payload(PAYLOAD).as_ref(), &s.at("n.log"), Some(&reader), &s.at("runs"), Wait::Refuse, 0);
+        let f = fire(payload(PAYLOAD).as_ref(), &s.at("n.log"), Some(&reader), &s.at("runs"), Wait::Refuse, 0, 0);
         let line = s.log("n.log");
         assert_eq!(f.code, 0, "an unstarted reader allows: {}", line);
         assert!(f.stderr.is_empty(), "an allowing firing must write no reason: {}", line);
@@ -1230,7 +1361,7 @@ mod tests {
         s.record("k.run");
         let reader = reader_argv(&[s.at("nowhere/check.sh")], &s.at("runs"));
         assert!(reader.is_none(), "a path that is not there resolves to no reader");
-        let f = fire(payload(PAYLOAD).as_ref(), &s.at("g.log"), reader.as_deref(), &s.at("runs"), Wait::Refuse, 0);
+        let f = fire(payload(PAYLOAD).as_ref(), &s.at("g.log"), reader.as_deref(), &s.at("runs"), Wait::Refuse, 0, 0);
         assert_eq!(f.code, 0, "{}", s.log("g.log"));
         assert!(f.stderr.is_empty());
         want(&s.log("g.log"), "absent-reader", &["verdict=unavailable", "live=no", "decision=allow"]);
@@ -1290,7 +1421,7 @@ mod tests {
     fn an_unwritable_log_drops_the_line_and_decides_anyway() {
         let s = Scratch::new("unwritable");
         std::fs::write(s.at("blocker"), "not a directory\n").expect("blocker");
-        let f = fire(payload(PAYLOAD).as_ref(), &s.at("blocker/probe.log"), None, &s.at("runs"), Wait::Refuse, 0);
+        let f = fire(payload(PAYLOAD).as_ref(), &s.at("blocker/probe.log"), None, &s.at("runs"), Wait::Refuse, 0, 0);
         assert_eq!(f.code, 0, "{}", s.log("blocker/probe.log"));
     }
 
@@ -1306,6 +1437,7 @@ mod tests {
             None,
             &s.at("runs"),
             Wait::Refuse,
+            0,
             0,
         );
         let line = s.log("i.log");
@@ -1323,7 +1455,7 @@ mod tests {
     fn an_empty_payload_degrades_its_fields_and_still_decides() {
         let s = Scratch::new("empty-payload");
         s.record("k.run");
-        let f = fire(None, &s.at("j.log"), Some(&s.reader("rj", 1)), &s.at("runs"), Wait::Refuse, 0);
+        let f = fire(None, &s.at("j.log"), Some(&s.reader("rj", 1)), &s.at("runs"), Wait::Refuse, 0, 0);
         assert_eq!(f.code, 2, "{}", s.log("j.log"));
         want(&s.log("j.log"), "empty-payload", &[
             "event=-", "session=-", "keys=-", "live=yes", "decision=refuse",
@@ -1336,8 +1468,8 @@ mod tests {
     fn one_firing_appends_exactly_one_line() {
         let s = Scratch::new("append");
         let log = s.at("k.log");
-        fire(payload(PAYLOAD).as_ref(), &log, None, &s.at("runs"), Wait::Refuse, 0);
-        fire(payload(PAYLOAD).as_ref(), &log, None, &s.at("runs"), Wait::Refuse, 0);
+        fire(payload(PAYLOAD).as_ref(), &log, None, &s.at("runs"), Wait::Refuse, 0, 0);
+        fire(payload(PAYLOAD).as_ref(), &log, None, &s.at("runs"), Wait::Refuse, 0, 0);
         assert_eq!(s.log("k.log").lines().filter(|l| !l.is_empty()).count(), 2);
     }
 
@@ -1354,7 +1486,7 @@ mod tests {
     // parses by key, so the writer's field set is the table and the line is composed from it
     #[test]
     fn the_record_is_key_addressed_over_the_field_table() {
-        let values = ["SubagentStop", "s1", "no", "green", "-", "0", "-", "0", "-", "refuse", "allow", "a,b"];
+        let values = ["SubagentStop", "s1", "no", "green", "-", "0", "-", "0", "-", "0", "refuse", "allow", "a,b"];
         assert_eq!(values.len(), FIELDS.len(), "the table and the row must agree");
         let dir = std::env::temp_dir().join(format!("cw-stop-{}", std::process::id()));
         let log = dir.join("subagent-stop-liveness.log");

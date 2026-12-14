@@ -10,6 +10,7 @@ pub mod budget;
 pub mod context_size;
 pub mod dispatch;
 pub mod escalation;
+pub mod handback;
 pub mod model_verdict;
 pub mod observe;
 pub mod patch;
@@ -100,6 +101,7 @@ pub const HOOKS: &[Row] = &[
             "DELEGATION_KIT_STOP_LOG",
             "DELEGATION_KIT_STOP_WAIT",
             "DELEGATION_KIT_STOP_STALL_AGE",
+            "DELEGATION_KIT_STOP_WAIT_WINDOW",
             "DELEGATION_KIT_LIVENESS_CMD",
             "GATE_SDK_TMP_DIR",
         ],
@@ -127,6 +129,15 @@ pub const HOOKS: &[Row] = &[
         true,
         binding::EVENT_BEFORE_TOOL_CALL,
         &[binding::TOOL_MESSAGE],
+    ),
+    (
+        handback::NAME,
+        |p| handback::run(p.value()),
+        &[],
+        "delegation-kit",
+        true,
+        binding::EVENT_BEFORE_TOOL_CALL,
+        &[binding::TOOL_HANDBACK],
     ),
     // spec: gate-sdk/SPEC.md §The harness-integration arm — tree-bound: it runs the binary's arms
     // over the tree
@@ -582,7 +593,7 @@ pub fn knob_reads(member: &str) -> Result<(), String> {
     match member {
         "subagent-stop-liveness" => stop_liveness::inputs().map(drop),
         context_size::NAME => context_size::config().map(drop),
-        "escalation-guard" => Ok(()),
+        "escalation-guard" | handback::NAME => Ok(()),
         "wakeup-guard" => wakeup::record_target().map(drop),
         "agent-budget-guard" => verdict::config_fault().map_or(Ok(()), Err),
         "agent-dispatch-guard" => dispatch::root_input().and(dispatch::tier_inputs()).map(drop),
@@ -816,10 +827,10 @@ mod tests {
         assert_eq!(decline("m", "r", None), 0);
     }
 
-    // spec: gate-sdk/SPEC.md §The harness-integration arm — every row weighed: seven members read
+    // spec: gate-sdk/SPEC.md §The harness-integration arm — every row weighed: eight members read
     // nothing a repository holds, and five read the tree, each row's comment saying why
     #[test]
-    fn seven_members_are_tree_free_and_five_read_the_tree() {
+    fn eight_members_are_tree_free_and_five_read_the_tree() {
         let mut free = tree_free_members();
         free.sort_unstable();
         assert_eq!(
@@ -829,6 +840,7 @@ mod tests {
                 "agent-dispatch-guard",
                 "context-size-advisory",
                 "escalation-guard",
+                "handback-guard",
                 "subagent-stop-liveness",
                 "untrusted-read-guard",
                 "wakeup-guard"
@@ -856,6 +868,7 @@ mod tests {
         assert_eq!(matcher("wakeup-guard").as_deref(), Some("ScheduleWakeup|CronCreate"));
         assert_eq!(matcher("tool-guard").as_deref(), Some("Read|Grep|Glob|Edit|Write|Monitor"));
         assert_eq!(matcher("subagent-stop-liveness").as_deref(), Some(""));
+        assert_eq!(matcher(handback::NAME).as_deref(), Some("SubagentHandback"));
         assert_eq!(matcher(context_size::NAME).as_deref(), Some(""));
         assert_eq!(matcher(write_confinement::NAME).as_deref(), Some("Edit|Write|NotebookEdit|MultiEdit"));
     }
@@ -941,6 +954,7 @@ mod tests {
             ("subagent-stop-liveness", include_str!("stop_liveness.rs")),
             (context_size::NAME, include_str!("context_size.rs")),
             ("escalation-guard", include_str!("escalation.rs")),
+            (handback::NAME, include_str!("handback.rs")),
             ("session-context", include_str!("session_context.rs")),
             ("shell-guard", include_str!("shell_guard.rs")),
             ("tool-guard", include_str!("tool_guard.rs")),

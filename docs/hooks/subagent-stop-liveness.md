@@ -2,7 +2,7 @@
 title: The turn-end hook
 nav_parent: install
 nav_child_order: 4
-since: v0.36.0
+since: unreleased
 description: The subagent-stop-liveness hook keeps a dispatched agent session from ending its turn while work it launched is still writing, and installs on its own, for one user, with no repository.
 ---
 
@@ -30,7 +30,7 @@ The refused session reads why, and what it may do: wait on the work's own output
 - **Allowed**: exit 0, with nothing on standard output.
 - **Refused**: exit 2, the reason on standard error, which the agent shows the session as the reason its turn did not end.
 - **A knob it cannot use**, such as a relative path: it allows the turn end and prints a notice for you, naming the knob, so an unguarded turn end is never silent.
-- **Every firing** appends one line to the stop log, `DELEGATION_KIT_STOP_LOG`: the time, the event, the session, the reading, any records past the stall bound, the decision, and the names of the payload's keys, never their values.
+- **Every firing** appends one line to the stop log, `DELEGATION_KIT_STOP_LOG`: the time, the event, the session, the reading, any records past the stall bound, the wait window, the decision, and the names of the payload's keys, never their values.
 - **On trial**, every call appends one line to the observe log instead, and nothing is enforced.
 
 The dispatch, the notice and the trial are [gate-sdk/SPEC.md §The harness-integration arm](../gate-sdk/SPEC.md#the-harness-integration-arm).
@@ -44,12 +44,13 @@ The dispatch, the notice and the trial are [gate-sdk/SPEC.md §The harness-integ
 | `DELEGATION_KIT_STOP_LOG` | delegation-kit | scalar | `.workflow/subagent-stop-liveness.log` |
 | `DELEGATION_KIT_STOP_WAIT` | delegation-kit | scalar | `refuse` |
 | `DELEGATION_KIT_STOP_STALL_AGE` | delegation-kit | scalar | `0` |
+| `DELEGATION_KIT_STOP_WAIT_WINDOW` | delegation-kit | scalar | `0` |
 | `DELEGATION_KIT_LIVENESS_CMD` | delegation-kit | indexed | (empty) |
 | `GATE_SDK_TMP_DIR` | gate-sdk | scalar | `.tmp` |
 
 <!-- hook-knobs:end -->
 
-The defaults are the in-repository ones. Run outside a repository, the hook needs both paths absolute and declines on a relative one, so the install below writes absolute paths into the knob file. `DELEGATION_KIT_STOP_WAIT` takes `refuse` or `resume-wait`, the second for an agent that gives a session a new turn when its own background command completes. `DELEGATION_KIT_STOP_STALL_AGE`, in seconds, names a launch record older than it in the refusal and the log, so a hung producer is told from a working one; it never lets a turn end. `DELEGATION_KIT_LIVENESS_CMD` replaces the process check, which by default is the installed binary itself. No knob turns the refusal off: removing the settings entry does.
+The defaults are the in-repository ones. Run outside a repository, the hook needs both paths absolute and declines on a relative one, so the install below writes absolute paths into the knob file. `DELEGATION_KIT_STOP_WAIT` takes `refuse` or `resume-wait`, the second for an agent that gives a session a new turn when its own background command completes. `DELEGATION_KIT_STOP_STALL_AGE`, in seconds, names a launch record older than it in the refusal and the log, so a hung producer is told from a working one; it never lets a turn end. Under `resume-wait`, `DELEGATION_KIT_STOP_WAIT_WINDOW`, in seconds, refuses a turn end over the session's own running background command once, naming one foreground wait with its timeout set to the window; the next turn end is allowed. `DELEGATION_KIT_LIVENESS_CMD` replaces the process check, which by default is the installed binary itself. No knob turns the refusal off: removing the settings entry does.
 
 ## Installing it alone
 

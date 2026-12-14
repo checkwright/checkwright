@@ -644,7 +644,7 @@ Its last line is the verdict, and its exit status says the same: `PROVE: held`, 
 - **Every step of the install**, run by hand: [Manual steps](https://checkwright.dev/manual-install.html).
 - **Managing, uninstalling and upgrading**: [Maintenance](https://checkwright.dev/maintenance.html).
 - **CI from the binary alone**: [Binary-only CI](https://checkwright.dev/binary-only.html).
-- **One session hook**, no repository: the [turn-end](https://checkwright.dev/hooks/subagent-stop-liveness.html), [wakeup](https://checkwright.dev/hooks/wakeup-guard.html), [escalation](https://checkwright.dev/hooks/escalation-guard.html), [budget](https://checkwright.dev/hooks/agent-budget-guard.html), [dispatch](https://checkwright.dev/hooks/agent-dispatch-guard.html), [untrusted-read](https://checkwright.dev/hooks/untrusted-read-guard.html) or [context-size](https://checkwright.dev/hooks/context-size-advisory.html) hook.
+- **One session hook**, no repository: the [turn-end](https://checkwright.dev/hooks/subagent-stop-liveness.html), [wakeup](https://checkwright.dev/hooks/wakeup-guard.html), [escalation](https://checkwright.dev/hooks/escalation-guard.html), [budget](https://checkwright.dev/hooks/agent-budget-guard.html), [dispatch](https://checkwright.dev/hooks/agent-dispatch-guard.html), [untrusted-read](https://checkwright.dev/hooks/untrusted-read-guard.html), [handback](https://checkwright.dev/hooks/handback-guard.html) or [context-size](https://checkwright.dev/hooks/context-size-advisory.html) hook.
 
 Back to the [kit map](https://checkwright.dev/#the-kits) or [why Checkwright](https://checkwright.dev/methodology.html).
 
@@ -1005,7 +1005,7 @@ The refused session reads why, and what it may do: wait on the work's own output
 - **Allowed**: exit 0, with nothing on standard output.
 - **Refused**: exit 2, the reason on standard error, which the agent shows the session as the reason its turn did not end.
 - **A knob it cannot use**, such as a relative path: it allows the turn end and prints a notice for you, naming the knob, so an unguarded turn end is never silent.
-- **Every firing** appends one line to the stop log, `DELEGATION_KIT_STOP_LOG`: the time, the event, the session, the reading, any records past the stall bound, the decision, and the names of the payload's keys, never their values.
+- **Every firing** appends one line to the stop log, `DELEGATION_KIT_STOP_LOG`: the time, the event, the session, the reading, any records past the stall bound, the wait window, the decision, and the names of the payload's keys, never their values.
 - **On trial**, every call appends one line to the observe log instead, and nothing is enforced.
 
 The dispatch, the notice and the trial are [gate-sdk/SPEC.md §The harness-integration arm](https://checkwright.dev/gate-sdk/SPEC.html#the-harness-integration-arm).
@@ -1017,10 +1017,11 @@ The dispatch, the notice and the trial are [gate-sdk/SPEC.md §The harness-integ
 | `DELEGATION_KIT_STOP_LOG` | delegation-kit | scalar | `.workflow/subagent-stop-liveness.log` |
 | `DELEGATION_KIT_STOP_WAIT` | delegation-kit | scalar | `refuse` |
 | `DELEGATION_KIT_STOP_STALL_AGE` | delegation-kit | scalar | `0` |
+| `DELEGATION_KIT_STOP_WAIT_WINDOW` | delegation-kit | scalar | `0` |
 | `DELEGATION_KIT_LIVENESS_CMD` | delegation-kit | indexed | (empty) |
 | `GATE_SDK_TMP_DIR` | gate-sdk | scalar | `.tmp` |
 
-The defaults are the in-repository ones. Run outside a repository, the hook needs both paths absolute and declines on a relative one, so the install below writes absolute paths into the knob file. `DELEGATION_KIT_STOP_WAIT` takes `refuse` or `resume-wait`, the second for an agent that gives a session a new turn when its own background command completes. `DELEGATION_KIT_STOP_STALL_AGE`, in seconds, names a launch record older than it in the refusal and the log, so a hung producer is told from a working one; it never lets a turn end. `DELEGATION_KIT_LIVENESS_CMD` replaces the process check, which by default is the installed binary itself. No knob turns the refusal off: removing the settings entry does.
+The defaults are the in-repository ones. Run outside a repository, the hook needs both paths absolute and declines on a relative one, so the install below writes absolute paths into the knob file. `DELEGATION_KIT_STOP_WAIT` takes `refuse` or `resume-wait`, the second for an agent that gives a session a new turn when its own background command completes. `DELEGATION_KIT_STOP_STALL_AGE`, in seconds, names a launch record older than it in the refusal and the log, so a hung producer is told from a working one; it never lets a turn end. Under `resume-wait`, `DELEGATION_KIT_STOP_WAIT_WINDOW`, in seconds, refuses a turn end over the session's own running background command once, naming one foreground wait with its timeout set to the window; the next turn end is allowed. `DELEGATION_KIT_LIVENESS_CMD` replaces the process check, which by default is the installed binary itself. No knob turns the refusal off: removing the settings entry does.
 
 ## Installing it alone
 
@@ -1435,6 +1436,57 @@ It needs no repository and writes into none. It places the binary and the knob f
 ## Removing it
 
 Run the install line with `uninstall --user` in place of `init --user context-size-advisory`, then delete the `PreToolUse` entry from your settings file yourself, as its `settings:` reminder says. What it removes and keeps is [installer/SPEC.md §uninstall](https://checkwright.dev/installer/SPEC.html#uninstall).
+
+Source: https://checkwright.dev/hooks/handback-guard.html
+
+# The `handback-guard` hook
+
+This is one session hook you can run on its own, without adopting a kit: you install it for your user and add one entry to your coding agent's settings. This page tells you what it does and how to try it; each section links the specification that owns the detail. The other ways to install are on the [install page](https://checkwright.dev/install.html).
+
+## What it refuses
+
+A dispatched session delivers its report through a handback call, `SubagentHandback` in Claude Code. This hook runs before that call and **refuses it while a background task the session launched is still live**: launched, with neither a completion notification nor a stop call naming it since. The refusal names the live task ids and two ways forward: wait for the task in-turn on its own artifact, or, where the task is the session's own wait and nothing will end it, stop it by its id. It names no way to hand back over the task. The rule is [delegation-kit/SPEC.md §The handback guard](https://checkwright.dev/delegation-kit/SPEC.html#the-handback-guard).
+
+## What it reads
+
+- **The event's payload**, on standard input: the dispatched session's id and the path of its transcript.
+- **The session's own transcript**, for the tasks it launched and the ones that ended. It reads no repository, so it runs from whatever directory the agent starts it in.
+- **Its knob file**, named in the settings entry after `--knobs`. It declares no knob of its own.
+
+## How it exits
+
+- **A handback over a live task**: exit 2, the refusal on standard error, which the agent shows the session.
+- **Any other call**: exit 0. A call made outside a dispatched session is never refused.
+- **A transcript it cannot read, or a line in it that does not parse**: it allows the call and prints a notice naming the fault.
+- **On trial**, every call appends one line to the observe log instead.
+
+The dispatch and the trial are [gate-sdk/SPEC.md §The harness-integration arm](https://checkwright.dev/gate-sdk/SPEC.html#the-harness-integration-arm).
+
+## Its knobs
+
+This hook declares no knob of its own.
+
+The knob file the install writes carries the scratch directory alone, where the observe log derives.
+
+## Installing it alone
+
+On macOS and Linux:
+
+```sh
+curl -fsSL https://checkwright.dev/install.sh | sh -s -- init --user handback-guard
+```
+
+On Windows, in PowerShell:
+
+```powershell
+& ([scriptblock]::Create((irm https://checkwright.dev/install.ps1))) init --user handback-guard
+```
+
+It needs no repository and writes into none. It places the binary and the knob file in your per-user data directory and prints a `settings:` block holding the agent and version the entry needs, the settings file to merge it into, one JSON line running the placed binary on `PreToolUse` for the handback tool with `--hook handback-guard --knobs <the knob file>`, and a `trial:` line. The install never writes your settings: merging the entry is yours to do. The directories and the knob file are [installer/SPEC.md §The user install](https://checkwright.dev/installer/SPEC.html#the-user-install).
+
+## Removing it
+
+Run the install line with `uninstall --user` in place of `init --user handback-guard`, then delete the `PreToolUse` entry from your settings file yourself, as its `settings:` reminder says. What it removes and keeps is [installer/SPEC.md §uninstall](https://checkwright.dev/installer/SPEC.html#uninstall).
 
 Source: https://checkwright.dev/spec-toolkits.html
 
