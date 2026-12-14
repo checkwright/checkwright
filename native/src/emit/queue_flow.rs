@@ -38,20 +38,17 @@ fn repo_path(top: &str, path: &str) -> String {
 }
 
 // spec: drift-kit/SPEC.md §The queue-flow arm — the iteration starts, newest first, keyed on the
-// head and labelled by the newest committed version carrying that head.
-pub fn starts(versions: &[String], want: usize) -> Vec<(String, String)> {
-    let mut out: Vec<(String, String)> = Vec::new();
+// head, labelled by the newest committed version carrying that head and dated by its first stamp
+pub fn starts(versions: &[String], want: usize) -> Vec<(String, String, String)> {
+    let mut out: Vec<(String, String, String)> = Vec::new();
     for text in versions {
         let head = stages::first_head(text);
-        if head.is_empty() || out.iter().any(|(h, _)| *h == head) {
+        if head.is_empty() || out.iter().any(|(h, _, _)| *h == head) {
             continue;
         }
-        let label = stages::data_lines(text)
-            .last()
-            .and_then(|l| l.split_whitespace().next())
-            .unwrap_or("")
-            .to_string();
-        out.push((head, label));
+        let lines = stages::data_lines(text);
+        let field = |l: Option<&&str>, n: usize| l.and_then(|l| l.split_whitespace().nth(n)).unwrap_or("").to_string();
+        out.push((head, field(lines.last(), 0), field(lines.first(), 3)));
         if out.len() == want {
             break;
         }
@@ -60,10 +57,13 @@ pub fn starts(versions: &[String], want: usize) -> Vec<(String, String)> {
 }
 
 // spec: drift-kit/SPEC.md §The statistics view — one harvest, two renderers: a window's row
+// and its span, the start stamp's date through the next start's
 pub struct Window {
     pub label: String,
     pub filed: i64,
     pub drained: i64,
+    pub from: String,
+    pub to: String,
 }
 
 pub fn emit(args: &[String]) -> Result<String, Fault> {
@@ -107,14 +107,14 @@ pub fn windows(limit: Option<usize>) -> Result<Result<Vec<Window>, String>, Faul
 
     // spec: drift-kit/SPEC.md §The queue-flow arm — the scan stops at the n+1th start, so a long
     // history buys only the blobs of the windows it prints.
-    let mut found: Vec<(String, String)> = Vec::new();
+    let mut found: Vec<(String, String, String)> = Vec::new();
     for rev in revs.lines() {
         let text = match blobs.at(rev, &state_path).map_err(Fault::tool)? {
             Some(t) => t,
             None => continue,
         };
         for s in starts(&[text], 1) {
-            if !found.iter().any(|(h, _)| *h == s.0) {
+            if !found.iter().any(|(h, _, _)| *h == s.0) {
                 found.push(s);
             }
         }
@@ -129,7 +129,7 @@ pub fn windows(limit: Option<usize>) -> Result<Result<Vec<Window>, String>, Faul
 
     let mut out = Vec::new();
     for w in found.windows(2) {
-        let ((from, label), (to, _)) = (&w[0], &w[1]);
+        let ((from, label, since), (to, _, until)) = (&w[0], &w[1]);
         let mut pools = Vec::new();
         for head in [from, to] {
             if !stages::commit_resolves(head) {
@@ -145,6 +145,8 @@ pub fn windows(limit: Option<usize>) -> Result<Result<Vec<Window>, String>, Faul
             label: label.clone(),
             filed,
             drained,
+            from: since.clone(),
+            to: until.clone(),
         });
     }
     Ok(Ok(out))
@@ -168,7 +170,8 @@ mod tests {
     }
 
     // spec: drift-kit/SPEC.md §The queue-flow arm — keyed on the head, labelled by the newest
-    // version's last stamp, so a rename inside an iteration labels the window by its final name
+    // version's last stamp, so a rename inside an iteration labels the window by its final name, and
+    // dated by its first stamp
     #[test]
     fn a_start_is_keyed_on_its_head_and_labelled_by_the_newest_versions_last_stamp() {
         let hdr = "# h\n---\n\n";
@@ -181,8 +184,8 @@ mod tests {
         assert_eq!(
             starts(&versions, 9),
             vec![
-                ("bbbbbbb".to_string(), "beta".to_string()),
-                ("aaaaaaa".to_string(), "renamed".to_string())
+                ("bbbbbbb".to_string(), "beta".to_string(), "2026-01-03".to_string()),
+                ("aaaaaaa".to_string(), "renamed".to_string(), "2026-01-01".to_string())
             ]
         );
         assert_eq!(starts(&versions, 1).len(), 1);

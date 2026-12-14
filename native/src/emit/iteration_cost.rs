@@ -61,8 +61,13 @@ struct Priced {
     figures: Option<(Sum, Sum)>,
 }
 
-fn window_row(w: &Window, log: &[LogRow], unit_stages: &[&str], suffix: &str) -> Priced {
-    let rows: Vec<&LogRow> = log.iter().filter(|r| r.iteration == w.label).collect();
+// spec: drift-kit/SPEC.md §The iteration-cost arm — a row joins the window carrying its iteration name
+// whose span holds its date, the later one where two such spans share the day
+fn owner(windows: &[Window], r: &LogRow) -> Option<usize> {
+    windows.iter().rposition(|w| w.label == r.iteration && w.from <= r.date && r.date <= w.to)
+}
+
+fn window_row(w: &Window, rows: Vec<&LogRow>, unit_stages: &[&str], suffix: &str) -> Priced {
     let units = w.drained.max(0);
     if rows.is_empty() {
         return Priced {
@@ -96,7 +101,8 @@ fn window_row(w: &Window, log: &[LogRow], unit_stages: &[&str], suffix: &str) ->
 }
 
 // spec: drift-kit/SPEC.md §The iteration-cost arm — the mean of the priced windows' fixed and
-// per-unit figures, and the smallest unit count whose fixed cost per unit is at most the per-unit cost
+// per-unit figures, and the smallest unit count whose fixed cost per unit is at most the per-unit cost,
+// taken over the whole cents the row prints so no float residue lifts the ceiling
 fn mean_row(priced: &[(Sum, Sum)]) -> String {
     if priced.is_empty() {
         return "mean n/a (no window priced)".to_string();
@@ -108,15 +114,18 @@ fn mean_row(priced: &[(Sum, Sum)]) -> String {
         na: false,
     };
     let (x, y) = (fold(|p| p.0), fold(|p| p.1));
-    let b = if y.usd <= 0.0 {
-        "n/a (no per-unit cost)".to_string()
-    } else {
-        let n = (x.usd / y.usd).ceil().max(1.0) as u64;
-        match (x.bound, y.bound) {
-            (false, false) => n.to_string(),
-            (true, false) => format!("{}{}", BOUND, n),
-            (false, true) => format!("≤{}", n),
-            (true, true) => "n/a (both means are lower bounds)".to_string(),
+    let cents = |s: &Sum| (s.usd * 100.0).round() as u64;
+    let (x_cents, y_cents) = (cents(&x), cents(&y));
+    let b = match x_cents.saturating_add(y_cents.saturating_sub(1)).checked_div(y_cents) {
+        None => "n/a (no per-unit cost)".to_string(),
+        Some(q) => {
+            let n = q.max(1);
+            match (x.bound, y.bound) {
+                (false, false) => n.to_string(),
+                (true, false) => format!("{}{}", BOUND, n),
+                (false, true) => format!("≤{}", n),
+                (true, true) => "n/a (both means are lower bounds)".to_string(),
+            }
         }
     };
     format!("mean fixed {} per-unit {} break-even {}", x.cell(), y.cell(), b)
@@ -125,8 +134,9 @@ fn mean_row(priced: &[(Sum, Sum)]) -> String {
 pub fn render(windows: &[Window], log: &[LogRow], unit_stages: &[&str], suffix: &str) -> String {
     let mut out = String::new();
     let mut priced = Vec::new();
-    for w in windows {
-        let p = window_row(w, log, unit_stages, suffix);
+    for (i, w) in windows.iter().enumerate() {
+        let rows = log.iter().filter(|r| owner(windows, r) == Some(i)).collect();
+        let p = window_row(w, rows, unit_stages, suffix);
         out.push_str(&p.line);
         out.push('\n');
         priced.extend(p.figures);
@@ -158,7 +168,7 @@ mod tests {
     use super::*;
 
     fn w(label: &str, drained: i64) -> Window {
-        Window { label: label.to_string(), filed: 0, drained }
+        Window { label: label.to_string(), filed: 0, drained, from: "2026-01-01".to_string(), to: "2026-01-01".to_string() }
     }
 
     fn log(lines: &[&str]) -> Vec<LogRow> {
@@ -243,5 +253,40 @@ mod tests {
         );
         let b = Sum { usd: 3.0, bound: true, na: false };
         assert_eq!(mean_row(&[(s(9.0), b)]), "mean fixed 9.00 per-unit ≥3.00 break-even ≤3");
+        assert!(s(0.07).usd / s(0.01).usd > 7.0, "the pair is a float-boundary one");
+        assert_eq!(mean_row(&[(s(0.07), s(0.01))]), "mean fixed 0.07 per-unit 0.01 break-even 7");
+        assert_eq!(
+            mean_row(&[(s(0.07), s(0.004))]),
+            "mean fixed 0.07 per-unit 0.00 break-even n/a (no per-unit cost)"
+        );
+    }
+
+    // spec: drift-kit/SPEC.md §The iteration-cost arm — two windows sharing a name each take the rows
+    // their span dates, the later one a shared boundary day's, and a row no span holds joins none
+    #[test]
+    fn same_named_windows_join_on_their_dates() {
+        let span = |label: &str, from: &str, to: &str| Window {
+            label: label.to_string(),
+            filed: 0,
+            drained: 1,
+            from: from.to_string(),
+            to: to.to_string(),
+        };
+        let at = |date: &str, stage: &str, cost: &str| format!("{} a {} m in=1 out=1 cr=1 cw=1 cost={}", date, stage, cost);
+        let l: Vec<String> = vec![
+            at("2026-01-02", "build", "1.0"),
+            at("2026-01-02", "scope", "2.0"),
+            at("2026-01-05", "build", "3.0"),
+            at("2026-01-05", "scope", "4.0"),
+            at("2026-01-09", "close", "8.0"),
+        ];
+        let refs: Vec<&str> = l.iter().map(String::as_str).collect();
+        let windows = [span("a", "2026-01-01", "2026-01-05"), span("a", "2026-01-05", "2026-01-07")];
+        assert_eq!(
+            render(&windows, &log(&refs), &["build"], "+fanout"),
+            "a fixed 2.00 unit 1.00 units 1 per-unit 1.00\n\
+             a fixed 4.00 unit 3.00 units 1 per-unit 3.00\n\
+             mean fixed 3.00 per-unit 2.00 break-even 2\n"
+        );
     }
 }

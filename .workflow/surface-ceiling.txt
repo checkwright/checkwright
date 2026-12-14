@@ -158,7 +158,7 @@
 3532cp docs/speckit.md
 2523cp docs/value.md
 37242cp doctrine-kit/SPEC.md
-194283cp drift-kit/SPEC.md
+194894cp drift-kit/SPEC.md
 667cp drift-kit/templates/clauses.md
 2698cp drift-kit/templates/close-knowledge.md
 5169cp drift-kit/templates/economics.md

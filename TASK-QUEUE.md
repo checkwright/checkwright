@@ -104,22 +104,6 @@ Nothing refuses a dispatched session's handback while a background observer it l
 
 ## Technical Debt
 
-### iteration-cost-break-even
-
-`native/src/emit/iteration_cost.rs` (line 114) takes the ceiling of fixed over per-unit as an `f64`, so fixed 0.07 over per-unit 0.01 gives 7.000000000000001 and a break-even of 8, one unit high. The unit tests cover whole-number exact division only. Re-verified at scope by reading the line.
-
-**Deliverable:** debt: compute the break-even in integer cents, or take the ceiling past a tolerance, with a unit assert on a float-boundary pair; drift-kit/SPEC.md §The iteration-cost arm's ceiling sentence holds unchanged.
-
-**Cost while deferred:** a scope batch floor bound to `break-even` reads one unit high on such a pair. A tenth of a build session, inferred. Surfaced 2026-12-14 by agent-dir-adopter-pass' close second-vendor review, promoted at the next scope. Not fixed at intake: a behavior change owed its unit test and drift-kit's suite in a build. Owner lookup: `break-even`, `ceil` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The iteration-cost arm.
-
-### iteration-cost-window-join
-
-`native/src/emit/iteration_cost.rs` (line 65) joins log rows to a window by iteration name alone, so two closed windows sharing a name consume one row set. drift-kit/SPEC.md §The iteration-cost arm's honest limit covers renamed stamps and says the arm never mis-joins, stating no name-uniqueness prerequisite. Re-verified at scope by reading the line and the SPEC sentence.
-
-**Deliverable:** debt: key the join on the name and the window's dates so the SPEC's never-mis-joins claim holds, with a unit assert on two same-named windows.
-
-**Cost while deferred:** a reused iteration name double-counts one window's cost into the mean. A tenth of a build session, inferred. Surfaced 2026-12-14 by agent-dir-adopter-pass' close second-vendor review, promoted at the next scope. Not fixed at intake: a behavior change owed its unit test in a build. Owner lookup: `mis-join`, `name-uniqueness` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The iteration-cost arm.
-
 ## Deferred
 
 ### domain-term-qualify
@@ -1629,4 +1613,6 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 - agent-tiers-frontmatter-reader
 - agent-tiers-block-scalar
 - variant-description-scalar
+- iteration-cost-break-even
+- iteration-cost-window-join
 
