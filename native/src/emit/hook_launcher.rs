@@ -143,7 +143,7 @@ fn refusal(hook: &str, bin: &str, cause: &str, fetch: Option<String>, skipped: O
         format!("\n  help: {}=off skips {}, which sets {}", knobs::OVERLAYS_VAR, p, BIN_KNOB)
     });
     format!(
-        "{}: cannot start the gate binary at {} ({}) — the hook could not run; treating as failure (not clean)\n  help: {}, or bypass once with: git commit --no-verify{}",
+        "{}: cannot start the gate binary at {} ({}) — the hook could not run; treating as failure (not clean)\n  help: {}, or bypass once with: git commit --no-verify\n  help: to retire the hooks, run checkwright uninstall where the installer placed them, else restore core.hooksPath before deleting the hooks directory (installer/SPEC.md §Reviewing the pre-commit hook){}",
         hook, bin, cause, remedy, skipped
     )
 }
@@ -614,6 +614,11 @@ mod tests {
         assert!(r.starts_with("pre-commit: cannot start the gate binary at scripts/absent"), "{}", r);
         assert!(r.contains("place or build the binary GATE_SDK_NATIVE_BIN names"), "{}", r);
         assert!(r.contains("git commit --no-verify"), "{}", r);
+        assert!(
+            r.contains("run checkwright uninstall where the installer placed them, else restore core.hooksPath before deleting the hooks directory"),
+            "{}",
+            r
+        );
     }
 
     // spec: gate-sdk/SPEC.md §git-hook — under GATE_SDK_KNOB_OVERLAYS=off the refusal names the unread

@@ -18,16 +18,6 @@
 
 ## Technical Debt
 
-### hook-retire-route
-
-An adopter asked how to retire the placed hooks, ruled a defect: the route is undocumented, while the fail-closed launcher is correct. Deleting `<git-common-dir>/gate-hooks` before restoring `core.hooksPath` leaves the key dangling, and git then silently runs no hooks.
-
-**Deliverable:** fix: (1) the launcher's binary-start refusal help names the retire route, `--uninstall` for an installer-managed install and the manual retire otherwise; (2) installer/SPEC.md §Reviewing the pre-commit hook, its *How to disable it*, gains the order: restore or unset `core.hooksPath` first and delete `<git-common-dir>/gate-hooks` second, both before any commit removing the binary or the registry; where the key names another tool's chain directory that records `gate-hooks` downstream, the key stays, that tool retargets its record off `gate-hooks`, then the directory goes; (3) a lock-less `--uninstall` prints the hooks restore line on its no-block refusal, which installer/SPEC.md promises and `uninstall.rs`'s reap skips by returning early. No new retire verb: the restore stays printed, never written.
-
-**Cost while deferred:** an adopter retiring in the wrong order is left with no hooks and no signal. About a third of a build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from the lead's adopter ruling. Owner lookup: `hooksPath`, `--uninstall` in this file and the disposed-findings record, only [site-documents-unreleased](#site-documents-unreleased)'s history, a different subject; owner installer/SPEC.md §Reviewing the pre-commit hook.
-
-**Settled at spec (2026-12-14, stage decision, not a ruling):** the verb is `checkwright uninstall` (installer/SPEC.md §uninstall), which the deliverable spells `--uninstall`. Item (1) adds one help line to `hook_launcher.rs`'s binary-start refusal naming both routes with their conditions, so the launcher reads no further state: `checkwright uninstall` where the installer placed the hooks, else restore `core.hooksPath` before deleting the hooks directory, citing installer/SPEC.md §Reviewing the pre-commit hook. Item (3)'s premise holds: `reap` returns `Ok(None)` before its `hooks_line` print when no personal block is found, so the print moves ahead of that return.
-
 ### agent-tiers-yaml-reader
 
 Three readings of agent-definition YAML in the gate binary miss delegation-kit/SPEC.md. `map_span` in `native/src/emit/agent_tiers.rs` ends the `experimental:` map at an unindented comment line, so `experimental:`, `# c`, `cacheTtl: 1h` misses the existing key and `--emit agent-tiers --write` inserts a second `cacheTtl`, a duplicate YAML key, though §The context binding rules that a comment fixes no indent and is no child. `plain_scalar` in `native/src/knobs/delegation_kit.rs` refuses only a literal colon-space and space-hash, so a description holding a colon-tab or a tab-hash passes and is written verbatim as invalid YAML. And `agent_tiers::frontmatter` is a second front-matter opener beside `spec::front_matter_span`, differing by rule: an exact `---` against a trailing-whitespace-tolerant one, no `...` closer, and an unclosed block read to the file's end against an empty span.
@@ -1611,4 +1601,5 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 - publish-waiting-status
 - prune-paths-knob
 - finding-class-ledger
+- hook-retire-route
 

@@ -124,7 +124,7 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
                 exit::REFUSED,
             )
         };
-        return match reap(&root, f.dry)? {
+        return match reap(&root, f.dry, &mut std::io::stdout())? {
             Some(true) => Ok(0),
             _ => Err(lockless()),
         };
@@ -534,7 +534,7 @@ fn remove(f: &Flags) -> Result<i32, Refusal> {
 
 // spec: installer/SPEC.md §uninstall — with no lock, the personal blocks alone: `Some(true)` where a
 // block was removed or dropped, every other outcome leaving the lock-less refusal to stand
-fn reap(root: &std::path::Path, dry: bool) -> Result<Option<bool>, Refusal> {
+fn reap(root: &std::path::Path, dry: bool, out: &mut dyn std::io::Write) -> Result<Option<bool>, Refusal> {
     let Some((e, plan)) = super::personal::lockless(root, dry).map_err(|e| {
         refuse(
             format!("could not remove the personal install's exclude block: {}", e),
@@ -543,27 +543,17 @@ fn reap(root: &std::path::Path, dry: bool) -> Result<Option<bool>, Refusal> {
         )
     })?
     else {
+        report_kept_hooks_line(root, out);
         return Ok(None);
     };
     for r in &plan {
-        println!("{}", r.line(&e.shown, dry));
+        let _ = writeln!(out, "{}", r.line(&e.shown, dry));
     }
-    let root_s = root.to_string_lossy();
-    let dir = crate::emit::hook_launcher::hooks_dir(&root_s).ok().flatten().filter(|d| d.is_dir());
-    match hooks_line(&root_s, dir.as_deref()) {
-        Ok(Some(Ok(l))) => println!(
-            "\nthis clone's core.hooksPath names the placed hooks directory, which stays and refuses commits without the gate binary. Undo that yourself with:\n  {}",
-            l
-        ),
-        Ok(Some(Err(cause))) => println!(
-            "\nthis clone's core.hooksPath names the placed hooks directory, which stays and refuses commits without the gate binary. {}",
-            unknown_prior(&cause)
-        ),
-        _ => {}
-    }
+    report_kept_hooks_line(root, out);
     let changed = plan.iter().any(super::personal::Reap::changes);
     if changed {
-        println!(
+        let _ = writeln!(
+            out,
             "\n{}",
             if dry {
                 "DRY RUN: nothing was written."
@@ -573,6 +563,30 @@ fn reap(root: &std::path::Path, dry: bool) -> Result<Option<bool>, Refusal> {
         );
     }
     Ok(Some(changed))
+}
+
+// spec: installer/SPEC.md §uninstall — a lock-less run leaves the placed hooks, so it prints the
+// restore line on every outcome, the no-block refusal included
+fn report_kept_hooks_line(root: &std::path::Path, out: &mut dyn std::io::Write) {
+    let root_s = root.to_string_lossy();
+    let dir = crate::emit::hook_launcher::hooks_dir(&root_s).ok().flatten().filter(|d| d.is_dir());
+    match hooks_line(&root_s, dir.as_deref()) {
+        Ok(Some(Ok(l))) => {
+            let _ = writeln!(
+                out,
+                "\nthis clone's core.hooksPath names the placed hooks directory, which stays and refuses commits without the gate binary. Undo that yourself with:\n  {}",
+                l
+            );
+        }
+        Ok(Some(Err(cause))) => {
+            let _ = writeln!(
+                out,
+                "\nthis clone's core.hooksPath names the placed hooks directory, which stays and refuses commits without the gate binary. {}",
+                unknown_prior(&cause)
+            );
+        }
+        _ => {}
+    }
 }
 
 // spec: installer/SPEC.md §uninstall — read before the directory's removal: the line restoring the
@@ -739,6 +753,28 @@ mod tests {
         let said = unknown_prior(&cause);
         assert!(said.contains("is unknown and no command is advised"), "{}", said);
         assert!(!said.contains("git config"), "{}", said);
+    }
+
+    // spec: installer/SPEC.md §uninstall — a lock-less run holding no personal block still prints the
+    // hooks restore line before the refusal stands
+    #[test]
+    fn a_lockless_run_with_no_block_prints_the_restore_line() {
+        use crate::emit::hook_launcher;
+        use crate::{proc, programs, walk};
+        let d = std::env::temp_dir().join(format!("cw-uninstall-reap-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(d.join("repo")).expect("scratch");
+        let top = walk::normalize_abs(&walk::child(&d, "repo").display().to_string());
+        proc::run(&programs::GIT, &["-C", &top, "init", "-q"]).expect("git init");
+        let hooks = hook_launcher::hooks_dir(&top).expect("a hooks directory read").expect("a hooks directory");
+        std::fs::create_dir_all(&hooks).expect("hooks dir");
+        proc::run(&programs::GIT, &["-C", &top, "config", "core.hooksPath", &hooks.display().to_string()]).expect("git config");
+        let mut said = Vec::new();
+        let outcome = reap(std::path::Path::new(&top), false, &mut said).unwrap_or_else(|_| panic!("a refusal"));
+        let _ = std::fs::remove_dir_all(&d);
+        assert_eq!(outcome, None);
+        let said = String::from_utf8_lossy(&said).to_string();
+        assert!(said.contains("Undo that yourself with:\n  git config --unset core.hooksPath"), "{}", said);
     }
 
     // spec: installer/SPEC.md §The verbs — `--help` answers on its own and an unknown argument is
