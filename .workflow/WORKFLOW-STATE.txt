@@ -6,3 +6,4 @@
 
 doctrine-durability-pass scope a3f80f88 2026-12-14 7a8154903
 doctrine-durability-pass spec aa5892db 2026-12-14 d0b4d2c7a
+doctrine-durability-pass align a60ed64d 2026-12-14 9bb987a53
