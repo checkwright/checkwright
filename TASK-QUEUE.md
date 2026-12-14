@@ -50,6 +50,16 @@ doctrine-kit/DOCTRINE.md's *Rigor matches reversibility and reuse* lets a review
 
 **Cost while deferred:** an adopter applying the rule as written may ship an access repair over an unheld finding. A doctrine edit, inferred. Filed 2026-12-06 by problem-probe-pass' close from its second-vendor review, a policy reading. Owner lookup: `access-control`, `principal` in this file and the disposed-findings record, none; owner doctrine-kit/DOCTRINE.md.
 
+### one-shot-artifact-doctrine
+
+[spec: doctrine-kit/SPEC-one-shot-artifact-doctrine.md]
+
+No doctrine rule governs a one-shot artifact's lifetime. A script, note or copy an agent makes for one task outlives the task in an ignored scratch dir, and a later session reads it as precedent and re-edits it in place of the tool's current verb, reviving workarounds for defects since fixed. Adopter measurement: 794 scratch scripts, 788 obsolete. Rule 9 (*Spec-over-precedent*) bars mining prior artifacts and rule 25 names scratch outliving its session for commit messages alone; neither sets a lifetime.
+
+**Deliverable:** feature: a rule that one-shot artifacts die with their run and a kept one names what cites or retires it, with its *Under agent work* paragraph (any visible artifact is read as precedent) and its digest line; *Enforced by* names the construction where a tool provides it (context-kit's session-start scratch sweep, lifecycle-kit's iteration-boundary wipe), else convention. Spec settles a standalone rule against a clause; the lead leans standalone, rule 41 governing the tool's domain rather than artifact lifetime.
+
+**Cost while deferred:** an adopter's scratch keeps reviving retired workarounds. One doctrine amendment, a third of a spec stage, inferred. Filed 2026-12-11 by cache-ttl-binding's close from an adopter-reported inbox bullet. Owner lookup: `one-shot`, `scratch`, `precedent`, `outlive` in this file, the disposed-findings record and doctrine-kit/DOCTRINE.md, rules 9 and 25 adjacent and distinct; owner doctrine-kit/DOCTRINE.md.
+
 ## Technical Debt
 
 ### prune-path-backslash-traversal
@@ -263,16 +273,6 @@ The cache-TTL arm gives a request that writes nothing no recorded TTL, so it pri
 **Inferred, not run:** the bias's size — one 1h write then two pure reads ten minutes apart prices 400 against 700 as landed and 900 against 700 rewritten, at write 3/6 and read 0.5; a fixture transcript of that shape through `--cache-ttl`.
 
 **Cost while deferred:** a read-heavy type's suggestion understates 1h. About a tenth of a build session, inferred. Filed 2026-12-11 from cache-ttl-binding's close, from its second-vendor review's inbox bullet. Owner lookup: `as-recorded`, `cache-ttl`, `write-free` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The cache-TTL arm.
-
-### one-shot-artifact-doctrine
-
-[cost: event/low] [surface: doctrine-kit]
-
-No doctrine rule governs a one-shot artifact's lifetime. A script, note or copy an agent makes for one task outlives the task in an ignored scratch dir, and a later session reads it as precedent and re-edits it in place of the tool's current verb, reviving workarounds for defects since fixed. Adopter measurement: 794 scratch scripts, 788 obsolete. Rule 9 (*Spec-over-precedent*) bars mining prior artifacts and rule 25 names scratch outliving its session for commit messages alone; neither sets a lifetime.
-
-**Deliverable:** feature: a rule that one-shot artifacts die with their run and a kept one names what cites or retires it, with its *Under agent work* paragraph (any visible artifact is read as precedent) and its digest line; *Enforced by* names the construction where a tool provides it (context-kit's session-start scratch sweep, lifecycle-kit's iteration-boundary wipe), else convention. Spec settles a standalone rule against a clause; the lead leans standalone, rule 41 governing the tool's domain rather than artifact lifetime.
-
-**Cost while deferred:** an adopter's scratch keeps reviving retired workarounds. One doctrine amendment, a third of a spec stage, inferred. Filed 2026-12-11 by cache-ttl-binding's close from an adopter-reported inbox bullet. Owner lookup: `one-shot`, `scratch`, `precedent`, `outlive` in this file, the disposed-findings record and doctrine-kit/DOCTRINE.md, rules 9 and 25 adjacent and distinct; owner doctrine-kit/DOCTRINE.md.
 
 ### user-scope-settings-audit
 
