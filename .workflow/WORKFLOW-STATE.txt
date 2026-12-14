@@ -11,3 +11,4 @@ doctrine-durability-pass build a02129ca 2026-12-14 67e99c072
 doctrine-durability-pass build af840e08 2026-12-14 bf524698c
 doctrine-durability-pass build a2083b3c 2026-12-15 6846e5a91
 doctrine-durability-pass build afad42e5 2026-12-15 8ba1e4ddb
+doctrine-durability-pass build abb63ae5 2026-12-15 1c079e6bc
