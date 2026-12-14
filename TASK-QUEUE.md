@@ -18,14 +18,6 @@
 
 ## Technical Debt
 
-### iteration-cost-inflight-cents
-
-Two defects in `--emit iteration-cost`. Its row join, `owner` in `native/src/emit/iteration_cost.rs`, reads closed windows only, so an in-flight iteration reusing a closed one's name charges its boundary-day rows to the closed window, against drift-kit/SPEC.md §The iteration-cost arm's in-flight exclusion. And its break-even rounds the mean's cents with `f64::round`, half away from zero, while the printed cell formats decimally, so a 0.125 mean prints 0.12 and prices as 13 cents.
-
-**Deliverable:** fix: carry the in-flight window into the join and drop its rows after it; derive the break-even's cents from the printed cell; a unit assert for each.
-
-**Cost while deferred:** the figures scope's composition test copies can charge a closed window an in-flight iteration's rows and price a break-even off its printed mean. A fifth of a build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from the second vendor's review; re-verified at scope by reading `owner`, the window bounds and the break-even's cents. Owner lookup: `iteration-cost`, `break-even` in this file, git history and the disposed-findings record: the done `iteration-cost-window-join` and `iteration-cost-break-even`, shipped in v0.85.0, which these recur after; owner drift-kit/SPEC.md §The iteration-cost arm.
-
 ### native-helper-reuse
 
 [recurrence: 2026-12-14]
@@ -1579,4 +1571,5 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 - agent-tiers-yaml-reader
 - handback-notified-element
 - restatement-parity-dot-root
+- iteration-cost-inflight-cents
 

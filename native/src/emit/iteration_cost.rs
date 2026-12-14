@@ -1,7 +1,7 @@
 // spec: drift-kit/SPEC.md §The iteration-cost arm — each closed iteration's spend split into fixed
 // and per-unit cost, joined on the queue-flow windows, with the break-even unit count the mean implies.
 // Advisory, so every unmeasurable input is an `n/a (<reason>)` line and exit 0.
-use super::queue_flow::{self, Window};
+use super::queue_flow::{self, Open, Window};
 use super::stage_economics::{parse_row, LogRow, Tokens};
 use crate::exit::Fault;
 
@@ -45,6 +45,12 @@ impl Sum {
         }
     }
 
+    // spec: drift-kit/SPEC.md §The iteration-cost arm — the whole cents the cell prints, read back off
+    // its text so the break-even never disagrees with the figure beside it
+    fn cents(&self) -> u64 {
+        format!("{:.2}", self.usd).replace('.', "").parse().unwrap_or(0)
+    }
+
     fn cell(&self) -> String {
         if self.na {
             "n/a".to_string()
@@ -62,8 +68,12 @@ struct Priced {
 }
 
 // spec: drift-kit/SPEC.md §The iteration-cost arm — a row joins the window carrying its iteration name
-// whose span holds its date, the later one where two such spans share the day
-fn owner(windows: &[Window], r: &LogRow) -> Option<usize> {
+// whose span holds its date, the later one where two such spans share the day; the open iteration
+// is later than every window, so a row it dates from its first day joins none
+fn owner(windows: &[Window], open: Option<&Open>, r: &LogRow) -> Option<usize> {
+    if open.is_some_and(|o| o.label == r.iteration && o.from <= r.date) {
+        return None;
+    }
     windows.iter().rposition(|w| w.label == r.iteration && w.from <= r.date && r.date <= w.to)
 }
 
@@ -114,8 +124,7 @@ fn mean_row(priced: &[(Sum, Sum)]) -> String {
         na: false,
     };
     let (x, y) = (fold(|p| p.0), fold(|p| p.1));
-    let cents = |s: &Sum| (s.usd * 100.0).round() as u64;
-    let (x_cents, y_cents) = (cents(&x), cents(&y));
+    let (x_cents, y_cents) = (x.cents(), y.cents());
     let b = match x_cents.saturating_add(y_cents.saturating_sub(1)).checked_div(y_cents) {
         None => "n/a (no per-unit cost)".to_string(),
         Some(q) => {
@@ -131,11 +140,11 @@ fn mean_row(priced: &[(Sum, Sum)]) -> String {
     format!("mean fixed {} per-unit {} break-even {}", x.cell(), y.cell(), b)
 }
 
-pub fn render(windows: &[Window], log: &[LogRow], unit_stages: &[&str], suffix: &str) -> String {
+pub fn render(windows: &[Window], open: Option<&Open>, log: &[LogRow], unit_stages: &[&str], suffix: &str) -> String {
     let mut out = String::new();
     let mut priced = Vec::new();
     for (i, w) in windows.iter().enumerate() {
-        let rows = log.iter().filter(|r| owner(windows, r) == Some(i)).collect();
+        let rows = log.iter().filter(|r| owner(windows, open, r) == Some(i)).collect();
         let p = window_row(w, rows, unit_stages, suffix);
         out.push_str(&p.line);
         out.push('\n');
@@ -155,12 +164,12 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
         Ok(b) => String::from_utf8_lossy(&b).lines().filter_map(parse_row).collect(),
         Err(_) => return Ok(format!("n/a (no stage-economics log at {})\n", log_path)),
     };
-    let windows = match queue_flow::windows(Some(n))? {
+    let (windows, open) = match queue_flow::scan(Some(n))? {
         Ok(w) => w,
         Err(reason) => return Ok(format!("n/a ({})\n", reason)),
     };
     let stages: Vec<&str> = unit_stages.split_whitespace().collect();
-    Ok(render(&windows, &log, &stages, &suffix))
+    Ok(render(&windows, Some(&open), &log, &stages, &suffix))
 }
 
 #[cfg(test)]
@@ -193,7 +202,7 @@ mod tests {
             row("b", "close", "5.0"),
         ];
         let refs: Vec<&str> = l.iter().map(String::as_str).collect();
-        let out = render(&[w("a", 2), w("b", 1)], &log(&refs), &["build"], "+fanout");
+        let out = render(&[w("a", 2), w("b", 1)], None, &log(&refs), &["build"], "+fanout");
         assert_eq!(
             out,
             "a fixed 6.00 unit 4.00 units 2 per-unit 2.00\n\
@@ -218,6 +227,7 @@ mod tests {
         let refs: Vec<&str> = l.iter().map(String::as_str).collect();
         let out = render(
             &[w("a", 1), w("b", 1), w("c", 0), w("d", 3)],
+            None,
             &log(&refs),
             &["build"],
             "+fanout",
@@ -231,7 +241,7 @@ mod tests {
              mean fixed ≥4.00 per-unit 2.00 break-even ≥2\n"
         );
         assert_eq!(
-            render(&[w("d", 3)], &[], &["build"], "+fanout"),
+            render(&[w("d", 3)], None, &[], &["build"], "+fanout"),
             "d fixed n/a unit n/a units 3 per-unit n/a\nmean n/a (no window priced)\n"
         );
     }
@@ -261,6 +271,16 @@ mod tests {
         );
     }
 
+    // spec: drift-kit/SPEC.md §The iteration-cost arm — the break-even reads the cents the mean's cell
+    // prints, so a tie the format rounds down is priced down
+    #[test]
+    fn the_break_even_prices_the_printed_cents() {
+        let s = |usd: f64| Sum { usd, ..Sum::default() };
+        assert_eq!(s(0.125).cell(), "0.12");
+        assert_eq!(s(0.125).cents(), 12);
+        assert_eq!(mean_row(&[(s(0.125), s(0.04))]), "mean fixed 0.12 per-unit 0.04 break-even 3");
+    }
+
     // spec: drift-kit/SPEC.md §The iteration-cost arm — two windows sharing a name each take the rows
     // their span dates, the later one a shared boundary day's, and a row no span holds joins none
     #[test]
@@ -283,10 +303,36 @@ mod tests {
         let refs: Vec<&str> = l.iter().map(String::as_str).collect();
         let windows = [span("a", "2026-01-01", "2026-01-05"), span("a", "2026-01-05", "2026-01-07")];
         assert_eq!(
-            render(&windows, &log(&refs), &["build"], "+fanout"),
+            render(&windows, None, &log(&refs), &["build"], "+fanout"),
             "a fixed 2.00 unit 1.00 units 1 per-unit 1.00\n\
              a fixed 4.00 unit 3.00 units 1 per-unit 3.00\n\
              mean fixed 3.00 per-unit 2.00 break-even 2\n"
         );
+    }
+
+    // spec: drift-kit/SPEC.md §The iteration-cost arm — the open iteration's rows from its first day
+    // join no closed window, even one that carries its name and holds that day
+    #[test]
+    fn an_open_iteration_reusing_a_closed_name_takes_its_rows_from_its_first_day() {
+        let closed = Window {
+            label: "a".to_string(),
+            filed: 0,
+            drained: 1,
+            from: "2026-01-01".to_string(),
+            to: "2026-01-05".to_string(),
+        };
+        let at = |date: &str, stage: &str, cost: &str| format!("{} a {} m in=1 out=1 cr=1 cw=1 cost={}", date, stage, cost);
+        let l: Vec<String> = vec![
+            at("2026-01-02", "build", "1.0"),
+            at("2026-01-05", "build", "9.0"),
+            at("2026-01-05", "scope", "9.0"),
+        ];
+        let refs: Vec<&str> = l.iter().map(String::as_str).collect();
+        let open = Open { label: "a".to_string(), from: "2026-01-05".to_string() };
+        let windows = [closed];
+        let held = render(&windows, Some(&open), &log(&refs), &["build"], "+fanout");
+        assert!(held.starts_with("a fixed 0.00 unit 1.00 units 1 per-unit 1.00\n"), "{}", held);
+        let joined = render(&windows, None, &log(&refs), &["build"], "+fanout");
+        assert!(joined.starts_with("a fixed 9.00 unit 10.00 units 1 per-unit 10.00\n"), "{}", joined);
     }
 }

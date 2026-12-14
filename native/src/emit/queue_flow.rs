@@ -85,6 +85,19 @@ pub fn emit(args: &[String]) -> Result<String, Fault> {
 // spec: drift-kit/SPEC.md §The queue-flow arm — the trailing `limit` windows oldest first, every
 // window where `limit` is none; the inner error is the degrade's `n/a` reason
 pub fn windows(limit: Option<usize>) -> Result<Result<Vec<Window>, String>, Fault> {
+    Ok(scan(limit)?.map(|(closed, _)| closed))
+}
+
+// spec: drift-kit/SPEC.md §The iteration-cost arm — the iteration the newest start opens, never a
+// window, named by its label and the date it opened so a join can keep its rows from a closed window
+pub struct Open {
+    pub label: String,
+    pub from: String,
+}
+
+// spec: drift-kit/SPEC.md §The queue-flow arm — the closed windows and, with them, the open
+// iteration's label and start date
+pub fn scan(limit: Option<usize>) -> Result<Result<(Vec<Window>, Open), String>, Fault> {
     let knob = |name: &str| crate::walk::knob_scalar(name).map_err(Fault::refused);
     let (state_file, queue_file) = (knob("DRIFT_KIT_STATE_FILE")?, knob("DRIFT_KIT_QUEUE_FILE")?);
     let (deferred, icebox) = (
@@ -149,7 +162,8 @@ pub fn windows(limit: Option<usize>) -> Result<Result<Vec<Window>, String>, Faul
             to: until.clone(),
         });
     }
-    Ok(Ok(out))
+    let (_, label, since) = &found[found.len() - 1];
+    Ok(Ok((out, Open { label: label.clone(), from: since.clone() })))
 }
 
 #[cfg(test)]
