@@ -1,0 +1,59 @@
+# SPEC amendment — tricolon density may be judged as a rate per N words
+
+`check-prose-tells` assertion F reds a section carrying more than `CANON_KIT_PROSE_TELL_TRICOLON_MAX` `A, B, and C` constructions, a fixed count whatever the section's length. A long reference section trips it by length alone, while a short one with the same density passes. This amendment adds a consumer-selectable calibration that scales the allowance with the section's word count. The fixed count stays the default.
+
+The adopter's ask reads the count as per file. The judged span is the section, a level-1 or level-2 heading to the next (§check-prose-tells, and `flush_section` in `native/src/gates/prose_tells.rs`), so a long file of short sections does not trip today. A long section does, which is the defect the ask names, so the rate is taken over the section.
+
+## What changes
+
+### (1) `CANON_KIT_PROSE_TELL_TRICOLON_PER_WORDS` scales F's allowance with the section's length {design-bearing} {user-facing: a new knob, default `off`, under which F judges as today}
+
+canon-kit/SPEC.md §check-prose-tells, assertion F, is replaced with (**Not yet applied**):
+
+> - **F. Tricolon density** — more than `CANON_KIT_PROSE_TELL_TRICOLON_MAX` `A, B, and C` constructions in a section. Under `CANON_KIT_PROSE_TELL_TRICOLON_PER_WORDS=<N>` the allowance is that many per N words of the section's prose, and never fewer than the fixed count: a section of W words reds above `TRICOLON_MAX × max(1, W / N)`. The words are the section's whitespace-separated tokens after the held-out surfaces are dropped, the buffer the constructions are counted in, so a code block or table does not buy allowance. The finding names the count, the words and the allowance.
+
+canon-kit/SPEC.md §Layout and configuration, the threshold knobs, gains after `CANON_KIT_PROSE_TELL_TRICOLON_MAX` (**Not yet applied**):
+
+> - `CANON_KIT_PROSE_TELL_TRICOLON_PER_WORDS` — `off` (default) or an integer of at least `1`: the word span the tricolon allowance is given per, under which a long section earns a proportionally larger allowance than `CANON_KIT_PROSE_TELL_TRICOLON_MAX` alone. `off` keeps F a fixed count per section.
+
+- **A calibration, selectable, off by default.** The fixed count and the rate are two policies over one shape. The kit ships both and binds neither for the consumer (doctrine-kit/DOCTRINE.md, Policy-as-choice); the default keeps every consumer's verdict unchanged.
+- **Floored at the fixed count.** Without the floor, a short section's allowance would fall below `TRICOLON_MAX`, and the rate would tighten the verdict where it was meant to loosen it. With it, the rate only widens.
+- **F alone.** C is the other section assertion, but a contrast turn is a rhetorical cadence whose repetition reads as a tell at any length, and the ask names lists of three. A rate for C would be a separate ask.
+- **The validator.** The knob table's validator refuses a value that is neither `off` nor an integer of at least `1`, with the knob named, as it refuses a malformed threshold today.
+
+### (2) The fixtures and unit test hold the rate {mechanical}
+
+- **good/** carries a section with more than `TRICOLON_MAX` triples over enough words, under a set `CANON_KIT_PROSE_TELL_TRICOLON_PER_WORDS`, and passes. Its `scripts/canon-config.knobs` sets the knob; the existing `good/` cases stay within the fixed count, so they pass under either policy.
+- **bad/** keeps its F case, a short section over the fixed count, which reds under the rate too, since the floor holds.
+- **A unit test** in `native/src/gates/prose_tells.rs` asserts the allowance at a section below N words, at exactly N, and at a multiple of N, and that `off` reproduces the fixed count.
+
+## Producers and consumers
+
+- **The knob.** Producer: the consumer's canon-kit config. Consumers: `check-prose-tells` assertion F, the table validator, and the knob roster. Every `CANON_KIT_PROSE_TELL_*` knob is read by this gate alone, and this one is no exception.
+- **The finding.** Producer: assertion F. Consumer: the committing session, which reads the count, words and allowance to fix the prose or land a reasoned valve.
+- **Red conditions on the narrowing.** None narrows: under the rate an allowance never falls below the fixed count, so no section passing today reds.
+
+## Existing sections updated
+
+- `canon-kit/SPEC.md` — §check-prose-tells assertion F and §Layout and configuration's threshold knobs (delta 1).
+- `docs/canon-kit/SPEC.md` — the mirror, regenerated (delta 1).
+- `native/src/knobs/canon_kit.rs` — the scalar row and the validator rule (delta 1).
+- `native/src/gates/prose_tells.rs` — the threshold read, `flush_section`'s word count and allowance, and the unit test (deltas 1, 2).
+- `native/src/gates/mod.rs` — the member's declared knobs (delta 1).
+- `canon-kit/gate-tests/check-prose-tells/good/` — the rate case and its knob file (delta 2).
+- `docs/check-graph.html` and any knob-roster projection — regenerated by their owning commands, as `docs/generated-projections.md` rosters them (all deltas).
+
+The roster is from `grep -rn "PROSE_TELL_TRICOLON" .` over the tree at rev 80293e1aa.
+
+## Retired spellings
+
+- None — `CANON_KIT_PROSE_TELL_TRICOLON_MAX` keeps its name and meaning, and the new knob is additive.
+
+## Definition of Done
+
+- [ ] **Causal completeness** — every point of canon-kit/SPEC.md §The causal-completeness check holds for the knob.
+- [ ] **Merged with no information lost** — each addition re-phrases the canonical-spec text it refines rather than appending to it.
+- [ ] **Amendment deleted** — this file removed on merge (`ls canon-kit/SPEC-*.md`).
+- [ ] **Removals propagated** — none declared, and none made.
+- [ ] **Battery and suites** — the full battery green and the canon-kit fixture suite run.
+- [ ] **Gaps filed** — cross-component gaps discovered during the work filed as debt tasks.

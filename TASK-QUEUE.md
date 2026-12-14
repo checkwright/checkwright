@@ -36,6 +36,16 @@
 
 **Cost while deferred:** a page restating a README goes unheld. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from an adopter's ask; →fix failed because it is a feature that mints a knob. Owner lookup: `RESTATEMENT_PAGES` in this file, none live; owner canon-kit/SPEC.md §check-docs-restatement-parity.
 
+### prose-tells-rate
+
+[spec: SPEC-prose-tells-rate.md]
+
+`check-prose-tells` judges lists of three per file, so a long reference page trips it by length alone.
+
+**Deliverable:** feature: a rate per N words as a consumer-selectable calibration beside the per-file count, the count staying the default.
+
+**Cost while deferred:** a long page reds where a short one with the same density passes. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from an adopter's ask; →fix failed because it is a feature that mints a calibration. Owner lookup: `check-prose-tells` in this file, none live; owner canon-kit/SPEC.md §check-prose-tells.
+
 ## Technical Debt
 
 ### agent-tiers-frontmatter-reader
@@ -205,16 +215,6 @@ An adopter reports that `check-surface-duplication` does not see a definition wr
 **Deliverable:** feature: one workspace build, or a knob naming an existing target dir whose artifacts the gate reads, checking every member's command against that single build.
 
 **Cost while deferred:** a multi-crate adopter pays one build per member or leaves the gate off. Half a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from an adopter's ask; →fix failed because it is a feature that mints a knob. Owner lookup: `workspace`, `check-member-command` in this file, none live; owner gate-sdk/SPEC.md §check-member-command.
-
-### prose-tells-rate
-
-[cost: event/low] [surface: canon-kit]
-
-`check-prose-tells` judges lists of three per file, so a long reference page trips it by length alone.
-
-**Deliverable:** feature: a rate per N words as a consumer-selectable calibration beside the per-file count, the count staying the default.
-
-**Cost while deferred:** a long page reds where a short one with the same density passes. A quarter of a build session, inferred. Filed 2026-12-13 by adopter-verdict-pass' close from an adopter's ask; →fix failed because it is a feature that mints a calibration. Owner lookup: `check-prose-tells` in this file, none live; owner canon-kit/SPEC.md §check-prose-tells.
 
 ### post-compact-after-reading
 
