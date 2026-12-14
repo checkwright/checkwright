@@ -28,18 +28,6 @@ An adopter ask, ruled accept-reshaped by the lead on a fresh-context judge's rea
 
 **Cost while deferred:** the adopter's families read false findings, and it waits on the tag. One small-to-medium unit: canon-kit SPEC sections and mirror, a fixture pair extension, a Knob changes declaration, inferred. Filed 2026-12-14 after prune-ledger-adopter-pass' close from the lead's gap bullet, taking the per-family clause [doc-reach-gate](#doc-reach-gate) carried. Owner lookup: `RULE_ID`, `per-family` in this file and the disposed-findings record, that clause only; owner canon-kit/SPEC.md §check-rule-id-coverage.
 
-### cause-removal-outranks-gate
-
-[spec: doctrine-kit/SPEC-cause-removal-outranks-gate.md]
-
-Doctrine's Enforcement-first ranks only removing a duplication above gating it, in its ranking sentence, its Digest and this repo's always-loaded line. A cause that is a convention or a surface, not a duplication, falls outside the ranking, so a session answers it with a gate: an adopter's review handbacks carried a wrap finding in 43 of 189, the cause was a hard-wrap convention, and both that adopter and this repo's lead answered it with a width gate before an unwrap convention removed it.
-
-**Deliverable:** doctrine amendment: removing the cause outranks gating it, duplication, a surface and a convention named as instances; the Digest and the always-loaded line follow it. Spec reads whether the false-positive carve-out and the sibling rules citing the ranking (*A unit removes what it supersedes*) move with it.
-
-**Adopter weight (2026-12-11, lead-relayed, not a ruling):** high; an adopter's own audit asks for the same change independently and will vendor the release carrying it.
-
-**Cost while deferred:** each convention-caused finding is answered with a gate the budget pays for, at every adopter vendoring the rule. About a third of a build session with a spec stage, inferred. Filed 2026-12-11 by adopter-order-pass' close from the lead's inbox bullet. Owner lookup: `removing the cause`, `Enforcement-first` in this file and the disposed-findings record, the iceboxed [enforcement-first-behavioral-regressions](#enforcement-first-behavioral-regressions) only, a different ask; owner doctrine-kit/DOCTRINE.md, Enforcement-first.
-
 ### one-time-access-findings
 
 [spec: doctrine-kit/SPEC-one-time-access-findings.md] [not-icebox-eligible: 2026-12-14 a doctrine edit the 2026-12-13 lead ruling's doctrine pass, sequenced after the next iteration, weighs]
@@ -1629,4 +1617,5 @@ A guard refusing an act on a declared subject unless it names an approved decisi
 ## Done
 
 - direction-revision-return
+- cause-removal-outranks-gate
 

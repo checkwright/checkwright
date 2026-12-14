@@ -16,7 +16,7 @@
 7034cp .claude/commands/scope.md
 1175cp .claude/commands/spec.md
 2414cp .claude/commands/validate.md
-13166cp CLAUDE.md
+13160cp CLAUDE.md
 344286cp canon-kit/SPEC.md
 5741cp canon-kit/templates/amendment.md
 29512cp companion/SPEC.md
@@ -165,7 +165,7 @@
 2698cp drift-kit/templates/close-knowledge.md
 5169cp drift-kit/templates/economics.md
 235434cp evidence-kit/SPEC.md
-1422677cp gate-sdk/SPEC.md
+1422667cp gate-sdk/SPEC.md
 3130cp gate-sdk/templates/adopt.md
 451cp gate-sdk/templates/clauses.md
 361cp gate-sdk/templates/practices.md

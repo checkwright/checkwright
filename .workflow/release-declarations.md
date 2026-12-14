@@ -1,1 +1,5 @@
 # contract: gate-sdk/SPEC.md §upgrade-smoke — the accumulating release declaration surface; the note's declaration-bearing sections in the note's grammar, Platforms excepted since composition derives it, appended by the session landing a kit-shipped change or the one discovering its omission, composed into the release note and drained to this header at the tag.
+
+## Behavior changes
+
+- **Enforcement-first ranks removing the cause above gating it** — doctrine rule changed: a duplication, a surface that need not exist and a convention the work need not follow are named instances of one cause, and the rule's digest line now reads `removing the cause outranks gating it.` where it read `removing the duplication outranks gating it.` (doctrine-kit/DOCTRINE.md). Problem: the old wording read narrower than the rule, so an agent met a recurring finding with a check and never asked whether the convention producing it need exist. Probe: `git diff` of `CLAUDE.md` after re-running `--install-doctrine` shows the one changed digest line. Re-vendor doctrine-kit and re-run `--install-doctrine`.
