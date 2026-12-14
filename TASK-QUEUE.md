@@ -1,16 +1,6 @@
 # TASK-QUEUE.md — Checkwright work queue
 
-## Iteration: canon-adopter-ask-pass
-
-  **Set record**
-
-  **The unit set (2026-12-14, lead ruling under the split posture):** set A plus `handback-observer-guard`, fourteen entries across canon-kit, delegation-kit and drift-kit. Features, left Deferred for spec to author and promote: `per-gate-surface-knob`, `restatement-page-source-map`, `prose-tells-rate`, `surface-duplication-bold-colon`, `command-flag-liveness`, `flag-span-arm-liveness`, `line-width-digest-exempt`, `stop-wait-window`, `handback-observer-guard`. Debt, promoted: `agent-tiers-frontmatter-reader`, `agent-tiers-block-scalar`, `variant-description-scalar`, `iteration-cost-break-even`, `iteration-cost-window-join`. Drain 14 against an inflow of 8.4. `doc-reach-gate` and `task-id-source` stay deferred; `decision-durability` leads the next iteration's doctrine pass. `manifest-count-wrapped-line` is discarded (lead triage ruling, 2026-12-14), its grounds in the disposed-findings record; its done line is a retirement, not a landing.
-
-  **Push need (2026-12-14, lead ruling):** 2 against a budget of 2: one mid-iteration push after the native batch (`stop-wait-window`, the agent-tiers trio, `variant-description-scalar`, the iteration-cost pair), whose Windows and macOS crate-test legs only a remote run reaches, carrying the local commits ahead of the remote; then the closing push with the v0.85.0 tag.
-
-  **Release (2026-12-14, lead release call):** this iteration's close tags v0.85.0, which also carries agent-dir-adopter-pass' `deferred:v0.85.0` declarations, the boundary having truncated the release-disposition record. Close's publish watch records the status the run reports at the npm approval pause and disposes `publish-waiting-status` on it.
-
-  **Spec obligations (2026-12-14, scope decision):** `command-flag-liveness` and `flag-span-arm-liveness` take one `check-command-liveness` amendment, the per-verb flag source first. `agent-tiers-frontmatter-reader` lands before `agent-tiers-block-scalar`. `line-width-digest-exempt` spans canon-kit and doctrine-kit's markers, so align is likely owed.
+## Iteration: —
 
 ---
 

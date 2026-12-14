@@ -1,4 +1,3 @@
 # contract: lifecycle-kit/SPEC.md §bin/enter-stage.sh — the release-disposition boundary record (RELEASING.md's close-stage release procedure).
 # One line per iteration at its release boundary, close-written; the line grammar is
 # lifecycle-kit/SPEC.md §templates/stages/'s and the cadence basis the close skill's release-policy binding's, neither restated here.
-canon-adopter-ask-pass release v0.85.0 — lead decision: an adopter running a release waits on the per-gate comment-surface knob, the restatement-page source map, the prose-tells rate and the command-flag liveness arm this iteration lands on its ask; the tag also carries the deferred:v0.85.0 floor
