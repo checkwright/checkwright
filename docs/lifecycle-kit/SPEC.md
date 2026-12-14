@@ -416,7 +416,7 @@ A `[recurrence:]` array counts re-filings of one entry. A finding that recurs by
 <YYYY-MM-DD> TAB <class> TAB <location> [TAB <note>]
 ```
 
-The date is calendar-valid, by the shared queue adapter's strict calendar-date test (`queue::is_calendar_date`, [queue-kit/SPEC.md §The shared queue adapters](../queue-kit/SPEC.md#the-shared-queue-adapters)), the one `check-disposed-findings` reads. The class matches `[a-z][a-z0-9-]*`, and where `LIFECYCLE_KIT_FINDING_CLASSES` is set, names one of its members. The location is non-empty text naming where the finding landed, and is never resolved, since a finding's location is history the tree may have dropped. A fourth field, when present, is non-empty. Lines need not be in date order.
+The date is calendar-valid by the shared queue adapter's strict test (`queue::is_calendar_date`, [queue-kit/SPEC.md §The shared queue adapters](../queue-kit/SPEC.md#the-shared-queue-adapters)). The class matches `[a-z][a-z0-9-]*`, and where `LIFECYCLE_KIT_FINDING_CLASSES` is set, names one of its members. The location is non-empty text naming where the finding landed, and is never resolved, since a finding's location is history the tree may have dropped. A fourth field, when present, is non-empty. Lines need not be in date order.
 
 **The disposition record** is `.workflow/finding-dispositions.txt` (knob `LIFECYCLE_KIT_FINDING_DISPOSITION_FILE`), a committed `.txt` in the workflow directory ([gate-sdk/SPEC.md §The workflow directory](../gate-sdk/SPEC.md#the-workflow-directory)). Its first line is
 
@@ -1823,7 +1823,7 @@ Invariant: the ledger and the disposition record each open with their `# contrac
 - **Install.** The member is `install: on-surface` and declares `# armed-by: LIFECYCLE_KIT_FINDING_LEDGER_FILE` ([gate-sdk/SPEC.md §The install disposition](../gate-sdk/SPEC.md#the-install-disposition)), so `doctor` names the unarmed state. lifecycle-kit's own smoke registers it unarmed beside its `on-surface` siblings.
 - **The slug reader.** A `task` slug resolves through the shared queue adapter, reading `LIFECYCLE_KIT_QUEUE_FILE`. The queue is read, and the tracked set listed, only when a record names a `task` or a `rule`.
 - **Not asserted.** A location is never resolved. A disposition for a class no ledger line names is admitted, since a class may be answered before it is first recorded.
-- **One gate, not a gate and an emit arm.** The close step runs the gate, whose advisory under `advise` names every held class, the one read the step needs. A printing arm sharing the parser would be a second reader with no consumer the gate does not serve, so none ships. One is filed if a reader appears.
+- **One gate, not a gate and an emit arm.** The close step runs the gate, whose advisory under `advise` names every held class, the one read the step needs. A printing arm sharing the parser would be a second reader with no consumer the gate does not serve, so none ships.
 
 The four gate-sdk contracts ([gate-sdk/SPEC.md §The gate model](../gate-sdk/SPEC.md#the-gate-model)):
 
