@@ -748,6 +748,92 @@ The close binding's publish watch (`.claude/commands/close.md`, push-budget) wai
 
 **Cost while deferred:** if the pause reports another status, a release close holds until the approval timeout. Minutes at a release close. Surfaced 2026-12-14 by agent-dir-adopter-pass' close second-vendor review as an open question, promoted at the next scope. Not fixed at intake: the witness is a release run. Owner lookup: `waiting`, `npm-publish` in this file and the disposed-findings record, none; owner `.claude/commands/close.md`, push-budget.
 
+### discard-exit-verb
+
+[cost: event/low] [surface: queue-kit]
+
+A deferred entry discarded rather than landed has no exit but `--queue done`, since `check-task-conservation` reds a vanished live slug. The done section is no delivery claim (queue-kit/SPEC.md §The queue format), yet `--emit queue-shipped` reads a slug's newest move into it as its landing and reports it `shipped-in` the first tag holding that move, and the close's `peer-reply --landed` step marks its requests landed. `manifest-count-wrapped-line` left that way at canon-adopter-ask-pass' scope, and the arm reads it `unshipped 18268afb` today.
+
+**Deliverable:** feature: a discard exit, a verb or a done-line marker, that `--emit queue-shipped` reads as no landing and the close's `peer-reply --landed` step skips; spec weighs a marker against the done section's no-disposition-token rule.
+
+**Cost while deferred:** each discarded entry reads as shipped to the arm and its peer replies. A spec ruling and a third of a build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from its scope's inbox bullet. Owner lookup: `discard verb`, `queue-shipped` in this file and the disposed-findings record, none; owner queue-kit/SPEC.md §The queue verbs and §The queue-shipped arm.
+
+### surface-dup-inner-colon
+
+[cost: event/low] [surface: canon-kit]
+
+`check-surface-duplication` reads four definition lead-ins, `**Term.**`, `**Term**:`, `**Term** —` and `**Term** -`, and not `**Term:**`, the colon inside the bold run and the colon analogue of the dotted form. `surface-duplication-bold-colon` widened the set to `**Term**:` alone, as its contract named; `definition_lead_in` in `native/src/gates/surface_duplication.rs` tests the byte before the closing `**` for `.` only.
+
+**Deliverable:** feature: spec rules whether the inner colon joins the lead-in set; if it does, the reader, a `bad/` fixture case and a release declaration.
+
+**Cost while deferred:** a definition duplicated in that form passes. Under an hour of build, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from its spec's inbox bullet. Owner lookup: `Term:`, `bold-colon` in this file and the disposed-findings record, the done slug only; owner canon-kit/SPEC.md §check-surface-duplication.
+
+### command-liveness-tree-arming
+
+[cost: event/low] [surface: canon-kit]
+
+`check-command-liveness`'s flag arms landed inert, and this tree binds none of `CANON_KIT_COMMAND_LIVENESS_FLAGS`, `CANON_KIT_COMMAND_LIVENESS_FLAG_ROOT` or a verb source, so a renamed arm or flag of the gate binary keeps its old spelling in the queue and the governed prose until a reader runs it.
+
+**Deliverable:** debt: generate a verb source from the gate binary's arms with every flag per path (a list file with a freshness gate comparing it to the generator, or the command knob); set `CANON_KIT_COMMAND_LIVENESS_FLAGS=closed` and `CANON_KIT_COMMAND_LIVENESS_FLAG_ROOT` to the binary's root; widen `CANON_KIT_COMMAND_LIVENESS_GLOBS` over the queue and the governed prose; drain the hits.
+
+**Cost while deferred:** a stale arm spelling survives until a reader runs it. One generator arm, a freshness gate or command binding, a knob edit and a drain of unknown size, about one build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from three inbox bullets, the lead's split of this tree's arming off `flag-span-arm-liveness`. Owner lookup: `FLAG_ROOT`, `verb source` in this file and the disposed-findings record, none; adjacent iceboxed [command-liveness-flags-fences](#command-liveness-flags-fences), the kit grammar rather than this tree's arming; owner canon-kit/SPEC.md §check-command-liveness.
+
+### marker-name-one-grammar
+
+[cost: event/low] [surface: doctrine-kit]
+
+Two marker-name grammars sit in one crate. `block_id` in `native/src/gates/doctrine_registration.rs` reads a foreign block's name as `[a-z0-9:-]`, lowercase with no underscore and an empty segment admitted, while `spec::is_gen_marker` in `native/src/spec.rs` reads one or more `:`-joined segments of `[A-Za-z0-9_-]`. doctrine-kit/SPEC.md §check-doctrine-registration admits any marker name.
+
+**Deliverable:** debt: one marker-name reader both call, with the fixture pair gaining a foreign block named with a capital or an underscore.
+
+**Cost while deferred:** a kit block so named is read as digest content by assertions B, C and F. A tenth of a build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from its align's inbox bullet. Owner lookup: `block_id`, `is_gen_marker` in this file and the disposed-findings record, none; owner gate-sdk/SPEC.md §lib/inject.sh.
+
+### prune-paths-knob
+
+[cost: event/high] [surface: gate-sdk]
+
+An adopter asked for a path prune every walk reads, ruled accept-reshaped. `GATE_SDK_TREE_TERMS_PRUNE_PATHS` prunes paths for one gate, and the name knobs `GATE_SDK_PRUNE_DIRS`, `GATE_SDK_PRUNE_EXTRA_DIRS` and `GATE_SDK_EXEC_PRUNE` take names, a value containing `/` being a silent no-op today.
+
+**Deliverable:** feature: `GATE_SDK_PRUNE_PATHS`, whitespace-separated root-relative directory paths, one trailing `/` dropped, refused at exit 2 on a root, an empty, `.` or `..` component or a glob character; a component-boundary match through `walk::under`; `.exempts()` as the tree-terms knob. Every walk reads it through a typed `{names, paths}` prune from `walk::prune_dirs()`, so every listing filter (`path_pruned`) and descent (`find_files`, `find_named_pruning`, `glob_corpus`, the `spec.rs` corpus, `Descent` generalising `tmp`) handles paths, and it is declared wherever `GATE_SDK_PRUNE_DIRS` is, through a shared const. `GATE_SDK_TREE_TERMS_PRUNE_PATHS` stays unchanged, marked superseded and retired once unbound, since an alias would widen existing bindings. Folded in: the name knobs refuse a value containing `/` and point at the path knob. State that the shell adapters read names only.
+
+**Cost while deferred:** an adopter waits on the knob and is notified when the release carrying it is cut. About two build sessions, the ruling's estimate. Filed 2026-12-14 by canon-adopter-ask-pass' close from the lead's adopter ruling. Owner lookup: `PRUNE_PATHS`, `prune` in this file and the disposed-findings record, the iceboxed [prune-set-convergence-question](#prune-set-convergence-question) only, a different question; owner gate-sdk/SPEC.md §Layout and configuration.
+
+### hook-retire-route
+
+[cost: event/high] [surface: installer]
+
+An adopter asked how to retire the placed hooks, ruled a defect: the route is undocumented, while the fail-closed launcher is correct. Deleting `<git-common-dir>/gate-hooks` before restoring `core.hooksPath` leaves the key dangling, and git then silently runs no hooks.
+
+**Deliverable:** fix: (1) the launcher's binary-start refusal help names the retire route, `--uninstall` for an installer-managed install and the manual retire otherwise; (2) installer/SPEC.md §Reviewing the pre-commit hook, its *How to disable it*, gains the order: restore or unset `core.hooksPath` first and delete `<git-common-dir>/gate-hooks` second, both before any commit removing the binary or the registry; where the key names another tool's chain directory that records `gate-hooks` downstream, the key stays, that tool retargets its record off `gate-hooks`, then the directory goes; (3) a lock-less `--uninstall` prints the hooks restore line on its no-block refusal, which installer/SPEC.md promises and `uninstall.rs`'s reap skips by returning early. No new retire verb: the restore stays printed, never written.
+
+**Cost while deferred:** an adopter retiring in the wrong order is left with no hooks and no signal. About a third of a build session, inferred. Filed 2026-12-14 by canon-adopter-ask-pass' close from the lead's adopter ruling. Owner lookup: `hooksPath`, `--uninstall` in this file and the disposed-findings record, only [site-documents-unreleased](#site-documents-unreleased)'s history, a different subject; owner installer/SPEC.md §Reviewing the pre-commit hook.
+
+### finding-class-ledger
+
+[cost: event/low] [surface: lifecycle-kit]
+
+An adopter asked for a ledger of recurring finding classes whose count past a threshold forces a disposition, ruled accept-reshaped. The adopter adopts it on ship and keeps no stopgap.
+
+**Deliverable:** feature, lifecycle-kit's, about one spec and two build sessions:
+- an adopter-written ledger, `LIFECYCLE_KIT_FINDING_LEDGER_FILE`, empty being inert, its first line a `# contract:` header citing the new section, its lines `<YYYY-MM-DD> TAB <class> TAB <location> [TAB <note>]`, the class `[a-z][a-z0-9-]*` and the location never resolved;
+- a committed disposition record, `LIFECYCLE_KIT_FINDING_DISPOSITION_FILE`, default `.workflow/finding-dispositions.txt`, lines `<date> <class> rule <file>|task <slug>|discard <reason> — <note>`: a rule's file must be tracked, a disposition covers findings up to its date and the count restarts after it, and there is no harvest kind;
+- knobs `FINDING_CLASSES` (empty admits any slug, else a closed set), `FINDING_THRESHOLD` (an integer or `off`, default 3), `FINDING_WINDOW_DAYS` (an integer or `off`, default `off`, anchored to the ledger's newest date, never the clock) and `FINDING_MODE` (`block` or `advise`, default `advise`);
+- a native gate, `check-finding-classes`, holding the grammar, the class set and the hold, its red naming the class, the count, the window and the remedy; the close template's disposition step; optionally `--emit finding-classes` sharing the gate's parser; and the fixed-vocabulary honest limit stated beside the recurrence tag.
+
+**Cost while deferred:** the adopter's recurring classes stay counted by hand. Filed 2026-12-14 by canon-adopter-ask-pass' close from the lead's adopter ruling. Owner lookup: `finding-class`, `FINDING_` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md, a new section.
+
+### docs-cochange-gate
+
+[cost: event/low] [surface: canon-kit]
+
+An adopter asked for a gate holding a documentation page to co-change with its source. The flag-name case is already served by `check-docs-restatement-parity` and `check-command-liveness`'s flag arms; the residual was ruled accept-reshaped.
+
+**Do not start** until an adopter reports, with a repro, a recurring miss the content recipe leaves.
+
+**Deliverable:** feature, about one build session: canon-kit's `check-docs-cochange`. `CANON_KIT_COCHANGE_PAIRS[] = <source-glob> => <page>`, the page a tracked file, empty dormant; `CANON_KIT_COCHANGE_RANGE`, `staged` (the default, the index against HEAD) or `branch` (the merge base with `GATE_SDK_BASE_REF`); any source status counts, a page only on a non-whitespace diff; commit-msg tier; a valve trailer `Docs-Exempt: <page>: <reason>`, its key a knob and its reason mandatory, read through git's trailer parser, branch mode reading trailers across the range; exit 2 on a malformed element, an untracked page, a glob matching nothing or no merge base. Honest limits: it proves a touch, not correctness, and a squash drops trailers.
+
+**Cost while deferred:** none until the start condition holds; meanwhile the content recipe catches a page drifting from its source. Filed 2026-12-14 by canon-adopter-ask-pass' close from the lead's adopter ruling. Owner lookup: `cochange`, `co-change` in this file and the disposed-findings record, none; owner canon-kit/SPEC.md.
+
 ## Icebox
 
   Dormant entries, one line each: the cost field said the carry was low, no `[roadmap:]` commitment rides on it, and no named event is waiting to promote it. Still live work — a legal `[blocked-by:]` target, conserved on the way in and on the way back out. The removed body is recoverable from the evicting commit (queue-kit/SPEC.md §The icebox tier).

@@ -2963,16 +2963,24 @@ mod tests {
     #[test]
     fn the_upgrade_view_names_what_is_new_and_unarmed() {
         use crate::emit::feature_roster::Row;
-        use std::os::unix::fs::PermissionsExt;
         assert!(upgrading("0.81.0", "0.82.0"));
         assert!(!upgrading("0.82.0", "0.82.0") && !upgrading("", "0.82.0") && !upgrading("0.83.0", "0.82.0"));
         let dir = std::env::temp_dir().join(format!("init-upgrade-view-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
+        // spec: delegation-kit/SPEC.md §The turn-end liveness hook — a stub is written by a child
+        // process, so no sibling test's fork inherits a write descriptor and meets `ETXTBSY`
         let stub = |name: &str, body: &str| {
-            let p = dir.join(name);
-            std::fs::write(&p, format!("#!/bin/sh\n{}\n", body)).unwrap();
-            std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o755)).unwrap();
+            let p = crate::walk::child(&dir, name).display().to_string();
+            let text = format!("#!/bin/sh\n{}\n", body);
+            let writer = crate::proc::run(
+                &crate::programs::BASH,
+                &["-c", "printf '%s' \"$1\" > \"$2\" && chmod +x \"$2\"", "stub", &text, &p],
+            )
+            .expect("the stub writer must spawn");
+            if let Some(report) = writer.failure_report() {
+                panic!("the stub writer failed for {}: {}", p, report);
+            }
         };
         stub("old", "test \"$*\" = '--emit feature-roster --json' || exit 2\nprintf '%s\\n' '{\"contract\":\"1.0.0\",\"features\":[{\"class\":\"gate\",\"kit\":\"k\",\"name\":\"check-old\",\"purpose\":\"\",\"state\":\"unarmed\"}]}'");
         stub("refusing", "echo 'unknown arm' >&2\nexit 2");
