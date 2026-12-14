@@ -72,6 +72,22 @@ Under context pressure, quality judgement belongs in a clean-context agent type,
 
 **Cost while deferred:** each lead session judges with every skill it loaded still resident. One doctrine amendment and a template paragraph, inferred at a spec stage plus a third of a build session. Filed 2026-12-12 by self-provisioning-pass' close (operator direction, 2026-12-12), superseding an adopter's narrower repeated-misjudgement proposal. Owner lookup: `clean context`, `misjudge` in this file and the disposed-findings record, none; owners doctrine-kit/DOCTRINE.md *Load-trigger residency*, and delegation-kit/templates/agent-execution.md.
 
+### decision-durability
+
+[spec: doctrine-kit/SPEC-decision-durability.md]
+
+Already-agreed operator turns run 5 to 8% at every compaction index. One lead journal held 16 directions the operator gave that never landed on a tracked binding, though lifecycle-kit/SPEC.md §The steering vocabulary requires it. Two adopters say most repeats were already written, so the failure is adherence after a cold start more than landing, and one showed directions misattributed to the operator.
+
+**Deliverable:** feature, design-pending, shipped to adopters, the rule and grammar slice: (1) a doctrine-kit rule: a direction lands on its owner surface under a short stable name, attributed by origin (agent decided; agent proposed and operator approved, stamped `on <role> proposal`; operator originated, suggested or enforced), preferring an action-time guard, gate or required field to prose; (3) a gate outside lifecycle-kit holding that stamps parse and that no two directions share a name; (6) private decisions may live in an untracked local binding; (7) revisability follows origin. Measure per adopter by failure class: never written, written not loaded, loaded but ignored, misattributed.
+
+**Joined 2026-12-14 (lead ruling at scope):** `direction-revision-return` folds into part (7): §The steering vocabulary narrows a later stage's revision of a direction to one returned to its giver, and the doctrine rule's handback clause points at it.
+
+**Inferred, cannot run before build:** the repeat rate and the adopters' readings — both are adopter-side measurements this tree holds no data for.
+
+**Cost while deferred:** the operator re-states settled directions after each compaction, and a misattributed one binds as the operator's. Several iterations across four kits, inferred. Filed 2026-12-12 by self-provisioning-pass' close (operator direction, 2026-12-12). Owner lookup: `durability`, `misattribut` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The steering vocabulary.
+
+**Split 2026-12-14 (lead ruling at scope):** the capture machinery, parts (2), (4), (5) and the capture-log assertion of (3), left for [decision-durability-capture](#decision-durability-capture), since that assertion reads the log part (2) creates.
+
 ## Technical Debt
 
 ### prune-path-backslash-traversal
@@ -725,22 +741,6 @@ DOCTRINE.md's *A tool obtains what it can* says an output in which every row deg
 **Deliverable:** amendment: a per-arm exit-1 verdict on an all-degraded output, with the report's "never fails a session" contract re-ruled at spec, whose exit 1 is advisory to a session yet visible to a caller.
 
 **Cost while deferred:** an all-`n/a` report still reads clean. About half a build session per arm family, inferred. Filed 2026-12-12 by self-provisioning-pass' close from its spec's inbox bullet. Owner lookup: `all-degraded`, `every row degrades` in this file and the disposed-findings record, none; owner drift-kit/SPEC.md §The report skeleton.
-
-### decision-durability
-
-[cost: iteration/high] [surface: doctrine-kit]
-
-Already-agreed operator turns run 5 to 8% at every compaction index. One lead journal held 16 directions the operator gave that never landed on a tracked binding, though lifecycle-kit/SPEC.md §The steering vocabulary requires it. Two adopters say most repeats were already written, so the failure is adherence after a cold start more than landing, and one showed directions misattributed to the operator.
-
-**Deliverable:** feature, design-pending, shipped to adopters, the rule and grammar slice: (1) a doctrine-kit rule: a direction lands on its owner surface under a short stable name, attributed by origin (agent decided; agent proposed and operator approved, stamped `on <role> proposal`; operator originated, suggested or enforced), preferring an action-time guard, gate or required field to prose; (3) a gate outside lifecycle-kit holding that stamps parse and that no two directions share a name; (6) private decisions may live in an untracked local binding; (7) revisability follows origin. Measure per adopter by failure class: never written, written not loaded, loaded but ignored, misattributed.
-
-**Joined 2026-12-14 (lead ruling at scope):** `direction-revision-return` folds into part (7): §The steering vocabulary narrows a later stage's revision of a direction to one returned to its giver, and the doctrine rule's handback clause points at it.
-
-**Inferred, not run:** the repeat rate and the adopters' readings.
-
-**Cost while deferred:** the operator re-states settled directions after each compaction, and a misattributed one binds as the operator's. Several iterations across four kits, inferred. Filed 2026-12-12 by self-provisioning-pass' close (operator direction, 2026-12-12). Owner lookup: `durability`, `misattribut` in this file and the disposed-findings record, none; owner lifecycle-kit/SPEC.md §The steering vocabulary.
-
-**Split 2026-12-14 (lead ruling at scope):** the capture machinery, parts (2), (4), (5) and the capture-log assertion of (3), left for [decision-durability-capture](#decision-durability-capture), since that assertion reads the log part (2) creates.
 
 ### decision-durability-capture
 
